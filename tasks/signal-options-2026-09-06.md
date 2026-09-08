@@ -56,20 +56,25 @@ session restart was wrong; it registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: re-review plan rev 2, then implement. Nothing is running.**
+🔄 **NEXT: a `fable-plan-reviewer` leg is RUNNING on plan rev 2. Dispatched 2026-09-08.** The four
+facts a resume cannot re-derive:
 
-**The one question with the operator:** one `fable-plan-reviewer` leg, or another full council. My
-recommendation is the single leg, because a revision audited against a known finding list is a much
-narrower job than the original review, and rev 2 already answers all ten adjudication items. Under
-D298 that recommendation stays mine whichever way it goes.
+- **Its report is `docs/o4-plan-rev2-review-fable-2026-09-08.md`.** Check whether it got far enough
+  to leave anything behind with `ls docs/o4-plan-rev2-review-fable-2026-09-08.md`. The `!docs/`
+  exception for that path is already in `.gitignore`; commit the report before acting on it.
+- **It reads the plan at `532d8516`.** Its findings cite line numbers against that revision, so
+  resolve one with `git show 532d8516:tasks/o4-reemission-split-plan.md` and not against the working
+  copy if the plan starts moving.
+- **Its scope is the plan only.** Read-only, findings not edits, no commits, and no source, test,
+  config or migration file. It is briefed to attack §4's fourteen steps first, then §2's premises
+  table, then §0's contract, then the lifecycle-ping race, then §5.4 rollback.
+- **One leg, not a council, and that is a decision I took rather than one the operator gave.** A
+  revision audited against a known finding list is much narrower than the original review, and a
+  second leg is fan-out, which needs authorisation. Under D298 the call stays mine.
 
-- **The plan is `tasks/o4-reemission-split-plan.md` at `532d8516`.** Brief the reviewer against that
-  sha. ⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers
-  against it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has
-  moved 2,865 lines and none of those numbers land any more.
-- **What a reviewer should attack first**, since rev 2 is new text nobody has read adversarially:
-  §0 the implementer contract, §2 the rebuilt premises table (one claim, one label, one command),
-  and §4 steps 0 to 13, where all the code and tests are written out ready to paste.
+⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers against
+it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has moved
+2,865 lines and none of those numbers land any more.
 - **Implementation is `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`** in its own
   git worktree, operator instruction 2026-09-08, with an `opus-phase-reviewer` gate on the result
   rather than trust in a green suite. It needs the worktree plus a project-scoped `opencode.json`
