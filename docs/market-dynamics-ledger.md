@@ -6932,6 +6932,12 @@ distinction is invisible to the published work and is ours.
 
 **Manual: both. Evidence: measured. Date: 2026-09-07.**
 
+⛔ **READ THE AMENDMENT AT THE END OF THIS SECTION BEFORE USING ANY NUMBER IN IT. Measured
+2026-09-08: the three rates below are not on a common denominator, and the headline ratio is
+confounded with a difference in how often each product is sampled.** The heading is left as first
+written rather than silently corrected, because what the amendment establishes is that the
+comparison was never valid, not that a different ratio is right.
+
 **Source:** `public.heatmap_columns`, the stored frame header's flag byte, over 2026-08-31 to
 2026-09-07. The one-second rate is the fraction of stored one-second columns on which the two
 sources disagreed for long enough to be recorded.
@@ -6973,3 +6979,72 @@ is nowhere near large enough on its own. Whether the remainder is message rate, 
 the two streams, or something in how the depth view is maintained has not been established, and the
 difference is large enough that a study comparing depth quality across products would be measuring
 it without meaning to.
+
+### 8.53a Amendment, 2026-09-08: the three products are not sampled at the same rate, so the rates above are not comparable and the nineteen-to-one figure does not stand
+
+**Evidence: measured.** The instrument that produced 8.53 is not the tape. It is a detector whose
+sensitivity is set by how often it is asked, and it is asked twenty times more often on the Nasdaq
+than on the other two.
+
+**The Nasdaq's heatmap sampler runs at 50 ms and gold's and the S&P's run at 1000 ms.** *measured.*
+The environment of the three running containers carries `HEATMAP_SAMPLE_INTERVAL_MS=50` on the
+Nasdaq service and nothing on the other two, which take the code default of 1000. The stored frames
+confirm it without reference to the environment: the mean source count per column is 19.99, 79.96,
+319.71, 1278.07 and 5083.87 across the five bucket widths on the Nasdaq, against 1.00, 4.00, 16.00,
+63.96 and 254.28 on the other two. **So a one-second column is one observation on gold and the S&P
+and twenty observations combined on the Nasdaq**, and 8.53's "fraction of stored one-second columns
+on which the two sources disagreed" therefore means two different things in the same sentence.
+
+**The detector's threshold is set by the sampling interval rather than by its own dwell.**
+*mechanism.* It requires a disagreement to persist across a wall-clock interval, and it treats an
+episode as over only when it observes agreement. Neither condition can be evaluated between
+samples. The practical threshold is therefore about 100 ms on the Nasdaq and about 1000 ms on the
+other two, a tenfold difference in what counts as a disagreement worth recording.
+
+**Driven over a scripted timeline in which the disagreement is held identical and only the sampling
+cadence changes, the detector returns opposite verdicts.** *measured.* One continuous 150 ms
+disagreement is recorded at the fast cadence and is invisible at the slow one. Two unrelated 60 ms
+disagreements a second apart, with genuine agreement between them, are correctly ignored at the
+fast cadence and are recorded as one event at the slow one, because the agreement between them
+falls between samples. And on identical input, introducing a single 950 ms gap in sampling turns no
+recorded events into two.
+
+**What follows for anyone reading 8.53.** The gold-to-S&P comparison survives untouched, because
+both are sampled once per second: gold disagrees about three and a half times as often as the S&P,
+and that is a like-for-like figure. The Nasdaq's rate cannot be placed on the same scale from the
+stored data at all, because the flag is a single bit written after twenty observations are combined
+and the underlying count is not retained. From the sampling geometry alone the true per-observation
+gap between the Nasdaq and the S&P lies somewhere between about 0.6 and 11 times, which spans
+"quieter than the S&P" and "much noisier than the S&P" and therefore settles nothing.
+
+**The paragraph 8.53 calls its strongest evidence is right, and it is now better supported than it
+was.** *mechanism.* It argued that the pattern is a property of how the two streams are reconciled
+rather than of any one product's tape. That is correct, and the reconciliation turns out to be
+cadence-dependent in a way nobody intended, which is a stronger version of the same claim. Read
+separately by product, the widening effect is cleanest on gold and the S&P, whose buckets are
+almost always complete: their complete-bucket rates climb from 3.11% to 24.03% and from 0.89% to
+5.81% as the bucket widens from one second to two hundred and fifty-six.
+
+⚠️ **The Nasdaq's apparent widening is mostly an artefact of incomplete buckets and should not be
+read as the same effect.** *measured.* Splitting its columns by whether the bucket received every
+sample it expected, the complete ones run 10.00%, 9.13%, 9.01%, 6.39% and 0.82% as the bucket
+widens, which falls rather than rises, while the incomplete ones sit at 74.02%, 72.63%, 70.96%,
+70.98% and 74.16%, which is flat across a two-hundred-and-fifty-six-fold range of bucket width. What
+rises with the bucket width is the share that are incomplete, from 10.5% to 72.2%, for the
+mechanical reason that a wide bucket needs a long unbroken run of samples to be complete. **A
+bucket missing a tenth of its samples is nearly seven times more likely to be flagged than a
+complete one**, which no per-observation probability can produce and which a clock that keeps
+running while observation stops produces directly.
+
+⚠️ **The seventy-second episode length in 8.53 is not refuted, but it inherits the same doubt and
+should be treated as an upper estimate.** *not measured and it matters.* It was derived from how
+affected seconds group into runs on the Nasdaq, and both the twenty-fold combination and the
+gap-driven false positives act to lengthen an apparent run.
+
+⚠️ **Not measured and it matters, restated: whether the Nasdaq's book and quote genuinely disagree
+more often at all.** 8.53 asked why the gap is nineteenfold. The prior question is whether there is
+a gap, and answering it needs either a count of disagreeing observations per bucket rather than one
+combined bit, or the three products sampled at a common rate. Neither exists today. **Until one
+does, no study should use these three numbers to compare depth quality across products**, which is
+the exact error 8.53's closing paragraph warned about, arriving through the instrument rather than
+through the tape.
