@@ -667,6 +667,12 @@ async def test_the_divergence_monitor_watches_the_same_book(sampler_double) -> N
     assert monitor.dwell_ms == 100  # D21 as amended, not the 750 in its body
     assert monitor.drop_counts() == (3, 7)
 
+    # The skip signal must end the episode extra_flags opened, so a second
+    # monitor instance here would leave every episode uncleared. D532 S1-E9.
+    on_missed = sampler_double.instances[0].on_missed_observation
+    assert on_missed is not None, "the sampler was built with no missed-slot sink"
+    assert on_missed.__self__ is monitor, "the callbacks reached different monitors"
+
 
 async def test_no_drop_counts_when_the_feed_does_not_carry_them(sampler_double) -> None:
     """Synthetic and replay have no queue to overflow, so they have no counters.
