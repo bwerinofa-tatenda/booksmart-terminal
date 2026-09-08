@@ -491,6 +491,63 @@ settled design ranks far expiration blocks by **OI share**, and that rule has no
 whenever `oi_coverage` is 0. It needs an availability gate that makes the fact read unavailable
 rather than zero. `oi_coverage` is the system's own diagnostic for this and is already persisted.
 
+✅ **RESOLVED THE SAME DAY: GC SELF-HEALED AT 14:00 UTC**, so the paragraph above is a record of a
+window rather than a live outage, and its closing sentence "has not recovered in 16 consecutive
+snapshots" expired at 14:00. The zeros ran 04:00 to 13:30. From 14:00 the last three snapshots read
+`oi_coverage` **0.989 / 0.988 / 0.987**, `total_gex_oi` 980M / 948M / 896M, and real walls at call
+4450 and put 4400, on provider `nats`.
+
+🔑 **Strike level across the recovery boundary is what identifies WHICH field was empty, and it
+excludes the greeks and the quote feed.** Both snapshots carry the same 1,312 strikes:
+
+| | 13:30 UTC, dark | 14:00 UTC, healed |
+|---|---|---|
+| strikes | 1,312 | 1,312 |
+| `open_interest > 0` | **0** | 634 |
+| `volume > 0` | **0** | 374 |
+| `gamma` non-null, non-zero | 1,078 | 1,089 |
+| quoted (`bid > 0 or ask > 0`) | 1,312 | 1,312 |
+| max `gamma` | 0.0707 | 0.0643 |
+
+So gamma was computed for 1,078 strikes and every strike was quoted, throughout. **Only
+`open_interest` and `volume` were zero**, which is exactly the pair `strike_gex` multiplies by, so
+every strike's GEX went to zero and the totals and both walls followed. The engine was correct on
+empty inputs. A greeks fault or a quote fault would both have shown here and neither did.
+
+✅ **NOTHING FALSE REACHED THE TRADER, and this is the half worth knowing before prioritising.** The
+six GC briefs generated inside the dark window (09:00 through 14:00 UTC) match neither `gamma`, `gex`
+nor `open interest`; the **15:00 brief is the first of the day to carry `GAMMA`**, and 15:00 is the
+first brief written after the 14:00 recovery. The options dimension **dropped out** rather than
+printing a confident zero. The literal `0` call and put wall strikes are stored in
+`options_snapshots` but did not reach prose.
+
+⚠️ **The 30-day frequency splits into TWO populations and only one of them is a fault**, which is why
+a bare count of zero-`oi_coverage` snapshots would have been read wrong in either direction. Fifteen
+days carry at least one, and:
+
+- **Benign, ten days: a SINGLE snapshot at 22:00 UTC.** 08-09, 08-12, 08-16, 08-18, 08-20, 08-30,
+  08-31, 09-01, 09-02, and one of 08-13's three. 22:00 UTC is 18:00 ET, the CME daily settlement
+  break, so OI going momentarily unpublished there is the exchange's own clock and not a defect.
+  These are one snapshot each, 2.2% of a full 46-snapshot day.
+- **The real fault, two days: an extended morning block that self-heals near the US open.**
+  2026-08-21 (Friday), 10 snapshots, 08:58 to 13:28 UTC. 2026-09-08 (Monday, today), 20 snapshots,
+  04:00 to 13:30 UTC, 87% of the day so far. Both start in the London morning and both end between
+  13:28 and 14:00 UTC, which is 09:30 to 10:00 ET.
+
+**Not a day-of-week effect**, since one is a Friday and one a Monday. **Recurrence is roughly
+fortnightly on this sample and the two episodes are not the same length**, 4.5 hours against 9.5, so
+neither the interval nor the duration is pinned by two points. ⚠️ **The mechanism is still NOT
+established** and this remains an observation: a recovery clustered at the US open is *consistent*
+with the exchange republishing OI on the cash open, and consistent is not measured. That diagnosis
+keeps its own turn and its own Phase 1 probe.
+
+🔑 **This strengthens the case for the plan's step 6 availability gate rather than weakening it.**
+The fault is intermittent, recurring, and lasts hours, so a ranking rule keyed on OI share will meet
+a zero again and must degrade to unavailable rather than return a confident zero. It also gives
+§3.9's recalibration trigger real data to draw on: the 0.20 gate would have read unavailable through
+both episodes and available on every one of the 13 ordinary weekdays measured at 0.985 to 1.000, so
+on this sample it separates the two populations cleanly with a wide margin either side.
+
 ⚠️ **Those two line counts are CORRECTIONS, and the instrument that produced the wrong ones is the
 one this repo's own tooling recommends.** I first reported 269 and 218, from
 `(Get-Content $f | Measure-Object -Line).Lines`, which is the `wc -l` equivalent given in the
