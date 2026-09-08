@@ -5108,3 +5108,69 @@ directly queryable columns.
 **Destination:** `docs/mech-calendar/2026-09-07/adjudication.md` section 4 (the three rulings, each
 against both legs' positions); `tasks/mech-calendar-opex-2026-09-07.md` DECIDED and NEXT (the resume
 record and the planner's dispatch); the plan that follows; this row.
+
+---
+
+## 2026-09-08, second message: the planner is opus at max, and the IMPLEMENTER is muse spark
+
+Operator, verbatim: *"I paused the fable planner, another fable planner ran here and I dont think
+another one will be necessary. you can run the opus max planner, keep logs to ensure smooth
+continuation if its interrupted, remember the implementation will be done by muse spark, and this
+should inform your approach to planning, its not as strong as opus high and not as good at complex
+reasoning, but its still okay as an implementation model if directed well by the plan."*
+
+Three separate instructions, and the third is the one that changes the work.
+
+**1. The planner is `opus-planner` at max, not `fable-planner`.** The reason given is coverage rather
+than capability: a fable planner has already run on this tree, so a second one adds a repeat instead
+of a second view. My `fable-planner` dispatch was killed mid-read and wrote nothing;
+`tasks/mech-calendar-plan-2026-09-08.md` does not exist. **A killed agent is re-dispatched fresh and
+never resumed**, so nothing of that run carries forward.
+⚠️ **This reverses the model-routing note that had planning on `fable-planner` at xhigh**, and it
+reverses it for this task on a stated reason. It is not a general revocation of that routing.
+
+**2. Keep logs so an interruption resumes.** This is the standing §11 rule, restated by the operator
+after watching a dispatch die, so treat it as reinforced rather than new. The dispatch itself is the
+state a resume cannot rebuild, so it carries the report path, the commit the agent reads, the scope,
+and the one command that shows whether anything was left behind.
+
+**3. 🔑 THE IMPLEMENTER IS `muse spark`, AND THE PLAN IS WRITTEN FOR IT.** Operator's
+characterisation, taken at face value: not as strong as Opus high, **not good at complex reasoning**,
+and fine as an implementation model **if directed well by the plan**. That last clause moves the
+burden onto the plan, so the plan is no longer a description of the work; it is the reasoning already
+done, written down.
+
+**What that means concretely, and it is the whole of the change:**
+
+- **No judgement calls survive into the plan.** Anywhere a step would read *choose an appropriate X*,
+  *decide whether*, or *handle the edge cases*, the plan makes the choice and states it. An
+  unresolved decision handed to a weak implementer is not delegation; it is a coin flip with a commit
+  attached.
+- **Nothing is derived at implementation time.** A clock-matched baseline is not described, it is
+  written out as the exact query or the exact algorithm. Complex reasoning is precisely what this
+  implementer is weakest at, so any reasoning left in the plan's margin is the step that fails.
+- **Red before green becomes MORE prescriptive, not less.** The plan names the failing test's file,
+  its name, its size marker, its arrange, and the assertion that must fail, plus the reason it fails.
+  *"Write a failing test for this"* is a design task and it is being handed to the wrong model.
+- **Anchor on identifiers with the exact text to find**, never on line numbers alone. Line anchors in
+  this repo drift non-uniformly, and a weak implementer that cannot find `:2172` will edit something
+  near it.
+- **State the anti-goals.** *Do not refactor the surrounding block, do not rename, do not tidy the
+  imports, do not touch `config/` or `skills/`.* A strong model infers the blast radius; this one
+  needs it written.
+- **One concern per step, each independently verifiable**, with the exact verification command and
+  what its passing output looks like. A step whose success is judged by reading is not verifiable by
+  this implementer.
+- **Guard the traps that punish an unwary editor here**, by name and in the step that risks them:
+  `--no-cache` on ruff (its pass is empty output and its cache is keyed on mtime), `PYTHONPATH=src`
+  (the editable install resolves to the sibling repo), the live bind mounts, and the Bash tool's
+  intermittent silent no-op.
+
+**My own note, recorded because it follows from the ruling rather than from the operator.** The plan
+review matters more now, not less. Its stated purpose includes implementer-facing ambiguity, and
+ambiguity that a strong implementer would silently absorb is what this one will implement wrongly.
+The single `fable-plan-reviewer` pass stays, and its brief is weighted toward *could a weak model
+execute this step without inferring anything*.
+
+**Destination:** `tasks/mech-calendar-opex-2026-09-07.md` STATUS and NEXT (the dispatch record); the
+`opus-planner` dispatch brief; `tasks/mech-calendar-plan-2026-09-08.md` when it exists; this row.

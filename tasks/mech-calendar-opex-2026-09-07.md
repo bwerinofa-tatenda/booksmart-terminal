@@ -395,17 +395,52 @@ are not implementation and proceed. **The pause is after the plan review is adju
 the first code commit.** Nothing under `src/`, `tests/`, `alembic/`, `config/` or `skills/` is
 touched until then, and `config/` and `skills/` are live bind mounts, so an edit there IS a deploy.
 
-**NEXT:** 🚀 **DISPATCHED, `fable-planner` at xhigh, 2026-09-08.** Four facts a resume cannot
-re-derive:
+⛔ **THE FABLE PLANNER WAS PAUSED BY THE OPERATOR AND WROTE NOTHING.** Dispatched against `1328588c`,
+killed while still reading the controlling documents. `tasks/mech-calendar-plan-2026-09-08.md` does
+not exist and no other file was touched. **It is not resumed** - a killed agent is re-dispatched
+fresh, because a resume replays the dead context.
+
+✅ **THREE INSTRUCTIONS, operator, 2026-09-08 second message**, recorded in full at
+`tasks/operator-rulings.md`: the planner is **`opus-planner` at max** (a fable planner already ran on
+this tree, so a second adds a repeat rather than a second view); keep the resume log current; and
+🔑 **THE IMPLEMENTER IS `muse spark`**, which the operator characterises as not as strong as Opus
+high, **not good at complex reasoning**, and fine **if directed well by the plan**.
+
+🔑 **That third one changes what the plan IS.** It is no longer a description of the work, it is the
+reasoning already done and written down. No judgement calls survive into it, nothing is derived at
+implementation time, the failing test is specified rather than requested, anchors are identifiers
+with the exact text to find, anti-goals are stated, and every step carries its verification command
+and that command's passing output.
+
+**NEXT:** 🚀 **DISPATCHED, `opus-planner` at max, 2026-09-08.** Four facts a resume cannot re-derive:
 - **Report path:** `tasks/mech-calendar-plan-2026-09-08.md`
-- **Commit it reads:** the rulings commit below. Its citations resolve against that revision with
-  `git show <sha>:<path>`, not against the working copy, which moves.
-- **Scope:** turn the adjudication's settled spine plus the three rulings into a step-by-step
-  implementation plan with the `## Premises` table. One row, one claim, one label. It writes the
-  plan only, never source, tests, config or migrations.
+- **Commit it reads:** `1328588c`. Citations resolve against that revision with
+  `git show 1328588c:<path>`, not against the working copy, which moves.
+- **Scope:** turn the adjudication's settled spine (§2), my six coding rulings (§3) and the operator's
+  three rulings (§4) into a step-by-step plan an implementer that cannot reason well can execute
+  without inferring anything. Carries the `## Premises` table, one row one claim one label. Writes
+  the plan only, never source, tests, config or migrations.
 - **Did it leave anything behind:** `ls tasks/mech-calendar-plan-2026-09-08.md`
 
-**Then:** one `fable-plan-reviewer` at xhigh (no Codex), adjudicate its findings, and **pause**.
+**Then:** one `fable-plan-reviewer` at xhigh (no Codex), weighted toward implementer-facing
+ambiguity rather than architecture, since the architecture is settled and the implementer is weak.
+Adjudicate its findings, then **pause before the first code commit**.
+
+⚠️ **CARRY INTO THE PLAN: GC IS CURRENTLY RUNNING ON ZERO OPEN INTEREST, and the cause is
+UNRESOLVED.** Measured 2026-09-08 on the live table. GC's latest snapshot has **0 of 1,312 strikes**
+with `open_interest > 0`, 0 with `volume > 0`, and `oi_coverage = 0`; ES on its latest has 4,499 of
+5,396 with OI (max 269,484). It is **not structural for GC**: over 7 days GC has 97,623 positive-OI
+rows, max 5,103. By hour, GC read `oi_coverage` ~0.999 with max OI 5,012 through 2026-09-04 20:00
+UTC, then no snapshots over the weekend and Labor Day, then **every snapshot from 2026-09-08 04:00
+UTC onward reads 0/0/0** across 16 snapshots and 8 hours.
+**The control that would refute the alarm has NOT been run:** GC's OI at 04:00-11:00 UTC on an
+ordinary Monday. If it reads zero there too, this is normal early-session behaviour on the Rithmic
+path and not an incident. The first session after a three-day weekend is exactly where an innocent
+explanation lives (a contract roll, or a daily OI delivery the holiday interrupted).
+🔑 **The plan requirement holds under BOTH answers**, so it is not gated on resolving this: the
+settled design ranks far expiration blocks by **OI share**, and that rule has nothing to work with
+whenever `oi_coverage` is 0. It needs an availability gate that makes the fact read unavailable
+rather than zero. `oi_coverage` is the system's own diagnostic for this and is already persisted.
 
 ⚠️ **Those two line counts are CORRECTIONS, and the instrument that produced the wrong ones is the
 one this repo's own tooling recommends.** I first reported 269 and 218, from
