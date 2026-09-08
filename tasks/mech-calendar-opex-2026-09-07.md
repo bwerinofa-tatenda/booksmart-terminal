@@ -282,7 +282,25 @@ property of the harness. The four facts a resume cannot re-derive:
 | Route | `codex-companion.mjs task --model gpt-6-astra --effort xhigh --write`, background Bash | `Agent` tool | `Agent` tool |
 | Report | `docs/mech-calendar/2026-09-07/design-codex.md` | `design-fable.md` | `design-fable.md` |
 | Reading | `d1cf776b` | `d1cf776b` | `45926575` |
-| Outcome | ✅ **complete**, 269 lines, 71KB | ⛔ **DIED**, HTTP 429 session limit on `claude-fable-5-1`, 218 lines, `STATUS: in progress` | running |
+| Outcome | ✅ **complete**, 377 lines, 71KB | ⛔ **DIED**, HTTP 429 session limit on `claude-fable-5-1`, 263 lines, `STATUS: in progress` | running |
+
+⚠️ **Those two line counts are CORRECTIONS, and the instrument that produced the wrong ones is the
+one this repo's own tooling recommends.** I first reported 269 and 218, from
+`(Get-Content $f | Measure-Object -Line).Lines`, which is the `wc -l` equivalent given in the
+PowerShell tool description. **It silently drops blank lines.** Measured on three files here:
+
+| File | `(Get-Content $f).Count` | `Measure-Object -Line` | Undercount |
+|---|---|---|---|
+| `design-codex.md` | **377** | 269 | 108 |
+| `fable-partial-ratelimited-2026-09-07.md` | **263** | 218 | 45 |
+| `briefs/design-council-brief.md` | **371** | 289 | 82 |
+
+The difference is exactly the blank-line count in each file, because `Measure-Object -Line` counts
+lines *within* each piped string and an empty string contains none. On prose, where about a quarter
+of lines are blank, it under-reports by a quarter. 🔑 **It never errors and always returns a
+plausible number**, which is the same silent-wrong-answer shape as the ruff `--no-cache` trap and the
+Bash no-op: nothing about the output says it is wrong. **Use `(Get-Content $f).Count`.** Leg A's own
+artifact check independently reported 377 for its report, which is what exposed this.
 
 ⛔ **Leg B's first dispatch was killed by a rate limit, and it was RE-DISPATCHED FRESH rather than
 resumed**, per `resume-a-dead-agent-or-dispatch-fresh`: a resume replays the dead context and its
@@ -298,6 +316,40 @@ report was sitting in the same directory under a guessable name. So the fresh br
 `design-codex.md` and the `dead-legs/` directory explicitly and forbids reading any `design-*` file
 but its own. **A council leg re-run after its partner has landed is not blind by default; it has to
 be made blind on purpose.**
+
+### Leg A landed: what it decided, and the two claims I checked myself
+
+It answers all six questions, overturns **none** of the 18 settled findings, and raises three scope
+qualifications. **Two of its claims are load-bearing enough that I verified them against source
+rather than accepting the label**, which is the same discipline that caught two of leg 4's errors.
+
+1. ✅ **CONFIRMED, and it is a real defect in my brief.** Leg A's disagreement 3 says the reading map
+   points at the wrong module for `MarketHoursSpec`. It does:
+   `briefs/design-council-brief.md:300` names `src/booksmart/products/profiles.py`, and
+   `grep "class MarketHoursSpec" src/` returns **exactly one** hit,
+   `src/booksmart/products/base.py:21`. AGENTS.md had it right and my brief did not.
+   ⚠️ **NOT fixed while leg B is in flight, deliberately.** Patching the brief mid-council would give
+   leg B better input than leg A had, and any disagreement between them would then be partly an
+   artifact of the input differing rather than of the models differing. Leg A self-corrected in one
+   grep, so the cost of leaving it is one probe. **Fix `:300` the moment leg B lands.**
+2. ✅ **CONFIRMED, and this is the finding that makes Q4 more than a parameter change.**
+   `brief_producer` is derived from the text provider at `orchestrator.py:2743-2745`
+   (`if brief_result.provider == "mech" and not directive_repaired`), and the mech candidate gate
+   consumes it at `:1379` (`mech_produced = self._mech_candidate_enabled and brief_producer ==
+   "mech"`). So a narrative mode whose provider is a real LLM would fail that gate and its candidate
+   would be dropped, however correct the directive underneath. **Adding the mode to the startup
+   validator alone would ship a silently non-emitting product.** Provenance has to be plumbed
+   explicitly, which is exactly what leg A's Q4 decides.
+
+⚠️ **Leg A ran with NO database access.** Its sanctioned catalog probe returned
+`permission denied while trying to connect to the docker API at npipe:////./pipe/docker_engine`. It
+handled that correctly, stating what a healthy catalog query returns and refusing to represent any
+database claim as measured, but it means **every one of its `observed` rows is attributed to the
+prior legs' samples and none is a re-measurement.** Its two `measured` rows of substance are an
+isolated AST execution of the OG fallback (2026-09-18 and 2026-10-16, confirming B2's defect
+arithmetic without claiming a trader ever saw either date) and its own artifact check. Whether leg B
+gets database access is therefore worth reading as a difference in what the two legs could see, not
+only in what they concluded.
 
 - **Scope given to both, identical:** the brief at
   `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`, passed BY REFERENCE, plus that

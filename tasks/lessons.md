@@ -8876,3 +8876,43 @@ in the other shell before believing it.
 Related: [[feedback-use-the-existing-instrument]], [[feedback-no-claim-without-a-command]],
 [[two-sessions-one-working-tree]].
 
+## 2026-09-08 - `Measure-Object -Line` drops blank lines, and the entry above recommends it
+
+⚠️ **This corrects the entry immediately above.** It closes by naming `Get-Content | Measure-Object`
+as one of the commands whose output "has to say something", and therefore as a safe thing to lead
+with. It does always say something. **What it says is wrong.**
+
+`(Get-Content $f | Measure-Object -Line).Lines` is the `wc -l` equivalent the PowerShell tool
+description itself prescribes. It **silently omits every blank line**. Measured on three files while
+recording the size of a council report:
+
+| File | `(Get-Content $f).Count` | `Measure-Object -Line` | Undercount |
+|---|---|---|---|
+| `docs/mech-calendar/2026-09-07/design-codex.md` | **377** | 269 | 108 |
+| `docs/mech-calendar/2026-09-07/dead-legs/fable-partial-ratelimited-2026-09-07.md` | **263** | 218 | 45 |
+| `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md` | **371** | 289 | 82 |
+
+The undercount equals the blank-line count exactly. The mechanism is that `-Line` counts lines
+*within each piped object*, and an empty string contains none, so every blank line contributes zero
+instead of one. A third method agrees with `.Count`: counting newline matches over the raw file text
+with a regex returned 377.
+
+**On prose it is off by about a quarter**, because roughly a quarter of lines in a Markdown document
+are blank. On dense code with few blank lines it is nearly right, which is worse: it is accurate
+often enough to be trusted and wrong exactly where documents are measured.
+
+🔑 **The correction to the rule above, and it is the part that generalises.** "Prefer a command whose
+empty output is impossible" is still right, and it is not sufficient. It only defends against a
+command that did not run. It does nothing against a command that ran and returned a **plausible
+wrong number**, which is the harder failure because there is no anomaly to notice at all. An empty
+return from `ruff` at least looks like something once you know to look; `269` looks like a line
+count. **A number needs a second method before it is a measurement**, and here the second method was
+free: leg A's own artifact check reported 377 for the file I had just called 269, and the
+disagreement is what exposed it.
+
+Use `(Get-Content $f).Count`. Where a count is going into a durable record, take it twice by
+different means.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[before-after-needs-a-concurrent-control]].
+
