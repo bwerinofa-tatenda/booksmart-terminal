@@ -297,7 +297,14 @@ Do not read these five reports in full. They total about 340KB and most of it is
 
 Source files worth opening yourself: `src/booksmart/ai/mech_directive.py` (`SynthInputs`,
 `_build_digest`), `src/booksmart/ai/mech_inputs.py` (`build_synth_inputs`),
-`src/booksmart/options/engine.py`, `src/booksmart/products/profiles.py` (`MarketHoursSpec`).
+`src/booksmart/options/engine.py`, `src/booksmart/products/base.py:21` (`MarketHoursSpec`).
+
+⚠️ **That last path read `src/booksmart/products/profiles.py` while both legs were running, and it
+was wrong.** `grep "class MarketHoursSpec" src/` returns exactly one hit and it is `products/base.py`.
+Corrected 2026-09-08, after both legs had finished, so that neither read a brief the other had not.
+Both legs found the right file on their own and neither reported being slowed by it, so the
+correction changes no answer; it is here so a later reader does not read a leg's `base.py` citation
+as a disagreement with the brief.
 
 The database is reachable and you should use it:
 

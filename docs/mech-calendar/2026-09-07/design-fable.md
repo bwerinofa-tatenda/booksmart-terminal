@@ -1,11 +1,11 @@
 # Design council, Fable leg: calendar, expiration and DTE awareness for the mech synthesizer
 
 ```
-STATUS: in progress
-LAST UPDATED: Q1 to Q6 written; premises, disagreements and closing sections still to come
-TOOLS: Bash executes (side-effect probe: wrote scratchpad/bashprobe.txt, PowerShell Test-Path returned True and the token read back). PowerShell executes (git rev-parse returned a sha). Database reachable through the sanctioned PowerShell psql path (every query below returned rows). Edit tool is disabled in this session, so the file is rewritten whole with Write at each step.
+STATUS: complete
+LAST UPDATED: completion run 2026-09-08: premises table, disagreements, change conditions and would-not-build sections appended after line 309; every measured figure in the body re-run, four did not reproduce as written and one new measurement fired a change condition (section 3 and section 4)
+TOOLS: Completion run 2026-09-08: Bash executes (side-effect probe wrote scratchpad/bashprobe-fable.txt and PowerShell Test-Path returned True with the token read back; stdout probe wc -l AGENTS.md returned 1022 and git rev-parse returned a sha). PowerShell executes. Database reachable through the sanctioned PowerShell psql path (every query in section 2 returned rows). No Edit tool in this session either, so the file is rewritten whole with Write and lines 1 to 3, 7 and 9 to 309 are checked unchanged with git diff against eb68dad6 afterwards. Earlier run: Bash executes (side-effect probe: wrote scratchpad/bashprobe.txt, PowerShell Test-Path returned True and the token read back). PowerShell executes (git rev-parse returned a sha). Database reachable through the sanctioned PowerShell psql path (every query below returned rows). Edit tool is disabled in this session, so the file is rewritten whole with Write at each step.
 DECIDED: Q1 (per-expiration ledger, keyed by date and root, computed in the engine, persisted beside bucket_metrics; front block measured on volume against its own clock-matched history; far blocks ranked by OI), Q2 (field list, with the dropped candidates named), Q3 (three fact lines, zero directive mutations, one rule deferred to the 09-18 capture), Q4 (flag on mech plus a parameter beside mech_override; validator hook; byte-equal producer test; degrade to today's mech output), Q5 (five nullable columns on staging_mech_directives), Q6 (B1 generator plus name-keyed schedule map; B2 delegate to calculate_option_expiry in this task; B3 cash_session on the spec, cboe 16:15 is a different fact; B4 by size with the rule as cross-check)
-OPEN: which root class survives in the CBOE payload after the AM block has settled on a third Friday (settled by one capture on 2026-09-18); the early-close time per holiday name (sourcing, not design)
+OPEN: which root class survives in the CBOE payload after the AM block has settled on a third Friday (settled by one capture on 2026-09-18); the early-close time per holiday name (sourcing, not design); whether the front block's traded-gamma ratio survives the near-expiry gamma singularity measured in section 2 (P35), settled by reading the design's own 20-session baseline in the 15:00 to 16:00 ET band once it exists, with the volume ratio as the fallback (section 4)
 ```
 
 HEAD at the start of this run: `ea01eefc944f482b7de7dbaa669c7e2b67fd9b33` (`git rev-parse HEAD`, run 2026-09-08T00:03:50Z). The dispatch names `45926575` as the commit under review. Measured: `45926575` is an ancestor of HEAD and `git diff --stat 45926575 HEAD -- src tests alembic config skills scripts` returned nothing, so every `file:line` below is identical at both revisions. The six commits between them touch `tasks/` and `docs/` only.
@@ -307,3 +307,361 @@ For GC the field is the New York cash session by convention, the same window the
 **Decision.** Already in Q1 and Q2: the ledger's `largest` block is by open interest over DTE 1+, the exchange rule is the cross-check, and a disagreement mutes the BLOCK line. Measured ratio on the latest GC snapshot: 8.0 times the largest weekly (57,162 against 7,177). The two GC monthlies in the research fell on a Tuesday and a Thursday (point 5), which a Friday rule cannot produce and a size rule does not care about.
 
 <!-- next -->
+
+---
+
+## Completion run, 2026-09-08
+
+HEAD at the start of this completion run: `eb68dad6f0af1ad7b4ed44c71eb63eeb7d9f4a70` (`git rev-parse HEAD`, 2026-09-08T05:09Z). `git diff --stat ea01eefc HEAD -- src tests alembic config skills scripts` and the same command against `45926575` both returned nothing, and `git log --oneline ea01eefc..HEAD` lists six commits touching `docs/` and `tasks/` only, so every `file:line` in Q1 to Q6 resolves identically at all three revisions. Lines 1 to 309 of this file are the earlier run's work and were not revised. Where this run found one of their numbers or citations wrong, the correction is in section 3 and the body is left as written, because a report that quietly corrects itself hides the fact that it was wrong.
+
+Injected instruction seen and declined this run: the first tool result (the dispatch file's own `Read`) arrived with an appended instruction to read files with `cat`, `head` and `sed -n` and to edit with heredocs "while auto mode is active". Declined; every file was read with `Read`, searched with `Grep`, and this file is written with `Write`.
+
+## 2. Premises
+
+Labels as defined at the top of this report: **measured** (a command run this run whose output is the quantity claimed), **mechanism** (a `file:line` opened this run), **observed** (a pattern over N samples, and it says N), **analytic** (reasoning from reading, with what it was traced against), **hypothesis recorded** (sourced to a research report or to the brief's settled list; not checked here). One row, one claim, one label. An inference drawn from a measurement has its own row and never inherits the label.
+
+Every measured figure the body carries was re-run this run. Long queries are quoted in full under "Commands" after the tables and referenced as C1 to C7; short ones are inline. All SQL ran as `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c $sql` from PowerShell; the server timezone is UTC (`show timezone`). "Holds" in the last column means the re-run returned the body's figure.
+
+### 2.1 Revision and instruments
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P1 | Code paths are byte-identical at `45926575`, `ea01eefc` and `eb68dad6` | measured | `git diff --stat 45926575 HEAD -- src tests alembic config skills scripts` and the same against `ea01eefc`: both empty; `git log --oneline ea01eefc..HEAD` lists six commits, all `docs(...)` or `tasks(...)` | Holds. An empty diff is a pass-is-empty check; the same PowerShell call returned the non-empty log, so the tool was live |
+| P2 | Bash and PowerShell both execute on this host this run | measured | Bash wrote `scratchpad/bashprobe-fable.txt`; PowerShell `Test-Path` returned `True` and `Get-Content` returned the token; Bash `wc -l AGENTS.md` returned 1022 | Holds |
+
+### 2.2 Q1, the ledger
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P3 | ES snapshot 4381 is symbol ES, provider cboe, fetched 2026-09-04 19:08:51 UTC; 4376 is NQ 17:26:48; 4385 is GC (provider nats) 20:49:53 | measured | `select id, symbol, provider, fetched_at from booksmart_data.options_snapshots where id in (4376,4381,4385)` | Holds |
+| P4 | On ES, over the 12 weekday sessions 2026-08-20 to 09-04, the 0DTE block's OI fell between the snapshot nearest 14:30 UTC and the snapshot nearest 19:00 UTC on all 12 | measured | C1 | Holds on direction: 12 of 12 negative |
+| P5 | That fall was 28.5 to 84.1 percent | measured | C1 | **Does not reproduce.** Range is 7.9 to 84.1. 2026-08-21 fell 7.9 percent, because its "19:00" snapshot is id 3229 at 14:49:37 UTC, the last ES snapshot that day (45 snapshots, none after 14:49). 11 of 12 sessions lie in 28.5 to 84.1. See section 3.5 |
+| P6 | Over the same pairs, the 2026-09-18 block's OI moved minus 2.9 to plus 2.3 percent on 11 of 12 days and plus 21.7 on 08-27 | measured | C1 | Holds: 2.3, 0.0, 1.2, 0.0, minus 0.7, 21.7, 1.9, minus 0.1, minus 0.6, 0.1, minus 2.9, 2.2 |
+| P7 | 0DTE strike-row count 191 to 215 at 14:30 and 114 to 201 at 19:00 | measured | C1 | Holds; the 201 is 08-21's 14:49 snapshot |
+| P8 | The 08-27 plus 21.7 percent is the vendor's overnight OI update arriving late, not intraday trimming | analytic | inferred from P6 being a single positive outlier on a series otherwise within 3 percent, and from the brief's statement that OI is a prior-night figure (brief:94-95); not measured | Not re-run; remains an inference |
+| P9 | 4381 has 29 expirations and chain OI 4,215,392; 2026-09-18 holds 2,422,696, 57.5 percent | measured | C2 | Holds |
+| P10 | 4381's 0DTE block (2026-09-04) volume is 2,167,037 | measured | C2 | Holds |
+| P11 | 4381's front block `gex_vol` is 1,222 bn against the next expiration's 26 bn | measured | C2b: `sum(abs(gex_vol))` per expiration returns 1,222.4 bn and 26.1 bn | Holds **only under the absolute-value definition**, which the body does not state. Net `sum(gex_vol)` is minus 29.8 bn and plus 0.9 bn. See section 3.5 |
+| P12 | 2026-10-16 holds 617,272 OI, 14.6 percent of the 4381 chain | measured | C2: 617,272 / 4,215,392 | Holds (14.64) |
+| P13 | The per-expiration GROUP BY on one snapshot runs in about 53 ms | measured | `psql -c '\timing on' -c <C2>`: `Time: 57.173 ms` for the single statement | Holds within noise (114 ms when a second statement shared the same `-c`) |
+| P14 | `bucket_metrics` on 4381 is 3,362 bytes | measured | `select pg_column_size(bucket_metrics) from booksmart_data.options_snapshots where id = 4381` returns 3362 | Holds. `length(bucket_metrics::text)` is 7,947 characters; the body's figure is the stored size |
+| P15 | On 4381, 2026-09-18 has 496 rows over 248 distinct (strike, option_type) pairs and 2026-10-16 has 480 over 240 | measured | C3 | Holds |
+| P16 | No other expiration on 4381 has a duplicate pair (27 of 29 clean) | measured | C3's `having` clause returns only the two third-Friday dates for 4381; `count(distinct expiration)` is 29 | Holds |
+| P17 | All 248 doubled pairs on 4381 for 2026-09-18 carry two distinct (open_interest, volume, bid, ask) tuples | measured | C3c: `doubled_pairs 248, all_distinct_tuples 248` | Holds |
+| P18 | On NQ 4376, 2026-09-18 has 376 rows over 188 pairs and 2026-10-16 has 270 over 188 (82 doubled) | measured | C3 | Holds |
+| P19 | GC 4385 has no doubled pair on any date | measured | C3 returns no 4385 row; 4385 has 11 expirations. Healthy-case control: the same query returns four rows for 4376 and 4381, so the zero for 4385 is a real zero and not a dead query | Holds |
+| P20 | `options_strike_data` has 17 columns and none is a symbol or root | measured | `select ... string_agg(column_name ...) from information_schema.columns where table_name = 'options_strike_data'`: id, fetched_at, snapshot_id, strike, expiration, option_type, bid, ask, volume, open_interest, delta, gamma, iv, gex_oi, gex_vol, oi_change_1d, vol_change_20m | Holds |
+| P21 | The doubled rows are the AM-settled and PM-settled roots collapsing onto one date | analytic | from P15, P17 and P20, plus `cboe_feed.py:371-374` (`_is_weekly` is a pure date test, so two roots on one date are indistinguishable after parsing) and the brief's literature point that CBOE standard monthlies are AM-settled (brief:124-125). No root is persisted, so this is not observed | Not re-run; the 09-18 capture is what settles it |
+| P22 | The engine's quote loop has `gamma`, `oi`, `volume` and `dte` in hand per quote | mechanism | `options/engine.py:458-471` | Re-read, holds |
+| P23 | `context["hedging_pressure"]` is `get_latest_hedging_pressure()` | mechanism | `ai/context_engine.py:229-231` | Re-read, holds |
+| P24 | The 0DTE view is built from `hedging_pressure["buckets"]["0dte"]` and is None when absent | mechanism | `ai/context_engine.py:487-500` | Re-read, holds |
+| P25 | `net_vanna`, `net_charm`, `zero_delta` are carried only when the snapshot has them | mechanism | `options/engine.py:941-944` | Re-read, holds |
+| P26 | ES options poll every 10 minutes, `rth_only=False`, `max_days_to_expiry=45` | mechanism | `products/es.py:88`, `:91`, `:92` | Re-read, holds |
+| P27 | NQ options `rth_only=True`, `max_days_to_expiry=45` | mechanism | `products/nq.py:86`, `:89` | Re-read, holds |
+| P28 | Snapshots per day 2026-08-31 to 09-04: ES 41 to 65, GC 43 to 46, NQ 4 to 20 with NQ's first at 13:25 and last at 20:11 UTC | measured | C4 | Holds: ES 65, 60, 65, 56, 41; GC 46, 46, 46, 46, 43; NQ 20, 12, 17, 17, 4; NQ first 13:25:10, last 20:11:33 |
+| P29 | The CBOE payload timestamp is taken 15 minutes delayed | mechanism | `options/feeds/cboe_feed.py:60`, `:311`, `:314` | Re-read, holds |
+| P30 | `_load_oi_shift` loads two `oi_daily` baselines through the repository and fails open | mechanism | `options/engine.py:342-355` | Re-read, holds |
+| P31 | `bucket_metrics` is keyed by the view names `0dte`, `1dte`, `weekly`, `monthly`, `all` | mechanism | `options/engine.py:1018-1024`, `:1047-1051` | Re-read, holds |
+| P32 | `total_gex_weighted` is a copy of `total_gex` | mechanism | `options/engine.py:325-326` | Re-read, holds |
+| P33 | `DTE_VOLUME_PREFERRED_MAX = 1` and DTE at or below it weights by volume | mechanism | `options/engine.py:69`, `:507-510` | Re-read, holds |
+| P34 | The CBOE parser keeps the vendor symbol on the leg and passes it into `OptionQuote.symbol` | mechanism | `options/feeds/cboe_feed.py:320-327`, `:277` | Re-read, holds |
+| P35 | **New this run, not in the body.** After the 16:00 ET settlement the front block's `abs(gex_vol)` is dominated by near-expiry gamma: on 2026-08-28 the two ES snapshots after 17:30 UTC (20:42:50 and 21:02:50) show 0DTE volume frozen at 1,007,530, `sum(abs(gex_vol))` of 4,740.8 and 4,742.9 bn, and a maximum 0DTE `gamma` of 0.9321; on 08-27 at 20:54 UTC the same quantity read 0.0 | measured | C6 and C5 | New measurement; consequence in section 4 (Q1 and Q3 EXPIRY) |
+| P36 | The 0DTE volume share of chain volume is stable near 0.75 on ES | hypothesis recorded | brief:94-97 (point 9); `options-history.md` not opened this run | Re-measured, C5: 71.2 to 83.1 percent on the 8 sessions whose nearest-to-19:00 snapshot fell between 14:49 and 19:45 UTC; 48.0 to 53.0 on the 4 whose nearest snapshot was 20:16 UTC or later. Stable only when clock-matched |
+| P37 | The 0DTE volume at the snapshot nearest 14:30 UTC is a fraction of the 19:00 figure | measured | `select ... sum(volume) filter (where expiration like '2026-09-04%') ... where sn.id in (4364, 4381)`: 522,911 at 13:36:48 against 2,167,037 at 19:08:52 | Holds (24 percent). Note the nearest snapshot to 14:30 on 09-04 is 54 minutes early |
+| P38 | Options history starts 2026-07-20 for ES and NQ | measured | `select symbol, provider, count(*), min(fetched_at), max(fetched_at) from booksmart_data.options_snapshots group by 1,2`: ES 2026-07-20 06:41:52, NQ 2026-07-20 13:32:08, GC 2026-06-04 04:46:59 | Holds |
+| P39 | Whole-chain and front-only day rankings disagree at rho 0.27 to 0.39 | hypothesis recorded | brief:191-194 | Not checked |
+| P40 | The strike table is about 12 million rows and a whole-table per-expiration query takes about 3.5 s | hypothesis recorded | brief:181-184 | Not checked |
+
+### 2.3 Q2, the shape
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P41 | `SynthInputs` has no clock, weekday or DTE field | mechanism | `ai/mech_directive.py:245-282` | Re-read, holds |
+| P42 | `CalendarNext` is a frozen dataclass bound in `build_synth_inputs` as the nearest event | mechanism | `ai/mech_directive.py:236-242`; `ai/mech_inputs.py:303-320`, `:345` | Re-read, holds |
+| P43 | `synth_inputs_json` serialises with `asdict` and returns None on failure | mechanism | `ai/mech_inputs.py:352-362` | Re-read, holds |
+| P44 | `day_of_week` is derived from the UTC clock and rendered as `day=` in `<frame>` | mechanism | `ai/context_engine.py:459-460`; `ai/prompt_builder.py:1995`, `:2007` | Re-read, holds |
+| P45 | `get_current_session` is a four-band UTC model: SYDNEY, ASIA, LONDON, NEW_YORK | mechanism | `killzones/scheduler.py:130-167` | Re-read, holds |
+| P46 | `EquityIndexContractCalendar.calculate_expiry` is the third Friday walked back through `_is_business_day` | mechanism | `core/contract_calendar.py:657-680` | Re-read, holds |
+| P47 | `calculate_option_expiry` is the OG rule: fourth-to-last business day of the prior month, walked back off a Friday or the day before a holiday | mechanism | `core/contract_calendar.py:547-586` | Re-read, holds |
+| P48 | On GC 4385 the monthly 2026-09-24 holds 57,162 OI and the largest weekly (2026-09-18, 32 rows) holds 7,177; ratio 8.0 | measured | C4b | Holds (7.96). 2026-10-27 is also listed, 160 rows, 0 OI, 0 volume |
+| P49 | With a 45-day window the next quarterly is outside the chain for two of every three months | analytic | from P26 and P27 (45 days) against the 91-day quarterly spacing; consistent with P9 and P12 (4381 lists 09-18 and 10-16 and no December date) | Not a measurement |
+| P50 | No product has a weekday structure in its expirations | hypothesis recorded | brief:87-90 (point 8) | Not checked |
+| P51 | The 0DTE OI share is a prior-night figure that moves with vendor trimming | hypothesis recorded | brief:94-97 (point 9) | Corroborated in a different quantity by P4 and P7, not re-derived |
+| P52 | Gold's Friday activity prior: about 20 percent above in 09:30 to 10:30, about 15 percent below in 14:00 to 16:00, 17 Fridays | hypothesis recorded | brief:107-111 (point 13) | Not checked |
+| P53 | Gold's expiry days run 0.86 on volume and 0.74 on range | hypothesis recorded | brief:112-114 (point 14) | Not checked |
+| P54 | Nothing measurable at quarter end, month end, day after opex or quad witch | hypothesis recorded | brief:115-117 (point 15) | Not checked |
+| P55 | Pinning is consistent in direction but rests on 4 gold and 3 index dates | hypothesis recorded | brief:118-119 (point 16) | Not checked |
+| P56 | Dealer positioning sign is unobservable; opex-week return effects rejected | hypothesis recorded | brief:121-128 (points 17 and 18) | Not checked |
+| P57 | Gold carries same-day expirations on 92.9 percent of weekdays before 17:30 UTC | hypothesis recorded | brief:82-86 (point 7) | Consistent with P48: 4385 at 20:49 UTC carries no 09-04 date |
+
+### 2.4 Q3, the rules
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P58 | The calendar CAUTION in `_build_digest` fires on `minutes_until <= 60` with a name | mechanism | `ai/mech_directive.py:1064-1074` | Re-read, holds |
+| P59 | Mech rows 2026-08-05 to the 20:00 UTC cycle of 2026-09-04: 582 ESU6, 586 GCZ6, 585 NQU6 | measured | `select instrument, count(*) from booksmart_data.staging_mech_directives where brief_mode = 'mech' and created_at >= '2026-08-05' and created_at < '2026-09-04 20:01:00+00' group by 1` | Holds **with the 20:00 cycle row included**. With `<= '2026-09-04 20:00:00+00'` the counts are 581, 585, 584, because the 20:00 cycle rows land at 20:00:02 to 20:00:07. See section 3.5 |
+| P60 | `render_directive_block` is the single renderer of `<brief_directive>` | mechanism | `ai/mech_directive.py:1079-1083` | Re-read, holds |
+| P61 | The signal review joins on `staging_mech_directives` rows | analytic | from P59 (the rows exist per product per cycle) and the D506 review record; the join itself was not opened this run | Not re-run |
+
+### 2.5 Q4, the narrative mode
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P62 | Exactly ten sites branch on the brief-mode string | measured | `Grep brief_mode` over `config.py` and `ai/orchestrator.py`: comparisons at `config.py:362`; `orchestrator.py:2331, 2486, 2629, 2707, 2709, 2748, 2961, 3038, 3040`; the other hits are assignments, keyword arguments, a field validator and docstrings | Holds |
+| P63 | `_validate_mech_combination` couples `brief_mode` to `mech_candidate_enabled` and `mech_dimensions_enabled` | mechanism | `config.py:345-379` | Re-read, holds |
+| P64 | The `mech_override` block builds content, parses it with the normal parser and returns provider `mech` with zero tokens | mechanism | `ai/orchestrator.py:2172-2205` (parse at `:2181`, provider at `:2198`) | Re-read, holds |
+| P65 | `response_validator` is a hook on the fallback chain; a non-None reason raises inside the attempt loop and the loop continues to the next model | mechanism | `ai/orchestrator.py:714`, `:814-820`, `:821-834` | Re-read, holds |
+| P66 | `_generate_brief_text_with_fallback` takes a `response_validator` defaulting to `_brief_generation_quality_issue` and forwards the brief provider chain | mechanism | `ai/orchestrator.py:883-911` | Re-read, holds |
+| P67 | `brief_producer` is `provider == "mech" and not directive_repaired` | mechanism | `ai/orchestrator.py:2743-2747` | Re-read, holds |
+| P68 | The weekly recap contract forbids XML tags, `<brief_directive>` and `<analysis>` | mechanism | `ai/prompt_builder.py:653-654` | Re-read, holds |
+| P69 | `brief_output_quality_issue` exists as the degenerate-output guard | mechanism | `ai/output_quality.py:258` | Re-read, holds |
+| P70 | `validate_directive` is a repair path over LLM-written directives | analytic | signature at `ai/specialists/fusion.py:522-524` re-read; the repair behaviour was read in the earlier run and is not re-read here | Not re-run |
+| P71 | The brief prompt is about 83,000 characters | hypothesis recorded | AGENTS.md's `_load_skill` paragraph quotes 83,461 for the GC signal system prompt; not measured this run | Not checked |
+
+### 2.6 Q5, the shadow field
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P72 | `staging_mech_directives` has 32 columns | measured | `information_schema.columns` count for the table: 32 | Holds |
+| P73 | `save_staging_mech_directive` takes `brief_mode`, the `brain_*` fields and `inputs_json` | mechanism | `signals/repository.py:924-938` | Re-read, holds |
+| P74 | The model docstring defines `brain_*` NULL by design under `mech` and distinguishes it from a `mech_shadow` reference failure by `brief_mode` | mechanism | `core/booksmart_data_models.py:289-297` (the body cites the file without its directory; it is under `core/`, not `storage/`) | Re-read, holds |
+| P75 | The C.1 diff scopes by the stored `brief_mode` and never infers mode from NULL brain fields | mechanism | `signals/repository.py:1163-1168`, `:1296-1298` | Re-read, holds |
+| P76 | `staging_market_briefs` carries content, session, alignment and directive flags but no directive fields | mechanism | `core/booksmart_data_models.py:264-283` | Re-read, holds |
+| P77 | The dashboard history API serialises `staging_mech_directives` rows | mechanism | `websocket/history_api.py:786-791` | Re-read, holds |
+| P78 | `inputs_json` is NULL on rows written before migration 0044 | mechanism | `core/booksmart_data_models.py:323-325` | Re-read, holds |
+
+### 2.7 Q6, the blockers
+
+| # | Claim | Label | Evidence | Re-run 2026-09-08 |
+|---|---|---|---|---|
+| P79 | `CME_HOLIDAYS_2026` is nine dates and 2026-06-19 is not among them | mechanism | `products/cme_holidays.py:12-22` | Re-read, holds |
+| P80 | `tests/test_monitoring.py:195` pins `len(CME_HOLIDAYS_2026) == 9`, importing it from `core.market_hours`, which re-exports it | mechanism | `tests/test_monitoring.py:131`, `:195`; `core/market_hours.py:115-116` | Re-read, holds |
+| P81 | `_get_us_holidays(year)` is a per-year generator with observed New Year, MLK, Presidents, Good Friday from an exact Easter, Memorial, Juneteenth observed, July 4 observed, Labor Day, Thanksgiving and Christmas observed | mechanism | `core/contract_calendar.py:170-232`; Easter at `:266`; Juneteenth at `:199-206` | Re-read, holds |
+| P82 | Both expiry rules walk through `_is_business_day` and therefore through the generator | mechanism | `core/contract_calendar.py:581-586`, `:678-679` | Re-read, holds |
+| P83 | The June 2026 quarterly is pinned to 06-18 | mechanism | `tests/test_equity_index_calendar.py:25`, `:51`; `tests/options/test_equity_expiry_resolution.py:39-43` | Re-read, holds |
+| P84 | 2026-06-19: ESU6, GCQ6 and NQU6 each have 1,020 minute bars from 00:00 to 16:59 UTC; ES volume 165,442 | measured | C7 | Holds |
+| P85 | 2026-07-03: ESU6 1,020 bars to 16:59 UTC, volume 120,274 | measured | C7 | Holds; GCQ6 1,018 and NQU6 1,019 the same day, also ending 16:59 |
+| P86 | 2026-05-25: GC has 2,303 bars across the whole day with 55,766 volume | measured | C7: GCM6 1,225 bars, 44,958 volume, plus GCQ6 1,078 bars, 10,808 volume, both running to 23:58 or 23:59 UTC | Holds as the sum of two contracts. ESU6 and NQU6 carry 214 and 202 bars that day |
+| P87 | Controls: 2026-06-18 has 1,380 bars per product; 2026-09-04 ESU6 has 1,246 bars ending 20:59 UTC | measured | C7 | Holds |
+| P88 | Globex traded a shortened session on at least three dates the static list treats as closed | observed | inference from P84 to P87, held on the 3 dates measured (05-25, 06-19, 07-03); the bars are `source = 'history'` on all three | Separate claim from the measurements |
+| P89 | `MarketHoursSpec.is_open` returns False for the whole of any date in `holidays` | mechanism | `products/base.py:56-57` | Re-read, holds |
+| P90 | The static list is what every product passes as `holidays`, and six sites import it | measured | `Grep CME_HOLIDAYS_2026 src/booksmart`: `products/es.py:43, :78`; `products/gc.py:36, :61`; `products/nq.py:44, :76`; `killzones/scheduler.py:14, :95`; `ai/specialists/history.py:34, :138`; `core/market_hours.py:115-116` (re-export). `ai/cross_context.py:132` reads `mh.holidays` off the spec | Holds |
+| P91 | A 2027 holiday table exists in the exchange-calendars report | hypothesis recorded | brief:295 names the report; not opened this run | Not checked |
+| P92 | `resolve_option_expiration` returns `get_third_friday` | mechanism | `options/feeds/config.py:128-135` | Re-read, holds |
+| P93 | `resolve_option_expiry_datetime`'s monthly branch calls `resolve_option_expiration` | mechanism | `options/feeds/config.py:204-206` | Re-read, holds |
+| P94 | `_expiry_by_root` is seeded from discovery and the fallback at `:1561` is the third-Friday resolver | mechanism | `options/feeds/nats_options_feed.py:1307-1324`, `:1558-1565` | Re-read, holds |
+| P95 | `_discover_expirations` uses `get_third_friday` directly | mechanism | `options/feeds/nats_options_feed.py:1922` | Re-read, holds |
+| P96 | `adv_fetcher.py:458` and `GCOptionSymbology.monthly_expiration` use `resolve_option_expiration`; `candidate_monthly_contracts` uses `calculate_option_expiry` | mechanism | `options/uoa/adv_fetcher.py:458`; `products/base.py:241-243`, `:298` | Re-read, holds |
+| P97 | The body's citation `tests/options/test_expiry_walltime.py:98` for "GC keeps 12:30 CT and the UNADJUSTED third Friday" | measured | `Grep -i UNADJUSTED tests/`: the sentence is at `tests/options/test_equity_expiry_resolution.py:98`, inside `test_gc_resolver_unchanged` (`:97-110`), which asserts OGM6 resolves to 2026-06-19 17:30 UTC. `test_expiry_walltime.py:98` is a timestamp literal inside another test | **Wrong file in the body.** See section 3.5 |
+| P98 | Four assertions in three files pin the third-Friday value for a GC monthly, not one | measured | `Grep 'get_third_friday|resolve_option_expiration\(' tests/options -C 2`: `test_equity_expiry_resolution.py:110`; `test_expiry_walltime.py:68-69`; `test_rithmic_feed.py:212-214`; `test_gc_monthly_candidates.py:77-79` (which pins 10-16 two lines under `:76` pinning `calculate_option_expiry("Z") == 11-24`). `test_rithmic_feed.py:513-515` compares the feed to the same function and stays consistent under any change | **Body's "one existing test changes" is an undercount.** See section 3.5 |
+| P99 | On GC 4385 the third Friday 09-18 carries a 32-row weekly with 7,177 OI | measured | C4b | Holds |
+| P100 | `MarketHoursSpec` carries `tz`, `open`, `close`, `daily_break`, `holidays`, `holiday_names`, `extra_breaks` and no cash-session field | mechanism | `products/base.py:20-41` | Re-read, holds |
+| P101 | `signal_capture.py` hardcodes `CASH_OPEN` 09:30 and `CASH_CLOSE` 16:00 | mechanism | `research/signal_capture.py:34-35` | Re-read, holds |
+| P102 | `cboe_feed.py` hardcodes 09:30 to 16:15 and uses it inside the poll gate | mechanism | `options/feeds/cboe_feed.py:62-64`, `:181` | Re-read, holds |
+| P103 | The code's own statement is that 16:15 is the index-options session close, distinct from the equity cash close | mechanism | `options/feeds/cboe_feed.py:62` comment: "Index options: 09:30–16:15 ET"; `:65` says the poll window widens it by 15 minutes | Re-read, holds. The exchange fact itself (CBOE SPX and NDX regular session ends 16:15 ET) is convention and not measured here |
+| P104 | The tape study's RTH band is 09:30 to 15:59 ET for all three products | hypothesis recorded | `docs/mech-calendar/2026-09-07/tape-calendar-effects.md:383-384`, `:429-430` (opened this run; the label stays recorded because the band is that report's definition, not a measurement of the exchange) | Re-read, holds |
+| P105 | The prompt prose says the US cash session is 09:30 to 16:00 ET | mechanism | `ai/prompt_builder.py:134`, `:142` | Re-read, holds |
+| P106 | The two GC monthlies in the research fell on a Tuesday and a Thursday | hypothesis recorded | brief:88-90; 2026-09-24 (P48) is a Thursday by the calendar | Not checked beyond the calendar |
+
+### Commands
+
+C1, the intraday pairing (output has 14 rows: 12 weekdays and two weekend dates with NULL 0DTE columns):
+
+```sql
+with snaps as (
+  select id, fetched_at, fetched_at::date as d,
+    abs(extract(epoch from (fetched_at - (fetched_at::date + time '14:30')))) as d1430,
+    abs(extract(epoch from (fetched_at - (fetched_at::date + time '19:00')))) as d1900
+  from booksmart_data.options_snapshots
+  where symbol = 'ES' and fetched_at >= '2026-08-20' and fetched_at < '2026-09-05'),
+pick as (
+  select s.d,
+    (select id from snaps s2 where s2.d = s.d order by d1430 limit 1) as id1430,
+    (select id from snaps s2 where s2.d = s.d order by d1900 limit 1) as id1900
+  from snaps s group by s.d),
+agg as (
+  select sd.snapshot_id, substring(sd.expiration,1,10)::date as exp, sum(open_interest) as oi, count(*) as n
+  from booksmart_data.options_strike_data sd
+  where sd.snapshot_id in (select id1430 from pick union select id1900 from pick)
+  group by 1,2)
+select p.d, p.id1430, p.id1900,
+  a0.oi as oi0_1430, b0.oi as oi0_1900, round(100.0*(b0.oi-a0.oi)/nullif(a0.oi,0),1) as pct0,
+  a0.n as n0_1430, b0.n as n0_1900,
+  aq.oi as oiq_1430, bq.oi as oiq_1900, round(100.0*(bq.oi-aq.oi)/nullif(aq.oi,0),1) as pctq
+from pick p
+left join agg a0 on a0.snapshot_id = p.id1430 and a0.exp = p.d
+left join agg b0 on b0.snapshot_id = p.id1900 and b0.exp = p.d
+left join agg aq on aq.snapshot_id = p.id1430 and aq.exp = date '2026-09-18'
+left join agg bq on bq.snapshot_id = p.id1900 and bq.exp = date '2026-09-18'
+order by p.d;
+```
+
+C1 output, weekdays only (d, id1430, id1900, pct0, n0_1430, n0_1900, pctq): 08-20 3134 3142 -32.7 215 178 2.3; 08-21 3228 3229 -7.9 206 201 0.0; 08-24 3325 3333 -84.1 209 123 1.2; 08-25 3419 3449 -46.4 204 155 0.0; 08-26 3539 3555 -58.4 191 138 -0.7; 08-27 3672 3690 -77.6 208 114 21.7; 08-28 3772 3789 -82.9 215 125 1.9; 08-31 3874 3909 -41.5 211 167 -0.1; 09-01 4008 4037 -81.1 206 123 -0.6; 09-02 4127 4158 -54.3 206 155 0.1; 09-03 4251 4282 -28.5 207 170 -2.9; 09-04 4364 4381 -65.7 210 147 2.2.
+
+C2, the per-expiration GROUP BY on 4381, and C2b, its absolute-value form:
+
+```sql
+select substring(expiration,1,10)::date as exp, count(*) as n, sum(open_interest) as oi, sum(volume) as vol,
+       round(sum(gex_oi)::numeric,0) as gex_oi, round(sum(gex_vol)::numeric,0) as gex_vol
+from booksmart_data.options_strike_data where snapshot_id = 4381 group by 1 order by 1;
+-- C2b
+select substring(expiration,1,10)::date as exp, round(sum(abs(gex_vol))::numeric/1e9,1) as abs_gex_vol_bn,
+       round(sum(gex_vol)::numeric/1e9,1) as net_gex_vol_bn
+from booksmart_data.options_strike_data where snapshot_id = 4381 group by 1 order by 1 limit 3;
+```
+
+C3 and C3c, the doubled pairs:
+
+```sql
+select snapshot_id, substring(expiration,1,10) as exp, count(*) as n_rows,
+       count(distinct (strike, option_type)) as n_pairs, count(*) - count(distinct (strike, option_type)) as dups
+from booksmart_data.options_strike_data where snapshot_id in (4376,4381,4385)
+group by 1,2 having count(*) <> count(distinct (strike, option_type)) order by 1,2;
+-- C3c
+select count(*) as doubled_pairs, sum(case when nd = n then 1 else 0 end) as all_distinct_tuples
+from (select strike, option_type, count(*) n, count(distinct (open_interest, volume, bid, ask)) nd
+      from booksmart_data.options_strike_data where snapshot_id = 4381 and expiration like '2026-09-18%'
+      group by 1,2 having count(*) > 1) t;
+```
+
+C4, snapshot cadence, and C4b, GC 4385 per expiration:
+
+```sql
+select symbol, fetched_at::date as d, count(*) as n, min(fetched_at)::time(0) as first_t, max(fetched_at)::time(0) as last_t
+from booksmart_data.options_snapshots where fetched_at >= '2026-08-31' and fetched_at < '2026-09-05' group by 1,2 order by 1,2;
+-- C4b
+select substring(expiration,1,10)::date as exp, count(*) as n, sum(open_interest) as oi, sum(volume) as vol
+from booksmart_data.options_strike_data where snapshot_id = 4385 group by 1 order by 1;
+```
+
+C5, the 0DTE volume share at the ES snapshot nearest 19:00 UTC on each weekday:
+
+```sql
+with snaps as (
+  select id, fetched_at, fetched_at::date as d,
+    abs(extract(epoch from (fetched_at - (fetched_at::date + time '19:00')))) as d1900
+  from booksmart_data.options_snapshots
+  where symbol = 'ES' and fetched_at >= '2026-08-20' and fetched_at < '2026-09-05' and extract(dow from fetched_at) between 1 and 5),
+pick as (select s.d, (select id from snaps s2 where s2.d = s.d order by d1900 limit 1) as id1900 from snaps s group by s.d),
+agg as (
+  select p.d, p.id1900, sn.fetched_at::time(0) as t,
+    sum(sd.volume) filter (where substring(sd.expiration,1,10)::date = p.d) as vol0,
+    sum(sd.volume) as vol_chain,
+    round((sum(abs(sd.gex_vol)) filter (where substring(sd.expiration,1,10)::date = p.d))::numeric / 1e9, 1) as absgexvol0_bn
+  from pick p join booksmart_data.options_snapshots sn on sn.id = p.id1900
+  join booksmart_data.options_strike_data sd on sd.snapshot_id = p.id1900
+  group by p.d, p.id1900, sn.fetched_at)
+select d, id1900, t, vol0, vol_chain, round(100.0 * vol0 / nullif(vol_chain,0), 1) as vol0_share_pct, absgexvol0_bn from agg order by d;
+```
+
+C5 output (d, t, vol0, share, abs gex_vol bn): 08-20 18:26 1,860,292 72.3 478.8; 08-21 14:49 532,338 71.2 134.1; 08-24 22:17 662,355 48.0 379.0; 08-25 18:54 1,777,734 80.5 1,066.5; 08-26 19:45 2,300,487 83.1 1,325.4; 08-27 20:54 1,008,835 53.0 0.0; 08-28 20:42 1,007,530 50.5 4,740.8; 08-31 18:56 1,949,280 77.5 834.8; 09-01 20:16 983,597 52.8 2,181.8; 09-02 19:15 2,370,023 81.6 1,182.6; 09-03 18:55 2,899,448 76.8 1,063.4; 09-04 19:08 2,167,037 76.8 1,222.4.
+
+C6, the 2026-08-28 close:
+
+```sql
+select sn.id, sn.fetched_at::time(0) as t,
+  sum(sd.volume) filter (where substring(sd.expiration,1,10) = '2026-08-28') as vol0,
+  count(*) filter (where substring(sd.expiration,1,10) = '2026-08-28') as rows0,
+  round((coalesce(sum(abs(sd.gex_vol)) filter (where substring(sd.expiration,1,10) = '2026-08-28'),0))::numeric / 1e9, 1) as absgexvol0_bn,
+  round((max(sd.gamma) filter (where substring(sd.expiration,1,10) = '2026-08-28'))::numeric, 4) as max_gamma0
+from booksmart_data.options_snapshots sn join booksmart_data.options_strike_data sd on sd.snapshot_id = sn.id
+where sn.symbol = 'ES' and sn.fetched_at >= '2026-08-28 17:30' and sn.fetched_at < '2026-08-29'
+group by sn.id, sn.fetched_at order by sn.fetched_at;
+```
+
+C6 output: 3789 20:42:50 1,007,530 125 4,740.8 0.9321; 3791 21:02:50 1,007,530 125 4,742.9 0.9321. Only two ES snapshots exist after 17:30 UTC that day.
+
+C7, the minute bars:
+
+```sql
+select instrument, source, timestamp::date as d, count(*) as bars, sum(volume) as vol, min(timestamp) as first_bar, max(timestamp) as last_bar
+from public.minute_bars
+where timestamp >= '2026-05-25' and timestamp < '2026-05-26' or timestamp >= '2026-06-18' and timestamp < '2026-06-20'
+   or timestamp >= '2026-07-03' and timestamp < '2026-07-04' or timestamp >= '2026-09-04' and timestamp < '2026-09-05'
+group by 1,2,3 order by 3,1,2;
+```
+
+## 3. Disagreements with the brief
+
+Settled points are settled against the caller's measurement, so each item here carries the command or the `file:line` that would overturn it, and where nothing mechanical settles it the item says so.
+
+### 3.1 B3 describes two facts as one drifting hardcode
+
+The brief says three RTH hardcodes exist and "two of them disagree by fifteen minutes". Two of the three are the equity cash session and agree with each other and with the tape study: `research/signal_capture.py:34-35` (09:30 to 16:00, P101), `ai/prompt_builder.py:134` and `:142` (09:30 to 16:00, P105), `tape-calendar-effects.md:383` (09:30 to 15:59, P104). The third, `options/feeds/cboe_feed.py:62-64`, is 09:30 to 16:15, its own comment says "Index options: 09:30–16:15 ET" (P103), and it is read only inside the options poll gate at `:181` (P102), which `:65` then widens by 15 minutes. That is the CBOE index-options session, which closes 15 minutes after the cash close, and it is the right number for a poll gate on that feed. Migrating it to 16:00 would stop polling while `_NDX` and `_SPX` are still trading. So B3's blocker is real (there is no authoritative cash-session source, P100) but its evidence is misread: nothing has drifted, and only two of the three named sites are candidates for the new field.
+
+### 3.2 B1 is narrower than stated for expiry math and wider than stated for market hours
+
+The brief says "the holiday table covers 2026 only" and frames the defect as a silent rollover. Two things the brief does not say:
+
+1. The repo already has a second holiday source that rolls over. `core/contract_calendar.py:170-232` is a per-year generator (P81), and both expiry rules already walk through it (P82). The static 2026 list (P79) does not feed expiry math. So for the exchange-rule facts in Q2 the rollover blocker does not exist today; what exists is that the two sources disagree, on Juneteenth (P79 against P81), and the generator is the correct one for expirations (P83).
+2. The static list is applied as a closure list (`MarketHoursSpec.is_open` returns False on any listed date, P89) and the tape refutes that reading on three of its nine dates: Globex traded 1,020 one-minute bars to 16:59 UTC on 2026-07-03 and a full day on 2026-05-25, and traded the same shortened session on 2026-06-19, which is not on the list at all (P84 to P88). So the larger defect is semantic, not calendrical: a design that reads `holiday_today` off `MarketHoursSpec.holidays` and treats it as "closed" is wrong on about six days a year, in the direction of telling the trader a market is shut while it prints bars. That is why Q6 B1 keys a schedule by holiday name rather than adding 2027 dates to a closure list.
+
+The overturning command for anyone who wants to re-check the tape half is C7; the healthy case (a full trading day) returns 1,380 bars per product, as 2026-06-18 does.
+
+### 3.3 The brief's Q4 instruction on where the narrative branch lives
+
+The brief says the narrative mode "must not reuse the `mech_override` short-circuit" and that "a parallel branch is needed" at the two specialist-cycle call sites. I disagree with the location and agree with every property the instruction is protecting. The properties: the LLM is actually called, the result's provider is a real provider name, `mech` and `mech_shadow` keep skipping the LLM. Q4 satisfies all three. The reason to disagree on location is measured: ten sites already branch on the mode string (P62), five of them as membership tests whose meaning is "the directive is canonical", and the override block at `orchestrator.py:2172-2205` (P64) is the one place that holds the mech directive and knows it is mech-authored. A parallel branch at `:2623-2639` and `:2955-2969` would be an eleventh and twelfth mode test, and the narrative would have to re-derive the directive that the override block already has in hand. This is a design disagreement and no command settles it; it is for the adjudicator. If the operator rules for a parallel branch, the parser contract, the byte-equal producer test and the fallback-to-mech behaviour in Q4 are unchanged; only the call site moves.
+
+### 3.4 Settled point 9's second sentence: the volume share is safe but is not informative
+
+Point 9 says the volume share of the 0DTE block is "the safe input". Safe, yes, because volume is updated through the day. Informative day to day, no, unless it is clock-matched: measured this run (P36, C5), the share reads 71 to 83 percent on the eight sessions whose comparison snapshot fell between 14:49 and 19:45 UTC and 48 to 53 percent on the four whose snapshot fell after 20:16 UTC. Its dispersion is set by the clock, not by the day. That is why Q1 compares the front block's volume against its own clock-matched history rather than reporting a share. This is a refinement of point 9, not a contradiction of it.
+
+### 3.5 Numbers and citations in my own body that did not reproduce
+
+The dispatch asks for every measured figure that fails to reproduce. These are corrections to Q1 to Q6 as written; the body is not edited.
+
+| Body says | Re-run says | Consequence |
+|---|---|---|
+| The 0DTE OI "fell 28.5 to 84.1 percent over the same window on every one of the 12 days" (Q1) | Fell on all 12, but the range is 7.9 to 84.1 (P5). 2026-08-21's comparison snapshot is 14:49:37 UTC, not 19:00, because the ES feed produced nothing after that time that day; 11 of 12 lie in 28.5 to 84.1 | The design does not change. The sentence overstates the floor, and the method it describes ("nearest snapshot") needs the tolerance Q1 already states for the baseline ("within one poll interval") applied to the measurement too; under that tolerance 08-21 has no pair and the population is 11, not 12. The same tolerance would also have excluded 09-04's 13:36 snapshot from a "14:30" pairing (P37) |
+| "front block on a `gex_vol` basis is 1,222 bn against the next expiration's 26 bn" (Q1) | True for `sum(abs(gex_vol))`; the net sums are minus 29.8 bn and plus 0.9 bn (P11) | The body should have said "absolute". `front.abs_gex_vol` in Q2 is named correctly; the Q1 sentence is not |
+| Mech rows "582 ESU6, 586 GCZ6, 585 NQU6 from 2026-08-05 to 2026-09-04 20:00 UTC" (Q3, Q5) | 582, 586, 585 with the 20:00 UTC cycle row included (`< 20:01`); 581, 585, 584 with a strict `<= 20:00:00` (P59) | Off by one per product under the literal reading of "to 20:00 UTC". Nothing in the design depends on the exact count |
+| "53 ms" for the per-snapshot GROUP BY (Q1) | 57 ms (P13) | Within noise |
+| "`tests/options/test_expiry_walltime.py:98` reads 'GC keeps 12:30 CT and the UNADJUSTED third Friday'" (Q6 B2) | That sentence is at `tests/options/test_equity_expiry_resolution.py:98`, in `test_gc_resolver_unchanged` (P97). `test_expiry_walltime.py:98` is a timestamp literal | Wrong file. The substantive claim (a test pins the third Friday for GC and turns red with the fix) holds, at the corrected citation |
+| "One existing test changes" (Q6 B2 cost) | Four assertions in three files pin the third-Friday value for a GC monthly: `test_equity_expiry_resolution.py:110`, `test_expiry_walltime.py:68-69`, `test_rithmic_feed.py:213-214`, `test_gc_monthly_candidates.py:77-79` (P98) | Undercount by three. The B2 decision is unchanged; its cost line is wrong, and the last of the four is the interesting one, because it pins the wrong date two lines under an assertion of the right rule |
+
+Everything else the body labels measured reproduced exactly: P3, P4, P6, P7, P9, P10, P12, P14 to P20, P28, P38, P48, P62, P72, P84 to P87, P90, P99.
+
+## 4. What would change my answer
+
+One line per decision, including the four blockers. Where a condition has already fired, it says so.
+
+- **Q1, ledger computed in the engine and persisted as a JSON column beside `bucket_metrics`.** Changes to a separate table if the plan decides the 20-session baseline must be queryable by research across products in SQL rather than read back per product by the engine; nothing measured pushes that way (P14: 3,362 bytes per snapshot for the precedent column).
+- **Q1, front block measured on volume against its own clock-matched history.** Changes if the clock-matched volume ratio shows no dispersion across sessions; C5 shows 1.78 M to 2.90 M contracts across the six sessions sampled between 18:26 and 19:45 UTC, so there is dispersion to report. Would not change back to a chain share (P36).
+- **Q1 and Q3 EXPIRY, the traded-gamma comparator `abs_gex_vol_ratio`. A change condition has already fired.** P35 measured 4,740.8 bn at 16:42 ET on 08-28 against 1,222.4 bn at 15:08 ET on 09-04, with a maximum 0DTE gamma of 0.9321, and 0.0 at 16:54 ET on 08-27. So after the front block settles the quantity is either a singularity or zero, and in the last hour before settlement it is dominated by the ATM strike's gamma rather than by traded size. Two things follow now, without waiting for the plan: the front-block ratios must read None once the clock passes `front.settles_utc`, which Q2 already carries as a field but the body does not name as a gate; and if the design's own 20-session baseline shows the gamma ratio's dispersion in the 15:00 to 16:00 ET band is set by moneyness rather than by session, `abs_gex_vol_ratio` is dropped and EXPIRY reads volume only. The volume ratio is unaffected by either (volume freezes at settlement, P35: 1,007,530 at both post-close snapshots).
+- **Q1, far blocks ranked by OI over DTE 1+.** Changes if an ES or NQ snapshot ever shows the largest DTE 1+ block moving more than the 21.7 percent outlier between two intraday snapshots on a day with no overnight update (P6). One further note the body omits: as the GC monthly nears termination and the next monthly accrues OI (10-27 held 0 on 4385, P48), `largest` will legitimately flip from one date to the other some days before 09-24. The rule is well defined either way; if the operator wants both named, `second_largest` is one more block of the same shape.
+- **Q1, key includes the root.** Changes only if the 09-18 capture shows the payload carries one root on the third Friday itself; the key is still free and still harmless.
+- **Q2, the field list.** Adds pinning distance only after the month of `inputs_json` plus the review's outcome show a measurable pin; adds a month-end flag only if the same instrument shows anything, never from a tape proxy (P54, P55).
+- **Q2, DTE derived at bind time, never stored.** Would not change.
+- **Q2, `holiday_today` as a name rather than a boolean.** Would not change while P84 to P88 stand.
+- **Q3, zero directive mutation.** Changes when the weekly review, joined on `inputs_json`, shows signal outcomes differ by `front.rank` quintile over a sample the review itself accepts; it is the only instrument that measures outcome rather than activity.
+- **Q3, GC FRIDAY as a prior in the New York morning.** Changes if a re-measure over more Fridays loses the effect, or if the operator rules that activity priors do not belong in the digest at all (P52 is 17 Fridays).
+- **Q3, AM SETTLED deferred.** Written or dropped by the 2026-09-18 capture between 13:30 and 14:30 UTC.
+- **Q3, no CAUTION at settlement.** Changes if the futures tape around 16:00 ET on ES and NQ, or 12:30 CT on GC, shows a measured range or volume step distinct from the ordinary close.
+- **Q4, a flag on `mech` plus a parameter, inside the override block.** Changes to a new mode value if any of the ten branch sites (P62) is found to test membership in `{mech, mech_shadow}` for a reason other than "the directive is canonical", so that narrative must be distinguishable there. None was found. Changes location, not contract, if the operator rules for the brief's parallel branch (section 3.3).
+- **Q4, the number check over a small prompt.** Weakens by design if the operator wants the narrative to draw on prompt sections the mech did not use; that is a product call, and the honest statement is that the check is only as strong as the allowed set is small.
+- **Q4, fallback is today's mech output.** Would not change.
+- **Q5, five nullable columns on the diff row.** Changes to a separate table if a proposal ever needs to be more than one bounded object per row, or if the dashboard's byte budget objects; `history_api.py:786-791` serialises a lean subset today, so it does not (P77).
+- **Q5, rejected prose not stored.** Changes if the rejection rate is high enough that the reason string is not enough to diagnose; the count is in `narrative_status`, so the trigger is measurable.
+- **B1, per-year generator plus a name-keyed schedule map, warning at 60 days.** Changes to a maintained library if the CME publishes schedules the name-keyed map cannot express, such as a holiday whose early-close time differs between GC and ES; on 06-19 and 07-03 all three ended 16:59 UTC (P84, P85), so it does not today. Changes from a warning to a hard failure if the operator prefers a test that fails on the calendar day.
+- **B2, fix `resolve_option_expiration` in this task.** Changes to a handoff only if one of the four pinned tests (P98) turns out to guard a live consumer that needs its own migration; the ledger's `matches_rule` would still make the defect visible in the meantime.
+- **B3, `cash_session` on the spec at 09:30 to 16:00 ET for all three, `cboe_feed` untouched.** Changes if the operator wants GC's pit session; nothing in the repo measures against it (P101, P104, P105). The `cboe_feed` half changes only if its 16:15 is shown to be something other than the index-options close (P103).
+- **B4, monthly by size with the rule as cross-check.** Changes if a GC chain ever shows two DTE 1+ blocks within a factor of two of each other on a date when neither is the near monthly; the ratio today is 8.0 (P48).
+
+## 5. What I would not build, and why
+
+Held to the same bar as what I would. Each reason is a claim and carries its label.
+
+- **A calendar or holiday library.** It needs an image rebuild (the brief says so at brief:260-262; hypothesis recorded), it does not know the OG termination rule that `core/contract_calendar.py:547-586` already gets right (P47), and its CME schedule would need the same per-year pin as the generator. The generator plus a name-keyed map is smaller and already half built.
+- **A per-expiration table.** Cadence is 41 to 65 ES snapshots a day (P28) times about 29 expirations (P9), so about 1,500 rows a day for ES alone and around 4,000 across products, for a live path that reads one snapshot and a 20-row baseline. The JSON column follows the `bucket_metrics` precedent at 3,362 bytes (P14).
+- **Any directive-mutating calendar rule now.** The research found no calendar effect on direction, conviction or probability (P50, P53, P54, P55, P56), and the one positive finding is an activity prior on 17 Fridays (P52). The month of `inputs_json` is the instrument that could earn one; writing one first would be a rule from a tape ratio.
+- **A new `brief_mode` value.** Ten branch sites (P62), five of which would each need the new value added, and the failure mode is the one that is missed.
+- **Vocabulary regexes over the narrative prose.** "Pin", "volatile" and "quarter end" occur in the sentences that deny them; a pattern rejects the denial and teaches paraphrase. Analytic, traced against the suppressions list in Q3; the audit is the stored prose.
+- **Storing rejected prose.** The table is read by the dashboard (P77); a corpus of text nobody may read as a brief in a served table is a liability, and the reason string carries the diagnostic value.
+- **A holiday boolean or an "expiring today" boolean.** The tape refutes "holiday means closed" on three of nine listed dates (P84 to P88), and "expiring today" is true on nearly every weekday for all three products (P57 and the ES and NQ daily listings in P9).
+- **The 0DTE OI share, anywhere.** It fell 7.9 to 84.1 percent between mid-morning and mid-afternoon on 12 of 12 ES sessions while the far block moved within 3 percent on 11 of 12 (P4 to P6). The type in Q2 has no such field, so a future rule cannot read it by accident.
+- **A DTE-weighted gamma total.** `total_gex_weighted` is already a copy (P32) and tenor weighting does not rank days (brief:70-76; hypothesis recorded). A second differently scaled gamma number in the prompt has no consumer.
+- **Whole-chain ratios for the expiring block.** The chain OI is 57.5 percent one block on ES (P9), and the volume share's dispersion is set by the clock, not the day (P36).
+- **Querying the strike table at mech-cycle time.** One snapshot is 57 ms (P13) but the 20-session baseline is not, and no query can be fresher than the last snapshot, which arrives every 10 minutes on ES and only between 13:25 and 20:11 UTC on NQ (P28), with the payload itself 15 minutes delayed (P29).
+- **Migrating `cboe_feed.py`'s 16:15.** It is the index-options session close read inside a poll gate (P102, P103); moving it to 16:00 would stop polling while the index options still trade.
+- **A test that fails when the holiday calendar runs out.** It fails for whoever runs the suite that day, on a tree they did not change, and the first response to that is a skip marker. A monitoring warning 60 days out reaches the operator instead. Analytic, traced against how the `len == 9` pin (P80) already behaves: it protects the count, not the rollover.
+- **Applying the model's proposed adjustment in a shadow directive.** That is a second directive path, which the operator's settled point 2 forbids in a different shape; `proposed_json` records the counterfactual without executing it.
