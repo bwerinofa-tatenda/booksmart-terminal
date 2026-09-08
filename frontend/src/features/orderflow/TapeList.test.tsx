@@ -112,6 +112,26 @@ describe('TapeList — the column header', () => {
   });
 });
 
+describe('TapeList — screen-reader semantics', () => {
+  it('exposes the visual grid as a table, so a bare number keeps its column name', () => {
+    // The old row was one sentence, so a screen reader got the units with the
+    // numbers. Columns move the labels into a separate element, and the roles are
+    // the only thing that puts the two back together.
+    const { container } = render(<TapeList events={synth(2)} decimals={1} onLocate={() => undefined} />);
+    expect(container.querySelector('[role="table"]')).not.toBeNull();
+    expect(container.querySelector('.tp-head')?.getAttribute('role')).toBe('row');
+    expect(
+      [...container.querySelectorAll('.tp-head > [role="columnheader"]')].map((el) => el.textContent),
+    ).toEqual(['TIME', 'EVENT', 'SIDE', 'PRICE', 'SIZE', 'DETAIL']);
+    expect(container.querySelector('.tp-rows')?.getAttribute('role')).toBe('rowgroup');
+    const first = container.querySelector('.tp-row');
+    expect(first?.getAttribute('role')).toBe('row');
+    // Six cells, not seven: the Locate button stays a button, and the header's
+    // matching track is the aria-hidden spacer.
+    expect(first?.querySelectorAll('[role="cell"]')).toHaveLength(6);
+  });
+});
+
 describe('TapeList — the cells the column split created', () => {
   it('SIDE renders the raw vocabulary, both BUY/SELL and LONG/SHORT', () => {
     // Not translated. `tapeFilter` aliases LONG to the BUY chip so the filter
