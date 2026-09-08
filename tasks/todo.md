@@ -2830,6 +2830,54 @@ session's reach, and the first two block the first real run.
       and the parser already refuses that file. Every one is caught on the Python side. Revisit only
       if a change to the EA is needed for another reason, and disclose the batch then.
 
+#### First live run, 2026-09-08. The import works, and H5's prediction fired in the wild
+
+**STATUS:** DONE. Import verified end to end on a live export. Analysis written to
+`docs/trade-journal-review-2026-09-08.md`, tracked via a new `!docs/` line. Market fact to ledger
+8.55. **NEXT:** nothing on the code. Two operator actions below.
+
+**Result.** 37 deals parsed, 37 written, **18 positions**, exit 0, idempotent on re-run. Symbol map
+resolved `XAUUSD.pro` to `GC` on every row.
+
+⚠️ **The first attempt was REFUSED, and the refusal was correct.** The 14:20:20Z export carried
+`gmt_offset_seconds=2405`, which is +0.67h and is not a timezone, so `check_timezone` raised
+`TimezoneNotConfigured` and exited 4 with the observed offset printed. That is exactly the H3 design
+working: the zone was left unset so the first run would report the offset rather than have one
+guessed for it.
+
+🔑 **H5's `TimeCurrent()` finding is no longer a prediction. It is observed.** MetaTrader was not
+running when the EA wrote that file. Its last received tick was stamped 12:00:25Z, 24 seconds after
+the day's last trade, and the export ran 8,395 seconds later. The identity closes exactly:
+
+```
+10800 (true offset) - 8395 (quote staleness) = 2405 (what the export reported)
+```
+
+**The H5 ruling stands unchanged and is now better supported.** The guard refused the bad file rather
+than misfiling 18 trades, under either configuration: unset it raises `TimezoneNotConfigured`, and
+configured it would have raised `TimezoneMismatch`, since 2405 against 10800 is far past the 300s
+tolerance. The workaround costs nothing: **export while the terminal is running and connected.** Do
+not reopen the approved binary for this.
+
+**The true offset is +3h, established three ways, and the first one trusts neither clock.**
+*measured.* Fitting the XAUUSD fill prices against exchange-stamped `GCZ6` minute bars and asking
+which candidate offset holds the spot-to-futures basis constant gives +3h at sd **0.91 / 0.90 / 1.25**
+points across three separate days, against 3.7 to 37.6 for every other candidate. Second, `w32tm`
+put the host at **+0.052s** off NTP, so `TimeGMT()` was sound and the fault was broker-side. Third,
+the operator reopened MT5 and the fresh export read `gmt_offset_seconds=10800`.
+
+**Zone ruled: `Europe/Athens`.** ⏰ **Removal trigger, and it has a date: confirm the broker's DST
+calendar before 2026-10-25.** A server on the US calendar is also +3 today and differs by one hour
+from 2026-10-25 to 2026-11-01. The sample contains no transition, so nothing measured here separates
+them. `ingest_journal.py --rebuild` re-applies a corrected zone with no data loss and no re-export,
+so this is cheap to get wrong.
+
+- [ ] **H6 (operator). Append `JOURNAL_SERVER_TIMEZONE=Europe/Athens` to `.env.prod`.** Both runs
+      passed it with `docker exec -e`. Writing `.env` from code is a STOP condition and the one-time
+      grant of 2026-08-10 does not extend, so this is finished but unapplied. It is a **staged**
+      change: `env_file` is read at container create, so it lies inert until the next recreate.
+- [ ] **H7 (operator). Confirm the DST calendar with ACG**, per the trigger above.
+
 ---
 
 ### Docker auto-heal: a run that dies leaves no trace
