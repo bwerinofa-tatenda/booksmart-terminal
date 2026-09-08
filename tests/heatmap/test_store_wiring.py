@@ -224,13 +224,21 @@ class _SamplerDouble:
     instances: list["_SamplerDouble"] = []
 
     def __init__(
-        self, order_book, tick_size, row_count=1024, interval_ms=1000, *, extra_flags=None
+        self,
+        order_book,
+        tick_size,
+        row_count=1024,
+        interval_ms=1000,
+        *,
+        extra_flags=None,
+        on_missed_observation=None,
     ) -> None:
         self.order_book = order_book
         self.tick_size = tick_size
         self.row_count = row_count
         self.interval_ms = interval_ms
         self.extra_flags = extra_flags
+        self.on_missed_observation = on_missed_observation
         self.emit = None
         self.live = None
         self.live_wanted = None
@@ -682,7 +690,14 @@ async def test_no_drop_counts_when_the_feed_does_not_carry_them(sampler_double) 
 
 class _DyingSampler:
     def __init__(
-        self, order_book, tick_size, row_count=1024, interval_ms=1000, *, extra_flags=None
+        self,
+        order_book,
+        tick_size,
+        row_count=1024,
+        interval_ms=1000,
+        *,
+        extra_flags=None,
+        on_missed_observation=None,
     ) -> None:
         pass
 
