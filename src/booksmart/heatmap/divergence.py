@@ -55,7 +55,8 @@ class BboDivergenceMonitor:
         self._since_ms: int | None = None
         self._last_counts: tuple[int, ...] | None = None
         # Episode-scoped, so one 51 second event counts once. Reset by
-        # agreement, which is the only thing that ends an episode.
+        # agreement or by a missed observation, either of which ends an
+        # episode. D532.
         self._counted_firing = False
         self._counted_suppression = False
 
@@ -64,9 +65,9 @@ class BboDivergenceMonitor:
         # trace would make M8 itself unfalsifiable.
         self.firings = 0
         self.suppressions = 0
-        # Episodes cut short because the sampler never took the slot. Stage 1's
-        # control: a flag rate that does not move cannot otherwise be told from
-        # a fix that never fired. D532.
+        # Episodes cut short because the sampler never took the slot. Read by
+        # tests only: nothing in src reads it, so stage 1 is measured off the
+        # heatmap_columns flag rate instead. D532.
         self.gaps = 0
 
     def check(self) -> int:
@@ -144,7 +145,7 @@ class BboDivergenceMonitor:
         return any(new > old for new, old in zip(counts, previous, strict=True))
 
     def _end_episode(self) -> None:
-        """Agreement is the only thing that ends one, so it clears all three."""
+        """Agreement or a missed observation ends one, so it clears all three."""
         self._since_ms = None
         self._counted_firing = False
         self._counted_suppression = False
