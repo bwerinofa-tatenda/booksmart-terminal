@@ -30,6 +30,19 @@ key list plus `_PASSTHROUGH_KEYS` (`serializers.py:386-396`), which does not car
 keys. So O4-5's "readable by the dashboard pool" and O4-6's "appears in the dashboard pool marked"
 are both false at the point the trader reads, not just the live frame.
 
+⚠️ **CORRECTION, 2026-09-08, and the wrong sentence is left standing above so the error is legible.
+`normalize_signal_summary` reads `_PASSTHROUGH_KEYS` nowhere.** The rev 2 planner caught it and I
+confirmed it at the line. `normalize_signal_full` does apply the tuple (`serializers.py:555-557`),
+and so does `serialize_signal_generated` (`:429-431`), but `normalize_signal_summary`
+(`:561-577`) builds a fixed six-key dict and hand-adds exactly one passthrough,
+`if "episode_emission" in payload:` at `:575-576`. Fable's B1 states the same thing I did, so this
+corrects both of us.
+
+**It changes the fix, not the finding.** Adding the `reemission_*` keys to the tuple marks the live
+`SIGNAL_CREATED` frame and the detail path, and does **not** reach the summary list; a list-level
+marker needs its own hand-added branch beside `episode_emission`. A1's conclusion that the pool is
+unmarked today still holds. Carried into the plan as premises P36 to P40.
+
 ## 2. Disagreement, resolved: O4-3 and the agreement probe
 
 **This is the one the council was worth running for, and it goes against the leg I had backed.**

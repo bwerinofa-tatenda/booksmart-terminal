@@ -139,6 +139,16 @@ and they are checkable rather than advisory:
     `assert` on another object's private attribute. Tell the implementer to arrange through private
     state if it needs to, and to assert only through the seam.
 
+    ⚠️ **CORRECTION, 2026-09-08: there are FOUR, and I miscounted the one thing this rule exists to
+    stop the implementer tripping over.** The wrong number is left above so the error is legible.
+    `scripts/hooks/pre-commit` runs `check_encoding.py` **first and over every staged path**, not
+    only Python, then ruff, then `comment_budget.py`, then `test_hygiene.py` (`:54`, `:68`, `:78`,
+    `:83`); the hook's own header says "Four gates, in that order, and the order is load-bearing."
+    The one I missed is the one most likely to fire here, because a markdown or YAML commit takes
+    the Python-only early exit at `:59` and still gets encoding-checked. The rev 2 planner caught
+    it and I confirmed it at the line. Carried into the plan as premise P84 and written into its
+    §0.2.
+
 ## Also required of the revised plan
 
 - **The premises table is rebuilt: one row, one claim, one label, one piece of evidence.** Codex B4

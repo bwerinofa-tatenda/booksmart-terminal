@@ -11,10 +11,12 @@ ruled had to run before anything under the construction assessment is touched.
 a two-model blind council reviewed it, its FIX-FIRST verdict is implemented and pinned, and a peer
 session deployed on 2026-09-07. The one decision that was flagged for the operator, the `GAP`
 semantics, came back settled the same day and is registered in `tasks/operator-rulings.md`.
-🔄 **The O4 plan is DELIVERED, the two-model council is CLOSED, and both legs REJECT it. The
-adjudication is written at `docs/o4-plan-review-adjudication-2026-09-08.md` (`112b9c9e`). Nothing is
-in flight.** The plan needs one revision pass before an implementer touches it, and three decisions
-are with the operator. See NEXT.
+✅ **The O4 plan is at REVISION 2 and the revision pass is CLOSED.** Both council legs REJECTed rev
+1; the adjudication is at `docs/o4-plan-review-adjudication-2026-09-08.md` (`112b9c9e`), and
+`opus-planner` at max effort rewrote the plan against it. Rev 2 is `532d8516`, 3,139 lines against
+rev 1's 793, written for `muse-spark-1.3` rather than for a strong implementer. All four operator
+decisions are closed. **Nothing is in flight.** One question is with the operator: whether the
+re-review is one `fable-plan-reviewer` leg or another full council. See NEXT.
 ⚠️ **This line read "BLOCKED ON A SESSION RESTART" for about two hours and that was FALSE.** The
 agent registered on its own with nothing done to it. The correction is kept visible rather than
 applied silently, because it was the second time I made this exact claim and the refutation of the
@@ -24,9 +26,9 @@ first was already on disk in this file's own DECIDED list.
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-08, after the Codex council leg returned REJECT on the O4 plan and the
-Fable leg was dispatched. The earlier claim that a new agent needs a session restart was wrong; it
-registered on its own minutes later.
+**LAST UPDATED:** 2026-09-08, after plan rev 2 landed at `532d8516` and the two errors the planner
+found in my own artifacts were corrected in place. The earlier claim that a new agent needs a
+session restart was wrong; it registered on its own minutes later.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -54,26 +56,27 @@ registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-🔄 **NEXT: an `opus-planner` leg is RUNNING, revising the O4 plan. Dispatched 2026-09-08.** The four
-facts a resume cannot re-derive:
+**NEXT: re-review plan rev 2, then implement. Nothing is running.**
 
-- **It writes** `tasks/o4-reemission-split-plan.md`, in place. That is the only file it may write.
-  Check whether it got far enough to leave anything behind with
-  `git status --porcelain -- tasks/o4-reemission-split-plan.md`.
-- **It reads the plan at `fc68947d`**, which is the revision both council legs cite line numbers
-  against. Resolve any citation from those reports with `git show fc68947d:<path>` once the working
-  copy starts moving.
-- **Its brief is `tasks/o4-revision-brief.md`** (`dd317e7f`), which carries the whole scope: the
-  adjudication's ten items, the four closed rulings, and ten rules for the plan's register.
-- **Its scope is the plan only.** No source, test, config, or migration file, and no commits.
+**The one question with the operator:** one `fable-plan-reviewer` leg, or another full council. My
+recommendation is the single leg, because a revision audited against a known finding list is a much
+narrower job than the original review, and rev 2 already answers all ten adjudication items. Under
+D298 that recommendation stays mine whichever way it goes.
 
-**Then re-review, then implement.** Implementation is `opencode/muse-spark-1.3-contributor-free` at
-`--variant xhigh` in its own git worktree, operator instruction 2026-09-08, with the
-`opus-phase-reviewer` gate on the result rather than trust in a green suite.
-
-The plan is `tasks/o4-reemission-split-plan.md` at `fc68947d`; both
-legs cite line numbers against that sha, so resolve a citation with `git show fc68947d:<path>` and
-not against the working copy once the revision starts moving it.
+- **The plan is `tasks/o4-reemission-split-plan.md` at `532d8516`.** Brief the reviewer against that
+  sha. ⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers
+  against it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has
+  moved 2,865 lines and none of those numbers land any more.
+- **What a reviewer should attack first**, since rev 2 is new text nobody has read adversarially:
+  §0 the implementer contract, §2 the rebuilt premises table (one claim, one label, one command),
+  and §4 steps 0 to 13, where all the code and tests are written out ready to paste.
+- **Implementation is `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`** in its own
+  git worktree, operator instruction 2026-09-08, with an `opus-phase-reviewer` gate on the result
+  rather than trust in a green suite. It needs the worktree plus a project-scoped `opencode.json`
+  carrying an `instructions` array, neither of which exists yet.
+- **Step 0 of the plan can stop the task before any code is written.** It re-runs O4-2's falsifier
+  against the live table and STOPs on disagreement rather than proceeding, so it is the first thing
+  the implementer runs and it commits nothing.
 
 ✅ **All three operator decisions are CLOSED, 2026-09-08, registered in `tasks/operator-rulings.md`.**
 Nothing in §6 is blocked any more, and every one of the three landed on the plan's own
