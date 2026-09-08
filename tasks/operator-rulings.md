@@ -5179,3 +5179,39 @@ execute this step without inferring anything*.
 
 **Destination:** `tasks/mech-calendar-opex-2026-09-07.md` STATUS and NEXT (the dispatch record); the
 `opus-planner` dispatch brief; `tasks/mech-calendar-plan-2026-09-08.md` when it exists; this row.
+
+## 2026-09-08, REVIEW FIXES go to muse spark too, not to me
+
+Operator, verbatim: *"review fixes will also be done by muse spark"*
+
+This extends the implementer routing one phase to the right. It was already ruled that muse spark
+implements from the plan; it now also implements the fixes that come back from a review. The whole
+edit path belongs to that model, and I do not hold the pen at any point in it.
+
+**What changes, and it is the same burden shift the plan took.** A review finding is written for a
+reader who can reason: *this seam is unpinned*, *this assertion is too loose*, *there is a fourth
+call site*. That is a diagnosis, not a step, and handing it across as written is the coin flip the
+plan rule already forbids. So a finding does not go over raw. It becomes a **fix brief** in the same
+register the stage 1 brief used: the file, the exact current text to find, the exact replacement
+text, the test that must go red first and the assertion inside it, the verification command with its
+passing output, and the anti-goals. The reasoning stays mine; the typing does not.
+
+**Two consequences worth naming before they bite.**
+
+- **Batch the findings into ONE dispatch, never one dispatch per finding.** Writing a fix brief to
+  quote level costs more than a small fix costs me directly, so per-finding dispatch loses on every
+  axis. Today's two gaps are the worked example: the sampler doubles and the S1-E9 wiring pin were
+  about fifteen minutes each applied directly, and a brief apiece would have run longer than the
+  diff. One brief covering every accepted finding is where this routing pays for itself.
+- **A finding whose fix is a judgement call is resolved BEFORE dispatch, never inside it.** If the
+  reviewer says an assertion is too loose, I decide what it should assert and write that down; the
+  implementer is never asked to pick. Same line `AGENTS.md` already draws: a coding decision is
+  taken, and a decision whose product is text a human reads comes back to the operator.
+
+**What this does NOT change.** The gates are still run and read by me, because a green loop is
+exactly why nobody asks for a review in the first place. The stop conditions still bind the
+implementer. And the fix commits are still held to red before green with the red commit standing
+alone, because a review finding is a behaviour claim like any other.
+
+**Destination:** this row; `tasks/heatmap-continuity-2026-09-07.md` NEXT, which carries the stage 1
+review dispatch and will carry the fix dispatch; the fix brief itself once the review returns.
