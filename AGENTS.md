@@ -576,6 +576,27 @@ anything.
     empty return from a command whose pass is empty.** The preflight in the five Bash-carrying agent
     definitions (D484) is the standing mitigation and is unaffected either way.
 
+    ⛔ **A THIRD MODE, measured 2026-09-08, and it BREAKS the discriminator the paragraph above
+    prescribes: the command RAN and its stdout was lost anyway.** A dispatched `fable-planner` leg
+    ran the D484 preflight and reported that its Bash side-effect file **landed correctly** while
+    `wc -l` on an existing file returned **empty stdout** in the same session. Every occurrence
+    before this one was all-or-nothing, the side-effect file being absent exactly when nothing ran,
+    which is why "probe with a side effect, never with an `echo` alone" was sufficient. It is not
+    sufficient any more: **a landed file proves execution and says nothing about whether you can
+    read what the command said.**
+
+    🔑 **So the probe needs BOTH halves, and they test different things.** The side effect answers
+    *did it run*; a stdout read-back whose empty output is impossible answers *can I trust what
+    comes back*. Run `wc -l` on a file you know exists, or `git rev-parse HEAD`, and treat an empty
+    answer as a failed probe even when the side-effect file is sitting right there. A leg that
+    checked only the file would have concluded Bash was healthy and then read every subsequent
+    empty gate as a pass, which is the false-clean direction this whole entry exists to close.
+
+    ✅ **The one good half: D484's preflight caught it in the wild, unprompted, and the leg routed
+    itself to PowerShell without being told.** That is the first recorded instance of the standing
+    mitigation firing on its own rather than being reconstructed afterwards, and it is the reason
+    this variant is documented at all instead of surfacing as a fabricated gate result.
+
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
   MSYS path rewrite, an unpublished port, a tool that silently no-ops and a real refusal are
