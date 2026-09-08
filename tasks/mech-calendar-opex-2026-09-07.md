@@ -18,18 +18,26 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** 📋 **ADJUDICATED AND RULED. THE PLANNER IS DISPATCHED, and the operator's stop is at the
-first code commit.** Research closed with all five legs landed; the brief was written and committed; both
-council legs were dispatched in one message on 2026-09-07 against `d1cf776b`, so blindness is a
-property of the harness. Leg A is Codex `gpt-6-astra` at xhigh and leg B is `fable-designer` at
-xhigh, on the operator's instruction *"replace opus 5 with gpt 6 astra at xhigh and launch the
-council"*. Leg A landed first time at 377 lines. **Leg B took four dispatches**, dying three times
-on the `claude-fable-5-1` session limit, and is now complete at 667 lines. Nothing is being built
-yet: no code, no plan, no migration.
-**LAST UPDATED:** 2026-09-08, all three design rulings taken and recorded, planner dispatched;
-adjudication written and committed; the plan-review question closed by the operator (no Codex, one
-reviewer); both council reports committed (`9080d08d`), brief defect at `:300` corrected, B2's
-undercount verified against the four test sites myself.
+**STATUS:** 📋 **THE PLAN IS WRITTEN AND IS UNDER REVIEW. Still no code, and the operator's stop
+holds at the first code commit.** Research closed with all five legs landed; the brief was written and
+committed; both council legs were dispatched in one message on 2026-09-07 against `d1cf776b`, so
+blindness is a property of the harness. Leg A is Codex `gpt-6-astra` at xhigh and leg B is
+`fable-designer` at xhigh, on the operator's instruction *"replace opus 5 with gpt 6 astra at xhigh
+and launch the council"*. Leg A landed first time at 377 lines. **Leg B took four dispatches**, dying
+three times on the `claude-fable-5-1` session limit, and is now complete at 667 lines. The
+adjudication is written, the three operator rulings are recorded, and
+`tasks/mech-calendar-plan-2026-09-08.md` is complete at revision 3 (`7f4f7466`, 991 lines): 33
+premises, 11 steps, each a red commit then a green commit. Nothing is built yet: no code, no
+migration.
+**LAST UPDATED:** 2026-09-08, the plan written and committed and the plan-review leg dispatched.
+⚠️ **Two planner runs died before it and BOTH left work on disk**, which I initially reported as
+nothing. See the correction at `b98a3ca1`.
+🔑 **And the second death had a structural cause worth carrying: `opus-planner` has NO SHELL in its
+definition** (`.claude/agents/opus-planner.md:6`), so it can never run a command, so every premise it
+writes is capped at **mechanism** and it cannot satisfy this project's own Premises-table rule. The
+one-line fix is written out in the plan's section 0.3 and was **refused by the permission classifier**,
+so it is finished but unapplied. Until it lands, route premise-bearing planning to `fable-planner` or
+write it in the main session, as revision 3 was.
 **DONE:**
 - ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
   ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
@@ -418,19 +426,30 @@ implementation time, the failing test is specified rather than requested, anchor
 with the exact text to find, anti-goals are stated, and every step carries its verification command
 and that command's passing output.
 
-**NEXT:** 🚀 **DISPATCHED, `opus-planner` at max, 2026-09-08.** Four facts a resume cannot re-derive:
-- **Report path:** `tasks/mech-calendar-plan-2026-09-08.md`
-- **Commit it reads:** `1328588c`. Citations resolve against that revision with
-  `git show 1328588c:<path>`, not against the working copy, which moves.
-- **Scope:** turn the adjudication's settled spine (§2), my six coding rulings (§3) and the operator's
-  three rulings (§4) into a step-by-step plan an implementer that cannot reason well can execute
-  without inferring anything. Carries the `## Premises` table, one row one claim one label. Writes
-  the plan only, never source, tests, config or migrations.
-- **Did it leave anything behind:** `ls tasks/mech-calendar-plan-2026-09-08.md`
+✅ **THE PLANNING LEG IS CLOSED.** `opus-planner` at max was dispatched against `1328588c` and died on
+the `claude-opus-5` session limit (HTTP 429, resets 17:00 Africa/Harare) after writing a 63-line
+revision-2 skeleton. **Revision 3 was then written by the main session**, which held the deepest
+context, and is complete at `7f4f7466`, 991 lines. The structural reason not to simply re-dispatch is
+in the plan's section 0.3 and in the STATUS block above: that agent has no shell.
 
-**Then:** one `fable-plan-reviewer` at xhigh (no Codex), weighted toward implementer-facing
-ambiguity rather than architecture, since the architecture is settled and the implementer is weak.
-Adjudicate its findings, then **pause before the first code commit**.
+**NEXT:** 🚀 **DISPATCHED, `fable-plan-reviewer` at xhigh, 2026-09-08, RUNNING.** Four facts a resume
+cannot re-derive:
+- **Report path:** `tasks/mech-calendar-plan-review-2026-09-08.md`
+- **Commit it reads:** `7f4f7466`. Its findings cite line numbers against that revision, so resolve a
+  citation with `git show 7f4f7466:tasks/mech-calendar-plan-2026-09-08.md`, never by opening the
+  working copy, which moves.
+- **Scope:** verify the 33-row premises table against the tree with a shell; hunt implementer-facing
+  ambiguity on the stated ground that *"a competent engineer would work it out"* is not an acceptable
+  resolution of a finding; check the 11-step dependency order; and check four named low-confidence
+  points (step 1's blast radius, step 6's uncalibrated threshold, step 10's positive-control argument,
+  step 8's `GC FRIDAY` warning). The adjudicated spine was declared **closed to counterproposals**,
+  with one escape hatch: an actively unsafe decision goes in a separate section with its failure
+  scenario. Returns findings, never edits.
+- **Did it leave anything behind:** `ls tasks/mech-calendar-plan-review-2026-09-08.md`
+
+**Then:** adjudicate its findings, apply what survives, and **PAUSE before the first code commit**.
+That stop is the operator's and it is still in force: *"do not move onto implementation before
+pausing"*.
 
 ⚠️ **CARRY INTO THE PLAN: GC IS CURRENTLY RUNNING ON ZERO OPEN INTEREST, and the cause is
 UNRESOLVED.** Measured 2026-09-08 on the live table. GC's latest snapshot has **0 of 1,312 strikes**
