@@ -1,5 +1,5 @@
-STATUS: HC1 IS STOPPED BY MEASUREMENT, 2026-09-07, AND ITS REPLACEMENT DIRECTION IS RULED. HC2 remains accepted and unstarted. O1 is CLOSED and it closed by firing C1's rank-1 blocking outcome, so the plan's first recommendation is withdrawn rather than pending. ⛔ **The replacement takes the ROLLUP POLICY direction, D531, and it needs its OWN plan before any edit: it does not belong to this document.** No implementation or deployment has been performed. The remaining measurements in OPEN are blocking gates on HC2, not assumed results. Two review reports: `tasks/heatmap-continuity-gate-2026-09-07.md` (this session's gate, and the adjudication of both) and `docs/heatmap-continuity-plan-fable.md` (the blind second leg).
-LAST UPDATED: 2026-09-07, after the operator ruled the replacement direction.
+STATUS: HC1 IS STOPPED BY MEASUREMENT, 2026-09-07, AND ITS REPLACEMENT DIRECTION IS RULED. HC2 remains accepted and unstarted. O1 is CLOSED and it closed by firing C1's rank-1 blocking outcome, so the plan's first recommendation is withdrawn rather than pending. ⛔ **The replacement direction is D531, ROLLUP POLICY, and D532 shows it is the SECOND of two defects rather than the whole cause.** The replacement package is HC1b, at the end of this document: the operator ruled it lands in this same file rather than a new one. No implementation or deployment has been performed. The remaining measurements in OPEN are blocking gates on HC2, not assumed results. Two review reports: `tasks/heatmap-continuity-gate-2026-09-07.md` (this session's gate, and the adjudication of both) and `docs/heatmap-continuity-plan-fable.md` (the blind second leg).
+LAST UPDATED: 2026-09-08, after D532 moved the root cause to `divergence.py` and HC1b was written into this file.
 DONE:
 - No implementation commits were created by this planning run.
 - The implementation baseline was checked against `32a6b839`. HEAD was `04ff8c89`, whose intervening commit records the planning dispatch. The inspected implementation paths had no diff against `32a6b839`.
@@ -9,10 +9,13 @@ DONE:
 - **C1 has STARTED and its first two results are in.** `node scripts/headless-heatmap.mjs` passes on the pre-change tree, so the correctness baseline is green and any later red is this change's. And O4's acceptance device is measured, P49: the gate has been running on SwiftShader, the real GPU is three launch flags away, and headless reaches it, so no attended session is needed for the timing work.
 - ⛔ **O1 is CLOSED and HC1 is STOPPED, `add560f4`.** Measured against `public.heatmap_columns` rather than a browser: the screenshot is NQ at tier 2 in the window 2026-09-04 09:56 to 11:56 UTC, and the dim treatment there is `FLAG_DIVERGED` alone, at 58.33% after a rollup that starts at 32.28%. Premises P50, P50a, P50b, P51, P51a, P51b. C1's rank-1 blocking outcome fired as pre-registered. Cross-product control: GC and ES amplify 8.21x and 8.11x tier 0 to tier 4 despite a 3.5x difference in base rate, so the amplification is a property of the code.
 - ✅ **The replacement direction is RULED and recorded, D531.** Rollup policy in `sampler.py`; treatment policy rejected; root-cause-first deferred. Registered in `tasks/operator-rulings.md` under 2026-09-07 with the destination named, and per D298 attributed to me as the recommender. **Still zero lines of `src/` touched.** The row carries the correction that the option preview's implementation is not what ships, and why.
+- ⛔ **D532, `5453f67d`: the root cause is in `divergence.py`, a file no turn of this diagnosis had opened.** Every turn asked how `FLAG_DIVERGED` propagates and none asked what sets it. The dwell is timed on the wall clock from the first *observed* disagreement and an episode ends only on an *observed* agreement, so both halves depend on the sample cadence, which differs 20x between NQ and the other two products. Premises P52 to P68. **D531 survives as the second defect** and reads cleanly on GC and ES, whose buckets are complete.
+- ✅ **The ledger is amended, `9ab01043`.** §8.53 compared a fraction of one-second columns across three products, and a one-second column is one observation on GC and ES against twenty on NQ, so its headline ratio is confounded with the sampling rate and the stored data cannot recover the underlying figure. §8.53a carries the amendment; the heading is left as written because the wording of a headline claim is the operator's call.
 NEXT:
-- ✅ **The direction is RULED, D531: ROLLUP POLICY, in `sampler.py`.** The operator went with the option I recommended, so per D298 it stays mine. Treatment policy in the renderer is rejected, because it discards the signal at tier 0 where the flag is accurate. Root-cause-first (why NQ diverges 19x ES, ledger §8.53) is deferred, not killed. ⚠️ **The old instruction "do not edit `sampler.py`" is LIFTED for this direction and for nothing else.**
-- ⛔ **The next action is a PLAN for the replacement package, in its own file, NOT an edit.** It is a behaviour change on the heatmap data path with a wider blast radius than HC1 had, so `AGENTS.md`'s "Plan first" binds: a `## Premises` table, one row one claim one label, and both plan reviewers. **It does not belong in this document**, which owns HC1 and HC2; this document's HC1 material is closed history.
-- 🔑 **The plan opens on two design questions, and neither is settled by the ruling.** **(1) The threshold rule.** The preview the operator saw showed `FLAG_DIVERGED` dropped from `_MONOTONE_FLAGS` at `:48`, and reading `_pack_tier` afterwards shows that is the wrong shape: the seed-bit exemption at `:459-466` is a *replacement* rule, where the strong claim needs unanimity and the mixed case routes to an honest middle state, not a drop. A bare drop lets a fully divergent bucket encode itself as clean, which is a worse and quieter error than the bands. ⚠️ **And the seed analogy does not transfer for free: seeding RESOLVES monotonically, divergence RECURS per sample**, so unanimity is not automatically right for it. **(2) The persisted-history question.** Columns are written to `public.heatmap_columns`, so after a deploy that table holds rows under two rules distinguished only by time. The header has a `version` byte at offset 4; whether to bump it, and what a reader of old rows is promised, is a real decision with a cost.
+- ✅ **The direction is RULED, D531: ROLLUP POLICY, in `sampler.py`.** The operator went with the option I recommended, so per D298 it stays mine. Treatment policy in the renderer is rejected, because it discards the signal at tier 0 where the flag is accurate. Root-cause-first (why NQ diverges 19x ES, ledger §8.53) is deferred, not killed. ⚠️ **The old instruction "do not edit `sampler.py`" is LIFTED for this direction and for nothing else.** ⛔ **And `divergence.py` is OUTSIDE that grant.** D531 named one file, and D532 shows the dominant cause is in another; the grant does not stretch to cover a file the ruling never saw. **HC1b's stage 1 therefore needs the operator's word before it is written, and that is the one item in this package that is not mine to take.**
+- ⛔ **The next action is the HC1b PLAN, NOT an edit, and the operator ruled it lands in THIS file.** It is a behaviour change on the heatmap data path with a wider blast radius than HC1 had, so `AGENTS.md`'s "Plan first" binds: a `## Premises` table, one row one claim one label, and a plan review. **The sentence that stood here, "it does not belong in this document", is superseded by that ruling and is corrected rather than deleted**, because it was my recommendation and the operator went the other way. This document's HC1 material stays closed history; HC1b is a separate section at the end.
+- **HC1b is WRITTEN and the review leg is the next action.** The operator ruled the review runs on Codex at max effort, with a token-efficient instruction, rather than on `fable-plan-reviewer`.
+- 🔑 **The plan opens on two design questions, and neither is settled by the ruling.** **(1) The threshold rule.** The preview the operator saw showed `FLAG_DIVERGED` dropped from `_MONOTONE_FLAGS` at `:48`, and reading `_pack_tier` afterwards shows that is the wrong shape: the seed-bit exemption at `:459-466` is a *replacement* rule, where the strong claim needs unanimity and the mixed case routes to an honest middle state, not a drop. A bare drop lets a fully divergent bucket encode itself as clean, which is a worse and quieter error than the bands. ⚠️ **And the seed analogy does not transfer for free: seeding RESOLVES monotonically, divergence RECURS per sample**, so unanimity is not automatically right for it. **(2) The persisted-history question.** Columns are written to `public.heatmap_columns`, so after a deploy that table holds rows under two rules distinguished only by time. The header has a `version` byte at offset 4; whether to bump it, and what a reader of old rows is promised, is a real decision with a cost. ⚠️ **Both are answered in HC1b, and question 1's "honest middle state" is REFUTED there rather than adopted: P64 shows `renderState.ts:44-48` puts `FLAG_UNCONFIRMED`, `FLAG_SUSPECT` and `FLAG_DIVERGED` in one set that `HeatmapEngine.ts:158-160` dims identically, so routing the mixed case to the middle state changes nothing the operator can see.** The seed analogy assumed a visually distinct middle state and there is not one.
 - **O2 feeds this plan and is no longer only a stranded measurement.** It sizes the `FLAG_DIVERGED` problem over a normal session, which is what a threshold rule has to be calibrated against. It needs Tuesday 2026-09-08.
 - **HC2 can proceed independently once O3 and O4 close**, and it is unaffected by the stop. Both need a browser: O3 the real chart geometry, O4 the completed-frame cost. Capture route is the dev server against the production socket, `VITE_WS_URL` (never a bare `npm run build`, which writes into the live caddy mount). O4 also needs C5's `--continuity-perf` harness, which does not exist yet, and its acceptance device is already measured (P49).
 - ⚠️ **The blocker on the browser route is a credential, and it is a genuine handover rather than a workaround target.** The production socket needs a passphrase this session must not read. O1 escaped it because the frame headers are in Postgres; O3 and O4 cannot, because they measure the renderer.
@@ -133,12 +136,36 @@ M1–M4 are the reproducible commands and outputs included later in this documen
 | P49 | **The GPU gate runs on SwiftShader, a CPU software rasteriser, and the real GPU is reachable from headless Playwright with `--use-angle=d3d11 --use-gl=angle --enable-gpu`.** | measured | `UNMASKED_RENDERER_WEBGL` over four launch configurations on this host, 2026-09-07. Bare launch returns `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)`; the flagged launch, `--headless=new --disable-software-rasterizer`, and headed mode all return `ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)`. Chromium 149.0.7827.55, DPR 1, `MAX_TEXTURE_SIZE` 8192 on SwiftShader. **This is O4's acceptance device, and it closes M3's first requirement.** | 2026-09-07 |
 | P49a | **C5's timing harness therefore needs its own launch configuration**, because a software rasteriser measures the CPU and this change's saving is in fragment fetches. | mechanism | Inference from P49, filed separately because it is an inference. It is not `measured`: no timing has been taken on either backend yet. | 2026-09-07 |
 | P50 | **The flag is `FLAG_DIVERGED` 0x10.** On GC, `FLAG_SUSPECT` is 0.00% at every tier, `FLAG_UNCONFIRMED` is flat at 5.93% to 6.43%, and `FLAG_DIVERGED` runs 3.20% to 26.28%. | measured | `select ... count(*) filter (where (get_byte(frame,5)&16)>0) ... from public.heatmap_columns where instrument='GCZ6' group by tier`, 544,735 tier-0 columns over 2026-08-31 to 2026-09-07. Header offset 5 is the `flags` byte, `column.py:43`. **The flat `FLAG_UNCONFIRMED` is the internal control**: both bits reach the same dim branch through `UNCONFIRMED_FLAGS`, so a rendering artefact would move them together, and only the one in `_MONOTONE_FLAGS` grows with tier. | 2026-09-07 |
-| P50a | **The tier gradient is present on all three products and their base rates span 19x.** Tier 0 to tier 4 `FLAG_DIVERGED`: GC 3.20% to 26.28% (8.21x), ES 0.92% to 7.46% (8.11x), NQ 17.24% to 55.33% (3.21x). | measured | Same query over `ESU6` and `NQU6`. | 2026-09-07 |
-| P50b | **The amplification is a property of the CODE, not of the tape.** Solving `1-(1-p_fine)^k = p_coarse` for the effective independent sources per 4x widening gives GC and ES **2.211 and 2.215** at the 64s-to-256s step, and they track within 0.1 at every step, despite ES's base rate being 3.5x lower. A tape property would scale with the base rate. NQ's 1.448 is saturation, which is the expected deviation at a 42.69% input. | mechanism | Arithmetic over P50a; script kept at the scratchpad path named in C1. `k` rises 1.27, 1.60, 2.04, 2.21 as the bucket widens, consistent with divergence episodes of a characteristic duration. **This is the inference, filed separately from P50a which is the observation.** | 2026-09-07 |
+| P50a | **The tier gradient is present on all three products.** Tier 0 to tier 4 `FLAG_DIVERGED`: GC 3.20% to 26.28% (8.21x), ES 0.92% to 7.46% (8.11x), NQ 17.24% to 55.33% (3.21x). | measured | Same query over `ESU6` and `NQU6`. ⚠️ **The clause "and their base rates span 19x" is REMOVED from this row, 2026-09-08.** A tier-0 column is one observation on GC and ES and twenty on NQ (P52, P53), so the three base rates are not the same quantity and no ratio between GC or ES and NQ is meaningful. The GC-to-ES half stands. **The observation is unchanged; only the comparison drawn from it is withdrawn.** | 2026-09-07 |
+| P50b | **The amplification is a property of the CODE, not of the tape.** Solving `1-(1-p_fine)^k = p_coarse` for the effective independent sources per 4x widening gives GC and ES **2.211 and 2.215** at the 64s-to-256s step, and they track within 0.1 at every step, despite ES's base rate being 3.5x lower. A tape property would scale with the base rate. NQ's 1.448 is saturation, which is the expected deviation at a 42.69% input. | mechanism | Arithmetic over P50a; script kept at the scratchpad path named in C1. `k` rises 1.27, 1.60, 2.04, 2.21 as the bucket widens, consistent with divergence episodes of a characteristic duration. **This is the inference, filed separately from P50a which is the observation.** ⚠️ **PARTLY WITHDRAWN 2026-09-08. The GC and ES half stands and is strengthened by P62; the NQ reading is WRONG.** NQ's 1.448 is not saturation, it is the composition effect of P61a: NQ's tier gradient is a changing mix of full and short buckets, not amplification of either. The row is corrected rather than deleted because its GC-to-ES agreement within 0.1 is what still carries D531. | 2026-09-07 |
 
 | P51 | **The screenshot is NQ, not GC or ES**, and its window is 2026-09-04 09:56 to 11:56 UTC. | measured | Direct observation of `docs/Screenshots/Screenshot 2026-09-07 154752.png`: the `NQ · NASDAQ` header tab is the selected one, and the price axis runs 29632.00 to 29706.00, which is NASDAQ range and not gold's 4477 or the S&P's 7715. The axis reads `4 Sept 11:56` to `4 Sept 13:55` and the corner label is `CAT`, UTC+2. **This closes the `Product and exact instrument` line of C1's capture list.** | 2026-09-07 |
 | P51a | **In that exact window the dim treatment is `FLAG_DIVERGED` and nothing else.** `pct_dim` equals `pct_diverged` to the last decimal at all five tiers, 32.28, 42.58, 58.33, 80.56, 92.59; `FLAG_UNCONFIRMED` is 0.00% at every tier and so is `FLAG_SUSPECT`. | measured | Same query as P50, `instrument='NQU6'` and `ts` in `[2026-09-04 09:56Z, 11:56Z)`, 6,889 tier-0 columns. **An exact identity between the two columns leaves no room for a second contributing bit**, so this is stronger than P50's inference from a flat rate. | 2026-09-07 |
-| P51b | **The screenshot rendered at tier 2, 16 s buckets**, so the bands the operator is complaining about carry a rollup that has already amplified divergence from 32.28% to 58.33%. | mechanism | Two instruments sharing no code path agree, each by its own criterion. Dim-pixel count: tier 2 predicts 880.8 against 874 observed, **+0.8%**, where tiers 0, 1, 3 and 4 predict -44.2%, -26.4%, +39.2% and +60.0%. Column width: tier 2 draws one column **3.50 px** wide against P47's measured 3 px quantum with 26 runs of exactly 3, where the others draw 0.22, 0.87, 13.98 and 55.93 px. Script at the scratchpad path named in C1. **The mean dim run falls out as 4.4 columns, 70 s of chart time**, which is a plausible divergence-episode length and corroborates P50b independently. | 2026-09-07 |
+| P51b | **The screenshot rendered at tier 2, 16 s buckets**, so the bands the operator is complaining about carry a rollup that has already amplified divergence from 32.28% to 58.33%. | mechanism | Two instruments sharing no code path agree, each by its own criterion. Dim-pixel count: tier 2 predicts 880.8 against 874 observed, **+0.8%**, where tiers 0, 1, 3 and 4 predict -44.2%, -26.4%, +39.2% and +60.0%. Column width: tier 2 draws one column **3.50 px** wide against P47's measured 3 px quantum with 26 runs of exactly 3, where the others draw 0.22, 0.87, 13.98 and 55.93 px. Script at the scratchpad path named in C1. **The mean dim run falls out as 4.4 columns, 70 s of chart time**, which is a plausible divergence-episode length and corroborates P50b independently. ⚠️ **Read the 70 s as an UPPER estimate, 2026-09-08.** It is derived from run length after the rollup, and P59 shows a sampler stall merges two unrelated episodes into one, so the figure inherits that merging. | 2026-09-07 |
+
+The rows below are HC1b's, added 2026-09-08. P52 to P59a establish the first defect, P60 to P63 the second, and P64 to P68 the design constraints the package is built on.
+
+| P52 | **NQ samples the book at 50 ms; GC and ES sample it at 1000 ms.** | measured | `docker inspect` for `HEATMAP_SAMPLE_INTERVAL_MS` over the three product containers: set to `50` on `booksmart-booksmart-nq-1`, absent on `booksmart-booksmart-1` and `booksmart-booksmart-es-1`, where `config.py:498` defaults it to 1000. | 2026-09-07 |
+| P52a | That split is declared in a tracked file, so changing it is a compose edit and a recreate, not an operator `.env.prod` write. | mechanism | `docker-compose.yml:206`, under the NQ service. Its own comment at `:189-199` records why: `.env.prod` is shared by all three products and cannot express a one-product rollout at all. **This corrects an assumption I nearly wrote into this plan**, which was that the cadence was an env value out of reach of this session. | 2026-09-08 |
+| P53 | **A one-second NQ column carries 20 sources; a GC or ES column carries 1.** | measured | `get_byte(frame,38)+256*get_byte(frame,39)` grouped by tier over `public.heatmap_columns`: NQ tier 0 max 20; GC and ES tier 0 min and max both 1. Offset 38 is `source_count`, `column.py:43`. **Independent instrument from P52**: this is the wire, that is the setting, and they agree. | 2026-09-07 |
+| P54 | **Every tier accumulates every raw sample independently, not hierarchically.** | mechanism | `sampler.py:397` `for tier in range(len(self._tiers))`, with `:419` `tier_state.sources += 1` and `:420` `tier_state.flags \|= flags & _MONOTONE_FLAGS` inside that loop. A tier-4 bucket therefore ORs 5,120 raw samples on NQ and 256 on GC. | 2026-09-07 |
+| P55 | **`BboDivergenceMonitor` times its dwell on the wall clock, from the first OBSERVED disagreement.** | mechanism | `divergence.py:87-94`: `now_ms = round(self._monotonic() * 1000)`, `_since_ms` set on the first disagreeing sample, then `if now_ms - self._since_ms < self.dwell_ms: return 0`. `dwell_ms` defaults to 100. | 2026-09-07 |
+| P56 | **An episode ends only on an OBSERVED agreement or an incomparable reading.** | mechanism | `_end_episode()` is called on the `not _comparable(...)` branch and on the `quote.bid == bid and quote.ask == ask` branch, and nowhere else. Unobserved time neither ends an episode nor fails the dwell. | 2026-09-07 |
+| P57 | **One continuous 150 ms disagreement fires once at a 50 ms cadence and is invisible at 1000 ms.** | measured | Probe A, `<scratchpad>/dwell_probe.py`: identical scripted truth in both rows, injected monotonic clock, no socket, no subprocess, no sleep, no database, and no wall clock. NQ cadence 1 firing, GC cadence 0. | 2026-09-07 |
+| P58 | **Two separate 60 ms disagreements 1000 ms apart, with agreement between them, fire zero times at 50 ms and once at 1000 ms.** | measured | Probe B, same harness. The coarse cadence never observes the agreement, so P56 leaves the episode open while P55's wall clock spans both events. **The firing is manufactured: no disagreement in that timeline lasted 100 ms.** | 2026-09-07 |
+| P59 | **With the truth held identical and the cadence held identical, one 950 ms sampler stall turns zero firings into two.** | measured | Probe C, same harness, `gaps=(950, 50)`. Both rows at 50 ms; the only difference between them is one skipped interval. ⚠️ **This arm silently did not run on its first draft** and returned 0 vs 0, which reads exactly like a refutation: its trigger `t == 40` never lands on a 50 ms grid. **A probe returning the expected-if-false answer must first be checked for having run at all.** | 2026-09-07 |
+| P59a | The effective detection threshold is therefore about `max(dwell_ms, sample_interval_ms)`: 100 ms on NQ; 1000 ms on GC and ES. | mechanism | Inference from P55, P57 and P52, filed apart from the probe rows because those are the observations and this is the reading. **The detector answers a different question per product**, which is what makes any cross-product rate comparison invalid. | 2026-09-07 |
+| P60 | **On NQ, divergence is INVERSELY related to `source_count`, with a 6x cliff between 19 and 20.** | measured | Grouped by `source_count` over NQ tier 0: 1 source n=345 at 44.3%, 2 to 15 sources at 85 to 90%, 19 sources n=18,503 at 60.8%, 20 sources n=501,092 at **10.0%**. | 2026-09-07 |
+| P61 | **On NQ, full buckets fall with tier while short buckets stay flat across a 256-fold width range.** | measured | Full buckets: 10.00, 9.13, 9.01, 6.39, 0.82% at tiers 0 to 4. Short buckets: 74.02, 72.63, 70.96, 70.98, 74.16%. Short share of all buckets: 10.5, 19.0, 32.9, 54.3, 72.2%. | 2026-09-07 |
+| P61a | **NQ's 3.21x tier gradient is therefore a composition effect, not amplification.** | mechanism | Reweighting P61's two populations by P61's short shares reproduces the recorded 17.24% at tier 0 and 55.33% at tier 4. A flat short-bucket rate across a 256-fold width cannot be the OR amplifying anything. **P50a's observation stands; the reading drawn from it does not.** | 2026-09-07 |
+| P62 | **On GC and ES every tier-0 bucket is full, so their gradient is uncontaminated by that composition effect.** | measured | `min(source_count) = max(source_count) = 1` at tier 0 on both. Full-bucket `FLAG_DIVERGED` rises GC 3.11 to 24.03% (7.7x) and ES 0.89 to 5.81% (6.5x) across tiers 0 to 4. | 2026-09-07 |
+| P62a | That residual gradient is the unthresholded OR, and it is the defect D531 named. | mechanism | P54 with P62: once the composition effect is excluded by construction, nothing but the OR remains to grow the rate with bucket width. **D531 survives D532's correction as the second defect.** | 2026-09-07 |
+| P63 | **In the screenshot's own window, 70% of the bands are short buckets, and they diverge 6.7x more than the full ones.** | measured | NQ tier 2, 2026-09-04 09:56 to 11:56Z: 129 full buckets at 11.63% against 303 short buckets at **78.22%**, mean `source_count` 288.8 against an expected 320. | 2026-09-07 |
+| P64 | **Routing the mixed case to `FLAG_UNCONFIRMED` would change nothing the operator can see.** | mechanism | `renderState.ts:44-48` sets `UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED \| FLAG_SUSPECT \| FLAG_DIVERGED`, and `HeatmapEngine.ts:158-160` mixes 0.45 toward ground for the whole set. **This refutes the seed-bit analogy as the NEXT block proposed it**, which assumed the middle state is visually distinct from the strong one. | 2026-09-08 |
+| P65 | **`reserved1` at header offset 37 is spare in production and asserted zero by exactly three tests.** | measured | `column.py:145` packs a literal `0`; `:155` unpacks it to `_reserved1` and discards it; `bkh2.ts` never reads offset 37. Asserted zero at `tests/heatmap/test_column.py:82`, `frontend/src/features/heatmap/bkh2.test.ts:97` and `frontend/src/features/heatmap/engine/columnSource.contract.test.ts:60`. | 2026-09-08 |
+| P66 | **No decoder validates the `version` byte, so a bump is free at both decoders and inert until a reader branches on it.** | measured | `column.py:157` raises on `magic` alone and passes `version` through untested; `bkh2.ts:74` reads it into the struct and nothing branches on it. `VERSION = 2` at `column.py:19`, asserted at `test_column.py:70`, `test_column.py:213` and `bkh2.test.ts:200`. | 2026-09-08 |
+| P67 | **The threshold `f` cannot be calibrated from stored data, because no per-bucket diverged count exists to calibrate against.** | mechanism | `sampler.py:420` ORs a bit and `_TierState` carries `sources` but no diverged count, so every stored frame carries one bit and not a proportion. **This is a blocker on any `f` chosen now, and it is why stage 2 below observes before stage 3 decides.** | 2026-09-08 |
+| P68 | **A sampler stall is SUFFICIENT to manufacture firings with no change in the truth. Its share against a common cause is NOT measured.** | not measured and it matters | P59 establishes sufficiency deterministically. Whatever stalls the sampler could independently disturb the book, and nothing here separates the two: **P63's 78.22% would be produced by either.** Stage 2 is what measures the split. | 2026-09-08 |
 
 These premises do **not** establish their duration, a normal-session gap percentage, actual chart DPR, or GPU performance. Those remain O2 to O4. ⚠️ **They no longer fail to establish the branch: O1 is CLOSED**, see the OPEN block and C1's rank 1.
 
@@ -918,3 +945,140 @@ The prose and comment gates apply only to new or changed material. Do not sweep 
 The repository STOP conditions still apply, including pre-existing failing tests, substantial deletion beyond the specified supersession, feed-interface changes, a new Python Rithmic path, and environment-file writes.
 
 No tests, typecheck, GPU gate, mutations, deployment, or decision-number allocation were performed by this planning run. The deliverable is this plan and its explicitly bounded evidence.
+
+---
+
+# The false divergence bands
+
+**This package is HC1b.** Written 2026-09-08, in this file by operator ruling. HC1 is stopped and HC2 is untouched by this package; both stay above as written. HC1b replaces HC1 as the answer to the operator's original complaint, which was that the vertical grey areas make the heatmap hideous.
+
+## What changed since the ruling
+
+D531 ruled the fix is rollup policy in `sampler.py`. That ruling was ratified on evidence I supplied, and per D298 the recommendation stays mine including where it turns out to be incomplete. It was incomplete. Every turn of the diagnosis asked how `FLAG_DIVERGED` propagates and no turn asked what sets it, so `divergence.py` was never opened. D532 opens it.
+
+**There are two defects, not one.**
+
+**Defect A, in `divergence.py`: the dwell cannot distinguish unobserved time from agreement.** `_since_ms` is timed on the wall clock from the first observed disagreement (P55) and an episode ends only on an observed agreement (P56). Unobserved time therefore counts toward the dwell and cannot end an episode. A single 950 ms sampler stall turns zero firings into two with the truth held identical (P59).
+
+**Defect B, in `sampler.py`: `FLAG_DIVERGED` is ORed across a bucket's sources with no threshold** (P54). This is D531's defect and it is real. With NQ's composition effect excluded by construction, GC and ES full buckets still rise 7.7x and 6.5x from tier 0 to tier 4 (P62, P62a).
+
+**Defect A is the dominant cause of what the operator is looking at.** In the screenshot's own window, 303 of 432 bands are short buckets and they diverge at 78.22% against 11.63% for the full ones (P63). A short bucket is one the sampler did not fill, which is the exact condition P59 shows manufactures firings.
+
+## The ordering, and it returns to the operator
+
+⛔ **Recommendation: fix A before B. This reverses D531's implied order and is not mine to take.**
+
+Two reasons, and the second is the harder one.
+
+1. B amplifies whatever A produces. Calibrating a threshold against today's input calibrates it against a distribution that fixing A changes.
+2. `divergence.py` is outside D531's grant. That ruling lifted the "do not edit `sampler.py`" instruction "for this direction and for nothing else", and it named one file because the evidence it saw named one file.
+
+**What does not need a ruling:** stage 2 below touches `sampler.py` only, is observation-only, and is inside D531's grant as written. It can proceed while stage 1 waits.
+
+## Q1: the threshold rule
+
+⚠️ **The middle-state option in the NEXT block is refuted, not adopted.** It proposed following `_pack_tier`'s seed-bit shape: unanimity sets the strong claim, the mixed case routes to an honest middle state. That assumed the middle state looks different. It does not: `renderState.ts:44-48` puts `FLAG_UNCONFIRMED`, `FLAG_SUSPECT` and `FLAG_DIVERGED` in one set and `HeatmapEngine.ts:158-160` dims all of it 0.45 toward ground (P64). Routing the mixed case there paints exactly the same bands.
+
+| Option | Shape | Cost | Verdict |
+|---|---|---|---|
+| Q1-a | Fractional threshold on the bit: set when `diverged / sources >= f`, else clear. | A diverged counter in `_TierState`. | Viable, but `f` is unknowable today (P67). |
+| Q1-b | Q1-a, plus the observed fraction written to the spare `reserved1` byte. | Q1-a, plus three test asserts (P65). | **Recommended.** |
+| Q1-c | Q1-a, plus a renderer change to a partial dim for the middle band. | Treatment policy, which D531 rejected. | Rejected, out of scope. |
+
+**Why Q1-b rather than the simpler Q1-a.** The fraction byte is not speculative flexibility, which §2 forbids. It is the measuring instrument for `f`. There is no per-bucket diverged count anywhere today (P67), so `f` cannot be calibrated from stored data at all; writing the fraction into a header field that `public.heatmap_columns` already persists makes it answerable in SQL, which is the same instrument that closed O1 with no browser and no credential. Q1-a alone leaves `f` a guess forever.
+
+**Rounding rule:** `0 if n == 0 else max(1, round(255 * n / sources))`. Without the `max(1, ...)`, a single diverged source in a tier-4 NQ bucket is `round(255 / 5120) = 0` and reads as no divergence at all.
+
+## Q2: persisted history and the version byte
+
+**Recommendation: do not bump at stage 2. Bump `VERSION` to 3 at stage 3.**
+
+Stage 2 changes no bit and no behaviour. An old row has `reserved1 == 0` and a new row with no divergence also has 0, and in both the flag is clear, so the ambiguity is between two readings that agree. Nothing needs to tell them apart.
+
+Stage 3 changes what a set bit means, from "at least one source" to "at least `f`". A reader comparing rates across the deploy boundary must be able to tell, and the only alternative to an in-band marker is a timestamp recorded in a decision log, which is precisely the "evidence is never a citation to another document" failure the premises rule exists to stop.
+
+The bump is free at both decoders and inert until something branches on it (P66): `column.py:157` raises on `magic` alone, and `bkh2.ts:74` reads `version` into the struct without branching. **Inert is the honest description and it is worth stating plainly:** the bump costs three assert edits and buys a marker, not a behaviour. The one reader taught to branch on it is the analysis SQL, not the render path.
+
+## Stages
+
+Each stage works end to end on its own and is deployable alone. That ordering is "grow in layers": nothing here trades a working product for an unfinished one.
+
+### Stage 1: the dwell, blocked on the operator's word
+
+**The change.** `BboDivergenceMonitor` learns the sampling interval and restarts an episode when the gap since the previous observation exceeds it. `main.py:1972` already computes `interval_ms` thirteen lines above the construction at `:1985`, so this is one argument at a call site that has the value in scope.
+
+**What this fixes and what it does not, stated precisely, because two of the three probe cases are not defects.**
+
+| Probe | Case | After stage 1 |
+|---|---|---|
+| C | A sampler stall merges unrelated episodes and manufactures firings. | **Fixed.** The gap exceeds the interval, so the episode restarts. |
+| B | At 1000 ms, two 60 ms events with agreement between them read as one long one. | **Not fixed, and not fixable in code.** At that cadence the agreement is never observed. This is an information limit of the sampling rate. |
+| A | The same 150 ms disagreement fires on NQ and is invisible on GC. | **Not fixed, and not a defect.** The detector answers what its cadence can support. |
+
+⚠️ **Probe B and probe A are recorded, not coded around.** The detector's claim is "disagreed at every observation across at least `dwell_ms`", and at a 1000 ms cadence that is a weaker statement than at 50 ms. Nothing in code can recover unobserved time. What is wrong today is not that the claim is weak, it is that nothing says so and the ledger drew a cross-product comparison from it; §8.53a now does say so.
+
+**Pre-registered expected outcome, so this is a binary check rather than a narrative.** If defect A is the dominant cause, NQ's short-bucket rate falls toward its full-bucket rate and the screenshot's tier-2 rate falls from 58.33% toward roughly 12%. **If the short-bucket rate does not move, P68's common cause is the explanation instead and stage 3's threshold carries the whole fix.** Both outcomes are informative and the second is not a failure of the package.
+
+### Stage 2: observe inside the existing grant
+
+`_TierState` gains a diverged-source count; `_pack_tier` writes the rounded fraction to `reserved1`. **The bit's rule is unchanged**, so no rendered pixel moves and no rate changes. What lands is the distribution needed to choose `f`, queryable as `get_byte(frame,37)` over `public.heatmap_columns`.
+
+This also settles P68: with the fraction in hand, a short bucket's divergence can be read against a full bucket's at the same hour, which separates a stall artefact from a common cause.
+
+### Stage 3: the threshold, blocked on stage 2's data
+
+Set `f` from stage 2's distribution, threshold the bit, bump `VERSION` to 3. **`f` is deliberately not chosen here.** Choosing it now would be the "reason for not doing work" failure in reverse: an estimate nobody ran, presented with the same confidence as a measurement. D480 is the worked example of what that costs.
+
+## Commit sequence
+
+Red before green is binding throughout, and the red test is committed on its own so the red state is in git history.
+
+| # | Commit | Stage |
+|---|---|---|
+| 1 | Red: the stall case. A monitor driven over a scripted truth with one skipped interval fires where it should not. Fails against current `divergence.py`. | 1 |
+| 2 | Green: the gap rule in `divergence.py`, plus the `interval_ms` argument at `main.py:1985`. | 1 |
+| 3 | Red: a tier bucket's `reserved1` carries the diverged fraction. Includes the three P65 assert edits. | 2 |
+| 4 | Green: the counter in `_TierState` and the write in `_pack_tier`. | 2 |
+| 5 | Record: `Dnnn` for the stage-1 direction and `Dnnn` for Q1-b and Q2, allocated in `docs/work-inventory.md` immediately before each edit. | 1, 2 |
+| 6 | Measure: `f` from stage 2's data, written into this file as a premise row with its query. | 3 |
+| 7 | Red, then green: the threshold and the `VERSION` bump, with the three P66 assert edits. | 3 |
+
+**Commits 3 and 7 edit test asserts, and that is not a change-detector signal.** `pin-the-defect` reads an assert edit as evidence only once the change is shown behaviour-preserving. These are not: `reserved1` becoming non-zero and `VERSION` becoming 3 are real contract changes, so the asserts are correctly objecting. Recording it here because a reviewer should ask.
+
+## Test size and mutation matrix
+
+All tests in this package are **small** by the project taxonomy: one process, memory, no socket, no subprocess, no sleep, no database, no wall clock. The divergence probe already meets it with an injected `monotonic`, which is what makes the stall case reproducible at all.
+
+| Guard | Mutation | Must fail |
+|---|---|---|
+| Gap rule restarts the episode | Delete the restart, so a gap counts toward the dwell | The stall test |
+| Gap rule uses the interval | Replace `interval_ms` with a constant 1000 | The stall test at 50 ms |
+| Dwell still fires on genuine persistence | Invert the gap comparison, so every gap restarts | A continuous-disagreement test, which must still fire |
+| Diverged counter increments | Drop the increment | The fraction test |
+| Rounding floor | Replace `max(1, ...)` with a bare `round` | A one-source-in-5120 test |
+| Threshold comparison | `>=` to `>` | A test with `diverged / sources` exactly `f` |
+
+⚠️ **The third row is the one that matters and it is why the second test is written.** Mutations that only make the detector quieter are all killed by the stall test, so a fix that breaks divergence detection entirely would pass a suite built from the first two rows alone. **Mutate at the seam the sampler observes**, the return value of `check()`, not at the line the test names.
+
+## Blast radius
+
+`src/booksmart/heatmap/divergence.py`, `src/booksmart/heatmap/sampler.py`, `src/booksmart/heatmap/column.py` (stage 3 only, the `VERSION` constant), one line at `src/booksmart/main.py:1985`, and the six test asserts named in P65 and P66.
+
+**Not touched:** the render path, the ramp, `renderState.ts`, `HeatmapEngine.ts`, the ring, the WebSocket protocol, HC2's pixel work, and every file HC1 named.
+
+⚠️ **`sampler.py` is on the heatmap data path for all three products, and its output is persisted.** A defect here writes bad frames that outlive the deploy, which is a wider radius than HC1 had and is why this package carries its own review.
+
+## Scope and stop boundaries
+
+The sampling cadence is **not** changed by this package. P52a establishes that the 50 ms setting is a tracked compose value rather than an `.env.prod` write, so it is reachable, and it is still out of scope: it is a live rollout decision with its own history at `docker-compose.yml:189-199`, and defect A is fixable without touching it.
+
+Ledger §8.53's headline wording stays as the operator's call. §8.53a carries the amendment.
+
+The repository STOP conditions apply unchanged. Nothing here deletes implemented logic that is not this package's, touches `BaseFeed` or `BaseOptionsFeed`, adds a Python Rithmic path, or writes an environment file.
+
+## Open items
+
+- **O7: the stage-1 direction needs the operator's word**, because `divergence.py` is outside D531's grant. This is the only blocking item in the package.
+- **O8: `f` is unchosen and unchoosable until stage 2 has run** (P67). It is not a number this plan withholds; it is a number that does not exist yet.
+- **O9: P68's split between a stall artefact and a common cause is not measured.** Stage 2 measures it. Until then, "the stall manufactures the bands" is established as sufficient and not as sole.
+- **O2 is unblocked as of 2026-09-08** and now feeds stage 3 rather than HC1's stopped tradeoff. W10's NQ band-width capture is booked for the same session.
