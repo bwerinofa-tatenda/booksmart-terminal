@@ -64,6 +64,10 @@ class BboDivergenceMonitor:
         # trace would make M8 itself unfalsifiable.
         self.firings = 0
         self.suppressions = 0
+        # Episodes cut short because the sampler never took the slot. Stage 1's
+        # control: a flag rate that does not move cannot otherwise be told from
+        # a fix that never fired. D532.
+        self.gaps = 0
 
     def check(self) -> int:
         """Return ``FLAG_DIVERGED`` or 0 for the sample happening now."""
@@ -103,6 +107,23 @@ class BboDivergenceMonitor:
             self.firings += 1
             self._counted_firing = True
         return FLAG_DIVERGED
+
+    def observation_missed(self) -> None:
+        """End the open episode because a slot was never sampled.
+
+        The flag claims disagreement at EVERY observation across the dwell. A
+        skipped slot was never observed, so it cannot extend that claim, and
+        carrying the episode across it lets unobserved time count toward the
+        dwell. This is not ``check()``: the book at that instant was never
+        read, so checking now would date the current book to a missed stamp.
+
+        ``_last_counts`` is deliberately left alone, so the next ``check()``
+        compares across the gap and M8 still suppresses a rise that happened
+        during it.
+        """
+        if self._since_ms is not None:
+            self.gaps += 1
+        self._end_episode()
 
     def _counters_rising(self) -> bool:
         """M8, read per key and never in aggregate.

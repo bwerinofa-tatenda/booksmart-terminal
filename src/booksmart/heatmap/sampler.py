@@ -85,6 +85,7 @@ class ColumnSampler:
         sleep: Callable[[float], object] = asyncio.sleep,
         epoch_ms: Callable[[], int] | None = None,
         extra_flags: Callable[[], int] | None = None,
+        on_missed_observation: Callable[[], None] | None = None,
         scale_window_seconds: int = 60,
         scale_recompute_seconds: int = 10,
         mid_carry_seconds: int = 64,
@@ -106,6 +107,7 @@ class ColumnSampler:
         self._sleep = sleep
         self._epoch_ms = epoch_ms or (lambda: int(time.time() * 1000))
         self._extra_flags = extra_flags
+        self._on_missed_observation = on_missed_observation
         self._tiers = tiers
         # How many samples a one-second tier expects. A-D5's divisor is what a
         # bucket SHOULD have, which equalled the tier period only while the
@@ -241,6 +243,7 @@ class ColumnSampler:
                     await self._sleep(delay)
                 elif delay < -period:
                     k = math.floor((self._monotonic() - t0) / period)
+                    self._missed_observation()
                     continue
                 # The slot is taken and the grid advanced BEFORE the gate below,
                 # so a skipped slot cannot also skip the increment. Under the
@@ -263,6 +266,7 @@ class ColumnSampler:
                     first_ms = ((epoch_now // self._interval_ms) + 1) * self._interval_ms
                     t0 = self._monotonic() + (first_ms - epoch_now) / 1000.0
                     k = 0
+                    self._missed_observation()
                     continue
                 # N4. One bad slot must not end the stream: nothing restarts
                 # this task, so an escaping exception takes the columns down for
@@ -291,6 +295,7 @@ class ColumnSampler:
                             consecutive,
                             self.failed_slots,
                         )
+                    self._missed_observation()
                     continue
                 if consecutive:
                     logger.warning("heatmap sampler recovered after %d failed slots", consecutive)
@@ -307,6 +312,11 @@ class ColumnSampler:
                 )
 
     # -- internals -------------------------------------------------------
+
+    def _missed_observation(self) -> None:
+        """Tell the divergence monitor a slot was skipped. D532 stage 1."""
+        if self._on_missed_observation is not None:
+            self._on_missed_observation()
 
     def _to_ticks(self, levels) -> dict[tuple[int, int], int]:
         """(price, side, size, age) to {(side_bit, abs_tick): size}."""

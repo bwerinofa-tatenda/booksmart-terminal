@@ -1996,6 +1996,7 @@ def _start_column_sampler(
             row_count=product_spec.heatmap_band_rows,
             interval_ms=interval_ms,
             extra_flags=monitor.check,
+            on_missed_observation=monitor.observation_missed,
         )
     except Exception:
         # exc_info and not just the message, because contained is not silent:
