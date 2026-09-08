@@ -8,8 +8,8 @@
  *
  * Runs in BOTH modes: LIVE queries the default range (today since 21:00 UTC); RANGE
  * queries the picker window — the pin's stat-tile source is NOT deferred. Raw rows
- * are stored so a HELLO `decimals` change re-derives the row strings WITHOUT
- * re-fetching (normalization is a `useMemo`, not part of the fetch effect).
+ * are stored, and normalization is a `useMemo` rather than part of the fetch effect,
+ * so re-deriving the tape never re-pages.
  *
  * Gated on `connected` (D-H1) like every other hydrate in the app. This pager was the
  * one that missed it: `ConnectionManager.request` rejects INSTANTLY while connecting,
@@ -138,7 +138,6 @@ export function useOrderflowHistory(
   product: ProductId,
   sinceS: number,
   beforeS: number,
-  decimals: number,
   enabled: boolean,
 ): OrderflowHistory {
   const ds = useDataSource();
@@ -186,16 +185,16 @@ export function useOrderflowHistory(
     };
   }, [ds, product, sinceS, beforeS, enabled, key]);
 
-  // Normalize + merge + sort separately from the fetch so a decimals change (HELLO)
-  // re-derives strings without re-paging.
+  // Normalize + merge + sort separately from the fetch, so the rows re-derive only
+  // when the page set changes and never re-page.
   const rows = useMemo(() => {
     const out: TapeEvent[] = [];
     for (const { kind, raw } of result.rows) {
-      const ev = normalizeTapeEvent(kind, raw, decimals);
+      const ev = normalizeTapeEvent(kind, raw);
       if (ev) out.push(ev);
     }
     return sortTapeNewestFirst(out);
-  }, [result.rows, decimals]);
+  }, [result.rows]);
 
   if (!enabled) return { rows: [], status: 'idle', truncated: false };
   return { rows, status: result.status, truncated: result.truncated };

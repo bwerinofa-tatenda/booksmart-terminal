@@ -25,7 +25,7 @@ function synthEvents(count: number): TapeEvent[] {
       side: i % 2 ? 'BUY' : 'SELL',
       badgeLabel: TAPE_KIND_LABEL[kind],
       badgeVariant: VARIANTS[i % 3],
-      fields: `synthetic row ${i} · lorem ipsum orderflow event detail string`,
+      detail: `synthetic row ${i} · lorem ipsum orderflow event detail string`,
       bold: i % 17 === 0,
       ftOrig: null,
       terminal: null,

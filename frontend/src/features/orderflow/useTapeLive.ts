@@ -8,8 +8,9 @@
  * renders ONLY live events (+ any warm-start replay the backend pushes).
  *
  * The caller REMOUNTS via `key={product}` (like useFlowLive), so a product switch
- * starts clean. `decimals` (price formatting) is read through a ref so a HELLO
- * decimals change never churns the subscription.
+ * starts clean. No `decimals` here: the normalizer stopped formatting prices when
+ * PRICE became its own tape column, so a HELLO decimals change re-renders the cell
+ * and cannot churn the subscription.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -31,22 +32,15 @@ const SUBSCRIPTIONS: readonly { event: ContractEventType; kind: TapeKind }[] = [
   { event: 'EPISODE', kind: 'EPISODE' },
 ];
 
-export function useTapeLive(product: ProductId, decimals: number, enabled = true): readonly TapeEvent[] {
+export function useTapeLive(product: ProductId, enabled = true): readonly TapeEvent[] {
   const ds = useDataSource();
   const [events, setEvents] = useState<TapeEvent[]>([]);
   const seenRef = useRef<Set<string>>(new Set());
-  const decimalsRef = useRef(decimals);
-
-  // Keep the decimals ref current WITHOUT re-subscribing (a HELLO decimals change
-  // must not churn the subscription); the ref is read only in the event callback.
-  useEffect(() => {
-    decimalsRef.current = decimals;
-  }, [decimals]);
 
   useEffect(() => {
     if (!enabled) return;
     const push = (kind: TapeKind, raw: Record<string, unknown>) => {
-      const ev = normalizeTapeEvent(kind, raw, decimalsRef.current);
+      const ev = normalizeTapeEvent(kind, raw);
       if (!ev || seenRef.current.has(ev.id)) return;
       seenRef.current.add(ev.id);
       setEvents((prev) => {

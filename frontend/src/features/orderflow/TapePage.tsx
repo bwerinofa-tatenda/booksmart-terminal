@@ -108,8 +108,8 @@ function OrderflowDashboard({ product }: { product: ProductId }) {
     [ctx, tileNowS, fallback],
   );
 
-  const live = useTapeLive(product, decimals); // always on: strip + LIVE body
-  const history = useOrderflowHistory(product, sinceS, beforeS, decimals, true);
+  const live = useTapeLive(product); // always on: strip + LIVE body
+  const history = useOrderflowHistory(product, sinceS, beforeS, true);
 
   // A live tape whose newest event predates the current trading day is not live at
   // all — it is the WS replay ring serving a fossil (measured 2026-07-26: GC's ring

@@ -102,47 +102,65 @@
   position: relative;
   width: 100%;
 }
+/* ONE template for the header and every row, so the two cannot drift apart. EVENT
+   is 136px to hold the longest badge label, LOADING_AGGRESSIVE at 18 characters:
+   the auto-width badge this replaces is what put PRICE and SIZE at a different x
+   on every row. The last track reserves the Locate button. */
+.tp-head,
+.tp-row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 76px 136px 44px 82px 72px 1fr 22px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tp-head {
+  flex: none;
+  height: 26px;
+  color: var(--ink-low);
+  background: var(--bg1);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.53125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 .tp-row {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
   border-bottom: 1px solid var(--line-soft);
   font-size: 0.6875rem;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 .tp-bold {
   font-weight: 700;
 }
+.tp-r {
+  text-align: right;
+}
 .tp-ts {
   color: var(--ink-low);
-  width: 76px;
-  flex: none;
 }
 .tp-badge {
-  flex: none;
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.tp-px {
+.tp-side {
   color: var(--ink-mid);
-  width: 82px;
-  text-align: right;
-  flex: none;
 }
+.tp-px,
 .tp-size {
   color: var(--ink-mid);
-  width: 72px;
   text-align: right;
-  flex: none;
 }
-.tp-fields {
+.tp-detail {
   color: var(--ink);
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,7 +173,6 @@
   width: 22px;
   height: 22px;
   border-radius: 3px;
-  flex: none;
 }
 .tp-locate:hover {
   color: var(--accent);

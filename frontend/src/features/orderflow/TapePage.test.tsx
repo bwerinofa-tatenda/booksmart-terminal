@@ -61,6 +61,18 @@ function absorption(ts: number) {
   };
 }
 
+/** Each row's identifying cells, newest-first. The merge, dedup and mode tests below
+ *  need to say WHICH rows are on screen; they used to do it by matching the row's
+ *  rendered sentence, which the column split broke up on purpose. */
+function rowIds(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('.tp-row')].map((r) =>
+    ['.tp-side', '.tp-px', '.tp-size'].map((sel) => r.querySelector(sel)?.textContent ?? '').join('/'),
+  );
+}
+
+const LIVE_ROW = 'BUY/2650.5/900'; // `absorption()`
+const HIST_ROW = 'SELL/2600.5/500'; // `absorptionRow()`
+
 /** Live/history fixtures are stamped INSIDE the current trading day. The page treats a
  *  tape whose newest event predates that boundary as the WS replay ring serving a
  *  fossil (GC, 2026-07-26), so 1970-epoch fixtures would exercise that path instead of
@@ -157,11 +169,9 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
     act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 2000)));
 
     // the older-than-oldest-live persisted row merges into the LIVE body
-    await waitFor(() =>
-      expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
-    );
-    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20'); // the live row
-    expect(container.querySelectorAll('.tp-row')).toHaveLength(2);
+    await waitFor(() => expect(rowIds(container)).toContain(HIST_ROW));
+    // newest-first: the live event is T0+2000, the persisted row T0+1000
+    expect(rowIds(container)).toEqual([LIVE_ROW, HIST_ROW]);
   });
 
   it('no duplicate rows at the live/history boundary', async () => {
@@ -176,14 +186,12 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
     const { container } = renderTape(ds);
     act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 2000)));
 
-    await waitFor(() =>
-      expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
-    );
-    // the ts==oldestLive history twin is dropped by the strict time-partition
-    const rows = [...container.querySelectorAll('.tp-row')];
+    await waitFor(() => expect(rowIds(container)).toContain(HIST_ROW));
+    // the ts==oldestLive history twin renders the same cells as the live row, so a
+    // failed time-partition would show it twice rather than differently.
+    const rows = rowIds(container);
     expect(rows).toHaveLength(2);
-    const boundary = rows.filter((r) => r.textContent?.includes('ABSORB BUY · 900 @ 2650.5'));
-    expect(boundary).toHaveLength(1); // boundary event appears once (the live row)
+    expect(rows.filter((r) => r === LIVE_ROW)).toHaveLength(1);
   });
 
   it('empty current-day history leaves the LIVE body live-only', async () => {
@@ -191,8 +199,7 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
     const { container } = renderTape(ds); // no history replies → pager resolves empty
     act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 2000)));
 
-    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
-    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
+    await waitFor(() => expect(rowIds(container)).toEqual([LIVE_ROW]));
   });
 
   it('RANGE body unchanged — history-only, live events do not merge', async () => {
@@ -206,14 +213,11 @@ describe('TapePage — LIVE cold-start history merge (round-3 FIX 4c)', () => {
     await act(async () => {
       fireEvent.click(oneDay);
     });
-    await waitFor(() =>
-      expect(container.textContent).toContain('ABSORB SELL · 500 @ 2600.5 · impact 0.50'),
-    );
+    await waitFor(() => expect(rowIds(container)).toEqual([HIST_ROW]));
 
     // a live event must NOT merge into the RANGE body
     act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 9000)));
-    expect(container.textContent).not.toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
-    expect(container.querySelectorAll('.tp-row')).toHaveLength(1);
+    expect(rowIds(container)).toEqual([HIST_ROW]);
   });
 });
 
@@ -249,8 +253,7 @@ describe('TapePage — closed-market fallback to the last session with data', ()
 
   it('widens past an empty trading day and renders the last session that has rows', async () => {
     const { container } = renderTape(sinceAwareDs([FRIDAY + 3600]));
-    await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
-    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
+    await waitFor(() => expect(rowIds(container)).toEqual([LIVE_ROW]));
     expect(container.textContent).not.toContain('no events in the last 7 days');
   });
 

@@ -100,7 +100,7 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
     );
-    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper });
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper });
 
     await waitFor(() => {
       expect(result.current.status).toBe('done');
@@ -160,7 +160,7 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
     );
-    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper });
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper });
 
     await waitFor(() => expect(result.current.status).toBe('done'));
 
@@ -183,7 +183,7 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
     );
-    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, false), { wrapper });
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, false), { wrapper });
     expect(result.current.status).toBe('idle');
     expect(ds.requests.length).toBe(0);
   });
@@ -200,7 +200,7 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
       { trueTs: 1001.6, trade_id: 'LT4' },
       { trueTs: 1002.2, trade_id: 'LT5' },
     ];
-    const { result } = renderHook(() => useOrderflowHistory('gc', 0, 1010, 1, true), {
+    const { result } = renderHook(() => useOrderflowHistory('gc', 0, 1010, true), {
       wrapper: wrap(microPagingDS(series, 3)),
     });
     await waitFor(() => expect(result.current.status).toBe('done'));
@@ -220,7 +220,7 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
       { trueTs: 2001.7, trade_id: 'LT2' },
       { trueTs: 2002.1, trade_id: 'LT3' },
     ];
-    const { result } = renderHook(() => useOrderflowHistory('gc', 0, 2010, 1, true), {
+    const { result } = renderHook(() => useOrderflowHistory('gc', 0, 2010, true), {
       wrapper: wrap(microPagingDS(series, 2)),
     });
     await waitFor(() => expect(result.current.status).toBe('done'));
@@ -239,7 +239,7 @@ describe('useOrderflowHistory — per-domain cursor paging + stats', () => {
     // page is never count-full — truncation must fire on "five non-empty pages
     // consumed", not `rows.length >= PAGE_LIMIT`. 3 rows/page « PAGE_LIMIT (1000).
     const series = Array.from({ length: 100 }, (_, i) => ({ trueTs: 1000 - i * 10, trade_id: `LT${i}` }));
-    const { result } = renderHook(() => useOrderflowHistory('gc', 0, 2000, 1, true), {
+    const { result } = renderHook(() => useOrderflowHistory('gc', 0, 2000, true), {
       wrapper: wrap(microPagingDS(series, 3)),
     });
     await waitFor(() => expect(result.current.status).toBe('done'));
@@ -285,7 +285,7 @@ describe('useOrderflowHistory — D-H1 connection gate', () => {
 
   it('sends NOTHING while connecting, then pages all seven domains on connect', async () => {
     const { ds, requests, set } = gatedDs('connecting');
-    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), {
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), {
       wrapper: wrap(ds),
     });
     expect(requests).toHaveLength(0); // the cold-start race: no request is lost, none is sent
@@ -309,7 +309,7 @@ describe('useOrderflowHistory — D-H1 connection gate', () => {
 
   it('re-pages on reconnect so a WS outage does not leave a permanent hole', async () => {
     const { ds, requests, set } = gatedDs('connected');
-    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), {
+    const { result } = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), {
       wrapper: wrap(ds),
     });
     await waitFor(() => expect(result.current.status).toBe('done'));
@@ -374,7 +374,7 @@ describe('useOrderflowHistory — the tab-switch cache (U17)', () => {
 
   it('a remount renders the cached rows on the FIRST frame — never a loading blank', async () => {
     const first = pausableDs();
-    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(first.ds) });
+    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper: wrap(first.ds) });
     await waitFor(() => expect(a.result.current.status).toBe('done'));
     expect(a.result.current.rows).toHaveLength(1);
     a.unmount(); // ← what <Link> does to the EVENTS page
@@ -382,7 +382,7 @@ describe('useOrderflowHistory — the tab-switch cache (U17)', () => {
     // The remount's own paging is PARKED, so anything rendered here is the cache.
     const second = pausableDs();
     second.hold();
-    const b = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(second.ds) });
+    const b = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper: wrap(second.ds) });
     expect(b.result.current.status).toBe('done'); // first frame, not 'loading'
     expect(b.result.current.rows).toHaveLength(1);
 
@@ -394,26 +394,26 @@ describe('useOrderflowHistory — the tab-switch cache (U17)', () => {
 
   it('a DIFFERENT window does not read the cached rows — the picker must be obeyed', async () => {
     const first = pausableDs();
-    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(first.ds) });
+    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper: wrap(first.ds) });
     await waitFor(() => expect(a.result.current.status).toBe('done'));
     a.unmount();
 
     const ranged = pausableDs();
     ranged.hold();
-    const b = renderHook(() => useOrderflowHistory('gc', 100, 400, 1, true), { wrapper: wrap(ranged.ds) });
+    const b = renderHook(() => useOrderflowHistory('gc', 100, 400, true), { wrapper: wrap(ranged.ds) });
     expect(b.result.current.status).toBe('loading');
     expect(b.result.current.rows).toHaveLength(0);
   });
 
   it('a refresh that FAILS over a warm cache keeps the rows — no error repaint', async () => {
     const first = pausableDs();
-    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(first.ds) });
+    const a = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper: wrap(first.ds) });
     await waitFor(() => expect(a.result.current.status).toBe('done'));
     a.unmount();
 
     const dead = pausableDs();
     dead.fail();
-    const b = renderHook(() => useOrderflowHistory('gc', 500, 3000, 1, true), { wrapper: wrap(dead.ds) });
+    const b = renderHook(() => useOrderflowHistory('gc', 500, 3000, true), { wrapper: wrap(dead.ds) });
     await waitFor(() => expect(dead.count()).toBeGreaterThan(0)); // the failure DID happen…
     await act(async () => undefined); // …let the rejection settle
     expect(b.result.current.status).toBe('done'); // …and the operator still sees the tape

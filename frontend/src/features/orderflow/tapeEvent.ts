@@ -3,11 +3,15 @@
  * model. The `id` fields are the D-H9 dedup identities (stable live == history
  * == warm-start replay), built from RAW wire values so cross-source dedup holds
  * regardless of display formatting. Absent id-critical fields → `null` (skip the
- * row). Field strings, badge colors, and the LARGE_TRADE 3× bold rule are pinned.
+ * row). Detail strings, badge colors, and the LARGE_TRADE 3× bold rule are pinned.
+ *
+ * Time, side, price and size are COLUMNS on the row, so no normalizer repeats them
+ * in prose. That leaves nothing here formatting a price, which is why the whole
+ * module is now decimals-free: `TapeList` formats `px` at render.
  */
 
 import { finiteNumber, str } from '../../lib/guard';
-import { fmtDeltaFull, fmtPrice } from '../../products/format';
+import { fmtDeltaFull } from '../../products/format';
 
 export const TAPE_KINDS = [
   'ABSORPTION',
@@ -65,8 +69,8 @@ export interface TapeEvent {
   side: string | null;
   badgeLabel: string;
   badgeVariant: BadgeVariant;
-  /** the row's key-fields string per the normalization table. */
-  fields: string;
+  /** the DETAIL column: what is left once the five columns have taken their own. */
+  detail: string;
   /** LARGE_TRADE bold when `volume >= 3 × threshold`. */
   bold: boolean;
   /** FT originating trade id (distinct-count for FT FIRE RATE); `null` otherwise. */
@@ -88,7 +92,7 @@ function n(v: number | null): string {
   return v === null ? '—' : Math.round(v).toLocaleString('en-US');
 }
 
-function normAbsorptionLike(kind: 'ABSORPTION' | 'SWEEP', raw: Record<string, unknown>, decimals: number): TapeEvent | null {
+function normAbsorptionLike(kind: 'ABSORPTION' | 'SWEEP', raw: Record<string, unknown>): TapeEvent | null {
   const ts = finiteNumber(raw.timestamp);
   const px = finiteNumber(raw.price_level);
   const side = str(raw.side);
@@ -105,14 +109,14 @@ function normAbsorptionLike(kind: 'ABSORPTION' | 'SWEEP', raw: Record<string, un
     side,
     badgeLabel: label,
     badgeVariant: sideVariant(side),
-    fields: `${label} ${side} · ${n(size)} @ ${fmtPrice(px, decimals)} · impact ${impact === null ? '—' : impact.toFixed(2)}`,
+    detail: `impact ${impact === null ? '—' : impact.toFixed(2)}`,
     bold: false,
     ftOrig: null,
     terminal: null,
   };
 }
 
-function normLargeTrade(raw: Record<string, unknown>, decimals: number): TapeEvent | null {
+function normLargeTrade(raw: Record<string, unknown>): TapeEvent | null {
   const ts = finiteNumber(raw.ts);
   const tradeId = raw.trade_id;
   if (ts === null || (typeof tradeId !== 'string' && typeof tradeId !== 'number')) return null;
@@ -129,7 +133,7 @@ function normLargeTrade(raw: Record<string, unknown>, decimals: number): TapeEve
     side,
     badgeLabel: TAPE_KIND_LABEL.LARGE_TRADE,
     badgeVariant: sideVariant(side),
-    fields: `${side ?? '—'} ${n(size)} @ ${fmtPrice(px, decimals)} (≥${n(threshold)})`,
+    detail: `≥${n(threshold)}`,
     bold: size !== null && threshold !== null && size >= 3 * threshold,
     ftOrig: null,
     terminal: null,
@@ -153,7 +157,7 @@ function normLargeTradeFt(raw: Record<string, unknown>): TapeEvent | null {
     side,
     badgeLabel: TAPE_KIND_LABEL.LARGE_TRADE_FT,
     badgeVariant: sideVariant(side),
-    fields: `FT ${stage} · ${side ?? '—'} ${n(size)} (from #${origStr})`,
+    detail: `${stage} · from #${origStr}`,
     bold: false,
     ftOrig: origStr,
     terminal: null,
@@ -178,8 +182,11 @@ function normLiquidityMarker(raw: Record<string, unknown>): TapeEvent | null {
   const implication = str(raw.implication);
   const variant: BadgeVariant =
     implication === 'BULLISH' ? 'bull' : implication === 'BEARISH' ? 'bear' : 'neut';
-  let fields = `${eventType} ${side ?? '—'} · Δ${vd === null ? '—' : fmtDeltaFull(vd)} · ${sizeBucket ?? '—'}`;
-  if (atLevel) fields += ' · AT LEVEL';
+  // The delta keeps its SIGN here even though SIZE now has a column, because that
+  // column shows `Math.abs(volume_delta)` so the MIN SIZE filter can rank it.
+  // Without the sign nothing on the row separates liquidity added from pulled.
+  let detail = `Δ${vd === null ? '—' : fmtDeltaFull(vd)} · ${sizeBucket ?? '—'}`;
+  if (atLevel) detail += ' · AT LEVEL';
   return {
     id: `${String(raw.timestamp)}+${String(raw.price_level)}+${eventType}`,
     kind: 'LIQUIDITY_MARKER',
@@ -189,7 +196,7 @@ function normLiquidityMarker(raw: Record<string, unknown>): TapeEvent | null {
     side,
     badgeLabel: eventType,
     badgeVariant: variant,
-    fields,
+    detail,
     bold: false,
     ftOrig: null,
     terminal: null,
@@ -207,9 +214,12 @@ function normLevelReaction(raw: Record<string, unknown>): TapeEvent | null {
   const outcome = str(raw.outcome);
   const naked = raw.naked === true;
   const variant: BadgeVariant = state === 'S1_CONFIRMED' ? 'bull' : state === 'S2_CONFIRMED' ? 'bear' : 'neut';
-  let fields = `${kind ?? '—'} ${tier ?? '—'} · ${prev ?? '—'}→${state}`;
-  if (outcome !== null) fields += ` · ${outcome}`;
-  if (naked) fields += ' · NAKED';
+  // Unchanged by the column split: a reaction is side-less, size-less and carries a
+  // constant badge, so its whole identity is the level kind, the tier and the state
+  // transition. Nothing here duplicates a column.
+  let detail = `${kind ?? '—'} ${tier ?? '—'} · ${prev ?? '—'}→${state}`;
+  if (outcome !== null) detail += ` · ${outcome}`;
+  if (naked) detail += ' · NAKED';
   return {
     id: `${String(raw.ts)}+${String(raw.level_price)}+${state}`,
     kind: 'LEVEL_REACTION',
@@ -219,7 +229,7 @@ function normLevelReaction(raw: Record<string, unknown>): TapeEvent | null {
     side: null,
     badgeLabel: TAPE_KIND_LABEL.LEVEL_REACTION,
     badgeVariant: variant,
-    fields,
+    detail,
     bold: false,
     ftOrig: null,
     terminal: state === 'S1_CONFIRMED' ? 'HELD' : state === 'S2_CONFIRMED' ? 'BROKEN' : null,
@@ -245,7 +255,7 @@ function phaseChain(raw: unknown): string {
   return names.length === 0 ? '—' : names.join('→');
 }
 
-function normEpisode(raw: Record<string, unknown>, decimals: number): TapeEvent | null {
+function normEpisode(raw: Record<string, unknown>): TapeEvent | null {
   const ts = finiteNumber(raw.ts);
   const px = finiteNumber(raw.level_price);
   const episodeType = str(raw.episode_type);
@@ -273,7 +283,7 @@ function normEpisode(raw: Record<string, unknown>, decimals: number): TapeEvent 
     side,
     badgeLabel: episodeType,
     badgeVariant: variant,
-    fields: `${episodeType} ${side ?? '—'} · ${verdict ?? '—'} @ ${fmtPrice(px, decimals)} · ${dur(finiteNumber(raw.duration_seconds))} · ${phaseChain(raw.transitions)}`,
+    detail: `${verdict ?? '—'} · ${dur(finiteNumber(raw.duration_seconds))} · ${phaseChain(raw.transitions)}`,
     bold: false,
     ftOrig: null,
     terminal: null,
@@ -282,19 +292,16 @@ function normEpisode(raw: Record<string, unknown>, decimals: number): TapeEvent 
 
 /**
  * Normalize one wire shape (live event or history row) into a `TapeEvent`.
- * `decimals` formats prices in the field strings; the `id` never uses it.
+ * Display-independent: no price decimals, so a HELLO decimals change re-renders
+ * the PRICE column and re-derives nothing here.
  */
-export function normalizeTapeEvent(
-  kind: TapeKind,
-  raw: Record<string, unknown>,
-  decimals: number,
-): TapeEvent | null {
+export function normalizeTapeEvent(kind: TapeKind, raw: Record<string, unknown>): TapeEvent | null {
   switch (kind) {
     case 'ABSORPTION':
     case 'SWEEP':
-      return normAbsorptionLike(kind, raw, decimals);
+      return normAbsorptionLike(kind, raw);
     case 'LARGE_TRADE':
-      return normLargeTrade(raw, decimals);
+      return normLargeTrade(raw);
     case 'LARGE_TRADE_FT':
       return normLargeTradeFt(raw);
     case 'LIQUIDITY_MARKER':
@@ -302,7 +309,7 @@ export function normalizeTapeEvent(
     case 'LEVEL_REACTION':
       return normLevelReaction(raw);
     case 'EPISODE':
-      return normEpisode(raw, decimals);
+      return normEpisode(raw);
   }
 }
 

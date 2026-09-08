@@ -8,11 +8,9 @@ import {
   type TapeKind,
 } from './tapeEvent';
 
-const D = 1; // GC decimals
-
 /** normalize + assert non-null (the no-non-null-assertion lint rule bans `!`). */
-function norm(kind: TapeKind, raw: Record<string, unknown>, decimals = D): TapeEvent {
-  const ev = normalizeTapeEvent(kind, raw, decimals);
+function norm(kind: TapeKind, raw: Record<string, unknown>): TapeEvent {
+  const ev = normalizeTapeEvent(kind, raw);
   if (ev === null) throw new Error(`expected a TapeEvent for ${kind}`);
   return ev;
 }
@@ -170,15 +168,9 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
   });
 
   it('returns null when id-critical fields are missing', () => {
-    expect(normalizeTapeEvent('ABSORPTION', { price_level: 1, side: 'BUY' }, D)).toBeNull(); // no ts
-    expect(normalizeTapeEvent('LARGE_TRADE', { ts: 1 }, D)).toBeNull(); // no trade_id
-    expect(normalizeTapeEvent('LEVEL_REACTION', { ts: 1, level_price: 2 }, D)).toBeNull(); // no state
-  });
-
-  it('the id is stable across live vs history sources (decimals-independent)', () => {
-    const live = norm('ABSORPTION', { timestamp: 1, price_level: 2650.5, volume: 5, side: 'BUY', price_impact: 0 }, 1);
-    const hist = norm('ABSORPTION', { timestamp: 1, price_level: 2650.5, volume: 5, side: 'BUY', price_impact: 0 }, 2);
-    expect(live.id).toBe(hist.id);
+    expect(normalizeTapeEvent('ABSORPTION', { price_level: 1, side: 'BUY' })).toBeNull(); // no ts
+    expect(normalizeTapeEvent('LARGE_TRADE', { ts: 1 })).toBeNull(); // no trade_id
+    expect(normalizeTapeEvent('LEVEL_REACTION', { ts: 1, level_price: 2 })).toBeNull(); // no state
   });
 });
 
@@ -293,13 +285,9 @@ describe('normalizeTapeEvent — EPISODE, the seventh kind', () => {
   });
 
   it('returns null when id-critical fields are missing', () => {
-    expect(normalizeTapeEvent('EPISODE', episode({ ts: undefined }), D)).toBeNull();
-    expect(normalizeTapeEvent('EPISODE', episode({ level_price: undefined }), D)).toBeNull();
-    expect(normalizeTapeEvent('EPISODE', episode({ episode_type: undefined }), D)).toBeNull();
-  });
-
-  it('the id is stable across live vs history (decimals-independent)', () => {
-    expect(norm('EPISODE', episode(), 1).id).toBe(norm('EPISODE', episode(), 2).id);
+    expect(normalizeTapeEvent('EPISODE', episode({ ts: undefined }))).toBeNull();
+    expect(normalizeTapeEvent('EPISODE', episode({ level_price: undefined }))).toBeNull();
+    expect(normalizeTapeEvent('EPISODE', episode({ episode_type: undefined }))).toBeNull();
   });
 });
 

@@ -39,7 +39,7 @@ describe('useTapeLive — newest-first ordering', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
     );
-    const { result } = renderHook(() => useTapeLive('gc', 1), { wrapper });
+    const { result } = renderHook(() => useTapeLive('gc'), { wrapper });
 
     // Live is a 7-way merge of independently-timed analytics; a lower-ts event can
     // arrive after a higher-ts one. The list must stay newest-first regardless.
@@ -55,7 +55,7 @@ describe('useTapeLive — newest-first ordering', () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <DataSourceContext.Provider value={ds}>{children}</DataSourceContext.Provider>
     );
-    const { result } = renderHook(() => useTapeLive('gc', 1), { wrapper });
+    const { result } = renderHook(() => useTapeLive('gc'), { wrapper });
 
     ds.emit('LARGE_TRADE', lt(100, 'A'));
     ds.emit('LARGE_TRADE', lt(100, 'B')); // equal ts, arrives second
