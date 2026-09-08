@@ -1391,6 +1391,139 @@ async def test_a_skipped_slot_is_clean_when_no_monitor_is_wired(caplog) -> None:
     assert book.walks == 0
 
 
+async def test_the_re_anchor_tells_the_monitor_the_slot_was_never_observed() -> None:
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    spy = {"n": 0}
+
+    def on_missed_observation() -> None:
+        spy["n"] += 1
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 4:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds + 1.0
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=clock.epoch_ms,
+        on_missed_observation=on_missed_observation,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run()
+
+    assert spy["n"] >= 1
+    assert sampler.resyncs == 0
+
+
+async def test_a_resync_tells_the_monitor_the_slot_was_never_observed() -> None:
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    spy = {"n": 0}
+    jump = {"ms": 0}
+
+    def on_missed_observation() -> None:
+        spy["n"] += 1
+
+    def epoch_ms() -> int:
+        return clock.epoch_ms() + jump["ms"]
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 5:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+        if len(clock.slept) == 1:
+            jump["ms"] = 5000
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=epoch_ms,
+        on_missed_observation=on_missed_observation,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run()
+
+    assert spy["n"] >= 1
+    assert sampler.resyncs >= 1
+
+
+async def test_a_failed_slot_tells_the_monitor_the_slot_was_never_observed() -> None:
+    book = _StubBook([(100.0, "BUY", 5)], bbo=_BBO(100.0, 100.0))
+    clock = _Clock()
+    spy = {"n": 0}
+
+    def on_missed_observation() -> None:
+        spy["n"] += 1
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 4:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds
+
+    def live(frame: bytes) -> None:
+        raise RuntimeError("the wire is gone")
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=lambda: 1_750_000_000_000,
+        on_missed_observation=on_missed_observation,
+    )
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=live)
+
+    assert spy["n"] >= 1
+    assert sampler.failed_slots >= 1
+
+
+async def test_a_late_slot_is_not_a_missed_observation() -> None:
+    book = _DivergingBook()
+    clock = _Clock()
+    monitor = BboDivergenceMonitor(book, monotonic=clock.monotonic, dwell_ms=100)
+    spy = {"n": 0}
+
+    def on_missed_observation() -> None:
+        spy["n"] += 1
+
+    async def sleep(seconds: float) -> None:
+        if len(clock.slept) >= 5:
+            raise _StopRun
+        clock.slept.append(seconds)
+        clock.now += seconds + 0.001
+
+    sampler = _sampler(
+        book,
+        interval_ms=50,
+        monotonic=clock.monotonic,
+        sleep=sleep,
+        epoch_ms=clock.epoch_ms,
+        extra_flags=monitor.check,
+    )
+    sampler._on_missed_observation = on_missed_observation
+    frames: list[bytes] = []
+
+    with pytest.raises(_StopRun):
+        await sampler.run(live=frames.append)
+
+    assert decode_column(frames[-1]).flags & FLAG_DIVERGED
+    assert spy["n"] == 0
+    assert sampler.resyncs == 0
+
+
 async def test_the_store_path_is_not_gated_on_a_wire_subscriber() -> None:
     """B2's second control, and the one that decides the shape of the fix.
 

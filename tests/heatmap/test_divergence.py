@@ -131,6 +131,32 @@ def test_agreement_restarts_the_dwell_clock() -> None:
     assert monitor.check() == 0
 
 
+def test_a_missed_observation_ends_the_open_episode() -> None:
+    clock = _Clock()
+    monitor = _monitor(_disagreeing_book(), clock)
+
+    assert monitor.check() == 0
+    monitor.observation_missed()
+    clock.advance_ms(100)
+
+    assert monitor.check() == 0
+    assert monitor.gaps == 1
+
+
+def test_a_missed_observation_delays_the_flag_rather_than_disabling_it() -> None:
+    clock = _Clock()
+    monitor = _monitor(_disagreeing_book(), clock)
+
+    assert monitor.check() == 0
+    monitor.observation_missed()
+    clock.advance_ms(100)
+    assert monitor.check() == 0
+    clock.advance_ms(100)
+
+    assert monitor.check() == FLAG_DIVERGED
+    assert monitor.firings == 1
+
+
 # -- M8's suppression ----------------------------------------------------
 
 
