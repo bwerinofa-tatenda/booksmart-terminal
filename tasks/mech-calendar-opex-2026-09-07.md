@@ -18,16 +18,17 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** ⚖️ **DESIGN COUNCIL COMPLETE, ADJUDICATION NEXT, and one operator ruling is
-outstanding.** Research closed with all five legs landed; the brief was written and committed; both
+**STATUS:** ⏸️ **ADJUDICATED. THREE OPERATOR RULINGS OUTSTANDING, and the plan starts on the
+answer to the first.** Research closed with all five legs landed; the brief was written and committed; both
 council legs were dispatched in one message on 2026-09-07 against `d1cf776b`, so blindness is a
 property of the harness. Leg A is Codex `gpt-6-astra` at xhigh and leg B is `fable-designer` at
 xhigh, on the operator's instruction *"replace opus 5 with gpt 6 astra at xhigh and launch the
 council"*. Leg A landed first time at 377 lines. **Leg B took four dispatches**, dying three times
 on the `claude-fable-5-1` session limit, and is now complete at 667 lines. Nothing is being built
 yet: no code, no plan, no migration.
-**LAST UPDATED:** 2026-09-08, both council reports committed (`9080d08d`), brief defect at `:300`
-corrected, B2's undercount verified against the four test sites myself.
+**LAST UPDATED:** 2026-09-08, adjudication written and committed; the plan-review question closed by
+the operator (no Codex, one reviewer); both council reports committed (`9080d08d`), brief defect at
+`:300` corrected, B2's undercount verified against the four test sites myself.
 **DONE:**
 - ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
   ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
@@ -333,12 +334,13 @@ set by moneyness rather than by session, **`abs_gex_vol_ratio` is dropped and EX
 only**. Volume is unaffected either way, since it freezes at settlement (1,007,530 at both post-close
 snapshots).
 
-**NEXT:** ⚖️ **ADJUDICATE THE COUNCIL.** Both reports are committed and complete:
-`docs/mech-calendar/2026-09-07/design-codex.md` (377 lines, leg A) and `design-fable.md` (667 lines,
-leg B). The adjudication rule set at the council's dispatch stands: **disagreements go to the
-operator rather than being averaged, because the rule set is text a trader reads.**
+✅ **THE ADJUDICATION IS WRITTEN**, `docs/mech-calendar/2026-09-07/adjudication.md`. Thirteen
+decisions were settled by both legs independently and are the spine the plan is built on; six
+divergences were coding decisions and are ruled there with the reason; **three go to the operator**
+and are listed under NEXT. The asymmetry below was carried into it as its own section rather than
+resolved by me.
 
-⚠️ **One asymmetry to carry into the adjudication, and it is mine rather than either leg's.** Leg B's
+⚠️ **One asymmetry carried into the adjudication, and it is mine rather than either leg's.** Leg B's
 §3.3 disagrees with an INSTRUCTION IN MY BRIEF, not with leg A. The brief told both legs the
 narrative mode "must not reuse the `mech_override` short-circuit" and that a parallel branch is
 needed. Leg A complied. Leg B refused it on a measurement (ten sites branch on the mode string, five
@@ -346,16 +348,39 @@ of them membership tests meaning "the directive is canonical") and says so expli
 design disagreement and no command settles it; it is for the adjudicator."* **So the Q4 split is not
 two independent opinions diverging; it is one leg obeying a brief instruction and the other
 challenging it.** Weighting them as equal votes would silently launder my own instruction into
-evidence for itself.
+evidence for itself. 🔑 **And leg A's objection does not land against what leg B proposed**: it
+rejects the location because reusing `mech_override` "prevents the requested call", which is true of
+the block's early return at `orchestrator.py:2172-2177`, and leg B does not keep that early return.
+Leg A is refuting a design nobody proposed.
 
-⏸️ **BLOCKED ON AN OPERATOR RULING, asked 2026-09-08 and not yet answered:** whether the plan gets a
-two-model review council or a single reviewer. My recommendation on record is **one
-`fable-plan-reviewer` at xhigh**, on the ground that a plan review's findings are largely objective
-(a premise with no command, a step ordered after its dependant, an ambiguity for the implementer)
-where a design council's are judgements, so a second model duplicates rather than disagrees; and
-that the re-litigation risk is real, since the design is already settled by two models. Noted at the
-same time: AGENTS.md's premises-table rule is written assuming two (*"Both plan reviewers audit the
-table"*), so choosing one adjusts a written convention rather than only a schedule.
+✅ **THE PLAN-REVIEW QUESTION IS SETTLED, operator, 2026-09-08:** *"codex may be unavailable now we
+can continue without it"*. So the plan gets **one `fable-plan-reviewer` at xhigh**, which was the
+recommendation on record, and it is now forced rather than chosen. Two consequences to carry: the
+adjudication's operator-facing splits cannot be re-tested against a second model, so they need a
+ruling rather than another round; and AGENTS.md's premises-table rule is written assuming two
+(*"Both plan reviewers audit the table"*), so a single reviewer adjusts a written convention. The
+table itself is unaffected and still binds.
+
+**NEXT:** ⏸️ **THREE OPERATOR RULINGS, then the plan.** All three are in
+`docs/mech-calendar/2026-09-07/adjudication.md` §4, each with both legs' positions and my
+recommendation. Nothing downstream can start without 4.1, which decides what the trader reads.
+
+1. **§4.1 the narrative constraint model.** Leg A's composition grammar (the model orders opaque
+   proposition IDs and never writes a literal) against leg B's free prose with a numeric allowlist.
+   **Leg A is right on enforcement and leg B concedes the gap**: *"Delay is 20 minutes"* uses only
+   permitted numbers yet changes a fact, and *"Expect a rally"* invents a direction with no numeral.
+   The cost is that leg A's model arranges pre-approved sentences rather than writing. A middle
+   position is proposed there and is mine rather than either leg's: the grammar for every sentence
+   carrying a number, date or level, free prose for the connective sentences that carry none.
+2. **§4.2 where the narrative branch lives.** Recommendation: leg B's location (inside the existing
+   override block, measured) with leg A's contract. Flows from 4.1 and from my own brief defect.
+3. **§4.3 the shadow record.** Leg A's single versioned envelope with a pre-declared Brier target
+   against leg B's five typed columns. Recommendation: leg A, because the pre-declared outcome
+   measure is a research design and commits in advance to what "the model was right" means.
+
+**Then:** dispatch `fable-planner` at xhigh against the adjudication plus both reports, with the
+premises table required. Not before the rulings, since 4.1 changes the plan's shape rather than one
+of its steps.
 
 ⚠️ **Those two line counts are CORRECTIONS, and the instrument that produced the wrong ones is the
 one this repo's own tooling recommends.** I first reported 269 and 218, from
