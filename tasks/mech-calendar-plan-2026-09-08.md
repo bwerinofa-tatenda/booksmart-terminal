@@ -8,17 +8,18 @@ that revision 1 never reached, and re-anchors every citation on an identifier pl
 because revision 1's line anchors were taken against the earlier commit.
 
 ```
-STATUS: revision 3 complete and ready for plan review. NO CODE WRITTEN. The operator's stop holds at the first code commit.
-LAST UPDATED: 2026-09-08, revision 3, written by the main session
-AUTHOR: revision 3 is the main session's, not a planner subagent's. Reason in 0.3 below, and it is a finding rather than a convenience.
+STATUS: revision 3 REJECTED by review. Revision 4 in progress. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
+LAST UPDATED: 2026-09-08, on accepting the plan review in full
+AUTHOR: revision 3 is the main session's, not a planner subagent's. Reason in 0.3 below, and it is a finding rather than a convenience. Revision 4 is the main session's for the same reason.
 TOOLS: shell available and exercised this revision (ls, grep, git, psql through the sanctioned PowerShell docker exec path). Revision 2's "NO SHELL" line was true of that run only; it is kept in 0.3 because the CAUSE turned out to be structural.
 DONE:
   - revision 1 (fable-planner, killed): sections 0.1 and 0.2, unchanged and inherited
   - revision 2 (opus-planner, died on the session rate limit): the revision header and the two working-notes sections re-anchored
-  - revision 3 (this session): sections 0.3, 1, 2, 3, 4 and 5, written against the source read this session
-NEXT: DISPATCHED 2026-09-08, one fable-plan-reviewer at xhigh, RUNNING. Report path tasks/mech-calendar-plan-review-2026-09-08.md. It is reading THIS FILE AT COMMIT 7f4f7466, so its findings cite line numbers against that revision: resolve a citation with `git show 7f4f7466:tasks/mech-calendar-plan-2026-09-08.md`, not by opening the working copy, which may have moved. Scope given: verify the 33-row premises table against the tree with a shell, hunt implementer-facing ambiguity on the stated ground that "a competent engineer would work it out" is not a defence, check the 11-step dependency order, and check four specific low-confidence points (step 1's blast radius, step 6's uncalibrated threshold, step 10's positive-control argument, step 8's GC FRIDAY warning). The adjudicated spine was declared closed to counterproposals. The one command that shows whether it left anything behind: `ls tasks/mech-calendar-plan-review-2026-09-08.md`. THEN adjudicate its findings, THEN PAUSE. The operator's stop is before the first code commit.
-DECIDED: sections 3 and 4 of this file. Nothing in them reopens the adjudication's sections 2, 3 or 4.
-OPEN: H's gate value cannot be calibrated until the GC open-interest defect is diagnosed; the plan ships the gate with a stated default and a named recalibration trigger rather than waiting. See 3.9 and step 6.
+  - revision 3 (this session): sections 0.3, 1, 2, 3, 4 and 5, written against the source read this session. Committed 7f4f7466. REVIEWED AND REJECTED.
+  - plan review received, saved 54d82d17, adjudicated and accepted IN FULL at 3ba505d2. tasks/mech-calendar-plan-review-2026-09-08.md, 295 lines. 9 blockers, 10 majors, 10 minors accepted; 6 refutations accepted as refuted; nothing overturned. Three findings re-verified here first: B9 (engine.py:311-340 is a dict literal), B6 (engine.py:492-497 gates the DTE>=2 subset), B2 (products/cme_holidays.py:24 already exists).
+NEXT: WRITE REVISION 4, in this session, no subagent running. The work list is the review's own "What must change for this to pass", items 1 to 10, plus the four decisions recorded in the review's Adjudication section. Order matters and it is NOT the step order: B3 first, because it adds a step and renumbers everything after it; then B8's criteria, because they gate what the steps must deliver; then steps 1 to 11 in order; then the premises table last, because the rewrites change which rows are load-bearing. Nothing here is implementation. THEN PAUSE.
+DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository; step 10 ships BEFORE step 9; the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
+OPEN: B2's early-close TIME is unsourced and is now deliberately shipped as UNKNOWN, so a follow-up owns sourcing it. P30 (the 120 s timeout) was not re-run by the reviewer and stays UNVERIFIED rather than being promoted. H's gate is no longer blocked on the GC open-interest diagnosis: the fault recovered at 14:00 UTC on 2026-09-08 and the 30-day frequency now separates a benign 22:00 UTC settlement population from two real morning episodes, which is enough to ship the gate with a stated default. See 3.9, step 6, and opex-2026-09-07.md.
 ```
 
 ## Working notes
