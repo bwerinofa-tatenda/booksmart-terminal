@@ -11,8 +11,10 @@ ruled had to run before anything under the construction assessment is touched.
 a two-model blind council reviewed it, its FIX-FIRST verdict is implemented and pinned, and a peer
 session deployed on 2026-09-07. The one decision that was flagged for the operator, the `GAP`
 semantics, came back settled the same day and is registered in `tasks/operator-rulings.md`.
-🔄 **The O4 plan is DELIVERED and is now in COUNCIL REVIEW. The Codex leg is back with a REJECT and
-a review leg is RUNNING on `fable-plan-reviewer`.** See NEXT for the four facts a resume needs.
+🔄 **The O4 plan is DELIVERED, the two-model council is CLOSED, and both legs REJECT it. The
+adjudication is written at `docs/o4-plan-review-adjudication-2026-09-08.md` (`112b9c9e`). Nothing is
+in flight.** The plan needs one revision pass before an implementer touches it, and three decisions
+are with the operator. See NEXT.
 ⚠️ **This line read "BLOCKED ON A SESSION RESTART" for about two hours and that was FALSE.** The
 agent registered on its own with nothing done to it. The correction is kept visible rather than
 applied silently, because it was the second time I made this exact claim and the refutation of the
@@ -52,22 +54,34 @@ registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: the O4 plan is written and the two-model council is HALF IN. The Codex leg returned REJECT
-and is committed; the Fable leg is RUNNING on `fable-plan-reviewer` at `xhigh`. Nothing else is in
-flight.** The four facts a cold reader cannot re-derive:
+**NEXT: revise the O4 plan against the adjudication's §6, which is a ten-item ordered list, then
+re-review. Nothing is running.** The plan is `tasks/o4-reemission-split-plan.md` at `fc68947d`; both
+legs cite line numbers against that sha, so resolve a citation with `git show fc68947d:<path>` and
+not against the working copy once the revision starts moving it.
 
-- **Report path:** `docs/o4-plan-review-fable-2026-09-08.md`, un-ignore line not yet added; I add it
-  at commit. The Codex leg's own report is at `docs/o4-plan-review-codex-2026-09-08.md`, committed
-  with its un-ignore line at `3d4d6e90`.
-- **Commit under review:** `fc68947d`, the plan as delivered. Both legs were pointed at that sha, so
-  resolve their citations with `git show fc68947d:<path>` rather than against the working copy.
-- **Scope:** both legs got the SAME brief, at
-  `<scratchpad>/o4-codex-review-prompt.txt`, so the two are comparable. Ten attack priorities, with
-  the premises table, the live-path read cost and the FIRST/REPEAT classification divergence at the
-  top. The Fable leg is additionally forbidden by name from reading the Codex report, which is
-  already committed under `docs/` where a grep would find it.
-- **Did it leave anything behind:** `git status --short docs/` and look for
-  `o4-plan-review-fable-2026-09-08.md`.
+**Blocked on the operator for three decisions**, all of which produce text a human reads, listed in
+the adjudication §7: O4-8 (is the trader told anything), O4-7 (do lifecycle pings still fire), and a
+new third one forced by blocker A1 (does the dashboard keep showing withheld signals, or is that leg
+closed too). Items 1 to 8 of §6 do not depend on any of the three and can proceed.
+
+**The three council artifacts, all committed and pushed:**
+
+- `docs/o4-plan-review-codex-2026-09-08.md` (`3d4d6e90`), REJECT, 5 blockers.
+- `docs/o4-plan-review-fable-2026-09-08.md` (`18b1a76c`), REJECT, 2 blockers.
+- `docs/o4-plan-review-adjudication-2026-09-08.md` (`112b9c9e`), the adjudication.
+
+Both legs got the SAME brief, at `<scratchpad>/o4-codex-review-prompt.txt`, which is why the two are
+comparable; the Fable leg was additionally forbidden by name from reading the Codex report, which was
+already committed under `docs/` where a grep would have found it, and it confirms in its own report
+that it did not.
+
+🔑 **The single most actionable finding is Fable M1 and only one leg had it.** The `603.0` bound sits
+**0.6 s** above the largest `first` row (602.403 s) with an empty band up to the smallest `repeat`
+row (792.286 s). It is not a measured property of the data, it is `ROUND(x/60, 1) <= 10.0`
+re-expressed. About a second of added latency moves the modal rows across it, and then **rule and SQL
+fail together**, so the re-check reports zero disagreements, every test is green, and step 12 passes
+vacuously because no `first` rows remain. Any bound in (602.4, 792.3) reproduces D517's 71 rows
+exactly, so moving it to 660 s changes nothing that was measured.
 
 ⚠️ **The Codex leg exited 1 and its stdout says "Turn failed", and the report is COMPLETE anyway.**
 It hit an OpenAI usage limit while writing its closing chat summary, after `Applying 1 file
@@ -98,8 +112,21 @@ leg's word.**
   landing BETWEEN `pts` and `generated_at`, which is precisely the divergence it is counting.
   🔑 **The 0 straddlers that O4-3 rests on is produced by a query structurally incapable of finding
   the thing it reports as absent**, and O4-3's "acceptable, not a blocker" verdict inherits that.
-  Another zero read as an absence, the third in this task, and this one sits under the claim that
-  the measured edge transfers to the deployed rule at all.
+
+  ⛔ **CORRECTED the same day by the second leg, and the sentence that used to close this bullet was
+  WRONG.** It read that this "sits under the claim that the measured edge transfers to the deployed
+  rule at all", and I told the operator the same thing in stronger terms. The criticism of
+  `agree.sql` is sound and I verified it. The CONCLUSION does not follow: the Fable leg never used
+  the plan's scratchpad SQL, re-derived the question with its own queries, and measured that
+  attaching on `payload->>'timestamp'` versus `signals.generated_at` moves `run_start` on **0 of 179
+  rows**, with **0 rows** carrying a directive inside their save gap and a maximum save gap of
+  **25.448 s**. That is precisely the measurement the first leg demanded. So O4-3 STANDS, on the
+  second leg's evidence rather than the plan's, and the first leg's blocker is downgraded to a
+  documentation defect: the plan cites the wrong query for a true claim.
+  🔑 **The lesson is mine and it is a fourth instance of the same class, in the mirror direction.
+  Confirming that an INSTRUMENT is broken is not confirming that the QUANTITY it measured is
+  unknown.** I verified a real defect and then carried it to a claim about the world that a second
+  measurement refutes. Full reasoning: `docs/o4-plan-review-adjudication-2026-09-08.md` §2.
 
 ⚠️ **One Codex finding corrects ME rather than the plan, and it is recorded because I had already
 told the operator the opposite.** I flagged the 2.99 ms versus 19 ms read-cost figures as an
