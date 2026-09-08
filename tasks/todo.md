@@ -43,6 +43,30 @@ request, which this measurement proved genuinely separate from the first. It is 
 O4, both of which need a browser against the production socket and therefore a credential this
 session must not read. O2 needs a normal session, so 2026-09-08.
 
+**DISPATCH IN FLIGHT, 2026-09-08: Codex is writing the HC1b plan section.** Logged here because a
+running agent is the one kind of state an interruption destroys with no trace, and because the
+four facts below cannot be re-derived after the fact.
+
+- **Draft path:** `tasks/_hc1b-draft.md`. It does not exist until the agent writes it, and its
+  absence after the agent is gone is the loss, not nothing.
+- **Commit the agent is reading:** `d1cf776b`. Any `file:line` it cites resolves with
+  `git show d1cf776b:<path>` and not against the working copy, which will have moved.
+- **Scope given:** plan only, no code, no commit, no push. It writes one new file by heredoc and
+  is forbidden from `sed -i` and from editing `tasks/heatmap-continuity-2026-09-07.md`, because
+  two sessions share this tree. **The calling session splices the section into that plan itself**,
+  per the operator's ruling that HC1b lives in the same file rather than a new one.
+- **Did it leave anything behind:** `ls -l tasks/_hc1b-draft.md`.
+
+The two design questions it was given, neither settled by D531: what threshold replaces the
+blanket OR, given that the seed-bit precedent is a replacement rule and not a drop and that
+divergence recurs where seeding resolves; and what happens to the columns already persisted under
+the old rule, given the `version` byte at header offset 4.
+
+⚠️ **O2 is unblocked as of today.** It needed a normal session and 2026-09-07 was Labor Day.
+It now feeds HC1b directly rather than being a stranded measurement: a threshold rule has to be
+calibrated against how much of a normal session actually carries `FLAG_DIVERGED`. W10's NQ
+band-width capture is booked for the same session.
+
 ### Weekly signal review (2026-09-05) - COMPLETE, options pending a council
 
 Spec, STATUS block, dispatch log and decisions live in `tasks/signal-review-2026-09-05.md`; closed
