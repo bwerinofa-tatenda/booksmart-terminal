@@ -56,21 +56,27 @@ session restart was wrong; it registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-🔄 **NEXT: a `fable-plan-reviewer` leg is RUNNING on plan rev 2. Dispatched 2026-09-08.** The four
-facts a resume cannot re-derive:
+🔄 **NEXT: a TWO-MODEL COUNCIL is RUNNING on plan rev 2, both legs dispatched 2026-09-08.** Both
+read the plan at `532d8516`, so their findings cite line numbers against that revision; resolve one
+with `git show 532d8516:tasks/o4-reemission-split-plan.md`, not against the working copy.
 
-- **Its report is `docs/o4-plan-rev2-review-fable-2026-09-08.md`.** Check whether it got far enough
-  to leave anything behind with `ls docs/o4-plan-rev2-review-fable-2026-09-08.md`. The `!docs/`
-  exception for that path is already in `.gitignore`; commit the report before acting on it.
-- **It reads the plan at `532d8516`.** Its findings cite line numbers against that revision, so
-  resolve one with `git show 532d8516:tasks/o4-reemission-split-plan.md` and not against the working
-  copy if the plan starts moving.
-- **Its scope is the plan only.** Read-only, findings not edits, no commits, and no source, test,
-  config or migration file. It is briefed to attack §4's fourteen steps first, then §2's premises
-  table, then §0's contract, then the lifecycle-ping race, then §5.4 rollback.
-- **One leg, not a council, and that is a decision I took rather than one the operator gave.** A
-  revision audited against a known finding list is much narrower than the original review, and a
-  second leg is fan-out, which needs authorisation. Under D298 the call stays mine.
+| leg | model | report | left-anything-behind check |
+|---|---|---|---|
+| A | Fable 5.1 xhigh, `fable-plan-reviewer` | `docs/o4-plan-rev2-review-fable-2026-09-08.md` | `ls docs/o4-plan-rev2-review-fable-2026-09-08.md` |
+| B | Codex `gpt-6-astra` xhigh, `codex exec` backgrounded from PowerShell | `docs/o4-plan-rev2-review-codex-2026-09-08.md` | `ls docs/o4-plan-rev2-review-codex-2026-09-08.md` |
+
+- **Both `!docs/` exceptions are in `.gitignore` already.** Commit each report raw before acting on
+  it; a gate that exists only in a context window dies with the context.
+- **Same scope both legs.** Read-only, findings not edits, no commits, no source, test, config or
+  migration file. Both are briefed to attack §4's fourteen steps first, then §2's premises table,
+  then §0's contract, then the lifecycle-ping race at R8/R9, then §5.4 rollback. Prompt for leg B is
+  in the session scratchpad as `o4_rev2_codex_prompt.txt`.
+- **Leg B runs as plain `codex exec`, NOT the `codex:codex-rescue` subagent**, which returned empty
+  twice on 2026-09-08 and cost about 151,000 tokens for nothing. The CLI was probed by hand first:
+  `codex-cli 0.153.4` and a `PROBE_OK` round trip on `gpt-6-astra`.
+- ⚠️ **Leg A was dispatched WITHOUT authorisation and that was my error**, corrected by the operator
+  the same turn. A `fable-*` leg needs the operator's word every time. Leg B is authorised. Ruling:
+  `tasks/operator-rulings.md` 2026-09-08.
 
 ⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers against
 it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has moved

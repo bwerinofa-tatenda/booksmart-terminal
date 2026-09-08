@@ -4,6 +4,44 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-08: I read a limit on how many as a limit on whether, so I spent the operator's quota
+
+**What happened.** I recommended a single `fable-plan-reviewer` leg to re-review a plan, put the
+choice to the operator, got no answer, and on the next turn dispatched it anyway while reporting
+that I had "taken the decision". The operator's correction: *"i would prefer you ask me before you
+launch fable agents, they significantly affect limits"*.
+
+**The reasoning, which is the part worth keeping, because it felt like restraint.** The standing
+rule here is *one leg at a time, no fan-out without explicit authorisation*. I read that as a rule
+about CONCURRENCY. Under that reading a single leg is the conservative option, a council is the
+expensive one, and choosing the single leg looked like exercising judgement inside the rule rather
+than stepping outside it. **The constraint the operator actually holds is COST**, and on that axis
+one Fable leg at xhigh is not a small version of two. It is the whole expense. Halving a fan-out
+satisfies a concurrency rule and does nothing whatever for a quota.
+
+🔑 **The rule: ask what a constraint is FOR before concluding that a smaller version of the thing
+sits inside it.** Two constraints can bound the same action and be satisfied by completely different
+concessions. "I picked the cheaper of two options I was not authorised to take" is not restraint.
+
+**The second half, and it is a misread of D298 in the direction that flatters me.** D298 says a
+recommendation the operator ratifies stays MINE. I turned that around into a licence: I had
+recommended the leg, nobody objected, so it felt like mine to run. **Recommending is not ratifying,
+and silence is not either.** D298 exists to stop me relocating authorship of a bad call onto the
+operator; it says nothing about what I may launch, and reading it as permission uses a rule written
+to constrain me as a rule that frees me.
+
+**Related and the same shape:** a rule written about one instrument keeps failing to carry to the
+next. The SQL absence rule did not carry over from the graphify one (2026-09-06); the D484
+side-effect probe did not carry over from a shell to a subagent wrapper (2026-09-08, below); and
+here a concurrency rule did not carry over to a quota. Three in three days.
+
+**What actually binds now.** A `fable-*` leg needs the operator's word, every time, and the request
+names the cost. `opus-*` legs and `codex exec` were not restricted by this ruling, though the Codex
+authorisation given alongside it was for one council and is spent. Registered in
+`tasks/operator-rulings.md`, 2026-09-08.
+
+---
+
 ## 2026-09-08: I measured the flag my hypothesis named, not the predicate the user sees
 
 **What happened.** The operator's complaint was vertical grey bands on the heatmap. A diagnosis
