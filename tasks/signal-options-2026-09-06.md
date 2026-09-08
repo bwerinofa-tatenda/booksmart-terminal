@@ -51,14 +51,22 @@ on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: a planning leg for the O4 re-emission split is RUNNING on `fable-planner` at `xhigh`,
-dispatched 2026-09-07. Nothing else is in flight.** The four facts a cold reader cannot re-derive:
+**NEXT: a planning leg for the O4 re-emission split is RUNNING on `fable-planner` at `xhigh`. This
+is the SECOND dispatch; the first died on an API rate limit. Nothing else is in flight.** The four
+facts a cold reader cannot re-derive:
 
 - **Report path:** `tasks/o4-reemission-split-plan.md`. The leg writes it and commits nothing.
-- **Commit it reads:** HEAD was `45926575` at dispatch. It is told to record the sha it actually
-  saw, because peers commit continuously; the previous leg was dispatched against `5dc1f3b0` and
-  read `55619e94`. Resolve its citations with `git show <that sha>:<path>`, not against the working
-  copy, which has moved.
+- **Commit it reads:** HEAD was `93154d03` at the second dispatch (`45926575` at the first). It is
+  told to record the sha it actually saw, because peers commit continuously; the placement-path leg
+  was dispatched against `5dc1f3b0` and read `55619e94`. Resolve its citations with
+  `git show <that sha>:<path>`, not against the working copy, which has moved.
+- ⚠️ **The first leg (2026-09-07) terminated on `rate_limit` HTTP 429, session limit, partway
+  through reconnaissance.** It had investigated nothing and left a 1,063-byte skeleton at the report
+  path: a STATUS block and an empty Working notes section. The retry is a FRESH dispatch, not a
+  resume, because a resume replays the context that was already paid for and retries get less
+  likely; it is told to overwrite the skeleton and not to build on it. **The skeleton did carry one
+  real measurement**, now in `AGENTS.md`: a third Bash no-op mode where the side-effect file lands
+  and stdout is lost anyway, which breaks the side-effect probe as a sufficient discriminator.
 - **Scope:** plan the implementation of D517 (first emission after a directive flip records and does
   not send). Not a re-decision of the adoption. It must lock which line performs the suppression and
   why that line cannot skip the `_active_signals` insert, must establish every path a mech signal
