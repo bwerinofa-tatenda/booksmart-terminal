@@ -57,6 +57,35 @@ four facts below cannot be re-derived after the fact.
   per the operator's ruling that HC1b lives in the same file rather than a new one.
 - **Did it leave anything behind:** `ls -l tasks/_hc1b-draft.md`.
 
+⛔ **ATTEMPT 1 DIED AND LEFT NOTHING, 2026-09-08.** The `codex:codex-rescue` subagent returned
+"the command produced no output" after **103,935 tokens, one tool use and 242 seconds**, and
+`tasks/_hc1b-draft.md` was ABSENT. The check that revealed it is the one this log exists to make
+possible, which is the only reason the loss is legible rather than invisible.
+
+🔑 **Probable cause, and it is a routing fact worth keeping: that agent definition carries `Bash`
+as its only tool, and Bash on this host has been intermittently accepting commands and executing
+nothing all through 2026-09-07 and 2026-09-08.** An agent with one tool and no second shell has
+no way to detect that, and no way to report it either. It was briefed with the side-effect probe
+and still returned empty, which is consistent with the probe itself being swallowed.
+⚠️ **Do not read this as "codex is broken".** The CLI is present and healthy, `codex-cli 0.153.4`
+at `%APPDATA%\npm\codex.ps1`, and `codex --version` answers from PowerShell. The failure is in
+the transport, not the tool.
+
+✅ **ATTEMPT 2 IS RUNNING, and it drops the subagent wrapper entirely.** `codex exec` invoked
+directly from PowerShell, model `gpt-6-astra` at effort `xhigh` (the established Codex routing
+here; the cache confirms `ultra` sits above `max` as the ceiling and is not needed for a plan),
+`--approve-for-me`, which routes approvals through automatic review inside the workspace-write
+sandbox, so it can create its one file and nothing outside the tree. Prompt piped from the
+scratchpad, output redirected at the OS level with `cmd /c` so PowerShell does not reorder
+native stderr. Same draft path, same scope, same commit `d1cf776b`.
+- **Its log:** `<scratchpad>/hc1b_codex.log`. An empty log with the draft absent means it failed
+  the way attempt 1 did; an empty log is never evidence that it succeeded quietly.
+- ⚠️ **`-s workspace-write` and `--approve-for-me` are MUTUALLY EXCLUSIVE**, which cost one
+  run: `error: the argument '--sandbox <SANDBOX_MODE>' cannot be used with '--approve-for-me'`,
+  exit 2. Do not pass both. 🔑 **That failure is the GOOD shape and worth contrasting with
+  attempt 1's**: it exits nonzero, names the cause, and costs one flag. Attempt 1 exited clean,
+  said nothing, and cost 104K tokens. Prefer a route whose failure is loud.
+
 The two design questions it was given, neither settled by D531: what threshold replaces the
 blanket OR, given that the seed-bit precedent is a replacement rule and not a drop and that
 divergence recurs where seeding resolves; and what happens to the columns already persisted under
