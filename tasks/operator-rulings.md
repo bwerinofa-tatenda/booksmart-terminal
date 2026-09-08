@@ -4996,3 +4996,101 @@ since it gates only the signals carrying `delivery_suppressed`.
 **Destination:** `tasks/o4-reemission-split-plan.md` O4-7 and O4-8 (the decisions the revision
 rewrites); `docs/o4-plan-review-adjudication-2026-09-08.md` section 7 (the three questions this
 closes); `tasks/signal-options-2026-09-06.md` DECIDED and NEXT (the resume record); this row.
+
+---
+
+## 2026-09-08, the narrative brief: interpretation is not fact-invention, and I had that wrong
+
+Three rulings closing the mech-calendar design council. The operator's words: *"1. looks good - lock
+that in 2. noted - we'll go with that, 3. i'll go with your recommendations. continue - do not move
+onto implementation before pausing"*. All three are recommendations of mine that the operator took,
+so they stay mine under D298 and are recorded that way. **But the first one is different from the
+other two, because the recommendation the operator ratified is one they had already corrected me
+into.** That correction is the substance of this row.
+
+**The correction, in the operator's own words:** *"rally doesnt imply direction - it implies
+movement, statements that imply movement fall into analysis not facts (according to me) this would
+also include things like loading, where if the AI looks at delta and gets a loading fact from the
+system it can analyse those facts and say that a move is imminent and the facts are pointing
+towards bullishness or bearishness. I think you may have taken my original instruction too
+strictly."*
+
+**What I had wrong.** The original instruction was *"it doesn't invent numbers or facts, just
+interprets"*, and I read the first clause as governing the second. It does not. *Invent* is about
+**where the inputs come from**. A sentence like "expect a rally" invents no input at all: every
+number behind it is real, and the sentence is a conclusion drawn from them. I accepted leg A's
+framing of that example as fact-invention, and on it I nearly bought a composition grammar that
+would have forbidden interpretation entirely, which is the one thing the operator asked the model
+to do. **The tell I missed: the design I was recommending satisfied the prohibition perfectly and
+delivered none of the purpose.**
+
+**Leg A's OTHER counterexample survives and is not touched by this.** *"Delay is 20 minutes"* when
+the system says 12, where 20 occurs elsewhere in the fact material as a strike distance, is a real
+number bound to the wrong subject. That is a provenance failure, and leg B's numeric allowlist
+passes it because 20 is "present". So of the two examples that carried leg A's case, one collapses
+and one holds, and the surviving one is fixed by binding values to subjects rather than by a
+grammar.
+
+**RULING 1, and this is the design the plan is built on. Four categories, not two:**
+
+1. **Values** - every number, level, price, ratio, count, time and date. Rendered by code into the
+   sentence and bound to the subject they belong to. The model never types a digit. This is leg A's
+   contribution and it is what kills the surviving counterexample.
+2. **State claims** - assertions about what the system itself found: *two dimensions agree*, *the
+   bias is long*, *no signal fired*. Must match the directive. **Checkable even with no numeral in
+   the sentence**, which is the generalisation leg A's bad example was reaching for and missed.
+3. **Interpretation** - *delta is loading*, *a move is imminent*, *sellers are being absorbed rather
+   than exhausted*, *this compression is expiry mechanics rather than accumulation*, *hedging
+   pressure should build into the close*, *the facts lean bullish*. **Free. This is the product.**
+   Leg A's grammar forbids this entire row.
+4. **Contradiction of the directive** - the directive says stand aside and the prose says get
+   positioned; the directive's bias is short and the prose leans bullish. Blocked, and note the
+   reason is NOT that it is invented. It is blocked because the operator ruled the signal path stays
+   mech, so the narrative may shade, explain or bound the verdict and may not invert it.
+
+**So the implementation is neither leg: leg B's free prose, plus leg A's value binding, plus a
+state-claim check and a contradiction check that neither leg built.** Cheaper than leg A's grammar
+and it enforces the two things that matter.
+
+⚠️ **The enforceability is uneven and the plan must not pretend otherwise.** Rows 1 and 2 are
+mechanical. Row 4 is mechanical where the prose declares a lean and is not where it is vague
+("positioning is building"). **Row 3 is not enforceable at all and never will be** - whether *a move
+is imminent* was a GOOD read is a calibration question, not a provenance one. That is what the
+weekly review and the shadow record exist for, and it is the join between ruling 1 and ruling 3.
+
+**RULING 2, where the narrative branch lives: leg B's location, leg A's contract.** Inside the
+existing override block at `orchestrator.py:2172-2205`, not a new `brief_mode` value with a parallel
+branch. 🔑 **The finding that settled it, and it was found by grepping the config rather than by
+either leg:** `config.py:362` is a cross-validator reading `AI_MECH_CANDIDATE_ENABLED requires
+AI_BRIEF_MODE in {mech, mech_shadow}`. A fourth mode value that does not also update this line
+**silently switches off the mech candidate when the narrative is switched on**, which lands directly
+on the operator's own ruling that the signal path stays mech. It is one of ten sites that branch on
+the mode string, five of them membership tests meaning "the directive is canonical", and the failure
+mode is the site you miss. The override block is also the only place holding the directive object
+and knowing it is mech-authored, and `:2198` is where `provider="mech"` is stamped, which is the
+exact provenance trap both legs identified. Leg A's objection, that reusing the block "prevents the
+requested call", is true of its early return at `:2196` and leg B does not keep that early return.
+**The genuine argument for leg A that this ruling overrides:** a parallel branch is more explicit and
+leaves a block that currently has one job alone.
+
+⚠️ **My brief caused this split and the record should say so.** It instructed both legs that the
+narrative "must not reuse the `mech_override` short-circuit". Leg A complied and leg B refused it on
+a measurement. So the two positions were never independent, and this ruling is partly a correction
+of my own instruction rather than a choice between two legs.
+
+**RULING 3, the shadow record: leg A's single versioned envelope, with its pre-declared evaluation
+target.** Mid-price direction at 30 and 60 minutes from the first valid market reference, ties as a
+separate population, neutral primaries as a separate stratum. Three reasons, and the first is the
+one that matters: **fixing the outcome measure in advance is what stops the answer being chosen
+after the data is seen.** There are at least five plausible measures (direction at 30 minutes, at
+close, whether the stop was hit, whether it made money, tier accuracy) and picking among them a
+month from now guarantees a result nobody can trust. Second, leg A stores VALUES rather than
+references, so a replay is exact; leg B's baseline is recomputed from a table that keeps growing, so
+re-deriving it later gives a number the model never saw. Third, leg A counts rejections and provider
+failures in the denominator, and a rejection rate is the headline finding a success-only schema
+hides. **Cost accepted:** it is the more expensive half of Q5 and the payload is JSON rather than
+directly queryable columns.
+
+**Destination:** `docs/mech-calendar/2026-09-07/adjudication.md` section 4 (the three rulings, each
+against both legs' positions); `tasks/mech-calendar-opex-2026-09-07.md` DECIDED and NEXT (the resume
+record and the planner's dispatch); the plan that follows; this row.

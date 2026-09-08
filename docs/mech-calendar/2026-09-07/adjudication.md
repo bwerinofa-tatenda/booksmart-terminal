@@ -156,11 +156,43 @@ wrong date deliberately, as the contrast that gives the test its point.** Fixing
 an expected value there; it removes what the test exists to demonstrate. That test's purpose has to
 be rewritten, and the plan owns that decision rather than a mechanical fixup.
 
-## 4. Open for an operator ruling
+## 4. Ruled by the operator, 2026-09-08
 
-Three items. Each one's product is text a trader reads or a product direction, so none is mine.
+Three items went up and all three are ruled. Each is a recommendation of mine that the operator
+took, so each stays mine under D298. Full record with the reasoning:
+`tasks/operator-rulings.md`, 2026-09-08.
+
+⚠️ **4.1 was ruled against my framing before it was ruled in my favour, and that order matters.**
+The operator corrected the premise: interpretation is not fact-invention, and I had read
+*"doesn't invent numbers or facts"* as governing *"just interprets"*. It does not. The design
+recorded below is the one that survived the correction; §4.1 as first written is left standing
+above it so the error is legible rather than quietly replaced.
 
 ### 4.1 The narrative constraint model. This is the real disagreement.
+
+> ✅ **RULED, and NEITHER LEG WON.** Free prose (leg B) plus value binding (leg A) plus two checks
+> neither leg built. Four categories:
+>
+> 1. **Values** - every number, level, price, ratio, count, time, date. Rendered by code, bound to
+>    the subject they belong to. The model never types a digit.
+> 2. **State claims** - *two dimensions agree*, *the bias is long*, *no signal fired*. Must match
+>    the directive, and are checkable **with no numeral in the sentence**.
+> 3. **Interpretation** - *delta is loading*, *a move is imminent*, *sellers are absorbed rather
+>    than exhausted*, *the facts lean bullish*. **Free. This is the product**, and leg A's grammar
+>    forbids all of it.
+> 4. **Contradiction of the directive** - blocked, and not because it is invented. Blocked because
+>    the signal path stays mech, so the narrative may shade the verdict and not invert it.
+>
+> **What the correction cost leg A.** Its counterexample *"Expect a rally"* was presented as
+> fact-invention and is not: every input behind it is real and the sentence is a conclusion. Its
+> other counterexample survives untouched - *"Delay is 20 minutes"* when the system says 12 and 20
+> occurs elsewhere as a strike distance is a real number bound to the wrong subject, and leg B's
+> allowlist passes it. **Category 1 is what kills it, and it is far cheaper than a grammar.**
+>
+> ⚠️ **Enforceability is uneven and the plan must say so rather than implying a uniform guarantee.**
+> 1 and 2 are mechanical. 4 is mechanical where the prose declares a lean, not where it is vague
+> ("positioning is building"). **3 is not enforceable at all, ever**: whether *a move is imminent*
+> was a good read is calibration, not provenance. Rows 3 and 4 are why ruling 3 exists.
 
 **Leg A: constrained composition.** Code emits a finite set of propositions with opaque IDs, typed
 arguments and approved sentence variants. The model returns an ordered sequence of IDs and nothing
@@ -194,6 +226,20 @@ live and keeps the prose readable. It is more work than either leg costed.
 
 ### 4.2 Where the narrative branch lives. My brief was wrong, and it distorted the council.
 
+> ✅ **RULED: leg B's location, leg A's contract.** Inside the existing override block at
+> `orchestrator.py:2172-2205`, not a fourth `brief_mode` value.
+>
+> 🔑 **The finding that settled it was in the config, not in either report.** `config.py:362` is a
+> cross-validator reading `AI_MECH_CANDIDATE_ENABLED requires AI_BRIEF_MODE in {mech,
+> mech_shadow}`. **A new mode value that does not also update that line silently switches the mech
+> candidate OFF when the narrative is switched ON** - landing on the operator's own ruling that the
+> signal path stays mech. It is one of ten mode-string sites and the failure mode is the one you
+> miss. `:2198` stamps `provider="mech"`, which is the provenance trap both legs found, so the fix
+> belongs where the stamp is written.
+>
+> **The argument for leg A that this overrides:** a parallel branch is more explicit and leaves a
+> block with one job alone. Real, and outweighed by a silent enum miss.
+
 My brief instructed both legs that the narrative "must not reuse the `mech_override` short-circuit"
 and that a parallel branch was needed. **Leg A complied. Leg B refused it on a measurement** and
 says so plainly: *"This is a design disagreement and no command settles it; it is for the
@@ -221,6 +267,23 @@ orthogonal to where it is invoked. I am not taking this one myself because it fl
 4.1 and because my own brief created the split.
 
 ### 4.3 The shadow record: one envelope or five columns.
+
+> ✅ **RULED: leg A's single versioned envelope, with its pre-declared evaluation target** - mid-price
+> direction at 30 and 60 minutes from the first valid market reference, ties as a separate
+> population, neutral primaries as a separate stratum.
+>
+> **Why, in order.** Fixing the outcome measure in advance is what stops the answer being chosen
+> after the data is seen; there are at least five plausible measures and picking among them in a
+> month guarantees a result nobody can trust. Leg A stores **values** rather than references, so a
+> replay is exact, where leg B's baseline is recomputed from a table that keeps growing. And leg A
+> counts rejections and provider failures in the denominator, which is the headline a success-only
+> schema hides.
+>
+> **Cost accepted:** the more expensive half of Q5, and JSON rather than directly queryable columns.
+>
+> 🔗 **This is the same mechanism as 4.1 row 4 seen from the other side.** The narrative cannot
+> overrule the directive; when it wants to, that disagreement is what gets recorded here, and it is
+> the only evidence that could ever justify letting it.
 
 **Leg A**: one versioned nullable `narrative_shadow` JSONB envelope carrying identity, the full
 reproducible basis (frozen facts, comparison median and sample dates, all version stamps), every

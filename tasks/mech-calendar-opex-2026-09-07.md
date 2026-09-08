@@ -18,17 +18,18 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** ⏸️ **ADJUDICATED. THREE OPERATOR RULINGS OUTSTANDING, and the plan starts on the
-answer to the first.** Research closed with all five legs landed; the brief was written and committed; both
+**STATUS:** 📋 **ADJUDICATED AND RULED. THE PLANNER IS DISPATCHED, and the operator's stop is at the
+first code commit.** Research closed with all five legs landed; the brief was written and committed; both
 council legs were dispatched in one message on 2026-09-07 against `d1cf776b`, so blindness is a
 property of the harness. Leg A is Codex `gpt-6-astra` at xhigh and leg B is `fable-designer` at
 xhigh, on the operator's instruction *"replace opus 5 with gpt 6 astra at xhigh and launch the
 council"*. Leg A landed first time at 377 lines. **Leg B took four dispatches**, dying three times
 on the `claude-fable-5-1` session limit, and is now complete at 667 lines. Nothing is being built
 yet: no code, no plan, no migration.
-**LAST UPDATED:** 2026-09-08, adjudication written and committed; the plan-review question closed by
-the operator (no Codex, one reviewer); both council reports committed (`9080d08d`), brief defect at
-`:300` corrected, B2's undercount verified against the four test sites myself.
+**LAST UPDATED:** 2026-09-08, all three design rulings taken and recorded, planner dispatched;
+adjudication written and committed; the plan-review question closed by the operator (no Codex, one
+reviewer); both council reports committed (`9080d08d`), brief defect at `:300` corrected, B2's
+undercount verified against the four test sites myself.
 **DONE:**
 - ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
   ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
@@ -361,26 +362,50 @@ ruling rather than another round; and AGENTS.md's premises-table rule is written
 (*"Both plan reviewers audit the table"*), so a single reviewer adjusts a written convention. The
 table itself is unaffected and still binds.
 
-**NEXT:** ⏸️ **THREE OPERATOR RULINGS, then the plan.** All three are in
-`docs/mech-calendar/2026-09-07/adjudication.md` §4, each with both legs' positions and my
-recommendation. Nothing downstream can start without 4.1, which decides what the trader reads.
+✅ **ALL THREE RULINGS ARE IN, operator, 2026-09-08:** *"1. looks good - lock that in 2. noted -
+we'll go with that, 3. i'll go with your recommendations. continue - do not move onto implementation
+before pausing"*. Recorded in `tasks/operator-rulings.md` (2026-09-08, with the reasoning) and in
+`docs/mech-calendar/2026-09-07/adjudication.md` §4 (against both legs' positions). Each stays MINE
+under D298.
 
-1. **§4.1 the narrative constraint model.** Leg A's composition grammar (the model orders opaque
-   proposition IDs and never writes a literal) against leg B's free prose with a numeric allowlist.
-   **Leg A is right on enforcement and leg B concedes the gap**: *"Delay is 20 minutes"* uses only
-   permitted numbers yet changes a fact, and *"Expect a rally"* invents a direction with no numeral.
-   The cost is that leg A's model arranges pre-approved sentences rather than writing. A middle
-   position is proposed there and is mine rather than either leg's: the grammar for every sentence
-   carrying a number, date or level, free prose for the connective sentences that carry none.
-2. **§4.2 where the narrative branch lives.** Recommendation: leg B's location (inside the existing
-   override block, measured) with leg A's contract. Flows from 4.1 and from my own brief defect.
-3. **§4.3 the shadow record.** Leg A's single versioned envelope with a pre-declared Brier target
-   against leg B's five typed columns. Recommendation: leg A, because the pre-declared outcome
-   measure is a research design and commits in advance to what "the model was right" means.
+1. **The constraint model: NEITHER LEG.** Free prose (leg B) plus value binding (leg A) plus a
+   state-claim check and a contradiction check neither leg built. Four categories: **values**
+   rendered by code and bound to their subject, the model never typing a digit; **state claims**
+   which must match the directive and are checkable with no numeral present; **interpretation**,
+   free, and it is the product; **contradiction of the directive**, blocked because the signal path
+   stays mech rather than because it is invented.
+   ⚠️ **The operator corrected my premise first**, and the correction is the substance: *"statements
+   that imply movement fall into analysis not facts"*. I had read *"doesn't invent numbers or
+   facts"* as governing *"just interprets"*, accepted leg A's framing of *"Expect a rally"* as
+   fact-invention, and nearly bought a grammar that forbids interpretation entirely. **The design I
+   was recommending satisfied the prohibition perfectly and delivered none of the purpose.** Leg A's
+   OTHER example survives untouched and category 1 is what kills it.
+   ⚠️ **Enforceability is uneven and the plan must SAY so.** Categories 1 and 2 are mechanical, 4 is
+   mechanical only where the prose declares a lean, and **3 is not enforceable at all, ever**.
+2. **Location: leg B's, with leg A's contract.** Inside the override block at
+   `orchestrator.py:2172-2205`. Settled by a config grep rather than by either leg: `config.py:362`
+   reads `AI_MECH_CANDIDATE_ENABLED requires AI_BRIEF_MODE in {mech, mech_shadow}`, so a fourth mode
+   value that misses that line **switches the mech candidate off when the narrative is switched
+   on**.
+3. **Shadow record: leg A's envelope with the pre-declared target.** Mid-price direction at 30 and
+   60 minutes from the first valid market reference, ties and neutral primaries as separate strata.
 
-**Then:** dispatch `fable-planner` at xhigh against the adjudication plus both reports, with the
-premises table required. Not before the rulings, since 4.1 changes the plan's shape rather than one
-of its steps.
+⛔ **THE OPERATOR'S STOP IS EXPLICIT: no implementation before pausing.** Planning and plan review
+are not implementation and proceed. **The pause is after the plan review is adjudicated and before
+the first code commit.** Nothing under `src/`, `tests/`, `alembic/`, `config/` or `skills/` is
+touched until then, and `config/` and `skills/` are live bind mounts, so an edit there IS a deploy.
+
+**NEXT:** 🚀 **DISPATCHED, `fable-planner` at xhigh, 2026-09-08.** Four facts a resume cannot
+re-derive:
+- **Report path:** `tasks/mech-calendar-plan-2026-09-08.md`
+- **Commit it reads:** the rulings commit below. Its citations resolve against that revision with
+  `git show <sha>:<path>`, not against the working copy, which moves.
+- **Scope:** turn the adjudication's settled spine plus the three rulings into a step-by-step
+  implementation plan with the `## Premises` table. One row, one claim, one label. It writes the
+  plan only, never source, tests, config or migrations.
+- **Did it leave anything behind:** `ls tasks/mech-calendar-plan-2026-09-08.md`
+
+**Then:** one `fable-plan-reviewer` at xhigh (no Codex), adjudicate its findings, and **pause**.
 
 ⚠️ **Those two line counts are CORRECTIONS, and the instrument that produced the wrong ones is the
 one this repo's own tooling recommends.** I first reported 269 and 218, from
