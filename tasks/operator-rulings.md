@@ -4945,3 +4945,54 @@ which own the surface in code; `frontend/src/features/orderflow/orderflow.css` (
 template); `docs/frontend-v2-sprint-plan.md` §5 P6, whose normalization table prescribed the prose
 strings this removes and now carries a superseding block; commits `7154594e` (red) and `84adba18`
 (green); this row.
+
+---
+
+## 2026-09-08, O4 tells the trader nothing, the withheld rows are kept for the next evaluation, and lifecycle pings fire
+
+Verbatim: *"the way you put it seems its just better to leave out the witheld signals, perhaps we
+can just store them in the backend for our next signal gen evaluation it may be important data
+there. 2. yes lifestyle pings fire. and no the trader wont read monitoring thats for the devs. do
+not move onto implementing code before pausing"*.
+
+**Four rulings, closing all three open O4 questions and one premise.**
+
+1. **O4-8: nothing is sent.** Option (a), as the plan recommends. The operator opened the exchange
+   holding the opposite view (*"i think the trader should know"*) and reversed it against the
+   survivorship argument, which is that a live per-signal notice plus lifecycle pings advertises
+   the 32.5% of the withheld cohort that reaches T1 while the rest passes unremarked. **The
+   argument was mine, so under D298 the reversal is a decision I recommended and it stays mine.**
+2. **O4-8b, new and not in the plan: the withheld rows are KEPT as evaluation input.** They must be
+   readable by the next signal-generation evaluation as their own cohort. This converts what was an
+   incidental property of the architecture into a stated requirement, so it earns a premise row and
+   a test rather than being assumed.
+3. **O4-7: lifecycle pings FIRE for a withheld signal.** This overrules the plan's recommendation,
+   which was mine. Objection recorded below, at the time it was given rather than in a later
+   report; the ruling stands unless the operator changes it.
+4. **The monitoring topic reaches developers, not the trader.** This settles a premise the plan
+   asserted at O4-8 option (b) with no evidence behind it. Any trader-facing disclosure would have
+   needed a different home; ruling 1 means none is needed.
+
+**The storage requirement is already met, and by a wider margin than the plan claims.**
+`save_signal` writes `payload=signal`, the whole dict, into a JSON column
+(`signals/repository.py:54-62`), so `reemission_suppressed` and `directive_run_start` persist with
+no schema change and filter as `payload->>'reemission_suppressed'`. Outcomes are independent of
+delivery: `_persist_signal_event` (`main.py:1597-1611`) subscribes to `SignalUpdated` separately
+from `on_signal_update` (`:5040-5048`), and the Telegram gate returns inside the latter, so
+`signal_events` is written whether or not a ping is sent. **The evaluation cohort is therefore
+complete under either answer to ruling 3, and no data argument bears on that ruling.**
+
+**My objection to ruling 3, recorded now rather than after the outcome is known.** The ping names
+the instrument and the direction and says a target was hit (`formatters.py:612-625`), so it is a
+trader-facing disclosure of a withheld signal, which is exactly what ruling 1 declines to make. It
+is also selective, because a target hit reads louder than a stop hit. And the codebase already
+holds the opposite rule for the neighbouring case, with its reasoning written into a comment at
+`main.py:5043-5045`: a LOW-tier signal withheld from the thread must not surface its pings there
+either. Ruling 3 makes an O4-withheld signal behave differently from a LOW-withheld one in the same
+thread. There is a reading under which no conflict exists, which is that the ruling means the
+existing ping behaviour is left alone generally, and O4-7 as recommended satisfies that reading,
+since it gates only the signals carrying `delivery_suppressed`.
+
+**Destination:** `tasks/o4-reemission-split-plan.md` O4-7 and O4-8 (the decisions the revision
+rewrites); `docs/o4-plan-review-adjudication-2026-09-08.md` section 7 (the three questions this
+closes); `tasks/signal-options-2026-09-06.md` DECIDED and NEXT (the resume record); this row.

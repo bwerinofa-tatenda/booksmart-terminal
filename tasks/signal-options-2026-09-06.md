@@ -54,15 +54,38 @@ registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: revise the O4 plan against the adjudication's §6, which is a ten-item ordered list, then
-re-review. Nothing is running.** The plan is `tasks/o4-reemission-split-plan.md` at `fc68947d`; both
+**NEXT: revise the O4 plan against the adjudication's §6, which is a ten-item ordered list, plus the
+four rulings below, then re-review. Nothing is running, and the operator has said to pause before any
+implementation.** The plan is `tasks/o4-reemission-split-plan.md` at `fc68947d`; both
 legs cite line numbers against that sha, so resolve a citation with `git show fc68947d:<path>` and
 not against the working copy once the revision starts moving it.
 
-**Blocked on the operator for three decisions**, all of which produce text a human reads, listed in
-the adjudication §7: O4-8 (is the trader told anything), O4-7 (do lifecycle pings still fire), and a
-new third one forced by blocker A1 (does the dashboard keep showing withheld signals, or is that leg
-closed too). Items 1 to 8 of §6 do not depend on any of the three and can proceed.
+✅ **All three operator decisions are CLOSED, 2026-09-08, registered in `tasks/operator-rulings.md`.**
+Nothing in §6 is blocked any more.
+
+- **O4-8: the trader is told nothing.** The operator opened holding the opposite view and reversed it
+  against the survivorship argument, which is mine, so under D298 the decision stays mine. A live
+  per-signal notice plus lifecycle pings advertises the 32.5% of the withheld cohort that reaches T1
+  while the rest passes unremarked.
+- **O4-8b, NEW and not in the plan: the withheld rows are kept as input to the next
+  signal-generation evaluation.** An incidental property of the architecture is now a stated
+  requirement, so it earns a premise row and a test. It is already satisfied:
+  `save_signal` writes `payload=signal` whole into a JSON column (`signals/repository.py:54-62`), so
+  the marker filters as `payload->>'reemission_suppressed'` with no schema change, and outcomes are
+  independent of delivery because `_persist_signal_event` (`main.py:1597-1611`) subscribes to
+  `SignalUpdated` separately from `on_signal_update` (`:5040-5048`).
+- **O4-7: lifecycle pings FIRE for a withheld signal.** This overrules both the plan and me. My
+  objection is
+  recorded in the ruling row rather than in a later report: the ping names the instrument and the
+  direction (`formatters.py:612-625`), so it discloses what O4-8 declines to disclose, and it does so
+  selectively. `main.py:5043-5045` holds the opposite rule for the LOW-tier case with its reasoning
+  in a comment, so the two withheld classes now behave differently in one thread. **Awaiting one
+  confirmation from the operator before the revision writes it**, because the ruling also reads as
+  "leave the existing ping behaviour alone", which O4-7 as recommended already satisfies.
+- **The dashboard keeps showing withheld signals**, taken as recommended, so O4's scope is "not on
+  Telegram" and that is recorded as a deliberate exemption rather than left implied.
+- **Settled premise:** the monitoring topic reaches developers, not the trader. The plan asserted
+  this at O4-8 option (b) with nothing behind it.
 
 **The three council artifacts, all committed and pushed:**
 
