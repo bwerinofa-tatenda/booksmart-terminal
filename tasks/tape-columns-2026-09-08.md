@@ -1,6 +1,7 @@
 # Orderflow tape: split the event row into columns
 
-**STATUS:** implementation COMPLETE and gated; phase review DISPATCHED and running.
+**STATUS:** implementation COMPLETE and gated; phase review RETURNED and all five findings fixed.
+Only the push is left.
 **LAST UPDATED:** 2026-09-08
 
 <!-- The headings below are the progress-log FIELD NAMES that AGENTS.md prescribes verbatim, and
@@ -14,6 +15,11 @@
 | `7154594e` | red. `TapeList.test.tsx` header and cell describes, the four-figure LARGE_TRADE case, the `rowIds()` helper in `TapePage.test.tsx`. Committed alone so the red state is in history. 6 files, +136/-40. |
 | `84adba18` | green. Six columns plus Locate, the shared grid, `fields` renamed `detail`, the normalizer made decimals-free. 11 files, +189/-162. |
 | `1de2a346` | the ruling record and the P6 superseding block. |
+| `23162789` | this log, with the review dispatch. |
+| `769e684a` | F1, F4, and F5. The row-order guard, the badge title assertion, the header-placement line. |
+| `a8e18279` | F2. The headless gate revived and extended with the grid-template and left-edge checks. |
+| `8aa177fc` | F3 red. The table-semantics test, committed alone and failing on `[role="table"]`. |
+| `fd4620e7` | F3 green. The `role="table"` wrapper, the row and cell roles, the `.tp-table` flex rule. |
 
 Gates on `84adba18`: `npx tsc -b` clean, `npx eslint src/features/orderflow` exit 0,
 `npm run check:no-legacy-client` clean, orderflow 82/82, full frontend suite 196 files and 2,646
@@ -35,22 +41,40 @@ M3's first run returned empty because a `grep -E "^ *Tests "` anchor could not m
 codes that precede the line start. That is the shape where an empty return and a pass look the same,
 so the result was declared unknown and the mutant re-applied and re-run rather than counted.
 
+## Phase review
+
+`opus-phase-reviewer` returned `docs/tape-columns-phase-review-2026-09-08.md`, verdict **fix-first**,
+15 raw findings culled to 5 verified and 10 refuted, all five reproduced by the reviewer with a
+mutant or a browser measurement. Every one is now fixed and each fix carries its own mutant.
+
+| # | finding | fix | mutant that proves the fix |
+| --- | --- | --- | --- |
+| F1 | major. The header pinned a column ORDER the rows did not. Swapping `.tp-side` and `.tp-px` in the row alone rendered every price under SIDE with 82/82 green. | `769e684a`. A guard that reads both sequences off the DOM. | the reviewer's M1, re-applied here and killed. |
+| F2 | major. `headless-p6.mjs` had been dead at Part C since 2026-07-27, and vitest runs `css: false`, so the repo had no instrument that could see the grid rule at all. | `a8e18279`. `localStorage.clear()` before the Part C reload, plus a header/row template comparison and a per-column left-edge check. | a CSS mutant on `grid-template-columns`, caught by the new check. |
+| F3 | minor. A visual table with no table semantics, so the columns took the labels away from a screen reader and gave nothing back. | `8aa177fc` red, `fd4620e7` green. | six, below. |
+| F4 | minor. The new badge `title` was unpinned; deleting it survived 82/82. | `769e684a`. | the reviewer's M6. |
+| F5 | minor. "The header sits OUTSIDE the scroll region" was a comment, not an assertion. | `769e684a`. | the reviewer's M2. |
+
+F3's mutation pass, six applied, all six killed, each reverted:
+
+| # | mutant | killed by |
+| --- | --- | --- |
+| M9 | drop `role="table"` from the wrapper | `expected null not to be null` |
+| M10 | drop `role="cell"` from `SizeCell` | `expected 5 to have a length of 6` |
+| M11 | `Badge` stops forwarding the `role` prop | `expected 5 to have a length of 6` |
+| M12 | drop `role="rowgroup"` from `.tp-rows` | `expected null to be 'rowgroup'` |
+| M13 | drop `role="row"` from `.tp-head` | `expected null to be 'row'` |
+| M14 | drop `role="columnheader"` from one header span | the columnheader label list |
+
+Gates after F3: `npx tsc -b` clean, `npx eslint` exit 0, `npm run check:no-legacy-client` clean,
+full frontend suite 196 files and 2,649 tests passed, and `node scripts/headless-p6.mjs` green on
+all 20 assertions with zero console errors. That last one is what proves the new wrapper changed no
+layout: it still reports one grid template for the header and the rows, with every label at its
+column left edge.
+
 ## NEXT
 
-**A phase review is running and it is the only state here a resume cannot rebuild.**
-
-- **Agent:** `opus-phase-reviewer`, dispatched 2026-09-08.
-- **Report path:** `docs/tape-columns-phase-review-2026-09-08.md`, un-ignored in `.gitignore`.
-- **Commit it reads:** `84adba18` for the frontend, which is byte-identical to the `frontend/` tree
-  at HEAD. Its citations resolve with `git show 84adba18:<path>`, not against a later working copy.
-- **Scope given:** the decimals cascade across both hooks and both pages, the per-kind DETAIL
-  strings, test strength on both axes including whether the two deleted decimals-independence tests
-  were really tautologies, the header/row grid contract that jsdom cannot see, `trace-to-request`,
-  and the accessibility of a div-grid header.
-- **Did it leave anything behind:** `ls docs/tape-columns-phase-review-2026-09-08.md`.
-
-After the report lands: act on it, then push. The push gate is REVIEWED and COMPLETED, and only the
-second half is satisfied.
+`git push origin main`. Nothing else is outstanding.
 
 ## DECIDED
 
@@ -71,5 +95,19 @@ second half is satisfied.
 
 ## OPEN
 
-- Nothing blocking. The grid-template contract is invisible to jsdom, so no test can see `.tp-head`
-  and `.tp-row` diverge; whether that gap is worth closing is a question put to the reviewer.
+- Nothing. The jsdom question is answered: the gap was real, it was wider than this package (six
+  weeks of the browser gate being unreachable), and `a8e18279` closes it with a standing check
+  rather than a one-off probe.
+
+## Collateral, and it affects the other session on this tree
+
+The review ran its mutants in a detached `git worktree` with a junctioned `node_modules`, and its
+cleanup deleted **through** the junction. `node_modules/.bin` was gone entirely while 285 package
+directories survived, so `npx tsc` failed with a message about TypeScript not being installed while
+`typescript/bin/tsc` was sitting on disk. `npm install` restored the 93 bin shims with the lockfile
+untouched, but `npx eslint` then died on a missing `@eslint-community/eslint-utils` module, so the
+damage was deeper than the shims. `npm ci` fixed it, exit 0, and every gate has been green since.
+
+The lesson for the next dispatch: a Windows junction is not a copy, and a reviewer told to isolate
+itself from the shared tree can still reach back through one. Junction to a read-only copy, or let
+the leg install its own.
