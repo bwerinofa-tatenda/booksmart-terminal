@@ -52,21 +52,50 @@ on its own minutes later.
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
 **NEXT: a planning leg for the O4 re-emission split is RUNNING on `fable-planner` at `xhigh`. This
-is the SECOND dispatch; the first died on an API rate limit. Nothing else is in flight.** The four
+is the THIRD dispatch; the first two died on API rate limits. Nothing else is in flight.** The four
 facts a cold reader cannot re-derive:
 
-- **Report path:** `tasks/o4-reemission-split-plan.md`. The leg writes it and commits nothing.
-- **Commit it reads:** HEAD was `93154d03` at the second dispatch (`45926575` at the first). It is
-  told to record the sha it actually saw, because peers commit continuously; the placement-path leg
-  was dispatched against `5dc1f3b0` and read `55619e94`. Resolve its citations with
+- **Report path:** `tasks/o4-reemission-split-plan.md`, and it is now COMMITTED PARTIAL at
+  `65ddaeca`, not an empty target. The live leg appends the plan sections above the existing
+  `## Working notes` and rewrites the STATUS block.
+- **Commit it reads:** `65ddaeca` or later at the third dispatch (`93154d03` at the second,
+  `45926575` at the first). It records the sha it actually saw. Resolve its citations with
   `git show <that sha>:<path>`, not against the working copy, which has moved.
-- ⚠️ **The first leg (2026-09-07) terminated on `rate_limit` HTTP 429, session limit, partway
-  through reconnaissance.** It had investigated nothing and left a 1,063-byte skeleton at the report
-  path: a STATUS block and an empty Working notes section. The retry is a FRESH dispatch, not a
-  resume, because a resume replays the context that was already paid for and retries get less
-  likely; it is told to overwrite the skeleton and not to build on it. **The skeleton did carry one
-  real measurement**, now in `AGENTS.md`: a third Bash no-op mode where the side-effect file lands
-  and stdout is lost anyway, which breaks the side-effect probe as a sufficient discriminator.
+- **Scope of THIS dispatch is narrower than the first two:** write Goal, Premises, Decisions, Steps
+  and Risks. The reconnaissance is done and banked, and the leg is told in terms not to re-run the
+  DB probes, re-grep or re-verify anchors, because budget exhaustion is what killed both
+  predecessors.
+- **Did it leave anything behind:** `git status --short tasks/`, then read the STATUS block, which
+  the leg updates after each section lands.
+
+⚠️ **Both deaths were `rate_limit` HTTP 429 on the session limit, hours apart, and a peer session's
+fable leg died the same way in the same window** (`docs/mech-calendar/2026-09-07/dead-legs/`). So
+this is account-level contention across three sessions, not a task too large for a leg. Each retry
+is a FRESH dispatch rather than a resume: a resume replays context already paid for and retries get
+less likely.
+
+✅ **The second leg's death was cheap because it finished its working notes first.** It left 11,890
+bytes of measured reconnaissance, committed verbatim at `65ddaeca`: live-table probes over the
+175-row population, the SQL predicate read out of `signal_directive_lag.sql`, and the code map. The
+first leg left a 1,063-byte skeleton and nothing else. **The skeleton still carried one real
+measurement**, now in `AGENTS.md` at `1df96802`: a third Bash no-op mode where the side-effect file
+lands and stdout is lost anyway, which breaks the side-effect probe as a sufficient discriminator.
+
+🔑 **Three findings in the banked notes change the task, and they are why the partial was worth
+committing rather than discarding:**
+
+- **The nearest suppression precedent is the exact shape D517 forbids.** The cooldown at
+  `orchestrator.py:1716-1742` records `OUTCOME_EMITTED` and returns `None` **before** the
+  `_active_signals` write at `:1765`. It sits in the same function an implementer will be editing,
+  so it is the most likely thing to be copied, and copying it breaks the counterfactual silently.
+- **The rule's predicate is `mins_since_flip <= 10.0`, not "cluster head".** Those are different
+  predicates that agree on 168 of 175 rows, and the counterfactual carrying D517's numbers is the
+  `mins_since_flip` one.
+- **The classification divergence is real and tight.** The SQL bound is a strict 603 seconds; 63
+  rows bunch at 598.1 to 600.7 seconds since flip, one at 602.7, none in [603, 620]. The mode sits
+  about 3 seconds under the bound, so the population is densest exactly where the in-process and SQL
+  readings can disagree. Whether that is acceptable or a blocker is one of the four decisions the
+  live leg is asked to lock.
 - **Scope:** plan the implementation of D517 (first emission after a directive flip records and does
   not send). Not a re-decision of the adoption. It must lock which line performs the suppression and
   why that line cannot skip the `_active_signals` insert, must establish every path a mech signal
