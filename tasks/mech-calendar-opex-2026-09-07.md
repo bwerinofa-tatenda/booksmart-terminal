@@ -276,12 +276,28 @@ killed or rewrote three of leg 4's four candidate rules, which is why it was run
 gpt 6 astra at xhigh and launch the council"*.** Both legs went out in one message so blindness is a
 property of the harness. The four facts a resume cannot re-derive:
 
-| | Leg A | Leg B |
-|---|---|---|
-| Model | Codex `gpt-6-astra`, effort `xhigh` | `fable-designer`, Fable 5.1, effort `xhigh` |
-| Route | `codex-companion.mjs task --model gpt-6-astra --effort xhigh --write`, background Bash | `Agent` tool, `subagent_type: fable-designer` |
-| Report | `docs/mech-calendar/2026-09-07/design-codex.md` | `docs/mech-calendar/2026-09-07/design-fable.md` |
-| Reading | `d1cf776b` | `d1cf776b` |
+| | Leg A | Leg B, first dispatch | Leg B, re-dispatch |
+|---|---|---|---|
+| Model | Codex `gpt-6-astra`, `xhigh` | `fable-designer`, Fable 5.1, `xhigh` | same |
+| Route | `codex-companion.mjs task --model gpt-6-astra --effort xhigh --write`, background Bash | `Agent` tool | `Agent` tool |
+| Report | `docs/mech-calendar/2026-09-07/design-codex.md` | `design-fable.md` | `design-fable.md` |
+| Reading | `d1cf776b` | `d1cf776b` | `45926575` |
+| Outcome | ✅ **complete**, 269 lines, 71KB | ⛔ **DIED**, HTTP 429 session limit on `claude-fable-5-1`, 218 lines, `STATUS: in progress` | running |
+
+⛔ **Leg B's first dispatch was killed by a rate limit, and it was RE-DISPATCHED FRESH rather than
+resumed**, per `resume-a-dead-agent-or-dispatch-fresh`: a resume replays the dead context and its
+retries get less likely, not more. The partial is preserved at
+`docs/mech-calendar/2026-09-07/dead-legs/fable-partial-ratelimited-2026-09-07.md` and is **not** an
+input to anything. It was moved out of `design-*.md` before the fresh dispatch so a glob cannot
+reach it.
+
+🔑 **The re-dispatch needed a blindness clause the first one did not, and this is the part to carry
+forward if any leg ever has to be re-run.** At the first dispatch neither report existed, so
+"do not look for the other leg's output" was enough. By the re-dispatch, leg A's finished 71KB
+report was sitting in the same directory under a guessable name. So the fresh brief names
+`design-codex.md` and the `dead-legs/` directory explicitly and forbids reading any `design-*` file
+but its own. **A council leg re-run after its partner has landed is not blind by default; it has to
+be made blind on purpose.**
 
 - **Scope given to both, identical:** the brief at
   `docs/mech-calendar/2026-09-07/briefs/design-council-brief.md`, passed BY REFERENCE, plus that
