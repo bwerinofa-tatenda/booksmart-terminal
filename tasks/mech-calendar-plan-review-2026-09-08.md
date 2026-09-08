@@ -210,3 +210,86 @@ P1 (alembic head 0045, `ls` + grep), P2 (`config.py:128-135`, executed: 2026-10-
 - P29: the listing-size clause is refuted by the P28 re-measure (B5).
 - Missing row: `OI_COVERAGE_FALLBACK_THRESHOLD = 0.20` at `engine.py:70`, applied at `:497` to the structural subset (B6).
 - Missing row: `CME_HOLIDAY_NAMES` / `MarketHoursSpec.holiday_names` already exist (B2).
+
+---
+
+## Adjudication by the main session, 2026-09-08
+
+**Verdict accepted in full: REJECT.** All 9 blockers, all 10 majors and all 10 minors are accepted.
+All 6 refutations are accepted as refuted. Nothing in this report is overturned.
+
+### Independently re-verified before accepting, because three findings carry most of the rework
+
+I did not take these on the report's word. Each was opened here, in this session, after reading the
+report and before accepting it.
+
+| Finding | What I read | Verdict |
+|---|---|---|
+| **B9** ledger never reaches the row | `engine.py:311-340`. `_build_snapshot_data` is a **dict literal projecting 17 named keys**. An `expiration_ledger` key on the engine's result dict is dropped on the floor. | **Confirmed.** Worse than the report says in one respect: step 4's round-trip test writes a hand-built dict directly to the repository, so it stays green forever while the column is NULL in production. That is the contained-seam blindfold, and my own plan built it. |
+| **B6** the 0.20 gates a different population | `engine.py:492-497`. The **code's own comment** reads `Safety valve (DTE>=2 structural subset only)`, and the ratio is `structural_oi_avail / structural_avail_total`, not the `oi_weight_total / all_weight_total` computed at `:542`. | **Confirmed.** My 3.9 claim that mirroring the literal gives the codebase "one number" conflated two quantities that share a value and answer different questions. |
+| **B2** a second name table | `products/cme_holidays.py:24` defines `CME_HOLIDAY_NAMES: dict[date, str]`; `gc.py:62`, `es.py:79` and `nq.py:77` all bind it as `MarketHoursSpec.holiday_names`; `base.py:96` consumes it. | **Confirmed.** Step 2 would have built a second name-keyed holiday table beside a live one, which is a "replace, do not accumulate" violation as well as a missing premise row. |
+
+### Two findings that converge with work done independently in this session
+
+Worth recording because agreement reached from two directions is stronger than either leg alone, and
+because both arrived after the reviewed commit.
+
+- **B5's listing-size refutation** and **ledger entry 8.54** (`2a554af0`) reach the same correction
+  from different data. The reviewer measured the live chain, finding near-week dailies carry the same
+  80 strikes per side as the monthlies. 8.54 retired the same claim on the grounds that the 160-vs-32
+  comparison confounds listing depth with contract type, because the 32-strike weeks are **far**
+  weeks. Same conclusion, and it kills P29's listing-size clause twice over. Listing size is not a
+  monthly discriminator; `calculate_option_expiry` is.
+- **M8's recalibration point** is now better supported than when it was written. GC recovered at
+  14:00 UTC, and the 30-day frequency splits into two populations: ten days carrying a single benign
+  22:00 UTC snapshot at the CME settlement break, and two days (2026-08-21 Friday, 2026-09-08 Monday)
+  carrying an extended morning block that self-heals near the US cash open. Recorded at `acef0a38`.
+  This **strengthens** deliverable H rather than weakening it: the fault recurs and lasts hours, so
+  the gate is needed; and on this sample a 0.20 threshold separates the two populations cleanly, with
+  every ordinary weekday at 0.985 to 1.000 and both episodes at 0.000.
+
+### Which findings cost the most, ranked by rework rather than by severity label
+
+1. **B3** is the one that justifies the verdict on its own. The spine says the volume ratio is the
+   headline; no step computes it, no field carries it, and no criterion gates it. An implementer
+   following the plan faithfully reaches step 8 and cannot render the product. Everything else is a
+   defect in a step; this is a missing step.
+2. **B1**, because it is the only finding backed by running the whole suite (`5 failed, 7777 passed`)
+   and it refutes a number I had written into two places from a grep of `src/` callers. A grep over
+   `src/` cannot bound a **test** blast radius, and I used it as if it could.
+3. **B7**, because step 10 is where the operator's own four-category ruling gets enforced, and the
+   plan names no mechanism to enforce it with. The internal contradiction the reviewer found is real:
+   1.3 bans regex for validation while category 1 requires a digit scan, which is validation.
+
+### Decisions taken here, so revision 4 does not relitigate them
+
+Under the operator's standing "I'll go with your recommendations for the decisions".
+
+- **The early-close TIME is `UNKNOWN` with a reason, not sourced now** (B2's open question). Sourcing
+  a per-holiday, per-product CME notice is a research task with its own evidence bar, and it is not
+  on the path to the headline. `EARLY_CLOSE` with a null time and a stated reason is honest and
+  shippable; a guessed 12:15 or 12:30 CT is a number the code would then render as fact, which is the
+  exact failure category 1 exists to prevent. Recorded as a named follow-up, not as a blocker.
+- **The baseline read lives in the engine, not in a snapshot post-processor** (open question 3). The
+  engine already holds the repository handle and already computes `oi_coverage` in the same pass, so
+  putting the baseline anywhere else means a second component acquiring the same dependency for the
+  same row. It also keeps B9's fix to one place.
+- **Step 10 ships before step 9**, per M2. A step that routes unvalidated prose is not "independently
+  green" in any sense that matters, and default-off is a deployment property rather than a
+  correctness one.
+- **The model returns structured output**: an enumerated `state` and `lean`, plus free `prose`
+  carrying named placeholders only. The validator checks the enums against the directive, rejects any
+  digit in `prose`, rejects any placeholder absent from the bound table, and substitutes only after
+  acceptance. This is the shape B7 recommends, and it is a coding decision. Note for revision 4 that
+  0.2 rejected constrained output for **category 3** (interpretation), which this does not touch:
+  the prose stays free, only the two enums and the placeholder set are constrained.
+
+### Not accepted as work, and why
+
+Nothing was rejected on its merits. Two items change shape rather than being actioned as written:
+
+- **m5** is already done. Ledger 8.54 was written and committed this session, after the reviewed
+  commit, which is why the reviewer found it present. 4.1 item 4 becomes "confirm 8.54 covers P28 and
+  P29" rather than "write 8.54", and P28 and P29 are rewritten against it.
+- **P30** was not re-run by the reviewer and stays **unverified**, not accepted. It is carried into
+  revision 4 with that label rather than being quietly promoted.
