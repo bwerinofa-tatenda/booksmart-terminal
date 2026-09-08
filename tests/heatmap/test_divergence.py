@@ -157,6 +157,46 @@ def test_a_missed_observation_delays_the_flag_rather_than_disabling_it() -> None
     assert monitor.firings == 1
 
 
+def test_a_missed_observation_with_no_open_episode_is_not_a_gap() -> None:
+    """gaps counts episodes cut short, not slots skipped.
+
+    Without the guard it becomes a count of skipped slots, which on a 50 ms
+    cadence is a different quantity by orders of magnitude.
+    """
+    monitor = _monitor(_agreeing_book(), _Clock())
+
+    assert monitor.check() == 0
+    monitor.observation_missed()
+
+    assert monitor.gaps == 0, "a skip with nothing open cut no episode short"
+
+
+def test_a_gap_splits_one_event_into_two_counted_firings() -> None:
+    """Stage 1 redefined firings: it counted divergence EVENTS and now counts
+    observed-contiguous RUNS within one.
+
+    One unbroken disagreement is a single firing normally and two if a slot
+    was skipped in the middle. That is intended - the run after the gap is a
+    genuinely separate claim about observed time - but nothing else in the
+    suite crosses a gap with the counter, and a partial clear that left
+    _counted_firing set would silently keep the count at one. D532.
+    """
+    clock = _Clock()
+    monitor = _monitor(_disagreeing_book(), clock)
+
+    assert monitor.check() == 0
+    clock.advance_ms(100)
+    assert monitor.check() == FLAG_DIVERGED
+    assert monitor.firings == 1
+
+    monitor.observation_missed()
+
+    assert monitor.check() == 0
+    clock.advance_ms(100)
+    assert monitor.check() == FLAG_DIVERGED
+    assert monitor.firings == 2, "the run after the gap was not counted"
+
+
 # -- M8's suppression ----------------------------------------------------
 
 

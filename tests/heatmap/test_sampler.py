@@ -1490,7 +1490,7 @@ async def test_a_failed_slot_tells_the_monitor_the_slot_was_never_observed() -> 
     assert sampler.failed_slots >= 1
 
 
-async def test_a_late_slot_is_not_a_missed_observation() -> None:
+async def test_a_late_but_taken_slot_is_not_a_missed_observation() -> None:
     book = _DivergingBook()
     clock = _Clock()
     monitor = BboDivergenceMonitor(book, monotonic=clock.monotonic, dwell_ms=100)
@@ -1512,12 +1512,20 @@ async def test_a_late_slot_is_not_a_missed_observation() -> None:
         sleep=sleep,
         epoch_ms=clock.epoch_ms,
         extra_flags=monitor.check,
+        on_missed_observation=on_missed_observation,
     )
-    sampler._on_missed_observation = on_missed_observation
     frames: list[bytes] = []
 
+    def live(frame: bytes) -> None:
+        frames.append(frame)
+        if len(frames) == 1:
+            # One-off, 1.5 periods: the next slot is late but still taken. A
+            # constant jump accumulates instead, because the late branch does
+            # not sleep, and it reaches the re-anchor by the third frame.
+            clock.now += 0.075
+
     with pytest.raises(_StopRun):
-        await sampler.run(live=frames.append)
+        await sampler.run(live=live)
 
     assert decode_column(frames[-1]).flags & FLAG_DIVERGED
     assert spy["n"] == 0

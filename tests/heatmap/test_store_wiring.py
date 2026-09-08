@@ -662,6 +662,9 @@ async def test_the_divergence_monitor_watches_the_same_book(sampler_double) -> N
     extra_flags = sampler_double.instances[0].extra_flags
     assert extra_flags is not None, "the sampler was built with no flag source"
     monitor = extra_flags.__self__
+    assert extra_flags == monitor.check, (
+        f"the flag source is {extra_flags.__func__.__name__}, not check"
+    )
     assert isinstance(monitor, BboDivergenceMonitor)
     assert monitor.book is book
     assert monitor.dwell_ms == 100  # D21 as amended, not the 750 in its body
@@ -671,7 +674,10 @@ async def test_the_divergence_monitor_watches_the_same_book(sampler_double) -> N
     # monitor instance here would leave every episode uncleared. D532 S1-E9.
     on_missed = sampler_double.instances[0].on_missed_observation
     assert on_missed is not None, "the sampler was built with no missed-slot sink"
-    assert on_missed.__self__ is monitor, "the callbacks reached different monitors"
+    assert on_missed == monitor.observation_missed, (
+        f"the sampler was wired to {on_missed.__func__.__name__}, "
+        "not observation_missed"
+    )
 
 
 async def test_no_drop_counts_when_the_feed_does_not_carry_them(sampler_double) -> None:
