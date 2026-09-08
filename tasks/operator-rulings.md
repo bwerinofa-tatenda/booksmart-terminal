@@ -5123,9 +5123,14 @@ Three separate instructions, and the third is the one that changes the work.
 
 **1. The planner is `opus-planner` at max, not `fable-planner`.** The reason given is coverage rather
 than capability: a fable planner has already run on this tree, so a second one adds a repeat instead
-of a second view. My `fable-planner` dispatch was killed mid-read and wrote nothing;
-`tasks/mech-calendar-plan-2026-09-08.md` does not exist. **A killed agent is re-dispatched fresh and
-never resumed**, so nothing of that run carries forward.
+of a second view. ~~My `fable-planner` dispatch was killed mid-read and wrote nothing;
+`tasks/mech-calendar-plan-2026-09-08.md` does not exist.~~ ⚠️ **Both halves WRONG, corrected the
+same day. The file existed and the killed run had written two useful sections into it.** I asserted
+an absence without running the `ls` that this file's own dispatch rule names as the one command that
+shows whether an agent left anything behind, and I had written that command into the task file's NEXT
+block myself. **A killed agent is re-dispatched fresh and never resumed** - that half stands, and it
+is a statement about the CONTEXT, not about the disk. Its output on disk is inherited like any other
+artifact.
 ⚠️ **This reverses the model-routing note that had planning on `fable-planner` at xhigh**, and it
 reverses it for this task on a stated reason. It is not a general revocation of that routing.
 
