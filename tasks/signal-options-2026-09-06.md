@@ -54,9 +54,24 @@ registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: revise the O4 plan against the adjudication's §6, which is a ten-item ordered list, plus the
-four rulings below, then re-review. Nothing is running, and the operator has said to pause before any
-implementation.** The plan is `tasks/o4-reemission-split-plan.md` at `fc68947d`; both
+🔄 **NEXT: an `opus-planner` leg is RUNNING, revising the O4 plan. Dispatched 2026-09-08.** The four
+facts a resume cannot re-derive:
+
+- **It writes** `tasks/o4-reemission-split-plan.md`, in place. That is the only file it may write.
+  Check whether it got far enough to leave anything behind with
+  `git status --porcelain -- tasks/o4-reemission-split-plan.md`.
+- **It reads the plan at `fc68947d`**, which is the revision both council legs cite line numbers
+  against. Resolve any citation from those reports with `git show fc68947d:<path>` once the working
+  copy starts moving.
+- **Its brief is `tasks/o4-revision-brief.md`** (`dd317e7f`), which carries the whole scope: the
+  adjudication's ten items, the four closed rulings, and ten rules for the plan's register.
+- **Its scope is the plan only.** No source, test, config, or migration file, and no commits.
+
+**Then re-review, then implement.** Implementation is `opencode/muse-spark-1.3-contributor-free` at
+`--variant xhigh` in its own git worktree, operator instruction 2026-09-08, with the
+`opus-phase-reviewer` gate on the result rather than trust in a green suite.
+
+The plan is `tasks/o4-reemission-split-plan.md` at `fc68947d`; both
 legs cite line numbers against that sha, so resolve a citation with `git show fc68947d:<path>` and
 not against the working copy once the revision starts moving it.
 
