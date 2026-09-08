@@ -32,7 +32,9 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     expect(ev.id).toBe('1000+2650.5+BUY');
     expect(ev.badgeVariant).toBe('bull');
     expect(ev.badgeLabel).toBe('ABSORB');
-    expect(ev.fields).toBe('ABSORB BUY · 900 @ 2650.5 · impact 1.25');
+    // The kind, side, size and price each have their own column now, so DETAIL
+    // is the remainder and must not restate any of them.
+    expect(ev.detail).toBe('impact 1.25');
   });
 
   it('SWEEP: same shape, SELL → bear', () => {
@@ -45,30 +47,32 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     });
     expect(ev.id).toBe('1001+2649+SELL');
     expect(ev.badgeVariant).toBe('bear');
-    expect(ev.fields).toBe('SWEEP SELL · 500 @ 2649.0 · impact 2.00');
+    expect(ev.detail).toBe('impact 2.00');
   });
 
   it('LARGE_TRADE: id=trade_id, bold when volume ≥ 3×threshold', () => {
-    // Four figures deliberately: every other size in this file is under 1000, so
-    // nothing else reaches the thousands separator at all. Removing it renders
-    // `1500`, and dropping the explicit 'en-US' renders whatever the reader's
-    // browser says — `1.500` under de-DE, which is one and a half contracts.
-    // The second of those two is only caught where the RUNNER's default locale
-    // differs from en-US: it is en-ZA on this host, which groups with a narrow
-    // no-break space, so the mutant dies here and would be silently equivalent on
-    // a US-locale CI box. Pin the exact string rather than a separator class.
     const big = norm('LARGE_TRADE', {
       ts: 2000, price: 2651, volume: 1500, side: 'BUY', threshold: 400, trade_id: 'LT99',
     });
     expect(big.id).toBe('LT99');
     expect(big.size).toBe(1500);
     expect(big.bold).toBe(true); // 1500 ≥ 3×400=1200
-    expect(big.fields).toBe('BUY 1,500 @ 2651.0 (≥400)');
+    expect(big.detail).toBe('≥400');
 
     const small = norm('LARGE_TRADE', {
       ts: 2001, price: 2651, volume: 100, side: 'BUY', threshold: 40, trade_id: 'LT100',
     });
     expect(small.bold).toBe(false); // 100 < 120
+
+    // Four figures deliberately: the threshold is the only separated number left
+    // in this file now that size renders in its own column, and 'en-US' is
+    // explicit because this host's locale is en-ZA, which groups with a narrow
+    // no-break space. Dropping the locale dies here and would be silently
+    // equivalent on a US CI box. The SIZE cell's own pin moved to TapeList.
+    const wide = norm('LARGE_TRADE', {
+      ts: 2002, price: 2651, volume: 5000, side: 'BUY', threshold: 1200, trade_id: 'LT101',
+    });
+    expect(wide.detail).toBe('≥1,200');
   });
 
   it('LARGE_TRADE_FT: px=—, size=volume_total, id=originating_trade_id+stage, ftOrig set', () => {
@@ -79,7 +83,7 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     expect(ev.size).toBe(320);
     expect(ev.id).toBe('LT77+5m');
     expect(ev.ftOrig).toBe('LT77');
-    expect(ev.fields).toBe('FT 5m · SELL 320 (from #LT77)');
+    expect(ev.detail).toBe('5m · from #LT77');
   });
 
   it('LIQUIDITY_MARKER: size=|volume_delta|, id=timestamp+price_level+event_type, BULLISH→bull + AT LEVEL', () => {
@@ -92,7 +96,10 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     expect(ev.id).toBe('4000+2648+STACKING');
     expect(ev.badgeVariant).toBe('bull'); // implication
     expect(ev.badgeLabel).toBe('STACKING');
-    expect(ev.fields).toBe('STACKING BUY · Δ−640 · LARGE · AT LEVEL');
+    // The SIGN survives into DETAIL even though SIZE shows the same number. SIZE
+    // is |volume_delta| because the MIN SIZE filter compares against it, so the
+    // column cannot say whether liquidity was added or removed; Δ can.
+    expect(ev.detail).toBe('Δ−640 · LARGE · AT LEVEL');
 
     const pull = norm('LIQUIDITY_MARKER', {
       timestamp: 4001, price_level: 2648, event_type: 'PULLING', side: 'SELL',
@@ -100,7 +107,7 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
       implication: 'BEARISH', marker_state: 'PULL_UNFILLED', distance_ticks: 3,
     });
     expect(pull.badgeVariant).toBe('bear'); // implication
-    expect(pull.fields).not.toContain('AT LEVEL');
+    expect(pull.detail).not.toContain('AT LEVEL');
   });
 
   it('LIQUIDITY_MARKER: badge colour comes from implication, not from stacking vs pulling', () => {
@@ -141,7 +148,9 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     expect(held.id).toBe('5000+2650+S1_CONFIRMED');
     expect(held.badgeVariant).toBe('bull');
     expect(held.terminal).toBe('HELD');
-    expect(held.fields).toBe('TEST A · TEST→S1_CONFIRMED · HELD · NAKED');
+    // Unchanged by the column split: LEVEL_REACTION is side-less and size-less,
+    // and its badge is the constant REACTION, so none of its detail moved out.
+    expect(held.detail).toBe('TEST A · TEST→S1_CONFIRMED · HELD · NAKED');
 
     const broken = norm('LEVEL_REACTION', {
       ts: 5001, level_price: 2650, tier: 'B', kind: 'BREAK', state: 'S2_CONFIRMED',
@@ -149,7 +158,7 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     });
     expect(broken.badgeVariant).toBe('bear');
     expect(broken.terminal).toBe('BROKEN');
-    expect(broken.fields).toBe('BREAK B · TEST→S2_CONFIRMED');
+    expect(broken.detail).toBe('BREAK B · TEST→S2_CONFIRMED');
 
     const tracking = norm('LEVEL_REACTION', {
       ts: 5002, level_price: 2650, tier: 'C', kind: 'TEST', state: 'APPROACH',
@@ -157,7 +166,7 @@ describe('normalizeTapeEvent — the six v1 wire shapes + D-H9 dedup ids', () =>
     });
     expect(tracking.badgeVariant).toBe('neut');
     expect(tracking.terminal).toBeNull();
-    expect(tracking.fields).toBe('TEST C · —→APPROACH');
+    expect(tracking.detail).toBe('TEST C · —→APPROACH');
   });
 
   it('returns null when id-critical fields are missing', () => {
@@ -221,7 +230,9 @@ describe('normalizeTapeEvent — EPISODE, the seventh kind', () => {
     expect(ev.badgeVariant).toBe('bull');
     expect(ev.terminal).toBeNull();
     expect(ev.bold).toBe(false);
-    expect(ev.fields).toBe('STOP_RUN_RECLAIM LONG · PROMOTED @ 2348.0 · 3m00s · SWEPT→RECLAIMED');
+    // episode_type is the badge and side/price are columns, so DETAIL keeps only
+    // the verdict, the duration and the phase chain.
+    expect(ev.detail).toBe('PROMOTED · 3m00s · SWEPT→RECLAIMED');
   });
 
   it('PROMOTED SHORT → bear', () => {
@@ -253,20 +264,20 @@ describe('normalizeTapeEvent — EPISODE, the seventh kind', () => {
   });
 
   it('a sub-minute episode reports seconds; an absent duration is an em dash', () => {
-    expect(norm('EPISODE', episode({ duration_seconds: 45 })).fields).toContain('· 45s ·');
-    expect(norm('EPISODE', episode({ duration_seconds: 3661 })).fields).toContain('· 61m01s ·');
-    expect(norm('EPISODE', episode({ duration_seconds: null })).fields).toContain('· — ·');
+    expect(norm('EPISODE', episode({ duration_seconds: 45 })).detail).toContain('· 45s ·');
+    expect(norm('EPISODE', episode({ duration_seconds: 3661 })).detail).toContain('· 61m01s ·');
+    expect(norm('EPISODE', episode({ duration_seconds: null })).detail).toContain('· — ·');
     // ON the boundary, not either side of it. 45 and 3661 bracket the `< 60`
     // branch without ever evaluating it, so relaxing it to `<= 60` renders a
     // one-minute episode as `60s` and survives the whole suite. One minute is an
     // ordinary duration for a stop-run reclaim.
-    expect(norm('EPISODE', episode({ duration_seconds: 60 })).fields).toContain('· 1m00s ·');
+    expect(norm('EPISODE', episode({ duration_seconds: 60 })).detail).toContain('· 1m00s ·');
   });
 
   it('an absent or empty phase chain renders an em dash rather than throwing', () => {
-    expect(norm('EPISODE', episode({ transitions: [] })).fields).toMatch(/· —$/);
-    expect(norm('EPISODE', episode({ transitions: null })).fields).toMatch(/· —$/);
-    expect(norm('EPISODE', episode({ transitions: 'nonsense' })).fields).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: [] })).detail).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: null })).detail).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: 'nonsense' })).detail).toMatch(/· —$/);
   });
 
   it('a chain with malformed ELEMENTS drops them rather than rendering "null"', () => {
@@ -276,8 +287,8 @@ describe('normalizeTapeEvent — EPISODE, the seventh kind', () => {
     // 8903929a, so it has to be pinned on the case its docstring claims: drop
     // the filter and `['junk']` renders the literal string `null` into a
     // trader-visible field.
-    expect(norm('EPISODE', episode({ transitions: ['junk'] })).fields).toMatch(/· —$/);
-    expect(norm('EPISODE', episode({ transitions: [['SWEPT', OPENED], 'junk'] })).fields)
+    expect(norm('EPISODE', episode({ transitions: ['junk'] })).detail).toMatch(/· —$/);
+    expect(norm('EPISODE', episode({ transitions: [['SWEPT', OPENED], 'junk'] })).detail)
       .toMatch(/· SWEPT$/);
   });
 

@@ -68,13 +68,20 @@ function absorption(ts: number) {
 const T0 = tradingDayStartEpoch() + 60;
 
 describe('TapePage — live tape + filter + locate', () => {
-  it('renders a live event row and its fields', () => {
+  it('renders a live event row across its own columns', () => {
     const ds = createFakeDataSource();
     const { container } = renderTape(ds);
     act(() => ds.emit('gc', 'ABSORPTION', absorption(T0 + 1000)));
     const row = container.querySelector('.tp-row');
     expect(row).not.toBeNull();
-    expect(container.textContent).toContain('ABSORB BUY · 900 @ 2650.5 · impact 1.20');
+    // Cell by cell rather than on the row's rendered sentence. A textContent
+    // match passes just as well with every value back in one string, which is
+    // the thing this page was changed to stop doing.
+    expect(row?.querySelector('.tp-badge')?.textContent).toBe('ABSORB');
+    expect(row?.querySelector('.tp-side')?.textContent).toBe('BUY');
+    expect(row?.querySelector('.tp-px')?.textContent).toBe('2650.5');
+    expect(row?.querySelector('.tp-size')?.textContent).toBe('900');
+    expect(row?.querySelector('.tp-detail')?.textContent).toBe('impact 1.20');
   });
 
   it('type chip toggles the row off', () => {

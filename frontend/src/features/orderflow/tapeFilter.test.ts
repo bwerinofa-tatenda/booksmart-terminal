@@ -5,7 +5,7 @@ import { TAPE_KINDS, type TapeEvent } from './tapeEvent';
 function ev(o: Partial<TapeEvent>): TapeEvent {
   return {
     id: Math.random().toString(), kind: 'ABSORPTION', ts: 0, px: null, size: null, side: null,
-    badgeLabel: '', badgeVariant: 'neut', fields: '', bold: false, ftOrig: null, terminal: null,
+    badgeLabel: '', badgeVariant: 'neut', detail: '', bold: false, ftOrig: null, terminal: null,
     ...o,
   };
 }

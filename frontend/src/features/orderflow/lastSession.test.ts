@@ -16,7 +16,7 @@ function ev(ts: number, id = `e${ts}`): TapeEvent {
     side: 'BUY',
     badgeLabel: 'ABSORB',
     badgeVariant: 'bull',
-    fields: '',
+    detail: '',
     bold: false,
     ftOrig: null,
     terminal: null,

@@ -21,7 +21,7 @@ const H = 3600;
 function ev(o: Partial<TapeEvent>): TapeEvent {
   return {
     id: 'x', kind: 'ABSORPTION', ts: 0, px: null, size: null, side: null,
-    badgeLabel: '', badgeVariant: 'neut', fields: '', bold: false, ftOrig: null, terminal: null,
+    badgeLabel: '', badgeVariant: 'neut', detail: '', bold: false, ftOrig: null, terminal: null,
     ...o,
   };
 }

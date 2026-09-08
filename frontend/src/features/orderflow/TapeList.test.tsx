@@ -9,22 +9,28 @@ import type { TapeEvent } from './tapeEvent';
 beforeAll(setVirtualViewport);
 afterAll(restoreVirtualViewport);
 
-function synth(count: number): TapeEvent[] {
-  const now = 1_704_067_200;
-  return Array.from({ length: count }, (_, i) => ({
-    id: `r${i}`,
+const T0 = 1_704_067_200;
+
+function row(over: Partial<TapeEvent> = {}): TapeEvent {
+  return {
+    id: 'r0',
     kind: 'ABSORPTION',
-    ts: now - i,
+    ts: T0,
     px: 2650,
     size: 100,
     side: 'BUY',
     badgeLabel: 'ABSORB',
     badgeVariant: 'bull',
-    fields: `row ${i}`,
+    detail: 'impact 1.20',
     bold: false,
     ftOrig: null,
     terminal: null,
-  }));
+    ...over,
+  };
+}
+
+function synth(count: number): TapeEvent[] {
+  return Array.from({ length: count }, (_, i) => row({ id: `r${i}`, ts: T0 - i, detail: `row ${i}` }));
 }
 
 describe('TapeList — virtualization + locate', () => {
@@ -49,6 +55,78 @@ describe('TapeList — virtualization + locate', () => {
     const { container } = render(<TapeList events={synth(3)} decimals={1} onLocate={onLocate} />);
     const btn = container.querySelector('.tp-locate') as HTMLButtonElement;
     fireEvent.click(btn);
-    expect(onLocate).toHaveBeenCalledWith(1_704_067_200); // newest row ts
+    expect(onLocate).toHaveBeenCalledWith(T0); // newest row ts
+  });
+});
+
+describe('TapeList — the column header', () => {
+  it('names all six columns in the order the rows render them', () => {
+    const { container } = render(<TapeList events={synth(3)} decimals={1} onLocate={() => undefined} />);
+    const head = container.querySelector('.tp-head');
+    expect(head).not.toBeNull();
+    // The trailing empty cell reserves the Locate track, so the header grid and
+    // the row grid have the same column count and cannot drift out of line.
+    expect([...(head?.children ?? [])].map((el) => el.textContent)).toEqual([
+      'TIME', 'EVENT', 'SIDE', 'PRICE', 'SIZE', 'DETAIL', '',
+    ]);
+  });
+
+  it('is not itself counted as an event row', () => {
+    const { container } = render(<TapeList events={synth(3)} decimals={1} onLocate={() => undefined} />);
+    expect(container.querySelectorAll('.tp-row')).toHaveLength(3);
+  });
+
+  it('survives an empty tape, so the columns stay named', () => {
+    // The header sits OUTSIDE the scroll region. Rendering it only alongside rows
+    // would leave the empty state as an unlabelled box, which is the state the
+    // page spends every weekend in.
+    const { container } = render(<TapeList events={[]} decimals={1} onLocate={() => undefined} />);
+    expect(container.querySelector('.tp-head')).not.toBeNull();
+    expect(container.textContent).toContain('no events');
+  });
+});
+
+describe('TapeList — the cells the column split created', () => {
+  it('SIDE renders the raw vocabulary, both BUY/SELL and LONG/SHORT', () => {
+    // Not translated. `tapeFilter` aliases LONG to the BUY chip so the filter
+    // selects it, but an episode is LONG on the tape, and printing BUY there
+    // would show a direction in words the detector never used.
+    const { container } = render(
+      <TapeList
+        events={[row({ id: 'a', side: 'BUY' }), row({ id: 'b', ts: T0 - 1, side: 'LONG' })]}
+        decimals={1}
+        onLocate={() => undefined}
+      />,
+    );
+    expect([...container.querySelectorAll('.tp-side')].map((el) => el.textContent)).toEqual(['BUY', 'LONG']);
+  });
+
+  it('a side-less row renders an em dash rather than an empty cell', () => {
+    const { container } = render(
+      <TapeList events={[row({ side: null })]} decimals={1} onLocate={() => undefined} />,
+    );
+    expect(container.querySelector('.tp-side')?.textContent).toBe('—');
+  });
+
+  it('SIZE keeps the en-US separator the detail string used to pin', () => {
+    // Moved here with the column. Dropping the explicit locale renders whatever
+    // the reader's browser says, and `1.500` under de-DE is one and a half
+    // contracts. Caught here because this host's locale is en-ZA.
+    const { container } = render(
+      <TapeList events={[row({ size: 1500 })]} decimals={1} onLocate={() => undefined} />,
+    );
+    expect(container.querySelector('.tp-size')?.textContent).toBe('1,500');
+  });
+
+  it('DETAIL renders the normalizer string and repeats it as a hover title', () => {
+    // The column ellipsises at its track width, so the full string has to stay
+    // reachable without opening the chart.
+    const detail = 'Δ−640 · LARGE · AT LEVEL';
+    const { container } = render(
+      <TapeList events={[row({ detail })]} decimals={1} onLocate={() => undefined} />,
+    );
+    const cell = container.querySelector('.tp-detail');
+    expect(cell?.textContent).toBe(detail);
+    expect(cell?.getAttribute('title')).toBe(detail);
   });
 });
