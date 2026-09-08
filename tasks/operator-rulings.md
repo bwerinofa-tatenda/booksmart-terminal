@@ -4898,3 +4898,50 @@ departure is recorded rather than assumed.
 `tasks/o4-reemission-split-plan.md` (the plan the leg writes); `tasks/signal-options-2026-09-06.md`
 NEXT (the resume record); `docs/work-inventory.md` D517, whose sequencing gate this departs from;
 this row.
+
+---
+
+## 2026-09-08, the orderflow tape row is six columns plus Locate, and severity stays dropped
+
+Verbatim, opening: *"I want a simple change, the events section in the application is a bit messy, I
+want the information divided into columns. and ill need your help with deciding the specific columns
+here. I'm thinking: [time, event, price, size, type, change, severity] but for some events the
+columns may not line up precisely so perhaps a description column should fit somewhere there?
+perhaps the options I gave are too many"*.
+
+**Ruled, by selection from options I wrote: `TIME | EVENT | SIDE | PRICE | SIZE | DETAIL` plus the
+existing Locate button, with a header row.** Chosen as **6 cols + DETAIL**. Against the operator's
+own seven, that keeps time, event, price and size, adds SIDE, and drops three. `type` duplicates the
+EVENT badge, which already renders the kind. `change` is fillable by one of the seven wire shapes,
+since only LIQUIDITY_MARKER carries a `volume_delta`; it lives in DETAIL. And severity was ruled
+separately.
+
+**Ruled second: severity stays dropped.** Chosen as **Leave it dropped**, which confirms the pin
+already standing at §5 P6 of the sprint plan (*"the word severity is DROPPED, no tape event carries a
+severity field"*) rather than changing it. No severity column, no new doctrine, and the 3x bold rule
+plus the badge colours remain the only intensity signals on the row.
+
+**Both selections were mine and the ratification was theirs, so D298 puts the design on me.** I wrote
+the option set, including the option that won in each case; the operator picked between things I had
+already reasoned about and presented. If the column set is wrong, that is my error and not a decision
+they made.
+
+🔑 **The mess had a mechanical cause and it was not the content.** `.tp-badge` was auto-width against
+labels running from 6 characters (ABSORB) to 18 (LOADING_AGGRESSIVE), so PRICE and SIZE landed at a
+different x on every row and the eye had no column to follow. The fix is a fixed 136px EVENT track
+sized from the longest label, with header and row sharing one `grid-template-columns` so the two
+cannot drift apart. Worth recording because "divide it into columns" reads as a content decision and
+the actual defect was one CSS declaration.
+
+**Routing was ruled twice and the second reversed the first.** *"lock in the design and plan then
+pause, the implementation will be done by muse spark 1.3 from opencode"*, then, before any handoff
+was written, *"wait it seems like a small change you can implement from here, changng to xhigh
+effort"*. So the opencode implementer route was authorised and then withdrawn for this task, and the
+work was done in-session. Nothing about the standing opencode routing changed; this is one task
+pulled back.
+
+**Destination:** `frontend/src/features/orderflow/TapeList.tsx` and `tapeEvent.ts` module docstrings,
+which own the surface in code; `frontend/src/features/orderflow/orderflow.css` (the shared grid
+template); `docs/frontend-v2-sprint-plan.md` §5 P6, whose normalization table prescribed the prose
+strings this removes and now carries a superseding block; commits `7154594e` (red) and `84adba18`
+(green); this row.
