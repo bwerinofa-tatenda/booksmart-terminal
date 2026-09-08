@@ -4,6 +4,38 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-08: I measured the flag my hypothesis named, not the predicate the user sees
+
+**What happened.** The operator's complaint was vertical grey bands on the heatmap. A diagnosis
+identified `FLAG_DIVERGED`, and every measurement after that queried `flags & 0x10`: base rates,
+tier gradients, full-versus-short splits, a screenshot window, five premise rows, a whole plan, and
+a REJECT-level external review of that plan. None of it was wrong. All of it was a subset.
+
+The renderer greys on three bits, not one. `renderState.ts:44-48` sets
+`UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT | FLAG_DIVERGED` and `HeatmapEngine.ts:158-160`
+dims the whole set identically. Querying `flags & 0x38` instead took one edit to one query and
+changed the size of the problem: NQ tier 2 is **61.23%** grey, of which **11.23%** survives a
+perfect fix to the thing the plan was about. `FLAG_SUSPECT` turns out never to fire at all, on any
+product, at any tier.
+
+**Why the review could not catch it.** The reviewer read the plan, and the plan never measured the
+render predicate, so the omission was invisible from inside the document. This is the shape to
+remember: **an external review audits the reasoning you wrote down, and cannot audit the question
+you never asked.** It is not a substitute for measuring the user's own symptom.
+
+**The rule.** When the report is visual, or is any observable a user names, **find the exact
+predicate that produces it and measure THAT, before measuring any mechanism you suspect.** Grep the
+render or output path for the condition, not the cause. The cost here was one `&` in one query and
+it was available on day one; the diagnosis instead spent two sessions on a subset and then paid for
+a plan review to audit the subset.
+
+⚠️ **This is `diagnose` Phase 0 applied to the SYMPTOM's vocabulary rather than the theory's, which
+the skill already says, and it was skipped because the theory arrived early and looked right.** The
+early identification of `FLAG_DIVERGED` was correct, which is exactly what made it dangerous: a
+right answer to a narrower question reads as a right answer.
+
+---
+
 ## 2026-09-08: Two dead legs before anyone ran the underlying tool by hand
 
 **What happened.** A plan review was dispatched to the `codex:codex-rescue` subagent. It returned
