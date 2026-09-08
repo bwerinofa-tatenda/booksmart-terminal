@@ -90,6 +90,16 @@
   letter-spacing: 0.08em;
 }
 
+/* Wrapper that exists only to carry role="table". The header and the list were
+   direct flex children of `.page`, so it has to pass that column flex through
+   unchanged or the list stops filling the page and the header stops sticking. */
+.tp-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 /* virtualized tape list — the ONLY scroll region on the page */
 .tp-list {
   flex: 1;

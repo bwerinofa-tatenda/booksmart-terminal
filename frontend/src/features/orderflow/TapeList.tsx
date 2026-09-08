@@ -21,7 +21,11 @@ import type { TapeEvent } from './tapeEvent';
 const ROW_H = 28;
 
 function SizeCell({ size }: { size: number | null }) {
-  return <span className="tp-size num">{size === null ? '—' : Math.round(size).toLocaleString('en-US')}</span>;
+  return (
+    <span className="tp-size num" role="cell">
+      {size === null ? '—' : Math.round(size).toLocaleString('en-US')}
+    </span>
+  );
 }
 
 export interface TapeListProps {
@@ -43,38 +47,49 @@ export function TapeList({ events, decimals, onLocate }: TapeListProps) {
   // Keep ONE stable scroll container across empty↔non-empty so the virtualizer
   // never re-observes a swapped element (react-virtual would lose its measurement).
   return (
-    <>
-      <div className="tp-head">
-        <span>TIME</span>
-        <span>EVENT</span>
-        <span>SIDE</span>
-        <span className="tp-r">PRICE</span>
-        <span className="tp-r">SIZE</span>
-        <span>DETAIL</span>
+    <div className="tp-table" role="table" aria-label="Order flow events">
+      <div className="tp-head" role="row">
+        <span role="columnheader">TIME</span>
+        <span role="columnheader">EVENT</span>
+        <span role="columnheader">SIDE</span>
+        <span className="tp-r" role="columnheader">
+          PRICE
+        </span>
+        <span className="tp-r" role="columnheader">
+          SIZE
+        </span>
+        <span role="columnheader">DETAIL</span>
         {/* reserves the Locate track so header and row keep the same column count */}
         <span aria-hidden="true" />
       </div>
-      <div className="tp-list" ref={scrollRef} data-testid="tape-scroll">
+      <div className="tp-list" ref={scrollRef} data-testid="tape-scroll" role="presentation">
         {events.length === 0 ? (
           <EmptyState title="no events" description="Live events appear here as they fire." />
         ) : (
-          <div className="tp-rows" style={{ height: `${virtualizer.getTotalSize()}px` }}>
+          <div className="tp-rows" role="rowgroup" style={{ height: `${virtualizer.getTotalSize()}px` }}>
             {virtualizer.getVirtualItems().map((vi) => {
               const ev = events[vi.index];
               return (
                 <div
                   key={ev.id}
                   className={`tp-row${ev.bold ? ' tp-bold' : ''}`}
+                  role="row"
                   style={{ height: `${ROW_H}px`, transform: `translateY(${vi.start}px)` }}
                 >
-                  <span className="tp-ts num">{fmtTs(ev.ts)}</span>
-                  <Badge variant={ev.badgeVariant} className="tp-badge" title={ev.badgeLabel}>
+                  <span className="tp-ts num" role="cell">
+                    {fmtTs(ev.ts)}
+                  </span>
+                  <Badge variant={ev.badgeVariant} className="tp-badge" title={ev.badgeLabel} role="cell">
                     {ev.badgeLabel}
                   </Badge>
-                  <span className="tp-side">{ev.side ?? '—'}</span>
-                  <span className="tp-px num">{ev.px === null ? '—' : fmtPrice(ev.px, decimals)}</span>
+                  <span className="tp-side" role="cell">
+                    {ev.side ?? '—'}
+                  </span>
+                  <span className="tp-px num" role="cell">
+                    {ev.px === null ? '—' : fmtPrice(ev.px, decimals)}
+                  </span>
                   <SizeCell size={ev.size} />
-                  <span className="tp-detail" title={ev.detail}>
+                  <span className="tp-detail" role="cell" title={ev.detail}>
                     {ev.detail}
                   </span>
                   <button
@@ -94,6 +109,6 @@ export function TapeList({ events, decimals, onLocate }: TapeListProps) {
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }
