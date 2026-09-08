@@ -18,12 +18,16 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** 🚀 **DESIGN COUNCIL RUNNING.** Research closed, all five legs landed, the brief is
-written and committed, and both council legs were dispatched in one message on 2026-09-07 against
-`d1cf776b`. Leg A is Codex `gpt-6-astra` at xhigh and leg B is `fable-designer` at xhigh, on the
-operator's instruction *"replace opus 5 with gpt 6 astra at xhigh and launch the council"*. Leg 5
-killed or rewrote three of leg 4's four candidate rules, which is why it was run.
-**LAST UPDATED:** 2026-09-07, at the council dispatch, `d1cf776b`.
+**STATUS:** ⚖️ **DESIGN COUNCIL COMPLETE, ADJUDICATION NEXT, and one operator ruling is
+outstanding.** Research closed with all five legs landed; the brief was written and committed; both
+council legs were dispatched in one message on 2026-09-07 against `d1cf776b`, so blindness is a
+property of the harness. Leg A is Codex `gpt-6-astra` at xhigh and leg B is `fable-designer` at
+xhigh, on the operator's instruction *"replace opus 5 with gpt 6 astra at xhigh and launch the
+council"*. Leg A landed first time at 377 lines. **Leg B took four dispatches**, dying three times
+on the `claude-fable-5-1` session limit, and is now complete at 667 lines. Nothing is being built
+yet: no code, no plan, no migration.
+**LAST UPDATED:** 2026-09-08, both council reports committed (`9080d08d`), brief defect at `:300`
+corrected, B2's undercount verified against the four test sites myself.
 **DONE:**
 - ✅ **LEG 5 LANDED, `5f46490b`, 983 lines, `docs/mech-calendar/2026-09-07/options-history.md`.** It
   ends with `## What a rule may claim` as required, so it is complete rather than truncated. It cites
@@ -282,7 +286,76 @@ property of the harness. The four facts a resume cannot re-derive:
 | Route | `codex-companion.mjs task --model gpt-6-astra --effort xhigh --write`, background Bash | `Agent` tool | `Agent` tool |
 | Report | `docs/mech-calendar/2026-09-07/design-codex.md` | `design-fable.md` | `design-fable.md` |
 | Reading | `d1cf776b` | `d1cf776b` | `45926575` |
-| Outcome | ✅ **complete**, 377 lines, 71KB | ⛔ **DIED**, HTTP 429 session limit on `claude-fable-5-1`, 263 lines, `STATUS: in progress` | running |
+| Outcome | ✅ **complete**, 377 lines, 71KB | ⛔ **DIED**, HTTP 429 session limit on `claude-fable-5-1`, 263 lines, `STATUS: in progress` | ⛔ **DIED**, same limit, 309 lines, Q1 to Q6 all written |
+
+✅ **BOTH LEGS ARE IN, 2026-09-08. Leg B took a fourth dispatch to finish and it was worth it.**
+
+| | Leg B, completion pass |
+|---|---|
+| Model | `fable-designer`, Fable 5.1, `xhigh` |
+| Dispatch | `docs/mech-calendar/2026-09-07/briefs/design-fable-completion-dispatch.txt`, committed `9080d08d` |
+| Scope | strictly additive: append the premises table, disagreements, change conditions and would-not-build after line 309; revise nothing above it; `design-codex.md` and `dead-legs/` forbidden by name |
+| Outcome | ✅ **complete**, 667 lines, 99KB, `eb68dad6` then `9080d08d`. A third HTTP 429 hit during its closing verification, after the work was written |
+
+🔑 **The completion pass was scoped to re-run every figure its own body labels measured, and that is
+what it returned most of its value on. SIX did not reproduce.** Two matter:
+
+- **B2's cost line says "one existing test changes". Four assertions in three files pin the
+  third-Friday value for a GC monthly.** Undercount by three. Verified myself rather than at the
+  label: `tests/options/test_expiry_walltime.py:68-69`, `tests/options/test_rithmic_feed.py:213`,
+  `tests/options/test_equity_expiry_resolution.py:110`, and
+  `tests/options/test_gc_monthly_candidates.py:77-79`.
+  ⚠️ **The last one is not a miscount, it is a scope finding.** It asserts
+  `resolve_option_expiration(10, 6, as_of=2026-08-24) == date(2026, 10, 16)`, the third Friday, four
+  lines above asserting the correct OG rule at `:80`; and its own docstring at `:69-70` says that
+  reusing `resolve_option_expiration` "would be wrong by 22 days for OGV6". **The test asserts the
+  wrong date deliberately, as the contrast that gives the test its point.** So fixing B2 does not
+  change an expected value there, it deletes what the test exists to demonstrate. That is a decision
+  about the test's purpose and it belongs in the plan, not in a mechanical fixup.
+- **A wrong file citation**: the sentence "GC keeps 12:30 CT and the UNADJUSTED third Friday" is at
+  `tests/options/test_equity_expiry_resolution.py:98`, not at `test_expiry_walltime.py:98`. Confirmed
+  by my own grep.
+
+The other four are harmless and are recorded in the report's §3.5: the 0DTE OI collapse range is 7.9
+to 84.1 percent rather than 28.5 to 84.1 (one session's snapshot pairing was outside the tolerance
+the design itself states), the 1,222 bn front-block gamma figure is an absolute sum and the body
+omitted the word, the mech row counts are off by one per product under a literal reading of "to
+20:00 UTC", and 53 ms was 57 ms.
+
+⚠️ **ONE RE-MEASUREMENT FIRED A CHANGE CONDITION RATHER THAN CONFIRMING A NUMBER, and it corrects a
+design decision.** Traded gamma on the front block reads 4,740.8 bn at 16:42 ET on 08-28 against
+1,222.4 bn at 15:08 ET on 09-04, and 0.0 at 16:54 ET on 08-27, with a maximum 0DTE gamma of 0.9321.
+So near expiry the quantity is dominated by the ATM strike's moneyness rather than by traded size,
+and after settlement it is a singularity or zero. Two consequences the report states and Q1 as
+written does not: **the front-block ratios must read None once the clock passes `front.settles_utc`**,
+and if the 20-session baseline shows the gamma ratio's dispersion in the 15:00 to 16:00 ET band is
+set by moneyness rather than by session, **`abs_gex_vol_ratio` is dropped and EXPIRY reads volume
+only**. Volume is unaffected either way, since it freezes at settlement (1,007,530 at both post-close
+snapshots).
+
+**NEXT:** ⚖️ **ADJUDICATE THE COUNCIL.** Both reports are committed and complete:
+`docs/mech-calendar/2026-09-07/design-codex.md` (377 lines, leg A) and `design-fable.md` (667 lines,
+leg B). The adjudication rule set at the council's dispatch stands: **disagreements go to the
+operator rather than being averaged, because the rule set is text a trader reads.**
+
+⚠️ **One asymmetry to carry into the adjudication, and it is mine rather than either leg's.** Leg B's
+§3.3 disagrees with an INSTRUCTION IN MY BRIEF, not with leg A. The brief told both legs the
+narrative mode "must not reuse the `mech_override` short-circuit" and that a parallel branch is
+needed. Leg A complied. Leg B refused it on a measurement (ten sites branch on the mode string, five
+of them membership tests meaning "the directive is canonical") and says so explicitly: *"This is a
+design disagreement and no command settles it; it is for the adjudicator."* **So the Q4 split is not
+two independent opinions diverging; it is one leg obeying a brief instruction and the other
+challenging it.** Weighting them as equal votes would silently launder my own instruction into
+evidence for itself.
+
+⏸️ **BLOCKED ON AN OPERATOR RULING, asked 2026-09-08 and not yet answered:** whether the plan gets a
+two-model review council or a single reviewer. My recommendation on record is **one
+`fable-plan-reviewer` at xhigh**, on the ground that a plan review's findings are largely objective
+(a premise with no command, a step ordered after its dependant, an ambiguity for the implementer)
+where a design council's are judgements, so a second model duplicates rather than disagrees; and
+that the re-litigation risk is real, since the design is already settled by two models. Noted at the
+same time: AGENTS.md's premises-table rule is written assuming two (*"Both plan reviewers audit the
+table"*), so choosing one adjusts a written convention rather than only a schedule.
 
 ⚠️ **Those two line counts are CORRECTIONS, and the instrument that produced the wrong ones is the
 one this repo's own tooling recommends.** I first reported 269 and 218, from
