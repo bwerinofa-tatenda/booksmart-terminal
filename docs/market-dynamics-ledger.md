@@ -7048,3 +7048,52 @@ combined bit, or the three products sampled at a common rate. Neither exists tod
 does, no study should use these three numbers to compare depth quality across products**, which is
 the exact error 8.53's closing paragraph warned about, arriving through the instrument rather than
 through the tape.
+
+## 8.54 A gold monthly option NEVER terminates on a Friday, and the modal day is Tuesday
+
+**Measured** 2026-09-08, by evaluating `GCContractCalendar.calculate_option_expiry` over every
+contract month from 1990 to 2070.
+
+**972 contracts, 81 years, zero Fridays.**
+
+| weekday | contracts | share |
+|---|---|---|
+| Monday | 159 | 16.4% |
+| Tuesday | 423 | 43.5% |
+| Wednesday | 151 | 15.5% |
+| Thursday | 239 | 24.6% |
+| **Friday** | **0** | **0.00%** |
+
+The five terminations in view are OGV6 2026-09-24 Thursday, OGX6 2026-10-27 Tuesday, OGZ6 2026-11-24
+Tuesday, OGF7 2026-12-28 Monday and OGG7 2027-01-26 Tuesday.
+
+**The mechanism is that the rule avoids Friday on purpose.** *mechanism.* Gold's option terminates on
+the 4th-to-last business day of the month PRIOR to the contract month, and when that day is a Friday
+it walks back one business day. Friday is therefore excluded by the rule's own branch rather than by
+accident of the calendar, which is why the zero is exact rather than merely small.
+
+⚠️ **One code path could in principle produce a Friday and never does in 972 contracts.** The
+pre-holiday branch walks back from a Monday through the weekend and lands on Friday, and nothing
+re-checks the Friday condition afterwards. It needs the 4th-to-last business day of a month to be a
+Monday whose Tuesday is a holiday, and the US market holiday set does not cluster that way at
+month end. Recorded so the zero is read as measured over a range rather than proven for all time.
+
+**Why this matters more than a calendar curiosity.** The intuition is that gold options expire on the
+third Friday, and that intuition is wrong twice over: wrong rule, and wrong weekday class. A rule
+keyed on a weekday would fire on gold's expiration day essentially never. This is the same conclusion
+leg 5 reached from the listed chains when it killed the GC day-of-week line, and it is consistent with
+8.50, where gold's expiry days measure quieter rather than busier. **Identify a monthly termination
+from the calendar rule. Never from `weekday() == 4`.**
+
+⛔ **A remembered figure did NOT survive and must not be written anywhere: that a gold monthly lists
+"five to seven times" the strikes of its largest weekly.** What was actually measured on the live
+chain is 160 strikes on each of the two monthlies in view against 32 on the following week's dailies.
+That is a ratio of 5, but the 32-strike weeks are FAR weeks, and near-week and far-week listing depth
+differ on their own. The comparison confounds listing depth with contract type, and no near-week
+weekly was measured against a monthly. **Listing size is not yet a validated discriminator for a
+monthly. The calendar rule is.**
+
+⚠️ **`options/feeds/config.py`'s `resolve_option_expiration` returned the third Friday of the contract
+month until this was found**, which is 22 days wrong for OGV6 and lands on a weekday gold never
+terminates on. The correction is step 1 of `tasks/mech-calendar-plan-2026-09-08.md`. Whether that
+wrong value reached a live brief is a separate question and is **not measured**.
