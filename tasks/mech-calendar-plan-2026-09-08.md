@@ -17,7 +17,7 @@ DONE:
   - revision 2 (opus-planner, died on the session rate limit): the revision header and the two working-notes sections re-anchored
   - revision 3 (this session): sections 0.3, 1, 2, 3, 4 and 5, written against the source read this session. Committed 7f4f7466. REVIEWED AND REJECTED.
   - plan review received, saved 54d82d17, adjudicated and accepted IN FULL at 3ba505d2. tasks/mech-calendar-plan-review-2026-09-08.md, 295 lines. 9 blockers, 10 majors, 10 minors accepted; 6 refutations accepted as refuted; nothing overturned. Three findings re-verified here first: B9 (engine.py:311-340 is a dict literal), B6 (engine.py:492-497 gates the DTE>=2 subset), B2 (products/cme_holidays.py:24 already exists).
-NEXT: WRITE REVISION 4, in this session, no subagent running. The work list is the review's own "What must change for this to pass", items 1 to 10, plus the four decisions recorded in the review's Adjudication section. Order matters and it is NOT the step order: B3 first, because it adds a step and renumbers everything after it; then B8's criteria, because they gate what the steps must deliver; then steps 1 to 11 in order; then the premises table last, because the rewrites change which rows are load-bearing. Nothing here is implementation. THEN PAUSE.
+NEXT: WRITE REVISION 4, in this session, no subagent running, IN PROGRESS. Done so far: step 5 fixed (B9's _build_snapshot_data hole plus M5's equivalent mutant), NEW step 6 written (B3, the baseline and the derived front fields, on a measurement run this session), step 6 renumbered to 7 with B6 fixed (the 0.20 is its own constant, not the engine's), steps 7 and 8 rewritten as 8 and 9 (M4's contradictory close fields, the missing MarketHoursSpec.cash_session, M10's conflated absences, B5's GC FRIDAY inversion and its refuted listing-size fallback, M7's seven-of-sixteen field comparison). REMAINING, in order: swap the narrative and validator steps so the validator lands first (M2), renumber them 10 and 11 and the staging envelope to 12, specify step 10's model output contract and validator signature (B7) and step 11's provenance and prose placement (M1), add the orchestrator to step 12's files (M3), rewrite the success criteria (B8), update the deliverables table and 4.1, then the premises table last (P17, P18, P21, P28, P29, P32 corrected; rows added for the ledger threshold and CME_HOLIDAY_NAMES). Nothing here is implementation. THEN PAUSE.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository; step 10 ships BEFORE step 9; the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
 OPEN: B2's early-close TIME is unsourced and is now deliberately shipped as UNKNOWN, so a follow-up owns sourcing it. P30 (the 120 s timeout) was not re-run by the reviewer and stays UNVERIFIED rather than being promoted. H's gate is no longer blocked on the GC open-interest diagnosis: the fault recovered at 14:00 UTC on 2026-09-08 and the 30-day frequency now separates a benign 22:00 UTC settlement population from two real morning episodes, which is enough to ship the gate with a stated default. See 3.9, step 6, and opex-2026-09-07.md.
 ```
@@ -605,6 +605,22 @@ everything step 3's function needs except the root, which comes off `q`'s symbol
 Then find the result dict and the line `"oi_coverage": oi_coverage,`. Add `"expiration_ledger":` to
 that dict.
 
+⛔ **AND THIS IS THE HALF THE PLAN MISSED UNTIL REVISION 4. ADDING THE KEY TO THE RESULT DICT DOES
+NOT PERSIST IT.** Find `def _build_snapshot_data` (`options/engine.py:311-340`). It is a **dict
+literal projecting 17 named keys** out of the computed snapshot; it does not pass unknown keys
+through. So a ledger present on the engine's result dict is dropped on the floor on its way to the
+repository, and `options_snapshots.expiration_ledger` stays NULL forever while every test in step 4
+stays green. Add `"expiration_ledger": snapshot.get("expiration_ledger"),` to that literal, beside
+`"oi_coverage"`.
+
+🔑 **Why this was invisible, so the same shape is recognised next time.** Step 4's round-trip test
+hands a hand-built dict straight to the repository, so it exercises the repository and never the
+path production takes. The seam under test was contained, and a contained seam is a test blindfold:
+the deliverable A wording, "on the options snapshot row", would have been false in production with a
+green suite. In-process readers would have seen the ledger anyway, because `self._latest_snapshot`
+is the raw computed dict (`:203`, `:1327`), so `ctx["options"]` would carry it while the table never
+did. The two would have disagreed silently and the table is the one the brief history reads.
+
 **The change.** Call step 3's function once, after pass 1 and before the result dict is built. Do not
 put the ledger computation inside the pass 1 loop; it is an aggregation over the finished records.
 
@@ -613,47 +629,243 @@ P14 describe machinery that three other surfaces read. The ledger is a new reade
 and changes none of them. If a test outside `test_expiration_ledger.py` changes state in this step,
 stop: you have moved something you were not asked to move.
 
-**Red commit.** One test asserting the engine's returned snapshot dict carries `expiration_ledger`
-with the expected front expiration for a small hand-built chain.
+**Red commit. TWO tests, and the second is the one that matters.**
+
+1. The engine's returned snapshot dict carries `expiration_ledger` with the expected front expiration
+   for a small hand-built chain.
+2. **The dict that `_build_snapshot_data` returns carries `expiration_ledger`.** Call it directly with
+   a computed snapshot that has the key, and assert it survives. This is the test that would have
+   caught the hole above, and it must exist even though test 1 looks like it covers the same ground.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/options -q
 ```
-Passing looks like: the new test passes and **the pass/fail counts for every other test in
+Passing looks like: the two new tests pass and **the pass/fail counts for every other test in
 `tests/options` are unchanged from before this step**. Record both counts in the commit body.
 
-**Mutation.** Move the ledger call inside the pass 1 loop so it sees partial records. The new test
-must fail. Restore.
+**Mutation. Two, and the first replaces an equivalent mutant that revision 3 got wrong.**
+
+1. ⚠️ Revision 3 said "move the ledger call inside the pass 1 loop so it sees partial records". **That
+   mutant is equivalent and cannot fail.** If the call sits after `records.append` and reassigns each
+   iteration, the last iteration computes over the complete list and the result is identical. Mutate
+   at the seam instead: **drop the final record before the ledger call**. Test 1 must fail, because
+   the front changes when the chain loses its last quote. If your fixture's last record is not on the
+   front expiration, order the fixture so it is, or assert on the block count instead.
+2. **Delete the `"expiration_ledger"` line from `_build_snapshot_data`.** Test 2 must fail and test 1
+   must still pass. That asymmetry is the point: it demonstrates the two tests cover different seams,
+   and it is the evidence that test 2 is not redundant.
 
 ---
 
-### Step 6 (H). The open-interest availability gate
+### Step 6 (A, and it is the headline). The session baseline and the derived front fields
+
+⛔ **THIS STEP DID NOT EXIST IN REVISION 3, AND ITS ABSENCE IS WHY THE PLAN WAS REJECTED.** The spine
+says the volume ratio is the headline (3.4). Revision 3 built a ledger of per-block totals and shares,
+then asked step 9 to render an EXPIRY line the design defines in terms of `front.volume_ratio`,
+`front.settles_utc` and a rank, none of which any step produced. An implementer following revision 3
+faithfully reached the display step, found the inputs absent, and had to either invent a different
+line or reach into the repository from a renderer. Nothing in the old success criteria would have
+caught it.
+
+**Goal.** Give the front block the four derived fields the display needs, and give the ledger a
+`largest` block that is DTE 1 or more by construction, with its rule agreement resolved.
+
+**Where it runs, and this is decided (review open question 3).** In the engine, in
+`OptionsEngine._run_pipeline_blocking`, after step 5's ledger call. The engine already holds the
+repository handle and already computes `oi_coverage` on the same records in the same pass, so putting
+the baseline anywhere else means a second component acquiring the same dependency to decorate the
+same row. It also keeps step 5's `_build_snapshot_data` fix to one place.
+
+**Files.**
+- `src/booksmart/options/expiration_ledger.py` (the pure derivation)
+- `src/booksmart/options/repository.py` (the baseline read)
+- `src/booksmart/options/engine.py` (the call site)
+- `tests/options/test_expiration_ledger.py`
+
+#### 6.1 The measurement this step is built on, run 2026-09-08
+
+The design said "20-session clock-matched baseline, minimum 12 eligible". **Clock-matching alone is
+not enough, and the measurement says why.** Taking the snapshot nearest 15:00 UTC on each of GC's
+sessions and summing the front expiration's volume:
+
+| front DTE | sessions | eligible | front volume, eligible only |
+|---|---|---|---|
+| **0** | 40 | **38** | 1,193 to 8,193, mean 3,804 |
+| 1 | 7 | **1** | 1,132 |
+| 2 | 1 | **1** | 439 |
+| 3 | 3 | **2** | 383 and 4,278 |
+| 8 | 1 | **0** | none |
+
+🔑 **Two things follow and both are load-bearing.**
+
+1. **The baseline must be matched on the front's DTE, not only on the clock.** Front volume falls by
+   roughly an order of magnitude from DTE 0 to DTE 2 in the same window (4,175 against 439 on
+   consecutive eligible sessions). A pool mixing DTE 0 with DTE 3 produces a ratio that reports the
+   listing calendar rather than today's activity, and it reports it most wrongly on the days the
+   calendar is unusual, which are exactly the days this whole task exists to describe.
+2. **Only DTE 0 has a pool.** At DTE 1, 2 and 3 the eligible count is 1, 1 and 2 against a floor of
+   12. So on a non-0DTE front the ratio is **unavailable**, and that is the normal, expected outcome
+   rather than an error. GC carries a same-day expiration on most weekdays, so the headline exists on
+   most days and is honestly absent on the rest.
+
+**Eligibility, from the same measurement.** A session is eligible when its chosen snapshot's front
+block carries **at least 20 strike rows** and **positive total volume**. The rows distribution is
+sharply bimodal: real sessions returned 160 or 200 rows, degenerate ones returned exactly 1. The four
+degenerate sessions in the 22-session sample were 2026-08-16, 08-17, 08-23 and 08-30, three of which
+are Sundays, so this filter is mostly removing the Sunday-evening reopen and one bad Monday snapshot.
+Any threshold between 2 and 159 gives the same answer today; 20 is chosen to survive a partial chain
+without admitting a stub.
+
+#### 6.2 The fields
+
+Added to the ledger's front block:
+
+| field | type | rule |
+|---|---|---|
+| `settles_utc` | `datetime` | the front expiration's own settlement datetime, parsed from the quote's `expiration`, which is stored as ISO text carrying a walltime (`2026-09-08T17:30:00+00:00`) |
+| `volume_ratio` | `float \| None` | today's front-block volume divided by the baseline median. `None` whenever the baseline is unavailable |
+| `baseline_sessions` | `int` | how many eligible sessions the median was taken over. Always populated, including when it is below the floor |
+| `baseline_unavailable_reason` | `str \| None` | `None` when the ratio is populated; otherwise names which rule failed and with what number |
+
+Added to the ledger itself:
+
+| field | type | rule |
+|---|---|---|
+| `largest` | block \| `None` | the block with the greatest open interest **among blocks with DTE >= 1**. `None` when no such block exists or when step 7's gate has nulled the OI shares |
+| `largest.oi_share` | `float \| None` | that block's share of open interest across DTE >= 1 blocks only |
+| `largest.matches_rule` | `bool` | whether `largest`'s expiration equals `GCContractCalendar.calculate_option_expiry` for its own contract month |
+
+⛔ **`oi_share` lives on `largest` and NOWHERE ELSE. The front block never carries an OI share.** This
+reverses revision 3, which gave every block an `oi_share` and separately forbade exposing the 0DTE OI
+share. Those two instructions contradict each other: GC's front block **is** the 0DTE block on the
+large majority of weekdays, so a generic `oi_share` on `front` is the forbidden number wearing a
+different name. Revision 3's test 5 looked for a field named for 0DTE, found none, and passed while
+the value sat in plain view. Restricting the field to `largest`, whose population is DTE >= 1 by
+construction, makes the prohibition structural instead of nominal.
+
+**The front tie rule**, which revision 3 left undefined: rank blocks by expiration datetime ascending,
+then by root ascending as a deterministic tiebreak. Two blocks sharing an expiration date but not a
+root are ordered by root; the ordering only has to be stable, not meaningful.
+
+#### 6.3 The baseline read
+
+One repository function. It takes the symbol, the reference time, the front's DTE, and a lookback
+bound; it returns the eligible session volumes.
+
+- One snapshot per session, the one whose time-of-day is nearest the reference time-of-day.
+- Only sessions whose front block has the **same DTE** as today's front.
+- Only sessions passing the eligibility rule in 6.1.
+- Lookback bounded at **90 calendar days**, which covers the 40 DTE-0 sessions measured above with
+  room to spare; GC's history begins 2026-06-04 and holds 68 session days.
+- Cap the pool at the most recent **20** eligible sessions.
+
+**The floor is 12.** Below it, `volume_ratio` is `None` and the reason names the count.
+**The median must be positive.** A zero median makes the ratio undefined; that is a second reason
+string, not a division.
+
+⚠️ **Bound the query. P30 is UNVERIFIED and stays that way.** Revision 3 recorded a 120 s timeout on a
+wide join over `options_strike_data`, and the plan reviewer did not re-run it, so treat it as a
+warning rather than a measurement. Either way this read is bounded by construction: 90 days, one
+snapshot per session, one expiration per snapshot. Do not write the unbounded form and then bound it
+if it is slow.
+
+#### 6.4 Tests
+
+Red commit, seven, in `tests/options/test_expiration_ledger.py`. All are small: build the session rows
+as fixtures and pass them to the pure derivation. Only test 7 touches the repository.
+
+1. A front with 20 eligible baseline sessions and a median of 3,800 against today's 7,600 yields
+   `volume_ratio == 2.0` and `baseline_sessions == 20`.
+2. **11 eligible sessions yields `volume_ratio is None`, `baseline_sessions == 11`, and a reason
+   naming 11.** This is the floor, asserted **on** the boundary rather than near it.
+3. **12 eligible sessions yields a populated ratio.** Tests 2 and 3 together pin the boundary; either
+   alone is satisfied by an off-by-one.
+4. A baseline whose median is 0 yields `None` and a reason distinct from test 2's.
+5. **`largest` is never the 0DTE block, even when the 0DTE block holds the most open interest of any
+   block.** Build exactly that chain. This is the structural version of the old test 5 and it fails
+   against revision 3's design.
+6. `largest.matches_rule` is `True` for a chain whose largest DTE >= 1 block sits on
+   `calculate_option_expiry`'s answer, and `False` for one that does not.
+7. The repository function returns only same-DTE eligible sessions: seed a window containing a
+   different-DTE session, a 1-row degenerate session and a zero-volume session, and assert all three
+   are excluded and the survivors are returned newest first.
+
+**Verify.**
+```
+PYTHONPATH=src python -m pytest tests/options -q
+```
+
+**Mutation.** Five, each applied, killed and reverted.
+
+1. Drop the DTE match from the baseline read. Test 7 must fail.
+2. Change the floor from 12 to 11. Test 2 must fail.
+3. Change the floor from 12 to 13. Test 3 must fail.
+4. Let `largest` consider DTE 0 blocks. Test 5 must fail.
+5. Return the baseline **mean** instead of the median. Test 1 must fail, so build its fixture with a
+   skewed pool whose mean and median differ; a symmetric fixture makes this mutant equivalent and
+   the measured range (1,193 to 8,193 around a mean of 3,804) is skewed in exactly this way.
+
+**Anti-goals.**
+- Do not compute a ratio for any block other than the front.
+- Do not compare across products.
+- Do not let this step read or write the directive.
+- Do not fall back to a different DTE's pool when the matched pool is short. Unavailable is the
+  answer; a substituted pool is a fabricated number.
+
+---
+
+### Step 7 (H). The open-interest availability gate
 
 **Goal.** When open-interest coverage is too low to rank by, the ledger says so instead of returning a
 confident zero.
 
-**Why this exists, and why it is not optional.** P17 to P21. Today GC served `oi_coverage` of 0.000
-for a full session across 16 snapshots while ES was fine, the cause is unresolved, and the design in
-3.4 ranks far blocks by OI share. That rule has nothing to read whenever coverage is zero. **The gate
-is required under either resolution of that defect**: if it is a bug it will recur, and if it is
-expected behaviour for some chain state then the ranking needs to degrade honestly.
+**Why this exists, and why it is not optional.** On 2026-09-08 GC served `oi_coverage` of 0.000 from
+04:00 to 13:30 UTC, 20 consecutive snapshots, with 0 of 1,312 strikes carrying open interest while
+1,078 carried gamma and every strike was quoted. Step 6 ranks `largest` by OI share, and that rule has
+nothing to read whenever coverage is zero.
+
+✅ **The fault recovered at 14:00 UTC the same day, and that STRENGTHENS this step rather than
+retiring it.** The 30-day frequency separates two populations: ten days carrying a single benign
+snapshot at 22:00 UTC, which is the CME settlement break, and two days carrying an extended morning
+block that self-heals near the US cash open (2026-08-21, a Friday, 4.5 hours; 2026-09-08, a Monday,
+9.5 hours). So it is intermittent, recurring, hours long, and not a day-of-week effect. A ranking rule
+that meets it must degrade honestly, because it will meet it again.
 
 **Files.**
 - `src/booksmart/options/expiration_ledger.py`
 - `tests/options/test_expiration_ledger.py`
 
 **The rule (3.9).** When the ledger's overall open-interest coverage is below the threshold, every
-open-interest share is `None` and the ledger carries a reason string naming the coverage it saw.
-Volume shares are unaffected, because volume was never the thing missing.
+open-interest share is `None`, `largest` is `None`, and the ledger carries a reason string naming the
+coverage it saw. Volume shares and `volume_ratio` are unaffected, because volume was never the thing
+missing. That asymmetry is the point of the gate: on 2026-09-08 the volume half of the ledger was
+fully populated the whole time.
 
-**The threshold.** `0.20`, taken from the engine's existing `OI_COVERAGE_FALLBACK_THRESHOLD` so the
-codebase carries one number (3.9). Reference that constant rather than typing `0.20`. If it is not
-importable without dragging the engine in, define it in the ledger module with a one-line comment
-citing this plan and the engine constant it mirrors.
+**The gated quantity is defined, and revision 3 left it undefined.** It is the engine's own
+`oi_coverage` value, **passed into the ledger function** by the step 5 call site. Do not recompute it.
+Revision 3 said "the ledger's overall open-interest coverage" and named no basis, which left an
+implementer choosing between weight, strike count, all quotes or classified quotes only; two of those
+choices fire the gate on healthy mornings, because 0DTE open interest is structurally stale and GC's
+front is 0DTE on most days.
 
-⚠️ **This value is not calibrated.** Say so in the code comment, in one line, and name the
-recalibration trigger: the close of the GC open-interest diagnosis.
+⛔ **The threshold is `0.20` and it is NOT the engine's constant. Revision 3 said to reference
+`OI_COVERAGE_FALLBACK_THRESHOLD` "so the codebase carries one number", and that was wrong.** That
+constant (`engine.py:70`) is applied at `engine.py:495-497` to `structural_oi_avail /
+structural_avail_total`, the **DTE >= 2 subset**, which the code's own comment states: `Safety valve
+(DTE>=2 structural subset only)`. The overall `oi_coverage` at `engine.py:542` is a different ratio
+over a different population. Mirroring the literal would have given two quantities one value and a
+comment claiming they were the same number. **Define a separate constant in the ledger module**,
+`LEDGER_OI_AVAILABILITY_THRESHOLD = 0.20`, with a one-line comment saying it starts at the engine
+valve's value and gates a different population.
+
+⚠️ **This value is not calibrated, and the recalibration trigger is now a dated event rather than an
+unowned diagnosis.** Revision 3 named "the close of the GC open-interest diagnosis", which no task
+owned and which nobody would ever fire. The trigger is **the first measured post-holiday morning**,
+2026-11-27 or 2026-12-28, whichever comes first; the owner is whoever runs the weekly signal review
+that weekend. On the sample available today the gate separates the two populations with a wide margin
+either side, reading unavailable through both fault episodes at 0.000 and available on every ordinary
+weekday at 0.985 to 1.000, so 0.20 is not a knife edge; it is simply untested between 0.0 and 0.985.
 
 **Red commit.** Three tests, `@pytest.mark.small`:
 
@@ -678,12 +890,26 @@ old test exercised. Re-run the whole set, not just the new ones.
 
 ---
 
-### Step 7 (B). `CalendarFacts`, frozen and bound
+### Step 8 (B). `MarketHoursSpec.cash_session`, then `CalendarFacts`, frozen and bound
 
-**Goal.** A pure frozen dataclass of calendar facts, built from step 2's holiday module and step 3's
+**Goal.** A pure frozen dataclass of calendar facts, built from step 2's holiday module and step 6's
 ledger, bound into `SynthInputs`.
 
+⛔ **First, the spine item revision 3 dropped.** Adjudication B3 puts `cash_session` on
+`MarketHoursSpec` at 09:30 to 16:00 ET. **It does not exist**: `grep` over `src/booksmart/products`
+for `cash_session|cash_close|rth_close|09:30` returns exactly one hit, a comment in `nq.py:80`. So
+revision 3 asked step 7 to read "the cash-session close" from a field nothing had built. Add the
+field here, in the step that consumes it: a `cash_session` on `MarketHoursSpec` beside
+`holiday_names` (`products/base.py:40`), bound on all three products the same way
+`CME_HOLIDAY_NAMES` is at `gc.py:62`, `es.py:79` and `nq.py:77`.
+
+📌 **The `signal_capture.py` migration that the spine pairs with it is DEFERRED, deliberately and on
+the record.** It is a second consumer with its own tests and its own blast radius, it is not on the
+path to the headline, and folding it in here would make this step's verify line unreadable. It
+becomes a named follow-up in 4.1, not a silent drop.
+
 **Files.**
+- `src/booksmart/products/base.py` and `products/{gc,es,nq}.py` (the `cash_session` field)
 - `src/booksmart/ai/mech_directive.py` (the dataclass)
 - `src/booksmart/ai/mech_inputs.py` (the binding)
 - `tests/ai/test_mech_inputs.py` or the nearest existing file
@@ -703,10 +929,23 @@ that follows. Build the facts before that return and pass them in.
 - **There is no generic `rth_close`.** Cash close and index-options close are different facts and get
   different fields. Both legs rejected collapsing them, and `cboe_feed.py`'s 16:15 is a third fact
   again. This is the single most likely thing to get wrong in this step.
-- Fields: the front expiration date and its root, DTE to it, whether today is a full closure, an early
-  close with its time, or unknown (step 2's three outcomes), and the cash-session close. Nothing else.
 
-**Red commit.** Four tests, `@pytest.mark.small`:
+**Fields, and revision 3's list was both short and self-contradictory.** It said "the cash-session
+close. Nothing else" while its own test 3 asserted two close fields existed. The list is:
+
+| field | source |
+|---|---|
+| `front_expiration`, `front_root`, `front_dte` | step 6's ledger |
+| `front_settles_utc` | step 6 |
+| `front_volume_ratio`, `baseline_sessions`, `baseline_unavailable_reason` | step 6. **The headline.** |
+| `largest_expiration`, `largest_oi_share`, `largest_matches_rule` | step 6, all `None` when step 7's gate fired |
+| `holiday_semantics` and its reason | step 2's three outcomes |
+| `cash_close_et` | `MarketHoursSpec.cash_session`, added above |
+| `index_options_close_et` | the product spec. **`None` for GC, with a reason**, because GC has no index-options close and a null here is a fact rather than a gap |
+| `weekday`, `session` | the reference clock. Needed by step 9's `GC FRIDAY`, which is gated on both |
+| `next_monthly_termination_dte` | `calculate_option_expiry`, step 1's corrected path |
+
+**Red commit.** Five tests, `@pytest.mark.small`:
 
 1. `test_calendar_facts_are_bound_into_synth_inputs` - `build_synth_inputs` returns a `SynthInputs`
    whose calendar facts are populated for an ordinary day.
@@ -714,15 +953,23 @@ that follows. Build the facts before that return and pass them in.
    the reason is present (3.3).
 3. `test_cash_close_and_options_close_are_separate_fields` - assert both exist and that setting one
    does not set the other.
-4. `test_missing_ledger_degrades_to_none_not_an_error` - P25's constraint applied here: a context with
-   no ledger yields `None` facts, never a raise.
+4. `test_missing_ledger_nulls_expiration_facts_and_keeps_calendar_facts` - ⚠️ **revision 3's version
+   of this test conflated two independent absences.** It asserted "a context with no ledger yields
+   `None` facts", which would pass an implementation that nulled the holiday facts too. Holiday
+   semantics and the cash close do not depend on the ledger. Assert that `front_expiration` and
+   `front_volume_ratio` are `None` with a reason **and** that `holiday_semantics` and `cash_close_et`
+   are still populated.
+5. `test_gc_index_options_close_is_none_with_a_reason` - the null is a fact, so it carries its reason
+   like every other unknown in 3.3.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/ai -q
 ```
 
-**Mutation.** Collapse the two close fields into one. Test 3 fails. Restore.
+**Mutation.** Three. Collapse the two close fields into one; test 3 fails. Null the holiday facts when
+the ledger is absent; test 4 fails, and this is the mutant revision 3's test could not catch. Drop
+`weekday` from the field list; step 9's tests fail, which is the forward dependency made visible.
 
 **Anti-goals.** `SynthInputs` is frozen; keep it frozen. Do not give the dataclass a method that
 reads the clock. Do not touch the existing `calendar_next` selection logic (P27); it is correct and
@@ -730,50 +977,83 @@ this is a different fact.
 
 ---
 
-### Step 8 (C). The three display fact lines
+### Step 9 (C). The three display fact lines
 
-**Goal.** The digest carries three new fact lines, rendered by code from step 7's facts.
+**Goal.** The digest carries three new fact lines, rendered by code from step 8's facts.
 
 **The three lines.** `EXPIRY`, `BLOCK`, `GC FRIDAY`. A fourth, `AM SETTLED`, is **written but shipped
-disabled** pending the 2026-09-18 capture (2.1). Ship the code path behind a flag defaulting to off,
-and a test that asserts it is off.
+disabled** pending the 2026-09-18 capture (2.1). Ship the code path behind
+`AI_AM_SETTLED_LINE_ENABLED` on `AIConfig`, defaulting to `False`, and a test that asserts it is off.
 
 **Files.**
 - `src/booksmart/ai/mech_directive.py` (digest rendering)
+- `src/booksmart/config.py` (the flag)
 - the nearest existing digest test
 
 **Design, taken.**
-- **Zero directive mutation.** These lines are added to the digest text. They do not change `regime`,
-  `bias`, `conviction`, `primary_p`, `dimensions_aligned`, `invalidation` or `squeeze_watch`. This is
-  the anti-goal that matters most in the whole plan.
+- **Zero directive mutation.** These lines are added to the digest text. They do not change any other
+  `MechDirective` field. This is the anti-goal that matters most in the whole plan.
 - **Suppression is an absence, never a regex** (3.7). A fact that should not be shown is not rendered.
   Do not render it and then strip it.
 - A `None` fact renders as an explicit unknown marker, not as a blank and not as a zero.
 
-⚠️ **`GC FRIDAY` is a trap and P29 is why.** A GC monthly termination is NOT reliably a Friday: the two
-in view are a Thursday (2026-09-24) and a Tuesday (2026-10-27). The line's name is about the
-convention it reports on, not a weekday test. **Never infer that a date is a monthly termination from
-its weekday.** Derive it from step 1's corrected `calculate_option_expiry`, or from the listing size
-(P28: 160 strikes against 32), and never from `weekday() == 4`.
+**What each line says.**
+- `EXPIRY` carries the front expiration, its DTE, its settlement time, and **the volume ratio with the
+  session count it was taken over**. When `front_volume_ratio` is `None` the line renders the reason,
+  not a blank and not a `1.0`.
+- `BLOCK` carries `largest_expiration` and `largest_oi_share`, and is **muted entirely when
+  `largest_matches_rule` is `False`**, because a largest-OI block that does not sit on the calendar
+  rule is not a monthly and saying so would assert the thing the rule just denied.
+- `GC FRIDAY` is described below.
 
-**Red commit.** Five tests, `@pytest.mark.small`:
+⛔ **`GC FRIDAY` IS A WEEKDAY-AND-SESSION LINE BY DESIGN, AND REVISION 3 FORBADE ITS OWN TRIGGER.** The
+design fires it when `weekday` is Friday **and** `session` is `NEW_YORK` before 14:00 ET
+(`design-fable.md:131`). It reports a measured activity prior about Friday mornings. It has nothing to
+do with monthly termination. Revision 3 wrote "never infer that a date is a monthly termination from
+its weekday ... and never from `weekday() == 4`", which forbids exactly the condition the line is
+defined by, and then pointed the line at a question that belongs to `largest_matches_rule`.
+
+⛔ **And revision 3's fallback is refuted by measurement.** It offered "the listing size (P28: 160
+strikes against 32)" as a way to identify a monthly. On the live GC chain, distinct strikes per
+expiration are **80 for the near-week dailies (09-08 through 09-14) and 80 for the monthlies (09-24,
+10-27)**, against 16 for the far weeks. P28's "160 against 32" counted call and put rows and compared
+monthlies against far weeks only. **Listing size does not separate a monthly from a near-week daily**,
+so a classifier built on it fires on every daily. Ledger entry 8.54 reaches the same conclusion from a
+different direction: the comparison confounds listing depth with contract type.
+
+🔑 **So: `GC FRIDAY` is gated on `weekday` and `session`. The monthly question is
+`largest_matches_rule`, answered only by `calculate_option_expiry`. Never by listing size, and the two
+questions never touch.**
+
+**Red commit.** Six tests, `@pytest.mark.small`:
 
 1. `test_digest_carries_the_three_fact_lines`.
 2. `test_am_settled_line_is_disabled_by_default` - assert the line is absent with default config.
-3. `test_none_fact_renders_an_explicit_unknown` - not blank, not zero.
-4. `test_fact_lines_do_not_change_the_directive_block` - build a directive with the facts and without,
-   and assert the seven directive fields are identical. **This is the anti-goal test and it is the
-   most important assertion in this step.**
-5. `test_monthly_termination_is_not_inferred_from_weekday` - feed a Thursday termination and assert it
-   is still identified as a monthly.
+3. `test_none_fact_renders_an_explicit_unknown` - not blank, not zero. Use `front_volume_ratio is
+   None`, which is the case that actually occurs, on a non-0DTE front.
+4. `test_fact_lines_change_only_the_digest_text` - ⚠️ **revision 3 compared seven fields; there are
+   sixteen.** `MechDirective` carries `regime, bias, conviction, primary_p, dimensions_aligned,
+   invalidation, squeeze_watch, alt1_bias, alt1_p, alt1_activation, alt2_bias, alt2_p,
+   alt2_activation, rules_fired, digest_text, directive_block`. A fact line written into
+   `directive_block`, `alt1_activation` or `rules_fired` survives a seven-field comparison, and
+   `directive_block` is the text the trader reads and `parse_brief_directive` parses. Build a
+   directive with the facts and without, assert **all fifteen fields other than `digest_text` are
+   equal**, and assert `digest_text` differs only by the added lines. **This is the anti-goal test and
+   the most important assertion in this step.**
+5. `test_block_line_muted_when_largest_disagrees_with_the_rule` - `largest_matches_rule` `False`
+   renders no `BLOCK` line at all.
+6. `test_gc_friday_absent_outside_the_new_york_morning` - same Friday, `session` `LONDON`, no line;
+   and `NEW_YORK` at 14:30 ET, no line.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/ai -q
 ```
 
-**Mutation.** Make a fact line write into `invalidation`. Test 4 fails. Restore. Then make the monthly
-check `weekday() == 4`. Test 5 fails. Restore.
+**Mutation.** Four. Make a fact line write into `invalidation`; test 4 fails. Make one write into
+`directive_block`; test 4 fails, and this is the mutant revision 3's seven-field version survived.
+Drop the `session` half of the `GC FRIDAY` gate; test 6 fails. Render `BLOCK` regardless of
+`matches_rule`; test 5 fails.
 
 ---
 
