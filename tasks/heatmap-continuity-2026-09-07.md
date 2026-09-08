@@ -20,11 +20,12 @@ NEXT:
 - ⛔ **The next action is the HC1b PLAN, NOT an edit, and the operator ruled it lands in THIS file.** It is a behaviour change on the heatmap data path with a wider blast radius than HC1 had, so `AGENTS.md`'s "Plan first" binds: a `## Premises` table, one row one claim one label, and a plan review. **The sentence that stood here, "it does not belong in this document", is superseded by that ruling and is corrected rather than deleted**, because it was my recommendation and the operator went the other way. This document's HC1 material stays closed history; HC1b is a separate section at the end.
 - **HC1b is WRITTEN, `6c4d5971`, and the review leg is DISPATCHED.** The operator ruled the review runs on Codex at max effort, with a token-efficient instruction, rather than on `fable-plan-reviewer`. Four facts a resume cannot re-derive: the report path is **`docs/heatmap-hc1b-plan-codex.md`** (un-ignored at `.gitignore:441`); the agent reads the plan at **`6c4d5971`**, so its line citations resolve with `git show 6c4d5971:tasks/heatmap-continuity-2026-09-07.md` and not against the working copy; its scope is **the HC1b section and premises P52 to P68 only**, with HC1 and HC2 as closed history it must not reopen; and the one command that shows whether it left anything behind is `ls docs/heatmap-hc1b-plan-codex.md`. **If that file is absent, the leg died and the review has not happened**, whatever any summary says. ⚠️ **Attempt 1 DIED and wrote nothing**, 2026-09-08 07:34Z: the `codex-companion` invocation returned empty stdout with no error, and `Test-Path docs/heatmap-hc1b-plan-codex.md` returned `False`. **The check above is what made that legible as a loss rather than as nothing.** Free memory was 1,401 MB of 16,075 and a Codex run had already been killed for memory earlier in the session, so a failure to start is the likely cause; per `AGENTS.md` this is a retryable event and the attempt count is recorded rather than explained. **Attempt 2 died identically**, empty stdout, no report, 33.7 s. ⛔ **A `codex.exe` at PID 8352 started 07:02:06 belongs to the OTHER session on this host, half an hour before either attempt, and must not be killed to free memory.** 🔑 **Attempt 3 runs Codex DIRECTLY and the diagnosis is that the wrapper is at fault, not Codex, and not memory.** `codex --version` returns `codex-cli 0.153.4` at exit 0, and `codex exec --skip-git-repo-check "Reply with exactly: PROBE_OK"` returns `PROBE_OK` at exit 0 on `gpt-6-astra`, so the CLI works on this host with 1,270 MB free. **Two legs and about 151,000 subagent tokens were spent before anyone invoked the underlying tool by hand**, which is the cheap probe that separates a broken wrapper from a broken host. Attempt 3 pipes the prompt into `codex exec -c model_reasoning_effort="max"`, writing the same report path. ✅ **Attempt 3 SUCCEEDED and this dispatch is CLOSED**: the report exists at `docs/heatmap-hc1b-plan-codex.md`, committed at `37656617`, verdict REJECT, and it is adjudicated in full at the end of this document. The lesson from the two dead legs is recorded in `tasks/lessons.md` under 2026-09-08.
 
-- ⛔ **THE SINGLE NEXT ACTION IS THE OPERATOR'S, and it is three questions rather than an edit. Nothing in HC1b proceeds to code until they are answered, and stage 2 is the one that could move first.**
-  1. **O7, the only blocker on stage 1:** may one new method be added to `BboDivergenceMonitor` in `divergence.py`? D531 granted `sampler.py` and named one file because the evidence it had named one file. The three call sites are inside that grant; the method is not.
-  2. **O11, a scope question:** `FLAG_UNCONFIRMED` greys 21.2% of NQ columns, 25.1% of GC and 15.4% of ES, flat across every tier, and it is a real unconfirmed-seed report rather than a false flag (P75, P76). Fixing HC1b perfectly leaves that. Open it as its own package, or accept the residue.
-  3. **O10 is WITHDRAWN as a question, 2026-09-08.** `X` is inert in stage 3's criterion as written: an episode diverged at every observation has fraction `1.0`, which clears every `f <= 1.0`, so the criterion returns `f = 1.0` for any `X`. The criterion needs correcting and the real dependency is **O9**, not stage 2's histogram. Nothing is owed here until stage 1 ships.
-- ✅ **Recommendations on all three are written, in the "Recommendations on the three open questions" section.** In short: grant O7; keep O11 out of HC1b but open it as a `diagnose` ranked above the remaining rendering work, because a book unconfirmed for hours is shared with the analytics pipeline and is not a cosmetics question; correct O10's criterion now and pre-register the no-threshold branch.
+- ✅ **ALL THREE ARE RULED, 2026-09-08. The operator went with the recommendations I made, so per D298 all three stay MINE and are recorded that way; ratifying is not authoring and it is not a second review.** D533, D534, D535.
+  1. ✅ **O7 GRANTED, D533. `divergence.py` is now in scope for exactly one new method on `BboDivergenceMonitor`, and for nothing else.** The grant is extended by new evidence rather than stretched: blocker 6 replaced the wall-clock gap rule with an exact skip signal, and that is what put the second file in scope. Three call sites in `sampler.py` were already inside D531. **Stage 1 is UNBLOCKED.**
+  2. ✅ **O11 RULED OUT OF HC1b, D534, and opened as its own `diagnose`, ranked ABOVE the remaining rendering work.** Two measurements decided it and they point opposite ways: the residue does not overlap the screenshot window at all (P79), so HC1b alone fixes the reported symptom; and it is not cosmetic, because `mark_unseeded` deliberately does not clear the book, so a book shared with the analytics pipeline served unconfirmed levels for 2 h 07 m on NQ and 3 h 19 m on GC in one session (P80). **HC1b's scope does not change.**
+  3. ✅ **O10 WITHDRAWN as a question, D535, and the criterion is CORRECTED in stage 3 below.** `X` was inert: an episode diverged at every observation has fraction `1.0`, which clears every `f <= 1.0`, so the criterion returned `f = 1.0` for any `X`. The real dependency is **O9**, not stage 2's histogram, and the no-threshold branch is now pre-registered.
+- ⛔ **THE IMPLEMENTER IS `opencode/muse-spark-1.3` AT `--variant xhigh`, VIA THE LOCAL `opencode` CLI, AND THE PLAN AS WRITTEN AT `bf5e8cc0` WAS NOT READY FOR IT.** Operator instruction 2026-09-08. The measured profile of that model is in the `opencode-as-implementer` memory and its one failure is the one that matters here: *where it had to read the codebase rather than the brief, it missed*, and the evidence "does not yet reach work inside existing code, async, or anything needing domain reasoning about the tape". **HC1b is all three of those.** So the mitigation is not to re-route the model, it is to remove the need to infer: every edit is specified to quote level in "Exact edits for the implementer" below, with the current text and the replacement text, so no pattern has to be recovered from the surrounding code. **A step that cannot be written that way does not go to this implementer.**
+- ⚠️ **`opencode` must be driven from PowerShell this session, not Bash.** The memory says to shell out from Bash; D484's fault is live on this host as of 2026-09-08, measured twice in this session, so Bash cannot be trusted to run anything. See the pre-flight record below.
 - **If the operator holds stage 1, stage 2 can start immediately and is inside D531's grant as written.** Commits 4 to 6 of the sequence depend on nothing in stage 1. Only the stage-3 calibration depends on stage 1 having shipped.
 - **Still zero lines of `src/` touched by this package.** The only tracked file it has added is `scripts/heatmap_flag_survey.sql`, which is a query artifact and reaches the image on a rebuild without changing any runtime behaviour.
 - 🔑 **The plan opens on two design questions, and neither is settled by the ruling.** **(1) The threshold rule.** The preview the operator saw showed `FLAG_DIVERGED` dropped from `_MONOTONE_FLAGS` at `:48`, and reading `_pack_tier` afterwards shows that is the wrong shape: the seed-bit exemption at `:459-466` is a *replacement* rule, where the strong claim needs unanimity and the mixed case routes to an honest middle state, not a drop. A bare drop lets a fully divergent bucket encode itself as clean, which is a worse and quieter error than the bands. ⚠️ **And the seed analogy does not transfer for free: seeding RESOLVES monotonically, divergence RECURS per sample**, so unanimity is not automatically right for it. **(2) The persisted-history question.** Columns are written to `public.heatmap_columns`, so after a deploy that table holds rows under two rules distinguished only by time. The header has a `version` byte at offset 4; whether to bump it, and what a reader of old rows is promised, is a real decision with a cost. ⚠️ **Both are answered in HC1b, and question 1's "honest middle state" is REFUTED there rather than adopted: P64 shows `renderState.ts:44-48` puts `FLAG_UNCONFIRMED`, `FLAG_SUSPECT` and `FLAG_DIVERGED` in one set that `HeatmapEngine.ts:158-160` dims identically, so routing the mixed case to the middle state changes nothing the operator can see.** The seed analogy assumed a visually distinct middle state and there is not one.
@@ -1072,7 +1073,7 @@ The bump is free at both decoders and inert until something branches on it (P66)
 
 Each stage works end to end on its own and is deployable alone. That ordering is "grow in layers": nothing here trades a working product for an unfinished one.
 
-### Stage 1: the dwell, blocked on the operator's word
+### Stage 1: the dwell, unblocked by D533
 
 ⚠️ **The change below replaces the wall-clock gap rule this section carried at `6c4d5971`. The Codex review's blocker 6 sustained, and re-reading the scheduler showed the rule could not work at all.** `sampler.py:239-244` sleeps only when `delay > 0` and re-anchors only when `delay < -period`; between those two the slot fires late with no sleep. Ordinary jitter therefore produces observation gaps running from just under one period to nearly two, so a `gap > interval_ms` restart fires on healthy scheduling and the detector never reaches its dwell. The review said this; reading the loop shows it understated it (P69).
 
@@ -1087,9 +1088,11 @@ Each stage works end to end on its own and is deployable alone. That ordering is
 | `sampler.py:281-294` | `sample()` raised, `failed_slots` increments, the slot is abandoned | Not reliably; `_extra_flags` runs inside `sample()`, so whether it ran depends on where the exception was raised |
 | `sampler.py:270-277` | Live output not wanted | **Yes**, and this is the precedent |
 
-**Why this beats the gap rule on every axis.** It is exact rather than heuristic, so there is no constant to calibrate and nothing for jitter to trip. A late slot is still a taken slot, so healthy scheduling produces no signal at all and blocker 6's failure mode cannot occur. It needs no `interval_ms` argument, so the `main.py:1985` edit leaves the package and the blast radius shrinks by a file.
+**Why this beats the gap rule on every axis.** It is exact rather than heuristic, so there is no constant to calibrate and nothing for jitter to trip. A late slot is still a taken slot, so healthy scheduling produces no signal at all and blocker 6's failure mode cannot occur. It needs no `interval_ms` argument and no tolerance constant.
 
-⚠️ **It does split stage 1 across the grant boundary, and the operator should see the split precisely.** The three call sites are in `sampler.py`, inside D531's grant. The method they call is one new method on `BboDivergenceMonitor` in `divergence.py`, outside it. O7 is therefore a request to add one method to one file, not to reopen it.
+⛔ **The clause that used to close that paragraph, "so the `main.py:1985` edit leaves the package and the blast radius shrinks by a file", is FALSE and is corrected here, 2026-09-08. `main.py` is still in the blast radius.** It surfaced only when the edits were written out to quote level for the implementer, which is the exercise justifying itself on its first use. **The sampler does not hold the monitor.** `main.py:1998` passes `extra_flags=monitor.check`, so what the sampler has is a bound `Callable[[], int]` and nothing else; `grep` over `src/` returns exactly one construction site and no other reference. Telling the monitor about a skipped slot therefore needs a **second** callable, a new keyword argument on `ColumnSampler`, and one line at `main.py:1998` to wire it. The edit is different from the one blocker 6 removed, and smaller, but the file count is unchanged at three for stage 1.
+
+✅ **The grant boundary is settled, D533.** The three call sites are in `sampler.py`, inside D531's grant. The method they call is one new method on `BboDivergenceMonitor` in `divergence.py`, granted 2026-09-08 for that method and nothing else. **`divergence.py` is not otherwise open**: no change to `check()`, `_counters_rising()`, `_end_episode()`, `_comparable()`, the constructor, or the module docstring.
 
 **The primitive is not `check()`.** At a skipped slot the book at that instant was never read, so calling `check()` late would record the current book against a missed timestamp. The monitor needs to be told that continuity broke, which ends an open episode without recording an agreement. That is a different operation from an observation and gets its own name.
 
@@ -1137,11 +1140,345 @@ Set `f` from stage 2's distribution, threshold the bit, bump `VERSION` to 3. **`
 |---|---|
 | Population | NQ tier-0 buckets with `sources = 20`, on a normal session after stage 1 has shipped. Tier 0 because the encoding is lossless there; full buckets because a short one is the artefact stage 1 removes. |
 | Scope of `f` | **One global value. Not per product, and not per tier.** A per-tier `f` would make the flag mean different things at different zoom levels, which is the defect this package exists to remove. Revisit only if the tier-0 distributions of the three products separate. |
-| Criterion | The largest `f` that keeps at least `X` of episodes that are diverged at every observation in the bucket. Unanimity is the anchor: `f = 1.0` keeps only those and is the conservative end. |
-| Owner of `X` | **The operator.** It is a false-negative budget on a trader-visible signal, so it is a product decision and not mine, and it comes back with the distribution beside it. |
-| Release gates | Stage 2 shipped and one full session of data; `X` chosen; the mutation rows for the threshold killed; the before-and-after table above re-run. |
+| Criterion | ⚠️ **CORRECTED 2026-09-08, D535. See the degeneracy note below.** The largest `f` at which every episode in the **genuine** cohort still greys, where the genuine cohort is O9's output and not a fraction cut. `X` is the share of that cohort allowed to fall below `f`, and it is meaningful only once the cohort exists. |
+| Owner of `X` | **The operator, but not yet, and not on stage 2's timetable.** It is a false-negative budget on a trader-visible signal, so it is a product decision. It arrives behind **O9**, which needs stage 1 shipped, because only an intervention separates artefact from genuine divergence. |
+| ⛔ If O9 cannot separate them | **Stage 3 ships NO threshold and the byte stays diagnostic-only.** Pre-registered here so the branch is a decision rather than an improvisation. Stage 2's value is independently useful, so this is a real outcome and not a stall. Shipping an arbitrary `f` because the plan left a slot for one is precisely the D480 failure. |
+| Release gates | Stage 2 shipped and one full session of data; **O9 answered**; `X` chosen or the no-threshold branch taken; the mutation rows for the threshold killed; the before-and-after table above re-run. |
+
+⚠️ **Why the criterion had to change, and it is a defect the Codex review did not catch: `X` was inert in it.** A bucket greys when `diverged_fraction >= f`. An episode diverged at every observation has fraction `1.0`, which satisfies `1.0 >= f` for **every** `f <= 1.0`, so "the largest `f` keeping at least `X` of unanimous episodes" returns `f = 1.0` whether `X` is 1% or 100%. The parameter never bound anything.
+
+⚠️ **And the anchor sentence had the direction backwards.** It called `f = 1.0` "the conservative end". `f = 1.0` greys the **fewest** columns and therefore drops the **most** genuine divergence; it is the aggressive end for suppression. The conservative end for a trader-visible warning is small `f`, which is today's any-of behaviour and no improvement at all. Both readings were available in one sentence, which is what a threshold criterion cannot carry.
 
 **Stage 2 is independently actionable and is not gated on any of this**, which is the point of splitting them.
+
+## Exact edits for the implementer
+
+⛔ **Written 2026-09-08 because the implementer is `opencode/muse-spark-1.3` at `--variant xhigh`, whose one measured failure is that it misses when it has to read the codebase rather than the brief.** Every edit below carries the **current** text verbatim and the **replacement** text verbatim. Anchor on the quoted text, not on the line number: this file's own line numbers have drifted before, and `AGENTS.md` says to anchor on the identifier.
+
+**Rules that bind the implementer and are not negotiable.**
+
+1. **Red before green, and the red test is its own commit.** Commit the failing test alone so the red state is in git history. Then the code that turns it green.
+2. **Do not touch any file not named below.** In particular `divergence.py` is open for **one added method and one added counter**, and for nothing else.
+3. **Comment budget:** 3 consecutive comment lines, 15-line docstrings, and past 10 net added comment lines a diff caps at 50% comment share. `scripts/comment_budget.py` runs off the pre-commit hook and will refuse the commit.
+4. **No emoji anywhere in a code file or a commit message.**
+5. **Gates are `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`.** The `--no-cache` is load-bearing; without it the check reports clean on a tree that is not.
+6. **If any edit's quoted current text is not found exactly, STOP and report it.** Do not search for something similar. A near-match means the tree moved and the brief is stale.
+
+### Stage 1 edits
+
+**S1-E1. `src/booksmart/heatmap/divergence.py`, add the counter.** Current:
+
+```python
+        self.firings = 0
+        self.suppressions = 0
+```
+
+Replacement:
+
+```python
+        self.firings = 0
+        self.suppressions = 0
+        # Episodes cut short because the sampler never took the slot. Stage 1's
+        # control: a flag rate that does not move cannot otherwise be told from
+        # a fix that never fired. D532.
+        self.gaps = 0
+```
+
+**S1-E2. `src/booksmart/heatmap/divergence.py`, add the method.** Insert immediately **before** this existing line:
+
+```python
+    def _counters_rising(self) -> bool:
+```
+
+The inserted text, followed by one blank line:
+
+```python
+    def observation_missed(self) -> None:
+        """End the open episode because a slot was never sampled.
+
+        The flag claims disagreement at EVERY observation across the dwell. A
+        skipped slot was never observed, so it cannot extend that claim, and
+        carrying the episode across it lets unobserved time count toward the
+        dwell. This is not ``check()``: the book at that instant was never
+        read, so checking now would date the current book to a missed stamp.
+
+        ``_last_counts`` is deliberately left alone, so the next ``check()``
+        compares across the gap and M8 still suppresses a rise that happened
+        during it.
+        """
+        if self._since_ms is not None:
+            self.gaps += 1
+        self._end_episode()
+```
+
+**S1-E3. `src/booksmart/heatmap/sampler.py`, the constructor signature.** Current:
+
+```python
+        extra_flags: Callable[[], int] | None = None,
+```
+
+Replacement:
+
+```python
+        extra_flags: Callable[[], int] | None = None,
+        on_missed_observation: Callable[[], None] | None = None,
+```
+
+**S1-E4. `src/booksmart/heatmap/sampler.py`, store it.** Current:
+
+```python
+        self._extra_flags = extra_flags
+```
+
+Replacement:
+
+```python
+        self._extra_flags = extra_flags
+        self._on_missed_observation = on_missed_observation
+```
+
+**S1-E5. `src/booksmart/heatmap/sampler.py`, the helper.** Insert immediately **before** this existing line:
+
+```python
+    def _to_ticks(self, levels) -> dict[tuple[int, int], int]:
+```
+
+The inserted text, followed by one blank line:
+
+```python
+    def _missed_observation(self) -> None:
+        """Tell the divergence monitor a slot was skipped. D532 stage 1."""
+        if self._on_missed_observation is not None:
+            self._on_missed_observation()
+```
+
+**S1-E6. Call site 1, the re-anchor.** Current:
+
+```python
+                elif delay < -period:
+                    k = math.floor((self._monotonic() - t0) / period)
+                    continue
+```
+
+Replacement:
+
+```python
+                elif delay < -period:
+                    k = math.floor((self._monotonic() - t0) / period)
+                    self._missed_observation()
+                    continue
+```
+
+**S1-E7. Call site 2, the resync.** Current:
+
+```python
+                    first_ms = ((epoch_now // self._interval_ms) + 1) * self._interval_ms
+                    t0 = self._monotonic() + (first_ms - epoch_now) / 1000.0
+                    k = 0
+                    continue
+```
+
+Replacement:
+
+```python
+                    first_ms = ((epoch_now // self._interval_ms) + 1) * self._interval_ms
+                    t0 = self._monotonic() + (first_ms - epoch_now) / 1000.0
+                    k = 0
+                    self._missed_observation()
+                    continue
+```
+
+**S1-E8. Call site 3, the failed slot.** Current:
+
+```python
+                            consecutive,
+                            self.failed_slots,
+                        )
+                    continue
+```
+
+Replacement:
+
+```python
+                            consecutive,
+                            self.failed_slots,
+                        )
+                    self._missed_observation()
+                    continue
+```
+
+⚠️ **Site 3 is deliberately unconditional even though it is ambiguous, and the implementer must not "improve" this.** `_extra_flags()` runs inside `sample()`, so an exception raised after it means the observation *was* taken, and one raised before it means it was not. Nothing outside can tell which. Ending the episode is the conservative choice in the direction this package exists to serve, which is fewer false firings, and a failed slot is already rare and counted in `failed_slots`.
+
+**S1-E9. `src/booksmart/main.py`, wire it.** Current:
+
+```python
+            extra_flags=monitor.check,
+```
+
+Replacement:
+
+```python
+            extra_flags=monitor.check,
+            on_missed_observation=monitor.observation_missed,
+```
+
+### Stage 2 edits
+
+**S2-E1. `sampler.py`, `_TierState.__slots__`.** Current:
+
+```python
+    __slots__ = ("bucket", "flags", "levels", "mid_tick", "seen_states", "sources")
+```
+
+Replacement:
+
+```python
+    __slots__ = (
+        "bucket", "diverged_sources", "flags", "levels", "mid_tick",
+        "seen_states", "sources",
+    )
+```
+
+**S2-E2. `sampler.py`, `_TierState.__init__`.** Current:
+
+```python
+        self.sources = 0
+        self.flags = 0
+        self.mid_tick: int | None = None
+        self.seen_states: list[SeedState] = []
+```
+
+Replacement:
+
+```python
+        self.sources = 0
+        self.diverged_sources = 0
+        self.flags = 0
+        self.mid_tick: int | None = None
+        self.seen_states: list[SeedState] = []
+```
+
+**S2-E3. `sampler.py`, `_TierState.reset`.** Current:
+
+```python
+        self.levels = {}
+        self.sources = 0
+        self.flags = 0
+        self.mid_tick = None
+        self.seen_states = []
+```
+
+Replacement:
+
+```python
+        self.levels = {}
+        self.sources = 0
+        self.diverged_sources = 0
+        self.flags = 0
+        self.mid_tick = None
+        self.seen_states = []
+```
+
+**S2-E4. `sampler.py`, count the diverged sources.** Current:
+
+```python
+                tier_state.sources += 1
+                tier_state.flags |= flags & _MONOTONE_FLAGS
+```
+
+Replacement:
+
+```python
+                tier_state.sources += 1
+                if flags & FLAG_DIVERGED:
+                    tier_state.diverged_sources += 1
+                tier_state.flags |= flags & _MONOTONE_FLAGS
+```
+
+**S2-E5. `sampler.py`, `_pack_tier`, compute the byte.** Current:
+
+```python
+        seen = tier_state.seen_states
+        if seen and all(s is SeedState.UNSEEDED for s in seen):
+```
+
+Replacement:
+
+```python
+        # The share of OBSERVED sources that diverged, not of expected ones, so
+        # a short bucket is not diluted by slots it never had. The floor of 1
+        # keeps any divergence distinguishable from none, which is also what
+        # makes an unset byte an exact legacy discriminator. D532 stage 2.
+        # budget: four lines, and the last sentence is the Q2 argument.
+        diverged_fraction = (
+            max(1, round(255 * tier_state.diverged_sources / tier_state.sources))
+            if tier_state.diverged_sources
+            else 0
+        )
+
+        seen = tier_state.seen_states
+        if seen and all(s is SeedState.UNSEEDED for s in seen):
+```
+
+⚠️ **`tier_state.sources` is never zero on either emit path**, so the division is safe and must not be guarded. The rollover emit is gated by `if tier_state.sources > 0`, and the bucket-close emit is reached only after `tier_state.sources += 1` in the same call. Adding a guard for an impossible case is what the project's simplicity rule forbids.
+
+**S2-E6. `sampler.py`, pass it.** Current:
+
+```python
+            tier=tier,
+            source_count=min(tier_state.sources, MAX_U16),
+```
+
+Replacement:
+
+```python
+            tier=tier,
+            diverged_fraction=diverged_fraction,
+            source_count=min(tier_state.sources, MAX_U16),
+```
+
+**S2-E7. `src/booksmart/heatmap/column.py`, the signature.** Current:
+
+```python
+    tier: int = 0,
+    source_count: int = 1,
+```
+
+Replacement:
+
+```python
+    tier: int = 0,
+    diverged_fraction: int = 0,
+    source_count: int = 1,
+```
+
+**S2-E8. `column.py`, the header-only pack.** Current:
+
+```python
+            0, row_count, 1, 0, 0, 0, tier, 0, source_count,
+```
+
+Replacement:
+
+```python
+            0, row_count, 1, 0, 0, 0, tier, diverged_fraction, source_count,
+```
+
+**S2-E9. `column.py`, the full pack.** Current:
+
+```python
+        len(entries), min(dropped, MAX_U16), tier, 0, source_count,
+```
+
+Replacement:
+
+```python
+        len(entries), min(dropped, MAX_U16), tier, diverged_fraction, source_count,
+```
+
+⚠️ **The changed field is `reserved1`, the `B` at byte offset 37 in `_HEADER = "<4sBBHIQiHHiHHBBH"`, sitting between `tier` at 36 and `source_count` at 38-39.** It is the field the survey reads as `get_byte(frame,37)`. **Do not renumber, reorder or reformat the pack calls**: the byte layout is the on-wire contract and `tests/fixtures/golden_config_gc.json` and the frame fixtures pin it.
+
+**S2-E10. `sampler.py` imports: NO EDIT NEEDED, verified 2026-09-08.** `FLAG_DIVERGED` is used by S2-E4 and is already imported from `.column` at `sampler.py:27`, because `_MONOTONE_FLAGS` at `:48` uses it. **Add no import.** This item exists so the implementer does not add a duplicate one.
 
 ## Commit sequence
 
@@ -1197,14 +1534,17 @@ All tests in this package are **small** by the project taxonomy: one process, me
 
 | File | Stage | Change |
 |---|---|---|
-| `src/booksmart/heatmap/divergence.py` | 1 | One new method on `BboDivergenceMonitor` |
-| `src/booksmart/heatmap/sampler.py` | 1 | Three call sites at the skip paths |
-| `src/booksmart/heatmap/sampler.py` | 2 | Diverged counter in `_TierState`, passed through `_pack_tier` |
-| `src/booksmart/heatmap/column.py` | 2 | `diverged_fraction` parameter on `encode_column`, two writes |
+| `src/booksmart/heatmap/divergence.py` | 1 | One new method and one counter on `BboDivergenceMonitor` (S1-E1, S1-E2) |
+| `src/booksmart/heatmap/sampler.py` | 1 | New keyword argument, one private helper, three call sites (S1-E3 to S1-E8) |
+| `src/booksmart/main.py` | 1 | **One line**, wiring the second callable at `:1998` (S1-E9) |
+| `src/booksmart/heatmap/sampler.py` | 2 | Diverged counter in `_TierState`, passed through `_pack_tier` (S2-E1 to S2-E6) |
+| `src/booksmart/heatmap/column.py` | 2 | `diverged_fraction` parameter on `encode_column`, two writes (S2-E7 to S2-E9) |
 | `src/booksmart/heatmap/column.py` | 3 | The `VERSION` constant |
 | New test cases | 1, 2, 3 | The mutation matrix above; one existing assert edited, at `test_column.py:82`, at stage 3 |
 
-⚠️ **Two corrections against `6c4d5971`.** `src/booksmart/main.py` **leaves the package entirely**: the redesigned stage 1 needs no `interval_ms` argument, so there is no call-site edit. And "six test asserts" was wrong in both the count and the kind, per the correction under the commit sequence: two of the named lines are arranges that need no edit, and the real cost is one assert at stage 3.
+⛔ **CORRECTED 2026-09-08: `src/booksmart/main.py` is BACK IN, at one line.** The row that stood here said it "leaves the package entirely" because the redesigned stage 1 needs no `interval_ms` argument. That reasoning was sound about `interval_ms` and wrong about the file: `main.py:1998` passes `extra_flags=monitor.check`, so the sampler holds a bound callable and has no reference to the monitor at all. A second callable has to be wired, and there is nowhere else to wire it. **The error surfaced only when the edits were written to quote level**, which is the argument for having done that.
+
+⚠️ **The second correction against `6c4d5971` still stands.** "Six test asserts" was wrong in both count and kind: two of the named lines are arranges that need no edit, and the real cost is one assert at stage 3.
 
 **Not touched:** the render path, the ramp, `renderState.ts`, `HeatmapEngine.ts`, the ring, the WebSocket protocol, HC2's pixel work, and every file HC1 named.
 
@@ -1220,10 +1560,10 @@ The repository STOP conditions apply unchanged. Nothing here deletes implemented
 
 ## Open items
 
-- **O7: the stage-1 direction needs the operator's word**, because `divergence.py` is outside D531's grant. Precisely: one new method on `BboDivergenceMonitor`. ⚠️ **This was called "the only blocking item" at `6c4d5971` and that was wrong, per the Codex review's finding 11.** It is the only item blocking stage 1. Stage 3 carries two more: O8 and O10.
+- ✅ **O7 CLOSED 2026-09-08, GRANTED, D533.** One new method on `BboDivergenceMonitor` in `divergence.py`, and nothing else in that file. Stage 1 is unblocked. ⚠️ **This was called "the only blocking item" at `6c4d5971` and that was wrong, per the Codex review's finding 11.** It was the only item blocking stage 1; stage 3 still carries O8 and, behind it, O9.
 - **O8: `f` is unchosen and unchoosable until stage 2 has run** (P67). It is not a number this plan withholds; it is a number that does not exist yet.
 - **O9: the split between a stall artefact and a common cause is not measured, and stage 2 does not measure it.** The claim that it would is withdrawn (P68 stands as first written: sufficiency established, share **not measured and it matters**). The pre-registered table under stage 1 is what tests it, because an intervention can and an observation cannot.
-- **O10: `X`, the false-negative budget in stage 3's criterion, is the operator's to set.** It arrives with the distribution beside it rather than as a question in the abstract.
+- ✅ **O10 CLOSED 2026-09-08, WITHDRAWN as a question, D535.** `X` was inert in the criterion as written, so it was never a number anyone could have supplied. The criterion is corrected in stage 3, the real dependency is **O9**, and the no-threshold branch is pre-registered so stage 3 has defined behaviour either way.
 - **O11: `FLAG_DIVERGED` is not the only thing greying the operator's chart, and this package does not touch the rest.** Measured on 2026-09-04, `FLAG_UNCONFIRMED` alone greys 21.2% of NQ columns, 25.1% of GC and 15.4% of ES, flat across every tier (P75, P76). **NQ tier 2 is 61.23% grey today; removing every false divergence leaves 21.38%** (P76a corrects an earlier 11.23% here). That residue is an honest report of an unconfirmed order-book seed, so the fix for it is to make the book confirm faster, which is a different defect in a different subsystem. **Whether to open it is a scope decision and returns to the operator.**
 
   ⚠️ **Two measurements taken 2026-09-08 change what this question is asking, and they point opposite ways.** First, the residue is **not** the operator's complaint: it arrives as 5 to 12 discrete multi-hour blocks per day and **none of NQ's overlap the screenshot window**, whose earliest run begins three minutes after that window closes (P79). So HC1b alone fully fixes the reported symptom, and O11 is not a loose end on this package. Second, the residue is **not cosmetic**: `mark_unseeded` deliberately does not clear the book, so for 2 h 07 m on NQ and 3 h 19 m on GC a book shared with the analytics pipeline kept serving levels that were not a confirmed image (P80). **The greying is the renderer correctly reporting that.** Recommended disposition is under "Recommendations" below.
