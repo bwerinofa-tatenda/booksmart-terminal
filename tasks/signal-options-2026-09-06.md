@@ -89,6 +89,25 @@ leg's word.**
 - **B5.** The plan contradicts itself. T5 (`:423`) asserts `orchestrator.py` contains the string
   `reemission` nowhere, while `:316` and step 3 (`:483`) require `reemission_suppressed` at three
   publish sites inside that same file. No implementation satisfies both instructions.
+- **B3, and this is the one that decides whether O4 is worth building at all.** Confirmed by reading
+  the probe itself, `<scratchpad>/agree.sql`. Line 10 attaches the directive at `s.pts`, the payload
+  timestamp, and then BOTH line 22 and line 24 subtract that same `script.run_start`. The real
+  script attaches at `signals.generated_at` (`scripts/sql/signal_directive_lag.sql:46`), so the
+  `first_script_saved` column is NOT the old script's classification: it moves the lag's numerator
+  while holding the attachment fixed. Line 25's `straddle_pts_vs_saved` therefore cannot see a flip
+  landing BETWEEN `pts` and `generated_at`, which is precisely the divergence it is counting.
+  🔑 **The 0 straddlers that O4-3 rests on is produced by a query structurally incapable of finding
+  the thing it reports as absent**, and O4-3's "acceptable, not a blocker" verdict inherits that.
+  Another zero read as an absence, the third in this task, and this one sits under the claim that
+  the measured edge transfers to the deployed rule at all.
+
+⚠️ **One Codex finding corrects ME rather than the plan, and it is recorded because I had already
+told the operator the opposite.** I flagged the 2.99 ms versus 19 ms read-cost figures as an
+unreconciled 6x discrepancy. The plan DOES reconcile them, at `tasks/o4-reemission-split-plan.md`
+Working notes `:734-743`: the 2.99 ms number lived in a STATUS block describing a batch that was
+never written to disk, so it is unevidenced and superseded by leg 3's re-measurement. Codex's M1
+says so directly and then rates the replacement evidence insufficient on its own merits, which is
+the finding that survives.
 
 **History of the PLANNING leg, which took three dispatches to land the plan now under review.**
 
