@@ -7097,3 +7097,36 @@ monthly. The calendar rule is.**
 month until this was found**, which is 22 days wrong for OGV6 and lands on a weekday gold never
 terminates on. The correction is step 1 of `tasks/mech-calendar-plan-2026-09-08.md`. Whether that
 wrong value reached a live brief is a separate question and is **not measured**.
+
+---
+
+## 8.55 GC's 60-minute adverse excursion in the London morning is 6.3 points at the median
+
+*measured* 2026-09-08, over `public.minute_bars` for `GCZ6`, last 30 days. For every entry at the top
+of an hour between 05:00Z and 11:00Z, the maximum adverse excursion over the following 60 minutes,
+long side, n=149.
+
+| statistic | points |
+|---|---|
+| p25 | 3.6 |
+| **median** | **6.3** |
+| p75 | 10.1 |
+
+**What it is for: sizing a stop against noise rather than against a round number.** A stop is a claim
+that price moving this far means the idea was wrong. This distribution says what price does in that
+window when nothing at all is happening, so it is the floor a stop has to clear before it is testing
+anything. At 6.3 points, a stop of that size is stopped out by the median hour on its own.
+
+**The working figure is roughly double it.** A 12-point stop sits near the 80th percentile of pure
+noise, which is defensible: it survives four hours out of five with no adverse information at all. Read
+the other way, a stop under about 7 points in this window is a coin flip dressed as risk management.
+
+⚠️ **The window is specific and does not generalise.** 05:00Z to 11:00Z is the London morning, which
+is before the COMEX cash session opens at 12:20Z. Excursion in the cash session is a different
+distribution and has not been measured here. Do not carry the 6.3 across the open.
+
+⚠️ **This is the noise floor and not the whole stop question.** It bounds the stop from below. It says
+nothing about the target, and a stop cleanly above the noise still loses money when the target sits at
+the same distance, because clearing noise is not the same as having an edge. Worked example in
+`docs/trade-journal-review-2026-09-08.md`, where 18 live trades carry 12-point stops that are correctly
+sized by this measure and still lose in all twenty stop and target combinations tested.
