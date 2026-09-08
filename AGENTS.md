@@ -597,6 +597,30 @@ anything.
     mitigation firing on its own rather than being reconstructed afterwards, and it is the reason
     this variant is documented at all instead of surfacing as a fabricated gate result.
 
+    ⛔ **A FOURTH thing, measured 2026-09-08 the same day, and it is not a mode of the fault at all:
+    THE PROBE ITSELF RETURNED A FALSE POSITIVE.** A dispatched `opus-phase-reviewer` leg ran the
+    side-effect probe on a session where Bash was dead, and the probe said Bash was alive. It wrote
+    `probe-hc1b-7f3a` to `<scratchpad>/bashprobe.txt` through Bash and checked with PowerShell;
+    `Test-Path` returned **True**. The write never happened. The file was there because an **earlier
+    leg in the same session** had written `probe-fable7731` to that same path, and reading the
+    content is what exposed it. A second probe with a fresh unique name returned **False**, which is
+    the true answer.
+
+    🔑 **So existence is not the check: CONTENT is, or a unique filename is.** The scratchpad path
+    is derived from the SESSION and not from the leg, so every agent dispatched from one session
+    writes into the same directory, and `bashprobe.txt` is the name every one of them picks. The
+    probe is therefore most likely to lie in exactly the situation it exists for, which is a session
+    that has already dispatched several legs. **And this is worse than the fault it guards against**,
+    because a probe that returns a false positive does not merely fail to catch the no-op, it
+    CERTIFIES the broken tool, and every empty gate afterwards is then read as a pass with the
+    probe's authority behind it.
+
+    **The probe is three parts now.** Did it run: a uniquely named side-effect file, checked by
+    reading its CONTENT back against a value minted this turn. Can I read what it said: a stdout
+    read-back whose empty output is impossible. Is it still true: neither answer holds for the life
+    of a session. Lead with the impossible-empty check, since that is the half that held here.
+    `tasks/lessons.md`, 2026-09-08.
+
   Name the blocked command and hand it to the operator. Never substitute inference for it silently.
   **And re-test a "blocked" probe before repeating that it is blocked**: a wrong database name, an
   MSYS path rewrite, an unpublished port, a tool that silently no-ops and a real refusal are

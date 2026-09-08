@@ -8982,3 +8982,49 @@ different means.
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
 [[before-after-needs-a-concurrent-control]].
 
+## 2026-09-08 - The D484 side-effect probe returned a false positive, because the scratchpad is shared
+
+D484's standing mitigation for the Bash silent no-op is to probe with a side effect rather than with
+an `echo` alone, on the reasoning that empty output is ambiguous and a written file is not. A
+dispatched `opus-phase-reviewer` leg ran that probe on a session where Bash was dead, and **the probe
+said Bash was alive.**
+
+What happened, in the leg's own record. Probe 1 wrote `probe-hc1b-7f3a` to
+`<scratchpad>/bashprobe.txt` through Bash, then checked with PowerShell. `Test-Path` returned
+**True**. The write had never happened; the file was there because an **earlier leg** had written
+`probe-fable7731` to that same path. Reading the content is what exposed it. Probe 2 used a fresh
+unique name, `bashprobe_hc1b_unique.txt`, and `Test-Path` returned **False**, which is the true
+answer.
+
+🔑 **Existence is not the check. Content is, or a unique filename is.** The scratchpad path is
+derived from the session, not from the leg, so every agent dispatched from one session writes into
+the same directory, and `bashprobe.txt` is exactly the name every one of them picks. The probe was
+therefore most likely to lie in precisely the situation it exists for: a session that has already
+dispatched several legs, which is a session doing enough work to care.
+
+**Why this is worse than the failure it guards against.** A silent no-op makes a gate report
+false-clean, and the probe exists to catch that. A probe that itself returns a false positive does
+not merely fail to catch it - it **certifies** the broken tool, so every subsequent empty return is
+read as a pass with the probe's authority behind it. The leg would have gone on to read an empty
+`pytest` as green.
+
+**The probe now has three parts, and each answers a different question.**
+
+1. **Did it run?** A side effect into a **uniquely named** file, checked by reading its **content**
+   back and comparing to a value minted this turn. Not `Test-Path`.
+2. **Can I read what it said?** A stdout read-back whose empty output is impossible - `wc -l` on a
+   file that exists, or `git rev-parse HEAD`. Added 2026-09-08 after a third mode where the command
+   ran and its stdout was lost anyway, so a landed file proves execution and nothing more.
+3. **Is the answer still true?** Neither holds for the life of a session. The fault has intermitted
+   inside one session twice now.
+
+Both halves failed together here, which is luck rather than structure: probe 1's `Test-Path` lied
+while its `git rev-parse HEAD` and `wc -l AGENTS.md` both returned empty, and a `wc -l` on an
+existing file cannot legitimately return nothing. **The impossible-empty check is what would have
+held if only one of the two had been run**, which is an argument for leading with it.
+
+Recorded in `AGENTS.md` under the blocked-probes entry alongside the other three modes.
+
+Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
+[[feedback-use-the-existing-instrument]].
+
