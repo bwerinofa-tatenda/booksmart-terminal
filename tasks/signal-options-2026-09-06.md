@@ -61,7 +61,8 @@ legs cite line numbers against that sha, so resolve a citation with `git show fc
 not against the working copy once the revision starts moving it.
 
 ✅ **All three operator decisions are CLOSED, 2026-09-08, registered in `tasks/operator-rulings.md`.**
-Nothing in §6 is blocked any more.
+Nothing in §6 is blocked any more, and every one of the three landed on the plan's own
+recommendation, so under D298 all three stay mine.
 
 - **O4-8: the trader is told nothing.** The operator opened holding the opposite view and reversed it
   against the survivorship argument, which is mine, so under D298 the decision stays mine. A live
@@ -74,14 +75,16 @@ Nothing in §6 is blocked any more.
   the marker filters as `payload->>'reemission_suppressed'` with no schema change, and outcomes are
   independent of delivery because `_persist_signal_event` (`main.py:1597-1611`) subscribes to
   `SignalUpdated` separately from `on_signal_update` (`:5040-5048`).
-- **O4-7: lifecycle pings FIRE for a withheld signal.** This overrules both the plan and me. My
-  objection is
-  recorded in the ruling row rather than in a later report: the ping names the instrument and the
-  direction (`formatters.py:612-625`), so it discloses what O4-8 declines to disclose, and it does so
-  selectively. `main.py:5043-5045` holds the opposite rule for the LOW-tier case with its reasoning
-  in a comment, so the two withheld classes now behave differently in one thread. **Awaiting one
-  confirmation from the operator before the revision writes it**, because the ruling also reads as
-  "leave the existing ping behaviour alone", which O4-7 as recommended already satisfies.
+- **O4-7: NO lifecycle pings for a withheld signal**, taken as the plan recommends, so under D298
+  this one stays mine. `REVERSED`, `STOP_HIT` and `TARGET_HIT` are gated off Telegram; the signal is
+  still tracked, scored, and persisted. Firing them would disclose what O4-8 declines to disclose,
+  since the ping names the instrument and the direction (`formatters.py:612-625`), and would
+  disclose it selectively. It also keeps O4-withheld consistent with LOW-withheld, whose identical
+  rule and reasoning already sit at `main.py:5043-5045`.
+  ⚠️ **This line read "lifecycle pings FIRE, overruling the plan and me" for about twenty minutes,
+  and that was my misreading of a four-word answer, not a reversal by the operator.** Kept visible:
+  a short answer to a question carrying two readings is not a ruling yet, and filing the wrong
+  reading is worse than filing nothing, because a recorded ruling stops being questioned.
 - **The dashboard keeps showing withheld signals**, taken as recommended, so O4's scope is "not on
   Telegram" and that is recorded as a deliberate exemption rather than left implied.
 - **Settled premise:** the monitoring topic reaches developers, not the trader. The plan asserted

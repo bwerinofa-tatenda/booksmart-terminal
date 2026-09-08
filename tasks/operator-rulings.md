@@ -4948,12 +4948,13 @@ strings this removes and now carries a superseding block; commits `7154594e` (re
 
 ---
 
-## 2026-09-08, O4 tells the trader nothing, the withheld rows are kept for the next evaluation, and lifecycle pings fire
+## 2026-09-08, O4 tells the trader nothing, the withheld rows are kept for the next evaluation, and no pings fire for them
 
-Verbatim: *"the way you put it seems its just better to leave out the witheld signals, perhaps we
-can just store them in the backend for our next signal gen evaluation it may be important data
-there. 2. yes lifestyle pings fire. and no the trader wont read monitoring thats for the devs. do
-not move onto implementing code before pausing"*.
+Verbatim, first message: *"the way you put it seems its just better to leave out the witheld
+signals, perhaps we can just store them in the backend for our next signal gen evaluation it may be
+important data there. 2. yes lifestyle pings fire. and no the trader wont read monitoring thats for
+the devs. do not move onto implementing code before pausing"*. Then, on the ping question:
+*"no, witheld signals stay in the backend no pings for them"*.
 
 **Four rulings, closing all three open O4 questions and one premise.**
 
@@ -4966,9 +4967,10 @@ not move onto implementing code before pausing"*.
    readable by the next signal-generation evaluation as their own cohort. This converts what was an
    incidental property of the architecture into a stated requirement, so it earns a premise row and
    a test rather than being assumed.
-3. **O4-7: lifecycle pings FIRE for a withheld signal.** This overrules the plan's recommendation,
-   which was mine. Objection recorded below, at the time it was given rather than in a later
-   report; the ruling stands unless the operator changes it.
+3. **O4-7: NO lifecycle pings for a withheld signal.** The plan's recommendation, which was mine,
+   is taken as written, so under D298 this decision stays MINE and must not be written up as the
+   operator's. A withheld signal's `REVERSED`, `STOP_HIT` and `TARGET_HIT` pings are gated off
+   Telegram; the signal is still tracked, still scored, and still persisted.
 4. **The monitoring topic reaches developers, not the trader.** This settles a premise the plan
    asserted at O4-8 option (b) with no evidence behind it. Any trader-facing disclosure would have
    needed a different home; ruling 1 means none is needed.
@@ -4982,16 +4984,28 @@ from `on_signal_update` (`:5040-5048`), and the Telegram gate returns inside the
 `signal_events` is written whether or not a ping is sent. **The evaluation cohort is therefore
 complete under either answer to ruling 3, and no data argument bears on that ruling.**
 
-**My objection to ruling 3, recorded now rather than after the outcome is known.** The ping names
-the instrument and the direction and says a target was hit (`formatters.py:612-625`), so it is a
-trader-facing disclosure of a withheld signal, which is exactly what ruling 1 declines to make. It
-is also selective, because a target hit reads louder than a stop hit. And the codebase already
-holds the opposite rule for the neighbouring case, with its reasoning written into a comment at
-`main.py:5043-5045`: a LOW-tier signal withheld from the thread must not surface its pings there
-either. Ruling 3 makes an O4-withheld signal behave differently from a LOW-withheld one in the same
-thread. There is a reading under which no conflict exists, which is that the ruling means the
-existing ping behaviour is left alone generally, and O4-7 as recommended satisfies that reading,
-since it gates only the signals carrying `delivery_suppressed`.
+⚠️ **Ruling 3 was recorded for about twenty minutes as "lifecycle pings FIRE", with an objection
+from me attached, and that was my misreading of a four-word answer rather than a change of mind by
+the operator.** The correction is kept visible because the shape is the one this register exists to
+catch: *"yes lifestyle pings fire"* carries two readings, and I recorded one of them as ruled
+instead of asking first. The reading I filed was that pings fire **for withheld signals**; the one
+intended was that the existing ping behaviour is left alone, which is what O4-7 already does, since
+it gates only signals carrying `delivery_suppressed` and leaves delivered signals untouched.
+
+**What the objection said, kept because it is now the reasoning behind the ruling rather than
+against it.** The ping names the instrument and the direction and says a target was hit
+(`formatters.py:612-625`), so firing it for a withheld signal would disclose exactly what ruling 1
+declines to disclose, and would disclose it selectively, because a target hit reads louder than a
+stop hit. The codebase already holds this rule for the neighbouring case, with the reasoning in a
+comment at `main.py:5043-5045`: a LOW-tier signal withheld from the thread must not surface its
+pings there either. Ruling 3 keeps O4-withheld and LOW-withheld behaving the same way in one
+thread.
+
+🔑 **The lesson, and it is cheap: a short answer to a question with two readings is not a ruling
+yet.** The register's own standing warning is that short answers are the dangerous ones because
+they leave no artifact. This adds the other half: they are also the ones most likely to be
+ambiguous, and writing down the wrong reading is worse than writing nothing, because a filed ruling
+stops being questioned. Asking cost one turn and would have cost less than the correction did.
 
 **Destination:** `tasks/o4-reemission-split-plan.md` O4-7 and O4-8 (the decisions the revision
 rewrites); `docs/o4-plan-review-adjudication-2026-09-08.md` section 7 (the three questions this
