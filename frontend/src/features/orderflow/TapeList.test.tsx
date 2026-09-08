@@ -33,6 +33,17 @@ function synth(count: number): TapeEvent[] {
   return Array.from({ length: count }, (_, i) => row({ id: `r${i}`, ts: T0 - i, detail: `row ${i}` }));
 }
 
+/** Cell class to the header label that sits above it. The pairing IS the contract. */
+const TRACKS = [
+  ['tp-ts', 'TIME'],
+  ['tp-badge', 'EVENT'],
+  ['tp-side', 'SIDE'],
+  ['tp-px', 'PRICE'],
+  ['tp-size', 'SIZE'],
+  ['tp-detail', 'DETAIL'],
+  ['tp-locate', ''],
+] as const;
+
 describe('TapeList — virtualization + locate', () => {
   it('5000 rows: only a small window is in the DOM, full height is reserved', () => {
     const { container } = render(<TapeList events={synth(5000)} decimals={1} onLocate={() => undefined} />);
@@ -71,6 +82,18 @@ describe('TapeList — the column header', () => {
     ]);
   });
 
+  it('every row lays its cells out in the order the header names', () => {
+    // The test above pins the HEADER's order and cannot see the row's, but CSS grid
+    // places by DOM order, so a row whose cells run in a different sequence renders
+    // every price under SIDE with nothing failing. Read both sequences off the DOM.
+    const { container } = render(<TapeList events={synth(3)} decimals={1} onLocate={() => undefined} />);
+    const headLabels = [...container.querySelectorAll('.tp-head > *')].map((el) => el.textContent ?? '');
+    for (const r of container.querySelectorAll('.tp-row')) {
+      const rowLabels = [...r.children].map((el) => TRACKS.find(([cls]) => el.classList.contains(cls))?.[1]);
+      expect(rowLabels).toEqual(headLabels);
+    }
+  });
+
   it('is not itself counted as an event row', () => {
     const { container } = render(<TapeList events={synth(3)} decimals={1} onLocate={() => undefined} />);
     expect(container.querySelectorAll('.tp-row')).toHaveLength(3);
@@ -82,6 +105,9 @@ describe('TapeList — the column header', () => {
     // page spends every weekend in.
     const { container } = render(<TapeList events={[]} decimals={1} onLocate={() => undefined} />);
     expect(container.querySelector('.tp-head')).not.toBeNull();
+    // Assert the placement the comment claims: inside the scroller it would scroll
+    // away with the rows, which is the whole reason it is a sibling.
+    expect(container.querySelector('[data-testid="tape-scroll"] .tp-head')).toBeNull();
     expect(container.textContent).toContain('no events');
   });
 });
@@ -116,6 +142,17 @@ describe('TapeList — the cells the column split created', () => {
       <TapeList events={[row({ size: 1500 })]} decimals={1} onLocate={() => undefined} />,
     );
     expect(container.querySelector('.tp-size')?.textContent).toBe('1,500');
+  });
+
+  it('EVENT repeats its badge label as a hover title', () => {
+    // Same reason as DETAIL below. The badge ellipsises inside the fixed 136px
+    // track, and this label is the 18-character worst case the track was sized on.
+    const { container } = render(
+      <TapeList events={[row({ badgeLabel: 'LOADING_AGGRESSIVE' })]} decimals={1} onLocate={() => undefined} />,
+    );
+    const badge = container.querySelector('.tp-badge');
+    expect(badge?.textContent).toBe('LOADING_AGGRESSIVE');
+    expect(badge?.getAttribute('title')).toBe('LOADING_AGGRESSIVE');
   });
 
   it('DETAIL renders the normalizer string and repeats it as a hover title', () => {
