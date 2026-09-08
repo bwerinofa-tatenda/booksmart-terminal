@@ -11,7 +11,8 @@ ruled had to run before anything under the construction assessment is touched.
 a two-model blind council reviewed it, its FIX-FIRST verdict is implemented and pinned, and a peer
 session deployed on 2026-09-07. The one decision that was flagged for the operator, the `GAP`
 semantics, came back settled the same day and is registered in `tasks/operator-rulings.md`.
-🔄 **A planning leg is RUNNING for O4.** See NEXT for the four facts a resume needs.
+🔄 **The O4 plan is DELIVERED and is now in COUNCIL REVIEW. The Codex leg is back with a REJECT and
+a review leg is RUNNING on `fable-plan-reviewer`.** See NEXT for the four facts a resume needs.
 ⚠️ **This line read "BLOCKED ON A SESSION RESTART" for about two hours and that was FALSE.** The
 agent registered on its own with nothing done to it. The correction is kept visible rather than
 applied silently, because it was the second time I made this exact claim and the refutation of the
@@ -21,9 +22,9 @@ first was already on disk in this file's own DECIDED list.
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-07, after dispatching the O4 re-emission split planning leg on
-`fable-planner`. My earlier claim that a new agent needs a session restart was wrong; it registered
-on its own minutes later.
+**LAST UPDATED:** 2026-09-08, after the Codex council leg returned REJECT on the O4 plan and the
+Fable leg was dispatched. The earlier claim that a new agent needs a session restart was wrong; it
+registered on its own minutes later.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -51,22 +52,45 @@ on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-**NEXT: a planning leg for the O4 re-emission split is RUNNING on `fable-planner` at `xhigh`. This
-is the THIRD dispatch; the first two died on API rate limits. Nothing else is in flight.** The four
-facts a cold reader cannot re-derive:
+**NEXT: the O4 plan is written and the two-model council is HALF IN. The Codex leg returned REJECT
+and is committed; the Fable leg is RUNNING on `fable-plan-reviewer` at `xhigh`. Nothing else is in
+flight.** The four facts a cold reader cannot re-derive:
 
-- **Report path:** `tasks/o4-reemission-split-plan.md`, and it is now COMMITTED PARTIAL at
-  `65ddaeca`, not an empty target. The live leg appends the plan sections above the existing
-  `## Working notes` and rewrites the STATUS block.
-- **Commit it reads:** `65ddaeca` or later at the third dispatch (`93154d03` at the second,
-  `45926575` at the first). It records the sha it actually saw. Resolve its citations with
-  `git show <that sha>:<path>`, not against the working copy, which has moved.
-- **Scope of THIS dispatch is narrower than the first two:** write Goal, Premises, Decisions, Steps
-  and Risks. The reconnaissance is done and banked, and the leg is told in terms not to re-run the
-  DB probes, re-grep or re-verify anchors, because budget exhaustion is what killed both
-  predecessors.
-- **Did it leave anything behind:** `git status --short tasks/`, then read the STATUS block, which
-  the leg updates after each section lands.
+- **Report path:** `docs/o4-plan-review-fable-2026-09-08.md`, un-ignore line not yet added; I add it
+  at commit. The Codex leg's own report is at `docs/o4-plan-review-codex-2026-09-08.md`, committed
+  with its un-ignore line at `3d4d6e90`.
+- **Commit under review:** `fc68947d`, the plan as delivered. Both legs were pointed at that sha, so
+  resolve their citations with `git show fc68947d:<path>` rather than against the working copy.
+- **Scope:** both legs got the SAME brief, at
+  `<scratchpad>/o4-codex-review-prompt.txt`, so the two are comparable. Ten attack priorities, with
+  the premises table, the live-path read cost and the FIRST/REPEAT classification divergence at the
+  top. The Fable leg is additionally forbidden by name from reading the Codex report, which is
+  already committed under `docs/` where a grep would find it.
+- **Did it leave anything behind:** `git status --short docs/` and look for
+  `o4-plan-review-fable-2026-09-08.md`.
+
+⚠️ **The Codex leg exited 1 and its stdout says "Turn failed", and the report is COMPLETE anyway.**
+It hit an OpenAI usage limit while writing its closing chat summary, after `Applying 1 file
+change(s)` had already landed the file. That quota is separate from the Claude one and resets at
+12:38 local. This is the standing rule paying off exactly as written: judge a Codex leg by its
+file, never by its stdout summary. Had I judged it by the exit code I would have thrown away a full
+review and re-run it against a quota that is now empty.
+
+⚠️ **Two of its five blockers are confirmed by me at the line, so the REJECT does not rest on the
+leg's word.**
+- **B1.** The websocket wire event is `SIGNAL_CREATED`, not `SignalGenerated`.
+  `frontend/src/features/intel/useSignalFeed.ts:121` subscribes to it and
+  `frontend/src/services/ws/topics.ts:27` puts it in the base topic set for every route, so a
+  withheld signal still reaches the dashboard with full geometry and the plan's O4-11 claim is
+  false. 🔑 **I produced that false claim myself**: I grepped `frontend/src` for `SignalGenerated`,
+  got nothing, and reported the path clear. The grep was true and meaningless, because that is the
+  internal Python symbol and not the name the wire uses. A zero read as an absence, which is the
+  error this repo keeps making and already has a rule against.
+- **B5.** The plan contradicts itself. T5 (`:423`) asserts `orchestrator.py` contains the string
+  `reemission` nowhere, while `:316` and step 3 (`:483`) require `reemission_suppressed` at three
+  publish sites inside that same file. No implementation satisfies both instructions.
+
+**History of the PLANNING leg, which took three dispatches to land the plan now under review.**
 
 ⚠️ **Both deaths were `rate_limit` HTTP 429 on the session limit, hours apart, and a peer session's
 fable leg died the same way in the same window** (`docs/mech-calendar/2026-09-07/dead-legs/`). So
