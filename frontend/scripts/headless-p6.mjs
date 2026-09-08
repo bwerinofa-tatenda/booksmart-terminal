@@ -4,7 +4,7 @@
 // the chart (which loads); RANGE mode renders get_history rows; and the /dev/tape-perf
 // harness virtualizes 5000 rows (only a small window in the DOM) with smooth scroll.
 // Zero console errors is a HARD gate.
-/* global document -- page.evaluate callbacks run in the browser context */
+/* global document, getComputedStyle -- page.evaluate callbacks run in the browser context */
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -72,6 +72,27 @@ try {
   const rowCount = await page.locator('.tp-row').count();
   check('tape has virtualized rows', rowCount > 0 && rowCount < 200);
 
+  // The column split rests entirely on one CSS rule serving both .tp-head and
+  // .tp-row, and vitest runs with `css: false`, so this is the only place in the
+  // repo where that rule can be observed at all.
+  const grid = await page.evaluate(() => {
+    const head = document.querySelector('.tp-head');
+    const row = document.querySelector('.tp-row');
+    if (!head || !row) return null;
+    const lefts = (el) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().left));
+    return {
+      headTpl: getComputedStyle(head).gridTemplateColumns,
+      rowTpl: getComputedStyle(row).gridTemplateColumns,
+      headLefts: lefts(head),
+      rowLefts: lefts(row),
+    };
+  });
+  check('header and row resolve the SAME grid template', grid !== null && grid.headTpl === grid.rowTpl);
+  check(
+    'every header label sits at its column left edge',
+    grid !== null && JSON.stringify(grid.headLefts) === JSON.stringify(grid.rowLefts),
+  );
+
   const chipKeys = await page.locator('.strip .chip .k').allInnerTexts();
   for (const k of ['EV/HR', 'FT RATE', 'HELD', 'LAST LT', 'KZ']) {
     check(`strip chip "${k}" present`, chipKeys.includes(k));
@@ -96,7 +117,11 @@ try {
   check('all types off → no rows', (await page.locator('.tp-row').count()) === 0);
 
   // ---- Part C: Locate → chart ----
-  await page.goto(`${base}/gc/orderflow`, { waitUntil: 'networkidle' }); // reset filter
+  // A reload stopped resetting the filter on 2026-07-27, when it began persisting
+  // to localStorage, so Parts C, D and E had been unreachable ever since. Clear
+  // the whole store rather than one key, so a version bump cannot break it again.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`${base}/gc/orderflow`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.tp-row', { timeout: 15_000 });
   await page.locator('.tp-locate').first().click();
   await page.waitForTimeout(1_500);
