@@ -433,10 +433,26 @@ with `open_interest > 0`, 0 with `volume > 0`, and `oi_coverage = 0`; ES on its 
 rows, max 5,103. By hour, GC read `oi_coverage` ~0.999 with max OI 5,012 through 2026-09-04 20:00
 UTC, then no snapshots over the weekend and Labor Day, then **every snapshot from 2026-09-08 04:00
 UTC onward reads 0/0/0** across 16 snapshots and 8 hours.
-**The control that would refute the alarm has NOT been run:** GC's OI at 04:00-11:00 UTC on an
-ordinary Monday. If it reads zero there too, this is normal early-session behaviour on the Rithmic
-path and not an incident. The first session after a three-day weekend is exactly where an innocent
-explanation lives (a contract roll, or a daily OI delivery the holiday interrupted).
+✅ **THE CONTROL HAS NOW BEEN RUN AND IT DOES NOT REFUTE, so this is a fault rather than a
+schedule.** The refuting question was *what does the healthy case return for this same query*, over
+the same hours. `oi_coverage` for GC at 04:00-11:00 UTC across 21 days, by day:
+
+| Day | Snapshots | min `oi_coverage` | max |
+|---|---|---|---|
+| 13 ordinary weekdays, 08-18 to 09-04 | 16-18 each | 0.985 to 1.000 | 0.998 to 1.000 |
+| **2026-08-24, Monday after a normal weekend** | 17 | **0.985** | 1.000 |
+| 2026-08-21, Friday | 18 | **0.000** | 1.000 |
+| **2026-09-08, today** | **16** | **0.000** | **0.000** |
+
+**The post-break explanation is dead:** 2026-08-24 is a Monday morning after a weekend at exactly
+these hours and reads 0.985 to 1.000. **The failure mode has precedent and previously self-healed:**
+2026-08-21 dipped to 0.000 and recovered inside the same day. Today has not recovered in 16
+consecutive snapshots over 8 hours.
+⚠️ **What is measured is the OBSERVATION, and the mechanism is a separate claim that is NOT
+established.** A provider split is consistent with it - GC is the Rithmic path and ES is CBOE - but
+consistent is not measured, and a contract roll or a subscription fault would look the same from
+here. That diagnosis needs its own turn and its own `diagnose` Phase 1 probe; it is not folded into
+the planning task.
 🔑 **The plan requirement holds under BOTH answers**, so it is not gated on resolving this: the
 settled design ranks far expiration blocks by **OI share**, and that rule has nothing to work with
 whenever `oi_coverage` is 0. It needs an availability gate that makes the fact read unavailable
