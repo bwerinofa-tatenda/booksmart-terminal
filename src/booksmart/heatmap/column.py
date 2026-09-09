@@ -101,6 +101,7 @@ def encode_column(
     levels: Iterable[tuple[int, int, int]],
     scale_ref: int = 1,
     tier: int = 0,
+    diverged_fraction: int = 0,
     source_count: int = 1,
     flags: int = 0,
     row_count: int = ROW_COUNT,
@@ -118,7 +119,7 @@ def encode_column(
     if mid_tick is None:
         return _HEADER.pack(
             MAGIC, VERSION, flags | FLAG_NO_MID, 0, 0, epoch_ms,
-            0, row_count, 1, 0, 0, 0, tier, 0, source_count,
+            0, row_count, 1, 0, 0, 0, tier, diverged_fraction, source_count,
         )
 
     base_tick = mid_tick - row_count // 2
@@ -142,7 +143,7 @@ def encode_column(
     header = _HEADER.pack(
         MAGIC, VERSION, flags, 0, 0, epoch_ms,
         base_tick, row_count, min(max(scale_ref, 1), MAX_U16), mid_tick,
-        len(entries), min(dropped, MAX_U16), tier, 0, source_count,
+        len(entries), min(dropped, MAX_U16), tier, diverged_fraction, source_count,
     )
     return header + b"".join(_ENTRY.pack(addr, size) for addr, size in entries)
 

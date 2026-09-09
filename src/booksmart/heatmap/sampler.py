@@ -51,12 +51,16 @@ _MONOTONE_FLAGS = FLAG_RESYNC | FLAG_SATURATED | FLAG_SUSPECT | FLAG_DIVERGED
 class _TierState:
     """One tier's open bucket: its sizes, how many sources fed it, its flags."""
 
-    __slots__ = ("bucket", "flags", "levels", "mid_tick", "seen_states", "sources")
+    __slots__ = (
+        "bucket", "diverged_sources", "flags", "levels", "mid_tick",
+        "seen_states", "sources",
+    )
 
     def __init__(self) -> None:
         self.bucket: int | None = None
         self.levels: dict[tuple[int, int], int] = {}
         self.sources = 0
+        self.diverged_sources = 0
         self.flags = 0
         self.mid_tick: int | None = None
         self.seen_states: list[SeedState] = []
@@ -66,6 +70,7 @@ class _TierState:
         self.bucket = bucket
         self.levels = {}
         self.sources = 0
+        self.diverged_sources = 0
         self.flags = 0
         self.mid_tick = None
         self.seen_states = []
@@ -427,6 +432,8 @@ class ColumnSampler:
                 for key, size in keyed.items():
                     tier_state.levels[key] = tier_state.levels.get(key, 0) + size
                 tier_state.sources += 1
+                if flags & FLAG_DIVERGED:
+                    tier_state.diverged_sources += 1
                 tier_state.flags |= flags & _MONOTONE_FLAGS
                 tier_state.seen_states.append(state)
                 if mid_tick is not None:
@@ -469,6 +476,17 @@ class ColumnSampler:
         # A-D25: bit1 only when EVERY source was unseeded, because one seeded
         # source in the window makes "never seeded" false. bit5 is the honest
         # middle state and it already exists.
+        # The share of OBSERVED sources that diverged, not of expected ones, so
+        # a short bucket is not diluted by slots it never had. The floor of 1
+        # keeps any divergence distinguishable from none, which is also what
+        # makes an unset byte an exact legacy discriminator. D532 stage 2.
+        # budget: four lines, and the last sentence is the Q2 argument.
+        diverged_fraction = (
+            max(1, round(255 * tier_state.diverged_sources / tier_state.sources))
+            if tier_state.diverged_sources
+            else 0
+        )
+
         seen = tier_state.seen_states
         if seen and all(s is SeedState.UNSEEDED for s in seen):
             flags |= FLAG_UNSEEDED
@@ -481,6 +499,7 @@ class ColumnSampler:
             levels=[(side, tick, size) for (side, tick), size in rolled.items()],
             scale_ref=self._scale_ref,
             tier=tier,
+            diverged_fraction=diverged_fraction,
             source_count=min(tier_state.sources, MAX_U16),
             flags=flags,
             row_count=self._row_count,
