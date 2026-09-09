@@ -5556,3 +5556,39 @@ look longer than the decisions I could actually act on.
 
 **Destination:** `tasks/lessons.md` for the working rule; `docs/work-inventory.md` **D549** stays
 exactly as the other session wrote it and is not touched from here.
+
+## 2026-09-09, heatmap session: D549's rung is withdrawn, on my own measurement
+
+**The ruling, verbatim:** *"ill continue with your recommendation"*.
+
+**What it answers.** A message reporting the result of the GC 2-tick residue measurement the
+operator had authorised in the same exchange with *"run it"*, and recommending that D549's
+`TEX_ROWS` 8192 / `BAND_ROWS` 4096 be withdrawn rather than built. ES widens from 1,024 to 2,048
+emitted rows and NQ takes a 4-tick row quantum, both free; GC's width is deferred until those are
+live and then decided against a rendering.
+
+**This is the session the item above sent it to.** The peer's item 4 of the fourth message ruled
+that the heatmap width decision is taken where the heatmap work sits, and that is here. So the
+ruling has landed in the session that holds its context, which is what that item asked for.
+
+⚠️ **Per D298 it is MINE on both sides, and the record has to say so.** 8192/4096 was my
+recommendation, ratified by the operator on 2026-09-09 with *"if that your recommendations we'll
+go with it"*. Withdrawing it is equally my recommendation, ratified here. Neither is *the operator
+decided*, and the ratification is not a review: both times they agreed to reasoning I claimed to
+have already done, and the first time that reasoning was wrong.
+
+🔑 **The part worth carrying is that a pre-registered criterion failed, not just an answer.** I had
+stated the test before running the measurement: if GC collapses onto a coarse residue nobody needs
+8,192 rows, and if it does not, ship 8192/4096 for GC's sake. GC did not collapse, so the criterion
+directed me to ship, and I am not shipping. The criterion was wrong because it assumed GC's choice
+had to be made now; once a per-product quantum exists, GC's alternative is a one-line value rather
+than a build, so the rung does not have to be spent to keep the option open. **A criterion fixed in
+advance is worth having and is still only a hypothesis about what will matter.** Say so when it
+breaks, rather than following it because it was written down first.
+
+**Destination:** `docs/work-inventory.md` **D553** holds the decision, the four rejected options
+and the measurement; **D549** carries a supersede marker pointing at it, with its device
+measurement untouched, because the ceiling it established is still true and still the reason the
+rung remains available. The substance is `tasks/heatmap-range-colour-2026-09-05.md` §B6.8, which
+also carries the pull SQL and the wrapper so the numbers survive the scratchpad. **The build is W6
+and is not yet specified**; it needs a plan with a `## Premises` table before any code.
