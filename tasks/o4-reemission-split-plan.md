@@ -295,7 +295,14 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: ✅ **ROUND 6 RETURNED THE FIRST ACCEPT AND THE PLAN IS THROUGH ITS REVIEW GATE.**
+STATUS: 🟡 **THE IMPLEMENTER DISPATCH IS PREPARED AND HELD, NOT YET LAUNCHED.** Everything the
+        leg needs exists and is verified: the worktree at
+        `C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4`, branch `o4-reemission-split` at
+        `402216be`, its project-scoped `opencode.json`, and a route probe that came back alive.
+        The launch is held only on a peer session's production deploy window, because two of the
+        leg's own steps read the live database. **Item `0aaaaa` of `NEXT` carries the four facts
+        a resume cannot re-derive, and the exact launch command.**
+        ✅ **ROUND 6 RETURNED THE FIRST ACCEPT AND THE PLAN IS THROUGH ITS REVIEW GATE.**
         `docs/o4-plan-rev6-review-codex-2026-09-09.md`, committed at `3f31e666` before it
         was read: **ACCEPT, 0 blockers, 0 majors, 3 minors**, against a brief defining a
         pass as no blocker and no major. A single leg at Codex `gpt-6-astra` `xhigh`, the
@@ -799,7 +806,15 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, **rev 7**: the three minors of round 6's ACCEPT, applied. In file order
+LAST UPDATED: 2026-09-09, **the implementer dispatch, prepared and held**: the STATUS block, the
+              stale "neither the worktree nor that file exists yet" sentence in `NEXT`, and the new
+              `NEXT` item `0aaaaa`. A workflow record rather than a revision, so no plan text moved.
+              Before that, 2026-09-09, **rev 7a**: this document's own version header, which still
+              read "Revision 6" after rev 7 shipped, committed at `402216be` together with the new
+              `tasks/o4-implementer-brief.md` and the `.gitignore` block for `opencode.json`.
+              ⚠️ **Rev 7a was itself missing from this field until the dispatch swept it**, which
+              makes it a sixth instance of the shape and the second one inside the same fix.
+              Before that, **rev 7**: the three minors of round 6's ACCEPT, applied. In file order
               they touch the round table, the STATUS block, two boxes inside `REV 6 ITEMS`, `M9`'s
               cell in O4-13, step 7a's ordinal paragraph, §5.5's Status bullet, `LAST UPDATED`,
               `NEXT` and `OPEN`, plus the new `REV 7 ITEMS`. §5.5's bullet is the only one that is a
@@ -867,8 +882,9 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
       never "until a round returns nothing".
       🛠️ **The implementer dispatch, and it is item 0 below.** `opencode/muse-spark-1.3-contributor-free`
       at `--variant xhigh`, in its OWN git worktree, with a project-scoped `opencode.json` carrying an
-      `instructions` array. Neither the worktree nor that file exists yet and both are part of the
-      dispatch. It reads §0 whole, begins at §4 step 0, and stops at step 10b.
+      `instructions` array. ⚠️ **This read "Neither the worktree nor that file exists yet and both
+      are part of the dispatch" until the dispatch was prepared. Both exist now**, and item
+      `0aaaaa` records where. It reads §0 whole, begins at §4 step 0, and stops at step 10b.
       🔎 **The one command that says whether round 6 left anything behind**, kept because a resume
       may land before the report is read:
       `Get-Item docs\o4-plan-rev6-review-codex-2026-09-09.md`. An error there means it died the
@@ -876,6 +892,47 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
       `<scratchpad>/rev6_codex.log`; an empty log is never evidence that it succeeded quietly.
       `e5a9b41e` is named here by the commit after it, the same way `c9f9395d` was named by
       `5c237f35`, because a commit cannot carry its own sha.
+      0aaaaa. 🟡 **THE IMPLEMENTER DISPATCH IS PREPARED AND HELD, 2026-09-09.** The operator's word
+         to proceed is given and the review gate is passed. Everything below exists and is
+         verified; only the launch itself is outstanding. It is held on a peer session's
+         production deploy window, because steps 0b and 8 of this plan read the live database and
+         step 8's diff straddles the entire implementation window: a deploy carrying a migration
+         over `booksmart_data.signals` or the directive tables between those two reads would make
+         that diff meaningless. A container recreate on its own is harmless, since the rows live
+         in the `D:/booksmart-data/pgdata` volume and survive it.
+         **The four facts a resume cannot re-derive:**
+         - **Report path**:
+           `C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4\docs\o4-implementer-report-2026-09-09.md`,
+           inside the worktree. ⚠️ **It is deliberately LEFT IGNORED, which departs from the
+           un-ignore-before-dispatch habit of all six review rounds, and the departure is the
+           whole point.** Step 10b's handover gate requires `git status --porcelain` to be EMPTY,
+           so un-ignoring the report would break a real gate in order to satisfy a habit. That
+           habit exists so a killed leg leaves a VISIBLE partial; the visibility is bought here by
+           naming the exact disk path on this line instead.
+         - **Commit the leg is reading**: **`402216be`**, on branch `o4-reemission-split`. Its
+           citations resolve with `git show 402216be:<path>` and never against the working copy,
+           which moves. That commit carries rev 7a's header fix, the brief, and the `.gitignore`
+           block that ignores `opencode.json` and `.opencode/`.
+         - **Scope**: `tasks/o4-implementer-brief.md`. §0 whole, §1, then §4 steps 0 to 10b, and
+           it STOPS at 10b. It does not run `scripts/deploy.ps1`, does not merge and does not push.
+         - **The one command that shows whether it left anything behind**:
+           `Get-Item "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4\docs\o4-implementer-report-2026-09-09.md"`.
+           An error there means it died before writing anything, the way the rev 2 Codex leg died.
+         ✅ **The route is PROBED ALIVE, not assumed.** `opencode` is `1.18.29` on this host, which
+         corrects the memory's recorded `1.18.27`; `opencode models` lists
+         `opencode/muse-spark-1.3-contributor-free`; and a read-only probe run against the worktree
+         returned the brief's exact title, `STOP at step 10b`, an `AGENTS.md` STOP condition, and
+         `Read` for the global CLAUDE.md section 8 ruling. So all four `instructions` entries and
+         the auto-loaded `AGENTS.md` reach the model.
+         ✅ **The worktree gate is verified honest, before the leg can be blamed for it.**
+         `git check-ignore -q opencode.json` exits **0**, the ignored answer, and
+         `git status --porcelain` returns **0 entries**. Step 10b's empty-status requirement is
+         therefore not pre-broken by the harness. ⚠️ Both of those print NOTHING on a pass, so read
+         the exit code and the count, never the silence.
+         🚀 **The launch command, written out for a cold reader:**
+         ```powershell
+         opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4" -m opencode/muse-spark-1.3-contributor-free --variant xhigh --agent build --auto "<the kickoff prompt>"
+         ```
       0aaaa. ✅ **ROUND 6 RETURNED THE FIRST ACCEPT, 2026-09-09, and rev 7 answers it.**
          `docs/o4-plan-rev6-review-codex-2026-09-09.md`, 211 lines, committed at **`3f31e666`**
          BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
