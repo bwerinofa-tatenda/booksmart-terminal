@@ -1001,6 +1001,37 @@ async def test_seed_oi_baseline_uses_collision_free_symbol_key():
     assert snapshot["oi_coverage"] == 1.0
 
 
+async def test_seed_after_a_long_closure_restores_the_baseline():
+    # A restart inside a holiday weekend is the only time this seed is needed, and it
+    # is exactly when the newest snapshot predates the closure (gc-oi-dark-2026-09-08).
+    closure_age = timedelta(hours=33, minutes=42)
+    repository = _StubOptionsRepository(
+        snapshot={"id": 11, "symbol": "GC", "fetched_at": NOW - closure_age},
+        strike_rows=[
+            {
+                "strike": strike,
+                "expiration": datetime(2026, 8, 21, 17, 30, tzinfo=timezone.utc).isoformat(),
+                "option_type": "call",
+                "open_interest": open_interest,
+            }
+            for strike, open_interest in ((2600.0, 118), (2650.0, 42), (2700.0, 7))
+        ],
+    )
+    engine = OptionsEngine(
+        feed=_GreeksReadyFeed(),
+        config=SimpleNamespace(symbol="GC"),
+        repository=repository,
+    )
+
+    seeded = await engine.seed_oi_baseline(NOW)
+
+    assert seeded == 3, (
+        f"seeded {seeded} of the snapshot's 3 OI-positive strikes from a baseline "
+        f"{closure_age.total_seconds() / 3600:.1f}h old; a stale baseline is what a "
+        "restart during a long closure has, and the alternative to it is zero OI"
+    )
+
+
 # ── reseed_svi: the daily 21/22 UTC reset used to wipe SVI with no re-warm ────
 # D134 / #68. reset_session() zeroes _total_buckets_completed, and nothing put it
 # back, so every product re-entered the 18:00 ET reopen warm-up gated. ES needs
