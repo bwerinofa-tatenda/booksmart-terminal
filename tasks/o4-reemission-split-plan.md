@@ -33,6 +33,7 @@ answers all five:
 | rev 4 | no adjudication | ⚠️ **There is none, for the same reason rev 3 has none.** Rev 5 answers the single-leg report directly |
 | rev 5, `c9f9395d` | `docs/o4-plan-rev5-review-opus-2026-09-09.md` (`0e34e4f7`) | **REJECT, 0 blockers, 1 major, 7 minors.** ⚠️ **SINGLE LEG at Opus 5 `xhigh`, a DELTA review of rev 5's six edit sites, and a PARTIAL**: it died on an Opus weekly limit at the top of axis 2, so its closure audit never ran. Axis 1 and axis 3 are complete in it. Brief `tasks/o4-rev5-review-brief.md` |
 | rev 5 | no adjudication | ⚠️ **There is none, for the same reason rev 3 and rev 4 have none.** Rev 6 answers the single-leg report directly |
+| rev 6, `2d614248` | `docs/o4-plan-rev6-review-codex-2026-09-09.md` | 🚀 **RUNNING, no verdict yet.** ⚠️ **SINGLE LEG at Codex `gpt-6-astra` `xhigh`, not a council**, and the first outside-family read this plan has had. **FOUR axes**, because round 5's unrun closure audit is folded in as axis 3. Brief `tasks/o4-rev6-review-brief.md` (`8e0154a2`) |
 
 ⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
 Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
@@ -285,9 +286,17 @@ STATUS: rev 5 is REJECTED and **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`**, 
         `docs/o4-plan-rev4-review-opus-2026-09-09.md`, committed at `b6cf729a` before it
         was acted on: **REJECT, 0 blockers, 1 major, 5 minors**. All six are fixed and
         ticked in `REV 5 ITEMS` below.
+        🚀 **ROUND 6 IS DISPATCHED and it is RUNNING**, a single leg at Codex
+        `gpt-6-astra` `xhigh` on the operator's ratification of my recommendation, over
+        rev 6 pinned at `2d614248`. Its brief is `tasks/o4-rev6-review-brief.md`
+        (`8e0154a2`) and its report is
+        `docs/o4-plan-rev6-review-codex-2026-09-09.md`. It carries FOUR axes, because
+        round 5's unrun axis 2 is folded in as its axis 3. Dispatch record and the four
+        facts a resume cannot re-derive: `NEXT` item 0aaa.
         ⛔ **NOTHING IS IMPLEMENTED AGAINST REV 6 UNTIL IT HAS BEEN REVIEWED.** Five
         rounds, five rejections, and every round has found something an implementer
-        would have hit. **What finishes round 5's axis 2 is the one open call; see OPEN.**
+        would have hit. **Round 5's axis 2 is no longer an open call**; it is axis 3 of
+        round 6, and OPEN records the reasoning.
         ✅ **Round 5's major is independently re-verified in this session, not taken on
         the leg's word, and its arithmetic was CORRECTED.** O4-13's T table labels `T1`,
         `T1b` and `T9` `(extend)` as well as `T4`, so rev 5's "exactly one extend" was
@@ -696,7 +705,11 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, **rev 6**: the eight findings of round 5's partial single leg, applied.
+LAST UPDATED: 2026-09-09, **round 6's dispatch**: the STATUS block, `NEXT` item 0aaa and `OPEN`,
+              recording a single Codex `gpt-6-astra` `xhigh` leg running against `2d614248` on a
+              four-axis brief. Nothing else in the file moves; this is a workflow record, not a
+              revision. Before that, **rev 6**: the eight findings of round 5's partial single leg,
+              applied.
               In file order they touch this header and the "what changed" section, the round table,
               the STATUS block, §3's preamble, step 7a (two paragraphs, both replaced by tables),
               step 11a (the expected-output line and the "saves you" clause) and §5.5's Status
@@ -746,17 +759,67 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`, one file, 285 insertions against 72 deletions,
-      pushed. The next action is the OPEN item: decide who finishes round 5's axis 2, the closure
-      audit that never ran, and then dispatch round 6 on rev 6.**
-      ⛔ **Nothing is implemented against rev 6 until a round returns a verdict on it.**
-      ⛔ **BOTH review routes are closed as of 2026-09-09 and that is why this is an operator
-      question rather than my call.** `opus-*` is out of weekly quota until 2026-09-12 8pm
-      Africa/Harare, and `fable-*` needs the operator's word every time (ruling 2026-09-08). A
-      Sonnet or Haiku leg is not an option: the global rule routes review to a strong model, and
-      four rounds have shown this plan's defects sit inside commands rather than in prose.
+NEXT: **rev 6 is WRITTEN, COMMITTED at `e5a9b41e`, sha-recorded at `2d614248`, and ROUND 6 IS
+      DISPATCHED AND RUNNING against it. The next action is to wait for the leg, then read its
+      report and either write rev 7 or, on a pass, dispatch the implementer.**
+      ⛔ **Nothing is implemented against rev 6 until round 6 returns a verdict on it.**
+      🔎 **The one command that says whether the leg left anything behind:**
+      `Get-Item docs\o4-plan-rev6-review-codex-2026-09-09.md`. An error there means it died the
+      way the rev 2 Codex leg died, with nothing on disk. Its transcript is
+      `<scratchpad>/rev6_codex.log`; an empty log is never evidence that it succeeded quietly.
       `e5a9b41e` is named here by the commit after it, the same way `c9f9395d` was named by
       `5c237f35`, because a commit cannot carry its own sha.
+      0aaa. 🚀 **REVIEW ROUND 6 WAS DISPATCHED, 2026-09-09, as a SINGLE LEG at Codex
+         `gpt-6-astra` `xhigh`.** Not a council. It is the first outside-family read this plan has
+         had: rounds 1 to 5 were all reviewed by Anthropic models, so this leg's blindness to their
+         reasoning is a property of the transport rather than of its discipline.
+         ✅ **The operator ratified a recommendation of MINE, and it is recorded that way (D298).**
+         Both Claude-side routes were closed on the day (`opus-*` out of weekly quota until
+         2026-09-12 8pm Africa/Harare, `fable-*` needing their word every time), so the four options
+         went to them and they took the one I marked recommended. **The Codex quota had been
+         reserved for the code review at step 10b and that reservation is now spent here**, on the
+         reasoning that implementation has not started and Opus resets long before 10b arrives, so
+         10b can take the Opus leg instead.
+         **The four facts a resume cannot re-derive:**
+         - **Report path**: `docs/o4-plan-rev6-review-codex-2026-09-09.md`. Un-ignored in
+           `.gitignore` BEFORE the dispatch and confirmed with `git check-ignore -q <path>`
+           returning exit **1**, the not-ignored answer. ⚠️ That command prints NOTHING on a pass,
+           so read the exit code and not the silence (RB1). Two further paths,
+           `docs/o4-plan-rev6-review-opus-2026-09-09.md` and
+           `docs/o4-plan-rev6-review-fable-2026-09-09.md`, are named to the leg as OFF LIMITS and
+           are deliberately **not** un-ignored, because neither leg was authorised.
+         - **Commit the leg is reading**: **`2d614248`**, which is rev 6's sha record; rev 6's
+           substance is `e5a9b41e` at 285 insertions against 72 deletions, and `2d614248` adds 12
+           against 3 of sha record only. Findings cite line numbers against `2d614248`, so resolve
+           a citation with `git show 2d614248:tasks/o4-reemission-split-plan.md` rather than by
+           opening the working copy, which will have moved.
+         - **Scope**: the brief is `tasks/o4-rev6-review-brief.md`, committed at **`8e0154a2`**
+           with the `.gitignore` line, before the dispatch. **FOUR axes** in a fixed order, one
+           more than round 5 had. Axis 1 is a BLIND cold read of rev 6's eight changed sites,
+           written to the report before round 5's report is opened. Axis 2 is the closure audit of
+           round 5's eight findings. **Axis 3 is the INHERITED closure audit of round 4's six
+           findings against rev 5's fixes, which round 5 was given and never ran**, and the brief
+           orders it finished ahead of axis 4 if the budget runs short, because a regression check
+           can be re-run cheaply by anyone and an inherited closure audit cannot. Axis 4 is the
+           regression check, and it includes an independent re-derivation of the **40**, which is
+           the number rev 6 overruled its own reviewer on. The brief carries the run-the-commands
+           instruction with an allow-list and an exhaustive deny-list, the secrets rules, the
+           off-limits sibling paths, the three-part Bash preflight, and the verdict stamp.
+         - **The one command that reveals whether it left anything behind**:
+           `Get-Item docs\o4-plan-rev6-review-codex-2026-09-09.md`.
+         ⚠️ **The incremental-write clause is the highest-risk item in this dispatch and the brief
+         says so.** `codex exec -o <path>` renders the report from the FINAL message, so a run
+         killed before its final message writes nothing at all: that is how the rev 2 Codex leg
+         lost **179,168 tokens** with zero output on 2026-09-08. This dispatch does not use `-o`.
+         It runs `codex exec --model gpt-6-astra -c model_reasoning_effort=xhigh
+         --approve-for-me`, prompt piped in from the scratchpad and output redirected with
+         `cmd /c` so PowerShell does not reorder native stderr, and the brief orders the leg to
+         create and append its own report file. ⚠️ **`-s workspace-write` and `--approve-for-me`
+         are MUTUALLY EXCLUSIVE** (`error: the argument '--sandbox <SANDBOX_MODE>' cannot be used
+         with '--approve-for-me'`, exit 2). Do not pass both.
+         ✅ **The route was probed alive before the dispatch, not assumed**: `codex --version`
+         answered `codex-cli 0.153.4` at exit 0, and a throwaway `codex exec` returned
+         `ROUND6_LEG_ALIVE` at exit 0 on 18,038 tokens.
       0aa. ✅ **ROUND 5'S PARTIAL REPORT IS SAVED AND ANSWERED, 2026-09-09.**
          `docs/o4-plan-rev5-review-opus-2026-09-09.md`, 401 lines, committed at **`0e34e4f7`**
          BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
@@ -1043,22 +1106,30 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: ⛔ **ONE THING IS GENUINELY OPEN AND IT IS AN OPERATOR QUESTION: who finishes round 5's axis 2,
-      the closure audit that never ran.** It is the only axis of the three that did not complete, and
-      it is the one that reads round 4's report back against rev 5's six fixes and grades each
-      CLOSED / NOT CLOSED / CLOSED WRONG. Nothing else in this file depends on the answer, so rev 6
-      was written without it.
-      **Why it cannot be re-dispatched on my own authority.** The Opus **weekly** limit that killed
-      the leg resets **2026-09-12, 8pm Africa/Harare**, so another `opus-*` leg before then is not
-      available. The alternative is a `fable-*` leg, and the standing ruling of 2026-09-08 is that
-      one needs the operator's word **every time**. Their existing allowance runs the other way, that
-      *"if fable limits run out you can continue from where it left off with opus max"*, and it does
-      not read in reverse. So the three options are: wait for 09-12 and run it on Opus; ask the
-      operator for a Fable leg; or fold axis 2 into round 6's brief as an extra axis, which is
-      cheapest but audits rev 5's fixes through the lens of rev 6 rather than blind.
+OPEN: ✅ **THE ONE OPEN ITEM IS ANSWERED AND ROUND 6 IS RUNNING. Nothing is open.** The question was
+      who finishes round 5's axis 2, the closure audit that never ran, which reads round 4's report
+      back against rev 5's six fixes and grades each CLOSED / NOT CLOSED / CLOSED WRONG. **The
+      operator ratified a recommendation of mine (D298): spend the reserved Codex leg on round 6
+      now, with axis 2 folded in as an extra axis.** It is `NEXT` item 0aaa, and in round 6's brief
+      it is **axis 3**, ordered ahead of the regression checks if the budget runs short.
+      **Why the reservation was released.** The Codex quota had been held for the post-implementation
+      code review at step 10b. Implementation has not started, and the Opus weekly limit resets
+      **2026-09-12, 8pm Africa/Harare**, long before step 10b arrives, so 10b takes the Opus leg
+      instead and nothing is lost by spending Codex here. Their exact words on the option:
+      *"Spend the reserved Codex leg on round 6 instead of step 10b."*
+      **What the other three options were, so a resume does not re-argue them.** Wait for 09-12 and
+      run it on Opus, which costs three days on a plan that is otherwise ready. Ask for a `fable-*`
+      leg, which needs the operator's word every time (ruling 2026-09-08) and whose own limit had
+      killed round 3's leg B the same week. Or a weaker model, which the global routing rule
+      excludes and which five rounds argue against, since every one found its worst defect inside a
+      command rather than in the prose.
+      ⚠️ **The cost of folding it in, stated rather than hidden: axis 3 audits rev 5's fixes through
+      the lens of rev 6 rather than blind.** The brief mitigates that by ordering axis 1 blind and
+      first, and by warning that rev 6 has since edited two of round 4's six sites again, so a fix
+      can have been correct in rev 5 and broken in rev 6.
       ⚠️ **A dead leg is RE-DISPATCHED, never resumed.** A resume replays the context that ran it out
-      of quota, and retries get less likely rather than more. The re-dispatch also gets a fresh
-      brief pinned to rev 6's commit, because the subject has moved under it.
+      of quota, and retries get less likely rather than more. That is why round 6 is a fresh brief
+      pinned to `2d614248` rather than a continuation of round 5's leg.
       ✅ **NOTHING IS BLOCKING otherwise, and round 5's shape was DECIDED rather than left open.**
       It was a
       **narrow delta review, not a fifth full round**: `opus-phase-reviewer` at `xhigh` over the six
@@ -1078,6 +1149,10 @@ OPEN: ⛔ **ONE THING IS GENUINELY OPEN AND IT IS AN OPERATOR QUESTION: who fini
       unspent, probed alive 2026-09-09 (`COUNCIL_LEG_ALIVE`, exit 0, 18,221 tokens) and billed to the
       ChatGPT account rather than the Claude quota; that quota is reserved for the post-implementation
       code review at step 10b, which is where a different model family is worth most.
+      ⚠️ **That last sentence is RETRACTED and is history: the Codex leg is SPENT, on round 6.** The
+      reservation was released the same day on the reasoning in the top of this field, and step 10b
+      takes the Opus leg instead. The paragraph above is kept as written because it is the record of
+      round 5's shape, and only its closing clause has been overtaken.
       🔑 **And one thing is NOT open, because five rounds have measured it: the highest-yield
       instrument here is not another reader.** Rev 3's two blockers were invisible to reading and
       took one paste each; rev 4's seven `RB` findings came from running its own blocks; round 4's
