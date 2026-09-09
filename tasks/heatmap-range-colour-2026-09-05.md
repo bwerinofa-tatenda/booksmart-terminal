@@ -41,14 +41,34 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         negative because the CLIENT binds, not because the book does: `BAND_ROWS`
         is one client-wide stride, so NQ at 4096 zeroes `DRIFT_BUDGET` and
         `ring.write` refuses the column outright. GC and ES are unchanged too.
-LAST UPDATED: 2026-09-09 15:10Z, W10 answered and NQ's width settled at 2048 by
-D546, so this document has **no live item left**. The deploy is COMPLETE and
-verified, D527; the reseed capture ran on a holiday control, D524, and again on a
-live RTH book. The W10 row in `tasks/post-deploy-measurements-2026-09-01.md`
-carries the coverage tables, the production `dropped` corroboration and the three
-rejected recovery paths. One question returns to the operator and is NOT decided
-here: whether the heatmap may require an 8192-row texture, which is a
-device-support call.
+        🔀 **D546's ONE OPEN QUESTION IS NOW ANSWERED AND IT REOPENS THE WIDTH:
+        the operator's device answers `MAX_TEXTURE_SIZE` 16384, not the 8192
+        this file and D426/D514 had all been quoting. D549.** The quoted figure
+        was a decision row rather than a reading, and it was the whole of the
+        device risk. Measured on the integrated Iris Xe that Chrome actually
+        selects, not the discrete GPU also present, so it is the conservative
+        number. **Two further measurements invert the cost argument.** A bigger
+        texture re-derives LESS often, because `DRIFT_BUDGET = TEX_ROWS -
+        BAND_ROWS` doubles with it: NQ falls from 1.14 rebuilds a day to 0.38 to
+        0.00, and the MB/day falls with it even though each rebuild doubles in
+        size. And zoom-out smoothness is not the texture's job at all: display
+        binning in `priceBins.ts` already ships, already merges up to 64 ticks a
+        drawn row, and is aligned on absolute tick index so a pan or a re-derive
+        never re-cuts the bins. **So range and smoothness do not trade against
+        each other, and the recommendation is `TEX_ROWS` 8192 with `BAND_ROWS`
+        4096, with 16384 rejected on headroom rather than on capability.**
+        ⛔ **NOTHING IS BUILT: no constant is changed and D549 is a
+        recommendation awaiting the operator.**
+LAST UPDATED: 2026-09-09 16:05Z, W10 answered by D546 and its one deferred
+question answered by **D549**, which reopens the width on measurement. The deploy
+is COMPLETE and verified, D527; the reseed capture ran on a holiday control,
+D524, and again on a live RTH book. The W10 row in
+`tasks/post-deploy-measurements-2026-09-01.md` carries the coverage tables, the
+production `dropped` corroboration and the three rejected recovery paths; D549
+carries the device probe, the allocation test at all three rungs and the
+re-derive replay with its pre-09-07 control. **The live item is a decision, not
+work: the operator picks the rung.** Probe scripts and the mid series are
+archived under `docs/heatmap-snapshot-2026-09-09-rth/`.
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
