@@ -473,13 +473,10 @@ class ColumnSampler:
         if tier_state.sources < expected:
             flags |= FLAG_PARTIAL  # recomputed here, never inherited
 
-        # A-D25: bit1 only when EVERY source was unseeded, because one seeded
-        # source in the window makes "never seeded" false. bit5 is the honest
-        # middle state and it already exists.
         # The share of OBSERVED sources that diverged, not of expected ones, so
         # a short bucket is not diluted by slots it never had. The floor of 1
         # keeps any divergence distinguishable from none, which is also what
-        # makes an unset byte an exact legacy discriminator. D532 stage 2.
+        # makes an unset byte an exact legacy discriminator. D538.
         # budget: four lines, and the last sentence is the Q2 argument.
         diverged_fraction = (
             max(1, round(255 * tier_state.diverged_sources / tier_state.sources))
@@ -487,6 +484,9 @@ class ColumnSampler:
             else 0
         )
 
+        # A-D25: bit1 only when EVERY source was unseeded, because one seeded
+        # source in the window makes "never seeded" false. bit5 is the honest
+        # middle state and it already exists.
         seen = tier_state.seen_states
         if seen and all(s is SeedState.UNSEEDED for s in seen):
             flags |= FLAG_UNSEEDED
