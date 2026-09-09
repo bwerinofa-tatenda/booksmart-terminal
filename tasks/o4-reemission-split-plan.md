@@ -1,21 +1,30 @@
 # Plan: O4 re-emission split (record and do not send)
 
-**Revision 6**, 2026-09-09. Written in the orchestrating session on Opus 5, against the eight findings
-of `docs/o4-plan-rev5-review-opus-2026-09-09.md`: one major and seven minors, **no blocker**, from a
-single leg at Opus 5 `xhigh` scoped to rev 5's six edit sites. ⚠️ **That leg is a PARTIAL: it
-completed axis 1 and axis 3 and died on an Opus weekly limit at the top of axis 2, so the closure
-audit against round 4's report never ran.** Implementer:
+**Revision 7**, 2026-09-09. Written in the orchestrating session on Opus 5, against the three minors
+of `docs/o4-plan-rev6-review-codex-2026-09-09.md`: **no blocker and no major**, from a single leg at
+Codex `gpt-6-astra` `xhigh` over rev 6 pinned at `2d614248`. ✅ **That round is the first ACCEPT in
+six rounds, so this is the first revision of this plan to have passed its review gate** and rev 7's
+three edits are courtesy fixes rather than the price of another round. Implementer:
 `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`, in its own git worktree. The brief
-that produced round 5 is `tasks/o4-rev5-review-brief.md`.
+that produced round 6 is `tasks/o4-rev6-review-brief.md`; the implementer's own brief is
+`tasks/o4-implementer-brief.md`.
 
-**Five revisions are superseded, and none is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
+⚠️ **This line read "Revision 6" until rev 7a, and that was a FIFTH instance of the shape the last
+four rounds kept finding: a fix that did not sweep its second copy.** Rev 7 wrote its own
+`What changed in rev 7` section, its round-table row, its `REV 7 ITEMS` block and its whole STATUS
+block, and left the document's own version number reading 6. **Nothing downstream depended on it,
+and that is exactly why it survived**: a version number is read by people and by no command, so no
+gate in this repo could have caught it and none did. Bump this line in the same commit as the
+revision it names.
+
+**Six revisions are superseded, and none is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
 was `opus-planner` at `max`, 2026-09-08; rev 3 was written in the orchestrating session on Opus 5
 against `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` under "Rev 3 scope, in order", to the
 brief `tasks/o4-revision-brief.md`; rev 4 was written in the same session against the rev 3 report
 plus a run of all 46 of this plan's PowerShell blocks; rev 5 was written in the same session against
-the rev 4 report. Read any of them with
-`git show <sha>:tasks/o4-reemission-split-plan.md`. All five were rejected on review, and this file
-answers all five:
+the rev 4 report; rev 6 was written in the same session against the rev 5 report. Read any of them
+with `git show <sha>:tasks/o4-reemission-split-plan.md`. **Five of the six were rejected on review
+and the sixth was accepted**, and this file answers all six:
 
 | round | reports | verdict |
 |---|---|---|

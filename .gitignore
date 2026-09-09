@@ -81,6 +81,15 @@ Thumbs.db
 # MSYS/Cygwin crash dumps, e.g. du.exe.stackdump from the Git Bash tooling.
 *.stackdump
 
+# opencode's project-scoped config and its local state. A leg routed to the
+# opencode CLI runs in its own worktree and needs an `opencode.json` at that
+# worktree's ROOT, because that is the only place it is read from. Ignored
+# rather than tracked so the harness never counts as work: the O4 implementer's
+# step 10b handover gate requires `git status --porcelain` to be EMPTY, and an
+# untracked config file at the root would fail a gate that is otherwise honest.
+opencode.json
+.opencode/
+
 docs/*
 !docs/prompt-hash-provenance.md
 !docs/golden-config-provenance.md
