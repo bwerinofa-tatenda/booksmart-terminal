@@ -350,11 +350,13 @@ TOOLS: ⚠️ **Two different sessions wrote this file and they had different to
        used: it has silently no-opped on this host four times in two weeks and its false answer is a
        false CLEAN. Every command written into §4 is still an instruction for the IMPLEMENTER, never
        a record that the planner ran it.
-DONE: rev 3 is committed path-scoped as the single commit that carries this block; recover its sha
-      with `git log -1 --format=%H -- tasks/o4-reemission-split-plan.md`. Rev 1 is recoverable whole
-      at `git show fc68947d:tasks/o4-reemission-split-plan.md`, and rev 2 at the commit before this
-      one on the same path. No source, test or script file has been touched: rev 3 is a plan
-      revision and nothing else.
+DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertions and 255
+      deletions, pushed to `origin/main`. This line was added by the commit after it, which is why
+      `08dd02c4` itself does not name its own sha. Rev 1 is recoverable whole at
+      `git show fc68947d:tasks/o4-reemission-split-plan.md` and rev 2 at
+      `git show 08dd02c4^:tasks/o4-reemission-split-plan.md`. No source, test or script file has
+      been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
+      returned `0 on changed lines` before the commit.
 NEXT: two things, and the FIRST is a decision that is not mine to take.
       1. **Review round 3, or not.** Rev 1 and rev 2 were each rejected by a council, and rev 3 has
          been read by nobody but its author. The operator decides whether a third round runs and
