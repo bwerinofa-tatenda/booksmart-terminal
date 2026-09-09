@@ -68,7 +68,7 @@ def _product_spec():
         root_symbol="GC",
         tick_size=0.1,
         # Neither the codec default 1024, which is also the double's, nor the
-        # 2048 GC and NQ ship: a fixture equal to either is vacuous (W5 M6).
+        # 2048 all three products ship: either is vacuous (W5 M6, D553).
         heatmap_band_rows=1536,
     )
 
@@ -1267,9 +1267,9 @@ def test_emit_row_carries_the_frame_and_its_header_counters() -> None:
 def test_the_stored_band_is_each_frames_own_width() -> None:
     """One narrow row and one wide row, so no constant satisfies both.
 
-    W5 gave GC and NQ a 2,048-row band while ES keeps 1,024, so the archive
-    holds both widths and ``band_ticks`` is the index saying which one a
-    row's bytes are in. The arm above cannot pin that: both of its frames sit
+    The band is a per-product spec value, so the archive holds whatever width
+    the frame in hand declares and ``band_ticks`` is the index saying which
+    one a row's bytes are in. The arm above cannot pin that: both frames sit
     at the codec default, so asserting the default is vacuous there and
     writing the module constant back into ``_heatmap_emit`` passes it.
     """
