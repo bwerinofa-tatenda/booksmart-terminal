@@ -12,7 +12,7 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, step 3 of 6
+**STATUS:** IN PROGRESS, step 4 of 6
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -42,19 +42,36 @@ the implementation, its premises, and the two premise corrections the implementa
   `test_h4_floor_is_inert_when_the_product_declares_no_minimum` are mutation killers for the
   code step 3 writes, not red-first evidence. Step 4 is what earns them.
 
+- **Step 3, green, `f0f24a5a`.** All five edits in one commit over six paths. Verified before
+  committing: `7826 passed, 1 skipped, 26 deselected` on the full suite at exit 0, and
+  `ruff check --no-cache src scripts tests` clean. The seven failures the first full run
+  returned are all in that count; see the fixture note below.
+  ⚠️ **Three fixture files were widened in the same commit and that is a BEHAVIOUR-driven test
+  edit, not change-detector evidence.** `test_emission_wiring.py` (5 failures),
+  `test_construction_wiring.py` (1) and `test_llm_slot_budget.py` (1) all put `value_area_low`
+  three ticks under the 3372.5 entry, so each built a five-tick GC stop against a thirty-tick
+  floor: every one of them was silently exercising the exact defect D548 names, and all seven
+  logged `primary=H4_RISK_UNDER_MIN_T1`. They now carry `3369.0`, a 37-tick stop. D497 only
+  reads a test edit as change-detector evidence once a PREFACTOR has been shown
+  behaviour-preserving; this is the green step, where an assert moving because behaviour moved
+  is the expected thing.
+
 **NEXT**
-Step 3, green. Four edits in one commit, and the fourth is the one that is easy to miss:
-1. `emission._geometry_fails` gains a `min_t1_ticks` parameter and the floor predicate, placed
-   after the sub-tick check and before the monotonicity loop, returning `"H4_RISK_UNDER_MIN_T1"`.
-2. `orchestrator.py:1967-1992`, the adapter, passes `min_t1_ticks` from `_geometry_params()`.
-3. `emission._SNAPSHOT_FIELDS` gains `entry`, `stop`, `targets`, and the false comment at
-   `emission.py:56-58` is corrected.
-4. `scripts/replay_emission_decision.py:211` is a THIRD `EmissionInputs` caller and is wired in
-   the same commit. Left on the inert default it would replay history reporting the gate did not
-   fire where it would have, which is the false-clean direction again.
-Then `achieved_r` on each target dict at `orchestrator.py:3782-3793`.
-Command: `$env:PYTHONPATH="src"; python -m pytest tests -q` and
-`python -m ruff check --no-cache src scripts tests`.
+Step 4, mutate at the seam the caller observes. Two survivors are already DERIVED and are
+closed by writing tests, before any mutant is applied:
+1. **No SHORT arm on the floor gate.** `abs(entry - stop)` mutated to `entry - stop` survives
+   today: for a SHORT the difference is negative, so the gate would fire on every SHORT and no
+   test would notice. The file has the precedent, `test_h4_short_targets_not_monotone`, which
+   exists because branch coverage on 2026-08-20 showed the SHORT arm of the monotone loop had
+   never been taken.
+2. **The adapter wiring is unpinned.** No test runs `_decide_emission_safely` end to end
+   against a floored GC signal, so `min_t1_ticks=0` in the adapter survives. `orchestrator.py`
+   `_decide_emission_safely` swallows every exception and returns `None`, so an adapter bug is
+   silent, which is the false-clean direction.
+Then apply, kill and revert, each reported: `<` to `<=`; the reason code swapped for
+`H4_GEOMETRY`; `min_t1_ticks * tick` to `min_t1_ticks`; `"entry"` dropped from
+`_SNAPSHOT_FIELDS`; `achieved_r` reading `multiple` instead of the price.
+Command: `$env:PYTHONPATH="src"; python -m pytest tests/signals tests/ai -q`.
 
 **DECIDED**
 - ⛔ **The gate reads `risk < min_t1_ticks * tick` directly. It does NOT re-derive the condition
@@ -106,7 +123,25 @@ Command: `$env:PYTHONPATH="src"; python -m pytest tests -q` and
   change creates.
 
 **OPEN**
-- Nothing blocking. Two forward gates are recorded in step 6 rather than left open here.
+- Nothing blocking the implementation. Two forward gates are recorded in step 6 rather than
+  left open here, and step 3 turned up a THIRD, below.
+- ⛔ **NEW, found while wiring step 3: the LOW risk cap and the minimum-T1 floor are mutually
+  unsatisfiable on all three products, so option (b) suppresses every cap-compliant LOW
+  signal.** `construction.py:68-111` gives `low_risk_cap_ticks` 5 / 2 / 12 against
+  `min_t1_ticks` 30 / 10 / 75 for GC / ES / NQ, so the cap is strictly under the floor
+  everywhere. A LOW-tier stop that satisfies its own cap has `risk <= cap < floor` by
+  arithmetic and now fails H4 with `H4_RISK_UNDER_MIN_T1`.
+  🔑 **This is a real change in behaviour, not a double negative, because the cap is telemetry
+  today and the floor is not.** `low_stop_too_wide` becomes an H11 FAIL only under
+  `enforce_construction`, and `config/profiles/gc.yaml:23` is `archetype_construction: shadow`
+  while `:22` is `emission_decision: enforce`; D447 measured 52 of 54 LOW signals already
+  breaching the cap with none of them declined for it. So before this change nothing about a
+  LOW stop suppressed anything, and after it the floor does.
+  It does not reopen the ruling: a five-tick GC stop whose T1 sits thirty ticks out is the
+  untradeable geometry D548 exists to reject, whatever tier declared it. What it needs is a
+  named gate, because the mechanism says the two parameters cannot both be met and neither was
+  chosen with the other in view. Goes in step 6 as the third forward gate. The measured half,
+  how many of P2's four GC floored signals were LOW tier, is step 5's query.
 
 ---
 
