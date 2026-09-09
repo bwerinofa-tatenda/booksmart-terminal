@@ -609,7 +609,7 @@ def test_coarse_base_tick_follows_the_last_source() -> None:
      (FLAG_DIVERGED, "DIVERGED"), (FLAG_RESYNC, "RESYNC")],
 )
 def test_coarse_flag_aggregation_ors_the_monotone_bits(bit: int, name: str) -> None:
-    """A-D25. Bits 0/2/3/4 are 'something went wrong in this window'."""
+    """A-D25, and stage 2's byte 37, which counts one of these four alone."""
     book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
     flags = 0
     sampler = _sampler(book, extra_flags=lambda: flags)
@@ -620,6 +620,10 @@ def test_coarse_flag_aggregation_ors_the_monotone_bits(bit: int, name: str) -> N
 
     column, _ = _by_tier(out, 1)[0]
     assert column.flags & bit, f"{name} ORs across sources"
+    frame = [f for f, _, k in out if k == 1][0]
+    assert frame[37] == (64 if bit == FLAG_DIVERGED else 0), (
+        f"byte 37 counts DIVERGED alone, and this window carried {name}"
+    )
 
 
 def test_coarse_partial_is_recomputed_and_never_inherited() -> None:
@@ -721,6 +725,32 @@ def test_the_header_only_frame_carries_the_diverged_fraction() -> None:
     assert len(frame) == 40
     assert decode_column(frame).flags & FLAG_NO_MID
     assert frame[37] == 64
+
+
+def test_the_fraction_divides_by_observed_sources_not_expected_ones() -> None:
+    """HC1b stage 2. A short bucket is not diluted by slots it never had."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, extra_flags=lambda: FLAG_DIVERGED)
+    out: list[tuple[bytes, int, int]] = []
+    # One sample at epoch second 3 closes tier-1 bucket 0 holding one source of
+    # an expected four, which is the only shape the two denominators differ on.
+    sampler.sample(3000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    frame = [f for f, _, k in out if k == 1][0]
+    decoded = decode_column(frame)
+    assert decoded.source_count == 1
+    assert decoded.flags & FLAG_PARTIAL, "the short bucket this arm turns on"
+    assert frame[37] == 255, "1 of 1 observed; over the expected 4 it reads 64"
+
+
+def test_the_live_frame_never_carries_the_diverged_fraction() -> None:
+    """HC1b stage 2. byte 37 is a tier roll-up and a live frame is not one."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    sampler = _sampler(book, extra_flags=lambda: FLAG_DIVERGED)
+
+    frame = sampler.sample(0)
+    assert decode_column(frame).flags & FLAG_DIVERGED, "the source did diverge"
+    assert frame[37] == 0, "a live frame carrying it would disagree with history"
 
 
 # mid, scale_ref and the seed states
