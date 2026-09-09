@@ -206,11 +206,25 @@ REV 4 ITEMS: ⏳ **IN PROGRESS. Every box below is a finding from
                              implementer's own fault. RUN as written from a `.ps1`:
                              `defs 0 calls 0` at exit 0, which is the correct
                              PRE-step-1 answer
-             [ ] F3  MAJOR   step 7's mutation pass: give it a command, `PYTHONPATH`,
+             [x] F3  MAJOR   step 7's mutation pass: give it a command, `PYTHONPATH`,
                              and an expected output separating a kill from a
                              collection error; make the killer column resolvable
-             [ ] F7  MAJOR   step 11b's flag verify: `foreach` over all three
+                             REWRITTEN as 7a/7b/7c. 7a numbers the arms mechanically
+                             with `--collect-only -q`, so `T0 arm 3` resolves without
+                             counting by eye; 7b carries `$env:PYTHONPATH="src"` inline
+                             and a four-row exit-code table; 7c proves the revert.
+                             MEASURED on this host: a real failure is `1 failed` at exit
+                             **1**, a collection error is `Interrupted: 1 error during
+                             collection` at exit **2**. That is the discriminator rev 3
+                             had no way to express, and it is why all seventeen mutants
+                             could have reported killed with nothing executed.
+                             The 7a idiom was RUN against `tests/test_broadcast_gates.py`
+                             and printed `arm 1` to `arm 6` in definition order
+             [x] F7  MAJOR   step 11b's flag verify: `foreach` over all three
                              containers, and a labelled `.Count` so silence is not a pass
+                             RUN against the live stack: three labelled lines, all
+                             `running`, and `suppress_env_lines = 0`. Prints a COUNT and
+                             never a value, so it stays inside the secrets rule
              [ ] F1  MINOR   step 1a's "with nothing added", and O4-13's
                              "by construction" that rests on it
              [ ] F2  MINOR   step 5's `<n>` enumeration: six tests, and the sixth
@@ -3432,11 +3446,78 @@ git log --oneline -1
 git status --porcelain
 ```
 
-Expected before you start and after you finish: `git status --porcelain` prints nothing.
+Expected before you start and after you finish: a sha, then `git status --porcelain` prints nothing.
+**Here a blank second line is the pass, and that is only safe because `git log --oneline -1` above it
+cannot legitimately print nothing.** If the sha is missing too, the shell is dead and neither line
+means anything.
+
+**7a. Resolve the killer to a pytest node id. Do this per mutant, and do not count by eye.** O4-13's
+`killed by` column names arms (`T0 arm 3`, `T3 arm 1`), and an arm is the **nth test function in
+definition order** in the file that O4-13's test table gives for that `T`. Read the file off the test
+table; do not remember it. Then number the arms mechanically:
+
+```powershell
+$env:PYTHONPATH="src"; $i=0
+python -m pytest <the file from the T table> --collect-only -q |
+  Where-Object { $_ -match '::' } | ForEach-Object { $i++; Write-Output ("arm " + $i + " = " + $_) }
+```
+
+Measured on this host 2026-09-09 against `tests/test_broadcast_gates.py`, this prints `arm 1 =` to
+`arm 6 =`, one node id per line, in definition order. ⛔ **If the count of arms printed does not match
+what O4-13's table expects for that `T`, STOP (S5).** You are about to mutate against a test file
+that is not the one the mutant was written for, and every subsequent kill would be measuring the
+wrong thing.
+
+**Two rows already carry a test NAME rather than an arm** (`M9b` and `M11`, plus `M8b`'s `T9` and
+`M8`'s `T1b`, both of which the table names outright). Use the name directly; it is unambiguous and
+needs no numbering.
+
+**7b. Apply one mutant, run its killer, read the exit code.**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest "<the node id from 7a>" -q
+Write-Output ("pytest_exit = " + $LASTEXITCODE)
+```
+
+⛔ **`$env:PYTHONPATH="src"` is on the command, not set once earlier, and it is the whole of this
+step's correctness.** It is process-scoped, and your shell almost certainly starts a fresh
+`powershell.exe` per call, so nothing survives from step 6. **Without it the editable install
+resolves `booksmart` to a DIFFERENT REPOSITORY** (§0.1, and `AGENTS.md` says the same), the mutant
+you just wrote into this worktree's `src/booksmart/...` is never imported, and it has no effect on
+the code under test.
+
+🔑 **Read the exit code, never the fact that "something went wrong". They are different answers and
+only one of them is a kill.** Measured on this host 2026-09-09:
+
+| what you see | exit | what it means |
+|---|---|---|
+| `1 failed`, and the failing test is the one you named | **1** | ✅ **KILL.** This is the only passing outcome |
+| `1 passed` | 0 | ⛔ **SURVIVING MUTANT. STOP (S5).** Report it with the output; do not weaken the mutant |
+| `Interrupted: <k> errors during collection`, or the word `error` in the summary | **2** | ⛔ **NOT A KILL, and nothing was measured.** The module did not import. The usual cause is a missing `PYTHONPATH`; the second is that your mutant is not valid Python. Fix the run and repeat the mutant |
+| nothing at all | (blank) | ⛔ dead shell (§0.1 item 3). Re-run in the other shell before believing anything |
+
+⚠️ **The third row is the reason this step was rewritten in rev 4, and it is worth understanding
+rather than obeying.** Rev 3 said only "confirm it fails" with no command and no expected output. A
+missing `PYTHONPATH` produces a **collection error**, which is a non-zero exit that reads exactly
+like "the test fails" — so **all seventeen mutants report as killed while nothing was executed**, and
+the pass produces a complete-looking mutation record. That is the same false-clean direction as a
+`ruff` run without `--no-cache` (§0.1) and a dead shell, both of which this plan defends against
+elsewhere; step 7 was the one place the defence was missing.
+
+**7c. Revert, and prove the revert.**
+
+```powershell
+git checkout -- <the file you mutated>
+Write-Output ("dirty_files = " + @(git status --porcelain).Count)
+```
+
+Expected `dirty_files = 0` before the next mutant. A non-zero count means a mutant is still in the
+tree and every later result is measured against corrupted code.
 
 Record the outcome as a `## Mutation record` table appended to this file: mutant id, the file and
-line mutated, the test that failed, and its assertion message. ⛔ **A surviving mutant is a STOP.**
-Do not weaken the mutant; report it with the test output.
+line mutated, **the node id you ran**, the `pytest_exit` value, the test that failed, and its
+assertion message. ⛔ **A surviving mutant is a STOP.** Do not weaken the mutant; report it with the
+test output. **Seventeen rows, one per mutant in O4-13's table, counted rather than remembered.**
 
 ---
 
@@ -3913,13 +3994,30 @@ the count**. Do not build a theory of which commands get refused.
 **Verify:**
 
 ```powershell
-docker inspect booksmart-booksmart-1 --format '{{.Created}}'
-(docker inspect booksmart-booksmart-1 | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'AI_SUPPRESS_FIRST_LOOP*' }
+foreach ($c in @("booksmart-booksmart-1","booksmart-booksmart-es-1","booksmart-booksmart-nq-1")) {
+  Write-Output ($c + " = " + (docker inspect $c --format '{{.Created}}|{{.State.Status}}'))
+}
+Write-Output ("suppress_env_lines = " + @((docker inspect booksmart-booksmart-1 | ConvertFrom-Json).Config.Env |
+  Where-Object { $_ -like 'AI_SUPPRESS_FIRST_LOOP*' }).Count)
 ```
 
-Expected: a fresh `Created` on all three product containers, and **no** `AI_SUPPRESS_FIRST_LOOP_*`
-line, which means the default `True` is in force. A line appearing here means something set it in
-`.env.prod` and the rule may be off.
+Expected: **three** labelled lines, each with a `Created` stamp from the last few minutes and
+`running`; then exactly `suppress_env_lines = 0`, which means nothing set the variable and the
+default `True` is in force. `suppress_env_lines = 1` means something set it in `.env.prod` and the
+rule may be off — read the name only, never the value, per the secrets rule.
+
+⛔ **A BLANK line where `suppress_env_lines` should be is a FAILURE, not a pass.** This is the
+correction rev 4 made to this step and it is the reason the block looks the way it does. Rev 3 ran
+the bare `Where-Object` pipeline, whose pass was **empty output** — so a dead shell, a renamed
+container, `docker` not running, or one typo in the wildcard all printed exactly nothing, and every
+one of them read as *the default `True` is in force*. That is the deploy check for a rule that
+decides what a trader receives, failing in the direction that says the rule is ON when the deploy may
+have turned it OFF. The labelled `@( ).Count` makes the count print whatever it is, so silence can
+only mean the shell. §0.4 rule 6 requires this everywhere, and §0.1 item 3 is the general case.
+
+⚠️ **Rev 3 also promised "a fresh `Created` on all three product containers" from a command that
+inspected ONE.** The `foreach` above is the plan's own idiom from §5.4 route 1 check 4, which had it
+right; this step is now consistent with it.
 
 ---
 
