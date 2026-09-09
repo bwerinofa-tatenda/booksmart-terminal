@@ -197,8 +197,8 @@ def resolve_option_expiry_datetime(
 ) -> datetime:
     """Resolve an option's expiry instant from its parsed components.
 
-    Weeklies use the exact nth-week weekday computation; monthlies use the
-    third-Friday rule. Both anchor to the exchange-local termination wall time.
+    Weeklies use the exact nth-week weekday computation; monthlies use the OG
+    termination rule. Both anchor to the exchange-local termination wall time.
     """
     if parsed.get("is_weekly"):
         exp_date = weekly_expiry_date(

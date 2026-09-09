@@ -554,9 +554,9 @@ class GCContractCalendar(ContractCalendar):
         Not the same rule as ``calculate_expiry`` above, which is the FUTURES
         last trade date on the 3rd-to-last business day: for the December 2026
         contract the two are 2026-11-24 and 2026-11-25, so the futures rule is
-        one business day wrong as a substitute. Nor the same as
-        ``options.feeds.config.resolve_option_expiration``, which falls back to
-        the third Friday of the CONTRACT month and is 22 days out for OGV6.
+        one business day wrong as a substitute. As of step 1,
+        ``options.feeds.config.resolve_option_expiration`` delegates here, so the
+        two agree; it used to apply the CONTRACT month's third Friday (22 days).
 
         Measured: this reproduces both monthly chains the system has ingested,
         OGQ6 on 2026-07-28 and OGV6 on 2026-09-24, the second having walked
