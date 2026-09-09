@@ -292,7 +292,8 @@ STATUS: ✅ **ROUND 6 RETURNED THE FIRST ACCEPT AND THE PLAN IS THROUGH ITS REVI
         pass as no blocker and no major. A single leg at Codex `gpt-6-astra` `xhigh`, the
         first outside-family read this plan has had, over rev 6 pinned at `2d614248`, on a
         four-axis brief at `tasks/o4-rev6-review-brief.md` (`8e0154a2`). Cull 18 raw to 3
-        verified. **Rev 7 closes all three minors** and they are ticked in `REV 7 ITEMS`
+        verified. **Rev 7 closes all three minors AND IS COMMITTED AT `8f904898`**, one
+        file, 205 insertions against 61 deletions, and they are ticked in `REV 7 ITEMS`
         below; none of them was the price of the pass.
         ✅ **ROUND 5'S UNRUN CLOSURE AUDIT IS FINISHED.** It ran as round 6's axis 3 and
         graded round 4's six findings **6 CLOSED, 0 NOT CLOSED, 0 CLOSED WRONG** against
@@ -847,8 +848,10 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
 NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REVIEW GATE IS PASSED
-      AND THE NEXT ACTION IS THE IMPLEMENTER DISPATCH, not a seventh round.** Rev 7 is committed and
-      the commit after it fills in its sha, the same shape as every revision before it.
+      AND THE NEXT ACTION IS THE IMPLEMENTER DISPATCH, not a seventh round.** Rev 7 is committed at
+      **`8f904898`**, one file, 205 insertions against 61 deletions, named here by the commit after
+      it, the same way `e5a9b41e` was named by `2d614248` and `c9f9395d` by `5c237f35`, because a
+      commit cannot carry its own sha. **That is the revision the implementer reads.**
       ⛔ **Do not open another review round on rev 7.** Its three edits are minors on a plan that has
       already passed, and a round exists to gate a rejection, not to re-confirm an accept. The
       standing rule "nothing is implemented until a round returns a verdict" is SATISFIED; it was
