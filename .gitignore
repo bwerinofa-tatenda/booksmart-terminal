@@ -138,6 +138,7 @@ docs/*
 !docs/market-brief-pipeline.html
 !docs/signal-generation-pipeline.html
 !docs/gutter-contention.html
+!docs/half-hours.html
 !docs/emission-decision.md
 !docs/emission-threshold-recommendation-2026-09-01.md
 !docs/bias-surface-l2-review.md

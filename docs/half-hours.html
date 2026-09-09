@@ -1,0 +1,1050 @@
+<title>Forty-Six Half Hours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root {
+  --paper:    #F1F3F2;
+  --surface:  #FAFBFA;
+  --sunken:   #E7EBEA;
+  --ink:      #16262A;
+  --ink-2:    #52686E;
+  --ink-3:    #7C8F94;
+  --rule:     #C7D2D1;
+  --rule-2:   #DDE4E3;
+  --signal:   #B0501C;
+  --signal-w: #EBD9CC;
+  --cool:     #35707F;
+  --cool-w:   #D6E3E5;
+
+  --f-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --f-body:    "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --f-mono:    "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --measure: 66ch;
+  --wide:    1040px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:    #0F1A1D;
+    --surface:  #16262A;
+    --sunken:   #132125;
+    --ink:      #DFE8E6;
+    --ink-2:    #9AB0B4;
+    --ink-3:    #708589;
+    --rule:     #2C4046;
+    --rule-2:   #22343A;
+    --signal:   #DD8546;
+    --signal-w: #3A2418;
+    --cool:     #63A2B2;
+    --cool-w:   #14313A;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper:    #0F1A1D;
+  --surface:  #16262A;
+  --sunken:   #132125;
+  --ink:      #DFE8E6;
+  --ink-2:    #9AB0B4;
+  --ink-3:    #708589;
+  --rule:     #2C4046;
+  --rule-2:   #22343A;
+  --signal:   #DD8546;
+  --signal-w: #3A2418;
+  --cool:     #63A2B2;
+  --cool-w:   #14313A;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.col { max-width: var(--measure); }
+
+/* ---------- masthead ---------- */
+
+.masthead {
+  padding: 56px 0 32px;
+  border-bottom: 1px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.eyebrow {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+
+h1 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(2.6rem, 7vw, 4.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.standfirst {
+  font-family: var(--f-display);
+  font-size: clamp(1.08rem, 2.1vw, 1.32rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 56ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  margin-top: 6px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 34px;
+  margin-right: 34px;
+  border-right: 1px solid var(--rule-2);
+}
+.fact:last-child { border-right: 0; padding-right: 0; margin-right: 0; }
+
+.fact dt {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.fact dd {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: 17px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* ---------- sections ---------- */
+
+section { padding: 52px 0 0; }
+
+h2 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(1.6rem, 3.4vw, 2.15rem);
+  line-height: 1.14;
+  letter-spacing: -0.014em;
+  margin: 0 0 6px;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+h3 {
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.005em;
+  margin: 32px 0 8px;
+}
+
+.kicker {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 0 0 14px;
+}
+
+p { margin: 0 0 18px; }
+.col p:last-child { margin-bottom: 0; }
+
+strong { font-weight: 600; }
+
+.num {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.94em;
+  font-weight: 500;
+}
+
+/* ---------- ridge chart ---------- */
+
+.chart-block {
+  margin: 30px 0 0;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+  padding: 20px 0 16px;
+}
+
+.chart-scroll { overflow-x: auto; padding-bottom: 6px; }
+.chart-scroll svg { display: block; min-width: 760px; width: 100%; height: auto; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding-top: 14px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.swatch { width: 13px; height: 9px; display: inline-block; }
+
+figcaption {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 74ch;
+  padding-top: 12px;
+}
+
+/* ---------- tables ---------- */
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 34px;
+  margin-top: 28px;
+}
+
+.tbl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1.5px solid var(--ink);
+  padding-bottom: 7px;
+  margin-bottom: 0;
+}
+.tbl-head h3 { margin: 0; font-family: var(--f-display); font-size: 1.32rem; font-weight: 600; }
+.tbl-head .sub {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.t-wrap { overflow-x: auto; }
+
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+
+th {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: right;
+  padding: 10px 8px 8px 0;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+th:first-child, td:first-child { text-align: left; padding-left: 0; width: 1.6em; }
+th.l, td.l { text-align: left; }
+
+td {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--rule-2);
+  white-space: nowrap;
+}
+td:last-child, th:last-child { padding-right: 0; }
+
+tbody tr:last-child td { border-bottom: 1px solid var(--rule); }
+
+.rank { color: var(--ink-3); font-size: 11px; }
+.dim  { color: var(--ink-3); }
+.hot  { color: var(--signal); font-weight: 600; }
+
+.bar-cell { width: 74px; padding-right: 0 !important; }
+.bar { height: 7px; background: var(--sunken); display: block; position: relative; }
+.bar i { display: block; height: 100%; background: var(--cool); }
+.bar i.hi { background: var(--signal); }
+
+.quiet {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--rule);
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+.quiet b {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+/* ---------- pull ---------- */
+
+.pull {
+  margin: 34px 0;
+  padding: 22px 0 22px 26px;
+  border-left: 3px solid var(--signal);
+  font-family: var(--f-display);
+  font-size: clamp(1.2rem, 2.6vw, 1.5rem);
+  line-height: 1.38;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+/* ---------- comparison strip ---------- */
+
+.premise {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin: 28px 0 8px;
+}
+.premise > div {
+  background: var(--surface);
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.premise .when {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.premise .big {
+  font-family: var(--f-mono);
+  font-size: 30px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.premise .note { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.premise .best .big { color: var(--signal); }
+
+/* ---------- recommendations ---------- */
+
+.recs { margin-top: 24px; display: flex; flex-direction: column; }
+
+.rec {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 236px;
+  gap: 0 24px;
+  padding: 22px 0;
+  border-top: 1px solid var(--rule-2);
+  align-items: start;
+}
+.rec:first-child { border-top: 1px solid var(--ink); }
+.rec:last-child { border-bottom: 1px solid var(--rule); }
+
+.rec-n {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--signal);
+  padding-top: 4px;
+}
+
+.rec-b h3 { margin: 0 0 6px; font-size: 1.02rem; line-height: 1.3; }
+.rec-b p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+.rec-b p .num { color: var(--ink); }
+
+/* Hairlines come from the container background showing through the 1px gap. */
+.rec-k {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--rule-2);
+  border: 1px solid var(--rule-2);
+}
+.rec-k > div {
+  background: var(--surface);
+  padding: 9px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rec-k .k {
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.rec-k .v {
+  font-family: var(--f-mono);
+  font-size: 14.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.rec-k .v.hot { color: var(--signal); }
+
+@media (max-width: 780px) {
+  .rec { grid-template-columns: 26px minmax(0, 1fr); gap: 0 16px; }
+  .rec-k { grid-column: 2; margin-top: 16px; }
+}
+
+/* ---------- limits ---------- */
+
+.limits {
+  margin-top: 26px;
+  border-top: 1px solid var(--ink);
+  padding-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px 40px;
+}
+.limit { font-size: 13.5px; line-height: 1.58; color: var(--ink-2); }
+.limit b {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 500;
+  margin-bottom: 5px;
+}
+
+/* ---------- colophon ---------- */
+
+.colophon {
+  margin-top: 56px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  line-height: 1.8;
+  letter-spacing: 0.03em;
+  color: var(--ink-3);
+  max-width: 78ch;
+}
+
+a { color: var(--signal); }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 620px) {
+  .fact { padding-right: 22px; margin-right: 22px; }
+  .masthead { padding-top: 40px; }
+  .pull { padding-left: 18px; }
+}
+</style>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow">Time-of-day study &middot; GC, ES, NQ &middot; 1 Jun to 8 Sep 2026</div>
+    <h1>Forty-Six Half&nbsp;Hours</h1>
+    <p class="standfirst">The futures day divides into 46 tradeable half-hour slots. They are not
+    interchangeable. The busiest one offers seven times the movement of the quietest, and eleven of
+    your last eighteen entries landed in the bottom third.</p>
+    <dl class="facts">
+      <div class="fact"><dt>Slots</dt><dd>46</dd></div>
+      <div class="fact"><dt>Products</dt><dd>3</dd></div>
+      <div class="fact"><dt>Days per slot</dt><dd>65 to 70</dd></div>
+      <div class="fact"><dt>Minute bars</dt><dd>272,986</dd></div>
+      <div class="fact"><dt>Your entries</dt><dd>18</dd></div>
+    </dl>
+  </header>
+
+  <section>
+    <p class="kicker">The shape of the day</p>
+    <h2>Movement is not spread evenly, and it is not spread randomly</h2>
+    <div class="col">
+      <p>Each bar below is one half-hour slot. Its height is the median move available in the
+      <em>following sixty minutes</em> if you opened a position at that slot's first tick, divided
+      by that product's own typical slot. A bar at 2.0 means twice a normal half hour; a bar at 0.5
+      means half of one.</p>
+      <p>Three things read straight off the picture. All three products share one dominant window
+      around the New York open. Gold has a second peak the indices do not have, in the Shanghai
+      morning. And the mid-morning European hours, where most of your trading has happened, sit
+      below the line on every product.</p>
+    </div>
+
+    <figure class="chart-block">
+      <div class="chart-scroll" id="ridge"></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--signal)"></i> 1.5&times; typical or more</span>
+        <span><i class="swatch" style="background:var(--cool)"></i> below typical</span>
+        <span><i class="swatch" style="background:var(--ink-3)"></i> near typical</span>
+        <span><i class="swatch" style="background:var(--signal-w);border:1px solid var(--signal)"></i> your 18 entries</span>
+      </div>
+      <figcaption>Median 60-minute available move by entry slot, normalised to each product's own
+      median slot so the three are comparable. The gap at 21:00 to 22:00 UTC is the CME
+      maintenance break, drawn as the real gap it is. Ticks beneath the gold row mark where your
+      recorded entries actually fell; taller ticks are two trades in that slot.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <p class="kicker">Method</p>
+    <h2>What was measured, and what it deliberately is not</h2>
+    <div class="col">
+      <p>For every half-hour slot on every day, the entry price is the open of that slot's first
+      minute bar. Over the next sixty minutes the study records the highest high and the lowest
+      low, and takes the larger of the two distances from entry. That is <strong>the move that was
+      available</strong> to a position opened then, whichever way it went.</p>
+      <p>This is deliberately direction-blind. It does not assume you were long or short, and it
+      does not know whether you would have caught the move. It answers one narrow question well:
+      if you open at this time, is there anything there to trade?</p>
+      <p>Contracts are handled by picking the highest-volume instrument per product per day, so the
+      quarterly roll never enters the arithmetic. Every comparison happens inside a single session
+      on a single contract.</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Your premise, tested</p>
+    <h2>Enter the slot before the big one?</h2>
+    <div class="col">
+      <p>The idea was to open in the half hour <em>preceding</em> the highest-return slot, so the
+      position is already on when the move arrives. It is a reasonable instinct and it is worth
+      testing rather than assuming, because the answer is not obvious.</p>
+      <p>On all three products the highest-movement slot is the same: <span class="num">13:30</span>
+      UTC, the New York cash open. Here is what a sixty-minute window buys you from each of the
+      three entry points around it, as a share of what entering at 13:30 itself gives.</p>
+    </div>
+
+    <div class="premise">
+      <div>
+        <span class="when">Enter 12:30 UTC &middot; two slots early</span>
+        <span class="big">40-82%</span>
+        <span class="note">GC keeps 82% of the move, ES 47%, NQ 40%. You are sitting in the quiet
+        half hour before the data, with a live stop and nothing happening.</span>
+      </div>
+      <div>
+        <span class="when">Enter 13:00 UTC &middot; one slot early</span>
+        <span class="big">86-96%</span>
+        <span class="note">GC 96%, ES 92%, NQ 86%. Almost all of it, because the forward hour still
+        covers the open. This is the closest your premise comes to being right.</span>
+      </div>
+      <div class="best">
+        <span class="when">Enter 13:30 UTC &middot; at the move</span>
+        <span class="big">100%</span>
+        <span class="note">The reference. GC <span class="num">22.7</span> pts, ES
+        <span class="num">24.4</span> pts, NQ <span class="num">196</span> pts, and only 3% of days
+        fail to deliver a tradeable move at all.</span>
+      </div>
+    </div>
+
+    <div class="col">
+      <p style="margin-top:24px">So the premise is nearly right and slightly backwards. Being early
+      costs you a little movement and buys you nothing, because <em>which way</em> the move goes is
+      not knowable in advance (next section). Entering early only pays if you already know the
+      direction. If you do not, thirty extra minutes of exposure is thirty minutes in which the
+      market can take your stop before the move you were waiting for even begins.</p>
+      <p>The practical reading: <strong>12:00 to 15:00 UTC is the window</strong>, and anywhere in
+      it is fine. There is no need to time the entry to the minute, and no reward for getting in
+      ahead of it.</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Direction</p>
+    <h2>No slot tells you which way</h2>
+    <div class="col">
+      <p>The same measurement, run again with a symmetric 25 basis point bracket above and below
+      the entry, records which side gets touched first. If any half hour of the day carried a
+      directional tendency, it would show here as a lopsided split.</p>
+      <p>None does. Across all 138 product-slot combinations, the share of days where the upside
+      is touched first ranges from 34% to 63%, centred on 50. The largest gap anywhere is gold at
+      <span class="num">12:00</span> UTC, 57% down-first against 33% up-first, which is about
+      2.1 standard errors. Testing 46 slots, you need roughly 3.3 before it means anything. Nothing
+      comes close.</p>
+    </div>
+
+    <div class="pull">The clock tells you when there is something to trade. It does not tell you
+    what to do. Direction has to come from somewhere else, and until it does, more trades in the
+    right window is not an edge.</div>
+
+    <div class="col">
+      <p>This matters more than it looks, because it is the reason the "enter early" instinct
+      cannot work. A position opened before a move is a directional bet by construction. With no
+      directional signal, it is a coin flip held through the noisiest part of the day.</p>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">The ranking</p>
+    <h2>Where the movement actually is</h2>
+    <div class="col">
+      <p>Median available move over the sixty minutes from each entry slot, ranked. <em>vs typ</em>
+      is that slot against the product's own median. <em>Hit</em> is the share of days delivering
+      at least 25 basis points, roughly the size of a normal stop.</p>
+    </div>
+
+    <div class="tables" id="tables"></div>
+  </section>
+
+  <section>
+    <p class="kicker">Your record</p>
+    <h2>Eleven of eighteen entries in the quietest window of the day</h2>
+    <div class="col">
+      <p>All eighteen recorded positions are gold. Grouped by the half hour they were opened in,
+      they cluster hard: <strong>eleven fell between 07:00 and 10:30 UTC</strong>, which is 09:00
+      to 12:30 your time and 10:00 to 13:30 on the platform clock. Those eleven produced one
+      winner and <span class="num">&minus;575.77</span>.</p>
+      <p>That window's median available move on gold is about <span class="num">9.9</span> points
+      per hour. Your median stop is about <span class="num">12.1</span> points.
+      <strong>The stop is larger than the entire move the slot typically produces.</strong> There
+      is no version of that trade that works, regardless of direction, entry technique or
+      conviction.</p>
+      <p>The bracket test makes it starker. Enter gold at <span class="num">10:00</span> UTC and on
+      70% of days neither a 25bp target nor a 25bp stop is touched within the hour; the position
+      simply sits there. At <span class="num">09:00</span> it is 63%. At
+      <span class="num">13:00</span> and <span class="num">13:30</span> it is 3%.</p>
+      <p>Two of the eighteen entries fell inside the 12:00 to 15:00 window, both at 12:00. The
+      two-minute platform checks you describe are, on this evidence, not the problem on their own.
+      They are a symptom of watching a market that is not doing anything, during hours when it
+      reliably does not.</p>
+    </div>
+
+    <div class="t-wrap" style="margin-top:26px;max-width:640px">
+      <div class="tbl-head">
+        <h3>Your 18 entries by slot</h3>
+        <span class="sub">Gold &middot; 13 Aug to 8 Sep 2026</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th class="l">UTC</th><th class="l">Local</th><th>Trades</th><th>Wins</th>
+            <th>Net</th><th>GC move avail.</th>
+          </tr>
+        </thead>
+        <tbody id="mine"></tbody>
+      </table>
+    </div>
+    <figcaption style="max-width:640px">Net is US dollars. <em>GC move available</em> is the median
+    60-minute move for that slot from the table above, in gold points, for comparison against a
+    stop of roughly 12.</figcaption>
+  </section>
+
+  <section>
+    <p class="kicker">What follows from it</p>
+    <h2>Six changes, in the order they matter</h2>
+
+    <div class="recs">
+
+      <div class="rec">
+        <div class="rec-n">01</div>
+        <div class="rec-b">
+          <h3>Trade two windows, not the whole day</h3>
+          <p>The primary window holds the top slots for all three products, and it is the one you
+          have almost never traded. The secondary window is gold only, the Shanghai morning, and it
+          runs at 1.7 to 1.8 times a typical slot with a 91 to 94% hit rate.</p>
+        </div>
+        <div class="rec-k">
+          <div><span class="k">Primary, all products</span><span class="v hot">12:00-15:00 UTC</span></div>
+          <div><span class="k">Same window, your platform</span><span class="v">15:00-18:00</span></div>
+          <div><span class="k">Secondary, gold only</span><span class="v">00:30-01:30 UTC</span></div>
+        </div>
+      </div>
+
+      <div class="rec">
+        <div class="rec-n">02</div>
+        <div class="rec-b">
+          <h3>Stop trading 07:00 to 10:30 UTC</h3>
+          <p>Not because your direction was wrong there, but because there was nothing to be right
+          about. This single change removes most of your record without requiring you to improve at
+          anything, and it takes the worst of the losses with it.</p>
+        </div>
+        <div class="rec-k">
+          <div><span class="k">Entries removed</span><span class="v">11 of 18</span></div>
+          <div><span class="k">Losses removed</span><span class="v hot">-575.77</span></div>
+          <div><span class="k">Wins given up</span><span class="v">1</span></div>
+        </div>
+      </div>
+
+      <div class="rec">
+        <div class="rec-n">03</div>
+        <div class="rec-b">
+          <h3>Size the stop to the slot</h3>
+          <p>Twelve gold points is a whole typical move at 09:00 and barely half of one at 13:30. A
+          fixed stop across a day whose movement varies seven-fold is a different trade at every
+          hour while feeling like the same one. Take the slot's median from the table and set the
+          stop as a fraction of it, not as a habit.</p>
+        </div>
+        <div class="rec-k">
+          <div><span class="k">Gold 09:00, vs typical</span><span class="v">0.83x</span></div>
+          <div><span class="k">Gold 13:30, vs typical</span><span class="v hot">2.08x</span></div>
+          <div><span class="k">Your stop, every hour</span><span class="v">12.1 pts</span></div>
+        </div>
+      </div>
+
+      <div class="rec">
+        <div class="rec-n">04</div>
+        <div class="rec-b">
+          <h3>Treat the clock as a filter, never as a signal</h3>
+          <p>Nothing here says which way to go, and the data says clearly that no half hour does.
+          Across every product and every slot the up-first share sits on a coin flip. The clock's
+          only job is to stop you opening positions when there is no move to catch. Direction still
+          needs a reason, and "I have been watching it for two minutes" is not one.</p>
+        </div>
+        <div class="rec-k">
+          <div><span class="k">Product-slot pairs tested</span><span class="v">138</span></div>
+          <div><span class="k">Up-first share, range</span><span class="v">34% to 63%</span></div>
+          <div><span class="k">Slots with a direction</span><span class="v hot">0</span></div>
+        </div>
+      </div>
+
+      <div class="rec">
+        <div class="rec-n">05</div>
+        <div class="rec-b">
+          <h3>Pick the product to match the window</h3>
+          <p>Gold runs on two clocks, Shanghai and New York. The indices run on one. In the Asian
+          session there is no index case for trading at all; in the same hours gold is the only
+          instrument moving. After 12:00 UTC that reverses and the indices are the sharper
+          instrument.</p>
+        </div>
+        <div class="rec-k">
+          <div><span class="k">Asian session, gold</span><span class="v hot">1.7-1.8x</span></div>
+          <div><span class="k">Asian session, ES / NQ</span><span class="v">0.9-1.2x</span></div>
+          <div><span class="k">Peak, NQ vs gold</span><span class="v">2.9x / 2.1x</span></div>
+        </div>
+      </div>
+
+      <div class="rec">
+        <div class="rec-n">06</div>
+        <div class="rec-b">
+          <h3>Fix the holding time before anything else about entries</h3>
+          <p>That spread on a single account is not a strategy with variation in it, it is the
+          absence of an exit rule. The measurement window here is sixty minutes for a reason: it is
+          long enough for the move to develop and short enough to be a decision. Start there.</p>
+        </div>
+        <div class="rec-k">
+          <div><span class="k">Your shortest hold</span><span class="v">13 min</span></div>
+          <div><span class="k">Your longest hold</span><span class="v hot">669 min</span></div>
+          <div><span class="k">Window measured here</span><span class="v">60 min</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Limits</p>
+    <h2>What this study cannot tell you</h2>
+    <div class="limits">
+      <div class="limit"><b>The window is short</b>
+        ES and NQ minute coverage before June 2026 is structurally partial, between 9 and 313 bars
+        a day against roughly 1,100 after. All three products therefore run from 1 June. Gold's
+        ranking is near-identical between this window and its full history, top eight slots the
+        same set in the same order, which is the check that the short window is not distorting the
+        result.</div>
+      <div class="limit"><b>20:30 UTC is excluded</b>
+        Its forward hour runs into the CME break, so it gets thirty minutes of measurement rather
+        than sixty and its number is not comparable to the rest. It is genuinely quiet, but it is
+        not the ranked result the raw table appears to show.</div>
+      <div class="limit"><b>Adjacent slots are noise</b>
+        At 65 to 70 days per slot, a small difference between neighbouring half hours means
+        nothing. A two-fold difference does. Read the shape, not the ordering within a cluster.</div>
+      <div class="limit"><b>Availability is not profit</b>
+        This measures the move that existed, not the move you could have taken. Real fills slip,
+        and they slip most in exactly the slots ranked highest here. A wider spread at 13:30 eats
+        into an edge measured on mid prices.</div>
+      <div class="limit"><b>It knows nothing about news</b>
+        The study is time-of-day only. Most of why 12:30 to 13:30 UTC looks the way it does is
+        scheduled economic releases, and it cannot separate a slot that is reliably busy from one
+        distorted by a handful of large days.</div>
+      <div class="limit"><b>Eighteen trades is eighteen trades</b>
+        The personal findings are directional, not conclusive. The slot cluster and the
+        stop-versus-move mismatch are structural enough to act on now; the win rate inside them is
+        not yet a measurement of anything.</div>
+      <div class="limit"><b>The platform's own signals agree, and London is the weakest block
+        on both measures</b>
+        BookSmart emitted 70 tracked signals between 1 and 9 September, and two independent
+        measures rank the same block last. Counting only the 53 signals whose second target
+        genuinely sits at 2R, <b>07:00 to 12:00 UTC returns 2 of 19, or 11%</b>, against 36% for
+        13:00 to 15:00 and 45% overnight. By the separate question of whether price ran further in
+        the signal's own direction than against it, measured from the fill rather than from
+        emission, that same London block returns <b>5 of 21</b> against 11 of 17 for New York.
+        Both point the way recommendation 02 does, so it no longer rests on the personal record
+        alone. The gap between London and every other block is 24.8 points, or about two standard
+        errors, and London was named before any of these outcomes were computed rather than picked
+        out afterwards as the worst of four.</div>
+      <div class="limit"><b>The ladder is not flat, so a single benchmark does not fit it</b>
+        A driftless walk that stops at 1R reaches a target at <i>k</i>R one time in
+        <i>1+k</i>. That gives one in three only when the target really sits at 2R, and on 17 of
+        the 70 signals it does not: a minimum-distance floor pushes the first target out, each
+        later target follows at least one risk-unit behind it, and the second target ends up
+        anywhere from 2R to <b>13.5R</b>. In the extreme case the three targets sit three ticks
+        apart from each other, thirty ticks from entry, still labelled 1R, 2R and 3R. Any count of
+        "reached 2R" across the whole sample is therefore mixing several different questions.</div>
+      <div class="limit"><b>Scored against its own ladder, the platform has not beaten a coin
+        flip and has not clearly lost to one either</b>
+        Summing the correct benchmark signal by signal gives 22.0 expected hits against
+        <b>17 observed</b>, which is 1.3 standard errors low. On the 53 clean signals alone it is
+        14 against 17.7 expected, or 1.1 low. Measured a third way, the entry beat its own adverse
+        excursion in 27 of 60 filled cases against a 50% null. No measure has found an edge, and
+        none of the shortfalls is large enough to call a loss. The one contrast that does reach the
+        conventional threshold is the London block, which on its own sits about 2.1 standard errors
+        <b>below</b> no directional skill at all. Read the ranking above as a statement about where
+        movement is available, not as evidence that trading it has paid.</div>
+    </div>
+  </section>
+
+  <p class="colophon">
+    Source: <span class="num">public.minute_bars</span>, front-month by daily volume, 1 June to 8
+    September 2026. Entries from <span class="num">booksmart_data.journal_positions</span>, 18
+    positions on XAUUSD.pro mapped to GC. All times UTC unless labelled; local is UTC+2, platform
+    clock is UTC+3 (Europe/Athens). Gold quoted in points at roughly $4,350, ES at roughly 7,530,
+    NQ at roughly 29,500, so 25 basis points is about 10.9 gold points, 18.8 ES points and 74 NQ
+    points.
+  </p>
+</div>
+
+<script>
+const SLOTS = [0,30,60,90,120,150,180,210,240,270,300,330,360,390,420,450,480,510,540,570,600,630,
+               660,690,720,750,780,810,840,870,900,930,960,990,1020,1050,1080,1110,1140,1170,1200,
+               1230,1320,1350,1380,1410];
+
+const VS = {
+  GC: [1.30,1.72,1.79,1.39,1.15,1.34,0.96,0.88,0.83,0.87,1.23,1.35,1.23,0.99,0.92,1.04,1.09,0.90,
+       0.84,0.91,0.82,0.94,0.98,1.33,1.66,1.73,2.06,2.08,1.74,1.48,1.72,1.25,1.08,0.94,0.94,0.97,
+       0.95,1.01,0.95,0.81,0.62,0.42,0.90,0.70,0.94,1.35],
+  ES: [1.12,1.00,0.91,0.90,0.74,0.72,0.65,0.65,0.72,0.72,0.77,0.90,0.89,0.93,0.81,1.00,1.13,0.79,
+       0.83,0.75,0.87,1.05,1.00,1.09,1.29,1.24,2.40,2.65,2.46,2.18,2.04,1.60,1.48,1.51,1.35,1.29,
+       1.16,1.20,1.33,1.43,0.89,0.48,1.09,0.62,0.81,1.03],
+  NQ: [1.35,1.15,1.02,1.02,0.82,0.77,0.66,0.69,0.67,0.77,0.88,1.03,0.90,0.88,0.89,0.99,1.01,0.77,
+       0.83,0.74,0.67,0.88,0.95,1.12,1.33,1.17,2.50,2.88,2.08,1.83,1.78,1.53,1.24,1.24,1.14,0.99,
+       0.87,1.10,1.14,1.15,0.76,0.40,1.01,0.66,0.83,1.20]
+};
+
+/* median 60-minute available move in each product's own points */
+const PTS = {
+  GC: [14.1,19.0,19.6,15.5,12.5,14.6,10.6,9.3,9.3,9.4,13.7,14.4,13.2,10.3,10.2,10.8,11.5,9.5,9.0,
+       9.5,8.6,10.3,10.6,14.3,18.3,18.7,21.9,22.7,18.7,15.8,17.9,13.9,11.6,10.5,10.5,10.5,10.4,
+       10.9,10.4,8.6,6.7,4.4,9.5,7.6,9.9,14.5],
+  ES: [10.5,9.5,8.5,8.3,7.0,6.8,6.0,6.0,6.6,6.6,7.1,8.4,8.3,8.8,7.5,9.3,10.4,7.4,7.8,6.9,8.0,9.8,
+       9.4,10.4,12.1,11.5,22.5,24.4,23.1,20.1,18.9,14.9,13.9,14.0,12.8,12.0,10.8,11.0,12.4,13.3,
+       8.3,4.5,10.3,5.8,7.5,9.5],
+  NQ: [92.0,78.8,69.5,68.5,55.8,51.8,46.0,47.5,45.9,51.5,59.6,69.8,61.8,59.3,59.8,65.8,70.9,52.3,
+       56.5,50.3,45.5,59.3,63.8,77.3,90.3,78.5,168.0,196.3,142.8,126.3,122.3,102.8,86.0,84.5,76.1,
+       67.8,59.5,74.3,80.3,78.3,51.3,26.9,69.5,44.9,56.8,81.3]
+};
+
+const HIT = {
+  GC: [71,91,94,82,63,67,46,36,37,43,64,75,68,47,46,57,54,43,37,40,30,45,48,70,90,85,97,97,82,79,
+       78,69,57,48,48,48,48,52,48,42,23,5,43,34,49,75],
+  ES: [14,11,11,8,3,3,2,3,2,6,2,5,5,9,9,9,11,6,2,0,2,5,15,15,30,27,62,69,63,56,49,35,32,29,19,22,
+       25,27,24,27,16,4,15,5,12,17],
+  NQ: [63,57,45,46,32,30,30,26,29,27,41,44,26,41,30,40,45,24,29,17,17,27,37,52,65,58,93,94,94,93,
+       87,65,58,57,53,42,38,53,54,57,32,7,48,27,29,56]
+};
+
+/* your 18 entries: slot minute -> count */
+const MINE = {90:1, 300:1, 330:2, 420:2, 450:1, 510:2, 540:2, 570:2, 630:2, 720:2, 1020:1};
+
+const MINE_ROWS = [
+  [90,   1, 1,    3.78],
+  [300,  1, 0,  -64.80],
+  [330,  2, 1,   86.60],
+  [420,  2, 0, -176.49],
+  [450,  1, 1,   60.80],
+  [510,  2, 0, -256.37],
+  [540,  2, 0,  -98.61],
+  [570,  2, 0,  -81.80],
+  [630,  2, 0,  -23.30],
+  [720,  2, 1, -146.47],
+  [1020, 1, 0, -192.45]
+];
+
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const shift = (m, h) => hhmm((m + h * 60) % 1440);
+
+/* ---------- ridge chart ---------- */
+(function () {
+  const W = 980, PL = 58, PR = 14;
+  const plotW = W - PL - PR;
+  const rowPlot = 88, rowHead = 20, rowTick = 14, rowGap = 20;
+  const rowH = rowHead + rowPlot + rowTick + rowGap;
+  const products = ["GC", "ES", "NQ"];
+  const names = { GC: "Gold", ES: "S&P 500", NQ: "Nasdaq 100" };
+  const codes = { GC: "GC", ES: "ES", NQ: "NQ" };
+  const MAX = 3.0;
+  const H = rowH * 3 + 42;
+
+  const x = m => PL + (m / 1440) * plotW;
+  const bw = Math.max(4, (30 / 1440) * plotW - 1.6);
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Median available move by half-hour slot for gold, S and P 500 and Nasdaq 100 futures">`;
+
+  /* peak window shading behind everything */
+  s += `<rect x="${x(720)}" y="6" width="${x(930) - x(720)}" height="${rowH * 2 + rowHead + rowPlot - 6}" fill="var(--signal-w)" opacity="0.55"/>`;
+
+  products.forEach((p, ri) => {
+    const top = ri * rowH;
+    const base = top + rowHead + rowPlot;
+
+    s += `<text x="${PL}" y="${top + 12}" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" letter-spacing="0.09em" fill="var(--ink)">${codes[p]}</text>`;
+    s += `<text x="${PL + 30}" y="${top + 12}" font-family="Public Sans, sans-serif" font-size="11" fill="var(--ink-3)">${names[p]}</text>`;
+
+    /* the "typical" reference line at 1.0 */
+    const y1 = base - (1 / MAX) * rowPlot;
+    s += `<line x1="${PL}" y1="${y1}" x2="${W - PR}" y2="${y1}" stroke="var(--rule)" stroke-width="1" stroke-dasharray="2 3"/>`;
+    s += `<text x="${PL - 8}" y="${y1 + 3.5}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--ink-3)">1.0&#215;</text>`;
+    const y2 = base - (2 / MAX) * rowPlot;
+    s += `<text x="${PL - 8}" y="${y2 + 3.5}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--ink-3)">2.0&#215;</text>`;
+
+    /* baseline */
+    s += `<line x1="${PL}" y1="${base}" x2="${W - PR}" y2="${base}" stroke="var(--rule)" stroke-width="1"/>`;
+
+    SLOTS.forEach((m, i) => {
+      const v = VS[p][i];
+      const h = Math.max(1.2, (v / MAX) * rowPlot);
+      const fill = v >= 1.5 ? "var(--signal)" : (v < 1.0 ? "var(--cool)" : "var(--ink-3)");
+      s += `<rect x="${x(m).toFixed(2)}" y="${(base - h).toFixed(2)}" width="${bw.toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}"/>`;
+    });
+
+    /* your entries, beneath the gold row only */
+    if (p === "GC") {
+      Object.entries(MINE).forEach(([m, c]) => {
+        const h = c === 2 ? 10 : 5.5;
+        s += `<rect x="${x(+m).toFixed(2)}" y="${base + 3}" width="${bw.toFixed(2)}" height="${h}" fill="var(--signal)" opacity="0.85"/>`;
+      });
+      s += `<text x="${W - PR}" y="${base + 21}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--signal)">your entries</text>`;
+    }
+  });
+
+  /* hour axis */
+  const axisY = rowH * 3 + 4;
+  s += `<line x1="${PL}" y1="${axisY - 8}" x2="${W - PR}" y2="${axisY - 8}" stroke="var(--ink)" stroke-width="1"/>`;
+  for (let hh = 0; hh <= 24; hh += 3) {
+    const px = x(hh * 60);
+    s += `<line x1="${px}" y1="${axisY - 8}" x2="${px}" y2="${axisY - 3}" stroke="var(--ink-3)" stroke-width="1"/>`;
+    const anchor = hh === 0 ? "start" : (hh === 24 ? "end" : "middle");
+    s += `<text x="${px}" y="${axisY + 9}" text-anchor="${anchor}" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--ink-2)">${String(hh).padStart(2, "0")}:00</text>`;
+  }
+  s += `<text x="${PL}" y="${axisY + 24}" font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="0.09em" fill="var(--ink-3)">UTC &#183; ADD 2H FOR LOCAL, 3H FOR PLATFORM</text>`;
+  s += `<text x="${x(1290)}" y="${axisY + 24}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--ink-3)">CME break</text>`;
+
+  s += `</svg>`;
+  document.getElementById("ridge").innerHTML = s;
+})();
+
+/* ---------- ranked tables ---------- */
+(function () {
+  const meta = {
+    GC: { name: "Gold", code: "GC", unit: "points", dec: 1 },
+    ES: { name: "S&P 500", code: "ES", unit: "points", dec: 1 },
+    NQ: { name: "Nasdaq 100", code: "NQ", unit: "points", dec: 0 }
+  };
+  let out = "";
+
+  ["GC", "ES", "NQ"].forEach(p => {
+    const rows = SLOTS.map((m, i) => ({ m, v: VS[p][i], pts: PTS[p][i], hit: HIT[p][i] }))
+      /* 20:30 gets only half a forward window before the CME break; not comparable */
+      .filter(r => r.m !== 1230);
+
+    const top = [...rows].sort((a, b) => b.pts - a.pts).slice(0, 10);
+    const bottom = [...rows].sort((a, b) => a.pts - b.pts).slice(0, 5);
+    const maxV = Math.max(...rows.map(r => r.v));
+
+    out += `<div>
+      <div class="tbl-head">
+        <h3>${meta[p].name}</h3>
+        <span class="sub">${meta[p].code} &middot; median 60-min move</span>
+      </div>
+      <div class="t-wrap"><table>
+        <thead><tr>
+          <th></th><th class="l">UTC</th><th class="l">Local</th><th class="l">Platform</th>
+          <th>${meta[p].unit}</th><th>vs typ</th><th class="bar-cell"></th><th>Hit</th>
+        </tr></thead><tbody>`;
+
+    top.forEach((r, i) => {
+      const pct = Math.round((r.v / maxV) * 100);
+      out += `<tr>
+        <td class="rank">${String(i + 1).padStart(2, "0")}</td>
+        <td class="l${r.v >= 1.5 ? " hot" : ""}">${hhmm(r.m)}</td>
+        <td class="l dim">${shift(r.m, 2)}</td>
+        <td class="l dim">${shift(r.m, 3)}</td>
+        <td>${r.pts.toFixed(meta[p].dec)}</td>
+        <td>${r.v.toFixed(2)}&#215;</td>
+        <td class="bar-cell"><span class="bar"><i class="${r.v >= 1.5 ? "hi" : ""}" style="width:${pct}%"></i></span></td>
+        <td class="dim">${r.hit}%</td>
+      </tr>`;
+    });
+
+    out += `</tbody></table></div>
+      <div class="quiet"><b>Quietest five &middot; avoid</b>` +
+      bottom.map(r => `${hhmm(r.m)}&nbsp;&nbsp;${r.pts.toFixed(meta[p].dec)}&nbsp;pts&nbsp;&nbsp;${r.v.toFixed(2)}&#215;&nbsp;&nbsp;${r.hit}% hit`).join("<br>") +
+      `</div></div>`;
+  });
+
+  document.getElementById("tables").innerHTML = out;
+})();
+
+/* ---------- your entries table ---------- */
+(function () {
+  const idx = m => SLOTS.indexOf(m);
+  document.getElementById("mine").innerHTML = MINE_ROWS.map(([m, n, w, pnl]) => {
+    const gc = PTS.GC[idx(m)];
+    const quiet = m >= 420 && m <= 630;
+    return `<tr>
+      <td class="l${quiet ? " hot" : ""}">${hhmm(m)}</td>
+      <td class="l dim">${shift(m, 2)}</td>
+      <td>${n}</td>
+      <td class="dim">${w}</td>
+      <td>${pnl > 0 ? "+" : "−"}${Math.abs(pnl).toFixed(2)}</td>
+      <td class="dim">${gc.toFixed(1)}</td>
+    </tr>`;
+  }).join("") +
+  `<tr><td class="l" style="font-weight:600">Total</td><td></td>
+     <td style="font-weight:600">18</td><td class="dim">4</td>
+     <td style="font-weight:600">−889.11</td><td></td></tr>`;
+})();
+</script>
