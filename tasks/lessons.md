@@ -9111,3 +9111,58 @@ Recorded in `AGENTS.md` under the blocked-probes entry alongside the other three
 Related: [[feedback-no-claim-without-a-command]], [[two-sessions-one-working-tree]],
 [[feedback-use-the-existing-instrument]].
 
+## 2026-09-09 - `git pull --autostash` is a `git stash` on a shared tree, and the standing rule does not name it
+
+The rule for this working tree is "commit path-scoped with `git commit -F <msgfile> --only -- <paths>`,
+never `git stash`", because two sessions share one checkout with no branches and a stash moves the
+other session's work out from under it. I ran `git pull --rebase --autostash` to sync before pushing.
+It is a stash. The flag is the whole of what it does.
+
+**What it cost, measured rather than assumed.** The other session had `scratch_msg.txt` staged with
+further unstaged edits on top, which `git status --porcelain` showed as `AM`. After the pull it read
+`A`. Content was intact: `git diff 586791dc -- scratch_msg.txt` returned zero differing lines and the
+file still held its seven lines. **What was destroyed was the staged/unstaged split**, which is not
+content and so does not show up in any diff. The other session's next `git commit` would have taken a
+different snapshot than the one it had staged, and nothing anywhere would have said so.
+
+🔑 **The tell is that the rule was written about a COMMAND and the hazard lives in a FLAG.** Nothing
+in `git pull --rebase --autostash` contains the string the rule forbids, so grepping my own intent
+against the rule returns clean. The same shape reaches `git rebase --autostash`,
+`git merge --autostash`, and `rebase.autoStash=true` in a config file, which is the worst of the four
+because it applies with nothing on the command line at all.
+
+**Read the rule as: nothing may move another session's index.** Sync with `git fetch` and inspect,
+or push and let a rejection tell you to look; both leave the index alone. If a rebase genuinely has
+to happen, the other session's staged state is its own to move.
+
+Related: [[two-sessions-one-working-tree]], [[feedback-commit-and-push-each-task]].
+
+## 2026-09-09 - An estimate I wrote into a spec is a load-bearing claim, and mine went in unrun
+
+`tasks/mech-calendar-plan-2026-09-08.md` step 7 carried an aside of mine reading "the fix is one line
+at `engine.py:542`". Nobody ran it. When the fix came due it needed guards at three consumers
+(`engine.py:822`, `engine.py:933` where `round(None, 4)` raises, and `ai/prompt_builder.py:1796`
+where `f"{None:.0%}"` raises), plus the empty-chain path, and it changes the line the model reads
+from `OI Coverage: 0%` to `n/a`, which is product text and so is not mine to decide alone. One line
+was wrong by every measure including the line number, which D543 had moved to 544.
+
+**AGENTS.md already says an estimate nobody ran is not measured**, in the premises-table bullet, with
+D480 as the worked example: a plan rejected a batch pre-pass on the assertion that a trend costs
+"about two rebuilds", a council leg measured five, and the pre-pass shipped. **That bullet is about a
+reason for NOT doing work, and mine was a reason for doing it later**, which is why it did not
+trigger. Both are estimates that decide something and neither is evidence.
+
+🔑 **The asymmetry that let it through: a claim inside an aside is not read as a claim.** The
+premises table catches load-bearing claims because a reviewer can see the table and see what is
+missing from it. An estimate written into a parenthetical in step 7 is invisible to that check by
+construction, so it reaches the implementer with the plan's authority and none of the plan's gating.
+**If a number decides what a step does, it belongs in the premises table or it carries the command
+that produced it inline.**
+
+Corrected in three places rather than dropped quietly: D543, the diagnosis file's DECIDED block, and
+the plan's own step 7 aside, which now names the `TypeError` and says the engine fix is gated on the
+step rather than merely separate from it.
+
+Related: [[feedback-no-claim-without-a-command]], [[plan-cannot-overrule-a-measurement]],
+[[feedback-deferred-evaluations-get-a-row]].
+
