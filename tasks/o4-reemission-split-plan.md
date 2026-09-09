@@ -33,7 +33,8 @@ answers all five:
 | rev 4 | no adjudication | ⚠️ **There is none, for the same reason rev 3 has none.** Rev 5 answers the single-leg report directly |
 | rev 5, `c9f9395d` | `docs/o4-plan-rev5-review-opus-2026-09-09.md` (`0e34e4f7`) | **REJECT, 0 blockers, 1 major, 7 minors.** ⚠️ **SINGLE LEG at Opus 5 `xhigh`, a DELTA review of rev 5's six edit sites, and a PARTIAL**: it died on an Opus weekly limit at the top of axis 2, so its closure audit never ran. Axis 1 and axis 3 are complete in it. Brief `tasks/o4-rev5-review-brief.md` |
 | rev 5 | no adjudication | ⚠️ **There is none, for the same reason rev 3 and rev 4 have none.** Rev 6 answers the single-leg report directly |
-| rev 6, `2d614248` | `docs/o4-plan-rev6-review-codex-2026-09-09.md` | 🚀 **RUNNING, no verdict yet.** ⚠️ **SINGLE LEG at Codex `gpt-6-astra` `xhigh`, not a council**, and the first outside-family read this plan has had. **FOUR axes**, because round 5's unrun closure audit is folded in as axis 3. Brief `tasks/o4-rev6-review-brief.md` (`8e0154a2`) |
+| rev 6, `2d614248` | `docs/o4-plan-rev6-review-codex-2026-09-09.md` (`3f31e666`) | ✅ **ACCEPT, 0 blockers, 0 majors, 3 minors.** The first pass in six rounds. ⚠️ **SINGLE LEG at Codex `gpt-6-astra` `xhigh`, not a council**, and the first outside-family read this plan has had. **FOUR axes, all complete**: round 5's unrun closure audit ran here as axis 3 and graded round 4's six findings 6/6 CLOSED. Cull 18 raw to 3 verified. Brief `tasks/o4-rev6-review-brief.md` (`8e0154a2`) |
+| rev 6 | no adjudication | ⚠️ **There is none, for the same reason rev 3, rev 4 and rev 5 have none.** Rev 7 answers the single-leg report directly, and it answers three minors on a plan that already passed |
 
 ⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
 Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
@@ -42,6 +43,23 @@ re-checked on 2026-09-08 and the rev 3 edits re-checked their own on 2026-09-09,
 drift is non-uniform, so some are exact and some are hundreds out, which is worse than uniform drift
 because a wrong one does not feel wrong. **Locate every anchor with the `grep` command the step gives
 you. Never by the number.**
+
+### What changed in rev 7
+
+**One thing: all three minors of `docs/o4-plan-rev6-review-codex-2026-09-09.md` are fixed.** ✅ **That
+round returned the first ACCEPT in six, 0 blockers and 0 majors**, so these are courtesy fixes on a
+plan that has already passed its gate and not the price of a seventh round. The tick list is the
+`REV 7 ITEMS` block below. **Those findings' line numbers resolve against `2d614248`**, not against
+this file.
+
+⚠️ **All three are the same shape and it is the shape this file keeps producing: a fix that did not
+sweep its second copy.** Two `REV 6 ITEMS` boxes describe edits the body does not carry; `M9`'s cell
+still called `tests/test_broadcast_gates.py` the plan's only `extend` after rev 6 fixed exactly that
+claim in step 7a; and step 7a sends the reader to step 3 for `T3`, which step 5b writes. **This is the
+fourth consecutive round to find that shape**, so the thing to carry forward is not any of the three
+corrections but the habit of grepping for the claim you just fixed. §5.5's Status bullet is therefore
+fixed by DELETION rather than correction: every verdict count comes out of it, and the round table at
+the top of this file is the only copy of a review number from here on.
 
 ### What changed in rev 6
 
@@ -268,17 +286,46 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 5 is REJECTED and **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`**, closing all eight
-        findings of
+STATUS: ✅ **ROUND 6 RETURNED THE FIRST ACCEPT AND THE PLAN IS THROUGH ITS REVIEW GATE.**
+        `docs/o4-plan-rev6-review-codex-2026-09-09.md`, committed at `3f31e666` before it
+        was read: **ACCEPT, 0 blockers, 0 majors, 3 minors**, against a brief defining a
+        pass as no blocker and no major. A single leg at Codex `gpt-6-astra` `xhigh`, the
+        first outside-family read this plan has had, over rev 6 pinned at `2d614248`, on a
+        four-axis brief at `tasks/o4-rev6-review-brief.md` (`8e0154a2`). Cull 18 raw to 3
+        verified. **Rev 7 closes all three minors** and they are ticked in `REV 7 ITEMS`
+        below; none of them was the price of the pass.
+        ✅ **ROUND 5'S UNRUN CLOSURE AUDIT IS FINISHED.** It ran as round 6's axis 3 and
+        graded round 4's six findings **6 CLOSED, 0 NOT CLOSED, 0 CLOSED WRONG** against
+        rev 6, having read the historical sites at `72c95950` rather than at shifted
+        current line numbers. Round 6's axis 2 graded round 5's own eight the same way,
+        8/8 CLOSED. Fourteen inherited findings, all earned, none adopted.
+        ✅ **The disputed count is settled and rev 6 was right.** The leg re-derived
+        11 / 31 / **40** from its own `--collect-only` runs (6, 29, 36) plus a census of
+        what steps 2, 5a, 5c, 5d and 5e write (5, 2, 4), and states that the report's 39
+        is wrong because step 2 writes `T5` as two functions. That is the number rev 6
+        overruled its own reviewer on, checked by a third party that had not seen the
+        argument.
+        ⛔ **NOTHING IS IMPLEMENTED YET, but the reason has changed: the gate is PASSED and
+        what remains is the implementer dispatch, not another round.** Six rounds, five
+        rejections, one accept.
+        ⚠️ **Two things the leg reports that are NOT plan defects and must not be read as
+        clean-ups**: a `docker` permission denial inside its sandbox made step 11a's block
+        print a `False` it had not earned, which it rejected as evidence and re-ran
+        successfully; and its own first checkbox regex missed an inline box, printing 13
+        where 14 is right. Both are instrument errors it caught itself.
+        --- what follows is the record of the rounds before it ---
+        Rev 5 was REJECTED and **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`**, closing
+        all eight findings of
         `docs/o4-plan-rev5-review-opus-2026-09-09.md`, committed at `0e34e4f7` before it
         was read: **REJECT, 0 blockers, 1 major, 7 minors**, against a brief defining a
         pass as no blocker and no major. All eight are fixed and ticked in `REV 6 ITEMS`
         below.
         ⛔ **ROUND 5 IS A PARTIAL. Its axis 2, the closure audit of rev 5's six fixes
-        against round 4's report, NEVER RAN**: the leg was killed by an Opus weekly limit
-        (resets 2026-09-12, 8pm Africa/Harare) at the top of that axis, having written
-        axis 1 and axis 3 to disk. What that audit would have found is unknown and is
-        carried in OPEN, not treated as clean. Round 5 was a SINGLE LEG DELTA review,
+        against round 4's report, NEVER RAN UNDER ROUND 5**: the leg was killed by an Opus
+        weekly limit (resets 2026-09-12, 8pm Africa/Harare) at the top of that axis, having
+        written axis 1 and axis 3 to disk. ✅ **Round 6 finished it as its own axis 3**, so
+        the "unknown" this sentence used to end on is closed and the answer was 6/6 CLOSED.
+        Round 5 was a SINGLE LEG DELTA review,
         `opus-phase-reviewer` at Opus 5 `xhigh`, and its brief is
         `tasks/o4-rev5-review-brief.md`.
         Round 4 was a SINGLE LEG
@@ -286,17 +333,9 @@ STATUS: rev 5 is REJECTED and **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`**, 
         `docs/o4-plan-rev4-review-opus-2026-09-09.md`, committed at `b6cf729a` before it
         was acted on: **REJECT, 0 blockers, 1 major, 5 minors**. All six are fixed and
         ticked in `REV 5 ITEMS` below.
-        🚀 **ROUND 6 IS DISPATCHED and it is RUNNING**, a single leg at Codex
-        `gpt-6-astra` `xhigh` on the operator's ratification of my recommendation, over
-        rev 6 pinned at `2d614248`. Its brief is `tasks/o4-rev6-review-brief.md`
-        (`8e0154a2`) and its report is
-        `docs/o4-plan-rev6-review-codex-2026-09-09.md`. It carries FOUR axes, because
-        round 5's unrun axis 2 is folded in as its axis 3. Dispatch record and the four
-        facts a resume cannot re-derive: `NEXT` item 0aaa.
-        ⛔ **NOTHING IS IMPLEMENTED AGAINST REV 6 UNTIL IT HAS BEEN REVIEWED.** Five
-        rounds, five rejections, and every round has found something an implementer
-        would have hit. **Round 5's axis 2 is no longer an open call**; it is axis 3 of
-        round 6, and OPEN records the reasoning.
+        Round 6 was dispatched on the operator's ratification of a recommendation of mine
+        and its dispatch record, with the four facts a resume cannot re-derive, is `NEXT`
+        item 0aaa.
         ✅ **Round 5's major is independently re-verified in this session, not taken on
         the leg's word, and its arithmetic was CORRECTED.** O4-13's T table labels `T1`,
         `T1b` and `T9` `(extend)` as well as `T4`, so rev 5's "exactly one extend" was
@@ -317,13 +356,55 @@ STATUS: rev 5 is REJECTED and **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`**, 
         `SyntaxError` naming `src/booksmart/main.py`. Read those two as history. They are
         named here because each failed in the direction that looks like the implementer's
         fault rather than the plan's, which is the class this file keeps producing.
-        ⚠️ **Rounds 3, 4 AND 5 are each a SINGLE LEG, not a council**, and each report
+        ⚠️ **Rounds 3, 4, 5 AND 6 are each a SINGLE LEG, not a council**, and each report
         says so. Rev 1 and rev 2 each had two models; round 3 lost leg B to the Fable
-        account limit with zero findings, round 4 was one leg on the operator's word, and
-        round 5 is one leg on my own call. Do not read any of the three later as council
-        agreement, and do not read round 5's as a whole-plan verdict either: it is scoped
-        to rev 5's six edits, and it is a partial even within that scope. Five rounds so
-        far, five rejections.
+        account limit with zero findings, round 4 was one leg on the operator's word,
+        round 5 is one leg on my own call, and round 6 is one leg on the operator's
+        ratification. Do not read any of the four later as council agreement, and do not
+        read round 5's as a whole-plan verdict either: it is scoped to rev 5's six edits,
+        and it is a partial even within that scope. **Round 6's ACCEPT is a single leg's
+        accept and its own report stamps it so.** Six rounds so far, five rejections and
+        one accept.
+REV 7 ITEMS: ✅ **ALL THREE BOXES TICKED, 2026-09-09.** Every box is a finding from
+             `docs/o4-plan-rev6-review-codex-2026-09-09.md` (`3f31e666`), whose line
+             numbers resolve against `2d614248` and NOT against the working copy.
+             ⛔ **ROUND 6 RETURNED THE FIRST ACCEPT: 0 blockers, 0 majors, 3 minors**, so
+             these three are courtesy fixes on a plan that has already passed, not the
+             price of a seventh round. Tick a box in the SAME commit as the edit it
+             describes.
+             [x] A2-m1 MINOR  two `REV 6 ITEMS` boxes claim edits the body does not
+                              contain: A1-M1 calls step 7a's table four-column when its
+                              header has five cells, and A1-m3 says §5.5 now cites the
+                              round table "rather than keeping a second copy of the
+                              counts" while §5.5 goes on repeating them
+                              Both closed, and the second by DOING the consolidation
+                              rather than by describing it away. §5.5's Status bullet now
+                              carries no verdict count at all and says so in its first
+                              sentence; the round table is the single authority. The
+                              A1-m3 box carries a retraction of its own second half.
+                              🔑 The leg offered either fix and this takes the harder one,
+                              because the bullet's OWN closing sentence had been arguing
+                              for the consolidation since rev 6
+             [x] A2-m2 MINOR  `M9`'s cell still says `tests/test_broadcast_gates.py` "is
+                              the plan's only `extend`", which is rev 5's false claim
+                              surviving in a second copy after rev 6 fixed the first
+                              Now "is an `extend`", with a dated retraction naming the
+                              **seven** entries the T table labels `(extend)`: `T1`,
+                              `T1b`, `T4`, `T5`, `T6`, `T7`, `T9`. Counted here, not
+                              taken from the report.
+                              ⚠️ **This is the THIRD round to find this same claim in a
+                              copy the previous fix did not sweep**, which is why rev 6's
+                              fix was the label rule rather than a name. The rule was
+                              right and the sweep was short
+             [x] A2-m3 MINOR  step 7a's ordinal paragraph says `T0` and `T3` are both
+                              "new files this plan writes whole in step 3"; `T3` is
+                              written at step 5b, so an implementer looking for it under
+                              step 3 finds nothing
+                              Now names both steps: `T0` at **3b**, `T3` at **5b**, with
+                              a note that the failure looks like a skipped Red A file
+                              rather than a wrong reference. Verified here by enumerating
+                              the `3a` to `3d` and `5b` sub-step headings and reading the
+                              T table's own file names
 REV 6 ITEMS: ✅ **ALL EIGHT BOXES TICKED, 2026-09-09.** Every box is a finding from
              `docs/o4-plan-rev5-review-opus-2026-09-09.md` (`0e34e4f7`), whose line
              numbers resolve against `c9f9395d` and NOT against the working copy.
@@ -333,7 +414,7 @@ REV 6 ITEMS: ✅ **ALL EIGHT BOXES TICKED, 2026-09-09.** Every box is a finding 
                               still fires on four of the seventeen mutants
                               Step 7a's ⛔ now tells you to READ the `(new)`/`(extend)`
                               word out of O4-13's T table for the `T` you are on, and
-                              carries a four-column table giving the pass count for each
+                              carries a five-column table giving the pass count for each
                               of the four cited extends: 11, 31 and 40 across three files.
                               ⚠️ **40, not the report's 39**: step 2 writes `T5` as two
                               functions, so `tests/test_specialist_live_runtime.py` gains
@@ -352,9 +433,12 @@ REV 6 ITEMS: ✅ **ALL EIGHT BOXES TICKED, 2026-09-09.** Every box is a finding 
                               stated once: review rounds that returned a verdict
              [x] A1-m3 MINOR  §5.5's Status bullet gives round 3 as "one blocker and
                               eight majors"; it was 2 blockers, 2 majors, 6 minors
-                              Corrected, and the bullet now cites the round table rather
-                              than keeping a second copy of the counts. Rounds 4 and 5
-                              added
+                              Corrected. ⚠️ **The second half of this box was FALSE and is
+                              retracted: rev 6 fixed the numbers and did NOT do the
+                              consolidation.** The bullet went on repeating the counts,
+                              and its own closing sentence still recommended the change
+                              this box claimed was made. The consolidation is rev 7's
+                              A2-m1; see `REV 7 ITEMS`
              [x] A1-m4 MINOR  "this section cites P104 twice, at O4-13 and at step 1a";
                               step 1a is in §4
                               §3's preamble now says §3 quotes P104 at O4-13 and that step
@@ -705,11 +789,14 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, **round 6's dispatch**: the STATUS block, `NEXT` item 0aaa and `OPEN`,
-              recording a single Codex `gpt-6-astra` `xhigh` leg running against `2d614248` on a
-              four-axis brief. Nothing else in the file moves; this is a workflow record, not a
-              revision. Before that, **rev 6**: the eight findings of round 5's partial single leg,
-              applied.
+LAST UPDATED: 2026-09-09, **rev 7**: the three minors of round 6's ACCEPT, applied. In file order
+              they touch the round table, the STATUS block, two boxes inside `REV 6 ITEMS`, `M9`'s
+              cell in O4-13, step 7a's ordinal paragraph, §5.5's Status bullet, `LAST UPDATED`,
+              `NEXT` and `OPEN`, plus the new `REV 7 ITEMS`. §5.5's bullet is the only one that is a
+              deletion rather than a correction: every verdict count comes out of it and the round
+              table becomes the single authority. Before that, **round 6's dispatch**: the STATUS
+              block, `NEXT` item 0aaa and `OPEN`, a workflow record rather than a revision. Before
+              that, **rev 6**: the eight findings of round 5's partial single leg, applied.
               In file order they touch this header and the "what changed" section, the round table,
               the STATUS block, §3's preamble, step 7a (two paragraphs, both replaced by tables),
               step 11a (the expected-output line and the "saves you" clause) and §5.5's Status
@@ -759,20 +846,57 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: **rev 6 is WRITTEN, COMMITTED at `e5a9b41e`, sha-recorded at `2d614248`, and ROUND 6 IS
-      DISPATCHED AND RUNNING against it. The next action is to wait for the leg, then read its
-      report and either write rev 7 or, on a pass, dispatch the implementer.**
-      ⛔ **Nothing is implemented against rev 6 until round 6 returns a verdict on it.**
-      🔎 **The one command that says whether the leg left anything behind:**
+NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REVIEW GATE IS PASSED
+      AND THE NEXT ACTION IS THE IMPLEMENTER DISPATCH, not a seventh round.** Rev 7 is committed and
+      the commit after it fills in its sha, the same shape as every revision before it.
+      ⛔ **Do not open another review round on rev 7.** Its three edits are minors on a plan that has
+      already passed, and a round exists to gate a rejection, not to re-confirm an accept. The
+      standing rule "nothing is implemented until a round returns a verdict" is SATISFIED; it was
+      never "until a round returns nothing".
+      🛠️ **The implementer dispatch, and it is item 0 below.** `opencode/muse-spark-1.3-contributor-free`
+      at `--variant xhigh`, in its OWN git worktree, with a project-scoped `opencode.json` carrying an
+      `instructions` array. Neither the worktree nor that file exists yet and both are part of the
+      dispatch. It reads §0 whole, begins at §4 step 0, and stops at step 10b.
+      🔎 **The one command that says whether round 6 left anything behind**, kept because a resume
+      may land before the report is read:
       `Get-Item docs\o4-plan-rev6-review-codex-2026-09-09.md`. An error there means it died the
       way the rev 2 Codex leg died, with nothing on disk. Its transcript is
       `<scratchpad>/rev6_codex.log`; an empty log is never evidence that it succeeded quietly.
       `e5a9b41e` is named here by the commit after it, the same way `c9f9395d` was named by
       `5c237f35`, because a commit cannot carry its own sha.
+      0aaaa. ✅ **ROUND 6 RETURNED THE FIRST ACCEPT, 2026-09-09, and rev 7 answers it.**
+         `docs/o4-plan-rev6-review-codex-2026-09-09.md`, 211 lines, committed at **`3f31e666`**
+         BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
+         returned `35,32,79` for the first three bytes, no BOM, and zero `U+00C3`. **Verdict ACCEPT,
+         0 blockers, 0 majors, 3 minors**, cull 18 raw to 3 verified. Their line numbers resolve
+         against **`2d614248`**, so resolve a citation with
+         `git show 2d614248:tasks/o4-reemission-split-plan.md` and never against the working copy.
+         ✅ **All four axes completed, which is what five rounds had not managed**, and axis 3 is the
+         inherited closure audit round 5 died before starting: round 4's six findings graded
+         **6 CLOSED**, round 5's eight graded **8 CLOSED**, fourteen in all, each earned at
+         `2d614248` rather than adopted from round 5's unfinished file.
+         ✅ **The 40 is confirmed by a third party that had not seen the argument.** The leg ran its
+         own `--collect-only` (6, 29, 36), counted what steps 2, 5a, 5c, 5d and 5e write (5, 2, 4),
+         and states the report's 39 is wrong because step 2 writes `T5` as two functions. That is
+         the one number rev 6 overruled its own reviewer on, and overruling it was right.
+         ✅ **The incremental-write clause paid for the third round running.** The leg created its
+         report before verifying anything and appended as it went, and its own closing section
+         records that it wrote nothing else and committed nothing.
+         ⚠️ **The three minors and what they have in common: all three are a fix that did not sweep
+         its second copy, which is now the FOURTH round to find that shape.** A checklist box
+         describing an edit the body does not carry, twice; `M9` still calling `T4` the only extend
+         after rev 6 fixed step 7a's copy; and step 7a sending the reader to step 3 for a file
+         written at 5b. Rev 7 closes all three and `REV 7 ITEMS` says what replaced what.
+         ⚠️ **Two things in the report are instrument errors it caught itself and are NOT plan
+         defects**: a sandbox `docker` permission denial made step 11a's block print an unearned
+         `False`, which it rejected and re-ran successfully with all four timestamps; and its first
+         checkbox regex missed an inline box and printed 13 where 14 is right.
       0aaa. 🚀 **REVIEW ROUND 6 WAS DISPATCHED, 2026-09-09, as a SINGLE LEG at Codex
          `gpt-6-astra` `xhigh`.** Not a council. It is the first outside-family read this plan has
          had: rounds 1 to 5 were all reviewed by Anthropic models, so this leg's blindness to their
          reasoning is a property of the transport rather than of its discipline.
+         ✅ **It returned; item 0aaaa above carries what it found.** Everything below is as it was
+         written at dispatch and is history.
          ✅ **The operator ratified a recommendation of MINE, and it is recorded that way (D298).**
          Both Claude-side routes were closed on the day (`opus-*` out of weekly quota until
          2026-09-12 8pm Africa/Harare, `fable-*` needing their word every time), so the four options
@@ -1106,12 +1230,16 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: ✅ **THE ONE OPEN ITEM IS ANSWERED AND ROUND 6 IS RUNNING. Nothing is open.** The question was
-      who finishes round 5's axis 2, the closure audit that never ran, which reads round 4's report
-      back against rev 5's six fixes and grades each CLOSED / NOT CLOSED / CLOSED WRONG. **The
-      operator ratified a recommendation of mine (D298): spend the reserved Codex leg on round 6
-      now, with axis 2 folded in as an extra axis.** It is `NEXT` item 0aaa, and in round 6's brief
-      it is **axis 3**, ordered ahead of the regression checks if the budget runs short.
+OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned ACCEPT with no blocker
+      and no major, rev 7 closes its three minors, and the next action is the implementer dispatch
+      rather than another round. What follows is the record of the last open item, which is closed.
+      **The question was** who finishes round 5's axis 2, the closure audit that never ran, which
+      reads round 4's report back against rev 5's six fixes and grades each CLOSED / NOT CLOSED /
+      CLOSED WRONG. **The operator ratified a recommendation of mine (D298): spend the reserved Codex
+      leg on round 6 now, with axis 2 folded in as an extra axis.** It is `NEXT` item 0aaa, and in
+      round 6's brief it was **axis 3**, ordered ahead of the regression checks if the budget ran
+      short. ✅ **It ran, in full, and returned 6 CLOSED of 6.** The budget never got tight enough for
+      that ordering to matter, and axis 4 completed as well.
       **Why the reservation was released.** The Codex quota had been held for the post-implementation
       code review at step 10b. Implementation has not started, and the Opus weekly limit resets
       **2026-09-12, 8pm Africa/Harare**, long before step 10b arrives, so 10b takes the Opus leg
@@ -1127,6 +1255,11 @@ OPEN: ✅ **THE ONE OPEN ITEM IS ANSWERED AND ROUND 6 IS RUNNING. Nothing is ope
       the lens of rev 6 rather than blind.** The brief mitigates that by ordering axis 1 blind and
       first, and by warning that rev 6 has since edited two of round 4's six sites again, so a fix
       can have been correct in rev 5 and broken in rev 6.
+      🔑 **That cost was paid and it is visible in the result, so do not read the 6/6 as free.** The
+      leg found all three of its minors in axis 1, the blind half, and none in axes 2 or 3. A closure
+      audit that grades everything CLOSED is the outcome this ordering makes most likely, and the
+      thing that makes it credible here is that the same leg was finding real defects one axis
+      earlier while it still had no list in front of it.
       ⚠️ **A dead leg is RE-DISPATCHED, never resumed.** A resume replays the context that ran it out
       of quota, and retries get less likely rather than more. That is why round 6 is a fresh brief
       pinned to `2d614248` rather than a continuation of round 5's leg.
@@ -2498,7 +2631,7 @@ reverted.** Aiming at the line a test names lets the test choose its own mutant,
 | M7 | `_mark_reemission` drops the `ai_provider != "mech"` guard | T3 arm 4 |
 | M8 | `get_tracked_signal` returns `None` unconditionally | **T1b**. ⚠️ Rev 2 named T4 arm 1, which cannot kill it: every T4 arm passes a `tracked_signal` dict it built itself, so the accessor is never called and the mutant is invisible to that whole file |
 | M8b | step 6d's `tracked_signal=orchestrator.get_tracked_signal(event.signal_id)` keyword is deleted from the `on_signal_update` call | T9, `found 0`. Nothing else in the suite reaches that line |
-| M9 | `_signal_update_broadcast_suppressed` ignores `tracked_signal` | **T4**, `test_a_withheld_signals_target_ping_is_withheld_too`. ⚠️ **This cell said "T4 arm 1" until rev 5 and that ordinal was WRONG**, which is the same error M8's row one line above exists to retract. `tests/test_broadcast_gates.py` is the plan's only `extend` and step 5a appends the five new arms BELOW the six that already exist, so arm 1 in definition order is `test_low_reversal_signal_not_suppressed`, which calls `_low_tier_broadcast_suppressed` and cannot observe this mutant at all. It would have passed and been reported as a SURVIVING mutant under S5 |
+| M9 | `_signal_update_broadcast_suppressed` ignores `tracked_signal` | **T4**, `test_a_withheld_signals_target_ping_is_withheld_too`. ⚠️ **This cell said "T4 arm 1" until rev 5 and that ordinal was WRONG**, which is the same error M8's row one line above exists to retract. `tests/test_broadcast_gates.py` is an `extend` and step 5a appends the five new arms BELOW the six that already exist, so arm 1 in definition order is `test_low_reversal_signal_not_suppressed`, which calls `_low_tier_broadcast_suppressed` and cannot observe this mutant at all. It would have passed and been reported as a SURVIVING mutant under S5. ⚠️ **This sentence read "is the plan's only `extend`" until rev 7 and that was FALSE**, which is rev 5's error surviving in a second copy after rev 6 fixed the first: the T table above labels **seven** entries `(extend)`, `T1`, `T1b`, `T4`, `T5`, `T6`, `T7` and `T9`. Read step 7a's label rule, not this cell, for whether a file is new or an extend |
 | M9b | **reorder O4-7's gate**: move the `if tracked_signal is not None and ...: return True` check BELOW `if broadcast_low: return False`, changing nothing else | **T4**, `test_the_low_broadcast_flag_does_not_release_a_withheld_signal`. ⚠️ **This cell said "T4 arm 3" as well as the name until rev 5, and the two disagreed**: arm 3 in definition order is `test_low_signal_passes_when_flag_on`, while the named test is the third of the five NEW arms. The name was always the right identifier and the ordinal is dropped. ⚠️ **This is the mutant R10 said could not exist.** Under the swap the arm gets `False`, because the flag returns first; it is the only arm of the five that passes `broadcast_low=True`, so it is the only one that can see the order at all |
 | M10 | `_mark_reemission` is called after `save_signal` instead of before | T3 arm 1: the persisted payload has no `reemission_suppressed` |
 | M11 | drop `"reemission_suppressed"` from `_PASSTHROUGH_KEYS` | T8's `test_both_full_paths_forward_every_reemission_value_verbatim` on both the live and the history assert |
@@ -4251,7 +4384,12 @@ label-driven one at the top of this paragraph**, which fixes the class rather th
 🔑 **An ordinal is only ever legal against a NEW file, and no row cites one against an extend.**
 Measured on the mutant table as it stands: **eight** rows give an ordinal as their killer, `M2`, `M4`,
 `M4b`, `M4c`, `M5`, `M6`, `M7` and `M10`, and every one of them names `T0` or `T3`, both of which are
-new files this plan writes whole in step 3, so the nth-in-definition-order rule is exact for them.
+new files this plan writes whole, so the nth-in-definition-order rule is exact for them. ⚠️ **The two
+are written at DIFFERENT steps and this paragraph said "step 3" for both until rev 7, which sends you
+to the wrong step for half of them.** `T0` is `tests/signals/test_reemission_repository.py`, written
+whole at **step 3b**; `T3` is `tests/test_live_delivery.py`, written whole at **step 5b**. Look for
+`T3` under step 3 and you will not find it, and the failure looks like a Red A file you skipped
+rather than like a wrong reference here.
 
 **The other rows name a `T` and resolve two different ways. Neither way is an ordinal.**
 
@@ -5354,21 +5492,27 @@ included, which is exactly what a status dressed as a coverage claim gets you.
 
 - **Coverage.** Every load-bearing claim in this plan has a row in §2, including the reasons for not
   doing work (R1 to R16). That is checkable here, by reading §2 against the text.
-- **Status.** The rev 2 council's nine blockers and ten majors are answered in the fourteen ordered
-  items of `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`. Round 3 rejected rev 3 on **two
-  blockers, two majors and six minors**, all ten of which rev 4 closed. Round 4 was a SINGLE LEG,
-  Opus 5 at `max`, and it rejected rev 4 on one major and five minors with **no blocker**; rev 5
-  closed all six. Round 5 was a SINGLE LEG at Opus 5 `xhigh`, scoped to rev 5's six edit sites, and
-  it rejected rev 5 on one major and seven minors, again with **no blocker**; rev 6 closes all eight.
-  ⚠️ **Round 5 is a PARTIAL and its closure audit never ran**, so nothing here claims rev 5's fixes
-  were checked against round 4's report. The round table at the top of this file carries every
-  verdict, and the STATUS block is the record of which revision answers what. **It is a status, so it
-  expires**: it is true of this revision and says nothing about a review that has not run yet.
-  ⚠️ **Round 3's figures read "one blocker and eight majors" here from rev 5 until rev 6, and they
-  were wrong against four other copies in this file and against the report itself**, which stamps
-  `REJECT. 2 blockers, 2 majors` on its own verdict line. That wrong count was written into this
-  bullet by the same edit that was closing a finding about this bullet, which is the argument for
-  keeping the counts in the round table and citing them from here.
+- **Status.** ⛔ **THIS BULLET CARRIES NO VERDICT COUNTS. The round table at the top of this file is
+  the only copy, and every number about a review round is read from there.** Rev 7 removed the
+  duplicates rather than correcting them for a third time; what follows is which revision answers
+  which round, and nothing else.
+  Rev 2 went to a council and its adjudication is
+  `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, whose fourteen ordered items are what rev 3
+  executes. Round 3 rejected rev 3 and rev 4 closed all of it. Round 4 was a SINGLE LEG at Opus 5
+  `max` and rev 5 closed all of it. Round 5 was a SINGLE LEG at Opus 5 `xhigh` scoped to rev 5's six
+  edit sites, and rev 6 closed all of it. Round 6 was a SINGLE LEG at Codex `gpt-6-astra` `xhigh`
+  over rev 6, it is the first round to ACCEPT, and rev 7 closes its three minors.
+  ⚠️ **Round 5 is a PARTIAL and its closure audit never ran under round 5.** It was finished by round
+  6 as that round's axis 3, which graded all six of round 4's findings CLOSED against rev 6.
+  **This is a status, so it expires**: it is true of this revision and says nothing about a review
+  that has not run yet.
+  🔑 **Why the counts are gone rather than fixed. This bullet has been wrong TWICE about the same
+  round, and both times while a finding about this bullet was being closed.** Rev 5 wrote round 3 in
+  as "one blocker and eight majors" against a report stamping `REJECT. 2 blockers, 2 majors`, and
+  four other copies in this file disagreed with it. Rev 6 corrected the numbers and claimed in its
+  own checklist to have consolidated them, which it had not, so a third reviewer had to find the same
+  duplication again. Four copies of a number is four chances to be wrong and one authority; keeping
+  one authority is cheaper than checking four.
 
 ## Working notes
 
