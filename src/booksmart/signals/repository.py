@@ -155,6 +155,70 @@ async def get_latest_signal(instrument: str | None = None) -> dict | None:
         return _row_to_dict(row)
 
 
+_DIRECTIVE_RUN_SCAN_LIMIT = 500
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """SQLite reads ``DateTime(timezone=True)`` back naive; Postgres does not."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+# budget: the second Returns paragraph states the discriminator the final three lines implement.
+async def directive_run_start(instrument: str, at: datetime) -> datetime | None:
+    """Return the first directive of the bias run that ``at`` falls inside.
+
+    Mirrors ``scripts/sql/signal_directive_lag.sql``: a run is a maximal span of
+    consecutive directives for one instrument whose ``bias`` does not change, and
+    its start is the earliest ``generated_at`` in that span.
+
+    Args:
+        instrument: exact instrument string; NULL-instrument rows never match.
+        at: tz-aware UTC instant to classify.
+
+    Returns:
+        The run start, or None when there is no directive at or before ``at``,
+        when the store is not ready, or when the scan filled to
+        ``_DIRECTIVE_RUN_SCAN_LIMIT`` rows without seeing a bias change. All
+        three mean "cannot classify" and read as ``unknown``.
+
+        A scan that reaches the instrument's OLDEST directive without seeing a
+        change is not that case. The run began at that oldest directive, so its
+        ``generated_at`` is returned. One scanned row is the smallest instance
+        of it, and a lone directive therefore starts its own run.
+    """
+    if not bd_ready():
+        bd_degraded("directive_run_start")
+        return None
+    async with get_bd_session() as db:
+        rows = (
+            await db.execute(
+                select(
+                    StagingMechDirectiveModel.generated_at,
+                    StagingMechDirectiveModel.bias,
+                )
+                .where(
+                    StagingMechDirectiveModel.instrument == instrument,
+                    StagingMechDirectiveModel.generated_at <= at,
+                )
+                .order_by(StagingMechDirectiveModel.generated_at.desc())
+                .limit(_DIRECTIVE_RUN_SCAN_LIMIT)
+            )
+        ).all()
+    if not rows:
+        return None
+    current_bias = rows[0].bias
+    run_start = rows[0].generated_at
+    for row in rows[1:]:
+        if row.bias != current_bias:
+            return _as_utc(run_start)
+        run_start = row.generated_at
+    if len(rows) == _DIRECTIVE_RUN_SCAN_LIMIT:
+        return None
+    return _as_utc(run_start)
+
+
 async def load_active_signals(max_age_hours: int = 24, instrument: str | None = None) -> list[dict]:
     """Return decoded payloads of this product's recently-emitted ACTIVE signals.
 

@@ -161,9 +161,18 @@ diff is a stop-on-contradiction (a GC config value moved undocumented). See
    fixture follows, which is what authorized moves 3 and 6 both describe. The
    pre-move WP0 values of 5.0 and 3.0 were an ATR fraction and are recorded
    here, since nothing else keeps them once the exclusion is gone.
-   Pinned by
-   ``test_absorption_detector.py::test_the_dataclass_bands_are_still_gcs_own_values``
-   and ``::test_each_product_template_resolves_its_own_displacement_bands``.
+    Pinned by
+    ``test_absorption_detector.py::test_the_dataclass_bands_are_still_gcs_own_values``
+    and ``::test_each_product_template_resolves_its_own_displacement_bands``.
+
+8. 2026-09-09, ``AIConfig.suppress_first_loop_delivery`` ADDED at ``true``
+    (D517, the O4 re-emission split). A new field, not a moved value: nothing
+    already in the fixture changed. Default True ships the D517 rule in the
+    safe direction, so a fresh deployment withholds the first-loop
+    re-emission without anybody setting anything, and
+    ``AI_SUPPRESS_FIRST_LOOP_DELIVERY=false`` turns it off, which is the line
+    the rollback route depends on. Pinned by
+    ``test_config_golden_snapshot.py::test_suppress_first_loop_delivery_defaults_on_and_binds_from_env``.
 
 ### Scope (grep-confirmed against current code, buysell/killzones removed)
 

@@ -50,6 +50,7 @@
     "specialist_reasoning_effort": "medium",
     "specialist_refresh_seconds": 300,
     "specialist_timeout_seconds": 110,
+    "suppress_first_loop_delivery": true,
     "value_reject_enabled": false,
     "veto_fallback_models": "",
     "veto_model": "deepseek-v4-pro",

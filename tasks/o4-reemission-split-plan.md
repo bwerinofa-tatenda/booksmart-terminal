@@ -1318,10 +1318,13 @@ OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned AC
        delivery_fn=2, save_signal_import=1, save_signal_total=2, defs 1 calls 1,
        ruff clean, suite 7814 passed / 1 skipped / 26 deselected, same as step 0a).
        IMPL-DONE: step 2 783010a6 (tripwires; file suite 39 passed = 36 + 3).
-       IMPL-DONE: step 3 <sha-step-3> (Red A; cmd1 exit 2 two collection errors,
+       IMPL-DONE: step 3 1565b5be (Red A; cmd1 exit 2 two collection errors,
        cmd2 2 failed / 6 passed exit 1, each for its tabulated reason).
-       IMPL-NEXT: step 4 green A (reemission.py, repository O4-4, config flag,
-       golden fixture by hand, provenance check, _PASSTHROUGH_KEYS).
+       IMPL-DONE: step 4 <sha-step-4> (green A; suite 7835 = 7814 + 3 + 18,
+       ruff clean; one sanctioned deviation: a `# budget:` pragma above
+       directive_run_start, without which gate 3 refuses the 21-line docstring).
+       IMPL-NEXT: step 5 Red B (5a gate arms, 5b delivery file, 5c T1, 5d T1b,
+       5e T9; S12 re-check on the four named functions first).
 ```
 
 ## 0. The implementer contract
