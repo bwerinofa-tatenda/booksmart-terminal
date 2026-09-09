@@ -7298,3 +7298,51 @@ A `lag()` census over every consecutive snapshot pair since 2026-06-04 returns 4
 49.03, 49.12, 49.03 and 48.96 hours, running Friday about 21:00Z to Sunday about 22:00Z. Any study
 over options history that treats a weekend absence as missing data is counting the exchange's own
 calendar as an outage.
+
+## 8.57 The London morning is the weakest block on two independent outcome measures, and it carries the easiest targets rather than the hardest
+
+*measured* 2026-09-09, over the 70 tracked post-sprint signals in `booksmart_data.signals` from
+2026-09-01, the non-`EP` code family only, joined to `booksmart_data.signal_events` on
+`(signal_code, instrument)`. This is the outcome companion to 8.56, which measured available
+movement per half-hour slot and found no direction in any of them.
+
+**The benchmark has to be computed per signal, and this is the part that is easy to get wrong.**
+For a driftless walk that stops at 1R, the probability of reaching a target at *k*R first is
+1/(1+*k*). That equals one in three only when the target genuinely sits at 2R, and on 17 of these
+70 signals it does not: a minimum-distance floor on the first target pushes the whole ladder out,
+so the second target ranges from 2R to 13.5R and averages 2.46R. Applying a flat one in three to
+that mixture is not a benchmark, it is three different questions added together. *mechanism*, and
+it is a property of the platform rather than of the tape: `signals/geometry.py:449-457`, recorded
+as **D548**.
+
+**Scored correctly, the emitted signals sit slightly below a driftless walk and the shortfall is
+inside noise.** Summing 1/(1+*k*) signal by signal gives 22.0 expected hits with a standard
+deviation of 3.86 against **17 observed**, so *z* = -1.30. Restricted to the 53 signals whose
+second target really is 2R, the flat null applies and gives 17.67 expected against **14 observed**,
+*z* = -1.07. A third and independent measure, comparing each entry's favourable excursion to its
+adverse excursion from the fill rather than from emission, returns 27 of 60 against a 50% null.
+**No measure has found an edge, and none of the shortfalls is large enough to call a loss.**
+
+**The block ranking is where the signal is, and two measures that share no arithmetic agree on it.**
+On the clean 2R cohort, by whether price reached the second target: ASIA 21:00 to 06:00 UTC returns
+5 of 11 (45%), NY 13:00 to 15:00 returns 5 of 14 (36%), NY afternoon 16:00 to 20:00 returns 2 of 9
+(22%), and **London 07:00 to 12:00 returns 2 of 19, or 11%**. By the excursion measure, which uses
+no targets at all, London returns 5 of 21 against New York's 11 of 17. London against every other
+block is a gap of 24.8 points at *z* = 1.96; London against its own 1/3 null is *z* = -2.11,
+meaning those signals do worse than no directional skill at all.
+
+🔑 **The multiple-comparisons objection does not land here, and the reason is worth stating because
+it usually does.** London was named as the suspect block **before** any of these outcomes were
+computed, by 8.56's movement study and by the operator's own trading record. This is one
+pre-specified contrast, not the worst of four picked out afterwards.
+
+🔑 **And the ladder does not explain it. It points the other way.** London carries the easiest
+targets of any block, mean *k* = 2.08, while ASIA carries the hardest at 2.96 and returns the best
+rate. If target distance were driving the ranking, these two would be the other way round.
+
+⚠️ *not measured and it matters*: whether the London result reflects the tape or the pipeline. 8.56
+establishes that London's half hours do carry movement, so "there is nothing to trade" is not the
+available explanation; what is untested is whether the reads themselves are worse there, or whether
+R is mis-set for that block, which is the whole subject of **D544**. ⚠️ *not measured*: n = 19 for
+London on the clean cohort, so every figure here moves on a handful of signals and this section
+should be recomputed rather than quoted after another few weeks of emission.

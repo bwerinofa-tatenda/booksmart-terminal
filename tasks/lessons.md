@@ -9239,3 +9239,60 @@ against a positive control of the same command with no pathspec returning 9 line
 
 Related: [[two-sessions-one-working-tree]], [[main-branch-authoritative]].
 
+## 2026-09-09: ad-hoc SQL sits outside every guard the codebase has, and both of this session's errors were caught by the codebase after the fact
+
+Two wrong numbers were reported to the operator in one session, both from hand-written analysis SQL,
+and **the repository already contained the answer to each one before I ran the query**. That is the
+lesson rather than either individual mistake: a guard that lives in application code protects
+application code, and an analyst writing SQL at a psql prompt is outside all of it.
+
+**Error one, a shared identifier read as a key.** `booksmart_data.signals.signal_code` is a
+per-product-per-session sequence and carries no product, so GC, ES and NQ all get `090926NY2`. I
+joined `signal_events` on `signal_id` alone. Measured afterwards: 16 post-sprint codes are shared
+across products and they cover **35 of 70** signals, and code `080926NY2` holds one `STOP_HIT` for
+`ESU6:CME` LONG together with three `TARGET_HIT` rows for `NQU6:CME` SHORT, all four of which the
+join attributed to both. It inflated "reached 2R" from 17 of 70 to 28 of 70, a 65% overstatement.
+
+🔑 **What makes this the useful case rather than an ordinary slip: production gets it right, and
+says so in prose I could have read in fifteen seconds.** `signals/outcomes.py` scopes the product on
+BOTH sides of that same join and its docstring explains exactly why, *"the signal scope is what
+stops a code collision, since a per-product sequence puts the same code on three products and an
+event scoped correctly still finds a sibling's row through it"*. An entire module,
+`signals/product_scope.py`, exists for this class of bug (D58), and its own docstring rules that
+`None` means the active product rather than unscoped, *"a default that silently spans products is
+the defect being fixed"*. **`signal_events` also carries an `instrument` column**, so the correct
+join was available and I never checked the column list.
+
+**Error two, a label read as a quantity.** Each persisted target carries `"source": "mechanical 1R"`.
+That names which rung of `TARGET_R_MULTIPLES` produced it, which is provenance, not distance. I read
+it as distance and built a benchmark on it: P(reach +2R before -1R) = 1/3 for a driftless walk,
+applied flat across all 70 signals. Measured afterwards, the `min_t1_ticks` floor makes the second
+target range from 2R to **13.5R**, so the flat null was wrong on 17 of 70 and the correct per-signal
+null 1/(1+k) moved the result from 1.75 standard errors below to **1.30**. The error ran in the
+direction of making the platform look worse than it measures, which is the direction least likely to
+be questioned when the story is already "we have not found an edge".
+
+**Three rules, in the order they would have fired.**
+
+1. **Before joining two tables on a name, read the column list of both.** One
+   `information_schema.columns` query would have shown `signal_events.instrument` and ended it. I
+   reached for the join I expected instead of the join the schema offered.
+2. **Before treating an identifier as a key, prove it.** `select count(*), count(distinct id)` is
+   one line. Here it returns 51 distinct codes against 70 distinct (code, product) pairs, and the
+   discrepancy is the whole finding.
+3. **Before benchmarking against a label, verify the label is the quantity.** Recompute the
+   quantity from the raw fields once, on the whole population, and compare the distribution to what
+   the label claims. `abs(t1 - entry) / abs(entry - stop)` returned a maximum of 12.50 against a
+   label reading "1R", which took one query and invalidated a headline.
+
+⚠️ **And the generalisable half, because none of the three is new advice: the codebase is an
+instrument for checking a query, and I did not use it.** `AGENTS.md` already says to grep the
+symptom's own identifier before forming a theory, and `diagnose` Phase 0 says the same. Neither one
+fired, because I was not diagnosing a fault, I was writing an analysis, and nothing in the habit
+attaches to that. **A hand-written query about a table deserves the same premise check as a
+hypothesis about a defect**, and the cheapest version is to grep `src/` for the table name and read
+what production does with it first. Both errors here die under that one step.
+
+Related: [[feedback-no-claim-without-a-command]], [[signals-mean-post-sprint-only]],
+[[feedback-use-the-existing-instrument]], [[plan-cannot-overrule-a-measurement]].
+
