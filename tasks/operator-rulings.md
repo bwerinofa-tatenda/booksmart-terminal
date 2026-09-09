@@ -5384,3 +5384,76 @@ for the decision, its evidence, and its GATE. The instrument is unchanged and al
 `scripts/heatmap_flag_survey.sql` Q11 emits `full_pct` and `short_pct` per session, and its own
 comment at `:157-158` states the design. ⚠️ **Q11 is RTH-only, so the wider window is Q11 widened
 by hand.**
+
+---
+
+## 2026-09-09, third message: `market_sessions/` replaces `killzones/`, plus two investigations
+
+**Verbatim:**
+
+> 1. i like that name, lets keep it 2. noted - lets look into this from your previous response: And
+> a likely defect worth its own look: 40 of 103 signals have zero lifecycle events. The whole EP
+> episode-emitter family is invisible to outcome measurement. If those are real emissions, any slot
+> study silently excludes 39% of them. 3. yes the entry is the most important but you did bring up
+> some interesting facts there, lets take a closer look into them - run the query
+
+Three items in one message, and only the first is a ruling. The other two are instructions whose
+substance goes to files rather than here; they are recorded so the destinations are legible.
+
+### Item 1, the ruling: the package is renamed `market_sessions/`
+
+⚖️ **Per D298 the call stays MINE.** I proposed the name and the operator ratified it, which is not
+authoring and is not a second review. If it proves wrong that is my error.
+
+**Substance.** `src/booksmart/killzones/` becomes `src/booksmart/market_sessions/`,
+`KillzoneScheduler` becomes `SessionScheduler`, and `KILLZONE_SOURCE_TZ` becomes
+`SESSION_SOURCE_TZ`.
+
+**Why, and it is a correctness reason rather than a taste one.** "Killzone" is ICT vocabulary, and
+the operator has now corrected me twice for reading ICT doctrine into this code because of the
+directory name. The module's own docstring line 1 says what it actually is: *"Trading-session
+scheduling and detection utilities."* It holds `_SESSION_START_HOUR_UTC`
+(`{"SYDNEY": 21, "ASIA": 0, "LONDON": 7, "NEW_YORK": 13}`), a CME holiday calendar and a DST check.
+There is no ICT concept anywhere in it. A name that makes a reader import a doctrine the code does
+not implement is a defect in the same way a wrong comment is.
+
+**Blast radius, measured:** six importers plus the consumerless `killzones.pine`.
+`episodes/base.py:20,24`; `main.py:2707,2709`; `websocket/server.py:69,426,437`;
+`websocket/serializers.py:1006`; `signals/episode_emission.py:20,33`;
+`indicators/liquidity/historical_levels.py`.
+
+⚠️ **NOT executed in this turn, and the reason is a collision risk rather than a scope call.** Two
+sessions share this working tree with no branches, and the other session is actively implementing
+in the signal area, which is where four of the six importers live. A rename touching six files
+across that surface is the worst possible shape for a concurrent edit. It is queued, not dropped.
+
+**Destination:** `docs/work-inventory.md` **D547**, which owns the decision, the importer list and
+the collision hold.
+
+### Item 2: the EP family's zero lifecycle events is BY CONSTRUCTION, not a defect
+
+I raised it as "a likely defect worth its own look" and I was wrong; the correction is recorded
+where the wrong claim was, so it cannot be read alone. An `EpisodeEmission` carries no
+`entry_price`, no `stop_loss` and no `targets`, so nothing can generate a `TARGET_HIT` or a
+`STOP_HIT` for one. The class docstring in `signals/episode_emission.py` states the deliberate
+absence, and `tasks/bias-surface-plan-2026-08-28.md:1680-1728` owns the surface.
+
+What survives the correction: the 40 EP rows are real and are delivered to the trader's phone by
+`bot.broadcast_signal`, so any sentence about "our signals" that counts only the 70 bare ones
+describes 64% of what the trader actually receives.
+
+**Destination:** `docs/work-inventory.md` **D544** and **D545**, both already corrected from
+"likely defect" to "by construction"; `tasks/bias-surface-plan-2026-08-28.md` owns the EP surface.
+
+### Item 3: the entry-quality query, which overturned numbers I had given earlier in the session
+
+The query ran and its headline finding is a correction to my own earlier figures rather than a new
+result. **`signal_code` is not unique across products**, and `booksmart_data.signal_events` carries
+an `instrument` column that I had not checked, so my join on `signal_id` alone attributed one
+product's outcomes to another's signals. It inflated "reached 2R" from **17 of 70 (24%)** to 28 of
+70 (40%), a 65% overstatement, and contaminated 35 of the 70 rows.
+
+**Destination:** `docs/work-inventory.md` **D544**'s evidence column for the corrected figures and
+the correct join; `tasks/lessons.md` for the working rule; `docs/market-dynamics-ledger.md` for
+what the tape said; and the published artifact, which was republished with both the ranking and the
+coin-flip bound corrected.
