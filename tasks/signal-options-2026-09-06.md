@@ -74,8 +74,16 @@ so findings cite line numbers against that revision; resolve one with
 - **Leg B wrote no report at all** and is salvaged from its transcript. Four progress summaries
   survive, naming six claims. Five of them converge with leg A findings reached independently. The
   sixth does not, and it is the reason the salvage was worth doing: **T3's LOW arm lacks
-  `confidence_explicit=True`, so the unchanged LOW gate delivers it and the arm passes for the wrong
-  reason.** That claim is UNVERIFIED and carries no anchor. Verify it before adjudicating.
+  `confidence_explicit=True`, so the unchanged LOW gate delivers it.**
+- ✅ **That sixth claim is now VERIFIED by me and it is a BLOCKER**, `f156f33a`.
+  `_low_tier_broadcast_suppressed` (`main.py:816-819`) is a conjunction of `confidence == "LOW"`
+  **and** `bool(confidence_explicit)`; the plan's `_signal()` helper builds a seven-key dict with
+  neither the key nor a parameter that could add it; so T3 arm 6 asserts `withheld_low` against
+  `delivered`. **It is red at step 5 and still red after step 6**, because step 6 touches nothing in
+  that gate, so green never arrives. Leg A's M1 reads the same assert and treats it as a mislabeled
+  red, and M1's fix as written would document the defect as expected and bury it. ⚠️ My own first
+  restatement said the arm "passes for the wrong reason"; it fails. Corrected in place with the
+  wrong sentence left standing.
 - 🔑 **Why A survived its own death and B did not, which is the lesson and is now a rule.** A was
   writing findings into a tracked file as it confirmed them, with a STATUS block from the first
   write, so the kill cost it nothing. B held everything for a final message, and `codex exec -o`
