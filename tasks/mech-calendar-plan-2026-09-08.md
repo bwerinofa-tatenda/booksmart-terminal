@@ -30,6 +30,7 @@ DONE:
   - revision 5 part 2: STEP 2 REWRITTEN, closing blocker 2, plus blocker 14 and the premises table. Tests 2 and 3 were mutually exclusive (test 2 demanded an early-close TIME that 3.18 ships as UNKNOWN, from a date the anti-goal forbade the generator producing), so test 2 now asserts EARLY_CLOSE with close_time None and an explicit unsourced source. Three design questions the reviewers left open are closed with measurements taken this session, and two of them are findings NEITHER leg made. P44: adding the 2026 early closes to _get_us_holidays moves OGZ6 to 2026-11-23 and GCZ6 to 2026-11-24, because _is_business_day is `d not in holidays` and an early close is a TRADING day, so the two sets stay permanently separate and test 4 plus mutant 2 pin it. P42: the generator and the shipped CME_HOLIDAY_NAMES already disagree, by exactly Juneteenth, and P43 measures that removing it changes no 2026 OG expiry, which is what bounds step 1's risk. CME_HOLIDAY_NAMES is kept with a recorded removal trigger rather than repointed, because repointing ships Juneteenth to ES and NQ. "Two callers" corrected to one, measured. Verify moved to the whole suite. Premises: P40-P46a added; P30 relabelled from measured to UNVERIFIED with its surviving instruction split into P30a (blocker 14); P34a struck as FALSE with its warning preserved as P34b.
   - revision 5 part 3: STEP 3 REWRITTEN, closing blocker 3. The step contradicted itself within ten lines, giving every block a share of total open interest while forbidding the 0DTE share nine lines later, and step 6 said a third thing again. Resolved by making 1.3 STRUCTURAL: no block carries oi_share at all, the 0DTE block's total_open_interest is None with a reason, and oi_share exists once on `largest`, whose candidate set is DTE>=1 only. Three independent reasons the forbidden number cannot exist, none of them a runtime check. That also repairs the equivalent mutant leg A' found: "expose the 0DTE OI share" killed nothing because the old spec already required it, and it is replaced by letting 0DTE into the `largest` candidate set. Tests 5b and 7 added for the denominator and the all-0DTE boundary, and 5b asserts the VALUE because both denominators pick the same block. Test 3 pinned to positive-volume fixtures so it stops disagreeing with test 4 about what a share is.
   - revision 5 part 4: STEP 6 REWRITTEN, closing blockers 4, 5, 10 and 11 plus leg A''s 52/22/68 reconciliation. Blocker 4: revision 4 put the baseline read inside _run_pipeline_blocking, whose docstring at engine.py:1202 forbids the async repository; the step now SPLITS into a loop-side async loader on OptionsEngine beside _load_oi_shift and a pure derivation in expiration_ledger.py that receives the rows as a value, with both call sites threading it exactly as oi_shift is threaded, and test 8 plus mutant 6 pin the boundary by producing a coroutine where a float is asserted. Blocker 5: `rank` and the gamma ratio now EXIST as fields, with the design's own definitions (design-fable.md:79 and :129) and four tests; there is deliberately no `provisional` boolean, because a populated gamma ratio is provisional by construction and a flag that is always True with its subject carries nothing. Blocker 10: 6.1 now carries the QUERY, re-run against production 2026-09-09, and its totals reconcile by construction (64 sessions, 52 eligible, 12 ineligible; 69 session days in history). Blocker 11: the baseline unit is the EXPIRATION DATETIME, not (date, root), because P16 says root is unrecoverable from options_strike_data, so both sides of the ratio are summed at that level and test 13 pins it; criterion 7's instrument moves off "checkable over stored history" (false at close, since 0046 arrives empty and step 4 forbids a backfill) onto tests over a fixture CAPTURED from 6.1's query. Measurements neither leg made: revision 4's "any threshold between 2 and 159" is refuted (the safe range is 2 to 120, P49), and the twelve ineligible sessions are two populations rather than one, three of them full chains with zero volume including TODAY, which is the P17 gap still running (P48). Premises P47-P54 added; P39 marked superseded rather than overwritten.
+  - revision 5 part 5: STEPS 8 AND 9 REWRITTEN, closing blocker 6, plus leg A''s missing-anchor item and the whole of 1.2's "each line names the command" audit. Blocker 6's SYMPTOM is in step 9 and both legs found it there, but its CAUSE is in step 8: step 7's gate produces ONE absent thing, and step 8's field table flattened it into three independent nullable scalars, after which step 9 muting on `largest_matches_rule is False` renders the line on the low-coverage session this whole gate exists for, with an unknown expiration and an unknown share. Fixed structurally rather than with a second guard: `LargestBlockFacts` is an optional frozen group whose three fields are all NON-optional, so a half-populated BLOCK has no shape to be rendered from, and step 9's rule is now `facts.largest is not None and facts.largest.matches_rule`. Step 8 tests 6 and 7 and step 9 test 7 pin the two ways `largest` goes missing, and the blocker-6 mutant is the pair: weakening the condition to a truthiness test fails test 7 while test 5 still passes, which is exactly the state revisions 1 to 4 specified. Step 9 also gains the ANCHOR it never had (`_build_digest`, at the `action = "## ACTION WINDOW"` assignment, before the five-section join) and, twelve lines below it, the pattern to copy: `:1060-1074` already renders CAUTION from an optional group under a totality comment, and `test_caution_line_omitted_when_name_none` is the existing test of the same assertion in the same file. `CalendarNext` itself is the flattened shape to AVOID, all three fields optional with a three-part guard compensating, so the file carries both the precedent and the mistake twelve lines apart. 1.2 audited against its own rule: criteria 3, 5, 8, 9 and 10 given deciding commands, and criterion 6 found to have blocker 11's shape one criterion over, since the envelope arrives empty at close and the narrative flag is off by default, so step 12 gains tests 5 and 6 (a DIGIT driven through the accept path, and the recorded state against the directive's) plus two mutants, and step 12's "nearest existing staging test" is named. Premises P55-P57a added.
 NEXT: WRITE REVISION 5 against the 14 blockers in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md, entry point its blocker table. Steps 1, 2 and 3 are REWRITTEN, not annotated: revision 4 corrected the premises around them while leaving the step text byte-identical to revision 3, which is the failure this gate exists to catch and it happened twice in one document (see blocker 14). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
@@ -138,6 +139,10 @@ The task is done when every line below is true. This list is the close. A narrat
 2. `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`. The `--no-cache`
    is load-bearing; without it this gate reports clean on a tree that is not.
 3. Every step in section 4 has its red commit and its green commit, in that order, in `git log`.
+   Deciding command, with `BASE` the sha recorded in STATUS before step 1's first commit:
+   `git log --reverse --format='%h %s' --name-only $BASE..HEAD -- src tests`. Binary reading: for
+   each step, the first commit touching that step's **source** file is preceded by a commit touching
+   **only** files under `tests/`. A commit carrying both is a step that skipped red.
 4. `alembic upgrade head` reaches **`0047`**, and `alembic downgrade 0045` then `alembic upgrade head`
    round-trips without error. ⚠️ Revision 3 read `0046`, which was written before step 12 added a
    second migration, so the criterion would have passed on a tree missing the envelope.
@@ -148,12 +153,22 @@ The task is done when every line below is true. This list is the close. A narrat
    unconditionally, so the criterion as written could only be met by a tree on which step 9 did
    nothing. The anti-goal it was reaching for is real and survives in the corrected form: **the
    decision fields must not move**, and the digest is not a decision field. The instrument is step 9's
-   test 4, which compares all fifteen non-digest fields.
+   test 4, which compares all fifteen non-digest fields. Deciding command:
+   `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k fact_lines_change_only`.
 6. **With the narrative flag on, the shadow envelope's recorded pre-substitution prose contains no
    character in `0123456789`, and its recorded `state` equals the directive's state on every row.**
    ⚠️ Revision 3's criterion 6 restated the validator's own rules, so it was satisfied by construction
    the moment the validator existed and could not fail independently of it. Reading it off the
    envelope (step 12) rather than off the validator is what makes it a second instrument.
+   ⛔ **But revision 4 named no instrument for it either, and step 12's four tests do not assert
+   either half. This is blocker 11's shape one criterion over**, found while auditing this list
+   against its own "each line names the command" rule. The envelope arrives empty at close, so there
+   is nothing to read; and the narrative flag is off by default, so no amount of running the product
+   fills it. 🔑 **The instrument is step 12's new tests 5 and 6**, which drive prose CARRYING a digit
+   through the accept path and assert what the envelope row records, so they fail if the wiring
+   bypasses the validator - which is the thing this criterion actually guards and the one thing the
+   validator's own tests cannot see. Deciding command:
+   `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive_wiring.py -q -k envelope`.
 7. **On a session whose front expiration is 0DTE, `volume_ratio` is non-null with
    `baseline_sessions >= 12`; on a session whose front is not 0DTE, `volume_ratio` is null and
    `baseline_unavailable_reason` names the pool.** The headline field is only worth shipping if its
@@ -173,10 +188,24 @@ The task is done when every line below is true. This list is the close. A narrat
    are null with a reason and the OI-derived display lines are absent from the digest** - not zero,
    not "0 contracts", not a wall at strike 0. This is the 2026-09-08 outage's lesson made mechanical:
    the dimension dropped out cleanly then, and it must keep dropping out cleanly.
+   🔑 **Two instruments, because the criterion has two halves and they live in different files.** The
+   null-with-a-reason half is step 8's tests 6 and 7; the absent-line half is step 9's test 7, which
+   is built from the 2026-09-08 session itself. Deciding command:
+   `PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py tests/ai/test_mech_directive.py -q`.
+   ⚠️ **The blocker-6 mutant in step 9 is what keeps this criterion honest**, since a renderer that
+   mutes on `False` and renders on `None` satisfies the first half and fails the second, which is
+   exactly the state revisions 1 to 4 specified.
 9. **`MarketHoursSpec.cash_session` exists, is bound on all three products, and binding `CalendarFacts`
    into `build_synth_inputs` leaves every directive field unchanged when the calendar is ordinary.**
-   The frozen dataclass is a claim about immutability; the test that proves it is step 8's.
-10. No step deleted logic it did not add.
+   The frozen dataclass is a claim about immutability; the test that proves it is step 8's. Deciding
+   command: `PYTHONPATH=src python -m pytest tests/test_session_profile.py tests/ai -q`, the first
+   path being where the three products' specs are asserted.
+10. No step deleted logic it did not add. Deciding command:
+    `git diff --numstat $BASE..HEAD -- src` read against section 4: every file with a nonzero
+    deletion count is named in a step, and every deletion inside one is of a line that step's own
+    green commit added. ⚠️ This is the only criterion decided by reading rather than by exit code,
+    and it is kept because the STOP condition it enforces - deleting substantial logic that is not
+    yours - has no mechanical test.
 
 ### 1.3 Anti-goals, stated once here and repeated in the steps that risk them
 
@@ -278,6 +307,11 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P52 | `_run_pipeline_blocking` runs off the event loop and its docstring forbids touching loop-side state or the async repository, while both entry paths already load `oi_shift` loop-side and hand it in as a value | mechanism | `options/engine.py:1197-1203`, `:186-189`, `:201`, `:1304-1306` | 2026-09-09 |
 | P53 | `_load_oi_shift` is the template to copy: it guards `self.repository is None`, wraps the call in `try`/`except`, logs with `logger.exception` and returns `None`, documenting itself as fail-open | mechanism | `options/engine.py:342-355` | 2026-09-09 |
 | P54 | The design's front field list is `volume_ratio`, `abs_gex_vol_ratio`, `rank`, `n_sessions`, `as_of`, and its EXPIRY line renders "rank r of N" | mechanism | `docs/mech-calendar/2026-09-07/design-fable.md:79` and `:129` | 2026-09-09 |
+| P55 | `_build_digest` returns `"\n\n".join([primary, alternatives, evidence, levels, action])`, so the digest is exactly five sections and a new one has to be constructed before that join | mechanism | `ai/mech_directive.py:977-1076`, the join at `:1076` | 2026-09-09 |
+| P56 | The renderer already carries a totality contract for an optional group: `CAUTION` is emitted only when `calendar_next` and two of its fields are all non-`None`, under a comment saying a nameless entry is a degraded read | mechanism | `ai/mech_directive.py:1060-1074` | 2026-09-09 |
+| P56a | `test_caution_line_omitted_when_name_none` is the existing test of that contract, in the file step 9 edits, and is the template for step 9's test 7 | mechanism (separate claim from P56: the contract existing and being tested are two facts) | `tests/ai/test_mech_directive.py:1105-1109` | 2026-09-09 |
+| P57 | `CalendarNext` declares all three fields `str \| None = None` / `float \| None = None`, so a partially-populated group IS representable there and the guard compensates in the renderer | measured | `ai/mech_directive.py:237-242` | 2026-09-09 |
+| P57a | So the existing group is the flattened shape blocker 6 is about, and step 8's non-optional-fields form is a deliberate departure from the local precedent rather than a copy of it | mechanism (inference from P56 and P57) | read together against step 8's `LargestBlockFacts` | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -1533,6 +1567,37 @@ that follows. Build the facts before that return and pass them in.
   different fields. Both legs rejected collapsing them, and `cboe_feed.py`'s 16:15 is a third fact
   again. This is the single most likely thing to get wrong in this step.
 
+⛔ **BLOCKER 6, AND IT IS THIS STEP'S FLATTENING THAT CAUSES IT.** Both legs found the symptom in step
+9: `BLOCK` is muted only when `largest_matches_rule` is `False`, step 7's gate sets it to `None`, and
+`None` is not `False`, so on a low-coverage session the line renders with an unknown expiration and an
+unknown share. Criterion 8 requires that line to be **absent**. The 2026-09-08 outage is exactly this
+case and it lasted 9.5 hours.
+
+🔑 **The cause is here, not in step 9.** Step 7 makes the ledger's `largest` `None` as one object, and
+revision 4's field table then flattened that one absence into three independent nullable scalars. A
+renderer given three nullable fields has to remember to check all three together, and the plan told it
+to check one. **The fix is to stop flattening**, which is step 3's doctrine one layer up:
+
+```python
+@dataclass(frozen=True)
+class LargestBlockFacts:
+    expiration: date        # not optional
+    oi_share: float         # not optional
+    matches_rule: bool      # not optional
+```
+
+`CalendarFacts.largest` is `LargestBlockFacts | None`. The group is constructed **only** when step 7's
+gate did not fire and step 6 produced a `largest`; otherwise it is `None` and
+`largest_unavailable_reason` carries which of the two it was, since "no open interest to rank by" and
+"every block is 0DTE" are different states and 3.3 requires the reason either way.
+
+**Then step 9's rule is unambiguous and cannot be got wrong**: render `BLOCK` if and only if
+`facts.largest is not None and facts.largest.matches_rule`. There is no partially-populated shape to
+render from, so the failure both legs found is not guarded against, it is unrepresentable. ⚠️ Do NOT
+"fix" this instead by making `largest_matches_rule` default to `False`, which is the tempting one-word
+version: it collapses "the gate fired", "no DTE>=1 block exists" and "the largest block disagrees with
+the calendar rule" into one value, and 3.3 exists to stop exactly that.
+
 **Fields, and revision 3's list was both short and self-contradictory.** It said "the cash-session
 close. Nothing else" while its own test 3 asserted two close fields existed. The list is:
 
@@ -1540,8 +1605,9 @@ close. Nothing else" while its own test 3 asserted two close fields existed. The
 |---|---|
 | `front_expiration`, `front_root`, `front_dte` | step 6's ledger |
 | `front_settles_utc` | step 6 |
-| `front_volume_ratio`, `baseline_sessions`, `baseline_unavailable_reason` | step 6. **The headline.** |
-| `largest_expiration`, `largest_oi_share`, `largest_matches_rule` | step 6, all `None` when step 7's gate fired |
+| `front_volume_ratio`, `front_rank`, `baseline_sessions`, `baseline_unavailable_reason` | step 6. **The headline.** |
+| `front_abs_gex_vol_ratio`, `gamma_ratio_unavailable_reason` | step 6. Provisional whenever populated, by construction |
+| `largest` (one optional group) and `largest_unavailable_reason` | step 6, and the group is `None` whenever step 7's gate fired. See the blocker 6 box below |
 | `holiday_semantics` and its reason | step 2's three outcomes |
 | `cash_close_et` | `MarketHoursSpec.cash_session`, added above |
 | `index_options_close_et` | the product spec. **`None` for GC, with a reason**, because GC has no index-options close and a null here is a fact rather than a gap |
@@ -1564,15 +1630,24 @@ close. Nothing else" while its own test 3 asserted two close fields existed. The
    are still populated.
 5. `test_gc_index_options_close_is_none_with_a_reason` - the null is a fact, so it carries its reason
    like every other unknown in 3.3.
+6. **`test_gated_oi_leaves_no_largest_group_at_all`, blocker 6's pin at this layer.** Build facts from
+   a ledger whose OI gate fired and assert `facts.largest is None` and that
+   `largest_unavailable_reason` names the coverage. Then assert the group cannot be half-built:
+   constructing `LargestBlockFacts` with a `None` expiration raises rather than being accepted.
+7. **`test_no_dte1_block_and_gated_oi_give_different_reasons`.** The two ways `largest` goes missing
+   must be distinguishable in the reason string, because one is a feed fault and the other is an
+   ordinary Friday.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/ai -q
 ```
 
-**Mutation.** Three. Collapse the two close fields into one; test 3 fails. Null the holiday facts when
+**Mutation.** Five. Collapse the two close fields into one; test 3 fails. Null the holiday facts when
 the ledger is absent; test 4 fails, and this is the mutant revision 3's test could not catch. Drop
 `weekday` from the field list; step 9's tests fail, which is the forward dependency made visible.
+**Flatten `largest` back into three nullable scalars**; test 6 fails, and this is blocker 6's mutant.
+**Give the two absences one shared reason string**; test 7 fails.
 
 **Anti-goals.** `SynthInputs` is frozen; keep it frozen. Do not give the dataclass a method that
 reads the clock. Do not touch the existing `calendar_next` selection logic (P27); it is correct and
@@ -1591,7 +1666,33 @@ disabled** pending the 2026-09-18 capture (2.1). Ship the code path behind
 **Files.**
 - `src/booksmart/ai/mech_directive.py` (digest rendering)
 - `src/booksmart/config.py` (the flag)
-- the nearest existing digest test
+- `tests/ai/test_mech_directive.py`
+
+⚠️ **ANCHOR, which revisions 1 to 4 never gave. Both review legs raised the same objection: this is
+the only step in the plan that names files without saying where in them.** The renderer is
+`_build_digest`, and its last section is built at the `action = "## ACTION WINDOW\n..."` assignment
+(`mech_directive.py:1060` on `6704ebad`; anchor on the identifier, not the number). The function
+returns `"\n\n".join([primary, alternatives, evidence, levels, action])` on the line after the block
+below it, so a new section has to be built before that join and added to the list. Do not put the
+fact lines inside `KEY LEVELS & TRIGGERS`: that section is a list of prices, and 3.7's
+suppression-is-an-absence rule means an empty section header has to be legal, which the
+`levels` construction at `:1056-1058` already handles for its own case.
+
+🔑 **AND THE PATTERN TO COPY IS THE TWELVE LINES DIRECTLY BELOW THAT ANCHOR.** `:1061-1074` renders
+`CAUTION` from an optional `CalendarNext` group under a comment that names the rule this plan calls
+totality: *"a nameless entry is a degraded calendar read, so omit the line"*. Its guard is
+`calendar_next is not None and calendar_next.minutes_until is not None and calendar_next.name is not
+None`, and `tests/ai/test_mech_directive.py:1105`, `test_caution_line_omitted_when_name_none`, is the
+existing test asserting exactly what this step's test 7 asserts, in the same file the step edits.
+Copy the shape and copy the test.
+
+⛔ **But do NOT copy `CalendarNext` itself, because it is the flattened shape blocker 6 is about.**
+`mech_directive.py:237-242` declares all three of `name`, `minutes_until` and `impact` as
+`str | None = None`, so a partially-populated `CalendarNext` is representable and the renderer has to
+compensate with a three-part guard that somebody can shorten. Step 8's `LargestBlockFacts` makes the
+fields non-optional and puts the whole group behind one `| None`, so the guard has one condition and
+there is nothing left to shorten. **The file therefore contains both the precedent to follow and the
+mistake to avoid, twelve lines apart.** `CalendarNext` is pre-existing and not this plan's to change.
 
 **Design, taken.**
 - **Zero directive mutation.** These lines are added to the digest text. They do not change any other
@@ -1601,12 +1702,20 @@ disabled** pending the 2026-09-18 capture (2.1). Ship the code path behind
 - A `None` fact renders as an explicit unknown marker, not as a blank and not as a zero.
 
 **What each line says.**
-- `EXPIRY` carries the front expiration, its DTE, its settlement time, and **the volume ratio with the
-  session count it was taken over**. When `front_volume_ratio` is `None` the line renders the reason,
-  not a blank and not a `1.0`.
-- `BLOCK` carries `largest_expiration` and `largest_oi_share`, and is **muted entirely when
-  `largest_matches_rule` is `False`**, because a largest-OI block that does not sit on the calendar
-  rule is not a monthly and saying so would assert the thing the rule just denied.
+- `EXPIRY` carries the front expiration, its DTE, its settlement time, and **the volume ratio with its
+  rank and the session count it was taken over**, rendered as `rank {rank} of {baseline_sessions + 1}`
+  per 6.2. When `front_volume_ratio` is `None` the line renders the reason, not a blank and not a
+  `1.0`. A populated gamma ratio is always marked provisional; there is no flag to consult, because
+  6.2 makes provisionality the field's definition.
+- `BLOCK` renders **if and only if `facts.largest is not None and facts.largest.matches_rule`**, and
+  carries that group's expiration and OI share. A largest-OI block that does not sit on the calendar
+  rule is not a monthly, and saying so would assert the thing the rule just denied.
+  ⛔ **Revision 4 said "muted entirely when `largest_matches_rule` is `False`", which is BLOCKER 6.**
+  Step 7's gate sets the OI-derived fields to `None`, `None` is not `False`, so on the low-coverage
+  session this whole gate exists for the line rendered anyway, with an unknown expiration and an
+  unknown share, against criterion 8. Both legs found it independently. The fix is step 8's optional
+  `LargestBlockFacts` group, so a half-populated `BLOCK` has no shape to be rendered from; the
+  condition above is then a statement of that structure rather than a second guard on top of it.
 - `GC FRIDAY` is described below.
 
 ⛔ **`GC FRIDAY` IS A WEEKDAY-AND-SESSION LINE BY DESIGN, AND REVISION 3 FORBADE ITS OWN TRIGGER.** The
@@ -1643,20 +1752,32 @@ questions never touch.**
    directive with the facts and without, assert **all fifteen fields other than `digest_text` are
    equal**, and assert `digest_text` differs only by the added lines. **This is the anti-goal test and
    the most important assertion in this step.**
-5. `test_block_line_muted_when_largest_disagrees_with_the_rule` - `largest_matches_rule` `False`
-   renders no `BLOCK` line at all.
+5. `test_block_line_muted_when_largest_disagrees_with_the_rule` - a **populated** `facts.largest`
+   whose `matches_rule` is `False` renders no `BLOCK` line at all.
 6. `test_gc_friday_absent_outside_the_new_york_morning` - same Friday, `session` `LONDON`, no line;
    and `NEW_YORK` at 14:30 ET, no line.
+7. `test_block_line_absent_when_there_is_no_largest_group` - `facts.largest is None`, which is what
+   step 7's coverage gate produces, renders no `BLOCK` line and no partial one. **This is criterion
+   8's own case**, and the session it is built from is the 9.5-hour 2026-09-08 outage of P21. Build
+   the fixture from that session, not from a hand-written `None`, so the test fails if step 7's gate
+   ever stops firing on it.
+8. `test_expiry_line_carries_the_rank_and_the_session_count` - a populated `front_volume_ratio`
+   renders `rank {rank} of {baseline_sessions + 1}` per step 6's §6.2 and
+   `docs/mech-calendar/2026-09-07/design-fable.md:129`, not a bare ratio.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/ai -q
 ```
 
-**Mutation.** Four. Make a fact line write into `invalidation`; test 4 fails. Make one write into
+**Mutation.** Six. Make a fact line write into `invalidation`; test 4 fails. Make one write into
 `directive_block`; test 4 fails, and this is the mutant revision 3's seven-field version survived.
-Drop the `session` half of the `GC FRIDAY` gate; test 6 fails. Render `BLOCK` regardless of
-`matches_rule`; test 5 fails.
+Drop the `session` half of the `GC FRIDAY` gate; test 6 fails. Render `BLOCK` on a populated group
+regardless of `matches_rule`; test 5 fails. **Weaken the condition to
+`facts.largest is None or facts.largest.matches_rule`, or to a truthiness test on a flattened
+`largest_matches_rule`; test 7 fails and test 5 does not.** That pair is the blocker-6 mutant and it
+is why both tests exist: the old single test could not tell a `None` group from a `False` flag,
+which is exactly the confusion that shipped. Drop the rank from the `EXPIRY` line; test 8 fails.
 
 ---
 
@@ -1870,7 +1991,11 @@ narrative layer did, so it can be evaluated later. Never applied, never shown.
   built. The envelope's three branches (accepted, rejected, provider failure) are only distinguishable
   inside the narrative branch written in step 11. Nothing downstream of it can tell a rejection from a
   flag that was never on, so the write is called from there.
-- the nearest existing staging test
+- `tests/ai/test_mech_directive_wiring.py` - ⚠️ revision 4 said "the nearest existing staging test"
+  and named no file, the same gap step 9 carried. This is that file: it imports
+  `StagingMechDirectiveModel`, carries the `_init_bd` fixture the persisted-row tests run on, and
+  `test_the_stored_row_carries_the_inputs_the_directive_was_built_from` is the existing test of the
+  same shape - write a row through the real path, read the column back, assert on its content.
 
 **The migration.** `revision = "0047"`, `down_revision = "0046"`. One column, JSONB, nullable.
 
@@ -1889,12 +2014,23 @@ because every earlier row is NULL (P25).
   stratum.
 - Confidence-only shadow, never applied. Nothing reads this to make a decision.
 
-**Red commit.** Four tests:
+**Red commit.** Six tests:
 
 1. `test_envelope_round_trips`.
 2. `test_rejection_is_recorded_with_its_reason` - a rejected narrative still writes a row.
 3. `test_provider_failure_is_recorded` - a provider error still writes a row.
 4. `test_envelope_carries_its_schema_version`.
+5. **`test_envelope_records_no_digit_in_accepted_prose`, and this is criterion 6's instrument.** Feed
+   the narrative branch prose that CARRIES a digit, drive it through the accept path, and assert the
+   row's recorded pre-substitution prose contains no character in `0123456789`. ⚠️ **The digit must
+   come from the model's output, not from a hand-written envelope**: a test that writes clean prose
+   into the column and reads it back asserts nothing, because the column is a passthrough. What this
+   pins is that the write sits DOWNSTREAM of the validator, which is the one thing step 10's own
+   tests cannot see.
+6. **`test_envelope_state_equals_the_directive_state`.** Same row, assert the recorded `state` equals
+   the state on the `MechDirective` the row was written from. This is the second half of criterion 6
+   and the first pin on the displacement blocker 8 is about: prose that was accepted must not be
+   recorded as having come from a different state than the directive it narrates.
 
 Tests 2 and 3 are the denominator rule. Write them even though they look like duplicates of each
 other; they cover different branches.
@@ -1908,7 +2044,10 @@ PYTHONPATH=src python -m pytest tests -q
 python -m ruff check --no-cache src scripts tests
 ```
 
-**Mutation.** Skip the write on rejection. Test 2 fails. Restore.
+**Mutation.** Three. Skip the write on rejection; test 2 fails. **Move the envelope write to before
+the validator call**, so unvalidated prose is what gets recorded; test 5 fails and nothing else does.
+**Record the state from the narrative's own parse rather than from the directive**; test 6 fails.
+Restore after each.
 
 **Anti-goals.** Nothing reads this column to change behaviour. No dashboard, no display, no gate. If a
 later task wants to act on it, that is a separate decision with its own row.
