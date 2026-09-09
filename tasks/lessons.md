@@ -9296,3 +9296,51 @@ what production does with it first. Both errors here die under that one step.
 Related: [[feedback-no-claim-without-a-command]], [[signals-mean-post-sprint-only]],
 [[feedback-use-the-existing-instrument]], [[plan-cannot-overrule-a-measurement]].
 
+## 2026-09-09: a review probe scoped to the FILE instead of the DIFF certifies a non-finding, and a transcribed path list does the same in the other direction
+
+Two instrument defects in one review of the mech-calendar plan's step 1, caught before either
+reached a report. They are opposites in appearance and identical underneath: **a check whose SCOPE
+does not match the claim it is being read as making.**
+
+**The false positive.** My em-dash trap check fired on four files, which would have been reported as
+the step introducing banned punctuation. It was wrong twice over. It swept **whole files** rather
+than the step's diff, so it was answering *does this file contain the character* while being read as
+*did this step add one*; and its regex `[—–]` collapsed two characters that the standing
+rules treat differently, since the em dash has been allowed conservatively in code comments since
+the 2026-08-18 reversal while the en dash is banned outright. Re-run against ADDED lines only in
+`git diff main..mc-step1`, with the two separated: **0 em dashes added, 0 en dashes added, 0 en
+dashes anywhere in the six files.** The step added neither.
+
+**The false negative, same review, opposite direction.** The landing verification is
+`git diff --numstat mc-step1 HEAD -- <paths>` returning empty. The step's own record said FIVE paths;
+there are **six**, because `tests/options/test_rithmic_feed.py` is touched by both the red commit and
+the green one and was counted once. A pathspec that misses a path returns empty and git calls it
+success, so the omission would have read as a PASS. Fixed by deriving the list rather than typing it:
+`git diff --name-only 5c237f35 mc-step1`.
+
+🔑 **The false positive is the worse of the two, and this is the third time that shape has been
+recorded here.** A check that misses something fails to help. A check that fires wrongly **certifies**
+the opposite conclusion once it is corrected, and it spends the reviewer's credibility doing it. The
+sibling entries are [[surviving-mutant-may-be-a-harness-defect]] and the 2026-09-08 entry above on
+the D484 side-effect probe, where `bashprobe.txt` existed from an earlier leg and so certified a
+**dead** Bash tool as alive. AGENTS.md already carries that one at length.
+
+**The rule, and it is one question asked before reading any probe's output: what is this command's
+SCOPE, and is it the scope of the claim I am about to make?** Three concrete forms, all of which
+appeared this week:
+
+- **Reviewing a change: scope to the DIFF, and to its ADDED side.** Both project gates that got this
+  right are built that way and say so, `scripts/vale_changed.py` (196 alerts bare against 3 scoped)
+  and `scripts/comment_budget.py`. A whole-file sweep on a repo with 2.4M words of legacy prose
+  returns legacy every time.
+- **Never transcribe a path or pattern list; derive it.** AGENTS.md already rules this for the
+  Dockerfile `COPY` list, where three hand-copies existed and no two agreed, every error ran toward
+  under-reporting, and every one surfaced as a confident zero. The same defect one level down cost
+  nothing here only because it was caught.
+- **A regex over characters governed by DIFFERENT rules must separate them.** Collapsing the em dash
+  and the en dash into one class guarantees a wrong answer on whichever one is allowed.
+
+Related: [[feedback-no-claim-without-a-command]], [[surviving-mutant-may-be-a-harness-defect]],
+[[positive-control-can-be-the-defect]], [[feedback-em-dashes-reversed]],
+[[feedback-use-the-existing-instrument]].
+
