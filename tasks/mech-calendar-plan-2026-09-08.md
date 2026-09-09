@@ -50,7 +50,59 @@ DISPATCHED 2026-09-09: **THE OPERATOR LIFTED THE STOP** ("Still at your stop: th
 
 ⚠️ **A shared-tree finding that is not this plan's and was surfaced on the way past:** `.git/sequencer` in the main worktree held an **abandoned cherry-pick from 2026-09-08 15:11:55Z** onto `11a93ec0`, which blocks every `cherry-pick`, `rebase` and `revert` in that tree until cleared. `CHERRY_PICK_HEAD` was absent, so nothing was mid-conflict. Its five queued commits are on no branch, but `hc1b-stage1` carries the identical five subjects in identical order on the identical base, so the work was re-landed there and the queued SHAs are superseded duplicates. Cleared with `git cherry-pick --quit`, which moves neither HEAD nor the index, after copying the three sequencer files to the scratchpad so the action is reversible. HEAD confirmed unchanged at `1a06e788` afterwards.
 
-**Teardown of the worktree is the next mechanical step, then step 1.**
+**Teardown of the worktree is the next mechanical step, then step 1.** ✅ DONE: `booksmart-mc0`
+removed, branch `mc-step0` deleted, `git worktree list` back to four.
+
+DISPATCHED 2026-09-09T20:39Z: **STEP 1 IS RUNNING**, on the operator's "yes, continue". Four facts a
+resume cannot re-derive. **Implementer:** `opencode run -m opencode/muse-spark-1.3-contributor-free
+--variant xhigh --agent build --auto --dir <worktree>`, shelled out, background id `bgk3dbxc7`,
+transcript teed to `<scratchpad>/muse-step1.log`. **Where:** its own worktree
+`C:\Users\Tatenda Bwerinofa\Projects\booksmart-mc1` on throwaway branch `mc-step1`, created from
+`5c237f35`; its edits bypass my read-before-edit staleness gate, which is why it is not in the shared
+tree. **Scope:** step 1 only, one function body in `src/booksmart/options/feeds/config.py` plus five
+test edits in four files, **two commits, red then green**. Brief at `booksmart-mc1/BRIEF-step1.md`,
+config at `booksmart-mc1/opencode.json` (both untracked, by design). **Whether it left anything
+behind:** `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-mc1" log --oneline main..mc-step1`
+plus `git -C ... status --porcelain`.
+
+⚠️ **This is the first step that touches `src/`, so it is the first one whose defect could reach the
+live signal path.** It ships on a deploy and on none of the six live-from-the-tree paths, so
+committing it changes nothing in production until `scripts/deploy.ps1` runs.
+
+✅ **PRE-FLIGHTED BEFORE DISPATCH, so a wrong premise fails at minute zero rather than at minute
+forty.** Every literal in step 1 was re-measured on `5c237f35` this session and all of them hold:
+`calculate_option_expiry` returns G 2026-01-27, J 2026-03-26, M 2026-05-26, Q 2026-07-28,
+V 2026-09-24, Z 2026-11-24; `get_third_friday` returns 2026-04-17, 2026-06-19, 2026-10-16;
+`NUM_TO_MONTH_CODE` resolves both module-level and as a `ClassVar`, `[4]` is `J` and `[10]` is `V`;
+and all five named tests exist under exactly the names the step gives. `opencode`'s flags and the
+model id were confirmed on this build too.
+
+⚠️ **THREE CORRECTIONS TO STEP 1 WERE FOUND AT PRE-FLIGHT AND ARE CARRIED IN THE BRIEF, not in this
+step's text, because the step is committed and the brief is what the implementer reads.**
+1. **The step's expected pass count is stale by construction.** It says the green run is "7,782
+   passed", computed when the suite held 7,777; the suite now holds 7,814 and two sessions are
+   committing to it daily. The rule that survives is the DELTA, "exactly these five tests changed
+   state and nothing else did", so the brief has the implementer measure its OWN baseline in its own
+   worktree first and compare against that. A count handed across trees goes stale the moment
+   anything lands.
+2. **Mutant 2 is not "exactly one business day" on the month edit (a) asserts.** For `M` it is
+   2026-05-26 against 2026-05-27, one day; for `V` it is 2026-09-24 against 2026-09-28, a
+   Thursday-to-Monday gap. The mutant still discriminates exactly as intended, and the phrase traces
+   to `test_og_termination_is_not_the_futures_last_trade_date`'s own docstring, which is about `Z`.
+   Flagged so four calendar days are not read as the wrong mutant.
+3. **There is a SIXTH `2026-06-19` in `test_expiry_walltime.py` and it is correctly OUTSIDE the blast
+   radius.** `test_populate_expiry_map_stores_walltime_for_discovery_instrument` (`:46-55`) asserts
+   that date twice, but it is fed `"20260619"` literally from a discovery payload and never calls
+   `resolve_option_expiration`. A sweep of the file for `2026, 6, 19` breaks a passing test and turns
+   the measured five into six, which then reads as this step's own STOP condition. Also: edit (d)'s
+   comment carries a real em dash (`2026-06-19 — Juneteenth`) where the step quotes it with a hyphen,
+   so a literal match on the step's text finds nothing.
+
+🔑 **The review axis has MOVED since step 0 and the brief says so.** The predicted weakness (inventing
+patterns where it must read the codebase) did not recur on step 0 and the mitigation is now default:
+name the files to read, and say why. What step 0 actually produced was a **cross-file interaction**
+between two files written correctly, invisible to every gate because a gate reads the finished tree.
+So review this step for interactions, and re-run any claim its transcript shows it failed to run.
 
 THEN: PAUSED, and the pause is ACTIVE as of revision 5 part 11 rather than upcoming. The operator's stop is at the first code commit, this plan is finished up to that line, and nothing here is waiting on a check. When the stop lifts, the entry point is step 0 in section 4 (it is not in the deliverables table and it is not optional, see 1.1), then step 1, and the implementer is muse 1.3 spark.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
