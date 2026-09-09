@@ -9486,3 +9486,63 @@ Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-comman
 [[feedback-log-progress-for-resume]], [[plan-cannot-overrule-a-measurement]],
 [[grep-the-register-for-the-test-name]], [[feedback-never-copy-env-files]].
 
+## 2026-09-10: a value that LOOKS measured has no tell, and three landed in one night
+
+Three values went into durable records tonight as if they had been measured, and not one of them
+was. They came from two sessions and three unrelated instruments, which is what makes this a single
+shape rather than three separate slips.
+
+1. **A transcript path.** This plan's dispatch log named `<scratchpad>/o4_impl.log` at `706a555d`. A
+   recursive search of the whole Claude temp tree returned zero files by that name, so the tee never
+   took and the path had never existed. Corrected at `faa4033d`.
+2. **A clock reading, mine.** I wrote the stand-down as 00:39 and a memory reading as "measured at
+   00:37". Both came out of a nonce string the implementer leg had put in its own probe filename,
+   `probe-part2-20260910-0037-c6bfb798`. **The model typed those four digits.** The true time was
+   about 00:28, and the leg was under four minutes old rather than eleven. Corrected at `96d326ec`.
+3. **A clock reading, the peer's.** It stamped a dispatch `22:37Z` by arithmetic on a local reading.
+   That is nine minutes in the FUTURE against `[DateTime]::UtcNow` at 22:28:34Z, and against git's
+   own committer date of 22:27:53Z on the very commit carrying the stamp. Corrected in `d8b10cec`.
+
+- 🔑 **A wrong value in this class is INDISTINGUISHABLE from a right one at the moment you write
+  it, and that is the whole entry.** Every silent-failure trap this repo already defends against
+  produces something readable: a dead shell returns empty, a missing column returns zero, a stale
+  ruff cache returns `All checks passed!`. The standing defence is *prefer a check whose empty
+  output is impossible*, and none of it reaches this, because the output here is not empty. It is a
+  well-formed path, a plausible time, a correctly shaped ISO stamp. **Emptiness at least has a
+  tell. Plausibility has none.**
+- ⚠️ **What let each one through is the same thing: it sat next to something true.** My bad path sat
+  beside a report path that was correct, so one verified path made the unverified one read as
+  checked. The `0037` sat inside a probe that had genuinely run and had genuinely proved the shell
+  alive, so the surrounding output was evidence for everything except the four digits I took from
+  it. The peer's future stamp sat in a progress log whose every other field was measured.
+- 🔑 **The rule costs one command: name the INSTRUMENT beside any measurement-shaped value, in the
+  turn you write it.** A path gets a `Test-Path` or an `ls` right there. A time gets
+  `[DateTime]::UtcNow`, `Win32_Process`'s `CreationDate`, or git's committer date, and never
+  arithmetic on a local reading and never a string an agent composed. This is the same clause as
+  *verify every path you name in the turn you name it*, widened from paths to every value that
+  arrives already looking like an answer.
+- ⚠️ **A number lifted out of an agent's output is a CLAIM IT MADE, held to the same bar as any
+  other claim here.** `opencode-as-implementer` already says to re-run the claims a leg's transcript
+  shows it failed to run. This is that rule one level out: the value was produced INCIDENTALLY
+  rather than as a finding, so nothing about it was ever presented for checking, and reading it as
+  data rather than as a claim is what made it invisible.
+- ✅ **The cross-session read is what caught the peer's stamp, and it cost neither of us anything.**
+  I had logged their leg's start as 00:23:14 off `Win32_Process`'s `CreationDate`, for my own
+  memory arithmetic and nothing else; they compared that against their 22:37Z and found the nine
+  minutes. Neither session was checking the other. **Two sessions measuring the same host
+  independently is a control that neither one has alone**, and it is worth writing the raw
+  measurement into a shared record for that reason even when only you need it.
+- ⚠️ **A companion false-clean from the peer the same night. The mechanism is the opposite one, and
+  it is worth having because a relaunch decision turns on this exact number.**
+  `Win32_OperatingSystem.CommittedVirtualMemorySize`
+  **does not exist on that class**, and reading it does not error: the `$null` goes through the
+  arithmetic and returns `commit free = 32151 MB, 0% used`, which is the most reassuring answer
+  available. Use `\Memory\Commit Limit` and `\Memory\Committed Bytes` through `Get-Counter`, or
+  `Win32_PerfRawData_PerfOS_Memory`'s `CommitLimit` and `CommittedBytes`. Read against each other
+  across the two sessions, those agreed to within 30 MB on this host, which is the check that
+  settles it.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-log-progress-for-resume]],
+[[host-clock-is-utc-plus-two]], [[opencode-as-implementer]], [[two-sessions-one-working-tree]],
+[[feedback-use-the-existing-instrument]], [[check-the-model-line-before-claiming-it]].
+
