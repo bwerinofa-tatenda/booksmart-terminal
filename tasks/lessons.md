@@ -9386,3 +9386,56 @@ and moves rulings away from the work they govern.
 Related: [[feedback-surface-queued-items]], [[two-sessions-one-working-tree]],
 [[feedback-agent-file-ownership]], [[feedback-answers-before-work]].
 
+## 2026-09-09: reproducing a peer's NUMBER is not checking their INFERENCE, and a one-directional discriminator convicts in neither direction
+
+A peer session raised a production alarm: `.env.prod` was written `2026-09-08T20:02:37Z` while the
+five services declaring `env_file` were all Created `2026-09-07T06:29:1xZ`, so a change was staged
+and the next recreate would fire it in full, owner unknown. I re-ran the measurement myself rather
+than relaying it, got the identical figures, and passed it to a third session as established fact
+inside the same turn. That session was holding a launch on my answer.
+
+It was false. Under the comparison AGENTS.md actually prescribes, 82 keys parse, 8 differ somewhere,
+and **all 8 are compose `environment:` overriding `env_file`**, which is permanent by design and
+cannot be staged by anything: the three `*_TELEGRAM_BOT_TOKEN` keys blanked in every service block,
+`DATABASE_URL` on its in-network form, `NATS_URL`, `WS_AUTH_ENABLED`, and `WS_AUTH_SECRET` plus
+`WS_AUTH_PASSPHRASE_HASH` at `docker-compose.yml:303-304`. The single genuinely staged key is
+`JOURNAL_SERVER_TIMEZONE`, and it is owned, additive and benign.
+
+- 🔑 **The discriminator runs ONE WAY and I ran it the other.** "File EARLIER than every `Created`"
+  clears the file, because each container already booted on it as it stands. "File LATER" does not
+  convict: an identical rewrite moves the mtime and stages nothing. So later means only that the
+  cheap check **cannot clear it**, which is a reason to run the expensive one, not a finding. Write
+  the direction down beside any cheap check, because the shape is common and reads as symmetric.
+- ⚠️ **Reproducing the measurement felt like verification and was not.** I did the thing that
+  normally protects against relaying a peer's error, and it protected nothing, because the error was
+  never in the number. A reproduction confirms the OBSERVATION; the conclusion drawn from it is a
+  separate claim needing separate evidence. This is AGENTS.md's "one row, one claim, one label" at
+  the level of a session handoff: my peer's message held an observation and a conclusion welded
+  together, I tested the half that was already true, and the label came across with it.
+- ⛔ **The record already held the answer, in the decision log, and neither of us grepped for it.**
+  `git grep -n JOURNAL_SERVER_TIMEZONE` returns `docs/work-inventory.md:564`, D536's own row, which
+  says in as many words: "It is a STAGED change when applied, per the `.env.prod` trap ... Tracked
+  at `tasks/todo.md` H6 and H7." Three task files on this tree had independently classified it as
+  additive and benign too (`stack-down-2026-09-09.md:53` and `:76`,
+  `o4-reemission-split-plan.md:5090-5095`, `gc-oi-dark-2026-09-08.md:202`). One grep, first minute.
+- 🔑 **Why Phase 0 got skipped, and it is the generalisable part: a number you produced yourself
+  feels like evidence rather than a hypothesis.** `diagnose` Phase 0 says grep the symptom's own
+  identifier before forming a theory, and both of us walked past it because the finding arrived
+  already measured. The measurement is exactly what made it feel finished. A self-produced
+  measurement needs Phase 0 MORE than a reported symptom does, not less, because there is no
+  reporter who might already know.
+- ✅ **What held:** a container RESTART never answers an `env_file` question. All eight containers
+  restarted at 15:54Z that day, which moves `StartedAt` and never moves `Created`, and `env_file` is
+  read at CREATE. My own earlier check had read that restart as clearing the risk, which was the
+  opposite error on the same field, so the field is right and it is the only thing that was.
+- ⚠️ **Cost shape: this one propagated.** The two earlier probe failures recorded here spent my own
+  time. This spent a peer's, wrote a false premise into another session's dispatch log for whoever
+  runs its deploy step, and would have outlived both sessions had it not been caught, because
+  "ownerless staged env change" is the kind of sentence that stops a deploy weeks later with nobody
+  able to reconstruct why. **Correct a relayed claim in the same channel you relayed it**, and say
+  plainly that the alarm was yours.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-never-copy-env-files]],
+[[two-sessions-one-working-tree]], [[positive-control-can-be-the-defect]],
+[[plan-cannot-overrule-a-measurement]], [[deploy-verify-the-premise-not-just-the-code]].
+
