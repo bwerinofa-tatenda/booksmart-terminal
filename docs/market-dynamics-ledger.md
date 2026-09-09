@@ -7210,3 +7210,44 @@ is reliably busy from one distorted by a handful of large scheduled-release days
 session scratchpad as `all3b.sql` (slot profile) and `first2.sql` (first-touch bracket); the second
 needs indexed temp tables and a LATERAL, because the range join against an unindexed CTE is a nested
 loop that does not finish.
+
+---
+
+## 8.55 When a GC options chain gets its open interest back after a closure
+
+*measured*, 2026-09-09, over `booksmart_data.options_snapshots` joined to `options_strike_data`.
+Found while diagnosing `tasks/gc-oi-dark-2026-09-08.md`, and it is a fact about the WIRE rather than
+about this codebase, which is why it is here rather than only there.
+
+**On a normal Sunday reopen, open interest is on the chain almost immediately.** Either side of the
+2026-08-28 to 2026-08-30 weekend: the Friday close snapshot at 20:44Z holds 960 strikes of which 511
+carry OI; the chain then rebuilds, and the **first full snapshot after the reopen, 08-30 22:19Z,
+carries 668 OI-positive strikes of 1,088**. That is nineteen minutes after the session opens, and
+668 is larger than the 511 the Friday snapshot held, so the number cannot have come from anything
+this system stored. It came off the wire.
+
+**Volume behaves completely differently at the same instant, and the asymmetry is the useful part.**
+Across the same four hours, volume-positive strikes run 51, 71, 85, 94, 103, 120, 148, 164, 177, 219.
+Open interest arrives as a block, because it is a daily figure the exchange republishes; volume
+accumulates, because it is a count of what has traded since the reset. **So on a reopened chain,
+OI-positive count is an availability signal and volume-positive count is an activity signal, and
+reading a low volume count in the first hour as a quiet market is a mistake.**
+
+⚠️ **After a holiday closure it took 9.8 hours instead of 19 minutes, and that is not explained.**
+The 2026-09-08 reopen at 04:00Z returned 1,312 strikes with **zero** OI-positive, and the first OI
+arrived at 13:49:23Z, which is 19 minutes after the equity cash open. The 08-30 case had a
+48.96-hour closure behind it and the 09-08 case had 79.18 hours including Labor Day. Whether the
+difference is the holiday, the length, or something on the subscription side is **not measured and
+it matters**: the logs that would separate them were in containers recreated inside the gap.
+
+**A healthy GC chain carries OI on 61% to 69% of its strikes**, measured over 2026-08-31 to
+2026-09-03 at 61.0, 68.7, 67.9 and 63.1 percent, which is 635 to 703 strikes in absolute terms. Most
+of a GC chain legitimately has no open interest at all, so a raw OI-positive count means nothing
+without that denominator. This one already cost a diagnosis a wrong number: 490 read as a 37%
+collapse against the full chain, when it is 72% to 77% against the healthy count.
+
+**The CME weekend is a 49-hour hole in every options history and it is not a gap to explain.**
+A `lag()` census over every consecutive snapshot pair since 2026-06-04 returns 49.56, 49.09, 49.06,
+49.03, 49.12, 49.03 and 48.96 hours, running Friday about 21:00Z to Sunday about 22:00Z. Any study
+over options history that treats a weekend absence as missing data is counting the exchange's own
+calendar as an outage.
