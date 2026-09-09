@@ -3158,3 +3158,122 @@ NQ still leaves about a quarter of its persistent resting size outside a 2,048-r
 The two candidates are a producer-side row bin and `TEX_ROWS` at 8,192, and the reopen snapshot
 is what tells them apart, because it sees the levels the stored frames cannot. That is the next
 decision, not part of this one.
+
+### B6.8 The reopen measurement, run 2026-09-09, and what it decides
+
+B6.7 named those two candidates and said a measurement would tell them apart. It has been run.
+The instrument is the shipped one, `scripts/heatmap_band_distance.py`, with only `MODULI`
+varied, over a fresh pull of every tier-4 frame from `public.heatmap_columns` (6,228 rows,
+2,076 per instrument, 2026-09-02 to 2026-09-09).
+
+**The control holds**, which is what makes the new moduli readable. Re-running a statistic
+measured on 2026-09-06 over a window shifted three days reproduces it: GC `tick % 10 == 0`
+reads **44.5%** against 45.1%, NQ `tick % 4 == 0` reads **58.8%** against 59.8%, and NQ's
+worst-day mid travel is **2,346 ticks** in both runs. Saturated frames: zero for all three
+products, so no size weight was clipped at the encoder.
+
+#### Persistent resting size by tick residue - measured
+
+Weighted by size times episode duration, persistent episodes only. This is what a row spanning
+N ticks merges.
+
+| product | mod 2 | mod 4 | mod 10 residue 0 |
+| --- | --- | --- | --- |
+| ES | 50.6 / 49.4 | 32.7 / 25.2 / 17.8 / 24.2 | - |
+| GC | **65.5** / 34.5 | 39.7 / 12.0 / 25.8 / 22.4 | **44.5** |
+| NQ | **73.8** / 26.2 | **58.8** / 12.8 / 15.0 / 13.3 | 35.6 |
+
+#### Reading it: GC's concentration is ONE level, NQ's is the whole book
+
+The headline 65.5 / 34.5 makes GC look like a candidate for a 2-tick row. It is not, and the
+decomposition is what shows why. Because 2 divides 10, GC's mod-2 residue 0 is exactly the sum
+of its even mod-10 residues: `44.5 + 5.3 + 4.7 + 5.8 + 5.3 = 65.6`, matching 65.5 to rounding.
+So the entire mod-2 skew is the whole-dollar level sitting on an even tick.
+
+Strip that pair out. Residues 0 and 1 carry 57.8% of GC's weight and merge cleanly, a 44.5%
+level absorbing a 13.3% neighbour. The remaining eight residues carry 42.2%, and they split
+**21.1 even / 21.2 odd** - dead even. So a 2-tick GC row is clean for the level a trader reads
+and destructive for two fifths of the book.
+
+NQ has no such split. At mod 4 the whole-point level takes 58.8% and the other three residues
+take 12.8, 15.0 and 13.3, each about a quarter of the dominant one, uniformly. The merge is
+clean everywhere rather than clean in one place.
+
+ES at 50.6 / 49.4 has no coarse structure at all and must keep one row per tick.
+
+#### The second line of evidence, and it agrees independently - mechanism
+
+A tick is not the same size in the three products. Scaling the file's own anchor at
+`:650-656` (4,096 rows = +/-2,048 ticks = ES +/-6.64%, GC +/-4.60%, NQ +/-1.73%):
+
+| product | 1 tick as % of mid | 2 ticks | 4 ticks |
+| --- | --- | --- | --- |
+| ES | 0.00324% | 0.00648% | 0.01296% |
+| GC | 0.00225% | 0.00449% | 0.00898% |
+| NQ | **0.00084%** | 0.00169% | **0.00338%** |
+
+NQ's tick is 3.8x finer than ES's in relative terms, which is both why NQ has the worst reach
+and why NQ traders round to whole points where ES traders do not. Take ES's current tick as the
+target row height - the coarsest shipped row, and nobody has complained about it - and the
+nearest quantum for each product is **ES 1 tick, GC 1 tick, NQ 4 ticks**.
+
+That is the same answer the residue table gives, from an unrelated argument. Two independent
+lines converging is the reason to act on it.
+
+#### What each product needs, and what it costs
+
+Reach scales linearly in `rows x ticks_per_row`, so every figure below is exact arithmetic on
+the anchor above. Coverage is strict / carry, from this run.
+
+| product | today | reach | coverage | proposal | reach | coverage | memory |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ES | 1024 rows, 1 tick | +/-1.66% | 97.9 / 96.0 | **2048 rows, 1 tick** | +/-3.32% | 100 / 100 | **0** |
+| NQ | 2048 rows, 1 tick | +/-0.87% | 83.7 / 67.7 | **2048 rows, 4 ticks** | +/-3.46% | ~100 / ~100 | **0** |
+| GC | 2048 rows, 1 tick | +/-2.30% | 85.4 / 77.5 | 4096 rows, 1 tick | +/-4.60% | 98.9 / 99.1 | **+98.3 MB** |
+
+ES is free because `BAND_ROWS` is already 2,048 client-side and ES emits 1,024, so widening it
+is a producer-only change with the ring allocation already paid. NQ is free because 4 ticks per
+row is a quantum change, not an allocation change. **GC is the only product the texture rung
+has to pay for.**
+
+NQ's ~100% is from `:889-891`: nothing at all sits past 4,096 ticks in any product, and
+2048 rows at 4 ticks reaches exactly +/-4,096 ticks.
+
+#### The quantum also attacks the artefact that started this thread - mechanism
+
+`binTicksFor(pxPerTick, MIN_ROW_PX = 4)` at `frontend/src/features/chart/engine/priceBins.ts`
+merges ticks into drawn rows whenever pixels are short. That display merge is the thing the
+operator's Bookmap comparison objects to. On an 800 px pane it fires for NQ once the visible
+range passes 200 ticks, which is **50 NQ points**. At 4 ticks per row it fires at 200 points.
+So the quantum widens the zoom range over which nothing is combined by 4x, which is the
+original ask rather than a side effect of it.
+
+#### The recommendation, mine under D298
+
+This **reverses** the `TEX_ROWS` 8192 / `BAND_ROWS` 4096 recommendation of D549 that the
+operator ratified on 2026-09-09. Recorded as mine, taken back by me, per D298: a ratified
+recommendation stays the recommender's.
+
+My own stated criterion before the run was "if GC also collapses onto a coarse residue nobody
+needs 8,192 rows; if it does not, ship 8192/4096 for GC's sake". GC did not collapse, so that
+criterion says ship it. The criterion was too crude and I am not following it, for one reason:
+it assumed GC's choice had to be made now. Once the quantum exists, GC's alternative is a
+one-line per-product value rather than a build, so the decision can be made against pixels
+instead of against a residue table.
+
+1. **ES 1,024 to 2,048 rows.** Producer-only, no client change, no memory. Ship first.
+2. **NQ to 4 ticks per row at 2,048 rows.** This is the build: a per-product `price_per_row`
+   distinct from `tick_size`, carried in the column header and threaded through the row-to-price
+   map, `binIndex` / `baseTick`, the shader row math, and the history cross-check at
+   `frontend/src/features/heatmap/chart/useChartHeatmap.ts:201`. Client ships first, producer
+   follows, per B6.5's ordering.
+3. **GC decided after 1 and 2 are live**, by looking at a 2-tick gold heatmap. The residue table
+   says a $0.20 gold row is clean for the whole-dollar structure and destructive for 42.2% of
+   the book; whether that matters is a judgement about pixels, and it comes back to the operator.
+4. **`TEX_ROWS` stays at 4,096 until step 3 says otherwise.** 8192/4096 is the last rung with
+   margin: 16384/8192 lands exactly on the measured device ceiling of 16,384 for a further
+   ~295 MB, and nothing exists past it, because `BAND_ROWS` 16,384 needs `TEX_ROWS` 32,768.
+   Spending the last rung with margin on GC alone - the least reach-constrained of the three in
+   relative terms - before the free levers are pulled is the wrong order.
+
+Not part of this package. Steps 1 and 2 are W6.
