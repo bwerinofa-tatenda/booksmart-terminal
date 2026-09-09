@@ -1323,10 +1323,12 @@ OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned AC
        IMPL-DONE: step 4 c0fbfcbd (green A; suite 7835 = 7814 + 3 + 18,
        ruff clean; one sanctioned deviation: a `# budget:` pragma above
        directive_run_start, without which gate 3 refuses the 21-line docstring).
-       IMPL-DONE: step 5 <sha-step-5> (Red B; 13 failed / 75 passed, no errors,
+       IMPL-DONE: step 5 cb73ac38 (Red B; 13 failed / 75 passed, no errors,
        every row its tabulated first-failure; T3-4 control green at red).
-       IMPL-NEXT: step 6 green B (6a accessor, 6b predicates, 6c delivery leg,
-       6d lifecycle wiring; needs O4-7 text).
+       IMPL-DONE: step 6 <sha-step-6> (green B; suite 7849 = 7835 + 14, ruff
+       clean; O4-7 read for 6a/6b-third/6d, no new deviation).
+       IMPL-NEXT: step 7 mutation pass, no commit (17 mutants from O4-13; commit
+       the fix first per the step, then apply/kill/revert one at a time).
 ```
 
 ## 0. The implementer contract

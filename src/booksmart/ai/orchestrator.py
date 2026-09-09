@@ -3933,6 +3933,10 @@ class AIOrchestrator:
     def get_active_signals(self) -> list[dict]:
         return [s for s in self._active_signals.values() if s.get("status") == "ACTIVE"]
 
+    def get_tracked_signal(self, signal_id: str) -> dict | None:
+        """Return a tracked signal dict by id, whatever its status."""
+        return self._active_signals.get(signal_id)
+
     async def check_signal_levels(
         self,
         instrument: str,
