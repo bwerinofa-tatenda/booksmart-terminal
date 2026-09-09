@@ -88,14 +88,26 @@ each one rewrites lines a later item also touches.
     the weekly review, with an expected **eight** commit lines, counted rather than remembered. Then:
     P100 replaces rev 2's unmeasured "sub-second window" with what the window actually contains, two
     Telegram sends and two database round trips, each line-cited (A21); the commit-ordering rule in
-    §4's header (A22); step 1's "nothing else" scoped to `src`, `tests` and `scripts` (A23); T1's size
-    as a written function-level marker (A24); expected output for step 9's four gates and step 11a's
-    three reads (A25); step 8's loader anchor corrected from "the four-line loader" to seven lines
-    located by `Select-String` (A26); a **fifth evidence label, `ruled`**, for R15 and R16, which wore
+    §4's header, together with step 1's "nothing else" scoped to `src`, `tests` and `scripts`, which
+    are the two halves of one item (A22); T1's size as a written function-level marker (A23); step
+    5c's T1 written out in full, with a `Select-String` locator and three explicit shape rules, in
+    place of "copy the current call shape from the neighbouring tests" (A24); expected output for
+    step 9's four gates and step 11a's three reads (A25); W2.2's pre-commit row corrected to the four
+    real gate lines (A26); a **fifth evidence label, `ruled`**, for R15 and R16, which wore
     **mechanism** over document citations (A27); P75's three claims split into P75, P101, P102 and
     P103, **two of the three being wrong**, with P50 retracted in place for carrying the same false
-    half (A28); "No blockers are open" split into a coverage claim and a status (A29); and W2.2's
-    pre-commit row corrected to the four real gate lines (A30).
+    half (A28); "No blockers are open" split into a coverage claim and a status (A29); and step 8's
+    loader anchor corrected from "the four-line loader" to seven lines located by `Select-String`
+    (A30).
+
+    ⚠️ **Four of those labels were WRONG in rev 3 and are corrected here, so do not audit closure by
+    reading an older copy of this paragraph.** Rev 3 split A22 across A22 and A23, then shifted every
+    label after it by one: T1's marker was labelled A24, A24 itself was described nowhere at all, and
+    A26 and A30 were swapped onto each other's evidence. The substance was present and correct in
+    every case; what was wrong was the index. It costs the next reviewer rather than the implementer,
+    which is why it is a MINOR and why it is fixed rather than dropped: a closure audit enumerating
+    from this paragraph would have scored A24 unaddressed and checked A26 and A30 against the wrong
+    text.
 
 **And one open item from the adjudication itself:** step 13's "expected 0" is now qualified as a
 claim about **agreement** that says nothing about **coverage**, because how often the rule fails open
@@ -225,15 +237,68 @@ REV 4 ITEMS: ⏳ **IN PROGRESS. Every box below is a finding from
                              RUN against the live stack: three labelled lines, all
                              `running`, and `suppress_env_lines = 0`. Prints a COUNT and
                              never a value, so it stays inside the secrets rule
-             [ ] F1  MINOR   step 1a's "with nothing added", and O4-13's
+             [x] F1  MINOR   step 1a's "with nothing added", and O4-13's
                              "by construction" that rests on it
-             [ ] F2  MINOR   step 5's `<n>` enumeration: six tests, and the sixth
+                             Both clauses replaced by what is actually true, and the
+                             difference is now written down at all four sites that
+                             asserted it: step 1a, O4-13, step 1's commit body and
+                             the new premise P104. The claim that survives is the
+                             one that establishes safety - the guard clause returns
+                             on exactly the branch the `else:` skipped, and the one
+                             production call site discards the value - rather than
+                             a claim of textual identity that is false. Step 1a also
+                             now says the difference is NOT STOP S7, because an
+                             implementer diffing the step against `main.py` finds a
+                             discrepancy S7 would otherwise tell it to stop on
+             [x] F2  MINOR   step 5's `<n>` enumeration: six tests, and the sixth
                              `test_live_delivery.py` arm
-             [ ] F4  MINOR   step 3's "three files" row label against its own "four"
-             [ ] F5  MINOR   the rev 3 changelog's `Annn` labels: A22, A23, A24,
+                             The enumeration now names all six `test_broadcast_gates.py`
+                             tests and the delivery control, and cites P101 for why the
+                             count is six rather than five. The step-5 COMMIT body still
+                             says "the five existing broadcast-gate arms" and that is
+                             left standing on purpose: five is the correct count of GATE
+                             ARMS, which is §5a's own vocabulary, and the defect was
+                             only ever that the `<n>` paragraph said "arms" while
+                             counting the file
+             [x] F4  MINOR   step 3's "three files" row label against its own "four"
+                             Row relabelled "the reproduction, in the single-command
+                             shape rev 2 wrote", and the three-against-four is now
+                             explained above the table rather than left as a
+                             contradiction: rev 2's command named four files, and the
+                             reproduction folds command 2's runnable pair into one,
+                             because the thing measured is whether ONE collection
+                             error aborts the session. All four files named
+             [x] F5  MINOR   the rev 3 changelog's `Annn` labels: A22, A23, A24,
                              A26 and A30
-             [ ] F6  MINOR   W2.5's surviving "sub-second", withdrawn in 5.3
-             [ ] F10 MINOR   5.4 route 1's `grep | sed` in a `powershell` fence
+                             Remapped: A22's two halves rejoined, A23 given back its
+                             own item, A24 written out (rev 3 described it nowhere),
+                             and A26/A30 unswapped. A warning under the paragraph says
+                             the labels moved, so a closure audit run against an older
+                             copy does not re-derive the same four errors. Each item's
+                             SUBSTANCE was checked in the plan rather than inferred
+                             from the label: A22 at §4's header, A23 at step 5c's
+                             marker, A24 at step 5c's written-out T1, A30 at step 8b's
+                             `Select-String` locator
+             [x] F6  MINOR   W2.5's surviving "sub-second", withdrawn in 5.3
+                             The cell now carries the window's CONTENT and cites P100,
+                             the same replacement 5.3 made, plus a note that rev 2
+                             wrote the figure and rev 3 withdrew it in one place only.
+                             VERIFIED by re-running the leg's own census: `sub-second`
+                             now returns EIGHT lines and every one is the plan quoting
+                             the phrase to retract it or recording that it did, at
+                             L89, L282, L286, L427, L553, L984, L4233 and L4574. Zero
+                             assert it. A `sub.?second` regex returns the same eight,
+                             so this is not a hyphenation miss
+             [x] F10 MINOR   5.4 route 1's `grep | sed` in a `powershell` fence
+                             Replaced with the `Select-String` / `-replace` equivalent,
+                             which needs no external tool, and given a labelled count
+                             so `flag_lines = 0` is legible instead of silence. RUN on
+                             this host: it printed `flag_lines = 0`, which is the
+                             correct pre-deploy answer, and re-confirmed that `grep`
+                             and `sed` both resolve NOT FOUND while `docker` resolves.
+                             The redaction is called out as the whole of the
+                             protection, because this block runs under incident
+                             pressure against `.env.prod`
              [ ] ⛔ **RUN ALL 43 POWERSHELL BLOCKS.** This is not a finding and it is
                     the highest-yield item on the list. Both of rev 3's blockers were
                     commands nobody had executed, and F8 was byte identical in rev 2,
@@ -1032,6 +1097,7 @@ own evidence cell. If a re-run disagrees, the step is a STOP and the bound goes 
 | P77 | `test_a_live_same_side_position_declines_the_next_slot` arranges `o._active_signals["s1"]` privately and asserts `failed_gate == "MECH_POSITION_OPEN"` | mechanism | `tests/ai/test_mech_candidate.py:508-522` | 2026-09-08 |
 | P78 | The two AST tests in `tests/test_specialist_live_runtime.py` assert on `generate_signal`'s kwargs and on the `_record_stale_feed_skip` call, and **neither reads the delivery block** | mechanism | `tests/test_specialist_live_runtime.py:355-410` and `:726-802` | 2026-09-08 |
 | P79 | **The step 1 prefactor therefore forces no assert edit**: it moves only the block at `main.py:5799-5827`, which no existing test names | derived | P25 and P78 | 2026-09-08 |
+| P104 | **The step 1 extraction is NOT a byte-identical move: it adds two `return` statements, a `-> str` annotation and two docstring lines, and deletes an `else:`. What makes it behaviour-preserving is that the guard clause returns on exactly the branch the `else:` skipped, and that the one production call site discards the value** | mechanism | The original at `main.py:5819-5827` is `if _low_tier_broadcast_suppressed(...): logger.info(...)` / `else: await bot.broadcast_signal(signal)` and returns nothing. Step 1a's body ends `return "withheld_low"` / `await bot.broadcast_signal(signal)` / `return "delivered"`. Step 1b's call is a bare `await _persist_and_deliver_live_signal(...)` expression statement with no assignment, and it is the only call in `main.py`; the two sites that bind the value (`outcome = ...` in T1's `_deliver`, `return await ...` in T9) are both test helpers. ⚠️ **Rev 3 wrote "same statements, same order, same log lines, so it is behaviour-preserving by construction" and the construction clause is withdrawn**: a text that is not identical cannot be safe by identity, and the plan's own `pin-the-defect` doctrine requires the prefactor to be SHOWN behaviour-preserving before any test edit reads as evidence. ⛔ **Do not read the difference between step 1a's text and `main.py` as STOP S7.** S7 fires on an anchor resolving to code that does not look like what the step quotes; this reshaping is deliberate and is written down here | 2026-09-09 |
 | P80 | `tests/websocket/test_signal_bias_keys.py` is the existing passthrough-key test: `_live_frame` builds a `SignalGenerated` and calls `serialize`, `_history_frame` calls `normalize_signal_full`, and it carries both a presence arm and an omit-when-absent control | mechanism | `tests/websocket/test_signal_bias_keys.py:62-77`, `:88-95`, `:108-116` | 2026-09-08 |
 | P81 | `tests/signals/test_emission_wiring.py` asserts tracking through `orch.get_active_signals()` and takes `bd_session` as a direct async-test argument | mechanism | `tests/signals/test_emission_wiring.py:232`, `:247` | 2026-09-08 |
 | P82 | `AIConfig.broadcast_low_signals: bool = False` carries its env name in a trailing comment, and `signal_interval_seconds: int = 600` sits two lines below it | mechanism | `config.py:221` and `:223` | 2026-09-08 |
@@ -1752,8 +1818,16 @@ the identifiers rather than on the numbers.
 
 **The prefactor, and it touches no test file.** §4 step 1 extracts `main.py:5799-5827` into a
 module-level `async def _persist_and_deliver_live_signal(...) -> str` returning `"delivered"` or
-`"withheld_low"`, with the loop calling it once. Same statements, same order, same log lines, so it
-is behaviour-preserving by construction. **It is safe by measurement as well:** the two AST tests in
+`"withheld_low"`, with the loop calling it once. Same statements, same order, same log lines, with
+the `if/else` rewritten as a guard clause and a return value added, and the one production call site
+discards that return (P104). ⛔ **"Behaviour-preserving by construction" is what
+rev 3 said here and it is WITHDRAWN, because the construction is not identical.** The move adds two
+`return` statements, a `-> str` annotation and two docstring lines, and deletes an `else:`. It is
+still behaviour-preserving, and what establishes that is the pair of facts in the sentence above -
+the guard clause returns on exactly the branch the `else:` skipped, and nothing reads the value - not
+the shape of the text. 🔑 **Read this before step 1a, because the plan's own doctrine turns on it:**
+a prefactor's test edit is evidence about the test only once the prefactor is SHOWN behaviour-
+preserving, and a claim of "by construction" is not a showing. **It is safe by measurement as well:** the two AST tests in
 `tests/test_specialist_live_runtime.py` assert on `generate_signal`'s kwargs and on
 `_record_stale_feed_skip`, and neither reads the delivery block (P78, P79), so no assert moves. This
 closes adjudication item 10, which asked for a verify that can actually see the move.
@@ -1924,7 +1998,13 @@ Select-String -Path src\booksmart\main.py -Pattern "def _low_tier_broadcast_supp
 ```
 
 **1a. Add this function at module level, directly below `_signal_update_broadcast_suppressed`.** It
-is the block that exists today, moved, with nothing added:
+is the block that exists today, moved, with the `if/else` rewritten as a guard clause and a return
+value added. Nothing else changes, and step 1b's caller discards the return (P104):
+
+⛔ **The text below is deliberately NOT byte-identical to `main.py:5819-5827`, so do not read the
+difference as STOP S7.** What it adds is two `return` statements, the `-> str` annotation and the
+two-line `Returns:` docstring section, and what it deletes is the `else:`. The original returns
+nothing. Type it as written here; do not "restore" the `else:` to make it match the file.
 
 ```python
 async def _persist_and_deliver_live_signal(
@@ -2019,7 +2099,7 @@ plan can afford it least.** `ruff` refuses the orphan with `F401 imported but un
 hook runs `ruff` over staged Python, and the implementer then sees two refusals on one command. **Do
 not answer either one with `--no-verify`.** The ruff answer is 1c; the message answer is §0.7.
 
-⚠️ **1c does not make step 1's commit message untrue.** "Same statements, same order, same log text"
+⚠️ **1c does not make step 1's commit message untrue.** "Same order, same log text"
 is a claim about the persist-and-broadcast block, and that block is unchanged. The import is not a
 statement this step adds or removes; it is the same import line, relocated to sit beside the code
 that uses it, which is what "moved" means.
@@ -2105,8 +2185,9 @@ refactor(signals): extract the live delivery leg
 
 Move the persist-and-broadcast block out of the specialist live loop
 into _persist_and_deliver_live_signal so the D517 first-loop rule has
-a seam it can be tested at. Same statements, same order, same log
-text; no test file is touched.
+a seam it can be tested at. The if/else becomes a guard clause with a
+return value the caller discards; same order, same log text, and no
+test file is touched.
 ```
 
 ---
@@ -2619,9 +2700,19 @@ because rev 2's command would have looked broken at exactly the moment the imple
 everything right.** Measured 2026-09-09 on pytest 9.0.2 (P94), over a reproduction with the same
 shape: two files whose import fails, and one file carrying two failing and six passing tests.
 
+⚠️ **The reproduction is THREE files and step 3 is FOUR, and the table below says three for that
+reason and no other.** Rev 2's command named four: `tests/signals/test_reemission.py` and
+`tests/signals/test_reemission_repository.py`, the two that cannot import at this step, plus
+`tests/websocket/test_reemission_keys.py` and `tests/test_config_golden_snapshot.py`, the two that
+can. The reproduction folds that second pair into one runnable file carrying their combined two
+failing and six passing tests, because what is being measured is the SHAPE - does one collection
+error abort the session - and that needs one runnable file, not two.
+Rev 3's row label read "all three files, as rev 2 wrote it", which put a three and a four eight
+lines apart for the same command.
+
 | command | summary line | exit |
 |---|---|---|
-| all three files, as rev 2 wrote it | `2 errors`, under `Interrupted: 2 errors during collection` | 2 |
+| the reproduction, in the single-command shape rev 2 wrote | `2 errors`, under `Interrupted: 2 errors during collection` | 2 |
 | the same, plus `--continue-on-collection-errors` | `2 failed, 6 passed, 2 errors` | 1 |
 | the two import-failing files alone | `2 errors`, under the same `Interrupted` banner | 2 |
 | the runnable file alone | `2 failed, 6 passed` | 1 |
@@ -3252,10 +3343,15 @@ The two are different reds and only one of them is correct here.
 
 **The summary line to expect is `13 failed, <n> passed` with no errors.** The thirteen are five gate
 arms, plus five of the six delivery arms (the sixth is the control), plus T1, T1b and T9:
-5 + 5 + 1 + 1 + 1 = 13. `<n>` covers the five existing
-`test_broadcast_gates.py` arms, the step-2 tripwires, and everything else in
+5 + 5 + 1 + 1 + 1 = 13. `<n>` covers **all six** existing
+`test_broadcast_gates.py` tests, **the sixth `tests/test_live_delivery.py` arm** (the control named
+in the sentence above, green at red by design), the step-2 tripwires, and everything else in
 `tests/ai/test_mech_candidate.py` and `tests/test_specialist_live_runtime.py`, all of which stay
-green. **There are no collection errors at this step**, unlike step 3: every module in the command
+green. ⚠️ **Six, not five, and the distinction is P101's:** five of those six are gate arms and the
+sixth is `test_panel_block_with_age_appends_age_line` at `:37`, which tests `_panel_block_with_age`
+and has nothing to do with this plan. It passes, so it is inside `<n>`. Rev 3 wrote "the five
+existing `test_broadcast_gates.py` arms" here, 490 lines after §5a had corrected exactly that
+phrasing, and it left the delivery control out of the enumeration altogether. **There are no collection errors at this step**, unlike step 3: every module in the command
 imports cleanly, because step 4 shipped the symbols they import.
 
 **Commit:**
@@ -4237,11 +4333,25 @@ AI_SUPPRESS_FIRST_LOOP_DELIVERY=false
 **2. Confirm it is in the file, by NAME only:**
 
 ```powershell
-grep -n "AI_SUPPRESS_FIRST_LOOP_DELIVERY" .env.prod | sed 's/=.*/=<redacted>/'
+$hits = @(Select-String -Path .env.prod -Pattern 'AI_SUPPRESS_FIRST_LOOP_DELIVERY')
+Write-Output ("flag_lines = " + $hits.Count)
+$hits | ForEach-Object { Write-Output ($_.Line -replace '=.*', '=<redacted>') }
 ```
 
-Expected: one line. Zero lines means the operator has not applied it yet and step 3 would recreate
-the containers for nothing.
+Expected: `flag_lines = 1`, then that one line with its value replaced by `<redacted>`.
+`flag_lines = 0` means the operator has not applied it yet and step 3 would recreate the containers
+for nothing. A count above 1 means the key is set twice and the LAST one wins, so hand it back.
+
+⛔ **Rev 3 wrote this block as `grep -n ... | sed 's/=.*/=<redacted>/'` inside a ` ```powershell `
+fence, and neither tool exists on this host.** Measured 2026-09-09: `(Get-Command grep).Source` and
+`(Get-Command sed).Source` both return NOT FOUND, while `docker` resolves. It fails loudly with
+`The term 'grep' is not recognized`, so nothing reads as a pass, and it is on the rollback path the
+implementer never reaches. It is corrected anyway because of the register it sits in: this is the
+repo secrets rule's redaction idiom, it runs under incident pressure, and somebody improvising a
+replacement for a broken redaction pipeline is one step from putting `.env.prod` VALUES into a
+transcript. 🔑 **The `-replace '=.*'` is the whole of the protection and is not optional.** Never
+print `$hits` or `$_.Line` bare, and never open the file with a file tool: the STOP condition and
+the secrets rule both cover it.
 
 **3. Recreate the three product services, and only those three:**
 
@@ -4485,7 +4595,7 @@ on disk to read.** Each of these has a reason row in §2.8 or a rejection paragr
 | `FIRST_LOOP_SECONDS = 603.0` (rev 1) | 0.6 s of margin against a measured maximum of 602.403 s. 660 s selects the identical rows with about 58 s of margin |
 | widening the dedup window instead of withholding | out of scope by the brief; D517 is ratified and is not being re-decided |
 | touching `normalize_signal_summary` | its fixed shape is what the frontend already parses. §4 step 3d adds a **control arm** so an implementer who adds it anyway gets a failure |
-| closing the residual marking window | three closures were considered and all three rejected in R8 and R9. The window is one-directional, sub-second, and each closure costs more than the failure it prevents |
+| closing the residual marking window | three closures were considered and all three rejected in R8 and R9. The window is one-directional, and it is bounded by up to two Telegram sends and two database round trips rather than by a timer (P100), and each closure costs more than the failure it prevents. ⚠️ **Rev 2 wrote "sub-second" here and rev 3 withdrew that figure in §5.3 while leaving this cell untouched, so the two disagreed. The figure is withdrawn here too: nothing measured it** |
 | a monitoring-topic message for a withheld signal | the monitoring topic reaches developers, not the trader. Ruling 1 is that the trader is told nothing, and a developer-facing page would not satisfy it either way |
 | `signal_attempts` as the home for the verdict | it persists `context_payload`, `suppressed_duplicate` and `decision_json` and **not** the signal payload, so a verdict there needs a migration |
 | changing `FIRST_LOOP_MINUTES = 10.0` | it reproduces the published D517 analysis. The new `FIRST_LOOP_SECONDS = 660.0` sits **beside** it as a second, separately reported number |
