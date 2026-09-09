@@ -5326,3 +5326,61 @@ died dirty.
 second carrying the measurement that `sampler.py:185` never reaches the stored table;
 `tasks/heatmap-continuity-2026-09-07.md` STATUS and `:1061` for the two corrections; and
 `tasks/hc1b-stage2-brief.md` for the work itself.
+
+## 2026-09-09, second message: the HC1b outcome table becomes a PAIRED within-session contrast
+
+**Verbatim:**
+
+> I'll go with your recommendations
+
+**What was recommended, so the scope of the word is legible.** One recommendation stood, written at
+`tasks/heatmap-continuity-2026-09-07.md:26`: *replace the two absolute-rate rows of stage 1's
+pre-registered outcome table with the paired within-session contrast, and keep every control row as
+written*. ⚖️ **Per D298 the call stays MINE.** Ratifying is not authoring and it is not a second
+review, so if the new criterion proves wrong that is my error and not the operator's.
+
+**Why it came to the operator at all rather than being taken here.** The acceptance criterion for a
+shipped change is text a human reads, so §9 sends it back; and changing a pre-registered criterion
+after seeing the data is the one thing pre-registration exists to prevent. That is exactly why this
+was NOT taken autonomously the way a coding decision would be.
+
+**Substance.** Two rows leave and two arrive. Out: *NQ tier 0 `FLAG_DIVERGED` 34.06% falls toward
+roughly 8%* and *NQ tier 2 `FLAG_DIVERGED` 50.00% falls*. In: the tier-0 ratio
+`short_pct / full_pct` measured INSIDE one session, on US RTH and again on 04:00 to 20:17Z, which
+must fall to about 1.0 and below its pre-fix floor. The three control rows are untouched.
+
+**Two measured defects killed the old rows, and both are pre-fix data.** **P82:** 34.06%
+decomposes as full buckets at 21.36% over 76.28% of columns plus short buckets at 74.90% over
+23.72%, and stage 1 can only make a short bucket behave like a full one, so **21.36% is the floor
+of a perfect fix** and the target of 8% sits below it; 8.43% was Q2's all-history full-bucket rate
+read against a single day's overall rate, which is two different populations. **P81:** five pre-fix
+sessions run 18.39% to 64.73% at tier 0 in RTH, against a predicted fall of about 26 points, and
+two of the five already sit below the value the table treated as evidence of success.
+
+🔑 **The defence against the obvious objection is measured, not asserted: NO post-fix data exists
+to have been influenced by.** The running image was built `2026-09-07T06:28:59Z`, stage 1 is
+`1e310659` at 2026-09-08T15:12Z, stage 2 is `14a5c624` at 2026-09-09T06:08Z, and `src/` reaches the
+image by `COPY` rather than a bind mount, so not one column has ever been written under the new
+rule. What P82 and P81 refute is the instrument, not a result.
+
+⚠️ **The direction is part of the criterion rather than a reading of it.** A ratio converges two
+ways: `short_pct` must FALL and `full_pct` must NOT RISE. A convergence produced by the full-bucket
+rate rising is stage 1 moving a population it may not touch, which is the failure the control row
+exists to catch and which a ratio read on its own would pass.
+
+⚠️ **Two things NOT measured, kept visible rather than smoothed over.** The 1.26 floor is the
+minimum of five draws, so it is a tie-breaker and convergence toward 1.0 is the primary reading;
+and nothing establishes how much within-session noise the ratio itself carries, because no repeat
+measure exists.
+
+**What it buys, and it is why the amendment is an improvement rather than a repair.** The
+comparison happens inside one session, so P81's between-session variance cannot reach it, and the
+check needs **one** post-fix session rather than the matched pair the old table asked for. The old
+"equivalent session" was never obtainable on a live feed.
+
+**Destination:** `tasks/heatmap-continuity-2026-09-07.md`, the pre-registered outcome table at the
+end of stage 1, which is the document that owns the surface; and `docs/work-inventory.md` **D542**
+for the decision, its evidence, and its GATE. The instrument is unchanged and already tracked:
+`scripts/heatmap_flag_survey.sql` Q11 emits `full_pct` and `short_pct` per session, and its own
+comment at `:157-158` states the design. ⚠️ **Q11 is RTH-only, so the wider window is Q11 widened
+by hand.**
