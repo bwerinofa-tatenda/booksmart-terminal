@@ -895,9 +895,24 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
       `5c237f35`, because a commit cannot carry its own sha.
       0aaaaa. 🚀 **THE IMPLEMENTER IS DISPATCHED AND RUNNING, 2026-09-09.** The operator's word to
          proceed was given and the review gate is passed. Launched as a background PowerShell task,
-         id `beetgogfb`; the kickoff prompt is `<scratchpad>/o4_kickoff.txt` and the transcript is
-         teed to `<scratchpad>/o4_impl.log`. ⚠️ **An empty transcript is never evidence that it
-         succeeded quietly**, which is the same trap RB1 records for `git check-ignore`.
+         id `beetgogfb`; the kickoff prompt is `<scratchpad>/o4_kickoff.txt`. ⚠️ **An empty
+         transcript is never evidence that it succeeded quietly**, which is the same trap RB1
+         records for `git check-ignore`.
+         ⛔ **THE TRANSCRIPT PATH WRITTEN HERE AT `706a555d` WAS WRONG AND NO SUCH FILE WAS EVER
+         CREATED.** It said the transcript is teed to `<scratchpad>/o4_impl.log`. A recursive search
+         of the whole Claude temp tree at 23:49 local returned zero files by that name, so the tee
+         never took. The transcript is the harness task output instead, and it is under a DIFFERENT
+         session id than this session's scratchpad, which is the part a resume cannot guess:
+         `...\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\
+         66c99e83-ad0b-4e8c-8381-6b6fda3da8f7\tasks\beetgogfb.output`, 35,132 bytes at 23:47:39
+         local. **Verify a named transcript path exists in the turn you write it**, because a
+         dispatch log whose transcript path resolves to nothing reads exactly like a leg that never
+         launched, which is the failure direction this whole entry exists to prevent.
+         ✅ **Liveness at 23:51 local, measured rather than assumed**: `opencode` PID 4268, started
+         23:39:46, 130.4 CPU-seconds, 521 MB working set; the worktree carries an uncommitted
+         `src/booksmart/main.py` at +52/-30; the report is 7,565 bytes last written 21:47:00Z. The
+         second `opencode` process on this host, PID 2156 from 23:34:01, is the peer session's step
+         2 leg and is not mine.
          **The launch was briefly HELD and then cleared, and the reason is worth keeping.** Steps
          0b and 8 read the live database and step 8's diff straddles the entire implementation
          window, so a deploy carrying a migration over `booksmart_data.signals` or the directive
