@@ -893,7 +893,9 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
       `<scratchpad>/rev6_codex.log`; an empty log is never evidence that it succeeded quietly.
       `e5a9b41e` is named here by the commit after it, the same way `c9f9395d` was named by
       `5c237f35`, because a commit cannot carry its own sha.
-      0aaaaa. 🚀 **THE IMPLEMENTER IS DISPATCHED AND RUNNING, 2026-09-09.** The operator's word to
+      0aaaaa. ⛔ **THE IMPLEMENTER LANDED SIX COMMITS AND WAS THEN KILLED INSIDE STEP 7, 2026-09-10.
+         READ THE KILL BLOCK BELOW BEFORE ANYTHING ELSE IN THIS ITEM.** The dispatch history is kept
+         under it because the launch conditions still hold for the re-dispatch. The operator's word to
          proceed was given and the review gate is passed. Launched as a background PowerShell task,
          id `beetgogfb`; the kickoff prompt is `<scratchpad>/o4_kickoff.txt`. ⚠️ **An empty
          transcript is never evidence that it succeeded quietly**, which is the same trap RB1
@@ -913,6 +915,49 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          `src/booksmart/main.py` at +52/-30; the report is 7,565 bytes last written 21:47:00Z. The
          second `opencode` process on this host, PID 2156 from 23:34:01, is the peer session's step
          2 leg and is not mine.
+         ⛔ **KILLED AT 00:16 ON 2026-09-10, BY THE HOST, FOR LOW MEMORY.** The harness reported
+         task `beetgogfb` as `killed`, summary "stopped because the system is running low on
+         memory". It is NOT a refusal, NOT a plan violation and NOT a model failure, and the
+         distinction decides the response: a re-dispatch is the right move, where a refusal would
+         have needed the brief changed first.
+         ✅ **IT DIED AT A CLEAN BOUNDARY, which is the best case available.** Worktree porcelain is
+         EMPTY and `git diff --stat` is empty, so no half-written file and, more importantly, **no
+         live mutant** was left in the tree by the mutation pass it died inside. Every one of the
+         thirteen mutants it had run was applied, killed and reverted with `dirty_files = 0`
+         recorded per row.
+         📦 **Six commits are on `o4-reemission-split`, ahead of base `402216be`**, and they are the
+         whole of steps 1 to 6 in the plan's own order:
+         `3d9511b7` step 1 prefactor, extract the delivery leg, no test file touched;
+         `783010a6` step 2 tripwires; `1565b5be` step 3 red A; `c0fbfcbd` step 4 green A;
+         `cb73ac38` step 5 red B; `d2a8087b` step 6 green B, the rule itself. Red-before-green held
+         on both pairs and the prefactor went first and alone, exactly as `pin-the-defect` requires.
+         🔎 **It died PART WAY THROUGH STEP 7's mutation table, at M8b of seventeen.** M1, M1b, M2,
+         M3, M3b, M4, M4b, M4c, M5, M6, M7, M8 and M8b are complete with a dying test and assertion
+         named per row. **M9, M9b, M10 and M11 are empty rows and are the resume point.** Step 7
+         writes no commit, so nothing about it is recoverable from git; the report is the only
+         record and that is why it was rescued first.
+         💾 **THE REPORT IS RESCUED AND COMMITTED at `8e46070f`**, as
+         `docs/o4-implementer-report-2026-09-09-part1.md`, 540 lines. ⚠️ **The `-part1` suffix is
+         deliberate and must not be "corrected" to match the leg's own filename.** The leg's copy
+         inside the worktree stays IGNORED there because step 10b gates on an empty porcelain, and a
+         negation matching that filename would break the gate the moment the branches meet.
+         ⚠️ **The report's own STATUS block is STALE and says "preflight done, plan not yet read"
+         with `DONE: (none yet)`.** It wrote the block once and then appended six step sections
+         under it without ever going back. **Read the step sections, never that block**, and treat
+         this as a measured property of this implementer rather than a one-off.
+         ✅ **Production was untouched.** All eight containers are up six hours with
+         `OOMKilled=false` and no restart since 15:54Z, so the pressure hit host processes only.
+         Checked because `AGENTS.md` records a memory-heavy build bouncing the Docker engine
+         mid-RTH on 2026-08-18, which is the real hazard behind an OOM event here.
+         🔑 **THE RE-DISPATCH IS A FRESH LEG WITH A DELTA BRIEF, NEVER A RESUME**, per
+         `resume-a-dead-agent-or-dispatch-fresh`. The delta names the six shas as already landed,
+         starts at step 7 with M9, M9b, M10 and M11 outstanding, and then runs steps 8, 9, 10 and
+         10b. It must write a SECOND report file rather than reopening the rescued one.
+         ⚠️ **Memory is the gating precondition, not the model.** The kill happened while TWO
+         `opencode` legs ran at once, mine and the peer's step 2 leg; the peer's has since finished.
+         Measured at 00:18: 2,869 MB free of 16,075, commit 7,959 MB free of 32,151.
+         **Read free memory and confirm no second leg is running before relaunching**, and do not
+         start one while the peer has one up.
          **The launch was briefly HELD and then cleared, and the reason is worth keeping.** Steps
          0b and 8 read the live database and step 8's diff straddles the entire implementation
          window, so a deploy carrying a migration over `booksmart_data.signals` or the directive
