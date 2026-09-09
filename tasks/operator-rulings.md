@@ -5253,3 +5253,41 @@ the ordinary tools. `codex exec` returns to needing a request once this council 
 **Destination:** this row; `tasks/lessons.md`, 2026-09-08; the MODEL ROUTING memory, which is where
 a future session reads its dispatch policy; `tasks/signal-options-2026-09-06.md` NEXT, which carries
 both running legs.
+
+---
+
+## 2026-09-09, log the AGENT's progress, and a limit-killed leg may continue on opus max
+
+**Verbatim, two messages, each sent immediately after a task-failure notification:**
+
+> ensure you are logging agents progress incase of an interruption, I want smooth continuation
+
+> if fable limits run out you can continue from where it left off with opus max
+
+**Context.** Both council legs on O4 plan rev 2 were killed by provider rate limits within one
+window. Leg A hit a Fable session limit, leg B an OpenAI usage limit at 179,168 tokens.
+
+**Two separate things, and the first is the standing one.**
+
+1. **Standing: the log covers the agent's PROGRESS, not only its dispatch.** My dispatch log was
+   correct and complete for both legs and it made no difference, because it records that a leg was
+   launched and nothing about what it had found. Leg A survived its kill intact because it wrote its
+   findings into a tracked file as it confirmed them; leg B lost everything because `codex exec -o`
+   emits the report from the final message and there was no final message. **So every leg is now
+   briefed to write its report incrementally, STATUS block first, before it verifies anything, and
+   to treat its final message as a courtesy.** Full reasoning in `tasks/lessons.md`, 2026-09-09.
+2. **Spent, and read narrowly: a leg killed by limits may be continued on Opus 5 at max.** The
+   operator named Fable. Leg A's Fable report turned out to be COMPLETE, so there was nothing there
+   to continue, and the leg that needed replacing was the Codex one. I applied the authorisation to
+   leg B rather than leg A. That is an extension of what was said and it is flagged here as one
+   rather than recorded as if it had been ruled. It rests on two things: `opus-*` legs are
+   unrestricted under the routing memory, and the instruction's evident purpose is that a
+   limit-killed leg should not end the council.
+
+⚠️ **What did NOT change.** A `fable-*` leg still needs the operator's word every time, per the
+ruling directly above. Naming opus max as a fallback is not a general licence to launch legs.
+
+**Destination:** `tasks/lessons.md` 2026-09-09 for the incremental-write rule and the blindness
+leak; `tasks/signal-options-2026-09-06.md` NEXT for the three-leg table and leg C's dispatch; the
+`no-fable-at-implementation` routing memory for the brief requirement, so it reaches the next
+session at dispatch time rather than only here.

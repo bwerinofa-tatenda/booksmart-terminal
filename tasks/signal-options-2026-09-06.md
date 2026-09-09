@@ -15,8 +15,8 @@ semantics, came back settled the same day and is registered in `tasks/operator-r
 1; the adjudication is at `docs/o4-plan-review-adjudication-2026-09-08.md` (`112b9c9e`), and
 `opus-planner` at max effort rewrote the plan against it. Rev 2 is `532d8516`, 3,139 lines against
 rev 1's 793, written for `muse-spark-1.3` rather than for a strong implementer. All four operator
-decisions are closed. **Nothing is in flight.** One question is with the operator: whether the
-re-review is one `fable-plan-reviewer` leg or another full council. See NEXT.
+decisions are closed. ⛔ **Rev 2 is REJECTed by the leg that finished, so rev 3 is expected and NO
+implementation starts against `532d8516`.** Leg C is in flight; see NEXT for the three-leg table.
 ⚠️ **This line read "BLOCKED ON A SESSION RESTART" for about two hours and that was FALSE.** The
 agent registered on its own with nothing done to it. The correction is kept visible rather than
 applied silently, because it was the second time I made this exact claim and the refutation of the
@@ -26,9 +26,9 @@ first was already on disk in this file's own DECIDED list.
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-08, after plan rev 2 landed at `532d8516` and the two errors the planner
-found in my own artifacts were corrected in place. The earlier claim that a new agent needs a
-session restart was wrong; it registered on its own minutes later.
+**LAST UPDATED:** 2026-09-09, after both rev 2 council legs were killed by provider limits, leg A's
+completed REJECT and leg B's salvaged partial were committed raw at `1386ff94`, and leg C was
+dispatched on Opus 5 at max to replace the leg that produced nothing.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -56,27 +56,51 @@ session restart was wrong; it registered on its own minutes later.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-🔄 **NEXT: a TWO-MODEL COUNCIL is RUNNING on plan rev 2, both legs dispatched 2026-09-08.** Both
-read the plan at `532d8516`, so their findings cite line numbers against that revision; resolve one
-with `git show 532d8516:tasks/o4-reemission-split-plan.md`, not against the working copy.
+🔄 **NEXT: leg C is RUNNING on plan rev 2. Legs A and B are CLOSED, both killed by provider limits
+inside the same window, and they closed very differently.** Every leg reads the plan at `532d8516`,
+so findings cite line numbers against that revision; resolve one with
+`git show 532d8516:tasks/o4-reemission-split-plan.md`, not against the working copy.
 
-| leg | model | report | left-anything-behind check |
-|---|---|---|---|
-| A | Fable 5.1 xhigh, `fable-plan-reviewer` | `docs/o4-plan-rev2-review-fable-2026-09-08.md` | `ls docs/o4-plan-rev2-review-fable-2026-09-08.md` |
-| B | Codex `gpt-6-astra` xhigh, `codex exec` backgrounded from PowerShell | `docs/o4-plan-rev2-review-codex-2026-09-08.md` | `ls docs/o4-plan-rev2-review-codex-2026-09-08.md` |
+| leg | model | state | report | left-anything-behind check |
+|---|---|---|---|---|
+| A | Fable 5.1 xhigh, `fable-plan-reviewer` | ✅ **COMPLETE**, then killed | `docs/o4-plan-rev2-review-fable-2026-09-08.md`, committed `1386ff94` | `ls docs/o4-plan-rev2-review-fable-2026-09-08.md` |
+| B | Codex `gpt-6-astra` xhigh, `codex exec` | ⛔ **DIED WITH NO REPORT**, salvaged | `docs/o4-plan-rev2-review-codex-2026-09-08.md`, committed `1386ff94`, PARTIAL | `ls docs/o4-plan-rev2-review-codex-2026-09-08.md` |
+| C | Opus 5 at max, `opus-reviewer` | 🔄 **RUNNING**, dispatched 2026-09-09 | `docs/o4-plan-rev2-review-opus-2026-09-09.md` | `ls docs/o4-plan-rev2-review-opus-2026-09-09.md` |
 
-- **Both `!docs/` exceptions are in `.gitignore` already.** Commit each report raw before acting on
-  it; a gate that exists only in a context window dies with the context.
-- **Same scope both legs.** Read-only, findings not edits, no commits, no source, test, config or
-  migration file. Both are briefed to attack §4's fourteen steps first, then §2's premises table,
-  then §0's contract, then the lifecycle-ping race at R8/R9, then §5.4 rollback. Prompt for leg B is
-  in the session scratchpad as `o4_rev2_codex_prompt.txt`.
-- **Leg B runs as plain `codex exec`, NOT the `codex:codex-rescue` subagent**, which returned empty
-  twice on 2026-09-08 and cost about 151,000 tokens for nothing. The CLI was probed by hand first:
-  `codex-cli 0.153.4` and a `PROBE_OK` round trip on `gpt-6-astra`.
+- **Leg A's verdict is REJECT**, with 5 blockers, 6 majors and 8 minors, 8 further candidates
+  refuted and kept with the reason. It ran real experiments rather than reading: the commit-msg hook
+  over every `**Commit:**` block in the plan, a pytest collection-error probe, and five read-only
+  SQL probes on the live store. It self-declares `OUTSTANDING: nothing`.
+- **Leg B wrote no report at all** and is salvaged from its transcript. Four progress summaries
+  survive, naming six claims. Five of them converge with leg A findings reached independently. The
+  sixth does not, and it is the reason the salvage was worth doing: **T3's LOW arm lacks
+  `confidence_explicit=True`, so the unchanged LOW gate delivers it and the arm passes for the wrong
+  reason.** That claim is UNVERIFIED and carries no anchor. Verify it before adjudicating.
+- 🔑 **Why A survived its own death and B did not, which is the lesson and is now a rule.** A was
+  writing findings into a tracked file as it confirmed them, with a STATUS block from the first
+  write, so the kill cost it nothing. B held everything for a final message, and `codex exec -o`
+  emits the report from that final message, so 179,168 tokens produced an empty path. **Every leg
+  from now on is briefed to write its report incrementally and to treat its final message as a
+  courtesy.** `tasks/lessons.md`, 2026-09-09.
+- ⚠️ **A council-blindness leak is recorded, and it is structural rather than bad luck.** Leg B
+  reported that a `diagnose` Phase 0 grep returned a candidate-findings line from leg A's report. It
+  excluded the file and said so. Phase 0 requires a grep over `tasks/` and `docs/`, and an
+  unfinished report sits in `docs/`, so any leg following this repo's own procedure will read
+  another leg's report. **Leg C's brief names both paths and forbids reading them.**
+- **Same scope every leg.** Read-only, findings not edits, no commits, and no source, test, config
+  or migration file. Each attacks §4's fourteen steps first, then §2's premises table, then §0's
+  contract, then the lifecycle-ping race at R8/R9, then §5.4 rollback. Leg B's prompt is in the
+  session scratchpad as `o4_rev2_codex_prompt.txt`; leg C's adds the blindness clause, the
+  incremental-write requirement and the D484 three-part toolset preflight.
+- **Leg B's raw 8,634-line transcript is preserved** at
+  `scratchpad/codex-leg-b-transcript-2026-09-08.txt`, copied out of the task temp directory, which
+  gets cleaned. It is the only copy of its probe output.
 - ⚠️ **Leg A was dispatched WITHOUT authorisation and that was my error**, corrected by the operator
-  the same turn. A `fable-*` leg needs the operator's word every time. Leg B is authorised. Ruling:
+  the same turn. A `fable-*` leg needs the operator's word every time. Leg B was authorised, and leg
+  C runs on the operator's instruction that a limit-killed leg may continue on opus max. Ruling:
   `tasks/operator-rulings.md` 2026-09-08.
+- **Adjudication is the next step after leg C reports**, over leg A's 19 findings, leg B's six
+  claims and leg C's report. The plan is REJECTed by leg A as written, so rev 3 is expected.
 
 ⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers against
 it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has moved

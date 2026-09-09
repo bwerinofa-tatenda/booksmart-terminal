@@ -4,6 +4,51 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-09: a dispatch log records that a leg was LAUNCHED, not what it had FOUND when it died
+
+**What happened.** Two council legs on the same plan were killed by provider rate limits inside one
+window: leg A on a Fable session limit, leg B on an OpenAI usage limit. The dispatch log was correct
+and complete for both, carrying the four facts the rule requires (report path, the commit under
+review, the scope, and the `ls` that shows whether anything was left behind). It made no difference
+to the outcome, and the two legs closed as far apart as they could.
+
+- **Leg A lost nothing.** It had been writing findings into its tracked report file as it confirmed
+  them, and that file carried a `STATUS` block from the first write. The kill landed after the last
+  append, so the report reads `STATUS: complete`, `OUTSTANDING: nothing`, 19 findings, verdict
+  REJECT. Had the kill landed earlier, the file would have said exactly how far it got.
+- **Leg B lost everything.** `codex exec -o <path>` emits the report **from the final message**, so a
+  run that dies before its final message writes no file at all. 179,168 tokens produced an empty
+  path. What survived did so by accident: four progress summaries the CLI happened to print between
+  tool calls, in a transcript sitting in a task temp directory that gets cleaned.
+
+🔑 **The rule: a leg's report file is the deliverable and its final message is a courtesy, so brief
+every leg to write the file INCREMENTALLY, starting with a STATUS block before it verifies
+anything.** The operator's ruling of 2026-08-15 already says the log tracks the workflow and that a
+running agent is the one kind of state a resume cannot rebuild. This is the half that ruling did not
+reach: it makes the *launch* durable and leaves the *work* as volatile as it ever was. Recording
+that a leg is running does not preserve one line of what it found.
+
+⚠️ **And the operator's instruction of 2026-09-09 is what closed it**, given after both notifications
+landed: *"ensure you are logging agents progress incase of an interruption, I want smooth
+continuation"*. Read it as being about the AGENT'S log rather than only mine.
+
+**Second finding from the same pair, and it is structural: a council leg will read another leg's
+report if one is sitting in `docs/`.** Leg B reported, unprompted, that a `diagnose` Phase 0 grep
+returned a candidate-findings line from leg A's half-written report. Phase 0 requires a grep over
+`tasks/` and `docs/` for the symptom's own identifier; an unfinished report lives in `docs/`; so
+following this repo's own procedure is what breaks blindness, and the more procedurally obedient the
+leg, the more likely the leak. Naming the other legs' paths in the brief and forbidding them costs
+one sentence. **Incremental writing makes this worse, so the two rules ship together.**
+
+**A third thing that is cheap and worth keeping.** The salvage was nearly skipped: the transcript profiled
+as 379 markdown headings, which looked like a report, and was mostly skill and instruction files the
+leg had READ. Judging salvage value off a structural grep would have thrown it away. What settled it
+was reading the leg's own four messages, and one of them carried a defect the completed leg never
+found. **Profile a transcript to find where the author's own words are; do not profile it to decide
+whether they are worth reading.**
+
+---
+
 ## 2026-09-08: I read a limit on how many as a limit on whether, so I spent the operator's quota
 
 **What happened.** I recommended a single `fable-plan-reviewer` leg to re-review a plan, put the
