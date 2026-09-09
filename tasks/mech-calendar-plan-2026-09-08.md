@@ -13,8 +13,8 @@ text kept beside it rather than deleted, so a reader can see what the plan used 
 was wrong. Step numbers from 6 onward all shifted by one against revision 3.
 
 ```
-STATUS: revision 4 was REJECTED by both council legs, independently and blind, on 14 consolidated blockers. Revision 5 is IN PROGRESS and ALL 14 BLOCKERS ARE NOW CLOSED, in parts 1 to 8. What is left is the solo items, the self-diff against a88d3f22 and P21's re-derivation, none of which is a blocker. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
-LAST UPDATED: 2026-09-09, on closing blockers 12 and 13
+STATUS: revision 4 was REJECTED by both council legs, independently and blind, on 14 consolidated blockers. Revision 5 is IN PROGRESS, ALL 14 BLOCKERS ARE CLOSED in parts 1 to 8, and solo items M2 and M6 are closed in part 9. What is left is three solo items, the self-diff against a88d3f22 and P21's re-derivation, none of which is a blocker. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
+LAST UPDATED: 2026-09-09, on closing solo items M2 and M6
 AUTHOR: revisions 3 and 4 are the main session's, not a planner subagent's. Reason in 0.3 below, and it is a finding rather than a convenience.
 TOOLS: shell available and exercised this revision (ls, grep, git, psql through the sanctioned PowerShell docker exec path). Revision 2's "NO SHELL" line was true of that run only; it is kept in 0.3 because the CAUSE turned out to be structural.
 DONE:
@@ -34,7 +34,8 @@ DONE:
   - revision 5 part 6: STEPS 10 AND 11 REWRITTEN, closing blockers 7 and 8, with D539 allocated for the deferral blocker 8 uncovered. Blocker 7: `MechDirective` has sixteen fields and none of them is `state`, so 10.2's check 3 and criterion 6 could not be written as revision 4 wrote them. Resolved by binding the model's enum to `regime`, the directive's own closed six-value vocabulary at `_PRIMARY_SENTENCE`, and exporting `PRIMARY_REGIMES = tuple(_PRIMARY_SENTENCE)` rather than ADDING a field, because a seventeenth field moves the count step 9 test 4 and criterion 5 both pin. The step forbids the tautological test explicitly, since `PRIMARY_REGIMES == tuple(_PRIMARY_SENTENCE)` asserts only that `tuple()` works and a weak implementer writes it by default. Blocker 8, which both legs executed independently: accepted prose DISPLACES the parsed directive, because `parse_brief_directive` takes the FIRST block. Measured here with a probe RUN rather than described. A directive block injected ahead of the real one wins outright, carries `nan` through a bare `float()`, and contains NO DIGIT, so the digit scan cannot see it; a PARTIAL injected block is cheaper still, since it sets `malformed=True` and every consumer treats that exactly like a missing directive, which is WAIT. Closed at two seams rather than one, because a guard makes a failure loud at one point and an invariant makes the guard unremovable: 10.2 gains check 0, which REJECTS and never strips prose matching `<\s*/?\s*brief_directive` case-insensitively, with the reject reason naming the delimiter; and step 11 gains test 8, a round trip asserting the DELIVERED artefact parses back to the mech directive. Step 11's placement box records that prose-then-block is the vulnerable order and why it is kept anyway. Step 10 mutants 5 to 7, step 11's count corrected from "six" (which listed seven) to eight, with a sixth mutant that skips check 0 alone and is killed by test 8 and by nothing in step 10. The three parser defects the probe found are PRE-EXISTING on today's `llm` brief mode, are recorded with their probe output as **D539**, and are prohibited from this plan at 4.1 item 6. Premises P58-P62a added.
   - revision 5 part 7: NEW STEP 0 WRITTEN, closing blocker 9, which both legs found. Criterion 5 and step 11 test 1 both said "identical to df7beb31" and NOTHING in revisions 1 to 4 captured anything at df7beb31: no fixture, no step, no file. Their named substitute, step 9's test 4, is a WITHIN-TREE comparison of a directive built with the facts against one built without, so it is blind to any field BOTH arms move together, which is exactly what step 8's binding into build_synth_inputs can do to all 23 cases at once. Fixed by capturing a real golden, and improved on the review's own recommendation by measurement rather than adopted: leg A' proposed pinning ONE hand-built SynthInputs, and (a) tests/ai/test_mech_directive.py already holds GRID, 23 named cases spanning all six regimes, both squeeze carries, value_reject_active, a populated calendar_next, internal_disagree and all-None, which is a broader and already-reviewed input set (P65), and (b) `git diff --numstat df7beb31 HEAD` over the five files in the synthesis closure returns EMPTY (P63), so a capture from the working tree IS a capture at df7beb31 and neither leg's worktree or checkout is needed. Step 0 is the one one-commit exception and says so, with the run-first rule, the re-run instruction and the worktree fallback for the day P63 stops holding (P63b: three src commits have already landed from the other session, none in this closure). Three rules a weak implementer needs: parametrize over the GOLDEN's keys, not over GRID, so a renamed case fails while a new case is free; digest_text is EXCLUDED FROM THE FILE rather than stored and skipped, because a stored copy fails 23 cases at step 9 and the cheapest fix under pressure is regenerating the golden, which destroys the only oracle; and directive_block IS included, since it is the text the trader reads and the text parse_brief_directive parses. Also stated out loud that the test is GREEN THE MOMENT IT IS WRITTEN and that is not evidence, since its value is entirely prospective, with red-before-green and criterion 3 exempted for exactly that reason. No mutant at this step: a mutant both arms see cannot be killed, so it lives in step 9 as a PAIR, and step 9's mutation count moved from Six to Seven with it; a kill by test 4 is NOT a kill of that mutant. Criterion 5's instrument, step 9 test 4's box and step 11 test 1 all rewritten onto the golden. Reading instructions corrected from "Eleven steps" to "Thirteen steps, numbered 0 to 12" (revisions 3 and 4 said eleven while listing twelve). Premises P63-P66 added.
   - revision 5 part 8: STEPS 3, 4 AND 12 REWRITTEN, closing blockers 12 and 13, with D541 allocated for the deferral blocker 12 uncovered. Both were improved on the review by measurement rather than adopted. Blocker 12, the wire contract: leg B said the ledger has "no serializer, string-date convention, representation of (date, root) keys, schema-version key/value", and measurement shows MOST of that contract already exists in this codebase and was simply never cited, while the one genuinely dangerous gap neither leg found. `core/booksmart_data.py:41-49` wires `_json_serializer` AT THE ENGINE, covering "every JSONB column on both backends", so a `date` in VALUE position degrades to ISO automatically; the degradation is one-way and silent, since what comes back is `str` and a reader comparing to a `date` gets False with no error, which is D539's `nan` shape again. `schema_version` appears NOWHERE in src/: the convention is a `version` key with an integer (news/calendar.py:308, signals/path_metrics.py:167, websocket/server.py:738) and the decode rule already exists at news/calendar.py:281. The gap both legs missed is that `json.dumps(..., default=str)` consults `default=` for VALUES ONLY, so the spine's phrase "keyed (expiration date, root)" is a landmine: a dict keyed by that tuple passes every step 3 test and raises `TypeError: keys must be str, int, float, bool or None` three steps later at the step 5 write, at a seam step 3 cannot see (P67, measured). Step 3 therefore carries a serialized-shape box making the ledger a LIST, test 8 which round-trips through the REAL serializer imported rather than retyped, and a sixth mutant that returns the dict, with tests 1 to 7 continuing to pass being the POINT of it. 0.1's spine bullet is amended in place so "keyed" is read as identity rather than as a mapping. Blocker 12's second half is the READ PROJECTION: repository.py:181-199 is a NAMED projection and get_latest_snapshot delegates to it, so revision 4's insert-only edit could not round-trip; step 4 now has two repository edits, four red tests naming the public seam, and a mutant that skips the projection line, which was unkillable in revision 4 because no test named a read seam. A THIRD named projection neither leg found is fenced off: websocket/history_api.py:468-494 excludes bucket_metrics on a recorded byte-budget decision in its own docstring, and NO Python test names that function, so adding the key there fails no gate. The six columns the insert already writes and the projection already drops are PRE-EXISTING, recorded as D541 with a caller census and a gate, and prohibited at 4.1 item 7; step 4's test 4 is scoped to this plan's key in its own name so a deferral does not become that step's problem. Blocker 13: leg B called the alembic verify commands "target-dependent mutations", and the measurement makes it worse rather than confirming it. alembic/env.py:47-50 does override sqlalchemy.url from DATABASE_URL, but that variable is unset here and nothing listens on host 127.0.0.1:5432 (ports: !reset [] at deploy/docker-compose.caddy.yml:29-33, D323), so as written the line does NOT mutate production: it errors on connection refused and proves nothing, which is the worse failure for a weak implementer, because a verify that cannot pass invites inventing a DATABASE_URL and the only reachable Postgres on this host is the live one. The repo already decided this and tests/test_migration_0013.py:1-7 says so, with eight migration test files following that shape, so both verify blocks drop the alembic commands and both steps gain an offline metadata test taking the schema from the MODEL (0030 shipped the hardcoded form and failed the deploy gate with UndefinedTableError; a kwarg-only assertion is survivable by a second spelling). 5.3 is reconciled: writing the migrations is in scope, applying either is not. Step 12 also gains what revision 4 never gave it, since "one column, JSONB, nullable" named nothing: the column name narrative_envelope, the eight-key closed schema with its status vocabulary, and the warning that the anchor inputs_json is Column(Text) so matching the anchor's TYPE contradicts the ruled JSONB decision. Premises P67-P70a added.
-NEXT: CONTINUE REVISION 5. Blockers 1 to 14 are ALL CLOSED, in parts 1 to 8 above. REMAINING, and none of them is a blocker: the solo items neither blocker table carries: leg A''s "AM SETTLED has no step producing its inputs"; leg B's M2 (root and date extraction across three products, and OptionQuote has neither a root nor a contract-month field), M6 (no timeout on the narrative await), the ASCII-only digit scan, and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
+  - revision 5 part 9: SOLO ITEMS M2 AND M6, neither of which is a blocker and neither of which any blocker table carries. M2, root and date extraction: `OptionQuote` has no root and no contract-month field (P71), so a root can only come from parsing `symbol`, and the only option-symbol parser in src/ is GC-only and returns no root either (P72, `parse_option_symbol` computes `product = root_token[:-2]` at feeds/config.py:392 and DISCARDS it). Step 3 gains an `extract_option_root` box with the two grammars, and the reason it is a box rather than a line is that the obvious rule is wrong: measured on all four documented GC forms, the leading run of letters gives OG/OG/OG/G where the correct `token[:-2]` gives OG/OG/OG1/G1R (P73). Three of those four wrong answers are roots no product has, so they split a block and the count rises visibly; the fourth, `OG1M6 -> OG`, MERGES the week-1 Friday weekly into the monthly block SILENTLY, so the count falls with no error and every share is computed over a different partition (P73a). Test 9 carries `OG1M6 P5755` for exactly that, mutant 7 is the leading-run-of-letters rule, and 6.2's tie rule is corrected to sort on `(expiration, root or "")` because a None root reaches that sort and `None < "OG"` raises. Step 5's anchor names `extract_option_root(q.symbol)` so nobody reaches for `parse_option_symbol`. M6, the narrative timeout: real, and worse than the finding stated. `_LLM_SLOT_DEADLINE` is set in exactly ONE place, `generate_signal:1272` (P74), and this branch is not inside it, since the live path is main.py:3937 -> generate_specialist_live_bias:2792 -> _build_specialist_bias_cycle:2632 -> generate_brief_result (P75); with the deadline None the chain's own timeout is `contextlib.nullcontext()` by construction, so ROUTING THROUGH THE EXISTING CHAIN DOES NOT BOUND IT (P76, and the code says so itself at :740-741). The await also sits inside a bare `asyncio.Lock` whose being held makes `_periodic_live_bias_catch_up` return early logging "already running" (P77), so a hang produces the missing bias AND disables the recovery for it, with the only human-readable trace reading as healthy. New 11.2 rules three things: the call goes through `_generate_brief_text_with_fallback`, its default validator is KEPT because it is a degeneracy detector and not a structure checker (P78), and the bound is `_NARRATIVE_TIMEOUT_SECONDS = _CHAIN_ATTEMPT_CAP_SECONDS` applied with `asyncio.timeout` to the whole chain (3.19). Two alternatives rejected on measurements: setting the slot contextvar here would bound an hourly brief by a fraction of the SIGNAL cadence (P79) and switch on veto-reserve machinery this path has no use for; bounding at main.py:3937 would change mech mode as it ships today. Test 9 hangs a fake on a never-set `asyncio.Event` and patches the alias to 0.05 s, with the sleeping-fake version prohibited because `scripts/test_hygiene.py` refuses it and it would be a 200-second test; mutant 7 restores `nullcontext()` and is killed by the small-tier size budget rather than by an assertion. Premises P74-P79 added.
+NEXT: CONTINUE REVISION 5. Blockers 1 to 14 are ALL CLOSED, in parts 1 to 8 above, and solo items M2 and M6 are closed in part 9. REMAINING, and none of them is a blocker: leg A''s "AM SETTLED has no step producing its inputs"; the ASCII-only digit scan; and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
@@ -349,6 +350,16 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P69 | `alembic/env.py:47-50` reads `os.getenv("DATABASE_URL", "")` and calls `config.set_main_option("sqlalchemy.url", db_url)`, so an alembic command's target is whatever that variable says; unset, it falls back to `alembic.ini`'s `localhost:5432/booksmart` | measured | both files read at those lines; `DATABASE_URL` is unset in this session's shell | 2026-09-09 |
 | P70 | Nothing listens on host `127.0.0.1:5432`, so the fallback target is unreachable and an alembic command there errors on connection refused | measured | a `System.Net.Sockets.TcpClient` connect with a 2 s wait returned `False`, confirmed by a background job; `deploy/docker-compose.caddy.yml:29-33` clears the mapping with `ports: !reset []` (D323) and `docker ps` shows a bare `5432/tcp` | 2026-09-09 |
 | P70a | So revision 4's alembic verify lines do not mutate production, and that is the WORSE failure for a weak implementer: a verify step that cannot pass invites inventing a `DATABASE_URL`, and the only reachable Postgres on this host is the live one inside the container | mechanism (inference from P69 and P70, a separate claim from either) | P70's refused connect read together with P69's override; the sanctioned path into that container is `docker compose exec timescaledb psql` | 2026-09-09 |
+| P71 | `OptionQuote` carries no root and no contract-month field, so a root can only come from parsing `symbol` | measured | `options/types.py:29-43` read: `symbol`, `underlying`, `strike`, `expiration`, `option_type`, `bid`, `ask`, `volume`, `open_interest`, `timestamp`, `last`, `delta`, `gamma`, `iv`, `is_weekly`, and nothing else | 2026-09-09 |
+| P72 | The only option-symbol parser in `src/` is GC-only and returns no root: `parse_option_symbol` returns `month`, `year_digit`, `option_type`, `strike`, `is_weekly`, `week`, and answers `None` for a CBOE symbol | measured | `<scratchpad>/probe_root.py` run against the real function on all four documented GC forms plus `SPX260318C05000000`, which returned `None` | 2026-09-09 |
+| P73 | The correct GC root is the first token minus its last two characters, and the leading run of letters is WRONG on all four GC forms while being right on all three CBOE forms | measured | same probe: `OGQ6 C2650` gives `OG` against `OGQ`, `OGJ6C2800` gives `OG` against `OGJ`, `OG1M6 P5755` gives `OG1` against `OG`, `G1RM6 C3250` gives `G1R` against `G`; CBOE `SPX`, `SPXW`, `NDX` agree under both | 2026-09-09 |
+| P73a | The `OG1M6` case fails SILENTLY under the wrong rule, merging the week-1 Friday weekly into the monthly block, so the block count falls with no error and every share is computed over a different partition | mechanism (inference from P73, a separate claim from it) | P73's third line read against step 3's per-block share definition; the other three wrong answers (`OGQ`, `OGJ`, `G`) are roots no product has, so they split rather than merge | 2026-09-09 |
+| P74 | `_LLM_SLOT_DEADLINE` is set in exactly ONE place in the codebase, `generate_signal`, and reset in that method's `finally` | measured | `grep -n "_LLM_SLOT_DEADLINE" src/booksmart/ai/orchestrator.py` returns four lines and no more: the declaration `:58`, the read `:742`, the `.set(` `:1272`, the `.reset(` `:1837`; `generate_signal` is `:1238` and the next `def` is `:1839` | 2026-09-09 |
+| P75 | The mech-override brief path does NOT run inside that deadline, so at step 11's anchor `_LLM_SLOT_DEADLINE.get()` is `None` | measured | the call chain read end to end: `generate_brief_result(mech_override=...)` is reached from `_build_specialist_bias_cycle:2632` and `generate_specialist_shadow_cycle:2964`; the live one is `generate_specialist_live_bias:2792`, whose only caller anywhere in `src/` is `main.py:3937` inside `generate_bias_brief` (`main.py:3904`); none of those is inside `:1238-1837` | 2026-09-09 |
+| P76 | With the deadline `None` the existing fallback chain applies NO timeout, so routing the narrative call through it does not bound it | measured | `orchestrator.py:760-761` leaves `attempt_timeout` `None` when `deadline is None`, and `:798-802` then enters `contextlib.nullcontext()` instead of `asyncio.timeout`; the code states it itself at `:740-741`, "None (any caller outside a budgeted slot) keeps the pre-S09 unbounded behaviour" | 2026-09-09 |
+| P77 | The await sits inside a bare `asyncio.Lock` whose being held disables the periodic recovery for the very thing a hang would break | measured | `main.py:3541` `brief_generation_lock = asyncio.Lock()`, taken at `:3921` around the `generate_specialist_live_bias` call; `_periodic_live_bias_catch_up` returns early at `:4967-4969` on `brief_generation_lock.locked()`, logging "Live bias catch-up skipped: brief generation already running" | 2026-09-09 |
+| P78 | `_generate_brief_text_with_fallback`'s default validator is a degeneracy detector, not a structure checker, so it is safe to keep on narrative prose | measured | `orchestrator.py:894` defaults `response_validator=_brief_generation_quality_issue`, which is `brief_output_quality_issue` (`ai/output_quality.py:258-292`); its own docstring says "This is not a writing-quality judge", and every branch tests placeholder loops, repeated-token runs and token diversity, never a heading or a block | 2026-09-09 |
+| P79 | `_llm_slot_budget_seconds` is derived from the SIGNAL cadence, so it is the wrong budget for an hourly brief | measured | `orchestrator.py:466-470`, `signal_interval_seconds * _LLM_SLOT_BUDGET_FRACTION`, with the comment at `:463-465` naming the configured cadence; `main.py` threads `ai_config.signal_interval_seconds` in for the live loop | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -519,6 +530,16 @@ full closure, early close, or unknown (3.3), and for an early close whose time i
 field is null with `early_close_time_unknown` as its reason. ⚠️ **Sourcing those times is deferred on
 the record**, not silently dropped: it needs a CME schedule source this repo does not have, and a
 guessed 13:00 ET is exactly the confident-wrong value 3.3 exists to prevent.
+
+**3.19 The narrative await carries its own timeout, and it is `_CHAIN_ATTEMPT_CAP_SECONDS` used as a
+WHOLE-CHAIN bound.** This branch inherits no bound from anywhere: the slot deadline is set in one
+method and this path is not inside it (P74, P75), so the fallback chain's own timeout is
+`nullcontext()` here by construction (P76). The bound therefore has to be written at the await. It
+reuses the constant the repo already calibrated for an LLM attempt rather than minting a second
+number, and it is applied to the whole chain rather than per attempt, which is a **different meaning
+for the same value** and is deliberate: mech output is already built and returning it costs nothing,
+so a total bound is worth more here than more retries. Mechanics and the rejected alternatives in
+11.2.
 
 ## 4. Steps
 
@@ -1034,6 +1055,51 @@ inside three other changes.
 expiration, a root, a call/put flag, a strike, gamma, open interest and volume. Define a small frozen
 input dataclass in the new module; do not import the engine's internals.
 
+**The root, and this step OWNS producing it, because nothing else in the codebase does.** Leg B's M2.
+Revisions 1 to 4 asserted the input "carries a root" and step 5 said only that it *"comes off `q`'s
+symbol"*, which is not a specification. Three measured facts fix the gap:
+
+| Fact | Measured |
+|---|---|
+| `OptionQuote` has **no root and no contract-month field** | `options/types.py:29-43`: `symbol`, `underlying`, `strike`, `expiration`, `option_type`, prices, `is_weekly`. Nothing else identifies a product (P71) |
+| The only symbol parser here is **GC-only and returns no root** | `parse_option_symbol` (`options/feeds/config.py:344`) returns `month`, `year_digit`, `option_type`, `strike`, `is_weekly`, `week`. It computes the product string at `:392` and discards it, and it answers `None` for a CBOE symbol (P72) |
+| The two products' symbol grammars are **different**, so one rule cannot serve both | GC is `<root><month code><year digit>` with an optional space before the strike; CBOE is `<root><YYMMDD><C|P><strike>` (P73) |
+
+Add a pure `extract_option_root(symbol: str) -> str | None` to this module, with exactly two branches
+and a `None` fallthrough:
+
+- **GC.** Take the first space-separated token, or `symbol[:4]` when there is no space, then strip the
+  last two characters. That is `parse_option_symbol`'s own rule, and it yields `OG` from `OGQ6 C2650`
+  and from `OGJ6C2800`, `OG1` from `OG1M6 P5755`, and `G1R` from `G1RM6 C3250`.
+- **CBOE.** Everything before the six-digit date, which is `SPX`, `SPXW`, `NDX`, `NDXP`.
+- **Anything else returns `None`**, which is a legal root and not an error. See the sort warning below.
+
+⛔ **DO NOT WRITE "THE LEADING RUN OF LETTERS". It is the obvious one-line rule, it is correct on
+CBOE, and it is wrong on every GC form, in the direction that merges two products into one block.**
+Measured 2026-09-09, the same four symbols under both rules:
+
+```
+'OGQ6 C2650'     root(token[:-2])='OG'   leading_alpha='OGQ'
+'OGJ6C2800'      root(token[:-2])='OG'   leading_alpha='OGJ'
+'OG1M6 P5755'    root(token[:-2])='OG1'  leading_alpha='OG'
+'G1RM6 C3250'    root(token[:-2])='G1R'  leading_alpha='G'
+```
+
+🔑 **Read the third line, because it is the dangerous one rather than the ugly one.** `OGQ` and `OGJ`
+are visibly wrong and would be noticed. `OG1M6` returning `OG` is **silently** wrong: the week-1
+Friday weekly and the monthly collapse into one block, the block count drops with no error, and every
+share in the ledger is computed over a different partition than the one the spec describes.
+
+⚠️ **`root` is a LABEL, not an arithmetic input, and keeping it that way is what makes a `None` root
+survivable.** Nothing computes with it: step 6 takes the ratio at the expiration-datetime level on
+both sides (6.3, blocker 11), and the only other consumer is the deterministic tiebreak in 6.2. So a
+`None` root costs one block boundary and no number.
+
+⛔ **But it DOES reach a sort, and `None` does not compare with `str`.** 6.2 orders blocks "by
+expiration datetime ascending, then by root ascending"; with a `None` root that raises
+`TypeError: '<' not supported between instances of 'NoneType' and 'str'`. Sort on `(expiration, root
+or "")`, and 6.2 now says so.
+
 ⛔ **REVISION 4 LEFT THIS STEP BYTE-IDENTICAL TO REVISION 3 TOO, AND IT CONTRADICTS ITSELF WITHIN TEN
 LINES.** Blocker 3 of the council, found by both legs. The old output list gave every block "the
 block's share of total open interest across all blocks", and the decision list nine lines below
@@ -1166,13 +1232,19 @@ not the key's.
    name out of the assert, which is what `scripts/test_hygiene.py` refuses.
    ⚠️ Assert the string form, not merely that nothing raised: the one-way degradation is the fact a
    later reader needs, and "no exception" does not carry it.
+9. **`test_extract_option_root_handles_both_symbol_grammars`** - M2's guard. Parametrize over the six
+   symbols measured in the root box: `OGQ6 C2650` and `OGJ6C2800` give `OG`, `OG1M6 P5755` gives
+   `OG1`, `G1RM6 C3250` gives `G1R`, `SPX260318C05000000` gives `SPX`, `SPXW260918C05500000` gives
+   `SPXW`. Add a seventh case asserting an unrecognised string returns `None` rather than raising.
+   🔑 **`OG1M6 P5755` is the case that carries the test**: it is the one the obvious wrong rule gets
+   wrong silently, so a parametrization that omits it passes under both rules and pins nothing.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py -q
 ```
 
-**Mutation.** Six, applied one at a time, each reverted:
+**Mutation.** Seven, applied one at a time, each reverted:
 - Make the front expiration the LATEST block. Test 2 fails.
 - Make the zero-volume share `0.0`. Test 4 fails.
 - Key blocks by expiration only, dropping the root. Test 1 fails.
@@ -1188,6 +1260,10 @@ PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py -q
   rather than a defect in it**: it is the one mutation in this step that no assertion about the
   ledger's arithmetic can see, and it is the exact shape a weak implementer produces by reading
   "keyed by" as a Python mapping.
+- **Replace `extract_option_root`'s GC branch with the leading run of letters.** Test 9's `OG1M6`
+  case fails and the CBOE cases keep passing. ⚠️ **Test 1 may keep passing too**, since its two roots
+  are the test's own fixture; that asymmetry is the point, and it is why test 9 exists rather than
+  test 1 being trusted to cover the extractor.
 
 🔑 **Mutate at the seam the caller observes, which is the returned ledger, not at the line a test
 names.** Aiming a mutant at the line the test points to lets the test choose its own mutant, which is
@@ -1375,7 +1451,12 @@ dict.
 **Anchor.** In `options/engine.py`, find the pass 1 comment
 `# ── Pass 1: classify quotes, accumulate availability (oi_coverage's basis)` and the loop that ends
 `records.append((q, gamma, dte, oi, volume))`. That tuple is your ledger input; it already carries
-everything step 3's function needs except the root, which comes off `q`'s symbol.
+everything step 3's function needs except the root.
+
+**The root comes from `extract_option_root(q.symbol)`, which step 3 wrote and step 3 tested.** M2.
+Call it here when you build the input records and pass the result through as a value; do not write a
+second extractor, and do not reach for `parse_option_symbol`, which is GC-only, returns no root, and
+answers `None` on a CBOE symbol (P72). A `None` root is legal and needs no branch at this call site.
 
 Then find the result dict and the line `"oi_coverage": oi_coverage,`. Add `"expiration_ledger":` to
 that dict.
@@ -1659,6 +1740,13 @@ construction, makes the prohibition structural instead of nominal.
 **The front tie rule**, which revision 3 left undefined: rank blocks by expiration datetime ascending,
 then by root ascending as a deterministic tiebreak. Two blocks sharing an expiration date but not a
 root are ordered by root; the ordering only has to be stable, not meaningful.
+
+⛔ **Sort on `(expiration, root or "")`, never on `(expiration, root)`.** Step 3's
+`extract_option_root` returns `None` for a symbol grammar it does not recognise, which is a legal root
+and not an error, and `None < "OG"` raises `TypeError: '<' not supported between instances of
+'NoneType' and 'str'`. The failure needs an unrecognised symbol to reach the sort, so it will not
+appear in any fixture written from the six known forms; it appears in production the first time a feed
+changes a symbol format. One `or ""` closes it.
 
 #### 6.3 The baseline read
 
@@ -2376,12 +2464,82 @@ tests.** They are decided here.
 result unchanged. Never raise, never retry in a loop, never return a partial brief. The mech output is
 always available by construction, so this costs nothing.
 
+#### 11.2 The await is bounded HERE, because nothing upstream bounds it
+
+⛔ **Review finding M6, "no timeout on the narrative await", is real, and measuring it makes it worse
+than the finding stated: there is no bound to inherit anywhere on this path, and the enclosing lock
+turns a hang into a permanent one.** Revision 4 wrote this branch with no timeout at all and no note
+that one was needed.
+
+| # | Fact | Why it matters here |
+|---|---|---|
+| P74 | `_LLM_SLOT_DEADLINE` is set in exactly one place, `generate_signal:1272`, reset at `:1837` | there is one budget in this file and it belongs to the signal loop |
+| P75 | this branch is not inside it: `generate_brief_result(mech_override=...)` <- `_build_specialist_bias_cycle:2632` <- `generate_specialist_live_bias:2792` <- `main.py:3937` | `_LLM_SLOT_DEADLINE.get()` is `None` at the anchor |
+| P76 | with the deadline `None`, `:760-761` leaves `attempt_timeout` `None` and `:798-802` enters `contextlib.nullcontext()` | **routing through the existing chain does NOT bound it.** The chain's timeout is opt-in and this path never opts in |
+| P77 | the await sits inside `async with brief_generation_lock` (`main.py:3921`), a bare `asyncio.Lock` (`:3541`), and `_periodic_live_bias_catch_up` returns early while that lock is held (`:4967-4969`) | a hung await produces a missing bias AND disables the periodic recovery for exactly that |
+
+🔑 **P77 is the reason this is not a latency nit.** The recovery job's skip is correct on its own
+terms, since two concurrent brief generations would be worse; but it means the failure is
+self-sealing. Nothing times out, nothing retries, nothing alerts, and the log line a human would find
+says the catch-up was skipped because generation is *already running*, which reads as healthy.
+
+**The ruling (3.19), and it is three decisions.**
+
+1. **Which call.** The branch calls `await self._generate_brief_text_with_fallback(...)`
+   (`orchestrator.py:883`), NOT `self.providers.generate_with_provider` directly. The chain already
+   carries provider fallback, the retry loop, the `BriefGenerationResult` shape this method returns,
+   and the token counts. Reaching past it to the raw provider re-implements four things badly.
+2. **Keep the default `response_validator`.** ⛔ **Do NOT pass `response_validator=None` to make
+   narrative prose "fit".** The default is `_brief_generation_quality_issue` -> `brief_output_quality_issue`
+   (`ai/output_quality.py:258-292`), and it is a **degeneracy detector, not a structure checker**: its
+   own docstring says "This is not a writing-quality judge", and every branch tests placeholder loops,
+   repeated-token runs and token diversity. It never looks for a heading or a block, so it does not
+   reject a legitimate narration (P78). It is a free second guard in front of step 10's validator.
+3. **The bound.** One module constant beside the others at `orchestrator.py:44-93`, then wrap that one
+   call:
+
+```python
+# The narrative await inherits no slot deadline (P74-P76), so it carries its own.
+# Same value as one budgeted chain attempt, applied to the whole chain: 3.19.
+_NARRATIVE_TIMEOUT_SECONDS = _CHAIN_ATTEMPT_CAP_SECONDS
+...
+                async with asyncio.timeout(_NARRATIVE_TIMEOUT_SECONDS):
+                    narrative = await self._generate_brief_text_with_fallback(...)
+```
+
+   ⛔ **`asyncio.timeout`, NOT `asyncio.wait_for`.** The reason is already written at
+   `orchestrator.py:795-797` and it is production-specific: on 3.11 `wait_for` swallows a shutdown
+   cancel that lands on the same loop turn as the response. Match the neighbour.
+   ⚠️ **The alias is load-bearing, so do not inline it and do not type `150.0`.** It is what test 9
+   moves to run in 0.05 s instead of 150 s, and moving `_CHAIN_ATTEMPT_CAP_SECONDS` itself would
+   reach into the signal chain's behaviour from a brief test.
+   ⚠️ **This is the per-attempt constant used as a WHOLE-CHAIN bound**, which is a different meaning
+   for the same value and is deliberate (3.19). Do not "fix" the apparent inconsistency by moving the
+   `async with` inside the chain, and do not mint a second number for it.
+   ⚠️ **`TimeoutError` must be caught by the fallback**, like any other failure: 3.10 already says
+   any failure returns the mech result unchanged, and a timeout is one. On 3.11 `asyncio.TimeoutError`
+   is an alias of the builtin, so catch `TimeoutError`.
+
+**Two alternatives, both rejected, recorded so they are not re-argued.**
+
+- ⛔ **Set `_LLM_SLOT_DEADLINE` around the narrative call so the chain bounds itself.** It looks like
+  the tidy reuse and it is wrong twice. The budget is `self._llm_slot_budget_seconds`, derived from
+  `signal_interval_seconds` (`:466-470`, P79), so it would bound an hourly brief by a fraction of the
+  10-minute **signal** cadence. And entering the chain under a deadline turns on machinery this path
+  has no use for: the `_VETO_RESERVE_SECONDS` subtraction (`:743-747`, `reserve_for_veto` defaults
+  True), the `_CHAIN_MIN_ATTEMPT_SECONDS` floor, and a `SlotBudgetExhausted` raise the fallback would
+  then have to catch as well.
+- ⛔ **Bound it at `main.py:3937` instead.** That wraps the whole bias cycle, including its database
+  work, and it changes the timing behaviour of **mech mode as it ships today**, which is outside this
+  plan and is a change to the signal path. The narrow bound at the one new await is the change whose
+  every line traces to this feature.
+
 ⚠️ **`tests/fakes/` holds `nats_client`, `ws_connection` and `monitoring_db`, and NO provider fake.**
 So one gets written here. Per §12 a fake needs a contract test, the same assertions run against the
 fake and the real interface; budget that as part of this step rather than discovering it. Do not mock
 the LLM client type, which you do not own.
 
-**Red commit.** Eight tests, `@pytest.mark.small`, using that fake. ⚠️ Revision 4 said "six" and
+**Red commit.** Nine tests, `@pytest.mark.small`, using that fake. ⚠️ Revision 4 said "six" and
 listed seven; the count is stated here so a weak implementer does not stop at the number.
 
 1. `test_narrative_flag_off_leaves_the_directive_fields_untouched` - with the flag off, drive a
@@ -2417,6 +2575,19 @@ listed seven; the count is stated here so a weak implementer does not stop at th
    the moment somebody moves which layer holds the guard. This assertion holds whether the invariant
    is kept by check 0, by placement, or by something a later task invents. It is the round-trip idiom
    `render_directive_block`'s own docstring already names.
+9. **`test_a_hung_provider_falls_back_to_mech_output`, and it is M6's pin (11.2).** ARRANGE: a fake
+   provider whose generate awaits an `asyncio.Event` that is never set, and
+   `monkeypatch.setattr(<the orchestrator module>, "_NARRATIVE_TIMEOUT_SECONDS", 0.05)`. ACT: drive the
+   branch with the flag on. ASSERT: the returned `content` is the mech content, and `provider` is
+   `"mech"`. 🔑 **Assert what comes back, never that a timeout was configured.** An assertion on the
+   constant, on `asyncio.timeout` being called, or on an elapsed-time bound is a change detector and
+   the third is flaky as well.
+   ⛔ **Do NOT write this with a sleeping fake.** `sleep(200)` makes it a 200-second test, and
+   `scripts/test_hygiene.py` refuses an added nonzero literal `sleep()` under `tests/` anyway. A
+   never-set `asyncio.Event` is a hang with no clock in it.
+   ⚠️ **The monkeypatch is an ARRANGE and that is why it is allowed** (§12: private state may arrange,
+   never assert). It is also why the constant is aliased rather than inlined: patching
+   `_CHAIN_ATTEMPT_CAP_SECONDS` from here would change the signal chain's behaviour from a brief test.
 
 **Verify.**
 ```
@@ -2424,12 +2595,18 @@ PYTHONPATH=src python -m pytest tests/ai -q
 PYTHONPATH=src python -m pytest tests -q
 ```
 
-**Mutation.** Six. Make the fallback re-raise; test 3 fails. Skip the validator call; test 4 fails.
+**Mutation.** Seven. Make the fallback re-raise; test 3 fails. Skip the validator call; test 4 fails.
 Derive `brief_producer` from the provider string again; test 5 fails. Let the prose replace `content`
 wholesale so `directive_block` is lost; test 6 fails. Add a fifth `brief_mode` value to the validator's
 allowed set; test 7 fails. **Skip check 0 only, keeping the other four checks and the fallback; test 8
 fails and NOTHING in step 10 does**, because step 10's tests call the validator directly and this
 mutant is at the wiring. That asymmetry is the reason test 8 exists as well as step 10's test 8.
+**Replace the `asyncio.timeout` with `contextlib.nullcontext()`, which is exactly the state the chain
+is already in on this path (P76); test 9 fails.** ⚠️ **Expect that kill to take about 30 seconds and
+to surface as the size budget firing, not as an assertion.** Without the wrapper the call never
+returns, so what fails the test is `tests/conftest.py`'s small-tier timeout (D497). That is a kill,
+and it is the clearest demonstration in this plan of why the size budget is an instrument rather than
+a label: with no per-size timeout this mutant hangs the suite instead of failing it.
 
 ---
 
