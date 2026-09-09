@@ -958,6 +958,49 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          Measured at 00:18: 2,869 MB free of 16,075, commit 7,959 MB free of 32,151.
          **Read free memory and confirm no second leg is running before relaunching**, and do not
          start one while the peer has one up.
+      0aaaaab. ⛔ **THE RE-DISPATCH WENT OUT AT 00:26:51 AND I STOOD IT DOWN AT 00:39, 2026-09-10.
+         Nothing is running now, and the relaunch is ready to go the moment the host is free.**
+         Background task `bz134p0a9`, `opencode/muse-spark-1.3-contributor-free` at `--variant
+         xhigh`, cwd the worktree, `opencode` 1.18.29 read off `Get-Command` rather than quoted.
+         **The four facts a resume cannot re-derive**, each verified to exist in this turn:
+         the delta kickoff is `<scratchpad>/o4_kickoff_delta.txt` and is **reusable verbatim**;
+         the transcript is `<scratchpad>/o4_impl2.log`, 4,386 bytes, written by an explicit `*>`
+         redirect this time rather than a tee that never took; the leg's report is
+         `docs/o4-implementer-report-2026-09-10-part2.md` **inside the worktree**, created at
+         00:27:19 and left ignored there; the commit it reads is `d2a8087b`. The one command that
+         says whether it left anything behind is
+         `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4" status --porcelain`, and after
+         the stand-down it prints nothing.
+         🔑 **I STOPPED IT. THE HOST DID NOT.** The peer session launched a mech-calendar leg at
+         00:23:14, which is **inside the gap** between my no-leg check and my own launch at
+         00:26:51, so the host was back to two legs within four minutes of the kill that two legs
+         caused. Measured at 00:37 and **both numbers worse than at the kill**: free physical
+         2,352 MB against 2,869, and commit 79.3% used with 6,702 MB free against 7,959. Theirs
+         started first and mine was at the cheapest point it will ever be at, eleven minutes in
+         with the preflight and a report stub done, no mutant applied and nothing committed. After
+         the stop, one leg, 2,663 MB free and 7,429 MB commit free.
+         🔑 **THE PRECONDITION CHECK WAS CORRECT AND IT STILL RACED, and that is the part to carry
+         rather than the incident.** *No leg is running* is true at the instant you read it and
+         says nothing about the next minute, so on a host two sessions share, a launch needs a
+         CLAIM rather than a poll. The peer has been told, and a background watcher waits for the
+         opencode process count to reach zero rather than polling it.
+         ✅ **Two measurements from the stood-down leg are KEPT, because they are step 7a's output
+         and re-running them costs a step.** Resolved on this host at 00:30 with step 7a's own
+         collect-only block: `M9` is
+         `tests/test_broadcast_gates.py::test_a_withheld_signals_target_ping_is_withheld_too`,
+         `M9b` is that file's `test_the_low_broadcast_flag_does_not_release_a_withheld_signal`,
+         `M10` is `tests/test_live_delivery.py::test_a_first_loop_signal_is_saved_and_not_sent`
+         which is arm 1 of 6 in definition order, and `M11` is
+         `tests/websocket/test_reemission_keys.py::test_both_full_paths_forward_every_reemission_value_verbatim`.
+         `tests/test_broadcast_gates.py` collects **11**, which is the extend count this plan's own
+         step 7a table gives, so the false S5 that rev 5 and rev 6 exist to prevent does not fire.
+         ⚠️ **STEP 8's BASELINE FILE IS THE FRAGILE ARTIFACT, because it lives in `$env:TEMP` and
+         is the one thing here that no commit protects.** `$env:TEMP\lag-before.csv` is step 0b's
+         capture, 192 rows, header `id,instrument,signal_type,directive_bias,run_start,
+         mins_since_flip`. **Do not regenerate it**: a fresh capture reads a live table hours later,
+         which silently changes what `rows_before` means and makes step 8's whole diff a different
+         measurement. A backup is at `<scratchpad>/lag-before-step0b-backup.csv`, verified at 192
+         rows, and restoring it is the answer if the temp copy is swept.
          **The launch was briefly HELD and then cleared, and the reason is worth keeping.** Steps
          0b and 8 read the live database and step 8's diff straddles the entire implementation
          window, so a deploy carrying a migration over `booksmart_data.signals` or the directive
