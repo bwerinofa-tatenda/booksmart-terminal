@@ -1260,6 +1260,53 @@ a contract roll is unmeasured, and §1.9 has already found that "large" moves be
 and the open on two of these products in opposite directions, which is a direct reason to expect
 these medians to move too.
 
+## 1.24 A normal session adds depth to the FAR book and almost none of it near price, so a holiday book is a fair sample of what sits close to the mid
+
+**Manual:** both. **Evidence:** *measured*. **Source:** two reseed snapshots of the whole resting
+book, taken through `rithmic.command` and read off the `update_type` 3 image, so they owe nothing to
+our own band. The holiday capture is 2026-09-07 05:30Z and the live capture is 2026-09-09 between
+14:37:54Z and 14:38:00Z, an hour into US cash. Archived with the script that reads them at
+`docs/heatmap-snapshot-2026-09-07-holiday/` and `docs/heatmap-snapshot-2026-09-09-rth/`.
+**Date:** 2026-09-09.
+
+**The measurement.** Between the thinnest book of the year and a normal cash session, the Nasdaq's
+resting book grew from 2,103 price levels to 2,506, up 19%. Almost none of that arrived near price.
+Inside 512 ticks of the mid, which is about 0.43% on the Nasdaq, the share of levels moved 32.4% to
+33.3%, and inside 1,024 ticks it moved 41.2% to 44.5%. So the extra 403 levels a live session brings
+are overwhelmingly further out than one part in two hundred of price.
+
+Gold and the S&P behave the same way at the near cut, in the opposite direction, and by an equally
+small amount: gold's share inside 512 ticks fell 53.2% to 46.2% and the S&P's fell 75.9% to 73.4%,
+while both books gained size close in. The stable quantity across the holiday and the session is
+where the levels sit, not how many there are.
+
+**The far tail is a real and permanent feature, not an artifact of a quiet day.** On both captures
+the Nasdaq's farthest resting order sits about 116,000 ticks from the mid, which is an order parked
+at roughly 500 against a mid near 29,500, and 98.3% of the way to zero. Gold's farthest was 24,694
+ticks on the holiday and 36,530 on the session. These are genuine book entries that no chart will
+ever reach, and any statement of the form "this window holds X% of the book" is undefined until
+they are excluded. Cutting at 32,768 ticks removes 17 Nasdaq levels on the holiday and 18 on the
+session, and none at all on the S&P.
+
+**The three products are not comparable by tick count, only by percent of mid.** They sit at very
+different prices on near-identical ticks, so the same window buys each of them a different slice of
+the price axis. A window of 1,024 ticks either side of the mid is 3.34% of price on the S&P, 2.29%
+on gold and 0.87% on the Nasdaq. Inside their own 1% of mid, the three hold 49.6%, 43.4% and 47.1%
+of their levels, which is a much tighter spread than any tick-denominated comparison suggests.
+
+**What a trader takes from it.** Two things. First, the depth that appears when a session opens is
+not depth near the price you are trading; it is further out, and a book that looks four times
+livelier at 09:30 can be holding the same wall two ticks away that it held overnight. Second, how
+far a resting level is from price is worth reading as a percentage rather than in points or ticks,
+because the same points figure means three different things on these three products.
+
+*Not measured and it matters:* this is one holiday against one session, so it is a pair rather than
+a distribution, and 05:30Z against 14:38Z confounds the holiday with the hour. Whether the near-mid
+share is equally stable across a trend day, an economic release or a contract roll is unmeasured.
+The size figures are also weaker than the level counts: §1.19 has already found that a book rebuilt
+from updates alone shows about a third of the resting depth near price, and a snapshot image is a
+different instrument again.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
