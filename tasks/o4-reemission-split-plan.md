@@ -958,7 +958,8 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          Measured at 00:18: 2,869 MB free of 16,075, commit 7,959 MB free of 32,151.
          **Read free memory and confirm no second leg is running before relaunching**, and do not
          start one while the peer has one up.
-      0aaaaab. ⛔ **THE RE-DISPATCH WENT OUT AT 00:26:51 AND I STOOD IT DOWN AT 00:39, 2026-09-10.
+      0aaaaab. ⛔ **THE RE-DISPATCH WENT OUT AT 00:26:51 AND I STOOD IT DOWN BEFORE 00:30:33,
+         2026-09-10.
          Nothing is running now, and the relaunch is ready to go the moment the host is free.**
          Background task `bz134p0a9`, `opencode/muse-spark-1.3-contributor-free` at `--variant
          xhigh`, cwd the worktree, `opencode` 1.18.29 read off `Get-Command` rather than quoted.
@@ -974,11 +975,30 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          🔑 **I STOPPED IT. THE HOST DID NOT.** The peer session launched a mech-calendar leg at
          00:23:14, which is **inside the gap** between my no-leg check and my own launch at
          00:26:51, so the host was back to two legs within four minutes of the kill that two legs
-         caused. Measured at 00:37 and **both numbers worse than at the kill**: free physical
-         2,352 MB against 2,869, and commit 79.3% used with 6,702 MB free against 7,959. Theirs
-         started first and mine was at the cheapest point it will ever be at, eleven minutes in
-         with the preflight and a report stub done, no mutant applied and nothing committed. After
-         the stop, one leg, 2,663 MB free and 7,429 MB commit free.
+         caused. Measured with both legs up and **both numbers worse than at the kill**: free
+         physical 2,352 MB against 2,869, and commit 79.3% used with 6,702 MB free against 7,959,
+         off `Win32_PerfRawData_PerfOS_Memory`'s `CommittedBytes` and `CommitLimit`. Theirs started
+         first and mine was at the cheapest point it will ever be at, under four minutes in with
+         the preflight and a report stub done, no mutant applied and nothing committed. After the
+         stop, one leg, 2,663 MB free and 7,429 MB commit free; the peer read 2,654 MB and 7,402 MB
+         off `Get-Counter` minutes later, so the two instruments agree.
+         ⚠️ **A COMMIT-CHARGE READING THAT LOOKS REASSURING AND IS FABRICATED, from the peer, and
+         it is worth having because this decision turns on that number.**
+         `Win32_OperatingSystem.CommittedVirtualMemorySize` **does not exist on that class** and
+         reading it does not error: the `$null` goes through the arithmetic and returns
+         `commit free = 32151 MB, 0% used`. Use `\Memory\Commit Limit` and `\Memory\Committed
+         Bytes` through `Get-Counter`, or the perf class named above. Same false-clean direction as
+         `ruff` without `--no-cache`.
+         ⚠️ **This entry first said the stand-down was at 00:39, that the measurement was taken at
+         00:37, and that the leg was eleven minutes in. All three were WRONG and the cause is worth
+         more than the correction.** The `00:37` came from a nonce string the leg had written into
+         its own probe filename, `probe-part2-20260910-0037-c6bfb798`. It is formatted exactly like
+         a timestamp and it was **typed by the model, not read off a clock**; the true time then
+         was about 00:28. Nothing else in the turn contradicted it, because a plausible clock
+         reading has no tell. 🔑 **A number lifted out of an agent's output is a claim it made, not
+         a measurement you took**, and it is held to the same bar as any other claim here. The
+         defensible stamps are the ones with an instrument behind them: process creation times from
+         `Win32_Process`, and git's own committer date.
          🔑 **THE PRECONDITION CHECK WAS CORRECT AND IT STILL RACED, and that is the part to carry
          rather than the incident.** *No leg is running* is true at the instant you read it and
          says nothing about the next minute, so on a host two sessions share, a launch needs a
