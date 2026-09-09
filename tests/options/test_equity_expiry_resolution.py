@@ -95,8 +95,9 @@ def test_bare_symbology_without_calendar_raises_loudly():
 
 
 def test_gc_resolver_unchanged():
-    # GC keeps 12:30 CT and the UNADJUSTED third Friday (2026-06-19 — Juneteenth
-    # is NOT walked back on the GC path; byte-identity pin).
+    # GC keeps 12:30 CT, untouched by step 1. The third Friday is replaced by
+    # the OG termination rule, so the byte-identity pin now stands on
+    # calculate_option_expiry("M", 2026); the Juneteenth clause retires with it.
     gc = GCOptionSymbology()
     parsed = {
         "month": 6,
@@ -107,4 +108,4 @@ def test_gc_resolver_unchanged():
         "week": None,
     }
     resolved = gc.resolve_expiry_datetime("OGM6 C2000", parsed, as_of=date(2026, 6, 15))
-    assert resolved == datetime(2026, 6, 19, 17, 30, tzinfo=timezone.utc)
+    assert resolved == datetime(2026, 5, 26, 17, 30, tzinfo=timezone.utc)

@@ -60,13 +60,13 @@ def test_populate_expiry_map_stores_walltime_for_discovery_instrument():
 
 def test_resolve_expiry_fallback_carries_walltime_for_unknown_root():
     """With an empty expiry map, an unknown root falls back to the third-Friday
-    heuristic, which now anchors to 12:30 CT (June 2026 third Friday = 06-19)."""
+    heuristic, which now anchors to 12:30 CT."""
     feed = _feed()
     assert feed._expiry_by_root == {}
     parsed = {"month": 6, "year_digit": 6, "option_type": "CALL", "strike": 2000.0}
     resolved = feed._resolve_expiry("OGM6 C2000", parsed)
-    assert resolved == expiry_datetime_utc(date(2026, 6, 19))
-    assert resolved == datetime(2026, 6, 19, 17, 30, tzinfo=timezone.utc)
+    assert resolved == expiry_datetime_utc(date(2026, 5, 26))
+    assert resolved == datetime(2026, 5, 26, 17, 30, tzinfo=timezone.utc)
 
 
 # ── 0DTE enrichment: walltime expiry -> non-zero gamma intraday ──────────────

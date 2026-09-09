@@ -130,9 +130,17 @@ def resolve_option_expiration(
     year_digit: int,
     as_of: date | None = None,
 ) -> date:
-    """Resolve the monthly OG expiration date from month + year digit."""
+    """Resolve the monthly OG termination date from month + year digit.
+
+    Delegates to the GC calendar's OG rule (4th-to-last business day of the
+    prior month, walking back off a Friday or a pre-holiday). The third-Friday
+    heuristic this used to apply is 22 days out for OGV6.
+    """
+    from ...core.contract_calendar import GCContractCalendar
+
     year = resolve_option_year(year_digit, as_of=as_of)
-    return get_third_friday(year, month)
+    month_code = GCContractCalendar.NUM_TO_MONTH_CODE[month]
+    return GCContractCalendar().calculate_option_expiry(month_code, year)
 
 
 # Weekly family -> ISO weekday (Mon=0 .. Sun=6). The Friday families (``OG{w}``)

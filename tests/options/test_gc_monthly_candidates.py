@@ -66,17 +66,18 @@ def test_og_termination_is_not_the_futures_last_trade_date():
     """The option rule is the 4th-last business day, the futures rule the 3rd.
 
     Reusing ``calculate_expiry`` here would be wrong by exactly one business
-    day, and reusing ``resolve_option_expiration`` (third Friday of the
-    CONTRACT month) would be wrong by 22 days for OGV6.
+    day. ``resolve_option_expiration`` agrees with the option rule by
+    delegation, so it pins the same date rather than the third Friday of the
+    CONTRACT month, which would be wrong by 22 days for OGV6.
     """
     from booksmart.options.feeds.config import resolve_option_expiration
 
     cal = GCContractCalendar()
     assert cal.calculate_expiry("Z", 2026) == date(2026, 11, 25)
     assert cal.calculate_option_expiry("Z", 2026) == date(2026, 11, 24)
-    assert resolve_option_expiration(10, 6, as_of=date(2026, 8, 24)) == date(
-        2026, 10, 16
-    )
+    assert resolve_option_expiration(
+        10, 6, as_of=date(2026, 8, 24)
+    ) == cal.calculate_option_expiry("V", 2026)
     assert cal.calculate_option_expiry("V", 2026) == date(2026, 9, 24)
 
 

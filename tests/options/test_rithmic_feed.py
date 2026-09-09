@@ -221,7 +221,7 @@ class TestMonthlyOptionPolicy:
         parsed = ADVFetcher()._parse_option_symbol("OGJ6C2800")
         assert parsed == {
             "strike": 2800.0,
-            "expiration": date(2026, 4, 17),
+            "expiration": date(2026, 3, 26),
             "option_type": "C",
         }
 
