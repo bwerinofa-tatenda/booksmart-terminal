@@ -1,13 +1,17 @@
 # Plan: O4 re-emission split (record and do not send)
 
-**Revision 3**, 2026-09-09. Written in the orchestrating session on Opus 5, against the fourteen-item
-list in `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` under "Rev 3 scope, in order". Brief:
-`tasks/o4-revision-brief.md`. Implementer: `opencode/muse-spark-1.3-contributor-free` at
-`--variant xhigh`, in its own git worktree.
+**Revision 4**, 2026-09-09. Written in the orchestrating session on Opus 5, against the ten findings
+of `docs/o4-plan-rev3-review-opus-2026-09-09.md` **plus a run of every PowerShell block this plan
+contains**, which is what that report recommended and which found seven more defects on its own
+(§0.8). Implementer: `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`, in its own git
+worktree. Review brief for this revision: `tasks/o4-rev4-review-brief.md`.
 
-**Two revisions are superseded, and neither is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
-was `opus-planner` at `max`, 2026-09-08. Read either with `git show <sha>:tasks/o4-reemission-split-plan.md`.
-Both were rejected by a review council, and this file answers both:
+**Three revisions are superseded, and none is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
+was `opus-planner` at `max`, 2026-09-08; rev 3 was written in the orchestrating session on Opus 5
+against `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` under "Rev 3 scope, in order", to the
+brief `tasks/o4-revision-brief.md`. Read any of them with
+`git show <sha>:tasks/o4-reemission-split-plan.md`. All three were rejected on review, and this file
+answers all three:
 
 | round | reports | verdict |
 |---|---|---|
@@ -21,6 +25,7 @@ Both were rejected by a review council, and this file answers both:
 | rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`) | **REJECT, 2 blockers, 2 majors, 6 minors.** ⚠️ **SINGLE LEG, not a council**, and it says so itself |
 | rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-fable-2026-09-09.md` (`466f9366`) | ⛔ **DEAD, not a leg.** Killed by the Fable account limit having confirmed zero findings; kept so a launched leg reads as a loss rather than as nothing |
 | rev 3 | no adjudication | ⚠️ **There is none, because one leg cannot be adjudicated against itself.** Rev 4 answers the single-leg report directly |
+| rev 4, sha in NEXT item 1 | `docs/o4-plan-rev4-review-opus-2026-09-09.md` | 🚀 **DISPATCHED 2026-09-09, no verdict yet.** SINGLE LEG at Opus 5 `max`, brief `tasks/o4-rev4-review-brief.md`. An absent file means the leg died before its first write; see NEXT item 1 |
 
 ⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
 Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
@@ -29,6 +34,29 @@ re-checked on 2026-09-08 and the rev 3 edits re-checked their own on 2026-09-09,
 drift is non-uniform, so some are exact and some are hundreds out, which is worse than uniform drift
 because a wrong one does not feel wrong. **Locate every anchor with the `grep` command the step gives
 you. Never by the number.**
+
+### What changed in rev 4
+
+Two things, and the second was not asked for by any reviewer.
+
+1. **All ten findings of `docs/o4-plan-rev3-review-opus-2026-09-09.md` are fixed**, F1 to F10, two
+   blockers and two majors and six minors, in three path-scoped commits: `3d134558`, `1501a959`,
+   `c5b20804`. The tick list is the `REV 4 ITEMS` block below, one box per finding, and each box
+   says what replaced what. **Those findings' line numbers resolve against `08dd02c4`**, not against
+   this file.
+2. **Every PowerShell block in this plan was extracted and run**, which is what that report's closing
+   paragraph recommended instead of more prose. The record is **§0.8**: the extraction method, the
+   count, the per-block result, the three blocks deliberately not run because each is a production
+   action, and the seven defects it returned. Those are labelled **`RB1` to `RB7`** and each is
+   applied at its own site. Commit `09f414e2`.
+
+⚠️ **This section is a POINTER, deliberately.** The counts, the per-block table and the finding
+descriptions live in §0.8 and in `REV 4 ITEMS`, once each. Rev 3 was rejected in part for two lists
+that should have been identical and were not, so this revision does not keep a second copy of either.
+
+🔑 **The one sentence worth carrying out of rev 4**: three of rev 3's four highest-severity findings
+and all seven of rev 4's own came from executing a command, and none from a cold read. Reading this
+plan has been the weaker instrument in four consecutive rounds.
 
 ### What changed in rev 3
 
@@ -179,7 +207,11 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 3 is REJECTED and **rev 4 is IN PROGRESS in the orchestrating session**. All fourteen
+STATUS: rev 3 is REJECTED, **rev 4 is WRITTEN, and review round 4 is DISPATCHED on it** as a
+        SINGLE LEG at Opus 5 `max` (2026-09-09). Report path, the commit it reads, its
+        scope and the command that shows whether it left anything behind: NEXT item 1.
+        ⛔ **Nothing is implemented against rev 4 until that leg returns a verdict.**
+        All fourteen
         items of
         `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, section "Rev 3 scope,
         in order", are done and ticked below, plus that document's one open item.
@@ -519,11 +551,12 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: **rev 4 is WRITTEN. The next action is review round 4, dispatched on rev 4.**
+NEXT: **rev 4 is WRITTEN and review round 4 is DISPATCHED on it. The next action is to read the
+      leg's report when it lands, at the path in item 1.**
       0. ✅ **REV 4 IS WRITTEN, 2026-09-09.** All ten of leg A's findings are fixed and ticked, in
          four path-scoped commits: `3d134558` (both blockers), `1501a959` (both majors),
-         `c5b20804` (all six minors), and the commit carrying this line (the block run and its
-         seven findings). Line numbers in the leg's report resolve against `08dd02c4`, not against
+         `c5b20804` (all six minors), and **`09f414e2`** (the block run and its seven findings).
+         Line numbers in the leg's report resolve against `08dd02c4`, not against
          the working copy, so anchor on the identifier.
          ✅ **AND THE ITEM THAT MATTERED IS DONE: ALL 46 POWERSHELL BLOCKS WERE EXTRACTED AND 43
          WERE RUN.** The count was 43 when rev 3's checklist was written and rev 4's own edits made
@@ -538,7 +571,49 @@ NEXT: **rev 4 is WRITTEN. The next action is review round 4, dispatched on rev 4
          Three of rev 3's four highest-severity findings and all seven of rev 4's came from the
          same instrument, and none from a cold read. **Whatever round 4 is, it should run the
          blocks, not only read them.**
-      1. ✅ **Review round 3 is CLOSED. It was dispatched as a two-model council and finished as ONE
+      1. 🚀 **REVIEW ROUND 4 IS DISPATCHED, 2026-09-09, and it is a SINGLE LEG.** Agent
+         `opus-reviewer`, which is **Opus 5 at `max`**, on the operator's *"run the opus 4 max
+         leg"*. ⚠️ **There is no Opus 4 on the roster**; `opus-reviewer` is the max-effort Opus leg
+         and is what that instruction names. `opus-*` legs need no per-dispatch ask, unlike
+         `fable-*` (ruling 2026-09-08). No second leg was launched: Codex stays unspent and is
+         reserved for the post-implementation code review at step 10b.
+         **The four facts a resume cannot re-derive:**
+         - **Report path**: `docs/o4-plan-rev4-review-opus-2026-09-09.md`. Un-ignored in
+           `.gitignore` BEFORE the dispatch and confirmed with `git check-ignore -q <path>`
+           returning exit **1**, the not-ignored answer. ⚠️ That command prints NOTHING on a pass,
+           so read the exit code and not the silence (RB1). Two further paths,
+           `docs/o4-plan-rev4-review-fable-2026-09-09.md` and
+           `docs/o4-plan-rev4-review-codex-2026-09-09.md`, are named to the leg as OFF LIMITS and
+           are deliberately **not** un-ignored, because neither leg was authorised.
+         - **Commit the leg is reading**: the commit that added this whole item, whose sha is
+           written into the line below by the commit AFTER it, the same way `08dd02c4` could not
+           name its own sha and `d11efcf1` named it. **⏳ SHA: pending, filled in by the next
+           commit.** Findings cite line numbers against that revision, so resolve a citation with
+           `git show <sha>:tasks/o4-reemission-split-plan.md` rather than by opening the working
+           copy, which will have moved. The sha-filling commit is the only one after it that the
+           brief expects, and it changes nothing but this block.
+         - **Scope**: the brief is `tasks/o4-rev4-review-brief.md`, committed before the dispatch.
+           Three axes in a fixed order. Axis 1 is a BLIND cold read of rev 4 written to the report
+           before leg A's report is opened; axis 2 is the closure audit of leg A's ten findings F1
+           to F10; axis 3 attacks what has never had a reader, meaning §0.8, the seven `RB` fixes,
+           the re-measured §2 counts and step 11a's settled `.env.prod` answer.
+           🔑 **The instruction that separates this round from the last three is RUN THE COMMANDS**,
+           with an allow-list of read-only probes and an exhaustive deny-list covering the deploy,
+           any recreate, `git revert`/`commit`/`checkout --`, `docker compose cp`, every write SQL
+           verb, and any edit under `src/`, `tests/`, `scripts/`, `config/` or `skills/`. Read-only,
+           findings not edits. A pass is no blocker and no major.
+         - **The one command that shows whether it left anything behind**:
+           `Get-ChildItem docs/o4-plan-rev4-review-*.md`. The brief orders the report written FIRST
+           with a `STATUS` block and appended finding by finding, so a killed leg still leaves a
+           partial report; an absent file means it died before its first write.
+         ⚠️ **If the leg is gone and its report is absent, re-dispatch fresh rather than resuming
+         it**: a resume replays context and gets less likely to land, not more. ⚠️ **A task
+         notification saying the leg "stopped" describes the agent context ending, NOT the work.**
+         That happened to leg A, whose report on disk reached a verdict anyway. **Read the file, not
+         the notification.**
+         ⛔ **Whatever it returns, the verdict is stamped SINGLE LEG and is never read later as a
+         council.**
+      2. ✅ **Review round 3 is CLOSED. It was dispatched as a two-model council and finished as ONE
          LEG.**
          Launched 2026-09-09, the Opus leg on the operator's *"you have my permission, continue
          with the next steps"* and the Fable leg on their *"yes make it a fable leg"* answering an
@@ -643,11 +718,14 @@ NEXT: **rev 4 is WRITTEN. The next action is review round 4, dispatched on rev 4
          and note in the new dispatch that a resume replays context and gets less likely to land,
          not more. **A Fable leg killed on limits may be continued on Opus 5 at `max`** (operator,
          2026-09-09), and that does NOT loosen the ask-every-time rule for a fresh Fable dispatch.
-      2. ⛔ **Then the implementer, and it is BLOCKED until a revision passes a review round.** It
+      3. ⛔ **Then the implementer, and it is BLOCKED until a revision passes a review round.** It
          has now been blocked three times for the same reason, so read the gate rather than the
-         queue position: rev 2 was rejected by a council, rev 3 by this round, and rev 4 does not
-         exist. **Do not dispatch this against rev 3.** F8 and F9 are both in the implementer's own
-         steps, so the first thing this dispatch would do is run a broken command.
+         queue position: rev 1 and rev 2 were each rejected by a council, rev 3 by leg A, and rev 4
+         is WRITTEN but its review is still out. **Do not dispatch this against rev 3, and do not
+         dispatch it against rev 4 before round 4 returns a verdict.** F8 and F9 were both in the
+         implementer's own steps, so against rev 3 the first thing this dispatch would do is run a
+         broken command; rev 4 fixed those two and then found seven more of the same kind by
+         running the blocks, which is the measured reason to let the gate finish.
          Dispatch `opencode/muse-spark-1.3-contributor-free` at
          `--variant xhigh` in its own git worktree, with a project-scoped `opencode.json` carrying
          an `instructions` array (neither the worktree nor that file exists yet). Tell it to read
