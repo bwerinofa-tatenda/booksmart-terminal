@@ -1,17 +1,18 @@
 # Plan: O4 re-emission split (record and do not send)
 
-**Revision 4**, 2026-09-09. Written in the orchestrating session on Opus 5, against the ten findings
-of `docs/o4-plan-rev3-review-opus-2026-09-09.md` **plus a run of every PowerShell block this plan
-contains**, which is what that report recommended and which found seven more defects on its own
-(§0.8). Implementer: `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`, in its own git
-worktree. Review brief for this revision: `tasks/o4-rev4-review-brief.md`.
+**Revision 5**, 2026-09-09. Written in the orchestrating session on Opus 5, against the six findings
+of `docs/o4-plan-rev4-review-opus-2026-09-09.md`: one major and five minors, **no blocker**, from a
+single leg at Opus 5 `max` that ran this plan's commands rather than reading them. Implementer:
+`opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`, in its own git worktree. The brief
+that produced round 4 is `tasks/o4-rev4-review-brief.md`.
 
-**Three revisions are superseded, and none is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
+**Four revisions are superseded, and none is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
 was `opus-planner` at `max`, 2026-09-08; rev 3 was written in the orchestrating session on Opus 5
 against `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` under "Rev 3 scope, in order", to the
-brief `tasks/o4-revision-brief.md`. Read any of them with
-`git show <sha>:tasks/o4-reemission-split-plan.md`. All three were rejected on review, and this file
-answers all three:
+brief `tasks/o4-revision-brief.md`; rev 4 was written in the same session against the rev 3 report
+plus a run of all 46 of this plan's PowerShell blocks. Read any of them with
+`git show <sha>:tasks/o4-reemission-split-plan.md`. All four were rejected on review, and this file
+answers all four:
 
 | round | reports | verdict |
 |---|---|---|
@@ -25,7 +26,8 @@ answers all three:
 | rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`) | **REJECT, 2 blockers, 2 majors, 6 minors.** ⚠️ **SINGLE LEG, not a council**, and it says so itself |
 | rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-fable-2026-09-09.md` (`466f9366`) | ⛔ **DEAD, not a leg.** Killed by the Fable account limit having confirmed zero findings; kept so a launched leg reads as a loss rather than as nothing |
 | rev 3 | no adjudication | ⚠️ **There is none, because one leg cannot be adjudicated against itself.** Rev 4 answers the single-leg report directly |
-| rev 4, `72c95950` | `docs/o4-plan-rev4-review-opus-2026-09-09.md` | 🚀 **DISPATCHED 2026-09-09, no verdict yet.** SINGLE LEG at Opus 5 `max`, brief `tasks/o4-rev4-review-brief.md`. An absent file means the leg died before its first write; see NEXT item 1 |
+| rev 4, `72c95950` | `docs/o4-plan-rev4-review-opus-2026-09-09.md` (`b6cf729a`) | **REJECT, 0 blockers, 1 major, 5 minors.** ⚠️ **SINGLE LEG at Opus 5 `max`, not a council**, on the operator's word; it stamps itself so. Brief `tasks/o4-rev4-review-brief.md`. Cull 19 raw to 6 verified, and 11 of the 13 refutations were killed by running a command |
+| rev 4 | no adjudication | ⚠️ **There is none, for the same reason rev 3 has none.** Rev 5 answers the single-leg report directly |
 
 ⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
 Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
@@ -34,6 +36,24 @@ re-checked on 2026-09-08 and the rev 3 edits re-checked their own on 2026-09-09,
 drift is non-uniform, so some are exact and some are hundreds out, which is worse than uniform drift
 because a wrong one does not feel wrong. **Locate every anchor with the `grep` command the step gives
 you. Never by the number.**
+
+### What changed in rev 5
+
+**One thing: all six findings of `docs/o4-plan-rev4-review-opus-2026-09-09.md` are fixed.** One major
+and five minors, no blocker. The tick list is the `REV 5 ITEMS` block below, one box per finding, and
+each box says what replaced what. **Those findings' line numbers resolve against `72c95950`**, not
+against this file.
+
+🔑 **The one sentence worth carrying out of rev 5, and it is the same sentence rev 4 ended on.** Every
+one of the six came from executing a command: the major from running step 7a's own arm-numbering
+block against `T4`, and four of the five minors from re-running §0.8's blocks, enumerating the file's
+headings mechanically, and grepping the plan for a command it turns out not to contain. **Five
+consecutive rounds now, and reading this plan has been the weaker instrument in all five.**
+
+⚠️ **The major was a defect rev 4 introduced while fixing the same defect one row above it.** `M8`'s
+row retracts a `T4 arm 1` citation in its own text; `M9`, the very next row, still carried `T4 arm 1`.
+So the fix and the miss were one line apart. That is the shape to expect from a table edited row by
+row, and it is why step 7a now carries the rule as an invariant rather than as a correction.
 
 ### What changed in rev 4
 
@@ -190,7 +210,7 @@ this file that closes it, so a reviewer can check the claim rather than take it.
 | 5 | replace the `agree.sql` citations with the probes; the SQL lives in `scripts/sql/` | §2 P70 carries the probe and its output with the leg that ran it; step 8a rewrites `scripts/sql/signal_directive_lag.sql` in place |
 | 6 | step 12 gains the `unknown` criterion and the log grep; the weekly SQL moves to left joins | step 12 criteria 3 and 4; STOP S10; step 8a's SQL |
 | 7 | T4 arranges `broadcast_low=True`; T1 and T3 build directive rows directly; sizes declared honestly | §3's test table: T4 arm 3, T0/T1/T3 build `StagingMechDirectiveModel` rows directly (P52, P53), and §0.3 plus the `size` column declare every size |
-| 8 | rebuild the premises table, one claim to a row | §2, now P1 to P103 and R1 to R16, with rev 1's table quarantined at §2Z rather than deleted. ⚠️ Rev 2 closed this item at P87 and the rev 2 council found it **not** closed: A19, A27 and A28 are three more rows that broke the same rule, so read this row as the work rev 2 did rather than as the item being settled |
+| 8 | rebuild the premises table, one claim to a row | §2, now P1 to P104 and R1 to R16, with rev 1's table quarantined at §2Z rather than deleted. ⚠️ Rev 2 closed this item at P87 and the rev 2 council found it **not** closed: A19, A27 and A28 are three more rows that broke the same rule, so read this row as the work rev 2 did rather than as the item being settled |
 | 9 | move or split the O4-7 checkpoint | **dissolved** by ruling 3. O4-7 is an ordinary red/green pair, red at step 5a; green at 6a and 6d |
 | 10 | step 1's prefactor verify must be able to see the move | step 1's verify gains three checks the green suite cannot make: two `Select-String` counts with expected values, and an `ast` one-liner returning `defs 1 calls 1`, each with a table saying what a wrong answer means |
 
@@ -207,28 +227,84 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 3 is REJECTED, **rev 4 is WRITTEN, and review round 4 is DISPATCHED on it** as a
-        SINGLE LEG at Opus 5 `max` (2026-09-09). Report path, the commit it reads, its
-        scope and the command that shows whether it left anything behind: NEXT item 1.
-        ⛔ **Nothing is implemented against rev 4 until that leg returns a verdict.**
+STATUS: rev 4 is REJECTED and **rev 5 is WRITTEN**, 2026-09-09. Round 4 was a SINGLE LEG
+        at Opus 5 `max` on the operator's word, and its report is
+        `docs/o4-plan-rev4-review-opus-2026-09-09.md`, committed at `b6cf729a` before it
+        was acted on: **REJECT, 0 blockers, 1 major, 5 minors**, against a brief defining
+        a pass as no blocker and no major. All six are fixed and ticked in
+        `REV 5 ITEMS` below.
+        ⛔ **NOTHING IS IMPLEMENTED AGAINST REV 5 UNTIL IT HAS BEEN REVIEWED.** Four
+        rounds, four rejections, and every round has found something an implementer
+        would have hit. What reviews rev 5 is the one open call; see OPEN.
+        ✅ **The major is independently re-verified in this session, not taken on the
+        leg's word.** `M9`'s row cited `T4 arm 1`; the arm collection prints
+        `arm 1 = test_low_reversal_signal_not_suppressed`; and
+        `tests/test_broadcast_gates.py:14` shows that test calling
+        `_low_tier_broadcast_suppressed`, which is not the gate `M9` mutates. Real, and
+        one row below `M8`, whose own text retracts the identical citation.
         All fourteen
         items of
         `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, section "Rev 3 scope,
         in order", are done and ticked below, plus that document's one open item.
         ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it.
-        ⚠️ **Rev 3 is now ALSO rejected**, by
+        ⚠️ **Rev 3 was rejected too**, by
         `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`): **2 blockers, 2
         majors, 6 minors**, against a brief defining a pass as neither blocker nor major.
-        ⛔ **NOTHING MAY BE IMPLEMENTED AGAINST THIS FILE AS IT STANDS.** Two of the
-        implementer's own commands are broken, and both fail in the direction that looks
-        like the implementer's fault rather than the plan's: step 10 allocates a `Dnnn`
-        that already exists, and step 1's verify raises a Python `SyntaxError` naming
-        `src/booksmart/main.py`. Both are re-confirmed in this session, not taken on the
-        leg's word; see NEXT item 1.
-        ⚠️ **That verdict is a SINGLE LEG, not a council**, and it says so itself. Rev 1
-        and rev 2 each had two models; this round had one, because leg B died on the
-        Fable account limit with zero findings. Three rounds, three rejections, so a
-        fourth is the pattern rather than a formality.
+        ✅ Both of its blockers are CLOSED in rev 4 and neither is live any more: step 10
+        allocated a `Dnnn` that already existed, and step 1's verify raised a Python
+        `SyntaxError` naming `src/booksmart/main.py`. Read those two as history. They are
+        named here because each failed in the direction that looks like the implementer's
+        fault rather than the plan's, which is the class this file keeps producing.
+        ⚠️ **Rounds 3 AND 4 were each a SINGLE LEG, not a council**, and both reports say
+        so. Rev 1 and rev 2 each had two models; round 3 lost leg B to the Fable account
+        limit with zero findings, and round 4 was one leg on the operator's word. Do not
+        read either verdict later as council agreement. Four rounds, four rejections.
+REV 5 ITEMS: ✅ **ALL SIX BOXES TICKED, 2026-09-09.** Every box is a finding from
+             `docs/o4-plan-rev4-review-opus-2026-09-09.md` (`b6cf729a`), whose line
+             numbers resolve against `72c95950` and NOT against the working copy.
+             Tick a box in the SAME commit as the edit it describes.
+             [x] A1-3 MAJOR   step 7a's arm rule mis-resolves BOTH of `T4`'s citations,
+                              and its own count check fires a false S5 on `T4`
+                              THREE edits. `M9`'s cell now names
+                              `test_a_withheld_signals_target_ping_is_withheld_too`
+                              instead of `T4 arm 1`, with a ⚠️ saying the ordinal was
+                              wrong and that `M8` one row above retracts the identical
+                              mistake. `M9b`'s cell drops `T4 arm 3, ` and keeps its
+                              name, with a ⚠️ noting the two identifiers disagreed.
+                              Step 7a gains a ⛔ separating a NEW file's count from an
+                              EXTEND's: `T4` is the plan's only extend, so six existing
+                              tests plus five added is **11** and 11 is the pass, where
+                              rev 4's rule read the table's "five" and stopped
+             [x] A1-1 MINOR   §0.8 mis-sites four of its 46 rows
+                              `b08` to step 2 verify, `b09` to step 3 locate, `b12` and
+                              `b13` to step 3's verify commands 1 and 2, `b14` to step 4
+                              locate. `b08`'s and `b12`'s notes named the wrong step in
+                              their explanations too, not only in the label. `RB5`'s
+                              "where" cell corrected from "steps 2, 3 and 5" to "step 3
+                              (both verify commands) and step 5": step 2's block returned
+                              `36 passed` at exit 0, so step 2 never exhibited RB5
+             [x] A1-1 addendum MINOR   `b30` said "4 hits" and listed three
+                              Corrected to 3, which is what the block returns and what
+                              the step body says
+             [x] A1-2 MINOR   `P1 to P103` where §2 closes at P104 and §3 cites P104
+                              §3's preamble no longer states a range at all; it points at
+                              §2's own closing line, which is where the count is measured
+                              and the only copy that has moved correctly twice. The rev 1
+                              adjudication row corrected to P104
+             [x] A1-4 MINOR   the coverage-and-status bullets are filed inside the
+                              rollback route, because a heading is missing
+                              `### 5.5 Coverage and status` inserted. The Status bullet
+                              also re-stated for rounds 3 and 4, since it says of itself
+                              that it expires
+             [x] A1-5 MINOR   step 11a says "re-run the comparison" and no command for it
+                              exists anywhere in the plan
+                              The instruction now points at AGENTS.md's D340 bullet by
+                              name and lists the four clauses that each produce a false
+                              answer if dropped, and rev 4's "saves you the derivation,
+                              not the measurement" is corrected: it is the other way
+                              round. §0.5 now names `docker compose config` explicitly,
+                              which is the improvisation this invites and the one command
+                              that puts every `.env.prod` value in a transcript
 REV 4 ITEMS: ✅ **ALL ELEVEN BOXES TICKED, 2026-09-09.** Ten findings from leg A's report,
              plus the block-run item, which was the one that mattered: it found seven
              more defects of exactly the class the report said reading cannot find
@@ -508,13 +584,13 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, leg A's REJECT verdict, which closes review round 3. Rev 3's own text is
-              unchanged since `08dd02c4`; every edit after it touches the STATUS block alone. They
-              log both council legs in NEXT item 1, then leg B's kill with zero findings, then this
-              one: leg A's report committed at `a68726fc`, its verdict and its ten findings, and the
-              two blockers re-confirmed here by running them. They also correct rev 2's
-              recovery address in DONE from `08dd02c4^` to `532d8516`. Before that, the whole file
-              is rev 3 and on disk. In order: the rev 3 header, the two-round
+LAST UPDATED: 2026-09-09, **rev 5**: the six findings of round 4's single leg, applied. In file
+              order they touch §0.5 (`docker compose config` named), §0.8 (five block rows and
+              `RB5`'s site list), the rev 1 adjudication map's P104, §3's preamble, step 7a, step 11a
+              and the new §5.5, plus this header, the round table and the STATUS block. Before that,
+              round 4's dispatch and its returned verdict; before that, rev 4, which is
+              `3d134558`, `1501a959`, `c5b20804`, `09f414e2` and `72c95950`. Before that, the whole
+              file is rev 3 and on disk. In order: the header, the round
               review table, the fourteen-item rev 3 changelog, the rev 2 changelog kept as
               history, the ten-item rev 1 adjudication map, the four-rulings box,
               `## 0. The implementer contract` (0.1 to 0.8, with the whole STOP table now in
@@ -526,7 +602,8 @@ LAST UPDATED: 2026-09-09, leg A's REJECT verdict, which closes review round 3. R
               `## 3. Decisions` (O4-1 to O4-13, including O4-6b and O4-8b, the test table
               T0-T9 plus T1b, and the seventeen-mutant table), `## 4. Steps` (steps 0 to 13 plus
               the new step 10b hand-back, every code block and every test written out in full),
-              `## 5. Risks and escalation` (5.1 to 5.4, with 5.2 a pointer to 0.6's S1-S15),
+              `## 5. Risks and escalation` (5.1 to 5.5, with 5.2 a pointer to 0.6's S1-S15 and
+              5.5 the coverage-and-status pair rev 5 gave a heading),
               and `## Working notes` (W2.1 to W2.7, then W1 holding every earlier leg's
               material unchanged).
 TOOLS: ⚠️ **Two different sessions wrote this file and they had different tools, which is why some
@@ -551,8 +628,30 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: **rev 4 is WRITTEN and review round 4 is DISPATCHED on it. The next action is to read the
-      leg's report when it lands, at the path in item 1.**
+NEXT: **rev 5 is WRITTEN. The next action is a DECISION, not an edit: what reviews rev 5. See OPEN,
+      then item 0b.**
+      0a. ✅ **REV 5 IS WRITTEN, 2026-09-09.** All six findings of round 4's single leg are fixed and
+         ticked in `REV 5 ITEMS`. Their line numbers resolve against **`72c95950`**, so resolve a
+         citation with `git show 72c95950:tasks/o4-reemission-split-plan.md` and never against the
+         working copy. The major, A1-3, was re-verified here before it was applied: `M9`'s row cited
+         `T4 arm 1`, the arm collection prints `arm 1 = test_low_reversal_signal_not_suppressed`, and
+         `tests/test_broadcast_gates.py:14` shows that test calling `_low_tier_broadcast_suppressed`,
+         which is not the gate `M9` mutates.
+      0b. 🚀 **ROUND 5 IS DECIDED AND NOT YET DISPATCHED. This is the next action.** It is a **narrow
+         delta review**, `opus-phase-reviewer` at `xhigh`, over the six rev 5 edits and the commands
+         they touch, not a fifth whole-plan round; the reasoning is in OPEN and is not re-argued
+         here. The operator's *"run the opus 4 max leg"* authorised round 4 and is spent, but
+         `opus-*` needs no per-dispatch ask, so nothing waits on them.
+         **Order, and it is the rev 3 and rev 4 precedent exactly, because the sha is circular:**
+         commit rev 5 path-scoped; write `tasks/o4-rev5-review-brief.md`; add
+         `!docs/o4-plan-rev5-review-opus-2026-09-09.md` to `.gitignore` and confirm with
+         `git check-ignore -q <path>` returning exit **1**, which prints nothing (RB1); commit those
+         two; dispatch; then one commit that fills the subject sha into this block and changes
+         nothing else. Log the dispatch here in the turn it happens, with the four facts item 1
+         lists. The brief carries the two standing clauses, which are to write the report
+         incrementally and to name the other legs' report paths as off limits, plus the D484
+         three-part toolset preflight, plus round 4's run-the-commands instruction with its
+         allow-list and deny-list.
       0. ✅ **REV 4 IS WRITTEN, 2026-09-09.** All ten of leg A's findings are fixed and ticked, in
          four path-scoped commits: `3d134558` (both blockers), `1501a959` (both majors),
          `c5b20804` (all six minors), and **`09f414e2`** (the block run and its seven findings).
@@ -571,13 +670,23 @@ NEXT: **rev 4 is WRITTEN and review round 4 is DISPATCHED on it. The next action
          Three of rev 3's four highest-severity findings and all seven of rev 4's came from the
          same instrument, and none from a cold read. **Whatever round 4 is, it should run the
          blocks, not only read them.**
-      1. 🚀 **REVIEW ROUND 4 IS DISPATCHED, 2026-09-09, and it is a SINGLE LEG.** Agent
-         `opus-reviewer`, which is **Opus 5 at `max`**, on the operator's *"run the opus 4 max
-         leg"*. ⚠️ **There is no Opus 4 on the roster**; `opus-reviewer` is the max-effort Opus leg
-         and is what that instruction names. `opus-*` legs need no per-dispatch ask, unlike
+      1. ✅ **REVIEW ROUND 4 IS CLOSED. VERDICT REJECT: 0 blockers, 1 major, 5 minors.** It was a
+         SINGLE LEG, agent `opus-reviewer`, which is **Opus 5 at `max`**, on the operator's *"run the
+         opus 4 max leg"*. ⚠️ **There is no Opus 4 on the roster**; `opus-reviewer` is the max-effort
+         Opus leg and is what that instruction names. `opus-*` legs need no per-dispatch ask, unlike
          `fable-*` (ruling 2026-09-08). No second leg was launched: Codex stays unspent and is
          reserved for the post-implementation code review at step 10b.
-         **The four facts a resume cannot re-derive:**
+         **The report is `docs/o4-plan-rev4-review-opus-2026-09-09.md`, 561 lines, committed at
+         `b6cf729a` BEFORE it was acted on**, byte-exact but for a stripped UTF-8 BOM that
+         `check_encoding` refuses; the hook's prescribed cp1252 round trip was again the wrong repair,
+         because a byte probe found no `U+00C3` anywhere. It culled **19 raw candidates to 6**, and
+         **11 of its 13 refutations were killed by running a command rather than by reading**. Its
+         axis 2 scorecard on rev 4's closure of F1 to F10: 9 CLOSED, 0 NOT CLOSED, 1 CLOSED WRONG in
+         part, that one being F3's third sub-claim, which is A1-3.
+         ⚠️ **The leg reported Bash DEAD on this host in both halves of the D484 preflight**,
+         re-probed after a context break with a fresh token and still dead, and `Edit` unavailable to
+         it, so it built its report with `Add-Content` and ran every command through PowerShell.
+         **The four facts, kept because a citation still resolves against them:**
          - **Report path**: `docs/o4-plan-rev4-review-opus-2026-09-09.md`. Un-ignored in
            `.gitignore` BEFORE the dispatch and confirmed with `git check-ignore -q <path>`
            returning exit **1**, the not-ignored answer. ⚠️ That command prints NOTHING on a pass,
@@ -605,13 +714,21 @@ NEXT: **rev 4 is WRITTEN and review round 4 is DISPATCHED on it. The next action
            `Get-ChildItem docs/o4-plan-rev4-review-*.md`. The brief orders the report written FIRST
            with a `STATUS` block and appended finding by finding, so a killed leg still leaves a
            partial report; an absent file means it died before its first write.
-         ⚠️ **If the leg is gone and its report is absent, re-dispatch fresh rather than resuming
-         it**: a resume replays context and gets less likely to land, not more. ⚠️ **A task
-         notification saying the leg "stopped" describes the agent context ending, NOT the work.**
-         That happened to leg A, whose report on disk reached a verdict anyway. **Read the file, not
-         the notification.**
-         ⛔ **Whatever it returns, the verdict is stamped SINGLE LEG and is never read later as a
-         council.**
+         ⚠️ **A task notification saying a leg "stopped" describes the agent context ending, NOT the
+         work.** That happened to round 3's leg A and again here; both reports on disk reached a
+         verdict. **Read the file, not the notification.** If a leg is gone and its report is absent,
+         re-dispatch fresh rather than resuming it: a resume replays context and gets less likely to
+         land, not more.
+         ⛔ **This verdict is stamped SINGLE LEG and is never read later as a council.**
+
+         | id | grade | one line |
+         |---|---|---|
+         | A1-3 | **MAJOR** | step 7a's arm rule resolves BOTH of `T4`'s citations to the wrong tests, and its own count check fires a false S5 on the plan's only extend |
+         | A1-1 | MINOR | §0.8 mis-sites four of its 46 rows, and `RB5`'s site list names a step whose block returned `36 passed` at exit 0 |
+         | A1-1 addendum | MINOR | `b30`'s row says "4 hits" and lists three |
+         | A1-2 | MINOR | §3's preamble says the premises run `P1 to P103` while §2 closes at P104 and §3 cites P104 twice |
+         | A1-4 | MINOR | the coverage-and-status bullets sit under `#### Route 2: revert the rule and redeploy`, because a `### 5.5` heading is missing |
+         | A1-5 | MINOR | step 11a says "re-run the comparison" and the plan holds no command for it; `sha256`, `Get-FileHash` and `fingerprint` return zero hits over 5,205 lines |
       2. ✅ **Review round 3 is CLOSED. It was dispatched as a two-model council and finished as ONE
          LEG.**
          Launched 2026-09-09, the Opus leg on the operator's *"you have my permission, continue
@@ -718,13 +835,14 @@ NEXT: **rev 4 is WRITTEN and review round 4 is DISPATCHED on it. The next action
          not more. **A Fable leg killed on limits may be continued on Opus 5 at `max`** (operator,
          2026-09-09), and that does NOT loosen the ask-every-time rule for a fresh Fable dispatch.
       3. ⛔ **Then the implementer, and it is BLOCKED until a revision passes a review round.** It
-         has now been blocked three times for the same reason, so read the gate rather than the
-         queue position: rev 1 and rev 2 were each rejected by a council, rev 3 by leg A, and rev 4
-         is WRITTEN but its review is still out. **Do not dispatch this against rev 3, and do not
-         dispatch it against rev 4 before round 4 returns a verdict.** F8 and F9 were both in the
-         implementer's own steps, so against rev 3 the first thing this dispatch would do is run a
-         broken command; rev 4 fixed those two and then found seven more of the same kind by
-         running the blocks, which is the measured reason to let the gate finish.
+         has now been blocked four times for the same reason, so read the gate rather than the
+         queue position: rev 1 and rev 2 were each rejected by a council, rev 3 and rev 4 each by a
+         single leg. **Do not dispatch this against any revision before rev 5's own round returns a
+         verdict.** The measured reason, rather than the cautious one: rev 3's F8 and F9 were both
+         inside the implementer's own steps, so the first thing a dispatch would have done is run a
+         broken command; rev 4 fixed those two, then found seven more of the same kind by running
+         the blocks; and round 4 found an eighth, A1-3, in step 7a, which is also the implementer's.
+         **Every round so far has found at least one defect in a command the implementer runs.**
          Dispatch `opencode/muse-spark-1.3-contributor-free` at
          `--variant xhigh` in its own git worktree, with a project-scoped `opencode.json` carrying
          an `instructions` array (neither the worktree nor that file exists yet). Tell it to read
@@ -749,23 +867,28 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: ✅ **NOTHING IS BLOCKING. The one question that stood here is ANSWERED**, by the operator on
-      2026-09-09: *"run the opus 4 max leg"*. The roster has no Opus 4, so that is `opus-reviewer`,
-      which is **Opus 5 at `max`**, and it is option (b) of the four that used to be listed below.
-      ⛔ **So review round 4 is a SINGLE LEG and its verdict is stamped SINGLE LEG, never read
-      later as a council.** Leg A's own report volunteers this about itself and gives the reason: it
-      refuted 16 of its own 26 candidates, a rate high enough that a second model would likely move
-      some findings in both directions. The option that is NOT taken stays available and stays
-      unspent: a **Codex leg on `gpt-6-astra`**, a different model family, probed alive 2026-09-09
-      (`COUNCIL_LEG_ALIVE`, exit 0, 18,221 tokens), billed to the ChatGPT account rather than the
-      Claude quota. It needs the operator's word, because the 2026-09-08 authorisation was spent on
-      the rev 2 round, and the scarce Codex quota is reserved for the post-implementation code
-      review at step 10b rather than for another plan read. **Waiting for the Fable quota** is also
-      not taken: a `fable-*` leg needs the operator's word every time (ruling 2026-09-08), and rev 4
-      is ready now.
-      🔑 **And one thing is NOT open, because this round measured it: the highest-yield instrument
-      here is not another reader.** Both blockers were invisible to reading and took one paste each.
-      Whatever the operator decides about the second leg, rev 4 runs its own commands first.
+OPEN: ✅ **NOTHING IS BLOCKING, and round 5's shape is DECIDED here rather than left open.** It is a
+      **narrow delta review, not a fifth full round**: `opus-phase-reviewer` at `xhigh` over the six
+      rev 5 edits and the commands they touch, rather than `opus-reviewer` at `max` over all 5,200
+      lines again. Three reasons, and the first is the strongest because it is the rejecting leg's
+      own judgement rather than mine: round 4 closed by saying *"A1-3 is cheap to fix and should not
+      need another full round. The other five are one-line corrections."* Second, rev 4's verdict
+      carried **no blocker**, and the severity trend across four rounds is monotone: 9 blockers and
+      10 majors, then 2 and 2, then 0 and 1. Third, a whole-plan re-read is the instrument that has
+      been measured weakest in all four rounds. ⚠️ **What argues the other way, and it is why the
+      round happens at all rather than being skipped: every round so far has found at least one
+      defect inside a command the IMPLEMENTER runs**, and the delta review inherits round 4's
+      run-the-commands instruction for exactly that reason.
+      **This is my call, taken under the standing autonomy rule and recorded so a resume does not
+      re-argue it.** `opus-*` legs need no per-dispatch ask; a `fable-*` leg would (ruling
+      2026-09-08) and is not used. The **Codex leg on `gpt-6-astra`** stays available and stays
+      unspent, probed alive 2026-09-09 (`COUNCIL_LEG_ALIVE`, exit 0, 18,221 tokens) and billed to the
+      ChatGPT account rather than the Claude quota; that quota is reserved for the post-implementation
+      code review at step 10b, which is where a different model family is worth most.
+      🔑 **And one thing is NOT open, because four rounds have measured it: the highest-yield
+      instrument here is not another reader.** Rev 3's two blockers were invisible to reading and
+      took one paste each; rev 4's seven `RB` findings came from running its own blocks; round 4's
+      major came from running step 7a against `T4`. **Every leg runs the commands.**
       Four things are deferred INTO the plan by design and are NOT gaps in it. The `Dnnn` number is
       allocated in `docs/work-inventory.md` at step 10 and nowhere earlier. P67, P68 and P99 are
       measurements the rev 2 leg could not re-run and are re-run by steps 0c, 8 and 13, and P70 is
@@ -857,6 +980,11 @@ Nothing in this list is part of O4. Touching one is a defect even if the suite s
 - `src/booksmart/feeds/base.py` and any `BaseFeed` / `BaseOptionsFeed` interface.
 - `services/rithmic-bridge/` and anything that would open a Rithmic connection from Python.
 - `.env.prod`, `.env.staging`, `.env.example`. **Never open, read, copy or back up `.env.prod`.**
+  ⛔ **And never run `docker compose config`, in any form.** It names no file, so the sentence above
+  does not reach it, and it inlines every value of every `env_file` into what it prints. Rev 5 added
+  this line: the test is not *am I opening `.env.prod`* but **does this command read it on my behalf
+  and print what it found**, which also catches anything else that renders, templates, diffs, or
+  dumps a config. Filter at the point of use, and prefer a check that needs no render at all.
 - `alembic/` and `alembic.ini`. **This task adds no migration and needs none.**
 - `config/` and `skills/`. Both are live bind mounts into the running production containers: an edit
   under either is inside production the instant it is saved; no build and no restart stand in front
@@ -982,7 +1110,7 @@ text says.
 | **RB2** | §5.4 route 1 check 4 | **F7's exact defect, in a second place rev 4 missed.** A bare `Where-Object` over `.Config.Env` with no `.Count`, whose pass is silence — and rev 3's table read that silence as a specific diagnosis | rewritten as `suppress_env_lines` plus `suppress_is_false`, matching the shape rev 4 already gave step 11b |
 | **RB3** | §5.4 route 1 check 4, and step 12 criterion 4 | `docker compose logs \| Select-String` returns empty, and empty is the PASS at one site and the FAILURE at the other. A dead pipe is identical to both | both now read the pipeline into `$log` first and print `log_lines_read`, which cannot legitimately be 0 on a running service |
 | **RB4** | steps 0b and 8 | `docker compose cp` writes progress to **stderr**, so a SUCCESSFUL copy renders as a red `NativeCommandError` block at exit 0 | step 0b carries the rendering and the instruction to read the word `Copied`, not the colour |
-| **RB5** | steps 2, 3 and 5 | a missing test FILE is pytest exit **4**, not 2, and its summary reads `no tests ran`, which looks like a pass | step 7b's exit-code table, which is this plan's authority for every `pytest_exit`, now has four rows |
+| **RB5** | step 3 (both verify commands) and step 5 | a missing test FILE is pytest exit **4**, not 2, and its summary reads `no tests ran`, which looks like a pass | step 7b's exit-code table, which is this plan's authority for every `pytest_exit`, now has four rows |
 | **RB6** | step 8 verify, and step 0c | reading an absent property returns `$null`, and **`$null -ne ''` is `$true`**. `rule_class_present` printed **192** against an expected 0, and `falsifier_band_rows` printed **0**, the PASS value, over a CSV with no such column | both blocks now assert the column exists first, and both comparisons carry a `$null -ne` guard |
 | **RB7** | step 11a | a bare `(Get-Item .env.prod).LastWriteTimeUtc` renders as a **14-line property table**, not a timestamp, and the step then asks for a comparison across three different renderings by eye | four labelled ISO stamps plus `env_prod_is_older_than_container`, computed rather than eyeballed |
 
@@ -1019,13 +1147,13 @@ not a reason to change production.
 | b05 | step 1 locate | 2 hits, `main.py:5799` and `main.py:805` |
 | b06 | step 1 import probe | 1 hit, `main.py:5670` |
 | b07 | step 1 verify | `specialist_live_true = 1`, `delivery_fn = 0`, `save_signal_import = 1`, `save_signal_total = 2`, ast `defs 0 calls 0`. ⚠️ `save_signal_total` is 2 before AND after step 1, so it cannot discriminate; `delivery_fn` (0 to 2) is the one that can, and the step's table already says so |
-| b08 | step 1b | `36 passed`, exit 0. `tests/test_specialist_live_runtime.py` already exists; step 1b adds to it |
-| b09 | step 2 locate | 20 hits in `test_emission_wiring.py` |
+| b08 | step 2 verify | `36 passed`, exit 0. `tests/test_specialist_live_runtime.py` already exists; **step 2** appends to it, and step 5e appends again for T9 |
+| b09 | step 3 locate | 20 hits in `test_emission_wiring.py` |
 | b10 | step 3 locate | 7 hits in `test_config_golden_snapshot.py` |
 | b11 | step 3 locate | 2 hits, `_live_frame` and `_history_frame` |
-| b12 | step 2 verify | **exit 4**, `no tests ran`. RB5. Correct: step 2 creates those files |
-| b13 | step 3 verify | **exit 4**, same |
-| b14 | step 3 locate | 1 hit, `repository.py:118` |
+| b12 | step 3 verify, command 1 | **exit 4**, `no tests ran`. RB5. Correct: **step 3** creates those two files (3a writes the first, 3b the second) |
+| b13 | step 3 verify, command 2 | **exit 4**, same |
+| b14 | step 4 locate | 1 hit, `repository.py:118` |
 | b15 | step 4e | **empty, exit 1**. RB1 |
 | b16 | step 4f | 3 hits, `serializers.py:386`, `:429`, `:555` |
 | b17 | step 4 verify | same gates as b02 |
@@ -1041,7 +1169,7 @@ not a reason to change production.
 | b27 | step 7b | `1 passed in 0.06s`, `pytest_exit = 0` — the unmutated control, so a 0 here is correct and a 0 after a mutant is STOP S5 |
 | b28 | step 7c | `dirty_files = 11`, same shared-tree caveat as b25 |
 | b29 | step 8 locate | 5 hits in `reemission_split.py` |
-| b30 | step 8 locate | 4 hits, `:866`, `:867`, `:872` |
+| b30 | step 8 locate | **3** hits, `:866`, `:867`, `:872`. ⚠️ Rev 4 wrote "4 hits" beside a list of three; the step body says three and three is what the block returns |
 | b31 | step 8 verify | `rows_before/after = 192/192`, `shared_ids = 192`, `added_ids = 0`, `run_start_changed = 0` — the correct control on an unchanged tree. `rule_class_present = 192` and `falsifier_band_rows = 0` are **RB6** |
 | b32 | step 9 gates | suite green, ruff `All checks passed!`, `vale_changed` clean |
 | b33 | step 10 Dnnn | `d_mentions = 571`, `highest_existing = 549` |
@@ -1445,8 +1573,12 @@ Three rows here are known wrong or superseded, marked inline below:
 
 ## 3. Decisions
 
-Local identifiers `O4-n`. Premise references in this section are **§2 numbers** (P1 to P103, R1 to
-R16); rev 1's numbering, quarantined in the 2Z appendix, does not map onto them. The `Dnnn` number for the implementation is
+Local identifiers `O4-n`. Premise references in this section are **§2 numbers**, and the range is
+whatever §2's own closing line says rather than a number repeated here; rev 1's numbering,
+quarantined in the 2Z appendix, does not map onto them. ⚠️ **Rev 5 removed a hard range from this
+sentence.** Rev 4 wrote "P1 to P103" here while §2 closed at P104 and this section cites P104 twice,
+at O4-13 and at step 1a, so the section's stated range excluded a premise the section quotes. The
+count is measured in exactly one place, which is §2's closing line, and it has moved correctly twice. The `Dnnn` number for the implementation is
 allocated in `docs/work-inventory.md` at the close step and nowhere else.
 
 **Every decision below is the planner's, and that includes the four in the rulings box.** Under D298
@@ -2094,8 +2226,8 @@ reverted.** Aiming at the line a test names lets the test choose its own mutant,
 | M7 | `_mark_reemission` drops the `ai_provider != "mech"` guard | T3 arm 4 |
 | M8 | `get_tracked_signal` returns `None` unconditionally | **T1b**. ⚠️ Rev 2 named T4 arm 1, which cannot kill it: every T4 arm passes a `tracked_signal` dict it built itself, so the accessor is never called and the mutant is invisible to that whole file |
 | M8b | step 6d's `tracked_signal=orchestrator.get_tracked_signal(event.signal_id)` keyword is deleted from the `on_signal_update` call | T9, `found 0`. Nothing else in the suite reaches that line |
-| M9 | `_signal_update_broadcast_suppressed` ignores `tracked_signal` | T4 arm 1 |
-| M9b | **reorder O4-7's gate**: move the `if tracked_signal is not None and ...: return True` check BELOW `if broadcast_low: return False`, changing nothing else | T4 arm 3, `test_the_low_broadcast_flag_does_not_release_a_withheld_signal`. ⚠️ **This is the mutant R10 said could not exist.** Under the swap the arm gets `False`, because the flag returns first; it is the only arm of the five that passes `broadcast_low=True`, so it is the only one that can see the order at all |
+| M9 | `_signal_update_broadcast_suppressed` ignores `tracked_signal` | **T4**, `test_a_withheld_signals_target_ping_is_withheld_too`. ⚠️ **This cell said "T4 arm 1" until rev 5 and that ordinal was WRONG**, which is the same error M8's row one line above exists to retract. `tests/test_broadcast_gates.py` is the plan's only `extend` and step 5a appends the five new arms BELOW the six that already exist, so arm 1 in definition order is `test_low_reversal_signal_not_suppressed`, which calls `_low_tier_broadcast_suppressed` and cannot observe this mutant at all. It would have passed and been reported as a SURVIVING mutant under S5 |
+| M9b | **reorder O4-7's gate**: move the `if tracked_signal is not None and ...: return True` check BELOW `if broadcast_low: return False`, changing nothing else | **T4**, `test_the_low_broadcast_flag_does_not_release_a_withheld_signal`. ⚠️ **This cell said "T4 arm 3" as well as the name until rev 5, and the two disagreed**: arm 3 in definition order is `test_low_signal_passes_when_flag_on`, while the named test is the third of the five NEW arms. The name was always the right identifier and the ordinal is dropped. ⚠️ **This is the mutant R10 said could not exist.** Under the swap the arm gets `False`, because the flag returns first; it is the only arm of the five that passes `broadcast_low=True`, so it is the only one that can see the order at all |
 | M10 | `_mark_reemission` is called after `save_signal` instead of before | T3 arm 1: the persisted payload has no `reemission_suppressed` |
 | M11 | drop `"reemission_suppressed"` from `_PASSTHROUGH_KEYS` | T8's `test_both_full_paths_forward_every_reemission_value_verbatim` on both the live and the history assert |
 
@@ -3802,14 +3934,43 @@ python -m pytest <the file from the T table> --collect-only -q |
 ```
 
 Measured on this host 2026-09-09 against `tests/test_broadcast_gates.py`, this prints `arm 1 =` to
-`arm 6 =`, one node id per line, in definition order. ⛔ **If the count of arms printed does not match
-what O4-13's table expects for that `T`, STOP (S5).** You are about to mutate against a test file
-that is not the one the mutant was written for, and every subsequent kill would be measuring the
-wrong thing.
+`arm 6 =`, one node id per line, in definition order.
 
-**Two rows already carry a test NAME rather than an arm** (`M9b` and `M11`, plus `M8b`'s `T9` and
-`M8`'s `T1b`, both of which the table names outright). Use the name directly; it is unambiguous and
-needs no numbering.
+⛔ **The count you compare against depends on whether the T table calls that file NEW or EXTEND, and
+getting this wrong fires a false STOP. Read this before you read the STOP.** For a **new** file the
+printed count must equal the arm count O4-13's table gives for that `T`, because the plan writes
+every function in it. For an **extend** the printed count is **the file's pre-existing tests PLUS the
+arms this plan adds**, because step 5a appends below what is already there. There is exactly one
+extend cited in the mutant table and it is `T4`: `tests/test_broadcast_gates.py` holds **six**
+existing tests (P101) and gains **five**, so after step 5 this command correctly prints **11**, and
+11 is the pass. ⛔ **Only if the count matches neither the table's number (new) nor that number plus
+the pre-existing tests (extend), STOP (S5).** Then you are about to mutate against a test file that
+is not the one the mutant was written for, and every subsequent kill would be measuring the wrong
+thing.
+
+⚠️ **Rev 5 added the extend clause, and it was found by a reviewer running this command.** Rev 4's
+form said only "if the count does not match what the table expects, STOP", and T4's table row says
+five arms, so the first thing this step did on T4 was trip an S5 whose stated meaning, *this is not
+the right file*, was false.
+
+🔑 **An ordinal is only ever legal against a NEW file, and after rev 5 no row cites one against the
+extend.** Measured on the mutant table as it stands: **eight** rows give an ordinal as their killer,
+`M2`, `M4`, `M4b`, `M4c`, `M5`, `M6`, `M7` and `M10`, and every one of them names `T0` or `T3`, both
+of which are new files this plan writes whole in step 3, so the nth-in-definition-order rule is exact
+for them. `T4` is the only extend cited in the table and both of its rows, `M9` and `M9b`, now carry
+a **test NAME** instead. So do `M11`, `M8b`'s `T9` and `M8`'s `T1b`. **Where a row gives a name, use
+the name and ignore the numbering.**
+
+⚠️ **Do not re-derive that eight with a grep over the `killed by` column: it returns ELEVEN, and the
+three extra are prose rather than citations.** `M8`, `M9` and `M9b` each quote the wrong ordinal
+inside the warning that RETRACTS it, so a pattern matching `T<n> arm <n>` scores the retraction as
+the thing it retracts. Read the killer identifier only, which is the text before the first ⚠️ in the
+cell. Same shape as the rev 4 error one paragraph up, and it was made here first.
+
+⛔ **If you ever add a mutant row against an extend, cite the test NAME, never an ordinal.** That is
+the invariant this step exists to protect, and it has now been broken twice: rev 2 wrote `T4 arm 1`
+for `M8`, which `M8`'s own row retracts, and rev 4 left the identical citation standing on `M9` one
+row below while fixing it on `M8`.
 
 **7b. Apply one mutant, run its killer, read the exit code.**
 
@@ -4398,7 +4559,27 @@ the next deploy."
 
 ⚠️ **Re-run the comparison at step 11 anyway rather than quoting this table.** Three sessions share
 this working tree and any of them can append another key between now and the deploy, which is exactly
-how this one arrived. What the table saves you is the derivation, not the measurement.
+how this one arrived. What the table saves you is the **measurement**; the derivation you write out
+yourself, because this plan does not paste it.
+
+⛔ **This plan gives NO command for that comparison, and it is the only instruction in the file with
+no block behind it. Write it from AGENTS.md's D340 bullet before you run anything.** That bullet is
+the authority and it carries all four clauses, each of which produces a false answer if dropped:
+run the cheap discriminator first (`.env.prod` mtime against each container's `Created`, which
+settles the whole question with no diff at all when the file is older); filter to the services that
+**declare** `env_file`, because `timescaledb` and `nats` do not and are false positives by
+construction; collapse `$$` to `$` on the file side before comparing, because compose stores a `$`
+escaped and delivers it collapsed; and clear every remaining hit against the service's own
+`environment:` block, which beats `env_file` and makes its disagreement permanent rather than staged.
+Compare by **SHA-256 fingerprint** and print names, counts and hashes, never a value.
+
+⛔ **The improvisation this invites is `docker compose config`, and it is the worst command you could
+reach for here.** It inlines every `env_file` value into what it prints, so it puts the whole of
+`.env.prod` into your transcript, and a sweep of 940 session transcripts found two that already hold
+a complete production render. §0.5 now names it. ⚠️ **Rev 5 wrote this paragraph and the one above it,
+on a reviewer finding.** Rev 4 said "re-run the comparison", gave no command for it, and had the
+saved half backwards: `Select-String 'sha256|Get-FileHash|fingerprint'` over the whole plan returned
+zero, so the derivation was the half that was missing.
 
 Then derive the deploy manifest with the Dockerfile-derived path list from AGENTS.md, not a
 transcribed one, and read it beside the mounted-payload clocks: this rule ships in `src/` and
@@ -4838,6 +5019,16 @@ because 6b and 6c add both in one commit, so route 2 is the route that **stops**
 retraction is written out rather than made quietly because the sentence was an argument for choosing
 route 2, and it argued for it on the strength of a property only route 1 has.
 
+### 5.5 Coverage and status
+
+⚠️ **Rev 5 added this heading; the two bullets below are unchanged in substance.** They sat inside
+`#### Route 2: revert the rule and redeploy`, between route 2's "how long it takes" paragraph and the
+working notes, where neither belongs: coverage of the premise table and the state of the review are
+not rollback caveats, and a reader working route 2 is doing it during an incident, which is the one
+register where nobody reads sideways. Found by a reviewer enumerating every heading from §5 to the
+end of the file rather than by reading. §5.2 already sets the precedent that a section which belongs
+elsewhere is moved rather than left where it landed.
+
 **Two claims, and rev 2 ran them together as one.** ⚠️ **Rev 2 wrote "No blockers are open" as
 though it followed from the second sentence, and it does not.** Coverage is a property of the table;
 an open blocker is a property of the review. Rev 2 asserted both while carrying nine of them, A12
@@ -4845,10 +5036,12 @@ included, which is exactly what a status dressed as a coverage claim gets you.
 
 - **Coverage.** Every load-bearing claim in this plan has a row in §2, including the reasons for not
   doing work (R1 to R16). That is checkable here, by reading §2 against the text.
-- **Status.** As of rev 3 the council's nine blockers and ten majors are answered in the fourteen
-  ordered items of `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, and the STATUS block at
-  the top of this file is the record of which. **It is a status, so it expires**: it is true of this
-  revision and says nothing about a review that has not run yet.
+- **Status.** The rev 2 council's nine blockers and ten majors are answered in the fourteen ordered
+  items of `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`. Round 3 rejected rev 3 on one
+  blocker and eight majors, which rev 4 closed. Round 4 was a SINGLE LEG, Opus 5 at `max`, and it
+  rejected rev 4 on one major and five minors with **no blocker**; rev 5 closes all six. The STATUS
+  block at the top of this file is the record of which. **It is a status, so it expires**: it is true
+  of this revision and says nothing about a review that has not run yet.
 
 ## Working notes
 
