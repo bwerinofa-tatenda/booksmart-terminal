@@ -882,3 +882,37 @@ def test_signal_updates_are_persisted_by_a_subscriber_of_their_own():
     assert "_signal_update_broadcast_suppressed" not in body, (
         "the persistence handler must not consult the Telegram gate"
     )
+
+
+def test_the_lifecycle_gate_is_wired_to_the_orchestrators_accessor():
+    """Step 6d's call site, which no behavioural test in this suite can reach.
+
+    on_signal_update is a closure inside main() and cannot be imported, so the
+    wiring is checked as source rather than executed. Without this, skipping 6d
+    entirely leaves the whole suite green and every lifecycle ping delivered.
+    """
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+    wired = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_signal_update_broadcast_suppressed"
+        and any(
+            kw.arg == "tracked_signal"
+            and isinstance(kw.value, ast.Call)
+            and isinstance(kw.value.func, ast.Attribute)
+            and kw.value.func.attr == "get_tracked_signal"
+            for kw in node.keywords
+        )
+    ]
+    assert len(wired) == 1, (
+        "expected exactly one call to _signal_update_broadcast_suppressed "
+        "passing tracked_signal=<orchestrator>.get_tracked_signal(...), found "
+        f"{len(wired)}; step 6d is the edit that creates it"
+    )

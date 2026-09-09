@@ -43,3 +43,38 @@ def test_panel_block_with_age_appends_age_line():
     block = _panel_block_with_age(snapshot, now)
     assert block.endswith('<panel_age minutes="25"/>')
     assert block.startswith('<specialist_panel id="x">')
+
+
+def test_a_withheld_signals_target_ping_is_withheld_too():
+    event = SimpleNamespace(update_type="TARGET_HIT", confidence="HIGH")
+    assert _signal_update_broadcast_suppressed(
+        event, False, tracked_signal={"reemission_suppressed": True}
+    ) is True
+
+
+def test_a_withheld_signals_reversal_ping_is_withheld_too():
+    event = SimpleNamespace(update_type="REVERSED", confidence="HIGH")
+    assert _signal_update_broadcast_suppressed(
+        event, False, tracked_signal={"reemission_suppressed": True}
+    ) is True
+
+
+def test_the_low_broadcast_flag_does_not_release_a_withheld_signal():
+    event = SimpleNamespace(update_type="TARGET_HIT", confidence="HIGH")
+    assert _signal_update_broadcast_suppressed(
+        event, True, tracked_signal={"reemission_suppressed": True}
+    ) is True
+
+
+def test_a_delivered_signals_ping_is_not_withheld():
+    event = SimpleNamespace(update_type="TARGET_HIT", confidence="HIGH")
+    assert _signal_update_broadcast_suppressed(
+        event, False, tracked_signal={"reemission_suppressed": False}
+    ) is False
+
+
+def test_a_signal_the_orchestrator_no_longer_tracks_is_not_withheld():
+    event = SimpleNamespace(update_type="TARGET_HIT", confidence="HIGH")
+    assert _signal_update_broadcast_suppressed(
+        event, False, tracked_signal=None
+    ) is False

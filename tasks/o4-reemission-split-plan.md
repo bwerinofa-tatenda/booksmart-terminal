@@ -1320,11 +1320,13 @@ OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned AC
        IMPL-DONE: step 2 783010a6 (tripwires; file suite 39 passed = 36 + 3).
        IMPL-DONE: step 3 1565b5be (Red A; cmd1 exit 2 two collection errors,
        cmd2 2 failed / 6 passed exit 1, each for its tabulated reason).
-       IMPL-DONE: step 4 <sha-step-4> (green A; suite 7835 = 7814 + 3 + 18,
+       IMPL-DONE: step 4 c0fbfcbd (green A; suite 7835 = 7814 + 3 + 18,
        ruff clean; one sanctioned deviation: a `# budget:` pragma above
        directive_run_start, without which gate 3 refuses the 21-line docstring).
-       IMPL-NEXT: step 5 Red B (5a gate arms, 5b delivery file, 5c T1, 5d T1b,
-       5e T9; S12 re-check on the four named functions first).
+       IMPL-DONE: step 5 <sha-step-5> (Red B; 13 failed / 75 passed, no errors,
+       every row its tabulated first-failure; T3-4 control green at red).
+       IMPL-NEXT: step 6 green B (6a accessor, 6b predicates, 6c delivery leg,
+       6d lifecycle wiring; needs O4-7 text).
 ```
 
 ## 0. The implementer contract
