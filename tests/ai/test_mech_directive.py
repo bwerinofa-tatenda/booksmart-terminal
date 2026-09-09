@@ -9,6 +9,10 @@ arm/carry/supersede/NONE, and a grid-wide VALUE_REJECT-absence guard.
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
+from pathlib import Path
+
 import pytest
 
 from booksmart.ai.mech_directive import (
@@ -1467,3 +1471,30 @@ def test_non_directional_dominant_takes_balance_path():
         # convention here: 0 < 2, so R4's predicate (:122) holds and the rule is
         # recorded. Without this the 0-fallback is unobservable in the output.
         assert any(r.startswith("R4") for r in d.rules_fired), side
+
+
+# ── df7beb31 golden (mech-calendar plan Step 0) ──────────────────────────────
+
+
+_GOLDEN_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "fixtures"
+    / "mech_directive_golden_df7beb31.json"
+)
+
+with open(_GOLDEN_PATH, encoding="utf-8") as _golden_file:
+    _GOLDEN = json.load(_golden_file)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize("name", sorted(k for k in _GOLDEN if k != "_meta"))
+def test_grid_matches_the_captured_golden(name):
+    # Prospective oracle only: captured from this same code, so green today
+    # says json round-trips. It turns load-bearing when a later step moves a
+    # decision field in both arms of the within-tree comparison at once.
+    by_name = {case_name: (inputs, carry) for case_name, inputs, carry in GRID}
+    assert name in by_name, f"golden case {name!r} has no GRID case"
+    inputs, carry = by_name[name]
+    fresh = asdict(synth(inputs, carry))
+    del fresh["digest_text"]
+    assert fresh == _GOLDEN[name]
