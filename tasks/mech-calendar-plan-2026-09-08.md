@@ -13,8 +13,8 @@ text kept beside it rather than deleted, so a reader can see what the plan used 
 was wrong. Step numbers from 6 onward all shifted by one against revision 3.
 
 ```
-STATUS: revision 4 REJECTED by both council legs, independently and blind. 14 consolidated blockers. Revision 5 is required and steps 1, 2 and 3 must be REWRITTEN rather than annotated. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
-LAST UPDATED: 2026-09-09, on adjudicating the second review gate
+STATUS: revision 4 was REJECTED by both council legs, independently and blind, on 14 consolidated blockers. Revision 5 is IN PROGRESS and ALL 14 BLOCKERS ARE NOW CLOSED, in parts 1 to 8. What is left is the solo items, the self-diff against a88d3f22 and P21's re-derivation, none of which is a blocker. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
+LAST UPDATED: 2026-09-09, on closing blockers 12 and 13
 AUTHOR: revisions 3 and 4 are the main session's, not a planner subagent's. Reason in 0.3 below, and it is a finding rather than a convenience.
 TOOLS: shell available and exercised this revision (ls, grep, git, psql through the sanctioned PowerShell docker exec path). Revision 2's "NO SHELL" line was true of that run only; it is kept in 0.3 because the CAUSE turned out to be structural.
 DONE:
@@ -33,7 +33,8 @@ DONE:
   - revision 5 part 5: STEPS 8 AND 9 REWRITTEN, closing blocker 6, plus leg A''s missing-anchor item and the whole of 1.2's "each line names the command" audit. Blocker 6's SYMPTOM is in step 9 and both legs found it there, but its CAUSE is in step 8: step 7's gate produces ONE absent thing, and step 8's field table flattened it into three independent nullable scalars, after which step 9 muting on `largest_matches_rule is False` renders the line on the low-coverage session this whole gate exists for, with an unknown expiration and an unknown share. Fixed structurally rather than with a second guard: `LargestBlockFacts` is an optional frozen group whose three fields are all NON-optional, so a half-populated BLOCK has no shape to be rendered from, and step 9's rule is now `facts.largest is not None and facts.largest.matches_rule`. Step 8 tests 6 and 7 and step 9 test 7 pin the two ways `largest` goes missing, and the blocker-6 mutant is the pair: weakening the condition to a truthiness test fails test 7 while test 5 still passes, which is exactly the state revisions 1 to 4 specified. Step 9 also gains the ANCHOR it never had (`_build_digest`, at the `action = "## ACTION WINDOW"` assignment, before the five-section join) and, twelve lines below it, the pattern to copy: `:1060-1074` already renders CAUTION from an optional group under a totality comment, and `test_caution_line_omitted_when_name_none` is the existing test of the same assertion in the same file. `CalendarNext` itself is the flattened shape to AVOID, all three fields optional with a three-part guard compensating, so the file carries both the precedent and the mistake twelve lines apart. 1.2 audited against its own rule: criteria 3, 5, 8, 9 and 10 given deciding commands, and criterion 6 found to have blocker 11's shape one criterion over, since the envelope arrives empty at close and the narrative flag is off by default, so step 12 gains tests 5 and 6 (a DIGIT driven through the accept path, and the recorded state against the directive's) plus two mutants, and step 12's "nearest existing staging test" is named. Premises P55-P57a added.
   - revision 5 part 6: STEPS 10 AND 11 REWRITTEN, closing blockers 7 and 8, with D539 allocated for the deferral blocker 8 uncovered. Blocker 7: `MechDirective` has sixteen fields and none of them is `state`, so 10.2's check 3 and criterion 6 could not be written as revision 4 wrote them. Resolved by binding the model's enum to `regime`, the directive's own closed six-value vocabulary at `_PRIMARY_SENTENCE`, and exporting `PRIMARY_REGIMES = tuple(_PRIMARY_SENTENCE)` rather than ADDING a field, because a seventeenth field moves the count step 9 test 4 and criterion 5 both pin. The step forbids the tautological test explicitly, since `PRIMARY_REGIMES == tuple(_PRIMARY_SENTENCE)` asserts only that `tuple()` works and a weak implementer writes it by default. Blocker 8, which both legs executed independently: accepted prose DISPLACES the parsed directive, because `parse_brief_directive` takes the FIRST block. Measured here with a probe RUN rather than described. A directive block injected ahead of the real one wins outright, carries `nan` through a bare `float()`, and contains NO DIGIT, so the digit scan cannot see it; a PARTIAL injected block is cheaper still, since it sets `malformed=True` and every consumer treats that exactly like a missing directive, which is WAIT. Closed at two seams rather than one, because a guard makes a failure loud at one point and an invariant makes the guard unremovable: 10.2 gains check 0, which REJECTS and never strips prose matching `<\s*/?\s*brief_directive` case-insensitively, with the reject reason naming the delimiter; and step 11 gains test 8, a round trip asserting the DELIVERED artefact parses back to the mech directive. Step 11's placement box records that prose-then-block is the vulnerable order and why it is kept anyway. Step 10 mutants 5 to 7, step 11's count corrected from "six" (which listed seven) to eight, with a sixth mutant that skips check 0 alone and is killed by test 8 and by nothing in step 10. The three parser defects the probe found are PRE-EXISTING on today's `llm` brief mode, are recorded with their probe output as **D539**, and are prohibited from this plan at 4.1 item 6. Premises P58-P62a added.
   - revision 5 part 7: NEW STEP 0 WRITTEN, closing blocker 9, which both legs found. Criterion 5 and step 11 test 1 both said "identical to df7beb31" and NOTHING in revisions 1 to 4 captured anything at df7beb31: no fixture, no step, no file. Their named substitute, step 9's test 4, is a WITHIN-TREE comparison of a directive built with the facts against one built without, so it is blind to any field BOTH arms move together, which is exactly what step 8's binding into build_synth_inputs can do to all 23 cases at once. Fixed by capturing a real golden, and improved on the review's own recommendation by measurement rather than adopted: leg A' proposed pinning ONE hand-built SynthInputs, and (a) tests/ai/test_mech_directive.py already holds GRID, 23 named cases spanning all six regimes, both squeeze carries, value_reject_active, a populated calendar_next, internal_disagree and all-None, which is a broader and already-reviewed input set (P65), and (b) `git diff --numstat df7beb31 HEAD` over the five files in the synthesis closure returns EMPTY (P63), so a capture from the working tree IS a capture at df7beb31 and neither leg's worktree or checkout is needed. Step 0 is the one one-commit exception and says so, with the run-first rule, the re-run instruction and the worktree fallback for the day P63 stops holding (P63b: three src commits have already landed from the other session, none in this closure). Three rules a weak implementer needs: parametrize over the GOLDEN's keys, not over GRID, so a renamed case fails while a new case is free; digest_text is EXCLUDED FROM THE FILE rather than stored and skipped, because a stored copy fails 23 cases at step 9 and the cheapest fix under pressure is regenerating the golden, which destroys the only oracle; and directive_block IS included, since it is the text the trader reads and the text parse_brief_directive parses. Also stated out loud that the test is GREEN THE MOMENT IT IS WRITTEN and that is not evidence, since its value is entirely prospective, with red-before-green and criterion 3 exempted for exactly that reason. No mutant at this step: a mutant both arms see cannot be killed, so it lives in step 9 as a PAIR, and step 9's mutation count moved from Six to Seven with it; a kill by test 4 is NOT a kill of that mutant. Criterion 5's instrument, step 9 test 4's box and step 11 test 1 all rewritten onto the golden. Reading instructions corrected from "Eleven steps" to "Thirteen steps, numbered 0 to 12" (revisions 3 and 4 said eleven while listing twelve). Premises P63-P66 added.
-NEXT: CONTINUE REVISION 5. Blockers 1 to 11 and 14 are CLOSED, in parts 1 to 7 above. REMAINING: blocker 12 (the JSONB wire contracts, where repository.py:181 is a NAMED PROJECTION so a key added to the engine result does not round-trip) and blocker 13 (migration safety and the DATABASE_URL verify line). Then the solo items neither blocker table carries: leg A''s "AM SETTLED has no step producing its inputs"; leg B's M2 (root and date extraction across three products, and OptionQuote has neither a root nor a contract-month field), M6 (no timeout on the narrative await), the ASCII-only digit scan, and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
+  - revision 5 part 8: STEPS 3, 4 AND 12 REWRITTEN, closing blockers 12 and 13, with D541 allocated for the deferral blocker 12 uncovered. Both were improved on the review by measurement rather than adopted. Blocker 12, the wire contract: leg B said the ledger has "no serializer, string-date convention, representation of (date, root) keys, schema-version key/value", and measurement shows MOST of that contract already exists in this codebase and was simply never cited, while the one genuinely dangerous gap neither leg found. `core/booksmart_data.py:41-49` wires `_json_serializer` AT THE ENGINE, covering "every JSONB column on both backends", so a `date` in VALUE position degrades to ISO automatically; the degradation is one-way and silent, since what comes back is `str` and a reader comparing to a `date` gets False with no error, which is D539's `nan` shape again. `schema_version` appears NOWHERE in src/: the convention is a `version` key with an integer (news/calendar.py:308, signals/path_metrics.py:167, websocket/server.py:738) and the decode rule already exists at news/calendar.py:281. The gap both legs missed is that `json.dumps(..., default=str)` consults `default=` for VALUES ONLY, so the spine's phrase "keyed (expiration date, root)" is a landmine: a dict keyed by that tuple passes every step 3 test and raises `TypeError: keys must be str, int, float, bool or None` three steps later at the step 5 write, at a seam step 3 cannot see (P67, measured). Step 3 therefore carries a serialized-shape box making the ledger a LIST, test 8 which round-trips through the REAL serializer imported rather than retyped, and a sixth mutant that returns the dict, with tests 1 to 7 continuing to pass being the POINT of it. 0.1's spine bullet is amended in place so "keyed" is read as identity rather than as a mapping. Blocker 12's second half is the READ PROJECTION: repository.py:181-199 is a NAMED projection and get_latest_snapshot delegates to it, so revision 4's insert-only edit could not round-trip; step 4 now has two repository edits, four red tests naming the public seam, and a mutant that skips the projection line, which was unkillable in revision 4 because no test named a read seam. A THIRD named projection neither leg found is fenced off: websocket/history_api.py:468-494 excludes bucket_metrics on a recorded byte-budget decision in its own docstring, and NO Python test names that function, so adding the key there fails no gate. The six columns the insert already writes and the projection already drops are PRE-EXISTING, recorded as D541 with a caller census and a gate, and prohibited at 4.1 item 7; step 4's test 4 is scoped to this plan's key in its own name so a deferral does not become that step's problem. Blocker 13: leg B called the alembic verify commands "target-dependent mutations", and the measurement makes it worse rather than confirming it. alembic/env.py:47-50 does override sqlalchemy.url from DATABASE_URL, but that variable is unset here and nothing listens on host 127.0.0.1:5432 (ports: !reset [] at deploy/docker-compose.caddy.yml:29-33, D323), so as written the line does NOT mutate production: it errors on connection refused and proves nothing, which is the worse failure for a weak implementer, because a verify that cannot pass invites inventing a DATABASE_URL and the only reachable Postgres on this host is the live one. The repo already decided this and tests/test_migration_0013.py:1-7 says so, with eight migration test files following that shape, so both verify blocks drop the alembic commands and both steps gain an offline metadata test taking the schema from the MODEL (0030 shipped the hardcoded form and failed the deploy gate with UndefinedTableError; a kwarg-only assertion is survivable by a second spelling). 5.3 is reconciled: writing the migrations is in scope, applying either is not. Step 12 also gains what revision 4 never gave it, since "one column, JSONB, nullable" named nothing: the column name narrative_envelope, the eight-key closed schema with its status vocabulary, and the warning that the anchor inputs_json is Column(Text) so matching the anchor's TYPE contradicts the ruled JSONB decision. Premises P67-P70a added.
+NEXT: CONTINUE REVISION 5. Blockers 1 to 14 are ALL CLOSED, in parts 1 to 8 above. REMAINING, and none of them is a blocker: the solo items neither blocker table carries: leg A''s "AM SETTLED has no step producing its inputs"; leg B's M2 (root and date extraction across three products, and OptionQuote has neither a root nor a contract-month field), M6 (no timeout on the narrative await), the ASCII-only digit scan, and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
@@ -48,7 +49,7 @@ OPEN: B2's early-close TIME is unsourced and is deliberately shipped as UNKNOWN 
 
 From `docs/mech-calendar/2026-09-07/adjudication.md` §2 (both legs independently), §3 (adjudicator, coding), §4 (operator, 2026-09-08). The plan turns these into steps and does not reopen them.
 
-- Ledger: computed in the options engine off enriched quotes; one nullable versioned JSON column on the options snapshot row; keyed (expiration date, root); front expiration is what is ranked; 20-session clock-matched baseline, one snapshot per session, minimum 12 eligible with a positive median, actual count always shown; volume ratio is the headline; gamma ratio None past `front.settles_utc` and provisional; leg A's unit convention (no ES/NQ proxy dollars, no cross-product comparison, versioned unit label); never the 0DTE OI share; no tenor weighting.
+- Ledger: computed in the options engine off enriched quotes; one nullable versioned JSON column on the options snapshot row; keyed (expiration date, root); front expiration is what is ranked; 20-session clock-matched baseline, one snapshot per session, minimum 12 eligible with a positive median, actual count always shown; volume ratio is the headline; gamma ratio None past `front.settles_utc` and provisional; leg A's unit convention (no ES/NQ proxy dollars, no cross-product comparison, versioned unit label); never the 0DTE OI share; no tenor weighting. ⚠️ **Amended in revision 5, and "keyed" is the word that has to be read carefully**: "keyed (expiration date, root)" names the IDENTITY of a block, not a Python mapping. The serialized ledger is a LIST of block objects, each carrying its own `expiration_date` and `root`, because a `dict` keyed by that pair cannot be written to the column at all: `json.dumps(..., default=str)` consults `default=` for values only, so a `tuple` key raises `TypeError` (P67). The concept is unchanged and the representation is now decided rather than left open. See step 3's serialized-shape box.
 - CalendarFacts: frozen dataclass, pure, bound in `build_synth_inputs`, None means unknown with a reason; no generic `rth_close`; cash close and index-options close are different facts.
 - Display: three fact lines (EXPIRY, BLOCK, GC FRIDAY) plus AM SETTLED held disabled pending 2026-09-18; zero directive mutation; suppressions as prompt clauses and digest absences, never regex over prose.
 - Narrative: four categories (values bound by code, state claims checked against the directive, interpretation free, contradiction blocked); inside the override block `orchestrator.py:2172-2205`, flag on `mech`, not a fourth mode; provenance off the artefact not the provider string; on any rejection deliver today's mech output. ⚠️ **Amended in revision 5, and the field did not exist**: "state" here is the CONCEPT, a claim about where the market is. `MechDirective` carries no `state` field (blocker 7), so the model's enum and the validator's check 3 are both bound to `regime`, the directive's own six-value vocabulary. The category is unchanged. See 10.1.
@@ -341,6 +342,13 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P64 | `synthesize_directive` is deterministic: no clock, no RNG, no I/O, so a capture reproduces exactly and a later mismatch is a real change rather than flake | measured | one grep over `mech_directive.py` for `^\s*(import\|from)\s`, `now(`, `utcnow`, `time.`, `random`, `open(` and `Path(` returns exactly three lines, all of them imports: `__future__`, `dataclasses`, and `booksmart.ai.specialists.contract`. Its docstring also says "PURE and TOTAL" | 2026-09-09 |
 | P65 | The pinned inputs step 0 needs ALREADY EXIST: `tests/ai/test_mech_directive.py` holds `GRID`, 23 `(name, inputs, carry)` cases covering all six regimes, both squeeze carries, `value_reject_active`, a populated `calendar_next`, `internal_disagree` and the all-`None` case | measured | `GRID` read at `tests/ai/test_mech_directive.py:290-357`, with `test_grid_size_at_least_20` at `:408` pinning its size and three parametrized tests already consuming it | 2026-09-09 |
 | P66 | A `MechDirective` serializes to JSON with no custom encoder | mechanism | its sixteen fields at `mech_directive.py:316-331` are all primitives except `rules_fired: list[str]`, so `dataclasses.asdict` suffices | 2026-09-09 |
+| P67 | `json.dumps(..., default=str)` consults `default=` for VALUES ONLY, never for KEYS: a `date` key and a `(date, str)` tuple key both raise `TypeError: keys must be str, int, float, bool or None` | measured | `<scratchpad>/probe_wire.py` run on this host: `date in VALUE position -> {"expiration": "2026-09-18"}`, `date as KEY -> RAISES TypeError`, `tuple as KEY -> RAISES TypeError` | 2026-09-09 |
+| P67a | So the inherited spine's phrase "keyed (expiration date, root)" is a landmine: a `dict[tuple[date, str], Block]` passes every step 3 test and raises three steps later at the step 5 JSONB write, at a seam step 3 cannot see | mechanism (inference from P67, a separate claim from it) | P67's TypeError read against step 3's own tests, which never serialize | 2026-09-09 |
+| P68 | The insert at `options/repository.py:111-116` writes six columns the read projection at `:181-199` does not return: `total_gex_vol`, `total_gex_weighted`, `gross_gex`, `gex_basis`, `oi_coverage`, `spot_source` | measured | both ranges read; the projection's 14 keys end at `"bucket_metrics": r.bucket_metrics` (`:196`) and none of the six appears | 2026-09-09 |
+| P68a | The failure is silent rather than loud: the read returns a dict simply lacking the key and every caller uses `.get`, so a seventh omission looks exactly like the six that are already there | mechanism (inference from P68, a separate claim from it) | the projection returns a plain `dict`, and `get_latest_snapshot` (`:201-204`) delegates to it unchanged | 2026-09-09 |
+| P69 | `alembic/env.py:47-50` reads `os.getenv("DATABASE_URL", "")` and calls `config.set_main_option("sqlalchemy.url", db_url)`, so an alembic command's target is whatever that variable says; unset, it falls back to `alembic.ini`'s `localhost:5432/booksmart` | measured | both files read at those lines; `DATABASE_URL` is unset in this session's shell | 2026-09-09 |
+| P70 | Nothing listens on host `127.0.0.1:5432`, so the fallback target is unreachable and an alembic command there errors on connection refused | measured | a `System.Net.Sockets.TcpClient` connect with a 2 s wait returned `False`, confirmed by a background job; `deploy/docker-compose.caddy.yml:29-33` clears the mapping with `ports: !reset []` (D323) and `docker ps` shows a bare `5432/tcp` | 2026-09-09 |
+| P70a | So revision 4's alembic verify lines do not mutate production, and that is the WORSE failure for a weak implementer: a verify step that cannot pass invites inventing a `DATABASE_URL`, and the only reachable Postgres on this host is the live one inside the container | mechanism (inference from P69 and P70, a separate claim from either) | P70's refused connect read together with P69's override; the sanctioned path into that container is `docker compose exec timescaledb psql` | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -1076,10 +1084,54 @@ output, which is the same defect wearing a hat.
   unknown are different answers and the display in step 8 renders them differently. The 0DTE block's
   `None` open interest is the same rule: it is not zero, it is withheld.
 
+**The serialized shape, and it is decided HERE rather than at step 4, because the shape a step 3 test
+cannot see is what breaks three steps later.** Blocker 12, leg B: neither JSONB boundary had a wire
+contract. Most of that contract already exists in the codebase and revisions 1 to 4 simply never
+cited it.
+
+⛔ **THE BLOCKS ARE A LIST OF RECORDS. THEY ARE NOT A DICT KEYED BY `(expiration_date, root)`, AND A
+DICT KEYED THAT WAY RAISES AT THE STEP 5 WRITE.** Measured 2026-09-09 (P67): `json.dumps` with
+`default=str`, which is the serializer every JSONB column on this project goes through, answers
+
+```
+date as KEY  -> RAISES TypeError keys must be str, int, float, bool or None, not datetime.date
+tuple as KEY -> RAISES TypeError keys must be str, int, float, bool or None, not tuple
+```
+
+because `default=` is consulted for **values only** and never for keys. 🔑 **This is the worst-shaped
+trap in the plan and it is why the rule sits in step 3 rather than step 4**: a `dict[tuple[date, str],
+Block]` is the natural reading of *"keyed by (expiration date, root)"* in the inherited spine (0.1)
+and of test 1's name below, it passes **every test in this step**, and it then raises at a persistence
+seam three steps away that step 3 has no visibility into. Carry the expiration and the root as
+**fields on each record**, exactly as the output list above already describes them.
+
+✅ **A `date` in VALUE position needs no serializer and no convention of your own.** The engine-level
+`_json_serializer` at `core/booksmart_data.py:41-49` is `json.dumps(obj, default=str)`, wired at the
+engine so it covers *"every `JSONB` column on both backends"* in its own words, and `str(date(2026, 9,
+18))` is `"2026-09-18"`. Measured: `{"expiration": date(2026, 9, 18)}` serializes to
+`{"expiration": "2026-09-18"}` and `dataclasses.asdict` over the frozen ledger serializes with no
+custom encoder (P66, P67).
+
+⚠️ **The degradation is ONE-WAY and silent.** What comes back from the column is the **string**
+`"2026-09-18"`, never a `date`. Any reader parses it; nothing warns. Say so in the module docstring,
+because a reader that compares a read-back value to a `date` gets `False` with no error, which is the
+same failure shape as the `nan` comparison at D539.
+
+**The version key is `version`, an integer, and that is a convention this repo already has.**
+`schema_version` appears **nowhere** in `src/`; `"version"` appears three times as exactly this
+(`news/calendar.py:308`, `signals/path_metrics.py:167`, `websocket/server.py:738`). 🔑 **Decoding is
+settled by the same precedent**: `news/calendar.py:281` reads `int(data.get("version", 0) or 0) !=
+self._STATE_VERSION` and discards the payload on a mismatch. Do the same, and treat an unexpected
+version as **absent** rather than as an error, which is the totality rule the rest of this plan runs
+on. ⚠️ Step 12's test 4 is named `test_envelope_carries_its_schema_version`; that is the test's name,
+not the key's.
+
 **Red commit.** `tests/options/test_expiration_ledger.py`, all `@pytest.mark.small`:
 
 1. `test_blocks_are_keyed_by_expiration_and_root` - two records with the same expiration and different
-   roots produce two blocks.
+   roots produce two blocks. ⚠️ **"Keyed" here means the identity of a block, not a Python mapping.**
+   Assert on two block records carrying those two roots; do not assert on dict keys. See the
+   serialized-shape box above.
 2. `test_front_expiration_is_the_earliest_block` - given three expirations, the front is the earliest.
 3. `test_volume_share_sums_to_one_across_blocks` - shares are a partition. **Every block in this
    fixture carries positive volume**, because test 4 makes a zero-volume block's share `None` and
@@ -1102,13 +1154,25 @@ output, which is the same defect wearing a hat.
    block is 0DTE, the candidate set is empty and `largest` is `None`, not the 0DTE block and not a
    crash. Step 7's BLOCK line must already handle a `None` largest, so this is where that contract
    is pinned.
+8. **`test_the_ledger_serializes_through_the_projects_json_serializer`** - blocker 12's guard, and it
+   belongs here rather than at step 4 because this is the step that chooses the shape. Arrange: build
+   a ledger over at least two blocks, and in the arrange call
+   `round_tripped = json.loads(_json_serializer(dataclasses.asdict(ledger)))`. Assert on
+   `round_tripped`: the two blocks are both there, and the expiration comes back as the ISO
+   **string** `"2026-09-18"`. ⛔ **Import the real serializer, do not retype it**:
+   `from booksmart.core.booksmart_data import _json_serializer`. A hand-copied
+   `json.dumps(..., default=str)` agrees with the test's own copy forever and stops tracking the
+   engine the moment that serializer changes. Keeping the call in the ARRANGE also keeps the private
+   name out of the assert, which is what `scripts/test_hygiene.py` refuses.
+   ⚠️ Assert the string form, not merely that nothing raised: the one-way degradation is the fact a
+   later reader needs, and "no exception" does not carry it.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py -q
 ```
 
-**Mutation.** Five, applied one at a time, each reverted:
+**Mutation.** Six, applied one at a time, each reverted:
 - Make the front expiration the LATEST block. Test 2 fails.
 - Make the zero-volume share `0.0`. Test 4 fails.
 - Key blocks by expiration only, dropping the root. Test 1 fails.
@@ -1118,6 +1182,12 @@ PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py -q
   toggle.
 - **Compute `largest.oi_share` over the all-block total instead of the DTE>=1 total.** Test 5b's
   value assertion fails. This is the subtle one and the reason 5b asserts a number.
+- **Return the blocks as a `dict` keyed by the `(expiration_date, root)` tuple instead of a list.**
+  Test 8 fails with `TypeError: keys must be str, int, float, bool or None, not tuple`. ⚠️ **Expect
+  tests 1 to 7 to keep passing or to need only an arrange edit, and that is the POINT of this mutant
+  rather than a defect in it**: it is the one mutation in this step that no assertion about the
+  ledger's arithmetic can see, and it is the exact shape a weak implementer produces by reading
+  "keyed by" as a Python mapping.
 
 🔑 **Mutate at the seam the caller observes, which is the returned ledger, not at the line a test
 names.** Aiming a mutant at the line the test points to lets the test choose its own mutant, which is
@@ -1137,13 +1207,28 @@ Five typed columns were rejected (0.2).
 
 **Files.**
 - new: `alembic/versions/0046_options_expiration_ledger.py`
+- new: `tests/test_migration_0046_schema.py` - ⚠️ **revision 4 had no migration test at all.** The
+  repo has eight of these already and they are the established shape; see the migration box below.
 - `src/booksmart/core/booksmart_data_models.py`
-- `src/booksmart/options/repository.py`
+- `src/booksmart/options/repository.py` - **two edits, the insert AND the read projection.** Revision
+  4 named only the insert, which is blocker 12.
 - `tests/options/test_options_repository.py` or the nearest existing repository test file
 
+⛔ **NOT a file of this step: `src/booksmart/websocket/history_api.py`.** See the three-projections
+box below. A thorough implementer will find it and want to add the key there. Do not.
+
 **The migration.** P1: `revision = "0046"`, `down_revision = "0045"`. One column,
-`expiration_ledger`, `JSONB`, `nullable=True`, on `booksmart_data.options_snapshots`. The downgrade
-drops it. Nothing else.
+`expiration_ledger`, `JSONB`, `nullable=True`, on `options_snapshots`. The downgrade drops it.
+Nothing else.
+
+⛔ **TAKE THE SCHEMA FROM THE MODEL, NEVER FROM THE STRING `"booksmart_data"`.** Revision 4 wrote
+*"on `booksmart_data.options_snapshots`"* and that is the exact shape migration **0030 shipped and
+had to fix in a follow-up commit**. `tests/test_migration_0033_schema.py:1-22` is the record: a
+migration that hardcodes the schema *"targets a table that does not exist, and the deploy's migration
+gate fails the whole upgrade with UndefinedTableError before any container is touched"*. Today
+`OptionsSnapshotModel.__table__.schema` is `booksmart_data` (`booksmart_data_models.py:44`, `:444-447`)
+so the literal is right by luck; the test below asserts the model's value rather than the literal, so
+it stays right.
 
 ⚠️ **Nullable is not optional.** Every row written before this migration has no ledger, so nothing
 downstream may require the column to be present. This is the same constraint `inputs_json` carries
@@ -1159,26 +1244,122 @@ from migration 0044 (P25), and it is recorded there in a comment for the same re
 One line and a short comment naming the schema version and this plan. Per the comment rule, the
 record goes to the record: cite the identifier, do not transcribe the derivation.
 
-**The repository.** In `options/repository.py`, find `oi_coverage=snapshot_data.get("oi_coverage"),`
-in the insert. Add `expiration_ledger=snapshot_data.get("expiration_ledger") or None,` beside it. Note
-the existing `or None` idiom on `bucket_metrics` two lines down and match it: an empty dict must
-persist as NULL, not as `{}`.
+**The repository, edit 1, the INSERT.** In `options/repository.py`, find
+`oi_coverage=snapshot_data.get("oi_coverage"),` in the insert. Add
+`expiration_ledger=snapshot_data.get("expiration_ledger") or None,` beside it. Note the existing
+`or None` idiom on `bucket_metrics` two lines down and match it: an empty dict must persist as NULL,
+not as `{}`.
 
-**Red commit.** One test: write a snapshot carrying a ledger, read it back, assert the ledger
-round-trips. A second: write a snapshot with no ledger and assert the column reads back `None` rather
-than raising. Mark both `@pytest.mark.medium` if they need a database; check how the neighbouring
-repository tests are marked and match them.
+**The repository, edit 2, the READ PROJECTION, and revision 4 did not have it.** Blocker 12, leg B.
+`get_recent_snapshots` returns a **named projection**, `repository.py:181-199`, whose last entry is
+`"bucket_metrics": r.bucket_metrics` at `:196`; `get_latest_snapshot` delegates to it at `:203`. Add
+
+```python
+                    "expiration_ledger": r.expiration_ledger,
+```
+
+after that line. **Without it the step's own round-trip test has no public read seam**, and the two
+things a weak implementer does instead are both worse than the missing key: a private `select()` in
+the test, which is a change detector pinned to the query rather than the interface; or
+`snapshot.get("expiration_ledger") is None`, which makes the test agree with the defect and ships it
+green.
+
+🔑 **This is not a hypothesis. The same file has already done it six times.** The insert at
+`repository.py:111-116` writes `total_gex_vol`, `total_gex_weighted`, `gross_gex`, `gex_basis`,
+`oi_coverage` and `spot_source`; the projection at `:181-199` returns **none of them** (P68). Adding
+a column to the insert and not to the projection is this file's existing behaviour, and it is silent:
+the read returns a dict that simply lacks the key, and every caller uses `.get`. Those six are
+**pre-existing and NOT this step's to fix**, recorded as **D541**; see 4.1 item 7.
+
+⛔ **THERE ARE THREE NAMED PROJECTIONS OVER `OptionsSnapshotModel`, AND ONLY TWO OF THEM ARE YOURS.**
+Neither council leg found the third.
+
+| # | Projection | Keys | This step |
+|---|---|---|---|
+| 1 | the insert, `repository.py:100-125` | writes 20 | **add the ledger** |
+| 2 | `get_recent_snapshots`, `repository.py:181-199` | returns 14 | **add the ledger** |
+| 3 | `normalize_options_snapshot_history`, `websocket/history_api.py:468-494` | returns 17 | ⛔ **do NOT touch** |
+
+Projection 3 is the WebSocket history API, and it already carries the decision that governs this
+case, in its own docstring at `:471-473`: *"`bucket_metrics` is deliberately excluded - the full
+per-bucket JSON would blow the page byte budget"*. The ledger is the same kind of payload, a list of
+per-expiration records, so it is excluded there for the same recorded reason. ⚠️ **Nothing enforces
+that**: no Python test names `normalize_options_snapshot_history` at all, so adding the key there
+fails no gate and quietly inflates every history page. The prohibition is the whole of the guard.
+
+**Red commit.** Four tests, in `tests/options/test_options_repository.py` or the nearest existing
+repository test file:
+
+1. `test_the_ledger_round_trips_through_the_public_read` - write a snapshot carrying a ledger built by
+   step 3, read it back **through `get_latest_snapshot`**, and assert the ledger's blocks and version
+   come back. Name the seam in the test; do not reach past it.
+2. `test_a_snapshot_with_no_ledger_reads_back_none` - the column reads `None` rather than raising, and
+   `expiration_ledger` is present as a **key** with a `None` value, not absent from the dict. That
+   second half is what fails if edit 2 is skipped.
+3. `test_an_empty_ledger_persists_as_null_not_empty` - the `or None` idiom above.
+4. `test_the_read_projection_carries_every_key_the_insert_writes_for_this_plan` - assert
+   `"expiration_ledger"` is in the returned dict. ⚠️ **Scope it to this plan's key and say so in the
+   name.** A test asserting the projection covers ALL model columns fails on the six of D541 and
+   turns a pre-existing deferral into this step's problem.
+
+✅ **These are `@pytest.mark.small`, and revision 4's "mark both medium if they need a database" was
+wrong about this project.** JSONB round-trips on the in-memory SQLite test store: `booksmart_data.py`
+registers `@compiles(JSONB, "sqlite")` returning `"JSON"` at `:55-57`, and `tests/conftest.py`'s
+`bd_session` fixture builds every `booksmart_data` table on in-memory SQLite. Check how the
+neighbouring repository tests are marked and match them.
+
+**And one offline migration test**, `tests/test_migration_0046_schema.py`, copying the shape of
+`tests/test_migration_0033_schema.py`: load the migration module by path, patch `module.op.add_column`
+and `module.op.drop_column`, run `upgrade()` and `downgrade()`, and assert the call COUNT is 1, that
+`call.args[0] == OptionsSnapshotModel.__tablename__`, and that
+`call.kwargs.get("schema") == OptionsSnapshotModel.__table__.schema`. 🔑 **Assert both the name and
+the `schema=` kwarg**: 0030's mutation run on 2026-08-12 measured that passing
+`"booksmart_data.options_snapshots"` as the NAME with no kwarg survives a kwarg-only assertion and
+fails at deploy exactly as the original did. Assert the count even though this is one column, so a
+later edit adding a second has to come back through this test.
 
 **Verify.**
 ```
-alembic upgrade head
-alembic downgrade 0045
-alembic upgrade head
-PYTHONPATH=src python -m pytest tests/options -q
+PYTHONPATH=src python -m pytest tests/test_migration_0046_schema.py tests/options -q
+python -m ruff check --no-cache src scripts tests
 ```
-Passing looks like: `alembic current` reports `0046`, and the round-trip runs both ways with no error.
+Passing looks like: the four repository tests and the two migration tests pass, and ruff is clean.
 
-**Anti-goals.** Do not backfill. Do not add an index. Do not touch any other column.
+⛔ **DO NOT RUN `alembic upgrade head`. Revision 4's verify block was three alembic commands and they
+are removed here. Blocker 13, leg B, and the measurement makes it worse than leg B stated.**
+
+- `alembic/env.py:47-50` overrides `sqlalchemy.url` with `DATABASE_URL` whenever that variable is set,
+  so those commands are **target-dependent writes**, not read-only checks.
+- With it unset they fall back to `alembic.ini`'s
+  `sqlalchemy.url = postgresql+asyncpg://<redacted>@localhost:5432/booksmart`.
+- `DATABASE_URL` is **not set** in this session's shell, and **nothing listens on host
+  `127.0.0.1:5432`**: `docker ps` shows `booksmart-timescaledb-1` publishing a bare `5432/tcp` with no
+  host binding, because `deploy/docker-compose.caddy.yml:29-33` clears it with `ports: !reset []` as a
+  deliberate production boundary (D323), and a TCP connect to that port fails. Measured 2026-09-09
+  (P69, P70).
+- 🔑 **So as written the line does not mutate production. It errors on connection refused and proves
+  nothing**, which is the worse failure for a weak implementer: a verify step that cannot pass invites
+  inventing a `DATABASE_URL` to make it pass, and the only reachable Postgres on this host is the live
+  one, inside the container.
+
+✅ **The repo already decided this and the decision is written down.** `tests/test_migration_0013.py:1-7`:
+*"These tests validate the SQLAlchemy model metadata and the migration's revision chain WITHOUT
+connecting to a live database. Applying the migration against a real TimescaleDB instance is an
+acceptance-gate step run manually / in CI (alembic upgrade head + downgrade + re-upgrade on a scratch
+container)."* Eight migration test files follow that shape. The offline test above **is** this step's
+migration gate; the real apply belongs to `scripts/deploy.ps1`, which migrates from the freshly built
+image, and it is not part of this plan (5.3).
+
+**Mutation.** Three, applied one at a time, each reverted:
+- **Skip the read-projection line** (edit 2). Tests 1 and 4 fail, and test 2's key-presence half fails.
+  This is blocker 12's mutant and it is the one that was unkillable in revision 4, because no test
+  named a read seam.
+- **Hardcode `schema="booksmart_data"` as part of the table NAME** in the migration, dropping the
+  kwarg. The migration test's kwarg assertion fails. Reproduces 0030's shipped defect exactly.
+- **Drop the `or None`** so an empty ledger persists as `{}`. Test 3 fails.
+
+**Anti-goals.** Do not backfill. Do not add an index. Do not touch any other column. Do not add the
+key to `history_api.py`. Do not fix the six columns of D541. Do not run alembic against anything.
 
 ---
 
@@ -2259,6 +2440,8 @@ narrative layer did, so it can be evaluated later. Never applied, never shown.
 
 **Files.**
 - new: `alembic/versions/0047_narrative_shadow_envelope.py`
+- new: `tests/test_migration_0047_schema.py` - same shape as step 4's, and for the same reason:
+  revision 4 had no migration test on either migration.
 - `src/booksmart/core/booksmart_data_models.py`
 - `src/booksmart/signals/repository.py` or wherever the staging row is written
 - **`src/booksmart/ai/orchestrator.py`** - ⚠️ revision 3 omitted this and the step could not be
@@ -2271,12 +2454,48 @@ narrative layer did, so it can be evaluated later. Never applied, never shown.
   `test_the_stored_row_carries_the_inputs_the_directive_was_built_from` is the existing test of the
   same shape - write a row through the real path, read the column back, assert on its content.
 
-**The migration.** `revision = "0047"`, `down_revision = "0046"`. One column, JSONB, nullable.
+**The migration.** `revision = "0047"`, `down_revision = "0046"`. One column, **named
+`narrative_envelope`**, `JSONB`, `nullable=True`, on `staging_mech_directives`, with the schema taken
+from `StagingMechDirectiveModel.__table__.schema` and never from the literal, for the reason step 4's
+migration box gives. ⚠️ **Revision 4 said only "One column, JSONB, nullable" and named nothing**,
+which is half of blocker 12: an implementer cannot write a test against a column whose name they
+choose after writing the test.
 
 **Anchor.** In `core/booksmart_data_models.py`, find `class StagingMechDirectiveModel` and the field
 `inputs_json = Column(Text, nullable=True)` with its comment about migration 0044. Add the new column
 after it, and match that comment's shape: name the migration and say that nothing may require it,
 because every earlier row is NULL (P25).
+
+⛔ **MATCH THE ANCHOR'S COMMENT, NOT ITS TYPE.** `inputs_json` is `Column(Text)` and `rules_fired` is
+`Column(Text)` carrying a JSON list (`booksmart_data_models.py:321-325`), so **this table's local
+precedent is JSON-in-Text and it is the wrong precedent to copy here.** JSONB is the ruled decision
+(0.1, leg A's envelope), and the reason is this column's entire purpose: it exists to be **queried in
+aggregate months later**, and a Text column cannot be without a cast on every row. A weak implementer
+who copies the neighbouring line's type will produce something that passes every test in this step and
+defeats the step's own goal.
+
+**The envelope's keys, and they are decided here rather than left to the implementer.** Blocker 12,
+leg B: revision 4 named no key, no version value and no status vocabulary while criterion 6 queries
+two of them by name. One flat JSON object:
+
+| Key | Value | Why it is in the envelope |
+|---|---|---|
+| `version` | integer, `1` | the repo's own key name, not `schema_version` (step 3's box; `news/calendar.py:308`) |
+| `status` | exactly one of `accepted`, `rejected`, `provider_failure` | the three branches, closed. Rejections and failures are in the denominator (3.12) |
+| `reason` | string, `null` unless `status` is `rejected` | which validator check refused it, by name |
+| `prose` | the model's **pre-substitution** output text | criterion 6's subject, and test 5's |
+| `regime` | the `MechDirective.regime` the row was written from | criterion 6's second half, and test 6's. Blocker 7: `regime`, never `state` |
+| `bound_values` | the category-1 values the code supplied | values, not references (3.12) |
+| `reference_price`, `reference_at` | the first valid reference and its timestamp | the 30 and 60 minute targets are anchored on it |
+| `target` | the pre-declared target, as a value | mid-price direction at 30 and 60 minutes; ties their own outcome; neutral primaries their own stratum |
+
+⚠️ **`reference_at` is a `datetime` and it lands in the column as a STRING**, through the same
+`_json_serializer` step 3's box measures, with the same one-way degradation. Anything that reads this
+envelope back parses it; nothing warns.
+
+⚠️ **A provider failure has no prose and no regime, and that is a legal envelope rather than a
+half-built one.** `status` carries the fact and the other keys are `null`. Do not omit the keys: a
+missing key and a null key read the same to `.get` and differently to SQL.
 
 **Design, taken (3.12).**
 - Values, not references. A row must be readable in five months without joining anything that may have
@@ -2309,22 +2528,47 @@ because every earlier row is NULL (P25).
 Tests 2 and 3 are the denominator rule. Write them even though they look like duplicates of each
 other; they cover different branches.
 
+**And one offline migration test**, `tests/test_migration_0047_schema.py`, copying
+`tests/test_migration_0033_schema.py` exactly as step 4 does: load the module by path, patch
+`module.op.add_column` and `module.op.drop_column`, run `upgrade()` and `downgrade()`, assert the call
+COUNT is 1, that `call.args[0] == StagingMechDirectiveModel.__tablename__`, and that
+`call.kwargs.get("schema") == StagingMechDirectiveModel.__table__.schema`. The model carries
+`__table_args__ = (_SCHEMA,)` at `booksmart_data_models.py:337`, so it has a schema to take and the
+literal must not be typed into the migration.
+
 **Verify.**
 ```
-alembic upgrade head
-alembic downgrade 0046
-alembic upgrade head
-PYTHONPATH=src python -m pytest tests -q
+PYTHONPATH=src python -m pytest tests/test_migration_0047_schema.py tests/ai/test_mech_directive_wiring.py -q
 python -m ruff check --no-cache src scripts tests
 ```
+Passing looks like: the six envelope tests and the two migration tests pass, and ruff is clean.
 
-**Mutation.** Three. Skip the write on rejection; test 2 fails. **Move the envelope write to before
+⛔ **DO NOT RUN `alembic upgrade head`, `alembic downgrade 0046`, or any other alembic command.
+Revision 4's verify block here was the same three commands step 4's was, and they are removed for the
+same measured reason.** Blocker 13. Step 4's verify block carries the four facts in full;
+in short: `alembic/env.py:47-50` overrides `sqlalchemy.url` from `DATABASE_URL`, so the commands are
+target-dependent writes rather than checks; `DATABASE_URL` is unset in this session and nothing listens
+on host `127.0.0.1:5432` because `deploy/docker-compose.caddy.yml:29-33` clears the mapping with
+`ports: !reset []` (D323); so the line errors on connection refused and proves nothing, which invites a
+weak implementer to invent a `DATABASE_URL` pointing at the only reachable Postgres on this host, which
+is the live one. `tests/test_migration_0013.py:1-7` records the repo's own decision: the offline
+metadata test is the migration gate, and the real apply is an acceptance step run by `scripts/deploy.ps1`.
+
+⚠️ **`downgrade 0046` is worse than `upgrade head` rather than a milder version of it**, because it is
+the one command in the block whose success is destructive: on a target that does have the column, it
+drops it and every envelope in it.
+
+**Mutation.** Four. Skip the write on rejection; test 2 fails. **Move the envelope write to before
 the validator call**, so unvalidated prose is what gets recorded; test 5 fails and nothing else does.
 **Record the regime from the narrative result rather than from the directive**; test 6 fails.
-Restore after each.
+**Hardcode `"booksmart_data.staging_mech_directives"` as the table NAME and drop the `schema=`
+kwarg**; the migration test's kwarg assertion fails, reproducing 0030's shipped defect. Restore after
+each.
 
 **Anti-goals.** Nothing reads this column to change behaviour. No dashboard, no display, no gate. If a
-later task wants to act on it, that is a separate decision with its own row.
+later task wants to act on it, that is a separate decision with its own row. Do not run alembic against
+anything. Do not change `inputs_json` or `rules_fired` to JSONB while you are in that class: they are
+pre-existing and not this plan's.
 
 ---
 
@@ -2337,11 +2581,13 @@ later task wants to act on it, that is a separate decision with its own row.
    step 8's deferred `signal_capture.py` migration, carrying what would trigger it. Grep that file for
    the highest existing `**Dnnn**`, take the next, and commit each append path-scoped immediately.
    ⚠️ Two sessions share this tree, so allocate immediately before the `Edit`, never at the start.
-   ⚠️ **A fourth row is ALREADY ALLOCATED and is not this step's to write**: **D539**, the
-   `parse_brief_directive` hardening prohibited at item 6 below. It was recorded when it was found, in
-   revision 5, because a deferral is a decision and gets its row in the turn it is taken. So the three
-   you allocate here start from the highest number in the file at close, which is **D539 or later**,
-   never from D538.
+   ⚠️ **Two further rows are ALREADY ALLOCATED and neither is this step's to write**: **D539**, the
+   `parse_brief_directive` hardening prohibited at item 6 below, and **D541**, the snapshot read
+   projection prohibited at item 7. Both were recorded when they were found, in revision 5, because a
+   deferral is a decision and gets its row in the turn it is taken. **D540 is not mine**: the other
+   session took it on 2026-09-09 while revision 5 was being written, which is the race this rule
+   exists for. So the three you allocate here start from the highest number in the file **at close**,
+   which is **D541 or later** and is to be re-grepped rather than read off this line.
 4. ⛔ **Ledger entry 8.54 is ALREADY WRITTEN** (`docs/market-dynamics-ledger.md:7052`), on 2026-09-08,
    and it already carries P28, P29 and the refutation of the remembered "5 to 7 times" figure. Do not
    write it again and do not rewrite it. ⚠️ Revision 3 listed it as work to do, which is how a second
@@ -2366,6 +2612,21 @@ later task wants to act on it, that is a separate decision with its own row.
    `primary_p` goes through a bare `float()`, so `nan` parses clean and every later threshold
    comparison against it is `False`; and a block missing any required scalar sets `malformed=True`,
    which every consumer treats as a missing directive and therefore as WAIT.
+7. ⛔ **DO NOT WIDEN `get_recent_snapshots` BEYOND THIS PLAN'S ONE KEY. The six columns it already
+   drops are recorded at D541 and are not yours.** Same shape as item 6 and it arrives at step 4 for
+   the same reason: reading `repository.py` to add the ledger to the projection is how you find them.
+   The insert at `:111-116` writes `total_gex_vol`, `total_gex_weighted`, `gross_gex`, `gex_basis`,
+   `oi_coverage` and `spot_source`; the projection at `:181-199` returns none of them (P68).
+
+   **Why the prohibition rather than the fix**, since the fix is six lines: its natural test is *"the
+   projection returns every column the model has"*, and that test fails on six omissions this plan did
+   not create. The two ways out under time pressure are both bad, which is why the door is closed
+   here: widen the projection blind, or weaken the assertion until it passes. Step 4's test 4 is scoped
+   to `expiration_ledger` and says so in its own name for exactly this reason.
+
+   ⚠️ **And if a later task does take D541, it must not sweep the third projection with it.**
+   `normalize_options_snapshot_history` is narrow on a recorded byte-budget decision, and no Python
+   test names it, so widening it fails no gate and inflates every history page silently.
 
    🔑 **The reason this is a prohibition and not an oversight: the plan closes its own exposure at a
    different seam.** Nothing this plan delivers reaches that parser except through step 10's validator
@@ -2414,3 +2675,13 @@ migrations, so they ship on an image rebuild and a migration run, not on a file 
 edits `config/`, `skills/`, `frontend/dist`, `scripts/docker_autoheal.ps1`, `deploy/Caddyfile` or
 `.env.prod`**, which are the six paths that go live without a rebuild. If a step seems to need one of
 them, stop: that is a scope change, not an implementation detail.
+
+⛔ **The two migrations are the one place that sentence can be misread, so it is settled here.
+WRITING migration 0046 and 0047 is in scope. APPLYING either one is not, and no step of this plan runs
+an alembic command against any target.** Blocker 13. Revision 4 put `alembic upgrade head`,
+`alembic downgrade 0046` and `alembic upgrade head` in the verify blocks of steps 4 and 12, which
+contradicted this section from inside the plan: a verify block is what an implementer runs, so the plan
+told them to migrate a database while this note told them nothing here is a deploy. Both blocks are
+rewritten. Each migration's gate is an offline metadata test of the shape the repo already uses eight
+times, and the real apply belongs to `scripts/deploy.ps1`, which migrates from the freshly built image
+(`:477-559`) after this plan is finished and reviewed.
