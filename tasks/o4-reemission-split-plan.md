@@ -227,7 +227,11 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 4 is REJECTED and **rev 5 is WRITTEN**, 2026-09-09. Round 4 was a SINGLE LEG
+STATUS: rev 4 is REJECTED, **rev 5 is WRITTEN, and review round 5 is DISPATCHED on it** as a
+        SINGLE LEG DELTA review, `opus-phase-reviewer` at Opus 5 `xhigh` (2026-09-09). Report
+        path, the commit it reads, its scope and the command that shows whether it left
+        anything behind: NEXT item 0b.
+        Round 4 was a SINGLE LEG
         at Opus 5 `max` on the operator's word, and its report is
         `docs/o4-plan-rev4-review-opus-2026-09-09.md`, committed at `b6cf729a` before it
         was acted on: **REJECT, 0 blockers, 1 major, 5 minors**, against a brief defining
@@ -255,10 +259,12 @@ STATUS: rev 4 is REJECTED and **rev 5 is WRITTEN**, 2026-09-09. Round 4 was a SI
         `SyntaxError` naming `src/booksmart/main.py`. Read those two as history. They are
         named here because each failed in the direction that looks like the implementer's
         fault rather than the plan's, which is the class this file keeps producing.
-        ⚠️ **Rounds 3 AND 4 were each a SINGLE LEG, not a council**, and both reports say
-        so. Rev 1 and rev 2 each had two models; round 3 lost leg B to the Fable account
-        limit with zero findings, and round 4 was one leg on the operator's word. Do not
-        read either verdict later as council agreement. Four rounds, four rejections.
+        ⚠️ **Rounds 3, 4 AND 5 are each a SINGLE LEG, not a council**, and each report
+        says so. Rev 1 and rev 2 each had two models; round 3 lost leg B to the Fable
+        account limit with zero findings, round 4 was one leg on the operator's word, and
+        round 5 is one leg on my own call. Do not read any of the three later as council
+        agreement, and do not read round 5's as a whole-plan verdict either: it is scoped
+        to rev 5's six edits. Four rounds so far, four rejections.
 REV 5 ITEMS: ✅ **ALL SIX BOXES TICKED, 2026-09-09.** Every box is a finding from
              `docs/o4-plan-rev4-review-opus-2026-09-09.md` (`b6cf729a`), whose line
              numbers resolve against `72c95950` and NOT against the working copy.
@@ -628,8 +634,9 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: **rev 5 is WRITTEN. The next action is a DECISION, not an edit: what reviews rev 5. See OPEN,
-      then item 0b.**
+NEXT: **rev 5 is WRITTEN and review round 5 is DISPATCHED on it as a DELTA review. The next action
+      is to read the leg's report when it lands, at the path in item 0b.**
+      ⛔ **Nothing is implemented against rev 5 until that leg returns a verdict.**
       0a. ✅ **REV 5 IS WRITTEN, 2026-09-09.** All six findings of round 4's single leg are fixed and
          ticked in `REV 5 ITEMS`. Their line numbers resolve against **`72c95950`**, so resolve a
          citation with `git show 72c95950:tasks/o4-reemission-split-plan.md` and never against the
@@ -637,21 +644,44 @@ NEXT: **rev 5 is WRITTEN. The next action is a DECISION, not an edit: what revie
          `T4 arm 1`, the arm collection prints `arm 1 = test_low_reversal_signal_not_suppressed`, and
          `tests/test_broadcast_gates.py:14` shows that test calling `_low_tier_broadcast_suppressed`,
          which is not the gate `M9` mutates.
-      0b. 🚀 **ROUND 5 IS DECIDED AND NOT YET DISPATCHED. This is the next action.** It is a **narrow
-         delta review**, `opus-phase-reviewer` at `xhigh`, over the six rev 5 edits and the commands
-         they touch, not a fifth whole-plan round; the reasoning is in OPEN and is not re-argued
-         here. The operator's *"run the opus 4 max leg"* authorised round 4 and is spent, but
-         `opus-*` needs no per-dispatch ask, so nothing waits on them.
-         **Order, and it is the rev 3 and rev 4 precedent exactly, because the sha is circular:**
-         commit rev 5 path-scoped; write `tasks/o4-rev5-review-brief.md`; add
-         `!docs/o4-plan-rev5-review-opus-2026-09-09.md` to `.gitignore` and confirm with
-         `git check-ignore -q <path>` returning exit **1**, which prints nothing (RB1); commit those
-         two; dispatch; then one commit that fills the subject sha into this block and changes
-         nothing else. Log the dispatch here in the turn it happens, with the four facts item 1
-         lists. The brief carries the two standing clauses, which are to write the report
-         incrementally and to name the other legs' report paths as off limits, plus the D484
-         three-part toolset preflight, plus round 4's run-the-commands instruction with its
-         allow-list and deny-list.
+      0b. 🚀 **REVIEW ROUND 5 IS DISPATCHED, 2026-09-09, and it is a SINGLE LEG DELTA REVIEW.** Agent
+         `opus-phase-reviewer`, **Opus 5 at `xhigh`**, over the six rev 5 edits and the commands they
+         touch rather than over the whole plan again. The narrowing and the effort drop are one
+         decision and the reasoning is in OPEN; it is not re-argued here. No operator ask was needed:
+         `opus-*` legs are unrestricted, unlike `fable-*` (ruling 2026-09-08). Codex stays unspent
+         for the code review at step 10b.
+         **The four facts a resume cannot re-derive:**
+         - **Report path**: `docs/o4-plan-rev5-review-opus-2026-09-09.md`. Un-ignored in `.gitignore`
+           BEFORE the dispatch and confirmed with `git check-ignore -q <path>` returning exit **1**,
+           the not-ignored answer. ⚠️ That command prints NOTHING on a pass, so read the exit code and
+           not the silence (RB1). Two further paths,
+           `docs/o4-plan-rev5-review-fable-2026-09-09.md` and
+           `docs/o4-plan-rev5-review-codex-2026-09-09.md`, are named to the leg as OFF LIMITS and are
+           deliberately **not** un-ignored, because neither leg was authorised.
+         - **Commit the leg is reading**: **`c9f9395d`**, which is rev 5 whole, one commit, 289
+           insertions against 96 deletions. It is named here by the commit AFTER it, the same way
+           `72c95950` was named by `bc40ad75` and `08dd02c4` by `d11efcf1`. Findings cite line
+           numbers against that revision, so resolve a citation with
+           `git show c9f9395d:tasks/o4-reemission-split-plan.md` rather than by opening the working
+           copy, which will have moved.
+         - **Scope**: the brief is `tasks/o4-rev5-review-brief.md`, committed at **`bae31a88`** with
+           the `.gitignore` line, before the dispatch. Three axes in a fixed order. Axis 1 is a BLIND
+           cold read of the six changed sites, written to the report before round 4's report is
+           opened; axis 2 is the closure audit of A1-3, A1-1, A1-1 addendum, A1-2, A1-4 and A1-5,
+           each graded CLOSED / NOT CLOSED / CLOSED WRONG; axis 3 is the **regression check**, five
+           named commands over step 7a's arm rule, §0.8's re-sited rows, §2's counts, the §5 heading
+           chain, and the two sites that now discuss `docker compose config`.
+           🔑 **Round 4's run-the-commands instruction carries over unchanged**, with the same
+           allow-list of read-only probes and the same exhaustive deny-list. ⚠️ **A narrow scope is a
+           budget instruction and not a blindfold**: the brief says a blocker found outside the delta
+           is still reported.
+         - **The one command that shows whether it left anything behind**:
+           `Get-ChildItem docs/o4-plan-rev5-review-*.md`. The brief orders the report written FIRST
+           with a `STATUS` block and appended finding by finding, so a killed leg still leaves a
+           partial report; an absent file means it died before its first write.
+         ⛔ **Whatever it returns, the verdict is stamped SINGLE LEG DELTA REVIEW.** Both halves
+         matter later: it is not a council, and an ACCEPT means the six fixes hold and the regression
+         checks are clean, **never** that all 5,397 lines have been re-read.
       0. ✅ **REV 4 IS WRITTEN, 2026-09-09.** All ten of leg A's findings are fixed and ticked, in
          four path-scoped commits: `3d134558` (both blockers), `1501a959` (both majors),
          `c5b20804` (all six minors), and **`09f414e2`** (the block run and its seven findings).
