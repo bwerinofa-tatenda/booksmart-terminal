@@ -18,6 +18,9 @@ Both were rejected by a review council, and this file answers both:
 | rev 2 | `docs/o4-plan-rev2-review-opus-2026-09-09.md` (`65e09511`) | REJECT, 8 blockers, 6 majors, 5 minors |
 | rev 2 | `docs/o4-plan-rev2-review-codex-2026-09-08.md` (`1386ff94`) | ⚠️ **PARTIAL, not a leg.** Died mid-review with no verdict; six claims salvaged from its transcript |
 | rev 2 | `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` | REJECT, unanimous. 9 blockers, 10 majors, 10 minors merged, and its "Rev 3 scope, in order" is what this revision executes |
+| rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`) | **REJECT, 2 blockers, 2 majors, 6 minors.** ⚠️ **SINGLE LEG, not a council**, and it says so itself |
+| rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-fable-2026-09-09.md` (`466f9366`) | ⛔ **DEAD, not a leg.** Killed by the Fable account limit having confirmed zero findings; kept so a launched leg reads as a loss rather than as nothing |
+| rev 3 | no adjudication | ⚠️ **There is none, because one leg cannot be adjudicated against itself.** Rev 4 answers the single-leg report directly |
 
 ⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
 Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
@@ -164,19 +167,23 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 3 COMPLETE and UNDER REVIEW. All fourteen items of
+STATUS: rev 3 is REJECTED and rev 4 is NOT started. All fourteen items of
         `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, section "Rev 3 scope,
         in order", are done and ticked below, plus that document's one open item.
-        ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it;
-        this file is now rev 3, so the file itself is the thing to implement.
-        ⚠️ **Rev 3 has no verdict, and the council is DOWN TO ONE LEG.** Leg A, Opus 5 at
-        `max`, is running. Leg B, Fable 5.1 at `xhigh`, was KILLED by the Fable account
-        limit on 2026-09-09 having confirmed **zero findings**, so it is a launched leg
-        that produced no review, not a leg whose findings are pending. Both are recorded
-        with their report paths in NEXT item 1 below; read that field before doing
-        anything with this plan. Rev 1 and rev 2 were each rejected by a council, so a
-        third round is the pattern rather than a formality. What is NOT in doubt is that
-        rev 2 may not be used.
+        ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it.
+        ⚠️ **Rev 3 is now ALSO rejected**, by
+        `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`): **2 blockers, 2
+        majors, 6 minors**, against a brief defining a pass as neither blocker nor major.
+        ⛔ **NOTHING MAY BE IMPLEMENTED AGAINST THIS FILE AS IT STANDS.** Two of the
+        implementer's own commands are broken, and both fail in the direction that looks
+        like the implementer's fault rather than the plan's: step 10 allocates a `Dnnn`
+        that already exists, and step 1's verify raises a Python `SyntaxError` naming
+        `src/booksmart/main.py`. Both are re-confirmed in this session, not taken on the
+        leg's word; see NEXT item 1.
+        ⚠️ **That verdict is a SINGLE LEG, not a council**, and it says so itself. Rev 1
+        and rev 2 each had two models; this round had one, because leg B died on the
+        Fable account limit with zero findings. Three rounds, three rejections, so a
+        fourth is the pattern rather than a formality.
 REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    O4-4 body, docstring and scan-limit prose; step 3b is now NINE
                    arms (arm 7 restated, 8 and 9 are a boundary pair); T0's row;
@@ -331,12 +338,13 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    R at 16. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, leg B's death on the Fable account limit. Rev 3's own text is unchanged
-              since `08dd02c4`; every edit after it touches the STATUS block alone. They log both
-              council legs in NEXT item 1 and then leg B's kill with zero findings, correct rev 2's
-              recovery address in DONE from `08dd02c4^` to `532d8516`, and reopen OPEN on the
-              second-leg question. Before that, the whole file is rev 3 and
-              on disk. In order: the rev 3 header, the two-round
+LAST UPDATED: 2026-09-09, leg A's REJECT verdict, which closes review round 3. Rev 3's own text is
+              unchanged since `08dd02c4`; every edit after it touches the STATUS block alone. They
+              log both council legs in NEXT item 1, then leg B's kill with zero findings, then this
+              one: leg A's report committed at `a68726fc`, its verdict and its ten findings, and the
+              two blockers re-confirmed here by running them. They also correct rev 2's
+              recovery address in DONE from `08dd02c4^` to `532d8516`. Before that, the whole file
+              is rev 3 and on disk. In order: the rev 3 header, the two-round
               review table, the fourteen-item rev 3 changelog, the rev 2 changelog kept as
               history, the ten-item rev 1 adjudication map, the four-rulings box,
               `## 0. The implementer contract` (0.1 to 0.7, with the whole STOP table now in
@@ -372,15 +380,33 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: two things, and the FIRST is running right now.
-      1. ⏳ **Review round 3 is DISPATCHED as a TWO-MODEL COUNCIL and both legs are still running.**
+NEXT: rev 4, and it is BLOCKED on one operator decision. Round 3 is closed; item 1 is now the
+      record of what it returned, and item 2 cannot start until rev 4 passes a round of its own.
+      0. ⛔ **WRITE REV 4, fixing all ten findings.** Their ids, grades and one-line summaries are
+         in the table under item 1; the full argument, the failing output and a suggested fix for
+         each are in `docs/o4-plan-rev3-review-opus-2026-09-09.md`, which cites line numbers
+         against `08dd02c4` and NOT against the working copy.
+         🔑 **And do the one thing this round proved is worth more than another reader: RUN THE 43
+         POWERSHELL BLOCKS before shipping rev 4.** F8, F9 and F10 are the three findings that came
+         from executing a command rather than reading it, and they are three of the leg's four
+         highest-severity findings. Both blockers had survived two full councils and this leg's own
+         cold read, because neither is visible by reading. The plan's §0.4 rule 6 already demands
+         "one pasteable command with its expected output"; what is missing is that nobody pasted
+         them.
+         ⚠️ **Rev 4 then needs its own review round, and its composition is the OPEN question
+         below.** Do not dispatch one before the operator answers it.
+      1. ✅ **Review round 3 is CLOSED. It was dispatched as a two-model council and finished as ONE
+         LEG.**
          Launched 2026-09-09, the Opus leg on the operator's *"you have my permission, continue
          with the next steps"* and the Fable leg on their *"yes make it a fable leg"* answering an
          ask that named the quota cost, per the standing ruling of 2026-09-08 that a `fable-*` leg
-         needs their word every time. Neither leg adjudicates; this session consolidates both
-         adversarially and tries to REFUTE every finding from both sides before anything is acted
-         on. **Both legs are blind by construction**, launched separately and each forbidden to
-         open the other's report path.
+         needs their word every time. **Both legs were blind by construction**, launched separately
+         and each forbidden to open the other's report path.
+         ⚠️ **No leg adjudicates, and with one surviving leg there was nothing to adjudicate
+         BETWEEN**, so the consolidation this session performs is not a council merge. It is the
+         weaker thing available: re-running the findings that decide the verdict. Both blockers were
+         re-run here and both hold. That is a check on the two findings, not a second opinion on the
+         eight that were not re-run, and it is not decorrelation.
 
          | | leg A | leg B |
          |---|---|---|
@@ -389,7 +415,43 @@ NEXT: two things, and the FIRST is running right now.
          | report | `docs/o4-plan-rev3-review-opus-2026-09-09.md` | `docs/o4-plan-rev3-review-fable-2026-09-09.md` |
          | brief | `tasks/o4-rev3-review-brief.md` | that file PLUS `tasks/o4-rev3-review-brief-fable.md` |
          | brief committed at | `deb804a4` | `122fc9f9` |
-         | state | ⏳ RUNNING | ⛔ **DEAD, zero findings** |
+         | state | ✅ **REPORTED, verdict REJECT** | ⛔ **DEAD, zero findings** |
+         | report committed at | `a68726fc` | `466f9366` |
+
+         ✅ **LEG A FINISHED AND ITS VERDICT IS REJECT: 2 blockers, 2 majors, 6 minors**, against a
+         brief defining a pass as no blocker and no major. Its report is 820 lines and it culled
+         **26 raw candidates to 10**, refuting 16 of its own. ⚠️ A task notification said the leg
+         "stopped" without finishing; that describes the agent context ending, NOT the work, and the
+         report on disk reaches a verdict. **Read the file, not the notification.**
+         ⛔ **The report sat UNTRACKED from the leg's death until `a68726fc`**, which is the incident
+         the gate-report rule exists to prevent, recorded here rather than passed over. It was
+         committed byte-exact but for a stripped UTF-8 BOM, which `check_encoding` refused; the
+         hook's prescribed cp1252 round trip was the WRONG repair here and would have mangled the
+         file, because a byte probe found zero mojibake (no `U+00C3` anywhere) and legitimate
+         non-ASCII content instead.
+
+         | id | grade | one line | axis |
+         |---|---|---|---|
+         | F8 | **BLOCKER** | step 10's `Dnnn` command takes the last five matches by FILE POSITION, not the highest number, so the implementer allocates **D454**, which is a shipped decision | 2 |
+         | F9 | **BLOCKER** | step 1's `python -c '...'` cannot run in PowerShell 5.1, which strips the embedded double quotes; the `SyntaxError` names `src/booksmart/main.py` and reads as the implementer's own edit | 2 |
+         | F3 | **MAJOR** | step 7's mutation pass is the only test-running step with no pasteable command and no `PYTHONPATH`, and a missing `PYTHONPATH` satisfies its gate spuriously | 1 |
+         | F7 | **MAJOR** | step 11b's flag verify passes on silence, and its expected output names three containers while the command inspects one | 2 |
+         | F1 | MINOR | step 1a's "with nothing added" is false of the text it introduces | 1 |
+         | F2 | MINOR | step 5's expected-pass enumeration reverts to "five" 490 lines after §5a establishes six | 1 |
+         | F4 | MINOR | "four files" and "three files" about the same command | 1 |
+         | F5 | MINOR | rev 3's own changelog mislabels four of the ten minors; A24 described nowhere, A26/A30 swapped | 2 |
+         | F6 | MINOR | "sub-second" is withdrawn in §5.3 and survives verbatim in W2.5 | 2 |
+         | F10 | MINOR | §5.4 route 1 step 2 is a Bash pipeline in a `powershell` fence; neither `grep` nor `sed` resolves here | 2 |
+
+         ✅ **BOTH BLOCKERS RE-CONFIRMED IN THIS SESSION, by running them rather than by reading the
+         leg's argument.** F8: the plan's own command returns `D453` as its highest visible number
+         while the true maximum is **549**, and `**D454**` is already a shipped row at
+         `docs/work-inventory.md:483`. (The leg measured 548; it is 549 now because another session
+         allocated D549 in the interval, so its number was right when taken.) F9: run verbatim from
+         a `.ps1` file, it exits 1 on `SyntaxError: unterminated string literal (detected at line
+         1)`, with `src/booksmart/main.py` sitting in the offending text exactly as the leg
+         described. **The other eight findings are NOT independently re-run** and are carried on the
+         leg's evidence.
 
          ⛔ **LEG B WAS KILLED BY THE FABLE ACCOUNT LIMIT, 2026-09-09, and it confirmed NOTHING.**
          HTTP 429, *"You've reached your Fable limit"*, request `req_011Cet5iH46dPHKVKXUy7w4j`. Its
@@ -438,7 +500,12 @@ NEXT: two things, and the FIRST is running right now.
          and note in the new dispatch that a resume replays context and gets less likely to land,
          not more. **A Fable leg killed on limits may be continued on Opus 5 at `max`** (operator,
          2026-09-09), and that does NOT loosen the ask-every-time rule for a fresh Fable dispatch.
-      2. **Then the implementer.** Dispatch `opencode/muse-spark-1.3-contributor-free` at
+      2. ⛔ **Then the implementer, and it is BLOCKED until a revision passes a review round.** It
+         has now been blocked three times for the same reason, so read the gate rather than the
+         queue position: rev 2 was rejected by a council, rev 3 by this round, and rev 4 does not
+         exist. **Do not dispatch this against rev 3.** F8 and F9 are both in the implementer's own
+         steps, so the first thing this dispatch would do is run a broken command.
+         Dispatch `opencode/muse-spark-1.3-contributor-free` at
          `--variant xhigh` in its own git worktree, with a project-scoped `opencode.json` carrying
          an `instructions` array (neither the worktree nor that file exists yet). Tell it to read
          §0 whole before touching anything and to begin at §4 step 0. **Step 0 is a no-commit STOP
@@ -462,17 +529,25 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: two things, and both are outside the plan rather than in it. **Rev 3 has no verdict**: one
-      leg is running and the second is dead, per the STATUS block and NEXT item 1, and until leg A
-      reports, rev 3 stands exactly where rev 2 stood before its own council. And **the second leg
-      is unresolved again**, which is a REOPENING rather than a new question: the operator settled
-      it on 2026-09-09 by authorising Fable, the Fable account limit then killed that leg with zero
-      findings, and the standing allowance to continue on Opus 5 at `max` restores a second leg
-      without restoring the decorrelation the first answer was buying. The measured options are a
-      Codex leg on `gpt-6-astra`, which is a different family and is probed alive, or an Opus leg
-      at `max`, which is already authorised, or waiting for the Fable quota, or accepting a single
-      strong leg under D252. ⚠️ **If it ends as one leg, the verdict says SINGLE LEG and is never
-      read later as a council.**
+OPEN: ONE question, and it is the operator's. **Rev 3's verdict is settled** (REJECT, and the
+      second leg died), so what is left is **what reviews rev 4**, which is the second-leg question
+      moved to where it now buys something. ⚠️ **Do not read this as still being about rev 3.**
+      Reviewing rev 3 further is spending a leg on a document that is already rejected and about to
+      be rewritten; every finding it returned lands on lines rev 4 changes.
+      The four measured options, unchanged in substance from when they were about rev 3:
+      a **Codex leg on `gpt-6-astra`**, a different model family, probed alive on 2026-09-09
+      (`COUNCIL_LEG_ALIVE`, exit 0, 18,221 tokens) and billed to the ChatGPT account rather than
+      the Claude quota, needing the operator's word because the 2026-09-08 authorisation was spent
+      on the rev 2 round; a second **Opus leg at `max`**, already allowed and needing no ask, but
+      same-family, so it buys depth and not decorrelation; **waiting for the Fable quota**; or
+      **accepting a single strong leg** under D252.
+      ⚠️ **If rev 4 ends up with one leg, its verdict says SINGLE LEG and is never read later as a
+      council.** Leg A's own report volunteers this about itself and gives the reason: it refuted 16
+      of its own 26 candidates, a rate high enough that a second model would likely move some
+      findings in both directions.
+      🔑 **And one thing is NOT open, because this round measured it: the highest-yield instrument
+      here is not another reader.** Both blockers were invisible to reading and took one paste each.
+      Whatever the operator decides about the second leg, rev 4 runs its own commands first.
       Four things are deferred INTO the plan by design and are NOT gaps in it. The `Dnnn` number is
       allocated in `docs/work-inventory.md` at step 10 and nowhere earlier. P67, P68 and P99 are
       measurements the rev 2 leg could not re-run and are re-run by steps 0c, 8 and 13, and P70 is
