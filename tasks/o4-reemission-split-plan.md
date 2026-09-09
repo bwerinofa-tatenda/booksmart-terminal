@@ -295,13 +295,13 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: 🟡 **THE IMPLEMENTER DISPATCH IS PREPARED AND HELD, NOT YET LAUNCHED.** Everything the
-        leg needs exists and is verified: the worktree at
-        `C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4`, branch `o4-reemission-split` at
-        `402216be`, its project-scoped `opencode.json`, and a route probe that came back alive.
-        The launch is held only on a peer session's production deploy window, because two of the
-        leg's own steps read the live database. **Item `0aaaaa` of `NEXT` carries the four facts
-        a resume cannot re-derive, and the exact launch command.**
+STATUS: 🚀 **THE IMPLEMENTER IS DISPATCHED AND RUNNING. THE PLAN IS IN IMPLEMENTATION.**
+        `opencode/muse-spark-1.3-contributor-free` at variant `xhigh`, launched 2026-09-09, in its
+        own worktree at `C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4` on branch
+        `o4-reemission-split`, reading `402216be`. Scope is §0 whole, §1, then §4 steps 0 to 10b,
+        and it stops at 10b. The route was probed alive first and the worktree's empty-status gate
+        was verified honest first. **Item `0aaaaa` of `NEXT` carries the four facts a resume cannot
+        re-derive, the transcript path, and a warning that belongs to step 11.**
         ✅ **ROUND 6 RETURNED THE FIRST ACCEPT AND THE PLAN IS THROUGH ITS REVIEW GATE.**
         `docs/o4-plan-rev6-review-codex-2026-09-09.md`, committed at `3f31e666` before it
         was read: **ACCEPT, 0 blockers, 0 majors, 3 minors**, against a brief defining a
@@ -806,7 +806,7 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, **the implementer dispatch, prepared and held**: the STATUS block, the
+LAST UPDATED: 2026-09-09, **the implementer dispatch, launched**: the STATUS block, the
               stale "neither the worktree nor that file exists yet" sentence in `NEXT`, and the new
               `NEXT` item `0aaaaa`. A workflow record rather than a revision, so no plan text moved.
               Before that, 2026-09-09, **rev 7a**: this document's own version header, which still
@@ -892,14 +892,33 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
       `<scratchpad>/rev6_codex.log`; an empty log is never evidence that it succeeded quietly.
       `e5a9b41e` is named here by the commit after it, the same way `c9f9395d` was named by
       `5c237f35`, because a commit cannot carry its own sha.
-      0aaaaa. 🟡 **THE IMPLEMENTER DISPATCH IS PREPARED AND HELD, 2026-09-09.** The operator's word
-         to proceed is given and the review gate is passed. Everything below exists and is
-         verified; only the launch itself is outstanding. It is held on a peer session's
-         production deploy window, because steps 0b and 8 of this plan read the live database and
-         step 8's diff straddles the entire implementation window: a deploy carrying a migration
-         over `booksmart_data.signals` or the directive tables between those two reads would make
-         that diff meaningless. A container recreate on its own is harmless, since the rows live
-         in the `D:/booksmart-data/pgdata` volume and survive it.
+      0aaaaa. 🚀 **THE IMPLEMENTER IS DISPATCHED AND RUNNING, 2026-09-09.** The operator's word to
+         proceed was given and the review gate is passed. Launched as a background PowerShell task,
+         id `beetgogfb`; the kickoff prompt is `<scratchpad>/o4_kickoff.txt` and the transcript is
+         teed to `<scratchpad>/o4_impl.log`. ⚠️ **An empty transcript is never evidence that it
+         succeeded quietly**, which is the same trap RB1 records for `git check-ignore`.
+         **The launch was briefly HELD and then cleared, and the reason is worth keeping.** Steps
+         0b and 8 read the live database and step 8's diff straddles the entire implementation
+         window, so a deploy carrying a migration over `booksmart_data.signals` or the directive
+         tables between those two reads would make that diff meaningless. A peer session was
+         weighing a production deploy; it confirmed none is coming, so the hold was lifted. A
+         container recreate on its own would have been harmless to the diff anyway, since the rows
+         live in the `D:/booksmart-data/pgdata` volume and survive one.
+         ⛔ **A WARNING THAT BELONGS TO STEP 11, NOT TO THIS LEG, and it is live right now.**
+         `.env.prod` was last written `2026-09-08T20:02:37Z` while all five containers whose
+         services declare `env_file` were created `2026-09-07T06:29Z`, about 37.5 hours earlier.
+         So there is a **staged `.env.prod` change that no session on this host claims**, and it
+         survives the 2026-08-27 filter that exists to kill this false positive: `timescaledb` and
+         `nats` declare no `env_file` and drop out, and all five real ones still hit. It is D305's
+         shape, which cost 35.1 hours of tape on 2026-08-20. **Step 11's `--force-recreate` would
+         detonate it in full**, so step 11 must resolve the ownership of that edit before it runs,
+         not merely check `CADDY_DOMAIN`. Measured by a peer session, names and timestamps only.
+         ✅ **This leg cannot reach it, and that is structural rather than a promise.** The only
+         `up -d --force-recreate` in this plan is at line 5410, inside step 11, which starts at
+         5010; step 10b, the hard stop, is at 4963. Steps 0 to 10b create no container: their only
+         container commands are `docker compose cp` and `exec -T timescaledb psql`, both read-only
+         against a running stack. §0.8's `b41 line 4` row already recorded this hazard and is why
+         the planning session ran that block's first three lines and stopped before the fourth.
          **The four facts a resume cannot re-derive:**
          - **Report path**:
            `C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4\docs\o4-implementer-report-2026-09-09.md`,
@@ -929,9 +948,12 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          `git status --porcelain` returns **0 entries**. Step 10b's empty-status requirement is
          therefore not pre-broken by the harness. ⚠️ Both of those print NOTHING on a pass, so read
          the exit code and the count, never the silence.
-         🚀 **The launch command, written out for a cold reader:**
+         🚀 **The launch command as it was actually run**, kept so a re-dispatch is not
+         re-derived. ⚠️ A dead leg is RE-DISPATCHED and never resumed: a resume replays context and
+         its retries get less likely, not more.
          ```powershell
-         opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4" -m opencode/muse-spark-1.3-contributor-free --variant xhigh --agent build --auto "<the kickoff prompt>"
+         $prompt = Get-Content "<scratchpad>/o4_kickoff.txt" -Raw
+         opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4" -m opencode/muse-spark-1.3-contributor-free --variant xhigh --agent build --auto $prompt
          ```
       0aaaa. ✅ **ROUND 6 RETURNED THE FIRST ACCEPT, 2026-09-09, and rev 7 answers it.**
          `docs/o4-plan-rev6-review-codex-2026-09-09.md`, 211 lines, committed at **`3f31e666`**
