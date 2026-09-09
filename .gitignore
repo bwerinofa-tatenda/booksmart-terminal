@@ -124,6 +124,11 @@ docs/*
 # than a whole-plan round. Un-ignored BEFORE the dispatch, same reason again.
 !docs/o4-plan-rev5-review-opus-2026-09-09.md
 
+# Rev 6's review round, single leg, Codex gpt-6-astra at xhigh, and the first
+# outside-family read this plan has had. Un-ignored BEFORE the dispatch, same
+# reason again: a leg killed mid-run must leave a visible partial report.
+!docs/o4-plan-rev6-review-codex-2026-09-09.md
+
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
