@@ -57,9 +57,13 @@ class EmissionInputs:
 
 
 # The EmissionInputs fields worth storing beside the decision (D504 item 2).
-# Entry, stop, targets and the declared confidence are already on the signal row
-# and the construction object is already on the decision, so neither is copied.
+# Entry, stop and targets are here because a GATED attempt writes no signal row,
+# so nothing else records the geometry that was rejected (D548, D545). The
+# construction object is already on the decision, so it is not copied.
 _SNAPSHOT_FIELDS = (
+    "entry",
+    "stop",
+    "targets",
     "panel_aligned",
     "panel_opposed",
     "brief_bias",
@@ -202,6 +206,7 @@ def _geometry_fails(
     stop: float,
     targets: list[float],
     tick: float,
+    min_t1_ticks: int,
 ) -> str | None:
     """The H4 failure code, or ``None`` when the geometry is sound."""
     t1 = targets[0]
@@ -211,8 +216,14 @@ def _geometry_fails(
         directional_ok = stop < entry < t1
     if not directional_ok:
         return "H4_GEOMETRY"
-    if abs(entry - stop) < tick:
+    risk = abs(entry - stop)
+    if risk < tick:
         return "H4_GEOMETRY"
+    # Fires exactly when geometry._target_prices took its max against this same
+    # expression rather than 1R, so every rung is labelled NR while sitting far
+    # further out (D548). A min_t1_ticks of 0 disables it: risk is an abs.
+    if risk < min_t1_ticks * tick:
+        return "H4_RISK_UNDER_MIN_T1"
     # targets after T1 must be (non-strictly) monotone in the trade direction
     for prev, cur in zip(targets, targets[1:], strict=False):
         if sig_type == "SHORT" and cur > prev:
@@ -388,7 +399,9 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
         else:
             gates["H3"] = "PASS"
 
-        h4_reason = _geometry_fails(sig, entry, stop, inputs.targets, inputs.tick_size)
+        h4_reason = _geometry_fails(
+            sig, entry, stop, inputs.targets, inputs.tick_size, inputs.min_t1_ticks
+        )
         if h4_reason is not None:
             gates["H4"] = "FAIL"
             reasons["H4"] = h4_reason

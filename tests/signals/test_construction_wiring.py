@@ -61,7 +61,10 @@ def _gc_params():
 # Mechanical geometry anchors the stop on structure; without a level below the
 # 3372.5 entry the LONG would be declined for want of a stop and these wiring
 # tests would measure the decline rather than construction.
-_VP_LEVELS = {"volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2}}
+# 3369.0 rather than the 3372.2 this carried until D548: 5 ticks of risk against
+# GC's 30-tick minimum-T1 floor is the floored ladder H4 now rejects, so the
+# LONG gated on geometry. The stop lands at 3368.80, which is 37 ticks.
+_VP_LEVELS = {"volume_profile": {"value_area_high": 3374.0, "value_area_low": 3369.0}}
 
 
 class _StubContextEngine:

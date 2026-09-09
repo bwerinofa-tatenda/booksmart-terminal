@@ -1964,6 +1964,9 @@ class AIOrchestrator:
                 else None
             )
 
+            # The same object the ladder was built from, so the H4 floor check and
+            # geometry's own floor read one number rather than two copies (D548).
+            geometry_params = self._geometry_params()
             inputs = EmissionInputs(
                 sig_type=sig_type,
                 entry=signal.get("entry_price"),
@@ -1974,6 +1977,9 @@ class AIOrchestrator:
                 live_price=live_price,
                 tick_size=product.tick_size,
                 entry_distance_pts=product.emission_entry_distance_pts,
+                min_t1_ticks=(
+                    geometry_params.min_t1_ticks if geometry_params is not None else 0
+                ),
                 brief_bias=brief_bias,
                 brief_conviction=brief_conviction,
                 brief_dimensions_aligned=brief_dims,
@@ -3779,12 +3785,21 @@ class AIOrchestrator:
 
             signal["entry_price"] = round(float(entry), 2)
             signal["stop_loss"] = plan.stop_loss
+            # ``source`` is the multiple the ladder ASKED for and ``achieved_r`` the
+            # one the rung actually sits at. They differ whenever the min-T1 floor
+            # lifted T1 off 1R, and the label alone then reads as a plan (D548 a).
+            risk = abs(signal["entry_price"] - plan.stop_loss)
             signal["targets"] = [
                 {
                     "label": f"T{idx}",
                     "price": price,
                     "hit": False,
                     "source": f"mechanical {multiple:g}R",
+                    "achieved_r": (
+                        round(abs(price - signal["entry_price"]) / risk, 2)
+                        if risk > 0
+                        else None
+                    ),
                     "tier": None,
                 }
                 for idx, (price, multiple) in enumerate(

@@ -45,9 +45,10 @@ _LONG_SIGNAL_LOW = _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: LOW")
 # Mechanical geometry is the sole author of the stop, and it anchors on
 # structure. Without a level below the 3372.5 entry every LONG here would be
 # declined for want of a stop and these wiring tests would measure the decline
-# instead of the emission path. The value-area low sits 3 ticks under the entry,
-# so even a LOW-tier plan (5-tick GC cap, 2-tick buffer) fits.
-_VP_LEVELS = {"volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2}}
+# instead of the emission path.
+# 3369.0 rather than a few ticks under: the stop lands 37 ticks out, clear of
+# the 30-tick minimum-T1 floor H4 rejects a ladder under (D548).
+_VP_LEVELS = {"volume_profile": {"value_area_high": 3374.0, "value_area_low": 3369.0}}
 
 
 class _StubContextEngine:
@@ -331,8 +332,9 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
     it — a stop measured at the declared tier is not grandfathered into a lower
     one.
 
-    Both runs declare HIGH over a context whose only structural level is 20 ticks
-    under the entry (four times GC's LOW cap) and differ ONLY in the panel:
+    Both runs declare HIGH over a context whose only structural level is 35 ticks
+    under the entry (seven times GC's LOW cap, and clear of the 30-tick
+    minimum-T1 floor H4 rejects since D548) and differ ONLY in the panel:
 
     * 4 aligned dimensions -> code-owned MEDIUM, cap flag clear;
     * 3 aligned dimensions -> still an EMIT decision, code-owned LOW, same stop,
@@ -345,7 +347,7 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
     """
     wide_ctx = {
         "delta": {"last_price": 3372.5},
-        "volume_profile": {"value_area_low": 3370.70},  # stop 3370.50 = 20 ticks
+        "volume_profile": {"value_area_low": 3369.20},  # stop 3369.00 = 35 ticks
     }
     high = _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: HIGH")
 
@@ -353,7 +355,7 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
     emitted = await strong.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 4, "SHORT": 0}))
     assert emitted is not None
     assert emitted["confidence"] == "MEDIUM"
-    assert emitted["risk_ticks"] == 20.0
+    assert emitted["risk_ticks"] == 35.0
     assert emitted["stop_cap_exceeded"] is False
 
     weaker = _orchestrator(mode="enforce", ctx=wide_ctx, responses=["macro brief", high])
@@ -364,7 +366,7 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
     assert retiered is not None
     assert retiered["confidence"] == "LOW"
     assert retiered["stop_loss"] == emitted["stop_loss"]
-    assert retiered["risk_ticks"] == 20.0
+    assert retiered["risk_ticks"] == 35.0
     assert retiered["stop_cap_exceeded"] is True
     assert len(published) == 1
     rows = await _attempt_rows(bd_session)

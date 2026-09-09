@@ -41,6 +41,7 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from booksmart.products.registry import get_product_for_symbol  # noqa: E402
 from booksmart.signals.bias_tracker import parse_brief_directive  # noqa: E402
+from booksmart.signals.construction import locked_construction_params  # noqa: E402
 from booksmart.signals.emission import (  # noqa: E402
     EmissionInputs,
     EmissionParams,
@@ -179,6 +180,10 @@ def _build_inputs(row: asyncpg.Record) -> tuple[EmissionInputs, bool]:
     live_price = float(proxy_close) if proxy_close is not None else None
 
     spec = get_product_for_symbol(row["instrument"])
+    # Wired here as well as in the orchestrator: left on the inert default, a
+    # replay would report the D548 floor gate as not firing on history where it
+    # would have, which is the false-clean direction.
+    geometry_params = locked_construction_params(spec.product_id)
 
     # Reconstruct the brief from the persisted directive. The signal payload
     # carries the canonical brief text (``macro_brief``) with its
@@ -220,6 +225,9 @@ def _build_inputs(row: asyncpg.Record) -> tuple[EmissionInputs, bool]:
         live_price=live_price,
         tick_size=spec.tick_size,
         entry_distance_pts=spec.emission_entry_distance_pts,
+        min_t1_ticks=(
+            geometry_params.min_t1_ticks if geometry_params is not None else 0
+        ),
         brief_bias=brief_bias,
         brief_conviction=brief_conviction,
         brief_dimensions_aligned=brief_dims,

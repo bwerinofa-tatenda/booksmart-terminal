@@ -41,7 +41,9 @@ class _StubContextEngine:
             # Mechanical geometry anchors the stop on structure; without a level
             # below the 3372.5 entry the LONG is declined for want of a stop and
             # these budget tests would never reach the emission path.
-            "volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2},
+            # 3369.0 rather than the 3372.2 this carried until D548: 5 ticks of
+            # risk sits under GC's 30-tick minimum-T1 floor, which H4 now rejects.
+            "volume_profile": {"value_area_high": 3374.0, "value_area_low": 3369.0},
             **self._ctx,
         }
 
