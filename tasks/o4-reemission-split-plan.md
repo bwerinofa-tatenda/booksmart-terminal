@@ -25,7 +25,7 @@ answers all three:
 | rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`) | **REJECT, 2 blockers, 2 majors, 6 minors.** ⚠️ **SINGLE LEG, not a council**, and it says so itself |
 | rev 3, `08dd02c4` | `docs/o4-plan-rev3-review-fable-2026-09-09.md` (`466f9366`) | ⛔ **DEAD, not a leg.** Killed by the Fable account limit having confirmed zero findings; kept so a launched leg reads as a loss rather than as nothing |
 | rev 3 | no adjudication | ⚠️ **There is none, because one leg cannot be adjudicated against itself.** Rev 4 answers the single-leg report directly |
-| rev 4, sha in NEXT item 1 | `docs/o4-plan-rev4-review-opus-2026-09-09.md` | 🚀 **DISPATCHED 2026-09-09, no verdict yet.** SINGLE LEG at Opus 5 `max`, brief `tasks/o4-rev4-review-brief.md`. An absent file means the leg died before its first write; see NEXT item 1 |
+| rev 4, `72c95950` | `docs/o4-plan-rev4-review-opus-2026-09-09.md` | 🚀 **DISPATCHED 2026-09-09, no verdict yet.** SINGLE LEG at Opus 5 `max`, brief `tasks/o4-rev4-review-brief.md`. An absent file means the leg died before its first write; see NEXT item 1 |
 
 ⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
 Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
@@ -585,12 +585,11 @@ NEXT: **rev 4 is WRITTEN and review round 4 is DISPATCHED on it. The next action
            `docs/o4-plan-rev4-review-fable-2026-09-09.md` and
            `docs/o4-plan-rev4-review-codex-2026-09-09.md`, are named to the leg as OFF LIMITS and
            are deliberately **not** un-ignored, because neither leg was authorised.
-         - **Commit the leg is reading**: the commit that added this whole item, whose sha is
-           written into the line below by the commit AFTER it, the same way `08dd02c4` could not
-           name its own sha and `d11efcf1` named it. **⏳ SHA: pending, filled in by the next
-           commit.** Findings cite line numbers against that revision, so resolve a citation with
-           `git show <sha>:tasks/o4-reemission-split-plan.md` rather than by opening the working
-           copy, which will have moved. The sha-filling commit is the only one after it that the
+         - **Commit the leg is reading**: **`72c95950`**. It is named here by the commit AFTER it,
+           the same way `08dd02c4` could not name its own sha and `d11efcf1` named it. Findings
+           cite line numbers against that revision, so resolve a citation with
+           `git show 72c95950:tasks/o4-reemission-split-plan.md` rather than by opening the working
+           copy, which will have moved. This sha-filling commit is the only one after it that the
            brief expects, and it changes nothing but this block.
          - **Scope**: the brief is `tasks/o4-rev4-review-brief.md`, committed before the dispatch.
            Three axes in a fixed order. Axis 1 is a BLIND cold read of rev 4 written to the report

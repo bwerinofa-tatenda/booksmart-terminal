@@ -116,6 +116,10 @@ docs/*
 !docs/o4-plan-rev3-review-opus-2026-09-09.md
 !docs/o4-plan-rev3-review-fable-2026-09-09.md
 
+# Rev 4's review round, single leg, Opus 5 at max. Un-ignored BEFORE the
+# dispatch for the same reason as the rev 3 pair above.
+!docs/o4-plan-rev4-review-opus-2026-09-09.md
+
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
