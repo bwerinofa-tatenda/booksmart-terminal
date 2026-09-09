@@ -1314,10 +1314,11 @@ OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned AC
       deploy by construction: nothing in §2 can measure it, step 12's `class` column is the first
        read, and step 13's `unknown` count is the standing instrument. That is why step 13's
        "expected 0" is a claim about agreement and not about coverage.
-       IMPL-DONE: step 1 <sha-step-1> (prefactor; verify: specialist_live_true=1,
+       IMPL-DONE: step 1 3d9511b7 (prefactor; verify: specialist_live_true=1,
        delivery_fn=2, save_signal_import=1, save_signal_total=2, defs 1 calls 1,
        ruff clean, suite 7814 passed / 1 skipped / 26 deselected, same as step 0a).
-       IMPL-NEXT: step 2 tripwires in tests/test_specialist_live_runtime.py.
+       IMPL-DONE: step 2 <sha-step-2> (tripwires; file suite 39 passed = 36 + 3).
+       IMPL-NEXT: step 3 Red A (four files: 3a, 3b new; 3c, 3d extend/new).
 ```
 
 ## 0. The implementer contract
