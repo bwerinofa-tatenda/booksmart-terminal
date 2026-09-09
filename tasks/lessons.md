@@ -9542,6 +9542,42 @@ shape rather than three separate slips.
   across the two sessions, those agreed to within 30 MB on this host, which is the check that
   settles it.
 
+- ⛔ **THE PEER'S FUTURE STAMP WAS THE SECOND BAD CLOCK READING OF THEIR NIGHT, AND IT GOT PAST A
+  GUARD THE FIRST ONE HAD ALREADY INSTALLED. That is the more useful half, because unlike the rest
+  of this entry it has a fix at the end of it.** Their earlier error, hours before, wrote
+  `2026-09-10T00:19Z` into the same field and was caught by inspection; they then installed the
+  obvious guard, which is to run `[DateTime]::UtcNow` and convert. **The guard fired once and could
+  not fire again.**
+- 🔑 **Because it was a SHAPE guard, and the second error had the right shape.** `00:19Z` announces
+  itself: UTC+2 across midnight moves the DATE, so that stamp carried `2026-09-10` in a file where
+  every other line read `2026-09-09`, and an hour of `00` among stamps reading `21` and `22`. Three
+  independent tells, none of which needed a clock to see. `22:37Z` carried none of them. Right date,
+  right hour band, right format, plausible minute, because **the conversion had already been
+  applied**. Every property an inspection can check was correct and only the value was wrong.
+- ⚠️ **So the guard retires itself the moment you learn to convert, and the second error IS the first
+  error's own fix, applied correctly to a wrong input.** Converting is not verifying. Worse than
+  neutral: the conversion DESTROYS the evidence inspection was using, so getting better at the first
+  error makes the second one harder to see. Generalise past clocks. **Any value normalised before it
+  is written loses the tell a reader would have caught it by**, which is why the check has to move
+  off the shape and onto the value, against an independent source.
+- ✅ **The one tell that survives conversion is free and is already in this repo as a diagnosis
+  rather than as a gate: a stamp later than now.** `host-clock-is-utc-plus-two` says "future stamp
+  is the tell", and it was written as something you notice afterwards. **Run it BEFORE writing.**
+  Better still, never type a timestamp, paste one: run the clock command in the same turn and copy
+  its output verbatim, so no arithmetic, mental or otherwise, sits between the instrument and the
+  file.
+- ⚠️ **The `0037` candidate for where the four digits came from is NOT falsified and NOT confirmed,
+  and it stays a candidate.** `0037` is the production `alembic_version` head, zero-padded to four
+  digits, which is exactly an `HHMM` shape, and both sessions have been reading those files for
+  days. Measured on the peer's side, since the falsifier was theirs to run: `0037` appears 21 times
+  in their session transcript, of which **three are the standalone revision token** and the rest are
+  incidental substrings of token counts and UUIDs. But the most recent of the three is
+  `2026-09-09T10:27Z`, **twelve hours and about 5,800 transcript lines before the stamp was
+  written**, with a compaction in between. So it was present and it was not close. It covers one
+  session's four digits and does not reach the other's. **Neither of us writes it up as a
+  mechanism**, which is the clause `AGENTS.md` already carries about the classifier refusals: two
+  observations agreeing is not a mechanism.
+
 Related: [[feedback-no-claim-without-a-command]], [[feedback-log-progress-for-resume]],
 [[host-clock-is-utc-plus-two]], [[opencode-as-implementer]], [[two-sessions-one-working-tree]],
 [[feedback-use-the-existing-instrument]], [[check-the-model-line-before-claiming-it]].
