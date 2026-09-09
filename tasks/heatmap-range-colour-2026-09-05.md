@@ -35,11 +35,20 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         at the same width, which accounts for its coverage gap without any claim
         about its liquidity. That is arithmetic, so the holiday sample does not
         weaken it, and it is direct support for the per-product width at B6.2.
-        The absolute number waits on a normal session, **Tuesday 2026-09-08**.
-LAST UPDATED: 2026-09-07 06:40Z, deploy COMPLETE and verified, D527; the reseed
-capture ran and O9 is measured on a holiday control, D524. The one live item is
-the Tuesday 2026-09-08 US-RTH capture that settles NQ's width, filed as **W10**
-in `tasks/post-deploy-measurements-2026-09-01.md`.
+        ✅ **W10 IS RUN and NQ's width is CHOSEN: it stays at 2048, D546.** The
+        RTH capture went on Wednesday 2026-09-09 rather than the Tuesday, and it
+        confirmed the holiday reading rather than overturning it. The answer is
+        negative because the CLIENT binds, not because the book does: `BAND_ROWS`
+        is one client-wide stride, so NQ at 4096 zeroes `DRIFT_BUDGET` and
+        `ring.write` refuses the column outright. GC and ES are unchanged too.
+LAST UPDATED: 2026-09-09 15:10Z, W10 answered and NQ's width settled at 2048 by
+D546, so this document has **no live item left**. The deploy is COMPLETE and
+verified, D527; the reseed capture ran on a holiday control, D524, and again on a
+live RTH book. The W10 row in `tasks/post-deploy-measurements-2026-09-01.md`
+carries the coverage tables, the production `dropped` corroboration and the three
+rejected recovery paths. One question returns to the operator and is NOT decided
+here: whether the heatmap may require an 8192-row texture, which is a
+device-support call.
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -629,11 +638,30 @@ NEXT:
       It is direct support for the per-product width at B6.2, and it says NQ's number
       must be set in **percent of mid** and converted to ticks, not picked from the
       same menu as ES's.
-  - **What is owed, in order:** capture on a normal session by reseed, **Tuesday
+  - ~~**What is owed, in order:** capture on a normal session by reseed, **Tuesday
     2026-09-08 during US RTH**, with `docs/heatmap-snapshot-2026-09-07-holiday/` kept
     as its same-instrument control; then choose NQ's width in percent of mid against
     that book. **W5's width stays unchosen** per D514, and nothing deploys until the
-    operator says so.
+    operator says so.~~
+  - ✅ **BOTH HALVES ARE DONE, 2026-09-09, D546. The capture ran on the Wednesday
+    rather than the Tuesday, and NQ's width is chosen: it STAYS at 2048.** Archived at
+    `docs/heatmap-snapshot-2026-09-09-rth/` with its publisher and its analysis
+    script. The holiday control held up: NQ's book grew 19% and its coverage at 1024
+    rows moved only 32.1% to 33.3%. **W5's width is settled by the same row and also
+    does not move.** Nothing deployed, and there is nothing to deploy.
+    - 🔑 **The answer is negative because the CLIENT binds, not the book.** NQ really
+      does drop 54.89% of its levels, corroborated by `public.heatmap_columns`'s own
+      counter to inside 0.6 points of the wire snapshot. But `BAND_ROWS` in
+      `reDerive.ts` is a **single client-wide stride**, so NQ at 4096 zeroes
+      `DRIFT_BUDGET` and rebuilds 39.3 MB on every tick of mid, and `widenColumn`'s
+      docstring says `ring.write` refuses an over-wide column by name, so a
+      server-side bump alone renders NQ's heatmap as nothing at all.
+    - ⚠️ **And the 54.89% overstates the harm.** Those levels carry about 45% of
+      resting size, so NQ's size coverage at 2048 is 55.0% against GC's 59.5%.
+    - 📌 **One question goes back to the operator rather than being taken here:**
+      whether the heatmap may require an **8192-row texture**, which is the operator's
+      own device maximum and 4x the WebGL2 guaranteed floor. That is device support,
+      so it is product direction rather than a coding call.
   - 🔑 **THE CAPTURE, WRITTEN OUT SO TUESDAY IS A COPY-PASTE AND NOT A RE-DERIVATION.**
     Both scripts ran today; the publisher lived in a scratchpad, which is the shape
     this repo treats as a loss, so it is recorded here instead. Run from the repo root

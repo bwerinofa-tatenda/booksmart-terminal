@@ -285,6 +285,65 @@ denominator, and a width chosen from it would be chosen on the worst sample avai
 **What moves:** NQ's `heatmap_band_rows`, possibly GC's. **W5's width stays unchosen** per D514 until
 this runs. Recorded as **D524**, and the deploy that shipped the provisional 2048 as **D527**.
 
+#### ✅ Answered on 2026-09-09 by D546
+
+⛔ **The answer is a NEGATIVE and nothing moves: NQ's `heatmap_band_rows` stays at 2048.**
+
+The capture ran on **Wednesday 2026-09-09**, a day later than this row asked for, because the RTH
+window on the Tuesday closed before the capture could be set up. It is the same gate either way: a
+normal session with a real near-mid book. Three `update_type` 3 images landed 14:37:54Z to 14:38:00Z,
+probe exit 0, container removed, archived with its publisher and its analysis script at
+`docs/heatmap-snapshot-2026-09-09-rth/`.
+
+**The method is the recorded method, and the control proves it rather than asserting it.** Re-running
+the same script over the holiday files returns **ES 6.64%, GC 4.60% and NQ 1.73% at 4096 rows**, which
+are the three reach figures written four paragraphs above. The reach model is the code's own, at
+`products/base.py:671-674`: the band is this many ticks either side of the mid, halved.
+
+**Live RTH coverage, level% / size%:**
+
+| | 1024 rows | 2048 rows | 4096 rows | 8192 rows |
+|---|---|---|---|---|
+| ES | 73.4 / 92.9 | 88.3 / 96.4 | 95.4 / 98.3 | 98.4 / 99.5 |
+| GC | 46.2 / 48.4 | 64.0 / 59.5 | 78.7 / 72.9 | 91.7 / 86.6 |
+| NQ | 33.3 / 40.7 | 44.5 / 55.0 | 55.3 / 66.7 | 68.4 / 77.4 |
+
+**The holiday control was NOT materially misleading, which is worth recording because this row was
+written on the suspicion that it would be.** NQ's book grew from 2,103 to 2,506 levels, up 19%, and
+its near-mid coverage barely moved: 32.1% to 33.3% at 1024 rows. The gate was still worth waiting
+for; it simply confirmed the holiday reading rather than overturning it.
+
+**Reach at the LIVE widths: ES 1024 rows is 1.67% of mid, GC 2048 is 2.29%, NQ 2048 is 0.87%.** So NQ
+sees 1.9x less of the price axis than ES and 2.6x less than GC on a near-identical tick, which is the
+arithmetic finding above restated at the widths that actually shipped.
+
+🔑 **Production's own counter agrees with the wire snapshot, and two independent instruments on one
+claim is the strongest thing in this row.** `public.heatmap_columns` over the last six hours at tier 0
+gives dropped-level shares of **NQ 54.89%, GC 35.84%, ES 15.14%**, against snapshot-implied 55.5%,
+36.0% and 26.6%. NQ and GC agree inside 0.6 points. ⚠️ **ES does not agree, at 15.14% against 26.6%,
+and that gap is not explained here.** It does not touch the decision, because ES is not what moves.
+
+⚠️ **The 54.89% headline overstates the harm, and the size axis is the honest one.** The levels NQ
+drops carry only about 45% of resting size, so NQ's size coverage at its live 2048 is 55.0% against
+GC's live 59.5%. That is comparable rather than starved.
+
+⛔ **And the decision is not made on any of that, because the client will not accept a wider NQ band.**
+`BAND_ROWS` (`frontend/src/features/heatmap/engine/reDerive.ts:34`) is a single client-wide stride,
+documented there as the widest any product emits, and `DRIFT_BUDGET = TEX_ROWS - BAND_ROWS`. NQ at
+4096 against `TEX_ROWS` 4096 makes the drift budget **zero**, so `needsReDerive` fires on every tick of
+mid movement and rebuilds 39.3 MB each time. Worse, a server-side bump alone renders NQ as **nothing**:
+`widenColumn` returns an over-wide column unchanged and its docstring says `ring.write` refuses it by
+name. Raising `TEX_ROWS` to 8192 costs another 78.6 MB and is rejected by D426 and D514 as
+device-dependent. The 2-tick bin D514 floated collides with the operator's zoom direction of
+2026-09-07, whose whole content is that levels must not be combined.
+
+**Storage was never the constraint.** Frames cost **4.05 bytes per level** on all three products
+regardless of band width, so a wider band bills only the levels it admits.
+
+**Outcome: NQ stays at 2048, GC stays at 2048, ES stays at 1024. No rebuild, no recreate, no config.**
+The one question that returns to the operator is whether the heatmap may require an 8192-row texture,
+which is a device-support call rather than a coding one. Full row: **D546**.
+
 ## What is NOT on this list
 
 - Anything that could have shipped in the batch. If it belongs in the image or the schema and it is
