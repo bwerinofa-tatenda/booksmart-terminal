@@ -131,4 +131,8 @@ ES = ProductSpec(
     # #129/D118 re-seed (5m drift 10.0 -> 5.0): halving a live emission gate is
     # not a side effect a display calibration gets to have. Needs its own control.
     emission_entry_distance_pts=10.0,
+    # D553 reverses W5/D514's narrow ES band. Both of its reasons were refuted:
+    # the client ring allocates at BAND_ROWS regardless, and the frame is sparse
+    # so row_count costs no wire bytes. Coverage goes 97.9% to 100%.
+    heatmap_band_rows=2048,
 )

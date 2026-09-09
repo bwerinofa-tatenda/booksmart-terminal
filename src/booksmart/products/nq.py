@@ -131,6 +131,6 @@ NQ = ProductSpec(
     # not a side effect a display calibration gets to have. Needs its own control.
     emission_entry_distance_pts=70.0,
     # W5/D514: NQ thins out at the edges of the band the way gold does, so it
-    # widens with gold. ES keeps the 1,024 default.
+    # widens with gold. ES joined both under D553.
     heatmap_band_rows=2048,
 )
