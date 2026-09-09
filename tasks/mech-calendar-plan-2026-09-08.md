@@ -27,6 +27,7 @@ DONE:
   - revision 4 part 2, e03572df: validator and narrative swapped so the validator ships first (M2, 3.17) and renumbered 10 and 11, staging envelope to 12; step 10 given the model output contract and the validator signature it never had (B7, 10.1, 10.2, 3.15); step 11 given prose placement, provider and provenance (M1, 11.1, 3.16) plus the missing fake (P38); orchestrator added to step 12's files (M3); success criteria rewritten (B8: criterion 4 now 0047, 5 restated as field identity plus digest delta because byte-identity is impossible by this plan's own design, 6 moved onto the envelope so it is a second instrument, and criteria added for the headline ratio, the OI mute and cash_session); 1.3's regex ban narrowed to REWRITING so it stops contradicting step 10; deliverables table and 4.1 updated, including that ledger 8.54 is ALREADY WRITTEN; premises table corrected and extended (P17a-c, P18a, P20a-b, P28a, P29a, P32, P34-P39a).
   - SECOND REVIEW GATE COMPLETE, both legs REJECT. Leg B, Codex gpt-6-astra at xhigh, 67 KB, committed 055c1857. Leg A', opus-reviewer at max replacing the lost leg A, 59 KB, committed 77f3e0e0. Adjudicated in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md: 14 blockers, of which 9 were found by BOTH legs independently and blind. Nothing is overturned. Three findings were re-verified by this session at the source before being recorded: the byte-identical steps (git diff -U0 hunk headers jump @@ -276,0 +381,23 @@ to @@ -606,0 +734,16 @@, so old lines 277-605 are untouched and that region holds steps 1 to 4), blocker 4 (engine.py:1202 forbids the async repository in _run_pipeline_blocking, and both entry paths at :186-201 and :1304-1321 already load OI history loop-side under a comment saying the worker must never touch it), and blocker 14 (P30 is labelled measured at line 228 while line 31 and line 894 both say UNVERIFIED). One place the legs contradicted each other was settled by command in leg A''s favour: git show 7f4f7466 returns test_vague_lean_is_accepted_and_the_docstring_says_so and git show a88d3f22 does not.
   - revision 5 part 1: STEP 1 REWRITTEN, closing blocker 1. Blast radius corrected from two tests in one file to the measured five in four files, with every corrected value RECOMPUTED from the calendar this session rather than carried from a report (OG J 2026-03-26, M 2026-05-26, V 2026-09-24 against third Fridays 2026-04-17, 2026-06-19, 2026-10-16). The red commit now REWRITES test_resolve_option_expiration_uses_third_friday, whose name asserted the opposite behaviour three lines from where revision 4 told the implementer to add a new test. Edit (a) asserts the DELEGATION rather than a second copy of the literal. Edit (d) carries the recorded-decision handling opus found: test_gc_resolver_unchanged's comment is a byte-identity pin that this step overturns, so the comment is rewritten to record the new decision rather than left contradicting its own assertion. Verify moved from tests/options to the whole suite, because two of the five live outside tests/options. Second mutant added at the seam (calculate_expiry for calculate_option_expiry, wrong by one business day) because the first kills five tests and discriminates nothing. Also measured and warned: expiry_datetime_utc is 17:30Z in DST and 18:30Z outside it, so OGZ6 and OGG6 do not wrap at 17:30.
+  - revision 5 part 2: STEP 2 REWRITTEN, closing blocker 2, plus blocker 14 and the premises table. Tests 2 and 3 were mutually exclusive (test 2 demanded an early-close TIME that 3.18 ships as UNKNOWN, from a date the anti-goal forbade the generator producing), so test 2 now asserts EARLY_CLOSE with close_time None and an explicit unsourced source. Three design questions the reviewers left open are closed with measurements taken this session, and two of them are findings NEITHER leg made. P44: adding the 2026 early closes to _get_us_holidays moves OGZ6 to 2026-11-23 and GCZ6 to 2026-11-24, because _is_business_day is `d not in holidays` and an early close is a TRADING day, so the two sets stay permanently separate and test 4 plus mutant 2 pin it. P42: the generator and the shipped CME_HOLIDAY_NAMES already disagree, by exactly Juneteenth, and P43 measures that removing it changes no 2026 OG expiry, which is what bounds step 1's risk. CME_HOLIDAY_NAMES is kept with a recorded removal trigger rather than repointed, because repointing ships Juneteenth to ES and NQ. "Two callers" corrected to one, measured. Verify moved to the whole suite. Premises: P40-P46a added; P30 relabelled from measured to UNVERIFIED with its surviving instruction split into P30a (blocker 14); P34a struck as FALSE with its warning preserved as P34b.
 NEXT: WRITE REVISION 5 against the 14 blockers in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md, entry point its blocker table. Steps 1, 2 and 3 are REWRITTEN, not annotated: revision 4 corrected the premises around them while leaving the step text byte-identical to revision 3, which is the failure this gate exists to catch and it happened twice in one document (see blocker 14). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
@@ -228,12 +229,14 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P28a | Evaluated over every contract month from 1990 to 2070, `calculate_option_expiry` produces 972 terminations and ZERO Fridays; the modal day is Tuesday at 43.5% | measured | the calendar rule evaluated over 81 years, recorded as ledger 8.54 | 2026-09-08 |
 | P29 | A GC monthly is identifiable by the CALENDAR RULE, and never by weekday | mechanism (inference from P28a, and a separate claim from it) | P28a's zero Fridays over 972 contracts, plus P3's rule, which walks back off a Friday by construction | 2026-09-08 |
 | P29a | ⛔ Listing size is NOT a validated discriminator and this plan must not use it as one | measured (refuted) | P28's 32-strike comparators are FAR weeks; near-week and far-week listing depth differ on their own, and no near-week weekly was measured against a monthly. Revision 3 carried a listing-size fallback on this premise and revision 4 removes it. Same conclusion as ledger 8.54 | 2026-09-08 |
-| P30 | A join across a wide window on `options_strike_data` times out at 120 s; bound it, or read `oi_coverage` off the snapshot, which answers availability with no join | measured | the timed-out query and its bounded replacement | 2026-09-08 |
+| P30 | ⛔ **UNVERIFIED, relabelled 2026-09-09, and the old label was `measured`.** A join across a wide window on `options_strike_data` times out at 120 s | ⛔ **unverified, and a blocker until it is re-run or dropped** | revision 3 recorded a timeout and did not retain the query; neither review leg could re-run it, leg B's Docker access being denied. There is no command in this row and there never was | 2026-09-08 |
+| P30a | Bound the baseline query regardless, or read `oi_coverage` off the snapshot, which answers availability with no join | decision, and it does NOT depend on P30 | bounding a query is correct whether or not the timeout is real, so this instruction survives P30 being struck | 2026-09-09 |
 | P31 | `.claude/agents/opus-planner.md:6` gives that agent no shell | measured | `Grep "^tools:" .claude/agents/` | 2026-09-08 |
 | P32 | `NUM_TO_MONTH_CODE` already exists, at `core/contract_calendar.py:38` module-level and `:495` as a `GCContractCalendar` ClassVar, and is used at `:337` and `:410`. Do not build a second number-to-code map for P7's delegation | measured | `Grep "NUM_TO_MONTH_CODE\|MONTH_CODE_TO_NUM" src/booksmart/core/contract_calendar.py`, re-run 2026-09-08 | 2026-09-08 |
 | P33 | The `brief_mode` allowed set is exactly `{"llm", "shadow", "mech_shadow", "mech"}` | measured | `grep -n "allowed" src/booksmart/config.py`, line 338 | 2026-09-08 |
 | P34 | `CME_HOLIDAY_NAMES: dict[date, str]` ALREADY EXISTS at `products/cme_holidays.py:24` and is bound on all three products as `MarketHoursSpec.holiday_names` (`gc.py:62`, `es.py:79`, `nq.py:77`), consumed at `products/base.py:96` | measured | `Grep CME_HOLIDAY_NAMES` over `src/`, re-run 2026-09-08 | 2026-09-08 |
-| P34a | Step 2 therefore EXTENDS a live table rather than creating one, and creating a second name map beside it would leave two tables disagreeing with no gate between them | mechanism (inference from P34, and a separate claim from it) | P34's four binding sites, which a new table would not be reachable from | 2026-09-08 |
+| P34a | ⛔ **CORRECTED 2026-09-09, and it was FALSE as a description of this plan.** It read "Step 2 therefore EXTENDS a live table rather than creating one", which no step ever did: step 2 creates a new module in every revision, so the row predicted work the normative text does not contain. Leg B caught it; leg A' did not | ⛔ struck | the row was an inference nobody implemented, which is the premises-table failure this gate exists to catch, in the opposite direction to blocker 14 | 2026-09-08 |
+| P34b | Its WARNING, though, is measured true and stronger than it claimed: two name tables would disagree with no gate between them, and **they already do**, by Juneteenth. But extending the live table is still the wrong fix, because it ships Juneteenth to ES and NQ | mechanism (inference from P41, P42 and P44, and a separate claim from each) | P42's set difference, read against P34's four binding sites | 2026-09-09 |
 | P35 | `MarketHoursSpec` has NO `cash_session` field. `Grep "cash_session\|cash_close\|rth_close\|09:30"` over `src/booksmart/products/` returns exactly one hit, a comment at `nq.py:80` | measured | that Grep, re-run 2026-09-08 | 2026-09-08 |
 | P35a | Step 8 must therefore ADD the field before anything reads it. Revision 3's calendar step read it as though it existed | mechanism (inference from P35) | P35's single comment hit | 2026-09-08 |
 | P36 | `options/engine.py:311-340` builds the snapshot row by projecting 17 NAMED keys into a dict literal and does not pass unknown keys through | mechanism | `_build_snapshot_data`, read 2026-09-08 | 2026-09-08 |
@@ -242,6 +245,15 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P38 | `tests/fakes/` holds `nats_client`, `ws_connection` and `monitoring_db`, and NO LLM provider fake, so step 11 writes one and owes it a contract test | measured | `Glob tests/fakes/*` | 2026-09-08 |
 | P39 | Front-expiration volume is dominated by days to expiry: matched eligible sessions run 38 at 0DTE against 1, 1 and 2 at 1, 2 and 3 DTE, and 0DTE volume spans 1,193 to 8,193 with a mean of 3,804 | measured | the baseline query in 6.1, over stored GC snapshots | 2026-09-08 |
 | P39a | A clock-matched baseline that pools DTEs therefore reports the listing calendar rather than today's activity, and `volume_ratio` must be unavailable on a non-0DTE front | mechanism (inference from P39, and a separate claim from it) | P39's counts read against 3.5's floor of 12 | 2026-09-08 |
+| P40 | `_get_us_holidays` has exactly ONE caller, `_is_business_day` at `contract_calendar.py:167`. The only other mention in `src/` is a comment at `products/base.py:37` | measured | `Grep _get_us_holidays over src/` | 2026-09-09 |
+| P41 | A second name table already ships: `CME_HOLIDAY_NAMES: dict[date, str]` at `products/cme_holidays.py:24`, nine 2026 entries, bound on all three products as `MarketHoursSpec.holiday_names` | measured | the file read, and the binding grepped | 2026-09-09 |
+| P42 | The generator and that table DISAGREE, by exactly one date: the generator returns 10 for 2026 and the table 9, and the difference is Juneteenth, 2026-06-19 | measured | set difference computed over both sources | 2026-09-09 |
+| P43 | Removing Juneteenth from the generator changes NO 2026 OG expiry, for any of the twelve month codes | measured | `calculate_option_expiry` run over all twelve codes with and without 2026-06-19 | 2026-09-09 |
+| P43a | So step 1's delegation does not smuggle a Juneteenth pricing change onto the GC path, although it does overturn the decision recorded in `test_gc_resolver_unchanged`, since the third-Friday heuristic consulted no holiday set at all | mechanism (inference from P43, and a separate claim from it) | P43's run, read against the comment at `tests/options/test_equity_expiry_resolution.py:98-99` | 2026-09-09 |
+| P44 | Adding the 2026 early closes to `_get_us_holidays` MOVES contract terminations, because `_is_business_day` is `d not in holidays`: OGZ6 goes 2026-11-24 to 2026-11-23 and GCZ6 goes 2026-11-25 to 2026-11-24 | measured | both expiry functions run over all twelve codes with `{2026-11-27, 2026-12-24}` added to the set | 2026-09-09 |
+| P45 | `expiry_datetime_utc` wraps 12:30 CT, which is 17:30Z in DST and 18:30Z outside it: 2026-03-26, 2026-05-26 and 2026-09-24 are 17:30Z, while 2026-11-24 and 2026-01-27 are 18:30Z | measured | the function run over those five dates | 2026-09-09 |
+| P46 | Step 1's blast radius is FIVE tests in FOUR files, not two in one | measured | the first review applied step 1's own delegation via a pytest plugin and ran the full suite: `5 failed, 7777 passed, 1 skipped, 26 deselected` | 2026-09-08 |
+| P46a | The corrected expected values are OGJ6 2026-03-26, OGM6 2026-05-26 and OGV6 2026-09-24, against the third Fridays 2026-04-17, 2026-06-19 and 2026-10-16 they replace | measured | `calculate_option_expiry` and `get_third_friday` run directly, NOT carried over from a review | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -623,13 +635,75 @@ unknown, and can say which holiday it is.
 shut" from "the market closes at 13:00" from "I do not know about this day", and the third is the one
 that must never be silently rendered as an ordinary trading day (3.3).
 
+⛔ **REVISION 4 LEFT THIS STEP BYTE-IDENTICAL TO REVISION 3 WHILE CORRECTING THE PREMISES AROUND IT.**
+Blocker 2 of the council, found by both legs independently. Three defects, and the first made the
+step unsatisfiable: test 2 demanded an `EARLY_CLOSE` with a non-`None` time, 3.18 ships that time as
+UNKNOWN, and the anti-goal forbade the generator producing the only date test 2 could use. Tests 2
+and 3 were mutually exclusive. Everything below is decided rather than deferred, and the three
+design questions the reviewers left open are answered with measurements taken 2026-09-09.
+
+⚠️ **MEASURED, AND IT SETTLES THE DESIGN: AN EARLY CLOSE MUST NOT JOIN THE SET `_is_business_day`
+READS.** `_is_business_day` is `return d not in holidays`, so anything in that set is a non-business
+day, and the OG rule counts backwards in business days. Adding the two 2026 early closes to it:
+
+```
+OPTION expiries that move: Z  2026-11-24 -> 2026-11-23
+FUTURES expiries that move: Z  2026-11-25 -> 2026-11-24
+```
+
+An early close is a **trading day**. Merging the two sets silently moves a contract termination, and
+it would move it under an anti-goal that says the generator's dates do not change. The suite does
+catch it, at `test_gc_monthly_candidates.py`'s `calculate_expiry("Z", 2026) == date(2026, 11, 25)`
+and the option line under it, but an implementer meeting those two failures inside this step has no
+way to tell which side is wrong. **So the two sets stay separate, permanently, and that is the
+step's central constraint rather than a caveat.**
+
+⚠️ **MEASURED: A SECOND NAME TABLE ALREADY EXISTS AND THE TWO DISAGREE.**
+`products/cme_holidays.py:24` is `CME_HOLIDAY_NAMES: dict[date, str]`, nine entries for 2026, bound
+on every product as `MarketHoursSpec.holiday_names`. The generator returns ten for 2026, and the
+difference is exactly **Juneteenth, 2026-06-19**, present in the generator and absent from the
+table. Neither leg measured this; both only noted the table exists.
+
+```
+generator 10   cme_holidays 9
+in generator not in table: [2026-06-19]     in table not in generator: []
+```
+
+🔑 **The consequence for THIS plan is bounded and was measured before being relied on: removing
+Juneteenth changes no 2026 OG expiry, for any of the twelve month codes.** So step 1's delegation
+does not smuggle a Juneteenth behaviour change into GC pricing, which is what that risk would have
+been. It does still overturn the *decision* recorded in `test_gc_resolver_unchanged`, because the
+third-Friday heuristic consulted no holiday set at all and `calculate_option_expiry` consults one
+that contains Juneteenth; step 1 edit (d) handles that.
+
 **Files.**
 - new: `src/booksmart/core/market_holidays.py`
-- `src/booksmart/core/contract_calendar.py` (generator gains names, nothing else changes)
+- `src/booksmart/core/contract_calendar.py` (`_get_us_holidays` gains names; the set it feeds
+  `_is_business_day` does not gain members)
 - new: `tests/core/test_market_holidays.py`
 
-**Design, taken (3.2, 3.3).** The generator supplies dates and names. A separate name-keyed map
-supplies semantics. Three outcomes only:
+**Design, taken (3.2, 3.3), and every open question closed.**
+
+1. **Two sources, never merged.** `_get_us_holidays` returns `dict[date, str]` of FULL CLOSURES with
+   their names. `_is_business_day`'s `d not in holidays` works unchanged against dict keys, so its
+   behaviour is byte-identical and the measurement above stays true. A **separate** generator
+   returns early closes with their names, and nothing in `contract_calendar` consults it.
+2. **Canonical names are the nine strings already shipped in `CME_HOLIDAY_NAMES`, copied verbatim**,
+   plus `"Juneteenth National Independence Day"` for the tenth. Do not invent a scheme. Using the
+   shipped vocabulary makes the eventual reconciliation of the two tables a set comparison rather
+   than a translation, and it is why this decision is worth taking here rather than leaving to taste.
+3. **The early-close TIME is `None`, and that is the answer rather than a gap.** 3.18 ships it
+   unsourced, and it differs by product anyway (CME equity index 12:15 CT against COMEX metals 12:30
+   CT on the same half day), so a single core-level time would be wrong for two of the three
+   products. `EARLY_CLOSE` therefore carries `close_time: time | None` and a `time_source: str`, and
+   a sourced time arrives later as a per-product fact on the product spec, not in this map.
+4. **`CME_HOLIDAY_NAMES` is NOT deleted here, and this is a recorded decision with a removal
+   trigger rather than accumulation.** Nothing is rewired to the new module in this step, so nothing
+   is superseded yet and "replace, do not accumulate" is not yet engaged. Pointing
+   `MarketHoursSpec.holiday_names` at the generated set would add Juneteenth to all three products
+   at once, which is a live behaviour change on ES and NQ that this task has not measured and does
+   not need. **Removal trigger:** the first step that reads holiday semantics on a product path owns
+   the reconciliation, and it starts by measuring what Juneteenth does to ES and NQ.
 
 ```python
 class HolidaySemantics(Enum):
@@ -638,26 +712,46 @@ class HolidaySemantics(Enum):
     UNKNOWN = "unknown"
 ```
 
-`EARLY_CLOSE` carries a local close time; the other two carry `None`.
+⚠️ **`EARLY_CLOSE` with `close_time is None` is NOT the same outcome as `UNKNOWN`, and the
+difference is the whole point of having both.** `EARLY_CLOSE` means the day is known to be short and
+the hour is not sourced. `UNKNOWN` means nothing about the day is known. Both are barred from
+rendering as an ordinary trading day, and any consumer that needs an actual time treats them
+alike; but only `EARLY_CLOSE` may be NAMED in a fact line. Write that rule down in the module
+docstring, because a later reader will otherwise collapse them.
 
 **Red commit.** `tests/core/test_market_holidays.py`, all `@pytest.mark.small`:
 
-1. `test_named_full_closure_resolves` - Christmas Day 2026 resolves `FULL_CLOSURE`.
-2. `test_named_early_close_carries_a_time` - the day after Thanksgiving 2026 resolves `EARLY_CLOSE`
-   with a non-`None` local time.
-3. `test_unnamed_date_is_unknown_not_ordinary` - a date the generator does not produce and the map
-   does not name resolves `UNKNOWN`, and specifically **not** `FULL_CLOSURE` and not an ordinary
-   trading day. This is the assertion that carries 3.3; write it explicitly rather than relying on
-   the first two.
-4. `test_coverage_validation_reports_the_horizon_end` - the validator returns the last date it can
+1. `test_named_full_closure_resolves` - Christmas Day 2026 (`date(2026, 12, 25)`) resolves
+   `FULL_CLOSURE`, and its name is exactly `"Christmas Day"`.
+2. `test_early_close_is_named_and_its_time_is_explicitly_unsourced` - the day after Thanksgiving
+   2026 (`date(2026, 11, 27)`) resolves `EARLY_CLOSE`, `close_time is None`, and `time_source` says
+   unsourced. **This replaces revision 3 and 4's "with a non-`None` local time", which contradicted
+   3.18 and could never have passed.**
+3. `test_unnamed_date_is_unknown_not_ordinary` - a date neither generator produces and no map names,
+   `date(2026, 3, 17)`, resolves `UNKNOWN`, and specifically **not** `FULL_CLOSURE` and not an
+   ordinary trading day. This is the assertion that carries 3.3; write it explicitly rather than
+   relying on the first two.
+4. `test_early_close_is_still_a_business_day` - `date(2026, 11, 27)` resolves `EARLY_CLOSE` **and**
+   `GCContractCalendar()._is_business_day(date(2026, 11, 27))` is `True`, **and**
+   `calculate_option_expiry("Z", 2026) == date(2026, 11, 24)`. This is the arm that pins the
+   measurement above. Without it, the two sets can be merged by a later reader and the only thing
+   that fails is a contract-expiry test three files away, which reads as unrelated.
+5. `test_coverage_validation_reports_the_horizon_end` - the validator returns the last date it can
    answer for.
 
 **Green commit.** Build the module. Requirements:
 
-- `_get_us_holidays` gains names. Change its return to `dict[date, str]` and update its two callers:
-  `_is_business_day` at `contract_calendar.py` (find `holidays = self._get_us_holidays(d.year)` and
-  `return d not in holidays`, which still works against a dict) and any other. Grep
-  `_get_us_holidays` before editing to find every one.
+- `_get_us_holidays` gains names. Change its return to `dict[date, str]`. **It has exactly ONE
+  caller**, `_is_business_day` at `contract_calendar.py` (find `holidays = self._get_us_holidays(d.year)`
+  and `return d not in holidays`, which works unchanged against dict keys). Revisions 3 and 4 said
+  "its two callers"; measured 2026-09-09, the only other mention in `src/` is a comment at
+  `products/base.py:37`. Grep `_get_us_holidays` and confirm the count before editing, because if it
+  is not one the premise this step is built on has moved.
+- **A separate early-close generator**, returning `dict[date, str]` of early closes with their names.
+  For 2026 it produces the day after Thanksgiving, `date(2026, 11, 27)`, derived from Thanksgiving by
+  rule and not hardcoded. **Nothing in `contract_calendar` may call it.** Do not add any date to it
+  whose status you cannot derive from a rule; an unsourced early close is `UNKNOWN`, which is what
+  that outcome is for.
 - The semantics map is keyed by the NAME, not the date, so it survives the date moving year to year.
 - A coverage validator that, given a date range, returns whether every date in it can be answered and
   what the horizon end is.
@@ -671,15 +765,35 @@ generator produced, that is `UNKNOWN`, not a trading day.
 whose result depends on `date.today()`, and do not write one that starts failing when the horizon is
 crossed. The horizon warning is a log line, not a test failure.
 
-**Verify.**
+**Verify.** The WHOLE suite, not `tests/core`. This step changes a return type that
+`_is_business_day` reads, and everything that walks a contract date reads that, so the blast radius
+of a mistake here lands in `tests/options` where a `tests/core` run cannot see it.
+
 ```
-PYTHONPATH=src python -m pytest tests/core -q
+PYTHONPATH=src python -m pytest tests -q
 ```
 
-**Mutation.** Make the unknown branch return `FULL_CLOSURE`. Test 3 must fail. Restore.
+Passing looks like: the five new tests pass and **no existing test changes state**. Unlike step 1,
+this step is behaviour-preserving for everything already shipped, so any pre-existing test that moves
+is a defect in the change and not a value to update.
 
-**Anti-goals.** No new dependency (3.2). Do not touch `MarketHoursSpec.is_open` (3.14). Do not change
-what dates the generator produces; this step adds names to the same set.
+**Mutation. Three, and the second is the one this step exists to prevent.**
+
+1. Make the unknown branch return `FULL_CLOSURE`. Test 3 must fail. Restore.
+2. **Merge the two sets**: have `_get_us_holidays` include the early closes. Test 4 must fail, and
+   confirm it fails on the `_is_business_day` arm rather than only on the downstream expiry
+   assertion. Restore. If test 4 passes, the two sets are not actually separate and the measurement
+   at the head of this step no longer holds.
+3. Make `EARLY_CLOSE` return a non-`None` `close_time`. Test 2 must fail. This pins the 3.18 decision
+   in code rather than in prose, so a later reader who "fixes" the `None` by inventing 12:30 CT is
+   stopped by a test instead of shipping a metals time to the equity products.
+
+**Anti-goals.** No new dependency (3.2). Do not touch `MarketHoursSpec.is_open` (3.14). **Do not
+change which FULL-CLOSURE dates the generator produces**; this step adds names to that same set and
+adds early closes as a separate set. Do not delete or repoint `CME_HOLIDAY_NAMES`, and do not point
+`MarketHoursSpec.holiday_names` at the generated set: that adds Juneteenth to all three products at
+once, which is a live ES and NQ behaviour change this task has neither measured nor needs. Do not
+invent an early-close TIME.
 
 ---
 
