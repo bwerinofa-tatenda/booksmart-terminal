@@ -5291,3 +5291,38 @@ ruling directly above. Naming opus max as a fallback is not a general licence to
 leak; `tasks/signal-options-2026-09-06.md` NEXT for the three-leg table and leg C's dispatch; the
 `no-fable-at-implementation` routing memory for the brief requirement, so it reaches the next
 session at dispatch time rather than only here.
+
+## 2026-09-09, HC1b stage 2 goes ahead, and the `column.py` grant with it
+
+**Verbatim:**
+
+> continue with the recommended steps
+
+**What was recommended, so the scope of the word is legible.** I put one recommendation and one
+alternative in front of the operator: grant `column.py` and run stage 2 now, while the host has
+memory free, or take the `vale_changed.py` fix instead because it needs no decision. "The
+recommended steps" is the first of those. ⚖️ **Per D298 the call stays MINE.** Ratifying is not
+authoring and it is not a second review, so if extending the grant proves wrong that is my error
+and not the operator's.
+
+**Substance.** D531's grant is extended to `src/booksmart/heatmap/column.py`, for the
+`diverged_fraction` parameter and the two `_HEADER.pack` writes that carry it, and for nothing
+else. It is the same authorization gap D533 closed for `divergence.py`, and the reasoning is the
+one this plan already wrote down: D531 named one file because the evidence it saw named one file.
+
+⚠️ **The gap was in the plan's own text, and it had survived a plan review, a phase review and a
+resume.** `tasks/heatmap-continuity-2026-09-07.md:1061` said stage 2 "touches `sampler.py` only,
+is observation-only, and is inside D531's grant as written". `:1159`, 98 lines later, said the
+Codex review's finding 9 had moved `column.py` into stage 2. The STATUS bullet at `:50` inherited
+the stale half, which is the dangerous direction, because STATUS is what a cold resume reads
+first and it would have sent one into a dispatch outside the grant.
+
+🔑 **This is why the ruling directly above matters to it.** Stage 2's implementer leg is briefed
+to write its progress incrementally with a STATUS block first, per the 2026-09-09 ruling, because
+both earlier `opencode` attempts on stage 1 were killed by the harness for memory and one of them
+died dirty.
+
+**Destination:** `docs/work-inventory.md` **D537** for the grant and **D538** for Q1-b and Q2, the
+second carrying the measurement that `sampler.py:185` never reaches the stored table;
+`tasks/heatmap-continuity-2026-09-07.md` STATUS and `:1061` for the two corrections; and
+`tasks/hc1b-stage2-brief.md` for the work itself.
