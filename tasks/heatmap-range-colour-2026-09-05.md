@@ -57,18 +57,35 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         never re-cuts the bins. **So range and smoothness do not trade against
         each other, and the recommendation is `TEX_ROWS` 8192 with `BAND_ROWS`
         4096, with 16384 rejected on headroom rather than on capability.**
-        ⛔ **NOTHING IS BUILT: no constant is changed and D549 is a
-        recommendation awaiting the operator.**
-LAST UPDATED: 2026-09-09 16:05Z, W10 answered by D546 and its one deferred
-question answered by **D549**, which reopens the width on measurement. The deploy
-is COMPLETE and verified, D527; the reseed capture ran on a holiday control,
-D524, and again on a live RTH book. The W10 row in
+        ⛔ **D549'S RUNG IS WITHDRAWN ON MY OWN MEASUREMENT, D553.** The residue
+        run it was gated on came back and refuted the recommendation rather than
+        confirming it: nothing in any product's book sits past 4,096 ticks, so
+        the 8192/4096 rung buys reach nobody uses, at +98.3 MB and the last
+        headroom the 16,384 ceiling has. **The lever that pays is the price per
+        row, which is free in memory.** GC's mod-2 skew decomposes to a single
+        level and its other eight residues split 21.1/21.2, so gold does not
+        combine; NQ's mod-4 concentration is uniform at 58.8 against 12.8/15.0/
+        13.3, so NQ does. Relative row height agrees from unrelated reasoning:
+        ES 0.00324% of mid per tick, GC 0.00225%, NQ 0.00084%. **The operator
+        went with the four-step recommendation, D553.** ✅ **STEP 1 IS BUILT:
+        ES emits 2,048 rows.** Producer-only, no client change, no memory:
+        `widenColumn` returns a column already at `BAND_ROWS` unchanged, so an
+        ES frame takes the pass-through branch GC and NQ already take. Coverage
+        97.9% to 100%. ⛔ **Step 2, NQ at 4 ticks per row, is NOT PLANNED and
+        needs a spec with a `## Premises` table first. Step 3, GC's quantum,
+        returns to the operator after 1 and 2 are live. `TEX_ROWS` stays 4,096.
+        NOTHING IS DEPLOYED.**
+LAST UPDATED: 2026-09-10, D549's rung withdrawn by **D553** and W6 step 1 built,
+red before green, with the global-widening mutant killed by the arm written for
+it. The deploy is COMPLETE and verified, D527; the reseed capture ran on a
+holiday control, D524, and again on a live RTH book. The W10 row in
 `tasks/post-deploy-measurements-2026-09-01.md` carries the coverage tables, the
 production `dropped` corroboration and the three rejected recovery paths; D549
 carries the device probe, the allocation test at all three rungs and the
-re-derive replay with its pre-09-07 control. **The live item is a decision, not
-work: the operator picks the rung.** Probe scripts and the mid series are
-archived under `docs/heatmap-snapshot-2026-09-09-rth/`.
+re-derive replay with its pre-09-07 control; **§B6.8 carries the residue
+measurement that withdrew it, with its control and its reproducer.** Probe
+scripts and the mid series are archived under
+`docs/heatmap-snapshot-2026-09-09-rth/`.
 DONE:
   - Located both mechanisms and measured them against production. `2c0de33e`.
   - Ledger entry 1.23 written to `docs/market-dynamics-ledger.md`. `08b0afd0`.
@@ -550,7 +567,45 @@ DONE:
     dropping the clamp rebuilds on all seven at 39.3 MB each, and keeping only its
     lower half costs three, which is the sharper result because it says the **upper**
     clamp is what makes it settle.
+  - **§B6.8 written: the residue measurement that withdrew D549's rung.** `80b2447b`,
+    with the reproducer SQL and wrapper carried in at `c5432aa4` before the scratchpad
+    probes were deleted. The control is in it: ES at 50.6/49.4 has no structure, which
+    is what says the GC and NQ readings are the instrument seeing something rather than
+    the instrument's own artefact.
+  - **D553 recorded, with the supersede marker on D549 and the ruling registered.**
+    `1e7d5235`. The row carries four rejected options, both self-corrections, and the
+    fact that **my own pre-registered criterion failed**: I had written that if GC did
+    not collapse onto a coarse residue, ship 8192/4096 for gold's sake. GC did not
+    collapse, so the criterion directed me to ship, and I recommended against shipping.
+    Per **D298** the reversal is mine on both sides, not the operator's.
+  - **W6 STEP 1 COMPLETE: ES emits 2,048 rows.** Red `08edf594`, green `f9c5f7e3`, on
+    `main`. One line in `src/booksmart/products/es.py`, and the stale "ES keeps the
+    1,024 default" comments in `gc.py` and `nq.py` corrected in the green commit.
+    - **the red state is real and is in git history**: the red commit touches only
+      `tests/`, and the run failed on `assert 1024 == 2048` in the arm written for it.
+    - **the control the ES arm used to be was rebuilt rather than lost.** With all
+      three products at 2,048 the three arms agree, so an implementation widening
+      every product at once satisfies all of them. A fourth arm takes one override
+      away with `dataclasses.replace` and asserts `ProductSpec`'s own default still
+      drops a level 900 ticks out. **Mutant: base default 1024 to 2048. Killed, and
+      killed by that arm alone with the three product arms passing**, which is the
+      sharper result, because it says the arm pins per-product and not width.
+    - gates on the final tree: `python -m pytest tests -q` **7,820 passed, 1 skipped,
+      26 deselected**, and `python -m ruff check --no-cache src scripts tests` clean.
+    - **no client change and no ordering hazard**, from `widenColumn.ts:34`: a column
+      already at `BAND_ROWS` returns unchanged, so ES joins the pass-through branch
+      GC and NQ have been taking since W5. The ring allocated 2,048 rows for ES
+      regardless, which is the first half of what refutes D514's cost reasoning.
 NEXT:
+  - ⛔ **W6 STEP 2, the NQ 4-tick quantum, IS NOT PLANNED.** It is architectural and
+    needs a spec with a `## Premises` table before any code (AGENTS.md, Plan first).
+    What it has to thread: a per-product `price_per_row` distinct from `tick_size`,
+    through the column header, the row-to-price map, `binIndex`/`baseTick`, the shader
+    row math, and the history cross-check at
+    `frontend/src/features/heatmap/chart/useChartHeatmap.ts:201`, which refuses a
+    history reply whose `tick_size` disagrees with the product facts. **Client ships
+    first**: `widenColumn` returns an over-wide column unchanged and `ring.write`
+    refuses it by name, so a producer moving ahead of the client renders NQ as nothing.
   - ✅ **DEPLOY COMPLETE. `a9698f44-dirty` is live, built 2026-09-07 06:28:59Z, on operator
     instruction. D527, and the ruling is in `tasks/operator-rulings.md` under 2026-09-07.**
     It shipped 32 commits over the Dockerfile-derived paths and 28 `frontend/` commits,
