@@ -2884,6 +2884,10 @@ so this is cheap to get wrong.
 
 **STATUS:** DONE. Delivered as an article, `Forty-Six Half Hours`,
 <https://claude.ai/code/artifact/e7a4b712-1c6b-4b47-8513-75a3ca03ae8a>. Market facts to ledger 8.56.
+**DONE:** `eeefe629` ledger 8.56 plus this block. Article republished the same day on operator
+feedback that the recommendations section needed formatting: the six items were a 2-column grid with
+three children, so auto-placement put each paragraph in the 40px number column instead of under its
+heading. Rebuilt as number / body / figure-panel, and each item now carries its own three figures.
 **NEXT:** nothing. H7 above is the only item left in this whole section.
 
 **Requested.** Divide the day into 30-minute slots and name the best ones to open trades, on the
