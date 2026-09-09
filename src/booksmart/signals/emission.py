@@ -46,6 +46,9 @@ class EmissionInputs:
     # Plan 2: populated by the orchestrator from the most recent unexpired
     # ALIGNED PRICE ONSET/REVERSAL (None when none armed).
     aligned_onset_direction: str | None = None
+    # The product's minimum-T1 distance in ticks, from the same locked
+    # ConstructionParams geometry builds the ladder from. 0 disables the check.
+    min_t1_ticks: int = 0
     # legacy | shadow | enforce, gating whether the H5-H11 rows and the P3/P4
     # penalties are disabled, observational or folded into this one decision. The
     # matrix is tasks/archetype-construction-build-sheet.md §1.3; None => legacy.
