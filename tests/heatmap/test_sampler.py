@@ -657,6 +657,72 @@ def test_coarse_mixed_window_sets_unconfirmed_and_not_unseeded() -> None:
     assert not column.flags & FLAG_UNSEEDED
 
 
+# The diverged fraction, HC1b stage 2. decode_column drops byte 37, so these
+# read the raw frame, which is also what heatmap_flag_survey.sql queries.
+
+
+def test_an_emitted_tier_frame_carries_the_diverged_fraction() -> None:
+    """HC1b stage 2. The share of OBSERVED sources that diverged."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    flags = 0
+    sampler = _sampler(book, extra_flags=lambda: flags)
+    out: list[tuple[bytes, int, int]] = []
+    for t in range(4):
+        flags = FLAG_DIVERGED if t == 2 else 0
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    frame = [f for f, _, k in out if k == 1][0]
+    assert decode_column(frame).source_count == 4
+    assert frame[37] == 64, "round(255 * 1 / 4)"
+
+
+def test_the_diverged_count_resets_with_the_bucket() -> None:
+    """HC1b stage 2. Per bucket, like sources and flags, never cumulative."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    flags = 0
+    sampler = _sampler(book, extra_flags=lambda: flags)
+    out: list[tuple[bytes, int, int]] = []
+    for t in range(8):
+        flags = FLAG_DIVERGED if t == 2 else 0
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    first, second = [f for f, _, k in out if k == 1]
+    assert first[37] == 64
+    assert second[37] == 0, "carried over from the first bucket"
+    assert decode_column(second).source_count == 4, "not merely an empty bucket"
+
+
+def test_a_single_diverged_source_in_a_thousand_still_reads_nonzero() -> None:
+    """HC1b stage 2. The floor is what makes an unset byte unambiguous, D538."""
+    book = _StubBook([(100.0, "BUY", 4)], bbo=_BBO(100.0, 100.0))
+    flags = 0
+    sampler = _sampler(book, interval_ms=1, extra_flags=lambda: flags)
+    out: list[tuple[bytes, int, int]] = []
+    for now_ms in range(1000):
+        flags = FLAG_DIVERGED if now_ms == 500 else 0
+        sampler.sample(now_ms, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    frame = [f for f, _, k in out if k == 0][0]
+    assert decode_column(frame).source_count == 1000
+    assert frame[37] == 1, "a bare round gives 0 at one in a thousand"
+
+
+def test_the_header_only_frame_carries_the_diverged_fraction() -> None:
+    """HC1b stage 2. encode_column has two pack sites and this is the other."""
+    book = _StubBook()  # no levels and no bbo, so no mid resolves
+    flags = 0
+    sampler = _sampler(book, extra_flags=lambda: flags)
+    out: list[tuple[bytes, int, int]] = []
+    for t in range(4):
+        flags = FLAG_DIVERGED if t == 2 else 0
+        sampler.sample(t * 1000, emit=lambda f, ts, k: out.append((f, ts, k)))
+
+    frame = [f for f, _, k in out if k == 1][0]
+    assert len(frame) == 40
+    assert decode_column(frame).flags & FLAG_NO_MID
+    assert frame[37] == 64
+
+
 # mid, scale_ref and the seed states
 
 
