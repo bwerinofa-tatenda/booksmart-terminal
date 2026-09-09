@@ -17,6 +17,7 @@ from booksmart.signals.emission import (
     EmissionInputs,
     EmissionParams,
     decide_emission,
+    snapshot_inputs,
 )
 
 P = EmissionParams()
@@ -331,6 +332,82 @@ def test_h4_ties_allowed_monotone():
     # equal adjacent targets (front-run clamp) are allowed.
     d = _d(_inp(sig_type="LONG", entry=100.0, stop=95.0, targets=[110.0, 110.0, 112.0]))
     assert d.gates["H4"] == "PASS"
+
+
+def test_h4_rejects_a_ladder_the_min_t1_floor_lifted_off_1r():
+    """Signal 506 verbatim: GC LONG, R = 3 ticks against a 30-tick floor.
+
+    The rungs come back 3 ticks apart and 30 ticks from entry, labelled 1R/2R/3R
+    while sitting 10R/11R/12R away, because the floor lifts T1 and monotonicity
+    then drags the rest along at one risk-unit each. D548 (b) rejects it.
+    """
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4462.1,
+            stop=4461.8,
+            targets=[4465.1, 4465.4, 4465.7],
+            live_price=4462.1,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "FAIL"
+    assert d.primary_reason == "H4_RISK_UNDER_MIN_T1"
+
+
+def test_h4_passes_when_risk_is_exactly_the_floor():
+    """The same signal with a 30-tick stop: the floor touches without binding.
+
+    T1 is a true 1R, so there is nothing to reject. This is the arm that
+    separates `<` from `<=`, and the only one that pins the threshold at all.
+    """
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4462.1,
+            stop=4459.1,
+            targets=[4465.1, 4468.1, 4471.1],
+            live_price=4462.1,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "PASS"
+
+
+def test_h4_floor_is_inert_when_the_product_declares_no_minimum():
+    """The identical 3-tick stop passes once min_t1_ticks is left at its default.
+
+    Pins the fail-open direction, so a caller that never wires the parameter
+    cannot start suppressing signals without anyone changing the gate.
+    """
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4462.1,
+            stop=4461.8,
+            targets=[4465.1, 4465.4, 4465.7],
+            live_price=4462.1,
+            tick_size=0.10,
+        )
+    )
+    assert d.gates["H4"] == "PASS"
+
+
+def test_the_snapshot_carries_the_geometry_a_gated_attempt_would_lose():
+    """D545: a suppression nothing recorded cannot be reviewed afterwards.
+
+    A gated attempt writes no signal row, so entry, stop and targets survive
+    only on the decision snapshot. Measured 2026-09-10: of the 80 attempts
+    carrying a decision_json since 2026-09-01, none mentions entry at all.
+    """
+    snap = snapshot_inputs(
+        _inp(entry=4462.1, stop=4461.8, targets=[4465.1, 4465.4, 4465.7])
+    )
+    assert snap["entry"] == 4462.1
+    assert snap["stop"] == 4461.8
+    assert snap["targets"] == [4465.1, 4465.4, 4465.7]
 
 
 def test_b1_corroborated_opposition_blocks():
