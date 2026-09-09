@@ -167,67 +167,67 @@ class ContractCalendar:
         holidays = self._get_us_holidays(d.year)
         return d not in holidays
 
-    def _get_us_holidays(self, year: int) -> set[date]:
-        """Get US market holidays for a given year.
+    def _get_us_holidays(self, year: int) -> dict[date, str]:
+        """Get US market holidays for a given year, with canonical names.
 
         Simplified set of major holidays. For production, use pandas_market_calendars.
         """
-        holidays = set()
+        holidays: dict[date, str] = {}
 
         # New Year's Day (observed)
         nyd = date(year, 1, 1)
         if nyd.weekday() == 6:  # Sunday
-            holidays.add(date(year, 1, 2))
+            holidays[date(year, 1, 2)] = "New Year's Day"
         elif nyd.weekday() == 5:  # Saturday
-            holidays.add(date(year - 1, 12, 31))
+            holidays[date(year - 1, 12, 31)] = "New Year's Day"
         else:
-            holidays.add(nyd)
+            holidays[nyd] = "New Year's Day"
 
         # MLK Day - 3rd Monday of January
-        holidays.add(self._nth_weekday(year, 1, 0, 3))
+        holidays[self._nth_weekday(year, 1, 0, 3)] = "Martin Luther King Jr. Day"
 
         # Presidents Day - 3rd Monday of February
-        holidays.add(self._nth_weekday(year, 2, 0, 3))
+        holidays[self._nth_weekday(year, 2, 0, 3)] = "Presidents' Day"
 
         # Good Friday (approximate - 2 days before Easter Sunday)
         easter = self._easter_sunday(year)
-        holidays.add(easter - timedelta(days=2))
+        holidays[easter - timedelta(days=2)] = "Good Friday"
 
         # Memorial Day - last Monday of May
-        holidays.add(self._last_weekday(year, 5, 0))
+        holidays[self._last_weekday(year, 5, 0)] = "Memorial Day"
 
         # Juneteenth (observed) - June 19
         juneteenth = date(year, 6, 19)
         if juneteenth.weekday() == 6:
-            holidays.add(date(year, 6, 20))
+            holidays[date(year, 6, 20)] = "Juneteenth National Independence Day"
         elif juneteenth.weekday() == 5:
-            holidays.add(date(year, 6, 18))
+            holidays[date(year, 6, 18)] = "Juneteenth National Independence Day"
         else:
-            holidays.add(juneteenth)
+            holidays[juneteenth] = "Juneteenth National Independence Day"
 
         # Independence Day (observed)
         july4 = date(year, 7, 4)
         if july4.weekday() == 6:
-            holidays.add(date(year, 7, 5))
+            holidays[date(year, 7, 5)] = "Independence Day (Observed)"
         elif july4.weekday() == 5:
-            holidays.add(date(year, 7, 3))
+            holidays[date(year, 7, 3)] = "Independence Day (Observed)"
         else:
-            holidays.add(july4)
+            holidays[july4] = "Independence Day"
 
         # Labor Day - 1st Monday of September
-        holidays.add(self._nth_weekday(year, 9, 0, 1))
+        holidays[self._nth_weekday(year, 9, 0, 1)] = "Labor Day"
 
         # Thanksgiving - 4th Thursday of November
-        holidays.add(self._nth_weekday(year, 11, 3, 4))
+        holidays[self._nth_weekday(year, 11, 3, 4)] = "Thanksgiving"
 
         # Christmas (observed)
         xmas = date(year, 12, 25)
         if xmas.weekday() == 6:
-            holidays.add(date(year, 12, 26))
+            holidays[date(year, 12, 26)] = "Christmas Day"
         elif xmas.weekday() == 5:
-            holidays.add(date(year, 12, 24))
+            holidays[date(year, 12, 24)] = "Christmas Day"
         else:
-            holidays.add(xmas)
+            holidays[xmas] = "Christmas Day"
 
         return holidays
 

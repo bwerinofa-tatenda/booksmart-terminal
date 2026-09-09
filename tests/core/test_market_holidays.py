@@ -3,14 +3,14 @@
 from datetime import date
 
 import pytest
+
+from booksmart.core.contract_calendar import GCContractCalendar
 from booksmart.core.market_holidays import (
     CALENDAR_HORIZON_END,
     HolidaySemantics,
     resolve_holiday,
     validate_coverage,
 )
-
-from booksmart.core.contract_calendar import GCContractCalendar
 
 
 @pytest.mark.small
