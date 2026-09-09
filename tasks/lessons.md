@@ -9166,3 +9166,76 @@ step rather than merely separate from it.
 Related: [[feedback-no-claim-without-a-command]], [[plan-cannot-overrule-a-measurement]],
 [[feedback-deferred-evaluations-get-a-row]].
 
+## 2026-09-09 - A recorded reproduction command must be re-run after its siblings exist
+
+An implementer built the mech-directive golden in three files: a capture script, the JSON it
+generates, and one test. The script reaches the pinned inputs by exec'ing the test module to read
+its `GRID`. The test, added in the same commit, reads the golden at import time. So the script can
+no longer run from a clean state: it dies with `FileNotFoundError` on the very file it exists to
+create, which makes the `_meta.capture_command` stored inside the artifact a command that fails.
+
+🔑 **The single run hid it, and the reason generalises past git and past Python: the build ORDER is
+not the final STATE.** The capture ran at 14:48, the test was written after it, and nothing re-ran
+the capture afterwards. Every gate passed, because every gate reads the finished tree and the defect
+only appears when you start from an unfinished one. Three green gates, a clean ruff and 7,814
+passing tests all agreed, and none of them could see it.
+
+**The check is one command and it costs nothing: delete the generated artifact and run the recorded
+command again, from the finished tree.** Here that also paid a second dividend for free. The plan
+asserted `synthesize_directive` is deterministic from the module's import list (P64: `dataclasses`
+plus `contract`, no clock, no I/O, no random), which is a mechanism claim nobody had measured.
+Regenerating returned 23 cases identical to the committed ones with only `_meta.captured_at`
+differing, so the mechanism claim became a measured one in the same breath as the bug.
+
+⚠️ **Note where the implementer did NOT fail, because the prediction was wrong.** The model was
+graded weak on reading a codebase rather than a brief, so the review was aimed at invented patterns.
+It invented none: `sys.path.insert(0, ... / "src")` matches about twenty scripts here and
+`importlib.util.spec_from_file_location` matches `scripts/probe_esnq_options.py:36`. It also ran the
+precondition's positive control unprompted. The defect was an interaction between two files it wrote
+correctly, which is precisely the class a per-file review does not see. **Aim the review at the
+predicted weakness, then look somewhere else as well.**
+
+The other half is a reporting lesson. Its report claimed `digest_text` was absent from the file and
+`directive_block` present in all 23 cases, and those are the two things this step's plan is most
+emphatic about. Neither was measured: the command that would have printed the field set died on a
+PowerShell quoting error, and the replacement printed only the key count and `_meta`. The claims
+were true, verified afterwards, but they were true by reading. **A subagent's report is a hypothesis
+with a good prior, and the claims to re-run are the ones its own transcript shows it failed to run.**
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[positive-control-can-be-the-defect]], [[opencode-as-implementer]].
+
+## 2026-09-09 - A stale .git/sequencer blocks every cherry-pick and rebase in that worktree
+
+Merging step 0 back hit `error: cherry-pick is already in progress` on a tree where no cherry-pick
+was running. `.git/sequencer` held an abandoned one from **the previous day at 15:11:55Z**, and it
+blocks `cherry-pick`, `rebase` and `revert` in that worktree until cleared. Two sessions share this
+tree, so the first read has to be "is this someone's live work" and not "clear it".
+
+**Three checks settle that, in order, and all three are cheap.** `CHERRY_PICK_HEAD` absent means
+nothing is stopped mid-conflict, so no resolution is in flight. `git branch --contains` on each
+queued commit says whether the work is reachable at all. And the one that actually closed it:
+`.git/sequencer/head` names the base the operation started from, so compare the queued SUBJECTS
+against the branches sitting on that same base. Here all five queued SHAs were on no branch, while
+`hc1b-stage1` carried the identical five subjects in identical order on the identical base, so the
+work had been re-landed and the queued SHAs were superseded duplicates.
+
+🔑 **`--quit` and `--abort` are not two spellings of the same thing.** `--quit` forgets the operation
+and moves neither HEAD nor the index nor the working tree; `--abort` resets to the pre-operation
+state, which on a shared tree can discard another session's work. Copy the three files in
+`.git/sequencer` somewhere first, which makes `--quit` fully reversible, and confirm HEAD is
+unchanged afterwards rather than assuming it.
+
+⚠️ **`.git/sequencer` is PER-WORKTREE, so it belongs to whoever holds the main tree.** A linked
+worktree keeps its own under `.git/worktrees/<name>/`, which is why a stale one here was invisible
+from the other four worktrees on this repo and why clearing it touched none of them.
+
+**And cherry-pick was the wrong tool here regardless**: it refuses outright while the other session
+holds staged files, whatever the pathspec, because it wants a clean index and not merely clean
+paths. The pattern that works on this tree is the one the two-sessions rule already prescribes,
+`git checkout <sha> -- <paths>` then `git commit --only -- <paths>`, which reproduced both commits
+with content verified identical by an empty `git diff --numstat mc-step0 HEAD --` over those paths
+against a positive control of the same command with no pathspec returning 9 lines.
+
+Related: [[two-sessions-one-working-tree]], [[main-branch-authoritative]].
+
