@@ -167,7 +167,8 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 3 is REJECTED and rev 4 is NOT started. All fourteen items of
+STATUS: rev 3 is REJECTED and **rev 4 is IN PROGRESS in the orchestrating session**. All fourteen
+        items of
         `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, section "Rev 3 scope,
         in order", are done and ticked below, plus that document's one open item.
         ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it.
@@ -184,6 +185,36 @@ STATUS: rev 3 is REJECTED and rev 4 is NOT started. All fourteen items of
         and rev 2 each had two models; this round had one, because leg B died on the
         Fable account limit with zero findings. Three rounds, three rejections, so a
         fourth is the pattern rather than a formality.
+REV 4 ITEMS: ⏳ **IN PROGRESS. Every box below is a finding from
+             `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`), whose line
+             numbers resolve against `08dd02c4` and NOT against the working copy.**
+             Tick a box in the SAME commit as the edit it describes, so an interruption
+             resumes on the first unticked line rather than on a re-read of the report.
+             ⚠️ **An unticked box is NOT the same as a box nobody looked at**: a finding
+             examined and deliberately not actioned gets its own note under the box,
+             because rev 3 was rejected partly for closure labels that could not be
+             checked.
+             [ ] F8  BLOCKER step 10's `Dnnn` allocator: read the MAXIMUM, not the tail
+             [ ] F9  BLOCKER step 1's `python -c`: swap the quote classes
+             [ ] F3  MAJOR   step 7's mutation pass: give it a command, `PYTHONPATH`,
+                             and an expected output separating a kill from a
+                             collection error; make the killer column resolvable
+             [ ] F7  MAJOR   step 11b's flag verify: `foreach` over all three
+                             containers, and a labelled `.Count` so silence is not a pass
+             [ ] F1  MINOR   step 1a's "with nothing added", and O4-13's
+                             "by construction" that rests on it
+             [ ] F2  MINOR   step 5's `<n>` enumeration: six tests, and the sixth
+                             `test_live_delivery.py` arm
+             [ ] F4  MINOR   step 3's "three files" row label against its own "four"
+             [ ] F5  MINOR   the rev 3 changelog's `Annn` labels: A22, A23, A24,
+                             A26 and A30
+             [ ] F6  MINOR   W2.5's surviving "sub-second", withdrawn in 5.3
+             [ ] F10 MINOR   5.4 route 1's `grep | sed` in a `powershell` fence
+             [ ] ⛔ **RUN ALL 43 POWERSHELL BLOCKS.** This is not a finding and it is
+                    the highest-yield item on the list. Both of rev 3's blockers were
+                    commands nobody had executed, and F8 was byte identical in rev 2,
+                    so it passed two full councils and a cold read. Reading does not
+                    find this class. Record the result per block.
 REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    O4-4 body, docstring and scan-limit prose; step 3b is now NINE
                    arms (arm 7 restated, 8 and 9 are a boundary pair); T0's row;
