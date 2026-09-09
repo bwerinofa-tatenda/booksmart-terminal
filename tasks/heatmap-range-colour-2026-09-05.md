@@ -3166,6 +3166,21 @@ The instrument is the shipped one, `scripts/heatmap_band_distance.py`, with only
 varied, over a fresh pull of every tier-4 frame from `public.heatmap_columns` (6,228 rows,
 2,076 per instrument, 2026-09-02 to 2026-09-09).
 
+The pull, and the wrapper, so this is re-runnable without the scratchpad:
+
+```sql
+select instrument || '|' || (extract(epoch from ts)*1000)::bigint || '|' || encode(frame,'hex')
+from public.heatmap_columns where tier=4 order by instrument, ts;
+```
+
+```python
+# residue_moduli.py - imports the shipped instrument, varies MODULI and nothing else.
+import sys; sys.path.insert(0, "scripts")
+import heatmap_band_distance as hbd
+hbd.MODULI = (2, 4, 5, 10)          # 2 and 4 are the candidate row spans; 5 and 10
+sys.exit(hbd.main(sys.argv[1], 256))  # give GC's whole-dollar structure a denominator
+```
+
 **The control holds**, which is what makes the new moduli readable. Re-running a statistic
 measured on 2026-09-06 over a window shifted three days reproduces it: GC `tick % 10 == 0`
 reads **44.5%** against 45.1%, NQ `tick % 4 == 0` reads **58.8%** against 59.8%, and NQ's
