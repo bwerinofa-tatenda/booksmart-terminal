@@ -169,12 +169,14 @@ STATUS: rev 3 COMPLETE and UNDER REVIEW. All fourteen items of
         in order", are done and ticked below, plus that document's one open item.
         ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it;
         this file is now rev 3, so the file itself is the thing to implement.
-        ⚠️ **Rev 3 has no verdict yet.** TWO legs are RUNNING as a council, Opus 5 at
-        `max` and Fable 5.1 at `xhigh`, both dispatched 2026-09-09 and recorded with
-        their report paths in NEXT item 1 below; read that field before doing anything
-        with this plan. Rev 1 and rev 2 were each rejected by a council, so a third round
-        is the pattern rather than a formality. What is NOT in doubt is that rev 2 may
-        not be used.
+        ⚠️ **Rev 3 has no verdict, and the council is DOWN TO ONE LEG.** Leg A, Opus 5 at
+        `max`, is running. Leg B, Fable 5.1 at `xhigh`, was KILLED by the Fable account
+        limit on 2026-09-09 having confirmed **zero findings**, so it is a launched leg
+        that produced no review, not a leg whose findings are pending. Both are recorded
+        with their report paths in NEXT item 1 below; read that field before doing
+        anything with this plan. Rev 1 and rev 2 were each rejected by a council, so a
+        third round is the pattern rather than a formality. What is NOT in doubt is that
+        rev 2 may not be used.
 REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    O4-4 body, docstring and scan-limit prose; step 3b is now NINE
                    arms (arm 7 restated, 8 and 9 are a boundary pair); T0's row;
@@ -329,11 +331,11 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    R at 16. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, the second review dispatch. Rev 3's own text is unchanged since
-              `08dd02c4`; the last two edits touch the STATUS block alone. They log both council
-              legs in NEXT item 1, correct rev 2's recovery address in DONE from `08dd02c4^` to
-              `532d8516`, and close OPEN's composition question on the operator's authorisation of
-              the Fable leg. Before that, the whole file is rev 3 and
+LAST UPDATED: 2026-09-09, leg B's death on the Fable account limit. Rev 3's own text is unchanged
+              since `08dd02c4`; every edit after it touches the STATUS block alone. They log both
+              council legs in NEXT item 1 and then leg B's kill with zero findings, correct rev 2's
+              recovery address in DONE from `08dd02c4^` to `532d8516`, and reopen OPEN on the
+              second-leg question. Before that, the whole file is rev 3 and
               on disk. In order: the rev 3 header, the two-round
               review table, the fourteen-item rev 3 changelog, the rev 2 changelog kept as
               history, the ten-item rev 1 adjudication map, the four-rulings box,
@@ -387,6 +389,30 @@ NEXT: two things, and the FIRST is running right now.
          | report | `docs/o4-plan-rev3-review-opus-2026-09-09.md` | `docs/o4-plan-rev3-review-fable-2026-09-09.md` |
          | brief | `tasks/o4-rev3-review-brief.md` | that file PLUS `tasks/o4-rev3-review-brief-fable.md` |
          | brief committed at | `deb804a4` | `122fc9f9` |
+         | state | ⏳ RUNNING | ⛔ **DEAD, zero findings** |
+
+         ⛔ **LEG B WAS KILLED BY THE FABLE ACCOUNT LIMIT, 2026-09-09, and it confirmed NOTHING.**
+         HTTP 429, *"You've reached your Fable limit"*, request `req_011Cet5iH46dPHKVKXUy7w4j`. Its
+         report is on disk at 45 lines and is a STATUS block with three empty finding sections; its
+         last message says it had read plan lines 1601 to 3400. **So there is nothing to continue
+         FROM**, and the operator's standing allowance to *"continue from where it left off with
+         opus max"* has no left-off point here: any replacement is a fresh dispatch that re-reads
+         the plan from the start.
+         ✅ **What the dead leg does establish, and it is worth keeping**: the brief worked. It ran
+         the D484 three-part probe and found Bash dead in both halves independently; it caught that
+         `git log --oneline -1 -- tasks/o4-reemission-split-plan.md` named `21d84ff7` rather than
+         the `d11efcf1`/`08dd02c4` its brief expected, and correctly kept reviewing `08dd02c4` via
+         `git show` rather than reading the drifted working copy.
+         ⚠️ **A replacement leg on Opus 5 at `max` satisfies that allowance and does NOT restore
+         what leg B was bought for.** The operator authorised Fable after an ask that framed the
+         second leg's value as **decorrelation, not depth**; two legs in one family share their
+         priors and their blind spots, which is the argument `.claude/agents/opus-reviewer.md`
+         already encodes for a two-MODEL council. Codex is the decorrelating substitute and it is
+         **measured alive**: `codex --version` is `codex-cli 0.153.4`, and
+         `codex exec --model gpt-6-astra -c model_reasoning_effort=low` returned
+         `COUNCIL_LEG_ALIVE` at exit 0 for 18,221 tokens on 2026-09-09. It bills to the ChatGPT
+         account rather than the Claude quota. It needs the operator's word, because the
+         authorisation of 2026-09-08 was spent on the rev 2 round.
 
          The four facts a resume cannot re-derive, common to both:
          - **Report paths**: the two above, un-ignored in `.gitignore` BEFORE each dispatch and each
@@ -436,10 +462,17 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: one thing, and it is outside the plan rather than in it. **Rev 3 has no verdict**: two legs
-      are running as a council, per the STATUS block and NEXT item 1, and until they report, rev 3
-      stands exactly where rev 2 stood before its own council. The composition question that sat
-      here is CLOSED: the operator authorised the Fable leg on 2026-09-09, and no Codex leg runs.
+OPEN: two things, and both are outside the plan rather than in it. **Rev 3 has no verdict**: one
+      leg is running and the second is dead, per the STATUS block and NEXT item 1, and until leg A
+      reports, rev 3 stands exactly where rev 2 stood before its own council. And **the second leg
+      is unresolved again**, which is a REOPENING rather than a new question: the operator settled
+      it on 2026-09-09 by authorising Fable, the Fable account limit then killed that leg with zero
+      findings, and the standing allowance to continue on Opus 5 at `max` restores a second leg
+      without restoring the decorrelation the first answer was buying. The measured options are a
+      Codex leg on `gpt-6-astra`, which is a different family and is probed alive, or an Opus leg
+      at `max`, which is already authorised, or waiting for the Fable quota, or accepting a single
+      strong leg under D252. ⚠️ **If it ends as one leg, the verdict says SINGLE LEG and is never
+      read later as a council.**
       Four things are deferred INTO the plan by design and are NOT gaps in it. The `Dnnn` number is
       allocated in `docs/work-inventory.md` at step 10 and nowhere earlier. P67, P68 and P99 are
       measurements the rev 2 leg could not re-run and are re-run by steps 0c, 8 and 13, and P70 is
