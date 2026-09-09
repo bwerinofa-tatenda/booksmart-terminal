@@ -832,6 +832,51 @@ def _signal_update_broadcast_suppressed(event, broadcast_low: bool) -> bool:
     return str(getattr(event, "confidence", "") or "").upper() == "LOW"
 
 
+async def _persist_and_deliver_live_signal(
+    signal: dict,
+    *,
+    bot,
+    ai_config,
+    snapshot,
+    slot_at,
+) -> str:
+    """Persist a live specialist signal and broadcast it unless a gate withholds it.
+
+    Returns:
+        "delivered" or "withheld_low".
+    """
+    from .signals.repository import save_signal as _save_signal
+
+    signal["specialist_live"] = True
+    signal["specialist_cycle_id"] = snapshot.cycle_id
+    signal["specialist_panel_id"] = snapshot.panel_id
+    signal["specialist_source_killzone"] = snapshot.source_killzone
+    signal["specialist_bias_generated_at"] = snapshot.generated_at.isoformat()
+    try:
+        signal_id = await _save_signal(signal)
+        logger.info(
+            "Specialist live signal persisted: id=%d type=%s slot=%s cycle_id=%s",
+            signal_id,
+            signal.get("signal_type", ""),
+            slot_at.isoformat(),
+            snapshot.cycle_id,
+        )
+    except Exception:
+        logger.exception(
+            "Failed to persist specialist live signal for slot %s",
+            slot_at.isoformat(),
+        )
+
+    if _low_tier_broadcast_suppressed(signal, ai_config.broadcast_low_signals):
+        logger.info(
+            "LOW-tier signal id=%s not broadcast (AI_BROADCAST_LOW_SIGNALS off)",
+            signal.get("id"),
+        )
+        return "withheld_low"
+    await bot.broadcast_signal(signal)
+    return "delivered"
+
+
 async def _record_specialist_live_pipeline_skip(
     *,
     instrument: str,
@@ -5667,7 +5712,6 @@ async def main() -> None:
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
         from .monitoring.service import FEED_STALE_THRESHOLD_SECONDS
-        from .signals.repository import save_signal as _save_signal
 
         interval_seconds = ai_config.signal_interval_seconds
         next_due = _next_utc_interval_boundary(
@@ -5796,35 +5840,13 @@ async def main() -> None:
                     label=snapshot.source_killzone,
                 )
 
-                signal["specialist_live"] = True
-                signal["specialist_cycle_id"] = snapshot.cycle_id
-                signal["specialist_panel_id"] = snapshot.panel_id
-                signal["specialist_source_killzone"] = snapshot.source_killzone
-                signal["specialist_bias_generated_at"] = snapshot.generated_at.isoformat()
-                try:
-                    signal_id = await _save_signal(signal)
-                    logger.info(
-                        "Specialist live signal persisted: id=%d type=%s slot=%s cycle_id=%s",
-                        signal_id,
-                        signal.get("signal_type", ""),
-                        slot_at.isoformat(),
-                        snapshot.cycle_id,
-                    )
-                except Exception:
-                    logger.exception(
-                        "Failed to persist specialist live signal for slot %s",
-                        slot_at.isoformat(),
-                    )
-
-                if _low_tier_broadcast_suppressed(
-                    signal, ai_config.broadcast_low_signals
-                ):
-                    logger.info(
-                        "LOW-tier signal id=%s not broadcast (AI_BROADCAST_LOW_SIGNALS off)",
-                        signal.get("id"),
-                    )
-                else:
-                    await bot.broadcast_signal(signal)
+                await _persist_and_deliver_live_signal(
+                    signal,
+                    bot=bot,
+                    ai_config=ai_config,
+                    snapshot=snapshot,
+                    slot_at=slot_at,
+                )
             except Exception:
                 logger.exception("Error in specialist live signal loop")
 

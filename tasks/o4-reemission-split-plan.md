@@ -1312,8 +1312,12 @@ OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned AC
       step 4e, which gives both branches. And the **coverage** of the new rule, meaning how often
       `directive_run_start` raises or `bd_ready()` is false at emission time, is unmeasured before
       deploy by construction: nothing in §2 can measure it, step 12's `class` column is the first
-      read, and step 13's `unknown` count is the standing instrument. That is why step 13's
-      "expected 0" is a claim about agreement and not about coverage.
+       read, and step 13's `unknown` count is the standing instrument. That is why step 13's
+       "expected 0" is a claim about agreement and not about coverage.
+       IMPL-DONE: step 1 <sha-step-1> (prefactor; verify: specialist_live_true=1,
+       delivery_fn=2, save_signal_import=1, save_signal_total=2, defs 1 calls 1,
+       ruff clean, suite 7814 passed / 1 skipped / 26 deselected, same as step 0a).
+       IMPL-NEXT: step 2 tripwires in tests/test_specialist_live_runtime.py.
 ```
 
 ## 0. The implementer contract
