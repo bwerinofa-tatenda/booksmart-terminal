@@ -14,7 +14,8 @@ was wrong. Step numbers from 6 onward all shifted by one against revision 3.
 
 ```
 STATUS: revision 4 was REJECTED by both council legs, independently and blind, on 14 consolidated blockers. REVISION 5 IS COMPLETE. All 14 blockers are closed in parts 1 to 8, every solo item is closed in parts 9 and 10, and both self-checks are run and closed in part 11. Both self-checks returned findings and both sets are applied: the self-diff found three stale summary sections a step-level check cannot see (1.1, 1.3, 5.1), and P21's re-derivation found the plan had contradicted its own P17b for four revisions, which left the headline ratio unguarded on a zero-volume chain and is now a rule change at 3.9 and step 7. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
-LAST UPDATED: 2026-09-09, on closing revision 5's two self-checks and the zero-volume gate half they found
+LAST UPDATED: 2026-09-09, on recording that D543 shifted every `options/engine.py` line number this plan cites, and that step 7's gate now has to read a null `oi_coverage`
+⛔ REVISION 5 IS UNCHANGED BY THAT UPDATE. Two edits landed on this file after revision 5 closed and NEITHER is a revision-6 item: a measured line-shift rule above the premises table (add 2 below the OI seed, subtract 1 inside and after it, caused by `3dce5545`), and a correction to step 7's aside about the `oi_coverage` fix, which was written as "one line" and belonging elsewhere and is now GATED ON THIS STEP. The plan's steps, gates, tests and thresholds are untouched.
 AUTHOR: revisions 3 and 4 are the main session's, not a planner subagent's. Reason in 0.3 below, and it is a finding rather than a convenience.
 TOOLS: shell available and exercised this revision (ls, grep, git, psql through the sanctioned PowerShell docker exec path). Revision 2's "NO SHELL" line was true of that run only; it is kept in 0.3 because the CAUSE turned out to be structural.
 DONE:
@@ -268,6 +269,21 @@ means a command was run this session and its output read. **mechanism** means th
 says so. **observed** means it was seen in output that was not a controlled measurement.
 
 An inference drawn from a measurement is a separate row and does not inherit the measurement's label.
+
+⛔ **EVERY `options/engine.py` LINE NUMBER IN THIS FILE IS OFF BY A KNOWN AMOUNT AS OF `3dce5545`,
+and the shift is not uniform, so read the rule rather than adding a constant.** D543 deleted the OI
+seed's staleness guard and added a comment above `HYDRATE_MAX_AGE`, which moves the file in two
+directions at once. **Below the seed, ADD 2. Inside and after `seed_oi_baseline`, SUBTRACT 1.**
+Measured on the current file rather than computed: `HYDRATE_MAX_AGE` 50 to 52, the pass-1 comment
+450 to 452, `oi_coverage = oi_weight_total / ...` 542 to **544**, `async def seed_oi_baseline` 1054
+to 1056, and `def _pipeline_due` 1190 to **1189**. So P13's `:542` is `:544`, P12's `:458-490` is
+`:460-492`, and the step-6 anchors at `:1197-1203` and `:1304-1306` are one lower.
+🔑 **The numbers were never the anchor and must not become one.** Every step in section 4 anchors an
+edit on QUOTED SOURCE TEXT, which is what survives this; the numbers corroborate for a reviewer.
+AGENTS.md says the same thing in general terms, and this is the case it was written for.
+⚠️ **This block is NOT a work item and the numbers below are deliberately left as written**, because
+30 hand-edited citations is a worse risk than one measured rule, and the plan is paused. If the
+operator wants them rewritten, that is one pass with the rule above.
 
 | # | claim | label | evidence | date |
 |---|---|---|---|---|
@@ -1990,9 +2006,16 @@ already made to the side it was not applied to.
 ⚠️ **The gate survives P21f; its REASON STRING does not.** `oi_coverage` returns 0.0 both for a real
 open-interest outage on a traded chain and for a chain with nothing to measure at all (P21e), so
 muting is correct either way, and a reason naming "coverage 0.000" cannot say which case it saw. Do
-not try to repair that here by recomputing coverage. The ambiguity lives in the engine's metric, the
-fix is one line at `engine.py:542`, and it belongs to the GC diagnosis that owns it, not to this
-plan.
+not try to repair that here by recomputing coverage. The ambiguity lives in the engine's metric, at
+`engine.py:544`, and the fix belongs to the GC diagnosis that owns it rather than to this plan.
+⛔ **Corrected 2026-09-09, and the correction runs the OTHER WAY from what this paragraph assumed:
+the engine fix is now GATED ON THIS STEP rather than merely separate from it.** It read "the fix is
+one line", which was my own unmeasured estimate and is wrong; the real change emits `None` from
+`engine.py:544` and needs guards at `engine.py:822`, `:933` and `ai/prompt_builder.py:1796`. **A
+`None` reaching this step's gate makes `oi_coverage < LEDGER_OI_AVAILABILITY_THRESHOLD` raise
+`TypeError`.** So whoever implements step 7 writes the gate to treat a null coverage as unavailable,
+in the same shape as the zero-volume half, and the engine fix lands after that. D543 carries the
+gate; `tasks/gc-oi-dark-2026-09-08.md` carries the design.
 
 **The gated quantity is defined, and revision 3 left it undefined.** It is the engine's own
 `oi_coverage` value, **passed into the ledger function** by the step 5 call site. Do not recompute it.
