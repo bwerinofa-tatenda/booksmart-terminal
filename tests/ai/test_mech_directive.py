@@ -1482,16 +1482,22 @@ _GOLDEN_PATH = (
     / "mech_directive_golden_df7beb31.json"
 )
 
-with open(_GOLDEN_PATH, encoding="utf-8") as _golden_file:
-    _GOLDEN = json.load(_golden_file)
+# Tolerant at import so capture_mech_directive_golden.py can exec this module
+# to reach GRID while the fixture does not exist yet. Absence is never silent:
+# it collects as the one failing case below rather than as zero cases.
+_GOLDEN = (
+    json.loads(_GOLDEN_PATH.read_text(encoding="utf-8")) if _GOLDEN_PATH.exists() else {}
+)
+_GOLDEN_CASES = sorted(k for k in _GOLDEN if k != "_meta") or ["<fixture-missing>"]
 
 
 @pytest.mark.small
-@pytest.mark.parametrize("name", sorted(k for k in _GOLDEN if k != "_meta"))
+@pytest.mark.parametrize("name", _GOLDEN_CASES)
 def test_grid_matches_the_captured_golden(name):
     # Prospective oracle only: captured from this same code, so green today
     # says json round-trips. It turns load-bearing when a later step moves a
     # decision field in both arms of the within-tree comparison at once.
+    assert _GOLDEN, f"golden fixture missing at {_GOLDEN_PATH}"
     by_name = {case_name: (inputs, carry) for case_name, inputs, carry in GRID}
     assert name in by_name, f"golden case {name!r} has no GRID case"
     inputs, carry = by_name[name]
