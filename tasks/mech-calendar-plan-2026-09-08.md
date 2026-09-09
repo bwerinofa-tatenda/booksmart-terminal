@@ -13,8 +13,8 @@ text kept beside it rather than deleted, so a reader can see what the plan used 
 was wrong. Step numbers from 6 onward all shifted by one against revision 3.
 
 ```
-STATUS: revision 4 was REJECTED by both council legs, independently and blind, on 14 consolidated blockers. Revision 5 is IN PROGRESS, ALL 14 BLOCKERS ARE CLOSED in parts 1 to 8, and solo items M2 and M6 are closed in part 9. What is left is three solo items, the self-diff against a88d3f22 and P21's re-derivation, none of which is a blocker. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
-LAST UPDATED: 2026-09-09, on closing solo items M2 and M6
+STATUS: revision 4 was REJECTED by both council legs, independently and blind, on 14 consolidated blockers. Revision 5 is IN PROGRESS, ALL 14 BLOCKERS ARE CLOSED in parts 1 to 8, and EVERY solo item is closed in parts 9 and 10. What is left is the two checks the revision runs on ITSELF: the self-diff against a88d3f22 and P21's re-derivation. Neither is a blocker and neither can change one. NO CODE WRITTEN. The operator's stop still holds at the first code commit.
+LAST UPDATED: 2026-09-09, on cutting the AM SETTLED line and closing the last three solo items
 AUTHOR: revisions 3 and 4 are the main session's, not a planner subagent's. Reason in 0.3 below, and it is a finding rather than a convenience.
 TOOLS: shell available and exercised this revision (ls, grep, git, psql through the sanctioned PowerShell docker exec path). Revision 2's "NO SHELL" line was true of that run only; it is kept in 0.3 because the CAUSE turned out to be structural.
 DONE:
@@ -35,7 +35,8 @@ DONE:
   - revision 5 part 7: NEW STEP 0 WRITTEN, closing blocker 9, which both legs found. Criterion 5 and step 11 test 1 both said "identical to df7beb31" and NOTHING in revisions 1 to 4 captured anything at df7beb31: no fixture, no step, no file. Their named substitute, step 9's test 4, is a WITHIN-TREE comparison of a directive built with the facts against one built without, so it is blind to any field BOTH arms move together, which is exactly what step 8's binding into build_synth_inputs can do to all 23 cases at once. Fixed by capturing a real golden, and improved on the review's own recommendation by measurement rather than adopted: leg A' proposed pinning ONE hand-built SynthInputs, and (a) tests/ai/test_mech_directive.py already holds GRID, 23 named cases spanning all six regimes, both squeeze carries, value_reject_active, a populated calendar_next, internal_disagree and all-None, which is a broader and already-reviewed input set (P65), and (b) `git diff --numstat df7beb31 HEAD` over the five files in the synthesis closure returns EMPTY (P63), so a capture from the working tree IS a capture at df7beb31 and neither leg's worktree or checkout is needed. Step 0 is the one one-commit exception and says so, with the run-first rule, the re-run instruction and the worktree fallback for the day P63 stops holding (P63b: three src commits have already landed from the other session, none in this closure). Three rules a weak implementer needs: parametrize over the GOLDEN's keys, not over GRID, so a renamed case fails while a new case is free; digest_text is EXCLUDED FROM THE FILE rather than stored and skipped, because a stored copy fails 23 cases at step 9 and the cheapest fix under pressure is regenerating the golden, which destroys the only oracle; and directive_block IS included, since it is the text the trader reads and the text parse_brief_directive parses. Also stated out loud that the test is GREEN THE MOMENT IT IS WRITTEN and that is not evidence, since its value is entirely prospective, with red-before-green and criterion 3 exempted for exactly that reason. No mutant at this step: a mutant both arms see cannot be killed, so it lives in step 9 as a PAIR, and step 9's mutation count moved from Six to Seven with it; a kill by test 4 is NOT a kill of that mutant. Criterion 5's instrument, step 9 test 4's box and step 11 test 1 all rewritten onto the golden. Reading instructions corrected from "Eleven steps" to "Thirteen steps, numbered 0 to 12" (revisions 3 and 4 said eleven while listing twelve). Premises P63-P66 added.
   - revision 5 part 8: STEPS 3, 4 AND 12 REWRITTEN, closing blockers 12 and 13, with D541 allocated for the deferral blocker 12 uncovered. Both were improved on the review by measurement rather than adopted. Blocker 12, the wire contract: leg B said the ledger has "no serializer, string-date convention, representation of (date, root) keys, schema-version key/value", and measurement shows MOST of that contract already exists in this codebase and was simply never cited, while the one genuinely dangerous gap neither leg found. `core/booksmart_data.py:41-49` wires `_json_serializer` AT THE ENGINE, covering "every JSONB column on both backends", so a `date` in VALUE position degrades to ISO automatically; the degradation is one-way and silent, since what comes back is `str` and a reader comparing to a `date` gets False with no error, which is D539's `nan` shape again. `schema_version` appears NOWHERE in src/: the convention is a `version` key with an integer (news/calendar.py:308, signals/path_metrics.py:167, websocket/server.py:738) and the decode rule already exists at news/calendar.py:281. The gap both legs missed is that `json.dumps(..., default=str)` consults `default=` for VALUES ONLY, so the spine's phrase "keyed (expiration date, root)" is a landmine: a dict keyed by that tuple passes every step 3 test and raises `TypeError: keys must be str, int, float, bool or None` three steps later at the step 5 write, at a seam step 3 cannot see (P67, measured). Step 3 therefore carries a serialized-shape box making the ledger a LIST, test 8 which round-trips through the REAL serializer imported rather than retyped, and a sixth mutant that returns the dict, with tests 1 to 7 continuing to pass being the POINT of it. 0.1's spine bullet is amended in place so "keyed" is read as identity rather than as a mapping. Blocker 12's second half is the READ PROJECTION: repository.py:181-199 is a NAMED projection and get_latest_snapshot delegates to it, so revision 4's insert-only edit could not round-trip; step 4 now has two repository edits, four red tests naming the public seam, and a mutant that skips the projection line, which was unkillable in revision 4 because no test named a read seam. A THIRD named projection neither leg found is fenced off: websocket/history_api.py:468-494 excludes bucket_metrics on a recorded byte-budget decision in its own docstring, and NO Python test names that function, so adding the key there fails no gate. The six columns the insert already writes and the projection already drops are PRE-EXISTING, recorded as D541 with a caller census and a gate, and prohibited at 4.1 item 7; step 4's test 4 is scoped to this plan's key in its own name so a deferral does not become that step's problem. Blocker 13: leg B called the alembic verify commands "target-dependent mutations", and the measurement makes it worse rather than confirming it. alembic/env.py:47-50 does override sqlalchemy.url from DATABASE_URL, but that variable is unset here and nothing listens on host 127.0.0.1:5432 (ports: !reset [] at deploy/docker-compose.caddy.yml:29-33, D323), so as written the line does NOT mutate production: it errors on connection refused and proves nothing, which is the worse failure for a weak implementer, because a verify that cannot pass invites inventing a DATABASE_URL and the only reachable Postgres on this host is the live one. The repo already decided this and tests/test_migration_0013.py:1-7 says so, with eight migration test files following that shape, so both verify blocks drop the alembic commands and both steps gain an offline metadata test taking the schema from the MODEL (0030 shipped the hardcoded form and failed the deploy gate with UndefinedTableError; a kwarg-only assertion is survivable by a second spelling). 5.3 is reconciled: writing the migrations is in scope, applying either is not. Step 12 also gains what revision 4 never gave it, since "one column, JSONB, nullable" named nothing: the column name narrative_envelope, the eight-key closed schema with its status vocabulary, and the warning that the anchor inputs_json is Column(Text) so matching the anchor's TYPE contradicts the ruled JSONB decision. Premises P67-P70a added.
   - revision 5 part 9: SOLO ITEMS M2 AND M6, neither of which is a blocker and neither of which any blocker table carries. M2, root and date extraction: `OptionQuote` has no root and no contract-month field (P71), so a root can only come from parsing `symbol`, and the only option-symbol parser in src/ is GC-only and returns no root either (P72, `parse_option_symbol` computes `product = root_token[:-2]` at feeds/config.py:392 and DISCARDS it). Step 3 gains an `extract_option_root` box with the two grammars, and the reason it is a box rather than a line is that the obvious rule is wrong: measured on all four documented GC forms, the leading run of letters gives OG/OG/OG/G where the correct `token[:-2]` gives OG/OG/OG1/G1R (P73). Three of those four wrong answers are roots no product has, so they split a block and the count rises visibly; the fourth, `OG1M6 -> OG`, MERGES the week-1 Friday weekly into the monthly block SILENTLY, so the count falls with no error and every share is computed over a different partition (P73a). Test 9 carries `OG1M6 P5755` for exactly that, mutant 7 is the leading-run-of-letters rule, and 6.2's tie rule is corrected to sort on `(expiration, root or "")` because a None root reaches that sort and `None < "OG"` raises. Step 5's anchor names `extract_option_root(q.symbol)` so nobody reaches for `parse_option_symbol`. M6, the narrative timeout: real, and worse than the finding stated. `_LLM_SLOT_DEADLINE` is set in exactly ONE place, `generate_signal:1272` (P74), and this branch is not inside it, since the live path is main.py:3937 -> generate_specialist_live_bias:2792 -> _build_specialist_bias_cycle:2632 -> generate_brief_result (P75); with the deadline None the chain's own timeout is `contextlib.nullcontext()` by construction, so ROUTING THROUGH THE EXISTING CHAIN DOES NOT BOUND IT (P76, and the code says so itself at :740-741). The await also sits inside a bare `asyncio.Lock` whose being held makes `_periodic_live_bias_catch_up` return early logging "already running" (P77), so a hang produces the missing bias AND disables the recovery for it, with the only human-readable trace reading as healthy. New 11.2 rules three things: the call goes through `_generate_brief_text_with_fallback`, its default validator is KEPT because it is a degeneracy detector and not a structure checker (P78), and the bound is `_NARRATIVE_TIMEOUT_SECONDS = _CHAIN_ATTEMPT_CAP_SECONDS` applied with `asyncio.timeout` to the whole chain (3.19). Two alternatives rejected on measurements: setting the slot contextvar here would bound an hourly brief by a fraction of the SIGNAL cadence (P79) and switch on veto-reserve machinery this path has no use for; bounding at main.py:3937 would change mech mode as it ships today. Test 9 hangs a fake on a never-set `asyncio.Event` and patches the alias to 0.05 s, with the sleeping-fake version prohibited because `scripts/test_hygiene.py` refuses it and it would be a 200-second test; mutant 7 restores `nullcontext()` and is killed by the small-tier size budget rather than by an assertion. Premises P74-P79 added.
-NEXT: CONTINUE REVISION 5. Blockers 1 to 14 are ALL CLOSED, in parts 1 to 8 above, and solo items M2 and M6 are closed in part 9. REMAINING, and none of them is a blocker: leg A''s "AM SETTLED has no step producing its inputs"; the ASCII-only digit scan; and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
+  - revision 5 part 10: THE LAST THREE SOLO ITEMS, plus a count sweep nobody asked for. Leg A''s "AM SETTLED has no step producing its inputs" is real, and the measurement turns it from the disabled flag revisions 1 to 4 shipped into a CUT. The design's rule (design-fable.md:132 read with :77, P81) takes four inputs and this plan produces one of them badly: step 8 carries `next_monthly_termination_dte`, but it is sourced from `calculate_option_expiry`, which is GC's rule, for a line that is ES/NQ only. No step produces a settlement CLASS at all, because every settlement fact in the plan is a datetime (P81a: the `settle` grep over the plan returns 26 lines with exactly two producers, both datetimes, and step 8's field table has ten rows carrying no class), and the root-to-class map is precisely what the 2026-09-18 capture exists to observe, sourced at the exchange but unobserved on this repo's CBOE-translated chain (P81b, a claim about the DATA and therefore separate from P81a, which is about this plan). The fourth input is not missing but FORBIDDEN: the AM block expires today, so "that block's percent of chain OI" IS the 0DTE OI share, which 0.1's ledger bullet bans, which the same design report's own suppressions list bans two lines below the rule that asks for it, and which part 3 made structurally unrepresentable when it ruled that no block carries `oi_share` at all (P81c, three independent bans on one number). A forbidden input means the line as designed can never be built, so it has to be REDESIGNED before anything renders, which is DE-60's question and not this plan's. That is blocker 5's shape with the opposite answer: step 6 was missing `rank` and the gamma ratio and the fix was to make them exist, because they were computable from data in hand, and these are not; a disabled shell is neither building it nor cutting it, and it is the option that looks like progress. The FLAG is the dangerous half. Nothing produces the fact, so under 0.1's CalendarFacts rule the field is `None` forever, and step 9's own third design bullet renders a `None` fact as an explicit unknown marker, which leaves one env var between a trader and a permanent `AM SETTLED: unknown`, with no producer to repair and nothing failing anywhere. Its test would have been unkillable too: `test_am_settled_line_is_disabled_by_default` passes on an EMPTY renderer, which is the tautology shape 10.1 already prohibits once for `PRIMARY_REGIMES`. Step 9 now opens "There is no fourth line, no flag, and no renderer for one", carries the four-input table above, and drops `src/booksmart/config.py` from its Files list, because a step that names a file it does not touch is how a weak implementer decides something must be missing. Its test 2 is replaced: collect the LABEL of every rendered fact line, which is the text before the first colon (a first-word rule is wrong, `GC FRIDAY` carries a space, and `:1060-1074` renders `CAUTION: {name}` the same way), and assert the set is EXACTLY `{EXPIRY, BLOCK, GC FRIDAY}` on the maximal fixture and a SUBSET of it on every other, asserting on labels and never on the rendered sentence. Eighth mutant added: render a fourth fact line unconditionally, which fails test 2 while test 1 does NOT, and test 2's own box states what it cannot catch, a fourth line gated on a condition no fixture sets, with 4.1 item 8 named as the instrument for that half. 0.1's Display bullet is amended in place, since "held disabled" was a stronger commitment than design-fable.md:638's "Written **or dropped**" ever made; 2.1's AM/PM bullet is rewritten onto the cut, noting that its old closing sentence described a flag that no longer exists; and the question is now **DE-60** in docs/work-inventory.md, gated on the third-Friday payload capture, which must be a RAW PAYLOAD capture and cannot be a query, because `options_strike_data` carries 17 columns and none is a symbol or a root. Minor 3: 2026-09-08 is a **Tuesday**, not the Monday revisions 3 and 4 wrote, corrected at P20b and in 2.1's prose with the weekday measured rather than counted; the conclusion is unchanged, which is why it is a minor and why it is worth correcting anyway. The ASCII-only digit scan: 10.2's check 1 read `in "0123456789"` in every revision, and a probe run this session shows `str.isnumeric()` is a strict SUPERSET of that scan, of `re.search(r"\d", …)` and of `str.isdigit()`, with fullwidth, Arabic-Indic and Devanagari digits passing the ASCII scan silently while none of the four controls fires (P80). Check 1 becomes `isnumeric()`, with the four-way comparison table, a non-ASCII digit carried in its own test rather than folded into test 1 (whose `20` is caught by all four spellings, so it is green on the broken version), and a check-1 mutant PAIR rather than one mutant, because the ASCII scan is what revisions 1 to 4 specified and `\d` is what a reviewer reaches for on being told the ASCII scan is too narrow. SWEEP, found while writing the above and not requested by either leg: step 8 declared "Five tests" while listing seven and step 9 declared "Six" while listing eight, both from part 5 adding tests without moving the header, which is the count-versus-list defect part 6 fixed once at step 11 and did not sweep. Every remaining step audited against its own list: 3, 4, 6, 7, 10, 11 and 12 agree. Premises P80 to P81c added.
+NEXT: CLOSE REVISION 5. Blockers 1 to 14 are ALL CLOSED in parts 1 to 8, every solo item is closed in parts 9 and 10, and what remains is two checks the revision runs on ITSELF. Neither is a blocker and neither can reopen one. (1) The self-diff both legs reached for unprompted and no revision has ever run on itself: `git diff a88d3f22 -- tasks/mech-calendar-plan-2026-09-08.md`, a88d3f22 being the revision BOTH legs read, so a finding's line numbers resolve against it and against nothing else. For each accepted finding, confirm its STEP moved and not only its premise row: a premise row that changed while the step it supports did not is exactly how a plan passes a re-review and then fails an implementer. (2) Re-derive P21 from `tasks/gc-oi-dark-2026-09-08.md` rather than from revision 4's text, since the GC open-interest diagnosis has moved substantially since that text was written. P21 is load-bearing for step 6's eligibility population and for nothing else, so a change there moves 6.1's numbers and no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
@@ -52,7 +53,7 @@ From `docs/mech-calendar/2026-09-07/adjudication.md` §2 (both legs independentl
 
 - Ledger: computed in the options engine off enriched quotes; one nullable versioned JSON column on the options snapshot row; keyed (expiration date, root); front expiration is what is ranked; 20-session clock-matched baseline, one snapshot per session, minimum 12 eligible with a positive median, actual count always shown; volume ratio is the headline; gamma ratio None past `front.settles_utc` and provisional; leg A's unit convention (no ES/NQ proxy dollars, no cross-product comparison, versioned unit label); never the 0DTE OI share; no tenor weighting. ⚠️ **Amended in revision 5, and "keyed" is the word that has to be read carefully**: "keyed (expiration date, root)" names the IDENTITY of a block, not a Python mapping. The serialized ledger is a LIST of block objects, each carrying its own `expiration_date` and `root`, because a `dict` keyed by that pair cannot be written to the column at all: `json.dumps(..., default=str)` consults `default=` for values only, so a `tuple` key raises `TypeError` (P67). The concept is unchanged and the representation is now decided rather than left open. See step 3's serialized-shape box.
 - CalendarFacts: frozen dataclass, pure, bound in `build_synth_inputs`, None means unknown with a reason; no generic `rth_close`; cash close and index-options close are different facts.
-- Display: three fact lines (EXPIRY, BLOCK, GC FRIDAY) plus AM SETTLED held disabled pending 2026-09-18; zero directive mutation; suppressions as prompt clauses and digest absences, never regex over prose.
+- Display: three fact lines (EXPIRY, BLOCK, GC FRIDAY) plus AM SETTLED held disabled pending 2026-09-18; zero directive mutation; suppressions as prompt clauses and digest absences, never regex over prose. ⚠️ **Amended in revision 5, and "held disabled" was a stronger commitment than the design ever made**: the design's own "what would change my answer" line reads *"Q3, AM SETTLED deferred. **Written or dropped** by the 2026-09-18 capture"* (`design-fable.md:638`), so the capture decides whether the line exists at all, and revisions 1 to 4 read "deferred" as an instruction to build it now behind a flag. This plan builds NOTHING for it. Two of the rule's four inputs are absent and one of those two is **forbidden by the ledger bullet directly above**, which says never the 0DTE OI share (P81 to P81c). The three fact lines are unchanged. See 2.1, step 9 and 4.1 item 8; the item itself is **DE-60**.
 - Narrative: four categories (values bound by code, state claims checked against the directive, interpretation free, contradiction blocked); inside the override block `orchestrator.py:2172-2205`, flag on `mech`, not a fourth mode; provenance off the artefact not the provider string; on any rejection deliver today's mech output. ⚠️ **Amended in revision 5, and the field did not exist**: "state" here is the CONCEPT, a claim about where the market is. `MechDirective` carries no `state` field (blocker 7), so the model's enum and the validator's check 3 are both bound to `regime`, the directive's own six-value vocabulary. The category is unchanged. See 10.1.
 - Shadow: leg A's single versioned nullable JSONB envelope on `staging_mech_directives`, values not references, rejections and provider failures in the denominator, pre-declared target (mid-price direction at 30 and 60 minutes from first valid reference; ties separate; neutral primaries separate stratum). Never applied, never shown.
 - B1: generator (`contract_calendar._get_us_holidays`) supplies dates and names; name-keyed map supplies semantics (full closure / early close with time / unknown); unknown is legal and makes clock facts None; coverage validated over the range a calculation touches; warn 60 days before horizon end; never certify an unverified exception as ordinary. No calendar package. No test that fails on a calendar day.
@@ -170,9 +171,11 @@ The task is done when every line below is true. This list is the close. A narrat
    Deciding command:
    `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k "fact_lines_change_only or captured_golden"`.
 6. **With the narrative flag on, the shadow envelope's recorded pre-substitution prose contains no
-   character in `0123456789`, and its recorded `regime` equals the directive's `regime` on every
-   row.** ⛔ This said "`state`" in revisions 3 and 4, which is blocker 7: there is no such field.
-   See 10.1.
+   character for which `str.isnumeric()` is true, and its recorded `regime` equals the directive's
+   `regime` on every row.** ⛔ This said "`state`" in revisions 3 and 4, which is blocker 7: there is
+   no such field. See 10.1. ⛔ **And it said `0123456789` until revision 5, which is the ASCII-only
+   scan**; the predicate is stated here in the same words as 10.2's check 1 so the criterion and the
+   validator cannot certify two different properties.
    ⚠️ Revision 3's criterion 6 restated the validator's own rules, so it was satisfied by construction
    the moment the validator existed and could not fail independently of it. Reading it off the
    envelope (step 12) rather than off the validator is what makes it a second instrument.
@@ -274,7 +277,7 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P19 | GC is not structurally OI-free: 97,623 positive-OI rows over the preceding 7 days | measured | psql, 7-day bounded count | 2026-09-08 |
 | P20 | The healthy case for P17's own query reads 0.985 to 1.000 on all 13 ordinary weekdays in the window, including the Monday after a normal weekend | measured | the absence-rule control, same query, 13 days | 2026-09-08 |
 | P20a | Over 30 days the zero-coverage days split into two populations: ten days with a single 22:00 UTC snapshot, which is settlement, and two multi-hour morning episodes, 2026-08-21 for 4.5h and 2026-09-08 for 9.5h | measured | psql, 30-day frequency by day and hour | 2026-09-08 |
-| P20b | Both morning episodes self-healed near the US cash open and neither is day-of-week aligned (a Friday and a Monday) | observed | P20a's two episodes; two events is not a distribution and no mechanism has been tested | 2026-09-08 |
+| P20b | Both morning episodes self-healed near the US cash open and neither is day-of-week aligned (a Friday and a Tuesday) | observed | P20a's two episodes; two events is not a distribution and no mechanism has been tested. ⚠️ Read "a Monday" in revisions 3 and 4; 2026-09-08 is a **Tuesday**, corrected in revision 5 and measured with `date.fromisoformat(...).strftime('%A')`. The conclusion is unchanged | 2026-09-08, weekday corrected 2026-09-09 |
 | P21 | The cause of P17 is UNRESOLVED. A provider split fits (GC is Rithmic, ES is CBOE) but a roll, a subscription fault or a cash-open republish look identical from here | observed | P17 to P20b together; no probe has separated them, and `diagnose` Phase 1 has not been run on it | 2026-09-08 |
 | P22 | `config.py:362` refuses to start when `AI_MECH_CANDIDATE_ENABLED` is set and `brief_mode` is not in `{mech, mech_shadow}` | mechanism | `src/booksmart/config.py:362-365` | 2026-09-08 |
 | P23 | The orchestrator's mech override block builds content, parses it, and RETURNS EARLY with `provider="mech"` and `model="mech-directive-v1"` | mechanism | `ai/orchestrator.py:2166-2205`, early return at `:2196-2205` | 2026-09-08 |
@@ -360,6 +363,12 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P77 | The await sits inside a bare `asyncio.Lock` whose being held disables the periodic recovery for the very thing a hang would break | measured | `main.py:3541` `brief_generation_lock = asyncio.Lock()`, taken at `:3921` around the `generate_specialist_live_bias` call; `_periodic_live_bias_catch_up` returns early at `:4967-4969` on `brief_generation_lock.locked()`, logging "Live bias catch-up skipped: brief generation already running" | 2026-09-09 |
 | P78 | `_generate_brief_text_with_fallback`'s default validator is a degeneracy detector, not a structure checker, so it is safe to keep on narrative prose | measured | `orchestrator.py:894` defaults `response_validator=_brief_generation_quality_issue`, which is `brief_output_quality_issue` (`ai/output_quality.py:258-292`); its own docstring says "This is not a writing-quality judge", and every branch tests placeholder loops, repeated-token runs and token diversity, never a heading or a block | 2026-09-09 |
 | P79 | `_llm_slot_budget_seconds` is derived from the SIGNAL cadence, so it is the wrong budget for an hourly brief | measured | `orchestrator.py:466-470`, `signal_interval_seconds * _LLM_SLOT_BUDGET_FRACTION`, with the comment at `:463-465` naming the configured cadence; `main.py` threads `ai_config.signal_interval_seconds` in for the live loop | 2026-09-09 |
+| P80 | `str.isnumeric()` is a strict superset of `in "0123456789"`, of `re.search(r"\d", …)` and of `str.isdigit()`, and fires on none of the four controls | measured | `<scratchpad>/probe_digits.py` on python 3.12.10: `３ ٣ ३` pass the ASCII scan, `² ③` also pass `\d`, `½ Ⅴ` also pass `isdigit()`, and all eight are caught by `isnumeric()`; `°`, `%`, `risk-on` and `the delay is twenty minutes` are false under all four | 2026-09-09 |
+| P80a | No character-based check can catch a number written as a WORD, so check 1 bounds typed numerals only and the placeholder contract is the value mechanism | mechanism (inference from P80's last control row, a separate claim from it) | P80's `the delay is twenty minutes` row read against 0.2's rejection of a numeric allowlist, which was rejected on the same sentence | 2026-09-09 |
+| P81 | The `AM SETTLED` rule fires on "third Friday, after 09:30 ET, an AM root present for today's date" and renders "AM block P percent of chain OI settled at the open" | measured | `docs/mech-calendar/2026-09-07/design-fable.md:132`, the fourth row of the Q3 rule table, read with `:77`, which already makes `front.settles_utc` `None` when "root is an AM root or unknown (until the 09-18 capture, Q3)" | 2026-09-09 |
+| P81a | No step in this plan produces a settlement CLASS; its only settlement facts are datetimes | measured | a case-insensitive `settle` over this file returns 26 lines, and the only producers among them are step 6's `settles_utc`, a `datetime` parsed from the quote's `expiration`, and step 8's `front_settles_utc`; step 8's field table has ten rows and none carries a class | 2026-09-09 |
+| P81b | The root-to-settlement-class map cannot be sourced from this repo today, because the root on the ES/NQ wire is what the 2026-09-18 capture exists to observe | mechanism (a separate claim from P81a: that one is about this plan, this one is about the data) | `design-fable.md:354`'s own P21 row labels the AM/PM root collapse **analytic**, states "No root is persisted, so this is not observed", and its status column reads "Not re-run; the 09-18 capture is what settles it". ⚠️ The literature map IS sourced for CBOE's own products (`exchange-calendars.md:399-406`: standard SPX and NDX monthlies AM-settled in all twelve months, SPXW weeklies and dailies PM-settled). What is unobserved is which roots this repo's CBOE-translated ES/NQ chain carries, so applying the map anyway is exactly the guess 2.1 forbids | 2026-09-09 |
+| P81c | The line's OI-share half is FORBIDDEN rather than absent | measured | three independent bans on one number: `design-fable.md:134`'s suppressions list, two lines below the rule of P81, reads "no 0DTE OI share (point 9, **measured** above)"; 0.1's ledger bullet reads "never the 0DTE OI share"; and step 3 makes it unrepresentable rather than guarded, "There is no `oi_share` field on a block. None", pinned by its test 4's `not hasattr(block, "oi_share")` | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -371,8 +380,20 @@ An inference drawn from a measurement is a separate row and does not inherit the
 - ⛔ **The holiday table's coverage past 2026 has not been validated.** Step 2 builds the validator
   that would answer it and runs it; the answer is not a premise going in.
 - ⛔ **The AM/PM settlement rule for the index products is unsettled** and waits on a payload capture
-  on 2026-09-18 between 13:30 and 14:30 UTC. The `AM SETTLED` display line ships disabled behind
-  `AI_AM_SETTLED_LINE_ENABLED` for exactly this reason. Do not enable it in this task on a guess.
+  on 2026-09-18 between 13:30 and 14:30 UTC.
+  ⚠️ **Revisions 1 to 4 answered that by shipping the `AM SETTLED` line disabled behind
+  `AI_AM_SETTLED_LINE_ENABLED`. Revision 5 CUTS the line, the flag and its test instead, and the
+  reason is stronger than the missing premise.** Leg A'' found that no step produces the line's
+  inputs. The audit found that one input is not merely absent but **prohibited**: the design's rule
+  fires on "third Friday, after 09:30 ET, an AM root present for today's date" and renders "AM block
+  P percent of chain OI settled at the open" (`design-fable.md:132`, P81), and that block expires
+  today, so its share is the **0DTE OI share** - banned outright by 0.1's ledger bullet, made
+  structurally unrepresentable by step 3, and banned by the same design report's own suppressions
+  list two lines below the rule that needs it (P81c). The root half is absent for a second and
+  independent reason (P81b).
+  🔑 **So there is nothing to enable and nothing to guess at**, and the sentence that used to close
+  this bullet, *do not enable it in this task on a guess*, described a flag that no longer exists.
+  The whole item is **DE-60**, gated on the capture. See step 9 and 4.1 item 8.
 - ⛔ **The CAUSE of the GC open-interest gap (P21) is still not measured**, and the cash-open
   republish that P20b's two episodes suggest is a hypothesis with no probe behind it. `diagnose`
   Phase 1 has not been run on it. **This task does not need the cause** - step 7's gate makes the
@@ -1886,9 +1907,15 @@ nothing to read whenever coverage is zero.
 ✅ **The fault recovered at 14:00 UTC the same day, and that STRENGTHENS this step rather than
 retiring it.** The 30-day frequency separates two populations: ten days carrying a single benign
 snapshot at 22:00 UTC, which is the CME settlement break, and two days carrying an extended morning
-block that self-heals near the US cash open (2026-08-21, a Friday, 4.5 hours; 2026-09-08, a Monday,
+block that self-heals near the US cash open (2026-08-21, a Friday, 4.5 hours; 2026-09-08, a **Tuesday**,
 9.5 hours). So it is intermittent, recurring, hours long, and not a day-of-week effect. A ranking rule
 that meets it must degrade honestly, because it will meet it again.
+⚠️ **That said "a Monday" in revisions 3 and 4 and it is corrected here, in both places it appears
+(also P20b).** 2026-09-08 is a Tuesday, measured. The conclusion is unaffected, which is exactly why
+it is worth naming: the sentence's claim is that the two episodes are NOT day-of-week aligned, so the
+wrong weekday supported it just as well as the right one and nothing downstream could have caught it.
+The one thing it would have broken is a later reader reaching for the Monday-after-a-weekend
+explanation P20 already controls for.
 
 **Files.**
 - `src/booksmart/options/expiration_ledger.py`
@@ -2035,7 +2062,9 @@ close. Nothing else" while its own test 3 asserted two close fields existed. The
 | `weekday`, `session` | the reference clock. Needed by step 9's `GC FRIDAY`, which is gated on both |
 | `next_monthly_termination_dte` | `calculate_option_expiry`, step 1's corrected path |
 
-**Red commit.** Five tests, `@pytest.mark.small`:
+**Red commit.** Seven tests, `@pytest.mark.small`:
+⚠️ **Revision 5 said "five" here while listing seven**, because part 5 added tests 6 and 7 without
+moving the header. Same defect as step 9's; see the note there.
 
 1. `test_calendar_facts_are_bound_into_synth_inputs` - `build_synth_inputs` returns a `SynthInputs`
    whose calendar facts are populated for an ordinary day.
@@ -2080,14 +2109,45 @@ this is a different fact.
 
 **Goal.** The digest carries three new fact lines, rendered by code from step 8's facts.
 
-**The three lines.** `EXPIRY`, `BLOCK`, `GC FRIDAY`. A fourth, `AM SETTLED`, is **written but shipped
-disabled** pending the 2026-09-18 capture (2.1). Ship the code path behind
-`AI_AM_SETTLED_LINE_ENABLED` on `AIConfig`, defaulting to `False`, and a test that asserts it is off.
+**The three lines.** `EXPIRY`, `BLOCK`, `GC FRIDAY`. **There is no fourth line, no flag, and no
+renderer for one.**
+
+⛔ **REVISIONS 1 TO 4 SPECIFIED A FOURTH, `AM SETTLED`, "written but shipped disabled" behind
+`AI_AM_SETTLED_LINE_ENABLED`. IT IS CUT. Do not build it, and do not add the flag.** Leg A'' found
+that no step produces its inputs. The audit found the shortfall runs in two directions at once:
+
+| what the design's rule needs (`design-fable.md:132`, P81) | what this plan produces |
+|---|---|
+| today is a third Friday | step 8 carries `next_monthly_termination_dte`, sourced from `calculate_option_expiry`, which is **GC's** rule. The line is **ES/NQ only**. So even the half that exists is produced for the wrong product |
+| after 09:30 ET | step 8 carries `session` and `cash_close_et`. The design's own `minutes_to_cash_open` is not among step 8's ten fields |
+| **an AM root present for today's date** | nothing. No step produces a settlement class (P81a), and the root-to-class map is precisely what the 2026-09-18 capture exists to observe (P81b) |
+| **that block's percent of chain OI** | **forbidden.** The block expires today, so this is the 0DTE OI share: banned by 0.1's ledger bullet, banned by the same design report two lines below the rule that asks for it, and made unrepresentable by step 3 (P81c) |
+
+🔑 **The last row is why this is a cut and not a deferral of the renderer alone.** A missing input is
+a gap somebody fills later. A forbidden one means the line **as designed** can never be built, so the
+capture has to redesign it before anything renders. That is DE-60's question and not this step's.
+
+⛔ **The flag is the dangerous half, which is why it goes too.** Nothing would produce the fact, so
+under 0.1's CalendarFacts rule, where `None` means unknown with a reason, the field is `None`
+forever. (Not 3.3, which is a narrower rule: it governs the clock facts an unknown HOLIDAY produces,
+and a settlement class is not one of them.) This step's own third design bullet then says a `None` fact
+renders an **explicit unknown marker**. The flag is then one env var between a trader and a permanent
+`AM SETTLED: unknown`, with no producer to repair and nothing failing anywhere. A flag whose only
+reachable state is wrong is worse than no flag, and it is worse in the quiet direction.
+
+⚠️ **This is blocker 5's shape with the opposite answer, and the difference is the rule to carry.**
+Step 6 was missing `rank` and the gamma ratio, "none of which any step produced", and the fix was to
+make them exist, because they were computable from data in hand. These are not. So: when a plan names
+a display whose inputs no step produces, ask first whether a producer is possible today. Build it if
+it is. Cut the display if it is not. Shipping a disabled shell is neither, and it is the option that
+looks like progress.
 
 **Files.**
 - `src/booksmart/ai/mech_directive.py` (digest rendering)
-- `src/booksmart/config.py` (the flag)
 - `tests/ai/test_mech_directive.py`
+
+⚠️ **`src/booksmart/config.py` was in this list for the flag alone and is removed with it.** A step
+that names a file it does not touch is how a weak implementer decides something must be missing.
 
 ⚠️ **ANCHOR, which revisions 1 to 4 never gave. Both review legs raised the same objection: this is
 the only step in the plan that names files without saying where in them.** The renderer is
@@ -2158,10 +2218,25 @@ different direction: the comparison confounds listing depth with contract type.
 `largest_matches_rule`, answered only by `calculate_option_expiry`. Never by listing size, and the two
 questions never touch.**
 
-**Red commit.** Six tests, `@pytest.mark.small`:
+**Red commit.** Eight tests, `@pytest.mark.small`:
+⚠️ **Revision 5 said "six" here while listing eight.** Same defect revision 5 part 6 corrected at step
+11, which said "six" and listed seven; it was fixed there and not swept, and step 8 carried it too.
+Counts are audited across every step in revision 5 part 10 and steps 3, 4, 6, 7, 10, 11 and 12 agree.
 
 1. `test_digest_carries_the_three_fact_lines`.
-2. `test_am_settled_line_is_disabled_by_default` - assert the line is absent with default config.
+2. `test_the_fact_section_carries_only_the_three_labels` - collect the label of every rendered fact
+   line, which is the text before the first colon, and assert the set is **exactly**
+   `{"EXPIRY", "BLOCK", "GC FRIDAY"}` on the maximal fixture and a **subset** of it on every other
+   fixture this file builds. **This replaces revision 4's `test_am_settled_line_is_disabled_by_default`,
+   which asserted the absence of a line no branch could emit and so would have passed on an empty
+   renderer.** A test with no reachable mutant is the tautology 10.1 already prohibits one instance of.
+   ⛔ **Assert on the LABELS, never on the rendered sentence** (§12: the stable key, not the human
+   sentence). The label is the text before the first colon because `GC FRIDAY` carries a space, so a
+   first-word rule is wrong, and because the file's own precedent renders `CAUTION: {name} ...`.
+   ⚠️ **Say out loud what it cannot catch**: a fourth line gated on a condition no fixture here sets.
+   The subset half catches one rendered unconditionally or on any case these fixtures reach; 4.1 item
+   8 covers the rest, and a prohibition is the right instrument for that half because no test can fail
+   on code nobody has written yet.
 3. `test_none_fact_renders_an_explicit_unknown` - not blank, not zero. Use `front_volume_ratio is
    None`, which is the case that actually occurs, on a non-0DTE front.
 4. `test_fact_lines_change_only_the_digest_text` - ⚠️ **revision 3 compared seven fields; there are
@@ -2196,7 +2271,7 @@ questions never touch.**
 PYTHONPATH=src python -m pytest tests/ai -q
 ```
 
-**Mutation.** Seven. Make a fact line write into `invalidation`; test 4 fails. Make one write into
+**Mutation.** Eight. Make a fact line write into `invalidation`; test 4 fails. Make one write into
 `directive_block`; test 4 fails, and this is the mutant revision 3's seven-field version survived.
 Drop the `session` half of the `GC FRIDAY` gate; test 6 fails. Render `BLOCK` on a populated group
 regardless of `matches_rule`; test 5 fails. **Weaken the condition to
@@ -2204,7 +2279,11 @@ regardless of `matches_rule`; test 5 fails. **Weaken the condition to
 `largest_matches_rule`; test 7 fails and test 5 does not.** That pair is the blocker-6 mutant and it
 is why both tests exist: the old single test could not tell a `None` group from a `False` flag,
 which is exactly the confusion that shipped. Drop the rank from the `EXPIRY` line; test 8 fails.
-⛔ **The seventh is blocker 9's, and it is a PAIR in the same shape: make step 8's `CalendarFacts`
+**Render a fourth fact line, any label, unconditionally; test 2 fails and test 1 does NOT**, because
+test 1 asserts presence and a presence assertion cannot see an addition. That asymmetry is why test 2
+exists as its own test rather than test 1 being strengthened in place, and it is the same reason the
+check-0 and check-1 mutants in step 10 are written as pairs.
+⛔ **The eighth is blocker 9's, and it is a PAIR in the same shape: make step 8's `CalendarFacts`
 binding move a field UNCONDITIONALLY, for instance appending to `rules_fired` or overwriting
 `squeeze_watch`, so that BOTH arms of test 4 move together. Test 4 PASSES. Step 0's
 `test_grid_matches_the_captured_golden` FAILS, on all 23 cases.** Record both halves. A run where
@@ -2291,7 +2370,8 @@ The **five** checks, in order, first failure wins:
 
 0. **Directive delimiter.** `prose` matches `<\s*/?\s*brief_directive` case-insensitively. Reject.
    **This is BLOCKER 8 and it is first because it is the only one that protects the signal path.**
-1. **Digits.** `prose` contains any character in `0123456789`. Reject.
+1. **Digits.** `any(ch.isnumeric() for ch in prose)`. Reject. ⛔ **NOT `ch in "0123456789"`, and not
+   `re.search(r"\d", ...)` either.** See the measured table below.
 2. **Unknown placeholder.** Any `[[name]]` in `prose` whose `name` is absent from `bound`. Reject.
 3. **Regime.** `result.regime != directive.regime`. Reject. (Was "state"; see 10.1, blocker 7.)
 4. **Lean.** `result.lean` is the opposite of the directive's bias. Reject. `neutral` against a
@@ -2361,7 +2441,43 @@ something it does not do.
 ⚠️ **A numeric allowlist over free prose was REJECTED as the value mechanism** (0.2), because it passes
 "Delay is 20 minutes". The placeholder contract above is what replaces it.
 
-**Red commit.** Nine tests, `@pytest.mark.small`:
+##### Check 1 is `isnumeric()`, and the three plausible spellings are not equivalent
+
+Revisions 1 to 4 all wrote check 1 as "any character in `0123456789`", which is the ASCII-only scan
+leg B flagged. The correction is measured rather than argued. Probe run this session on the host
+interpreter, `<scratchpad>/probe_digits.py`, over the numeric forms and four controls:
+
+| form | `in "0123456789"` | `re.search(r"\d", …)` | `isdigit()` | `isnumeric()` |
+|---|---|---|---|---|
+| `3` ASCII | yes | yes | yes | yes |
+| `３` fullwidth | **no** | yes | yes | yes |
+| `٣` Arabic-Indic | **no** | yes | yes | yes |
+| `३` Devanagari | **no** | yes | yes | yes |
+| `²` superscript | **no** | **no** | yes | yes |
+| `③` circled | **no** | **no** | yes | yes |
+| `½` vulgar fraction | **no** | **no** | **no** | yes |
+| `Ⅴ` Roman numeral | **no** | **no** | **no** | yes |
+| `°` degree | no | no | no | no |
+| `%` percent | no | no | no | no |
+| `risk-on` | no | no | no | no |
+| `the delay is twenty minutes` | no | no | no | no |
+
+**`isnumeric()` is a strict superset of the other three and fires on none of the four controls**, so
+it is the whole of the fix and it costs one call. ⚠️ **`re.search(r"\d", …)` is the tempting middle
+answer and it is the WORST of the three to land on**, because it fixes the three cases a reviewer
+thinks of (fullwidth, Arabic-Indic, Devanagari) and silently keeps the four it does not.
+
+⚠️ **Read the last two control rows as the boundary of what this check is for.** It catches a typed
+NUMERAL, in any script. It cannot catch a number written as a WORD, and nothing character-based can.
+That is not a gap in the spelling; it is why 0.2 rejected a numeric allowlist over free prose and why
+the placeholder contract in 10.1, not this check, is the value mechanism. Do not "strengthen" check 1
+into a word list.
+
+⚠️ **The probe ran on this host's 3.12.10 and production is 3.11.** All of these code points predate
+either release and `str.isnumeric()`'s definition (Unicode `Nd`, `Nl`, `No`) is unchanged between
+them, so the table holds; re-run the probe if that ever needs to be more than a stated reason.
+
+**Red commit.** Ten tests, `@pytest.mark.small`:
 
 1. `test_model_typed_numeral_is_rejected` - `prose` carrying `20`.
 2. `test_code_rendered_placeholder_is_accepted`.
@@ -2387,18 +2503,36 @@ something it does not do.
    not on a well-formed block, because a well-formedness check invites an implementer to reason about
    which malformed shapes are safe. None of them is: line 3 of the probe is a malformed block that
    suppresses every directional signal.
+10. **`test_non_ascii_numerals_are_rejected`**, parametrized over the four measured forms `３`, `٣`,
+    `²`, `½` (fullwidth, Arabic-Indic, superscript, vulgar fraction), one per case with the case id in
+    the parameter so a failure names which script got through. ⚠️ **Test 1 does NOT cover this and that
+    is the point**: `20` is caught by all four spellings, so test 1 is green on the ASCII-only version
+    revisions 1 to 4 specified. The four are chosen to span the table: the first two separate
+    `isnumeric()` from `0123456789`, the third separates it from `re.search(r"\d", …)`, and the fourth
+    separates it from `isdigit()` as well. ⛔ **Do not fold this into test 1 as one string containing
+    all four**; a single assertion passes as soon as any one of them is caught, which is exactly the
+    partial fix this test exists to refuse.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/ai/test_narrative_validator.py -q
 ```
 
-**Mutation.** Seven, each applied, killed, reverted: accept a model-typed numeral (1 fails); accept an
+**Mutation.** Nine, each applied, killed, reverted: accept a model-typed numeral (1 fails); accept an
 unknown placeholder (3 fails); accept a contradicting regime claim (5 fails); reject interpretation (6
 fails); reject a neutral lean (7 fails); **delete check 0 entirely (8 and 9 fail)**; **narrow check 0
-to a well-formed `<brief_directive>...</brief_directive>` pair (9 fails and 8 does not)**. That last
-pair is the one worth running carefully: it is the plausible "tidier" implementation, and it reopens
-the malformed-block attack while leaving the obvious test green.
+to a well-formed `<brief_directive>...</brief_directive>` pair (9 fails and 8 does not)**;
+**narrow check 1 to `ch in "0123456789"`, which is what revisions 1 to 4 specified (10 fails on all
+four cases and 1 does not)**; **narrow check 1 to `re.search(r"\d", prose)` (10 fails on `²` and `½`
+only, and 1 does not)**.
+
+🔑 **Two of these nine are PAIRS rather than single mutants, and each pair is the one worth running
+carefully, because in both cases the second member is the plausible "tidier" implementation someone
+actually writes.** The check-0 pair: narrowing to a well-formed tag pair reopens the malformed-block
+attack while leaving the obvious test green. The check-1 pair: the ASCII scan is what revisions 1 to 4
+specified and `re.search(r"\d", …)` is what a reviewer reaches for when told the ASCII scan is too
+narrow. **Each member has to fail DIFFERENTLY from the other**, on a different subset of test 10's
+four cases, or test 10 is not measuring the boundary it claims to and the second member survives.
 
 🔑 **Tests 2, 4, 6 and 7 are the accepting arms and they need naming as a group.** ⚠️ **Revision 3
 said of test 6 that "mutation will never touch it" and that it was "the only thing standing between
@@ -2691,8 +2825,10 @@ missing key and a null key read the same to `.get` and differently to SQL.
 3. `test_provider_failure_is_recorded` - a provider error still writes a row.
 4. `test_envelope_carries_its_schema_version`.
 5. **`test_envelope_records_no_digit_in_accepted_prose`, and this is criterion 6's instrument.** Feed
-   the narrative branch prose that CARRIES a digit, drive it through the accept path, and assert the
-   row's recorded pre-substitution prose contains no character in `0123456789`. ⚠️ **The digit must
+   the narrative branch prose that CARRIES a digit, drive it through the accept path, and assert
+   `not any(ch.isnumeric() for ch in <the row's pre-substitution prose>)`. ⚠️ **Use the same predicate
+   as check 1, `isnumeric()` and not `0123456789`**, or this criterion certifies a property one script
+   weaker than the one the validator enforces (10.2's check-1 table). ⚠️ **The digit must
    come from the model's output, not from a hand-written envelope**: a test that writes clean prose
    into the column and reads it back asserts nothing, because the column is a passthrough. What this
    pins is that the write sits DOWNSTREAM of the validator, which is the one thing step 10's own
@@ -2804,6 +2940,24 @@ pre-existing and not this plan's.
    ⚠️ **And if a later task does take D541, it must not sweep the third projection with it.**
    `normalize_options_snapshot_history` is narrow on a recorded byte-budget decision, and no Python
    test names it, so widening it fails no gate and inflates every history page silently.
+
+8. ⛔ **DO NOT BUILD THE `AM SETTLED` LINE, AND DO NOT ADD `AI_AM_SETTLED_LINE_ENABLED`.** It is cut
+   from step 9 with its reasons, and unlike items 6 and 7 the temptation does not arrive from reading
+   the code. It arrives from reading THIS PLAN: 2.1 still names the line, because a premise the plan
+   does not have is worth recording, and `design-fable.md:132` still specifies it in full. Neither is
+   an instruction to build it.
+
+   **Why a prohibition rather than the disabled shell revisions 1 to 4 specified.** Two of the rule's
+   four inputs do not exist and one of those two is forbidden by 0.1's own ledger bullet (P81 to
+   P81c), so the flag's only reachable state is a permanent `AM SETTLED: unknown` under 3.3's
+   unknown-marker rule. The line has to be **redesigned** before it can be built at all, and what
+   redesigns it is the 2026-09-18 capture on ES and NQ between 13:30 and 14:30 UTC, recorded as
+   **DE-60** in `docs/work-inventory.md`.
+
+   ⚠️ **If that capture has already run by the time you reach this step, it changes nothing here.** A
+   capture produces an observation; DE-60 is what turns one into a rule, and that is not a step of
+   this plan. Shipping a line off a fresh observation with no design behind it is the same error in a
+   newer coat.
 
    🔑 **The reason this is a prohibition and not an oversight: the plan closes its own exposure at a
    different seam.** Nothing this plan delivers reaches that parser except through step 10's validator
