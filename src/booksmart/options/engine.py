@@ -46,7 +46,9 @@ class OptionsEngine:
 
     # T20: a restart empties ``_latest_hedging_pressure`` and only a pipeline run
     # refills it, so a product that cannot poll outside RTH stays dark all night.
-    # 24 h matches ``seed_oi_baseline``'s cut and is not a new tolerance (D237).
+    # 24 h is D237's tolerance. It no longer matches ``seed_oi_baseline``, which
+    # dropped its cut in D543; a restored classification and a restored OI
+    # baseline are worth different things at the same age.
     HYDRATE_MAX_AGE: timedelta = timedelta(hours=24)
 
     # The keys ``classify_options`` reads. A row missing any of them cannot
@@ -1076,13 +1078,9 @@ class OptionsEngine:
             logger.info("options.oi_seed_skipped: snapshot timestamp missing")
             return 0
 
-        if snapshot_ts < reference_now - timedelta(hours=24):
-            logger.info(
-                "options.oi_seed_skipped: latest snapshot stale snapshot_ts=%s",
-                snapshot_ts.isoformat(),
-            )
-            return 0
-
+        # No staleness cut, D543. The seed only runs on a fresh process, a process is
+        # only fresh after a restart, and a restart during any closure longer than the
+        # cut clears it by construction. The age is carried on the log line instead.
         seeded = 0
         for row in await self.repository.get_strikes_by_snapshot(int(latest["id"])):
             open_interest = int(row.get("open_interest") or 0)
@@ -1103,10 +1101,11 @@ class OptionsEngine:
             seeded += 1
 
         logger.info(
-            "options.oi_seeded strikes=%d symbol=%s snapshot_ts=%s",
+            "options.oi_seeded strikes=%d symbol=%s snapshot_ts=%s age_s=%d",
             seeded,
             self.config.symbol,
             snapshot_ts.isoformat(),
+            int((reference_now - snapshot_ts).total_seconds()),
         )
         return seeded
 
