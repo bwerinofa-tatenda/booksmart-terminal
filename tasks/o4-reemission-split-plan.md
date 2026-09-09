@@ -1,27 +1,104 @@
 # Plan: O4 re-emission split (record and do not send)
 
-**Revision 2**, 2026-09-08. Planner: `opus-planner` at `max`. Brief:
+**Revision 3**, 2026-09-09. Written in the orchestrating session on Opus 5, against the fourteen-item
+list in `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` under "Rev 3 scope, in order". Brief:
 `tasks/o4-revision-brief.md`. Implementer: `opencode/muse-spark-1.3-contributor-free` at
 `--variant xhigh`, in its own git worktree.
 
-Rev 1 (`fable-planner` at `xhigh`) is **superseded, not deleted**: read it with
-`git show fc68947d:tasks/o4-reemission-split-plan.md`. It was rejected by two blind review legs and
-by the adjudication, and this revision answers all three:
+**Two revisions are superseded, and neither is deleted.** Rev 1 was `fable-planner` at `xhigh`; rev 2
+was `opus-planner` at `max`, 2026-09-08. Read either with `git show <sha>:tasks/o4-reemission-split-plan.md`.
+Both were rejected by a review council, and this file answers both:
 
-| document | verdict |
-|---|---|
-| `docs/o4-plan-review-codex-2026-09-08.md` | REJECT, 5 blockers, 7 majors |
-| `docs/o4-plan-review-fable-2026-09-08.md` | REJECT, 2 blockers, 5 majors |
-| `docs/o4-plan-review-adjudication-2026-09-08.md` | section 6 is the ordered revision list |
+| round | reports | verdict |
+|---|---|---|
+| rev 1, `fc68947d` | `docs/o4-plan-review-codex-2026-09-08.md` | REJECT, 5 blockers, 7 majors |
+| rev 1, `fc68947d` | `docs/o4-plan-review-fable-2026-09-08.md` | REJECT, 2 blockers, 5 majors |
+| rev 1, `fc68947d` | `docs/o4-plan-review-adjudication-2026-09-08.md` | §6 is the ordered revision list, ten items |
+| rev 2 | `docs/o4-plan-rev2-review-fable-2026-09-08.md` (`1386ff94`) | REJECT, 5 blockers, 6 majors, 8 minors |
+| rev 2 | `docs/o4-plan-rev2-review-opus-2026-09-09.md` (`65e09511`) | REJECT, 8 blockers, 6 majors, 5 minors |
+| rev 2 | `docs/o4-plan-rev2-review-codex-2026-09-08.md` (`1386ff94`) | ⚠️ **PARTIAL, not a leg.** Died mid-review with no verdict; six claims salvaged from its transcript |
+| rev 2 | `docs/o4-plan-rev2-council-adjudication-2026-09-09.md` | REJECT, unanimous. 9 blockers, 10 majors, 10 minors merged, and its "Rev 3 scope, in order" is what this revision executes |
 
-⚠️ **Every line number in those three reports resolves against `fc68947d`, and against nothing
-else.** To read one, run `git show fc68947d:<path>` rather than opening the working copy, which has
-moved. ⚠️ **Every anchor in THIS file is an identifier first and a line number second.** Line
-numbers here were re-checked on 2026-09-08, but this repo's line drift is non-uniform, so some are
-exact and some are hundreds out, which is worse than uniform drift because a wrong one does not feel
-wrong. **Locate every anchor with the `grep` command the step gives you. Never by the number.**
+⚠️ **A review report's line numbers resolve against the revision it read, and against nothing else.**
+Use the sha in the table: `git show <sha>:<path>`, never the working copy, which has moved twice.
+⚠️ **Every anchor in THIS file is an identifier first and a line number second.** They were
+re-checked on 2026-09-08 and the rev 3 edits re-checked their own on 2026-09-09, but this repo's line
+drift is non-uniform, so some are exact and some are hundreds out, which is worse than uniform drift
+because a wrong one does not feel wrong. **Locate every anchor with the `grep` command the step gives
+you. Never by the number.**
 
-### What changed in rev 2
+### What changed in rev 3
+
+Fourteen ordered items, nine blockers then ten majors then ten minors. **Six of them were rev 2
+claims that were not merely unclear but FALSE, and each is retracted in its own row rather than
+quietly rewritten**, because a reader who trusted rev 2 needs to see which sentence moved.
+
+**The numbering below is the adjudication's own scope order.** The STATUS block records the order
+they were actually executed in, which is not the same: items 8, 10 and 11 were taken early because
+each one rewrites lines a later item also touches.
+
+1. **A1.** `directive_run_start`'s fall-through: O4-4's body, its docstring and the scan-limit prose;
+   step 3b is nine arms, arms 8 and 9 being a boundary pair; mutants M4b and M4c.
+2. **A4.** `confidence_explicit` is threaded through `_signal()` and T3 gains arm 6, on new premises
+   P88 (the gate is a two-key **conjunction**) and P89 (a mech candidate always sets the second key).
+   Without this the T3 LOW arm could never have gone red for the reason it claimed.
+3. **A11.** Step 5's expected-red table, per arm: the first failing statement and the exception type,
+   with the non-mech control marked green **at** the red step. Rev 2's "MECH_POSITION_OPEN already
+   passes" was unreachable and is retracted.
+4. **A3 and A6.** All eight commit bodies re-wrapped and **measured** through `commit_msg_check.py`,
+   §0.7 carrying the loop that measured them and why eight is the whole set; a new step 1c deletes the
+   orphaned import with labelled before and after counts; step 1's verify gains
+   `ruff check --no-cache src`. P90 and P91.
+5. **A2.** Step 12's criterion 5 rewritten onto the **persisted payload** (all three keys) plus the
+   dashboard row's presence, with the marker's real surface named as `normalize_signal_full` and the
+   live `SIGNAL_CREATED` frame stated **not** to carry it. New premise P92, which O4-6 was missing.
+6. **A9.** Every count in steps 0b, 0c and 8 is `@( ).Count` behind a `Write-Output` label, and each
+   STOP gate prints the offending ids under its count. New premise P93, with the
+   String-versus-`PSCustomObject` trap written into 0c so a re-check does not dismiss it.
+7. **A7.** Step 3's verify is **two** commands, because pytest aborts the session on a collection
+   error, so rev 2's single expected line ran no test at all. Both expectations are measured, and
+   `--continue-on-collection-errors` is refused with its reason. P94 and P95.
+8. **A5.** T1b (kills M8) and T9 (pins step 6d) added at steps 5d and 5e; M8's killer corrected and
+   M8b added.
+9. **A8 and A18.** §5.4's rollback rewritten as a comparison table plus two numbered command
+   sequences with expected outputs. ⚠️ Rev 2's "route 2 keeps the cohort accumulating" is **retracted
+   as exactly backwards**, and the retraction cites O4-9's own sentence, which had said the right
+   thing three thousand lines above while §5.4 said the opposite. P96, P97, and P98.
+10. **A13 and A14.** `rule_agreement` needs **both** sides resolved before it counts a disagreement,
+    and reports the two unresolvable populations on their own lines; the `run_start` diff compares
+    only ids present in both, counting added ids separately, where a non-zero count is the change
+    **working** rather than STOP S6.
+11. **A16.** One STOP list, in §0.6. S1 to S11 keep their numbers, S12 and S13 are the old §0.6-only
+    entries, S14 and S15 are new, and §5.2 becomes a pointer.
+12. **A17.** Step 6 written out whole, because 6c cannot be checked without 6b. 6b is three ordered
+    edits printing both new functions with their function-local imports inline; 6c prints
+    `_persist_and_deliver_live_signal`'s complete post-step text and says to **compare** rather than
+    retype.
+13. **A12, A15, A19.** P86's evidence became a runnable one-line query, because the rows it cited
+    resolve to unrelated claims and the rows holding its counts are rev 1's, which §2Z forbids citing.
+    ⚠️ R10's stated reason was **false** and is retracted: `if broadcast_low: return False` is the
+    gate's second statement and it does un-suppress, so the conclusion survives only because T4 arm 3
+    already is the ordering test; mutant M9b makes that explicit. P70 was labelled **measured** for a
+    body it never ran against, and is split into P99 (the measurement) and P70 (the inference).
+14. **A20 and the ten minors, A21 to A30.** A new **step 10b, "hand back"**, between steps 10 and 11:
+    the implementer stops there, and steps 11, 12 and 13 belong to the orchestrating session and to
+    the weekly review, with an expected **eight** commit lines, counted rather than remembered. Then:
+    P100 replaces rev 2's unmeasured "sub-second window" with what the window actually contains, two
+    Telegram sends and two database round trips, each line-cited (A21); the commit-ordering rule in
+    §4's header (A22); step 1's "nothing else" scoped to `src`, `tests` and `scripts` (A23); T1's size
+    as a written function-level marker (A24); expected output for step 9's four gates and step 11a's
+    three reads (A25); step 8's loader anchor corrected from "the four-line loader" to seven lines
+    located by `Select-String` (A26); a **fifth evidence label, `ruled`**, for R15 and R16, which wore
+    **mechanism** over document citations (A27); P75's three claims split into P75, P101, P102 and
+    P103, **two of the three being wrong**, with P50 retracted in place for carrying the same false
+    half (A28); "No blockers are open" split into a coverage claim and a status (A29); and W2.2's
+    pre-commit row corrected to the four real gate lines (A30).
+
+**And one open item from the adjudication itself:** step 13's "expected 0" is now qualified as a
+claim about **agreement** that says nothing about **coverage**, because how often the rule fails open
+is unmeasured before deploy and step 12's `class` column is the first read of it.
+
+### What changed in rev 2, kept as history
 
 1. **All four open operator checkpoints are closed** (box below), so no step waits on a ruling and
    §4 carries no checkpoint step. Adjudication item 9 is dissolved by that.
@@ -50,7 +127,13 @@ wrong. **Locate every anchor with the `grep` command the step gives you. Never b
    emission path. It also names, for the first time, that the rollback flag is **not** a live kill
    switch.
 
-### The adjudication's ten items, and where each one landed
+### The REV 1 adjudication's ten items, and where each one landed
+
+⚠️ **Two adjudications exist and they are different documents with different numbering.** This
+table is the rev 1 one, `docs/o4-plan-review-adjudication-2026-09-08.md`, whose items are numbered
+1 to 10. The rev 2 one is `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, whose findings are
+`A1` to `A30` and whose scope list is the fourteen items in the rev 3 changelog above. A bare "item
+4" is ambiguous between them; say which.
 
 `docs/o4-plan-review-adjudication-2026-09-08.md` §6 is the revision list. Each row names the place in
 this file that closes it, so a reviewer can check the claim rather than take it.
@@ -64,7 +147,7 @@ this file that closes it, so a reviewer can check the claim rather than take it.
 | 5 | replace the `agree.sql` citations with the probes; the SQL lives in `scripts/sql/` | §2 P70 carries the probe and its output with the leg that ran it; step 8a rewrites `scripts/sql/signal_directive_lag.sql` in place |
 | 6 | step 12 gains the `unknown` criterion and the log grep; the weekly SQL moves to left joins | step 12 criteria 3 and 4; STOP S10; step 8a's SQL |
 | 7 | T4 arranges `broadcast_low=True`; T1 and T3 build directive rows directly; sizes declared honestly | §3's test table: T4 arm 3, T0/T1/T3 build `StagingMechDirectiveModel` rows directly (P52, P53), and §0.3 plus the `size` column declare every size |
-| 8 | rebuild the premises table, one claim to a row | §2, P1 to P87 and R1 to R16, with rev 1's table quarantined at §2Z rather than deleted |
+| 8 | rebuild the premises table, one claim to a row | §2, now P1 to P103 and R1 to R16, with rev 1's table quarantined at §2Z rather than deleted. ⚠️ Rev 2 closed this item at P87 and the rev 2 council found it **not** closed: A19, A27 and A28 are three more rows that broke the same rule, so read this row as the work rev 2 did rather than as the item being settled |
 | 9 | move or split the O4-7 checkpoint | **dissolved** by ruling 3. O4-7 is an ordinary red/green pair, red at step 5a; green at 6a and 6d |
 | 10 | step 1's prefactor verify must be able to see the move | step 1's verify gains three checks the green suite cannot make: two `Select-String` counts with expected values, and an `ast` one-liner returning `defs 1 calls 1`, each with a table saying what a wrong answer means |
 
@@ -81,29 +164,213 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: complete
-LAST UPDATED: the whole file is rev 2 and on disk. In order: the rev 2 header, the ten-item
-              adjudication map, the four-rulings box, `## 0. The implementer contract` (0.1 to
-              0.7), `## 1. Goal and success criteria` (six criteria),
-              `## 2. Premises` (2.1 to 2.8, P1-P87 and R1-R16),
+STATUS: rev 3 COMPLETE and UNREVIEWED. All fourteen items of
+        `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, section "Rev 3 scope,
+        in order", are done and ticked below, plus that document's one open item.
+        ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it;
+        this file is now rev 3, so the file itself is the thing to implement.
+        ⚠️ **No review leg has read rev 3.** Rev 1 and rev 2 were each rejected by a
+        council, so a third round is the pattern, not a formality, and whether it runs
+        is the operator's call: a `fable-*` leg needs their word every time, an
+        `opus-*` leg does not. What is NOT in doubt is that rev 2 may not be used.
+REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
+                   O4-4 body, docstring and scan-limit prose; step 3b is now NINE
+                   arms (arm 7 restated, 8 and 9 are a boundary pair); T0's row;
+                   new mutants M4b and M4c; O4-13 heading recounted
+             [x] 2 A4 confidence_explicit through _signal() and T3 arm 6
+                   new premises P88 (the two-key conjunction) and P89 (mech sets
+                   it True); _signal() gained the parameter; arm 6 passes True
+             [x] 3 A11 step 5 expected-red table, per arm, first failing statement
+                   and exception type; the non-mech control is marked green at
+                   red; the KeyError is named as a KeyError; rev 2's unreachable
+                   "MECH_POSITION_OPEN already passes" claim is retracted
+             [x] 8 A5 T1b (kills M8) and T9 (pins step 6d) added at steps 5d/5e;
+                   M8's killer corrected, M8b added; O4-13 now eleven tests
+             [x] 4 A3+A6 commit bodies, ss0.7, main.py:5670, ruff in step 1
+                   the five over-72 bodies re-wrapped with the same words; all
+                   EIGHT messages now exit 0 on commit_msg_check.py, measured,
+                   and ss0.7 carries the extraction loop that measured them
+                   plus why eight is the whole set; new step 1c deletes the
+                   orphaned import with labelled before/after counts; step 1's
+                   verify gained `ruff check --no-cache src`; P90 (the counts)
+                   and P91 (F401 fires, measured through --stdin-filename)
+             [x] 5 A2 criterion 5
+                   rewritten to the persisted payload (all three keys) plus the
+                   dashboard row's PRESENCE, with the marker's real surface
+                   named as normalize_signal_full; the live SIGNAL_CREATED
+                   frame is now stated NOT to carry it, with the three wrong
+                   "fixes" pre-empted; new premise P92 (the WS server strings
+                   the event at publish time), which O4-6 was missing and now
+                   cites beside P4
+             [x] 6 A9 the four @().Count gates
+                   every count in steps 0b, 0c and 8 is now @( ).Count behind a
+                   Write-Output label, and the STOP gates print the offending
+                   ids under the count; new premise P93, measured on this shell
+                   (5.1.26100.9444), with the String-vs-PSCustomObject trap
+                   written into 0c so a re-check does not dismiss it
+             [x] 10 A13+A14 rule_agreement and the run_start diff
+                   done HERE, out of order, because A14's fix rewrites the same
+                   step 8 lines A9 touches. A14: the diff compares only ids
+                   present in BOTH via ContainsKey, counts added_ids
+                   separately, and says a non-zero added_ids is the change
+                   WORKING rather than STOP S6. A13: rule_agreement now needs
+                   BOTH sides resolved before it counts a disagreement, and
+                   reports the two unresolvable populations on their own lines;
+                   S15 and step 13's bullet list say only `disagreements` fires
+             [x] 7 A7 step 3 verify split
+                   TWO commands, because pytest ABORTS the session on a
+                   collection error and rev 2's `2 failed, <n> passed, 2
+                   errors` therefore ran NO test at all; measured four ways on
+                   pytest 9.0.2 and the four summary lines are tabled in step 3.
+                   Command 1 is the two import-failing files, expecting
+                   `Interrupted`, `2 errors` and exit 2, with a paragraph saying
+                   that IS the pass. Command 2 is the other two, expecting
+                   `2 failed, 6 passed` and exit 1, with the 6 measured rather
+                   than left as <n>. --continue-on-collection-errors DOES
+                   produce rev 2's line and is deliberately not used: it would
+                   have to be dropped again at step 5 and, carried forward by
+                   habit, turns a later import mistake into a false clean.
+                   New premises P94 (the abort, four ways) and P95 (the
+                   golden-snapshot file collects exactly four tests)
+             [x] 9 A8+A18 ss5.4 rollback rewrite
+                   rewritten as a comparison table plus two numbered command
+                   sequences with expected outputs. A8: rev 2's "route 2 keeps
+                   the cohort data" is RETRACTED as exactly backwards, because
+                   6b/6c add _mark_reemission and the withholding in one
+                   commit, so route 1 is the route that keeps it; and route 2
+                   now reverts TWO commits, newest first, because step 5's
+                   tests are committed separately and reverting step 6 alone
+                   leaves 13 arms red. A18: the three services and their
+                   containers are named, the recreate command is written out
+                   with a table saying what each flag stops happening, the
+                   `restart` trap gets its own STOP with the live stack as the
+                   demonstration, both routes get a post-rollback verify ending
+                   at the ROW rather than at the env var, and the latency is
+                   12 s of measured recreate for route 1 against an explicitly
+                   UNMEASURED build for route 2. New premises P96 (the overlay
+                   binds WS_HOST and a bare recreate darkens the dashboard),
+                   P97 (CADDY_DOMAIN is not in .env.prod and aborts compose)
+                   and P98 (the create/start split, measured on the live stack).
+                   The retraction cites O4-9's own sentence, which had said the
+                   right thing about the flag for three thousand lines while
+                   ss5.4 said the opposite about the route
+             [x] 11 A16 one STOP list (done early: the rest cites S-numbers)
+                   ss0.6 now holds the whole table, S1-S11 keep their numbers,
+                   S12/S13 are the old ss0.6-only entries, S14/S15 are new;
+                   ss5.2 is a pointer
+             [x] 12 A17 step 6c written out
+                   Both halves of step 6, because 6c cannot be checked without
+                   6b. 6b is now three ORDERED edits and prints
+                   `_first_loop_broadcast_suppressed` and `_mark_reemission`
+                   whole, each with its two function-local imports inline, plus
+                   the warning that `datetime`, `timezone` and `logger` are
+                   ALREADY at module level (`main.py:11`, `:20`) and must not be
+                   imported again. 6c prints
+                   `_persist_and_deliver_live_signal`'s complete post-step-6
+                   text and says to COMPARE rather than retype it: anything
+                   differing beyond the three named changes means step 1 was
+                   applied wrongly. The three-row placement table went in FALSE
+                   on the first pass, claiming all three placements were pinned;
+                   checked and corrected to one pinned and two pinned by
+                   NOTHING, each carrying the reason a test there would be wrong
+                   to add (D497: it would assert on structure, not behaviour)
+             [x] 13 A12+A15+A19 P86, P69, R10, P70, and the reordering mutant
+                   A12: P86 cited P30 and P40, which resolve inside ss2 to
+                   `on_signal_update`'s early return and a refutation of the
+                   Fable leg's B1; the rows holding 71 and 176 are rev 1's, in
+                   ss2Z, which forbids citing itself. Replaced with the
+                   one-line Import-Csv query over step 0b's CSV that returns
+                   `71 of 176`, so P87 and STOP S11's band now rest on
+                   something runnable. ss5.3 cited P69 for the cluster's
+                   LOCATION, which P69 does not claim: moved onto P68's
+                   `590-603` band of 64 and P67's 602.403 s, with P69 kept for
+                   the margin it does support. A15: R10's reason was FALSE,
+                   `if broadcast_low: return False` is the gate's SECOND
+                   statement and it un-suppresses; the conclusion survives
+                   because T4 arm 3 already IS the ordering test, and the
+                   reordering mutant is now M9b, killed by that arm. Seventeen
+                   mutant rows counted, heading moved from sixteen. A19: P70
+                   was labelled measured for a body it never ran against;
+                   split into P99 (the measurement, rev 1's walk, 176 of 176)
+                   and P70 (the inference onto O4-4, which adds the scan limit
+                   and `_as_utc` and whose last three lines rev 3 changed
+                   again). P71, OPEN and W2.1 follow the split
+             [x] 14 A20 and the minors A21-A30, which closes the fourteen-item scope
+                   A20: a new step 10b, "hand back, THE IMPLEMENTER STOPS HERE",
+                   between steps 10 and 11, carrying the four-command block, the
+                   six-row report table and who runs 11, 12 and 13. Its expected
+                   output went in as "ten commit lines" and was WRONG; scanned
+                   the step headings and found EIGHT, steps 0, 7 and 9 writing
+                   no commit, which S14 already said. A21: the residual marking
+                   window's CONTENT is verifiable even though its width is not,
+                   so P100 replaces rev 2's unmeasured "sub-second" with two
+                   Telegram sends and two DB round trips, each line-cited.
+                   A22: ss4's header now fixes the order, change then verify
+                   then STATUS then one commit. A25: step 9's and step 11a's
+                   expected outputs, the Vale one written from
+                   `scripts/vale_changed.py` after guessing its format wrongly.
+                   A27: R15 and R16 wore `mechanism` over document citations;
+                   added a FIFTH label, `ruled`, rather than forcing a fit, the
+                   same move A19 made for P70. A28: P75 held three claims
+                   against one evidence cell; split into P75, P101, P102 and
+                   P103, and TWO of the three were false: the file is 45 lines
+                   not 46, it holds SIX tests not five, and
+                   `_low_tier_broadcast_suppressed` has never been passed a
+                   `SimpleNamespace`. P50 carried the same false half and is
+                   retracted in place; T4 and step 5a say six. A29: "No blockers
+                   are open" split into Coverage and Status. The open item from
+                   the adjudication: step 13's "expected 0" is now qualified as
+                   an agreement claim that says nothing about coverage, since
+                   the `unknown` rate is unmeasured before deploy and step 12's
+                   `class` column is the first read. Section 2 numbering
+                   verified by measurement: P1-P103 contiguous, no duplicates,
+                   R at 16. That check's first run reported zero rows because
+                   `Get-Content` decoded as cp1252 and its `ss` anchor never
+                   matched; the note at the end of ss2 records it
+LAST UPDATED: the whole file is rev 3 and on disk. In order: the rev 3 header, the two-round
+              review table, the fourteen-item rev 3 changelog, the rev 2 changelog kept as
+              history, the ten-item rev 1 adjudication map, the four-rulings box,
+              `## 0. The implementer contract` (0.1 to 0.7, with the whole STOP table now in
+              0.6), `## 1. Goal and success criteria` (six criteria),
+              `## 2. Premises` (2.1 to 2.8, FIVE evidence labels, P1-P103 and R1-R16; the
+              count is verified by measurement at the end of the section, not assumed),
               `## 2Z` (rev 1's premises table, quarantined and marked, nothing deleted),
-              `## 3. Decisions` (O4-1 to O4-13, including the new O4-6b and O4-8b, the test table
-              T0-T8 and the thirteen-mutant table), `## 4. Steps` (steps 0 to 13, every code block
-              and every test written out in full), `## 5. Risks and escalation` (5.1 to 5.4,
-              including STOP S1-S11), and `## Working notes` (W2.1 to W2.7 for this leg, then W1
-              holding every earlier leg's material unchanged).
-TOOLS: this planning leg has NO SHELL. Its tools are Glob, Grep, Read, Write, Edit, WebFetch,
-       WebSearch. Every anchor here was located with Grep and opened with Read. No command in this
-       file was run by the planner. Every command in this file is an instruction for the
-       IMPLEMENTER.
-DONE: nothing committed. Planning legs do not commit; the orchestrating session commits this file.
-      Rev 1 is recoverable whole at `git show fc68947d:tasks/o4-reemission-split-plan.md`.
-NEXT: the orchestrating session commits this file path-scoped
-      (`git commit -- tasks/o4-reemission-split-plan.md`), then dispatches
-      `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh` in its own worktree, told to
-      read §0 whole before touching anything and to begin at §4 step 0. **Step 0 is a no-commit
-      STOP gate**: if its falsifier band is non-empty the task stops there and the bound comes back
-      to the operator (S1), so nothing is committed before that check has passed.
+              `## 3. Decisions` (O4-1 to O4-13, including O4-6b and O4-8b, the test table
+              T0-T9 plus T1b, and the seventeen-mutant table), `## 4. Steps` (steps 0 to 13 plus
+              the new step 10b hand-back, every code block and every test written out in full),
+              `## 5. Risks and escalation` (5.1 to 5.4, with 5.2 a pointer to 0.6's S1-S15),
+              and `## Working notes` (W2.1 to W2.7, then W1 holding every earlier leg's
+              material unchanged).
+TOOLS: ⚠️ **Two different sessions wrote this file and they had different tools, which is why some
+       claims here are re-runnable and some are not.** The rev 2 planning leg had NO SHELL: Glob,
+       Grep, Read, Write, Edit, WebFetch, WebSearch, so every rev 2 `measured` row is attributed to
+       the leg that ran it and every one has a step in §4 that re-runs it. The rev 3 edits were made
+       in the orchestrating session, which DOES have a shell, and every rev 3 row dated 2026-09-09
+       and labelled `measured` was run here, in PowerShell, with its output in the row. Bash was not
+       used: it has silently no-opped on this host four times in two weeks and its false answer is a
+       false CLEAN. Every command written into §4 is still an instruction for the IMPLEMENTER, never
+       a record that the planner ran it.
+DONE: rev 3 is committed path-scoped as the single commit that carries this block; recover its sha
+      with `git log -1 --format=%H -- tasks/o4-reemission-split-plan.md`. Rev 1 is recoverable whole
+      at `git show fc68947d:tasks/o4-reemission-split-plan.md`, and rev 2 at the commit before this
+      one on the same path. No source, test or script file has been touched: rev 3 is a plan
+      revision and nothing else.
+NEXT: two things, and the FIRST is a decision that is not mine to take.
+      1. **Review round 3, or not.** Rev 1 and rev 2 were each rejected by a council, and rev 3 has
+         been read by nobody but its author. The operator decides whether a third round runs and
+         with which legs; a `fable-*` leg needs their word every time (ruling 2026-09-08), an
+         `opus-*` leg does not. If it runs, brief it against this file's committed sha, tell it the
+         line numbers in the two earlier adjudications resolve against `fc68947d` and the rev 2
+         commit and not against this file, and have it write its report to
+         `docs/o4-plan-rev3-review-<leg>-<date>.md` BEFORE reporting back, per the gate-report rule.
+      2. **Then the implementer.** Dispatch `opencode/muse-spark-1.3-contributor-free` at
+         `--variant xhigh` in its own git worktree, with a project-scoped `opencode.json` carrying
+         an `instructions` array (neither the worktree nor that file exists yet). Tell it to read
+         §0 whole before touching anything and to begin at §4 step 0. **Step 0 is a no-commit STOP
+         gate**: if its falsifier band is non-empty the task stops there and the bound comes back to
+         the operator (S1), so nothing is committed before that check has passed. **It stops at step
+         10b** and hands back; steps 11 and 12 are the orchestrating session's and step 13 is the
+         weekly signal review (D506).
 DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the step 13 cohort-share
          band is 30.0% to 50.0% around a 40.3% calibration share (P86, P87, S11); O4-7 is
          implemented as a tracked-dict read through a new `AIOrchestrator.get_tracked_signal` and
@@ -112,11 +379,26 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          and gets a control arm that fails if somebody adds it; no frontend file is edited; §4 is
          14 steps, 0 to 13, with step 0 a no-commit STOP gate that re-runs O4-2's falsifier before
          any code is written.
-OPEN: nothing in the plan. Three things are deferred INTO the plan by design and are not gaps in
-      it: the `Dnnn` number is allocated in `docs/work-inventory.md` at step 10 and nowhere
-      earlier; P67, P68 and P70 are measurements this leg could not re-run and are re-run by steps
-      0c, 8 and 13; and whether `docs/golden-config-provenance.md` is un-ignored is settled by the
-      `git check-ignore -v` at step 4e, which gives both branches.
+         Taken in rev 3, so a resume does not re-argue them: the implementer's work ENDS at the new
+         step 10b and steps 11 to 13 are explicitly not its own; §2 carries a FIFTH evidence label,
+         `ruled`, for a decision no code can settle, rather than forcing R15 and R16 into one of the
+         four; premise numbering is append-only, so a split row keeps its number and the new claim
+         takes the next free one (P88 to P103 are rev 3's); and a rev 2 claim found false is
+         RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
+         R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
+         the `SimpleNamespace` half of P50 and P75.
+OPEN: one thing, and it is outside the plan rather than in it: **rev 3 is unreviewed**, per the
+      STATUS block and NEXT item 1.
+      Four things are deferred INTO the plan by design and are NOT gaps in it. The `Dnnn` number is
+      allocated in `docs/work-inventory.md` at step 10 and nowhere earlier. P67, P68 and P99 are
+      measurements the rev 2 leg could not re-run and are re-run by steps 0c, 8 and 13, and P70 is
+      the INFERENCE from P99 that step 8 is what actually reaches. Whether
+      `docs/golden-config-provenance.md` is un-ignored is settled by the `git check-ignore -v` at
+      step 4e, which gives both branches. And the **coverage** of the new rule, meaning how often
+      `directive_run_start` raises or `bd_ready()` is false at emission time, is unmeasured before
+      deploy by construction: nothing in §2 can measure it, step 12's `class` column is the first
+      read, and step 13's `unknown` count is the standing instrument. That is why step 13's
+      "expected 0" is a claim about agreement and not about coverage.
 ```
 
 ## 0. The implementer contract
@@ -215,33 +497,89 @@ Nothing in this list is part of O4. Touching one is a defect even if the suite s
 
 ### 0.6 Stop conditions
 
-Stop, write what you found into this file's STATUS block under `OPEN`, and hand back. Do not work
-around any of these.
+⚠️ **This is the ONLY stop list in the plan, and rev 3 made it so.** Rev 2 carried two lists that
+were not identical: a seven-item prose list here, and an eleven-row `S1` to `S11` table in §5.2 that
+nothing in §0 or §4 pointed at. The one you are told to re-read before every step was the shorter
+one, so five stops existed and were unreachable. §5.2 is now a pointer to this section.
 
-1. **An anchor does not resolve.** A `grep` in a step returns no match, or returns a match whose
-   surrounding code does not look like what the step quotes.
-2. **A test was already failing before you started.** Run the full suite first, at step 0, and
-   record the count.
-3. **The prefactor in step 1 forces an edit to an existing test's ASSERT.** That is a change-detector
-   finding under this repo's doctrine and it is reported, not fixed.
-4. **A second `return signal` path exists in `generate_signal` that does not pass through the
-   `self._active_signals[signal["id"]] = signal` line.** P1 and P2 say there is none. If you find
-   one, O4-1's whole argument fails and no code gets written.
-5. Anything that would need a change to `BaseFeed`, `BaseOptionsFeed`, `.env`, or a Rithmic path in
-   Python.
-6. **A peer commit has changed `save_signal`, `check_signal_levels`, `_signal_update_broadcast_suppressed`
-   or `_low_tier_broadcast_suppressed`** between the state this plan was anchored on and your run.
-   Re-read the function and check the plan's quoted text still matches before editing.
-7. **You are about to delete implemented logic that is not yours.**
+Stop, write what you found into this file's STATUS block under `OPEN`, and hand back. Do not work
+around any of these. **None of them is a judgement call**: each has a trigger you can evaluate
+without deciding whether it matters.
+
+| # | trigger | where it fires | what to do |
+|---|---|---|---|
+| S1 | the falsifier band is not empty: `(10.0, 11.0]` minutes at step 0c, or `[603.0, 660.0)` seconds at step 8 | steps 0c and 8 | report the count and the offending ids. **Do not pick a different bound.** O4-2 rests on that band being empty (P67, P68, P69) |
+| S2 | any test fails before work starts | step 0a | repo STOP condition. Report the failures; a pre-existing red is not yours to fix inside this task |
+| S3 | the prefactor forces an edit to an existing **assert** | step 1 | change-detector finding. Report it with the assert and the failure; do not edit the assert |
+| S4 | a red test fails for a reason other than the one tabulated | steps 3, 5 | fix the test, not the plan. A red that fails for the wrong reason proves nothing |
+| S5 | a mutant survives | step 7 | report the mutant and the test output. **Do not weaken the mutant** to make it die |
+| S6 | `run_start` differs between the old and new SQL on any id present in **both** | step 8 | report the ids with both values. O4-3 says the timestamp change moves no classification; a difference refutes that. Ids present in only one result set are counted separately and are not this stop (step 8b says why) |
+| S7 | any anchor in this plan does not resolve by its `grep`, or resolves to code that does not look like what the step quotes | any step | re-locate by identifier. If the identifier itself is gone, a peer has moved the code; stop and report the symbol |
+| S8 | a change would need `BaseFeed`, `BaseOptionsFeed`, a `.env` write, or a Rithmic path in Python | any step | repo STOP condition, hand over |
+| S9 | `generate_signal` has a second return path that returns a signal without the `self._active_signals[signal["id"]] = signal` insert | step 2 | O4-1's whole argument fails. P1 and P2 say there is exactly one such insert; if that is no longer true the design comes back here before any code is written |
+| S10 | the post-deploy `class` column reads `unknown` on every row | step 12 | the rule is running and doing nothing. `diagnose` binds, Phase 0 first |
+| S11 | the withheld cohort's share is outside 30.0% to 50.0% | step 13 | report the share, the withheld count and the total, and hand over. **Do not re-tune the bound and do not widen the band**: D517 is ratified and the band is P87 |
+| S12 | a peer commit has changed `save_signal`, `check_signal_levels`, `_signal_update_broadcast_suppressed` or `_low_tier_broadcast_suppressed` since this plan was anchored, or the text this plan quotes for one of them no longer matches | any step; check before steps 1, 5, and 6 | re-read the function whole and report the difference. P88's two-key conjunction and P25's branch order are what steps 5 and 6 rest on, so a change to either is a plan defect rather than a merge to resolve |
+| S13 | you are about to delete implemented logic that is not yours | any step | repo STOP condition. Mention it in the report; do not delete it |
+| S14 | a commit message written out in §4 is refused by `scripts/hooks/commit-msg` | any commit step | report the message, the hook's exact output and the step number. **Do not pass `--no-verify` and do not silently reword.** §0.7 gives the command that checked all eight; a refusal means the hook or the message has moved and the plan is wrong |
+| S15 | step 13's rule-versus-SQL disagreement count is not zero | step 13 | report the disagreeing ids with both verdicts, and the two unresolvable counts beside them. O4-10's premise is that the two agree, so a disagreement is a finding about the rule and not a number to explain away. ⚠️ **Only the `disagreements` line fires this**, meaning rows where **both** sides resolved to a real class. The two `unresolvable` lines are expected to be non-zero on healthy data and are not this stop; step 8b's `rule_agreement` is what separates them |
+
+**S12 and S13 were the two entries that existed only here in rev 2**, which is why they carry the
+highest numbers rather than sitting in sequence: S1 to S11 keep the numbers they had, so every
+citation written against rev 2 still resolves. S14 and S15 are new in rev 3.
 
 ### 0.7 Commit discipline
 
-`scripts/hooks/commit-msg` gates the mechanical half. Every message in §4 is written out and already
-passes it. If you write your own: subject at most 72 characters, the summary after the
-`type(scope):` prefix at most 50, lowercase after the prefix, a blank line before the body, body
-wrapped at 72, no trailing period, **no em dash and no double hyphen**, no AI attribution footer and
-no `Co-Authored-By`. **No emoji in code, in tests, or in a commit message.** Emoji in this plan
-document are fine and this repo uses them.
+`scripts/hooks/commit-msg` gates the mechanical half. **Eight commit messages are written out in
+§4**, one per commit: seven under a `**Commit:**` label, in steps 1, 2, 3, 4, 5, 6 and 8, and an
+eighth in step 10 that carries no such label. **Eight is the whole set and the other six steps each
+say why they are not in it**: steps 0 and 7 head with "no commit", step 9 folds its gate output into
+step 10's commit, step 11 is the deploy, and steps 12 and 13 are checks that write nothing. So a
+ninth written-out message would be a defect, not an omission. Every one of the eight passes the
+gate. That is a measurement rather than a claim, and this is the command that made it:
+
+```powershell
+$plan = "tasks\o4-reemission-split-plan.md"
+$lines = Get-Content $plan
+$pat = '^(feat|fix|test|refactor|docs|chore|perf|build|ci|style|tasks|tooling|frontend|hooks)\([a-z0-9\-]+\): '
+$out = Join-Path $env:TEMP "o4msgs"
+if (-not (Test-Path $out)) { New-Item -ItemType Directory -Path $out | Out-Null }
+Get-ChildItem $out -Filter *.txt | Remove-Item -Force
+$n = 0
+$failed = 0
+for ($i = 0; $i -lt $lines.Count; $i++) {
+  if ($lines[$i] -notmatch $pat) { continue }
+  $n++
+  $j = $i
+  $body = New-Object System.Collections.Generic.List[string]
+  while ($j -lt $lines.Count -and $lines[$j].Trim() -ne '```') { $body.Add($lines[$j]); $j++ }
+  $file = Join-Path $out ("msg{0}.txt" -f $n)
+  Set-Content -Path $file -Value $body -Encoding utf8
+  python scripts\hooks\commit_msg_check.py $file | Out-Null
+  if ($LASTEXITCODE -ne 0) { $failed++; Write-Output ("msg{0} at plan line {1} FAILED" -f $n, ($i + 1)) }
+}
+Write-Output ("messages checked: {0}   failed: {1}" -f $n, $failed)
+```
+
+**The expected last line is `messages checked: 8   failed: 0`, and both numbers matter.** A count
+other than 8 means a message was added, deleted or reworded so that its subject no longer matches
+the prefix pattern, and the check then silently skips it. A non-zero failure count is **STOP S14**.
+Run it before step 1a and again before any commit whose message you have changed.
+
+⚠️ **Rev 2 asserted the same thing in one sentence and the sentence was false.** Measured
+2026-09-09 with the block above: **five of the eight were refused**, all on rule 6, body lines past
+72 characters, at what were then plan lines 1414, 1533, 1998, 2564, and 2788. Rev 3 re-wrapped those
+five bodies with the same words, and the command now returns zero. The lesson to carry is not about
+those five lines: an assertion that a gate passes is worth exactly as much as the gate's own output,
+so §0.7 gives you the gate.
+
+If you write your own message: subject at most 72 characters, the summary after the `type(scope):`
+prefix at most 50, lowercase after the prefix, a blank line before the body, body wrapped at 72, no
+trailing period, **no em dash and no double hyphen**, no AI attribution footer and no
+`Co-Authored-By`. **No emoji in code, in tests, or in a commit message.** Emoji in this plan
+document are fine and this repo uses them. Check it with the same script the block above calls:
+write the message to a file and run `python scripts\hooks\commit_msg_check.py <that file>`, which
+exits 0 on a pass and prints the broken rule on a failure.
 
 ## 1. Goal and success criteria
 
@@ -282,8 +620,33 @@ out of scope in the same direction, because it reaches developers rather than th
    payload carries `reemission_class="first"` and `reemission_suppressed=true`, **no** message for
    it in the product's Telegram signals thread, and a `booksmart_data.signal_events` row when its
    first level is hit.
-5. The dashboard's signal list still contains that row (ruling 4), and the `SIGNAL_CREATED`
-   WebSocket frame for it carries `reemission_class`.
+5. **The marker is on the persisted payload and the row is still on the dashboard.** Two checks, and
+   a third thing that is deliberately not checked:
+   - **Persisted payload, all three keys.** Step 12's query prints `reemission_class`,
+     `reemission_suppressed` and `reemission_seconds_since_flip` off the `booksmart_data.signals`
+     row, and no column is empty on a classified row. Criterion 4 names the first two because they
+     are what "recorded and not sent" means; the third is here because it is the number the weekly
+     re-check and O4-2's falsifier both read.
+   - **Dashboard row present.** The withheld signal still appears in the dashboard's signal list
+     (ruling 4, O4-8b). What this checks is the row's **presence**, not its marking: the list is
+     `normalize_signal_summary`, which R6 deliberately leaves alone, so it carries no
+     `reemission_*` key and is not supposed to. The marker reaches the frontend through the detail
+     reply, `normalize_signal_full` (P38), which is the shape the signal card reads (P44) and is
+     pinned by T8's history arm. There is no post-deploy command for that arm, because compose
+     publishes no `WS_PORT`, so the suite is the whole of the evidence for it.
+   - ⛔ **The live `SIGNAL_CREATED` frame does NOT carry `reemission_class`, and a frame without it
+     is correct rather than a defect.** See O4-6, fourth bullet. `generate_signal` publishes
+     `SignalGenerated` right after the insert (P4), the server serializes it to a string at publish
+     time (P92), and the loop classifies afterwards, so the keys do not exist on the dict when the
+     frame is built. The live serializer *does* apply `_PASSTHROUGH_KEYS` at `serializers.py:429-431`
+     and T8 does have a live arm, which is why this reads as a contradiction on a first pass: the
+     keys are **absent at publish time**, not dropped by the serializer.
+
+   ⚠️ **Rev 2's criterion 5 required the opposite of that last bullet, and §1 says done is the
+   conjunction of all six, so rev 2 could not be finished by any implementation.** Do not "fix" it
+   by publishing a second `SignalGenerated`, by moving the publish after classification, or by
+   re-serializing the frame once the keys exist. Each of those is a change to the live emission path,
+   made for a marker no reader needs in real time, and O4-6 rejected all three.
 6. The first weekly signal review after deploy (D506) reports zero rows where the rule's stored
    class disagrees with the SQL's, plus the withheld count, the `unknown` count and the **share of
    the population that is `first`**. That share is the collapse detector, and step 13 gives it a
@@ -296,7 +659,7 @@ out of scope in the same direction, because it reaches developers rather than th
 **One row, one claim, one label, one piece of evidence.** Every inference is split off the
 measurement it was drawn from, because an inference cannot inherit a measurement's label.
 
-**The four labels, and the fourth is deliberate.**
+**The five labels, and the fourth and fifth are both deliberate.**
 
 - **mechanism** - the code forces the claim. Evidence is a `file:line` that the rev 2 planner opened
   with `Read` on 2026-09-08. Not remembered, not carried from rev 1.
@@ -309,6 +672,17 @@ measurement it was drawn from, because an inference cannot inherit a measurement
   the rows named in its evidence cell. It exists as its own label because AGENTS.md forbids an
   inference from inheriting a measurement's label, and the honest way to satisfy that is to make
   every conclusion visible as a conclusion rather than to promote it.
+- **ruled** - the operator decided it, so no code and no query can settle it and none is offered.
+  Evidence is the ruling itself and where it is recorded, per `tasks/operator-rulings.md`. ⚠️ **Added
+  in rev 3, and it is a correction rather than a new category.** R15 and R16 read `mechanism` in
+  rev 2 while their evidence cells pointed at prose, one at another task file and one at this file's
+  own ruling box, so both were document citations wearing a label that says the code forces the
+  claim. Neither fits any of the four above: nothing in `src` decides that D517 stays ratified or
+  that the dashboard keeps showing withheld signals. **The rule is that a label which does not fit
+  gets named, not forced**, which is the same move P70 got in this revision, and the reason it is
+  worth a fifth label rather than a footnote is that a reader auditing a `mechanism` row is entitled
+  to open a file and see the claim in it. A `ruled` row tells them there is nothing to open and who
+  to ask instead. Two rows carry it, R15 and R16, and **a claim about code may never take it**.
 
 ⚠️ **Anchors are identifiers first.** Every `file:line` below was read on 2026-09-08 against the
 working tree the Working notes describe. Locate by the identifier in the claim, then check the line.
@@ -338,6 +712,7 @@ working tree the Working notes describe. Locate by the identifier in the claim, 
 | P19 | `check_signal_levels` iterates `self._active_signals.values()` | mechanism | `orchestrator.py:3963` | 2026-09-08 |
 | P20 | It is awaited from the tick handler, once per trade second | mechanism | `main.py:6482`, guarded by `if second != last_signal_level_second:` at `:6481` | 2026-09-08 |
 | P21 | **A lifecycle ping can therefore fire for a signal between its insert at `:1765` and any later mutation of that dict by the live loop.** This is the residual window R8 names | derived | P18, P19, P20, and P3 | 2026-09-08 |
+| P100 | **What sits inside that window is up to two Telegram sends and two database round trips**, so its width is bounded by work the process is already doing rather than by a timer. In order: the attempt record inside `generate_signal` after the insert (round trip 1); the ARMED_SETUP advisory, conditional (send 1); the macro-fallback alert, conditional (send 2); five in-memory stamps; then `directive_run_start` inside `_mark_reemission` (round trip 2), after which the marker is written and the window closes | mechanism | `orchestrator.py:1790-1808` (`_record_attempt_safely`, `OUTCOME_EMITTED`); `main.py:5775-5784` (`consume_pending_armed_setup` then `bot.broadcast_brief_alert`); `main.py:5793-5797` calling `_broadcast_macro_fallback_alert_if_needed`, whose send is `main.py:3589-3594` behind `if not alert_text: return`; `main.py:5799-5803`; then O4-4 and step 6b. ⚠️ **Replaces rev 2's "sub-second window", which nothing measured** | 2026-09-09 |
 
 ### 2.2 The live loop and the two Telegram gates: `src/booksmart/main.py`
 
@@ -348,8 +723,12 @@ working tree the Working notes describe. Locate by the identifier in the claim, 
 | P24 | The live loop calls `orchestrator.generate_signal(...)` with `macro_brief_override` and `brief_producer=snapshot.producer` | mechanism | `main.py:5764-5771` | 2026-09-08 |
 | P25 | The delivery block after the None-check stamps five `specialist_*` keys, saves inside `try/except`, then branches on `_low_tier_broadcast_suppressed` with `await bot.broadcast_signal(signal)` in the `else` | mechanism | `main.py:5799-5827` | 2026-09-08 |
 | P26 | `_save_signal` is `save_signal`, imported locally at the top of the loop coroutine | mechanism | `main.py:5670`, `from .signals.repository import save_signal as _save_signal` | 2026-09-08 |
+| P90 | Before step 1, `main.py` holds **exactly one** `import save_signal as _save_signal` and **exactly two** occurrences of `_save_signal` in total: that import at `:5670` and its one call at `:5805` | measured | `@(Select-String -Path src\booksmart\main.py -Pattern "_save_signal").Count` returns 2 and the same over `"import save_signal as _save_signal"` returns 1, at `980d56f8`, `main.py` clean in the working tree | 2026-09-09 |
+| P91 | `ruff` refuses an orphaned function-local `from .signals.repository import save_signal as _save_signal` in `main.py` with `F401 imported but unused`. `F` is selected in `pyproject.toml`, `ignore` is empty, and the only `per-file-ignores` entry is `B023` on a different file | measured | that exact three-line coroutine piped through `python -m ruff check --no-cache --stdin-filename src/booksmart/main.py -`, which exits 1 on `F401` | 2026-09-09 |
 | P27 | `bot.broadcast_signal(` has exactly one call site in `src` | measured (rev 2 planner) | `Grep "broadcast_signal\(" src` returns two lines: the def at `telegram/bot.py:583` and the call at `main.py:5827` | 2026-09-08 |
 | P28 | `_low_tier_broadcast_suppressed(signal: dict, broadcast_low: bool) -> bool` is a module-level gate that exempts a reversal and returns True only for an explicit LOW | mechanism | `main.py:805-819` | 2026-09-08 |
+| P88 | `_low_tier_broadcast_suppressed`'s return is a **conjunction of two keys**: `str(signal.get("confidence", "")).upper() == "LOW" and bool(signal.get("confidence_explicit"))`. A signal dict carrying `confidence="LOW"` and no `confidence_explicit` key is **not** suppressed | mechanism | `main.py:816-819` | 2026-09-09 |
+| P89 | A mech candidate sets `signal["confidence_explicit"] = True` unconditionally, on the same three lines that set `signal_type` and `confidence`, so a real mech signal arriving at the delivery function always carries it True | mechanism | `orchestrator.py:3582-3584` | 2026-09-09 |
 | P29 | `_signal_update_broadcast_suppressed(event, broadcast_low: bool) -> bool` is its lifecycle sibling and exempts REVERSED | mechanism | `main.py:822-832` | 2026-09-08 |
 | P30 | `on_signal_update` returns early on that gate and otherwise calls `bot.broadcast_signal_update(event)` | mechanism | `main.py:5041-5049`, gate at `:5047` | 2026-09-08 |
 | P31 | `on_signal_update` is subscribed to `SignalUpdated` | mechanism | `main.py:5107` | 2026-09-08 |
@@ -366,6 +745,10 @@ working tree the Working notes describe. Locate by the identifier in the claim, 
 | P37 | `serialize_signal_generated` emits `"eventType": "SIGNAL_CREATED"` and applies the tuple | mechanism | `serializers.py:415` and `:429-431` | 2026-09-08 |
 | P38 | `normalize_signal_full` applies the same tuple | mechanism | `serializers.py:555-557` | 2026-09-08 |
 | P39 | ⚠️ **`normalize_signal_summary` does NOT apply the tuple.** It builds six keys and special-cases `episode_emission` alone | mechanism | `serializers.py:561-577`, the only passthrough is `if "episode_emission" in payload:` at `:575-576` | 2026-09-08 |
+| P92 | The WebSocket server turns an event into a **string** at publish time, before buffering or broadcasting it, so a later mutation of the signal dict cannot reach a frame that is already out | mechanism | `server.py:_on_event` at `:1059`: `serialize(event)` `:1066`, `json.dumps(data)` `:1067`, `self._buffer_message(event_type, message)` `:1071`, `await self._broadcast(message, ...)` `:1082` | 2026-09-09 |
+| P93 | On this host's Windows PowerShell, an **unwrapped** `(pipeline).Count` over exactly **one** matching `PSCustomObject` prints an **empty line**. Zero matches print `0` and two print `2`, so only the one-match case goes silent. `@(pipeline).Count` prints `1`. A `String` pipeline prints `1` unwrapped, which is why the effect looks like a myth when re-checked with `@('x')` | measured | `$PSVersionTable.PSVersion` reads major 5, minor 1, build 26100, revision 9444; the five-arm probe over two `[pscustomobject]` rows and two strings returned `[]`, `[1]`, `[0]`, `[2]`, `[1]` in that order | 2026-09-09 |
+| P94 | **pytest aborts the whole session on a collection error**, so a run mixing files that fail to import with files that fail an assertion reports `<k> errors` under `Interrupted: <k> errors during collection`, exit 2, and runs **no test at all**. `--continue-on-collection-errors` makes the same run report `2 failed, 6 passed, 2 errors`, exit 1; splitting the files into two runs gives `2 errors` exit 2 and `2 failed, 6 passed` exit 1 | measured | `python -m pytest --version` is `9.0.2`; a three-file reproduction (two failing imports, one file of two failing and six passing tests) run four ways in `<scratchpad>\a7probe2`, returning those four summary lines, and returning those exit codes | 2026-09-09 |
+| P95 | `tests/test_config_golden_snapshot.py` collects **exactly four** tests, so step 3c makes it five and command 2's `6 passed` is four of them plus the two controls in `tests/websocket/test_reemission_keys.py` | measured | `python -m pytest tests/test_config_golden_snapshot.py --collect-only -q` prints `4 tests collected`, at `f406bcd4`, that file clean in the working tree | 2026-09-09 |
 | P40 | P39 **refutes** the Fable leg's B1 and the adjudication's A1, both of which state that both normalizers read the tuple. Adding keys to the tuple marks the live frame and the detail path and **not** the list | derived | P36, P38, P39 | 2026-09-08 |
 | P41 | `serialize_signal_updated` emits four keys only, so nothing added to `SignalUpdated` would reach the wire | mechanism | `serializers.py:445-452` | 2026-09-08 |
 | P42 | ⚠️ **The frontend DOES consume the `SIGNAL_CREATED` frame.** `useSignalFeed` subscribes to it and upserts into the signal store | measured (rev 2 planner) | `Grep "SIGNAL_CREATED" frontend/src`: `features/intel/useSignalFeed.ts:121` `ds.subscribe(product, 'SIGNAL_CREATED', ...)`, plus `useGatedAttempts.ts:94`, `types/events.ts:37,255,564`, `services/ws/topics.ts:27` | 2026-09-08 |
@@ -416,8 +799,9 @@ own evidence cell. If a re-run disagrees, the step is a STOP and the bound goes 
 | P67 | On the measured population the largest `first` row sits at **602.403 s** after its flip and the smallest `repeat` row at **792.286 s**, so the interval `[602.403, 792.286)` contains no row | measured (Fable review leg, not re-run here) | the leg's per-row seconds query over `booksmart_data.signals` joined to `staging_mech_directives`. **Re-run by §4 step 0c**, which counts CSV rows with `mins_since_flip` in `(10.0, 11.0]` and requires 0 | 2026-09-08 |
 | P68 | Band counts over the same population: `<300` 4, `300-590` 3, `590-603` 64, `603-620` **0**, `620-900` 2, `900-1190` 0, `1190-1230` 5, `>=1230` 101 | measured (Fable review leg, not re-run here) | same query, bucketed. **Re-run by §4 step 0c** for the one band the bound turns on | 2026-09-08 |
 | P69 | **A bound anywhere in `[603.0, 792.286)` selects the identical rows that 603.0 selects**, so 660.0 reproduces the adopted classification on the measured population while carrying about 58 s of margin instead of 0.6 s | derived | P67 and P68 | 2026-09-08 |
-| P70 | The in-process `run_start` definition in O4-4 agrees with the SQL's on every row of the population | measured (rev 1 leg 3, not re-run here) | the leg's `agree.sql` reported `rows_ 176, run_start_agree 176`. **Re-run in two halves: §4 step 8's verify diffs `run_start` between the old and new SQL (0 differences required), and §4 step 13 compares the deployed rule's own class against the SQL's** | 2026-09-08 |
-| P71 | **The plan does not depend on P67, P68 or P70 being true**: each has a step in §4 that re-runs it, and a disagreement is a STOP rather than a silent divergence | derived | P67's re-run is step 0c (STOP S1), P70's are step 8 (STOP S6) and step 13 | 2026-09-08 |
+| P70 | The in-process `run_start` definition in O4-4 agrees with the SQL's on every row of the population | **derived, and this row read `measured` in rev 2** | P99 is the measurement, and it ran against **rev 1's walk**, which is not the body in O4-4: O4-4 adds `_DIRECTIVE_RUN_SCAN_LIMIT` with a `return None` when the scan fills, adds `_as_utc`, and rev 3's item 1 changed its last three lines again. So this row is an INFERENCE from P99 onto a function P99 never executed, and it cannot carry P99's label. **Re-run in two halves: §4 step 8's verify diffs `run_start` between the old and new SQL (0 differences required), and §4 step 13 compares the deployed rule's own class against the SQL's** | 2026-09-09 |
+| P99 | Rev 1 leg 3's walk reproduced the SQL's `run_start` on **176 of 176** rows of the population | measured (rev 1 leg 3, not re-run here) | the leg's `agree.sql` reported `rows_ 176, run_start_agree 176`. ⚠️ **This is the measurement and it is the whole of it.** The walk it executed had no scan limit and no `_as_utc`. What it implies about O4-4's body is P70, which is derived | 2026-09-08 |
+| P71 | **The plan does not depend on P67, P68, P99 or P70 being true**: each has a step in §4 that re-runs it, and a disagreement is a STOP rather than a silent divergence | derived | P67's re-run is step 0c (STOP S1); P99's and P70's are step 8 (STOP S6) and step 13, and step 8 is the one that reaches O4-4's actual body rather than rev 1's walk | 2026-09-09 |
 
 ### 2.7 Tests, gates, and deployment
 
@@ -426,7 +810,10 @@ own evidence cell. If a re-run disagrees, the step is a STOP and the bound goes 
 | P72 | `asyncio_mode = "auto"`, `addopts = ["-p", "no:freezegun", "-m", "not large", "--strict-markers"]`, and the three size markers are registered | mechanism | `pyproject.toml:58`, `:75`, `:79-83` | 2026-09-08 |
 | P73 | `tests/conftest.py` provides three fixtures: autouse `_isolate_environ`, `event_bus`, and `bd_session`, which builds every `booksmart_data` table on in-memory SQLite | mechanism | `tests/conftest.py:78-98` for `bd_session` | 2026-09-08 |
 | P74 | A collection hook applies the size timeout: 30 s small, 300 s medium, 900 s large, with `tests/integration` medium and `tests/e2e` large by directory | mechanism | `tests/conftest.py`, `DIRECTORY_SIZE`, `TIMEOUT_SECONDS`, `size_of`, `pytest_collection_modifyitems` | 2026-09-08 |
-| P75 | `tests/test_broadcast_gates.py` is 46 lines and tests both gate functions directly with `SimpleNamespace` events; **every `_signal_update_broadcast_suppressed` arm passes `broadcast_low=False`** | mechanism | `tests/test_broadcast_gates.py:27-34` | 2026-09-08 |
+| P75 | **Every existing `_signal_update_broadcast_suppressed` arm passes `broadcast_low=False`**, so no arm in the file exercises the flag against that gate today | mechanism | `tests/test_broadcast_gates.py:29` and `:34`, the only two call sites of that function in the file. ⚠️ **Rev 2 packed three claims into this row against an evidence cell that reached one of them.** The other two are now P101 and P102, and the line count is P103; two of the three were also wrong | 2026-09-09 |
+| P101 | **The file holds SIX test functions, of which five are gate arms and the sixth is not a gate test at all.** In order: `test_low_reversal_signal_not_suppressed` `:11`, `test_low_non_reversal_signal_suppressed` `:17`, `test_low_signal_passes_when_flag_on` `:22`, `test_reversed_update_not_suppressed` `:27`, `test_low_target_hit_update_suppressed` `:32`, then `test_panel_block_with_age_appends_age_line` `:37`, which tests `_panel_block_with_age` | measured | `Select-String -Pattern '^def test_'` over the file returned **6** with those line numbers. ⚠️ **This is why §4 step 5a and T4 no longer say "the five existing tests".** Five is the count of gate arms and six is the count of tests, and an instruction not to modify five of six leaves the sixth unnamed | 2026-09-09 |
+| P102 | **The two gate functions take DIFFERENT argument shapes, and a new arm written for the wrong one fails.** `_low_tier_broadcast_suppressed` is called with a plain `dict` (`{"confidence": "LOW", ...}`); `_signal_update_broadcast_suppressed` is called with a `SimpleNamespace` carrying `update_type` and `confidence` | mechanism | dict at `tests/test_broadcast_gates.py:12-14`, `:18-19`, `:23-24`; `SimpleNamespace` at `:28` and `:33`. Three `SimpleNamespace(` uses exist in the file and the third is the panel-age test's `:39`, not a gate arm. ⚠️ **Rev 2's P75 and P50 both said the file tests "both gate functions with `SimpleNamespace` events" and that is FALSE of `_low_tier_broadcast_suppressed`, which has never been passed one.** T4's five new arms are all on `_signal_update_broadcast_suppressed`, so they take the `SimpleNamespace` shape | 2026-09-09 |
+| P103 | `tests/test_broadcast_gates.py` is **45 lines**, CRLF, ending in a newline | measured | `[System.IO.File]::ReadAllBytes` over the file: 1,665 bytes, **45 LF**, 45 CR, last byte a newline. ⚠️ **Rev 2 said 46.** That is what `text.split("\n")` returns, because the split counts the empty string after the final newline; `(Get-Content).Count` and the LF count both answer 45. The number is only load-bearing as "this file is small enough to extend rather than replace", which holds either way, but an implementer who re-derives it must not read a one-line disagreement as drift | 2026-09-09 |
 | P76 | `tests/ai/test_mech_candidate.py` supplies `_orchestrator()`, `_llm_call_recorder`, `_brief`, `_live_position`, `_ctx` and the `_init_bd` fixture wrapping `bd_session`, and drives a full cycle with `asyncio.run(o.generate_signal(..., brief_producer="mech"))` | mechanism | `tests/ai/test_mech_candidate.py:65-80`, `:83-108`, `:111-124`, `:127-139`, `:142-150`, `:156-158`, `:492-499` | 2026-09-08 |
 | P77 | `test_a_live_same_side_position_declines_the_next_slot` arranges `o._active_signals["s1"]` privately and asserts `failed_gate == "MECH_POSITION_OPEN"` | mechanism | `tests/ai/test_mech_candidate.py:508-522` | 2026-09-08 |
 | P78 | The two AST tests in `tests/test_specialist_live_runtime.py` assert on `generate_signal`'s kwargs and on the `_record_stale_feed_skip` call, and **neither reads the delivery block** | mechanism | `tests/test_specialist_live_runtime.py:355-410` and `:726-802` | 2026-09-08 |
@@ -437,7 +824,10 @@ own evidence cell. If a re-run disagrees, the step is a STOP and the bound goes 
 | P83 | `tests/fixtures/golden_config_gc.json` carries `"specialist_timeout_seconds": 110,` then `"value_reject_enabled": false,`, which is where a new alphabetically later `ai` key lands | mechanism | `tests/fixtures/golden_config_gc.json:52-53` | 2026-09-08 |
 | P84 | ⚠️ `scripts/hooks/pre-commit` runs **four** gates, not three: `check_encoding.py` over every staged path, then ruff over staged Python, then `comment_budget.py`, then `test_hygiene.py` | mechanism | `scripts/hooks/pre-commit:54`, `:68`, `:78`, `:83` | 2026-09-08 |
 | P85 | `Dockerfile:15` is `COPY src/ src/`, so nothing under `src/` reaches production without an image rebuild | mechanism | `Dockerfile:15` | 2026-09-08 |
-| P86 | **The `first` cohort is 40.3% of the calibration population**, being 71 rows of 176. This is arithmetic over P30 and P40 and was not itself measured | derived | P30 (71 `first` rows) and P40 (176 rows in the population) | 2026-09-08 |
+| P96 | `deploy/docker-compose.caddy.yml` sets `WS_HOST: "0.0.0.0"` on the `booksmart` service and on no other, and the code's default is `127.0.0.1`. So a recreate of `booksmart` **without** `-f deploy/docker-compose.caddy.yml` binds the WebSocket server to loopback inside its own container, where caddy cannot reach it | mechanism | `deploy/docker-compose.caddy.yml:17-19`; `websocket/server.py:348` is `os.getenv("WS_HOST", self.HOST)` and `:227` is `HOST = "127.0.0.1"` | 2026-09-09 |
+| P97 | `CADDY_DOMAIN` is **deliberately absent from `.env.prod`** and the overlay declares it in the error-if-unset form, so any compose command carrying the overlay aborts unless the shell exports it first. Its live value is readable from the running caddy container | mechanism | `deploy/docker-compose.caddy.yml:43` is `CADDY_DOMAIN: ${CADDY_DOMAIN:?set CADDY_DOMAIN to your public hostname}`; `scripts/deploy.ps1:125-149` checks it early and names that remedy, and `:16` puts both `-f` files on every compose call the script makes | 2026-09-09 |
+| P98 | The three product containers were **created** `2026-09-07T06:29:11Z`, within 12 ms of one another, and last **started** `2026-09-09T10:29:09Z`. The image they run was built 12 s before they were created. Two things follow: one `up -d` recreates all three, and the running stack is a live demonstration that a start is not a create, so an `.env.prod` edit made in those two days is still not in force | measured | `docker inspect booksmart-booksmart{,-es,-nq}-1 --format '{{.Created}}\|{{.State.StartedAt}}\|{{.State.Status}}'` returns the three stamps above and `running`; `docker image ls booksmart-booksmart --format "{{.Tag}}\|{{.CreatedAt}}"` puts `latest` at `2026-09-07 08:28:59 +0200` | 2026-09-09 |
+| P86 | **The `first` cohort is 40.3% of the calibration population**, being 71 rows of 176. This is arithmetic over two counts and was not itself measured | derived | both counts come off the step 0b CSV, so the share is re-derivable in one line rather than by citation: `$r = @(Import-Csv "$env:TEMP\lag-before.csv"); $f = @($r \| Where-Object { $_.mins_since_flip -ne '' -and [double]$_.mins_since_flip -le 10.0 }); Write-Output ("first = " + $f.Count + " of " + $r.Count)`. It returned **71 of 176** on 2026-09-08. The `<= 10.0` bound is the script's own and selects the same rows as `seconds < 603` on this population. ⚠️ **This row cited `P30` and `P40` in rev 2 and both resolve inside §2 to unrelated claims** (`on_signal_update`'s early return, and a refutation of the Fable leg's B1); the rows holding those counts are rev 1's, in §2Z, which §2Z's own preamble forbids citing. The query replaces both | 2026-09-09 |
 | P87 | **The +/- 10 pp band in step 13 is a chosen alerting threshold, not a measured control limit.** Nothing here says 29% or 51% is statistically unusual; the band exists to make a doubling or a halving visible | derived | P86, plus the absence: no row in §2.6 or anywhere in §2 carries a variance or a confidence interval for the share, so the band could not have been derived from one | 2026-09-08 |
 
 ### 2.8 Reasons for NOT doing work
@@ -457,15 +847,31 @@ here rather than in prose.
 | R7 | **No new field on `SignalUpdated`.** A field populated at publish time reads the tracked dict before the live loop has stamped it, which is the Codex leg's B2 race; reading the dict at ping time makes the later mutation authoritative and needs no field | derived | P21, P41 | 2026-09-08 |
 | R8 | ⚠️ **The residual marking window is NOT closed**, and that is a decision rather than an oversight. Every available closure is worse: classifying inside `generate_signal` puts the rule one refactor from the `return None` shape D517's constraint forbids; inferring "pending" from a missing `reemission_class` misfires on every pre-deploy ACTIVE mech signal, which rehydrates without one; and a lock on the hot feed loop is a concurrency change on the highest-risk surface here | derived | P6, P16, P19, P20, P21 | 2026-09-08 |
 | R9 | **The window's failure is one-directional and mild**: a ping is delivered for a signal that will be withheld. It is never the reverse, because the marker is only ever added to the dict and nothing removes it | derived | P9, R8 | 2026-09-08 |
-| R10 | **No ordering test between the two lifecycle reasons.** Both are early returns inside one function and neither can un-suppress, so there is no order to get wrong; the arm that would have tested it instead pins that a withheld signal's ping stays withheld with `broadcast_low=True` | derived | P29, and O4-7's final function text | 2026-09-08 |
+| R10 | **No SEPARATE ordering test between the two lifecycle reasons, because one of the five arms already is one.** `test_the_low_broadcast_flag_does_not_release_a_withheld_signal` passes `broadcast_low=True` together with `reemission_suppressed=True` and requires `True`; the only way that returns `True` is for the `tracked_signal` check to run FIRST, so the arm pins the order as a consequence of pinning the property, and mutant **M9b** is the same statement from the other side. ⚠️ **Rev 2's reason for this row was FALSE and is retracted rather than quietly replaced.** It read "both are early returns inside one function and neither can un-suppress, so there is no order to get wrong". `if broadcast_low: return False` is the SECOND statement of the gate, and `False` is not suppressed, so it **does** un-suppress: put it ahead of the `tracked_signal` check and every withheld signal's target and reversal pings ship the moment `broadcast_low_signals` is on. The conclusion survived only because the arm that pins it had already been written for another reason | derived | O4-7's final function text, in order: `if tracked_signal is not None and tracked_signal.get("reemission_suppressed"): return True` is statement 1 and `if broadcast_low: return False` is statement 2. The arm is §4 step 5a's third | 2026-09-09 |
 | R11 | **No change to the `signal_attempts` outcome.** The attempt row is written inside `generate_signal` before the loop can classify, and the cooldown already records `EMITTED` for a signal that is neither saved nor sent, so `EMITTED` never meant "delivered" | derived | P5, P6 | 2026-09-08 |
 | R12 | **No backfill.** The SQL classifies every row from the directive table and never from the new payload keys, so pre-deploy rows stay scorable without them | derived | P57, P59 | 2026-09-08 |
 | R13 | **No shadow arm.** Both cohorts keep persisting with their outcomes, so the persisted marker **is** the shadow record | derived | P34, P45 | 2026-09-08 |
 | R14 | **No change to `FIRST_LOOP_MINUTES` in `reemission_split.py`.** That constant reproduces the published D517 analysis; moving it would silently restate an adopted effect size. The forward check gets its own constant and the plan prints the count of rows the two would classify differently | derived | P63, P64, O4-2 | 2026-09-08 |
-| R15 | **No widening of the dedup window instead of this rule.** D517 is ratified and out of scope for this plan | mechanism | `tasks/o4-revision-brief.md:19-20` | 2026-09-08 |
-| R16 | **No frontend change.** Ruling 4 keeps the dashboard showing withheld signals, and how such a row renders is product text that only the operator writes | mechanism | the ruling box at the top of this file | 2026-09-08 |
+| R15 | **No widening of the dedup window instead of this rule.** D517 is ratified and out of scope for this plan | ruled | `tasks/o4-revision-brief.md:19-20`. ⚠️ **This row read `mechanism` in rev 2 and no code decides it**; the label is the one added for this class in §2 | 2026-09-09 |
+| R16 | **No frontend change.** Ruling 4 keeps the dashboard showing withheld signals, and how such a row renders is product text that only the operator writes | ruled | ruling 4, in the ruling box at the top of this file. ⚠️ **`mechanism` in rev 2, and the same correction as R15.** The second half of this claim is doubly not-code: what a withheld row should say is prose a human reads, so it comes back to the operator under the rule in AGENTS.md rather than being decided here | 2026-09-09 |
 
-**§2 ends here. P1 to P87 and R1 to R16 above are the premises this plan rests on.**
+**§2 ends here. P1 to P103 and R1 to R16 above are the premises this plan rests on.**
+
+**The numbering is contiguous and append-only, and rev 3 verified it rather than assuming it.**
+Measured 2026-09-09 over the section body between `## 2. Premises` and `## Appendix 2Z`: **103 P-rows,
+maximum 103, none missing from 1 to 103, no duplicates; 16 R-rows, maximum 16.** ⚠️ **Read the run
+before this one as the reason the check is written down.** It decoded the file as cp1252, so the `§`
+in its end-anchor never matched, the line range collapsed, and it reported **zero** P-rows and zero
+R-rows with `missing = 1..103`, which is a result that cannot be true of a file holding this table.
+Pass `-Encoding utf8` to `Get-Content` here, and treat an empty or all-missing answer as a broken
+probe rather than as a broken document.
+
+**What rev 3 added, so a rev 2 citation still resolves.** Sixteen new rows, P88 to P103, appended in
+the order the scope items ran. The last five are the splits: **P99** (the rev 1 walk measurement,
+split off P70), **P100** (what sits inside the residual marking window), and **P101**, **P102**,
+**P103** (the three claims split off P75). Two rows were corrected in place rather than renumbered,
+**R10** and **P50**, each carrying its retraction in its own cell, because renumbering a row breaks
+every citation to it. **R stays at sixteen**, since §6 cites "all sixteen R-rows".
 
 ---
 
@@ -538,7 +944,7 @@ Three rows here are known wrong or superseded, marked inline below:
 | P47 | `Dockerfile:15` is `COPY src/ src/`, so a change under `src/` reaches production only through an image rebuild | mechanism | `Dockerfile:11-27` (Grep `^COPY`) | 2026-09-08 |
 | P48 | `bd_session` (`tests/conftest.py:79-98`) creates every `booksmart_data` table on in-memory SQLite, and `StagingMechDirectiveModel.__tablename__ = "staging_mech_directives"` is in that schema | mechanism | `tests/conftest.py:79-98`; `core/booksmart_data_models.py:286-300` | 2026-09-08 |
 | P49 | `tests/` has no test naming `reemission_split` or `signal_directive_lag` | measured | `Grep` over `tests`: zero hits | 2026-09-08 |
-| P50 | `tests/test_broadcast_gates.py` tests `_low_tier_broadcast_suppressed` and `_signal_update_broadcast_suppressed` directly with `SimpleNamespace` events | mechanism | `tests/test_broadcast_gates.py:1-35` | 2026-09-08 |
+| P50 | `tests/test_broadcast_gates.py` tests `_low_tier_broadcast_suppressed` and `_signal_update_broadcast_suppressed` directly, importing both from `booksmart.main` and calling them with no orchestrator and no bot | mechanism | `tests/test_broadcast_gates.py:4-8` for the import, `:14`, `:19`, `:24` and `:29`, `:34` for the calls. ⚠️ **This row ended "with `SimpleNamespace` events" in rev 2 and that half is retracted, not quietly dropped: it is false of `_low_tier_broadcast_suppressed`, which takes a dict.** The shapes are P102, and the part that survives is the part T4 actually rests on, which is that both are callable directly | 2026-09-09 |
 | P51 | `tests/test_specialist_live_runtime.py` pins the live loop's wiring by AST (`_live_loop_ast` `:726-741`, `_generate_signal_calls_in_main` `:360-369`) because "the live loop stands up a DB, NATS and a bot" (`:387`, `:750`) | mechanism | `tests/test_specialist_live_runtime.py:360-410,726-771` | 2026-09-08 |
 | P52 | `tasks/placement-path-parse-plan.md` edits the `_init_placement_path` body at `orchestrator.py:4078-4081` plus two docstrings and does not touch `:1761-1765` | mechanism (leg 2) | leg 2 read of that plan, recorded under Working notes; the dispatcher instructed this leg to state the conclusion rather than re-check | 2026-09-08 |
 | P53 | `tests/signals/test_emission_wiring.py:247` asserts through `orch.get_active_signals()`, the precedent for asserting tracking through the public accessor | mechanism | `tests/signals/test_emission_wiring.py:247` (Grep content) | 2026-09-08 |
@@ -552,8 +958,8 @@ Three rows here are known wrong or superseded, marked inline below:
 
 ## 3. Decisions
 
-Local identifiers `O4-n`. Premise references in this section are **rev 2 numbers** (P1 to P87, R1 to
-R16 in §2); rev 1's numbering does not map onto them. The `Dnnn` number for the implementation is
+Local identifiers `O4-n`. Premise references in this section are **§2 numbers** (P1 to P103, R1 to
+R16); rev 1's numbering, quarantined in the 2Z appendix, does not map onto them. The `Dnnn` number for the implementation is
 allocated in `docs/work-inventory.md` at the close step and nowhere else.
 
 **Every decision below is the planner's, and that includes the four in the rulings box.** Under D298
@@ -721,8 +1127,14 @@ async def directive_run_start(instrument: str, at: datetime) -> datetime | None:
 
     Returns:
         The run start, or None when there is no directive at or before ``at``,
-        when the store is not ready, or when the run is longer than the scan
-        limit. All three mean "cannot classify" and read as ``unknown``.
+        when the store is not ready, or when the scan filled to
+        ``_DIRECTIVE_RUN_SCAN_LIMIT`` rows without seeing a bias change. All
+        three mean "cannot classify" and read as ``unknown``.
+
+        A scan that reaches the instrument's OLDEST directive without seeing a
+        change is not that case. The run began at that oldest directive, so its
+        ``generated_at`` is returned. One scanned row is the smallest instance
+        of it, and a lone directive therefore starts its own run.
     """
     if not bd_ready():
         bd_degraded("directive_run_start")
@@ -750,8 +1162,24 @@ async def directive_run_start(instrument: str, at: datetime) -> datetime | None:
         if row.bias != current_bias:
             return _as_utc(run_start)
         run_start = row.generated_at
-    return None
+    if len(rows) == _DIRECTIVE_RUN_SCAN_LIMIT:
+        return None
+    return _as_utc(run_start)
 ```
+
+⚠️ **The last three lines are the whole of rev 3's item 1, and rev 2 had `return None` alone there.
+Do not "simplify" them back.** Falling out of the loop has two causes and they need opposite answers.
+Either the walk reached this instrument's oldest directive without seeing the bias change, in which
+case the run began at that oldest directive and `run_start` already holds it; or the scan filled to
+the limit and a change may sit one row beyond it, in which case the honest answer is `unknown`.
+`len(rows) == _DIRECTIVE_RUN_SCAN_LIMIT` is the only thing that separates them, because a truncated
+scan and a complete one are otherwise identical from inside the function.
+
+Rev 2 returned `None` in both, which made **every** directive history with no flip in it
+unclassifiable, one scanned row included. Two of step 3b's own arms are written against the correct
+behaviour and could never have gone green: arm 1 (`test_a_lone_directive_starts_its_own_run`) and
+arm 5 (`test_another_instruments_directives_are_invisible`, whose visible history is one row by
+construction). The `Returns:` contract above sided with the arms against the body.
 
 **Why a walk rather than `IS DISTINCT FROM` in SQL.** Python's `!=` on two values that may be `None`
 reproduces `IS DISTINCT FROM` **exactly**: `None != "LONG"` is `True` and `None != None` is `False`,
@@ -759,11 +1187,12 @@ which is the SQL operator's whole definition. `sqlalchemy.ColumnOperators.is_dis
 and would also work, but it appears nowhere in this repo, and prescribing an unfamiliar operator to
 this implementer buys nothing over an idiom it cannot get wrong.
 
-**Why the scan limit is safe in the only direction that matters.** Exhausting the limit without
-seeing a bias change returns `None`, which classifies `unknown`, which **delivers**. It can never
-manufacture a false `first`. The cost of the limit is that a run longer than 500 directive rows for
-one instrument reads as `unknown` instead of `repeat`, and both are delivered, so the trader-visible
-behaviour is identical. The limit also satisfies the file's own standing rule that a query over a
+**Why the scan limit is safe in the only direction that matters.** Filling the limit without seeing a
+bias change returns `None`, which classifies `unknown`, which **delivers**. It can never manufacture
+a false `first`. The cost of the limit is that a run longer than 500 directive rows for one
+instrument reads as `unknown` instead of `repeat`, and both are delivered, so the trader-visible
+behaviour is identical. A scan that returns fewer than 500 rows did not fill the limit and is not
+this case, which is what the `len(rows)` test above distinguishes. The limit also satisfies the file's own standing rule that a query over a
 growing staging table is bounded (`repository.py:36-38`).
 
 **Instrument matching is exact equality**, matching the SQL's `m.instrument = s.instrument` (P58).
@@ -863,8 +1292,12 @@ Four separate calls.
   `websocket/serializers.py:386-396` gains `"reemission_class"`, `"reemission_seconds_since_flip"`
   and `"reemission_suppressed"`. That marks `normalize_signal_full` (P38), which is the detail reply
   and the shape the signal card reads (P44). It does **not** mark the live `SIGNAL_CREATED` frame in
-  practice, because that frame is serialized at publish time (P4) before the keys exist, and it does
-  not mark `normalize_signal_summary`, which does not read the tuple at all (P39, R6).
+  practice, and that takes **two** premises rather than one: the publish happens right after the
+  insert, before the loop can classify (P4), and the server serializes the event to a string at
+  publish time rather than at send time (P92), so a later mutation of the dict cannot reach a frame
+  that is already built. Either premise alone leaves the door open, which is why success criterion 5
+  spells the pair out. It does not mark `normalize_signal_summary` either, which does not read the
+  tuple at all (P39, R6).
 
   ⚠️ **P39 refutes what both the Fable leg's B1 and the adjudication's A1 assert**, which is that
   both normalizers read the tuple. The Codex leg was right and narrower. Adjudication item 3 is
@@ -939,8 +1372,9 @@ def _signal_update_broadcast_suppressed(
     return str(getattr(event, "confidence", "") or "").upper() == "LOW"
 ```
 
-The new parameter is keyword-only with a default, so **the five existing arms in
-`tests/test_broadcast_gates.py` (P75) keep passing untouched.**
+The new parameter is keyword-only with a default, so **all six existing tests in
+`tests/test_broadcast_gates.py` keep passing untouched** (P101: five gate arms plus
+`test_panel_block_with_age_appends_age_line`, which touches neither gate).
 
 **The accessor it reads through.** A new two-line method on `AIOrchestrator`, written directly after
 `get_active_signals` (`orchestrator.py:3933-3934`), which is the accessor it mirrors:
@@ -1100,7 +1534,7 @@ which ends at `:3934`.** Rev 1 would have edited the three `SignalUpdated` sites
 not (O4-7). No ordering constraint between the two plans, and whichever lands second re-anchors on
 the identifiers rather than on the numbers.
 
-### O4-13. Test strategy: one prefactor, nine tests, thirteen mutants
+### O4-13. Test strategy: one prefactor, eleven tests, seventeen mutants
 
 **The prefactor, and it touches no test file.** §4 step 1 extracts `main.py:5799-5827` into a
 module-level `async def _persist_and_deliver_live_signal(...) -> str` returning `"delivered"` or
@@ -1129,15 +1563,17 @@ private *arrange* (P77).
 
 | id | file | size | what it pins |
 |---|---|---|---|
-| T0 | `tests/signals/test_reemission_repository.py` (new; `bd_session`, `StagingMechDirectiveModel` rows constructed directly per P53) | medium | `directive_run_start`, seven arms: one row returns its own time; SHORT,SHORT,LONG,LONG returns the first LONG's time; an `at` earlier than the newest row picks the run in force at `at`; a NULL-to-LONG transition is a flip; another instrument's rows are ignored; no rows returns `None`; all-same-bias returns `None` |
+| T0 | `tests/signals/test_reemission_repository.py` (new; `bd_session`, `StagingMechDirectiveModel` rows constructed directly per P53) | medium | `directive_run_start`, nine arms: one row returns its own time; SHORT,SHORT,LONG,LONG returns the first LONG's time; an `at` earlier than the newest row picks the run in force at `at`; a NULL-to-LONG transition is a flip; another instrument's rows are ignored; no rows returns `None`; a complete all-same-bias history returns its oldest row's time; a scan of `_DIRECTIVE_RUN_SCAN_LIMIT - 1` all-same-bias rows still returns that time; a scan of exactly `_DIRECTIVE_RUN_SCAN_LIMIT` returns `None` |
 | T2 | `tests/signals/test_reemission.py` (new) | small | `classify_reemission`: 659.999 s is `first`, 660.0 s is `repeat`, 0.0 s is `first`, `run_start=None` is `("unknown", None)`, and the seconds value is returned unrounded |
 | T3 | `tests/test_live_delivery.py` (new; real `save_signal`, an async recorder in place of `bot`, and **directive rows built as `StagingMechDirectiveModel` and added to the session directly, never through `save_staging_mech_directive`**, which mints its own `generated_at` and takes no timestamp (P52, P53)) | medium | `_persist_and_deliver_live_signal`, six arms: flag on and `first` returns `"withheld_first_loop"` with an empty recorder and `reemission_suppressed is True` in the persisted payload; `repeat` returns `"delivered"` with `reemission_suppressed is False`; flag off and `first` returns `"delivered"` with `reemission_class == "first"`; a non-mech signal carries no `reemission_*` key at all; `directive_run_start` raising gives `"unknown"` and `"delivered"`; a LOW signal that is `repeat` returns `"withheld_low"` |
-| T1 | `tests/ai/test_mech_candidate.py` (extend; the harness at P76; directive row built as `StagingMechDirectiveModel` directly, per P53) | medium | **the D517 constraint seam**: a directive row 300 s old, a real `generate_signal(..., brief_producer="mech")`, then the delivery function with a recorder, asserting nothing was broadcast, then `_build_mech_candidate` for the next slot asserting `failed_gate == "MECH_POSITION_OPEN"` |
-| T4 | `tests/test_broadcast_gates.py` (extend; five existing arms untouched, P75) | small | `_signal_update_broadcast_suppressed`, five arms: a withheld tracked signal suppresses TARGET_HIT; it suppresses REVERSED too; it suppresses even with `broadcast_low=True`; `reemission_suppressed False` with a HIGH event does not suppress; `tracked_signal=None` does not suppress |
+| T1 | `tests/ai/test_mech_candidate.py` (extend; the harness at P76; directive row built as `StagingMechDirectiveModel` directly, per P53) | medium, **as a written `@pytest.mark.medium` on the function**: `tests/ai/` defaults to small and this one stands up the store | **the D517 constraint seam**: a directive row 300 s old, a real `generate_signal(..., brief_producer="mech")`, then the delivery function with a recorder, asserting nothing was broadcast, then `_build_mech_candidate` for the next slot asserting `failed_gate == "MECH_POSITION_OPEN"` |
+| T1b | `tests/ai/test_mech_candidate.py` (extend; `_orchestrator()`, and a private **arrange** into `_active_signals` per P77) | small | **the accessor executed for real**: a tracked dict carrying `reemission_suppressed: True`, fetched through `AIOrchestrator.get_tracked_signal`, handed to `_signal_update_broadcast_suppressed`, which returns True. This is the composition step 6d performs, and it is the only test in the suite that runs `get_tracked_signal` at all |
+| T4 | `tests/test_broadcast_gates.py` (extend; **all six existing tests untouched**, P101, and the new arms take the `SimpleNamespace` shape, P102) | small | `_signal_update_broadcast_suppressed`, five arms: a withheld tracked signal suppresses TARGET_HIT; it suppresses REVERSED too; it suppresses even with `broadcast_low=True`; `reemission_suppressed False` with a HIGH event does not suppress; `tracked_signal=None` does not suppress. ⚠️ **All five build the tracked dict themselves, so none of them executes the accessor**; that is T1b's job |
 | T5 | `tests/test_specialist_live_runtime.py` (extend) | small | the tripwire: `inspect.getsource(AIOrchestrator.generate_signal)` contains neither `"reemission"` nor `"directive_run_start"`, and `main.py`'s AST holds exactly one call to `_persist_and_deliver_live_signal` |
 | T6 | `tests/test_config_golden_snapshot.py` (extend; one function, `test_suppress_first_loop_delivery_defaults_on_and_binds_from_env`, written out at step 3c) | small | `AIConfig().suppress_first_loop_delivery is True` under a scrubbed env, and `AI_SUPPRESS_FIRST_LOOP_DELIVERY=false` binds it to `False` |
 | T7 | `tests/test_specialist_live_runtime.py` (extend) | small | **O4-8b**: `main.py`'s AST holds exactly two `event_bus.subscribe(SignalUpdated, ...)` calls, with handlers `on_signal_update` and `_persist_signal_event`, and `_persist_signal_event`'s own source names neither the Telegram gate nor `reemission`. This is what makes "outcomes accrue for a withheld signal" a requirement rather than an accident |
 | T8 | `tests/websocket/test_reemission_keys.py` (new; mirrors `tests/websocket/test_signal_bias_keys.py`, P80; three functions, written out at step 3d) | small | `test_both_full_paths_forward_every_reemission_value_verbatim`: both full paths forward all three keys verbatim. `test_an_unmarked_signal_gains_no_reemission_key_on_either_full_path`: they are omitted when absent. `test_the_summary_path_carries_no_reemission_key_by_design`: a deliberate control for R6, so `normalize_signal_summary` carries none of them |
+| T9 | `tests/test_specialist_live_runtime.py` (extend; the AST idiom at that file's `_generate_signal_calls_in_main`; written out at step 5e) | small | **step 6d's wiring**: exactly one call to `_signal_update_broadcast_suppressed` in `main.py` passes `tracked_signal=<something>.get_tracked_signal(...)`. `on_signal_update` is a closure inside `main()` and cannot be imported (P22), so this reads the source. It is the only thing in the suite that fails when step 6d is skipped |
 
 ⚠️ **T7's AST assertion is the only pin on ruling 2's outcome half, because `_persist_signal_event`
 is a closure inside `register_indicator_output_handlers` (`main.py:1597`) and cannot be imported.**
@@ -1156,11 +1592,15 @@ reverted.** Aiming at the line a test names lets the test choose its own mutant,
 | M3 | `FIRST_LOOP_SECONDS = 600.0` | T2's 659.999 s arm |
 | M3b | `<=` in place of `<` in `classify_reemission` | T2's 660.0 s arm |
 | M4 | `directive_run_start` filters `<= datetime.now(timezone.utc)` in place of `<= at` | T0 arm 3 |
+| M4b | `directive_run_start`'s final `return _as_utc(run_start)` becomes `return None`, which is rev 2's text | T0 arms 1 and 5, and T0 arm 7 |
+| M4c | the `if len(rows) == _DIRECTIVE_RUN_SCAN_LIMIT: return None` guard is deleted | T0 arm 9 |
 | M5 | `_first_loop_broadcast_suppressed` drops the `suppress_first_loop` escape | T3 arm 3 |
 | M6 | `_mark_reemission`'s `except` sets `cls = "first"` (fail closed) | T3 arm 5 |
 | M7 | `_mark_reemission` drops the `ai_provider != "mech"` guard | T3 arm 4 |
-| M8 | `get_tracked_signal` returns `None` unconditionally | T4 arm 1 |
+| M8 | `get_tracked_signal` returns `None` unconditionally | **T1b**. ⚠️ Rev 2 named T4 arm 1, which cannot kill it: every T4 arm passes a `tracked_signal` dict it built itself, so the accessor is never called and the mutant is invisible to that whole file |
+| M8b | step 6d's `tracked_signal=orchestrator.get_tracked_signal(event.signal_id)` keyword is deleted from the `on_signal_update` call | T9, `found 0`. Nothing else in the suite reaches that line |
 | M9 | `_signal_update_broadcast_suppressed` ignores `tracked_signal` | T4 arm 1 |
+| M9b | **reorder O4-7's gate**: move the `if tracked_signal is not None and ...: return True` check BELOW `if broadcast_low: return False`, changing nothing else | T4 arm 3, `test_the_low_broadcast_flag_does_not_release_a_withheld_signal`. ⚠️ **This is the mutant R10 said could not exist.** Under the swap the arm gets `False`, because the flag returns first; it is the only arm of the five that passes `broadcast_low=True`, so it is the only one that can see the order at all |
 | M10 | `_mark_reemission` is called after `save_signal` instead of before | T3 arm 1: the persisted payload has no `reemission_suppressed` |
 | M11 | drop `"reemission_suppressed"` from `_PASSTHROUGH_KEYS` | T8's `test_both_full_paths_forward_every_reemission_value_verbatim` on both the live and the history assert |
 
@@ -1169,6 +1609,14 @@ reverted.** Aiming at the line a test names lets the test choose its own mutant,
 Fourteen steps, numbered 0 to 13. **Each one is a single commit unless its heading says otherwise**,
 and each carries the exact commit subject and body to use. Update this file's STATUS block (`DONE`
 with the sha, and a fresh `NEXT`) in the same commit as the step it describes.
+
+⚠️ **That STATUS rule and the verify blocks below would contradict each other under one order and
+not under the other, so the order is fixed here: make the step's change, run its verify, update
+STATUS, then commit both together.** Every `git diff --stat` expectation below is written for the
+moment the verify runs, when the plan file has not been touched yet. Update STATUS first and each of
+them gains a second line reading `tasks/o4-reemission-split-plan.md`, which is a correct tree and a
+failed check. If you find yourself looking at that second line, you did the two in the wrong order;
+it is not a reason to leave STATUS out of the commit.
 
 **Every shell command below runs in PowerShell** unless it is explicitly a `git` line. Two reasons,
 both measured on this host: Git Bash rewrites container-side absolute paths such as `/tmp/lag.sql`
@@ -1204,31 +1652,50 @@ the `git log` line goes first.
 ```powershell
 docker compose --env-file .env.prod -p booksmart cp scripts/sql/signal_directive_lag.sql timescaledb:/tmp/lag.sql
 docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -f /tmp/lag.sql > "$env:TEMP\lag-before.csv"
-(Import-Csv "$env:TEMP\lag-before.csv").Count
+Write-Output ("rows_before = " + @(Import-Csv "$env:TEMP\lag-before.csv").Count)
 ```
 
-Expected: a count of at least 176 and growing. ⚠️ **Run this from PowerShell only.** Under Git Bash
-the container path `/tmp/lag.sql` is rewritten and psql answers "No such file or directory", which
-looks like the `cp` failed when it did not.
+Expected: `rows_before = ` followed by at least 176, and growing. The SQL is a
+`COPY (...) TO STDOUT WITH CSV HEADER`, so psql writes real CSV and `Import-Csv` reads it; its six
+columns are `id`, `instrument`, `signal_type`, `directive_bias`, `run_start` and `mins_since_flip`.
+⚠️ **Run this from PowerShell only.** Under Git Bash the container path `/tmp/lag.sql` is rewritten
+and psql answers "No such file or directory", which looks like the `cp` failed when it did not.
 
 **0c. Run the falsifier for O4-2's bound.**
 
 ```powershell
 $rows = Import-Csv "$env:TEMP\lag-before.csv"
-($rows | Where-Object {
+$band = @($rows | Where-Object {
     $_.mins_since_flip -ne '' -and
     [double]$_.mins_since_flip -gt 10.0 -and
     [double]$_.mins_since_flip -le 11.0
-}).Count
+})
+Write-Output ("falsifier_band_rows = " + $band.Count)
+$band | ForEach-Object { "  id={0}  instrument={1}  mins_since_flip={2}" -f $_.id, $_.instrument, $_.mins_since_flip }
 ```
 
-**Expected: `0`.** The CSV reports minutes rounded to one decimal, so this band is seconds
-`[603, 663)`; it over-covers the `[603, 660)` the bound cares about by at most three seconds, and
-over-covering is the safe direction for a falsifier.
+**Expected: `falsifier_band_rows = 0` and no rows listed under it.** The CSV reports minutes rounded
+to one decimal, so this band is seconds `[603, 663)`; it over-covers the `[603, 660)` the bound cares
+about by at most three seconds, and over-covering is the safe direction for a falsifier.
 
-⛔ **If the count is not 0, STOP.** Report the count, the offending ids and their `mins_since_flip`
-values, and do not choose a different bound yourself. O4-2 rests on that band being empty (P67, P68,
-P69), and a non-empty band means the measurement the decision was taken on no longer holds.
+⚠️ **The `@( ... )` around the pipeline and the label on the output line are both load-bearing, and
+this is the general rule for every count in this plan.** Measured on Windows PowerShell
+5.1.26100.9444: `(pipeline).Count` on **one** matching `PSCustomObject`, which is what `Import-Csv`
+returns, prints an **empty line** rather than `1`. Zero matches print `0` and two or more print the
+number, so the single-row case is the only one that goes silent, and it is the case this gate exists
+to catch. An empty line is also what a dead shell prints, and §0 has told you to read one as a dead
+shell, so the unwrapped form turns the plan's own defence into a false all-clear. `@( ... )` forces
+an array and restores the `1`. The label then makes even a real dead shell unambiguous, because a
+live shell prints `falsifier_band_rows = ` whatever the count is.
+⚠️ **Do not "verify" this with `@('x') | Where-Object {...}`, which returns a `String` and prints
+`1` either way.** The behaviour is type-dependent: `String` gives `1` unwrapped, `PSCustomObject`
+gives the empty line, and `@( ... )` gives `1` on both. PowerShell 6 and later fixed it, which is why
+the effect reads as a myth to anyone testing on a newer shell.
+
+⛔ **If `falsifier_band_rows` is not 0, STOP (S1).** The listing under it is the report: hand over
+the count, those ids and their `mins_since_flip` values, and do not choose a different bound
+yourself. O4-2 rests on that band being empty (P67, P68, P69), and a non-empty band means the
+measurement the decision was taken on no longer holds.
 
 ---
 
@@ -1308,30 +1775,91 @@ imported inside the loop coroutine for the same reason.
                 )
 ```
 
+**1c. Delete the import that 1b just orphaned. This is part of step 1 and not an optional tidy-up.**
+
+The call you deleted in 1b was the only user of `_save_signal` inside `specialist_live_signal_loop`,
+so the loop's own import of it is now dead. Delete this one line, and nothing else on either side of
+it:
+
+```python
+        from .signals.repository import save_signal as _save_signal
+```
+
+Find it first, so you delete the one inside the loop rather than the one step 1a put inside
+`_persist_and_deliver_live_signal`:
+
+```powershell
+@(Select-String -Path src\booksmart\main.py -Pattern "import save_signal as _save_signal") |
+  ForEach-Object { "{0}  {1}" -f $_.LineNumber, $_.Line.Trim() }
+```
+
+**Two lines come back and you delete the one with the larger line number**, because step 1a added its
+copy at module level, above the loop. Before any of step 1 is applied there is exactly **one** such
+import, at `main.py:5670`, two lines under the docstring of `async def specialist_live_signal_loop()`
+(P90). Read `:5670` as a hint and the `Select-String` as the address: the line number moves with any
+commit to `main.py` and the identifier does not.
+
+⚠️ **Skipping 1c does not fail the suite and does not fail step 1's own move checks. It fails the
+`git commit`, and it fails it at the same moment as the message gate, which is the one place this
+plan can afford it least.** `ruff` refuses the orphan with `F401 imported but unused`, the pre-commit
+hook runs `ruff` over staged Python, and the implementer then sees two refusals on one command. **Do
+not answer either one with `--no-verify`.** The ruff answer is 1c; the message answer is §0.7.
+
+⚠️ **1c does not make step 1's commit message untrue.** "Same statements, same order, same log text"
+is a claim about the persist-and-broadcast block, and that block is unchanged. The import is not a
+statement this step adds or removes; it is the same import line, relocated to sit beside the code
+that uses it, which is what "moved" means.
+
 **Verify:**
 
 ```powershell
 git log --oneline -1
 git diff --stat
-@(Select-String -Path src\booksmart\main.py -Pattern '"specialist_live"\] = True').Count
-@(Select-String -Path src\booksmart\main.py -Pattern "_persist_and_deliver_live_signal").Count
+Write-Output ("specialist_live_true = " + @(Select-String -Path src\booksmart\main.py -Pattern '"specialist_live"\] = True').Count)
+Write-Output ("delivery_fn = " + @(Select-String -Path src\booksmart\main.py -Pattern "_persist_and_deliver_live_signal").Count)
+Write-Output ("save_signal_import = " + @(Select-String -Path src\booksmart\main.py -Pattern "import save_signal as _save_signal").Count)
+Write-Output ("save_signal_total = " + @(Select-String -Path src\booksmart\main.py -Pattern "_save_signal").Count)
 python -c 'import ast; t=ast.parse(open("src/booksmart/main.py",encoding="utf-8").read()); d=[n for n in t.body if isinstance(n,(ast.AsyncFunctionDef,ast.FunctionDef)) and n.name=="_persist_and_deliver_live_signal"]; c=[n for n in ast.walk(t) if isinstance(n,ast.Call) and getattr(n.func,"id","")=="_persist_and_deliver_live_signal"]; print("defs",len(d),"calls",len(c))'
+python -m ruff check --no-cache src
 $env:PYTHONPATH="src"; python -m pytest tests -q
 ```
 
-Expected, in order: a sha; `git diff --stat` naming `src/booksmart/main.py` and nothing else; `1`;
-`2`; `defs 1 calls 1`; and the **same pass count as step 0a**.
+Expected, in order: a sha; `git diff --stat` naming `src/booksmart/main.py` and nothing else;
+`specialist_live_true = 1`; `delivery_fn = 2`; `save_signal_import = 1`; `save_signal_total = 2`;
+`defs 1 calls 1`; `All checks passed!`; and the **same pass count as step 0a**.
 
-⚠️ **The three middle checks are the ones that can actually see the move, and they are here because
-the green suite cannot.** The specialist live loop is instantiated by no test, so a suite that stays
+⚠️ **"Nothing else" means nothing else in `src`, `tests` or `scripts`.** A second line reading
+`tasks/o4-reemission-split-plan.md` means only that you updated STATUS before running this check
+instead of after it; §4's header fixes that order, and the commit carries both files either way. Any
+OTHER second line is the real finding, and on a tree three sessions share it is most likely a peer's
+edit rather than yours: name it in the report and do not stage it.
+
+⚠️ **The count lines are written as `Write-Output ("label = " + @(...).Count)` on purpose and must
+stay that way.** A bare `@(...).Count` prints a naked number, and this plan has trained you to read
+an empty line as a dead shell; the label means an empty line is unambiguous, because the label prints
+whatever the count is.
+
+⚠️ **`python -m ruff check --no-cache src` is in this block for one reason: it is the gate 1c
+exists to satisfy, and without it the first place you learn 1c was skipped is the `git commit`.**
+`--no-cache` is load-bearing. Ruff's cache is keyed on mtime, so a cached verdict for a file survives
+into a run that would otherwise fail, and a false clean here is silent because a ruff pass **is**
+empty output. The `git log --oneline -1` leading the block is the same defence one level up: its
+output cannot legitimately be empty, so an empty answer there proves the shell is not running
+anything.
+
+⚠️ **The middle checks are the ones that can actually see the move, and they are here because the
+green suite cannot.** The specialist live loop is instantiated by no test, so a suite that stays
 green is equal evidence for a good prefactor and for one that left the original block behind. Read
 them this way:
 
 | check | expected | what a wrong answer means |
 |---|---|---|
-| count of `"specialist_live"] = True` | **1** | `2` means 1b was not done and the block is now in two places, which is the failure mode that ships a double send. `0` means the moved text was altered |
-| count of `_persist_and_deliver_live_signal` | **2** | the `def` and the one call. `1` means the call site was not written; `3` or more means a second caller exists, which O4-1 forbids |
+| `specialist_live_true` | **1** | `2` means 1b was not done and the block is now in two places, which is the failure mode that ships a double send. `0` means the moved text was altered |
+| `delivery_fn` | **2** | the `def` and the one call. `1` means the call site was not written; `3` or more means a second caller exists, which O4-1 forbids |
+| `save_signal_import` | **1** | the one inside `_persist_and_deliver_live_signal`. `2` means 1c was skipped and ruff will refuse the commit; `0` means you deleted both, and step 1a's function no longer resolves `_save_signal` |
+| `save_signal_total` | **2** | that one import and the one call inside the new function. It is `3` when 1c is skipped, and this is the count that separates a skipped 1c from a double deletion, because `save_signal_import = 0` with `save_signal_total = 2` would mean the name is used twice and imported never |
 | `defs 1 calls 1` | exactly that | `defs 0` means the function landed nested inside another function rather than at module level, which is the `_persist_signal_event` mistake and makes the function untestable by import |
+| `All checks passed!` | exactly that | an `F401` on `main.py` is 1c skipped. Fix it by deleting the line, never with `--fix`, which would also silently rewrite anything else ruff dislikes in a file this commit is claiming it only moved code in |
 
 ⛔ **If any existing test needs an edit to an ASSERT, STOP and report it (S3).** That is the
 change-detector signal this prefactor exists to produce, and it must not be edited away. An edit to
@@ -1343,10 +1871,10 @@ boundaries.
 ```
 refactor(signals): extract the live delivery leg
 
-Move the persist-and-broadcast block out of the specialist live loop into
-_persist_and_deliver_live_signal so the D517 first-loop rule has a seam it
-can be tested at. Same statements, same order, same log text; no test file
-is touched.
+Move the persist-and-broadcast block out of the specialist live loop
+into _persist_and_deliver_live_signal so the D517 first-loop rule has
+a seam it can be tested at. Same statements, same order, same log
+text; no test file is touched.
 ```
 
 ---
@@ -1462,10 +1990,10 @@ committed.**
 ```
 test(signals): pin the rule out of generate_signal
 
-Three structural tripwires: the producer never names the re-emission rule,
-the live loop has exactly one delivery seam, and SignalUpdated keeps two
-distinct subscribers so a withheld signal still accrues outcomes. All three
-pass now by construction; they exist to fail later.
+Three structural tripwires: the producer never names the re-emission
+rule, the live loop has exactly one delivery seam, and SignalUpdated
+keeps two distinct subscribers so a withheld signal still accrues
+outcomes. All three pass now by construction; they exist to fail later.
 ```
 
 ---
@@ -1514,7 +2042,7 @@ def test_the_bound_is_the_one_the_plan_decided():
     assert FIRST_LOOP_SECONDS == 660.0
 ```
 
-**3b. `tests/signals/test_reemission_repository.py`** (new file, **medium**, seven arms):
+**3b. `tests/signals/test_reemission_repository.py`** (new file, **medium**, nine arms):
 
 ```python
 """directive_run_start over booksmart_data.staging_mech_directives."""
@@ -1524,7 +2052,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from booksmart.core.booksmart_data_models import StagingMechDirectiveModel
-from booksmart.signals.repository import directive_run_start
+from booksmart.signals.repository import (
+    _DIRECTIVE_RUN_SCAN_LIMIT,
+    directive_run_start,
+)
 
 pytestmark = pytest.mark.medium
 
@@ -1589,10 +2120,32 @@ async def test_no_directive_at_all_cannot_be_classified(bd_session):
     assert await directive_run_start("GCZ6:COMEX", _T0) is None
 
 
-async def test_a_run_with_no_visible_flip_cannot_be_classified(bd_session):
+async def test_a_complete_history_with_no_flip_starts_at_its_oldest_row(bd_session):
     async with bd_session.get_bd_session() as db:
         await _rows(db, (0, "LONG"), (10, "LONG"), (20, "LONG"))
-    assert await directive_run_start("GCZ6:COMEX", _T0 + timedelta(minutes=25)) is None
+    assert await directive_run_start("GCZ6:COMEX", _T0 + timedelta(minutes=25)) == _T0
+
+
+async def test_a_scan_one_short_of_the_limit_still_classifies(bd_session):
+    specs = [(m, "LONG") for m in range(_DIRECTIVE_RUN_SCAN_LIMIT - 1)]
+    async with bd_session.get_bd_session() as db:
+        await _rows(db, *specs)
+    at = _T0 + timedelta(minutes=_DIRECTIVE_RUN_SCAN_LIMIT)
+    assert await directive_run_start("GCZ6:COMEX", at) == _T0, (
+        f"a scan of {_DIRECTIVE_RUN_SCAN_LIMIT - 1} rows did not fill the limit, "
+        "so it reached the oldest directive and the run starts there"
+    )
+
+
+async def test_a_scan_that_fills_the_limit_cannot_be_classified(bd_session):
+    specs = [(m, "LONG") for m in range(_DIRECTIVE_RUN_SCAN_LIMIT)]
+    async with bd_session.get_bd_session() as db:
+        await _rows(db, *specs)
+    at = _T0 + timedelta(minutes=_DIRECTIVE_RUN_SCAN_LIMIT)
+    assert await directive_run_start("GCZ6:COMEX", at) is None, (
+        f"a scan of exactly {_DIRECTIVE_RUN_SCAN_LIMIT} rows may have been "
+        "truncated, so the class is unknown rather than a guessed run start"
+    )
 ```
 
 ⚠️ **`bd_session` is the fixture from `tests/conftest.py`; it yields the module
@@ -1606,6 +2159,21 @@ Select-String -Path tests\signals\test_emission_wiring.py -Pattern "bd_session"
 
 ⚠️ **The `pytest.mark.medium` is required.** `tests/signals/` defaults to small (a 30 s budget), and
 a store-backed test has no right to that budget.
+
+⚠️ **Importing `_DIRECTIVE_RUN_SCAN_LIMIT` is deliberate and it does not trip
+`scripts/test_hygiene.py`.** That gate refuses an `assert` that reads **another object's** `_private`
+attribute; this is a module-level constant imported by name, it is read in an arrange and in an
+assert **message**, and the message is exempt by the gate's own rule. Do not replace it with a
+literal `500`: a test carrying the number twice stops agreeing with the code the moment the constant
+moves, and the failure message would then name a limit that is not the limit.
+
+⚠️ **The last two arms are a boundary pair and neither works alone**, so do not drop one for being
+slow. They insert 499 and 500 rows into in-memory SQLite, which is one flush each and costs
+milliseconds. `..._one_short_of_the_limit_still_classifies` fails if the discriminator is written
+`>= _DIRECTIVE_RUN_SCAN_LIMIT - 1` or any other off-by-one;
+`..._that_fills_the_limit_cannot_be_classified` fails if the discriminator is deleted, which is the
+mutant that would otherwise restore rev 2's guess. Arms 1 and 5 fail if the final
+`return _as_utc(run_start)` is reverted to `return None`.
 
 **3c. `tests/test_config_golden_snapshot.py`** (extend, small). Copy the shape of the file's existing
 env-override test, `test_golden_config_snapshot_env_overrides`:
@@ -1753,35 +2321,98 @@ def test_the_summary_path_carries_no_reemission_key_by_design():
     assert [k for k in REEMISSION_KEYS if k in summary] == []
 ```
 
-**Verify:**
+**Verify. TWO commands, and one command cannot replace them.** Step 3's four files fail in two
+structurally different ways. Two of them fail at **collection**, because the symbol they import does
+not exist yet; two of them collect fine and fail at an **assertion**. pytest treats those two
+differently enough that a single command reports neither half correctly, so run them separately and
+read each against its own expected output.
+
+**Command 1, the two files whose imports do not resolve yet:**
 
 ```powershell
 git log --oneline -1
-$env:PYTHONPATH="src"; python -m pytest tests/signals/test_reemission.py tests/signals/test_reemission_repository.py tests/websocket/test_reemission_keys.py tests/test_config_golden_snapshot.py -q
+$env:PYTHONPATH="src"; python -m pytest tests/signals/test_reemission.py tests/signals/test_reemission_repository.py -q
+Write-Output ("pytest_exit = " + $LASTEXITCODE)
 ```
 
-**Expected red, and this is what a correct red looks like here:**
+**Expected, and every line of it is the correct result rather than a fault:**
+
+```
+ERROR tests/signals/test_reemission.py
+ERROR tests/signals/test_reemission_repository.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!
+2 errors in <t>s
+pytest_exit = 2
+```
+
+| file | the traceback above it must end in |
+|---|---|
+| `tests/signals/test_reemission.py` | `ModuleNotFoundError: No module named 'booksmart.signals.reemission'` |
+| `tests/signals/test_reemission_repository.py` | `ImportError: cannot import name 'directive_run_start' from 'booksmart.signals.repository'` |
+
+⚠️ **`Interrupted` and `pytest_exit = 2` are what SUCCESS looks like for command 1, and the word
+`failed` appears nowhere in its output.** A collection error is not a test failure: pytest could not
+import the module, so it never reached a test, and it counts the file under `errors` rather than
+under `failed`. **Do not add `--continue-on-collection-errors` to tidy this up.** The retraction
+below is the reason the plan runs two commands instead, and it is a reason rather than a preference.
+
+**Command 2, the two files that collect and then fail on an assertion:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/websocket/test_reemission_keys.py tests/test_config_golden_snapshot.py -q
+Write-Output ("pytest_exit = " + $LASTEXITCODE)
+```
+
+**Expected summary line `2 failed, 6 passed`, and `pytest_exit = 1`.** A `warnings` count may sit
+between the two numbers and changes nothing. **The six are two controls plus four pre-existing
+tests**, and that six is measured rather than estimated: `tests/test_config_golden_snapshot.py`
+collects exactly four tests at `f406bcd4`, to which 3c appends a fifth, and
+`tests/websocket/test_reemission_keys.py` carries three of which two are controls (P95). So do not
+read `6 passed` as a count of anything in the new files.
 
 | test | fails with |
 |---|---|
-| every test in `tests/signals/test_reemission.py` | collection error, `ModuleNotFoundError: No module named 'booksmart.signals.reemission'` |
-| every test in `tests/signals/test_reemission_repository.py` | collection error, `ImportError: cannot import name 'directive_run_start' from 'booksmart.signals.repository'` |
 | `test_suppress_first_loop_delivery_defaults_on_and_binds_from_env` | `AttributeError: 'AIConfig' object has no attribute 'suppress_first_loop_delivery'`, on the first assert |
 | `test_both_full_paths_forward_every_reemission_value_verbatim` | `AssertionError`, and the diff pytest prints has `None` on the left for all three keys against `'first'`, `301.5` and `True` on the right. **Not** a `KeyError`: the test reads `live.get(k)`, so a missing key arrives as `None` |
 | `test_an_unmarked_signal_gains_no_reemission_key_on_either_full_path` | **passes already.** It is the omit-when-absent control and must stay green through step 4 |
 | `test_the_summary_path_carries_no_reemission_key_by_design` | **passes already.** It is the R6 control and must stay green through step 4 |
 
-⚠️ **Two of the four new arms are green at the red step, and that is correct rather than a mistake to
-fix.** A control's job is to be green before and after; if either of them is red here, the mirror was
-copied wrong and `tests/websocket/test_signal_bias_keys.py` is the file to re-read.
+⚠️ **Two of the four new arms in command 2 are green at the red step, and that is correct rather than
+a mistake to fix.** A control's job is to be green before and after; if either of them is red here,
+the mirror was copied wrong and `tests/websocket/test_signal_bias_keys.py` is the file to re-read.
 
-**The summary line to expect is `2 failed, <n> passed, 2 errors`.** The two errors are the two
-collection failures, which pytest counts as errors and not as failures. `<n>` is more than two,
-because `tests/test_config_golden_snapshot.py` carries four pre-existing tests that keep passing;
-do not read the passing count as a total for the new file.
+⚠️ **Rev 2 ran all four files in ONE command and said to expect `2 failed, <n> passed, 2 errors`.
+That line cannot occur on any tree, and the retraction is written out rather than made silently
+because rev 2's command would have looked broken at exactly the moment the implementer had done
+everything right.** Measured 2026-09-09 on pytest 9.0.2 (P94), over a reproduction with the same
+shape: two files whose import fails, and one file carrying two failing and six passing tests.
+
+| command | summary line | exit |
+|---|---|---|
+| all three files, as rev 2 wrote it | `2 errors`, under `Interrupted: 2 errors during collection` | 2 |
+| the same, plus `--continue-on-collection-errors` | `2 failed, 6 passed, 2 errors` | 1 |
+| the two import-failing files alone | `2 errors`, under the same `Interrupted` banner | 2 |
+| the runnable file alone | `2 failed, 6 passed` | 1 |
+
+**Row one is the whole finding: pytest aborts the session on a collection error, so under rev 2's
+single command NO test ran at all** - not the two that were supposed to fail, and not the six that
+were supposed to pass. The implementer would have read `2 errors`, then no mention of the config or
+the wire tests, and then a plan insisting the run should say `2 failed, <n> passed, 2 errors`.
+
+🔑 **Row two shows that `--continue-on-collection-errors` does produce rev 2's exact line, and this
+plan still does not use it.** The flag is one word against one extra command, so the reason is not
+cost. It is that the flag would have to be carried here and **dropped again at step 5**, whose
+expected output says in as many words that there are no collection errors at that step. A flag
+copied forward by habit turns every later import mistake - a typo in a new module, a circular import
+- from a run that stops and says `Interrupted` into two lines near the bottom of a long output whose
+summary line still ends in `passed`. That is a false clean, in the same direction as dropping
+`--no-cache` from ruff. Two commands with two different exit codes cannot be carried forward by
+accident.
 
 ⛔ **If a test fails for any other reason, fix the test, not the plan, and do not proceed.** A red
-that fails for the wrong reason proves nothing.
+that fails for the wrong reason proves nothing. **A test that fails in the wrong COMMAND is the same
+stop**: a collection error in command 2, or a `failed` line in command 1, means a file is not the
+one this step wrote.
 
 **Commit:**
 
@@ -1887,17 +2518,24 @@ tests**, and `All checks passed!`.
 ```
 feat(signals): classify a mech re-emission cohort
 
-Add classify_reemission and directive_run_start, the config flag that will
-gate the rule, and the three wire keys. Nothing withholds a signal yet; the
-classifier is not called from anywhere in this commit.
+Add classify_reemission and directive_run_start, the config flag that
+will gate the rule, and the three wire keys. Nothing withholds a signal
+yet; the classifier is not called from anywhere in this commit.
 ```
 
 ---
 
 ### Step 5. Red B: the tests that fail on behaviour.
 
-**5a. `tests/test_broadcast_gates.py`** (extend, small). ⚠️ **Do not modify the five existing tests.**
-The new parameter is keyword-only with a default, so they keep passing untouched.
+**5a. `tests/test_broadcast_gates.py`** (extend, small). ⚠️ **Do not modify ANY of the six existing
+tests.** The new parameter is keyword-only with a default, so all six keep passing untouched. ⚠️ **Six,
+not five** (P101): five are gate arms and the sixth is
+`test_panel_block_with_age_appends_age_line` at `:37`, which tests `_panel_block_with_age` and has
+nothing to do with this plan. It is named here because rev 2 wrote "the five existing tests", which
+leaves the sixth outside the instruction; leave it exactly as it is. **Append the five new arms below
+it**, and note that they take a `SimpleNamespace`, which is the shape
+`_signal_update_broadcast_suppressed` is called with in this file and NOT the shape
+`_low_tier_broadcast_suppressed` takes (P102).
 
 ```python
 def test_a_withheld_signals_target_ping_is_withheld_too():
@@ -1981,12 +2619,20 @@ def _config(*, suppress=True, broadcast_low=True):
     )
 
 
-def _signal(code, *, offset_seconds, provider="mech", confidence="HIGH"):
+def _signal(
+    code,
+    *,
+    offset_seconds,
+    provider="mech",
+    confidence="HIGH",
+    confidence_explicit=False,
+):
     return {
         "id": code,
         "instrument": _INSTRUMENT,
         "signal_type": "LONG",
         "confidence": confidence,
+        "confidence_explicit": confidence_explicit,
         "ai_provider": provider,
         "entry_price": 3500.0,
         "timestamp": (_FLIP + timedelta(seconds=offset_seconds)).isoformat(),
@@ -2090,7 +2736,12 @@ async def test_a_failed_directive_read_fails_open(bd_session, monkeypatch):
 async def test_a_low_tier_later_loop_signal_is_withheld_by_the_low_gate(bd_session):
     await _seed_flip(bd_session)
     outcome, recorder = await _deliver(
-        _signal("T3-6", offset_seconds=1800, confidence="LOW"),
+        _signal(
+            "T3-6",
+            offset_seconds=1800,
+            confidence="LOW",
+            confidence_explicit=True,
+        ),
         _config(broadcast_low=False),
     )
     assert outcome == "withheld_low"
@@ -2098,6 +2749,27 @@ async def test_a_low_tier_later_loop_signal_is_withheld_by_the_low_gate(bd_sessi
     payload = await _persisted("T3-6")
     assert payload["reemission_class"] == "repeat"
 ```
+
+⚠️ **`confidence_explicit=True` in arm 6 is load-bearing and rev 2 did not have it, which is why that
+arm could never have gone green.** `_low_tier_broadcast_suppressed` returns a **conjunction** (P88):
+`confidence == "LOW"` **and** `bool(signal.get("confidence_explicit"))`. Rev 2's `_signal()` built a
+seven-key dict with no such key, so `bool(None)` was False, the gate returned False, and the arm's
+`assert outcome == "withheld_low"` would have read `delivered` on correct code. Do not "fix" that by
+changing the gate, and do not read the red as evidence against the rule: the defect was in the
+arrange. Confirm the conjunction before you start:
+
+```powershell
+Select-String -Path src\booksmart\main.py -Pattern "confidence_explicit" -Context 3,1
+```
+
+**Expected:** the two-line `return` at `main.py:816-819`. If `confidence_explicit` does not appear
+there, the gate has changed since 2026-09-09 and P88 has expired: **STOP S12.**
+
+**The arrange is faithful to production, not a convenience.** P89: a mech candidate sets
+`confidence_explicit = True` on the same three lines that set `signal_type` and `confidence`
+(`orchestrator.py:3582-3584`), so a real LOW mech signal reaching this function always carries it.
+Arm 6 reproduces that, and the other five arms leave the parameter at its `False` default, where it
+changes nothing because they are all HIGH.
 
 ⚠️ **The monkeypatch target in arm 5 is `booksmart.signals.repository.directive_run_start`, not
 `booksmart.main.directive_run_start`.** `_mark_reemission` imports the symbol **inside the
@@ -2123,7 +2795,16 @@ are **sync `def`** and reach async code through `asyncio.run(...)`. `_build_mech
 `(instrument, brief, ctx)`, and it is **not awaited**. And `_init_bd` is requested for its side
 effect of standing up the store; the neighbouring tests never read its value.
 
+⚠️ **T1 is medium and the marker must be WRITTEN, on the function.** `tests/ai/` is not
+`tests/integration`, so its directory default is **small** with a 30 s budget, and this test stands
+up the `booksmart_data` store through `_init_bd`. Unmarked means small, and small is the size that
+promises no database. `import pytest` is already at the top of the file (`:27`), so nothing else is
+edited. ⛔ **Do NOT add a module-level `pytestmark = pytest.mark.medium` here**, which is the idiom
+the two NEW test files in this step use: this file is an EXTEND, the marker would re-size every test
+already in it, and T1b below is deliberately **small**.
+
 ```python
+@pytest.mark.medium
 def test_a_withheld_first_loop_signal_still_blocks_the_next_slot(_init_bd):
     """D517's constraint: the rule withholds delivery and nothing else.
 
@@ -2200,29 +2881,150 @@ def test_a_withheld_first_loop_signal_still_blocks_the_next_slot(_init_bd):
     )
 ```
 
-⚠️ **If `_orchestrator()`, `_brief()` or `_ctx()` no longer take these arguments, copy the current
-call shape from the neighbouring tests rather than adapting this text.** Those helpers belong to that
-file and a peer commit can move them. The assertion is the part that does not change:
+⚠️ **If `_orchestrator()`, `_brief()` or `_ctx()` no longer take these arguments, read their current
+signatures with the command below and use what it prints.** Those helpers belong to that file and a
+peer commit can move them. The assertion is the part that does not change:
 `failed_gate == "MECH_POSITION_OPEN"` after a withheld delivery.
+
+```powershell
+Select-String -Path tests\ai\test_mech_candidate.py -Pattern "^def _orchestrator|^def _brief|^def _ctx" -Context 0,6
+```
+
+**5d. `tests/ai/test_mech_candidate.py`** (extend, small) adds **T1b**, and it is the only thing in
+the suite that can kill mutant M8. Write it directly below T1:
+
+```python
+def test_the_orchestrators_accessor_is_what_withholds_a_lifecycle_ping():
+    """The composition step 6d performs, run for real rather than described.
+
+    Every other lifecycle arm hands _signal_update_broadcast_suppressed a dict
+    it built itself, so get_tracked_signal is never executed and a mutant that
+    guts it survives the whole suite.
+    """
+    from types import SimpleNamespace
+
+    from booksmart.main import _signal_update_broadcast_suppressed
+
+    o = _orchestrator()
+    o._active_signals["sig-withheld"] = {
+        "id": "sig-withheld",
+        "reemission_suppressed": True,
+    }
+    event = SimpleNamespace(
+        signal_id="sig-withheld", update_type="TARGET_HIT", confidence="HIGH"
+    )
+
+    assert _signal_update_broadcast_suppressed(
+        event,
+        False,
+        tracked_signal=o.get_tracked_signal(event.signal_id),
+    ) is True, (
+        "the accessor did not hand the tracked dict to the gate, so a signal "
+        "the trader never received would still get a target-hit ping"
+    )
+```
+
+⚠️ **The write to `o._active_signals` is a private ARRANGE and is legal.** `scripts/test_hygiene.py`
+refuses a private read inside an **assert**; this is a subscript assignment in the arrange, which
+`pin-the-defect` explicitly permits and which `tests/ai/test_mech_candidate.py:508-522` already does
+(P77). Do not add a `# hygiene:` pragma: the gate does not fire here, and a pragma nobody needs
+teaches the next author to reach for one.
+
+⚠️ **This arm is small and T1 above it is medium.** Declare the size per function, never on the
+module as well: two declared sizes raise (P74).
+
+**5e. `tests/test_specialist_live_runtime.py`** (extend, small) adds **T9**, the only pin on step 6d.
+Append it after the step-2 tripwires, mirroring `_generate_signal_calls_in_main`'s AST idiom:
+
+```python
+def test_the_lifecycle_gate_is_wired_to_the_orchestrators_accessor():
+    """Step 6d's call site, which no behavioural test in this suite can reach.
+
+    on_signal_update is a closure inside main() and cannot be imported, so the
+    wiring is checked as source rather than executed. Without this, skipping 6d
+    entirely leaves the whole suite green and every lifecycle ping delivered.
+    """
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+    wired = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_signal_update_broadcast_suppressed"
+        and any(
+            kw.arg == "tracked_signal"
+            and isinstance(kw.value, ast.Call)
+            and isinstance(kw.value.func, ast.Attribute)
+            and kw.value.func.attr == "get_tracked_signal"
+            for kw in node.keywords
+        )
+    ]
+    assert len(wired) == 1, (
+        "expected exactly one call to _signal_update_broadcast_suppressed "
+        "passing tracked_signal=<orchestrator>.get_tracked_signal(...), found "
+        f"{len(wired)}; step 6d is the edit that creates it"
+    )
+```
+
+🔑 **T1b and T9 are a pair and neither does the other's job, which is why A5 costs two arms rather
+than one.** T1b executes the accessor, so it kills M8, and it passes whether or not `on_signal_update`
+was ever edited. T9 reads the wiring, so it fails when step 6d is skipped, and it would still pass
+against an accessor that returns `None` for everything. Rev 2 had neither, and its consequence was
+concrete: an implementer could skip 6d, ship a lifecycle gate wired to nothing, and see a green suite
+and a clean mutation pass.
 
 **Verify:**
 
 ```powershell
 git log --oneline -1
-$env:PYTHONPATH="src"; python -m pytest tests/test_broadcast_gates.py tests/test_live_delivery.py tests/ai/test_mech_candidate.py -q
+$env:PYTHONPATH="src"; python -m pytest tests/test_broadcast_gates.py tests/test_live_delivery.py tests/ai/test_mech_candidate.py tests/test_specialist_live_runtime.py -q
 ```
 
-**Expected red:**
+**Expected red. Every row names the FIRST statement that fails and what it raises**, because a red
+that fails later than expected, or for a different reason, proves nothing (S4):
 
-| test | fails with |
-|---|---|
-| the five new `test_broadcast_gates.py` arms | `TypeError: _signal_update_broadcast_suppressed() got an unexpected keyword argument 'tracked_signal'` |
-| `test_live_delivery.py` withheld arms | the recorder is non-empty and the persisted payload has no `reemission_*` key |
-| T1 in `test_mech_candidate.py` | the "recorder is empty" assert fails; its `MECH_POSITION_OPEN` assert already passes |
+| test | first failing statement | raises |
+|---|---|---|
+| all five new `test_broadcast_gates.py` arms | the `_signal_update_broadcast_suppressed(...)` call itself | `TypeError: _signal_update_broadcast_suppressed() got an unexpected keyword argument 'tracked_signal'` |
+| `test_a_first_loop_signal_is_saved_and_not_sent` | `assert outcome == "withheld_first_loop"`, the arm's **first** assert | `AssertionError: assert 'delivered' == 'withheld_first_loop'`. The recorder and payload asserts below it are never reached |
+| `test_a_later_loop_signal_is_saved_and_sent` | `payload["reemission_class"]`, the arm's **third** assert | `KeyError: 'reemission_class'`. Its first two asserts pass: the signal is delivered and sent today, and the rule does not change that |
+| `test_the_flag_off_delivers_a_first_loop_signal_but_still_marks_it` | `payload["reemission_class"]`, the **third** assert | `KeyError: 'reemission_class'` |
+| `test_a_failed_directive_read_fails_open` | `payload["reemission_class"]`, the **third** assert | `KeyError: 'reemission_class'`. The `monkeypatch` is inert at this step, because nothing calls `directive_run_start` yet |
+| `test_a_low_tier_later_loop_signal_is_withheld_by_the_low_gate` | `payload["reemission_class"]`, the **third** assert | `KeyError: 'reemission_class'`. Its first two asserts pass, because the LOW gate that withholds it already exists and is not this plan's work |
+| `test_a_non_mech_signal_is_never_marked` | none | ✅ **passes already, and must.** It is the control: a non-mech signal carries no `reemission_*` key today and must still carry none after step 6 |
+| T1, `test_a_withheld_first_loop_signal_still_blocks_the_next_slot` | `assert outcome == "withheld_first_loop"`, the **first** assert | `AssertionError: assert 'delivered' == 'withheld_first_loop'`. Its `recorder.sent == []` and `MECH_POSITION_OPEN` asserts are **not reached** |
+| T1b, `test_the_orchestrators_accessor_is_what_withholds_a_lifecycle_ping` | `o.get_tracked_signal(event.signal_id)`, evaluated while building the call's arguments | `AttributeError: 'AIOrchestrator' object has no attribute 'get_tracked_signal'`. The accessor arrives at step 6a, before the `TypeError` the gate would otherwise raise |
+| T9, `test_the_lifecycle_gate_is_wired_to_the_orchestrators_accessor` | `assert len(wired) == 1` | `AssertionError` whose message ends `found 0`. Step 6d is the edit that makes it 1 |
 
-⚠️ **T1's second assert passing at red is correct and is the point**: it establishes that the seam
-is intact *before* the rule exists, so when the rule lands, a regression there can only have been
-caused by the rule.
+⚠️ **One arm is green at red and that is the design, not an oversight.**
+`test_a_non_mech_signal_is_never_marked` is a control: its job is to be green before and after, so a
+red there means the arrange is wrong rather than the rule missing. Rev 2's table marked no control at
+all, which left an implementer no way to tell an expected pass from a test that quietly did nothing.
+
+⚠️ **Rev 2 said "T1's `MECH_POSITION_OPEN` assert already passes" and that was not checkable**, because
+T1's first assert fails and execution never reaches the third. The seam's health before the rule
+exists is established by the **step 0a** full-suite run, not by this step. What T1 gives you is the
+step-6 green: the constraint still holds *after* the rule lands, which is the only direction that can
+regress.
+
+⚠️ **Three of the six delivery arms fail on `KeyError` rather than on a missing value, and rev 2
+described this as "the persisted payload has no `reemission_*` key".** That phrasing reads as an
+assertion about a value, and it sent a reviewer looking for an `assert ... is None`. The subscript
+`payload["reemission_class"]` on a dict without the key **raises**; it does not evaluate to `None`.
+The two are different reds and only one of them is correct here.
+
+**The summary line to expect is `13 failed, <n> passed` with no errors.** The thirteen are five gate
+arms, plus five of the six delivery arms (the sixth is the control), plus T1, T1b and T9:
+5 + 5 + 1 + 1 + 1 = 13. `<n>` covers the five existing
+`test_broadcast_gates.py` arms, the step-2 tripwires, and everything else in
+`tests/ai/test_mech_candidate.py` and `tests/test_specialist_live_runtime.py`, all of which stay
+green. **There are no collection errors at this step**, unlike step 3: every module in the command
+imports cleanly, because step 4 shipped the symbols they import.
 
 **Commit:**
 
@@ -2245,26 +3047,105 @@ O4-7**, directly after `get_active_signals`. This is the file's only edit in thi
 Select-String -Path src\booksmart\ai\orchestrator.py -Pattern "def get_active_signals"
 ```
 
-**6b. `src/booksmart/main.py`:** add `_first_loop_broadcast_suppressed` (O4-7) directly below
-`_low_tier_broadcast_suppressed`, then `_mark_reemission` (O4-5) directly below that, then replace
-`_signal_update_broadcast_suppressed` with the version in O4-7.
+**6b. `src/booksmart/main.py`:** three edits, in this order. Locate both anchors first:
 
-`_mark_reemission` needs `classify_reemission` and `directive_run_start`. Import them
-function-locally inside `_mark_reemission`, matching the file's convention for `.signals.*`:
+```powershell
+Select-String -Path src\booksmart\main.py -Pattern "def _low_tier_broadcast_suppressed|def _signal_update_broadcast_suppressed"
+```
+
+**First**, directly below `_low_tier_broadcast_suppressed`, add `_first_loop_broadcast_suppressed`
+exactly as O4-7 writes it:
 
 ```python
+def _first_loop_broadcast_suppressed(signal: dict, suppress_first_loop: bool) -> bool:
+    """True when a first-loop mech re-emission's broadcast should be withheld (D517)."""
+    if not suppress_first_loop:
+        return False
+    return signal.get("reemission_class") == "first"
+```
+
+**Second**, directly below that, add `_mark_reemission`. **This is its complete text, imports
+included. Do not copy the body out of O4-5 and add the imports yourself:**
+
+```python
+async def _mark_reemission(signal: dict, suppress_first_loop: bool) -> None:
+    """Stamp the D517 re-emission cohort onto a mech signal, in place."""
     from .signals.reemission import classify_reemission
     from .signals.repository import directive_run_start
+
+    if signal.get("ai_provider") != "mech":
+        return
+    try:
+        signal_ts = datetime.fromisoformat(signal["timestamp"]).astimezone(timezone.utc)
+        run_start = await directive_run_start(signal.get("instrument") or "", signal_ts)
+        cls, seconds = classify_reemission(signal_ts, run_start)
+    except Exception:
+        logger.exception("reemission classify failed id=%s", signal.get("id"))
+        cls, seconds = "unknown", None
+    signal["reemission_class"] = cls
+    signal["reemission_seconds_since_flip"] = seconds
+    signal["reemission_suppressed"] = _first_loop_broadcast_suppressed(
+        signal, suppress_first_loop
+    )
 ```
 
-**6c. `src/booksmart/main.py`, inside `_persist_and_deliver_live_signal`:** add one call after the
-five `specialist_*` stamps and **before** the `try:` that saves, and one branch before the LOW one:
+⚠️ **`datetime`, `timezone` and `logger` are already available at module level and must not be
+imported again.** `main.py:11` is `from datetime import date, datetime, time, timedelta, timezone`
+and `:20` binds `logger`. The two imports written inside the function are function-local because
+**every** `.signals.*` import in `main.py` is, which is the convention step 1a already followed.
+
+⚠️ **`_mark_reemission` is written below `_first_loop_broadcast_suppressed` and calls it.** Both are
+module level and the call happens at run time, not at import time, so the file order does not matter
+to Python. It is specified so the three predicates read top to bottom in the order a reader meets
+them.
+
+**Third**, replace `_signal_update_broadcast_suppressed` **entirely** with the version in O4-7. The
+replacement covers the signature and the docstring as well as the body. It is a replacement and not
+an insertion: the old three-line body does not survive anywhere in the file.
+
+**6c. `src/booksmart/main.py`: `_persist_and_deliver_live_signal`.** Below is the function's
+**complete text after this step**. Step 1a wrote everything else; this step adds the
+`await _mark_reemission(...)` line, the first-loop branch, and one word in the docstring's `Returns:`
+line. **Compare against what is in the file rather than retyping it**, and if anything other than
+those three things differs, step 1 was applied wrongly and that is the thing to fix.
 
 ```python
+async def _persist_and_deliver_live_signal(
+    signal: dict,
+    *,
+    bot,
+    ai_config,
+    snapshot,
+    slot_at,
+) -> str:
+    """Persist a live specialist signal and broadcast it unless a gate withholds it.
+
+    Returns:
+        "delivered", "withheld_low" or "withheld_first_loop".
+    """
+    from .signals.repository import save_signal as _save_signal
+
+    signal["specialist_live"] = True
+    signal["specialist_cycle_id"] = snapshot.cycle_id
+    signal["specialist_panel_id"] = snapshot.panel_id
+    signal["specialist_source_killzone"] = snapshot.source_killzone
+    signal["specialist_bias_generated_at"] = snapshot.generated_at.isoformat()
     await _mark_reemission(signal, ai_config.suppress_first_loop_delivery)
-```
+    try:
+        signal_id = await _save_signal(signal)
+        logger.info(
+            "Specialist live signal persisted: id=%d type=%s slot=%s cycle_id=%s",
+            signal_id,
+            signal.get("signal_type", ""),
+            slot_at.isoformat(),
+            snapshot.cycle_id,
+        )
+    except Exception:
+        logger.exception(
+            "Failed to persist specialist live signal for slot %s",
+            slot_at.isoformat(),
+        )
 
-```python
     if signal.get("reemission_suppressed"):
         logger.info(
             "First-loop re-emission id=%s instrument=%s class=%s seconds=%s not broadcast",
@@ -2274,12 +3155,25 @@ five `specialist_*` stamps and **before** the `try:` that saves, and one branch 
             signal.get("reemission_seconds_since_flip"),
         )
         return "withheld_first_loop"
+    if _low_tier_broadcast_suppressed(signal, ai_config.broadcast_low_signals):
+        logger.info(
+            "LOW-tier signal id=%s not broadcast (AI_BROADCAST_LOW_SIGNALS off)",
+            signal.get("id"),
+        )
+        return "withheld_low"
+    await bot.broadcast_signal(signal)
+    return "delivered"
 ```
 
-Update the docstring's `Returns:` line to name the third value. **The first-loop branch goes before
-the LOW branch**, so a signal that is both is logged and reported as the D517 cohort; nothing else
-depends on the order, because the persisted marker and not the return string is what the weekly
-re-check counts.
+⚠️ **Three placements in that function are decisions rather than formatting, and only ONE of them is
+pinned by a test. The other two are written down here because that is the only place they are
+recorded at all.**
+
+| placement | why it is where it is | pinned by |
+|---|---|---|
+| `_mark_reemission` is called **before** the `try:` that saves | `save_signal` writes the whole dict into the JSON `payload` column (P45), so a marker stamped after the save never reaches the row and the entire weekly re-check reads empty | ✅ `test_a_first_loop_signal_is_saved_and_not_sent`, which asserts on the **persisted payload** and not on the return value alone |
+| it is called **outside** the `try:` rather than inside it | ⚠️ **nothing observable turns on this today.** `_mark_reemission` catches `Exception` around every statement that can raise (O4-5), and the two statements outside that inner `try:` are a `.get()` comparison and two dict assignments, so it cannot propagate. The placement is defensive against a later edit that removes the inner `try:`: from outside, such an edit costs a classification; from inside, it would skip the save too and cost the signal | ⛔ **nothing.** Do not write a test for it: with `_mark_reemission` unable to raise, any such test would assert on the structure and not on a behaviour |
+| the first-loop branch goes **before** the LOW branch | a signal that is both first-loop and LOW is logged and reported as the D517 cohort. This is a reporting choice and no consumer depends on it: the weekly re-check counts the **persisted marker**, and the return string has no production consumer at all, because step 1b's call site discards it | ⛔ **nothing, deliberately.** No step-5 arm is both first-loop and LOW. `test_a_low_tier_later_loop_signal_is_withheld_by_the_low_gate` does **not** cover it: that signal is a `repeat`, so `reemission_suppressed` is `False` and the first-loop branch is not reached under either order |
 
 **6d. `src/booksmart/main.py`, `on_signal_update`:** pass the tracked signal, exactly as O4-7 shows.
 
@@ -2298,10 +3192,11 @@ Expected: whole suite green, `All checks passed!`.
 ```
 feat(signals): withhold a first-loop re-emission
 
-Stamp the D517 cohort onto a mech signal before it is saved, withhold its
-Telegram broadcast behind AI_SUPPRESS_FIRST_LOOP_DELIVERY, and withhold its
-lifecycle pings by reading the tracked dict at ping time rather than a field
-on the event, which the publish sites cannot populate in time.
+Stamp the D517 cohort onto a mech signal before it is saved, withhold
+its Telegram broadcast behind AI_SUPPRESS_FIRST_LOOP_DELIVERY, and
+withhold its lifecycle pings by reading the tracked dict at ping time
+rather than a field on the event, which the publish sites cannot
+populate in time.
 ```
 
 ---
@@ -2427,17 +3322,32 @@ never in place of it."""
 
 
 def rule_agreement(rows: list[dict]) -> str:
-    """Compare the deployed rule's stored class against this SQL's bound."""
+    """Compare the deployed rule's stored class against this SQL's bound.
+
+    A disagreement needs BOTH sides to have resolved to a real class. Where
+    either side is unknown the pair is unresolvable, which is a different fact
+    about a different thing, so it is counted on its own line and never folded
+    into the disagreement count that step 13 expects to be zero.
+    """
     classified = [r for r in rows if r.get("rule_class")]
     disagree = []
+    rule_unknown = []
+    sql_unknown = []
     for row in classified:
+        stored = row["rule_class"]
         secs = row.get("seconds_since_flip") or ""
         derived = "unknown" if not secs else (
             "first" if float(secs) < FIRST_LOOP_SECONDS else "repeat"
         )
-        if derived != row["rule_class"]:
-            disagree.append((row["id"], row["rule_class"], derived, secs))
-    unknown = [r for r in classified if r["rule_class"] == "unknown"]
+        if stored == "unknown":
+            rule_unknown.append(row["id"])
+            continue
+        if derived == "unknown":
+            sql_unknown.append(row["id"])
+            continue
+        if derived != stored:
+            disagree.append((row["id"], stored, derived, secs))
+    comparable = len(classified) - len(rule_unknown) - len(sql_unknown)
     withheld = [r for r in classified if r.get("rule_suppressed") in ("t", "true", "True")]
     band = [
         r
@@ -2449,8 +3359,10 @@ def rule_agreement(rows: list[dict]) -> str:
         "### Rule agreement",
         "",
         f"- rows carrying a rule class: {len(classified)}",
+        f"- both sides resolved, so comparable: {comparable}",
         f"- disagreements with the {FIRST_LOOP_SECONDS:.0f} s bound: {len(disagree)}",
-        f"- unknown: {len(unknown)}",
+        f"- unresolvable, the rule stored unknown: {len(rule_unknown)}",
+        f"- unresolvable, the sql had no seconds_since_flip: {len(sql_unknown)}",
         f"- withheld: {len(withheld)}",
         f"- rows in [603.0, {FIRST_LOOP_SECONDS:.0f}): {len(band)}",
     ]
@@ -2459,8 +3371,38 @@ def rule_agreement(rows: list[dict]) -> str:
     return "\n".join(lines)
 ```
 
-**Second**, collect the raw rows and print the block in `main()`. Replace the four-line loader and
-the `print` that follows it with:
+⚠️ **The two `continue` branches are adjudication item 10's other half and rev 2 had neither.**
+Rev 2 compared `derived != row["rule_class"]` over every classified row, so a row the rule stored as
+`unknown` scored as a disagreement against whatever the SQL derived, and a row the SQL could not
+attach scored as a disagreement against whatever the rule stored. **Both are expected on healthy
+data.** The rule fails open to `unknown` whenever `directive_run_start` returns `None`, which O4-4
+requires it to do on a filled scan, and the SQL leaves `seconds_since_flip` empty for a signal it
+cannot attach, which is the whole reason step 8 moved it to LEFT joins. So step 13's stated
+expectation of **zero** disagreements was unreachable from the first `unknown` row onward, and S15
+would have fired on a correctly working rule.
+
+🔑 **The counts are split three ways rather than two because they mean three different things.**
+`disagreements` is a claim that the rule and the SQL classify the same row differently, and it must
+be zero. `unresolvable, the rule stored unknown` is the rule's fail-open rate, which S10 and step
+12's criterion 3 already watch for the all-`unknown` collapse. `unresolvable, the sql had no
+seconds_since_flip` counts signals with no directive to attach to, which is a property of the
+directive history and not of this rule at all. Folding any of them together loses the ability to say
+which one moved.
+
+**Second**, collect the raw rows and print the block in `main()`. Locate the region by its text
+rather than by counting lines:
+
+```powershell
+Select-String -Path scripts\reemission_split.py -Pattern "lag: dict\[int, float\] = \{\}|if args.lag_path:|print\(report\("
+```
+
+⚠️ **Rev 2 called this "the four-line loader" and it is not four lines.** Expect three hits, at
+`:866`, `:867` and `:872`. **Replace all seven lines from the first hit through the third
+inclusive**, which is the `lag` declaration, the five-line `if args.lag_path:` block, and the
+`print(report(...))` that follows it. Everything above `:866` in `main()` is untouched, and so is
+the `if __name__ == "__main__":` below.
+
+Replace those seven lines with:
 
 ```python
     lag: dict[int, float] = {}
@@ -2492,29 +3434,61 @@ docker compose --env-file .env.prod -p booksmart cp scripts/sql/signal_directive
 docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -f /tmp/lag2.sql > "$env:TEMP\lag-after.csv"
 $before = Import-Csv "$env:TEMP\lag-before.csv"
 $after  = Import-Csv "$env:TEMP\lag-after.csv"
-"$($before.Count) rows before, $($after.Count) rows after"
 $map = @{}; $before | ForEach-Object { $map[$_.id] = $_.run_start }
-($after | Where-Object { $map[$_.id] -ne $_.run_start }).Count
-($after | Where-Object { $_.rule_class -ne '' }).Count
-($after | Where-Object {
+$shared  = @($after | Where-Object { $map.ContainsKey($_.id) })
+$added   = @($after | Where-Object { -not $map.ContainsKey($_.id) })
+$changed = @($shared | Where-Object { $map[$_.id] -ne $_.run_start })
+Write-Output ("rows_before = " + @($before).Count)
+Write-Output ("rows_after = " + @($after).Count)
+Write-Output ("shared_ids = " + $shared.Count)
+Write-Output ("added_ids = " + $added.Count)
+Write-Output ("run_start_changed = " + $changed.Count)
+$changed | ForEach-Object { "  id={0}  before={1}  after={2}" -f $_.id, $map[$_.id], $_.run_start }
+Write-Output ("rule_class_present = " + @($after | Where-Object { $_.rule_class -ne '' }).Count)
+$band = @($after | Where-Object {
     $_.seconds_since_flip -ne '' -and
     [double]$_.seconds_since_flip -ge 603.0 -and
     [double]$_.seconds_since_flip -lt 660.0
-}).Count
+})
+Write-Output ("falsifier_band_rows = " + $band.Count)
+$band | ForEach-Object { "  id={0}  instrument={1}  seconds_since_flip={2}" -f $_.id, $_.instrument, $_.seconds_since_flip }
 ```
 
-Expected, in order: the after count **greater than or equal to** the before count (LEFT joins can
-only add rows, never drop them); `0` differing `run_start` values; `0` rows carrying a `rule_class`,
-because nothing is deployed yet; and `0` rows in `[603.0, 660.0)`.
+Expected:
 
-That last line is **success criterion 3's falsifier run exactly**, now that `seconds_since_flip`
-exists. Step 0c ran the same check approximately, over minutes; this is the precise form and it must
-agree.
+| line | expected | why |
+|---|---|---|
+| `rows_before` | at least 176 | the same number step 0b printed |
+| `rows_after` | **greater than or equal to** `rows_before` | the new SQL's LEFT joins can only add rows, never drop them |
+| `shared_ids` | equal to `rows_before` | every id the old SQL attached is still attached |
+| `added_ids` | `rows_after` minus `rows_before` | the signals the old INNER joins silently dropped. **A non-zero value here is the change working**, not a fault |
+| `run_start_changed` | **`0`**, with no ids listed under it | ⛔ **STOP S6** if it is not 0 |
+| `rule_class_present` | **`0`** | nothing is deployed yet, so no row can carry a rule verdict |
+| `falsifier_band_rows` | **`0`**, with no ids listed under it | ⛔ **STOP S1**, arriving late |
 
-⛔ **A non-zero `run_start` difference is a STOP** (S6). Print the differing ids with both values and
-report them. It means the timestamp change moved a classification, which O4-3 says it should not.
+⚠️ **`$changed` is computed over `$shared` and not over `$after`, and that is the whole of
+adjudication item 10.** Rev 2 compared `$map[$_.id] -ne $_.run_start` across every row of `$after`.
+A hashtable lookup on a key it does not hold returns `$null`, and `$null -ne '2026-08-14 09:10:00'`
+is `$true`, so **every LEFT-join-added row scored as a changed classification**. The step's whole
+purpose is to add those rows, so the check was guaranteed to fire STOP S6 on a successful change,
+and the implementer would have been told to stop by the one gate that proves the work is correct.
+`ContainsKey` splits the two populations; `added_ids` counts the rows rev 2 was miscounting, and
+counting them is the point rather than a concession.
 
-⛔ **A non-zero `[603.0, 660.0)` count is the same STOP as S1**, arriving late. It means 660 s and
+The `falsifier_band_rows` line is **success criterion 3's falsifier run exactly**, now that
+`seconds_since_flip` exists. Step 0c ran the same check approximately, over minutes; this is the
+precise form and the two must agree.
+
+⚠️ **Every count here is `@( ... ).Count` printed behind a label, for the reason step 0c gives in
+full**: on Windows PowerShell 5.1 an unwrapped `.Count` over exactly one `PSCustomObject` prints an
+empty line, and the single-row case is the likeliest way each of these gates first goes non-zero. Do
+not unwrap them, and do not drop the labels.
+
+⛔ **A non-zero `run_start_changed` is a STOP** (S6). The ids print under it with both values; hand
+those over. It means the timestamp change moved a classification, which O4-3 says it should not.
+**`added_ids` being non-zero is not this stop and must not be reported as one.**
+
+⛔ **A non-zero `falsifier_band_rows` is the same STOP as S1**, arriving late. It means 660 s and
 603 s classify different rows after all. Report the count and the ids; do not choose a bound.
 
 **Commit:**
@@ -2522,10 +3496,10 @@ report them. It means the timestamp change moved a classification, which O4-3 sa
 ```
 feat(scripts): read the rule verdict beside the sql
 
-Both sides now measure from the signal's own timestamp, the joins are left
-joins so an unattachable signal is reported rather than dropped, and the
-weekly split prints the rule's own class against the sql's. The published
-FIRST_LOOP_MINUTES split is unchanged.
+Both sides now measure from the signal's own timestamp, the joins are
+left joins so an unattachable signal is reported rather than dropped,
+and the weekly split prints the rule's own class against the sql's. The
+published FIRST_LOOP_MINUTES split is unchanged.
 ```
 
 ---
@@ -2539,9 +3513,26 @@ python -m ruff check --no-cache src scripts tests
 python scripts/vale_changed.py
 ```
 
+Expected, in order: a sha and a subject; `NNNN passed` with **no failures and the same or a higher
+count than step 0a**, the increase being this plan's new tests and nothing else; `All checks
+passed!`; and from `vale_changed.py` one line of the form
+`vale_changed: 0 on changed lines, <n> suppressed as pre-existing, across <n> file(s)`, whose **first
+number must be 0**. It exits 1 when that number is not 0, and prints each kept alert above the
+summary.
+
+Two other answers are normal and neither is a failure: `vale_changed: no changed Markdown lines`
+when this branch touched no `.md`, which is the case for every step before this one; and exit 2 with
+a message that `vale` is not on PATH, which is an install to do rather than a plan defect
+(`npm i -g @vvago/vale`, then copy `vale.exe` up out of `node_modules`, and run it **from
+PowerShell**, because Git Bash will not resolve it). ⚠️ **Never run bare `vale`.** The wrapper is
+forward-only and scores only the lines this branch added; bare Vale lints whole files and returns
+every legacy alert in every document you touched. Measured on one commit's file set: bare Vale 196,
+the wrapper 3.
+
 ⚠️ **Paste all four outputs into this file's STATUS `DONE` line.** ⚠️ **`ruff` clean is empty
 output and so is a dead shell**, which is why `git log --oneline -1` leads: an empty answer there is
-impossible, so an empty answer proves the shell is not running anything.
+impossible, so an empty answer proves the shell is not running anything. The same trap applies to
+Vale: a clean wrapper run is nearly empty too.
 
 ⚠️ **`scripts/comment_budget.py` and `scripts/test_hygiene.py` run off the pre-commit hook**, so a
 refusal appears when you commit, not here. If the hook refuses:
@@ -2589,7 +3580,56 @@ first weekly signal review after the deploy.
 
 ---
 
+### Step 10b: hand back, and the implementer stops here
+
+⛔ **THE IMPLEMENTER STOPS HERE. Steps 0 to 10 are yours. Steps 11, 12 and 13 are NOT, and step 10b
+is where the work changes hands.** Do not run `scripts/deploy.ps1`. Do not merge your own branch. Do not run the
+post-deploy queries. Stopping here is the successful end of this task, not an incomplete one.
+
+**Where the work is.** You are in your own git worktree on your own branch, not in the primary
+working tree, because two other sessions commit to that tree with no branches and a shared tree
+cannot hold a half-applied fourteen-step change. Print what you are handing over, and print it from
+inside the worktree:
+
+```powershell
+git rev-parse --abbrev-ref HEAD
+git rev-parse --show-toplevel
+git log --oneline main..HEAD
+git status --porcelain
+```
+
+Expected: the branch name; the worktree path, which is **not** the primary tree's path; **eight
+commit lines**, in step order, whose subjects are the eight written out in §4 and checked together
+by §0.7; and **empty** output from `git status --porcelain`. ⚠️ **Eight, not eleven: steps 0, 7 and
+9 write no commit of their own**, step 0 being a gate, step 7 a mutation pass that reverts
+everything it applies, and step 9's four gate outputs riding into step 10's commit. So the commits
+are steps 1, 2, 3, 4, 5, 6, 8, and 10. ⚠️ **A non-empty `git status` is the one
+result here that must not be tidied away.** It means a step's edit was never committed, so the
+branch does not contain the work the shas claim. Report it with the file list rather than committing
+it now, because which step it belonged to decides whether the commit order still tells the truth.
+
+**What your report must carry**, because none of it can be re-derived once your context is gone:
+
+| what | why it cannot be recovered later |
+|---|---|
+| the branch name and the worktree path | the orchestrating session is in a different tree and cannot see either |
+| the eight shas in step order | the commit order **is** the red-before-green evidence (§0), and a rebase would destroy it |
+| step 0c's falsifier count, and step 8's | both are STOP gates that passed; the numbers are the record that they ran |
+| step 7's mutation record | seventeen mutants, each applied, killed, and reverted. §0 requires the table |
+| the `Dnnn` you allocated at step 10 | it was taken from a shared counter, and an unreported number is one nobody can cite |
+| any command that was refused, and how many times | a refusal is retryable and the attempt count is the finding (§0.6) |
+
+**Who runs the rest.** The orchestrating session, from `main` in the primary working tree: it merges
+your branch, then runs step 11 and step 12. **Step 13 is neither of you.** It is the weekly signal
+review (D506), which runs on the first weekend after the deploy, and it is listed as a step here
+only because this rule's calibration check has to happen inside it rather than beside it. Nobody
+runs step 13 on the day of the deploy, and its "expected" numbers are not a gate on step 12.
+
+---
+
 ### Step 11: deploy
+
+⚠️ **Not the implementer's step.** Step 10b hands over first.
 
 **11a. Pre-deploy, three reads and none of them optional:**
 
@@ -2599,10 +3639,23 @@ docker inspect booksmart-booksmart-1 --format '{{.Created}}|{{.State.StartedAt}}
 docker image inspect booksmart-booksmart --format '{{.Created}}'
 ```
 
+Expected: three timestamps, and the check is a comparison rather than a value, so read them in this
+order. **1.** `.env.prod`'s `LastWriteTimeUtc` is **earlier** than the container's `Created`. **2.**
+`Created` and `StartedAt` are two different answers and the gap between them matters: a container
+started long after it was created has been restarted, which activates `config/` and `skills/` while
+leaving the create-time environment untouched. **3.** the image's `Created` says which side of the
+last rebuild the running code is on, and it is what the commit count below is measured against.
+
+⛔ **None of the three may come back empty.** All three are `docker`/filesystem reads that must
+print something, so an empty answer is the dead-shell fault and not a result: re-run it in the other
+shell before reading anything into it.
+
 The D340 discriminator: if `.env.prod`'s write time is **earlier** than every container's `Created`
 for the services that declare `env_file`, nothing is staged and the recreate fires no unrelated
 edit. ⚠️ **Run it only over services that declare `env_file`.** `timescaledb` and `nats` do not, so
-they are guaranteed to look staged and are a false positive by construction.
+they are guaranteed to look staged and are a false positive by construction. ⚠️ **If the write time
+is LATER, stop and diff before deploying**: something is staged, it is not yours, and it fires in
+full on the recreate this step is about to perform. Names only, never values.
 
 Then derive the deploy manifest with the Dockerfile-derived path list from AGENTS.md, not a
 transcribed one, and read it beside the mounted-payload clocks: this rule ships in `src/` and
@@ -2664,8 +3717,27 @@ identifier before any theory is formed.
 In the next weekly signal review (D506), run `scripts/reemission_split.py` over the post-deploy rows
 and report the rule-agreement block:
 
-- disagreements between `rule_class` and the SQL (**expected 0**; this is the re-run of P70);
-- the `unknown` count, and its share of classified rows;
+- disagreements between `rule_class` and the SQL (**expected 0 over the rows this count can see**;
+  this is the re-run of P70).
+  ⚠️ **Read the `disagreements` line and nothing else for this.** It counts only rows where both
+  sides resolved to a real class. The two `unresolvable` lines under it are expected to be non-zero
+  and are **not** disagreements; folding them in is what made rev 2's expectation of zero
+  unreachable, and S15 says the same.
+  ⚠️ **The qualifier on that zero is load-bearing, and it is why this bullet no longer reads
+  "expected 0" flat.** The zero is an expectation about **agreement**, and it says nothing about
+  **coverage**. How many rows the rule can classify at all depends on how often `directive_run_start`
+  raises or `bd_ready()` is false at emission time, and **nothing measures that before deploy**:
+  every number in §2 comes off a 176-row population the rule never ran against. So the mechanism
+  behind O4-4 is certain and its blast radius is not. **The first real read of the coverage is step
+  12's `class` column**, on the first post-deploy mech signal, and the standing instrument is the
+  `unknown` count in the next bullet, not this one. A run that reports **0 disagreements over 0
+  comparable rows** satisfies this bullet exactly and means the rule classified nothing, which is
+  criterion 3's failure at step 12 and STOP **S10**. Read the two bullets together or the zero is
+  unfalsifiable;
+- the `unresolvable, the rule stored unknown` count, and its share of classified rows. This is the
+  rule's fail-open rate and the number S10 and step 12's criterion 3 watch;
+- the `unresolvable, the sql had no seconds_since_flip` count, which is a property of the directive
+  history rather than of this rule;
 - the withheld count, and the withheld cohort's share of all mech emissions;
 - the count of rows in `[603.0, 660.0)` (**expected 0**; this is O4-2's falsifier, re-run against
   live rows);
@@ -2709,21 +3781,16 @@ What this plan does **not** touch, stated so the escalation is not read wider th
 | a Rithmic path in Python | no | not reached by any step |
 | `.env` written from code | no | step 11 reads `.env.prod` names only; the rollback line in 5.4 is emitted for the operator, never written |
 
-### 5.2 Hard stops. Each one ends the step and reports; none is a judgement call.
+### 5.2 Hard stops
 
-| # | trigger | where it fires | what to do |
-|---|---|---|---|
-| S1 | the falsifier band is not empty: `(10.0, 11.0]` minutes at step 0c, or `[603.0, 660.0)` seconds at step 8 | steps 0c and 8 | report the count and the offending ids. **Do not pick a different bound.** O4-2 rests on that band being empty (P67, P68, P69) |
-| S2 | any test fails before work starts | step 0a | repo STOP condition. Report the failures; a pre-existing red is not yours to fix inside this task |
-| S3 | the prefactor forces an edit to an existing **assert** | step 1 | change-detector finding. Report it with the assert and the failure; do not edit the assert |
-| S4 | a red test fails for a reason other than the one tabulated | steps 3, 5 | fix the test, not the plan. A red that fails for the wrong reason proves nothing |
-| S5 | a mutant survives | step 7 | report the mutant and the test output. **Do not weaken the mutant** to make it die |
-| S6 | `run_start` differs between the old and new SQL on any row | step 8 | report the ids with both values. O4-3 says the timestamp change moves no classification; a difference refutes that |
-| S7 | any anchor in this plan does not resolve by its `grep` | any step | re-locate by identifier. If the identifier itself is gone, a peer has moved the code; stop and report the symbol |
-| S8 | a change would need `BaseFeed`, `BaseOptionsFeed`, a `.env` write, or a Rithmic path in Python | any step | repo STOP condition, hand over |
-| S9 | `generate_signal` has a second return path that returns a signal without the `_active_signals` insert | step 2 | O4-1's whole argument fails. P2 says there is exactly one such insert; if that is no longer true the design comes back here before any code is written |
-| S10 | the post-deploy `class` column reads `unknown` on every row | step 12 | the rule is running and doing nothing. `diagnose` binds, Phase 0 first |
-| S11 | the withheld cohort's share is outside 30.0% to 50.0% | step 13 | report the share, the withheld count and the total, and hand over. **Do not re-tune the bound and do not widen the band**: D517 is ratified and the band is P87 |
+⚠️ **There is one stop list and it is §0.6. Read it there.** Rev 2 kept a second copy in this
+section, and the two were not identical: §0.6 held seven prose entries, this table held eleven
+numbered ones, five stops appeared only here, and nothing in §0 or §4 pointed at this section, so the
+list the implementer was told to re-read before every step was the incomplete one. Rev 3 moved the
+whole table into §0.6, gave the two §0.6-only entries the numbers S12 and S13, and added S14 and S15.
+S1 to S11 kept their numbers, so a citation written against rev 2 still resolves.
+
+**Nothing was dropped in the move.** If you are looking for a stop by number, it is in §0.6.
 
 ### 5.3 Risks that do not stop the work, named so nobody re-derives them
 
@@ -2736,9 +3803,20 @@ What this plan does **not** touch, stated so the escalation is not read wider th
   insert and the marker being stamped reads no `reemission_suppressed` key and is delivered. R8 and
   R9 give the reason each of the three available closures was rejected. The failure is
   one-directional (it can only over-deliver, never over-withhold) and needs a stop or target to be
-  hit inside a sub-second window on a signal that was about to be withheld anyway.
-- **Bound sensitivity is not divergence.** The `first` cluster sits around 598 to 601 s (P69), and
-  660 s leaves about 58 s of margin rather than rev 1's 0.6 s. A systematic latency shift larger
+  hit inside that window on a signal that was about to be withheld anyway.
+  ⚠️ **Rev 2 called it "a sub-second window" and nothing measured that, so the figure is withdrawn
+  rather than softened.** What is known is the window's CONTENT, and that is enough to act on without
+  pretending to a number: between the `_active_signals` insert and the marker being stamped sit up to
+  **two Telegram sends and two database round trips**, each one named with its line in **P100**. The
+  width is therefore bounded by work the process is already doing, not by a timer, and it stretches
+  under exactly the conditions that make a Telegram send slow. Nobody needs the number before
+  deploy, because what decides whether this ships is the DIRECTION, and the direction is confirmed.
+- **Bound sensitivity is not divergence.** The `first` cluster crowds the top of its own band: 64
+  rows sit in `590-603` s (P68) and the largest `first` row of all is at 602.403 s (P67). 660 s
+  therefore leaves about 58 s of margin rather than rev 1's 0.6 s (P69). ⚠️ **Rev 2 cited P69 for
+  the cluster's location and P69 says nothing about it.** P69 is the interval claim: any bound in
+  `[603.0, 792.286)` selects the rows 603.0 selects. It supports the margin, which is the second
+  half of this bullet, and not the first. A systematic latency shift larger
   than that would move modal rows to `repeat` under the rule and the SQL **at the same time**, so
   disagreements stay 0 while the first-loop count collapses. That is a review finding at step 13,
   not a code fix, and the cohort-share number is what makes it visible.
@@ -2766,25 +3844,192 @@ What this plan does **not** touch, stated so the escalation is not read wider th
 
 ### 5.4 Rollback, and the thing about it that surprises people
 
-Two routes, and **neither is instant**, which is the part worth knowing before it is needed.
+Two routes. **They do different things**, so pick on what you want to keep and not on which is
+quicker. The three product services are `booksmart`, `booksmart-es` and `booksmart-nq`, whose
+containers are `booksmart-booksmart-1`, `booksmart-booksmart-es-1` and `booksmart-booksmart-nq-1`.
 
-1. **Flag off.** `AI_SUPPRESS_FIRST_LOOP_DELIVERY=false`. ⚠️ **This is not a live kill switch.** A
-   container reads `env_file` only at **create**, so the edit sits inert until the three product
-   services are recreated (D305). It avoids a rebuild, which makes it the faster of the two, but it
-   still needs a recreate.
-   ⛔ **The implementer does not write `.env.prod`.** Emit the exact line for the operator and stop
-   there; the repo STOP condition covers this, and the secrets rule forbids opening the file with any
-   file tool.
-2. **Revert and redeploy.** `git revert` the step 6 commit alone. That leaves the classifier, the
-   markers and the wire keys in place and removes only the withholding, which keeps the cohort data
-   accumulating while the delivery goes back to normal.
+| | route 1, flag off | route 2, revert, and redeploy |
+|---|---|---|
+| what stops | the withholding only | the whole rule |
+| `reemission_class` and `..._seconds_since_flip` on new signals | **still written** | **stop being written** |
+| `reemission_suppressed` on new signals | written as `false` | not written |
+| rows already in `signals` | untouched | untouched |
+| what has to happen | an `.env.prod` line, then a container **recreate** | two `git revert`s, then `scripts/deploy.ps1` |
+| image build | **none** | a full rebuild |
+| alembic | **not run** | `upgrade head` runs, from the fresh image |
+| who can do it alone | the operator writes the file; anyone can run the recreate | whoever runs a deploy |
 
-⚠️ **Either route recreates containers, so run the D340 discriminator first** (step 11a) or the
-recreate fires whatever unrelated `.env.prod` edit happens to be staged. Limit the recreate to the
-three product services.
+**So route 1 is the one that keeps the D517 cohort accumulating, and route 2 is not.** Route 1 leaves
+`_mark_reemission` in the code and merely passes it `False`, and O4-5 writes all three keys before
+the flag is consulted; only the third key's value changes. Route 2 removes `_mark_reemission` and its
+call site, so nothing is classified and nothing is stamped from the moment it deploys.
 
-**No blockers are open.** Every load-bearing claim in this plan has a row in §2, including the
-reasons for not doing work (R1 to R16).
+**This is not a new claim, it is O4-9's own, and O4-9 is where the flag is decided.** Under "Turning
+it off in a hurry" that decision already reads: "**Off still classifies and still stamps
+`reemission_class`**, so the agreement check keeps getting rows during a rollback; only
+`reemission_suppressed` goes false" (§3, O4-9, near `:1271-1272`). Read the two together before
+choosing a route: the property belongs to the flag, so it belongs to route 1, and the sentence rev 2
+attached to route 2 was contradicting the decision three thousand lines above it.
+
+⛔ **`docker compose restart` does NOT re-read `env_file`, and this is the single most expensive thing
+to get wrong here.** A restart stops and starts the **same** container, whose environment was fixed
+when it was created; only a **create** reads `env_file` again (D305). So a `restart` after the
+`.env.prod` edit returns cleanly, logs a normal startup, and changes nothing at all. The running
+stack is its own demonstration: the three product containers were **created** `2026-09-07T06:29:11Z`
+and last **started** `2026-09-09T10:29:09Z`, two days apart (P98). Anything written to `.env.prod`
+between those two moments is still not in force.
+
+⚠️ **Before either route, run the D340 discriminator from step 11a.** A recreate fires whatever
+unrelated `.env.prod` edit happens to be sitting staged, and during a rollback that is the last thing
+anybody is watching for. Run it only over the services that declare `env_file`; `timescaledb` and
+`nats` do not, so they always look staged and are a false positive by construction.
+
+#### Route 1: turn the flag off
+
+**1. The line, which the OPERATOR applies.** ⛔ **The implementer does not write `.env.prod`.** The
+repo STOP condition covers it and the secrets rule forbids opening the file with any file tool. Hand
+over exactly this and stop:
+
+```
+AI_SUPPRESS_FIRST_LOOP_DELIVERY=false
+```
+
+**2. Confirm it is in the file, by NAME only:**
+
+```powershell
+grep -n "AI_SUPPRESS_FIRST_LOOP_DELIVERY" .env.prod | sed 's/=.*/=<redacted>/'
+```
+
+Expected: one line. Zero lines means the operator has not applied it yet and step 3 would recreate
+the containers for nothing.
+
+**3. Recreate the three product services, and only those three:**
+
+```powershell
+$env:CADDY_DOMAIN = (((docker inspect booksmart-caddy-1 | ConvertFrom-Json).Config.Env |
+  Where-Object { $_ -like 'CADDY_DOMAIN=*' }) -replace '^CADDY_DOMAIN=', '')
+Write-Output ("CADDY_DOMAIN = " + $env:CADDY_DOMAIN)
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml --env-file .env.prod -p booksmart up -d --force-recreate --no-deps booksmart booksmart-es booksmart-nq
+```
+
+⛔ **Every part of that command line is load-bearing and none of it is decoration.**
+
+| part | what it stops happening |
+|---|---|
+| `-f docker-compose.yml -f deploy/docker-compose.caddy.yml` | the overlay sets `WS_HOST: "0.0.0.0"` on `booksmart` and **only** on `booksmart`. Without it the recreated container falls back to `WS_HOST` unset, the server binds `127.0.0.1` **inside its own container**, and caddy cannot reach it: the dashboard goes dark while every log line still reads healthy (P96) |
+| `$env:CADDY_DOMAIN` set first | the overlay declares `CADDY_DOMAIN: ${CADDY_DOMAIN:?...}`, the error-if-unset form, and the variable is **deliberately not in `.env.prod`**. Unset, compose aborts the whole command (P97) |
+| `--env-file .env.prod` | the new value is read at create. This is the point of the exercise |
+| `--force-recreate` | the recreate happens whether or not compose decides the config changed |
+| `--no-deps` | `--force-recreate` cannot reach `timescaledb` or `nats`. Without it the flag says "recreate everything you are bringing up", and the dependencies are being brought up |
+| the three service names | `caddy` and `watchdog` are left alone |
+
+**4. Verify, and all three checks are needed:**
+
+```powershell
+foreach ($c in @("booksmart-booksmart-1","booksmart-booksmart-es-1","booksmart-booksmart-nq-1")) {
+  Write-Output ($c + " = " + (docker inspect $c --format '{{.Created}}|{{.State.Status}}'))
+}
+(docker inspect booksmart-booksmart-1 | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'AI_SUPPRESS_FIRST_LOOP*' }
+docker compose -p booksmart logs --tail 400 booksmart | Select-String "First-loop re-emission"
+```
+
+| check | expected |
+|---|---|
+| `Created` on all three | a stamp from the last few minutes, and `running`. A `Created` older than the recreate means the command did not do what you think it did |
+| the env line | exactly `AI_SUPPRESS_FIRST_LOOP_DELIVERY=false`. **Nothing at all** means the recreate ran before the operator's edit landed, and the rule is still on |
+| the log grep | **no new** `First-loop re-emission` line after the recreate. Older lines above the recreate are history, so read the timestamps rather than the count |
+
+**5. And confirm at the row, after the next directive flip on any product**, because the env var
+proves what the process was given rather than what it does:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -A -F"|" -c "SELECT id, instrument, generated_at, payload->>'reemission_class' AS class, payload->>'reemission_suppressed' AS withheld FROM booksmart_data.signals WHERE payload ? 'reemission_class' ORDER BY generated_at DESC LIMIT 10;"
+```
+
+Expected: rows keep arriving with a real `class`, and `withheld` is `f` on **every** row generated
+after the recreate, including the `first` ones. **A `first` row still carrying `withheld = t` after
+the recreate is the rollback not having taken**, and the first thing to check is the `Created` stamp
+from check 4 rather than the code.
+
+**How long it takes.** No build and no migration: the whole of it is one `up -d`. Measured on the
+2026-09-07 deploy, one `up -d` created all three product containers within **12 ms** of each other,
+and the gap from the image's build-finish stamp to their creation was **12 seconds**, which covers
+the alembic step route 1 does not run (P98). So the recreate is seconds and the latency of route 1 is
+almost entirely the wait for the operator's edit.
+
+#### Route 2: revert the rule and redeploy
+
+**1. Revert TWO commits, newest first:**
+
+```powershell
+git log --oneline -12
+git revert --no-edit <step 6 sha> <step 5 sha>
+```
+
+⚠️ **Reverting step 6 alone leaves the suite red, and rev 2 told you to do exactly that.** Step 5's
+tests are committed on their own, one commit earlier, and they assert the behaviour step 6 adds; with
+step 6 gone they go back to the red the step-5 table enumerates, which is **13 failing arms**. A
+rollback that ends with a red suite is not a rollback, and the next person to run the gates reads it
+as a new defect.
+
+⚠️ **Two commits is the whole list. Do not revert steps 1 to 4 as well.** They leave
+`classify_reemission`, `directive_run_start`, `suppress_first_loop_delivery` and the three wire keys
+in place, all unused and all harmless, and step 3's tests stay green against them. Reverting further
+is a much larger change made under incident pressure, which is where the damage comes from.
+
+⛔ **If either revert conflicts, then stop, and hand it over.** A conflicted revert of a delivery path is
+not something to resolve by hand during an incident.
+
+**2. Prove the tree is green before deploying it:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests -q
+python -m ruff check --no-cache src scripts tests
+```
+
+Expected: the same pass count as step 0a, and `All checks passed!`. **A red here means the revert set
+was wrong**, and deploying it would ship an untested tree.
+
+**3. Deploy:**
+
+```powershell
+.\scripts\deploy.ps1
+```
+
+⚠️ **A refusal is a retryable event, not a fact about the command.** Retry, count the attempts, and
+report the count.
+
+⚠️ **`deploy.ps1` builds, migrates from the freshly built image, then recreates (`:511`, `:573`,
+`:585`), and that ordering is the script's own. Do not take it apart to go faster.** It also carries
+both compose files on every call it makes (`:16`), which is why route 2 does not need the `-f` pair
+spelled out and route 1 does.
+
+**4. Verify:** step 11's verify block, then the same row check as route 1 step 5, with the **opposite
+expectation**: after the next flip, new rows carry **no** `reemission_class` at all, so the query
+returns only rows generated before the redeploy. Read the `generated_at` column, not the row count.
+
+**How long it takes.** Route 1 plus a full image build plus `alembic upgrade head`. **This plan has no
+measured duration for the build and does not guess one.** What is known is that it costs the same
+order of host memory as any deploy build and bounced the Docker engine mid-RTH on 2026-08-18 on a
+starved host, so read `Memory\Available MBytes` before starting one.
+
+⚠️ **Rev 2 said route 2 "keeps the cohort data accumulating while the delivery goes back to normal",
+and that is exactly backwards.** The revert removes `_mark_reemission` along with the withholding,
+because 6b and 6c add both in one commit, so route 2 is the route that **stops** the cohort data. The
+retraction is written out rather than made quietly because the sentence was an argument for choosing
+route 2, and it argued for it on the strength of a property only route 1 has.
+
+**Two claims, and rev 2 ran them together as one.** ⚠️ **Rev 2 wrote "No blockers are open" as
+though it followed from the second sentence, and it does not.** Coverage is a property of the table;
+an open blocker is a property of the review. Rev 2 asserted both while carrying nine of them, A12
+included, which is exactly what a status dressed as a coverage claim gets you.
+
+- **Coverage.** Every load-bearing claim in this plan has a row in §2, including the reasons for not
+  doing work (R1 to R16). That is checkable here, by reading §2 against the text.
+- **Status.** As of rev 3 the council's nine blockers and ten majors are answered in the fourteen
+  ordered items of `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, and the STATUS block at
+  the top of this file is the record of which. **It is a status, so it expires**: it is true of this
+  revision and says nothing about a review that has not run yet.
 
 ## Working notes
 
@@ -2809,9 +4054,10 @@ instructions for the implementer.
 
 The practical consequence for a later run: **§2's rows labelled `measured` rest on probes run by
 earlier legs on dates the rows carry.** Anything whose truth is a function of *now* (a row count, a
-container's environment, a deploy lag) has expired and needs re-running. §2.6 is that block: five
-rows, of which P67, P68 and P70 are the three measurements this leg could not re-run, each carrying
-the §4 step that re-runs it.
+container's environment, a deploy lag) has expired and needs re-running. §2.6 is that block: six
+rows, of which P67, P68 and P99 are the three measurements this leg could not re-run, each carrying
+the §4 step that re-runs it. P69, P70 and P71 are the derived rows over them, and P70 is the one
+that was mislabelled **measured** in rev 2 while resting on a walk O4-4 does not contain.
 
 #### W2.2 Anchors verified this leg, by identifier
 
@@ -2838,7 +4084,7 @@ day and are hints; the identifier is the address.
 | `_PASSTHROUGH_KEYS` | `websocket/serializers.py:386-396` | the tuple, applied at `:429-431` and `:555-557` |
 | `normalize_signal_summary` | `websocket/serializers.py:561-577` | **does NOT apply the tuple.** Fixed six-key dict plus an optional `episode_emission` |
 | `_generate_signal_calls_in_main` | `tests/test_specialist_live_runtime.py:355-410` | the `ast.parse(inspect.getsource(...))` idiom the tripwires copy |
-| four pre-commit gates | `scripts/hooks/pre-commit:46,58,78,83` | `check_encoding.py`, ruff, `comment_budget.py`, `test_hygiene.py`, in that order |
+| four pre-commit gates | `scripts/hooks/pre-commit:54,68,78,83` | `check_encoding.py`, ruff, `comment_budget.py`, `test_hygiene.py`, in that order. ⚠️ **This row read `:46,58,78,83` in rev 2 and P84 read `:54,:68,:78,:83`; P84 is the correct one.** `:46` and `:61` are the two guard clauses that check the gate exists and is importable, not the gates; `:58` is a comment |
 | `signal_directive_lag.sql` | `scripts/sql/signal_directive_lag.sql:1-53` | wrapped in `COPY (...) TO STDOUT WITH CSV HEADER`; two inner joins at `:43` and `:50`; `mins_since_flip` rounded to one decimal at `:40-41` |
 | `FIRST_LOOP_MINUTES = 10.0` | `scripts/reemission_split.py:462` | the published split's constant, consumed at `:478-480` |
 
