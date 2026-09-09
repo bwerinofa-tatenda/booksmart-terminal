@@ -26,6 +26,7 @@ DONE:
   - revision 4 part 1, dca86eef: step 5 fixed (B9's _build_snapshot_data hole plus M5's equivalent mutant), NEW step 6 written (B3, the baseline and the derived front fields, on a measurement run this session), old step 6 renumbered to 7 with B6 fixed (the 0.20 is its own constant, not the engine's), old steps 7 and 8 rewritten as 8 and 9 (M4's contradictory close fields, the missing MarketHoursSpec.cash_session, M10's conflated absences, B5's GC FRIDAY inversion and its refuted listing-size fallback, M7's seven-of-sixteen field comparison).
   - revision 4 part 2, e03572df: validator and narrative swapped so the validator ships first (M2, 3.17) and renumbered 10 and 11, staging envelope to 12; step 10 given the model output contract and the validator signature it never had (B7, 10.1, 10.2, 3.15); step 11 given prose placement, provider and provenance (M1, 11.1, 3.16) plus the missing fake (P38); orchestrator added to step 12's files (M3); success criteria rewritten (B8: criterion 4 now 0047, 5 restated as field identity plus digest delta because byte-identity is impossible by this plan's own design, 6 moved onto the envelope so it is a second instrument, and criteria added for the headline ratio, the OI mute and cash_session); 1.3's regex ban narrowed to REWRITING so it stops contradicting step 10; deliverables table and 4.1 updated, including that ledger 8.54 is ALREADY WRITTEN; premises table corrected and extended (P17a-c, P18a, P20a-b, P28a, P29a, P32, P34-P39a).
   - SECOND REVIEW GATE COMPLETE, both legs REJECT. Leg B, Codex gpt-6-astra at xhigh, 67 KB, committed 055c1857. Leg A', opus-reviewer at max replacing the lost leg A, 59 KB, committed 77f3e0e0. Adjudicated in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md: 14 blockers, of which 9 were found by BOTH legs independently and blind. Nothing is overturned. Three findings were re-verified by this session at the source before being recorded: the byte-identical steps (git diff -U0 hunk headers jump @@ -276,0 +381,23 @@ to @@ -606,0 +734,16 @@, so old lines 277-605 are untouched and that region holds steps 1 to 4), blocker 4 (engine.py:1202 forbids the async repository in _run_pipeline_blocking, and both entry paths at :186-201 and :1304-1321 already load OI history loop-side under a comment saying the worker must never touch it), and blocker 14 (P30 is labelled measured at line 228 while line 31 and line 894 both say UNVERIFIED). One place the legs contradicted each other was settled by command in leg A''s favour: git show 7f4f7466 returns test_vague_lean_is_accepted_and_the_docstring_says_so and git show a88d3f22 does not.
+  - revision 5 part 1: STEP 1 REWRITTEN, closing blocker 1. Blast radius corrected from two tests in one file to the measured five in four files, with every corrected value RECOMPUTED from the calendar this session rather than carried from a report (OG J 2026-03-26, M 2026-05-26, V 2026-09-24 against third Fridays 2026-04-17, 2026-06-19, 2026-10-16). The red commit now REWRITES test_resolve_option_expiration_uses_third_friday, whose name asserted the opposite behaviour three lines from where revision 4 told the implementer to add a new test. Edit (a) asserts the DELEGATION rather than a second copy of the literal. Edit (d) carries the recorded-decision handling opus found: test_gc_resolver_unchanged's comment is a byte-identity pin that this step overturns, so the comment is rewritten to record the new decision rather than left contradicting its own assertion. Verify moved from tests/options to the whole suite, because two of the five live outside tests/options. Second mutant added at the seam (calculate_expiry for calculate_option_expiry, wrong by one business day) because the first kills five tests and discriminates nothing. Also measured and warned: expiry_datetime_utc is 17:30Z in DST and 18:30Z outside it, so OGZ6 and OGG6 do not wrap at 17:30.
 NEXT: WRITE REVISION 5 against the 14 blockers in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md, entry point its blocker table. Steps 1, 2 and 3 are REWRITTEN, not annotated: revision 4 corrected the premises around them while leaving the step text byte-identical to revision 3, which is the failure this gate exists to catch and it happened twice in one document (see blocker 14). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
@@ -445,24 +446,52 @@ the contract month.
 **Why it is wrong.** P2 and P3. For OGV6 it returns 2026-10-16 where the true termination is
 2026-09-24, a 22-day error. The correct rule already exists and is already tested.
 
-**Files.**
+⚠️ **THE BLAST RADIUS IS FIVE TESTS IN FOUR FILES, MEASURED, AND THIS STEP SAID TWO IN ONE FILE FOR
+TWO REVISIONS.** Blocker 1 of the council. The first review applied this step's own delegation
+through a pytest plugin, with no tree edit, and ran the full suite:
+`5 failed, 7777 passed, 1 skipped, 26 deselected in 258.94s`. Revision 4 accepted that finding and
+corrected the premises table while leaving this step byte-identical, which is the failure the second
+gate exists to catch. The five are enumerated below with their corrected values, and **every value
+in this step was recomputed from the calendar on 2026-09-09 rather than carried over from a report**:
+
+```
+GCContractCalendar().calculate_option_expiry(code, 2026)
+  G 2026-01-27   J 2026-03-26   M 2026-05-26   Q 2026-07-28   V 2026-09-24   Z 2026-11-24
+get_third_friday(2026, 4) = 2026-04-17   (2026, 6) = 2026-06-19   (2026, 10) = 2026-10-16
+```
+
+**Files.** All five, and the last two were missing for two revisions.
 - `src/booksmart/options/feeds/config.py`
 - `tests/options/test_rithmic_feed.py`
 - `tests/options/test_gc_monthly_candidates.py`
+- `tests/options/test_equity_expiry_resolution.py`
+- `tests/options/test_expiry_walltime.py`
 
 **Anchor.** In `options/feeds/config.py`, find `def resolve_option_expiration(` and the body line
 `return get_third_friday(year, month)`.
 
-**Red commit.** Add to `tests/options/test_rithmic_feed.py`:
+**Red commit, and it REWRITES a test rather than adding one beside it.** The existing
+`TestMonthlyOptionPolicy::test_resolve_option_expiration_uses_third_friday`
+(`tests/options/test_rithmic_feed.py`, find it by name) asserts the behaviour this step removes, in
+its name and in both assertions. Revision 4 told the implementer to add a new test to that same
+file and said nothing about the one three lines away whose name contradicts it. Replace it:
 
 ```python
-@pytest.mark.small
-def test_resolve_option_expiration_uses_the_og_termination_rule_not_third_friday():
-    """OGV6 terminates 2026-09-24, not the third Friday of October."""
-    assert resolve_option_expiration(10, 6, as_of=date(2026, 8, 24)) == date(2026, 9, 24)
+    def test_resolve_option_expiration_uses_the_og_termination_rule(self):
+        """OGJ6 terminates 2026-03-26. The third Friday of April is 2026-04-17,
+        22 days late, and is what this returned until the OG rule landed."""
+        expiration = resolve_option_expiration(month=4, year_digit=6, as_of=date(2026, 1, 1))
+        assert expiration == date(2026, 3, 26)
+        assert expiration != get_third_friday(2026, 4)
 ```
 
-It fails with `date(2026, 10, 16) != date(2026, 9, 24)`. Commit this alone.
+It fails with `date(2026, 4, 17) != date(2026, 3, 26)`. Commit this alone, and commit nothing else:
+the other four tests still PASS at this point, because the code has not moved yet.
+
+🔑 **The `assert expiration == get_third_friday(2026, 4)` line is DELETED, not updated.** It is the
+one assertion in the five that cannot be corrected by swapping a value, because after this step the
+two functions are no longer equal for any month. Replacing it with the `!=` form keeps an arm on the
+seam the change is about, so a revert of the delegation fails here as well as on the literal.
 
 **Green commit.** Rewrite the body to delegate:
 
@@ -495,33 +524,93 @@ not write a second month-code table.**
 `products/base.py` through a lazy import specifically to keep `products` free of an `options`
 top-level dependency. A module-level import here risks a cycle.
 
-**Then fix the two assertions this breaks.** P6. In
-`tests/options/test_gc_monthly_candidates.py`, `test_og_termination_is_not_the_futures_last_trade_date`:
+**Then fix the FOUR tests this breaks, in the same green commit.** Each one is named, with the file
+found by name and the exact substitution. Do not go looking for others: the count is measured and
+the verify line below turns on it.
 
-- The assertion at `assert resolve_option_expiration(10, 6, as_of=date(2026, 8, 24)) == date(` now
-  yields `2026-09-24`. Update the expected value.
-- Its docstring says reusing `resolve_option_expiration` "would be wrong by 22 days for OGV6". That is
-  no longer true. Rewrite that clause to say the two now agree by delegation, and keep the
-  futures-versus-options contrast at `calculate_expiry("Z", 2026)` versus
-  `calculate_option_expiry("Z", 2026)`, which is untouched and is the test's surviving point.
+**(a) `tests/options/test_gc_monthly_candidates.py`,
+`test_og_termination_is_not_the_futures_last_trade_date`.**
+`assert resolve_option_expiration(10, 6, as_of=date(2026, 8, 24)) == date(2026, 10, 16)` becomes
+`== cal.calculate_option_expiry("V", 2026)`. **Assert the delegation, not the literal.** The
+literal 2026-09-24 is already asserted on the next line, so a value swap would leave the file
+carrying the same date twice with nothing pinning that they are the same *by construction*. The
+identity form fails if the delegation is ever removed, and survives a legitimate change to the OG
+rule, which is the resilience axis of §12. Then rewrite the docstring clause "reusing
+``resolve_option_expiration`` (third Friday of the CONTRACT month) would be wrong by 22 days for
+OGV6", which is now false, to say the two agree by delegation. The futures-versus-options contrast
+at `calculate_expiry("Z", 2026)` versus `calculate_option_expiry("Z", 2026)` is untouched and is
+the test's surviving point.
 
-🔑 **Record in the commit body that this assert edit is NOT change-detector evidence**, per 3.13: the
-change is deliberately not behaviour-preserving, so the test is correctly objecting to a behaviour
-change. Do not file it as a `pin-the-defect` finding.
+**(b) `tests/options/test_rithmic_feed.py`, `test_adv_fetcher_uses_shared_monthly_parser`.** The
+dict compares `"expiration": date(2026, 4, 17)` for `OGJ6C2800`; it becomes `date(2026, 3, 26)`.
+Value swap only. This is the test that proves the correction reaches the ADV fetcher, which is one
+of P9's three callers, so do not weaken it to a range or drop the field.
 
-**Verify.**
+**(c) `tests/options/test_expiry_walltime.py`,
+`test_resolve_expiry_fallback_carries_walltime_for_unknown_root`.** Both assertions carry
+`date(2026, 6, 19)`, which becomes `date(2026, 5, 26)` (OGM6). **Keep both assertions and keep the
+17:30**, because the test's subject is the walltime and not the date: the first line pins the
+transform through `expiry_datetime_utc`, the second pins the literal it produces. Its docstring
+clause "which now anchors to 12:30 CT (June 2026 third Friday = 06-19)" loses the parenthetical.
+
+⚠️ **The 17:30 is only correct because 2026-05-26 is still in DST, and that is luck rather than
+design.** `expiry_datetime_utc` converts 12:30 CT, measured 2026-09-09:
+`2026-03-26 -> 17:30Z`, `2026-05-26 -> 17:30Z`, `2026-09-24 -> 17:30Z`, but
+`2026-11-24 -> 18:30Z` and `2026-01-27 -> 18:30Z`. So OGZ6 and OGG6 wrap at **18:30Z**. Do not
+carry 17:30 to a winter month, here or in any later step.
+
+**(d) `tests/options/test_equity_expiry_resolution.py`, `test_gc_resolver_unchanged`.**
+`datetime(2026, 6, 19, 17, 30, tzinfo=timezone.utc)` becomes
+`datetime(2026, 5, 26, 17, 30, tzinfo=timezone.utc)` (OGM6, still DST, see the warning above).
+
+⛔ **AND THIS ONE IS NOT A VALUE SWAP, BECAUSE ITS COMMENT RECORDS A DECISION THIS STEP OVERTURNS.**
+The two lines above the assertion read *"GC keeps 12:30 CT and the UNADJUSTED third Friday
+(2026-06-19 - Juneteenth is NOT walked back on the GC path; byte-identity pin)"*. That is a
+deliberate recorded decision, and the design principles say to change the decision first rather than
+to quietly delete what it put there. **Rewrite the comment to record the new decision**: GC keeps
+12:30 CT, which this step does not touch; the third Friday is REPLACED by the OG termination rule,
+so the byte-identity pin now stands on `calculate_option_expiry("M", 2026)`; and the Juneteenth
+clause is retired, because the new rule walks back off holidays by construction and no longer has an
+unadjusted third Friday to leave alone. Cite this step in the comment. An implementer who swaps the
+date and leaves the comment ships a file that documents the opposite of what it asserts.
+
+🔑 **Record in the commit body that these four assert edits are NOT change-detector evidence**, per
+3.13: the change is deliberately not behaviour-preserving, so the tests are correctly objecting to a
+behaviour change. Do not file any of them as a `pin-the-defect` finding. §12 is explicit that a test
+edit is evidence about the test only once the change is shown to be behaviour-preserving, and this
+one is not.
+
+**Verify.** Run the WHOLE suite, not `tests/options`, because two of the five live outside a path
+`tests/options` would have caught and the old verify line could not see them:
+
 ```
-PYTHONPATH=src python -m pytest tests/options -q
+PYTHONPATH=src python -m pytest tests -q
 ```
-Passing looks like: the new test passes, `test_og_termination_is_not_the_futures_last_trade_date`
-passes with its updated value, and no other test in `tests/options` changed state.
 
-**Mutation.** Revert the delegation to `return get_third_friday(year, month)` and confirm the new
-test is what fails. Restore.
+Passing looks like: **exactly these five tests changed state and nothing else in the suite did.**
+The baseline to compare against is the first review's measurement of this step's own delegation,
+`5 failed, 7777 passed, 1 skipped, 26 deselected`, so the green run is 7,782 passed with the same
+skip and deselect counts. A sixth failure is a STOP, not something to fix: it means the blast radius
+is wider than measured and the count this step turns on is wrong.
+
+**Mutation. Two, and the second is the one that matters.**
+
+1. Revert the delegation to `return get_third_friday(year, month)`. Confirm the red test is what
+   fails. Expect all five to fail again, which is the measured baseline above; a mutant that kills
+   five tests is not a subtle one and this arm only proves the delegation is load-bearing at all.
+2. **Swap `calculate_option_expiry` for `calculate_expiry`**, the futures rule, which is wrong by
+   exactly one business day rather than by 22. Confirm edit (a)'s identity assertion is what fails.
+   This is the mutant that discriminates, because every value in this step comes from the same
+   calendar and a test that only pinned literals it read off that calendar would survive it. If it
+   survives, the tests were derived from the implementation and edit (a) was written as a value swap
+   after all.
+
+Restore after each.
 
 **Anti-goals.** Do not touch `weekly_expiry_date`. Do not touch `calculate_option_expiry`. Do not
 change any of the three callers at P9; they call the same signature and get a corrected answer for
-free.
+free. Do not "fix" the four collateral tests by loosening an assertion: every one of them is a value
+substitution or, in (a), a tightening, and none of them needs a tolerance, a range or a skip.
 
 ---
 
