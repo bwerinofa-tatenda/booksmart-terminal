@@ -9344,3 +9344,45 @@ Related: [[feedback-no-claim-without-a-command]], [[surviving-mutant-may-be-a-ha
 [[positive-control-can-be-the-defect]], [[feedback-em-dashes-reversed]],
 [[feedback-use-the-existing-instrument]].
 
+## 2026-09-09: a decision belongs to the session that holds its context, so surfacing another session's open decision invites a ruling in the wrong place
+
+**What happened.** The operator asked what decisions were open. I read the decision log's recent
+block to answer accurately, found D549 in it marked *Owner: operator* and undecided, and listed it
+alongside my own three. The operator ruled on the three and sent D549 back with a question: *"we'll
+do this in the other session(why is this coming up here?)"*
+
+**Why it was wrong, and it is not a scope quibble.** D549 is the heatmap width. Its measurements,
+its device probe, its replay and its next step all live in the other session. Had the operator ruled
+on it here, the ruling would have landed in this session's records while the work sat in that one.
+That is the **written but orphaned** shape `AGENTS.md` already records for the volume-profile and
+heatmap plans, where a ruling was correctly written down in a document that the document owning the
+same surface referenced nowhere. I would have manufactured a fresh instance of a failure this repo
+has a rule against.
+
+🔑 **The tell is that I could not have acted on it.** Every other item on my list was something I
+would do or stop doing on the answer. D549 was something I would have had to hand to somebody else,
+and an item whose only outcome is a handoff is a status report wearing a decision's clothes.
+
+**And this narrows a rule of my own rather than adding one.**
+[[feedback-surface-queued-items]] says to resurface the queued list before starting new work, in the
+message and not only in a document. That rule is about **my** queue. Applied to another session's
+queue it does the opposite of what it exists for: it lengthens my list with items I cannot advance
+and moves rulings away from the work they govern.
+
+**How to apply.**
+
+- **Before listing an open decision, ask what YOU do differently on each answer.** If the honest
+  answer is "pass it on", it is not yours to surface.
+- **Surface another session's item only when that session has gone quiet**, and then say plainly that
+  it is theirs and why you are raising it anyway.
+- **A ruling is written to the file that owns the surface**, which for another session's row means
+  their document, not the register entry you happen to be writing. Reading their row is fine;
+  editing it from here is not.
+- ⚠️ **Reading a block of adjacent decision rows to answer accurately is CORRECT and is not the
+  defect.** The defect is treating everything the read returned as in scope. Accuracy about the
+  record and ownership of the record are separate questions, and the first one is what made me
+  confident enough to skip the second.
+
+Related: [[feedback-surface-queued-items]], [[two-sessions-one-working-tree]],
+[[feedback-agent-file-ownership]], [[feedback-answers-before-work]].
+

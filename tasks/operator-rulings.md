@@ -5457,3 +5457,102 @@ product's outcomes to another's signals. It inflated "reached 2R" from **17 of 7
 the correct join; `tasks/lessons.md` for the working rule; `docs/market-dynamics-ledger.md` for
 what the tape said; and the published artifact, which was republished with both the ranking and the
 coin-flip bound corrected.
+
+## 2026-09-09, fourth message: all four open decisions taken, three of them my recommendation
+
+**Verbatim:** *"R = recommended option: 1. R, 2. run the feasibility half now: R, 3. R, 4. we'll do
+this in the other session(why is this coming up here?)"*
+
+I had put four open decisions to the operator with a recommendation on each. Three are taken as
+recommended and the fourth is sent back to the session that owns it, carrying a question about why
+it was raised here at all.
+
+⚖️ **Per D298 all three taken calls stay MINE.** Ratifying is not authoring and it is not a second
+review; the operator is agreeing to reasoning I claimed to have already done. If any of the three is
+wrong, that is my error and it is recorded as *operator went with a decision I recommended*, never
+as *the operator decided*.
+
+### Item 1, D548: option (b), reject the geometry, with option (a)'s label in the same change
+
+**Substance.** When `min_t1_ticks` binds, the signal is treated as a geometry failure and is not
+emitted. The achieved R-multiple is written into each target dict in the same change, which is
+option (a), because the floor can bind mildly on signals whose R is perfectly sound and those
+survive the rejection.
+
+**Why (b) rather than (c), restated so the ruling can be read alone.** What is wrong in these
+signals is R, not the floor. Gold's minimum risk in the post-sprint sample is 0.30 points against a
+normal gold minute range of 2 to 4 points, so a three-tick stop sits inside the noise and is taken
+out by the next tick whether the directional read was right or not. Re-spacing the ladder around a
+bad stop does not make the trade good; not sending it does.
+
+⚠️ **This REDUCES emission, on 18 of 70 post-sprint signals, so D545's counterfactual rule fires and
+it fires BEFORE the change ships, not after.** A signal that is never emitted has no lifecycle rows
+and is unknowable forever. The rejected cohort is recorded in the backend in the same change, or the
+suppression can never be reviewed.
+
+**Destination:** `docs/work-inventory.md` **D548**, which owns the mechanism, the worked examples and
+the three options; the recording obligation is **D545**'s.
+
+### Item 2, the slot gate: run the feasibility half now, gate nothing yet
+
+**Substance.** The question of whether 2R is physically reachable in a given slot given a given
+R-at-emission is answered now, over months of `public.minute_bars`, at full sample and with no
+signals involved. No emission gate is built and no slot filter ships on the strength of the 70-signal
+sample.
+
+**Why the ordering is load-bearing rather than cautious.** Gating destroys the counterfactual
+permanently and in one direction only, so a gate placed before the measurement would confirm itself:
+the surviving in-window sample can never say whether the excluded window was worse. And the thesis
+itself is untested. It claims the TP2 rate tracks forward movement divided by R-at-emission rather
+than the clock; if it tracks the clock, the slot is carrying something other than reachability and
+none of the re-prior follows.
+
+⚠️ **The two halves are not fitted off the same window.** Feasibility is a property of the tape;
+direction is a property of the pipeline. Pooling them is what makes a slot look skilful when it is
+merely easy.
+
+**Destination:** `docs/work-inventory.md` **D544**, whose GATE column already splits the two halves
+and marks the feasibility half as answerable now.
+
+### Item 3, trader recommendation 02: the operator stops trading 07:00 to 10:30 UTC
+
+**Substance.** This is a ruling about the operator's own trading and touches no code.
+
+**The evidence, kept here because the artifact is the only other place it lives.** London 07:00 to
+12:00 UTC comes last on two measures that share no mechanism: 2 of 19 clean signals reached TP2
+against 12 of 34 in every other block (24.8 points, z = 1.96), and on raw excursion from the fill
+London is 5 of 21 against New York's 11 of 17. Against its own null London runs z = -2.11, meaning
+worse than no directional skill at all. **London was named BEFORE any of these outcomes were
+computed**, by the movement study and by the operator's own record, so this is one pre-specified
+contrast and not the worst of four. The ladder points the other way: London carries the easiest
+targets of any block at mean 2.08R while ASIA carries the hardest at 2.96R and returns the best rate.
+On the operator's own 18 entries the change removes 11 entries and 575.77 of losses for one win
+given up.
+
+⚠️ **The honest caveat, which the ruling does not remove: 19 signals is a small sample and everything
+above rests on it.**
+
+**Destination:** `docs/market-dynamics-ledger.md` §8.57 already owns the measurement; this register
+owns the ruling. Nothing in `src/` changes.
+
+### Item 4, D549: sent back to the other session, and the question is fair
+
+**The ruling:** the heatmap width decision is taken in the session that owns the heatmap work, not
+here.
+
+**The question, "why is this coming up here?", answered rather than deflected.** Because I widened
+the scope of my own answer past what was asked. The operator asked what decisions were open, I read
+D544 through D551 as one block to answer accurately, and D549 was in it, marked owner-operator and
+undecided, so I listed it. That was wrong for a reason that is worth writing down: **a decision
+belongs to the session that holds its context.** Ruling on D549 here would have put the ruling in
+this session's records while the work, the measurements and the next step all sit in the other one,
+which is exactly the *written but orphaned* failure shape `AGENTS.md` records for the volume-profile
+and heatmap plans.
+
+🔑 **The rule that follows, and it corrects my own [[feedback-surface-queued-items]] habit:**
+surfacing a queued item from another session is only useful when that session has gone quiet. While
+it is active, naming its open decisions invites a ruling in the wrong place and makes my own list
+look longer than the decisions I could actually act on.
+
+**Destination:** `tasks/lessons.md` for the working rule; `docs/work-inventory.md` **D549** stays
+exactly as the other session wrote it and is not touched from here.
