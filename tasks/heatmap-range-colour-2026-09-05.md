@@ -647,7 +647,7 @@ NEXT:
     rather than the Tuesday, and NQ's width is chosen: it STAYS at 2048.** Archived at
     `docs/heatmap-snapshot-2026-09-09-rth/` with its publisher and its analysis
     script. The holiday control held up: NQ's book grew 19% and its coverage at 1024
-    rows moved only 32.1% to 33.3%. **W5's width is settled by the same row and also
+    rows moved only 32.4% to 33.3%. **W5's width is settled by the same row and also
     does not move.** Nothing deployed, and there is nothing to deploy.
     - 🔑 **The answer is negative because the CLIENT binds, not the book.** NQ really
       does drop 54.89% of its levels, corroborated by `public.heatmap_columns`'s own

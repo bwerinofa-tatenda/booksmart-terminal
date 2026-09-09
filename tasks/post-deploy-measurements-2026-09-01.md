@@ -310,8 +310,16 @@ are the three reach figures written four paragraphs above. The reach model is th
 
 **The holiday control was NOT materially misleading, which is worth recording because this row was
 written on the suspicion that it would be.** NQ's book grew from 2,103 to 2,506 levels, up 19%, and
-its near-mid coverage barely moved: 32.1% to 33.3% at 1024 rows. The gate was still worth waiting
+its near-mid coverage barely moved: 32.4% to 33.3% at 1024 rows. The gate was still worth waiting
 for; it simply confirmed the holiday reading rather than overturning it.
+
+⚠️ **That 32.4% disagrees with the 32.1% in the holiday table above, and the cause is the DENOMINATOR
+rather than a re-measurement.** Re-running the analysis over the same holiday files reproduces ES and
+GC cell for cell, all twelve of them, and moves only NQ's six. NQ is the one product with levels past
+the 32,768-tick cut, 17 of them, and dividing by the kept set rather than by every level raises each
+NQ cell by about 0.4 points: 32.4 rather than 32.1, 41.2 rather than 40.8, 52.1 rather than 51.6.
+Both are defensible and the newer one is used from here on, because a percentage of a population no
+band can reach is not a coverage figure. The gap is 17 parked orders and nothing else.
 
 **Reach at the LIVE widths: ES 1024 rows is 1.67% of mid, GC 2048 is 2.29%, NQ 2048 is 0.87%.** So NQ
 sees 1.9x less of the price axis than ES and 2.6x less than GC on a near-identical tick, which is the
