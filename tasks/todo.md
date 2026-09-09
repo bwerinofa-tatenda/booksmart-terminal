@@ -2872,11 +2872,51 @@ from 2026-10-25 to 2026-11-01. The sample contains no transition, so nothing mea
 them. `ingest_journal.py --rebuild` re-applies a corrected zone with no data loss and no re-export,
 so this is cheap to get wrong.
 
-- [ ] **H6 (operator). Append `JOURNAL_SERVER_TIMEZONE=Europe/Athens` to `.env.prod`.** Both runs
-      passed it with `docker exec -e`. Writing `.env` from code is a STOP condition and the one-time
-      grant of 2026-08-10 does not extend, so this is finished but unapplied. It is a **staged**
-      change: `env_file` is read at container create, so it lies inert until the next recreate.
+- [x] **H6. Append `JOURNAL_SERVER_TIMEZONE=Europe/Athens` to `.env.prod`.** ✅ **DONE 2026-09-09**,
+      on the operator's explicit "DO IT" for this one key, which does not extend further. Written by
+      targeted `sed -i` per the secrets rule, never read back unredacted; verified by a redacted
+      grep at exactly one matching line, file at 218 lines and 0 bare CRs. It is a **staged** change:
+      `env_file` is read at container create, so it lies inert until the next recreate. Both prior
+      runs passed the zone with `docker exec -e`, so nothing depends on it landing today.
 - [ ] **H7 (operator). Confirm the DST calendar with ACG**, per the trigger above.
+
+#### The 30-minute slot study, 2026-09-09. Three products, and the answer is a window with no direction
+
+**STATUS:** DONE. Delivered as an article, `Forty-Six Half Hours`,
+<https://claude.ai/code/artifact/e7a4b712-1c6b-4b47-8513-75a3ca03ae8a>. Market facts to ledger 8.56.
+**NEXT:** nothing. H7 above is the only item left in this whole section.
+
+**Requested.** Divide the day into 30-minute slots and name the best ones to open trades, on the
+operator's premise that this is *the slot before the highest-return slot*; widened mid-turn to all
+three products.
+
+**Measured.** 272,986 minute bars, 1 June to 8 September 2026, front month by daily volume per
+product per day. Entry is the open of a slot's first bar; the statistic is the larger of the forward
+60-minute favourable and adverse excursions, so it is direction-blind by construction. Full numbers
+and the caveats are in ledger 8.56 and are not repeated here.
+
+🔑 **The premise was tested rather than assumed, and it does not hold.** Entering one slot early
+keeps 86% to 96% of the available move and two slots early keeps 40% to 82%, so being early costs
+movement. The reason it cannot work is the second finding: **no slot carries a directional bias**,
+across all 138 product-slot combinations, so entering ahead of a move is a coin flip held through
+the noisiest part of the day. The usable form is a window, 12:00 to 15:00Z, not a timed entry.
+
+**The personal cross-reference is the actionable half.** 11 of the 18 recorded positions opened
+between 07:00 and 10:30Z, for 1 win and -575.77. That window's median available move on GC is about
+9.9 points against a median stop of about 12.1, so **the stop is larger than the whole move the slot
+typically produces**, and at 10:00Z 70% of days touch neither side of a 25bp bracket within the hour
+against 3% at 13:00Z.
+
+**Two premise errors were caught before they reached the article, and both would have been
+invisible in the output.** ES and NQ minute coverage before June is structurally partial (9, 127,
+221, 313 bars/day for February to May against ~1,100 after), which a first pass silently included;
+the tell was n≈63 against GC's n≈125. And 20:30Z gets only ~29 tradeable forward bars before the
+21:00 to 22:00Z CME break, so it passes the `nb >= 30` filter on half a window and its multiple is
+not comparable. It is excluded from every published ranking.
+
+⚠️ **The article was published without a render check.** Chrome refuses `file://` and the browser
+extension is not connected, so the chart was not looked at before or after publishing. It is
+generated SVG over the real arrays, and the arithmetic was checked by hand, but nobody has seen it.
 
 ---
 

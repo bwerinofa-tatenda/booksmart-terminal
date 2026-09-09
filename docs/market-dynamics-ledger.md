@@ -7130,3 +7130,83 @@ nothing about the target, and a stop cleanly above the noise still loses money w
 the same distance, because clearing noise is not the same as having an edge. Worked example in
 `docs/trade-journal-review-2026-09-08.md`, where 18 live trades carry 12-point stops that are correctly
 sized by this measure and still lose in all twenty stop and target combinations tested.
+
+---
+
+## 8.56 The trading day divides into 46 half-hour slots whose available movement varies seven-fold, and not one of them carries a direction
+
+*measured* 2026-09-09, over `public.minute_bars`, 272,986 bars, 1 June to 8 September 2026, front
+month selected per product per day by daily volume. For every half-hour slot on every day, entry is
+the open of the slot's first minute bar; the statistic is `greatest(max(high) - entry, entry -
+min(low))` over the following 60 minutes, which is **the move that was available** to a position
+opened then, whichever way it went. Deliberately direction-blind. Window is June onward because ES
+and NQ minute coverage before then is structurally partial (9, 127, 221 and 313 bars per day for
+February to May, against roughly 1,100 from June). GC is healthy throughout and its slot ranking is
+near-identical between the June window and its full history, top eight slots the same set in the
+same order, which is the control that the short window is not distorting the result.
+
+**The peak is common to all three products and it is the New York cash open.** Median available move,
+and the same figure as a multiple of that product's own median slot.
+
+| UTC | local | platform | GC pts | GC vs typ | ES pts | ES vs typ | NQ pts | NQ vs typ |
+|---|---|---|---|---|---|---|---|---|
+| 12:30 | 14:30 | 15:30 | 18.7 | 1.73 | 11.5 | 1.24 | 78.5 | 1.17 |
+| 13:00 | 15:00 | 16:00 | 21.9 | 2.06 | 22.5 | 2.40 | 168.0 | 2.50 |
+| **13:30** | **15:30** | **16:30** | **22.7** | **2.08** | **24.4** | **2.65** | **196.3** | **2.88** |
+| 14:00 | 16:00 | 17:00 | 18.7 | 1.74 | 23.1 | 2.46 | 142.8 | 2.08 |
+| 15:00 | 17:00 | 18:00 | 17.9 | 1.72 | 18.9 | 2.04 | 122.3 | 1.78 |
+
+**Gold runs on two clocks and the indices run on one.** GC has a second peak in the Shanghai morning
+at 00:30 to 01:00Z (1.72 and 1.79 times typical, 91% and 94% of days delivering at least 25 basis
+points). ES is at 1.00 and 0.91 in those same slots and NQ at 1.15 and 1.02, so there is no index
+case for trading the Asian session at all. This is the one structural difference between the products
+that the profile shows, and it is large.
+
+**The quietest comparable slots**, excluding 20:30Z for the reason below. GC 20:00 at 0.62 typical,
+then 22:30 at 0.70, then 10:00 at 0.82. ES 22:30 at 0.62, then 03:00 and 03:30 at 0.65. NQ 22:30 at
+0.66, then 10:00 at 0.67, then 04:00 at 0.67. **So the ratio between the busiest and quietest slot is
+about 3.4x on GC, 4.3x on ES and 4.4x on NQ**, and against the true floor at 20:30 it is closer to
+five to seven.
+
+🔑 **NO SLOT HAS A DIRECTIONAL BIAS, and this is the finding that decides how the rest is usable.**
+Re-run with a symmetric 25 basis point bracket above and below the entry, recording which side is
+touched first inside the hour: across all 138 product-slot combinations the share of days touching
+the upside first runs 34% to 63%, centred on 50. The largest gap anywhere is GC at 12:00Z, 57%
+down-first against 33% up-first, which is about 2.1 standard errors; testing 46 slots needs roughly
+3.3 before it means anything. Nothing comes close. An earlier pass over GC's full history agreed by a
+different route: per-slot drift runs -2.53 to +2.50 points against a standard deviation of 6 to 20,
+maximum |t| about 2.86 at 02:30Z.
+
+**So the clock is a filter and never a signal.** It says when there is something to trade. It says
+nothing about what to do, and a trigger at a high-movement time is the only shape the measurement
+supports. This pairs exactly with the no-edge result in
+`docs/trade-journal-review-2026-09-08.md`.
+
+**The "enter the slot before the big one" premise is nearly right and slightly backwards.** Entering
+at 13:00Z rather than 13:30Z keeps 96% of the available move on GC, 92% on ES and 86% on NQ; entering
+at 12:30Z keeps 82%, 47% and 40%. Being early costs movement and buys nothing, because being early is
+a directional bet by construction and the paragraph above says there is no direction to bet on. The
+usable form is a window, 12:00 to 15:00Z, not a timed entry.
+
+**The dead-time figure is the one to quote at a trader.** Share of days where neither side of that
+25bp bracket is touched within the hour: GC 70% at 10:00Z, 63% at 09:00Z, against **3%** at 13:00Z
+and 13:30Z. That is the same quantity as `100 - pct_25bp` from the first pass and the two agree to
+the point everywhere, which is the internal consistency check on both.
+
+⚠️ **20:30Z is EXCLUDED and its raw number must not be published as a result.** The CME maintenance
+break is 21:00 to 22:00Z (measured: 1 stray bar across 68 days in those two slots), so the forward
+60-minute window from 20:30 contains only about 29 tradeable bars rather than 59. It passes the
+`nb >= 30` filter by a hair and is therefore measured over half a window. It is genuinely the
+quietest slot; its printed 0.40 to 0.48 multiple is not comparable to any other row.
+
+⚠️ **Availability is not profit, and the gap is worst exactly where the ranking is highest.** This
+measures the move that existed on mid prices, not the move a trader could capture. Real fills slip,
+and they slip most in the peak slots. A study of time-of-day alone also cannot separate a slot that
+is reliably busy from one distorted by a handful of large scheduled-release days, and most of why
+12:30 to 13:30Z looks the way it does is scheduled US macro.
+
+**Published for the trader as** `Forty-Six Half Hours`,
+<https://claude.ai/code/artifact/e7a4b712-1c6b-4b47-8513-75a3ca03ae8a>. Query sources kept in the
+session scratchpad as `all3b.sql` (slot profile) and `first2.sql` (first-touch bracket); the second
+needs indexed temp tables and a LATERAL, because the range join against an unindexed CTE is a nested
+loop that does not finish.
