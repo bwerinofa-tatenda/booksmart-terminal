@@ -138,6 +138,15 @@ docs/*
 # reason again: a leg killed mid-run must leave a visible partial report.
 !docs/o4-plan-rev6-review-codex-2026-09-09.md
 
+# The IMPLEMENTER leg's partial report, rescued after the host killed the leg
+# for low memory at 00:16 on 2026-09-10. Note the `-part1` suffix: the leg's own
+# report inside the `booksmart-o4` worktree is deliberately LEFT IGNORED there,
+# because that plan's step 10b gates on an EMPTY `git status --porcelain` and an
+# un-ignored report would fail a real gate. Naming the rescued copy differently
+# is what keeps these two facts from colliding, since a negation matching the
+# worktree's own filename would break that gate the moment the branches meet.
+!docs/o4-implementer-report-2026-09-09-part1.md
+
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
