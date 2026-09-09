@@ -39,8 +39,9 @@ class HolidayInfo:
     is_ordinary_trading_day: bool
 
 
-# Name-keyed so a date moving year to year keeps its meaning. Names match
-# products/cme_holidays.py verbatim; the early-close name is this module's.
+# Name-keyed so a date moving year to year keeps its meaning. The nine
+# products/cme_holidays.py names are verbatim; the generator also emits plain
+# "Independence Day" (2028 on) and Juneteenth, and the early close is ours.
 HOLIDAY_SEMANTICS: dict[str, HolidaySemantics] = {
     "New Year's Day": HolidaySemantics.FULL_CLOSURE,
     "Martin Luther King Jr. Day": HolidaySemantics.FULL_CLOSURE,
