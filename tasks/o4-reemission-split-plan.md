@@ -1099,6 +1099,78 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          $prompt = Get-Content "<scratchpad>/o4_kickoff.txt" -Raw
          opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4" -m opencode/muse-spark-1.3-contributor-free --variant xhigh --agent build --auto $prompt
          ```
+      0aaaaac. ✅ **THE HOST WINDOW IS CLAIMED AND GRANTED, AND THE LAUNCH TRIGGER IS NOW A
+         PROCESS COUNT RATHER THAN AN INBOUND MESSAGE. 2026-09-10, 00:36 to 00:42.**
+         The peer session running `tasks/mech-calendar-plan-2026-09-08.md` holds the only leg on
+         this host, **PID 4764, started 00:23:14** off `Win32_Process.CreationDate`. I claimed the
+         window in a cross-session message rather than waiting for their ping, which is the practice
+         item `0aaaaab` prescribed after the precondition check raced. They granted it and **waived
+         the ping**: *"you do not need to wait for my ping to start once my leg exits"*. Their step 3
+         review needs no `opencode` process, and they state step 4 carries no deadline. So the
+         relaunch fires on the `opencode` process count reaching zero and nothing waits on an
+         inbound message.
+         🔑 **THE FIRST WATCHER I ARMED WAS A SILENT NO-OP, AND ITS OWN FIRST LINE IS WHAT EXPOSED
+         IT.** A `Monitor` armed through the **Bash** tool ended `exit 0` with **no output at all**,
+         while the script's first statement is an unconditional
+         `echo "WATCH ARMED $(date +%H:%M:%S) ..."`. An `echo` cannot legitimately return nothing,
+         so the emptiness refuted itself before any probe was run. That is exactly the defence
+         `AGENTS.md` prescribes for this class: **prefer a check whose empty output is IMPOSSIBLE
+         over one whose empty output is a pass.** It is the Bash silent no-op again, on a session
+         where Bash had executed earlier in the same window, so "Bash worked for me twenty minutes
+         ago" is again not evidence about the next call.
+         ⛔ **THEREFORE `b17pwlqyt`, THE EARLIER BASH WATCHER, REPORTS `running` AND MUST BE TREATED
+         AS DEAD.** A background Bash task that never executed still reports `running`, so its
+         status is not an instrument. Do not read a notification from it, or the absence of one, as
+         saying anything about the host.
+         ✅ **The live watcher is `bxznxqili`, PowerShell**, polling every 30 s for
+         `@(Get-Process opencode -ErrorAction SilentlyContinue).Count -eq 0`, with a 55-minute
+         deadline that prints `WATCH DEADLINE REACHED` rather than ending in silence. Its ARMED line
+         landed at **00:38:54** and was read back out of
+         `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\66c99e83-ad0b-4e8c-8381-6b6fda3da8f7\tasks\bxznxqili.output`,
+         so it is verified running rather than assumed. ⚠️ **That directory is keyed to a DIFFERENT
+         session id than this session's scratchpad**, which is the part a cold reader cannot guess.
+         ⚠️ **DO NOT LAUNCH ON THE MEMORY FIGURE IN THIS ENTRY. RE-MEASURE AT THE LAUNCH.** Two
+         independent readings, minutes apart, both raw counters and neither a verdict:
+
+         | reading | taken | FreePhysMB | CommitUsedMB | CommitFreeMB | committed |
+         |---|---|---|---|---|---|
+         | mine, `Win32_PerfRawData_PerfOS_Memory` | 00:36 local | 3,056 | 23,780 | 8,371 | 74.0% |
+         | peer's, `Get-Counter` | 22:38:19Z, so 00:38 local | 2,823 | 24,647 | 7,503 | 76.7% |
+         | change across those two minutes | | -233 | +867 | -868 | +2.7 pp |
+
+         `CommitLimMB` is **32,151 in both**, which is the one field that must agree and does.
+         The peer's leg measured flat at 817 MB private across the window and I have no leg up, so
+         **the drift is neither of ours**. ⚠️ **Two points two minutes apart is not a rate and must
+         not be extrapolated into one**; what it does establish is that 8,371 is stale, and that the
+         number a launch actually gets has to be read at the launch.
+         📌 **A CHECKPOINT IS OWED AT 90 MINUTES.** The peer accepted the open-ended hold on one
+         condition, and it is a good one: my convention that silence means still running combines
+         badly with a hold, because from the outside a leg at minute 95 is indistinguishable from a
+         leg that died at minute 40 and left me unable to say so. If the leg is still up at 90
+         minutes, send one line saying so. Landing or standing down is covered by the message
+         already promised.
+         ⚠️ **BOTH SESSIONS WROTE THE SAME WRONG TIMESTAMP WITHIN ABOUT A MINUTE OF EACH OTHER, AND
+         IT IS RECORDED AS A COINCIDENCE BECAUSE NEITHER OF US CAN NAME A MECHANISM.** Mine was
+         `00:37` local; the peer independently wrote `22:37Z`, the same instant, into their own
+         `LAST UPDATED` line as the step 3 dispatch time. Theirs was on disk before my message
+         reached them, so it was not taken from me, and my nonce was minted around 00:26:29 with
+         theirs written inside about a minute of that, which is too close to call from outside.
+         Their true dispatch was **22:23:14Z**, measured off the implementer process itself.
+         ⛔ **AGENTS.md's own rule binds here and is being obeyed: "two observations agreeing is not
+         a mechanism."** We have now broken it twice in one session in the other direction, so
+         neither of us writes this up as more than a coincidence.
+         🔎 **One concrete shared source WAS found, and it is offered as a candidate rather than as
+         an answer.** `grep -n "0037" tasks/*.md` returns hits in nine task files plus
+         `tasks/operator-rulings.md`: **`0037` is the production `alembic_version` head**, and it is
+         written zero-padded to four digits, which is exactly the shape of an `HHMM` field. Both
+         sessions read these files constantly. That is a plausible source for MY four digits, since
+         what minted them was a leg building a probe FILENAME rather than reading a clock, and a
+         filename is where a salient four-digit token is cheapest to reach for. **It does not
+         explain the peer's `22:37Z`**, whose own plan file carries no `0037` at all, and their
+         error came out of arithmetic on a local reading. So the candidate covers one side and the
+         coincidence stands. The falsifier is cheap for whoever picks this up: if the peer's context
+         at 22:27 carried `0037` from another file, the candidate strengthens; if it did not, drop
+         it.
       0aaaa. ✅ **ROUND 6 RETURNED THE FIRST ACCEPT, 2026-09-09, and rev 7 answers it.**
          `docs/o4-plan-rev6-review-codex-2026-09-09.md`, 211 lines, committed at **`3f31e666`**
          BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
