@@ -164,15 +164,18 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 3 COMPLETE and UNREVIEWED. All fourteen items of
+STATUS: rev 3 COMPLETE and UNDER REVIEW. All fourteen items of
         `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, section "Rev 3 scope,
         in order", are done and ticked below, plus that document's one open item.
         ⚠️ Rev 2 was REJECTED unanimously and nothing may be implemented against it;
         this file is now rev 3, so the file itself is the thing to implement.
-        ⚠️ **No review leg has read rev 3.** Rev 1 and rev 2 were each rejected by a
-        council, so a third round is the pattern, not a formality, and whether it runs
-        is the operator's call: a `fable-*` leg needs their word every time, an
-        `opus-*` leg does not. What is NOT in doubt is that rev 2 may not be used.
+        ⚠️ **Rev 3 has no verdict yet.** One leg is RUNNING, dispatched 2026-09-09 and
+        recorded in NEXT item 1 below; read that field before doing anything with this
+        plan. Rev 1 and rev 2 were each rejected by a council, so a third round is the
+        pattern rather than a formality, and one Opus leg is not a council: whether a
+        second leg joins it is the operator's call, because a `fable-*` leg needs their
+        word every time (ruling 2026-09-08) and the Codex authorisation of that date was
+        spent on the rev 2 round. What is NOT in doubt is that rev 2 may not be used.
 REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    O4-4 body, docstring and scan-limit prose; step 3b is now NINE
                    arms (arm 7 restated, 8 and 9 are a boundary pair); T0's row;
@@ -327,7 +330,11 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    R at 16. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: the whole file is rev 3 and on disk. In order: the rev 3 header, the two-round
+LAST UPDATED: 2026-09-09, the review dispatch. Rev 3's own text is unchanged since `08dd02c4`;
+              this edit touches the STATUS block alone, logging the running leg in NEXT item 1,
+              correcting rev 2's recovery address in DONE from `08dd02c4^` to `532d8516`, and
+              reopening OPEN on the composition question. Before that, the whole file is rev 3 and
+              on disk. In order: the rev 3 header, the two-round
               review table, the fourteen-item rev 3 changelog, the rev 2 changelog kept as
               history, the ten-item rev 1 adjudication map, the four-rulings box,
               `## 0. The implementer contract` (0.1 to 0.7, with the whole STOP table now in
@@ -354,17 +361,42 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       deletions, pushed to `origin/main`. This line was added by the commit after it, which is why
       `08dd02c4` itself does not name its own sha. Rev 1 is recoverable whole at
       `git show fc68947d:tasks/o4-reemission-split-plan.md` and rev 2 at
-      `git show 08dd02c4^:tasks/o4-reemission-split-plan.md`. No source, test or script file has
+      `git show 532d8516:tasks/o4-reemission-split-plan.md`. ⚠️ **That address was written as
+      `08dd02c4^` and is corrected here, because the parent is not this file's commit.**
+      `08dd02c4^` resolves to `e4268ae0`, which is another session's mech-calendar commit; the
+      plan file's own rev 2 commit is `532d8516`, and the two revisions of THIS file are byte
+      identical, verified by comparing both `git show` outputs. Use `532d8516`, which is also the
+      revision the two rev 2 review legs cite their line numbers against. No source, test or script
+      file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: two things, and the FIRST is a decision that is not mine to take.
-      1. **Review round 3, or not.** Rev 1 and rev 2 were each rejected by a council, and rev 3 has
-         been read by nobody but its author. The operator decides whether a third round runs and
-         with which legs; a `fable-*` leg needs their word every time (ruling 2026-09-08), an
-         `opus-*` leg does not. If it runs, brief it against this file's committed sha, tell it the
-         line numbers in the two earlier adjudications resolve against `fc68947d` and the rev 2
-         commit and not against this file, and have it write its report to
-         `docs/o4-plan-rev3-review-<leg>-<date>.md` BEFORE reporting back, per the gate-report rule.
+NEXT: two things, and the FIRST is running right now.
+      1. ⏳ **Review round 3 is DISPATCHED and the leg is still running.** Launched 2026-09-09 on
+         the operator's *"you have my permission, continue with the next steps"*. It is
+         `opus-reviewer`, one leg on Opus 5 at `max`, which is D252's single-strong-leg shape and
+         **not a council**; its verdict is briefed to say so, and must never be read later as one.
+         Four facts a resume cannot re-derive:
+         - **Report path**: `docs/o4-plan-rev3-review-opus-2026-09-09.md`, un-ignored in
+           `.gitignore` BEFORE the dispatch and confirmed with `git check-ignore -q <path>`
+           returning exit **1**, which is the not-ignored answer.
+         - **Commit it is reading**: **`08dd02c4`**. Its findings cite line numbers against that
+           revision, so resolve a citation with
+           `git show 08dd02c4:tasks/o4-reemission-split-plan.md` rather than by opening the working
+           copy, which will have moved.
+         - **Scope it was given**: `tasks/o4-rev3-review-brief.md`, committed at **`deb804a4`** so
+           the brief is readable without this session. Two axes in order, axis 1 a BLIND cold read
+           written to the report before any earlier document is opened, axis 2 the closure audit
+           against the rev 2 adjudication's ordered scope. The axis that matters is
+           implementer-facing ambiguity, not prose. Read-only, findings not edits, and it is
+           forbidden to open the two prospective sibling paths
+           `docs/o4-plan-rev3-review-{fable,codex}-2026-09-09.md`.
+         - **The one command that shows whether it left anything behind**:
+           `Get-ChildItem docs/o4-plan-rev3-review-*.md`. The brief orders the report written FIRST
+           with a `STATUS` block and appended finding by finding, so a killed leg still leaves a
+           partial report; an absent file means it died before its first write.
+         ⚠️ **If the leg is gone and the report is absent, re-dispatch fresh rather than resuming
+         it**, and note in the new dispatch that a resume replays context and gets less likely to
+         land, not more.
       2. **Then the implementer.** Dispatch `opencode/muse-spark-1.3-contributor-free` at
          `--variant xhigh` in its own git worktree, with a project-scoped `opencode.json` carrying
          an `instructions` array (neither the worktree nor that file exists yet). Tell it to read
@@ -389,8 +421,12 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: one thing, and it is outside the plan rather than in it: **rev 3 is unreviewed**, per the
-      STATUS block and NEXT item 1.
+OPEN: two things, and both are outside the plan rather than in it. **Rev 3 has no verdict**: one
+      Opus leg is running, per the STATUS block and NEXT item 1, and until it reports, rev 3 stands
+      exactly where rev 2 stood before its council. And **the council composition is undecided**:
+      one leg is not a council, a `fable-*` leg needs the operator's word every time, and the Codex
+      authorisation of 2026-09-08 was spent on the rev 2 round, so a second leg is an open ask
+      rather than a scheduled step.
       Four things are deferred INTO the plan by design and are NOT gaps in it. The `Dnnn` number is
       allocated in `docs/work-inventory.md` at step 10 and nowhere earlier. P67, P68 and P99 are
       measurements the rev 2 leg could not re-run and are re-run by steps 0c, 8 and 13, and P70 is
