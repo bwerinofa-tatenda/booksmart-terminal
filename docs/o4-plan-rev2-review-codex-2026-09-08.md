@@ -66,11 +66,58 @@ leak recorded below, so agreement is worth something and disagreement is worth m
 | **C6** | **T3's LOW case lacks `confidence_explicit=True`, so the unchanged LOW gate delivers it** | **nothing** | **NO. Unique to this leg** |
 
 🔑 **C6 is the reason this salvage was worth doing.** It is the only claim here that the Fable leg
-did not reach, it is a defect in a test the plan tells the implementer to paste verbatim, and its
-shape is the one a weak implementer cannot recover from: the arm passes for the wrong reason, so
-the suite is green and the gate it was written to pin is not pinned. It is **unverified** by me and
-carries no anchor, because the leg died before writing one. **Verify it before it is adjudicated,
-and do not let it into a rev 3 on this document's authority.**
+did not reach, and it is a defect in a test the plan tells the implementer to paste verbatim. It was
+**unverified** when this document was committed raw at `1386ff94`, because the leg died before
+writing an anchor for it.
+
+---
+
+## ✅ C6 VERIFIED by the adjudicating session, 2026-09-09, and it is a BLOCKER
+
+The paragraph above said the arm "passes for the wrong reason". **That was my guess and it is
+wrong; the arm FAILS, permanently.** Left standing so the error is legible. Codex's own wording was
+exactly right and mine was the loose restatement.
+
+**The anchors.**
+
+- The gate is `_low_tier_broadcast_suppressed` (`src/booksmart/main.py:805-819`). Its return is a
+  **conjunction of two conditions**: `str(signal.get("confidence", "")).upper() == "LOW"` **and**
+  `bool(signal.get("confidence_explicit"))` (`:816-819`).
+- The plan's test helper `_signal()` (plan `532d8516` line 1984-1993) builds a seven-key dict:
+  `id`, `instrument`, `signal_type`, `confidence`, `ai_provider`, `entry_price`, `timestamp`.
+  **There is no `confidence_explicit` key and no parameter that could add one.**
+- T3 arm 6, `test_a_low_tier_later_loop_signal_is_withheld_by_the_low_gate` (plan line 2090-2099),
+  calls `_signal("T3-6", offset_seconds=1800, confidence="LOW")` and asserts
+  `outcome == "withheld_low"` and `recorder.sent == []`.
+
+**The failure.** `signal.get("confidence_explicit")` returns `None`, `bool(None)` is `False`, so the
+conjunction is `False`, so the gate does not fire, so `_persist_and_deliver_live_signal` returns
+`"delivered"` and the recorder holds one send. Both asserts fail. **This arm is red at step 5 and
+still red after step 6, because nothing in step 6 touches the LOW gate.** Green never arrives.
+
+🔑 **Why this is a blocker rather than a typo, and it is the plan's own worst-case shape.** The plan
+tabulates arm 6's expected red as an artifact of the rule not being implemented yet. It is not. The
+implementer reaches step 6, implements the rule exactly as written, sees arm 6 still failing, and
+STOP S4 tells it "a red test fails for a reason other than the one tabulated: fix the test, not the
+plan". The correct fix is to add `confidence_explicit=True` to the helper call, which requires the
+implementer to first discover that the LOW gate is a two-condition conjunction, reading a function
+the plan never quotes. **That is precisely the judgement call rev 2 exists to eliminate**, handed to
+the weakest implementer at the point where the plan has told it the fault is its own.
+
+⚠️ **This also sharpens the Fable leg's M1 rather than duplicating it.** M1 correctly says arm 6
+fails on the `outcome ==` assert rather than on the recorder assert the table names, and it treats
+that as a mislabeled red. **Both legs are looking at the same assert and only one of them noticed
+that it never goes green.** M1's fix, rewriting the expected-red table per arm, would leave the
+defect in place and make it harder to spot, because the table would then document the failure as
+expected.
+
+**Fix.** Give `_signal()` a `confidence_explicit` parameter defaulting to `False` and pass
+`confidence_explicit=True` in arm 6, or add the key unconditionally where `confidence == "LOW"`.
+Then quote `_low_tier_broadcast_suppressed`'s two-condition return in §2 as a premise row, because
+no row currently carries it: P19 covers the **ping** gate
+(`_signal_update_broadcast_suppressed`, `main.py:822-832`), which checks `confidence` alone and does
+**not** read `confidence_explicit`. Two different functions, one letter apart in the reading, and
+the plan documents the one arm 6 does not use.
 
 ---
 
