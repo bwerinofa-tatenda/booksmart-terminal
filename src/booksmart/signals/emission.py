@@ -199,23 +199,24 @@ def _geometry_fails(
     stop: float,
     targets: list[float],
     tick: float,
-) -> bool:
+) -> str | None:
+    """The H4 failure code, or ``None`` when the geometry is sound."""
     t1 = targets[0]
     if sig_type == "SHORT":
         directional_ok = stop > entry > t1
     else:  # LONG
         directional_ok = stop < entry < t1
     if not directional_ok:
-        return True
+        return "H4_GEOMETRY"
     if abs(entry - stop) < tick:
-        return True
+        return "H4_GEOMETRY"
     # targets after T1 must be (non-strictly) monotone in the trade direction
     for prev, cur in zip(targets, targets[1:], strict=False):
         if sig_type == "SHORT" and cur > prev:
-            return True
+            return "H4_GEOMETRY"
         if sig_type == "LONG" and cur < prev:
-            return True
-    return False
+            return "H4_GEOMETRY"
+    return None
 
 
 def _h11_row(assessment: "ConstructionAssessment", counterfactual_tier: str) -> tuple[str, str | None]:
@@ -384,9 +385,10 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
         else:
             gates["H3"] = "PASS"
 
-        if _geometry_fails(sig, entry, stop, inputs.targets, inputs.tick_size):
+        h4_reason = _geometry_fails(sig, entry, stop, inputs.targets, inputs.tick_size)
+        if h4_reason is not None:
             gates["H4"] = "FAIL"
-            reasons["H4"] = "H4_GEOMETRY"
+            reasons["H4"] = h4_reason
         else:
             gates["H4"] = "PASS"
 

@@ -1,0 +1,167 @@
+# D548: reject the geometry when the min-T1 floor binds
+
+Implements the ruling already recorded in `docs/work-inventory.md` **D548**: option **(b)**
+reject the geometry, with option **(a)**'s achieved-multiple label in the same change, and
+with **D545**'s rejected-cohort recording in the same change because a suppression with no
+record cannot be reviewed afterwards.
+
+Nothing here is a new decision. The design is locked by D548's GATE column; what follows is
+the implementation, its premises, and the two premise corrections the implementation turned up.
+
+---
+
+## STATUS
+
+**STATUS:** IN PROGRESS, step 2 of 6
+**LAST UPDATED:** 2026-09-10
+
+**DONE**
+- Step 1, the prefactor, committed in the same commit as this file. `_geometry_fails` returns
+  `str | None` instead of `bool`; every former `True` returns the literal `"H4_GEOMETRY"` and
+  every former `False` returns `None`, and the caller writes whatever came back rather than a
+  hard-coded string. ✅ **Behaviour-preserving, and shown so before any conclusion is drawn from
+  the test diff**: the mapping is total, the reason constant is unchanged, and the 60 green tests
+  include four asserting `primary_reason == "H4_GEOMETRY"` across three distinct failure branches
+  (LONG direction, SHORT direction, SHORT monotonicity) plus the sub-tick arm.
+  ✅ **RESILIENCE MEASURED, and this is the second axis of D497:** `git diff --numstat` named
+  **no path under `tests/`**. The H4 tests assert on `decision.primary_reason` and
+  `decision.gates`, which is the seam the caller observes, so restructuring the predicate under
+  them moved nothing. This seam is not a change detector.
+
+**NEXT**
+Step 2, red. Write the three failing tests named under Steps below, in
+`tests/signals/test_emission_decision.py`, and commit them ALONE so the red state is in git
+history. Command: `$env:PYTHONPATH="src"; python -m pytest tests/signals/test_emission_decision.py -q`.
+Each must fail for its stated reason, not on an import or a constructor error; read the failure
+text before committing.
+
+**DECIDED**
+- ⛔ **The gate reads `risk < min_t1_ticks * tick` directly. It does NOT re-derive the condition
+  from the target prices, and my first design did, which was wrong.** `EmissionInputs` gains
+  `min_t1_ticks: int = 0`, supplied by the adapter from `_geometry_params()`, which is the same
+  `ConstructionParams` object `_apply_mechanical_geometry` builds the ladder from, so the gate
+  and the ladder read one number by construction. `emission.py` stays PURE (module docstring
+  `:3-8`); a float parameter is not a config import.
+  🔑 **Why the price-derived version is wrong, and the test suite is what exposed it.** P4 says
+  T1 > 1R implies the floor bound, which is true of `_target_prices` TODAY. But
+  `_geometry_fails` is a pure predicate over arbitrary inputs, and "T1 is beyond 1R" is a much
+  larger claim than "the stop is under the product's minimum T1 distance". The default fixture
+  in `tests/signals/test_emission_decision.py:69` is `targets=[109.0]` on `entry=100, stop=95`,
+  carrying its own comment `# R = 9/5 = 1.8`, so a price-derived gate would have failed H4 on
+  the all-gates-pass vector every other test in that file is built from. **More to the point it
+  would not survive option (c)**, the ladder re-spacing D548 keeps on the table, which makes a
+  legitimate 10R T1 the intended output. That is exactly the stopgap the design principles
+  forbid. The parameter form says what the ruling means and depends on nothing about how the
+  ladder is built.
+- `min_t1_ticks` defaults to `0`, meaning **inert**, so an omitted parameter fails open. Same
+  reasoning as `geometry.py:498-504`'s volatility floor: an absent product parameter is a
+  data-quality state rather than a reason to change emission behaviour. The cost is that a
+  caller forgetting to pass it silently never gates, which is the false-clean direction, so
+  step 2's third test pins the adapter passing the real value rather than only the predicate.
+- The reason code is `H4_RISK_UNDER_MIN_T1`, distinct from the existing `H4_GEOMETRY`, so the
+  suppressed cohort is countable with one `group by failed_gate` and never pools with a
+  direction or monotonicity failure.
+- The achieved multiple is written as a new `achieved_r` key on each target dict, and
+  `"source"` keeps its existing `"mechanical NR"` text unchanged, so nothing that reads
+  `source` today changes meaning.
+- D545's recording is satisfied by adding `entry`, `stop` and `targets` to
+  `emission._SNAPSHOT_FIELDS`, which puts them in `decision_json` on the attempt row. See P5:
+  the comment that currently justifies omitting them is false for exactly the population this
+  change creates.
+
+**OPEN**
+- Nothing blocking. Two forward gates are recorded in step 6 rather than left open here.
+
+---
+
+## Premises
+
+| Claim | Label | Evidence | Date |
+|---|---|---|---|
+| P1. `emission_decision` is `enforce` on GC and `shadow` on ES and NQ, so an H4 failure suppresses on GC only. | **measured** | `config/profiles/gc.yaml:22` `enforce`; `es-draft.yaml:25` and `nq-draft.yaml:25` `shadow`. All three profile files last written `2026-09-05T23:37Z`/`23:22Z`; all three product containers report `.State.StartedAt` = `2026-09-09T15:55:29Z`, so every running process read the profiles as they now stand. | 2026-09-10 |
+| P2. The floored-T1 cohort splits ES 1, GC 4, NQ 13 of 18, over 70 post-sprint non-`EP` signals. | **measured** | Q29, `scratchpad/d548_scope.sql`, over `booksmart_data.signals` from 2026-09-01. Also returns GC min risk **0.300 pts** and NQ max T1 **12.50R**. | 2026-09-10 |
+| P3. ⛔ **Option (b) therefore suppresses 4 of 70 today, not 18 of 70.** This is an inference from P1 and P2 and is labelled separately from either. | *inference* from P1 + P2 | P1 gives which product blocks; P2 gives the per-product cohort. Neither alone says this. | 2026-09-10 |
+| P4. Every directional signal's `targets` come from `geometry._target_prices`, so a T1 distance greater than R implies the `min_t1_ticks` floor bound, with no other cause. | **mechanism** | `orchestrator.py:3651-3652`, *"`stop_loss` and `targets` are NO LONGER read from the response. Mechanical geometry (`_apply_mechanical_geometry`) is their sole"* source; both the mechanical path (`:3587`) and the LLM path (`:3630`) call it. `geometry._target_prices:449-454` sets T1 to `max(1.0 * risk, min_t1_ticks * tick)`, so T1 > R happens exactly when the floor exceeds R. | 2026-09-10 |
+| P5. A gated attempt records **no** entry, stop or targets today, so a suppressed signal cannot be scored against the tape. | **measured** | Q30: of the `signal_attempts` rows since 2026-09-01, 80 carry a `decision_json` and **0** of them mention `entry`. `SignalAttemptModel` (`core/booksmart_data_models.py:98-143`) has no entry, stop or target column, and `_record_attempt_safely` (`orchestrator.py:2007-2060`) passes none. | 2026-09-10 |
+| P6. 🔍 The reason it is missing is a comment whose premise is false for this population. | **mechanism** | `emission.py:56-58`: *"Entry, stop, targets and the declared confidence are already on the signal row ... so neither is copied."* True of an EMITTED signal; a gated one has no signal row at all. | 2026-09-10 |
+| P7. ⛔ **`H4_GEOMETRY` has never fired. The H4 gate currently rejects nothing.** | **measured** | Q31: `select ... from booksmart_data.signal_attempts where failed_gate = 'H4_GEOMETRY'` returns **0 rows**, all-time. The gated population is `MECH_WAIT` 1940, `MECH_POSITION_OPEN` 128, `MECH_BIAS_INVALID` 47, `SCORE_BELOW_FLOOR` 2. | 2026-09-10 |
+| P8. The three products' floors are GC 3.00 pts, ES 2.50 pts, NQ 18.75 pts. | **measured** | `construction.py:68-111`, `min_t1_ticks` 30/10/75 against `tick` 0.10/0.25/0.25. Reproduces D548's worked example exactly: signal 506, GC, entry 4462.1, stop 4461.8, R 0.30, T1 4465.1 = entry + 3.00. | 2026-09-10 |
+| P9. `geometry.py` reaches production by `COPY`, so this ships on a deploy and on none of the six live-from-the-tree paths. | **mechanism** | `Dockerfile:15` `COPY src/ src/`. `src/` appears in no `volumes:` block for the three product services. | 2026-09-10 |
+| P10. A reason for NOT doing something, per AGENTS.md. **The ladder is NOT re-spaced (option (c)) and the label is NOT shipped alone (option (a)).** | *recorded decision* | Both were put to the operator and both were rejected in D548's row, with the reasons kept there verbatim. This row exists so the omission is legible rather than invisible. | 2026-09-09 |
+
+### What P3 and P7 change, and what they do not
+
+They do **not** reopen the ruling. Option (b) is still the right change, the floored geometry is
+still untradeable, and the label half is still needed. What they change is the **claim D548's
+mechanism column makes about the blast radius**, which reads *"This REDUCES emission on 18 of
+70"*. Measured, it reduces emission on **4 of 70**, because 14 of the 18 are on products whose
+emission decision is observational. Both corrections go into D548's row in step 6.
+
+P7 has a second consequence worth stating: since H4 has never fired, this change creates the
+first population that gate will ever have, so there is no precedent for how an H4 rejection is
+recorded and step 4 is building it rather than extending it.
+
+---
+
+## Steps
+
+Each step names its own verification. Red before green is binding: step 2 is the failing test
+committed on its own, step 3 is the code that turns it green.
+
+**1. Prefactor.** `_geometry_fails` returns `str | None` instead of `bool`. Behaviour identical:
+every current failure returns `"H4_GEOMETRY"` and success returns `None`. No test file is
+touched.
+→ verify: `PYTHONPATH=src python -m pytest tests/signals/test_emission_decision.py -q` green,
+and `git diff --stat` names no path under `tests/`.
+
+**2. Red.** Five failing tests, committed alone:
+- a GC-shaped LONG whose R is 3 ticks against `min_t1_ticks=30, tick=0.1` fails H4 with
+  `H4_RISK_UNDER_MIN_T1`, which is D548's own worked example, signal 506;
+- a risk of **exactly** `min_t1_ticks * tick` PASSES. The boundary arm, per
+  `a-statistic-asserted-only-at-saturation`: a gate asserted only well inside its threshold is
+  pinned by nothing, and this is the arm that catches a `<` flipped to `<=`;
+- `min_t1_ticks=0` leaves H4 passing on a 3-tick stop, pinning the fail-open default so that a
+  later change cannot make an omitted parameter start gating silently;
+- `snapshot_inputs` carries `entry`, `stop` and `targets`;
+- each target dict carries `achieved_r` equal to its distance from entry over R, on a floored
+  ladder where that is NOT the number in `source`. D548's example again: `mechanical 1R` with
+  `achieved_r` 10.0.
+→ verify: all five fail, and each fails for the stated reason rather than on an import or a
+constructor error. Read the failure text before committing.
+
+**3. Green.** `EmissionInputs.min_t1_ticks` plus the predicate in `_geometry_fails`; the adapter
+at `orchestrator.py:1967-1992` passing it from `_geometry_params()`; `entry`/`stop`/`targets`
+added to `_SNAPSHOT_FIELDS` with the false comment at `emission.py:56-58` corrected; `achieved_r`
+added to each target dict at `orchestrator.py:3782-3793`. ⚠️ **`scripts/replay_emission_decision.py:211`
+is a THIRD caller of `EmissionInputs` and is wired in the same step**: left on the inert default
+it would replay history reporting that the gate did not fire when it would have, which is the
+false-clean direction again.
+→ verify: `PYTHONPATH=src python -m pytest tests -q` and
+`python -m ruff check --no-cache src scripts tests`, both shown.
+
+**4. Mutate.** Per `pin-the-defect`, mutate at the seam the caller observes, not at the line the
+test names. At least: invert the floor comparison; drop the tolerance; remove one snapshot
+field; drop `achieved_r`. Each applied, killed, reverted, and the survivor count reported.
+
+**5. Recompute.** Re-run the D544 null and the D548 counter-argument query against the ladder as
+it will stand, so the row's own numbers are not left describing the superseded geometry.
+
+**6. Record.** D548's row gains the P3 blast-radius correction, the P7 never-fired finding, and
+the implementation shas; D545's row gains the P5/P6 measurement, since its "confirm P34 at the
+source" step is upstream of a gate that does not exist yet and this change closes a different
+half of the same hole. Two forward gates are written rather than left open:
+- D544's null is recomputed against the post-deploy ladder once GC has emitted past the change;
+- the D548 counter-argument is re-run past about 60 floored signals spanning more than 15 days,
+  which is now possible for the GC quarter of them only because step 3 records them.
+
+---
+
+## What this does NOT do
+
+- It does not touch the stop-SELECTION path. D548's own row says the real defect is probably
+  upstream, that a 3-tick stop should not have been offered at all, and D552 carries that.
+- It does not change `min_t1_ticks` for any product.
+- It does not gate emission on the clock. That is D544, its feasibility half is measured and
+  recorded as ledger 8.58, and its direction half still needs 8 to 10 weeks.
+- It does not deploy. `scripts/deploy.ps1` is the operator's call to schedule; committing this
+  changes nothing in production (P9).
