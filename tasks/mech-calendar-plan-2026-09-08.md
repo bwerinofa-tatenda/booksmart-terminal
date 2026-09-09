@@ -29,11 +29,12 @@ DONE:
   - revision 5 part 1: STEP 1 REWRITTEN, closing blocker 1. Blast radius corrected from two tests in one file to the measured five in four files, with every corrected value RECOMPUTED from the calendar this session rather than carried from a report (OG J 2026-03-26, M 2026-05-26, V 2026-09-24 against third Fridays 2026-04-17, 2026-06-19, 2026-10-16). The red commit now REWRITES test_resolve_option_expiration_uses_third_friday, whose name asserted the opposite behaviour three lines from where revision 4 told the implementer to add a new test. Edit (a) asserts the DELEGATION rather than a second copy of the literal. Edit (d) carries the recorded-decision handling opus found: test_gc_resolver_unchanged's comment is a byte-identity pin that this step overturns, so the comment is rewritten to record the new decision rather than left contradicting its own assertion. Verify moved from tests/options to the whole suite, because two of the five live outside tests/options. Second mutant added at the seam (calculate_expiry for calculate_option_expiry, wrong by one business day) because the first kills five tests and discriminates nothing. Also measured and warned: expiry_datetime_utc is 17:30Z in DST and 18:30Z outside it, so OGZ6 and OGG6 do not wrap at 17:30.
   - revision 5 part 2: STEP 2 REWRITTEN, closing blocker 2, plus blocker 14 and the premises table. Tests 2 and 3 were mutually exclusive (test 2 demanded an early-close TIME that 3.18 ships as UNKNOWN, from a date the anti-goal forbade the generator producing), so test 2 now asserts EARLY_CLOSE with close_time None and an explicit unsourced source. Three design questions the reviewers left open are closed with measurements taken this session, and two of them are findings NEITHER leg made. P44: adding the 2026 early closes to _get_us_holidays moves OGZ6 to 2026-11-23 and GCZ6 to 2026-11-24, because _is_business_day is `d not in holidays` and an early close is a TRADING day, so the two sets stay permanently separate and test 4 plus mutant 2 pin it. P42: the generator and the shipped CME_HOLIDAY_NAMES already disagree, by exactly Juneteenth, and P43 measures that removing it changes no 2026 OG expiry, which is what bounds step 1's risk. CME_HOLIDAY_NAMES is kept with a recorded removal trigger rather than repointed, because repointing ships Juneteenth to ES and NQ. "Two callers" corrected to one, measured. Verify moved to the whole suite. Premises: P40-P46a added; P30 relabelled from measured to UNVERIFIED with its surviving instruction split into P30a (blocker 14); P34a struck as FALSE with its warning preserved as P34b.
   - revision 5 part 3: STEP 3 REWRITTEN, closing blocker 3. The step contradicted itself within ten lines, giving every block a share of total open interest while forbidding the 0DTE share nine lines later, and step 6 said a third thing again. Resolved by making 1.3 STRUCTURAL: no block carries oi_share at all, the 0DTE block's total_open_interest is None with a reason, and oi_share exists once on `largest`, whose candidate set is DTE>=1 only. Three independent reasons the forbidden number cannot exist, none of them a runtime check. That also repairs the equivalent mutant leg A' found: "expose the 0DTE OI share" killed nothing because the old spec already required it, and it is replaced by letting 0DTE into the `largest` candidate set. Tests 5b and 7 added for the denominator and the all-0DTE boundary, and 5b asserts the VALUE because both denominators pick the same block. Test 3 pinned to positive-volume fixtures so it stops disagreeing with test 4 about what a share is.
+  - revision 5 part 4: STEP 6 REWRITTEN, closing blockers 4, 5, 10 and 11 plus leg A''s 52/22/68 reconciliation. Blocker 4: revision 4 put the baseline read inside _run_pipeline_blocking, whose docstring at engine.py:1202 forbids the async repository; the step now SPLITS into a loop-side async loader on OptionsEngine beside _load_oi_shift and a pure derivation in expiration_ledger.py that receives the rows as a value, with both call sites threading it exactly as oi_shift is threaded, and test 8 plus mutant 6 pin the boundary by producing a coroutine where a float is asserted. Blocker 5: `rank` and the gamma ratio now EXIST as fields, with the design's own definitions (design-fable.md:79 and :129) and four tests; there is deliberately no `provisional` boolean, because a populated gamma ratio is provisional by construction and a flag that is always True with its subject carries nothing. Blocker 10: 6.1 now carries the QUERY, re-run against production 2026-09-09, and its totals reconcile by construction (64 sessions, 52 eligible, 12 ineligible; 69 session days in history). Blocker 11: the baseline unit is the EXPIRATION DATETIME, not (date, root), because P16 says root is unrecoverable from options_strike_data, so both sides of the ratio are summed at that level and test 13 pins it; criterion 7's instrument moves off "checkable over stored history" (false at close, since 0046 arrives empty and step 4 forbids a backfill) onto tests over a fixture CAPTURED from 6.1's query. Measurements neither leg made: revision 4's "any threshold between 2 and 159" is refuted (the safe range is 2 to 120, P49), and the twelve ineligible sessions are two populations rather than one, three of them full chains with zero volume including TODAY, which is the P17 gap still running (P48). Premises P47-P54 added; P39 marked superseded rather than overwritten.
 NEXT: WRITE REVISION 5 against the 14 blockers in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md, entry point its blocker table. Steps 1, 2 and 3 are REWRITTEN, not annotated: revision 4 corrected the premises around them while leaving the step text byte-identical to revision 3, which is the failure this gate exists to catch and it happened twice in one document (see blocker 14). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
-DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository; the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
-OPEN: B2's early-close TIME is unsourced and is deliberately shipped as UNKNOWN (3.18), so a follow-up owns sourcing it. P30 (the 120 s timeout) was not re-run by the reviewer and stays UNVERIFIED rather than being promoted - and THIS VERY SENTENCE is blocker 14, because the premises table at line 228 still labels P30 **measured** while this line and step 6 at line 894 both say UNVERIFIED. Revision 5 changes the LABEL, not another warning box; that is the same failure as steps 1 to 3 and it is the second instance of it in this document. The CAUSE of the GC open-interest gap is still unmeasured (P21) and diagnose Phase 1 has not been run on it; the gate no longer waits on it, because the fault recovered at 14:00 UTC on 2026-09-08 and the 30-day frequency separates a benign 22:00 UTC settlement population from two real morning episodes, which is enough to ship a stated default. The opus-planner tools line (0.3) is still unapplied, refused by the classifier.
+DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
+OPEN: B2's early-close TIME is unsourced and is deliberately shipped as UNKNOWN (3.18), so a follow-up owns sourcing it. P30 (the 120 s timeout) was not re-run by the reviewer and stays UNVERIFIED rather than being promoted. Blocker 14 is CLOSED in revision 5 part 2: the premises table now carries the unverified label itself rather than a third warning box beside a false one, and the surviving instruction is split off as P30a, which does not depend on P30 being true. The CAUSE of the GC open-interest gap is still unmeasured (P21) and diagnose Phase 1 has not been run on it; the gate no longer waits on it, because the fault recovered at 14:00 UTC on 2026-09-08 and the 30-day frequency separates a benign 22:00 UTC settlement population from two real morning episodes, which is enough to ship a stated default. The opus-planner tools line (0.3) is still unapplied, refused by the classifier.
 ```
 
 ## Working notes
@@ -156,8 +157,18 @@ The task is done when every line below is true. This list is the close. A narrat
 7. **On a session whose front expiration is 0DTE, `volume_ratio` is non-null with
    `baseline_sessions >= 12`; on a session whose front is not 0DTE, `volume_ratio` is null and
    `baseline_unavailable_reason` names the pool.** The headline field is only worth shipping if its
-   unavailable case is as deliberate as its available one. Checkable over stored history with 6.1's
-   query.
+   unavailable case is as deliberate as its available one.
+   ⛔ **Revision 4 closed this line with "checkable over stored history with 6.1's query", and that is
+   FALSE at close by construction. Blocker 11, found by both legs.** The `expiration_ledger` column
+   arrives empty in migration 0046 and step 4's anti-goal forbids a backfill, so at close there is no
+   stored ledger to read; and 6.1's query RECOMPUTES the quantity from `options_strike_data`, so
+   running it tests the query rather than the shipped derivation. A criterion whose instrument never
+   executes the deliverable cannot fail when the deliverable is wrong.
+   🔑 **The instrument is step 6's tests 1, 2 and 3 over a fixture captured FROM 6.1's query**, so the
+   query's job is to make the oracle and the pytest run is what decides the line. Capture the pool for
+   the most recent eligible 0DTE session and for a non-0DTE session, commit both as fixtures beside
+   the tests, and record the capture date in the fixture file. Deciding command:
+   `PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py -q`.
 8. **When `oi_coverage` is below `LEDGER_OI_AVAILABILITY_THRESHOLD`, the ledger's OI-derived fields
    are null with a reason and the OI-derived display lines are absent from the digest** - not zero,
    not "0 contracts", not a wall at strike 0. This is the 2026-09-08 outage's lesson made mechanical:
@@ -244,7 +255,7 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P36a | A ledger key added to the engine's result dict but not to `_build_snapshot_data` therefore persists as NULL in production while a round-trip test over a hand-built dict stays green | mechanism (inference from P36, and the reason step 5 carries a second red test) | P36's projection, read against step 4's storage path | 2026-09-08 |
 | P37 | `OI_COVERAGE_FALLBACK_THRESHOLD` gates the DTE>=2 STRUCTURAL SUBSET only, not the overall `oi_coverage` computed at `:542` | mechanism | `options/engine.py:488-513`, which says so in its own comment | 2026-09-08 |
 | P38 | `tests/fakes/` holds `nats_client`, `ws_connection` and `monitoring_db`, and NO LLM provider fake, so step 11 writes one and owes it a contract test | measured | `Glob tests/fakes/*` | 2026-09-08 |
-| P39 | Front-expiration volume is dominated by days to expiry: matched eligible sessions run 38 at 0DTE against 1, 1 and 2 at 1, 2 and 3 DTE, and 0DTE volume spans 1,193 to 8,193 with a mean of 3,804 | measured | the baseline query in 6.1, over stored GC snapshots | 2026-09-08 |
+| P39 | ⚠️ **SUPERSEDED by P47, which re-ran it 2026-09-09 with the query written down.** Front-expiration volume is dominated by days to expiry: matched eligible sessions run 38 at 0DTE against 1, 1 and 2 at 1, 2 and 3 DTE, and 0DTE volume spans 1,193 to 8,193 with a mean of 3,804 | superseded, and it was `measured` against a query the plan did not retain | revision 4 cited "the baseline query in 6.1" while 6.1 contained no query, which is blocker 10; the figures also failed to reconcile with 6.1's own prose | 2026-09-08 |
 | P39a | A clock-matched baseline that pools DTEs therefore reports the listing calendar rather than today's activity, and `volume_ratio` must be unavailable on a non-0DTE front | mechanism (inference from P39, and a separate claim from it) | P39's counts read against 3.5's floor of 12 | 2026-09-08 |
 | P40 | `_get_us_holidays` has exactly ONE caller, `_is_business_day` at `contract_calendar.py:167`. The only other mention in `src/` is a comment at `products/base.py:37` | measured | `Grep _get_us_holidays over src/` | 2026-09-09 |
 | P41 | A second name table already ships: `CME_HOLIDAY_NAMES: dict[date, str]` at `products/cme_holidays.py:24`, nine 2026 entries, bound on all three products as `MarketHoursSpec.holiday_names` | measured | the file read, and the binding grepped | 2026-09-09 |
@@ -255,6 +266,18 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P45 | `expiry_datetime_utc` wraps 12:30 CT, which is 17:30Z in DST and 18:30Z outside it: 2026-03-26, 2026-05-26 and 2026-09-24 are 17:30Z, while 2026-11-24 and 2026-01-27 are 18:30Z | measured | the function run over those five dates | 2026-09-09 |
 | P46 | Step 1's blast radius is FIVE tests in FOUR files, not two in one | measured | the first review applied step 1's own delegation via a pytest plugin and ran the full suite: `5 failed, 7777 passed, 1 skipped, 26 deselected` | 2026-09-08 |
 | P46a | The corrected expected values are OGJ6 2026-03-26, OGM6 2026-05-26 and OGV6 2026-09-24, against the third Fridays 2026-04-17, 2026-06-19 and 2026-10-16 they replace | measured | `calculate_option_expiry` and `get_third_friday` run directly, NOT carried over from a review | 2026-09-09 |
+| P47 | Over the 90-day window, 64 GC sessions carry a front expiration and 52 are eligible. By front DTE the sessions are 50, 7, 1, 4, 1, 1 at DTE 0, 1, 2, 3, 8, 11 and the eligible counts are 46, 2, 1, 3, 0, 0. DTE-0 volume spans 676 to 8,193 with a median of 3,504.5 | measured | the query now printed in 6.1, run against production 2026-09-09 | 2026-09-09 |
+| P47a | So only DTE 0 clears the floor of 12, and the re-run moved every count without moving that conclusion | mechanism (inference from P47, and a separate claim from it) | P47's eligible counts read against 3.5's floor | 2026-09-09 |
+| P48 | The twelve ineligible sessions are NOT one population: nine carry a one-row front block (eight Sundays plus Monday 2026-08-17) and three carry a full chain with zero volume (2026-06-16 at 120 rows, 2026-07-13 at 144, 2026-09-09 at 160) | measured | the same query, filtered to the ineligible rows, with the weekday printed | 2026-09-09 |
+| P48a | The eligibility rule's `volume > 0` half is therefore load-bearing rather than belt-and-braces, and 2026-09-09's row is the P17 open-interest gap still running | mechanism (inference from P48, and a separate claim from it) | P48's three full-chain zero-volume dates, one of which is today | 2026-09-09 |
+| P49 | Front-block row counts in the window are 1, 120, 144, 152, 156, 158, 160 and 200, so any threshold from 2 to 120 gives the same partition and 121 starts excluding eligible sessions | measured | row-count distribution over the same front blocks | 2026-09-09 |
+| P49a | ⛔ Revision 4's "any threshold between 2 and 159 gives the same answer today" is FALSE | measured (refuted) | P49's distribution; 121 through 159 each drop at least one eligible session | 2026-09-09 |
+| P50 | No stored GC snapshot carries two rows for the same `(snapshot_id, expiration, strike, option_type)`, over 2,026 snapshots, and the largest per-expiration row count in the whole history is 200 | measured | a duplicate-key count and a row-count frequency, both over all GC history | 2026-09-09 |
+| P50a | So on stored data the per-expiration-datetime unit and step 3's `(date, root)` block coincide, but they are NOT the same object by construction, and the baseline must be defined on the datetime because P16 says root is unrecoverable | mechanism (inference from P50 and P16, and a separate claim from each) | P50's zero duplicates read against 3.1's key and step 3's test 1 | 2026-09-09 |
+| P51 | `gex_vol` is non-null on every front-block row in the window, and 48 of the 52 eligible sessions carry a positive absolute total, spanning 0 to 1.64e9 | measured | the same query with `sum(abs(coalesce(gex_vol,0)))` and a null count | 2026-09-09 |
+| P52 | `_run_pipeline_blocking` runs off the event loop and its docstring forbids touching loop-side state or the async repository, while both entry paths already load `oi_shift` loop-side and hand it in as a value | mechanism | `options/engine.py:1197-1203`, `:186-189`, `:201`, `:1304-1306` | 2026-09-09 |
+| P53 | `_load_oi_shift` is the template to copy: it guards `self.repository is None`, wraps the call in `try`/`except`, logs with `logger.exception` and returns `None`, documenting itself as fail-open | mechanism | `options/engine.py:342-355` | 2026-09-09 |
+| P54 | The design's front field list is `volume_ratio`, `abs_gex_vol_ratio`, `rank`, `n_sessions`, `as_of`, and its EXPIRY line renders "rank r of N" | mechanism | `docs/mech-calendar/2026-09-07/design-fable.md:79` and `:129` | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -304,16 +327,18 @@ eligible with a positive median.** The actual count is always shown alongside th
 ratio is `None` and the display says why.
 
 ⚠️ **"DTE-matched" was added in revision 4 and it is a measurement, not a refinement.** Revision 3 said
-clock-matched alone. Measured 2026-09-08 over stored GC snapshots, front-expiration volume falls by
-roughly an order of magnitude from 0DTE to 2DTE, so a pool that mixes them reports the **listing
-calendar** rather than today's activity, and it does so most wrongly on exactly the unusual days this
-task exists to describe. 6.1 carries the table.
+clock-matched alone. Re-measured 2026-09-09 over stored GC snapshots (P47), front-expiration volume
+falls by roughly an order of magnitude from 0DTE to 2DTE, so a pool that mixes them reports the
+**listing calendar** rather than today's activity, and it does so most wrongly on exactly the unusual
+days this task exists to describe. 6.1 carries the table **and now the query that produced it**.
 
 ⛔ **And the consequence is that the headline is usually unavailable, which is the intended behaviour
-rather than a defect to engineer around.** Matched eligible sessions run 38 at 0DTE against 1, 1 and 2
+rather than a defect to engineer around.** Matched eligible sessions run 46 at 0DTE against 2, 1 and 3
 at 1, 2 and 3 DTE, versus a floor of 12. So `volume_ratio` is non-null on a 0DTE front and null
 everywhere else until the pool fills. An implementer who "fixes" this by loosening the DTE match has
-reverted the measurement above; see 6.4's anti-goals.
+reverted the measurement above; see 6.4's anti-goals. ⚠️ **Revision 4 read "38 against 1, 1 and 2"
+here from P39, which the re-run could not reproduce**; the counts moved, the conclusion did not, and
+the old figures survive in P39 marked superseded rather than being quietly overwritten.
 
 **3.6 There is no fourth `brief_mode`.** The narrative layer is a flag on `mech`, inside the existing
 override block. P22 is the reason and it is concrete: a fourth mode value that misses the
@@ -1051,54 +1076,165 @@ faithfully reached the display step, found the inputs absent, and had to either 
 line or reach into the repository from a renderer. Nothing in the old success criteria would have
 caught it.
 
-**Goal.** Give the front block the four derived fields the display needs, and give the ledger a
+**Goal.** Give the front block the derived fields the display needs, which are the volume ratio, its
+rank in the pool, the provisional gamma ratio and the pool's own metadata, and give the ledger a
 `largest` block that is DTE 1 or more by construction, with its rule agreement resolved.
 
-**Where it runs, and this is decided (review open question 3).** In the engine, in
-`OptionsEngine._run_pipeline_blocking`, after step 5's ledger call. The engine already holds the
-repository handle and already computes `oi_coverage` on the same records in the same pass, so putting
-the baseline anywhere else means a second component acquiring the same dependency to decorate the
-same row. It also keeps step 5's `_build_snapshot_data` fix to one place.
+#### 6.0 Where it runs. Revision 4 had this WRONG and it stops a literal implementer dead
+
+⛔ **Blocker 4, found by the Codex leg alone and verified at the source in the adjudication.** Revision
+4 said this step runs "in the engine, in `OptionsEngine._run_pipeline_blocking`, after step 5's ledger
+call". That method's own docstring forbids exactly that:
+
+```
+engine.py:1197  def _run_pipeline_blocking(self, chain, now, oi_shift=None) -> tuple[...]:
+engine.py:1200      """Compute GEX/hedging/buckets (worker thread); DOES NOT persist.
+engine.py:1202      Runs OFF the event loop via ``asyncio.to_thread`` - must stay fully
+engine.py:1203      synchronous and must not touch loop-side state OR the async repository.
+```
+
+An implementer who follows revision 4 literally gets a coroutine object where a list of session
+volumes should be. One who notices and "fixes" it starts a second event loop inside a worker thread,
+which breaches the repository's ownership rule in a way that will not fail until it deadlocks in
+production.
+
+🔑 **The correct shape is already in this file, twice, three lines above the call the step is trying
+to extend.** Both entry paths load their repository input on the loop and hand the VALUE to the
+worker, each under a comment naming the constraint:
+
+```
+engine.py:186   # Real OI-shift score from the EOD oi_daily baselines, loaded
+engine.py:187   # loop-side and handed to the worker, which must never touch the
+engine.py:188   # repository. ...
+engine.py:189   oi_shift = await self._load_oi_shift(chain.spot_price)
+engine.py:201   ) = await asyncio.to_thread(self._run_pipeline_blocking, chain, now, oi_shift)
+
+engine.py:1304  # Real OI-shift score is loaded loop-side (async repo read) and
+engine.py:1305  # handed to the worker - the worker never touches the repository.
+engine.py:1306  oi_shift = await self._load_oi_shift(pipeline_chain.spot_price)
+```
+
+**So the step splits in two, and the split is the deliverable rather than an implementation detail.**
+
+| half | where it lives | may it touch the repository |
+|---|---|---|
+| the baseline READ (6.3) | a new `async def` on `OptionsEngine`, called on the event loop beside `_load_oi_shift` | yes, and it is the only part that may |
+| the DERIVATION (6.2) | a new pure function in `expiration_ledger.py`, taking the baseline as an argument | no. It receives a list of session rows, never a repository |
+
+**The threading, spelled out because this is where a weak implementer improvises.**
+`_run_pipeline_blocking` gains a second optional keyword after `oi_shift`, defaulted to `None`, and
+both call sites pass it: `engine.py:201` and the second entry path at `engine.py:1306`. Copy
+`_load_oi_shift`'s shape exactly (`engine.py:342-355`): guard `self.repository is None` and return
+`None`, wrap the call in `try`/`except`, log with `logger.exception` and return `None` on failure.
+**Fail-open.** A baseline that cannot be read makes `volume_ratio` unavailable with a reason; it never
+breaks the pipeline. That is the same contract `_load_oi_shift`'s docstring already states.
+
+⚠️ **The derivation belongs in `expiration_ledger.py`, not in the engine.** Step 3's anti-goal is that
+its module imports with nothing running, and this keeps that true: the new function takes step 3's
+ledger, the baseline rows and `now`, and returns the ledger with the front fields populated. It has no
+`await` in it and imports no repository.
 
 **Files.**
 - `src/booksmart/options/expiration_ledger.py` (the pure derivation)
-- `src/booksmart/options/repository.py` (the baseline read)
-- `src/booksmart/options/engine.py` (the call site)
+- `src/booksmart/options/repository.py` (the baseline query)
+- `src/booksmart/options/engine.py` (the loop-side loader and both call sites)
 - `tests/options/test_expiration_ledger.py`
+- `tests/options/test_options_engine.py` or the nearest existing engine test, for the boundary test
 
-#### 6.1 The measurement this step is built on, run 2026-09-08
+#### 6.1 The measurement this step is built on, re-run 2026-09-09
 
-The design said "20-session clock-matched baseline, minimum 12 eligible". **Clock-matching alone is
-not enough, and the measurement says why.** Taking the snapshot nearest 15:00 UTC on each of GC's
-sessions and summing the front expiration's volume:
+⛔ **Revision 4 printed this table with NO QUERY under it, which is blocker 10, while P39 carries the
+label `measured` and criterion 7 says it is "checkable over stored history with 6.1's query".** A
+premises table that appoints a query as its evidence, and a close criterion that appoints the same
+query as its instrument, cannot both point at a query nobody wrote down. ⚠️ **And leg A' caught the
+second half: revision 4's own figures did not reconcile.** Its table summed to 52 sessions, its prose
+named a "22-session sample", and 6.3 said the history holds 68 session days. No window produces all
+three.
+
+**Both are fixed the only way they can be.** The query is written out here, and every number below is
+its output, re-run against production on 2026-09-09 rather than carried over.
+
+```sql
+with picked as (
+  select distinct on ((s.fetched_at at time zone 'UTC')::date)
+         s.id, (s.fetched_at at time zone 'UTC')::date as session_day
+  from booksmart_data.options_snapshots s
+  where s.symbol = 'GC' and s.fetched_at >= now() - interval '90 days'
+  order by (s.fetched_at at time zone 'UTC')::date,
+           abs(extract(epoch from (s.fetched_at at time zone 'UTC')::time - time '15:00'))
+),
+blocks as (
+  select p.session_day, d.expiration, count(*) as strike_rows,
+         sum(d.volume) as vol, sum(abs(coalesce(d.gex_vol, 0))) as abs_gex_vol
+  from picked p join booksmart_data.options_strike_data d on d.snapshot_id = p.id
+  group by 1, 2
+),
+front as (
+  select distinct on (session_day) *
+  from blocks
+  where left(expiration, 10)::date >= session_day
+  order by session_day, expiration
+)
+select left(expiration, 10)::date - session_day as front_dte,
+       count(*) as sessions,
+       count(*) filter (where strike_rows >= 20 and vol > 0) as eligible,
+       min(vol) filter (where strike_rows >= 20 and vol > 0) as vol_min,
+       max(vol) filter (where strike_rows >= 20 and vol > 0) as vol_max,
+       percentile_cont(0.5) within group (order by vol)
+         filter (where strike_rows >= 20 and vol > 0) as vol_median
+from front group by 1 order by 1;
+```
+
+Run it from PowerShell, not Git Bash, which rewrites container-side paths:
+`docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c $sql`.
 
 | front DTE | sessions | eligible | front volume, eligible only |
 |---|---|---|---|
-| **0** | 40 | **38** | 1,193 to 8,193, mean 3,804 |
-| 1 | 7 | **1** | 1,132 |
+| **0** | 50 | **46** | 676 to 8,193, median 3,504.5, mean 3,689 |
+| 1 | 7 | **2** | 42 and 1,132 |
 | 2 | 1 | **1** | 439 |
-| 3 | 3 | **2** | 383 and 4,278 |
+| 3 | 4 | **3** | 383 to 4,278, median 2,394 |
 | 8 | 1 | **0** | none |
+| 11 | 1 | **0** | none |
+
+**The totals reconcile by construction, which is the point of printing them.** 50 + 7 + 1 + 4 + 1 + 1
+is 64 sessions in the 90-day window, and 46 + 2 + 1 + 3 is 52 eligible against 12 ineligible. GC's
+whole stored history is **69** session days from 2026-06-04, so the window drops the five oldest; that
+is the number 6.3's lookback bullet should carry, and 68 was yesterday's.
 
 🔑 **Two things follow and both are load-bearing.**
 
 1. **The baseline must be matched on the front's DTE, not only on the clock.** Front volume falls by
-   roughly an order of magnitude from DTE 0 to DTE 2 in the same window (4,175 against 439 on
-   consecutive eligible sessions). A pool mixing DTE 0 with DTE 3 produces a ratio that reports the
-   listing calendar rather than today's activity, and it reports it most wrongly on the days the
-   calendar is unusual, which are exactly the days this whole task exists to describe.
-2. **Only DTE 0 has a pool.** At DTE 1, 2 and 3 the eligible count is 1, 1 and 2 against a floor of
-   12. So on a non-0DTE front the ratio is **unavailable**, and that is the normal, expected outcome
-   rather than an error. GC carries a same-day expiration on most weekdays, so the headline exists on
-   most days and is honestly absent on the rest.
+   roughly an order of magnitude from DTE 0 to DTE 2 in the same window (median 3,504 against 439). A
+   pool mixing DTE 0 with DTE 3 produces a ratio that reports the listing calendar rather than today's
+   activity, and it reports it most wrongly on the days the calendar is unusual, which are exactly the
+   days this whole task exists to describe.
+2. **Only DTE 0 has a pool.** At DTE 1, 2 and 3 the eligible count is 2, 1 and 3 against a floor of
+   12, and the re-run moved those counts without moving the conclusion. So on a non-0DTE front the
+   ratio is **unavailable**, and that is the normal, expected outcome rather than an error. GC carries
+   a same-day expiration on most weekdays, so the headline exists on most days and is honestly absent
+   on the rest.
 
 **Eligibility, from the same measurement.** A session is eligible when its chosen snapshot's front
-block carries **at least 20 strike rows** and **positive total volume**. The rows distribution is
-sharply bimodal: real sessions returned 160 or 200 rows, degenerate ones returned exactly 1. The four
-degenerate sessions in the 22-session sample were 2026-08-16, 08-17, 08-23 and 08-30, three of which
-are Sundays, so this filter is mostly removing the Sunday-evening reopen and one bad Monday snapshot.
-Any threshold between 2 and 159 gives the same answer today; 20 is chosen to survive a partial chain
-without admitting a stub.
+block carries **at least 20 strike rows** and **positive total volume**. The twelve ineligible
+sessions in the window split in two, and the split is what revision 4 got wrong:
+
+| shape | sessions | dates |
+|---|---|---|
+| a one-row front block | 9 | eight Sundays, plus Monday 2026-08-17 |
+| a FULL chain with zero volume | 3 | 2026-06-16 (120 rows), 2026-07-13 (144 rows), 2026-09-09 (160 rows) |
+
+⚠️ **So the row-count half of the rule does not catch three of the twelve, and revision 4's "any
+threshold between 2 and 159 gives the same answer today" is FALSE.** Front-block row counts in the
+window are 1, 120, 144, 152, 156, 158, 160 and 200, so any threshold from **2 to 120** gives the same
+partition and 121 begins dropping eligible sessions. The value stays 20; what changes is that the
+`volume > 0` half is now known to be load-bearing rather than belt-and-braces, and an implementer who
+drops it because "the row count already covers it" admits three dark sessions to the pool.
+
+⛔ **2026-09-09 is TODAY, and its zero-volume 160-row chain is the GC open-interest gap of P17 to P21
+still running.** This filter is the only thing standing between that gap and a fabricated baseline.
+Do not weaken it, and do not read its exclusions as a data-quality backlog: on the evidence here they
+are the Sunday reopen and a live feed fault, in that proportion.
 
 #### 6.2 The fields
 
@@ -1106,10 +1242,36 @@ Added to the ledger's front block:
 
 | field | type | rule |
 |---|---|---|
-| `settles_utc` | `datetime` | the front expiration's own settlement datetime, parsed from the quote's `expiration`, which is stored as ISO text carrying a walltime (`2026-09-08T17:30:00+00:00`) |
-| `volume_ratio` | `float \| None` | today's front-block volume divided by the baseline median. `None` whenever the baseline is unavailable |
-| `baseline_sessions` | `int` | how many eligible sessions the median was taken over. Always populated, including when it is below the floor |
-| `baseline_unavailable_reason` | `str \| None` | `None` when the ratio is populated; otherwise names which rule failed and with what number |
+| `settles_utc` | `datetime` | the front expiration's own settlement datetime, parsed from the quote's `expiration`, which is stored as ISO text carrying a walltime (`2026-09-09T17:30:00+00:00`) |
+| `volume_ratio` | `float \| None` | today's front volume divided by the baseline median. `None` whenever the baseline is unavailable. The numerator's unit is 6.3's, not the block's |
+| `rank` | `int \| None` | `1 + ` the number of pool sessions whose volume is strictly greater than today's, so 1 is the busiest. Ranges 1 to `baseline_sessions + 1`. `None` exactly when `volume_ratio` is `None` |
+| `abs_gex_vol_ratio` | `float \| None` | today's front total absolute volume-based GEX divided by the pool median of the same quantity. `None` past `settles_utc`, and `None` whenever the pool is unavailable or its median is not positive |
+| `gamma_ratio_unavailable_reason` | `str \| None` | `None` when `abs_gex_vol_ratio` is populated; otherwise `settled` or the pool reason, which are different states and must not share a string |
+| `baseline_sessions` | `int` | how many eligible sessions the medians were taken over. Always populated, including when it is below the floor. This is the design's `n_sessions` |
+| `baseline_unavailable_reason` | `str \| None` | `None` when `volume_ratio` is populated; otherwise names which rule failed and with what number |
+| `as_of` | `datetime` | the reference time the pool was clock-matched to. Always populated, because the display's "for this hour" claim is only true relative to it |
+
+⛔ **`rank` and the gamma ratio are BLOCKER 5, and they had no field, no step and no test through
+three revisions while 3.4 kept naming them.** Both legs found it and the first review found it before
+them, which is what makes it a recurrence rather than an oversight. The design is explicit about both:
+its front field list is `front.volume_ratio, front.abs_gex_vol_ratio, front.rank, front.n_sessions,
+front.as_of` (`docs/mech-calendar/2026-09-07/design-fable.md:79`) and its EXPIRY line reads *"traded
+volume R times its 20-session norm for this hour (rank r of N)"* (`:129`). **This step is where they
+exist or the plan stops claiming them.** A decision section that names a field no step produces is
+the same defect as a display step that renders one, one level earlier.
+
+🔑 **There is NO `provisional` boolean, and that is a decision rather than an omission.** 3.4 says the
+gamma ratio is `None` past `settles_utc` and provisional before it. Those are not two facts: every
+populated `abs_gex_vol_ratio` is provisional by construction, because the session it measures is
+still running. A flag that is `True` exactly when its subject is non-`None` carries no information,
+cannot be got wrong, and gives a later reader something to "fix" by populating the ratio after
+settlement. The renderer marks provisionality unconditionally on a populated ratio. This is step 3's
+rule again: make it structural, not a field somebody maintains.
+
+⚠️ **`rank` is competition-ranked, so ties take the better position**, and it is `None` whenever the
+ratio is, so the display can never print a rank with no ratio beside it. Renders as
+`rank {rank} of {baseline_sessions + 1}`; the pool plus today is what was ranked, and printing N
+alone would be off by one against the design's own sentence.
 
 Added to the ledger itself:
 
@@ -1133,15 +1295,38 @@ root are ordered by root; the ordering only has to be stable, not meaningful.
 
 #### 6.3 The baseline read
 
-One repository function. It takes the symbol, the reference time, the front's DTE, and a lookback
-bound; it returns the eligible session volumes.
+One repository function, awaited by 6.0's loop-side loader and never by the worker. It takes the
+symbol, the reference time, the front's DTE, and a lookback bound; it returns, per eligible session,
+the front volume and the front absolute volume-based GEX. 6.1's query is its shape.
+
+⛔ **THE UNIT IS THE EXPIRATION DATETIME, NOT `(date, root)`, AND THIS IS BLOCKER 11.** P16 is
+measured and has been in this table since revision 1: `options_strike_data` has no root column. Step
+3 keys blocks by `(expiration_date, root)` (3.1), and its test 1 pins that two roots sharing an
+expiration produce **two** blocks. So the live block and the historical row are not the same object,
+and a baseline read that assumes they are compares today's one root against history's sum of every
+root on that datetime. **The premise was right for four revisions and no step ever acted on it**,
+which is the same failure as the byte-identical steps, on the storage layer.
+
+**Resolved, and both sides move together.** The ratio is taken at the expiration-datetime level on
+both sides: the numerator is the summed volume of every block sharing the front's expiration datetime,
+not the front block alone, and the denominator is the pool's per-datetime volume. Where GC lists one
+root per datetime the two definitions coincide, and on every row ever stored they do (P50). Where they
+ever diverge, they diverge on both sides at once, which is the only property a ratio needs.
+
+⚠️ **Do NOT solve this by adding a root column and backfilling it.** Step 4's anti-goal forbids the
+backfill, the rows to reconstruct it from do not exist, and the ratio does not need root resolution.
+It needs both sides to agree on a unit, which costs one `sum` and no migration.
 
 - One snapshot per session, the one whose time-of-day is nearest the reference time-of-day.
-- Only sessions whose front block has the **same DTE** as today's front.
-- Only sessions passing the eligibility rule in 6.1.
-- Lookback bounded at **90 calendar days**, which covers the 40 DTE-0 sessions measured above with
-  room to spare; GC's history begins 2026-06-04 and holds 68 session days.
+- Only sessions whose front expiration has the **same DTE** as today's front.
+- Only sessions passing the eligibility rule in 6.1, both halves of it.
+- Lookback bounded at **90 calendar days**, which covers the 46 eligible DTE-0 sessions measured above
+  with room to spare; GC's history begins 2026-06-04 and holds 69 session days, of which the window
+  reaches 64.
 - Cap the pool at the most recent **20** eligible sessions.
+- Return both quantities in one pass. `gex_vol` is non-null on every front-block row in the window and
+  48 of the 52 eligible sessions carry a positive absolute total (P51), so the gamma pool is real but
+  its median needs the same positivity check the volume median gets.
 
 **The floor is 12.** Below it, `volume_ratio` is `None` and the reason names the count.
 **The median must be positive.** A zero median makes the ratio undefined; that is a second reason
@@ -1155,8 +1340,9 @@ if it is slow.
 
 #### 6.4 Tests
 
-Red commit, seven, in `tests/options/test_expiration_ledger.py`. All are small: build the session rows
-as fixtures and pass them to the pure derivation. Only test 7 touches the repository.
+Red commit, thirteen. Tests 1 to 6 and 9 to 13 go in `tests/options/test_expiration_ledger.py` and are
+`@pytest.mark.small`: build the session rows as fixtures and pass them to the pure derivation. Tests 7
+and 8 touch the repository and the engine and are marked to match their neighbours.
 
 1. A front with 20 eligible baseline sessions and a median of 3,800 against today's 7,600 yields
    `volume_ratio == 2.0` and `baseline_sessions == 20`.
@@ -1171,30 +1357,64 @@ as fixtures and pass them to the pure derivation. Only test 7 touches the reposi
 6. `largest.matches_rule` is `True` for a chain whose largest DTE >= 1 block sits on
    `calculate_option_expiry`'s answer, and `False` for one that does not.
 7. The repository function returns only same-DTE eligible sessions: seed a window containing a
-   different-DTE session, a 1-row degenerate session and a zero-volume session, and assert all three
-   are excluded and the survivors are returned newest first.
+   different-DTE session, a 1-row degenerate session and a **full-chain zero-volume** session, and
+   assert all three are excluded and the survivors are returned newest first. ⚠️ The third fixture is
+   the one 6.1 measured three real instances of; a fixture that only tests the row count leaves the
+   half of the rule that catches a dark feed unpinned.
+8. **`test_baseline_is_read_on_the_loop_not_in_the_worker`, and this is blocker 4's pin.** Drive the
+   engine's pipeline with a fake repository whose baseline method is a real `async def`, and assert
+   `volume_ratio` comes back populated. A read placed inside `_run_pipeline_blocking` hands the
+   derivation a coroutine, which cannot produce a float, so this test fails on the wrong placement
+   without asserting anything about where a line of code sits.
+9. **`test_missing_repository_leaves_the_ratio_unavailable_not_broken`.** Same path with
+   `repository=None`: no exception, `volume_ratio is None`, and a reason naming the absent baseline.
+   This is the fail-open contract `_load_oi_shift` already carries, and it is the arm mutation never
+   reaches on its own.
+10. **`test_rank_counts_strictly_greater_sessions`.** A pool of five known volumes with today's third
+    highest yields `rank == 3`, and `rank` is `None` on the test 2 fixture where the ratio is.
+11. **`test_rank_ties_take_the_better_position`.** Two pool sessions equal to today's volume yield the
+    same rank as if they were below it. Tests 10 and 11 together are what make `rank` a definition
+    rather than a number somebody guessed.
+12. **`test_gamma_ratio_is_none_after_the_front_settles`.** Same fixture at two `now` values either
+    side of `settles_utc`: populated before with `gamma_ratio_unavailable_reason is None`, `None`
+    after with the reason `settled`. Assert the two reason strings differ from the pool reason, since
+    a shared string collapses two states the display renders differently.
+13. **`test_the_ratio_sums_every_block_on_the_front_datetime`, blocker 11's pin.** Build a chain with
+    two roots on the same expiration datetime, so step 3 produces two blocks, and assert the numerator
+    is their SUM. A numerator taken from the front block alone gives a smaller ratio against the same
+    pool, which is exactly the silent bias the historical unit would have introduced.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/options -q
 ```
 
-**Mutation.** Five, each applied, killed and reverted.
+**Mutation.** Nine, each applied, killed and reverted.
 
 1. Drop the DTE match from the baseline read. Test 7 must fail.
 2. Change the floor from 12 to 11. Test 2 must fail.
 3. Change the floor from 12 to 13. Test 3 must fail.
 4. Let `largest` consider DTE 0 blocks. Test 5 must fail.
 5. Return the baseline **mean** instead of the median. Test 1 must fail, so build its fixture with a
-   skewed pool whose mean and median differ; a symmetric fixture makes this mutant equivalent and
-   the measured range (1,193 to 8,193 around a mean of 3,804) is skewed in exactly this way.
+   skewed pool whose mean and median differ; a symmetric fixture makes this mutant equivalent and the
+   measured pool (676 to 8,193, median 3,504.5 against mean 3,689) is skewed in exactly this way.
+6. **Move the baseline read inside `_run_pipeline_blocking`.** Test 8 must fail. This is the mutant
+   that proves the boundary is enforced by something other than a sentence in a docstring.
+7. **Drop the eligibility rule's `volume > 0` half, keeping the row count.** Test 7 must fail. The
+   two halves of that rule need separate mutants because 6.1 shows they exclude different sessions.
+8. **Rank with `>=` instead of `>`.** Test 11 must fail and test 10 must still pass; that asymmetry is
+   what shows the tie rule is pinned rather than incidentally satisfied.
+9. **Delete the `settles_utc` branch from the gamma ratio.** Test 12 must fail. Without this mutant
+   3.4's only surviving instruction is prose.
 
 **Anti-goals.**
-- Do not compute a ratio for any block other than the front.
+- Do not compute a ratio for any expiration other than the front.
 - Do not compare across products.
 - Do not let this step read or write the directive.
 - Do not fall back to a different DTE's pool when the matched pool is short. Unavailable is the
   answer; a substituted pool is a fabricated number.
+- **Do not touch the repository from the worker**, and do not "temporarily" run the read there to get
+  the tests green. That is the whole of blocker 4.
 
 ---
 
