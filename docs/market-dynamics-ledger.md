@@ -7346,3 +7346,80 @@ available explanation; what is untested is whether the reads themselves are wors
 R is mis-set for that block, which is the whole subject of **D544**. ⚠️ *not measured*: n = 19 for
 London on the clean cohort, so every figure here moves on a handful of signals and this section
 should be recomputed rather than quoted after another few weeks of emission.
+
+✅ **The first of those two is now measured and it is 8.58 below: the tape's own 2R reachability in
+the London morning is the worst contiguous run of GC's day.** So London's outcome shortfall is at
+least partly a property of the tape rather than of the reads, and 8.57's open question narrows
+rather than closes.
+
+## 8.58 Reaching two units of risk before one is a property of the clock, and it varies four-fold across the day
+
+*measured* 2026-09-09 and 2026-09-10, over `public.minute_bars` from 2026-06-01 to 2026-09-08, the
+per-day front month by traded volume, for GC, ES and NQ. This is the **feasibility** companion to
+8.56 and 8.57: 8.56 measured how far the tape moves in a half hour, 8.57 measured how the emitted
+signals did, and this measures the only question that sits between them, which is whether a target
+at twice the risk was physically reachable before the stop was.
+
+**The method deliberately uses no signals and assumes no skill.** At every half-hour boundary, enter
+at that minute's open in **both** directions, put the stop one R away and the target two R away, and
+ask which was touched first inside 60 minutes. R is held fixed at the median risk the pipeline
+actually issues for that product, so the number answers "could this have worked" rather than "did
+this work". Averaging the long and the short case removes direction by construction: what is left is
+pure reachability. 60 minutes is the platform's own `HORIZON_SECONDS` (`signals/path_metrics.py:29`),
+not a number chosen here.
+
+**The result is a four-fold spread and it is systematic.** GC runs from **9.2%** at 20:00 UTC to
+**38.2%** at 00:30. ES runs from **7.7%** at 02:30 to **36.8%** at 13:30. NQ is much the flattest,
+**19.7%** at 03:00 to **37.3%** at 13:00. Every slot sits below the 33.3% that an unbounded driftless
+walk would give, which is expected rather than surprising: the 60-minute cap leaves a share of paths
+unresolved, and those count against the rate here.
+
+🔑 **The products disagree about which hours are good, and that is the finding with a design
+consequence.** GC's best slot of the entire day, 00:30 at 38.2%, is among ES's worst at 16.2%. GC at
+20:00 is 9.2% while NQ at the same minute is 24.2%. **A single clock gate applied across all three
+products would be wrong for at least one of them at almost every hour**, so any gate built on this
+has to be per product.
+
+🔑 **London is genuinely poor on the tape, and this is what narrows 8.57's open question.** Across
+07:00 to 10:30 UTC, GC reads 21.3, 22.8, 21.0, 18.4, 15.7, 14.7, 10.4 and 19.4 percent, bottoming at
+**10.4% at 10:00**. That is GC's second-worst contiguous run of the day, rivalled only by 20:00 and
+the 03:00 to 04:00 pre-London hours. ES over the same window is 11.4 to 20.8. NQ alone is moderate at
+23.8 to 34.4. So the block where the emitted signals do worst is also the block where the tape offers
+the least, for two of the three products.
+
+✅ **This independently corroborates a trader recommendation that was adopted from an unrelated
+instrument.** The operator's ruling of 2026-09-09 to stop trading 07:00 to 10:30 UTC came from their
+own MT5 record, on different instruments and by a different measure entirely. The futures tape agrees
+about the same clock window. ⚠️ Read that as convergence rather than confirmation: the two measures
+share a clock and nothing else, and neither establishes the mechanism the other is seeing.
+
+**The same question asked of the emitted signals rather than of random entries.** Path-ordered over
+the 70 post-sprint signals, reading R off the persisted payload: **19 reached 2R before the stop, 35
+stopped first, 1 was ambiguous inside a single bar, and 15 resolved neither way inside the hour.**
+Conditional on resolving, that is **19 of 54, or 35.2%, against the 33.3% null.** By block, NY 45.8%,
+London 29.4%, ASIA 23.1%. ⚠️ **A naive version of this measurement, taking the maximum and minimum
+over the whole window instead of the first touch, returns 70% and is meaningless**, because it credits
+movement that happened after the stop was already hit. The average adverse excursion over the hour
+runs 3.15 to 6.69 R, so nearly every one of these signals is dead long before the window closes. **If
+this measurement is ever repeated, it has to be path-ordered.**
+
+🔑 **Minute bars are adequate to resolve the ordering, and that was checked rather than assumed,
+because it is the obvious way for this measurement to be wrong.** The median one-minute bar is
+**0.26R** for the clean cohort and **0.96R** for the floored one. A bar wide enough to span both the
+stop and the 2R target occurs on **2 of 18** floored signals and **0 of 52** clean ones, and the
+target and the stop fall in the same bar exactly **once** in 70. The stop reconstruction was also
+validated against the platform's own recorded outcomes: of 70 signals, 42 agree that a stop happened
+inside the hour, 6 agree that none did, and **22 disagree in one direction only**, where the tape sees
+no stop inside 60 minutes but a `STOP_HIT` was recorded later. **Zero disagree the other way**, so the
+reconstruction never invents a stop it cannot see. Where both fire, the recorded timestamp trails the
+bar by a median of 60.7 seconds, which is one bar and is the expected granularity artifact.
+
+⚠️ *not measured and it matters*: **whether the entry price was fillable at all.** Every figure here
+assumes a fill at the emitted entry. That assumption is weakest exactly where R is smallest, since
+entry and stop are then within a tick or two of each other.
+
+⚠️ *not measured*: the surface holds R fixed at the product median. A signal issued with an R far from
+that median sits on a different surface, and nothing here says how steeply the rate moves with R.
+
+⚠️ *not measured*: 20:30 UTC carries **2** GC observations against 65 to 70 everywhere else, so it is
+a boundary artifact of the settlement break rather than a slot. Do not read it.
