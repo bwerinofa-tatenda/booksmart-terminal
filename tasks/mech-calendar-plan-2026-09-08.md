@@ -32,7 +32,8 @@ DONE:
   - revision 5 part 4: STEP 6 REWRITTEN, closing blockers 4, 5, 10 and 11 plus leg A''s 52/22/68 reconciliation. Blocker 4: revision 4 put the baseline read inside _run_pipeline_blocking, whose docstring at engine.py:1202 forbids the async repository; the step now SPLITS into a loop-side async loader on OptionsEngine beside _load_oi_shift and a pure derivation in expiration_ledger.py that receives the rows as a value, with both call sites threading it exactly as oi_shift is threaded, and test 8 plus mutant 6 pin the boundary by producing a coroutine where a float is asserted. Blocker 5: `rank` and the gamma ratio now EXIST as fields, with the design's own definitions (design-fable.md:79 and :129) and four tests; there is deliberately no `provisional` boolean, because a populated gamma ratio is provisional by construction and a flag that is always True with its subject carries nothing. Blocker 10: 6.1 now carries the QUERY, re-run against production 2026-09-09, and its totals reconcile by construction (64 sessions, 52 eligible, 12 ineligible; 69 session days in history). Blocker 11: the baseline unit is the EXPIRATION DATETIME, not (date, root), because P16 says root is unrecoverable from options_strike_data, so both sides of the ratio are summed at that level and test 13 pins it; criterion 7's instrument moves off "checkable over stored history" (false at close, since 0046 arrives empty and step 4 forbids a backfill) onto tests over a fixture CAPTURED from 6.1's query. Measurements neither leg made: revision 4's "any threshold between 2 and 159" is refuted (the safe range is 2 to 120, P49), and the twelve ineligible sessions are two populations rather than one, three of them full chains with zero volume including TODAY, which is the P17 gap still running (P48). Premises P47-P54 added; P39 marked superseded rather than overwritten.
   - revision 5 part 5: STEPS 8 AND 9 REWRITTEN, closing blocker 6, plus leg A''s missing-anchor item and the whole of 1.2's "each line names the command" audit. Blocker 6's SYMPTOM is in step 9 and both legs found it there, but its CAUSE is in step 8: step 7's gate produces ONE absent thing, and step 8's field table flattened it into three independent nullable scalars, after which step 9 muting on `largest_matches_rule is False` renders the line on the low-coverage session this whole gate exists for, with an unknown expiration and an unknown share. Fixed structurally rather than with a second guard: `LargestBlockFacts` is an optional frozen group whose three fields are all NON-optional, so a half-populated BLOCK has no shape to be rendered from, and step 9's rule is now `facts.largest is not None and facts.largest.matches_rule`. Step 8 tests 6 and 7 and step 9 test 7 pin the two ways `largest` goes missing, and the blocker-6 mutant is the pair: weakening the condition to a truthiness test fails test 7 while test 5 still passes, which is exactly the state revisions 1 to 4 specified. Step 9 also gains the ANCHOR it never had (`_build_digest`, at the `action = "## ACTION WINDOW"` assignment, before the five-section join) and, twelve lines below it, the pattern to copy: `:1060-1074` already renders CAUTION from an optional group under a totality comment, and `test_caution_line_omitted_when_name_none` is the existing test of the same assertion in the same file. `CalendarNext` itself is the flattened shape to AVOID, all three fields optional with a three-part guard compensating, so the file carries both the precedent and the mistake twelve lines apart. 1.2 audited against its own rule: criteria 3, 5, 8, 9 and 10 given deciding commands, and criterion 6 found to have blocker 11's shape one criterion over, since the envelope arrives empty at close and the narrative flag is off by default, so step 12 gains tests 5 and 6 (a DIGIT driven through the accept path, and the recorded state against the directive's) plus two mutants, and step 12's "nearest existing staging test" is named. Premises P55-P57a added.
   - revision 5 part 6: STEPS 10 AND 11 REWRITTEN, closing blockers 7 and 8, with D539 allocated for the deferral blocker 8 uncovered. Blocker 7: `MechDirective` has sixteen fields and none of them is `state`, so 10.2's check 3 and criterion 6 could not be written as revision 4 wrote them. Resolved by binding the model's enum to `regime`, the directive's own closed six-value vocabulary at `_PRIMARY_SENTENCE`, and exporting `PRIMARY_REGIMES = tuple(_PRIMARY_SENTENCE)` rather than ADDING a field, because a seventeenth field moves the count step 9 test 4 and criterion 5 both pin. The step forbids the tautological test explicitly, since `PRIMARY_REGIMES == tuple(_PRIMARY_SENTENCE)` asserts only that `tuple()` works and a weak implementer writes it by default. Blocker 8, which both legs executed independently: accepted prose DISPLACES the parsed directive, because `parse_brief_directive` takes the FIRST block. Measured here with a probe RUN rather than described. A directive block injected ahead of the real one wins outright, carries `nan` through a bare `float()`, and contains NO DIGIT, so the digit scan cannot see it; a PARTIAL injected block is cheaper still, since it sets `malformed=True` and every consumer treats that exactly like a missing directive, which is WAIT. Closed at two seams rather than one, because a guard makes a failure loud at one point and an invariant makes the guard unremovable: 10.2 gains check 0, which REJECTS and never strips prose matching `<\s*/?\s*brief_directive` case-insensitively, with the reject reason naming the delimiter; and step 11 gains test 8, a round trip asserting the DELIVERED artefact parses back to the mech directive. Step 11's placement box records that prose-then-block is the vulnerable order and why it is kept anyway. Step 10 mutants 5 to 7, step 11's count corrected from "six" (which listed seven) to eight, with a sixth mutant that skips check 0 alone and is killed by test 8 and by nothing in step 10. The three parser defects the probe found are PRE-EXISTING on today's `llm` brief mode, are recorded with their probe output as **D539**, and are prohibited from this plan at 4.1 item 6. Premises P58-P62a added.
-NEXT: CONTINUE REVISION 5. Blockers 1 to 8, 10, 11 and 14 are CLOSED, in parts 1 to 6 above. REMAINING: blocker 9 (criterion 5's oracle: there is no golden MechDirective at df7beb31, so "field identity" names no instrument), blocker 12 (the JSONB wire contracts, where repository.py:181 is a NAMED PROJECTION so a key added to the engine result does not round-trip), and blocker 13 (migration safety and the DATABASE_URL verify line). Then the solo items neither blocker table carries: leg A''s "AM SETTLED has no step producing its inputs"; leg B's M2 (root and date extraction across three products, and OptionQuote has neither a root nor a contract-month field), M6 (no timeout on the narrative await), the ASCII-only digit scan, and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
+  - revision 5 part 7: NEW STEP 0 WRITTEN, closing blocker 9, which both legs found. Criterion 5 and step 11 test 1 both said "identical to df7beb31" and NOTHING in revisions 1 to 4 captured anything at df7beb31: no fixture, no step, no file. Their named substitute, step 9's test 4, is a WITHIN-TREE comparison of a directive built with the facts against one built without, so it is blind to any field BOTH arms move together, which is exactly what step 8's binding into build_synth_inputs can do to all 23 cases at once. Fixed by capturing a real golden, and improved on the review's own recommendation by measurement rather than adopted: leg A' proposed pinning ONE hand-built SynthInputs, and (a) tests/ai/test_mech_directive.py already holds GRID, 23 named cases spanning all six regimes, both squeeze carries, value_reject_active, a populated calendar_next, internal_disagree and all-None, which is a broader and already-reviewed input set (P65), and (b) `git diff --numstat df7beb31 HEAD` over the five files in the synthesis closure returns EMPTY (P63), so a capture from the working tree IS a capture at df7beb31 and neither leg's worktree or checkout is needed. Step 0 is the one one-commit exception and says so, with the run-first rule, the re-run instruction and the worktree fallback for the day P63 stops holding (P63b: three src commits have already landed from the other session, none in this closure). Three rules a weak implementer needs: parametrize over the GOLDEN's keys, not over GRID, so a renamed case fails while a new case is free; digest_text is EXCLUDED FROM THE FILE rather than stored and skipped, because a stored copy fails 23 cases at step 9 and the cheapest fix under pressure is regenerating the golden, which destroys the only oracle; and directive_block IS included, since it is the text the trader reads and the text parse_brief_directive parses. Also stated out loud that the test is GREEN THE MOMENT IT IS WRITTEN and that is not evidence, since its value is entirely prospective, with red-before-green and criterion 3 exempted for exactly that reason. No mutant at this step: a mutant both arms see cannot be killed, so it lives in step 9 as a PAIR, and step 9's mutation count moved from Six to Seven with it; a kill by test 4 is NOT a kill of that mutant. Criterion 5's instrument, step 9 test 4's box and step 11 test 1 all rewritten onto the golden. Reading instructions corrected from "Eleven steps" to "Thirteen steps, numbered 0 to 12" (revisions 3 and 4 said eleven while listing twelve). Premises P63-P66 added.
+NEXT: CONTINUE REVISION 5. Blockers 1 to 11 and 14 are CLOSED, in parts 1 to 7 above. REMAINING: blocker 12 (the JSONB wire contracts, where repository.py:181 is a NAMED PROJECTION so a key added to the engine result does not round-trip) and blocker 13 (migration safety and the DATABASE_URL verify line). Then the solo items neither blocker table carries: leg A''s "AM SETTLED has no step producing its inputs"; leg B's M2 (root and date extraction across three products, and OptionQuote has neither a root nor a contract-month field), M6 (no timeout on the narrative await), the ASCII-only digit scan, and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
@@ -153,9 +154,19 @@ The task is done when every line below is true. This list is the close. A narrat
    IMPOSSIBLE by this plan's own design**: step 9 adds three display lines to the digest
    unconditionally, so the criterion as written could only be met by a tree on which step 9 did
    nothing. The anti-goal it was reaching for is real and survives in the corrected form: **the
-   decision fields must not move**, and the digest is not a decision field. The instrument is step 9's
-   test 4, which compares all fifteen non-digest fields. Deciding command:
-   `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k fact_lines_change_only`.
+   decision fields must not move**, and the digest is not a decision field.
+   ⛔ **But revision 4 named step 9's test 4 as the instrument, and that test cannot decide this line.
+   Blocker 9, found by both legs.** It builds a directive with the facts and without and compares the
+   two, which is a **within-tree** comparison of two configurations: it is blind to any field that
+   both arms move together, and moving a field in both arms is exactly what step 8's binding and step
+   11's branch are able to do. Nothing in revisions 1 to 4 captured anything at `df7beb31`, so the
+   phrase *"identical to the same field at `df7beb31`"* named an oracle that did not exist.
+   🔑 **The instrument is step 0's golden**, `tests/fixtures/mech_directive_golden_df7beb31.json`,
+   captured over the 23-case `GRID` the suite already pins, read by
+   `test_grid_matches_the_captured_golden`. **Step 9's test 4 is kept as the cheaper within-tree
+   guard**, because it localises a break to the fact lines where the golden only says a field moved.
+   Deciding command:
+   `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k "fact_lines_change_only or captured_golden"`.
 6. **With the narrative flag on, the shadow envelope's recorded pre-substitution prose contains no
    character in `0123456789`, and its recorded `regime` equals the directive's `regime` on every
    row.** ⛔ This said "`state`" in revisions 3 and 4, which is blocker 7: there is no such field.
@@ -323,7 +334,13 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P60 | A PARTIAL injected block sets `malformed=True` at `bias_tracker.py:329-331`, which every consumer treats as a missing directive, so three lines of prose suppress every directional signal for the life of the brief | measured | the same probe, `partial-first -> malformed= True bias= None` | 2026-09-09 |
 | P61 | `bias` is validated against `{LONG, SHORT, NEUTRAL}` at `bias_tracker.py:336-338` and `regime` is validated NOWHERE: `:333` is a bare `regime.upper()`, so `NOT_A_REGIME` parses with `malformed=False` | measured | the same probe, `bogus regime -> 'NOT_A_REGIME' malformed= False` | 2026-09-09 |
 | P62 | `bias_tracker.py:359` is a bare `float(primary_p_raw)`, so `nan` and `inf` parse clean; every threshold comparison against `nan` is `False`, so the signal disappears with no error and no log | measured | the same probe's `primary_p` of `nan` with `malformed=False` | 2026-09-09 |
-| P62a | This is a PRE-EXISTING defect on today's `llm` brief mode, not one this plan introduces, and no register mentions it | observed | `parse_brief_directive` and `primary_p_raw` return nothing from `docs/work-inventory.md`; deferred at 4.1 | 2026-09-09 |
+| P62a | This is a PRE-EXISTING defect on today's `llm` brief mode, not one this plan introduces, and no register mentioned it before revision 5 | observed | `parse_brief_directive` and `primary_p_raw` returned nothing from `docs/work-inventory.md`; now recorded as **D539** and prohibited from this plan at 4.1 item 6 | 2026-09-09 |
+| P63 | Every file the directive synthesis depends on is byte-identical to `df7beb31`: `mech_directive.py`, `specialists/contract.py`, `orchestrator.py`, `bias_tracker.py` and `tests/ai/test_mech_directive.py` | measured | `git diff --numstat df7beb31 HEAD -- <those five paths>` returned EMPTY output | 2026-09-09 |
+| P63a | So a golden captured from the working tree IS a capture at `df7beb31`, and step 0 needs no worktree and no checkout | mechanism (inference from P63 and P64, and a separate claim from either) | P63's empty numstat read together with P64's determinism | 2026-09-09 |
+| P63b | That identity is a fact about TODAY'S tree and erodes without warning: three `src` commits have landed since `df7beb31`, and none of them touches this closure | measured | `git log --oneline df7beb31..HEAD -- src` returns 3 (14a5c624, f29cf000, 980d56f8, all HC1b heatmap work from the other session); the same range over the five closure paths returns **0** | 2026-09-09 |
+| P64 | `synthesize_directive` is deterministic: no clock, no RNG, no I/O, so a capture reproduces exactly and a later mismatch is a real change rather than flake | measured | one grep over `mech_directive.py` for `^\s*(import\|from)\s`, `now(`, `utcnow`, `time.`, `random`, `open(` and `Path(` returns exactly three lines, all of them imports: `__future__`, `dataclasses`, and `booksmart.ai.specialists.contract`. Its docstring also says "PURE and TOTAL" | 2026-09-09 |
+| P65 | The pinned inputs step 0 needs ALREADY EXIST: `tests/ai/test_mech_directive.py` holds `GRID`, 23 `(name, inputs, carry)` cases covering all six regimes, both squeeze carries, `value_reject_active`, a populated `calendar_next`, `internal_disagree` and the all-`None` case | measured | `GRID` read at `tests/ai/test_mech_directive.py:290-357`, with `test_grid_size_at_least_20` at `:408` pinning its size and three parametrized tests already consuming it | 2026-09-09 |
+| P66 | A `MechDirective` serializes to JSON with no custom encoder | mechanism | its sixteen fields at `mech_directive.py:316-331` are all primitives except `rules_fired: list[str]`, so `dataclasses.asdict` suffices | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -499,9 +516,12 @@ guessed 13:00 ET is exactly the confident-wrong value 3.3 exists to prevent.
 
 ### How to read this section
 
-Eleven steps. Each one is **two commits**: the failing test alone, then the code that turns it green.
-That order is binding for every behaviour change here, and the red commit is the evidence, so it goes
-in on its own.
+Thirteen steps, numbered **0 to 12**. ⚠️ Revisions 3 and 4 said "eleven" while listing twelve; the
+count is corrected here because a weak implementer counts it. Each step is **two commits**: the
+failing test alone, then the code that turns it green. That order is binding for every behaviour
+change here, and the red commit is the evidence, so it goes in on its own. **Step 0 is the one
+exception and it is one commit**, for the reason stated in the step: it captures an oracle, which has
+no red state available and no behaviour to pin.
 
 Each step gives you the anchor as **an identifier plus the exact text to find**, not a line number.
 Line numbers in this repo drift unevenly and some of the ones in `AGENTS.md` are off by hundreds.
@@ -525,6 +545,120 @@ python -m ruff check --no-cache src scripts tests
 
 The `--no-cache` is not tidiness. Without it, ruff returns a cached verdict keyed on mtime and reports
 clean on a tree that is not.
+
+---
+
+### Step 0 (anti-goal instrument). Capture the `df7beb31` directive golden
+
+**Goal.** One committed JSON file holding what `synthesize_directive` returns **today** for the
+twenty-three inputs the suite already pins, so that criterion 5, step 9's test 4 and step 11's test 1
+have an oracle instead of naming one.
+
+**Why it is needed.** Blocker 9, found by both legs. Criterion 5 and step 11 test 1 both say
+*identical to `df7beb31`*, and **nothing in revisions 1 to 4 captures anything at `df7beb31`: no
+fixture, no step, no file.** The commit exists and nothing reads it. Their named substitute is step
+9's test 4, which builds a directive **with** the facts and **without** and asserts the fifteen
+non-digest fields are equal. ⚠️ **That is a WITHIN-TREE comparison of two configurations, so it is
+blind to any field both arms move together**, which is precisely what step 8's binding into
+`build_synth_inputs` and step 11's branch are able to do. The criterion that closes the task and the
+test the plan calls its regression guard were both unrunnable as written, and their substitute could
+not see the failure they exist to catch.
+
+⛔ **RUN THIS STEP FIRST, BEFORE STEP 1's FIRST COMMIT. The reason is measured, not cautious:**
+
+```
+git diff --numstat df7beb31 HEAD -- src/booksmart/ai/mech_directive.py src/booksmart/ai/specialists/contract.py src/booksmart/ai/orchestrator.py src/booksmart/signals/bias_tracker.py tests/ai/test_mech_directive.py
+```
+
+returned **empty** on 2026-09-09 (P63). Every file in the synthesis closure is byte-identical to
+`df7beb31`, so a capture from the working tree **is** a capture at `df7beb31`. No worktree, no
+checkout, no `git stash`.
+
+⚠️ **Re-run that command immediately before you capture, and read its output.** The emptiness is a
+fact about today's tree, not a property of the commit (P63b): two sessions share this tree and
+**three** `src` commits have already landed since `df7beb31` from the other one, none of them in this
+closure. If it is **not** empty: `git worktree add <tmp> df7beb31`, capture there, copy the JSON
+back, `git worktree remove <tmp>`. Never `git stash`, and never check out a shared tree.
+
+**The inputs are ALREADY PINNED and you do not invent them.** `tests/ai/test_mech_directive.py`
+holds `GRID`, a list of **23** `(name, inputs, carry)` cases built from `base_inputs` and
+`PARAMS = SynthParams(tick_size=0.10, level_grid=2.0)`, covering all six regimes, both squeeze
+carries, `value_reject_active`, a populated `calendar_next`, `internal_disagree` and the all-`None`
+case, with `test_grid_size_at_least_20` already pinning its size. 🔑 **Use it. Do NOT hand-build a
+`SynthInputs`**: a single invented case is nearly always a happy-path `CONTINUATION_UP`, and the
+sessions where step 9's OI gate actually mutes a line are the `WAIT` and `BALANCE` ones.
+
+🔑 **`synthesize_directive` is deterministic, and that is verified rather than assumed (P64).** Its
+docstring says *"PURE and TOTAL"*, and the module's entire import list is `dataclasses` plus
+`booksmart.ai.specialists.contract`: no `datetime`, no `time`, no `random`, no I/O. The capture
+reproduces exactly, so a mismatch later is a real change and never flake.
+
+**Files.**
+- `scripts/capture_mech_directive_golden.py` (new)
+- `tests/fixtures/mech_directive_golden_df7beb31.json` (new, generated by that script)
+- `tests/ai/test_mech_directive.py` (one test added)
+
+`tests/fixtures/golden_config_gc.json` is the existing precedent for a committed golden in this
+repo; follow its shape rather than inventing one.
+
+**The capture.** For each `(name, inputs, carry)` in `GRID`, call
+`synthesize_directive(inputs, PARAMS, carry)` and record **the fifteen fields other than
+`digest_text`**, keyed by the case name. Every field is a primitive except `rules_fired`, which is a
+`list[str]`, so `dataclasses.asdict` serializes with no custom encoder. Write it sorted with a
+trailing newline, and put the capture command, the `df7beb31` sha and the date in a `_meta` key
+beside the cases.
+
+⛔ **`digest_text` is EXCLUDED FROM THE FILE, not stored and then skipped.** Step 9 adds three lines
+to it unconditionally and by design, so a stored copy fails 23 cases at step 9, and the cheapest fix
+in front of an implementer under pressure is to regenerate the golden, which destroys the only
+oracle this task has. If it is not in the file it cannot be compared by accident.
+
+✅ **`directive_block` IS in the file and is the most important field in it.** It is the text the
+trader reads and the text `parse_brief_directive` parses, and it is one of the fields revision 3's
+seven-field comparison silently dropped.
+
+**The test.** `test_grid_matches_the_captured_golden`, `@pytest.mark.small`, in
+`tests/ai/test_mech_directive.py`, parametrized over **the golden file's keys** rather than over
+`GRID`:
+
+- look each name up in `GRID`; a name in the golden with no matching `GRID` case **fails**, which is
+  what catches a case being renamed or deleted out from under the oracle;
+- a new `GRID` case absent from the golden **passes**, so later steps may add cases freely.
+
+⚠️ **THIS TEST IS GREEN THE MOMENT IT IS WRITTEN, AND THAT IS NOT EVIDENCE OF ANYTHING.** It is
+captured from the same code it compares against, so on this commit it asserts that `json.load` round
+trips. Its value is entirely prospective: it becomes load-bearing at steps 8, 9 and 11 and nowhere
+before them. Do not record the green run as a passing gate for this step's correctness. This is the
+same shape as the tautological test 10.1 forbids, and it is acceptable here only because the
+assertion's subject is a **later** tree rather than this one.
+
+**Red before green does not apply here, and criterion 3 does not reach this step.** There is no
+behaviour to pin and no red state available, because an oracle captured from today's code is green
+against today's code by construction. Criterion 3's binary reading is *"the first commit touching
+that step's **source** file"*, and this step touches nothing under `src/`, so it is vacuous here
+rather than violated. **One commit.**
+
+**Verify.**
+```
+PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q
+```
+plus the standing gates. Expect 23 new parametrized cases passing.
+
+**Mutation. There is no mutant at this step, and leaving the section out would be the wrong way to
+record that.** A golden compared against the code it was captured from cannot be killed by any
+mutation of that code, because the mutant moves both sides together.
+
+⛔ **The mutant this step exists for lives in step 9 and it is a PAIR, exactly like blocker 6's:**
+move a field in a way **both** arms of step 9's test 4 see, for instance have step 8's
+`CalendarFacts` binding append to `rules_fired` or alter `squeeze_watch` unconditionally. **Step 9's
+test 4 passes and `test_grid_matches_the_captured_golden` fails.** That asymmetry is the whole of
+blocker 9 and it is what this step buys. It is recorded in step 9's mutation pass, not here.
+
+⚠️ **A constraint this step puts on step 8, and it is load-bearing:** any field added to
+`SynthInputs` must be **optional with a default**. `GRID` and `base_inputs` construct `SynthInputs`
+without it, so a required field breaks all 23 cases and makes the golden uncapturable and unreadable
+in one move. The dataclass's own docstring already states this as the totality contract: *"All
+optional concepts are None when absent"*.
 
 ---
 
@@ -1768,8 +1902,13 @@ questions never touch.**
    `directive_block`, `alt1_activation` or `rules_fired` survives a seven-field comparison, and
    `directive_block` is the text the trader reads and `parse_brief_directive` parses. Build a
    directive with the facts and without, assert **all fifteen fields other than `digest_text` are
-   equal**, and assert `digest_text` differs only by the added lines. **This is the anti-goal test and
-   the most important assertion in this step.**
+   equal**, and assert `digest_text` differs only by the added lines. **This is the anti-goal test of
+   this step.**
+   ⚠️ **It is NOT the task's oracle, and revision 4 called it one. Blocker 9.** Comparing two
+   configurations of the same tree cannot see a field that **both** arms move, which is what step 8's
+   binding into `build_synth_inputs` can do to every case at once. Step 0's golden is what sees that,
+   and criterion 5 now names it. Keep this test anyway: when something does break, it says the fact
+   lines are where it broke, which the golden cannot.
 5. `test_block_line_muted_when_largest_disagrees_with_the_rule` - a **populated** `facts.largest`
    whose `matches_rule` is `False` renders no `BLOCK` line at all.
 6. `test_gc_friday_absent_outside_the_new_york_morning` - same Friday, `session` `LONDON`, no line;
@@ -1788,7 +1927,7 @@ questions never touch.**
 PYTHONPATH=src python -m pytest tests/ai -q
 ```
 
-**Mutation.** Six. Make a fact line write into `invalidation`; test 4 fails. Make one write into
+**Mutation.** Seven. Make a fact line write into `invalidation`; test 4 fails. Make one write into
 `directive_block`; test 4 fails, and this is the mutant revision 3's seven-field version survived.
 Drop the `session` half of the `GC FRIDAY` gate; test 6 fails. Render `BLOCK` on a populated group
 regardless of `matches_rule`; test 5 fails. **Weaken the condition to
@@ -1796,6 +1935,12 @@ regardless of `matches_rule`; test 5 fails. **Weaken the condition to
 `largest_matches_rule`; test 7 fails and test 5 does not.** That pair is the blocker-6 mutant and it
 is why both tests exist: the old single test could not tell a `None` group from a `False` flag,
 which is exactly the confusion that shipped. Drop the rank from the `EXPIRY` line; test 8 fails.
+⛔ **The seventh is blocker 9's, and it is a PAIR in the same shape: make step 8's `CalendarFacts`
+binding move a field UNCONDITIONALLY, for instance appending to `rules_fired` or overwriting
+`squeeze_watch`, so that BOTH arms of test 4 move together. Test 4 PASSES. Step 0's
+`test_grid_matches_the_captured_golden` FAILS, on all 23 cases.** Record both halves. A run where
+test 4 fails means you mutated the wrong thing: the point of this mutant is that the within-tree
+comparison cannot see it, and a kill by test 4 is not a kill of this mutant.
 
 ---
 
@@ -2058,10 +2203,17 @@ the LLM client type, which you do not own.
 **Red commit.** Eight tests, `@pytest.mark.small`, using that fake. ⚠️ Revision 4 said "six" and
 listed seven; the count is stated here so a weak implementer does not stop at the number.
 
-1. `test_narrative_flag_off_leaves_the_directive_fields_untouched` - with the flag off, every
-   `MechDirective` field is identical to `df7beb31` for the same inputs. ⚠️ **Revision 3 said
+1. `test_narrative_flag_off_leaves_the_directive_fields_untouched` - with the flag off, drive a
+   `GRID` case through this branch and assert the fifteen non-`digest_text` fields of the
+   `MechDirective` on the result equal **step 0's golden** for that case name. ⚠️ **Revision 3 said
    "byte-identical to today's output" and that is impossible after step 9**, which adds three fact
-   lines to the digest unconditionally. See criterion 5.
+   lines to the digest unconditionally. ⛔ **Revision 4 then said "identical to `df7beb31`" and named
+   no file, which is blocker 9: the oracle did not exist.** It does now, at
+   `tests/fixtures/mech_directive_golden_df7beb31.json`. **Read it here rather than rebuilding a
+   comparison**, and note this test's seam is DIFFERENT from step 0's: step 0 compares
+   `synthesize_directive` in isolation, this compares what comes back off the **delivery path** with
+   the flag off, so it catches a branch that quietly rebuilds or post-processes the directive on the
+   way out. Use the `directive` field this step adds to `BriefResult` as the artefact.
 2. `test_narrative_flag_on_routes_through_the_provider`.
 3. `test_provider_failure_falls_back_to_mech_output` - the provider raises; the mech brief is returned.
 4. `test_rejected_prose_falls_back_to_mech_output` - the validator rejects; the mech brief is returned.
