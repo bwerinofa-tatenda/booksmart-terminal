@@ -108,6 +108,13 @@ docs/*
 !docs/o4-plan-rev2-review-codex-2026-09-08.md
 !docs/o4-plan-rev2-review-opus-2026-09-09.md
 !docs/o4-plan-rev2-council-adjudication-2026-09-09.md
+
+# Rev 3's review round. NOT covered by the `!docs/*-review.md` glob further down,
+# which requires the name to END in `-review.md`, and these end in a date. Same
+# reason the rev 1 and rev 2 leg paths above are written out. Un-ignored BEFORE
+# the dispatch, so a leg killed mid-run still leaves its partial report visible.
+!docs/o4-plan-rev3-review-opus-2026-09-09.md
+
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
