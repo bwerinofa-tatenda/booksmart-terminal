@@ -267,7 +267,8 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: rev 5 is REJECTED and **rev 6 is WRITTEN**, closing all eight findings of
+STATUS: rev 5 is REJECTED and **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`**, closing all eight
+        findings of
         `docs/o4-plan-rev5-review-opus-2026-09-09.md`, committed at `0e34e4f7` before it
         was read: **REJECT, 0 blockers, 1 major, 7 minors**, against a brief defining a
         pass as no blocker and no major. All eight are fixed and ticked in `REV 6 ITEMS`
@@ -745,9 +746,17 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: **rev 6 is WRITTEN. The next action is the OPEN item: decide who finishes round 5's axis 2,
-      the closure audit that never ran, and then dispatch round 6 on rev 6.**
+NEXT: **rev 6 is WRITTEN and COMMITTED at `e5a9b41e`, one file, 285 insertions against 72 deletions,
+      pushed. The next action is the OPEN item: decide who finishes round 5's axis 2, the closure
+      audit that never ran, and then dispatch round 6 on rev 6.**
       ⛔ **Nothing is implemented against rev 6 until a round returns a verdict on it.**
+      ⛔ **BOTH review routes are closed as of 2026-09-09 and that is why this is an operator
+      question rather than my call.** `opus-*` is out of weekly quota until 2026-09-12 8pm
+      Africa/Harare, and `fable-*` needs the operator's word every time (ruling 2026-09-08). A
+      Sonnet or Haiku leg is not an option: the global rule routes review to a strong model, and
+      four rounds have shown this plan's defects sit inside commands rather than in prose.
+      `e5a9b41e` is named here by the commit after it, the same way `c9f9395d` was named by
+      `5c237f35`, because a commit cannot carry its own sha.
       0aa. ✅ **ROUND 5'S PARTIAL REPORT IS SAVED AND ANSWERED, 2026-09-09.**
          `docs/o4-plan-rev5-review-opus-2026-09-09.md`, 401 lines, committed at **`0e34e4f7`**
          BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
