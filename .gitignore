@@ -120,6 +120,10 @@ docs/*
 # dispatch for the same reason as the rev 3 pair above.
 !docs/o4-plan-rev4-review-opus-2026-09-09.md
 
+# Rev 5's review round, single leg, Opus 5 at xhigh, and a DELTA review rather
+# than a whole-plan round. Un-ignored BEFORE the dispatch, same reason again.
+!docs/o4-plan-rev5-review-opus-2026-09-09.md
+
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
