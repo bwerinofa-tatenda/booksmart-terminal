@@ -301,7 +301,8 @@ STATUS: 🚀 **THE IMPLEMENTER IS DISPATCHED AND RUNNING. THE PLAN IS IN IMPLEME
         `o4-reemission-split`, reading `402216be`. Scope is §0 whole, §1, then §4 steps 0 to 10b,
         and it stops at 10b. The route was probed alive first and the worktree's empty-status gate
         was verified honest first. **Item `0aaaaa` of `NEXT` carries the four facts a resume cannot
-        re-derive, the transcript path, and a warning that belongs to step 11.**
+        re-derive, the transcript path, and a RETRACTED `.env.prod` warning about step 11 that was
+        false and is kept visible.**
         ✅ **ROUND 6 RETURNED THE FIRST ACCEPT AND THE PLAN IS THROUGH ITS REVIEW GATE.**
         `docs/o4-plan-rev6-review-codex-2026-09-09.md`, committed at `3f31e666` before it
         was read: **ACCEPT, 0 blockers, 0 majors, 3 minors**, against a brief defining a
@@ -904,15 +905,35 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          weighing a production deploy; it confirmed none is coming, so the hold was lifted. A
          container recreate on its own would have been harmless to the diff anyway, since the rows
          live in the `D:/booksmart-data/pgdata` volume and survive one.
-         ⛔ **A WARNING THAT BELONGS TO STEP 11, NOT TO THIS LEG, and it is live right now.**
-         `.env.prod` was last written `2026-09-08T20:02:37Z` while all five containers whose
-         services declare `env_file` were created `2026-09-07T06:29Z`, about 37.5 hours earlier.
-         So there is a **staged `.env.prod` change that no session on this host claims**, and it
-         survives the 2026-08-27 filter that exists to kill this false positive: `timescaledb` and
-         `nats` declare no `env_file` and drop out, and all five real ones still hit. It is D305's
-         shape, which cost 35.1 hours of tape on 2026-08-20. **Step 11's `--force-recreate` would
-         detonate it in full**, so step 11 must resolve the ownership of that edit before it runs,
-         not merely check `CADDY_DOMAIN`. Measured by a peer session, names and timestamps only.
+         ✅ **A `.env.prod` WARNING WAS WRITTEN HERE AT `706a555d` AND IT WAS FALSE. RETRACTED IN
+         PLACE, because how it got in matters more than what it said.** It claimed `.env.prod`
+         carried a staged change no session on this host claims, on a peer session's measurement
+         that the file was written about 37.5 hours AFTER all five `env_file` containers were
+         created. ⚠️ **That discriminator is sound in ONE DIRECTION ONLY, and it was run backwards.**
+         `AGENTS.md` states the valid form: a file EARLIER than every container proves nothing is
+         staged, because each container already booted on the file as it stands. LATER proves
+         nothing at all, since an identical or purely additive rewrite moves the mtime and stages
+         no hazard.
+         **Run properly, names and verdicts only and no value printed:** 82 keys parsed, 8 differing
+         and **all 8 are compose `environment:` beating `env_file`**, which is permanent by design
+         rather than staged (`WS_AUTH_ENABLED` at `:41`, `:119`, `:176`; `WS_AUTH_SECRET` at `:303`;
+         `WS_AUTH_PASSPHRASE_HASH` at `:304`, the scrypt key D340 names; the three bot tokens;
+         `DATABASE_URL`; `NATS_URL`). One key is absent from every container, and it is
+         `JOURNAL_SERVER_TIMEZONE`: additive, benign, and **not ownerless**. It is **D536**, and
+         `.env.prod` line 208 is a comment naming D536 and the date directly above the key it sets.
+         ⛔ **THIS DOCUMENT ALREADY HELD THE RIGHT ANSWER, in step 11's own `.env.prod` verification
+         table, whose row reads `keys absent from every container | 1, JOURNAL_SERVER_TIMEZONE`.**
+         The warning was written without grepping this plan for the key name. **That makes it a
+         SEVENTH instance of the shape this plan keeps finding, and the first where the older copy
+         was RIGHT and the new one was the defect** — the failure mode inverts, so "sweep the second
+         copy" is not enough on its own; the new claim has to be checked against the old one before
+         it lands. One `git grep JOURNAL_SERVER_TIMEZONE` settles it in a minute, and four task
+         files on this tree had already reached that conclusion independently.
+         🔑 **So `.env.prod` is NOT a reason to hold step 11.** If step 11 is otherwise ready, it is
+         clear on this axis. What does survive the exchange is D340's cry-wolf shape: collapse `$$`
+         to `$` and clear every hit against the service's own `environment:` block before calling
+         any key staged, because a raw text diff of file against container has two independent
+         sources of false positives here.
          ✅ **This leg cannot reach it, and that is structural rather than a promise.** The only
          `up -d --force-recreate` in this plan is at line 5410, inside step 11, which starts at
          5010; step 10b, the hard stop, is at 4963. Steps 0 to 10b create no container: their only
