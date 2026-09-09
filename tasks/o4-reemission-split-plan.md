@@ -872,8 +872,17 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REVIEW GATE IS PASSED
-      AND THE NEXT ACTION IS THE IMPLEMENTER DISPATCH, not a seventh round.** Rev 7 is committed at
+NEXT: 🚀 **A DELTA LEG IS RUNNING RIGHT NOW.** Launched 2026-09-10 **00:49:41 local, PID 8**, off
+      `Win32_Process.CreationDate`, harness background task **`bqm1fdkus`**. It resumes at step 7
+      from `d2a8087b` and stops at 10b. Item **`0aaaaad`** below carries the four facts a resume
+      cannot re-derive and the one command that shows what it left behind.
+      ⛔ **DO NOT DISPATCH ANOTHER, AND DO NOT START A SECOND `opencode` LEG ON THIS HOST FOR ANY
+      REASON.** Two legs is what got the first one killed, and the cause is structural rather than
+      situational: measured at this launch, `vmmemWSL` alone holds **7,631 MB private** for the
+      production Docker stack and four `claude` processes hold about 3,446 MB, against a 32,151 MB
+      commit limit. There is no stale process to reclaim and the only lever is production.
+      ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REVIEW GATE IS PASSED
+      AND THE FIRST ACTION AFTER IT WAS THE IMPLEMENTER DISPATCH, not a seventh round.** Rev 7 is committed at
       **`8f904898`**, one file, 205 insertions against 61 deletions, named here by the commit after
       it, the same way `e5a9b41e` was named by `2d614248` and `c9f9395d` by `5c237f35`, because a
       commit cannot carry its own sha. **That is the revision the implementer reads.**
@@ -1171,6 +1180,59 @@ NEXT: ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REV
          coincidence stands. The falsifier is cheap for whoever picks this up: if the peer's context
          at 22:27 carried `0037` from another file, the candidate strengthens; if it did not, drop
          it.
+      0aaaaad. 🚀 **THE DELTA LEG IS LAUNCHED AND RUNNING. 2026-09-10, 00:49:41 local.**
+         Harness background task **`bqm1fdkus`**, **PID 8**, both read off instruments rather than
+         typed: the PID and its start from `Win32_Process.CreationDate`, the wall clock from
+         `[DateTime]::UtcNow`, which returned `2026-09-09T22:49:51.9583450Z` ten seconds after the
+         launch. `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`, `--agent build
+         --auto`, with `--dir` pointed at the worktree rather than a `Set-Location`.
+         **The four facts a resume cannot re-derive, each verified in the turn it was named:**
+         - **Report path**: `docs/o4-implementer-report-2026-09-10-part2.md` **inside the worktree**,
+           deliberately left IGNORED so step 10b's empty-`git status` gate is not pre-broken.
+         - **Commit the leg reads**: **`d2a8087b`** on `o4-reemission-split`, confirmed at launch
+           with porcelain at 0 entries. Citations resolve with `git show d2a8087b:<path>`.
+         - **Scope**: `<scratchpad>/o4_kickoff_delta.txt`, 9,535 bytes, reused verbatim. Step 7's
+           four remaining mutants, then steps 8, 9, 10, and 10b. It stops at 10b, and it does not
+           deploy, merge, push, or recreate a container.
+         - **The one command that shows whether it left anything behind**:
+           `Get-Item "C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4\docs\o4-implementer-report-2026-09-10-part2.md"`.
+           An error there means it died before writing anything.
+         📄 **The transcript is `<scratchpad>/o4_impl3.log`, 416 bytes ten seconds in.** ⚠️ **The
+         name is `impl3` and NOT `impl2` on purpose: `o4_impl2.log` holds the stood-down leg's 4,386
+         bytes** and a `*>` redirect truncates its target, so reusing the name would have destroyed
+         one leg's record to start another. Do not "correct" the numbering.
+         🧹 **The dead leg's report stub was MOVED ASIDE, not left and not deleted**, to
+         `<scratchpad>/dead-leg-part2-stub-0027.md`, 1,873 bytes. It carried no findings, every row
+         reading `(pending)`, **but its STATUS line read `preflight done, starting step 7`**. A
+         re-dispatch is not a resume, and that line could have talked a fresh leg out of running the
+         D484 three-part toolset preflight, which on a host where Bash was no-opping tonight is the
+         single most expensive thing that could happen to this leg. Preserved rather than deleted,
+         because it is a dead agent's artifact.
+         📊 **Memory at the launch, read at that moment and not carried from any earlier line:**
+         **FreePhysMB 2,781, CommitFreeMB 7,703, 76.0% committed.** ⚠️ **That is marginally WORSE
+         than the post-kill state of 2,869 and 7,959, which was not expected, so it was investigated
+         BEFORE the launch rather than explained afterwards.** The result is structural and is now in
+         `NEXT`: `vmmemWSL` holds **7,631 MB private**, the WSL2 backend carrying the production
+         Docker stack, and four `claude` processes hold about 3,446 MB, with all process private
+         memory summing to 20,160 MB against the 32,151 MB limit. 🔑 **So this host has room for ONE
+         `opencode` leg and not two, before either session starts.** There was no stale process to
+         reclaim and the only remaining lever was production, which is not a lever to pull for a
+         convenience.
+         ✅ **THE HOST WAS CONFIRMED FREE BY THREE INDEPENDENT INSTRUMENTS BEFORE THE LAUNCH**, and
+         the peer's leg exited between a 00:47:22 reading that saw it and a 00:48:41 reading that did
+         not: their process gone from `Win32_Process`, watcher `b17pwlqyt` reporting
+         `HOST IS FREE: opencode legs = 0; FreePhysMB = 2944; CommitFreeMB = 8087`, and watcher
+         `bxznxqili` firing on its own.
+         ⚠️ **A CORRECTION TO ITEM `0aaaaac`, WHICH RECORDED `b17pwlqyt` AS DEAD. THAT WAS WRONG AND
+         THE OVER-REACH IS THE POINT.** It was alive the whole time and its report was right, later
+         confirmed by an independent PowerShell reading. The Bash no-op at 00:38 was real; the
+         inference from it to *a task armed before that window is also dead* was not measured, and it
+         is the same shape of error as "Bash worked for me twenty minutes ago" running in the
+         opposite direction. **Neither direction generalises. Measure the task, not the tool's mood.**
+         📌 **THE CHECKPOINT OWED TO THE PEER FALLS AT ABOUT 02:20 LOCAL**, ninety minutes in. If the
+         leg is still up then, send one line saying so, because they are holding step 4 on an
+         open-ended hold and cannot otherwise tell a live leg from a dead one. The host was claimed
+         to them in a message at the launch, never by a poll.
       0aaaa. ✅ **ROUND 6 RETURNED THE FIRST ACCEPT, 2026-09-09, and rev 7 answers it.**
          `docs/o4-plan-rev6-review-codex-2026-09-09.md`, 211 lines, committed at **`3f31e666`**
          BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
