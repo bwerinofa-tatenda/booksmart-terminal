@@ -28,6 +28,7 @@ DONE:
   - SECOND REVIEW GATE COMPLETE, both legs REJECT. Leg B, Codex gpt-6-astra at xhigh, 67 KB, committed 055c1857. Leg A', opus-reviewer at max replacing the lost leg A, 59 KB, committed 77f3e0e0. Adjudicated in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md: 14 blockers, of which 9 were found by BOTH legs independently and blind. Nothing is overturned. Three findings were re-verified by this session at the source before being recorded: the byte-identical steps (git diff -U0 hunk headers jump @@ -276,0 +381,23 @@ to @@ -606,0 +734,16 @@, so old lines 277-605 are untouched and that region holds steps 1 to 4), blocker 4 (engine.py:1202 forbids the async repository in _run_pipeline_blocking, and both entry paths at :186-201 and :1304-1321 already load OI history loop-side under a comment saying the worker must never touch it), and blocker 14 (P30 is labelled measured at line 228 while line 31 and line 894 both say UNVERIFIED). One place the legs contradicted each other was settled by command in leg A''s favour: git show 7f4f7466 returns test_vague_lean_is_accepted_and_the_docstring_says_so and git show a88d3f22 does not.
   - revision 5 part 1: STEP 1 REWRITTEN, closing blocker 1. Blast radius corrected from two tests in one file to the measured five in four files, with every corrected value RECOMPUTED from the calendar this session rather than carried from a report (OG J 2026-03-26, M 2026-05-26, V 2026-09-24 against third Fridays 2026-04-17, 2026-06-19, 2026-10-16). The red commit now REWRITES test_resolve_option_expiration_uses_third_friday, whose name asserted the opposite behaviour three lines from where revision 4 told the implementer to add a new test. Edit (a) asserts the DELEGATION rather than a second copy of the literal. Edit (d) carries the recorded-decision handling opus found: test_gc_resolver_unchanged's comment is a byte-identity pin that this step overturns, so the comment is rewritten to record the new decision rather than left contradicting its own assertion. Verify moved from tests/options to the whole suite, because two of the five live outside tests/options. Second mutant added at the seam (calculate_expiry for calculate_option_expiry, wrong by one business day) because the first kills five tests and discriminates nothing. Also measured and warned: expiry_datetime_utc is 17:30Z in DST and 18:30Z outside it, so OGZ6 and OGG6 do not wrap at 17:30.
   - revision 5 part 2: STEP 2 REWRITTEN, closing blocker 2, plus blocker 14 and the premises table. Tests 2 and 3 were mutually exclusive (test 2 demanded an early-close TIME that 3.18 ships as UNKNOWN, from a date the anti-goal forbade the generator producing), so test 2 now asserts EARLY_CLOSE with close_time None and an explicit unsourced source. Three design questions the reviewers left open are closed with measurements taken this session, and two of them are findings NEITHER leg made. P44: adding the 2026 early closes to _get_us_holidays moves OGZ6 to 2026-11-23 and GCZ6 to 2026-11-24, because _is_business_day is `d not in holidays` and an early close is a TRADING day, so the two sets stay permanently separate and test 4 plus mutant 2 pin it. P42: the generator and the shipped CME_HOLIDAY_NAMES already disagree, by exactly Juneteenth, and P43 measures that removing it changes no 2026 OG expiry, which is what bounds step 1's risk. CME_HOLIDAY_NAMES is kept with a recorded removal trigger rather than repointed, because repointing ships Juneteenth to ES and NQ. "Two callers" corrected to one, measured. Verify moved to the whole suite. Premises: P40-P46a added; P30 relabelled from measured to UNVERIFIED with its surviving instruction split into P30a (blocker 14); P34a struck as FALSE with its warning preserved as P34b.
+  - revision 5 part 3: STEP 3 REWRITTEN, closing blocker 3. The step contradicted itself within ten lines, giving every block a share of total open interest while forbidding the 0DTE share nine lines later, and step 6 said a third thing again. Resolved by making 1.3 STRUCTURAL: no block carries oi_share at all, the 0DTE block's total_open_interest is None with a reason, and oi_share exists once on `largest`, whose candidate set is DTE>=1 only. Three independent reasons the forbidden number cannot exist, none of them a runtime check. That also repairs the equivalent mutant leg A' found: "expose the 0DTE OI share" killed nothing because the old spec already required it, and it is replaced by letting 0DTE into the `largest` candidate set. Tests 5b and 7 added for the denominator and the all-0DTE boundary, and 5b asserts the VALUE because both denominators pick the same block. Test 3 pinned to positive-volume fixtures so it stops disagreeing with test 4 about what a share is.
 NEXT: WRITE REVISION 5 against the 14 blockers in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md, entry point its blocker table. Steps 1, 2 and 3 are REWRITTEN, not annotated: revision 4 corrected the premises around them while leaving the step text byte-identical to revision 3, which is the failure this gate exists to catch and it happened twice in one document (see blocker 14). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
@@ -814,48 +815,98 @@ inside three other changes.
 expiration, a root, a call/put flag, a strike, gamma, open interest and volume. Define a small frozen
 input dataclass in the new module; do not import the engine's internals.
 
-**The output.** A frozen dataclass carrying, per `(expiration_date, root)` block (3.1):
+⛔ **REVISION 4 LEFT THIS STEP BYTE-IDENTICAL TO REVISION 3 TOO, AND IT CONTRADICTS ITSELF WITHIN TEN
+LINES.** Blocker 3 of the council, found by both legs. The old output list gave every block "the
+block's share of total open interest across all blocks", and the decision list nine lines below
+forbade computing or exposing the 0DTE open-interest share at all. A 0DTE block is a block. Step 6
+says the same thing a third way: `oi_share` lives on `largest` and NOWHERE ELSE.
+
+🔑 **That contradiction is also why the step's mutant 4 could never kill anything, which leg A' found
+and leg B did not.** "Expose the 0DTE OI share" is not a mutation when the spec already requires the
+share on every block: the implementer applies it, nothing changes, test 5 does not move, and a kill
+gets recorded that never happened. An unkillable mutant inside a step's own gate is worse than a
+missing one, because it manufactures evidence.
+
+**The output, resolved so that 1.3 is STRUCTURAL rather than a runtime check.** A frozen dataclass
+carrying, per `(expiration_date, root)` block (3.1):
 
 - the expiration date and the root
 - total volume in the block
-- total open interest in the block
 - the block's share of total volume across all blocks
-- the block's share of total open interest across all blocks
+- **total open interest in the block, which is `None` on a 0DTE block**, with the reason carried
+  alongside it
 - a `unit` label, versioned (3.4's convention: no proxy dollars, no cross-product comparison)
 
-plus, at the top level, which block is the FRONT expiration, and the ledger's schema version.
+**There is no `oi_share` field on a block. None.** It exists once, at the top level, on `largest`.
+
+At the top level: which block is the FRONT expiration; `largest`, the block with the greatest total
+open interest **selected from DTE>=1 blocks only**, carrying `oi_share` computed over the DTE>=1
+total; and the ledger's schema version.
+
+🔑 **Why this shape rather than a guard.** 1.3 forbids the 0DTE OI share because it is structurally
+stale, and a rule enforced by an `if` is a rule someone deletes in six months. Here it cannot be
+violated: no block carries a share to leak, the 0DTE block carries no OI total to derive one from,
+and `largest` cannot select a 0DTE block because its candidate set excludes them. Three independent
+reasons the forbidden number does not exist, none of which is a check.
+
+⚠️ **`largest.oi_share`'s denominator is the DTE>=1 total, not the all-block total, and the two are
+different numbers.** State it in the docstring and assert it in test 5b. If the denominator were the
+all-block total, the 0DTE OI would be back inside the calculation while being absent from the
+output, which is the same defect wearing a hat.
 
 **Decisions already taken, do not re-derive.**
 - Ranking is over the front expiration (3.4).
 - Volume ratio is the headline; gamma ratio is `None` past `front.settles_utc` and provisional before
   it (3.4).
 - Never compute or expose the 0DTE open-interest share (1.3). It is structurally stale. This is not a
-  performance choice, it is a correctness one.
+  performance choice, it is a correctness one. The output above makes it unreachable rather than
+  guarded.
 - Null handling: a block with zero total volume has a volume share of `None`, not `0.0`. Zero and
-  unknown are different answers and the display in step 8 renders them differently.
+  unknown are different answers and the display in step 8 renders them differently. The 0DTE block's
+  `None` open interest is the same rule: it is not zero, it is withheld.
 
 **Red commit.** `tests/options/test_expiration_ledger.py`, all `@pytest.mark.small`:
 
 1. `test_blocks_are_keyed_by_expiration_and_root` - two records with the same expiration and different
    roots produce two blocks.
 2. `test_front_expiration_is_the_earliest_block` - given three expirations, the front is the earliest.
-3. `test_volume_share_sums_to_one_across_blocks` - shares are a partition.
+3. `test_volume_share_sums_to_one_across_blocks` - shares are a partition. **Every block in this
+   fixture carries positive volume**, because test 4 makes a zero-volume block's share `None` and
+   `None` does not sum. Say so in the test name's docstring; a fixture that mixes the two makes this
+   test and test 4 disagree about what a share is.
 4. `test_zero_volume_block_has_none_share_not_zero` - the null-handling rule above. Assert
    `block.volume_share is None`.
-5. `test_zero_dte_open_interest_is_never_exposed` - build a 0DTE block with positive OI and assert the
-   returned structure exposes no 0DTE OI share field at all.
+5. `test_zero_dte_block_withholds_open_interest` - build a 0DTE block with positive OI and assert
+   `block.total_open_interest is None` with its reason set, and that no block object has an
+   `oi_share` attribute at all. Assert the absence with `not hasattr(block, "oi_share")`, so a later
+   reader who adds the field back fails here rather than shipping it.
+5b. `test_largest_excludes_zero_dte_and_its_share_uses_the_dte1_denominator` - build one 0DTE block
+   with the greatest OI in the whole ledger and two DTE>=1 blocks. Assert `largest` is **not** the
+   0DTE block, and that `largest.oi_share` equals its OI over the DTE>=1 total, which is a different
+   number from its OI over the all-block total. **Assert the value, not just the choice**: the two
+   denominators pick the same block here, so a test that only checked which block was chosen would
+   pass against either.
 6. `test_empty_input_returns_an_empty_ledger_not_an_error` - no quotes is a legal state, not a crash.
+7. `test_all_blocks_are_zero_dte_leaves_largest_none` - the boundary the 5b design creates: if every
+   block is 0DTE, the candidate set is empty and `largest` is `None`, not the 0DTE block and not a
+   crash. Step 7's BLOCK line must already handle a `None` largest, so this is where that contract
+   is pinned.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/options/test_expiration_ledger.py -q
 ```
 
-**Mutation.** Four, applied one at a time, each reverted:
+**Mutation.** Five, applied one at a time, each reverted:
 - Make the front expiration the LATEST block. Test 2 fails.
 - Make the zero-volume share `0.0`. Test 4 fails.
 - Key blocks by expiration only, dropping the root. Test 1 fails.
-- Expose the 0DTE OI share. Test 5 fails.
+- **Let 0DTE blocks into the `largest` candidate set.** Test 5b fails. ⚠️ **This REPLACES revision 3
+  and 4's "expose the 0DTE OI share", which was an equivalent mutant under the old spec and killed
+  nothing.** It is a real mutation now only because the new output has no per-block share for it to
+  toggle.
+- **Compute `largest.oi_share` over the all-block total instead of the DTE>=1 total.** Test 5b's
+  value assertion fails. This is the subtle one and the reason 5b asserts a number.
 
 🔑 **Mutate at the seam the caller observes, which is the returned ledger, not at the line a test
 names.** Aiming a mutant at the line the test points to lets the test choose its own mutant, which is
