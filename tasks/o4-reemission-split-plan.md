@@ -197,7 +197,12 @@ STATUS: rev 3 is REJECTED and **rev 4 is IN PROGRESS in the orchestrating sessio
         and rev 2 each had two models; this round had one, because leg B died on the
         Fable account limit with zero findings. Three rounds, three rejections, so a
         fourth is the pattern rather than a formality.
-REV 4 ITEMS: ⏳ **IN PROGRESS. Every box below is a finding from
+REV 4 ITEMS: ✅ **ALL ELEVEN BOXES TICKED, 2026-09-09.** Ten findings from leg A's report,
+             plus the block-run item, which was the one that mattered: it found seven
+             more defects of exactly the class the report said reading cannot find
+             (RB1 to RB7, §0.8). Rev 4 is written; the next thing this file needs is a
+             review of it, not another edit.
+             **Every box below is a finding from
              `docs/o4-plan-rev3-review-opus-2026-09-09.md` (`a68726fc`), whose line
              numbers resolve against `08dd02c4` and NOT against the working copy.**
              Tick a box in the SAME commit as the edit it describes, so an interruption
@@ -299,11 +304,22 @@ REV 4 ITEMS: ⏳ **IN PROGRESS. Every box below is a finding from
                              The redaction is called out as the whole of the
                              protection, because this block runs under incident
                              pressure against `.env.prod`
-             [ ] ⛔ **RUN ALL 43 POWERSHELL BLOCKS.** This is not a finding and it is
+             [x] ⛔ **RUN ALL 46 POWERSHELL BLOCKS.** This is not a finding and it is
                     the highest-yield item on the list. Both of rev 3's blockers were
                     commands nobody had executed, and F8 was byte identical in rev 2,
                     so it passed two full councils and a cold read. Reading does not
                     find this class. Record the result per block.
+                    DONE 2026-09-09. **The count is 46, not 43**: rev 4's own edits
+                    split step 7 into 7a/7b/7c and replaced the F7 and F10 blocks,
+                    which added three. Counted mechanically rather than by eye, by
+                    extracting every ```powershell fence to a file and re-running the
+                    extractor after the edits below: `powershell_blocks = 46` both
+                    times. 43 of the 46 were EXECUTED; the three that were not are
+                    named in the record and each is a production action this session
+                    has no business taking. **Seven defects came out of it, RB1 to
+                    RB7, every one of them invisible to reading, and all seven are
+                    applied to the plan.** The per-block record is §0.8. The `RB`
+                    prefix avoids §2's own R1-R16 rejected-options rows.
 REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    O4-4 body, docstring and scan-limit prose; step 3b is now NINE
                    arms (arm 7 restated, 8 and 9 are a boundary pair); T0's row;
@@ -454,8 +470,10 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    an agreement claim that says nothing about coverage, since
                    the `unknown` rate is unmeasured before deploy and step 12's
                    `class` column is the first read. Section 2 numbering
-                   verified by measurement: P1-P103 contiguous, no duplicates,
-                   R at 16. That check's first run reported zero rows because
+                   verified by measurement: P1-P104 contiguous, no duplicates,
+                   R at 16. ⚠️ **Rev 3's run said P1-P103 and rev 4 added
+                   P104**; the count is re-measured at the end of ss2 rather
+                   than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
 LAST UPDATED: 2026-09-09, leg A's REJECT verdict, which closes review round 3. Rev 3's own text is
@@ -467,9 +485,10 @@ LAST UPDATED: 2026-09-09, leg A's REJECT verdict, which closes review round 3. R
               is rev 3 and on disk. In order: the rev 3 header, the two-round
               review table, the fourteen-item rev 3 changelog, the rev 2 changelog kept as
               history, the ten-item rev 1 adjudication map, the four-rulings box,
-              `## 0. The implementer contract` (0.1 to 0.7, with the whole STOP table now in
-              0.6), `## 1. Goal and success criteria` (six criteria),
-              `## 2. Premises` (2.1 to 2.8, FIVE evidence labels, P1-P103 and R1-R16; the
+              `## 0. The implementer contract` (0.1 to 0.8, with the whole STOP table now in
+              0.6 and rev 4's per-block run record in the new 0.8),
+              `## 1. Goal and success criteria` (six criteria),
+              `## 2. Premises` (2.1 to 2.8, FIVE evidence labels, P1-P104 and R1-R16; the
               count is verified by measurement at the end of the section, not assumed),
               `## 2Z` (rev 1's premises table, quarantined and marked, nothing deleted),
               `## 3. Decisions` (O4-1 to O4-13, including O4-6b and O4-8b, the test table
@@ -500,21 +519,25 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: rev 4, and it is BLOCKED on one operator decision. Round 3 is closed; item 1 is now the
-      record of what it returned, and item 2 cannot start until rev 4 passes a round of its own.
-      0. ⛔ **WRITE REV 4, fixing all ten findings.** Their ids, grades and one-line summaries are
-         in the table under item 1; the full argument, the failing output and a suggested fix for
-         each are in `docs/o4-plan-rev3-review-opus-2026-09-09.md`, which cites line numbers
-         against `08dd02c4` and NOT against the working copy.
-         🔑 **And do the one thing this round proved is worth more than another reader: RUN THE 43
-         POWERSHELL BLOCKS before shipping rev 4.** F8, F9 and F10 are the three findings that came
-         from executing a command rather than reading it, and they are three of the leg's four
-         highest-severity findings. Both blockers had survived two full councils and this leg's own
-         cold read, because neither is visible by reading. The plan's §0.4 rule 6 already demands
-         "one pasteable command with its expected output"; what is missing is that nobody pasted
-         them.
-         ⚠️ **Rev 4 then needs its own review round, and its composition is the OPEN question
-         below.** Do not dispatch one before the operator answers it.
+NEXT: **rev 4 is WRITTEN. The next action is review round 4, dispatched on rev 4.**
+      0. ✅ **REV 4 IS WRITTEN, 2026-09-09.** All ten of leg A's findings are fixed and ticked, in
+         four path-scoped commits: `3d134558` (both blockers), `1501a959` (both majors),
+         `c5b20804` (all six minors), and the commit carrying this line (the block run and its
+         seven findings). Line numbers in the leg's report resolve against `08dd02c4`, not against
+         the working copy, so anchor on the identifier.
+         ✅ **AND THE ITEM THAT MATTERED IS DONE: ALL 46 POWERSHELL BLOCKS WERE EXTRACTED AND 43
+         WERE RUN.** The count was 43 when rev 3's checklist was written and rev 4's own edits made
+         it 46. It returned **seven** new defects, RB1 to RB7, every one of them a fact about how a
+         tool behaves rather than about what the text says, and therefore invisible to reading:
+         a gate whose pass is silence in two more places, a falsifier that reads clean over a column
+         that does not exist, a fourth pytest exit code, a successful copy that renders red, and a
+         timestamp that renders as a 14-line property table. **§0.8 carries the per-block record,
+         the three blocks deliberately not run, and what each finding changed.**
+         🔑 **The lesson leg A closed its report with is now measured rather than argued.** F8, F9
+         and F10 came from executing a command; this pass ran every command and found seven more.
+         Three of rev 3's four highest-severity findings and all seven of rev 4's came from the
+         same instrument, and none from a cold read. **Whatever round 4 is, it should run the
+         blocks, not only read them.**
       1. ✅ **Review round 3 is CLOSED. It was dispatched as a two-model council and finished as ONE
          LEG.**
          Launched 2026-09-09, the Opus leg on the operator's *"you have my permission, continue
@@ -649,22 +672,20 @@ DECIDED: the four rulings above; the first-loop bound is 660.0 s (O4-2); the ste
          RETRACTED in its own cell with the mechanism, never quietly rewritten. Six were:
          R10's reason, §5.4's rollback route, P70's label, P75's line count, P75's test count, and
          the `SimpleNamespace` half of P50 and P75.
-OPEN: ONE question, and it is the operator's. **Rev 3's verdict is settled** (REJECT, and the
-      second leg died), so what is left is **what reviews rev 4**, which is the second-leg question
-      moved to where it now buys something. ⚠️ **Do not read this as still being about rev 3.**
-      Reviewing rev 3 further is spending a leg on a document that is already rejected and about to
-      be rewritten; every finding it returned lands on lines rev 4 changes.
-      The four measured options, unchanged in substance from when they were about rev 3:
-      a **Codex leg on `gpt-6-astra`**, a different model family, probed alive on 2026-09-09
-      (`COUNCIL_LEG_ALIVE`, exit 0, 18,221 tokens) and billed to the ChatGPT account rather than
-      the Claude quota, needing the operator's word because the 2026-09-08 authorisation was spent
-      on the rev 2 round; a second **Opus leg at `max`**, already allowed and needing no ask, but
-      same-family, so it buys depth and not decorrelation; **waiting for the Fable quota**; or
-      **accepting a single strong leg** under D252.
-      ⚠️ **If rev 4 ends up with one leg, its verdict says SINGLE LEG and is never read later as a
-      council.** Leg A's own report volunteers this about itself and gives the reason: it refuted 16
-      of its own 26 candidates, a rate high enough that a second model would likely move some
-      findings in both directions.
+OPEN: ✅ **NOTHING IS BLOCKING. The one question that stood here is ANSWERED**, by the operator on
+      2026-09-09: *"run the opus 4 max leg"*. The roster has no Opus 4, so that is `opus-reviewer`,
+      which is **Opus 5 at `max`**, and it is option (b) of the four that used to be listed below.
+      ⛔ **So review round 4 is a SINGLE LEG and its verdict is stamped SINGLE LEG, never read
+      later as a council.** Leg A's own report volunteers this about itself and gives the reason: it
+      refuted 16 of its own 26 candidates, a rate high enough that a second model would likely move
+      some findings in both directions. The option that is NOT taken stays available and stays
+      unspent: a **Codex leg on `gpt-6-astra`**, a different model family, probed alive 2026-09-09
+      (`COUNCIL_LEG_ALIVE`, exit 0, 18,221 tokens), billed to the ChatGPT account rather than the
+      Claude quota. It needs the operator's word, because the 2026-09-08 authorisation was spent on
+      the rev 2 round, and the scarce Codex quota is reserved for the post-implementation code
+      review at step 10b rather than for another plan read. **Waiting for the Fable quota** is also
+      not taken: a `fable-*` leg needs the operator's word every time (ruling 2026-09-08), and rev 4
+      is ready now.
       🔑 **And one thing is NOT open, because this round measured it: the highest-yield instrument
       here is not another reader.** Both blockers were invisible to reading and took one paste each.
       Whatever the operator decides about the second leg, rev 4 runs its own commands first.
@@ -859,6 +880,107 @@ trailing period, **no em dash and no double hyphen**, no AI attribution footer a
 document are fine and this repo uses them. Check it with the same script the block above calls:
 write the message to a file and run `python scripts\hooks\commit_msg_check.py <that file>`, which
 exits 0 on a pass and prints the broken rule on a failure.
+
+### 0.8 The block run: every command in this plan, executed
+
+⚠️ **Read this section as a RECORD of what rev 4 did, not as an instruction to you.** It is here
+because the alternative is a claim, and §0.7 above is the worked example of why a claim about a gate
+is worth nothing next to the gate's own output.
+
+**What was done, 2026-09-09.** Every ` ```powershell ` fence in this file was extracted to its own
+script by a loop over the file rather than by eye, giving **46 blocks**, and 43 of them were run on
+this host against `c5b20804`. Rev 3's checklist said 43 because that was the count before rev 4 split
+step 7 into 7a/7b/7c and replaced the F7 and F10 blocks; the extractor was re-run after every edit
+below and still answers 46.
+
+**Why it was worth doing, and this is the whole argument for the item.** Both of rev 3's blockers
+were commands nobody had executed. F8 was byte-identical in rev 2, so it survived two full councils
+and a cold read. This pass found **seven more of the same class**, and not one of them is visible to
+a careful reader, because every one is a fact about how a tool behaves rather than about what the
+text says.
+
+| id | where | what running it exposed | applied |
+|---|---|---|---|
+| **RB1** | step 4e | `git check-ignore -v` answers "not ignored" with **no output at all** at exit 1, so its pass is byte-identical to a dead shell | step 4e now prints `check_ignore_exit`, `ignore_rules` and a `git ls-files` companion whose empty output is impossible |
+| **RB2** | §5.4 route 1 check 4 | **F7's exact defect, in a second place rev 4 missed.** A bare `Where-Object` over `.Config.Env` with no `.Count`, whose pass is silence — and rev 3's table read that silence as a specific diagnosis | rewritten as `suppress_env_lines` plus `suppress_is_false`, matching the shape rev 4 already gave step 11b |
+| **RB3** | §5.4 route 1 check 4, and step 12 criterion 4 | `docker compose logs \| Select-String` returns empty, and empty is the PASS at one site and the FAILURE at the other. A dead pipe is identical to both | both now read the pipeline into `$log` first and print `log_lines_read`, which cannot legitimately be 0 on a running service |
+| **RB4** | steps 0b and 8 | `docker compose cp` writes progress to **stderr**, so a SUCCESSFUL copy renders as a red `NativeCommandError` block at exit 0 | step 0b carries the rendering and the instruction to read the word `Copied`, not the colour |
+| **RB5** | steps 2, 3 and 5 | a missing test FILE is pytest exit **4**, not 2, and its summary reads `no tests ran`, which looks like a pass | step 7b's exit-code table, which is this plan's authority for every `pytest_exit`, now has four rows |
+| **RB6** | step 8 verify, and step 0c | reading an absent property returns `$null`, and **`$null -ne ''` is `$true`**. `rule_class_present` printed **192** against an expected 0, and `falsifier_band_rows` printed **0**, the PASS value, over a CSV with no such column | both blocks now assert the column exists first, and both comparisons carry a `$null -ne` guard |
+| **RB7** | step 11a | a bare `(Get-Item .env.prod).LastWriteTimeUtc` renders as a **14-line property table**, not a timestamp, and the step then asks for a comparison across three different renderings by eye | four labelled ISO stamps plus `env_prod_is_older_than_container`, computed rather than eyeballed |
+
+⚠️ **The prefix is `RB`, for "run-block", and it is deliberately NOT `R`.** §2 already owns `R1` to
+`R16` for the rejected-options rows, and this plan cites those inline as `(R14)`. A second `R4` in
+step 0b would resolve to "No date window on the directive read", which is exactly the mis-resolution
+F5 was raised about.
+
+🔑 **RB6 is the one to carry, because it is adjudication item 10 recurring one line below the line
+that fixed it.** Item 10 replaced a hashtable comparison for exactly this reason: a miss returns
+`$null`, and `$null` compares unequal to everything. Rev 2 fixed the lookup and left the two property
+reads directly beneath it, and the result was that success criterion 3's falsifier reported clean
+while measuring nothing. **Whenever this plan compares a PowerShell property or lookup against `''`,
+ask what an absent one returns before reading the answer.**
+
+**The three blocks that were NOT executed, and why each one stays that way.** All three are
+production actions, and the rule is the same for all three: running a command to test a document is
+not a reason to change production.
+
+| id | block | reason |
+|---|---|---|
+| b41 line 4 | `up -d --force-recreate` on all three product services | it recreates the live stack and detonates whatever is staged in `.env.prod`. Lines 1 to 3 WERE run and printed `CADDY_DOMAIN = localhost`, which is the part that can fail |
+| b44 line 2 | `git revert --no-edit <step 6 sha> <step 5 sha>` | the shas do not exist yet, and reverting on this shared tree would hit two other sessions. Line 1 WAS run |
+| b46 | `.\scripts\deploy.ps1` | it is a deploy |
+
+**Per-block record.** Result is what the block printed on this host at `c5b20804`, on 2026-09-09.
+
+| block | site | result |
+|---|---|---|
+| b01 | §0.7 message gate | `messages checked: 8   failed: 0` |
+| b02 | step 0a gates | `7814 passed, 1 skipped, 26 deselected in 207.75s`, exit 0; ruff `All checks passed!` |
+| b03 | step 0b capture | copied (stderr, see RB4); `rows_before = 192` |
+| b04 | step 0c falsifier | `falsifier_band_rows = 0`; after the RB6 fix, `has_mins_since_flip = True` |
+| b05 | step 1 locate | 2 hits, `main.py:5799` and `main.py:805` |
+| b06 | step 1 import probe | 1 hit, `main.py:5670` |
+| b07 | step 1 verify | `specialist_live_true = 1`, `delivery_fn = 0`, `save_signal_import = 1`, `save_signal_total = 2`, ast `defs 0 calls 0`. ⚠️ `save_signal_total` is 2 before AND after step 1, so it cannot discriminate; `delivery_fn` (0 to 2) is the one that can, and the step's table already says so |
+| b08 | step 1b | `36 passed`, exit 0. `tests/test_specialist_live_runtime.py` already exists; step 1b adds to it |
+| b09 | step 2 locate | 20 hits in `test_emission_wiring.py` |
+| b10 | step 3 locate | 7 hits in `test_config_golden_snapshot.py` |
+| b11 | step 3 locate | 2 hits, `_live_frame` and `_history_frame` |
+| b12 | step 2 verify | **exit 4**, `no tests ran`. RB5. Correct: step 2 creates those files |
+| b13 | step 3 verify | **exit 4**, same |
+| b14 | step 3 locate | 1 hit, `repository.py:118` |
+| b15 | step 4e | **empty, exit 1**. RB1 |
+| b16 | step 4f | 3 hits, `serializers.py:386`, `:429`, `:555` |
+| b17 | step 4 verify | same gates as b02 |
+| b18 | step 5 locate | 5 context lines around `main.py:818` |
+| b19 | step 5 locate | 12 hits in `test_mech_candidate.py` |
+| b20 | step 5 locate | 3 helper definitions with context |
+| b21 | step 5 verify | **exit 4**, `no tests ran`. RB5 |
+| b22 | step 6 locate | 1 hit, `orchestrator.py:3933` |
+| b23 | step 6 locate | 2 hits, `main.py:805` and `:822` |
+| b24 | step 6 verify | same gates as b02 |
+| b25 | step 7 pre | `git status --porcelain` returned **11 entries**, not 0. ⚠️ Expected on THIS tree, which three sessions share; the gate is written for the implementer's own worktree |
+| b26 | step 7a arms | `arm 1 =` through `arm 6 =`, one node id per line, definition order |
+| b27 | step 7b | `1 passed in 0.06s`, `pytest_exit = 0` — the unmutated control, so a 0 here is correct and a 0 after a mutant is STOP S5 |
+| b28 | step 7c | `dirty_files = 11`, same shared-tree caveat as b25 |
+| b29 | step 8 locate | 5 hits in `reemission_split.py` |
+| b30 | step 8 locate | 4 hits, `:866`, `:867`, `:872` |
+| b31 | step 8 verify | `rows_before/after = 192/192`, `shared_ids = 192`, `added_ids = 0`, `run_start_changed = 0` — the correct control on an unchanged tree. `rule_class_present = 192` and `falsifier_band_rows = 0` are **RB6** |
+| b32 | step 9 gates | suite green, ruff `All checks passed!`, `vale_changed` clean |
+| b33 | step 10 Dnnn | `d_mentions = 571`, `highest_existing = 549` |
+| b34 | step 10 | commit and `--stat` printed |
+| b35 | step 10b handover | `main`, the repo path, 11 status entries. ⚠️ `Select-Object -First 60` truncated this on the first attempt and made it look unrun; re-run alone |
+| b36 | step 11a | **14-line `DateTime` property dump**, then two bare ISO strings. RB7. Values: `.env.prod` `2026-09-08 20:02:37Z`, container created `2026-09-07T06:29:11Z`, started `2026-09-09T15:55:29Z` |
+| b37 | step 11b verify | 3 labelled container lines, `suppress_env_lines = 0`. This is the F7 fix working, and it is what RB2 compares against |
+| b38 | step 12 SQL | `(0 rows)` with the header intact. ⚠️ `-F"|"` survives PowerShell's native-argument quoting; the `\|` is not read as a pipeline |
+| b39 | step 12 log | **empty**. RB3. A control without the filter returned 400 lines |
+| b40 | §5.4 route 1 step 2 | `flag_lines = 0`, the correct pre-deploy answer |
+| b41 | §5.4 route 1 step 3 | lines 1-3 run: `CADDY_DOMAIN = localhost`. Line 4 NOT RUN |
+| b42 | §5.4 route 1 step 4 | 3 container lines, then **two silences**. RB2 and RB3 |
+| b43 | §5.4 route 1 step 5 | `(0 rows)` with the header intact |
+| b44 | §5.4 route 2 step 1 | line 1 run, 12 commits. Line 2 NOT RUN |
+| b45 | §5.4 route 2 gates | same gates as b02 |
+| b46 | §5.4 route 2 deploy | NOT RUN |
 
 ## 1. Goal and success criteria
 
@@ -1135,11 +1257,13 @@ here rather than in prose.
 | R15 | **No widening of the dedup window instead of this rule.** D517 is ratified and out of scope for this plan | ruled | `tasks/o4-revision-brief.md:19-20`. ⚠️ **This row read `mechanism` in rev 2 and no code decides it**; the label is the one added for this class in §2 | 2026-09-09 |
 | R16 | **No frontend change.** Ruling 4 keeps the dashboard showing withheld signals, and how such a row renders is product text that only the operator writes | ruled | ruling 4, in the ruling box at the top of this file. ⚠️ **`mechanism` in rev 2, and the same correction as R15.** The second half of this claim is doubly not-code: what a withheld row should say is prose a human reads, so it comes back to the operator under the rule in AGENTS.md rather than being decided here | 2026-09-09 |
 
-**§2 ends here. P1 to P103 and R1 to R16 above are the premises this plan rests on.**
+**§2 ends here. P1 to P104 and R1 to R16 above are the premises this plan rests on.**
 
 **The numbering is contiguous and append-only, and rev 3 verified it rather than assuming it.**
-Measured 2026-09-09 over the section body between `## 2. Premises` and `## Appendix 2Z`: **103 P-rows,
-maximum 103, none missing from 1 to 103, no duplicates; 16 R-rows, maximum 16.** ⚠️ **Read the run
+Re-measured 2026-09-09 after rev 4 added **P104**, over the section body between `## 2. Premises` and
+`## Appendix 2Z`: **104 P-rows, maximum 104, none missing from 1 to 104, no duplicates; 16 R-rows,
+maximum 16.** Rev 3's own run of the same check answered 103 across the board, which is the same
+result one row earlier. ⚠️ **Read the run
 before this one as the reason the check is written down.** It decoded the file as cp1252, so the `§`
 in its end-anchor never matched, the line range collapsed, and it reported **zero** P-rows and zero
 R-rows with `missing = 1..103`, which is a result that cannot be true of a file holding this table.
@@ -1152,6 +1276,12 @@ split off P70), **P100** (what sits inside the residual marking window), and **P
 **P103** (the three claims split off P75). Two rows were corrected in place rather than renumbered,
 **R10** and **P50**, each carrying its retraction in its own cell, because renumbering a row breaks
 every citation to it. **R stays at sixteen**, since §6 cites "all sixteen R-rows".
+
+**What rev 4 added: one row, P104**, carrying the mechanism behind step 1's extraction — the two
+`return` statements, the `-> str` annotation, the two docstring lines and the deleted `else:` — so
+that O4-13's withdrawn "behaviour-preserving by construction" has evidence under it rather than a
+phrase. Rev 4 added no R-row: every one of its seven findings is a defect in a command this plan
+already gives, so each was fixed at its own site and recorded in §0.8 rather than becoming a premise.
 
 ---
 
@@ -1949,11 +2079,29 @@ columns are `id`, `instrument`, `signal_type`, `directive_bias`, `run_start` and
 ⚠️ **Run this from PowerShell only.** Under Git Bash the container path `/tmp/lag.sql` is rewritten
 and psql answers "No such file or directory", which looks like the `cp` failed when it did not.
 
+⚠️ **A SUCCESSFUL `docker compose cp` renders as a RED ERROR BLOCK in this harness, and it is not a
+failure. Rev 4's RB4, measured on this host 2026-09-09.** `cp` writes its two progress lines to
+**stderr**, and PowerShell wraps any native-command stderr in a `NativeCommandError` record, so a
+copy that worked prints something shaped like this in red:
+
+```
+booksmart-timescaledb-1 Copying scripts/sql/signal_directive_lag.sql to booksmart-timescaledb-1:/tmp/lag.sql
+booksmart-timescaledb-1 Copied scripts/sql/signal_directive_lag.sql to booksmart-timescaledb-1:/tmp/lag.sql
+```
+
+🔑 **Read the last word, not the colour.** `Copied` is the success line and it is the one that
+matters; the exit code is **0**. If you stop here and report the copy as failed, the whole of step 0b
+and step 8's verify are lost to a formatting artifact. `docker compose cp` appears **exactly twice**
+in this plan, here and in step 8's verify, and both are this shape. The §5.4 probes use an inline
+`psql -c` and copy nothing.
+
 **0c. Run the falsifier for O4-2's bound.**
 
 ```powershell
 $rows = Import-Csv "$env:TEMP\lag-before.csv"
+Write-Output ("has_mins_since_flip = " + (@($rows[0].PSObject.Properties.Name) -contains 'mins_since_flip'))
 $band = @($rows | Where-Object {
+    $null -ne $_.mins_since_flip -and
     $_.mins_since_flip -ne '' -and
     [double]$_.mins_since_flip -gt 10.0 -and
     [double]$_.mins_since_flip -le 11.0
@@ -1962,7 +2110,11 @@ Write-Output ("falsifier_band_rows = " + $band.Count)
 $band | ForEach-Object { "  id={0}  instrument={1}  mins_since_flip={2}" -f $_.id, $_.instrument, $_.mins_since_flip }
 ```
 
-**Expected: `falsifier_band_rows = 0` and no rows listed under it.** The CSV reports minutes rounded
+**Expected: `has_mins_since_flip = True`, then `falsifier_band_rows = 0` and no rows listed under
+it.** ⛔ **Read the first line first.** A missing column reads as `$null` in PowerShell, `[double]$null`
+is `0.0`, and `0.0` fails the `> 10.0` test, so an absent column empties this band **by accident** and
+prints the pass value. That is rev 4's RB6, measured at step 8 where the same shape returned a clean
+falsifier over a CSV that had no such column at all. The CSV reports minutes rounded
 to one decimal, so this band is seconds `[603, 663)`; it over-covers the `[603, 660)` the bound cares
 about by at most three seconds, and over-covering is the safe direction for a falsifier.
 
@@ -2806,12 +2958,26 @@ drift it exists to catch.
 entries use. ⚠️ `docs/` is gitignored, so check whether this path is already un-ignored:
 
 ```powershell
-git check-ignore -v docs/golden-config-provenance.md
+$rule = @(git check-ignore -v docs/golden-config-provenance.md)
+Write-Output ("check_ignore_exit = " + $LASTEXITCODE)
+Write-Output ("ignore_rules = " + $rule.Count)
+$rule | ForEach-Object { Write-Output ("  " + $_) }
+Write-Output ("tracked_by_git = " + @(git ls-files docs/golden-config-provenance.md).Count)
 ```
 
-If it prints a rule, the file is invisible to git and the entry needs a `!docs/golden-config-provenance.md`
-line in `.gitignore` to be committed. If it prints nothing, the file is tracked and nothing else is
+If `ignore_rules` is 1 or more, the file is invisible to git and the entry needs a
+`!docs/golden-config-provenance.md` line in `.gitignore` to be committed. If it is 0, nothing else is
 needed.
+
+⚠️ **The bare `git check-ignore -v` was rev 4's own RB1, found by running it.** It answers "not
+ignored" with **no output at all**, so its pass is byte-identical to a dead shell (§0.1 item 3) and to
+a command that never executed. Measured on this host 2026-09-09: on a path that is not ignored it
+printed nothing and exited **1**, and `git ls-files` confirmed independently that the file is tracked,
+so the answer was right and unreadable at the same time. The three labelled lines above are the fix.
+`check_ignore_exit = 1` with `ignore_rules = 0` is the good case; `= 0` with one or more rules is the
+un-ignore case; nothing printed at all is neither, and means the shell is dead. `tracked_by_git` is
+the impossible-empty companion AGENTS.md asks for: it answers 0 or 1 whatever git thinks about
+ignoring.
 
 **4f. `src/booksmart/websocket/serializers.py`:** add three strings to `_PASSTHROUGH_KEYS`:
 
@@ -3590,7 +3756,16 @@ only one of them is a kill.** Measured on this host 2026-09-09:
 | `1 failed`, and the failing test is the one you named | **1** | ✅ **KILL.** This is the only passing outcome |
 | `1 passed` | 0 | ⛔ **SURVIVING MUTANT. STOP (S5).** Report it with the output; do not weaken the mutant |
 | `Interrupted: <k> errors during collection`, or the word `error` in the summary | **2** | ⛔ **NOT A KILL, and nothing was measured.** The module did not import. The usual cause is a missing `PYTHONPATH`; the second is that your mutant is not valid Python. Fix the run and repeat the mutant |
+| `ERROR: file or directory not found: <path>`, then `no tests ran in 0.0Ns` | **4** | ⛔ **NOT A KILL, and nothing was measured.** The path does not exist. You are running a step before the step that creates its files, or you mistyped the node id. **Do not read `no tests ran` as a pass** |
 | nothing at all | (blank) | ⛔ dead shell (§0.1 item 3). Re-run in the other shell before believing anything |
+
+⚠️ **The FOURTH row is rev 4's RB5 and it was found by running this plan's own blocks, not by reading
+them.** Pytest's "file or directory not found" is exit **4**, not 2, and its summary line is `no
+tests ran`, which is the friendliest-looking output in the whole table. Measured on this host
+2026-09-09 while sweeping the plan's blocks: three of them name test files that a later step creates,
+and every one printed `no tests ran` at exit 4. **The two words that matter are `no tests`, and they
+are the opposite of a pass.** This table is the authority for every `pytest_exit` line in this plan,
+so read four codes here rather than three: 0, 1, 2 and 4.
 
 ⚠️ **The third row is the reason this step was rewritten in rev 4, and it is worth understanding
 rather than obeying.** Rev 3 said only "confirm it fails" with no command and no expected output. A
@@ -3839,8 +4014,13 @@ Write-Output ("shared_ids = " + $shared.Count)
 Write-Output ("added_ids = " + $added.Count)
 Write-Output ("run_start_changed = " + $changed.Count)
 $changed | ForEach-Object { "  id={0}  before={1}  after={2}" -f $_.id, $map[$_.id], $_.run_start }
-Write-Output ("rule_class_present = " + @($after | Where-Object { $_.rule_class -ne '' }).Count)
+$cols = @($after[0].PSObject.Properties.Name)
+Write-Output ("after_columns = " + ($cols -join ','))
+Write-Output ("has_seconds_since_flip = " + ($cols -contains 'seconds_since_flip'))
+Write-Output ("has_rule_class = " + ($cols -contains 'rule_class'))
+Write-Output ("rule_class_present = " + @($after | Where-Object { $null -ne $_.rule_class -and $_.rule_class -ne '' }).Count)
 $band = @($after | Where-Object {
+    $null -ne $_.seconds_since_flip -and
     $_.seconds_since_flip -ne '' -and
     [double]$_.seconds_since_flip -ge 603.0 -and
     [double]$_.seconds_since_flip -lt 660.0
@@ -3857,9 +4037,36 @@ Expected:
 | `rows_after` | **greater than or equal to** `rows_before` | the new SQL's LEFT joins can only add rows, never drop them |
 | `shared_ids` | equal to `rows_before` | every id the old SQL attached is still attached |
 | `added_ids` | `rows_after` minus `rows_before` | the signals the old INNER joins silently dropped. **A non-zero value here is the change working**, not a fault |
+| `after_columns` | must contain `seconds_since_flip` and `rule_class` | 8a's rewrite is what adds them. See the warning below |
+| `has_seconds_since_flip` | **`True`** | ⛔ if `False`, 8a did not take. **Do not read the two counts below**; they are meaningless and one of them reads as a pass |
+| `has_rule_class` | **`True`** | same |
 | `run_start_changed` | **`0`**, with no ids listed under it | ⛔ **STOP S6** if it is not 0 |
 | `rule_class_present` | **`0`** | nothing is deployed yet, so no row can carry a rule verdict |
 | `falsifier_band_rows` | **`0`**, with no ids listed under it | ⛔ **STOP S1**, arriving late |
+
+⛔ **The two `has_` lines and the two `$null -ne` guards are rev 4's RB6, and it was found by running
+this block against a tree where 8a had not been applied yet.** In PowerShell, reading a property that
+does not exist on a `PSCustomObject` returns `$null`, and **`$null -ne ''` is `$true`**. So on a CSV
+missing these two columns, rev 3's form of this block scored **every row as carrying a rule verdict**
+and then reported the falsifier as clean. Measured on this host 2026-09-09 against the unmodified
+SQL, whose six columns are `id,instrument,signal_type,directive_bias,run_start,mins_since_flip`:
+
+| line | rev 3's form printed | truth |
+|---|---|---|
+| `rule_class_present` | **192** against an expected 0 | the column does not exist; nothing carries a verdict |
+| `falsifier_band_rows` | **0**, the PASS value | the column does not exist; `[double]$null` is `0.0`, which fails `>= 603`, so the band empties by accident |
+
+🔑 **The second row is the dangerous one and it is why this is a finding rather than a note.**
+`falsifier_band_rows` is success criterion 3's falsifier. Its pass is `0`, and a missing column
+produces `0`, so **the one gate that can refuse the whole task reports clean when it is measuring
+nothing at all.** That is the same false-clean direction as ruff without `--no-cache` and as a dead
+shell, both of which this plan defends against elsewhere.
+
+⚠️ **And this is the SAME defect as adjudication item 10, one line below the line that fixed it.**
+Item 10 replaced `$map[$_.id] -ne $_.run_start` with a `ContainsKey` test for exactly this reason: a
+hashtable miss returns `$null` and `$null -ne '<anything>'` is `$true`. Rev 2 fixed the hashtable
+lookup and left the two property reads directly beneath it. **Whenever you compare a PowerShell
+property or lookup against `''`, ask what an absent one returns first.**
 
 ⚠️ **`$changed` is computed over `$shared` and not over `$after`, and that is the whole of
 adjudication item 10.** Rev 2 compared `$map[$_.id] -ne $_.run_start` across every row of `$after`.
@@ -4053,13 +4260,27 @@ runs step 13 on the day of the deploy, and its "expected" numbers are not a gate
 **11a. Pre-deploy, three reads and none of them optional:**
 
 ```powershell
-(Get-Item .env.prod).LastWriteTimeUtc
-docker inspect booksmart-booksmart-1 --format '{{.Created}}|{{.State.StartedAt}}'
-docker image inspect booksmart-booksmart --format '{{.Created}}'
+$envWrite = (Get-Item .env.prod).LastWriteTimeUtc
+Write-Output ("env_prod_written = " + $envWrite.ToString("o"))
+$created = [datetime]::Parse((docker inspect booksmart-booksmart-1 --format '{{.Created}}')).ToUniversalTime()
+Write-Output ("container_created = " + $created.ToString("o"))
+Write-Output ("container_started = " + (docker inspect booksmart-booksmart-1 --format '{{.State.StartedAt}}'))
+Write-Output ("image_created = " + (docker image inspect booksmart-booksmart --format '{{.Created}}'))
+Write-Output ("env_prod_is_older_than_container = " + ($envWrite -lt $created))
 ```
 
-Expected: three timestamps, and the check is a comparison rather than a value, so read them in this
-order. **1.** `.env.prod`'s `LastWriteTimeUtc` is **earlier** than the container's `Created`. **2.**
+⚠️ **Write the first line as `$envWrite = ...` and print it with `.ToString("o")`, which is rev 4's
+RB7.** A bare `(Get-Item .env.prod).LastWriteTimeUtc` at the head of a block is not a timestamp on
+this host: PowerShell 5.1 formats the first `DateTime` in a pipeline as a **14-line property table**
+(`Date`, `Day`, `DayOfWeek`, `DayOfYear`, `Hour`, `Kind`, ... `DateTime`), so the answer the whole
+step turns on arrives buried in a wall of fields with no label, and the two `docker` stamps that
+follow it are bare ISO strings in a different format again. Measured here 2026-09-09. The comparison
+is then done by eye across three incompatible renderings, under deploy pressure. The
+`env_prod_is_older_than_container` line does it in code instead and prints `True` or `False`.
+
+Expected: four labelled timestamps, then `env_prod_is_older_than_container = True`, and the check is a
+comparison rather than a value, so read them in this order. **1.** `.env.prod`'s write time is
+**earlier** than the container's `Created`. **2.**
 `Created` and `StartedAt` are two different answers and the gap between them matters: a container
 started long after it was created has been restarted, which activates `config/` and `skills/` while
 leaving the create-time environment untouched. **3.** the image's `Created` says which side of the
@@ -4075,6 +4296,32 @@ edit. ⚠️ **Run it only over services that declare `env_file`.** `timescaledb
 they are guaranteed to look staged and are a false positive by construction. ⚠️ **If the write time
 is LATER, stop and diff before deploying**: something is staged, it is not yours, and it fires in
 full on the recreate this step is about to perform. Names only, never values.
+
+⛔ **AS OF 2026-09-09 THE WRITE TIME IS LATER, SO THE CHEAP DISCRIMINATOR DOES NOT CLEAR THIS STACK,
+AND THE FULL DIFF HAS ALREADY BEEN RUN. Read this before you re-derive it.** `.env.prod` was written
+`2026-09-08T20:02:37Z`; the five containers whose services declare `env_file` were created
+`2026-09-07T06:29:10Z` to `:11Z`. So something IS staged and step 11's recreate will fire it. The
+refuting query is the name-and-fingerprint comparison D340 prescribes, over those five services only,
+with the compose `$$` collapse applied and every hit cleared against the service's own `environment:`
+block. Run on this host 2026-09-09 over 82 keys, names and booleans only:
+
+| result | value |
+|---|---|
+| keys absent from every container | **1**, `JOURNAL_SERVER_TIMEZONE` |
+| keys whose fingerprint differs and is NOT pinned by compose | **0** on all five services |
+| keys whose fingerprint differs and IS pinned by compose | 6, 6, 6, 6 and 4 — `DATABASE_URL`, `NATS_URL`, `WS_AUTH_ENABLED`, `WS_AUTH_SECRET`, `WS_AUTH_PASSPHRASE_HASH` and the three `*_TELEGRAM_BOT_TOKEN` keys, all permanent by design |
+
+✅ **So exactly one key is staged, it is an ADDITION rather than a change, and it is benign.**
+`JOURNAL_SERVER_TIMEZONE=Europe/Athens` is the MT5 trade-journal work (D536) from another session,
+read only by `src/booksmart/journal/`, and it changes nothing this plan touches. It lands on this
+deploy. Two other sessions reached the same answer independently and recorded it, at
+`tasks/stack-down-2026-09-09.md:52-60` and `tasks/gc-oi-dark-2026-09-08.md:202`; that file's own
+ruling is "it is benign and additive, so there is no reason to force a recreate for it; it lands on
+the next deploy."
+
+⚠️ **Re-run the comparison at step 11 anyway rather than quoting this table.** Three sessions share
+this working tree and any of them can append another key between now and the deploy, which is exactly
+how this one arrived. What the table saves you is the derivation, not the measurement.
 
 Then derive the deploy manifest with the Dockerfile-derived path list from AGENTS.md, not a
 transcribed one, and read it beside the mounted-payload clocks: this rule ships in `src/` and
@@ -4136,11 +4383,29 @@ Four criteria, and the third is the one adjudication item 6 added:
 4. The log carries the withheld line:
 
 ```powershell
-docker compose -p booksmart logs --tail 400 booksmart | Select-String "First-loop re-emission"
+$log = @(docker compose -p booksmart logs --tail 400 booksmart)
+Write-Output ("log_lines_read = " + $log.Count)
+Write-Output ("newest_line = " + $log[-1])
+$hits = @($log | Select-String "First-loop re-emission")
+Write-Output ("first_loop_log_lines = " + $hits.Count)
+$hits | ForEach-Object { Write-Output ("  " + $_.Line) }
 ```
 
+Expected: `log_lines_read` greater than 0, a `newest_line` whose timestamp is near now, and
+`first_loop_log_lines` of **1 or more** with the matching lines printed under it.
+
 ⚠️ **Start at `--tail 400` and check the newest timestamp is near now before widening.** Asking for
-more lines than the current log file holds silently returns only the rotated file.
+more lines than the current log file holds silently returns only the rotated file. `newest_line` is
+what makes that check possible without a second command.
+
+⛔ **`log_lines_read` is rev 4's RB3 and it is not decoration: without it, "the rule never fired" and
+"the pipe returned nothing" are the same output.** Measured on this host 2026-09-09, the bare
+`Select-String` form of this line returned **empty**, and the only way to tell which of the two had
+happened was to run the pipeline again without the filter, which returned **400 lines**. That second
+run is now the first line of the block. A `docker compose logs --tail 400` on a running service
+cannot legitimately return zero lines, so it is an impossible-empty check in AGENTS.md's sense; read
+it before anything under it. **Here a zero `first_loop_log_lines` is the FAILURE**, which is the
+opposite of §5.4 route 1 check 4, where the same zero is the pass. Do not carry a habit between them.
 
 ⛔ **A `first` row with a thread message, a `repeat` row without one, or an all-`unknown` column is a
 defect and `diagnose` binds**: Phase 0 is one grep over `tasks/` and `docs/` for the symptom's own
@@ -4379,15 +4644,42 @@ docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml --env-fi
 foreach ($c in @("booksmart-booksmart-1","booksmart-booksmart-es-1","booksmart-booksmart-nq-1")) {
   Write-Output ($c + " = " + (docker inspect $c --format '{{.Created}}|{{.State.Status}}'))
 }
-(docker inspect booksmart-booksmart-1 | ConvertFrom-Json).Config.Env | Where-Object { $_ -like 'AI_SUPPRESS_FIRST_LOOP*' }
-docker compose -p booksmart logs --tail 400 booksmart | Select-String "First-loop re-emission"
+$flag = @((docker inspect booksmart-booksmart-1 | ConvertFrom-Json).Config.Env |
+  Where-Object { $_ -like 'AI_SUPPRESS_FIRST_LOOP*' })
+Write-Output ("suppress_env_lines = " + $flag.Count)
+Write-Output ("suppress_is_false = " + [bool]@($flag | Where-Object { $_ -eq 'AI_SUPPRESS_FIRST_LOOP_DELIVERY=false' }).Count)
+$log = @(docker compose -p booksmart logs --tail 400 booksmart)
+Write-Output ("log_lines_read = " + $log.Count)
+$hits = @($log | Select-String "First-loop re-emission")
+Write-Output ("first_loop_log_lines = " + $hits.Count)
+$hits | ForEach-Object { Write-Output ("  " + $_.Line) }
 ```
 
 | check | expected |
 |---|---|
 | `Created` on all three | a stamp from the last few minutes, and `running`. A `Created` older than the recreate means the command did not do what you think it did |
-| the env line | exactly `AI_SUPPRESS_FIRST_LOOP_DELIVERY=false`. **Nothing at all** means the recreate ran before the operator's edit landed, and the rule is still on |
-| the log grep | **no new** `First-loop re-emission` line after the recreate. Older lines above the recreate are history, so read the timestamps rather than the count |
+| `suppress_env_lines` | **`1`**. `0` means the recreate ran before the operator's edit landed and the rule is still on |
+| `suppress_is_false` | **`True`**. `False` with a count of 1 means the key is set to something else |
+| `log_lines_read` | **greater than 0**, always. This is the control, and it is the only line here whose empty answer is impossible |
+| `first_loop_log_lines` | **no NEW** line stamped after the recreate. Older lines above the recreate are history, so read the timestamps printed under the count rather than the count itself |
+
+⛔ **Rev 3's form of this block was two bare pipelines and both of them passed on silence. Rev 4's
+RB2 and RB3, and they were found by RUNNING it: on this host, on 2026-09-09, before any deploy, both
+printed nothing at all.** They are two different failures that happen to look identical.
+
+**RB2, the env line, is F7 again in a second place.** Step 11b's verify had the identical
+`Where-Object` with no `.Count`, rev 4 fixed it there, and this copy was left. Its pass was empty
+output, so a dead shell, a stopped daemon, a renamed container and one typo in the wildcard all
+printed exactly nothing — and rev 3's table then read that nothing as a **specific diagnosis**, "the
+recreate ran before the operator's edit landed". Asserting a cause from a signal with five causes is
+worse than reporting no answer.
+
+**RB3, the log grep, is the more dangerous half, because here EMPTY IS THE PASS.** This is a rollback
+check: the whole point is that no new `First-loop re-emission` line appears, so the good answer and
+the dead shell are byte-identical, and there is no exit code to separate them. `log_lines_read` is
+the fix and it is the cheapest possible one: a `docker compose logs --tail 400` on a running service
+**cannot** legitimately return zero lines, so it is an impossible-empty check in AGENTS.md's sense.
+Read it FIRST. If it is 0 or blank, nothing below it means anything, whatever it says.
 
 **5. And confirm at the row, after the next directive flip on any product**, because the env var
 proves what the process was given rather than what it does:
