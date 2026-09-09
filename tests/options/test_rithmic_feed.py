@@ -208,10 +208,12 @@ class TestMonthlyOptionPolicy:
     def test_default_products_monthly_only(self):
         assert DEFAULT_GC_OPTION_PRODUCTS == ["OG"]
 
-    def test_resolve_option_expiration_uses_third_friday(self):
+    def test_resolve_option_expiration_uses_the_og_termination_rule(self):
+        """OGJ6 terminates 2026-03-26. The third Friday of April is 2026-04-17,
+        22 days late, and is what this returned until the OG rule landed."""
         expiration = resolve_option_expiration(month=4, year_digit=6, as_of=date(2026, 1, 1))
-        assert expiration == get_third_friday(2026, 4)
-        assert expiration == date(2026, 4, 17)
+        assert expiration == date(2026, 3, 26)
+        assert expiration != get_third_friday(2026, 4)
 
     def test_adv_fetcher_uses_shared_monthly_parser(self):
         from booksmart.options.uoa.adv_fetcher import ADVFetcher
