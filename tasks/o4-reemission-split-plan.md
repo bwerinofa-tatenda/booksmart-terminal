@@ -194,8 +194,18 @@ REV 4 ITEMS: ⏳ **IN PROGRESS. Every box below is a finding from
              examined and deliberately not actioned gets its own note under the box,
              because rev 3 was rejected partly for closure labels that could not be
              checked.
-             [ ] F8  BLOCKER step 10's `Dnnn` allocator: read the MAXIMUM, not the tail
-             [ ] F9  BLOCKER step 1's `python -c`: swap the quote classes
+             [x] F8  BLOCKER step 10's `Dnnn` allocator: read the MAXIMUM, not the tail
+                             REPLACED with an `-AllMatches` maximum behind two labelled
+                             `Write-Output` lines, plus the mechanism (position and
+                             magnitude are unrelated in that file) and the collision it
+                             would have manufactured. RUN as written: `d_mentions = 571`,
+                             `highest_existing = 549`, so the next free number is D550
+             [x] F9  BLOCKER step 1's `python -c`: swap the quote classes
+                             Double outside, single inside, with a do-not-swap-back note
+                             carrying the real `SyntaxError` and why it reads as the
+                             implementer's own fault. RUN as written from a `.ps1`:
+                             `defs 0 calls 0` at exit 0, which is the correct
+                             PRE-step-1 answer
              [ ] F3  MAJOR   step 7's mutation pass: give it a command, `PYTHONPATH`,
                              and an expected output separating a kill from a
                              collection error; make the killer column resolvable
@@ -2009,7 +2019,7 @@ Write-Output ("specialist_live_true = " + @(Select-String -Path src\booksmart\ma
 Write-Output ("delivery_fn = " + @(Select-String -Path src\booksmart\main.py -Pattern "_persist_and_deliver_live_signal").Count)
 Write-Output ("save_signal_import = " + @(Select-String -Path src\booksmart\main.py -Pattern "import save_signal as _save_signal").Count)
 Write-Output ("save_signal_total = " + @(Select-String -Path src\booksmart\main.py -Pattern "_save_signal").Count)
-python -c 'import ast; t=ast.parse(open("src/booksmart/main.py",encoding="utf-8").read()); d=[n for n in t.body if isinstance(n,(ast.AsyncFunctionDef,ast.FunctionDef)) and n.name=="_persist_and_deliver_live_signal"]; c=[n for n in ast.walk(t) if isinstance(n,ast.Call) and getattr(n.func,"id","")=="_persist_and_deliver_live_signal"]; print("defs",len(d),"calls",len(c))'
+python -c "import ast; t=ast.parse(open('src/booksmart/main.py',encoding='utf-8').read()); d=[n for n in t.body if isinstance(n,(ast.AsyncFunctionDef,ast.FunctionDef)) and n.name=='_persist_and_deliver_live_signal']; c=[n for n in ast.walk(t) if isinstance(n,ast.Call) and getattr(n.func,'id','')=='_persist_and_deliver_live_signal']; print('defs',len(d),'calls',len(c))"
 python -m ruff check --no-cache src
 $env:PYTHONPATH="src"; python -m pytest tests -q
 ```
@@ -2028,6 +2038,24 @@ edit rather than yours: name it in the report and do not stage it.
 stay that way.** A bare `@(...).Count` prints a naked number, and this plan has trained you to read
 an empty line as a dead shell; the label means an empty line is unambiguous, because the label prints
 whatever the count is.
+
+⛔ **The `python -c` line has DOUBLE quotes outside and SINGLE quotes inside, and that is not a
+style choice. Do not swap them back.** Windows PowerShell 5.1 strips the embedded double quotes out
+of a single-quoted argument before handing it to a native executable, so rev 3's form
+(`python -c '...open("...")...'`) reached `python` with every `"` removed and died at exit 1 on:
+
+```
+  File "<string>", line 1
+    import ast; t=ast.parse(open(src/booksmart/main.py,encoding=utf-8).read()); ...
+SyntaxError: unterminated string literal (detected at line 1)
+```
+
+🔑 **Read that error before you act on it, because it is designed to mislead you.** It is a **Python**
+`SyntaxError` and it names `src/booksmart/main.py`, which is the file you just edited. Nothing in it
+mentions PowerShell or quoting. The wrong conclusion is *my extraction broke the module*, and undoing
+a correct 29-line move is a much worse outcome than the error itself. If you ever see this, the file
+is fine and the command line is not: `python --% -c "..."` also works. There is no `$` in this
+snippet, so nothing interpolates. Measured on this host 2026-09-09, both directions.
 
 ⚠️ **`python -m ruff check --no-cache src` is in this block for one reason: it is the gate 1c
 exists to satisfy, and without it the first place you learn 1c was skipped is the `git commit`.**
@@ -3738,12 +3766,36 @@ refusal appears when you commit, not here. If the hook refuses:
 
 ### Step 10. Record the decision.
 
-Allocate the next `Dnnn` by grepping `docs/work-inventory.md` for the highest existing number,
+Allocate the next `Dnnn` by reading `docs/work-inventory.md` for the highest existing number,
 **immediately before the edit and nowhere else**:
 
 ```powershell
-Select-String -Path docs\work-inventory.md -Pattern '\*\*D\d+\*\*' | Select-Object -Last 5
+$n = Select-String -Path docs\work-inventory.md -Pattern '\*\*D(\d+)\*\*' -AllMatches |
+     ForEach-Object { $_.Matches } | ForEach-Object { [int]$_.Groups[1].Value }
+Write-Output ("d_mentions = " + $n.Count)
+Write-Output ("highest_existing = " + ($n | Measure-Object -Maximum).Maximum)
 ```
+
+Expected: `d_mentions` in the high hundreds and `highest_existing` at least **549**, which is what
+this file held on 2026-09-09. **Take the next number after `highest_existing`.** Two lines that are
+not decoration: if `d_mentions` comes back empty or `0` the shell is dead or the path is wrong, and
+`highest_existing` is then blank rather than low, which is the STOP; and the number only ever goes
+up, so a `highest_existing` **below** 549 means you are not reading the file this plan means.
+
+⚠️ **Do NOT take the tail of the matches, which is what rev 3 told you to do and is why this step
+was rewritten.** Rev 3's command was
+`Select-String ... -Pattern '\*\*D\d+\*\*' | Select-Object -Last 5`, and `-Last 5` takes the last
+five matches in **file position**, not the five highest numbers. Measured on this file 2026-09-09,
+it returns `D453, D117, D119, D120, D126`, so the highest number visible to you is **453** and you
+allocate **D454**. `**D454**` already exists, at `docs/work-inventory.md:483`.
+
+🔑 **The mechanism, so the fix is not folklore: in this file position and magnitude are unrelated.**
+It is about 3,435 lines, the allocator table ends near `:576`, and everything after it is narrative
+that **cites** older decisions. So the last five `**Dnnn**` occurrences sit roughly 2,450 lines past
+the last allocation and are citations. ⛔ **A collision here is not recoverable.** `AGENTS.md` is
+explicit that renumbering a shipped decision breaks every reference to it, so the duplicates already
+in that file "are a known defect in the record, not a cleanup task". This step would have
+manufactured one by instruction.
 
 The row carries: all **fifteen** decisions in a paragraph each (O4-1 through O4-13, plus O4-6b and
 O4-8b), **including the rejected alternatives and all sixteen R-rows**, D517 named as the adoption
