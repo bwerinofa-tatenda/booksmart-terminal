@@ -31,7 +31,8 @@ DONE:
   - revision 5 part 3: STEP 3 REWRITTEN, closing blocker 3. The step contradicted itself within ten lines, giving every block a share of total open interest while forbidding the 0DTE share nine lines later, and step 6 said a third thing again. Resolved by making 1.3 STRUCTURAL: no block carries oi_share at all, the 0DTE block's total_open_interest is None with a reason, and oi_share exists once on `largest`, whose candidate set is DTE>=1 only. Three independent reasons the forbidden number cannot exist, none of them a runtime check. That also repairs the equivalent mutant leg A' found: "expose the 0DTE OI share" killed nothing because the old spec already required it, and it is replaced by letting 0DTE into the `largest` candidate set. Tests 5b and 7 added for the denominator and the all-0DTE boundary, and 5b asserts the VALUE because both denominators pick the same block. Test 3 pinned to positive-volume fixtures so it stops disagreeing with test 4 about what a share is.
   - revision 5 part 4: STEP 6 REWRITTEN, closing blockers 4, 5, 10 and 11 plus leg A''s 52/22/68 reconciliation. Blocker 4: revision 4 put the baseline read inside _run_pipeline_blocking, whose docstring at engine.py:1202 forbids the async repository; the step now SPLITS into a loop-side async loader on OptionsEngine beside _load_oi_shift and a pure derivation in expiration_ledger.py that receives the rows as a value, with both call sites threading it exactly as oi_shift is threaded, and test 8 plus mutant 6 pin the boundary by producing a coroutine where a float is asserted. Blocker 5: `rank` and the gamma ratio now EXIST as fields, with the design's own definitions (design-fable.md:79 and :129) and four tests; there is deliberately no `provisional` boolean, because a populated gamma ratio is provisional by construction and a flag that is always True with its subject carries nothing. Blocker 10: 6.1 now carries the QUERY, re-run against production 2026-09-09, and its totals reconcile by construction (64 sessions, 52 eligible, 12 ineligible; 69 session days in history). Blocker 11: the baseline unit is the EXPIRATION DATETIME, not (date, root), because P16 says root is unrecoverable from options_strike_data, so both sides of the ratio are summed at that level and test 13 pins it; criterion 7's instrument moves off "checkable over stored history" (false at close, since 0046 arrives empty and step 4 forbids a backfill) onto tests over a fixture CAPTURED from 6.1's query. Measurements neither leg made: revision 4's "any threshold between 2 and 159" is refuted (the safe range is 2 to 120, P49), and the twelve ineligible sessions are two populations rather than one, three of them full chains with zero volume including TODAY, which is the P17 gap still running (P48). Premises P47-P54 added; P39 marked superseded rather than overwritten.
   - revision 5 part 5: STEPS 8 AND 9 REWRITTEN, closing blocker 6, plus leg A''s missing-anchor item and the whole of 1.2's "each line names the command" audit. Blocker 6's SYMPTOM is in step 9 and both legs found it there, but its CAUSE is in step 8: step 7's gate produces ONE absent thing, and step 8's field table flattened it into three independent nullable scalars, after which step 9 muting on `largest_matches_rule is False` renders the line on the low-coverage session this whole gate exists for, with an unknown expiration and an unknown share. Fixed structurally rather than with a second guard: `LargestBlockFacts` is an optional frozen group whose three fields are all NON-optional, so a half-populated BLOCK has no shape to be rendered from, and step 9's rule is now `facts.largest is not None and facts.largest.matches_rule`. Step 8 tests 6 and 7 and step 9 test 7 pin the two ways `largest` goes missing, and the blocker-6 mutant is the pair: weakening the condition to a truthiness test fails test 7 while test 5 still passes, which is exactly the state revisions 1 to 4 specified. Step 9 also gains the ANCHOR it never had (`_build_digest`, at the `action = "## ACTION WINDOW"` assignment, before the five-section join) and, twelve lines below it, the pattern to copy: `:1060-1074` already renders CAUTION from an optional group under a totality comment, and `test_caution_line_omitted_when_name_none` is the existing test of the same assertion in the same file. `CalendarNext` itself is the flattened shape to AVOID, all three fields optional with a three-part guard compensating, so the file carries both the precedent and the mistake twelve lines apart. 1.2 audited against its own rule: criteria 3, 5, 8, 9 and 10 given deciding commands, and criterion 6 found to have blocker 11's shape one criterion over, since the envelope arrives empty at close and the narrative flag is off by default, so step 12 gains tests 5 and 6 (a DIGIT driven through the accept path, and the recorded state against the directive's) plus two mutants, and step 12's "nearest existing staging test" is named. Premises P55-P57a added.
-NEXT: WRITE REVISION 5 against the 14 blockers in tasks/mech-calendar-plan-review-2-adjudication-2026-09-08.md, entry point its blocker table. Steps 1, 2 and 3 are REWRITTEN, not annotated: revision 4 corrected the premises around them while leaving the step text byte-identical to revision 3, which is the failure this gate exists to catch and it happened twice in one document (see blocker 14). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
+  - revision 5 part 6: STEPS 10 AND 11 REWRITTEN, closing blockers 7 and 8, with D539 allocated for the deferral blocker 8 uncovered. Blocker 7: `MechDirective` has sixteen fields and none of them is `state`, so 10.2's check 3 and criterion 6 could not be written as revision 4 wrote them. Resolved by binding the model's enum to `regime`, the directive's own closed six-value vocabulary at `_PRIMARY_SENTENCE`, and exporting `PRIMARY_REGIMES = tuple(_PRIMARY_SENTENCE)` rather than ADDING a field, because a seventeenth field moves the count step 9 test 4 and criterion 5 both pin. The step forbids the tautological test explicitly, since `PRIMARY_REGIMES == tuple(_PRIMARY_SENTENCE)` asserts only that `tuple()` works and a weak implementer writes it by default. Blocker 8, which both legs executed independently: accepted prose DISPLACES the parsed directive, because `parse_brief_directive` takes the FIRST block. Measured here with a probe RUN rather than described. A directive block injected ahead of the real one wins outright, carries `nan` through a bare `float()`, and contains NO DIGIT, so the digit scan cannot see it; a PARTIAL injected block is cheaper still, since it sets `malformed=True` and every consumer treats that exactly like a missing directive, which is WAIT. Closed at two seams rather than one, because a guard makes a failure loud at one point and an invariant makes the guard unremovable: 10.2 gains check 0, which REJECTS and never strips prose matching `<\s*/?\s*brief_directive` case-insensitively, with the reject reason naming the delimiter; and step 11 gains test 8, a round trip asserting the DELIVERED artefact parses back to the mech directive. Step 11's placement box records that prose-then-block is the vulnerable order and why it is kept anyway. Step 10 mutants 5 to 7, step 11's count corrected from "six" (which listed seven) to eight, with a sixth mutant that skips check 0 alone and is killed by test 8 and by nothing in step 10. The three parser defects the probe found are PRE-EXISTING on today's `llm` brief mode, are recorded with their probe output as **D539**, and are prohibited from this plan at 4.1 item 6. Premises P58-P62a added.
+NEXT: CONTINUE REVISION 5. Blockers 1 to 8, 10, 11 and 14 are CLOSED, in parts 1 to 6 above. REMAINING: blocker 9 (criterion 5's oracle: there is no golden MechDirective at df7beb31, so "field identity" names no instrument), blocker 12 (the JSONB wire contracts, where repository.py:181 is a NAMED PROJECTION so a key added to the engine result does not round-trip), and blocker 13 (migration safety and the DATABASE_URL verify line). Then the solo items neither blocker table carries: leg A''s "AM SETTLED has no step producing its inputs"; leg B's M2 (root and date extraction across three products, and OptionQuote has neither a root nor a contract-month field), M6 (no timeout on the narrative await), the ASCII-only digit scan, and minor 3 (2026-09-08 is a Tuesday). Before the revision closes, run the check both legs reached for unprompted and neither revision has run on itself: diff the new revision against a88d3f22 and confirm every accepted finding's STEP moved, not only its premise row. Also re-derive P21 from tasks/gc-oi-dark-2026-09-08.md rather than from revision 4's text, since the GC open-interest cause has moved substantially since; that changes no blocker.
 SUPERSEDED, kept for the citation trail: THE SECOND REVIEW GATE IS A TWO-LEG COUNCIL, both reading a88d3f22 (findings cite line numbers against THAT revision, so resolve one with `git show a88d3f22:tasks/mech-calendar-plan-2026-09-08.md`, never against the working copy, which has moved). LEG B RETURNED: Codex gpt-6-astra at xhigh, 67 KB at tasks/mech-calendar-plan-review-2-codex-2026-09-08.md, committed 055c1857; note its shell exited 1 and the report was complete anyway, so an exit code is not evidence about a report. LEG A WAS LOST to the fable session rate limit after writing only its STATUS stub, committed at the same sha as the record of the loss. LEG A' IS RUNNING, dispatched 2026-09-09: agent opus-reviewer at max (fable-* needs the operator's word per tasks/operator-rulings.md 2026-09-08; opus-* does not, and the operator authorised opus max for this substitution), REPORT PATH tasks/mech-calendar-plan-review-2-opus-2026-09-08.md, dispatched BLIND to leg B's committed report. SCOPE for both: did B1-B9 and M1-M10 actually land in the NORMATIVE text rather than only in a warning box beside it; new defects from the renumber and the step swap; the never-reviewed new material (step 6, 10.1, 10.2, 11.1, the ten success criteria, premises P17a-c, P18a, P20a-b, P28a, P29a, P34-P39a); implementability by a weak model step by step; a full audit of the premises table with its own commands; and what the plan does not say, including the two migrations against a live volume. DID IT LEAVE ANYTHING BEHIND: `ls tasks/mech-calendar-plan-review-2-opus-2026-09-08.md`. If that path is empty the leg was lost and is re-dispatched FRESH, never resumed.
 THEN: PAUSE. The operator's stop holds at the first code commit. When it lifts, the entry point is step 1 in section 4 and the implementer is muse 1.3 spark.
 DECIDED: sections 3 and 4 of this file, plus four calls taken on the review: the early-close TIME stays UNKNOWN with a reason rather than guessed; the baseline read lives in the engine, which already holds the repository, and revision 5 pins WHERE in the engine, which is loop-side beside _load_oi_shift and never in the worker (blocker 4); the VALIDATOR ships before the NARRATIVE BRANCH (recorded in the adjudication as "step 10 before step 9" in revision 3's numbering, which revision 4 has renumbered to step 10 then step 11, see 3.17); the model returns an enumerated state and lean with named placeholders in otherwise free prose. Reasoning in the review file's Adjudication section. Nothing reopens the adjudication's sections 2, 3 or 4.
@@ -49,7 +50,7 @@ From `docs/mech-calendar/2026-09-07/adjudication.md` §2 (both legs independentl
 - Ledger: computed in the options engine off enriched quotes; one nullable versioned JSON column on the options snapshot row; keyed (expiration date, root); front expiration is what is ranked; 20-session clock-matched baseline, one snapshot per session, minimum 12 eligible with a positive median, actual count always shown; volume ratio is the headline; gamma ratio None past `front.settles_utc` and provisional; leg A's unit convention (no ES/NQ proxy dollars, no cross-product comparison, versioned unit label); never the 0DTE OI share; no tenor weighting.
 - CalendarFacts: frozen dataclass, pure, bound in `build_synth_inputs`, None means unknown with a reason; no generic `rth_close`; cash close and index-options close are different facts.
 - Display: three fact lines (EXPIRY, BLOCK, GC FRIDAY) plus AM SETTLED held disabled pending 2026-09-18; zero directive mutation; suppressions as prompt clauses and digest absences, never regex over prose.
-- Narrative: four categories (values bound by code, state claims checked against the directive, interpretation free, contradiction blocked); inside the override block `orchestrator.py:2172-2205`, flag on `mech`, not a fourth mode; provenance off the artefact not the provider string; on any rejection deliver today's mech output.
+- Narrative: four categories (values bound by code, state claims checked against the directive, interpretation free, contradiction blocked); inside the override block `orchestrator.py:2172-2205`, flag on `mech`, not a fourth mode; provenance off the artefact not the provider string; on any rejection deliver today's mech output. ⚠️ **Amended in revision 5, and the field did not exist**: "state" here is the CONCEPT, a claim about where the market is. `MechDirective` carries no `state` field (blocker 7), so the model's enum and the validator's check 3 are both bound to `regime`, the directive's own six-value vocabulary. The category is unchanged. See 10.1.
 - Shadow: leg A's single versioned nullable JSONB envelope on `staging_mech_directives`, values not references, rejections and provider failures in the denominator, pre-declared target (mid-price direction at 30 and 60 minutes from first valid reference; ties separate; neutral primaries separate stratum). Never applied, never shown.
 - B1: generator (`contract_calendar._get_us_holidays`) supplies dates and names; name-keyed map supplies semantics (full closure / early close with time / unknown); unknown is legal and makes clock facts None; coverage validated over the range a calculation touches; warn 60 days before horizon end; never certify an unverified exception as ordinary. No calendar package. No test that fails on a calendar day.
 - B2: `resolve_option_expiration` delegates to `calculate_option_expiry`; four pinned assertions in three files; `test_gc_monthly_candidates.py:77-79` is a scope decision.
@@ -156,7 +157,9 @@ The task is done when every line below is true. This list is the close. A narrat
    test 4, which compares all fifteen non-digest fields. Deciding command:
    `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k fact_lines_change_only`.
 6. **With the narrative flag on, the shadow envelope's recorded pre-substitution prose contains no
-   character in `0123456789`, and its recorded `state` equals the directive's state on every row.**
+   character in `0123456789`, and its recorded `regime` equals the directive's `regime` on every
+   row.** ⛔ This said "`state`" in revisions 3 and 4, which is blocker 7: there is no such field.
+   See 10.1.
    ⚠️ Revision 3's criterion 6 restated the validator's own rules, so it was satisfied by construction
    the moment the validator existed and could not fail independently of it. Reading it off the
    envelope (step 12) rather than off the validator is what makes it a second instrument.
@@ -312,6 +315,15 @@ An inference drawn from a measurement is a separate row and does not inherit the
 | P56a | `test_caution_line_omitted_when_name_none` is the existing test of that contract, in the file step 9 edits, and is the template for step 9's test 7 | mechanism (separate claim from P56: the contract existing and being tested are two facts) | `tests/ai/test_mech_directive.py:1105-1109` | 2026-09-09 |
 | P57 | `CalendarNext` declares all three fields `str \| None = None` / `float \| None = None`, so a partially-populated group IS representable there and the guard compensates in the renderer | measured | `ai/mech_directive.py:237-242` | 2026-09-09 |
 | P57a | So the existing group is the flattened shape blocker 6 is about, and step 8's non-optional-fields form is a deliberate departure from the local precedent rather than a copy of it | mechanism (inference from P56 and P57) | read together against step 8's `LargestBlockFacts` | 2026-09-09 |
+| P58 | `MechDirective` has sixteen fields and none of them is `state`; the directive-level state vocabulary is `regime` | measured | `ai/mech_directive.py:307-331` | 2026-09-09 |
+| P58a | `regime` is closed to exactly six values at GENERATION, because `_PRIMARY_SENTENCE[regime]` is a bare subscript, so a seventh raises `KeyError` in the renderer | mechanism | `ai/mech_directive.py:166-191` and the subscript at `:1006` | 2026-09-09 |
+| P59 | `parse_brief_directive` takes the FIRST `<brief_directive>` block in the text: `.search` over a non-greedy `re.DOTALL \| re.IGNORECASE` pattern | mechanism | `signals/bias_tracker.py:270-273` and `:302` | 2026-09-09 |
+| P59a | So prose delivered BEFORE the directive block can displace it, executed: an injected block returned `BALANCE SHORT nan malformed=False` against the real `CONTINUATION_UP LONG 0.72`, and the same block placed second lost | measured | the probe in 10.2, run against the shipped parser under `PYTHONPATH=src` | 2026-09-09 |
+| P59b | The displacing block needs NO digit, so step 10's category-1 check cannot see it | measured | the same probe's last line, `digits in injected block: False` | 2026-09-09 |
+| P60 | A PARTIAL injected block sets `malformed=True` at `bias_tracker.py:329-331`, which every consumer treats as a missing directive, so three lines of prose suppress every directional signal for the life of the brief | measured | the same probe, `partial-first -> malformed= True bias= None` | 2026-09-09 |
+| P61 | `bias` is validated against `{LONG, SHORT, NEUTRAL}` at `bias_tracker.py:336-338` and `regime` is validated NOWHERE: `:333` is a bare `regime.upper()`, so `NOT_A_REGIME` parses with `malformed=False` | measured | the same probe, `bogus regime -> 'NOT_A_REGIME' malformed= False` | 2026-09-09 |
+| P62 | `bias_tracker.py:359` is a bare `float(primary_p_raw)`, so `nan` and `inf` parse clean; every threshold comparison against `nan` is `False`, so the signal disappears with no error and no log | measured | the same probe's `primary_p` of `nan` with `malformed=False` | 2026-09-09 |
+| P62a | This is a PRE-EXISTING defect on today's `llm` brief mode, not one this plan introduces, and no register mentions it | observed | `parse_brief_directive` and `primary_p_raw` return nothing from `docs/work-inventory.md`; deferred at 4.1 | 2026-09-09 |
 
 ### 2.1 Premises this plan does NOT have, recorded as such
 
@@ -454,16 +466,22 @@ the second cause, and the implementer must not record it as a change-detector fi
 **3.14 Out of scope, with its own task:** the `MarketHoursSpec.is_open` closed-all-day defect. Do not
 fix it here even though step 2 will pass near it.
 
-**3.15 The model returns an enumerated `state`, an enumerated `lean`, and free `prose` carrying named
+**3.15 The model returns an enumerated `regime`, an enumerated `lean`, and free `prose` carrying named
 `[[placeholders]]` and no digits.** Full contract and the reasoning in 10.1. This is what makes
 category 1 mechanical: the model cannot type a number because the schema gives it nowhere to put one,
 only a name to ask for one by. It does **not** reopen 0.2's rejection of constrained output, which was
-about constraining category 3; `prose` stays unconstrained English.
+about constraining category 3; `prose` stays unconstrained English. ⛔ **Revisions 3 and 4 called the
+first field `state` and `MechDirective` has no such field (blocker 7).** The adjudication's DECIDED
+line says "an enumerated state and lean", and that decision is about the MECHANISM, so binding the
+field to the directive's actual state vocabulary, `regime`, carries it out rather than reopening it.
 
 **3.16 The narrative prose replaces `digest_text` only, and `directive_block` is emitted verbatim
 after it.** Full placement, provider and provenance rules in 11.1. The trader keeps the
 machine-readable block they have today; what the model replaces is the machine-written summary above
-it, which is the thing the operator asked for.
+it, which is the thing the operator asked for. ⛔ **That order lets prose carrying its own
+`<brief_directive>` block displace the real one, because the parser takes the FIRST block
+(blocker 8, measured in 10.2).** The order stands as a product decision; the displacement is closed
+at the validator by check 0 and pinned end to end by step 11's test 8.
 
 **3.17 The validator ships BEFORE the branch that needs it.** Step 10, then step 11. Revision 3 had
 them the other way round, which meant the intermediate tree could route unvalidated prose to a trader
@@ -1806,9 +1824,30 @@ products and both would have passed the tests.
 
 | field | type | constraint |
 |---|---|---|
-| `state` | enum | one of the directive's own state vocabulary. Not free text |
+| `regime` | enum | one of the six in `PRIMARY_REGIMES`. Not free text |
 | `lean` | enum | `long`, `short`, `neutral`. Not free text |
 | `prose` | string | free English, containing **named placeholders and no digits** |
+
+⛔ **THE FIRST FIELD WAS CALLED `state` IN REVISIONS 3 AND 4, AND THERE IS NO SUCH THING. BLOCKER 7,
+found by both legs.** `MechDirective` has sixteen fields and `state` is not among them
+(`ai/mech_directive.py:307-331`), so 10.2's check 3, criterion 6 and step 12's envelope all named a
+comparison nobody could write. `state` is the vocabulary of a **`Finding`**, one dimension of the
+panel; the directive-level equivalent is **`regime`**.
+
+**Resolved by binding the field to what exists, not by adding a field.**
+- The model's enum is `regime`, over the six values `CONTINUATION_UP`, `CONTINUATION_DOWN`,
+  `REVERSAL_TOP`, `REVERSAL_BOTTOM`, `BALANCE`, `COILING`.
+- That set is **closed at generation by construction**: `_build_digest` renders the primary sentence
+  with `_PRIMARY_SENTENCE[regime]`, a bare subscript (`mech_directive.py:1006`), so a seventh regime
+  raises `KeyError` in the renderer rather than shipping. Nothing needs to re-assert the closure.
+- **Add one public constant** to `mech_directive.py` beside `_PRIMARY_SENTENCE`:
+  `PRIMARY_REGIMES: tuple[str, ...] = tuple(_PRIMARY_SENTENCE)`. The prompt and the response schema
+  both name it, so the model's allowed set cannot drift from the renderer's. ⚠️ **Do not write a test
+  that `PRIMARY_REGIMES == _PRIMARY_SENTENCE.keys()`.** It is derived from it; such a test asserts
+  `tuple()` works and is the tautology §12 exists to catch.
+- ⛔ **Do NOT add a `state` field to `MechDirective`.** It would be a second name for `regime`, and it
+  would move the field count that step 9's test 4 and criterion 5 both pin at sixteen, so the plan's
+  own anti-goal test would start failing for a reason unrelated to the anti-goal.
 
 **Placeholders are written `[[name]]`.** Not `{{name}}`, which is the prompt builder's own
 substitution form (`skills/specialists/*.md`) and would collide in a reader's mind with a token that
@@ -1834,15 +1873,63 @@ validate(result: NarrativeResult, directive: MechDirective, bound: Mapping[str, 
 
 `Verdict` is accept or reject with a reason string. It never returns modified prose.
 
-The four checks, in order, first failure wins:
+The **five** checks, in order, first failure wins:
 
+0. **Directive delimiter.** `prose` matches `<\s*/?\s*brief_directive` case-insensitively. Reject.
+   **This is BLOCKER 8 and it is first because it is the only one that protects the signal path.**
 1. **Digits.** `prose` contains any character in `0123456789`. Reject.
 2. **Unknown placeholder.** Any `[[name]]` in `prose` whose `name` is absent from `bound`. Reject.
-3. **State.** `result.state` does not match the directive's state. Reject.
+3. **Regime.** `result.regime != directive.regime`. Reject. (Was "state"; see 10.1, blocker 7.)
 4. **Lean.** `result.lean` is the opposite of the directive's bias. Reject. `neutral` against a
    directional bias is not opposite and is accepted; this is category 4's documented soft edge.
 
 Substitution happens **after** acceptance, in the caller, never in the validator.
+
+⛔ **BLOCKER 8, and both legs went past reading and executed the parser. So did this session, and the
+probe is below rather than described.** 11.1 delivers `prose + "\n\n" + directive_block`, and
+`parse_brief_directive` takes the **first** `<brief_directive>` block in the text
+(`signals/bias_tracker.py:270-273`, `re.DOTALL | re.IGNORECASE`, and `.search`, which returns the
+first match). So prose carrying its own block **displaces the mech directive for every downstream
+consumer**, and none of checks 1 to 4 sees it: no digit is required, and the injected `regime` and
+`lean` can agree with the directive while the block underneath them does not.
+
+Measured this session, `PYTHONPATH=src`, feeding both orders through the shipped parser:
+
+```
+injected-first -> BALANCE SHORT nan malformed= False
+real-first     -> CONTINUATION_UP LONG 0.72 malformed= False
+partial-first  -> malformed= True bias= None
+bogus regime   -> 'NOT_A_REGIME' malformed= False
+digits in injected block: False
+```
+
+Four separate facts in five lines, and each one changes something:
+
+- **Line 1 is the attack.** A full injected block replaces `CONTINUATION_UP / LONG / 0.72` with
+  `BALANCE / SHORT / nan`, `malformed=False`, so every consumer treats it as a clean directive. It
+  contains no character in `0123456789`, which line 5 confirms, so **check 1 could never have caught
+  it**. `nan` is the sharpest half: every threshold comparison against it is `False`, so the signal
+  disappears with no error and no log.
+- **Line 2 is why placement is load-bearing.** With the real block first, the real values win. So the
+  delivered order is a second, structural guard behind check 0.
+- **Line 3 is the cheaper attack, and it needs no valid block at all.** A partial block sets
+  `malformed=True` at `:329-331`, and the consumers treat that exactly as a missing directive: bias
+  unproven, WAIT. That is **silent suppression of every directional signal** for the life of the
+  brief, from three lines of prose.
+- **Line 4 is a finding neither leg reported.** `bias` is validated against `{LONG, SHORT, NEUTRAL}`
+  at `:336-338`, and `regime` is validated **nowhere**: `:333` is a bare `regime.upper()`, so
+  `NOT_A_REGIME` parses clean. It matters here because check 3 compares the model's `regime` to the
+  directive's, and the directive's own parse path would not have rejected a bogus one either.
+
+🔑 **So check 0 rejects the delimiter, and it is a REJECT, never a strip** (1.3, 3.7). Stripping the
+tags would ship prose that reads as authored while having tried to overwrite the trader's directive,
+which is the exact failure the reject-versus-rewrite line exists to prevent.
+
+⚠️ **Check 0 is not sufficient on its own and the plan must not treat it as such**, because it is one
+`if` a later task can delete. The invariant it defends is asserted end to end by step 11's test 8,
+which parses the **delivered** content and requires the mech directive's own values back. Guard and
+invariant are different things: the check makes the failure loud at the validator, the round-trip
+test makes it impossible to remove the check silently.
 
 ⚠️ **1.3's regex ban is narrowed here, and the narrowing is necessary rather than convenient.** As
 written, 1.3 banned "no regex over generated prose as a suppression or validation mechanism", while
@@ -1860,30 +1947,44 @@ something it does not do.
 ⚠️ **A numeric allowlist over free prose was REJECTED as the value mechanism** (0.2), because it passes
 "Delay is 20 minutes". The placeholder contract above is what replaces it.
 
-**Red commit.** Seven tests, `@pytest.mark.small`:
+**Red commit.** Nine tests, `@pytest.mark.small`:
 
 1. `test_model_typed_numeral_is_rejected` - `prose` carrying `20`.
 2. `test_code_rendered_placeholder_is_accepted`.
 3. `test_unknown_placeholder_is_rejected` - `[[nonexistent]]` against a bound table without it. This
    is the structural replacement for revision 3's "value bound to the wrong subject", which could not
    be tested because nothing defined binding.
-4. `test_state_claim_matching_the_directive_is_accepted`.
-5. `test_state_claim_contradicting_the_directive_is_rejected`.
+4. `test_regime_claim_matching_the_directive_is_accepted`.
+5. `test_regime_claim_contradicting_the_directive_is_rejected`.
 6. `test_interpretation_is_accepted` - `prose` of "flow is loading and a move looks imminent", no
-   digits, no placeholders, `state` and `lean` agreeing with the directive. **This test carries
+   digits, no placeholders, `regime` and `lean` agreeing with the directive. **This test carries
    3.11's correction and is the reason the layer is worth building.** Movement and analysis words are
    legal.
 7. `test_neutral_lean_against_a_directional_bias_is_accepted` - the documented soft edge, asserted
    rather than assumed.
+8. **`test_prose_carrying_a_directive_block_is_rejected`, and this is blocker 8's pin at the
+   validator.** Build the `prose` from the measured attack above: a complete `<brief_directive>` block
+   whose `regime` and `lean` AGREE with the directive, whose `primary_p` is `nan`, and which carries
+   no character in `0123456789`. It must reject on check 0. ⚠️ **Assert the reject reason names the
+   delimiter**, because a test that only asserts "rejected" passes when check 1 fires instead, and a
+   digit-free block is exactly the case where it does not.
+9. **`test_prose_carrying_a_closing_tag_alone_is_rejected`** - `</brief_directive>` with no opening
+   tag. It cannot form a block on its own, and it is rejected anyway: the check is on the delimiter,
+   not on a well-formed block, because a well-formedness check invites an implementer to reason about
+   which malformed shapes are safe. None of them is: line 3 of the probe is a malformed block that
+   suppresses every directional signal.
 
 **Verify.**
 ```
 PYTHONPATH=src python -m pytest tests/ai/test_narrative_validator.py -q
 ```
 
-**Mutation.** Five, each applied, killed, reverted: accept a model-typed numeral (1 fails); accept an
-unknown placeholder (3 fails); accept a contradicting state claim (5 fails); reject interpretation (6
-fails); reject a neutral lean (7 fails).
+**Mutation.** Seven, each applied, killed, reverted: accept a model-typed numeral (1 fails); accept an
+unknown placeholder (3 fails); accept a contradicting regime claim (5 fails); reject interpretation (6
+fails); reject a neutral lean (7 fails); **delete check 0 entirely (8 and 9 fail)**; **narrow check 0
+to a well-formed `<brief_directive>...</brief_directive>` pair (9 fails and 8 does not)**. That last
+pair is the one worth running carefully: it is the plausible "tidier" implementation, and it reopens
+the malformed-block attack while leaving the obvious test green.
 
 🔑 **Tests 2, 4, 6 and 7 are the accepting arms and they need naming as a group.** ⚠️ **Revision 3
 said of test 6 that "mutation will never touch it" and that it was "the only thing standing between
@@ -1928,6 +2029,14 @@ tests.** They are decided here.
   In narrative mode, **the accepted prose replaces `digest_text` only**, and `directive_block` is
   emitted verbatim after it, unchanged. The trader keeps the machine-readable block they have now;
   the prose replaces the machine-written summary above it, which is the whole point of the feature.
+  ⚠️ **This order is the VULNERABLE one and it is kept deliberately, so the reason has to be written
+  down rather than rediscovered.** `parse_brief_directive` takes the **first** block in the text, so
+  prose-then-block means an injected block wins and block-then-prose means the real one wins
+  (blocker 8's probe, lines 1 and 2). The order is kept because it is a decision about what the
+  trader reads, taken in revision 4 and not reopened by a defect in the layer above it; the defect is
+  closed at its own seam by 10.2's check 0 and by test 8 below. **A later task that reorders `content`
+  is touching a signal-path invariant**, which is why test 8 asserts the invariant on the delivered
+  text rather than asserting the order.
 - **Provider and model.** `provider` and `model` carry the **real LLM's** identity. Do not lie about
   them; a provider string is a fact about who generated the text.
 - **Provenance (3.8).** `brief_producer` is derived at `orchestrator.py:2743-2747` from
@@ -1946,7 +2055,8 @@ So one gets written here. Per §12 a fake needs a contract test, the same assert
 fake and the real interface; budget that as part of this step rather than discovering it. Do not mock
 the LLM client type, which you do not own.
 
-**Red commit.** Six tests, `@pytest.mark.small`, using that fake:
+**Red commit.** Eight tests, `@pytest.mark.small`, using that fake. ⚠️ Revision 4 said "six" and
+listed seven; the count is stated here so a weak implementer does not stop at the number.
 
 1. `test_narrative_flag_off_leaves_the_directive_fields_untouched` - with the flag off, every
    `MechDirective` field is identical to `df7beb31` for the same inputs. ⚠️ **Revision 3 said
@@ -1964,6 +2074,16 @@ the LLM client type, which you do not own.
    current set from `config.py`'s `brief_mode` validator and pin it; do not type a set from memory.**
    This is the mechanical half of 3.6 and it is the only thing that catches a later task adding the
    fourth mode, which is the obvious design and reads as cleaner than a flag.
+8. **`test_delivered_content_parses_back_to_the_mech_directive`, and this is blocker 8's end-to-end
+   pin.** Drive the fake provider so it returns the measured attack prose - a complete
+   `<brief_directive>` block, digit-free, `regime` and `lean` agreeing, `primary_p: nan` - through the
+   whole branch, then run `parse_brief_directive` over the **delivered** `content` and assert the
+   parse returns the mech directive's own `regime`, `bias` and `primary_p`, with `malformed` `False`.
+   🔑 **Assert the VALUES, not that a rejection happened.** A test asserting "the validator rejected"
+   passes on a build that rejects and then delivers the prose anyway, and it stops meaning anything
+   the moment somebody moves which layer holds the guard. This assertion holds whether the invariant
+   is kept by check 0, by placement, or by something a later task invents. It is the round-trip idiom
+   `render_directive_block`'s own docstring already names.
 
 **Verify.**
 ```
@@ -1971,10 +2091,12 @@ PYTHONPATH=src python -m pytest tests/ai -q
 PYTHONPATH=src python -m pytest tests -q
 ```
 
-**Mutation.** Five. Make the fallback re-raise; test 3 fails. Skip the validator call; test 4 fails.
+**Mutation.** Six. Make the fallback re-raise; test 3 fails. Skip the validator call; test 4 fails.
 Derive `brief_producer` from the provider string again; test 5 fails. Let the prose replace `content`
 wholesale so `directive_block` is lost; test 6 fails. Add a fifth `brief_mode` value to the validator's
-allowed set; test 7 fails.
+allowed set; test 7 fails. **Skip check 0 only, keeping the other four checks and the fallback; test 8
+fails and NOTHING in step 10 does**, because step 10's tests call the validator directly and this
+mutant is at the wiring. That asymmetry is the reason test 8 exists as well as step 10's test 8.
 
 ---
 
@@ -2027,10 +2149,10 @@ because every earlier row is NULL (P25).
    into the column and reads it back asserts nothing, because the column is a passthrough. What this
    pins is that the write sits DOWNSTREAM of the validator, which is the one thing step 10's own
    tests cannot see.
-6. **`test_envelope_state_equals_the_directive_state`.** Same row, assert the recorded `state` equals
-   the state on the `MechDirective` the row was written from. This is the second half of criterion 6
-   and the first pin on the displacement blocker 8 is about: prose that was accepted must not be
-   recorded as having come from a different state than the directive it narrates.
+6. **`test_envelope_regime_equals_the_directive_regime`.** Same row, assert the recorded `regime`
+   equals the `regime` on the `MechDirective` the row was written from. This is the second half of
+   criterion 6: prose that was accepted must not be recorded as having narrated a different regime
+   from the directive it narrates. (Blocker 7: the field is `regime`, not `state`. See 10.1.)
 
 Tests 2 and 3 are the denominator rule. Write them even though they look like duplicates of each
 other; they cover different branches.
@@ -2046,7 +2168,7 @@ python -m ruff check --no-cache src scripts tests
 
 **Mutation.** Three. Skip the write on rejection; test 2 fails. **Move the envelope write to before
 the validator call**, so unvalidated prose is what gets recorded; test 5 fails and nothing else does.
-**Record the state from the narrative's own parse rather than from the directive**; test 6 fails.
+**Record the regime from the narrative result rather than from the directive**; test 6 fails.
 Restore after each.
 
 **Anti-goals.** Nothing reads this column to change behaviour. No dashboard, no display, no gate. If a
@@ -2063,6 +2185,11 @@ later task wants to act on it, that is a separate decision with its own row.
    step 8's deferred `signal_capture.py` migration, carrying what would trigger it. Grep that file for
    the highest existing `**Dnnn**`, take the next, and commit each append path-scoped immediately.
    ⚠️ Two sessions share this tree, so allocate immediately before the `Edit`, never at the start.
+   ⚠️ **A fourth row is ALREADY ALLOCATED and is not this step's to write**: **D539**, the
+   `parse_brief_directive` hardening prohibited at item 6 below. It was recorded when it was found, in
+   revision 5, because a deferral is a decision and gets its row in the turn it is taken. So the three
+   you allocate here start from the highest number in the file at close, which is **D539 or later**,
+   never from D538.
 4. ⛔ **Ledger entry 8.54 is ALREADY WRITTEN** (`docs/market-dynamics-ledger.md:7052`), on 2026-09-08,
    and it already carries P28, P29 and the refutation of the remembered "5 to 7 times" figure. Do not
    write it again and do not rewrite it. ⚠️ Revision 3 listed it as work to do, which is how a second
@@ -2075,6 +2202,28 @@ later task wants to act on it, that is a separate decision with its own row.
    Take the next free number after the highest `## 8.nn` heading at close, and label the pool sizes
    *measured* and the pooling consequence *mechanism*, in separate rows per the one-row-one-claim rule.
 5. Update this file's STATUS block to complete, with each step's sha.
+6. ⛔ **DO NOT HARDEN `parse_brief_directive`. It is out of scope for every step of this plan, and the
+   temptation arrives at step 10, which is why the prohibition is written down rather than assumed.**
+   Step 10 check 0 rejects prose carrying a `brief_directive` delimiter, and reading `bias_tracker.py`
+   to write that check is how you find the three defects below. They are real, they are measured, they
+   are **recorded at D539**, and they are **not yours to fix here**.
+
+   **The three, so you recognise them and stop rather than rediscovering them and acting:**
+   `parse_brief_directive` takes the **first** block (`_DIRECTIVE_BLOCK_RE.search`); `regime` is
+   validated nowhere while `bias` is validated against `{LONG, SHORT, NEUTRAL}` three lines later;
+   `primary_p` goes through a bare `float()`, so `nan` parses clean and every later threshold
+   comparison against it is `False`; and a block missing any required scalar sets `malformed=True`,
+   which every consumer treats as a missing directive and therefore as WAIT.
+
+   🔑 **The reason this is a prohibition and not an oversight: the plan closes its own exposure at a
+   different seam.** Nothing this plan delivers reaches that parser except through step 10's validator
+   and step 11's delivery, and step 11 test 8 asserts the delivered artefact parses back to the
+   directive the mech path generated. Hardening the parser as well would widen the blast radius from
+   `mech_directive.py` into the `llm` brief mode's signal path, in the same commit range, with no test
+   in this plan that would catch a regression there.
+
+   ⚠️ **If you believe a step cannot be completed without changing that function, that is an escalation
+   under 5.2 and not a decision.** Say which step, which line, and what you tried instead.
 
 ## 5. Risks and escalation
 
