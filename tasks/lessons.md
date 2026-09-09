@@ -9439,3 +9439,50 @@ Related: [[feedback-no-claim-without-a-command]], [[feedback-never-copy-env-file
 [[two-sessions-one-working-tree]], [[positive-control-can-be-the-defect]],
 [[plan-cannot-overrule-a-measurement]], [[deploy-verify-the-premise-not-just-the-code]].
 
+## 2026-09-09: the seventh instance INVERTED, so sweeping the second copy propagates the error
+
+`tasks/o4-reemission-split-plan.md` has now produced seven instances of one shape: two copies of a
+fact inside one document, a change that updates one of them, and the other left sitting there to be
+read as current. Six ran the same way round, with the older copy stale and the newer one right, so
+the rule that came out of them was "sweep the second copy". **The seventh ran backwards, and that
+rule cannot catch it.**
+
+A peer session measured `.env.prod` as written 37.5 hours after every container whose service
+declares `env_file` was created, and read that as an unowned staged change. I relayed it into this
+plan's dispatch log at `706a555d` as a warning against running step 11. The plan already held the
+refutation about 300 lines below, in step 11's own `.env.prod` verification table, whose row reads
+`keys absent from every container | 1, JOURNAL_SERVER_TIMEZONE`. Retracted in place at `29b10dc2`.
+
+- 🔑 **Here the NEW claim was the defect and the OLD text was correct, so sweeping afterwards
+  propagates the error instead of clearing it.** In the other six, whichever copy was written last
+  was the right one, and that is the whole reason "update the other copy to match" is safe. Reverse
+  it and the same procedure overwrites a true sentence with a false one. **So a new claim gets
+  checked against what the document already says BEFORE it lands, not only after.** One grep of the
+  destination for the key name, one command, before the `Edit`.
+- ⚠️ **The relay is what let it past.** A measurement arriving from a peer feels finished, so it
+  goes in as a fact rather than as a hypothesis still owing local evidence. Writing it into a
+  durable document is the moment it needs the most checking and not the least, because that is where
+  it stops being somebody's message and starts being the record.
+- ✅ **Better evidence sat inside the artifact the alarm was about.** `.env.prod` line 208 is itself
+  a comment naming D536 and the date, directly above the key it sets, so "ownerless" was never an
+  available reading. A redacted grep reaches that without opening the file.
+
+**And the mitigation I first chose was wrong, corrected by the peer the same night.** I declined to
+record any of this in `tasks/lessons.md`, because the file carried another session's uncommitted
+changes and `git commit --only -- tasks/lessons.md` would have swept them into my commit. The hazard
+is real; the response was not. It trades a durable, greppable, cross-session record for a paragraph
+inside one plan document that gets archived when the plan closes, and that is the exact trade every
+durability rule in `AGENTS.md` exists to prevent.
+
+🔑 **The hazard is CHECKABLE in one command rather than avoidable only by not writing.** Before any
+`git commit --only -- <shared file>`, diff the path against `HEAD` and count hunks with
+`git diff HEAD -- <path> | Select-String '^@@'`. One hunk where you made one edit is safe. More
+hunks, or a hunk nowhere near your own edit, means another session is mid-flight, so wait or narrow.
+Measured here at 23:48 local: zero hunks and an empty porcelain, because the peer had already
+committed theirs as `53aabbc4`. **Path-scoping protects you from files you do not name; this check
+is what protects you inside a file you do.**
+
+Related: [[two-sessions-one-working-tree]], [[feedback-no-claim-without-a-command]],
+[[feedback-log-progress-for-resume]], [[plan-cannot-overrule-a-measurement]],
+[[grep-the-register-for-the-test-name]], [[feedback-never-copy-env-files]].
+
