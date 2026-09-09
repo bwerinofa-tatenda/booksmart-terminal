@@ -26,9 +26,9 @@ first was already on disk in this file's own DECIDED list.
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-09, after both rev 2 council legs were killed by provider limits, leg A's
-completed REJECT and leg B's salvaged partial were committed raw at `1386ff94`, and leg C was
-dispatched on Opus 5 at max to replace the leg that produced nothing.
+**LAST UPDATED:** 2026-09-09, after leg C returned REJECT and the three-leg council on plan rev 2 was
+adjudicated: `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, 9 blockers, 10 majors, 10 minors,
+with an ordered rev 3 scope. Rev 3 is unwritten.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -56,16 +56,17 @@ dispatched on Opus 5 at max to replace the leg that produced nothing.
   `history` rows since 08-20, 99.1%, were written within three minutes of the minute they cover,
   continuously to Friday's close. Nothing stopped writing; the label is wrong. The restart-population
   mechanism survives intact and now has a named cause. Adjudication §4 and §7 corrected in place.
-🔄 **NEXT: leg C is RUNNING on plan rev 2. Legs A and B are CLOSED, both killed by provider limits
-inside the same window, and they closed very differently.** Every leg reads the plan at `532d8516`,
-so findings cite line numbers against that revision; resolve one with
+🔄 **NEXT: all three legs are CLOSED and the council is ADJUDICATED. Rev 3 is the next work and it
+has not started.** Legs A and B were killed by provider limits inside the same window and closed very
+differently; leg C ran to completion. Every leg reads the plan at `532d8516`, so findings cite line
+numbers against that revision; resolve one with
 `git show 532d8516:tasks/o4-reemission-split-plan.md`, not against the working copy.
 
 | leg | model | state | report | left-anything-behind check |
 |---|---|---|---|---|
 | A | Fable 5.1 xhigh, `fable-plan-reviewer` | ✅ **COMPLETE**, then killed | `docs/o4-plan-rev2-review-fable-2026-09-08.md`, committed `1386ff94` | `ls docs/o4-plan-rev2-review-fable-2026-09-08.md` |
 | B | Codex `gpt-6-astra` xhigh, `codex exec` | ⛔ **DIED WITH NO REPORT**, salvaged | `docs/o4-plan-rev2-review-codex-2026-09-08.md`, committed `1386ff94`, PARTIAL | `ls docs/o4-plan-rev2-review-codex-2026-09-08.md` |
-| C | Opus 5 at max, `opus-reviewer` | 🔄 **RUNNING**, dispatched 2026-09-09 | `docs/o4-plan-rev2-review-opus-2026-09-09.md` | `ls docs/o4-plan-rev2-review-opus-2026-09-09.md` |
+| C | Opus 5 at max, `opus-reviewer` | ✅ **COMPLETE**, verdict REJECT | `docs/o4-plan-rev2-review-opus-2026-09-09.md`, committed `65e09511` | `ls docs/o4-plan-rev2-review-opus-2026-09-09.md` |
 
 - **Leg A's verdict is REJECT**, with 5 blockers, 6 majors and 8 minors, 8 further candidates
   refuted and kept with the reason. It ran real experiments rather than reading: the commit-msg hook
@@ -107,8 +108,33 @@ so findings cite line numbers against that revision; resolve one with
   the same turn. A `fable-*` leg needs the operator's word every time. Leg B was authorised, and leg
   C runs on the operator's instruction that a limit-killed leg may continue on opus max. Ruling:
   `tasks/operator-rulings.md` 2026-09-08.
-- **Adjudication is the next step after leg C reports**, over leg A's 19 findings, leg B's six
-  claims and leg C's report. The plan is REJECTed by leg A as written, so rev 3 is expected.
+- **Leg C's verdict is REJECT**, with 8 blockers, 6 majors and 5 minors, 8 candidates refuted and
+  kept, and 4 open questions each naming the command that would settle it. It ran the plan's eight
+  commit messages through the real hook, measured the PowerShell count idiom, and swept all 33
+  `derived` rows of §2 for quarantine leaks. Bash was dead for its whole session, probed five times;
+  everything ran through PowerShell. It confirms the other legs' reports were never opened.
+- ✅ **ADJUDICATED, `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`.** Verdict **REJECT,
+  unanimous**: 9 blockers, 10 majors, 10 minors after merging, and a 14-item ordered rev 3 scope.
+  **The design is not what fails and must not be rewritten** - R8/R9's one-directional safety claim
+  survived a direct six-route attack, rule 7 is satisfied, and the flag's `True` default closes the
+  D305 trap. What fails is step text that no implementation can satisfy.
+- 🔑 **The three-leg shape paid for itself, and a two-leg council would have missed a blocker
+  whichever two it was.** Seven of the nine blockers were reached by at least two legs. Two were
+  reached by exactly one leg each, and by different legs: leg B alone found T3 arm 6's missing
+  `confidence_explicit`, and leg C alone found that four `(...).Count` gates print an empty line when
+  the answer is 1, two of them STOPs.
+- ⚠️ **The count-idiom finding is type-dependent and a naive re-check REFUTES it.** A pipeline of
+  `String` returns `1`; a pipeline of `PSCustomObject`, which is what `Import-Csv` returns and what
+  all four plan sites use, returns an empty line. I made that exact mistake on the first probe. Do
+  not dismiss it in rev 3 without re-reading the warning in the adjudication.
+- **Three things adjudication added that no leg had.** Step 3b arm **5** fails for the same reason as
+  arm 1, which refutes two of the four fixes the legs proposed; the SQL's INNER join drops **0** of
+  185 mech signals today because the earliest mech signal is 2026-08-14 and the directive floor is
+  2026-08-01, so the false STOP S6 is latent rather than immediate; and PowerShell's `>` writes UTF-8
+  with BOM on this host, so step 8b's `utf-8-sig` reader is correct - the one finding that resolved
+  in the plan's favour.
+- ⛔ **NOTHING starts against rev 2. Rev 3 is unwritten and unstarted, and it is a spend worth naming
+  before incurring.** The adjudication's §"Rev 3 scope, in order" is the work list.
 
 ⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers against
 it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has moved
