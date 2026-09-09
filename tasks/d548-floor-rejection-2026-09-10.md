@@ -12,11 +12,11 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, step 2 of 6
+**STATUS:** IN PROGRESS, step 3 of 6
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
-- Step 1, the prefactor, committed in the same commit as this file. `_geometry_fails` returns
+- Step 1, the prefactor, `4db1a4e6`, committed in the same commit as this file. `_geometry_fails` returns
   `str | None` instead of `bool`; every former `True` returns the literal `"H4_GEOMETRY"` and
   every former `False` returns `None`, and the caller writes whatever came back rather than a
   hard-coded string. ✅ **Behaviour-preserving, and shown so before any conclusion is drawn from
@@ -27,13 +27,34 @@ the implementation, its premises, and the two premise corrections the implementa
   **no path under `tests/`**. The H4 tests assert on `decision.primary_reason` and
   `decision.gates`, which is the seam the caller observes, so restructuring the predicate under
   them moved nothing. This seam is not a change detector.
+- **Step 1b, a SECOND prefactor, `a7225054`.** `EmissionInputs` gains `min_t1_ticks: int = 0`
+  and nothing reads it. Split out of the red step deliberately, because without it every new
+  test would die in the constructor with a `TypeError`, and a `TypeError` in git history is not
+  evidence about a gate that does not exist yet. Behaviour-preserving and shown so: 499 passed
+  in `tests/signals`, ruff clean, and `git diff --numstat` again named **no path under `tests/`**,
+  so no test was pinned to the old field set.
+- **Step 2, red, `75633a46`.** Six arms, committed alone. Four failed on their own assertions,
+  which was read before committing: `'PASS' == 'FAIL'` on the gate, `KeyError: 'entry'` on the
+  snapshot, and `KeyError: 'achieved_r'` twice. Not one died on an import or a constructor.
+  ⚠️ **Two of the six were GREEN at the red commit and that is recorded rather than papered
+  over.** A gate that does not exist cannot fail open or misplace its boundary, so
+  `test_h4_passes_when_risk_is_exactly_the_floor` and
+  `test_h4_floor_is_inert_when_the_product_declares_no_minimum` are mutation killers for the
+  code step 3 writes, not red-first evidence. Step 4 is what earns them.
 
 **NEXT**
-Step 2, red. Write the three failing tests named under Steps below, in
-`tests/signals/test_emission_decision.py`, and commit them ALONE so the red state is in git
-history. Command: `$env:PYTHONPATH="src"; python -m pytest tests/signals/test_emission_decision.py -q`.
-Each must fail for its stated reason, not on an import or a constructor error; read the failure
-text before committing.
+Step 3, green. Four edits in one commit, and the fourth is the one that is easy to miss:
+1. `emission._geometry_fails` gains a `min_t1_ticks` parameter and the floor predicate, placed
+   after the sub-tick check and before the monotonicity loop, returning `"H4_RISK_UNDER_MIN_T1"`.
+2. `orchestrator.py:1967-1992`, the adapter, passes `min_t1_ticks` from `_geometry_params()`.
+3. `emission._SNAPSHOT_FIELDS` gains `entry`, `stop`, `targets`, and the false comment at
+   `emission.py:56-58` is corrected.
+4. `scripts/replay_emission_decision.py:211` is a THIRD `EmissionInputs` caller and is wired in
+   the same commit. Left on the inert default it would replay history reporting the gate did not
+   fire where it would have, which is the false-clean direction again.
+Then `achieved_r` on each target dict at `orchestrator.py:3782-3793`.
+Command: `$env:PYTHONPATH="src"; python -m pytest tests -q` and
+`python -m ruff check --no-cache src scripts tests`.
 
 **DECIDED**
 - ⛔ **The gate reads `risk < min_t1_ticks * tick` directly. It does NOT re-derive the condition
@@ -53,6 +74,21 @@ text before committing.
   legitimate 10R T1 the intended output. That is exactly the stopgap the design principles
   forbid. The parameter form says what the ruling means and depends on nothing about how the
   ladder is built.
+- ⛔ **The comparison is the naive one in POINTS, and the epsilon I was about to add is not
+  needed. My premise was wrong and a probe refuted it before any code was written.** I believed
+  `min_t1_ticks * tick` was inexact at GC's real parameters (`30 * 0.10`), which would have made
+  a legitimate 30-tick stop read as under its own 30-tick floor, and I was going to compare in
+  tick space with a `round(risk / tick, 6)`. Measured 2026-09-10 in
+  `<scratchpad>/float_probe.py`: `30 * 0.10` is **exactly** `3.0`, and so are `10 * 0.25` and
+  `75 * 0.25`, so all three products' real boundaries compare correctly with no tolerance at
+  all. (The value I was remembering is `3 * 0.1 = 0.30000000000000004`, which is a different
+  scale; doubles near 3.0 are spaced 4.4e-16 and the error in `30 * 0.1` is 1.7e-16, under half
+  a ULP.) 🔑 **And the real justification is stronger than any epsilon: the gate uses the
+  identical expression `_target_prices` uses inside its `max()` at `geometry.py:449,454`, so the
+  gate fires exactly when that `max` picked the floor over `1R`. The two cannot disagree by
+  construction.** The residual is a sub-rounding margin where `max` picks the floor but
+  `round(..., 2)` gives the same emitted price; the probe shows every real boundary vector clear
+  of it, and engineering for it would be a tolerance nobody can calibrate.
 - `min_t1_ticks` defaults to `0`, meaning **inert**, so an omitted parameter fails open. Same
   reasoning as `geometry.py:498-504`'s volatility floor: an absent product parameter is a
   data-quality state rather than a reason to change emission behaviour. The cost is that a
