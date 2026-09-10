@@ -677,6 +677,12 @@ def test_options_renders_oi_coverage_as_percent():
     assert "OI Coverage: 83%" in out
 
 
+def test_options_renders_unmeasured_oi_coverage_as_na():
+    pb = PromptBuilder()
+    out = pb._format_context_sections(_options_ctx(oi_coverage=None))
+    assert "OI Coverage: n/a" in out
+
+
 def test_options_renders_gex_basis_oi():
     # GEX basis tells the AI whether GEX/walls came from open interest (inventory)
     # or fell back to volume (flow) when OI coverage was too thin to trust.

@@ -2,8 +2,9 @@
 
 WHAT this pins: ``oi_coverage`` is the OI-weighted fraction of total GEX weight.
 Per-quote weight = open_interest when OI>0, else session volume. oi_coverage is the
-sum of weights from OI-backed quotes divided by the sum of all weights (0.0 when
-empty). It lets the AI discount GEX/walls computed mostly from intraday volume.
+sum of weights from OI-backed quotes divided by the sum of all weights, or None when
+nothing carries weight or spot is non-positive, so an unmeasured chain never reads
+as an OI outage (D543). It lets the AI discount GEX/walls built mostly from volume.
 
 WHY hand-computed: a mixed OI/volume chain must yield an exact, auditable fraction;
 an all-OI chain is 1.0 and an all-volume chain is 0.0. The hedging dict carries the
@@ -110,3 +111,37 @@ def test_all_volume_chain_coverage_is_zero():
         now=NOW,
     )
     assert snap["oi_coverage"] == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize(
+    "quotes",
+    [
+        [],
+        [
+            _quote(2000.0, OptionType.CALL, open_interest=0, volume=0),
+            _quote(1950.0, OptionType.PUT, open_interest=0, volume=0),
+        ],
+    ],
+    ids=["no_quotes", "no_open_interest_and_no_volume"],
+)
+def test_a_chain_with_nothing_to_weight_reports_coverage_as_unmeasured(quotes):
+    engine = _engine()
+    snap = engine._calculate_from_chain(_chain(quotes), now=NOW)
+    hp = engine._compute_hedging_pressure(snap)
+    assert snap["oi_coverage"] is None
+    assert hp["oi_coverage"] is None
+
+
+def test_a_non_positive_spot_reports_coverage_as_unmeasured():
+    engine = _engine()
+    chain = OptionsChainSnapshot(
+        underlying="GC",
+        spot_price=0.0,
+        quotes=[_quote(2000.0, OptionType.CALL, open_interest=300, volume=120)],
+        timestamp=NOW,
+        provider="test",
+    )
+    snap = engine._calculate_from_chain(chain, now=NOW)
+    hp = engine._compute_hedging_pressure(snap)
+    assert snap["oi_coverage"] is None
+    assert hp["oi_coverage"] is None
