@@ -18,6 +18,12 @@ from ..core.types import HedgingDirection, HedgingPressureUpdate, HedgingRegime,
 from ..products.base import CboeIndexOptionsSpec, OptionsSpec
 from ..products.gc import GC
 from .config import OptionsEngineConfig
+from .expiration_ledger import (
+    LedgerQuote,
+    build_expiration_ledger,
+    extract_option_root,
+    ledger_payload,
+)
 from .feeds.base import BaseOptionsFeed
 from .gex import strike_gex
 from .greeks import MIN_TIME_TO_EXPIRY_YEARS
@@ -330,6 +336,7 @@ class OptionsEngine:
             "gross_gex": snapshot.get("gross_gex", 0.0),
             "gex_basis": snapshot.get("gex_basis"),
             "oi_coverage": snapshot.get("oi_coverage"),
+            "expiration_ledger": snapshot.get("expiration_ledger"),
             "spot_source": spot_source,
             "zero_gamma": snapshot.get("zero_gamma"),
             "call_wall_strike": snapshot.get("call_wall_strike"),
@@ -567,6 +574,27 @@ class OptionsEngine:
             else (None, "not_computed")
         )
 
+        # Per-expiration ledger (schema v1): an aggregation over the FINISHED
+        # pass 1 records, sharing their reference instant so a block is withheld
+        # on exactly the days the DTE gate above calls 0DTE.
+        expiration_ledger = ledger_payload(
+            build_expiration_ledger(
+                (
+                    LedgerQuote(
+                        expiration=q.expiration,
+                        root=extract_option_root(q.symbol),
+                        is_call=q.is_call,
+                        strike=q.strike,
+                        gamma=gamma,
+                        open_interest=oi,
+                        volume=volume,
+                    )
+                    for q, gamma, _dte, oi, volume in records
+                ),
+                evaluation_date=ref_now,
+            )
+        )
+
         result = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "symbol": self.config.symbol,
@@ -584,6 +612,7 @@ class OptionsEngine:
             "total_call_volume": total_call_volume,
             "total_put_volume": total_put_volume,
             "oi_coverage": oi_coverage,
+            "expiration_ledger": expiration_ledger,
             "gex_basis": gex_basis,
             "gex_ladder": gex_ladder,
             "top_5_gex": top_5_gex,
