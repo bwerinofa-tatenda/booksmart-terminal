@@ -4,6 +4,54 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-10: the harness said "low on memory" and the canary it killed had recorded 1350 MB free
+
+**What happened.** A 5 MB memory canary, `bp273peh2`, was armed at 03:07:50 for one purpose: to be
+sitting there with a timestamped host reading when the next harness sweep took a tracked background
+task. It ran **204 ticks over 3h23m** and was killed after `06:30:45`. The notification read
+`stopped because the system is running low on memory`.
+
+**Its own last sample refutes that**: `06:30:45 legs=0 FreePhysMB=1350 CommitUsedMB=25511
+CommitPct=79,3`, which is about **6,640 MB of commit headroom**. And the control is within-subject,
+so none of the usual confounds apply: same process, same host, same 5 MB footprint, one minute per
+sample.
+
+| time | FreePhysMB | outcome |
+|---|---|---|
+| 03:22:55 | **409** | survived |
+| 03:35:58 | 523 | survived |
+| 06:00:34 | 526 | survived |
+| 06:05:36 | 851 | survived |
+| **06:30:45** | **1350** | **KILLED** |
+
+It survived 409 MB and died at 1350 MB, having survived four readings worse than the one it died at.
+**A deterministic free-physical threshold anywhere above ~409 MB is therefore refuted**, and the
+stated reason is not supported by the only instrument that was watching.
+
+⚠️ **`legs=0` on every one of the 204 ticks, and that is the bigger half.** The prior record said a
+2 MB poller "was culled in the same second as a leg", which reads as a sweep aimed at legs that
+catches bystanders. Here there was no leg at any point to be a bystander to. **So the sweep is over
+TRACKED BACKGROUND TASKS as such**, and leg count is not the predicate. Anything long-running that
+the harness tracks is exposed, however small and however idle the host.
+
+🔑 **The refuting query, carried here because the absence rule requires it: did the host dip under
+409 MB in the 60 s between the last tick and the kill?** **The canary cannot answer that, and the
+answer is not "no".** The log shows single-minute swings of that size (`05:59:34` 1796 →
+`06:00:34` 526, a 1,270 MB drop), so a sub-minute dip is NOT excluded. What is excluded is the
+simple threshold, which is a narrower claim than "memory was not the cause" and is the only one the
+evidence carries.
+
+**The design fault is mine and it is the transferable part.** A canary armed to time a kill cannot
+resolve the kill better than its own sampling interval, and I chose 60 s for a question whose whole
+content is what the host looked like at the moment of death. **Sample at 5 s, or arrange to read the
+harness's own kill timestamp.** The instrument answered the cheap half (was a leg present, was the
+host starved on the minute scale) and was built too coarse for the half that mattered.
+
+**Do not read this as "the sweep is harmless".** It cost 204 minutes of a watch that was itself the
+experiment, and it is the fourth tracked background task culled in this repo's record.
+
+---
+
 ## 2026-09-10: `--author` cannot separate concurrent sessions here, and it fails by agreeing with you
 
 **What happened.** Building the "what does my push carry" half of the entry below, I reached for the
