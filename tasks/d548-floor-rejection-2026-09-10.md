@@ -472,6 +472,30 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    suppression ever, and `decided_any_product` should run about **5.5x** it off the two shadow
    products (written here as 4.5x until 2026-09-10, from the superseded 18-signal cohort; the
    step 5 recompute measured 22 floored of which GC holds 4, and 22/4 is 5.5. F8).
+
+   ⛔ **BEFORE running `deploy.ps1`, check `frontend/src`, not only the Dockerfile-derived set. A
+   deploy of D548 ships whatever is sitting in the frontend working tree to the PUBLIC edge, and it
+   is a different build with a different source set.** Raised by a peer 2026-09-10 and verified
+   here: `deploy.ps1:327` is `Push-Location $FrontendDir` and `:334` is
+   `npm run build -- --outDir dist.next --emptyOutDir`, and vite reads the working tree. So the
+   derived manifest at the top of this file bounds the IMAGE and bounds nothing this second build
+   touches. `AGENTS.md` already carries the general form of this, that the derived set answers only
+   what a rebuild would ship and bounds nothing that is mounted; the sharpening is that
+   `deploy.ps1` itself is one of the paths outside it.
+   ✅ **`dist.next` is still not the hazard and must not be "simplified" away.** It protects against
+   a BROKEN build, which aborts before any container is touched. It does not protect against a
+   SUCCESSFUL build of uncommitted source, which is a different failure and the one to check for.
+
+   ⚠️ **Measured on this tree at `8bda7c48`, and the blast radius is one file rather than the
+   eleven that are dirty.** `git status --porcelain -- frontend` returns 11 modified paths, of
+   which 10 are `.test.ts`. Vite bundles what the app entry imports, and no app module imports a
+   test file, so those 10 cannot reach the bundle; `tsc -b` does typecheck them, so the worst they
+   do is fail the build, which is the safe direction. The eleventh is
+   `frontend/src/features/heatmap/bkh2.ts`, and it **does** reach the bundle: `heatMailbox.ts:10`,
+   `fetchHeatmapHistory.ts:18`, `column.ts:10` and `engine/renderState.ts:26` all import it. That
+   file is the heatmap wire-format decoder, so a mid-edit copy of it going to the public edge is
+   worse per file than the count suggests, not better. It is a peer's in-flight work, not mine, and
+   the rule is to wait for them rather than to revert it.
 3. **Forward gate 1**, D544's null, re-run once GC has emitted past that deploy. Every figure in
    step 5 is a projection over rows the OLD geometry produced.
 4. **Forward gate 2**, the counter-argument, re-run past about 60 floored signals spanning more
