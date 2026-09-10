@@ -1681,6 +1681,18 @@ class AIOrchestrator:
                                 decision_json=json.dumps(emission_decision.to_json()),
                             )
                             return None
+                        # The re-decision at :1647 can move the tier, and only
+                        # signal["confidence"] reaches the ladder's cap, so a
+                        # disagreement here is a reporting one (D558).
+                        if emission_decision.final_tier != signal.get("confidence"):
+                            logger.warning(
+                                "EMISSION-TIER-DIVERGENCE instrument=%s row=%s "
+                                "payload=%s net=%.2f",
+                                instrument,
+                                signal.get("confidence"),
+                                emission_decision.final_tier,
+                                emission_decision.net,
+                            )
                         # Stamped last: it says the LLM declared a tier, and the
                         # re-decision above reads it into E4.
                         signal["confidence_explicit"] = True
