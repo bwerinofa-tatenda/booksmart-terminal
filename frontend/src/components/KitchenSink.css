@@ -1,6 +1,6 @@
 .sink-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sink-row+.sink-row{margin-top:10px}
-.sink-lab{font-size:0.5625rem;letter-spacing:.16em;color:var(--ink-low);font-weight:600;font-family:var(--font-mono);min-width:86px}
+.sink-lab{font-size:var(--fs5);letter-spacing:.16em;color:var(--ink-low);font-weight:600;font-family:var(--font-mono);min-width:86px}
 /* .swatches/.sw structural rules moved to theme/base.css (shared with Settings). */
 .sw.gold{background:#B9892F}
 .sw.ice{background:#4896DB}

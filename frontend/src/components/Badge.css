@@ -1,4 +1,4 @@
-.badge{font-size:0.59375rem;letter-spacing:.06em;padding:2px 7px;border-radius:2px;font-weight:600;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.badge{font-size:0.59375rem;letter-spacing:.06em;padding:2px 7px;border-radius:var(--radius2);font-weight:600;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .badge.bear{color:var(--bear);background:color-mix(in srgb,var(--bear) 12%,transparent)}
 .badge.bull{color:var(--bull);background:color-mix(in srgb,var(--bull) 12%,transparent)}
 .badge.neut{color:var(--ink-mid);background:var(--chip-bg)}

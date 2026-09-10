@@ -25,13 +25,23 @@
     each by the case written for it. They were a fallback on the reader, a fallback on one field,
     a reader that ignores its element, the favicon guard removed, the gold fallback restored, and
     a favicon that never stamps. Both files were restored byte-identical.
-- **NEXT:** row 2, in two commits. First, make the `CHART_CHROME` case in
-  `frontend/src/theme/uiScale.cssContract.test.ts` resolve a `var()` against
-  `frontend/src/theme/tokens.css` before it compares, and commit that alone while the CSS still
-  holds literals, so it passes unchanged. Then census every `font-size`, `border-radius` and
-  `transition` or `animation` duration under `frontend/src`, add the type, radius, and motion
-  tokens to `tokens.css` as a bare `:root` block, and move each declaration whose value already
-  equals a token onto it. That second commit touches no test file.
+  - Row 2, the type, radius, and motion scales. The chart chrome case resolves `var()` against
+    `tokens.css` before it compares, committed alone at `1c6ba238` while the CSS still held
+    literals. The migration is the commit that carries this line, found with
+    `git log -1 -- frontend/src/theme/tokens.css`. It adds 15 constants, moves 224 declarations in
+    24 stylesheets onto them, and edits no test. A check script matched each file against HEAD
+    outside the token references and compared every replaced literal with its token: 224
+    references, no mismatch. From `frontend/`, `npx vitest run` passes 2,669 tests in 199 files
+    and `npx tsc -b` exits 0. Mutation pass at the rendered size: four mutants, four killed. They
+    were `--fs4` given another size, `--fs3` left undefined, `.tf button` pointed at the wrong
+    step, and `--fs4` overridden under the light query alone, which the four-arm token contract
+    caught. Both files were restored byte-identical.
+- **NEXT:** rows 3 and 4. Write a DESIGN.md for agents at the root of `frontend/`. It names tokens
+  and carries no values: token roles with each surface paired with its text token, the six type
+  steps with the plan §3.2 role each carries, radius, motion, and an index of the plan §3.3
+  components with the tokens each one reads. Its Do's and Don'ts each restate a recorded rule with
+  its citation and are marked as awaiting the operator's wording. Commit it alone, then commit the
+  AGENTS.md link to it on its own.
 - **DECIDED:**
   - Operator ruling 2026-09-10, verbatim *"ill go with your recommendations. thats all the
     resources from me for now - proceed"*. Taken: rows 1 (`improve-ui` and `fixing-accessibility`
@@ -78,12 +88,44 @@
     `src/booksmart/heatmap/column.py` with tests, which runs every leg of the reordered hook.
   - The rows go ahead without an answer from `bias-ledger-accumulator`. The only pending deploy
     the canvass found is 01's, and it holds nothing these rows touch.
+  - Row 2's type tokens are named by step, `--fs1` at 12 px down to `--fs6` at 8.5 px, and not by
+    role. A declaration moves by value, so a role name would claim a role the declaration may not
+    have: a 10 px label is not necessarily a section-strip title. DESIGN.md maps the plan §3.2
+    roles onto the steps. Radius follows the same rule (`--radius1` to `--radius5`). Each motion
+    duration has one use, so those tokens are named by what the motion does.
+  - The chart chrome case in `frontend/src/theme/uiScale.cssContract.test.ts` compared declaration
+    text, so moving `.tf button` and `#ohlc` onto tokens would have forced an edit to an assert
+    with nothing rendered changed. Under D497 that is change-detector evidence. The case now
+    resolves `var()` against `tokens.css` first, committed alone at `1c6ba238` while the CSS still
+    held literals, and the migration commit edits no test.
+  - The `body` font shorthand at `frontend/src/theme/base.css:24` moved onto `--fs1` by hand,
+    because the migration script moves only `font-size` longhands. Two groups are not off-scale
+    and stay out of the list below: the px ladders the ui-scale test exempts (the chart `.lvl`
+    chips and the `html` anchors), and the shape radii `50%` and `999px`.
 - **OPEN:**
   - Whether `bias-ledger-accumulator`'s pending deploy, for which it asked this session to hold
     `frontend/src`, is still live. That session no longer appears in the session list, and its
     freeze protocol is at `tasks/todo.md:1616-1618`. The question goes to the operator in the
     final report.
-  - The off-scale declarations row 2 leaves, and row 4's wording. Both are the operator's.
+  - The declarations row 2 leaves off the scale, listed in the next section, and row 4's wording.
+    Both are the operator's: each off-scale size either joins a step or the scale gains one.
+
+## Row 2: declarations left off the scale
+
+Line numbers are unchanged by the migration. Every font-size here is in rem at the 16 px anchor.
+
+| Size | Count | Where | Between |
+|---|---|---|---|
+| 20 px | 1 | `frontend/src/features/options/options.css:17` | above `--fs1` |
+| 16.8 px | 1 | `frontend/src/features/orderflow/orderflow.css:34` | above `--fs1` |
+| 14 px | 1 | `frontend/src/features/chart/chart.css:260`, `#chartctl button`, an operator resize | above `--fs1` |
+| 13 px | 2 | `frontend/src/components/EmptyState.css:2`, `frontend/src/shell/peek.css:6` | above `--fs1` |
+| 11.5 px | 7 | `frontend/src/components/EmptyState.css:4`, `frontend/src/components/Popover.css:5`, `frontend/src/features/chart/chart.css:322`, `frontend/src/shell/LoginScreen.css:31`, `frontend/src/shell/settings.css:9`, `frontend/src/shell/shell.css` at 14 and 55 | `--fs1` and `--fs2` |
+| 9.5 px | 3 | `frontend/src/components/Badge.css:1`, `frontend/src/components/SummaryStrip.css:3`, `frontend/src/features/chart/chart.css:202` (`#histpill`) | `--fs4` and `--fs5` |
+| 8 px | 19 | `frontend/src/features/flow/flow.css` at 37 and 124; `frontend/src/features/intel/intel.css` at 72, 73, 102, 105, 109, 119, 125, 152, 158, 163 and 177; `frontend/src/features/intel/specialists/specialists.css` at 28, 47, 53, 60 and 97; `frontend/src/shell/shell.css:73` | below `--fs6` |
+| 7.5 px | 2 | `frontend/src/features/intel/specialists/specialists.css` at 100 and 103 | below `--fs6` |
+| 7 px | 2 | `frontend/src/features/intel/intel.css` at 141 and 178 | below `--fs6` |
+| 6 px radius | 3 | `frontend/src/components/EmptyState.css:1`, `frontend/src/components/Popover.css:1`, `frontend/src/theme/base.css:38` | over the 5 px limit |
 
 ## Resource 1: ui-skills
 

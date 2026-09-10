@@ -14,8 +14,8 @@
 
 /* key/value grid (SVI, Session CVD) */
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
-.kv div{display:flex;justify-content:space-between;font-size:0.6875rem;padding:3px 0;border-bottom:1px solid var(--line-soft)}
-.kv div span{color:var(--ink-low);font-size:0.625rem;letter-spacing:.06em}
+.kv div{display:flex;justify-content:space-between;font-size:var(--fs2);padding:3px 0;border-bottom:1px solid var(--line-soft)}
+.kv div span{color:var(--ink-low);font-size:var(--fs4);letter-spacing:.06em}
 
 /* SESSION CVD prior-sessions list (#m-cvd). Two blocks of the same four-column row: the
    session, a signed magnitude bar, its closing CVD, and what price did over the same window.
@@ -26,10 +26,10 @@
    rather than squeezing the three numeric ones, which must not wrap. */
 .scv-head,.scv-row{display:grid;grid-template-columns:74px minmax(32px,1fr) 46px 54px 58px;
   align-items:center;gap:8px;padding:3px 0}
-.scv-head{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);
+.scv-head{font-size:var(--fs5);letter-spacing:.06em;color:var(--ink-low);
   border-bottom:1px solid var(--line-soft);margin-top:8px}
 .scv-head:first-child{margin-top:0}
-.scv-row{font-size:0.625rem;border-bottom:1px solid var(--line-soft)}
+.scv-row{font-size:var(--fs4);border-bottom:1px solid var(--line-soft)}
 .scv-row:last-child{border-bottom:none}
 /* a session of this trading day that has not started yet — shown so the day keeps its shape */
 .scv-row.pending{opacity:.45}
@@ -40,14 +40,14 @@
 .scv-partial{color:var(--ink-low);margin-right:1px}
 .scv-bar{position:relative;display:block;height:7px}
 .scv-bar::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line)}
-.scv-fill{position:absolute;top:1px;bottom:1px;border-radius:1px}
+.scv-fill{position:absolute;top:1px;bottom:1px;border-radius:var(--radius1)}
 .scv-fill.up{background:color-mix(in srgb,var(--bull) 65%,transparent)}
 .scv-fill.dn{background:color-mix(in srgb,var(--bear) 65%,transparent)}
 
 /* COB marker rows */
-.mkrow{display:flex;align-items:center;gap:8px;font-size:0.6875rem;padding:4px 0;border-bottom:1px solid var(--line-soft)}
+.mkrow{display:flex;align-items:center;gap:8px;font-size:var(--fs2);padding:4px 0;border-bottom:1px solid var(--line-soft)}
 .mkrow:last-child{border-bottom:none}
-.tag{font-size:0.53125rem;letter-spacing:.08em;color:var(--ink-low);border:1px solid var(--line);padding:1px 5px;border-radius:2px}
+.tag{font-size:var(--fs6);letter-spacing:.08em;color:var(--ink-low);border:1px solid var(--line);padding:1px 5px;border-radius:var(--radius2)}
 
 /* warn text utility + badge phase classes (built Badge is bull/bear/neut only) */
 .warn{color:var(--warn)}
@@ -57,16 +57,16 @@
 /* regime monitor (#m-regime) — two orthogonal per-TF axes.
    Base table styling is scoped here (no global table styles exist in v2). */
 #m-regime table{border-collapse:collapse;width:100%}
-#m-regime th{font-size:0.53125rem;letter-spacing:.12em;color:var(--ink-low);font-weight:600;padding:2px 8px;border-bottom:1px solid var(--line-soft)}
+#m-regime th{font-size:var(--fs6);letter-spacing:.12em;color:var(--ink-low);font-weight:600;padding:2px 8px;border-bottom:1px solid var(--line-soft)}
 #m-regime th,#m-regime td{text-align:left}
 /* NO `color` here (#132): this rule is (1,0,1) and every cell class below is (0,1,0), so a
    table-wide colour silently outranked all of them and the whole ladder rendered flat
    `--ink` — direction, heat and the dimmed `·` alike. Every td that is not the TF column
    carries an `.rgp-*` / `.rgv-*` / `.rg-null` class, so colour is fully covered without it.
    The TF column keeps its own scoped rule below, which is (1,0,2) and still wins. */
-#m-regime td{font-size:0.75rem;padding:2.5px 8px;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
+#m-regime td{font-size:var(--fs1);padding:2.5px 8px;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
 #m-regime tr:last-child td{border-bottom:none}
-#m-regime td:first-child{color:var(--ink-low);font-size:0.6875rem}
+#m-regime td:first-child{color:var(--ink-low);font-size:var(--fs2)}
 .rgp-tu{color:var(--bull)} .rgp-td{color:var(--bear)}
 .rgp-du{color:color-mix(in srgb,var(--bull) 55%,transparent)}
 .rgp-dd{color:color-mix(in srgb,var(--bear) 55%,transparent)}
@@ -76,15 +76,15 @@
 /* the in-cell hold (#128 / D122) — `↑ UP_STRONG · held 2h`. Dimmer and smaller than
    the label it qualifies, so the label stays what the eye lands on first: the hold
    answers "how established", which is the second question, never the first. */
-.rg-hold{color:var(--ink-low);font-size:0.6875rem}
+.rg-hold{color:var(--ink-low);font-size:var(--fs2)}
 
 /* changed-cell one-shot highlight fade (components.md §11) — 10% bg fading 1s.
    Price → side color; vol → warn (bear for EXPANDED). Motion-gated. */
 @media (prefers-reduced-motion:no-preference){
-  .rg-flash-bull{animation:rgflash-bull 1s ease}
-  .rg-flash-bear{animation:rgflash-bear 1s ease}
-  .rg-flash-warn{animation:rgflash-warn 1s ease}
-  .rg-flash-neut{animation:rgflash-neut 1s ease}
+  .rg-flash-bull{animation:rgflash-bull var(--motion-flash) ease}
+  .rg-flash-bear{animation:rgflash-bear var(--motion-flash) ease}
+  .rg-flash-warn{animation:rgflash-warn var(--motion-flash) ease}
+  .rg-flash-neut{animation:rgflash-neut var(--motion-flash) ease}
   @keyframes rgflash-bull{from{background:color-mix(in srgb,var(--bull) 10%,transparent)}to{background:transparent}}
   @keyframes rgflash-bear{from{background:color-mix(in srgb,var(--bear) 10%,transparent)}to{background:transparent}}
   @keyframes rgflash-warn{from{background:color-mix(in srgb,var(--warn) 10%,transparent)}to{background:transparent}}
@@ -96,31 +96,31 @@
    so all that survives here is the controls row and the C1/C3/C4 check marks the instance rows
    still use. */
 .rt-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.rt-ck{font-size:0.5625rem;letter-spacing:.04em}
+.rt-ck{font-size:var(--fs5);letter-spacing:.04em}
 .rt-ck.ok{color:var(--bull)}
 .rt-ck.no{color:var(--bear)}
 
 /* ── signature table — the body of the card. Row = a signature, columns = its track record. */
 .rs-table{margin-top:10px}
 .rs-filter{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.rs-tog{font-size:0.5625rem;letter-spacing:.06em;padding:2px 7px;border-radius:2px;
+.rs-tog{font-size:var(--fs5);letter-spacing:.06em;padding:2px 7px;border-radius:var(--radius2);
   background:none;border:1px solid var(--line);color:var(--ink-low);cursor:pointer;font-family:inherit}
 .rs-tog.on{border-color:var(--accent);color:var(--accent)}
-.rs-count{font-size:0.5625rem;letter-spacing:.04em;color:var(--ink-low);margin-left:auto}
+.rs-count{font-size:var(--fs5);letter-spacing:.04em;color:var(--ink-low);margin-left:auto}
 .rs-head,.rs-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 86px 60px 54px;
   align-items:center;gap:8px;padding:4px 2px;text-align:left}
-.rs-head{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);
+.rs-head{font-size:var(--fs5);letter-spacing:.06em;color:var(--ink-low);
   border-bottom:1px solid var(--line-soft)}
 .rs-row{background:none;border:none;border-bottom:1px solid var(--line-soft);
   cursor:pointer;width:100%;font-family:inherit;color:var(--ink)}
 .rs-row:hover,.rs-row.open{background:var(--bg3)}
 .rs-row:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
 .rs-num{text-align:right}
-.rs-sig{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;font-size:0.6875rem}
+.rs-sig{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;font-size:var(--fs2)}
 .rs-lbl{letter-spacing:.02em;white-space:nowrap}
-.rs-gly{font-size:0.625rem}
+.rs-gly{font-size:var(--fs4)}
 .rs-arrow{color:var(--ink-low)}
-.rs-pair{font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-low);white-space:nowrap}
+.rs-pair{font-size:var(--fs5);letter-spacing:.06em;color:var(--ink-low);white-space:nowrap}
 .rs-n{font-size:0.5rem;color:var(--ink-low)}
 .rs-dim{color:var(--ink-low)}
 .rs-dots{display:flex;align-items:center;gap:4px}
@@ -128,15 +128,15 @@
    the passed dot read larger than the failed one. Same box, same radius, fill is the variable. */
 .rs-dot{width:7px;height:7px;box-sizing:border-box;border-radius:50%;border:1px solid var(--ink-low)}
 .rs-dot.on{border-color:var(--accent);background:var(--accent)}
-.rs-more{display:block;width:100%;margin-top:6px;padding:4px;font-size:0.5625rem;
-  letter-spacing:.06em;background:none;border:1px dashed var(--line);border-radius:2px;
+.rs-more{display:block;width:100%;margin-top:6px;padding:4px;font-size:var(--fs5);
+  letter-spacing:.06em;background:none;border:1px dashed var(--line);border-radius:var(--radius2);
   color:var(--ink-low);cursor:pointer;font-family:inherit}
 .rs-more:hover{color:var(--ink-mid);border-color:var(--ink-low)}
 /* row expand — every occurrence behind the signature (what the hover tooltip used to carry) */
 .rs-inst{padding:4px 2px 8px 10px;border-bottom:1px solid var(--line-soft);background:var(--bg3)}
 .rs-inst-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
-  font-size:0.5625rem;color:var(--ink-low);padding:2px 0}
-.rs-inst-gly{font-size:0.6875rem}
+  font-size:var(--fs5);color:var(--ink-low);padding:2px 0}
+.rs-inst-gly{font-size:var(--fs2)}
 /* grade → glyph color. `regimeGradeClass` returns the ribbon-era `.rt-*` names, and the
    descendant rules they were written for went with the ribbon, so these flat forms are now
    the only ones. */

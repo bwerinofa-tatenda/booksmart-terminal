@@ -12,8 +12,8 @@
 
 /* key/value grid (Volume Profile) */
 .st-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
-.st-kv div { display: flex; justify-content: space-between; font-size: 0.6875rem; padding: 3px 0; border-bottom: 1px solid var(--line-soft); }
-.st-kv div span { color: var(--ink-low); font-size: 0.625rem; letter-spacing: .06em; }
+.st-kv div { display: flex; justify-content: space-between; font-size: var(--fs2); padding: 3px 0; border-bottom: 1px solid var(--line-soft); }
+.st-kv div span { color: var(--ink-low); font-size: var(--fs4); letter-spacing: .06em; }
 
 /* key-levels external sort control + horizontally-scrollable table */
 .kl-sort { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -31,9 +31,9 @@
 @media (max-width: 1080px) { #m-levels { grid-row: auto; } }
 
 /* volume-profile snapshot label + hvn list */
-.vp-asof { font-size: 0.625rem; letter-spacing: .06em; color: var(--ink-low); margin: 8px 0 4px; }
+.vp-asof { font-size: var(--fs4); letter-spacing: .06em; color: var(--ink-low); margin: 8px 0 4px; }
 .vp-hvns { margin-top: 6px; }
-.vp-hvns .hvn { display: flex; justify-content: space-between; font-size: 0.6875rem; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
+.vp-hvns .hvn { display: flex; justify-content: space-between; font-size: var(--fs2); padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
 .vp-hvns .hvn:last-child { border-bottom: none; }
 
 /* session-range status cell.

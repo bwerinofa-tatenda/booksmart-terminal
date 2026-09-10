@@ -1,15 +1,15 @@
-.mod{background:var(--bg1);border:1px solid var(--line-soft);border-radius:5px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
+.mod{background:var(--bg1);border:1px solid var(--line-soft);border-radius:var(--radius5);box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
 .grid .mod{grid-column:span 6}
 /* mockup rule transcribed verbatim; stays defeated by inline grid-column spans, exactly as in the mockup */
 .mod.collapsed{grid-column:span 12}
 .mod>header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line-soft)}
-.mod>header .t{font-size:0.625rem;letter-spacing:.14em;color:var(--ink-mid);font-weight:600;font-family:var(--font-mono)}
+.mod>header .t{font-size:var(--fs4);letter-spacing:.14em;color:var(--ink-mid);font-weight:600;font-family:var(--font-mono)}
 .mod>header .badge{margin-left:2px}
 .mod>header .sp{flex:1}
 /* collapsed-only one-line essence (operator 2026-07-21) — sits between the flex
    spacer and the expand button; truncates rather than wrapping the header. */
-.mod>header .mod-summary{font-family:var(--font-mono);font-size:0.5625rem;letter-spacing:.06em;color:var(--ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
-.mod>header .mbtn{color:var(--ink-low);display:grid;place-items:center;width:22px;height:22px;border-radius:3px}
+.mod>header .mod-summary{font-family:var(--font-mono);font-size:var(--fs5);letter-spacing:.06em;color:var(--ink-mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.mod>header .mbtn{color:var(--ink-low);display:grid;place-items:center;width:22px;height:22px;border-radius:var(--radius3)}
 .mod>header .mbtn:hover{color:var(--ink);background:var(--bg3)}
 .mod>.body{padding:10px 12px 12px}
 .mod.collapsed>header{border-bottom:none}

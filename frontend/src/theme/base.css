@@ -21,18 +21,18 @@ html{font-size:16px}
 :root[data-ui-scale="110"]{font-size:17.6px}
 body{
   margin:0; background:var(--bg0); color:var(--ink);
-  font:0.75rem/1.45 var(--font-ui);
+  font:var(--fs1)/1.45 var(--font-ui);
   -webkit-font-smoothing:antialiased; overflow:hidden;
 }
 .mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
-button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px;border-radius:2px}
-select{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:3px;padding:1px 4px}
+button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px;border-radius:var(--radius2)}
+select{font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius3);padding:1px 4px}
 input[type=checkbox]{accent-color:var(--accent)}
 a{color:inherit;text-decoration:none}
 .up{color:var(--bull)} .dn{color:var(--bear)} .muted{color:var(--ink-mid)} .low{color:var(--ink-low)}
 .vd{font-weight:700}
 /* accent swatches (mockup .swatches/.sw) — shared chrome: kitchen sink + Settings. */
 .swatches{display:flex;gap:8px;padding:2px}
-.sw{width:22px;height:22px;border-radius:4px;border:1px solid var(--line);position:relative}
+.sw{width:22px;height:22px;border-radius:var(--radius4);border:1px solid var(--line);position:relative}
 .sw[aria-pressed="true"]::after{content:"";position:absolute;inset:-4px;border:1.5px solid var(--accent);border-radius:6px}

@@ -3,4 +3,4 @@
 .empty h3 svg{flex:none;color:var(--ink-mid)}
 .empty p{margin:4px 0 12px;color:var(--ink-mid);font-size:0.71875rem}
 .empty .chips{display:flex;flex-wrap:wrap;gap:6px}
-.empty .note{margin-top:14px;font-size:0.625rem;color:var(--ink-low);letter-spacing:.04em}
+.empty .note{margin-top:14px;font-size:var(--fs4);color:var(--ink-low);letter-spacing:.04em}

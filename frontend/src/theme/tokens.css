@@ -72,6 +72,14 @@
 :root[data-theme="dark"]{
   --cur-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M1 1L1 12.6L4.15 9.55L6.3 14.1L8.5 13L6.4 8.6L10.7 8.5Z' fill='%23E8EAED' stroke='%230A0B0D' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") 1 1, default;
 }
+/* Type, radius and motion scales. Constants, so bare `:root` only. Type steps are the sizes
+   plan §3.2 names (base 12, tables 11, chip 10.5, strip title 10, micro-labels 9 and 8.5 px)
+   in rem off the 16px anchor; radius stays inside its 5px limit. */
+:root{
+  --fs1:0.75rem; --fs2:0.6875rem; --fs3:0.65625rem; --fs4:0.625rem; --fs5:0.5625rem; --fs6:0.53125rem;
+  --radius1:1px; --radius2:2px; --radius3:3px; --radius4:4px; --radius5:5px;
+  --motion-page:.18s; --motion-toast:.2s; --motion-flash:1s; --motion-pulse:2s;
+}
 /* ── CUSTOM scheme (operator 2026-07-28) ───────────────────────────────────────
    The operator's MetaTrader palette, added as a SCHEME rather than a theme: it
    carries its own dark AND light variant, so `data-theme` (or, under `system`,
