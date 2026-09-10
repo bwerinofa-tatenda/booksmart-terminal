@@ -333,8 +333,9 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         running image, which also produced the deploy forecast of about a 19% drop in GC emissions.
         ⚠️ **(3) SCOPE, which is what the operator was asked about and is not by itself a refusal.**
         The derived manifest was **19** commits before the merge, **24** just after it, **34** a few
-        hours later and **37** on the last reading, **23** of those touching `signals`, `ai`,
-        `main.py` or `options`. It grows every hour another session commits. **A deploy here is a
+        hours later, **37** on the reading before this one and **42** now, **25** of those touching
+        `signals`, `ai`, `main.py` or `options`, and it carries **one migration**, 0046. It grows
+        every hour another session commits. **A deploy here is a
         four-session batch and the plan's step 11 was written as though it ships one rule.** The
         precedent for a batch this size is a two-model council,
         `tasks/deploy-batch-2026-09-01.md`. **Recompute the manifest at the moment of deciding**;
@@ -1217,8 +1218,12 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       above; it does not assume it.
       ⚠️ **(3) SCOPE, and this is the question the operator was actually asked.** The problem is what
       a rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
-      just after, **34** a few hours later and **37** on the last reading, **23** of them touching
-      `signals`, `ai`, `main.py` or `options`. Three other sessions are committing to this `main`
+      just after, **34** a few hours later, **37** on the reading before this one and **42** now,
+      **25** of them touching `signals`, `ai`, `main.py` or `options`, plus **one migration**, 0046.
+      ⚠️ **The derived path set is `alembic alembic.ini config Dockerfile pyproject.toml scripts
+      skills src` and it answers ONE question, which is what a REBUILD would ship.** It reaches
+      neither `deploy/` nor `frontend/`, both of which go live without one, so the 42 is a floor on
+      the change and not a description of it. Three other sessions are committing to this `main`
       continuously, so **the deploy is a four-session batch and this plan's step 11 was written as
       though it ships one rule**. That is a scope question the operator owns, not a coding decision.
       The precedent for a batch this size is a two-model council
