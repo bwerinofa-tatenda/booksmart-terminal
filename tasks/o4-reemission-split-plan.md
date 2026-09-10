@@ -325,8 +325,10 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         `544bbefa`: SOUND-WITH-FIXES, **0 blockers**, 4 major and 4 minor. That is the leg's claim
         relayed by the owning session, **not their adjudication**, so nothing in it is settled and it
         is not this session's to adjudicate. Two narrower gates replaced it and the head of `NEXT`
-        carries both: **(2') F3 is open** and is on code this deploy would introduce rather than code
-        production runs, so adjudicate it before deploying. **(2'') F1 is CLOSED**, fixed at
+        carries both: **(2') F3 is CLOSED**, adjudicated here on the operator's word. Real, but its
+        severity is inverted (the ladder is planned off `signal["confidence"]`, so the payload is the
+        outlier rather than the row) and measured at 0 of 82 GC enforce emissions with the re-decision
+        firing on 10 of them. **(2'') F1 is CLOSED**, fixed at
         `a43df71c`; verifying it found that these gates were measuring a check disabled in the
         running image, which also produced the deploy forecast of about a 19% drop in GC emissions.
         ⚠️ **(3) SCOPE, which is what the operator was asked about and is not by itself a refusal.**
@@ -342,8 +344,20 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         🤝 **TWO COMMITMENTS MADE TO THE PEER SESSIONS, binding on whoever resumes this.** Announce
         to both before any deploy so mutation passes can be parked, and do not build on a tree dirty
         on a shipped path whoever owns the edit. **The standing recommendation given to the operator
-        is LATER**, and it is now bounded by exactly one adjudication, F3 under (2'), plus the
-        operator's scope call under (3). Gates (1), (2) and (2'') are closed and (4) is not armed.
+        is LATER**, and it is now bounded by the operator's scope call under (3) plus gate (1), with
+        every review gate closed: (2), (2') and (2'') are all adjudicated and (4) is not armed.
+        ⛔ **(1) IS RE-ARMED AND IT IS NOW THE ONLY TECHNICAL BLOCKER.** Ten paths under
+        `frontend/src/features/heatmap/engine/` are dirty, six of them real modules reached from the
+        app entry through `useChartHeatmap.ts` and `HeatmapDevPage.tsx`. **The e2 session claimed
+        them on 2026-09-10 and named the hazard precisely**: this is W6 step 2 / D557, a per-product
+        price quantum, and it is HALF of a two-sided change whose producer still packs a literal zero,
+        so the rendered heatmap is unchanged by design and the dirt is an intended intermediate state
+        rather than a defect. What makes it a deploy hazard is the finding at `b4aeb6f4`:
+        `deploy.ps1:334` runs a second build and Vite reads the WORKING TREE, so these files ship in
+        whatever state they are in at that moment, and the Dockerfile-derived manifest holds no
+        frontend path so nothing in the manifest gate would show them. They expect to commit within
+        the hour and will message when it lands. **Do not deploy across this**, and re-measure the
+        gate rather than assuming their message arrived.
         Step 8 is committed on the branch
         at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
         committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
@@ -890,7 +904,17 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **F1 is fixed and the gates were measuring a disabled check**: gate (2'')
+LAST UPDATED: 2026-09-10, **F3 is adjudicated and every review gate is now closed**: gate (2') in
+              `NEXT`, on the operator's word. The finding is real and its severity is inverted. The
+              ladder is planned off `signal["confidence"]` at `:3816`, after `:1611` writes it, so
+              the label and the cap agree and the PAYLOAD is the outlier, which makes it a reporting
+              defect rather than a risk one. The leg's smallest fix would move the disagreement onto
+              the label/cap pair that is currently correct, so it is rejected in that form. Measured
+              at 0 of 82 GC enforce emissions with the re-decision demonstrably firing on 10, and the
+              same expression finds 4 divergences on ES shadow rows in the same query, so the zero
+              discriminates. Taking the enforce-mode divergence logger; the choice of canonical tier
+              goes to the operator. Gate (1) is re-armed and is now the only technical blocker.
+              Before that, 2026-09-10, **F1 is fixed and the gates were measuring a disabled check**: gate (2'')
               in `NEXT`, fixed at `a43df71c`. F1 held on its own terms, and verifying it rather than
               accepting it found the larger fact underneath: `H4_RISK_UNDER_MIN_T1` reads 0 of
               19,118 because `min_t1_ticks` reaches the emission inputs as 0 in the running image,
@@ -1039,8 +1063,9 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       minor**, `fable-code-reviewer`, report committed at `544bbefa`. ⚠️ **That is the LEG'S claim
       relayed by the owning session and NOT their adjudication**, which had not started when this
       was written, so no finding here is settled. Do not adjudicate it from this session.
-      ⛔ **(2') WHAT REPLACES IT IS NARROWER AND BETTER FOUNDED: F3 IS ON CODE THIS DEPLOY WOULD
-      INTRODUCE, NOT ON CODE PRODUCTION IS RUNNING.** F3 says `ca2d043d`'s stated justification, that
+      ✅ **(2') F3 IS ADJUDICATED AND CLOSED, on the operator's word of 2026-09-10 ("continue, you
+      can adjudicate yourself"). The finding is REAL, its severity is INVERTED, and the fix it
+      proposes is WRONG IN DIRECTION.** F3 says `ca2d043d`'s stated justification, that
       the second net equals the first, is false when a clamp moved T1, because the clamp runs before
       the first decision and the re-planned ladder is never re-clamped; the consequence claimed is
       that `signal["confidence"]` is set from the first decision and never updated while the recorded
@@ -1050,12 +1075,68 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       leg says it did NOT measure it end to end. 🔑 **Measured here rather than assumed:
       `ca2d043d` is `2026-09-10T05:05:08+02:00` against an image of `2026-09-07T06:28:59Z`, so it
       postdates the running image by about three days** and is one of five commits touching
-      `orchestrator.py` since it. **So the deploy is the event that makes F3 real, whatever its
-      sign.** Its cost is therefore asymmetric across the deploy where the other seven findings are
-      not: before, it is a code question against a diff; after, it is a live-path question against a
-      running system. **Adjudicate F3 before deploying.** This is the same discriminator that
-      refuted the earlier claim that production was storing overstated multiples, run in the other
-      direction, and it is not a disagreement with the leg's 0 blockers.
+      `orchestrator.py` since it, which is why it was worth adjudicating before the deploy rather
+      than after: before, it is a code question against a diff; after, it is a live-path question
+      against a running system.
+
+      **The mechanism is real and correctly located.** `signal["confidence"]` is written from the
+      FIRST decision at `orchestrator.py:1611`, and nothing rewrites it once the re-decision is
+      adopted at `:1657-1658`. The only other assignments in the file are `:1474` (the veto
+      downgrade, upstream of all of this), `:3617` and `:3649` (both in brief parsing). So the row
+      keeps tier X while the payload keeps tier Y, exactly as the leg says.
+
+      ⚠️ **But the leg's REASON for calling it unmeasured is wrong, and the correction is worth
+      having because it names a real instrument that already exists.** `:1689` reads
+      `emission_decision.final_tier != signal.get("confidence")`, which is precisely the comparison
+      F3 says nothing performs. It fails to refute F3 for a different reason than the leg gives: it
+      sits in the `elif` at `:1687`, the sibling of `if self._emission_mode == "enforce"` at
+      `:1607`, so it is the SHADOW branch and cannot run under F3's own first precondition. Three
+      tests assert the same invariant (`tests/signals/test_emission_wiring.py:325`, `:348`, `:382`),
+      none of them on a clamped re-tier fixture. The clause survives, on a narrower footing than the
+      leg gave it.
+
+      🔑 **THE SEVERITY IS INVERTED: TWO OF THE THREE CARRIERS AGREE, AND THE OUTLIER IS THE
+      PAYLOAD RATHER THAN THE ROW.** F3 reads the card, the row's `confidence` column AND the
+      geometry as carrying X against a payload carrying Y, which makes the row sound stale.
+      `_apply_mechanical_geometry` passes `tier=signal.get("confidence")` into `plan_trade_geometry`
+      at `:3816`, and it runs at `:1618`, which is AFTER `:1611`. So the ladder is planned under X's
+      cap and the label the trader reads is also X. The pair that carries risk meaning is
+      self-consistent, and what diverges from it is the recorded decision. This is a reporting
+      defect, not a risk defect.
+
+      ⛔ **Which is why the leg's "smallest fix" is rejected in the form given.** Writing
+      `signal["confidence"] = redecided.final_tier` moves the published tier to Y while the ladder
+      stays capped at X, putting the disagreement onto the label/cap pair that is currently correct.
+      Only LOW is capped (`geometry.py:372` returns `low_risk_cap_ticks` for LOW and `None` for
+      MEDIUM and HIGH), so the state it creates is a ladder planned under the LOW proximity cap and
+      published as MEDIUM: conservative on risk, wrong on the label. The leg does not commit to it,
+      offering a second re-plan as an alternative and calling the choice a design call, but the half
+      it labelled smallest is the broken half.
+
+      📊 **Measured, and unlike the H4 zero under (2'') this zero is a real one.** Over
+      `booksmart_data.signals` where `payload->'emission_decision'` is an object, GC enforce is 82
+      rows, and `confidence` equals `payload->'emission_decision'->>'final_tier'` on **all 82**. The
+      path is not cold: `_retier_moves_the_cap` is true (exactly one side LOW) on **10** of those
+      82, being 7 MEDIUM-to-LOW, 2 HIGH-to-LOW and 1 LOW-to-MEDIUM, so the re-decision at `:1647`
+      ran ten times and moved the tier on none of them. **The control sits in the same query rather
+      than in an argument:** the identical expression finds **4** divergences on ES shadow rows,
+      where `:1611` never runs and the disagreement is the ordinary LLM-versus-code one that `:1689`
+      exists to log. An instrument that discriminates in one cell and reads zero in the other is
+      reporting an absence rather than failing to look. Re-runnable SQL:
+      `scripts/sql/d548_forward_gates.sql`, Gate 4.
+
+      **It is user-visible on the day it fires.** `frontend/src/features/intel/DecisionPanel.tsx:93`
+      renders the payload's `final_tier` as a badge while the card renders the row's `confidence`,
+      so one signal would show two tiers on one screen.
+
+      ✅ **What I am taking, because it presumes nothing about the design call:** the enforce-mode
+      counterpart of `:1689`, a divergence warning after the re-decision adopts `redecided`. It
+      changes no behaviour, it matches the two divergence loggers already in this function (`:1594`
+      and `:1691`), and it closes the clause F3 actually established, which is that nothing reports
+      the disagreement. ⛔ **What goes to the operator, and is NOT mine:** WHICH tier is canonical
+      after a re-decision. That decides whether the real fix re-plans the ladder a second time or
+      stops the payload overwriting the tier, and its product is a rule a human reads. At 0
+      occurrences in 82 emissions it does not need to ride this deploy.
       ✅ **(2'') F1 WAS A PREREQUISITE FOR STEP 12 AND IT IS NOW FIXED, AT `a43df71c`.** The leg
       reported that Gate 3 reads emitted signals only, so post-deploy GC ladders that H4 gates write
       no row and the query returns **the same zero whether the system is healthy or broken**. That is
@@ -1084,6 +1165,16 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       should stop the day this deploys**. A drop that size is the fix landing and must not be read
       as a regression. **Pre-deploy baseline to compare against, recorded 2026-09-10:** all four
       reason columns 0, `h4_failed_at_all` 3, `h4_passed` 375, 19,118 attempts.
+      ⚠️ **THAT IS TWO CLAIMS AND THEY DO NOT SHARE A LABEL, per the one-row-one-claim rule.** Raised
+      by the e2 session on 2026-09-10 and it is correct. **Claim A, measured:** 4 of 21 GC signals
+      since 09-01 carry a risk under the 30-tick floor, at 28, 18, 18 and 3 ticks, all recorded
+      `H4 PASS`. That is a query over rows on disk. **Claim B, inference, NOT measured:** about 19%
+      of GC emissions stop when this deploys. B rests on A plus three things A does not establish,
+      namely that the forward rate matches a trailing rate over **n=21**, that the deploy is what
+      puts a non-zero `min_t1_ticks` onto the emission inputs, and that nothing else moves the
+      population in the same window. At n=21, 4 successes is roughly 5% to 42% at 95%, so **treat 19%
+      as the centre of a wide band and not as a threshold**. Step 12 tests B against the baseline
+      above; it does not assume it.
       ⚠️ **(3) SCOPE, and this is the question the operator was actually asked.** The problem is what
       a rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
       just after, **34** a few hours later and **37** on the last reading, **23** of them touching
