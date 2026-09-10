@@ -247,6 +247,17 @@ def test_a_live_basis_logs_no_stale_reason(caplog):
     assert [str(r.msg) % r.args for r in _stale_records(caplog)] == []
 
 
+def test_stale_reason_keeps_the_futures_leg_visible_when_both_fail(caplog):
+    """Both legs fail: the parity reason wins and futures_fresh carries the other."""
+    payload = _payload()
+    payload["data"]["options"] = []
+    with caplog.at_level(logging.WARNING, logger=_FEED_LOGGER):
+        _feed(None)._snapshot_from_payload(payload)
+    (record,) = _stale_records(caplog)
+    assert record.args[0] == "no_legs"
+    assert record.args[1] is False
+
+
 # ── Feed posture + NQ hours gate ────────────────────────────────────────────
 
 
