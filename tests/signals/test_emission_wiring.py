@@ -113,12 +113,28 @@ class _StubPanel:
         return self._dims.get(bias, 0)
 
 
+class _StubATR:
+    """ATR provider walking ``points``, then repeating the last one forever.
+
+    More than one value because a re-plan is only observable as a SECOND
+    reading: a provider that never moves cannot tell geometry that was
+    re-derived from geometry that was left alone.
+    """
+
+    def __init__(self, *points: float) -> None:
+        self._points = list(points)
+
+    def atr_points(self) -> float:
+        return self._points.pop(0) if len(self._points) > 1 else self._points[0]
+
+
 def _orchestrator(
     *,
     mode: str,
     ctx: dict | None = None,
     veto_enabled: bool = False,
     responses: list[str] | None = None,
+    atr: _StubATR | None = None,
 ) -> AIOrchestrator:
     if responses is None:
         responses = ["macro brief", _LONG_SIGNAL]
@@ -138,6 +154,7 @@ def _orchestrator(
         brief_model="deepseek-v4-pro",
         signal_veto_enabled=veto_enabled,
         emission_decision_mode=mode,
+        atr_provider=atr,
     )
 
 
@@ -405,6 +422,70 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
     assert len(published) == 1
     rows = await _attempt_rows(bd_session)
     assert [r for r in rows if r.failed_gate == "NO_MECHANICAL_STOP"] == []
+
+
+async def test_enforce_re_decides_the_geometry_the_re_tier_re_planned(bd_session):
+    """The re-planned ladder is DECIDED, not published against the old verdict.
+
+    The declared HIGH plans on the only structural level, 35 ticks out and clear
+    of the 30-tick minimum-T1 floor, so H4 passes. Three aligned dimensions pull
+    the code-owned tier to LOW, whose 5-tick cap the walk can serve only from the
+    ATR candidate at 4.5 ticks — the floored ladder D548 rejects. That ladder is
+    what emits, so the H4 on the record has to be the H4 it answers.
+
+    One structural level cannot express this: the wide candidate must OUTRANK the
+    tight one, which needs either a recipe stop or the ATR's last-resort slot.
+    """
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={
+            "delta": {"last_price": 3372.5},
+            "volume_profile": {"value_area_low": 3369.20},  # stop 3369.00 = 35 ticks
+        },
+        responses=["macro brief", _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: HIGH")],
+        atr=_StubATR(0.30),  # 1.5 ATRs = 4.5 ticks, inside the LOW cap
+    )
+    published: list[SignalGenerated] = []
+    orch.event_bus.subscribe(SignalGenerated, published.append)
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
+
+    assert signal is None
+    assert published == []
+
+    rows = await _attempt_rows(bd_session)
+    assert len(rows) == 1
+    assert rows[0].outcome == "GATED"
+    assert rows[0].failed_gate == "H4_RISK_UNDER_MIN_T1"
+    decision = json.loads(rows[0].decision_json)
+    assert decision["gates"]["H4"] == "FAIL"
+    # the re-planned stop, not the 3369.00 the declared HIGH was decided on
+    assert decision["inputs"]["stop"] == 3372.05
+
+
+async def test_enforce_leaves_the_plan_alone_when_the_re_tier_moves_no_cap(bd_session):
+    """A MEDIUM-to-HIGH re-tier moves nothing the ladder reads: ``tier_cap_ticks``
+    is None on both, so re-planning can only re-read inputs that have since moved.
+
+    The ATR reads 0.30 once and 8.0 afterwards. A re-plan drops the 35-tick
+    structural candidate under the 40-tick volatility floor and slides the stop to
+    3360.50, which is a stop the emitted decision never saw.
+    """
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={
+            "delta": {"last_price": 3372.5},
+            "volume_profile": {"value_area_low": 3369.20},
+        },
+        atr=_StubATR(0.30, 8.0),
+    )
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 8, "SHORT": 0}))
+
+    assert signal is not None
+    assert signal["confidence"] == "HIGH"  # re-tiered off the declared MEDIUM
+    assert signal["stop_loss"] == 3369.00
+    assert signal["atr_points"] == 0.30
 
 
 # ── Plan 2 §D.2/§D.3: TRANSITION_ALIGN wiring ────────────────────────────────
