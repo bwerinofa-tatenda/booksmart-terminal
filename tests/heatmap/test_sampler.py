@@ -1046,6 +1046,30 @@ def test_the_scale_ref_window_covers_the_row_space_band() -> None:
     )
 
 
+def test_the_scale_ref_window_starts_at_the_snapped_band_origin() -> None:
+    """The arm above pins the window's WIDTH and not where it begins.
+
+    Found by a surviving mutant (C4 M7): putting the pre-D557
+    ``mid_tick - row_count // 2`` back here left the whole suite green, because
+    that base shifts the window 768 ticks up the band and both of that arm's
+    levels sit inside either one. A level below the mid is what separates them.
+    """
+    book = _StubBook(
+        [(19_000.0, "BUY", 900), (20_000.0, "BUY", 10)],
+        bbo=_BBO(19_999.0, 20_001.0),
+    )
+    sampler = _sampler(book, row_count=512, price_per_row=4)
+
+    column = decode_column(sampler.sample(0))
+
+    assert (0, 19_000) in column.levels, "the frame carries it, so scale_ref must see it"
+    assert column.scale_ref == 900, (
+        f"the p99 over both in-band sizes is 900; {column.scale_ref} is the p99 "
+        "over a window starting at the unsnapped mid, which begins 768 ticks "
+        "above this band and so drops its bottom 192 rows"
+    )
+
+
 @pytest.mark.parametrize(
     ("state", "bit"),
     [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),
