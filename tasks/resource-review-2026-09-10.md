@@ -17,8 +17,8 @@
     agents/openai.yaml is not copied, because it is ChatGPT and Codex metadata that Claude Code
     does not read.
   - Row 6, the palette fallbacks. Red `0e486c4c`, where the two new cases failed on an invented
-    colour (`bg0` read `#0A0B0D`, and the icon was stamped `#B9892F`). Green is the commit that
-    carries this line, found with `git log -1 -- frontend/src/lib/colors.ts`. `readChartTokens`
+    colour (`bg0` read `#0A0B0D`, and the icon was stamped `#B9892F`). Green is `5ac2e90e`.
+    `readChartTokens`
     returns only what the cascade resolves, and `updateFavicon` returns when its accent token is
     empty. From `frontend/`, `npx vitest run` passes 2,667 tests in 198 files and `npx tsc -b`
     exits 0. Mutation pass at the returned tokens and the stamped icon: six mutants, six killed,
@@ -27,8 +27,7 @@
     a favicon that never stamps. Both files were restored byte-identical.
   - Row 2, the type, radius, and motion scales. The chart chrome case resolves `var()` against
     `tokens.css` before it compares, committed alone at `1c6ba238` while the CSS still held
-    literals. The migration is the commit that carries this line, found with
-    `git log -1 -- frontend/src/theme/tokens.css`. It adds 15 constants, moves 224 declarations in
+    literals. The migration is `568d31d4`. It adds 15 constants, moves 224 declarations in
     24 stylesheets onto them, and edits no test. A check script matched each file against HEAD
     outside the token references and compared every replaced literal with its token: 224
     references, no mismatch. From `frontend/`, `npx vitest run` passes 2,669 tests in 199 files
@@ -36,19 +35,25 @@
     were `--fs4` given another size, `--fs3` left undefined, `.tf button` pointed at the wrong
     step, and `--fs4` overridden under the light query alone, which the four-arm token contract
     caught. Both files were restored byte-identical.
-  - Rows 3 and 4, the design contract for agents. `frontend/DESIGN.md` lands in the commit that
-    carries this line, found with `git log -1 -- frontend/DESIGN.md`. It names each token's role,
+  - Rows 3 and 4, the design contract for agents. `frontend/DESIGN.md` lands in `ba20166d`. It
+    names each token's role,
     pairs each surface with the text token on it, maps the six type steps onto the plan §3.2
     roles, and indexes the plan §3.3 components and the micro-chart kit by the tokens each one
     reads. It carries no values. Row 4 is its Do's and Don'ts: each item restates a recorded rule
     with its citation, under a notice that the list awaits the operator's wording. From the repo
     root, `python scripts/vale_changed.py` reports 0 alerts and `python scripts/check_doc_paths.py`
     0 unresolved paths on both files.
-- **NEXT:** the AGENTS.md link. Add one sentence to the `AGENTS.md` paragraph that begins "The
-  frontend is `frontend/`, not `client/`", sending an agent to `frontend/DESIGN.md` before it
-  changes the UI. Commit it alone with this block, path-scoped. Row 5 follows: a spec with a
-  Premises table in this file, the red tests committed alone, then the gate script and its hook
-  line in one commit.
+  - The AGENTS.md link is the commit that carries this line, found from the repo root with
+    `git log -1 --format=%h -S"frontend/DESIGN.md" -- AGENTS.md`. One sentence at the end of the
+    paragraph that names `frontend/` as the frontend sends an agent to `frontend/DESIGN.md` before
+    it changes the UI. `python scripts/vale_changed.py` reports 0 alerts on the changed line.
+    `python scripts/check_doc_paths.py` reports 7 unresolved paths in `AGENTS.md`, all on lines
+    this change does not touch, where the file cites retired paths as history.
+- **NEXT:** row 5, the CSS token gate. Write its spec as the section "Row 5: the CSS token gate"
+  in this file, with a Premises table, and commit it path-scoped. The build follows in four
+  commits: a prefactor that moves `_new_lines` from `scripts/test_hygiene.py` into
+  `scripts/check_encoding.py` as `new_lines` and touches no test file, the red tests alone, the
+  gate script with its hook line, then the `Dnnn` row with this block.
 - **DECIDED:**
   - Operator ruling 2026-09-10, verbatim *"ill go with your recommendations. thats all the
     resources from me for now - proceed"*. Taken: rows 1 (`improve-ui` and `fixing-accessibility`
