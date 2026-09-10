@@ -138,10 +138,29 @@ order by 1, 2;
 -- low_risk_cap_ticks is 5 and its min_t1_ticks is 30 (signals/construction.py),
 -- so a LOW GC signal obeying its own stop cap is rejected by H4 by
 -- construction. Measured 2026-09-10 the band between them is EMPTY, which is
--- what makes this a forward gate rather than a blocker. It stops being empty
--- the day the stop-selection path starts honouring the LOW cap: this query is
--- what says so. Non-zero in within_low_cap or under_min_t1_floor on the LOW
--- row is the trigger.
+-- what makes this a forward gate rather than a blocker.
+--
+-- Its trigger as first written was UNREACHABLE, and the sentence is corrected
+-- here rather than deleted because the shape recurs. It read "non-zero in
+-- within_low_cap or under_min_t1_floor on the LOW row is the trigger". The
+-- event it names is the stop path starting to honour the LOW cap, which puts
+-- GC risk at 5 ticks against a 30-tick floor; H4 rejects exactly that, so the
+-- row never reaches signals and this query answers zero whether the system is
+-- healthy or broken. The rows it looks for are the ones removed by the gate it
+-- exists to detect. A verification that cannot fail is worse than none,
+-- because it certifies. Measured 2026-09-10.
+--
+-- So this query keeps the job it can do, which is describing the EMITTED
+-- population, and the trigger moves to Gate 0, which reads the table a
+-- rejected attempt actually lands in.
+--
+-- What it is genuinely good for is the DEPLOY FORECAST, since the check it
+-- describes is disabled in the running image (see Gate 0). Measured
+-- 2026-09-10 over GC since 09-01: LOW is 6 signals with an empty band, and
+-- MEDIUM is 15 of which 4 sit under the floor at 28, 18, 18 and 3 ticks, all
+-- recorded H4 PASS because the predicate is inert. Those 4 are the shape
+-- D548 exists to reject, so about 19% of GC emissions should stop the day
+-- this deploys. A drop of that size is the fix landing, not a regression.
 with params (sym, tick, min_t1_ticks, low_risk_cap_ticks) as (
   values ('GC', 0.10::numeric, 30, 5),
          ('ES', 0.25::numeric, 10, 2),
@@ -173,12 +192,51 @@ from s
 group by 1
 order by 1;
 
--- Gate 0, the cheap one to run first after the deploy. H4 had fired 0 times
--- in 18,938 attempts all-time as of 2026-09-10, so the first non-zero here is
--- the first evidence the gate works at all. The shadow products record the
--- FAIL inside decision_json without suppressing, so the second column is
+-- Gate 0, the cheap one to run first after the deploy, and since 2026-09-10
+-- the one that carries Gate 3's trigger as well as its own. H4 had fired 0
+-- times in 18,938 attempts all-time as of that date, so the first non-zero
+-- here is the first evidence the gate works at all. The shadow products record
+-- the FAIL inside decision_json without suppressing, so the second column is
 -- expected to run about 5.5x the first: the floored cohort is 22 of 75
 -- post-sprint signals and GC holds 4 of them.
+--
+-- READ THE FOURTH COLUMN, not the first two. Both of those match a REASON
+-- string, and emission.to_json() serializes gates, components, primary_reason
+-- and the construction block but never `reasons`, so the string can only reach
+-- decision_json through primary_reason or construction_primary_reason. Both
+-- are the FIRST failure in their gate order, so an H4 that fails alongside an
+-- H1, H2 or H3 is invisible to both. The fourth column reads the gates map,
+-- which carries a verdict for H4 whatever else failed. Measured 2026-09-10:
+-- the key is present on all 344 decisions of the last 30 days.
+--
+-- Baseline to compare the post-deploy run against, measured 2026-09-10 on
+-- 19,115 attempts: every column zero, with H4 PASS on all 344. The first
+-- column has no time filter and works only because that baseline is exactly
+-- zero, so record it before the deploy rather than after.
+--
+-- THE ZERO IS VACUOUS PRE-DEPLOY, and this is the part to read before
+-- treating any figure here as a baseline. H4_RISK_UNDER_MIN_T1 has fired 0
+-- times in 19,118 attempts because the check is DISABLED in the running
+-- image, not because the geometry is sound. orchestrator.py passes
+-- min_t1_ticks=0 when geometry_params is None, emission.EmissionParams
+-- defaults it to 0, and emission._geometry_fails says in its own comment that
+-- 0 disables the predicate: risk < 0 * tick is never true for an abs. The two
+-- commits that carry the real value onto the inputs, a7225054 and f0f24a5a,
+-- are both 2026-09-10 against an image of 2026-09-07T06:28:59Z, so they are
+-- on the far side of the rebuild. Measured 2026-09-10.
+--
+-- So the pre-deploy run of this file establishes that the gate cannot fire,
+-- which is a different claim from the band being empty, and the two read
+-- identically in the output. The first post-deploy non-zero is the first
+-- evidence the check runs at all.
+--
+-- Masking is real on top of that, and it is measured rather than argued.
+-- h4_failed_at_all is 3 all-time while both reason columns are 0: all three
+-- are ES shadow decisions, and two of them were masked by H2_STOP_BREACHED
+-- winning the gate order. Read the fourth column as a trip-wire, not a
+-- verdict, because it cannot say WHICH H4 reason fired; `reasons` is not
+-- serialized, so the row has to be opened to tell the min-T1 case from
+-- H4_GEOMETRY.
 --
 -- The first column carries its own instrument filter rather than relying on
 -- GC being the only product that enforces. That is true today and is a
@@ -191,5 +249,13 @@ select
       and instrument like 'GC%'
   ) as gated_on_gc,
   count(*) filter (where decision_json like '%H4_RISK_UNDER_MIN_T1%') as decided_any_product,
+  count(*) filter (
+    where decision_json like '{%'
+      and (decision_json::jsonb -> 'gates' ->> 'H4') = 'FAIL'
+  ) as h4_failed_at_all,
+  count(*) filter (
+    where decision_json like '{%'
+      and (decision_json::jsonb -> 'gates' ->> 'H4') = 'PASS'
+  ) as h4_passed,
   count(*) as attempts_all_time
 from booksmart_data.signal_attempts;
