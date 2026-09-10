@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
 import json
 from datetime import date, datetime, timezone
 
@@ -13,6 +12,7 @@ from booksmart.options.expiration_ledger import (
     LedgerQuote,
     build_expiration_ledger,
     extract_option_root,
+    ledger_payload,
 )
 
 EVAL_DATE = date(2026, 9, 14)
@@ -172,12 +172,28 @@ def test_the_ledger_serializes_through_the_projects_json_serializer() -> None:
         ],
         evaluation_date=EVAL_DATE,
     )
-    round_tripped = json.loads(_json_serializer(dataclasses.asdict(ledger)))
+    round_tripped = json.loads(_json_serializer(ledger_payload(ledger)))
 
     assert len(round_tripped["blocks"]) == 2
     assert round_tripped["blocks"][0]["expiration_date"] == "2026-09-18"
     assert round_tripped["blocks"][1]["expiration_date"] == "2026-10-27"
     assert round_tripped["front_expiration"] == "2026-09-18"
+
+
+@pytest.mark.small
+def test_the_raw_dataclass_serializes_to_a_repr_string_not_an_object() -> None:
+    """This is why ledger_payload exists, and it fails silently without it.
+
+    The write path is json.dumps(obj, default=str), which swallows a
+    dataclass and stores its repr as a JSON string with no error.
+    """
+    ledger = build_expiration_ledger(
+        [_quote(FRONT, "OG", volume=10, open_interest=100)],
+        evaluation_date=EVAL_DATE,
+    )
+
+    assert isinstance(json.loads(_json_serializer({"led": ledger}))["led"], str)
+    assert isinstance(json.loads(_json_serializer({"led": ledger_payload(ledger)}))["led"], dict)
 
 
 @pytest.mark.small
@@ -197,7 +213,7 @@ def test_datetime_expirations_serialize_as_calendar_dates() -> None:
         ],
         evaluation_date=EVAL_DATE,
     )
-    round_tripped = json.loads(_json_serializer(dataclasses.asdict(ledger)))
+    round_tripped = json.loads(_json_serializer(ledger_payload(ledger)))
 
     assert [block["expiration_date"] for block in round_tripped["blocks"]] == [
         "2026-09-18",
