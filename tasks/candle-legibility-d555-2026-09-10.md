@@ -1,7 +1,8 @@
 # D555: candles washed out by the heatmap
 
-**STATUS** OPTION A SHIPPED AND REVIEWED, NOT DEPLOYED. One density regression
-found by the review and being fixed. Option C open and independent.
+**STATUS** OPTION A SHIPPED, REVIEWED AND CLOSED IN CODE, NOT DEPLOYED. Every
+review finding is worked; the record update is the last step. Option C open and
+independent.
 **LAST UPDATED** 2026-09-10
 
 ## STATUS block
@@ -54,6 +55,10 @@ mutation-tested and committed. Nothing is deployed.
   passes, `bw` reading the `slotW` the axis step already computes. Six mutants,
   five killed, one survivor recorded below. `npx tsc -b` exit 0, chart feature
   47 files / 1005 tests.
+- `4b9de0ec` **F1, F4, F5, F6 and F7, all green**, plus the row that closes
+  survivor G6. Nothing changed in `ChartEngine.ts`, so there is no red state to
+  commit: the evidence is 19 applied mutants with 18 killed, eight of them
+  newly. `npx tsc -b` exit 0, chart feature 47 files / 1007 tests.
 
 ### NEXT
 
@@ -68,13 +73,19 @@ The findings, in the order they are being worked:
 
 | # | Finding | Shape | State |
 |---|---|---|---|
-| F3 | the blind-spot claim in the record was false | record | corrected, see above |
-| F1 | mutant Ma is a survivor, not an equivalent | record | corrected, see the table below |
-| F2 | pass 3's outline lands in the NEIGHBOUR's ink below `slotW 3` | behaviour | red, then green |
-| F4 | arm 1 never reads the outline's `lineWidth` | sensitivity | green |
-| F5 | no arm pins the doji `h` clamp | sensitivity | green |
-| F6 | deleting pass 3's `beginPath()` re-strokes leftover subpaths | sensitivity | green |
-| F7 | arm 2's width clause is `>` rather than `>= wick + 2` | sensitivity | green |
+| F3 | the blind-spot claim in the record was false | record | corrected, `6010c1ec` and `d7f1d282` |
+| F1 | mutant Ma is a survivor, not an equivalent | record, then arm | corrected `6010c1ec`, killed `4b9de0ec` |
+| F2 | pass 3's outline lands in the NEIGHBOUR's ink below `slotW 3` | behaviour | red `472ac807` and `48aea26d`, green `4feaaa75` |
+| F4 | arm 1 never reads the outline's `lineWidth` | sensitivity | green `4b9de0ec` |
+| F5 | no arm pins the doji `h` clamp | sensitivity | green `4b9de0ec` |
+| F6 | deleting pass 1's `beginPath()` re-strokes leftover subpaths | sensitivity | green `4b9de0ec` |
+| F7 | arm 2's width clause is `>` rather than `>= wick + 2` | sensitivity | green `4b9de0ec` |
+
+⚠️ **F6 is pass 1's `beginPath()`, not pass 3's.** The review's own heading
+says pass 3, which has no `beginPath()` to delete, being four `strokeRect`
+calls; the mechanism it describes belongs to the batched wick casing at
+`ChartEngine.ts:1388`. The finding is right and its label was wrong, so the row
+above is corrected and the review's wording is left as it stands.
 
 **F2 is the one that matters and it is a regression I introduced.** Pass 3
 draws every outline AFTER every fill and the outline is 1 px wider per side, so
@@ -97,20 +108,15 @@ the option B that D555 rejected. So one gate turns the whole device off exactly
 where the device cannot work, degrading to the pre-fix rendering rather than to
 something worse.
 
-**F2 is done, in three commits, listed under DONE.** What is left:
+**Every finding is worked and all seven are listed under DONE.** One step is
+left, and it is the record rather than the code:
 
-1. **The sensitivity strengthening, in green.** F4, F5, F6 and F7 raise the
-   arms' sensitivity on behaviour that is already correct, so there is no red
-   state to commit; their evidence is the mutants they newly kill. The same
-   commit closes the gate's one survivor with a row at a 3.21 px pitch, where
-   the casing must still be ON: 155 bars over this 526 px plot. `slotW` there
-   is above the 3 px threshold and below `bw`'s 3.226 px floor crossover, so it
-   is the tightest pitch at which the device still fits.
-2. Then the D555 row takes the density gate, the corrected mutation sheet and
-   the review's OPEN questions, which are already carried below.
+1. The **D555 row** in `docs/work-inventory.md` takes the density gate and its
+   derivation, the corrected mutation sheet, and the review's three OPEN
+   questions, all of which are carried below. Then option A closes.
 
-Option A closes at the end of that. The candle half of the operator's report
-is then answered; the saturation half is option C, under OPEN.
+The candle half of the operator's report is answered at that point; the
+saturation half is option C, under OPEN, and is the operator's call.
 
 If a viewer wants to see it, the frontend dev server is
 `cd frontend && npm run dev` on Vite :5173. **Never run a bare
@@ -135,8 +141,12 @@ container on the public TLS edge, so a build deploys.
   and over the wick where it leaves the body.
 - **The outlines are offset half a line width OUTWARD.** Stroked on the body's
   own rect a 1 px line straddles the edge, which eats half of a doji, and a
-  doji body clamps to 1.2 px. The test arm asserts STRICT enclosure, which is
-  what pins this rather than merely pinning that an outline exists.
+  doji body clamps to 1.2 px. Since `4b9de0ec` the arm reads the outline's
+  PAINTED BAND rather than its rect, which is what pins the offset to the line
+  width instead of merely pinning an outline that sits outside the fill: the
+  band's inner edge is exactly tangent to the fill, so any width or offset that
+  does not match its partner fails. F4 is the finding that forced this, and the
+  rect-only form it replaced passed a 3 px and a 6 px outline.
 - **NOT extracted into its own module**, even though every sibling drawing
   concern is (`restingBand`, `profileBand`, `levelsOverlay`) and the design
   principles favour it. The D555 row scopes A as additive drawing in one
@@ -157,9 +167,11 @@ container on the public TLS edge, so a build deploys.
   over the wick where it leaves the body, which is the pass's stated purpose.
   Moved ahead of pass 2, the coloured wick is drawn over it and the band is
   gone.** The two orders therefore differ in a pixel the arms could have read,
-  so it is a gap in the arms and not an unkillable mutant. The **other** one
-  holds on both instruments: pass-3 `lineWidth` 1 to 0 is invalid, so canvas
-  keeps the 1 that pass 2 assigns on every iteration.
+  so it is a gap in the arms and not an unkillable mutant. **Closed at
+  `4b9de0ec`**, by the one arm in the file that reads the call order, and Ma is
+  the only mutant that arm kills. The **other** one holds on both instruments:
+  pass-3 `lineWidth` 1 to 0 is invalid, so canvas keeps the 1 that pass 2
+  assigns on every iteration.
 
 ### The finding worth carrying out of this task
 
@@ -192,10 +204,17 @@ Precedent for implementing only the members the pass calls is
 `restingBand.test.ts:560-604`. Unlike the GLSL path, which has no WebGL2 in
 jsdom at all, the 2D path has always been reachable and nobody had reached it.
 
-Both arms assert the property and not the call sequence, per D497's second
-axis: SOME ground outline strictly encloses each body, SOME earlier and wider
-ground stroke covers each wick. Re-batching the casings or reordering them
-among themselves leaves both green; removing the casing is what fails them.
+The arms assert the property and not the call sequence, per D497's second
+axis: SOME ground outline encloses each body, SOME earlier and wider ground
+stroke covers each wick. Re-batching the casings or reordering them among
+themselves leaves them green; removing the casing is what fails them.
+
+⚠️ **One arm added at `4b9de0ec` reads the sequence deliberately, and the
+paragraph above read as a blanket rule until then.** The z-order between the
+outlines and the coloured ink is not a refactor axis: it is the behaviour, for
+the reason the Ma bullet gives. An arm that could not tell the two orders apart
+would be blind to a defect rather than tolerant of a rewrite, which is the
+distinction D497's second axis turns on and not an exception to it.
 
 ### Mutation
 
@@ -219,12 +238,22 @@ the review refuted for the first of them.
 
 | # | Mutant | Recorded | True verdict |
 |---|---|---|---|
-| Ma | pass 3 moved ahead of pass 2 | equivalent | ⚠️ **SURVIVOR**, mechanism in DECIDED above |
+| Ma | pass 3 moved ahead of pass 2 | equivalent | ⚠️ **SURVIVOR**, mechanism in DECIDED above; killed at `4b9de0ec` |
 | Mb | pass-3 `lineWidth` 1 to 0 | equivalent | equivalent, holds |
 
+⚠️ **Mb holds on the browser and is UNKILLABLE in this harness for a second
+and weaker reason, which the record should not conflate.** In a browser the
+canvas spec ignores a zero, negative, infinite or NaN `lineWidth`, so the width
+stays at the 1 pass 2 assigned and the two versions draw the same pixels. The
+recording context does not model that rule, so it faithfully reports a width of
+0, and the arms pass anyway because a zero pad is still tangent to the fill.
+The verdict is right; only one of the two reasons is about the product. This is
+the same gap the OPEN question about the fake having no contract test names.
+
 The review reproduced all five kills and both gates exactly, and it ran a
-further 19-mutant mechanical sheet of its own. Nine of those survive today and
-are what F4 to F7 exist to kill: N1, N3, N4, N5 and N7 among them.
+further 19-mutant mechanical sheet of its own. Nine of those survived at the
+time of the review and are what F4 to F7 existed to kill: N1, N3, N4, N5 and
+N7 among them.
 
 Six more on the F2 gate, at `4feaaa75`. The two dense rows are the 1.24 px and
 2.92 px fixtures.
@@ -236,7 +265,7 @@ Six more on the F2 gate, at `4feaaa75`. The two dense rows are the 1.24 px and
 | G3 | pass 1 ungated | both dense rows, on the MERGE half |
 | G4 | pass 3 ungated | both dense rows, on the OUTLINE half |
 | G5 | threshold 3 to 2 | the 2.92 px row alone |
-| G6 | threshold 3 to 4 | ⚠️ **SURVIVOR** |
+| G6 | threshold 3 to 4 | ⚠️ **SURVIVOR** at `4feaaa75`, killed at `4b9de0ec` |
 
 G3 and G4 together are why the merge assertion is worth its lines: the two
 passes fail in different ways and each mutant kills exactly one half.
@@ -248,7 +277,34 @@ two candidate thresholds can tell them apart.
 ⚠️ **G6 is a real gap, not an equivalence.** Nothing asserts the casing is ON
 between 3 px and 4 px, so a threshold tightened into that band silently drops
 the device on a pitch where it works. The arms bracket the number from below
-only. Closed by step 1 of NEXT.
+only. **Closed at `4b9de0ec`** by a 155-bar row at a 3.207 px pitch, the
+tightest pitch at which the device fits: above the 3 px threshold and below the
+3.226 px where `bw` stops flooring at 2, so it is the narrowest slot the floored
+width ever has to sit in. That row asserts enclosure AND both bleed properties,
+which pins the threshold from both sides at one pitch.
+
+Eight more at `4b9de0ec`, the sensitivity set. Nineteen were applied in that
+pass and eighteen killed, the survivor being Mb above; these eight are the ones
+that were surviving before it and are what each finding's arm exists for. Each
+is killed by the arm written for it, and M1 to M5, G1 to G5 were all re-run and
+all still die, so no new guard unpinned an old one.
+
+| # | Mutant | Newly killed by |
+|---|---|---|
+| Ma | pass 3 moved ahead of pass 2 | F1's ordering arm, and nothing else |
+| N4 | pass 3 `lineWidth` 1 to 3 | F4's band predicate, arms 1 and the tight row |
+| N5 | pass 3 `lineWidth` 1 to 6 | F4's band predicate, arms 1 and the tight row |
+| N7 | outward offset 0.5 px to 0.05 px | F4's band predicate, arms 1 and the tight row |
+| N8 | the doji's 1.2 px `h` clamp removed | F5's clamp assertion |
+| N9 | pass 1's `beginPath()` deleted | F6's segment count |
+| N10 | pass 1 `lineWidth` 3 to 2 | F7's `>= wick + 2` clause |
+| G6 | threshold 3 px to 4 px | the 3.207 px row |
+
+N4, N5 and N7 are one finding's worth: all three move the painted band while
+leaving the rect outside the fill, so the rect-only predicate passed all three
+and the band predicate kills all three. N10 is the pair of M1: M1 took the halo
+to the wick's own width and died on `>`, N10 took it to one more than the wick
+and needed `>= wick + 2`.
 
 ### OPEN
 
