@@ -12,11 +12,12 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6. **Close review RETURNED `SOUND-WITH-FIXES`, so
-step 7 is the open work: 7a and 7b are committed, 7c (F1 with F2, F3, F6) is the single next
-edit, and 7d (F9) is the operator's** (NEXT items 0 and 0b). Already pushed by a peer's push
-before the review returned, so every fix lands as a follow-up commit; the deploy is still gated
-on step 7. Three forward gates open behind it.
+**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6. **Close review RETURNED `SOUND-WITH-FIXES`, and
+every fix that is mine is now committed: 7a, 7b, and 7c. Nothing left on this package is code.**
+7d (F9) and the one-legged council are the operator's two questions (NEXT items 0 and 0b), the
+deploy is the only thing that makes any of it real, and three forward gates open behind that.
+Already pushed by a peer's push before the review returned, so all three fixes landed as
+follow-up commits on `main` rather than as fixes before a push.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -162,12 +163,59 @@ on step 7. Three forward gates open behind it.
   `test_a_short_ladder_records_a_positive_achieved_multiple`. Full suite
   `7865 passed, 1 skipped, 26 deselected`, ruff clean.
 
+- **Step 7c, the re-tier fix, in three commits** (F1, and F2, F3, F6 falling out of it).
+  **Red `4863d763`** (F1 and F3), **red `caf7cc52`** (F6), **green `ca2d043d`**. The enforce
+  block now re-decides the ladder it re-planned, stamps that decision back onto the payload,
+  guards the re-plan on the risk cap rather than on the tier label, and reads H4's tick and
+  floor from one object. Full suite `7891 passed, 1 skipped, 26 deselected`;
+  `ruff check --no-cache src scripts tests` clean.
+  ✅ **Both reds failed on their own assertions and the output was read before either was
+  committed.** F1's arm died on `assert signal is None` against a payload carrying
+  `'atr_points': 0.3`, which is positive evidence rather than a bare failure: it names the ATR
+  candidate as the stop that was planned AND emitted, so the re-plan happened and nothing
+  re-decided it. F3's arm died on `assert 3360.5 == 3369.0`. F6's arm was shown red by reverting
+  only its own hunk, where it died on `assert signal is None` with `'atr_points': None,
+  'atr_reason': 'NO_PROVIDER'`.
+  ⚠️ **The red uses the ATR's last-resort slot where the review suggested a recipe stop, and the
+  substitution is deliberate.** `_stop_candidates` orders recipe, then structure, then ATR, and
+  the defect turns on the cap CHOOSING a different rung, not on which rung it chose. A structural
+  level outside the cap plus an ATR candidate inside it expresses that with a two-line stub
+  provider; the recipe route needs a construction-menu fixture and pins the menu as well as the
+  gate. Same mechanism, smaller blast radius.
+  ✅ **Mutation, and the WHOLE set was re-run rather than the five new mutants, because a guard
+  added in front of another can revive a mutant that was dead** (`new-guard-unpins-the-old-guard`).
+  **13 applied, 12 killed, 1 survivor.** M9 (the re-decision computed and discarded) is killed by
+  `test_enforce_re_decides_the_geometry_the_re_tier_re_planned`; M10 (the guard reverts to the
+  tier label) by `test_enforce_leaves_the_plan_alone_when_the_re_tier_moves_no_cap`; M11 (the
+  guard never fires) by both of those plus the pre-existing
+  `test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot`; M13 (H4 reads the ProductSpec
+  tick again) by `test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with`.
+  ⚠️ **M12 SURVIVED, it was predicted to, and it is an EQUIVALENT mutant on today's reachable
+  states rather than a hole** (`equivalent-mutant-is-a-prompt-not-a-pass`, so the derivation is
+  written out and not asserted). The mutant stamps `confidence_explicit = True` before the second
+  decision instead of after it. Four steps, and the mutant becomes killable the moment any one of
+  them stops holding. (1) Pass 2's TIER is never taken, only its `emit` and its `primary_reason`,
+  so an inflated E4 cannot reach the payload. (2) `confidence_explicit` feeds only E4, and E4 is a
+  score component that enters no gate. (3) Pass 2's un-inflated net EQUALS pass 1's: E1, E3, and P1
+  are unchanged, TRANSITION_ALIGN cannot decay in microseconds, P2 is pinned at 0.0 on any
+  mechanical ladder because T1 is at least 1R against `rr_ok_threshold = 1.0`, and construction is
+  shadow on all three products so P3 and P4 never fold in. (4) Pass 1 emitted, so its net cleared
+  the 2.5 floor, and therefore pass 2 cannot gate on `SCORE_BELOW_FLOOR` inflated or not.
+  🔑 **What would make it killable: taking pass 2's tier, or moving construction off shadow.**
+  ⚠️ **One deliberate asymmetry, recorded so a later reader does not read it as a bug.** A signal
+  gated by the SECOND decision records the code-owned tier, where one gated by the first still
+  records the tier the LLM declared. The rejected ladder was planned against the code-owned tier,
+  so the row should say which tier produced the geometry it is rejecting.
+  ⛔ **The tier is NOT re-taken on the second pass**, and that is a design call rather than an
+  omission: a second bite opens a fixed point with no termination argument, and by step (3) above
+  it would change no number today.
+
 **NEXT**
-The review has returned and the push was overtaken, so what is left is step 7's fixes, then a
-deploy, then three gates that need time. **7a is `94eec315` and 7b is `85a4719f`, both in DONE
-above; the single next edit is 7c, the re-tier fix (F1, with F2, F3 and F6 falling out of it),
-red before green, and the red arm needs TWO structural levels straddling the cap plus a recipe
-stop outside it.** Every query below is one file,
+The review has returned, the push was overtaken, and step 7's code is finished. **7a is
+`94eec315`, 7b is `85a4719f` and 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, all in DONE
+above. The single next action is NOT an edit: it is the operator's two questions at item 0b's F9
+and at item 0's council deviation, and then the deploy at item 2, which is the only thing that
+makes any of this real.** Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
@@ -218,17 +266,18 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    note applies here word for word: adjudication is precision, not recall, and the adjudicator
    wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
    loop raises it.
-0b. **STEP 7, the review fixes. 7a and 7b are committed; 7c and 7d are the open work.** Findings
-   and their disposition, all `path:line` resolving at `c6b9eef3` unless noted:
+0b. **STEP 7, the review fixes. 7a, 7b, and 7c are committed; only 7d is open, and it is the
+   operator's.** Findings and their disposition, all `path:line` resolving at `c6b9eef3` unless
+   noted:
 
    | # | sev | what | mine? |
    |---|---|---|---|
-   | F1 | major | the enforce re-tier re-plans the geometry (`orchestrator.py:1632-1664`) and never re-decides, so a cap-serving re-plan emits exactly the ladder D548 rejects, carrying `"H4": "PASS"` on its own record | fix |
-   | F2 | minor | `emission_decision` stamped at `:1579` before the re-plan at `:1640`, so an emitted row can record a plan it does not have | free with F1 |
-   | F3 | minor | the comment at `:1636-1638` is false against production (a LOW to MEDIUM re-tier on GCZ6 2026-08-25), and 7 of 13 re-plans move no cap at all | fix |
+   | F1 | major | the enforce re-tier re-plans the geometry (`orchestrator.py:1632-1664`) and never re-decides, so a cap-serving re-plan emits exactly the ladder D548 rejects, carrying `"H4": "PASS"` on its own record | ✅ `4863d763` red, `ca2d043d` green |
+   | F2 | minor | `emission_decision` stamped at `:1579` before the re-plan at `:1640`, so an emitted row can record a plan it does not have | ✅ `ca2d043d`, free with F1 |
+   | F3 | minor | the comment at `:1636-1638` is false against production (a LOW to MEDIUM re-tier on GCZ6 2026-08-25), and 7 of 13 re-plans move no cap at all | ✅ `4863d763` red, `ca2d043d` green |
    | F4 | minor | the SQL calls a signal floored on `t1_r > 1.05` while the gate fires on `risk < min_t1_ticks * tick`; blind band is GC 28.58 to 30.00 ticks. Live miss today 0 | ✅ `94eec315` |
    | F5 | minor | `achieved_r`'s `abs()` is unpinned on SHORT. **Mutant applied, survived 7829 passed, with a positive control at the same expression killing 2** | ✅ `85a4719f` |
-   | F6 | minor | the gate multiplies a `ConstructionParams` field by a `ProductSpec` field, so DECIDED's "cannot disagree by construction" is stronger than what is built | fix, with 7c |
+   | F6 | minor | the gate multiplies a `ConstructionParams` field by a `ProductSpec` field, so DECIDED's "cannot disagree by construction" is stronger than what is built | ✅ `caf7cc52` red, `ca2d043d` green |
    | F7 | minor | H4 now outranks B1 and H5 to H11 in `primary_reason`, a telemetry discontinuity the forward gates should expect | ✅ `94eec315` |
    | F8 | minor | the row says 18 and 4.5x where the measurement is **22 and 5.5x**, and the stale figure is Gate 0's acceptance criterion; separately `gated_on_gc` applies no product filter | ✅ `94eec315` |
    | F9 | minor | `achieved_r` reaches **no reader in the repo**. Telegram's `_format_targets` reads `price` and `label` only, and mechanical targets carry no `label`, so the card renders three bare prices | ⛔ **OPERATOR** |
@@ -324,6 +373,15 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
   `emission._SNAPSHOT_FIELDS`, which puts them in `decision_json` on the attempt row. See P5:
   the comment that currently justifies omitting them is false for exactly the population this
   change creates.
+- **7c's four calls, taken at `ca2d043d` and derived in the DONE entry above rather than here.**
+  The second decision verifies the geometry and does NOT re-take the tier; the re-plan is
+  guarded on `tier_cap_ticks` rather than on the tier label, which moves it BOTH ways; a signal
+  gated by the second decision records the code-owned tier where one gated by the first records
+  the declared one; and `_decide_emission_safely` returning `None` keeps the first decision and
+  emits, which matches the inert contract the rest of the adapter already has. No new reason
+  code was added for an unstable re-tier, and the GATED recording was reused in place rather
+  than extracted into a prefactor, because a fourth copy was the alternative and an extraction
+  on a three-session tree is not free.
 
 **OPEN**
 - Nothing blocking the implementation. Two forward gates are recorded in step 6 rather than
