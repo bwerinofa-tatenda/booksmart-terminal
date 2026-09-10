@@ -1309,7 +1309,16 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       to 3 ms, and all 14 chunks sit inside the window so a tighter bound would exclude nothing.
       📏 **Read against what already runs there**: once per pipeline run at `PIPELINE_INTERVAL_SEC`
       of 30 minutes (`engine.py:53`), against `options.pipeline_duration_ms` over three days of GC
-      p50 2,850 / p95 7,560 / max 13,980 ms. **So a cold call is about the size of one ordinary GC
+      p50 2,850 / p95 7,560 / max 13,980 ms. ⚠️ **THAT 30-MINUTE FIGURE IS GC's AND THIS LINE SHOULD
+      NOT BE READ AS THE RATE FOR ALL THREE, which is the same over-generalisation DE-62 caught one
+      clause below.** ee's own measurement puts the ES gap at a median of **1200.18 s**, so if the
+      read fires once per ES fetch it runs about 1.5 times as often there as the GC figure implies,
+      against an ES cold cost of 1,366 ms and warm of 134 ms. **Still cheap either way**, which is
+      why this does not reopen the gating question, but the frequency is unconfirmed on ES and NQ
+      rather than measured: it turns on whether `get_front_volume_baseline` is called once per
+      `options_fetch` job or once per pipeline, and that is inside `src/booksmart/options/`, which
+      ee holds through step 7. **Put to ee 2026-09-10; resolve it from their answer, not by
+      assuming the GC path generalises.** **So a cold call is about the size of one ordinary GC
       run and a warm one is a few percent of it.** It is awaited loop-side before
       `asyncio.to_thread`, so the loop keeps running and the stream consumer pauses exactly as it
       already pauses for `_load_oi_shift` and for the pipeline itself. ⚖️ **ee is NOT caching it and
