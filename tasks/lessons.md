@@ -25,6 +25,23 @@ on its own, because the method requires the mutant to be on disk for the length 
 **So the rule is: announce before deploying so passes can be parked, and never deploy on a tree that
 is dirty on a shipped path, whoever owns the edit.**
 
+⚠️ **"Shipped path" is WIDER than the Dockerfile-derived manifest, and the manifest cannot see the
+part it misses.** `scripts/deploy.ps1` runs a second build with its own source set: `:327` is
+`Push-Location $FrontendDir` and `:334` is `npm run build -- --outDir dist.next --emptyOutDir`, and
+vite reads the working tree exactly like `docker build` does. The derived list is
+`alembic alembic.ini config Dockerfile pyproject.toml scripts skills src` and holds no frontend path
+at all, so **a tree that is clean on every manifest path can still be dirty on something the deploy
+ships**. This is AGENTS.md's "the derived set bounds the code and bounds nothing that is mounted",
+read for its consequence on the dirty-tree rule rather than on the commit count.
+
+🔑 **The frontend half is the worse of the two, on three counts.** `.dockerignore` is irrelevant to a
+vite build, so there is not even the accidental protection that excluding `tests` gives the image
+half. `frontend/dist` is read by caddy per request, so there is no cached-until-restart delay and the
+next page load gets it. And it goes to the public TLS edge rather than to an internal process.
+**Measured while this was written**: `frontend/src/features/heatmap/bkh2.ts` was dirty one commit
+after `e0ff1357` committed its red, which is a green in flight and the same shape as the options edit
+above. **Derive both sets at the moment of deciding; do not remember either.**
+
 **Do NOT respond by reverting someone's uncommitted edit.** A revert mid-pass is restored over by
 the `finally` and then reads as the harness misbehaving. It also destroys work held in no index and
 no commit, on a guess about another session's liveness. The build is the only thing such an edit can
