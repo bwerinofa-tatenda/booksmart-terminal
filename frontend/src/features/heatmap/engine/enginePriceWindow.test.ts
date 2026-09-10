@@ -32,6 +32,7 @@ function columnAt(ts: number, midTick: number, flags = 0): HeatmapHistoryColumn 
     version: 2,
     flags,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: ts,
     base_tick: noMid ? 0 : midTick - BAND_ROWS / 2,
     row_count: BAND_ROWS,

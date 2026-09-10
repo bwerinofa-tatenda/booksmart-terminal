@@ -11,10 +11,10 @@
  * camelCased on the way in, so a field cannot drift between the two codecs
  * under cover of a rename.
  *
- * This module stops at producing the array. A 1024-row column sits at a
- * variable row offset inside POC D17's 4096-row texture, computed from
- * `base_tick`, and computing that offset and calling `texSubImage2D` is POC
- * Phase 3's step, not this one.
+ * This module stops at producing the array. A column sits at a variable row
+ * offset inside POC D17's 4096-row texture, computed from `base_tick`, and
+ * computing that offset and calling `texSubImage2D` is POC Phase 3's step, not
+ * this one.
  */
 
 export const MAGIC = 'BKH2';
@@ -38,10 +38,12 @@ export interface Bkh2Header {
   version: number;
   flags: number;
   symbol_id: number;
+  /** Ticks spanned by one band row. 1 on GC and ES, 4 on NQ (D557). */
+  price_per_row: number;
   /** Epoch millisecond of the bucket CLOSE; the frame covers `(ts - period, ts]`. */
   epoch_ms: number;
   base_tick: number;
-  /** 1024 on every frame, header-only ones included. */
+  /** The band, header-only frames included. Read it; never assume a width. */
   row_count: number;
   scale_ref: number;
   mid_tick: number;
@@ -74,6 +76,10 @@ export function decodeBkh2(frame: Uint8Array): DecodedColumn {
     version: view.getUint8(4),
     flags: view.getUint8(5),
     symbol_id: view.getUint16(6, true),
+    // Zero is the legacy one-tick-per-row identity. Every frame written before
+    // D557 packs a literal zero here, so the field discriminates itself and the
+    // format needs no version bump and no migration of what is already stored.
+    price_per_row: view.getUint16(8, true) || 1,
     epoch_ms: Number(view.getBigUint64(12, true)),
     base_tick: view.getInt32(20, true),
     row_count: view.getUint16(24, true),
@@ -85,8 +91,8 @@ export function decodeBkh2(frame: Uint8Array): DecodedColumn {
     source_count: view.getUint16(38, true),
   };
 
-  // A header-only frame is marked by `level_count = 0`, and its `row_count` is
-  // 1024 like every other frame's, so the loop below simply does not run and
+  // A header-only frame is marked by `level_count = 0`, and it declares its
+  // band width like any other frame, so the loop below simply does not run and
   // the plane comes back zeroed at full width. BKH1 marked it with
   // `row_count = 0` instead; carrying that forward would hand the renderer a
   // zero-length array for a column that is meant to render as empty band, so

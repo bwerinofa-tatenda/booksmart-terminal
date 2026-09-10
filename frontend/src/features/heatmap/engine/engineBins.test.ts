@@ -41,6 +41,7 @@ function columnAt(
     version: 2,
     flags,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: ts,
     base_tick: BASE_TICK,
     row_count: BAND_ROWS,

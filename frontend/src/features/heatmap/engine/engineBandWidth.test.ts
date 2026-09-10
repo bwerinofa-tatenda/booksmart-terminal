@@ -32,6 +32,7 @@ function columnOf(ts: number, rows: number, size: number): HeatmapHistoryColumn 
     version: 2,
     flags: 0,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: ts,
     base_tick: baseTick,
     row_count: rows,

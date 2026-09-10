@@ -99,6 +99,7 @@ function columnAt(
     version: 2,
     flags,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: closeOf(absIdx),
     base_tick: baseTick,
     row_count: ROW_COUNT,

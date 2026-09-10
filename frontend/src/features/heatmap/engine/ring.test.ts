@@ -54,6 +54,7 @@ function columnAt(absIdx: number, mark: number, flags = mark & 0xff): HeatmapHis
     version: 2,
     flags,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: closeOf(absIdx),
     base_tick: 20_000 + mark,
     row_count: ROW_COUNT,

@@ -27,6 +27,7 @@ function columnOf(rows: number, baseTick: number, flags = 0): HeatmapHistoryColu
     version: 2,
     flags,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: BASE_TS,
     base_tick: baseTick,
     row_count: rows,

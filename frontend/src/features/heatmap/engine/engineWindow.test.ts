@@ -28,6 +28,7 @@ function columnAt(ts: number): HeatmapHistoryColumn {
     version: 2,
     flags: 0,
     symbol_id: 0,
+    price_per_row: 1,
     epoch_ms: ts,
     base_tick: 20_000,
     row_count: BAND_ROWS,
