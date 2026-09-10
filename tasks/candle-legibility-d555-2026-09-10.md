@@ -37,9 +37,23 @@ mutation-tested and committed. Nothing is deployed.
 - `21f31aae` the review report landed as a tracked file, before acting on any
   finding of it. An artifact that exists only in a context window is an
   incident, not a schedule item.
-- **The two record corrections the review forced**, F3 and F1, in
+- `6010c1ec` **the two record corrections the review forced**, F3 and F1, in
   `docs/work-inventory.md` and in this file. Both were false claims I wrote,
   and both are corrected in place with the false version left visible.
+- `d7f1d282` the same F3 sentence in its third home, the test file's own
+  docstring.
+- `472ac807` **F2 red**. A 400-bar fixture at a 1.24 px pitch, the 1M opening
+  view the review measured, failing at 1594 ground outlines landing in a
+  foreign candle body.
+- `48aea26d` **F2 red, boundary**. A second row at 2.92 px, the last pitch
+  where the painted band still exceeds its slot, failing at 338. Without it a
+  threshold of 2 px would have passed, since at 1.24 px that gate is off too.
+  The same rows also pin pass 1's own failure, which is different: its casings
+  cannot overwrite ink but their bands merge into one ground slab.
+- `4feaaa75` **F2 green**. `const cased = slotW >= 3;` around both ground
+  passes, `bw` reading the `slotW` the axis step already computes. Six mutants,
+  five killed, one survivor recorded below. `npx tsc -b` exit 0, chart feature
+  47 files / 1005 tests.
 
 ### NEXT
 
@@ -83,20 +97,17 @@ the option B that D555 rejected. So one gate turns the whole device off exactly
 where the device cannot work, degrading to the pre-fix rendering rather than to
 something worse.
 
-The order, and the red/green split is deliberate:
+**F2 is done, in three commits, listed under DONE.** What is left:
 
-1. **Red, alone.** A dense fixture in `candleCasing.test.ts` asserting no
-   ground `strokeRect` overlaps a coloured `fillRect` of a DIFFERENT bar, with
-   a fixture check on the measured body pitch so the arm cannot go vacuous if
-   the view math moves. Same shape as `restingBand.test.ts:602`.
-2. **Green.** `const slotW = (W - gut) / slots;`,
-   `const bw = Math.max(2, slotW * 0.62);`, `const cased = slotW >= 3;`, and
-   `if (cased)` around pass 1 and pass 3. Pass 2 unchanged.
-3. **The sensitivity strengthening, in green.** F4, F5, F6 and F7 raise the
+1. **The sensitivity strengthening, in green.** F4, F5, F6 and F7 raise the
    arms' sensitivity on behaviour that is already correct, so there is no red
-   state to commit; their evidence is the mutants they newly kill.
-4. Then the D555 row and this file take the density gate, the corrected
-   mutation sheet and the review's three OPEN questions.
+   state to commit; their evidence is the mutants they newly kill. The same
+   commit closes the gate's one survivor with a row at a 3.21 px pitch, where
+   the casing must still be ON: 155 bars over this 526 px plot. `slotW` there
+   is above the 3 px threshold and below `bw`'s 3.226 px floor crossover, so it
+   is the tightest pitch at which the device still fits.
+2. Then the D555 row takes the density gate, the corrected mutation sheet and
+   the review's OPEN questions, which are already carried below.
 
 Option A closes at the end of that. The candle half of the operator's report
 is then answered; the saturation half is option C, under OPEN.
@@ -214,6 +225,30 @@ the review refuted for the first of them.
 The review reproduced all five kills and both gates exactly, and it ran a
 further 19-mutant mechanical sheet of its own. Nine of those survive today and
 are what F4 to F7 exist to kill: N1, N3, N4, N5 and N7 among them.
+
+Six more on the F2 gate, at `4feaaa75`. The two dense rows are the 1.24 px and
+2.92 px fixtures.
+
+| # | Mutant | Result |
+|---|---|---|
+| G1 | never cased | arms 1 and 2 |
+| G2 | always cased | both dense rows |
+| G3 | pass 1 ungated | both dense rows, on the MERGE half |
+| G4 | pass 3 ungated | both dense rows, on the OUTLINE half |
+| G5 | threshold 3 to 2 | the 2.92 px row alone |
+| G6 | threshold 3 to 4 | ⚠️ **SURVIVOR** |
+
+G3 and G4 together are why the merge assertion is worth its lines: the two
+passes fail in different ways and each mutant kills exactly one half.
+
+G5 is the whole reason for the second fixture. At 1.24 px a 2 px threshold is
+also off, so the extreme row passes it; only a row inside the band between the
+two candidate thresholds can tell them apart.
+
+⚠️ **G6 is a real gap, not an equivalence.** Nothing asserts the casing is ON
+between 3 px and 4 px, so a threshold tightened into that band silently drops
+the device on a pitch where it works. The arms bracket the number from below
+only. Closed by step 1 of NEXT.
 
 ### OPEN
 
