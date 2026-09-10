@@ -1,18 +1,19 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — CLIENT SIDE COMPLETE, UNMUTATED. A and B1 to B4 committed. No
+**STATUS** — CLIENT SIDE COMPLETE AND MUTATED. A and B1 to B5 committed. No
 producer change yet, no migration, nothing deployed.
 **LAST UPDATED** — 2026-09-10.
 **DECISION** — D557.
 
 ## STATUS block
 
-**STATUS**: spec complete and unreviewed. Section A and steps B1 to B4 are
-committed, so the whole client half is written and the seven sites are
-threaded. It is still inert by design: the producer packs a literal zero and
-the client reads zero as one, so every frame decodes exactly as it did before
-and GC, ES and NQ all render unchanged. What is missing is B5's mutation pass,
-which is what decides whether the eight arms are load-bearing. Nothing is
+**STATUS**: the client half is complete and mutated. Section A and steps B1 to
+B5 are committed, so the sites are threaded and the arms are now proved
+load-bearing rather than merely green: 22 mutants, 16 killed by the eight B3
+arms, and the six survivors closed by six new arms committed in B5. It is still
+inert by design: the producer packs a literal zero and the client reads zero as
+one, so every frame decodes exactly as it did before and GC, ES and NQ all
+render unchanged. What is missing is the producer side, C1 to C4. Nothing is
 deployed and nothing in this document has been deployed.
 
 **LAST UPDATED**: 2026-09-10.
@@ -109,24 +110,79 @@ deployed and nothing in this document has been deployed.
   780 ms quiet, so 780 ms x 6.7 is 5.2 s against a 5,000 ms default and it tips
   by about 4%. A loaded run also produced an `lstat` errno -4094 inside
   `node_modules/jsdom`, which is not a test failure at all. Recorded as O-C.
+- **B5, the mutation pass, `f4cb8082`.** 4 files, 137 insertions, 5 deletions.
+  **22 mutants, 16 killed by the eight B3 arms, 6 survived**, every mutant
+  reverted. All six survivors were re-derived rather than accepted as
+  equivalent, and all six turned out to change behaviour at quantum 4: each was
+  unkillable only because no arm drove its path there. Six new arms close them,
+  and each was verified by re-applying its own mutant and confirming that arm is
+  the ONLY failing test, six separate runs of `1 failed | 219 passed`.
+  - ⚠️ **Enumerating mutable EXPRESSIONS rather than sites is what turned up
+    four of the six, and a pass planned off the site list would have missed
+    them.** B4's seven sites hold **20 quantum-bearing expressions**:
+    `viewportBaseFor` alone carries three divides, two multiplies and a default
+    argument, and each is a separate way for rows and ticks to be confused. A
+    per-site pass mutates one expression each, reports seven kills, and reads as
+    a clean sheet.
+  - **Killed, mutant to the arms that caught it.** M1 arm 1; M2 arm 7; M3 arm 6;
+    M4 arm 3; M5 arms 1, 2, 3, 5; M6 arms 1, 3; M9 arms 4, 5, 6; M10 arms 1, 3,
+    7; M13 arms 4, 5, 6; M14 arms 4, 6; M15 arm 5; M16 arm 5; M17 arms 1, 3, 7;
+    M19 arm 8; M21 17 arms across four files; M22 7 of the 8. **M21 is the
+    reassuring one**: the most widely-read expression in the change is also the
+    most heavily pinned, which is the answer to whether F3's shape bites here,
+    and it does not.
+  - **Survived, why no existing arm could reach it, and the arm now written.**
 
-**NEXT**: the single next step is **B5**, the mutation pass, at
-`tasks/heatmap-price-per-row-2026-09-10.md` §B5. Seven sites, and the rule that
-makes it worth running is to mutate **at the seam the viewer observes** rather
-than at the line each arm names: the rendered row a price lands on, and for
-`sampleAt` the price string the hover readout prints. Read the eight arms first
-at `git show e7a3e26e:frontend/src/features/heatmap/engine/engineQuantum.test.ts`,
-because the working copy has not moved but the citation is stable there. Revert
-every mutant, and apply the surviving-mutant rule: a survivor is re-derived
-before it is accepted as equivalent. The command is
-`cd frontend; npx vitest run src/features/heatmap/engine/engineQuantum.test.ts`,
-and it must be run on a quiet host for the reason O-C records. Nothing on the
-producer side may be edited first; §"Deploy ordering" says why that direction is
-not reversible.
+    | Mutant | Expression | Why unreachable | New arm |
+    | --- | --- | --- | --- |
+    | M8 | `mapColumn.ts` `srcStart` divide | arms 1 to 5 run at quantum 1, where the divide is identity | `mapColumn` arm 6 |
+    | M7 | `mapColumn.ts` `dstStart` divide | same, and only one of the two clips can be nonzero, so arm 6 cannot reach this one | `mapColumn` arm 7 |
+    | M11 | `reDerive.ts` early-return `* pricePerRow` | the engine never produces `lowest > highest`; it needs the ring holding 11,024 rows of distinct bands, 16,384 ticks past the texture at this quantum | `reDerive` arm 13 |
+    | M12 | `reDerive.ts` `unionHi` default | the engine's only call passes all four arguments, and arm 9 exercises the default at quantum 1, where a band in rows and a band in ticks are the same 2,048 | `reDerive` arm 14 |
+    | M18 | `HeatmapEngine.ts` `anchorUnion` `hi` | the band round-trip cancels exactly, so the multiply is observable only as a disagreement between two formulas. Recorded as O-E | `engineQuantum`, "unions the band the RING holds" |
+    | M20 | `HeatmapEngine.ts` mixed-page filter | B3's quantum-change arm changes quantum BETWEEN two ingests, where DQ4's clear alone is sufficient; only one batch carrying both quanta reaches the filter | `engineQuantum`, "drops the other quantum from a MIXED page" |
+
+  - **The M20 arm needs a positive control and that is not padding.**
+    `columnCount === 1` is also what keeping the stale one-tick frame and
+    dropping the arriving one would report, so the arm samples the survivor and
+    asserts WHICH one it is.
+  - **`anchorUnion`'s docstring was false and is corrected in the same commit.**
+    It claimed the arriving column reaches the ring before the rebuild is
+    decided; C1c's batch pre-pass made that false, because `position` runs once
+    up front, so the union spans the PREVIOUS ingests only and it is the
+    `lastAbsIdx` guard at the call site that makes it non-empty. A true property
+    resting on a false reason, and it is the exact fact the M18 arm turns on,
+    which is why it was fixed here rather than noted.
+  - Gates: `npx tsc -b` exit 0; `npx vitest run src/features/heatmap/engine`
+    **20 files and 220 tests** passed, against 214 before. **No production logic
+    changed**: the 12 changed lines in `HeatmapEngine.ts` are all comment, and
+    the other three files are tests.
+
+**NEXT**: the single next step is **C1**, the producer side, at
+`tasks/heatmap-price-per-row-2026-09-10.md` §C. Add
+`ProductSpec.heatmap_price_per_row` in `src/booksmart/products/base.py`, 1 on GC
+and ES and 4 on NQ, then C2 packs it into the BKH2 header in `column.py`, C3
+derives the band from it per DQ3 in `sampler.py`, and C4 takes `band_ticks` per
+DQ6 in `main.py`. Red before green on each, starting from
+`tests/heatmap/test_column.py`, and the header shape to write against is DQ1:
+`<4sBBHHHQiHHiHHBBH`, `price_per_row` a uint16 at offset 8, still 40 bytes, no
+version bump. ⚠️ **`reserved1` at byte 37 is NOT free**: it carries
+`diverged_fraction` (`column.py`).
+
+⚠️ **Client-first is mandatory and inverting it FAILS SILENTLY**, which is why
+this is the ordering clause and not a preference: a producer packing 4 to a
+client that reads the field as a row count draws a plausible wrong band with no
+error anywhere. The client half is committed and inert, so a producer packing 4
+is safe from this moment on and not before. DQ5, P28 and P29 say it again.
+Announce to the peer session before the producer commit; that is their gate 4.
+Read the ten engine-seam arms first at
+`git show f4cb8082:frontend/src/features/heatmap/engine/engineQuantum.test.ts`,
+which is the stable citation.
 
 **DECIDED**: DQ1 through DQ7 below. A resume does not re-argue them.
 
-**OPEN**: O-A, O-B, O-C and O-D at the foot of this file. None blocks the build.
+**OPEN**: O-A, O-B, O-C, O-D and O-E at the foot of this file. None blocks the
+build.
 
 ---
 
@@ -572,6 +628,22 @@ that each have to agree is already the shape that produces a silent
 disagreement, and the next one added by hand is the one that gets it wrong.
 Until then B4's seven parameterised sites are load-bearing and correct, and B5
 is what demonstrates that.
+
+**O-E — `anchorUnion` and `position` add and subtract the same band, so the pair
+is a no-op and the round-trip can only express a disagreement between two
+formulas.** `anchorUnion` returns `hi` as `maxBase + BAND_ROWS * pricePerRow`,
+and `position` immediately takes `held.hi - band` with `band` computed the same
+way, then hands `maxBase + band` to `viewportBaseFor`. The band cancels exactly,
+which is why M18 survived the eight B3 arms: deleting the multiply is invisible
+until the two formulas are read in different units, and the new arm pins the
+agreement rather than the value. The simpler shape is for `anchorUnion` to
+return the base and let `position` add the band once, at which point there is
+one formula and nothing to disagree with.
+
+Why it is recorded and not done: it is a prefactor, so it belongs in its own
+commit ahead of a behaviour change rather than inside B5's mutation pass, and C1
+to C4 are producer-side and read this function not at all, so nothing upcoming
+forces it. **The removal trigger** is the next change that touches `position`.
 
 ---
 
