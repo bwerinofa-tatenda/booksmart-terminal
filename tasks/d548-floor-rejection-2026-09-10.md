@@ -297,12 +297,14 @@ dispositions, these gate results and the named `label` premise correction, commi
 line;** `git log -1 --format='%h %s' -- docs/work-inventory.md` names it. ⏳ **Next is the deploy at
 item 2, which is the operator's to time and the only thing that makes any of this real.** ⚠️ **It
 also waits on a gate that is not the operator's.** Session 01 deploys only from a clean
-`git status --porcelain` against its `9264fdc5` baseline, by its own report. Measured after
-`0309161c`, the tree carries four dirty shipped paths, none of them D548's:
-`frontend/src/lib/colors.ts`, `frontend/src/theme/theme.ts`, `src/booksmart/options/engine.py` and
-`src/booksmart/options/expiration_ledger.py`. The last two are the uncommitted green for `a6533120`,
-so that gate cannot pass before mech-calendar step 7 goes green. 01 announces to every session
-before any build. Every query below is one file,
+`git status --porcelain` against its `9264fdc5` baseline, **and it clears that gate only on a status
+it takes itself at the moment it acts, never on a list in a file or a message.** So no path list
+lives here: one would read as satisfied early, and the dirty set moves by the minute. Measured
+2026-09-10: four modified shipped paths just after `0309161c`, then five at `15:14:42+02:00`, when
+`frontend/src/features/chart/engine/ChartEngine.ts` had been written three seconds earlier. None is
+D548's. The structural blocker is `src/booksmart/options/engine.py` and `expiration_ledger.py`,
+which hold the uncommitted green for `a6533120`, so the gate cannot pass before mech-calendar step 7
+goes green. 01 announces to every session before any build. Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
