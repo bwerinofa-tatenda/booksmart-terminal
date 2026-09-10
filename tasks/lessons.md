@@ -4,6 +4,44 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-10: `--author` cannot separate concurrent sessions here, and it fails by agreeing with you
+
+**What happened.** Building the "what does my push carry" half of the entry below, I reached for the
+obvious filter and measured both forms in one call over a range holding three sessions' work:
+
+    git rev-list --count origin/main..HEAD                  -> 25
+    git rev-list --count origin/main..HEAD --author=devTate  -> 25
+
+**Every session on this tree commits as the same git user**, because the user is a property of the
+clone and we share one. So `--author=<me>` selects the whole range for every one of us at once, and a
+manifest built on it reads *all of this is mine* to three readers simultaneously.
+
+🔑 **The failure direction is what makes this worth an entry rather than a footnote.** A filter that
+matched nothing would return 0 and announce itself. This one returns the same plausible number as the
+unfiltered query, so the tell is only visible if you run BOTH forms and notice they agree. That is the
+same shape as `ruff` without `--no-cache` and as the silently no-opping `Bash` tool: **the wrong
+answer is indistinguishable from the right one because it looks like a pass.** Prefer the check whose
+agreement is impossible - here, running the filtered and unfiltered counts together, where identical
+counts over a multi-session range is the refutation.
+
+⛔ **So build a push manifest from PATHS and SUBJECTS, never from authorship.**
+`git log origin/main..HEAD --oneline -- <your paths>` is the query that discriminates, and it is what
+found that one commit touching `docs/work-inventory.md` in my own range belonged to a peer's D548 line
+rather than to me. Subjects work too, because the conventional-commit prefix carries the surface.
+
+⚠️ **And recompute the count every time instead of quoting one.** It went stale three times in one day
+between two sessions reading it: 21 at 03:00Z, 25 an hour later, 28 an hour after that, with
+`origin/main` unmoved throughout, purely because four sessions kept committing. AGENTS.md already says
+exactly this about the deploy lag - *prefer the command to the figure* - and this is the same rule in
+a second place, so read that warning as being about any count over a shared range, not about the
+Dockerfile-derived path list specifically.
+
+**Also: the standing "two sessions share this tree" note is a floor and today it was four.** Four live
+sessions disclaimed the same nine staged files. Nothing here scales with the number, but a reader who
+takes "two" literally will size a collision window wrong.
+
+---
+
 ## 2026-09-10: a push on a shared `main` is not scoped to the pusher, so it retires gates it never saw
 
 **What happened.** D548's close review was dispatched and still running, and my push gate is REVIEWED
