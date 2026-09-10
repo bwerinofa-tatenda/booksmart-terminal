@@ -18,9 +18,10 @@ leg in one message. ✅ **That second leg has RETURNED, `SOUND-WITH-FIXES` with 
 eight of its findings carry a disposition at item 0a:** F1, F3 and F4 are closed by a peer session,
 F7 is covered by the F9 ruling, and F8 needs nothing. ✅ **All three that were mine are closed: F2
 on a mutation run with no new test, F6 on one new arm at `9a364bd0`, and F5 red at `a466d77b` then
-green.** ✅ **Full gates: `7927 passed` and ruff clean, and the run's 10 failures are a peer's
-red-first commit landing mid-run, traced in NEXT.** The deploy is the only thing that makes any of it real, and three
-forward gates open behind that. Already pushed by a peer's push before the review returned, so
+green at `662dfd07`.** ✅ **Full gates: `7927 passed` and ruff clean, and the run's 10 failures
+are a peer's red-first commit landing mid-run, traced in NEXT.** ✅ **The D548 row carries all of
+it.** The deploy is the only thing that makes any of it real, and three forward gates open behind
+that. Already pushed by a peer's push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
 **LAST UPDATED:** 2026-09-10
 
@@ -269,8 +270,8 @@ every fix landed as a follow-up commit on `main` rather than as a fix before a p
   operator's ruling, `c323ea7d`. `5f8e8139` commits the leg log and the brief it ran under,
   `544bbefa` the report, `edca0291` the brief verbatim and a disposition for all eight findings,
   `e8a0c0d0` indexes the F9 ruling in `tasks/operator-rulings.md`, `a466d77b` is F5's red test
-  alone, `9a364bd0` is F6's arm with F2 and F6 closed, and F5's fix is committed with this line.
-  Detail and evidence at item 0a.
+  alone, `9a364bd0` is F6's arm with F2 and F6 closed, `662dfd07` is F5's fix, and the D548 row in
+  `docs/work-inventory.md` is committed with this line. Detail and evidence at item 0a.
 
 **NEXT**
 Both council legs have returned, the push was overtaken, and the first leg's fixes are finished in
@@ -291,11 +292,10 @@ began. Logs under
 `scratchpad\d548_gates_pytest.log`, `scratchpad\d548_gates_ruff.log` and
 `scratchpad\d548_gates_meta.txt`, plus the mutation run's `scratchpad\d548_mut.py` and
 `scratchpad\d548_mut_run1.log`, which finished with `worktree_remove rc=0` and left no residue in
-`git worktree list`. **The D548 row in `docs/work-inventory.md` is edited with 7d, the second leg's
-dispositions and the named `label` premise correction, and commits straight after F5's fix as
-`docs(inventory): close d548's second council leg`**;
-`git log -1 --format='%h %s' -- docs/work-inventory.md` shows whether it landed. Then the deploy at item 2, which is the operator's to time and the only thing that
-makes any of this real. Every query below is one file,
+`git worktree list`. ✅ **The D548 row in `docs/work-inventory.md` carries 7d, the second leg's
+dispositions, these gate results and the named `label` premise correction, committed with this
+line;** `git log -1 --format='%h %s' -- docs/work-inventory.md` names it. ⏳ **Next is the deploy at
+item 2, which is the operator's to time and the only thing that makes any of this real.** Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
@@ -431,14 +431,14 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
      Both mutants restored byte-identical and `worktree_remove rc=0`. So the leg's
      `inputs.stop == stop_loss` arm is not added, and `tests/signals/test_emission_wiring.py`, a
      peer session's file, is not touched.
-   - ✅ **F6, CLOSED on one new arm, committed with this entry.**
+   - ✅ **F6, CLOSED on one new arm, `9a364bd0`.**
      `test_format_signal_renders_a_bare_rung_when_the_multiple_is_not_a_number` feeds
      `_format_targets` a string multiple and asserts the bare rung. Under M-F
      (`isinstance(achieved, (int, float))` to `achieved is not None`) it is the one failure in the
      table above. The writer produces only a rounded float or `None` (`orchestrator.py:3851` and
      `:4006`), so bool and NaN arms were not added: nothing produces either.
-   - ✅ **F5, CLOSED red then green: `a466d77b` is the red test alone, and the fix is committed with
-     this entry.** `scripts/replay_emission_decision.py` took H4's tick from the `ProductSpec` and
+   - ✅ **F5, CLOSED red then green: `a466d77b` is the red test alone, and `662dfd07` is the
+     fix.** `scripts/replay_emission_decision.py` took H4's tick from the `ProductSpec` and
      its floor from `ConstructionParams`, and H4 multiplies the two. `tick_size` now comes off the
      same `geometry_params` as `min_t1_ticks`, which is the rule the orchestrator adapter took at
      `ca2d043d`, and falls back to the `ProductSpec` tick only where the floor already falls back to
