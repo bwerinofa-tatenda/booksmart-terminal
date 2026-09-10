@@ -1,23 +1,26 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — BOTH SIDES COMPLETE AND LIVE IN THE REPO, C4 MUTATION PASS
-OUTSTANDING. A, B1 to B5, C1, C1b, C2, and C3 committed. NQ now emits four ticks
-per row. No migration, nothing deployed.
-**LAST UPDATED** — 2026-09-10.
-**DECISION** — D557.
+**STATUS** — BOTH SIDES COMPLETE, LIVE IN THE REPO, AND MEASURED. A, B1 to B5,
+C1, C1b, C2, C3, and C4 committed. NQ now emits four ticks per row, and the
+mutation pass is closed at ten mutants and ten killed. What is left before CLOSE
+is O-A, which is a reading rather than a build. No migration, nothing deployed.
+**LAST UPDATED** — 2026-09-11.
+**DECISION** — D557, and D560 for one flake found on the way.
 
 ## STATUS block
 
-**STATUS**: both halves are complete and committed. Section A, B1 to B5, C1,
-C1b, C2, and C3 are all in. The stored format carries the quantum at offset 8,
-and it is no longer inert: `ProductSpec.heatmap_price_per_row` feeds both
-`encode_column` call sites, NQ asks for 4, and GC and ES stay at the default 1
-without either file being touched. So NQ's band is now 2,048 rows of four ticks,
-8,192 ticks, which is four times the reach W6 step 1 left it with. What is
-missing is C4, the mutation pass. Nothing is deployed and nothing in this
-document has been deployed.
+**STATUS**: both halves are complete, committed, and measured. Section A, B1 to
+B5, C1, C1b, C2, C3, and C4 are all in. The stored format carries the quantum at
+offset 8, and it is no longer inert: `ProductSpec.heatmap_price_per_row` feeds
+both `encode_column` call sites, NQ asks for 4, and GC and ES stay at the default
+1 without either file being touched. So NQ's band is now 2,048 rows of four
+ticks, 8,192 ticks, which is four times the reach W6 step 1 left it with. C4 is
+closed at ten mutants and ten killed. What is missing is **O-A**, NQ's `dropped`
+rate, and it is a reading off the store rather than an edit: the step is BUILT
+and it is not yet CLOSED. Nothing is deployed and nothing in this document has
+been deployed.
 
-**LAST UPDATED**: 2026-09-10.
+**LAST UPDATED**: 2026-09-11.
 
 **DONE**:
 - W6 step 1, the ES band widening, is live in the repo and pushed: red
@@ -275,9 +278,102 @@ document has been deployed.
     site passes four positionals today, so the keyword buys nothing except
     closing a silent-corruption failure mode for free.
 
-**NEXT**: the single next step is **C4, the mutation pass**, and it is the last
-thing between this step and CLOSE. Nine seam sites, each applied, its failing arm
-named, then reverted:
+- **C4, the mutation pass. Ten mutants, ten killed, and the whole set was run
+  TWICE.** The driver, the arm it forced and the flake it turned up are below.
+  Gates on the arm commit `7098fbae`: `tests/heatmap/test_sampler.py` 78 passed,
+  comment budget exit 0, test hygiene exit 0. Gates re-run at the close:
+  `tests/heatmap tests/websocket` **508 passed**, the whole suite **7965 passed,
+  1 skipped, 26 deselected in 208.94 s** at exit 0, and
+  `python -m ruff check --no-cache src scripts tests` `All checks passed!`.
+  - **The pass ran in a DETACHED WORKTREE and not in this tree, and the reason
+    was measured earlier in this same task.** A peer's live mutants produced the
+    117 transient failures recorded above and cost a full re-derivation, so
+    doing that to a peer would repeat a failure already paid for.
+    `git worktree add --detach` at `7098fbae`, baselined at **507 passed** to
+    prove the worktree matched the main tree before any verdict from it was
+    trusted.
+  - **The driver is LINE-NUMBER based rather than string based, and that is
+    forced rather than stylistic.** `sampler.py:202` and `:514` are
+    byte-identical lines, so a string replace cannot target them separately and
+    would mutate both at once, which would report one mutant while applying
+    two. Each mutant asserts the pristine line before replacing it, restores in
+    a `finally`, and reads and writes with `newline=""` so a CRLF file is not
+    silently reflowed.
+  - ⚠️ **M7 SURVIVED the first pass, and it is a real gap rather than an
+    equivalent mutant.** Replacing `band_origin` in `_recompute_scale_ref` with
+    the pre-D557 `mid_tick - row_count // 2` left all 507 tests green, so the
+    window's STARTING tick was carried by nothing. At mid 20,000 with 512 rows
+    of 4 ticks the snapped origin is 18,976 and the unsnapped one 19,744, so the
+    mutant's window is the same 2,048 ticks shifted 768 up the band and the old
+    arm's levels at 20,000 and 20,500 sit inside either one. The shifted window
+    drops the band's bottom 192 rows and reads its p99 over 768 ticks the frame
+    does not carry.
+  - **The arm that closes it, `7098fbae`, was derived to a NUMBER before it was
+    written.** `_recompute_scale_ref`'s p99 is `ceil(0.99 * len) - 1`, so a
+    900-lot at 19,000, inside the snapped window only, gives a pool of
+    `{10, 900}` and 900 with the correct origin against `{10}` and 10 under the
+    mutant. It discriminates on a COMPUTED p99 rather than an attribute read.
+  - 🔑 **Both scale_ref arms are kept, and the whole set was re-run to prove the
+    new one did not unpin the old.** M6 narrows the span to 512 ticks, which
+    still contains 19,000, so it survives the new arm and dies on the width arm;
+    the two are complementary. On the re-run all ten died, each by its predicted
+    arm.
+  - ⛔ **The pass turned up ONE unpredicted observation and it was a
+    pre-existing FLAKE, now fixed: D560, `a2e98533`.** Two clock arms
+    hand-advanced the fake monotonic while `run()` anchored its grid to the real
+    wall clock, which is the incoherent pair `_Clock`'s own docstring warns
+    about. Drift at slot k is `-((1000 - T mod 1000) + k * 1000)` and both arms
+    stop after slot 1, so the 2,000 ms re-anchor needs
+    `int(time.time() * 1000) % 1000 == 0`, about 1 run in 1,000. A plugin
+    snapping `time.time()` down to whole seconds pins that phase and made it a
+    deterministic red at `2 failed, 76 passed`, naming exactly the two arms the
+    grep had predicted; `78 passed` after the fix under the same plugin, and
+    `78 passed` on the control with no plugin. **It is independent of D557**:
+    the arm reads no quantum and the red reproduces with no mutant applied, so
+    M3 was the bystander that surfaced it. The twelve arms freezing an
+    `epoch_ms` literal were deliberately NOT swept, because at
+    `interval_ms=50` drift is `-50*(k+1)`, 2,000 ms first arrives at slot 40,
+    and the longest of them stops at 20 sleeps.
+
+**NEXT**: **the build is DONE and C4 is closed. The single next step is O-A, and
+it is a MEASUREMENT rather than an edit**: NQ's `dropped` rate before the
+quantum, which is what makes the after figure mean anything. D557 claims
+`dropped` should fall to near zero at four ticks, and neither side of that has
+been read, so this step can be reported BUILT and cannot be reported CLOSED
+until it is.
+
+⚠️ **Check the instrument before reading a number, because a zero here has two
+causes.** `dropped` is a `u16` in the frame header, counted at
+`column.py:154-160` for a level that fell outside the band, and it saturates at
+`MAX_U16` (`column.py:26`, `:177`). It is ALSO a first-class column on the store
+table, beside `level_count` and `band_ticks` (`core/models.py:566-568`), so the
+reading is plain SQL: no frame decode, no live subscription, no NATS.
+⚠️ **That corrects a claim written in this same block and it is worth keeping
+visible**: it said the reading was an offline decode of `HeatmapColumnModel.frame`,
+which is true and is the expensive way to answer a question the schema already
+answers. The frame decode is the fallback for a field the table does NOT carry,
+and `price_per_row` is one of those.
+⚠️ But an empty result means either no drops or no stored rows, and **whether the
+heatmap store is enabled and populated for NQ in production is NOT verified
+here**: check that first, count the NQ rows in the window, and report that
+denominator beside the rate. A rate with no denominator is the
+absence-is-not-a-finding failure this repo has already paid for twice.
+
+⚠️ **The before figure has to come from rows written at quantum 1**, so it is
+bounded by the deploy and not by the commit: nothing is deployed, so every stored
+NQ row today is a quantum-1 row and the before reading is available now. Once a
+deploy carries C3 the same query returns a mixture, and the two populations split
+on **`band_ticks`**, which is a stored column and needs no decode. That is DQ6
+paying for itself: before it, `band_ticks` was the row count, so a quantum change
+moved no stored value and the two populations were indistinguishable in SQL.
+⚠️ **Read the before value off the data rather than computing it**
+(`select distinct band_ticks from heatmap_columns where instrument like 'NQ%'`).
+The after value is `2048 * 4 = 8192` by DQ6, but the before value is whatever the
+DEPLOYED image wrote, and that is not 2,048 by assumption: NQ's row widening is
+`46520b6e` (W5, D514), which is a separate commit from this step and may itself
+be behind the running image, in which case the stored rows carry 1,024.
+
+The nine seam sites C4 mutated, kept for the record:
 
 1. `products/base.py`'s default `heatmap_price_per_row: int = 1` to `4`. Kills
    `test_the_quantum_is_per_product_like_the_width` (`test_band_width.py:105`),
@@ -297,8 +393,12 @@ named, then reverted:
    Kills `test_the_scale_ref_window_covers_the_row_space_band` (`:1025`), which
    discriminates on a COMPUTED p99 rather than an attribute read: the pool is
    `[10, 900]` with the fix and `[10]` without it.
-7. The same window's `base`, back to `mid_tick - self._row_count // 2`. Same
-   arm.
+7. The same window's `base`, back to `mid_tick - self._row_count // 2`.
+   ⚠️ **This read "same arm" and it was WRONG: M7 SURVIVED the first pass.** The
+   width arm cannot see where the window BEGINS, and
+   `test_the_scale_ref_window_starts_at_the_snapped_band_origin` (`7098fbae`) is
+   what kills it. The prediction is corrected in place and not quietly replaced,
+   because a prediction a mutation pass refutes is the pass earning its keep.
 8. `main.py`'s constructor argument, dropped. Kills
    `test_started_sampler_runs_and_carries_both_of_its_live_arguments`
    (`test_store_wiring.py:282`), which is asserted on the constructor rather
@@ -316,6 +416,11 @@ named, then reverted:
 ⚠️ **Mutate at the SEAM and not at the line an arm names** (D497), and re-run
 the WHOLE set after each revert: a guard sitting in front of another can revive
 a mutant an earlier pass killed.
+✅ **Both were done.** Every mutant above sits at a production seam rather than
+at an arm's own line, and the whole set was re-run after `7098fbae` landed, where
+M6 still died on the width arm. That re-run is the evidence the new guard did not
+unpin the old one, and without it the two scale_ref arms would be one arm and one
+assumption.
 
 The seven sites C3 was planned around, kept for the record:
 
