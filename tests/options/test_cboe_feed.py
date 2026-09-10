@@ -6,6 +6,8 @@ Covers, against a recorded `_SPX`-shape fixture:
   * parity-basis — F0 (ATM put-call parity) + own-futures basis, rolling median,
     carry clamp, and the stale-futures / missing-parity → `spot_source="stale"`
     safe no-op;
+  * which leg made the basis stale — one reason string per exit, since a single
+    string for five causes is unreadable in a log;
   * the NQ (`rth_only`) market-hours + poll-window gate;
   * the non-streaming / provides-greeks feed posture;
   * `fetch_chain` keeping the event loop live across the parse.
@@ -18,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -168,6 +171,80 @@ def test_wild_basis_is_carry_clamped():
     basis = _by_symbol(snap)["SPX260318C05000000"].strike - 5000.0
     assert basis == pytest.approx(3.0 * 5000.0 * 0.030 * (90 / 365), abs=1e-6)
     assert basis < 999.0
+
+
+# ── Which leg made the basis stale ──────────────────────────────────────────
+
+_STALE_EVENT = "options.basis_stale"
+_FEED_LOGGER = "booksmart.options.feeds.cboe_feed"
+
+
+def _stale_records(caplog):
+    return [r for r in caplog.records if str(r.msg).startswith(_STALE_EVENT)]
+
+
+def _stale_reason(feed, payload, caplog) -> str:
+    """The reason field of the one basis-stale warning the parse emits."""
+    with caplog.at_level(logging.WARNING, logger=_FEED_LOGGER):
+        feed._snapshot_from_payload(payload)
+    records = _stale_records(caplog)
+    assert len(records) == 1, (
+        f"expected exactly one {_STALE_EVENT} warning, got {len(records)}: "
+        f"{[str(r.msg) % r.args for r in records]}"
+    )
+    return records[0].args[0]
+
+
+def test_stale_reason_names_the_futures_leg(caplog):
+    """Parity is computable here (F0 = 5001); only the own-futures price is gone."""
+    assert _stale_reason(_feed(None), _payload(), caplog) == "futures_stale"
+
+
+def test_stale_reason_names_a_missing_index_level(caplog):
+    payload = _payload()
+    payload["data"]["current_price"] = 0.0
+    feed = _feed((5010.0, _FUTURES_TS))
+    assert _stale_reason(feed, payload, caplog) == "no_current_price"
+
+
+def test_stale_reason_names_an_empty_chain(caplog):
+    payload = _payload()
+    payload["data"]["options"] = []
+    feed = _feed((5010.0, _FUTURES_TS))
+    assert _stale_reason(feed, payload, caplog) == "no_legs"
+
+
+def test_stale_reason_names_a_chain_quoted_on_one_side(caplog):
+    """Legs arrive and every one is zero-bid, so none can carry a parity."""
+    payload = _payload()
+    for leg in payload["data"]["options"]:
+        leg["bid"] = 0.0
+    feed = _feed((5010.0, _FUTURES_TS))
+    assert _stale_reason(feed, payload, caplog) == "no_quotable_legs"
+
+
+def test_stale_reason_names_a_chain_with_no_paired_atm_strike(caplog):
+    """Quotable calls arrive with no put at any strike, so parity has no pair.
+
+    Distinct from the zero-bid case above: legs survive the freshness filter,
+    and it is the CALL-and-PUT pairing at the ATM strike that is missing.
+    """
+    payload = _payload()
+    payload["data"]["options"] = [
+        leg
+        for leg in payload["data"]["options"]
+        if CboeOptionsFeed._parse_expiry_type(leg["option"])[1] is OptionType.CALL
+    ]
+    feed = _feed((5010.0, _FUTURES_TS))
+    assert _stale_reason(feed, payload, caplog) == "no_two_sided_atm"
+
+
+def test_a_live_basis_logs_no_stale_reason(caplog):
+    """Control: both legs fresh emits no basis-stale warning at all."""
+    with caplog.at_level(logging.WARNING, logger=_FEED_LOGGER):
+        snap = _feed((5010.0, _FUTURES_TS))._snapshot_from_payload(_payload())
+    assert snap.spot_source == "live"
+    assert [str(r.msg) % r.args for r in _stale_records(caplog)] == []
 
 
 # ── Feed posture + NQ hours gate ────────────────────────────────────────────
