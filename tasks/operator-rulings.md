@@ -5732,3 +5732,78 @@ delivered without them is recorded under DECIDED in the destination.
 
 **Destination:** `tasks/resource-review-2026-09-10.md`. Its STATUS block carries the taken rows,
 the apply order, and the delivery calls.
+
+## 2026-09-10, Muse stays the implementer, project-wide, after a hold over its data terms
+
+**The rulings, verbatim**, four messages inside three minutes, then two more about four hours later:
+
+1. *"ok we'll keep using muse 1.3 note that its the community edition so those stats might be for
+   the non community version, also can you check if we can get access to the max thinking effort
+   version"*, `2026-09-10T16:51:54.702Z`.
+2. *"dont check max reasoning it doesnt exist"*, `2026-09-10T16:53:00.141Z`.
+3. *"I also wanted to check if these settings are applied across the whole project"*,
+   `2026-09-10T16:53:51.108Z`.
+4. *"im a bit worried about the contributor muse version sharing my data with meta, seems like they
+   already have a copy of this repo which is private IP"*, `2026-09-10T16:54:32.908Z`.
+5. *"wait this task is running too long, answer briefly, my issue is with muse only not anything else
+   or any other model"*, `2026-09-10T21:01:37.900Z`.
+6. *"no its ok we will continue using muse, ensure this setting is project wide"*,
+   `2026-09-10T21:05:10.376Z`.
+
+**What they answer.** Item 1 takes my recommendation from the three-model comparison: keep
+`opencode/muse-spark-1.3-contributor-free` for implementation and review fixes, rather than
+DeepSeek V4 Flash on Cline or a frontend and algorithms split. Item 2 withdraws the max-effort
+check, and opencode 1.18.30's catalog agrees: this model's variants run `minimal` to `xhigh`, with
+no `max`. Item 3 asks for a project-wide audit of the routing. Item 4 raises the data concern, and
+it put item 1 on hold. Item 5 scopes that concern to Muse alone. Item 6 rules on it: Muse stays, with
+its training terms known, and the routing applies to the whole project. It lifts the hold.
+
+⚖️ **Per D298, item 1 is MINE**: the operator went with a decision I recommended. And the
+recommendation was deficient on exactly the axis item 4 raised. The comparison ranked capability
+and price and never read a data policy, for a private repo, while choosing between free tiers,
+which is where training terms live.
+
+⚠️ **The caveat attached to item 1 still stands:** published figures for Muse Spark 1.3 may
+describe the standard tier rather than the contributor edition this repo used.
+
+**What it binds.**
+
+- ✅ **Implementation and review fixes run on `opencode/muse-spark-1.3-contributor-free` at
+  `--variant xhigh` in every session on this repo.** Item 6. The project-wide statement is the
+  routing bullet in `AGENTS.md`, which every session and subagent loads, and both planner definitions
+  under `.claude/agents/` name this implementer. In this repo it replaces the implementation half of
+  `~/.claude/CLAUDE.md` §5, which is the operator's global file and is not edited.
+- ~~🛑 **No leg runs on `muse-spark-1.3-contributor-free` until the operator rules on item 4.**~~
+  **Lifted by item 6.** The hold was mine, set in the reply to item 4, and never a ruling. The two
+  2026-09-08 entries it suspended stand again.
+- ⚠️ **My hold notice to the four peer sessions over-scoped it.** It also told them not to swap in
+  another free `opencode/*` model or the first-party DeepSeek provider. The operator never said that,
+  and item 5 says the opposite. Both clauses were mine, and I withdrew them in a follow-up message to
+  all four peers the same evening.
+- The terms, fetched 2026-09-10 from OpenCode's Zen page: *"permission to use your prompts and
+  completions to train future Meta models"*. No retention period or deletion route for contributor
+  traffic is documented on the pages read.
+
+**What was found**, measured read-only over opencode's own session store:
+
+- 23 Muse sessions, 2026-09-03 to 2026-09-09, sent 865 requests, about 3.67M input tokens, and
+  110.6M cache-read tokens from this repo and nine of its worktrees. The read tool opened 92
+  distinct paths, 77 of them among the 2,282 tracked files, and every session also carried both
+  `CLAUDE.md` files, the memory index, `AGENTS.md`, and its brief. A slice, not a clone: Meta holds
+  what the legs read, ran, and wrote. ⚠️ This bullet said *94 distinct files* until the evening; that
+  count included two root-directory listings. The operator had these figures before ruling item 6.
+- The audit: every brief and plan names the Muse id at `xhigh`, and no opencode config pins another
+  model. Four places still routed implementation to Opus, which contradicted the 2026-09-08 entries:
+  `.claude/agents/opus-planner.md:11`, `.claude/agents/fable-planner.md:11` and `:92`, the MODEL
+  ROUTING memory, and `~/.claude/CLAUDE.md` §5. ~~Their fix waits for the decision.~~ Item 6
+  decided it: the first three are corrected with this entry, and §5 is overridden for this repo by
+  the `AGENTS.md` bullet.
+- 🔴 **Found on the way, outside Muse and so outside item 5; reported once and not pursued here:** in May, DeepSeek's first-party
+  API received five GitHub tokens and an Anthropic API key read out of files under `D:\.claude`,
+  plus a GitHub token used throughout a MySpanServer session. DeepSeek's privacy policy lists model
+  training among its uses, with an opt-out by email. Rotating them is the operator's to do.
+
+**Destination:** the routing bullet in `AGENTS.md` under *Agent operating rules*, and
+`.claude/agents/opus-planner.md:11` and `fable-planner.md:11`. ~~`tasks/model-data-exposure-2026-09-10.md`~~
+was named here and never written; item 6 left no open decision for it to carry, and the figures above
+are the whole record. The `opencode-as-implementer` and MODEL ROUTING memories carry the routing.

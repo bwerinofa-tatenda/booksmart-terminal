@@ -9995,3 +9995,34 @@ Related: [[opencode-as-implementer]], [[feedback-no-claim-without-a-command]],
 [[positive-control-can-be-the-defect]], [[deploy-verify-the-premise-not-just-the-code]],
 [[resume-a-dead-agent-or-dispatch-fresh]].
 
+## 2026-09-10: a free model's price is its data terms, and my comparison never read them
+
+The operator asked which of three models should implement on this repo, two of them on free tiers. I
+compared capability, effort ceilings and price, recommended `muse-spark-1.3-contributor-free`, and
+the operator took it at 16:51Z. At 16:54Z the operator asked whether the contributor tier shares the
+repo with Meta. It does. OpenCode's Zen page lists it as trading discounted pricing for "permission
+to use your prompts and completions to train future Meta models".
+
+- ⛔ **The miss was on the recommendation's own axis, so under D298 it is mine.** A model routed onto
+  a private tree is chosen on what the provider does with the tree as much as on how well it codes.
+  The comparison table had a price column and no data column, so the property the operator cared
+  about most was absent by construction.
+- 🔑 **Free is the tell.** Every free model in that catalog is paid for some other way: training
+  permission (Muse contributor), "collected data may be used to improve the model" (Big Pickle,
+  MiMo, Ling), or "trial use only" (Nemotron). A price of zero on a hosted model is a prompt to read
+  the data terms before the capability numbers.
+- 📊 **What it had cost before anyone looked:** 23 legs over six days, 865 requests, about 3.67M
+  uncached input tokens and 92 distinct paths read outright, 77 of them tracked files. The same check over the May
+  DeepSeek sessions found worse: six GitHub tokens and an Anthropic API key sent to a provider
+  whose policy allows training unless opted out. Record: `tasks/operator-rulings.md`, the 2026-09-10
+  Muse entry.
+- ✅ **The rule:** a model comparison for work on a private tree carries a data-terms row per model,
+  sourced from the provider's page for that exact model id and dated. A model with no findable terms
+  is ranked as if it trains.
+- 🔀 **The operator then ruled to keep Muse with the terms known, and made it project-wide.** That
+  does not retire the rule. Its point is that the terms are on the table when the choice is made, and
+  here they arrived after 23 legs rather than before the first.
+
+Related: [[opencode-as-implementer]], [[feedback-recommendations-stay-mine]],
+[[no-fable-at-implementation]], [[feedback-no-claim-without-a-command]].
+
