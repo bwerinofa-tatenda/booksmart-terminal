@@ -173,19 +173,22 @@ def _build_block(
 
 
 def _select_largest(blocks: tuple[ExpirationBlock, ...]) -> LargestBlock | None:
-    """Rank only blocks carrying an open-interest total, which excludes 0DTE."""
+    """Rank only blocks carrying an open-interest total, which excludes 0DTE.
+
+    ``blocks`` arrives sorted by (expiration, root) and max returns the first
+    maximal element, so a tie goes to the earlier expiration and then to the
+    alphabetically first root. That is the block sort's own tiebreak rather
+    than a second copy of it.
+    """
     candidates = [b for b in blocks if b.total_open_interest is not None]
     if not candidates:
         return None
-    dte1_total = sum(b.total_open_interest or 0 for b in candidates)
-    winner = min(
-        candidates,
-        key=lambda b: (-(b.total_open_interest or 0), b.expiration_date, b.root or ""),
-    )
+    dte1_total = sum(b.total_open_interest for b in candidates)
+    winner = max(candidates, key=lambda b: b.total_open_interest)
     return LargestBlock(
         expiration_date=winner.expiration_date,
         root=winner.root,
-        total_open_interest=winner.total_open_interest or 0,
-        oi_share=(winner.total_open_interest or 0) / dte1_total if dte1_total else None,
+        total_open_interest=winner.total_open_interest,
+        oi_share=winner.total_open_interest / dte1_total if dte1_total else None,
         unit=UNIT_LABEL,
     )
