@@ -255,10 +255,10 @@ class CboeOptionsFeed(BaseOptionsFeed):
 
         # F0 = ATM put-call parity on the nearest 0/1-DTE expiry (fall back to the
         # nearest expiry overall so a chain without a ≤1-DTE expiry still prices).
-        f0 = self._compute_f0(legs, current_price, today)
+        f0, parity_reason = self._compute_f0(legs, current_price, today)
         futures = self._futures_price_source() if self._futures_price_source else None
         basis, spot_source, spot_price = self._resolve_basis(
-            f0, futures, current_price, today
+            f0, parity_reason, futures, current_price, today
         )
 
         band = current_price * self._spec.strike_band_pct
@@ -375,14 +375,20 @@ class CboeOptionsFeed(BaseOptionsFeed):
 
     # ── Basis translation ───────────────────────────────────────────────────
 
-    def _compute_f0(self, legs: list[dict], current_price: float, today) -> float | None:
+    def _compute_f0(
+        self, legs: list[dict], current_price: float, today
+    ) -> tuple[float | None, str | None]:
         """ATM put-call-parity forward on the nearest 0/1-DTE expiry.
 
-        Returns ``None`` when no ATM strike carries BOTH a fresh call and put
-        (the parity leg is then "not fresh").
+        Returns ``(f0, None)``, or ``(None, reason)`` naming the exit taken:
+        ``no_current_price``, ``no_legs``, ``no_quotable_legs`` (every leg is
+        one-sided or expired) or ``no_two_sided_atm`` (fresh legs, but no strike
+        carries both a call and a put).
         """
-        if current_price <= 0 or not legs:
-            return None
+        if current_price <= 0:
+            return None, "no_current_price"
+        if not legs:
+            return None, "no_legs"
         # Group by (expiry_date, strike) → {CALL, PUT}, keeping fresh legs only.
         by_expiry: dict = {}
         for leg in legs:
@@ -395,7 +401,7 @@ class CboeOptionsFeed(BaseOptionsFeed):
                 leg["option_type"]
             ] = leg
         if not by_expiry:
-            return None
+            return None, "no_quotable_legs"
         # Prefer the nearest 0/1-DTE expiry; else the nearest expiry overall.
         dtes = sorted(by_expiry)
         near = [d for d in dtes if d <= 1] or dtes
@@ -408,22 +414,34 @@ class CboeOptionsFeed(BaseOptionsFeed):
                 if atm is None or abs(strike - current_price) < abs(atm - current_price):
                     atm = strike
         if atm is None:
-            return None
+            return None, "no_two_sided_atm"
         call = strikes[atm][OptionType.CALL]
         put = strikes[atm][OptionType.PUT]
         call_mid = (call["bid"] + call["ask"]) / 2
         put_mid = (put["bid"] + put["ask"]) / 2
-        return atm + call_mid - put_mid
+        return atm + call_mid - put_mid, None
 
-    def _resolve_basis(self, f0, futures, current_price, today):
+    def _resolve_basis(self, f0, parity_reason, futures, current_price, today):
         """Resolve (basis, spot_source, spot_price).
 
         Both legs must be fresh — a valid ATM parity (``f0``) AND a fresh
         own-futures price — for ``spot_source="live"``; otherwise the snapshot is
         ``"stale"`` (basis 0, engine skips) and the basis window is left untouched.
+
+        The stale case logs WHICH leg failed. ``spot_source`` stays the three-value
+        vocabulary the engine, the store and the UI share, so the reason rides the
+        log rather than widening that type.
         """
         futures_fresh = self._futures_is_fresh(futures)
         if f0 is None or not futures_fresh:
+            # The parity reason wins when both legs fail; futures_fresh is carried
+            # so the other leg stays visible in the same line.
+            logger.warning(
+                "options.basis_stale: reason=%s futures_fresh=%s underlying=%s",
+                parity_reason or "futures_stale",
+                futures_fresh,
+                self._spec.underlying_symbol,
+            )
             return 0.0, "stale", 0.0
         futures_mid, _ = futures
         raw_basis = futures_mid - f0
