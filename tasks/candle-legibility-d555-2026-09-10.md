@@ -1,8 +1,9 @@
 # D555: candles washed out by the heatmap
 
-**STATUS** OPTION A SHIPPED, REVIEWED AND CLOSED IN CODE, NOT DEPLOYED. Every
-review finding is worked; the record update is the last step. Option C open and
-independent.
+**STATUS** OPTION A CLOSED, IN CODE AND IN THE RECORD, NOT DEPLOYED. Every
+review finding is worked and nothing on the candle half is left to me. The
+deploy is the operator's call, and so are the three questions the review left
+open. Option C open and independent.
 **LAST UPDATED** 2026-09-10
 
 ## STATUS block
@@ -59,6 +60,10 @@ mutation-tested and committed. Nothing is deployed.
   survivor G6. Nothing changed in `ChartEngine.ts`, so there is no red state to
   commit: the evidence is 19 applied mutants with 18 killed, eight of them
   newly. `npx tsc -b` exit 0, chart feature 47 files / 1007 tests.
+- `c785d240` **the D555 row closed**. The three OPEN questions appended in the
+  review's own terms, and the revert sentence corrected: it is two commits and
+  not one, because `4feaaa75` rewrote the lines `68c245cf` added, so reverting
+  `68c245cf` alone conflicts rather than applying.
 
 ### NEXT
 
@@ -108,15 +113,25 @@ the option B that D555 rejected. So one gate turns the whole device off exactly
 where the device cannot work, degrading to the pre-fix rendering rather than to
 something worse.
 
-**Every finding is worked and all seven are listed under DONE.** One step is
-left, and it is the record rather than the code:
+**Every finding is worked, all seven are listed under DONE, and the record step
+landed at `c785d240`. NOTHING ON THE CANDLE HALF IS LEFT TO ME.** A cold reader
+picking this up should not start work here. Three things remain and all three
+are the operator's:
 
-1. The **D555 row** in `docs/work-inventory.md` takes the density gate and its
-   derivation, the corrected mutation sheet, and the review's three OPEN
-   questions, all of which are carried below. Then option A closes.
+1. **The deploy.** `scripts/deploy.ps1` is the only build allowed to produce a
+   `frontend/dist`, and until it runs none of this reaches a browser. This is
+   also the one thing nobody has measured: every number in the record is
+   computed geometry or a recorded call, and the complaint was a picture.
+2. **The three OPEN questions the review left**, carried in full in the D555
+   row and at `docs/d555-casing-phase-review-2026-09-10.md:581-599`: the
+   uncased `else` line-chart branch, which is a scope question rather than a
+   defect; F6's blast radius; and the recording fake having no contract test
+   and nowhere to run one, which amends how D497 binds under jsdom.
+3. **Option C**, the near-mid saturation, under OPEN below and independent of
+   A. Its product is a picture a human reads, so it is not mine to take.
 
-The candle half of the operator's report is answered at that point; the
-saturation half is option C, under OPEN, and is the operator's call.
+The candle half of the operator's report is answered; the saturation half is
+option C.
 
 If a viewer wants to see it, the frontend dev server is
 `cd frontend && npm run dev` on Vite :5173. **Never run a bare
