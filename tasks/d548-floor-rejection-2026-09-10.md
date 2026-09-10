@@ -12,7 +12,8 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** COMPLETE, 6 of 6. Awaiting a deploy; three forward gates open.
+**STATUS:** COMPLETE, 6 of 6. Close review RUNNING (NEXT item 0), then push, then a deploy;
+three forward gates open.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -137,25 +138,52 @@ the implementation, its premises, and the two premise corrections the implementa
   one 15,000-character line and any edit marks the whole line changed.
 
 **NEXT**
-No further work in this plan. What remains is a deploy and three gates that need time. Every
-query below is one file, `scripts/sql/d548_forward_gates.sql`, run from PowerShell:
-`docker compose --env-file .env.prod -p booksmart cp scripts/sql/d548_forward_gates.sql
-timescaledb:/tmp/` then `... exec -T timescaledb psql -U booksmart -d booksmart -f
-/tmp/d548_forward_gates.sql`.
+The package close needs its review before the push, then the push, then a deploy and three gates
+that need time. Every query below is one file, `scripts/sql/d548_forward_gates.sql`, run from
+PowerShell: `docker compose --env-file .env.prod -p booksmart cp
+scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
+booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
 
-1. **Deploy.** `emission.py`, `orchestrator.py` and `geometry.py` reach production only through
+0. ⏳ **RUNNING as this line is written: the close review, `opus-reviewer`, Opus 5 at max.**
+   Four facts a resume cannot re-derive.
+   - **Report path:** `docs/d548-council-opus-2026-09-10.md`, un-ignored at `.gitignore:178`.
+   - **Commits it is reading:** `4db1a4e6`, `a7225054`, `75633a46`, `f0f24a5a`, `c6b9eef3`, plus
+     `scripts/sql/d548_forward_gates.sql` as added at `046272ed`. Its findings cite lines against
+     those revisions, so resolve a citation with `git show <sha>:<path>` and not by opening the
+     working copy, which has moved past all five.
+   - **Scope:** those commits ONLY. `34411885..HEAD` is contaminated: it carries 23 files of two
+     peer sessions' work (`core/contract_calendar.py`, `core/market_holidays.py`,
+     `options/feeds/config.py`, `products/{es,gc,nq}.py`, `tests/heatmap/*`, `tests/options/*`),
+     none of it D548's, and a review scoped to the range would report on all of it.
+   - **Did it leave anything behind:** `ls docs/d548-council-opus-2026-09-10.md`.
+
+   ⛔ **The council ran ONE-LEGGED and that is a deviation, recorded rather than quietly taken.**
+   `review-at-each-package-close.md` calls for the two-model council at high blast radius, which
+   this is twice over: the live emission path, and a whole-plan multi-commit close. The Codex leg
+   could not be launched. Smoke test 2026-09-10, per `codex-review-effort-routing.md`:
+   `codex --version` returns `codex-cli 0.153.4`, and
+   `codex exec --model gpt-5.6-sol -c model_reasoning_effort=low --sandbox read-only "reply with
+   the single word ok"` returns exit 1 with `ERROR: You've hit your usage limit ... or try again
+   at 3:44 AM`. That is a ChatGPT-tier account limit, not a wedge and not a wrong model name, so
+   retrying it sooner cannot succeed. The Opus leg's brief says so in its own terms, so the report
+   cannot be read later as a full council.
+1. **Push**, per `feedback-commit-and-push-each-task.md`, once the review's blocking findings are
+   fixed and committed: fetch, pin `git rev-parse HEAD`, print the range, confirm
+   `git merge-base --is-ancestor`, secret-scan the range, then `git push origin <sha>:main`,
+   never `HEAD:main`. Read `tasks/operator-rulings.md` before assuming push is up.
+2. **Deploy.** `emission.py`, `orchestrator.py` and `geometry.py` reach production only through
    `COPY src/ src/` (`Dockerfile:15`), so nothing here is live and none of the six
    live-from-the-tree paths carries it. Until `scripts/deploy.ps1` runs, the floored ladders in
    the step 5 tables keep being emitted on GC. **The first check afterwards is the file's last
    query**, which reads 0 and 0 today: `gated_on_gc` going non-zero is the gate's first
    suppression ever, and `decided_any_product` should run about 4.5x it off the two shadow
    products.
-2. **Forward gate 1**, D544's null, re-run once GC has emitted past that deploy. Every figure in
+3. **Forward gate 1**, D544's null, re-run once GC has emitted past that deploy. Every figure in
    step 5 is a projection over rows the OLD geometry produced.
-3. **Forward gate 2**, the counter-argument, re-run past about 60 floored signals spanning more
+4. **Forward gate 2**, the counter-argument, re-run past about 60 floored signals spanning more
    than 15 days. What it has to show before the ruling is reopened is floored signals arriving
    INDEPENDENTLY; today they still arrive in day-clusters.
-4. **Forward gate 3**, the cap-versus-floor conflict in OPEN below. It reaches **D552**, which
+5. **Forward gate 3**, the cap-versus-floor conflict in OPEN below. It reaches **D552**, which
    must not be closed without reading D548's row first.
 
 **DECIDED**
