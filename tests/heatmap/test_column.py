@@ -384,6 +384,28 @@ def test_the_live_path_never_writes_a_zero_quantum():
     assert decode_column(frame).price_per_row == 1
 
 
+def test_a_legacy_zero_quantum_decodes_as_one():
+    """DQ1's legacy reading, and the decoder needs it as much as the client does."""
+    from booksmart.heatmap.column import decode_column, decode_header, encode_column
+
+    current = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=GOLDEN_LEVELS,
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+    legacy = bytearray(current)
+    legacy[8:10] = b"\x00\x00"
+    legacy = bytes(legacy)
+
+    # Read as a literal zero, a row index would multiply out to nothing and the
+    # whole band would decode onto base_tick, which is the archive going blank.
+    assert decode_header(legacy).price_per_row == 1
+    assert decode_column(legacy).price_per_row == 1
+    assert decode_column(legacy).levels == decode_column(current).levels
+    assert len(decode_column(legacy).levels) == 4
+
+
 def test_a_header_only_frame_carries_the_quantum():
     """A-D10's frame is not exempt: DQ4 clears the client ring on a change."""
     from booksmart.heatmap.column import decode_column, encode_column
