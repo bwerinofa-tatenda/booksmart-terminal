@@ -17,8 +17,14 @@
  * the engine's own canvas is the narrowest honest place to read what it drew.
  * The global stub in `src/test/setup.ts` is what lets `draw()` run at all under
  * jsdom, since `getContext('2d')` is null without the `canvas` package and
- * `draw()` returns on that; but the stub is a no-op and records nothing, so
- * every line after that guard is unobservable to the suite as it stands.
+ * `draw()` returns on that; and the stub is a no-op, so nothing in the suite read
+ * `strokeStyle` or `strokeRect` geometry through `draw()` before this file. That
+ * is narrower than what this docstring first claimed, which was that every line
+ * after the guard could have been deleted with the suite still green. It could
+ * not: `ChartEngine.test.ts` installs four recorders of its own, shadowing
+ * `getContext` exactly as this file does, and asserts on the body fills, the
+ * crosshair and the grid. What it never asserts on is a stroke's colour or a
+ * stroked rectangle, and every one of its recorders has `strokeRect` as a no-op.
  *
  * Both arms assert the PROPERTY and not the call sequence: that some ground
  * stroke encloses the body, and that some earlier, wider ground stroke covers
