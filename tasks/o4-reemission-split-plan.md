@@ -1247,10 +1247,24 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       0046** adds one nullable JSONB column, `expiration_ledger`, to
       `booksmart_data.options_snapshots`; the engine starts writing it; and **every options cycle
       gains a DB read**, `get_front_volume_baseline`, a 90-day scan of `options_snapshots` plus an
-      aggregate grouped over strike rows. ⚠️ **NOT MEASURED AND IT MATTERS: that read's cost against
-      production.** It is the only item on this manifest that adds recurring work to a live loop
-      rather than changing a decision. They are running a read-only `EXPLAIN ANALYZE` through the
-      sanctioned psql path and will send the number before any deploy. 🔑 **A migration takes this
+      aggregate grouped over strike rows. ✅ **NOW MEASURED ON PRODUCTION, 2026-09-10 12:05Z to 12:17Z,
+      and it is CHEAP ENOUGH NOT TO GATE THE DEPLOY.** `EXPLAIN (ANALYZE, BUFFERS)` through the
+      sanctioned psql path, 90-day literal cutoff, snapshot ids derived the way
+      `_one_snapshot_per_session_day` picks them: GC 63 sessions and 53,179 strike rows at 987 ms
+      planning plus 724 ms execution cold, 28 to 75 ms warm; ES 226,417 rows at 1,366 ms cold and
+      134 ms warm; NQ 177,208 rows at 1,121 ms cold and 91 ms warm. Query 1, the snapshot ids, is 1
+      to 3 ms, and all 14 chunks sit inside the window so a tighter bound would exclude nothing.
+      📏 **Read against what already runs there**: once per pipeline run at `PIPELINE_INTERVAL_SEC`
+      of 30 minutes (`engine.py:53`), against `options.pipeline_duration_ms` over three days of GC
+      p50 2,850 / p95 7,560 / max 13,980 ms. **So a cold call is about the size of one ordinary GC
+      run and a warm one is a few percent of it.** It is awaited loop-side before
+      `asyncio.to_thread`, so the loop keeps running and the stream consumer pauses exactly as it
+      already pauses for `_load_oi_shift` and for the pipeline itself. ⚖️ **ee is NOT caching it and
+      the reason holds**: a cache keyed on the session day would move the pool's time-of-day pick,
+      which is a correctness change, and one keyed on the 30-minute bucket never hits. ⚠️ **The one
+      thing to carry forward is a MONITORING blind spot, not a cost**: `pipeline_duration_ms` is
+      measured inside the worker, so this read is outside the metric and nothing would alert if it
+      grew. Its growth is bounded by the 90-day lookback. 🔑 **A migration takes this
       batch out of the ordinary deploy-lag class**: `deploy.ps1` migrates from the freshly built
       image BEFORE it recreates, so rolling the image back on its own does not undo the schema.
       ⛔ **(4) NOT ARMED YET, AND IT IS THE ONE THAT FAILS SILENTLY. W6 step 2 (D557) IS A
