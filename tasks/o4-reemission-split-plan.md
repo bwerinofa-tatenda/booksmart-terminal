@@ -305,16 +305,22 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         this plan requires is measured and clean. Three things hold it, and only the first was in
         this block when it was written.
         ⛔ **(1) THE TREE IS DIRTY ON PATHS THE DEPLOY SHIPS, WHICH BLOCKS IT WHOEVER OWNS THE
-        EDIT.** Measured 2026-09-10: `src/booksmart/options/{engine,expiration_ledger,repository}.py`
-        and `frontend/src/features/heatmap/bkh2.ts`. Both are greens in flight rather than stalled
-        edits, each one commit behind its own red (`a839b105` and `9fe45b07` for the options work,
-        `e0ff1357` for the heatmap), so both clear on their own without anyone touching them.
-        **Never revert another session's uncommitted edit to clear this.** The mechanism, the
-        mutation-pass window that makes a shared tree undeployable at every instant, and the
-        frontend half that the derived manifest cannot see are all in `tasks/lessons.md` under
-        2026-09-10. 🔑 **"Shipped path" is the derived manifest PLUS `frontend/`**, because
-        `scripts/deploy.ps1:334` builds the SPA from the working tree, and no manifest derivation
-        reaches it.
+        EDIT.** ✅ **Mostly cleared while this block was being written, which is the self-clearing
+        property demonstrating itself.** It read
+        `src/booksmart/options/{engine,expiration_ledger,repository}.py` plus eleven paths under
+        `frontend/`, all of them greens in flight one commit behind their own red. `59e74fda` took
+        the frontend to zero and `58f08f09` landed the options green; **only
+        `src/booksmart/options/engine.py` remains, at +7/-2**. **Never revert another session's
+        uncommitted edit to clear this**, and never wait on one either: refusing to build is a
+        complete defence that deletes nobody's bytes. Mechanism in `tasks/lessons.md`, 2026-09-10.
+        🔑 **"Shipped path" is the derived manifest PLUS `frontend/`**, because
+        `scripts/deploy.ps1:334` builds the SPA from the working tree and no manifest derivation
+        reaches it. ⚠️ **But the test inside `frontend/` is REACHABILITY, not dirtiness, and reading
+        it as dirtiness over-blocks by ten to one**: ten of those eleven were `.test.ts`, which
+        nothing imports and vite therefore never bundles, so their worst case is a failed typecheck
+        that aborts before a container is touched. Only `bkh2.ts` reached the bundle. ⚠️ **And
+        `dist.next` does not cover this**: it aborts a build that BREAKS, not a build that SUCCEEDS
+        over uncommitted source.
         ⛔ **(2) D548's SECOND COUNCIL LEG IS STILL RUNNING**, `fable-code-reviewer` at max, report
         `docs/d548-council-fable-2026-09-10.md`, dispatched by a peer at `949d41df`. It reviews the
         live emission path, so its verdict is an input to this deploy. That session will send the
@@ -879,7 +885,14 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **the deploy hold re-stated on what actually blocks it**: the STATUS block
+LAST UPDATED: 2026-09-10, **a fourth deploy gate recorded, and it is the silent one**: the head of
+              `NEXT`. W6 step 2 is a client-first package in two halves whose producer half lands on
+              this manifest, and the owning session reports that an inverted order fails with no
+              error at all. The gate is both-halves-or-neither, not tree-cleanliness. Two of the
+              three earlier blockers cleared on their own while this was being written, which is the
+              self-clearing property those entries claimed, observed: `59e74fda` took the frontend
+              clean and `58f08f09` landed the options green.
+              Before that, 2026-09-10, **the deploy hold re-stated on what actually blocks it**: the STATUS block
               and this field. The hold was written here as SCOPE and that was only ever the reason
               for asking the operator. Two harder blockers are now recorded ahead of it, neither of
               them this session's work: the tree is dirty on paths the deploy ships, and D548's
@@ -1005,10 +1018,25 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       though it ships one rule**. That is a scope question the operator owns, not a coding decision.
       The precedent for a batch this size is a two-model council
       (`tasks/deploy-batch-2026-09-01.md`).
-      🤝 **AND TWO COMMITMENTS WERE MADE TO THE PEER SESSIONS, binding on whoever resumes.** Announce
-      to both before any deploy so mutation passes can be parked, and never build on a tree dirty on
-      a shipped path whoever owns the edit. The standing recommendation to the operator is **later**,
-      resting on (1) and (2) alone, both short and neither this session's work.
+      ⛔ **(4) NOT ARMED YET, AND IT IS THE ONE THAT FAILS SILENTLY. W6 step 2 (D557) IS A
+      CLIENT-FIRST PACKAGE IN TWO HALVES, AND A DEPLOY OVER A SPLIT COMMIT STATE INVERTS IT.** The
+      client half is under `frontend/src/features/heatmap`; the producer half is under
+      `src/booksmart/heatmap` and lands **on this manifest**. Reported by the owning session:
+      **step 2 fails silently if the order inverts**, because the frame keeps the same size and the
+      same `row_count`, so an old client simply draws 2048 ticks where 8192 are meant and nothing
+      anywhere raises. **Step 1 was the loud version** and is not the precedent: `ring.write` refused
+      the over-wide column. 🔑 **The risk is the SPLIT, not the order within one run**, since
+      `deploy.ps1` builds the SPA and the image in one invocation and the ordering inside it is the
+      script's own. **So the gate is not "is the tree clean" but "are both halves either both
+      committed or both absent"**, and any split state is a hold whatever else is green. The owning
+      session will report when the producer half lands, which is the moment this arms.
+      🤝 **AND THREE COMMITMENTS WERE MADE TO THE PEER SESSIONS, binding on whoever resumes.**
+      Announce to both before any deploy so mutation passes can be parked and so they can reach a
+      commit boundary; never build on a tree dirty on a shipped path whoever owns the edit; and treat
+      a split W6 step 2 as a hold. **They are NOT holding anything for this session meanwhile**, by
+      agreement, because no deploy time can be named until the operator authorizes. The standing
+      recommendation to the operator is **later**, resting on (1) and (2), both short and neither
+      this session's work.
       ⚠️ **Recompute the manifest at the moment of deciding; do not quote any number above.** It went
       stale twice inside one session with nothing deployed and nothing rebuilt, purely because other
       sessions kept committing. The command is in AGENTS.md, and the path list is DERIVED, never
