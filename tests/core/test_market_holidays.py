@@ -44,6 +44,37 @@ def test_early_close_is_still_a_business_day() -> None:
 
 
 @pytest.mark.small
+@pytest.mark.parametrize(
+    ("day", "name"),
+    [
+        (date(2026, 12, 24), "Christmas Eve"),
+        (date(2028, 7, 3), "Day before Independence Day"),
+    ],
+)
+def test_weekday_christmas_eve_and_july_third_are_early_closes(day: date, name: str) -> None:
+    info = resolve_holiday(day)
+    assert (info.semantics, info.name) == (HolidaySemantics.EARLY_CLOSE, name), day
+    assert info.close_time is None
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("day", "semantics", "name"),
+    [
+        (date(2026, 7, 2), HolidaySemantics.UNKNOWN, None),
+        (date(2026, 7, 3), HolidaySemantics.FULL_CLOSURE, "Independence Day (Observed)"),
+        (date(2027, 12, 24), HolidaySemantics.FULL_CLOSURE, "Christmas Day"),
+        (date(2027, 12, 31), HolidaySemantics.UNKNOWN, None),
+    ],
+)
+def test_early_close_rules_leave_observed_closures_and_ordinary_days_alone(
+    day: date, semantics: HolidaySemantics, name: str | None
+) -> None:
+    info = resolve_holiday(day)
+    assert (info.semantics, info.name) == (semantics, name), day
+
+
+@pytest.mark.small
 def test_coverage_validation_reports_the_horizon_end() -> None:
     report = validate_coverage(date(2026, 1, 1), date(2026, 12, 31))
     assert report.covered is True
