@@ -295,8 +295,22 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: ✅ **THE IMPLEMENTATION IS COMPLETE AND HANDED BACK. STEPS 0 TO 11a ARE DONE. THE NEXT
-        ACTION IS THE MERGE, AND ITS ONE BLOCKER HAS CLEARED.** Step 8 is committed on the branch
+STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE CODE IS ON `main`.
+        THE ONLY THING LEFT IS STEP 11b, THE DEPLOY, AND IT IS DELIBERATELY NOT RUN.**
+        The merge is `fe8f34a5`, `--no-ff` over the seven branch commits, 19 files, 990 insertions
+        against 46 deletions, and `origin/main` carries it. **The full suite is green on the merged
+        tree specifically**, which is the state no session had ever tested: **7864 passed, 1 skipped,
+        26 deselected in 247.69 s**, with `python -m ruff check --no-cache src scripts tests` clean.
+        ⛔ **STEP 11b IS HELD FOR THE OPERATOR AND THE REASON IS SCOPE, NOT A FAILED GATE.** Every
+        gate this plan requires is measured and clean. What is missing is authorization for what a
+        rebuild would actually ship, because it is no longer this rule: the derived manifest was
+        **19** commits before the merge, **24** just after it, and **34** a few hours later with
+        21 of them touching `signals`, `ai`, `main.py` or `options`. It grows every hour that
+        another session commits. **A deploy here is a four-session batch and the plan's step 11 was
+        written as though it ships one rule.** The precedent for a batch this size is a two-model
+        council, `tasks/deploy-batch-2026-09-01.md`. The running image stays at
+        `2026-09-07T06:28:59Z` until the operator says otherwise.
+        Step 8 is committed on the branch
         at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
         committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
         **`docs/o4-implementer-handback-2026-09-10.md`**, which is where the seventeen-row mutation
@@ -924,10 +938,30 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: ✅ **STEPS 0 TO 11a ARE COMPLETE AND THE MERGE IS UNBLOCKED. THE NEXT COMMAND IS THE MERGE,
-      THEN `.\scripts\deploy.ps1`.** The message is written and gated at exit 0 in the scratchpad as
-      `msg_merge.txt`; the command is
-      `git merge --no-ff -F <scratchpad>/msg_merge.txt o4-reemission-split`.
+NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts\deploy.ps1`, AND IT
+      NEEDS THE OPERATOR'S WORD BEFORE IT RUNS. DO NOT RUN IT ON A RESUME WITHOUT THAT.**
+      The merge landed at **`fe8f34a5`** (`--no-ff`, seven commits, 19 files, +990/−46) and is on
+      `origin/main`. **The suite is green on the merged tree**: 7864 passed, 1 skipped, 26
+      deselected in 247.69 s, `ruff --no-cache` clean. Nothing in this plan is outstanding.
+      🔑 **WHY IT IS HELD, because the reason is not a failed gate and a cold reader will otherwise
+      just run it.** Every gate the plan asks for is measured and clean. The problem is what a
+      rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
+      just after, and **34** a few hours later, 21 of them touching `signals`, `ai`, `main.py` or
+      `options`. Three other sessions are committing to this `main` continuously, so **the deploy
+      is a four-session batch and this plan's step 11 was written as though it ships one rule**.
+      That is a scope question the operator owns, not a coding decision. The precedent for a batch
+      this size is a two-model council (`tasks/deploy-batch-2026-09-01.md`).
+      ⚠️ **Recompute the manifest at the moment of deciding; do not quote any number above.** It went
+      stale twice inside one session with nothing deployed and nothing rebuilt, purely because other
+      sessions kept committing. The command is in AGENTS.md, and the path list is DERIVED, never
+      transcribed.
+      ✅ **When it is authorized, everything it needs is already measured.** `env_prod_is_older_than
+      _container = False`; D340 `differs_and_NOT_pinned = 0` on all five services that declare
+      `env_file`, the one staged key being D536's benign `JOURNAL_SERVER_TIMEZONE`; all six
+      live-from-the-tree paths already in force with 0 pending; all eight containers up and healthy.
+      A refusal from the safety classifier is RETRYABLE and unstable, so count the attempts and
+      report the count. Verify block: three labelled `Created|Status` lines all fresh and `running`,
+      then exactly `suppress_env_lines = 0`, where a BLANK line is a FAILURE and not a pass.
       ⛔ **IT REFUSED ONCE AND THE MECHANISM IS WORTH KEEPING, BECAUSE THE REFUSAL LOOKS LIKE A
       CONFLICT AND IS NOT ONE.** `git merge --no-ff o4-reemission-split` answered `error: Your local
       changes to the following files would be overwritten by merge`, naming **nine files staged in
