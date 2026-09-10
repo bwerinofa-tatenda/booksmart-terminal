@@ -301,15 +301,38 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         against 46 deletions, and `origin/main` carries it. **The full suite is green on the merged
         tree specifically**, which is the state no session had ever tested: **7864 passed, 1 skipped,
         26 deselected in 247.69 s**, with `python -m ruff check --no-cache src scripts tests` clean.
-        ⛔ **STEP 11b IS HELD FOR THE OPERATOR AND THE REASON IS SCOPE, NOT A FAILED GATE.** Every
-        gate this plan requires is measured and clean. What is missing is authorization for what a
-        rebuild would actually ship, because it is no longer this rule: the derived manifest was
-        **19** commits before the merge, **24** just after it, and **34** a few hours later with
-        21 of them touching `signals`, `ai`, `main.py` or `options`. It grows every hour that
-        another session commits. **A deploy here is a four-session batch and the plan's step 11 was
-        written as though it ships one rule.** The precedent for a batch this size is a two-model
-        council, `tasks/deploy-batch-2026-09-01.md`. The running image stays at
+        ⛔ **STEP 11b IS HELD FOR THE OPERATOR AND NO GATE OF THIS PLAN HAS FAILED.** Every gate
+        this plan requires is measured and clean. Three things hold it, and only the first was in
+        this block when it was written.
+        ⛔ **(1) THE TREE IS DIRTY ON PATHS THE DEPLOY SHIPS, WHICH BLOCKS IT WHOEVER OWNS THE
+        EDIT.** Measured 2026-09-10: `src/booksmart/options/{engine,expiration_ledger,repository}.py`
+        and `frontend/src/features/heatmap/bkh2.ts`. Both are greens in flight rather than stalled
+        edits, each one commit behind its own red (`a839b105` and `9fe45b07` for the options work,
+        `e0ff1357` for the heatmap), so both clear on their own without anyone touching them.
+        **Never revert another session's uncommitted edit to clear this.** The mechanism, the
+        mutation-pass window that makes a shared tree undeployable at every instant, and the
+        frontend half that the derived manifest cannot see are all in `tasks/lessons.md` under
+        2026-09-10. 🔑 **"Shipped path" is the derived manifest PLUS `frontend/`**, because
+        `scripts/deploy.ps1:334` builds the SPA from the working tree, and no manifest derivation
+        reaches it.
+        ⛔ **(2) D548's SECOND COUNCIL LEG IS STILL RUNNING**, `fable-code-reviewer` at max, report
+        `docs/d548-council-fable-2026-09-10.md`, dispatched by a peer at `949d41df`. It reviews the
+        live emission path, so its verdict is an input to this deploy. That session will send the
+        emission-path answer off its first read rather than after the full adjudication.
+        ⚠️ **(3) SCOPE, which is what the operator was asked about and is not by itself a refusal.**
+        The derived manifest was **19** commits before the merge, **24** just after it, **34** a few
+        hours later and **37** on the last reading, **23** of those touching `signals`, `ai`,
+        `main.py` or `options`. It grows every hour another session commits. **A deploy here is a
+        four-session batch and the plan's step 11 was written as though it ships one rule.** The
+        precedent for a batch this size is a two-model council,
+        `tasks/deploy-batch-2026-09-01.md`. **Recompute the manifest at the moment of deciding**;
+        every figure in this paragraph is a record, and the last two were measured on the same
+        unchanged image with nothing deployed between them. The running image stays at
         `2026-09-07T06:28:59Z` until the operator says otherwise.
+        🤝 **TWO COMMITMENTS MADE TO THE PEER SESSIONS, binding on whoever resumes this.** Announce
+        to both before any deploy so mutation passes can be parked, and do not build on a tree dirty
+        on a shipped path whoever owns the edit. **The standing recommendation given to the operator
+        is LATER**, on (1) and (2) alone; neither is this session's work and both are short.
         Step 8 is committed on the branch
         at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
         committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
@@ -856,7 +879,19 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **step 11a measured and the merge refused**: the STATUS block, this field,
+LAST UPDATED: 2026-09-10, **the deploy hold re-stated on what actually blocks it**: the STATUS block
+              and this field. The hold was written here as SCOPE and that was only ever the reason
+              for asking the operator. Two harder blockers are now recorded ahead of it, neither of
+              them this session's work: the tree is dirty on paths the deploy ships, and D548's
+              second council leg is still running over the live emission path. The manifest was
+              recomputed at **37** against an unchanged image, up from the 34 this block carried,
+              which is the recompute-at-decision rule demonstrating itself. **One finding is new
+              and is not a restatement**: `scripts/deploy.ps1:334` builds the SPA from the working
+              tree, so `frontend/` is a shipped path that no Dockerfile derivation can see, and a
+              manifest-clean tree can still be dirty on something the deploy ships. Full mechanism
+              in `tasks/lessons.md` under 2026-09-10. A measurement plus a blocker, so no plan text
+              moved.
+              Before that, 2026-09-10, **step 11a measured and the merge refused**: the STATUS block, this field,
               and the head of `NEXT`. The three pre-deploy reads are run, the D340 comparison was
               written from AGENTS.md rather than quoted from this plan's table and reproduces it
               exactly, and the deploy manifest is derived rather than transcribed. The merge is
@@ -944,13 +979,36 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       `origin/main`. **The suite is green on the merged tree**: 7864 passed, 1 skipped, 26
       deselected in 247.69 s, `ruff --no-cache` clean. Nothing in this plan is outstanding.
       🔑 **WHY IT IS HELD, because the reason is not a failed gate and a cold reader will otherwise
-      just run it.** Every gate the plan asks for is measured and clean. The problem is what a
-      rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
-      just after, and **34** a few hours later, 21 of them touching `signals`, `ai`, `main.py` or
-      `options`. Three other sessions are committing to this `main` continuously, so **the deploy
-      is a four-session batch and this plan's step 11 was written as though it ships one rule**.
-      That is a scope question the operator owns, not a coding decision. The precedent for a batch
-      this size is a two-model council (`tasks/deploy-batch-2026-09-01.md`).
+      just run it.** Every gate the plan asks for is measured and clean. Three things hold it and
+      the first two are hard blockers that no authorization clears.
+      ⛔ **(1) THE TREE IS DIRTY ON PATHS THE DEPLOY SHIPS.** `docker build` copies the working tree
+      and not `HEAD`, and `.dockerignore` excludes `tests` but not `src`, so a build launched now
+      ships whatever is uncommitted with the test that would kill it left out of the image by
+      construction. **And `frontend/` is a shipped path too**, because `scripts/deploy.ps1:334`
+      builds the SPA from the working tree into `dist.next` and swaps it into the live-served mount,
+      which no Dockerfile derivation can see. Measured 2026-09-10:
+      `src/booksmart/options/{engine,expiration_ledger,repository}.py` and
+      `frontend/src/features/heatmap/bkh2.ts`, all four greens in flight one commit behind their own
+      red, so they clear on their own. **Do not revert another session's uncommitted edit to clear
+      this**; refusing to build is a complete defence that deletes nobody's bytes. Mechanism,
+      the mutation-pass window, and the frontend half: `tasks/lessons.md`, 2026-09-10.
+      ⛔ **(2) D548's SECOND COUNCIL LEG IS RUNNING OVER THE LIVE EMISSION PATH**, on
+      `fable-code-reviewer` at max, report `docs/d548-council-fable-2026-09-10.md`, dispatched at
+      `949d41df` and reading fourteen pinned shas by `git show`. Its verdict is an input to this
+      deploy. Do not read that report as this session's to adjudicate; that session owns it and will
+      forward any emission-path blocker or major off its first read.
+      ⚠️ **(3) SCOPE, and this is the question the operator was actually asked.** The problem is what
+      a rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
+      just after, **34** a few hours later and **37** on the last reading, **23** of them touching
+      `signals`, `ai`, `main.py` or `options`. Three other sessions are committing to this `main`
+      continuously, so **the deploy is a four-session batch and this plan's step 11 was written as
+      though it ships one rule**. That is a scope question the operator owns, not a coding decision.
+      The precedent for a batch this size is a two-model council
+      (`tasks/deploy-batch-2026-09-01.md`).
+      🤝 **AND TWO COMMITMENTS WERE MADE TO THE PEER SESSIONS, binding on whoever resumes.** Announce
+      to both before any deploy so mutation passes can be parked, and never build on a tree dirty on
+      a shipped path whoever owns the edit. The standing recommendation to the operator is **later**,
+      resting on (1) and (2) alone, both short and neither this session's work.
       ⚠️ **Recompute the manifest at the moment of deciding; do not quote any number above.** It went
       stale twice inside one session with nothing deployed and nothing rebuilt, purely because other
       sessions kept committing. The command is in AGENTS.md, and the path list is DERIVED, never
