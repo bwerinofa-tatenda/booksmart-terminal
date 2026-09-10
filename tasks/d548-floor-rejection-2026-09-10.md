@@ -12,7 +12,7 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, step 4 of 6
+**STATUS:** IN PROGRESS, step 5 of 6
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -56,22 +56,42 @@ the implementation, its premises, and the two premise corrections the implementa
   behaviour-preserving; this is the green step, where an assert moving because behaviour moved
   is the expected thing.
 
+- **Step 4, mutate, `c6b9eef3`.** Seven mutants applied, killed and reverted. **No survivors.**
+  Harness at `<scratchpad>/d548_mutate.py`, which refuses a mutant whose target is not present
+  exactly once, so a silent no-op cannot be read as a pass. That guard earned itself on the
+  first run: all seven patterns matched **0** times, because the files are CRLF on disk and the
+  patterns were written with `\n`. Every mutant would have been reported as a survivor.
+
+  | mutant | verdict | killed by |
+  |---|---|---|
+  | M1 `abs(entry - stop)` to `entry - stop` | killed | 5, three of them pre-existing |
+  | M2 floor comparison `<` to `<=` | killed | 1, `test_h4_passes_when_risk_is_exactly_the_floor` |
+  | M3 reason code to `H4_GEOMETRY` | killed | 3, including the adapter arm |
+  | M4 `min_t1_ticks * tick` to `min_t1_ticks` | killed | 9 |
+  | M5 `"entry"` dropped from `_SNAPSHOT_FIELDS` | killed | 2 |
+  | M6 `achieved_r` echoes `multiple` | killed | 1, `test_a_floored_target_records_the_multiple_it_actually_achieved` |
+  | M7 adapter passes `min_t1_ticks=0` | killed | 1, `test_enforce_gates_a_floored_ladder_through_the_real_adapter` |
+
+  ⛔ **One of the two DERIVED survivors was not a survivor, and the control is what said so.**
+  Re-run with step 4's three new arms deselected (`<scratchpad>/d548_control.py`), so the
+  verdict is the one the suite would have returned at `f0f24a5a`: **M7 survived** exactly as
+  derived, and **M1 already died** to `test_marginal_below_floor_blocks`,
+  `test_h2_short_stop_breached` and `test_transition_align_crosses_the_floor`. The derivation
+  missed that the `abs` is shared with the sub-tick check one line above it, which pre-existing
+  SHORT tests already cover. The two SHORT arms stay, because they pin the floor gate's own
+  SHORT behaviour, which nothing else reaches, and one of them is a killer for M3. But they
+  closed nothing, and a mutation report that had skipped the control would have claimed they
+  did.
+
 **NEXT**
-Step 4, mutate at the seam the caller observes. Two survivors are already DERIVED and are
-closed by writing tests, before any mutant is applied:
-1. **No SHORT arm on the floor gate.** `abs(entry - stop)` mutated to `entry - stop` survives
-   today: for a SHORT the difference is negative, so the gate would fire on every SHORT and no
-   test would notice. The file has the precedent, `test_h4_short_targets_not_monotone`, which
-   exists because branch coverage on 2026-08-20 showed the SHORT arm of the monotone loop had
-   never been taken.
-2. **The adapter wiring is unpinned.** No test runs `_decide_emission_safely` end to end
-   against a floored GC signal, so `min_t1_ticks=0` in the adapter survives. `orchestrator.py`
-   `_decide_emission_safely` swallows every exception and returns `None`, so an adapter bug is
-   silent, which is the false-clean direction.
-Then apply, kill and revert, each reported: `<` to `<=`; the reason code swapped for
-`H4_GEOMETRY`; `min_t1_ticks * tick` to `min_t1_ticks`; `"entry"` dropped from
-`_SNAPSHOT_FIELDS`; `achieved_r` reading `multiple` instead of the price.
-Command: `$env:PYTHONPATH="src"; python -m pytest tests/signals tests/ai -q`.
+Step 5, recompute, and it is three queries rather than two:
+1. D544's null against the ladder as it now stands, so the row's numbers stop describing the
+   superseded geometry;
+2. the D548 counter-argument;
+3. **NEW, from the OPEN item below:** how many of P2's four GC floored signals declared LOW,
+   which turns the cap-versus-floor conflict from a mechanism into a measured population.
+Run from PowerShell, `set time zone 'UTC'` first:
+`docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "..."`.
 
 **DECIDED**
 - ⛔ **The gate reads `risk < min_t1_ticks * tick` directly. It does NOT re-derive the condition
