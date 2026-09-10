@@ -134,6 +134,35 @@ group by 1, 2
 having count(*) filter (where risk < floor_points) > 0
 order by 1, 2;
 
+-- Gate 2b. Gate 2's continuation past the deploy, and the reason it needs one
+-- is the same blindness Gate 3 had: it counts EMITTED rows, and the deploy is
+-- what stops a floored ladder being emitted. So the cohort Gate 2 is waiting
+-- to grow to about 60 is CLOSED by the deploy, and the count above freezes at
+-- whatever it reached. Waiting on it after that is waiting on rows that can
+-- never be written. Its direction is safe, since it delays a D552 reopen
+-- rather than causing a bad one, but it delays it permanently.
+--
+-- The continuation counts the same arrivals where they land once the gate
+-- enforces, which is an H4 failure on the attempt. Gate 2 is a CLUSTERING
+-- test rather than a magnitude one, so it does not need the risk distance,
+-- which is just as well: signal_attempts stores no entry or stop and
+-- decision_json carries the gate verdicts and the primary reason but no
+-- geometry, so the distance is not recoverable here at all.
+--
+-- Run BOTH after the deploy and add the day counts. Pre-deploy this returns
+-- nothing, and that is the disabled predicate rather than an empty cohort.
+select
+  created_at::date as day,
+  left(instrument, 2) as sym,
+  count(*) as h4_failed,
+  count(*) filter (where failed_gate like '%H4_RISK_UNDER_MIN_T1%') as under_min_t1
+from booksmart_data.signal_attempts
+where decision_json like '{%'
+  and (decision_json::jsonb -> 'gates' ->> 'H4') = 'FAIL'
+  and created_at >= '2026-09-01'
+group by 1, 2
+order by 1, 2;
+
 -- Gate 3. The cap-versus-floor conflict, which belongs to D552. GC's
 -- low_risk_cap_ticks is 5 and its min_t1_ticks is 30 (signals/construction.py),
 -- so a LOW GC signal obeying its own stop cap is rejected by H4 by
