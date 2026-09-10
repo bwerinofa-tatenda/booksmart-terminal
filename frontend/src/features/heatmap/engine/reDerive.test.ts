@@ -44,36 +44,39 @@ import {
  */
 
 const VIEWPORT_BASE = 19_488;
+/** One tick to a row, so a tick offset and a row offset are the same number
+ *  here. `engineQuantum.test.ts` drives the case where they are not. */
+const Q = 1;
 
 describe('needsReDerive', () => {
   it('arm 1: a base tick inside the band does not re-derive', () => {
-    expect(needsReDerive(VIEWPORT_BASE + 1, VIEWPORT_BASE)).toBe(false);
-    expect(needsReDerive(VIEWPORT_BASE + 512, VIEWPORT_BASE)).toBe(false);
-    expect(needsReDerive(VIEWPORT_BASE + 2047, VIEWPORT_BASE)).toBe(false);
+    expect(needsReDerive(VIEWPORT_BASE + 1, VIEWPORT_BASE, Q)).toBe(false);
+    expect(needsReDerive(VIEWPORT_BASE + 512, VIEWPORT_BASE, Q)).toBe(false);
+    expect(needsReDerive(VIEWPORT_BASE + 2047, VIEWPORT_BASE, Q)).toBe(false);
   });
 
   it('arm 2: a base tick exactly on the upper boundary does not re-derive', () => {
     // The column's last row lands on the texture's last row and nothing is
     // clipped, so the comparison is strict. An inclusive one costs a full
     // texture rebuild at a position that renders perfectly.
-    expect(needsReDerive(VIEWPORT_BASE + 2048, VIEWPORT_BASE)).toBe(false);
+    expect(needsReDerive(VIEWPORT_BASE + 2048, VIEWPORT_BASE, Q)).toBe(false);
     // The one line that ties the exported constant to the literal the other
     // arms are written against, so the two cannot drift apart in silence.
     expect(DRIFT_BUDGET).toBe(2048);
   });
 
   it('arm 3: one row past the upper boundary re-derives', () => {
-    expect(needsReDerive(VIEWPORT_BASE + 2049, VIEWPORT_BASE)).toBe(true);
+    expect(needsReDerive(VIEWPORT_BASE + 2049, VIEWPORT_BASE, Q)).toBe(true);
   });
 
   it('arm 4: a re-derive resets the departure reference', () => {
     const departed = VIEWPORT_BASE + 2049;
-    expect(needsReDerive(departed, VIEWPORT_BASE)).toBe(true);
+    expect(needsReDerive(departed, VIEWPORT_BASE, Q)).toBe(true);
 
     // The rebuild re-centres on the column that forced it, so the walk starts
     // again with equal room in both directions.
-    const rebased = viewportBaseFor(departed);
-    expect(needsReDerive(departed, rebased)).toBe(false);
+    const rebased = viewportBaseFor(departed, Q);
+    expect(needsReDerive(departed, rebased, Q)).toBe(false);
     expect(departed - rebased).toBe(1024);
 
     // One row further in the same direction. Measured from the new base it is
@@ -81,17 +84,17 @@ describe('needsReDerive', () => {
     // the band, so a reference that did not move re-derives on every column
     // from here on.
     const next = departed + 1;
-    expect(needsReDerive(next, rebased)).toBe(false);
-    expect(needsReDerive(next, VIEWPORT_BASE)).toBe(true);
+    expect(needsReDerive(next, rebased, Q)).toBe(false);
+    expect(needsReDerive(next, VIEWPORT_BASE, Q)).toBe(true);
   });
 
   it('arm 5 (beyond the plans four): the lower boundary is the same rule downwards', () => {
     // Price falls as readily as it rises, and the plan's four arms all walk
     // upwards. Without this the whole downward half of the predicate is
     // unpinned.
-    expect(needsReDerive(VIEWPORT_BASE, VIEWPORT_BASE)).toBe(false);
-    expect(needsReDerive(VIEWPORT_BASE - 1, VIEWPORT_BASE)).toBe(true);
-    expect(needsReDerive(VIEWPORT_BASE - 600, VIEWPORT_BASE)).toBe(true);
+    expect(needsReDerive(VIEWPORT_BASE, VIEWPORT_BASE, Q)).toBe(false);
+    expect(needsReDerive(VIEWPORT_BASE - 1, VIEWPORT_BASE, Q)).toBe(true);
+    expect(needsReDerive(VIEWPORT_BASE - 600, VIEWPORT_BASE, Q)).toBe(true);
   });
 });
 
@@ -109,7 +112,7 @@ describe('viewportBaseFor', () => {
     // clips by 464 rows: 2048 of band plus 512 of headroom at each end leaves
     // only 1536 rows below the newest base, where 1024 of band left 2304. That
     // is the trade W5 buys the wider book with, and arm 7 is where it shows.
-    expect(viewportBaseFor(36000, 34600, 37024)).toBe(34464);
+    expect(viewportBaseFor(36000, Q, 34600, 37024)).toBe(34464);
   });
 
   it('arm 7: keeps the newest column room to rise when the union cannot fit', () => {
@@ -123,7 +126,7 @@ describe('viewportBaseFor', () => {
     // texture has to lose something and the docstring already said it should
     // be the far end of the history, but the code spent the last row on
     // history instead.
-    expect(viewportBaseFor(40000, 30000, 41024)).toBe(38464);
+    expect(viewportBaseFor(40000, Q, 30000, 41024)).toBe(38464);
   });
 
   it('arm 8: keeps it room to fall when the ring holds bands above it', () => {
@@ -134,7 +137,7 @@ describe('viewportBaseFor', () => {
     // This arm asserted the newest base itself, offset 0, which is the same
     // zero-headroom state as arm 7 pointing the other way: one tick down
     // rebuilt.
-    expect(viewportBaseFor(10000, 9900, 18000)).toBe(9488);
+    expect(viewportBaseFor(10000, Q, 9900, 18000)).toBe(9488);
     // The one line tying the exported floor to the literal, as arm 2 does for
     // DRIFT_BUDGET.
     expect(MIN_HEADROOM).toBe(512);
@@ -144,7 +147,7 @@ describe('viewportBaseFor', () => {
     // One column, so the union is its own band and the spare 2048 rows split
     // evenly: 5000 - 1024 = 3976. The offset is 1024, inside [512, 1536], so
     // the floor does not touch the symmetric case it exists to protect.
-    expect(viewportBaseFor(5000)).toBe(3976);
+    expect(viewportBaseFor(5000, Q)).toBe(3976);
   });
 
   it('arm 10: the newest column is whole in every union, and clear of both edges in one that leaves room', () => {
@@ -165,7 +168,7 @@ describe('viewportBaseFor', () => {
     const newest = 40_000;
     for (const lo of [40_000, 39_500, 39_000, 38_500, 38_000, 36_000, 30_000, 10_000]) {
       for (const hi of [42_048, 45_000, 60_000]) {
-        const offset = newest - viewportBaseFor(newest, lo, hi);
+        const offset = newest - viewportBaseFor(newest, Q, lo, hi);
         expect(offset).toBeGreaterThanOrEqual(0);
         expect(offset).toBeLessThanOrEqual(2048);
         if (hi - lo <= 3072) {
@@ -188,7 +191,7 @@ describe('viewportBaseFor', () => {
     // the union fall off it. That is the operator's own complaint, arrived at
     // from the other direction. Levels disappear, and here they disappear
     // while there is room on the texture for them.
-    const base = viewportBaseFor(35_488, 33_488, 37_536);
+    const base = viewportBaseFor(35_488, Q, 33_488, 37_536);
     expect(base).toBeLessThanOrEqual(33_488);
     expect(base + TEX_ROWS).toBeGreaterThanOrEqual(37_536);
     // Which of the feasible bases: the highest one, because that is the
@@ -211,9 +214,9 @@ describe('viewportBaseFor', () => {
     const unionLo = 33_488;
     const unionHi = 37_073;
     for (const newest of [33_488, 35_025]) {
-      const viewport = viewportBaseFor(newest, unionLo, unionHi);
-      expect(needsReDerive(33_488, viewport)).toBe(false);
-      expect(needsReDerive(35_025, viewport)).toBe(false);
+      const viewport = viewportBaseFor(newest, Q, unionLo, unionHi);
+      expect(needsReDerive(33_488, viewport, Q)).toBe(false);
+      expect(needsReDerive(35_025, viewport, Q)).toBe(false);
     }
   });
 });

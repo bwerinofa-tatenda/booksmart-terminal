@@ -22,6 +22,8 @@ import { type PlaceableColumn, mapColumnIntoScratch } from './mapColumn';
  */
 
 const TEX_ROWS = 8;
+/** One tick to a row, which is GC and ES. NQ's four are in engineQuantum. */
+const Q = 1;
 
 /**
  * A column whose payload identifies its own rows.
@@ -55,7 +57,7 @@ describe('mapColumnIntoScratch', () => {
   it('arm 1: full overlap copies every row at its own index', () => {
     const scratch = new Uint16Array(TEX_ROWS * 2);
 
-    const copied = mapColumnIntoScratch(column(100, 8), 100, TEX_ROWS, scratch);
+    const copied = mapColumnIntoScratch(column(100, 8), 100, TEX_ROWS, Q, scratch);
 
     expect(copied).toBe(8);
     expect(rows(scratch)).toEqual([
@@ -74,7 +76,7 @@ describe('mapColumnIntoScratch', () => {
     const scratch = new Uint16Array(TEX_ROWS * 2);
 
     // frameBase 100, viewportBase 103: source rows 0 to 2 are below the band.
-    const copied = mapColumnIntoScratch(column(100, 8), 103, TEX_ROWS, scratch);
+    const copied = mapColumnIntoScratch(column(100, 8), 103, TEX_ROWS, Q, scratch);
 
     expect(copied).toBe(5);
     expect(rows(scratch)).toEqual([
@@ -94,7 +96,7 @@ describe('mapColumnIntoScratch', () => {
 
     // frameBase 105, viewportBase 100: the column starts at scratch row 5 and
     // its last three rows fall off the top of the band.
-    const copied = mapColumnIntoScratch(column(105, 8), 100, TEX_ROWS, scratch);
+    const copied = mapColumnIntoScratch(column(105, 8), 100, TEX_ROWS, Q, scratch);
 
     expect(copied).toBe(3);
     expect(rows(scratch)).toEqual([
@@ -124,7 +126,9 @@ describe('mapColumnIntoScratch', () => {
     for (const [name, baseTick, viewportBaseTick] of cases) {
       const scratch = new Uint16Array(TEX_ROWS * 2);
 
-      const copied = mapColumnIntoScratch(column(baseTick, 8), viewportBaseTick, TEX_ROWS, scratch);
+      const copied = mapColumnIntoScratch(
+        column(baseTick, 8), viewportBaseTick, TEX_ROWS, Q, scratch,
+      );
 
       expect(copied, name).toBe(0);
       expect(rows(scratch), name).toEqual(allEmpty);
@@ -137,7 +141,7 @@ describe('mapColumnIntoScratch', () => {
     // catches that: every other arm hands over a fresh, already-zero array.
     const scratch = new Uint16Array(TEX_ROWS * 2).fill(0xbeef);
 
-    const copied = mapColumnIntoScratch(column(105, 8), 100, TEX_ROWS, scratch);
+    const copied = mapColumnIntoScratch(column(105, 8), 100, TEX_ROWS, Q, scratch);
 
     expect(copied).toBe(3);
     expect(rows(scratch)).toEqual([

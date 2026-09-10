@@ -15,7 +15,9 @@
  * texture shares.
  *
  * A tick is an absolute index, `round(price / tick_size)`, the same arithmetic
- * the sampler keys its levels by.
+ * the sampler keys its levels by. A ROW is `price_per_row` of those, which is
+ * one on GC and ES and four on NQ (D557), so the two spaces are the same space
+ * only at quantum one.
  */
 
 import { TEX_ROWS } from './reDerive';
@@ -46,6 +48,7 @@ export interface PriceWindowView {
 export function viewForPrices(
   window: PriceWindow | null,
   viewportBaseTick: number | null,
+  pricePerRow: number,
 ): PriceWindowView {
   if (window === null || viewportBaseTick === null) {
     return { rowAtBottom: 0, rowSpan: TEX_ROWS };
@@ -54,8 +57,10 @@ export function viewForPrices(
   return {
     // Subtracted here rather than in the shader. Both terms are absolute tick
     // indices in the tens of thousands and their difference is in the hundreds,
-    // which is the same reason `timeWindow` hands the shader a slot.
-    rowAtBottom: loPrice / tickSize - viewportBaseTick,
-    rowSpan: (hiPrice - loPrice) / tickSize,
+    // which is the same reason `timeWindow` hands the shader a slot. The divide
+    // comes after the subtraction for that same reason, and it is exact because
+    // DQ3 snaps both terms to the row grid.
+    rowAtBottom: (loPrice / tickSize - viewportBaseTick) / pricePerRow,
+    rowSpan: (hiPrice - loPrice) / tickSize / pricePerRow,
   };
 }

@@ -69,6 +69,10 @@ export interface ColumnStaging {
 /**
  * Upload every slot in `range`, placed against `viewportBaseTick`.
  *
+ * The quantum is passed rather than read per slot because the ring stores no
+ * header, and DQ4 makes one value right for every slot in it: a change of
+ * quantum clears the ring, so what is held is always at the caller's.
+ *
  * @returns one treatment per slot, in ascending index order.
  */
 export function uploadRange(
@@ -76,6 +80,7 @@ export function uploadRange(
   ring: ColumnRing,
   range: AbsRange,
   viewportBaseTick: number,
+  pricePerRow: number,
   staging: ColumnStaging,
 ): Treatment[] {
   const texRows = staging.book.length / (2 * ring.capacity);
@@ -91,7 +96,7 @@ export function uploadRange(
     // The null test is what narrows the slot; a hole is always a scar, so it
     // never reaches the second half of the condition on its own account.
     if (slot !== null && carriesBook(treatment)) {
-      mapColumnIntoScratch(slot, viewportBaseTick, texRows, row);
+      mapColumnIntoScratch(slot, viewportBaseTick, texRows, pricePerRow, row);
       anyBook = true;
     } else {
       // The shader never samples these rows, but the batch uploads them, so

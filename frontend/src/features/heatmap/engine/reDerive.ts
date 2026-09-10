@@ -1,8 +1,11 @@
 /**
  * D17's re-derive trigger: when the newest column stops fitting the texture.
  *
- * `base_tick = mid_tick - row_count / 2` is recomputed every column, so the
- * band a column covers walks with price. The texture is twice the band, and
+ * `base_row = mid_tick / price_per_row - row_count / 2` is recomputed every
+ * column, so the band a column covers walks with price. Every bound in this
+ * module is a count of rows, and a row is `price_per_row` ticks wide (D557), so
+ * a base tick crossing this seam is converted rather than compared. The
+ * texture is twice the band, and
  * the extra height is walking room: a column at offset 0 fills the bottom
  * half, one at offset `DRIFT_BUDGET` fills the top half, and anywhere between
  * the two it is placed whole by `mapColumnIntoScratch`. Outside that band part
@@ -33,19 +36,29 @@ export const TEX_ROWS = 4096;
  */
 export const BAND_ROWS = 2048;
 
-/** How far the newest `base_tick` may walk from the texture base, in ticks. */
+/** How far the newest `base_tick` may walk from the texture base, in ROWS. */
 export const DRIFT_BUDGET = TEX_ROWS - BAND_ROWS;
 
-/** Ticks of walking room the newest column keeps at each end of the texture.
- * A quarter of the budget is 512 ticks, which is 51.2 GC points. Replaying
+/** Rows of walking room the newest column keeps at each end of the texture.
+ * A quarter of the budget is 512 rows, which is 51.2 GC points. Replaying
  * five days of stored mids through this rule costs 1.2 rebuilds a day at the
  * wider band against 0.8 at the narrow one (`scripts/heatmap_rederive_rate.py`,
  * 2026-09-06). */
 export const MIN_HEADROOM = DRIFT_BUDGET / 4;
 
-/** Whether `baseTick` has left the band the texture can hold whole. */
-export function needsReDerive(baseTick: number, viewportBaseTick: number): boolean {
-  const offset = baseTick - viewportBaseTick;
+/**
+ * Whether `baseTick` has left the band the texture can hold whole.
+ *
+ * The budget is in ROWS and both bases are in ticks, so the offset is converted
+ * before it is compared. Subtract first and divide after, per `priceWindow.ts`,
+ * and the divide is exact because DQ3 snaps every `base_tick` to the row grid.
+ */
+export function needsReDerive(
+  baseTick: number,
+  viewportBaseTick: number,
+  pricePerRow: number,
+): boolean {
+  const offset = (baseTick - viewportBaseTick) / pricePerRow;
   return offset < 0 || offset > DRIFT_BUDGET;
 }
 
@@ -65,24 +78,34 @@ export function needsReDerive(baseTick: number, viewportBaseTick: number): boole
  * within 1024 rows of the texture. A union wider than the texture cannot be
  * had at all, and there the far end of the history is lost, not the live edge.
  *
+ * Every bound above is a count of ROWS, so the three tick arguments are divided
+ * into row space on the way in and the answer is multiplied back on the way
+ * out. That keeps the returned base an exact multiple of the quantum, which is
+ * what DQ3 needs on both sides of a `base_tick` difference.
+ *
  * @param newestBase the arriving column's base tick, whose band is held whole.
+ * @param pricePerRow ticks spanned by one row; 1 on GC and ES, 4 on NQ (D557).
  * @param unionLo lowest base tick the ring holds a drawable book for.
- * @param unionHi one past the highest row the ring holds a drawable book for.
+ * @param unionHi one past the highest tick the ring holds a drawable book for.
  */
 export function viewportBaseFor(
   newestBase: number,
+  pricePerRow: number,
   unionLo = newestBase,
-  unionHi = newestBase + BAND_ROWS,
+  unionHi = newestBase + BAND_ROWS * pricePerRow,
 ): number {
-  const centred = unionLo - Math.floor((TEX_ROWS - (unionHi - unionLo)) / 2);
-  const preferred = newestBase - Math.min(
-    Math.max(newestBase - centred, MIN_HEADROOM),
+  const newestRow = newestBase / pricePerRow;
+  const loRow = unionLo / pricePerRow;
+  const hiRow = unionHi / pricePerRow;
+  const centred = loRow - Math.floor((TEX_ROWS - (hiRow - loRow)) / 2);
+  const preferred = newestRow - Math.min(
+    Math.max(newestRow - centred, MIN_HEADROOM),
     DRIFT_BUDGET - MIN_HEADROOM,
   );
-  const lowest = unionHi - TEX_ROWS;
-  const highest = unionLo;
+  const lowest = hiRow - TEX_ROWS;
+  const highest = loRow;
   if (lowest > highest) {
-    return preferred;
+    return preferred * pricePerRow;
   }
-  return Math.min(Math.max(preferred, lowest), highest);
+  return Math.min(Math.max(preferred, lowest), highest) * pricePerRow;
 }

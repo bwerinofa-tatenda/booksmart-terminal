@@ -14,8 +14,11 @@ import type { HeatmapHistoryColumn } from '../column';
 /**
  * Pad `column` to `rows`, centred, so no level changes price.
  *
- * The payload moves up by half the difference and `base_tick` moves down by
- * the same, so the two cancel and no level changes price. Any equal pair
+ * The payload moves up by half the difference in ROWS and `base_tick` moves
+ * down by the same distance in TICKS, so the two cancel and no level changes
+ * price. The quantum comes off this column's own header, which is the one place
+ * it cannot be stale: a widening is per column, and DQ4 has already cleared the
+ * ring if the arriving quantum differs from what the ring holds. Any equal pair
  * cancels, zero included; half is the one that also leaves the mid centred,
  * which is the band `viewportBaseFor` reads. A column already at or past
  * `rows` is returned as it is: equal is the live path 20 times a second, and
@@ -42,7 +45,7 @@ export function widenColumn(
     ...column,
     header: {
       ...column.header,
-      base_tick: column.header.base_tick - offset,
+      base_tick: column.header.base_tick - offset * column.header.price_per_row,
       row_count: rows,
     },
     dense,

@@ -13,16 +13,17 @@ import { TEX_ROWS } from './reDerive';
 
 const TICK = 0.1;
 const BASE = 34_000; // the viewport base tick, so price 3400.0 sits on row 0
+const Q = 1; // gold's quantum: one tick to a row. NQ's four are in engineQuantum
 
 describe('viewForPrices', () => {
   it('with no window, spreads the whole texture over the pane', () => {
     // The control, and the behaviour `/dev/heatmap` depends on.
-    expect(viewForPrices(null, BASE)).toEqual({ rowAtBottom: 0, rowSpan: TEX_ROWS });
+    expect(viewForPrices(null, BASE, Q)).toEqual({ rowAtBottom: 0, rowSpan: TEX_ROWS });
   });
 
   it('resolves the pane edges into texture rows', () => {
     expect(
-      viewForPrices({ loPrice: 3400, hiPrice: 3410, tickSize: TICK }, BASE),
+      viewForPrices({ loPrice: 3400, hiPrice: 3410, tickSize: TICK }, BASE, Q),
     ).toEqual({ rowAtBottom: 0, rowSpan: 100 });
   });
 
@@ -31,7 +32,7 @@ describe('viewForPrices', () => {
     // the user left it and has no reason to sit inside the book's band, so the
     // rows below it are outside the texture and must not be drawn from.
     expect(
-      viewForPrices({ loPrice: 3390, hiPrice: 3400, tickSize: TICK }, BASE),
+      viewForPrices({ loPrice: 3390, hiPrice: 3400, tickSize: TICK }, BASE, Q),
     ).toEqual({ rowAtBottom: -100, rowSpan: 100 });
   });
 
@@ -39,7 +40,7 @@ describe('viewForPrices', () => {
     // Same ten points of price as the arm above, on a quarter-point tick. A
     // mapping that ignored the tick would return the same span for both.
     expect(
-      viewForPrices({ loPrice: 3400, hiPrice: 3410, tickSize: 0.25 }, 13_600),
+      viewForPrices({ loPrice: 3400, hiPrice: 3410, tickSize: 0.25 }, 13_600, Q),
     ).toEqual({ rowAtBottom: 0, rowSpan: 40 });
   });
 
@@ -47,7 +48,7 @@ describe('viewForPrices', () => {
     // Control. `viewportBaseTick` is null until the first column lands, and a
     // row derived from it then would be a row of an empty texture.
     expect(
-      viewForPrices({ loPrice: 3400, hiPrice: 3410, tickSize: TICK }, null),
+      viewForPrices({ loPrice: 3400, hiPrice: 3410, tickSize: TICK }, null, Q),
     ).toEqual({ rowAtBottom: 0, rowSpan: TEX_ROWS });
   });
 });

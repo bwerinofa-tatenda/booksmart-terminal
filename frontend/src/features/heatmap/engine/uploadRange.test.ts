@@ -40,6 +40,11 @@ const CAPACITY = 4;
 /** Divisible by `CAPACITY`, so slot indices read 0, 1, 2, 3, 0. */
 const BASE = 34_000_000_000;
 
+/** Matches `columnAt`'s own `price_per_row`, so a tick offset and a row offset
+ *  are the same number in every arm. `engineQuantum.test.ts` drives the case
+ *  where they are not. */
+const Q = 1;
+
 /** A real context has to satisfy the seam. Compile-time only; the engine passes one. */
 const satisfiesRealContext: (gl: WebGL2RenderingContext) => ColumnGl = (gl) => gl;
 void satisfiesRealContext;
@@ -154,7 +159,7 @@ describe('uploadRange', () => {
     const gl = stubGl();
     const store = staging();
 
-    const treatments = uploadRange(gl, ringWith(), { first: BASE, last: BASE }, 20_000, store);
+    const treatments = uploadRange(gl, ringWith(), { first: BASE, last: BASE }, 20_000, Q, store);
 
     expect(treatments).toEqual(['scar']);
     // Nothing in the range carries a book, so there is nothing to send. The
@@ -169,7 +174,7 @@ describe('uploadRange', () => {
     const store = staging();
     const ring = ringWith(columnAt(BASE), columnAt(BASE + 1), columnAt(BASE + 2));
 
-    const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, store);
+    const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, Q, store);
 
     expect(treatments).toEqual(['normal', 'normal', 'normal']);
     expect(gl.uploads).toHaveLength(1);
@@ -191,7 +196,7 @@ describe('uploadRange', () => {
     // capacity, so nothing is refilled and BASE survives to be asked for.
     const ring = ringWith(columnAt(BASE), columnAt(BASE + 2));
 
-    const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, store);
+    const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, Q, store);
 
     expect(treatments).toEqual(['normal', 'scar', 'normal']);
     expect(gl.uploads).toHaveLength(1);
@@ -207,7 +212,7 @@ describe('uploadRange', () => {
     const ring = ringWith(columnAt(BASE, { baseTick: 20_000 }));
 
     const flush = stubGl();
-    uploadRange(flush, ring, { first: BASE, last: BASE }, 20_000, staging());
+    uploadRange(flush, ring, { first: BASE, last: BASE }, 20_000, Q, staging());
     // Premise, and it is what makes the comparison below a comparison rather
     // than a read of nothing: exactly one column was uploaded each time.
     expect(flush.uploads).toHaveLength(1);
@@ -217,7 +222,7 @@ describe('uploadRange', () => {
     // The viewport base three ticks below the column's own, so the column
     // starts three rows along the texture and nothing else about it changes.
     const shifted = stubGl();
-    uploadRange(shifted, ring, { first: BASE, last: BASE }, 19_997, staging());
+    uploadRange(shifted, ring, { first: BASE, last: BASE }, 19_997, Q, staging());
     expect(shifted.uploads).toHaveLength(1);
     expect(shifted.uploads[0].snapshot).toEqual([BLANK, BLANK, BLANK, ...PAYLOAD, BLANK]);
 
@@ -225,7 +230,7 @@ describe('uploadRange', () => {
     // texture row. Nothing else here reaches that row, and a slot view short
     // by a texel stays invisible until a column lands on the edge.
     const topped = stubGl();
-    uploadRange(topped, ring, { first: BASE, last: BASE }, 19_996, staging());
+    uploadRange(topped, ring, { first: BASE, last: BASE }, 19_996, Q, staging());
     expect(topped.uploads).toHaveLength(1);
     expect(topped.uploads[0].snapshot).toEqual([BLANK, BLANK, BLANK, BLANK, ...PAYLOAD]);
   });
@@ -240,7 +245,7 @@ describe('uploadRange', () => {
       columnAt(BASE + 3, { flags: FLAG_UNSEEDED }),
     );
 
-    const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 3 }, 20_000, store);
+    const treatments = uploadRange(gl, ring, { first: BASE, last: BASE + 3 }, 20_000, Q, store);
 
     expect(treatments).toEqual(['normal', 'unconfirmed', 'unconfirmed', 'empty']);
     // A distrusted column still carries its book, so it reaches the texture
@@ -260,7 +265,7 @@ describe('uploadRange', () => {
     const gl = stubGl();
     const ring = ringWith(columnAt(BASE + 3), columnAt(BASE + 4));
 
-    uploadRange(gl, ring, { first: BASE + 3, last: BASE + 4 }, 20_000, staging());
+    uploadRange(gl, ring, { first: BASE + 3, last: BASE + 4 }, 20_000, Q, staging());
 
     // Four slots, so BASE + 4 is back at texture row 0. A run that let the
     // index carry on past the capacity would write outside the texture and the
@@ -285,7 +290,7 @@ describe('uploadRange', () => {
       columnAt(BASE + 2, { scaleRef: 1_075 }),
     );
 
-    uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, store);
+    uploadRange(gl, ring, { first: BASE, last: BASE + 2 }, 20_000, Q, store);
 
     // M5: the texture holds raw sizes, so normalisation is one number. Taken
     // from the current column it would re-colour the whole two-minute history
@@ -309,7 +314,7 @@ describe('uploadRange', () => {
       columnAt(BASE + 3),
     );
 
-    uploadRange(gl, ring, { first: BASE, last: BASE + CAPACITY - 1 }, 20_000, staging());
+    uploadRange(gl, ring, { first: BASE, last: BASE + CAPACITY - 1 }, 20_000, Q, staging());
 
     expect(gl.uploads).toHaveLength(1);
     expect(gl.uploads[0]).toMatchObject({
@@ -324,7 +329,7 @@ describe('uploadRange', () => {
     const gl = stubGl();
     const ring = ringWith(columnAt(BASE + 2));
 
-    uploadRange(gl, ring, { first: BASE + 2, last: BASE + 2 }, 20_000, staging());
+    uploadRange(gl, ring, { first: BASE + 2, last: BASE + 2 }, 20_000, Q, staging());
 
     // Slot 2 of 4, so the column is row 2 and spans the full texture width.
     // The old orientation had this the other way round, at xoffset 2 by one
@@ -346,7 +351,7 @@ describe('uploadRange', () => {
 
     const pair = { first: BASE + 1, last: BASE + 2 };
 
-    uploadRange(gl, ringWith(columnAt(BASE + 2)), pair, 20_000, store);
+    uploadRange(gl, ringWith(columnAt(BASE + 2)), pair, 20_000, Q, store);
     expect(slotRow(gl.uploads[0], 1)).toEqual(PLACED);
 
     // The same two slots, with the book now in the first and the second a hole.
@@ -354,7 +359,7 @@ describe('uploadRange', () => {
     // never sampled. Now they go up with the run, so leaving them would send a
     // two-minute-old book under a scar and it would draw the moment the slot is
     // reclassified.
-    uploadRange(gl, ringWith(columnAt(BASE + 1)), pair, 20_000, store);
+    uploadRange(gl, ringWith(columnAt(BASE + 1)), pair, 20_000, Q, store);
 
     expect(gl.uploads).toHaveLength(2);
     expect(slotRow(gl.uploads[1], 0)).toEqual(PLACED);
@@ -366,7 +371,9 @@ describe('uploadRange', () => {
     const store = staging();
 
     // Slot 1 on its own, so its rows exist in staging and in no later walk.
-    uploadRange(gl, ringWith(columnAt(BASE + 1)), { first: BASE + 1, last: BASE + 1 }, 20_000, store);
+    uploadRange(
+      gl, ringWith(columnAt(BASE + 1)), { first: BASE + 1, last: BASE + 1 }, 20_000, Q, store,
+    );
     expect(gl.uploads[0]).toMatchObject({ yoffset: 1, height: 1 });
 
     // Slots 3 and 0, which wraps, so the whole staging goes up. Slot 1 is in
@@ -377,6 +384,7 @@ describe('uploadRange', () => {
       ringWith(columnAt(BASE + 3), columnAt(BASE + 4)),
       { first: BASE + 3, last: BASE + 4 },
       20_000,
+      Q,
       store,
     );
 

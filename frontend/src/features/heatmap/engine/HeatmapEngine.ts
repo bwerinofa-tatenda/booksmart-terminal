@@ -312,6 +312,10 @@ export class HeatmapEngine {
   private window: { fromMs: number; toMs: number } | null = null;
   private priceWindow: PriceWindow | null = null;
   private viewportBaseTick: number | null = null;
+  // Ticks spanned by one row of what the ring holds, off the arriving header.
+  // Held rather than passed because the ring stores no header and `binPhase`
+  // reads no column at all; DQ4's clear is what keeps it true of every slot.
+  private pricePerRow = 1;
   private firstAbsIdx: number | null = null;
   private lastAbsIdx: number | null = null;
   private periodMs = COLUMN_PERIOD_MS;
@@ -371,10 +375,23 @@ export class HeatmapEngine {
     if (this.disposed) {
       return;
     }
+    // DQ4. The newest column decides the quantum, and everything arriving at
+    // another one is dropped rather than padded: `widenColumn` pads at one
+    // quantum and cannot bridge two, and the same `base_tick` addresses a
+    // different price span either side of a change. That covers the deploy
+    // transition, a product switch and a mixed history page as one case, which
+    // is the property the width normalisation below was built to have.
+    const quantum = columns[columns.length - 1]?.header.price_per_row ?? this.pricePerRow;
+    if (quantum !== this.pricePerRow) {
+      this.pricePerRow = quantum;
+      this.clear();
+    }
     // Normalised at the door, so nothing past this line asks how wide a stored
     // frame was. Positioning reads `base_tick`, which widening moves, so it
     // has to see the banded columns rather than the arriving ones.
-    const banded = columns.map((column) => widenColumn(column, BAND_ROWS));
+    const banded = columns
+      .filter((column) => column.header.price_per_row === quantum)
+      .map((column) => widenColumn(column, BAND_ROWS));
     // An ingest is positioned once, up front, off the union of what it carries
     // and what the ring holds. Asking per column whether the arriving band fits
     // makes a trending page restage on headroom each restage has just spent.
@@ -503,15 +520,18 @@ export class HeatmapEngine {
     // so it is paid only when an arriving band cannot sit where the texture
     // already is. The two extremes cover every band between them.
     const current = this.viewportBaseTick;
-    if (current !== null && !needsReDerive(lo, current) && !needsReDerive(maxBase, current)) {
+    const band = BAND_ROWS * this.pricePerRow;
+    if (current !== null
+      && !needsReDerive(lo, current, this.pricePerRow)
+      && !needsReDerive(maxBase, current, this.pricePerRow)) {
       return false;
     }
     if (this.lastAbsIdx !== null) {
       const held = this.anchorUnion();
       lo = Math.min(lo, held.lo);
-      maxBase = Math.max(maxBase, held.hi - BAND_ROWS);
+      maxBase = Math.max(maxBase, held.hi - band);
     }
-    const next = viewportBaseFor(newestBase, lo, maxBase + BAND_ROWS);
+    const next = viewportBaseFor(newestBase, this.pricePerRow, lo, maxBase + band);
     // Walking is not the same as moving. A band that cannot sit where the
     // texture is can still re-derive to the base it already had, and nothing
     // staged is invalidated when it does.
@@ -539,7 +559,7 @@ export class HeatmapEngine {
       lo = Math.min(lo, slot.baseTick);
       maxBase = Math.max(maxBase, slot.baseTick);
     }
-    return { lo, hi: maxBase + BAND_ROWS };
+    return { lo, hi: maxBase + BAND_ROWS * this.pricePerRow };
   }
 
   /** The window `draw()` will render, as the four integers the shader takes. */
@@ -559,7 +579,7 @@ export class HeatmapEngine {
 
   /** The rows `draw()` will render, as the two floats the shader takes. */
   get priceView(): PriceWindowView {
-    return viewForPrices(this.priceWindow, this.viewportBaseTick);
+    return viewForPrices(this.priceWindow, this.viewportBaseTick, this.pricePerRow);
   }
 
   /** Drive the render off a price span, or `null` for the whole texture. */
@@ -580,11 +600,14 @@ export class HeatmapEngine {
     return binTicksFor(this.canvas.clientHeight / this.priceView.rowSpan, MIN_ROW_PX);
   }
 
-  /** Shifts the shader's bin grid onto absolute ticks, so that panning the pane
-   *  or re-deriving the texture never re-cuts the bins. */
+  /** Shifts the shader's bin grid onto absolute ROWS, so that panning the pane
+   *  or re-deriving the texture never re-cuts the bins. The modulo is taken on
+   *  the row index because the shader counts texture rows, and at a quantum
+   *  above one a tick index is not one. */
   get binPhase(): number {
     const bin = this.binRows;
-    return (((this.viewportBaseTick ?? 0) % bin) + bin) % bin;
+    const baseRow = (this.viewportBaseTick ?? 0) / this.pricePerRow;
+    return ((baseRow % bin) + bin) % bin;
   }
 
   /** Palette, ground set and volume filter, resolved once per change. */
@@ -616,28 +639,36 @@ export class HeatmapEngine {
     }
 
     const bin = this.binRows;
+    const q = this.pricePerRow;
+    // The bin is a count of ROWS, so the pointer resolves to a row before it is
+    // binned. Reading the tick straight into `binIndex` merges the right number
+    // of the wrong things at a quantum above one, and names a price the pointer
+    // is nowhere near.
+    //
     // Floored, because the shader's `row` is. The epsilon is not tidiness:
     // `3400.7 / 0.1` is `34006.999999999996`, so a bare floor puts a pointer
     // sitting exactly on a tick one row low.
-    const first = binIndex(Math.floor(price / prices.tickSize + 1e-9), bin) * bin;
-    let bestTick = -1;
+    const pointerRow = Math.floor(Math.floor(price / prices.tickSize + 1e-9) / q);
+    const first = binIndex(pointerRow, bin) * bin;
+    const baseRow = slot.baseTick / q;
+    let bestRow = -1;
     let best = 0;
     let bid = 0;
     let ask = 0;
-    for (let tick = first; tick < first + bin; tick += 1) {
-      const row = tick - slot.baseTick;
+    for (let absRow = first; absRow < first + bin; absRow += 1) {
+      const row = absRow - baseRow;
       if (row < 0 || row >= BAND_ROWS) {
         continue;
       }
       const size = slot.dense[row * 2] + slot.dense[row * 2 + 1];
       if (size > best) {
         best = size;
-        bestTick = tick;
+        bestRow = absRow;
         bid = slot.dense[row * 2];
         ask = slot.dense[row * 2 + 1];
       }
     }
-    if (bestTick < 0) {
+    if (bestRow < 0) {
       return null;
     }
     // The same two comparisons the shader makes, against the same column's
@@ -653,11 +684,13 @@ export class HeatmapEngine {
       return null;
     }
     return {
-      price: bestTick * prices.tickSize,
+      price: bestRow * q * prices.tickSize,
       bid,
       ask,
-      binLo: first * prices.tickSize,
-      binHi: (first + bin - 1) * prices.tickSize,
+      binLo: first * q * prices.tickSize,
+      // The LAST TICK in the bin, which is the convention a one-tick bin
+      // already follows: a row is four ticks wide on NQ even undrawn.
+      binHi: ((first + bin) * q - 1) * prices.tickSize,
     };
   }
 
@@ -926,7 +959,9 @@ export class HeatmapEngine {
       return;
     }
     gl.bindTexture(gl.TEXTURE_2D, this.book);
-    uploadRange(gl, this.ring, { first, last }, this.viewportBaseTick ?? 0, staging);
+    uploadRange(
+      gl, this.ring, { first, last }, this.viewportBaseTick ?? 0, this.pricePerRow, staging,
+    );
 
     gl.bindTexture(gl.TEXTURE_2D, this.metaTexture);
     const firstSlot = first % RING_CAPACITY;
