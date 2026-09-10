@@ -124,6 +124,42 @@ def test_format_signal_includes_targets_and_reasoning():
     assert "<b>Status</b>:" not in text
 
 
+def test_format_signal_renders_the_achieved_multiple_beside_each_rung():
+    # D548: the floor lifts T1 far off 1R, so the label reads as a plan while
+    # the multiple the rung sits at reaches nobody. Entry 4450.00 against a
+    # 4449.50 stop is 0.50 of risk, so 4455.10 is 10.2R and 4460.00 is 20R.
+    payload = format_signal(
+        {
+            "signal_type": "LONG",
+            "instrument": "GCZ6",
+            "confidence": "HIGH",
+            "entry_price": 4450.00,
+            "stop_loss": 4449.50,
+            "targets": [
+                {
+                    "label": "T1",
+                    "price": 4455.10,
+                    "source": "mechanical 1R",
+                    "achieved_r": 10.2,
+                },
+                {
+                    "label": "T2",
+                    "price": 4460.00,
+                    "source": "mechanical 2R",
+                    "achieved_r": 20.0,
+                },
+            ],
+            "bias_reasoning": "Floor-bound stop.",
+            "timestamp": _ts().isoformat(),
+            "status": "ACTIVE",
+        }
+    )
+    text = _message_text(payload)
+
+    assert "T1 (10.2R)" in text
+    assert "T2 (20R)" in text
+
+
 def test_format_signal_with_id_renders_coded_header():
     payload = format_signal(
         {

@@ -189,6 +189,38 @@ def test_idempotent_second_call_no_further_change():
     assert sig["targets"][0]["raw_price"] == raw_after_first == 4453.00
 
 
+# achieved_r follows the clamped price (D548 F9)
+
+
+def test_clamp_recomputes_achieved_r_from_the_clamped_price():
+    # The clamp only ever moves a target TOWARD entry, so a multiple left at
+    # the pre-clamp price always overstates the distance. Entry 4450.00 against
+    # a 4449.50 stop is 0.50 of risk: 4453.00 was 6R, 4452.80 is 5.6R.
+    sig = {
+        "signal_type": "LONG",
+        "entry_price": 4450.00,
+        "stop_loss": 4449.50,
+        "targets": [{"label": "T1", "price": 4453.00, "achieved_r": 6.0}],
+    }
+    _orch()._clamp_targets_to_blocks(sig, {"heatmap_targets_ranked": [_row()]})
+    t = sig["targets"][0]
+    assert t["price"] == 4452.80
+    assert t["achieved_r"] == 5.6
+
+
+def test_clamp_drops_achieved_r_when_risk_is_unknown():
+    # No entry/stop means the multiple cannot be recomputed, and a stale one is
+    # worse than none: it contradicts the price rendered beside it.
+    sig = {
+        "signal_type": "LONG",
+        "targets": [{"label": "T1", "price": 4453.00, "achieved_r": 6.0}],
+    }
+    _orch()._clamp_targets_to_blocks(sig, {"heatmap_targets_ranked": [_row()]})
+    t = sig["targets"][0]
+    assert t["price"] == 4452.80
+    assert t["achieved_r"] is None
+
+
 def test_never_moves_price_away_from_entry():
     # Placement ABOVE the target would move it away from a LONG entry — forbidden.
     row = _row(price_zone=4453.00, placement_price=4453.40)
