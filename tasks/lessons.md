@@ -43,8 +43,24 @@ each one with the test it said would fail. Run against the implementation that s
 one survived, and **five of the seven were killed by a different test than the plan predicted**. Every
 divergence ran in the direction of the suite being stronger than the plan assumed. The full table is
 in that plan under the 2026-09-10 block; the two rows carrying the lesson are mutant 4, predicted to
-fail test 5b and actually killed by test 7 while 5b passes, and mutant 5, which cannot be written at
-all and survives as an **equivalent mutant**, measured rather than argued.
+fail test 5b and actually killed by test 7 while 5b passes, and mutant 5, whose kill relocated into a
+place I did not look.
+
+⛔ **CORRECTED 2026-09-10, and the correction reverses this entry's own second example, so the false
+text is kept visible rather than edited away.** Mutant 5 read here as *"which cannot be written at all
+and survives as an equivalent mutant, measured rather than argued"*, and that is FALSE. The faithful
+mutant is **KILLED**, at `assert 0.3333333333333333 == 0.75 ± 7.5e-07`, which is the exact pair the
+brief predicted, because the raw 5000 is still alive in `totals` before the withholding runs and is
+read from there. 🔑 **What was equivalent is WHERE I PLACED the mutant, not the code.** I hit
+`dte1_total` inside `_select_largest`, which runs after the withholding has already destroyed the
+number the mutant needed, rather than at the semantics the step actually named. That is
+`pin-the-defect`'s own mutate-at-the-seam clause biting in the under-reporting direction: aiming at
+the line the fix names rather than the seam the behaviour crosses lets the code choose its own mutant,
+and a mutant that cannot reach the behaviour is indistinguishable from a behaviour nothing can break.
+⛔ **So an "equivalent mutant" verdict is a prompt to re-derive the mutant, never a pass**, per
+[[equivalent-mutant-is-a-prompt-not-a-pass]]. What makes this worth the correction rather than a quiet
+edit is that the verdict was reported with the same confidence as the six real kills and read as the
+strongest finding in the pass, because "this cannot be broken" sounds like the code is good.
 
 🔑 **The cause is structural and it is not a defect in the plan.** A plan is written before the code
 exists, so its prediction is derived from a design the implementer has not built yet and may
@@ -52,7 +68,12 @@ legitimately improve on. Here the implementation derived the `largest` candidate
 `total_open_interest is not None`, which makes candidacy and withholding the same rule and cannot
 drift apart. That single choice collapsed two of the plan's three independent reasons into one, so
 one mutant relocated its kill and another became unrepresentable. The plan was right about the
-behaviour and wrong about the mechanics, which is the normal case, not the bad case.
+behaviour and wrong about the mechanics, which is the normal case, not the bad case. ⚠️ **"another
+became unrepresentable" is the same false claim as above and is corrected the same way: BOTH mutants
+relocated their kill, and neither became unrepresentable.** The collapse is real and it is still what
+moved mutant 4's kill from test 5b to test 7; what it did not do is make any mutant unwritable. The
+paragraph's conclusion survives its own broken example, which is worth noticing, because a structural
+explanation that fits the evidence either way is the kind that stops anybody checking the evidence.
 
 ⛔ **So never write "apply this mutant, confirm test N fails" as a pass criterion in a brief.** A leg
 facing a mutant that kills the wrong test has two cheap exits and both are bad: report the named test
