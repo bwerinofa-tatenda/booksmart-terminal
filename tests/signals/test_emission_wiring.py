@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -27,6 +28,7 @@ from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.booksmart_data_models import SignalAttemptModel
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import SignalGenerated
+from booksmart.signals.construction import locked_construction_params
 
 _LONG_SIGNAL = (
     "SIGNAL TYPE: LONG\n"
@@ -135,6 +137,7 @@ def _orchestrator(
     veto_enabled: bool = False,
     responses: list[str] | None = None,
     atr: _StubATR | None = None,
+    params=None,
 ) -> AIOrchestrator:
     if responses is None:
         responses = ["macro brief", _LONG_SIGNAL]
@@ -155,6 +158,7 @@ def _orchestrator(
         signal_veto_enabled=veto_enabled,
         emission_decision_mode=mode,
         atr_provider=atr,
+        construction_params=params,
     )
 
 
@@ -486,6 +490,33 @@ async def test_enforce_leaves_the_plan_alone_when_the_re_tier_moves_no_cap(bd_se
     assert signal["confidence"] == "HIGH"  # re-tiered off the declared MEDIUM
     assert signal["stop_loss"] == 3369.00
     assert signal["atr_points"] == 0.30
+
+
+async def test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with(bd_session):
+    """H4 multiplies min_t1_ticks by a tick, and it has to be the ladder's own.
+
+    Geometry read ConstructionParams while H4 read the ProductSpec. The two agree
+    on all three products today, so the copies were free to drift with nothing
+    measuring it. Planned in 0.25 ticks this 4.00-point stop sits under the
+    7.50-point floor and its T1 is floored; read in GC's 0.10 ProductSpec tick the
+    floor is 3.00 and the same floored ladder emits.
+    """
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={
+            "delta": {"last_price": 3373.0},
+            "volume_profile": {"value_area_low": 3369.0},  # stop 3368.50 = 4.00 pts
+        },
+        params=replace(locked_construction_params("GC"), tick=0.25),
+    )
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
+
+    assert signal is None
+    rows = await _attempt_rows(bd_session)
+    assert len(rows) == 1
+    assert rows[0].failed_gate == "H4_RISK_UNDER_MIN_T1"
+    assert json.loads(rows[0].decision_json)["inputs"]["stop"] == 3368.5
 
 
 # ── Plan 2 §D.2/§D.3: TRANSITION_ALIGN wiring ────────────────────────────────
