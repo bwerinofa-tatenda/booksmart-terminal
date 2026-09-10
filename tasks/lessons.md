@@ -4,6 +4,38 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-10: a push on a shared `main` is not scoped to the pusher, so it retires gates it never saw
+
+**What happened.** D548's close review was dispatched and still running, and my push gate is REVIEWED
+and COMPLETED, so its ten commits were deliberately being held. Measured mid-leg:
+`git merge-base --is-ancestor <sha> origin/main` returns **true for all ten**. A peer session had
+pushed `main`, and a push here is never scoped to the pusher, so it carried every unpushed commit on
+the branch. Neither of us chose that: they pushed their own work, and a gate I was holding was
+satisfied by an action I did not take and would not have learnt about without re-measuring.
+
+🔑 **The register already carried half of this and the half it carried is the pusher's half.**
+`feedback-commit-and-push-each-task.md` and the 2026-08-26 ruling both say the first push carries
+every session's work rather than this session's, and both say it as a warning about the SIZE of the
+range you are about to send: count it, read it, secret-scan all of it. That is advice to whoever runs
+the command. The missing half belongs to everybody else on the tree, and it inverts: **your hold is
+not yours to keep.** Three sessions commit to one `main` with no branches, so leaving a commit
+unpushed is not a control over when it ships; it is a statement about this second.
+
+⛔ **So do not reason from what YOU have pushed.** Re-measure with
+`git merge-base --is-ancestor <sha> origin/main` at the moment the answer matters, the same way
+`origin/main` moving is already a known hazard for the range. And if something genuinely must not
+reach the remote before a gate clears, unpushed is the wrong instrument: it has to stay uncommitted
+or go on a branch, and both are expensive on a shared tree, so the honest default is to accept that
+committing is shipping to the remote and to gate the thing that actually has consequences instead.
+
+✅ **Which, here, is the deploy, and that is why this was recorded rather than escalated.** `src/`
+reaches production only through `COPY src/ src/` (`Dockerfile:15`), so a commit on the remote is no
+more live than a commit in the tree, and D548's real gate was never the push. Check what the
+overtaken gate actually guards before treating one of these as an incident; if the answer is a
+deploy, a scheduled task or a live bind mount, it is one, and if it is the remote alone, it is not.
+
+---
+
 ## 2026-09-10: a brief that names WHICH test a mutant kills hands over a prediction that is usually wrong
 
 **What happened.** Step 3 of `tasks/mech-calendar-plan-2026-09-08.md` named seven mutants and paired

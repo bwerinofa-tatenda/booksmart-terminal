@@ -12,8 +12,9 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** COMPLETE, 6 of 6. Close review RUNNING (NEXT item 0), then push, then a deploy;
-three forward gates open.
+**STATUS:** COMPLETE, 6 of 6. Close review RUNNING (NEXT item 0). Already pushed by a peer's
+push before the review returned, so the review is a follow-up; the deploy is still gated on it.
+Three forward gates open.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -181,10 +182,26 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    note applies here word for word: adjudication is precision, not recall, and the adjudicator
    wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
    loop raises it.
-1. **Push**, per `feedback-commit-and-push-each-task.md`, once the review's blocking findings are
-   fixed and committed: fetch, pin `git rev-parse HEAD`, print the range, confirm
-   `git merge-base --is-ancestor`, secret-scan the range, then `git push origin <sha>:main`,
-   never `HEAD:main`. Read `tasks/operator-rulings.md` before assuming push is up.
+1. ⛔ **PUSHED ALREADY, and not by me. The push gate was overtaken rather than passed, so the
+   review is now a follow-up and not a fix-before-push.** Measured 2026-09-10 while the leg was
+   still running: `git merge-base --is-ancestor <sha> origin/main` returns true for **all ten** of
+   this package's commits, `4db1a4e6`, `a7225054`, `75633a46`, `f0f24a5a`, `c6b9eef3`, `3bd2e2a1`,
+   `72d9b10a`, `046272ed`, `4fbda348`, `e7b0f949`. A peer session pushed `main`, and a push here
+   is never scoped to the pusher, so it carried every unpushed commit on the branch including
+   mine. `feedback-commit-and-push-each-task.md` says this in as many words, that the first push
+   carries every session's work and not that session's, so it is expected behaviour on a shared
+   `main` and there is nothing for the peer to undo.
+   🔑 **What it changes and what it does not.** My gate is REVIEWED and COMPLETED, and the review
+   had not returned, so a gate I hold was satisfied by an action I did not take; any finding now
+   lands as a follow-up commit on `main` instead of a fix before the push. **The blast radius is
+   unchanged**, because `src/` reaches production only through `COPY src/ src/` (`Dockerfile:15`)
+   and no deploy has run, so D548 is no more live on the remote than it was locally. The deploy at
+   item 2 is still the only thing that makes any of it real, and it is still gated on the review.
+   ⚠️ **The general form, worth more than this instance: a push on this tree silently satisfies or
+   bypasses whatever gate every OTHER session is holding, and neither party chooses it.** Three
+   sessions commit to one `main` with no branches, so holding a commit back locally is not a
+   control over when it ships. Anything that genuinely must not reach the remote before a gate
+   has to be uncommitted, or on a branch, and neither is free here.
 2. **Deploy.** `emission.py`, `orchestrator.py` and `geometry.py` reach production only through
    `COPY src/ src/` (`Dockerfile:15`), so nothing here is live and none of the six
    live-from-the-tree paths carries it. Until `scripts/deploy.ps1` runs, the floored ladders in
