@@ -15,7 +15,27 @@ deployed and nothing in this document has been deployed.
 - W6 step 1, the ES band widening, is live in the repo and pushed: red
   `08edf594`, green `f9c5f7e3`, log `129f807b`. All three products now ship
   `heatmap_band_rows=2048`. That step is closed and this one does not revisit it.
-- This spec: the premises below are measured against the working tree today.
+- This spec, its `docs/work-inventory.md` D557 row, and the two corrections it
+  forced in `tasks/heatmap-range-colour-2026-09-05.md`, committed path-scoped as
+  `489908f2`. The premises below are measured against the working tree today.
+  Gates on that commit: the pre-commit hook passed, and
+  `python -m ruff check --no-cache src scripts tests` returned `All checks
+  passed!` at exit 0. The D557 row was verified in the committed blob rather
+  than the working tree, at `git show 489908f2:docs/work-inventory.md` line 585,
+  four columns, sitting between D556 and D473.
+- The suite gate on that commit needed attribution before this step could
+  proceed, and it is now settled as GREEN. The first run returned `117 failed,
+  7791 passed` and the STOP condition on a pre-existing red held the build. All
+  117 were transient: a peer's mutation pass was live in this shared working
+  tree, M10 of a 20-mutant set, each mutant alive about 25 seconds behind a
+  `finally` that restores it. Three independent full-suite samples reconcile at
+  exactly 7908 non-skipped tests, so all three ran the same collection, and the
+  third one, captured at the OS level with no filter in front of it, returned
+  `7908 passed, 1 skipped, 26 deselected in 232.11s` at exit 0. Ruled out along
+  the way and recorded so nobody re-derives it: `cmd`'s
+  `set PYTHONPATH=src && ...` really does set the variable to `'src '` with a
+  trailing space, and Windows resolves it anyway, so the suite was never
+  measuring the sibling repo that the editable install would otherwise point at.
 
 **NEXT**: the single next edit is step B1 below, which is a red test in
 `frontend/src/features/heatmap/bkh2.test.ts` asserting that `decodeBkh2` returns
