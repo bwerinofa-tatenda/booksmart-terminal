@@ -108,6 +108,63 @@ re-fetched yet. It is not a fix and it will flip on the next run.
   `websocket/history_api.py:1357` asks for both tapes and `server.py` uses `_CHART_TAPES`, so the
   chart is unaffected, but that is two call sites read, not a census.
 
+## CONTROL, taken 2026-09-10T22:2xZ, EXPIRES ON THE NEXT BACKFILL RUN
+
+The first OPEN item needs a before-and-after, and 09-10 is the only day whose bars the backfill has
+not re-fetched yet. Fingerprints of every `source='live'` row on 09-10, per instrument per hour,
+`left(md5(string_agg(open|high|low|close|volume|num_trades ordered by timestamp)), 8)`:
+
+| hour (UTC) | ESU6 | GCZ6 | NQU6 |
+|---|---|---|---|
+| 00 | b2a030fd | 759da563 | 7972a3f8 |
+| 01 | ed2092d2 | 60aaa171 | 46625698 |
+| 02 | 9127db92 | 3973f064 | 51ce465c |
+| 03 | 6adffe67 | 45c10d09 | df67da6d |
+| 04 | c6e1623d | 5c11bbed | 09d5d750 |
+| 05 | a3ea62ab | 186518d2 | 27ab162e |
+| 06 | 206b2e99 | 820fa8c5 | c85467c8 |
+| 07 | a1184ef0 | d67e0027 | 7a7cfe5c |
+| 08 | 30b1c8dd | cea8d4fd | 2c2c4031 |
+| 09 | bfef3e93 | 6b3b2fb2 | 9b39ab77 |
+| 10 | c27a7c5a | 0bbac44c | e59ef285 |
+| 11 | be8d344b | f5d43d2e | c6ef72e2 |
+| 12 | e59a8971 | f622abc9 | 9bd33491 |
+| 13 | 97de7c37 | c90d3b18 | fc0e9b9e |
+| 14 | e617cea3 | a0c27647 | 99904f45 |
+| 15 | 5f143766 | 1561af73 | fac61f12 |
+| 16 | b100592e | 836efb91 | 339da9ce |
+| 17 | 5d6fbb62 | 0915a0ed | 3102c430 |
+| 18 | 5146f76f | 8a560466 | 6486f5e5 |
+| 19 | 8cadbc83 | 22fcdf70 | c4dfac9c |
+| 20 | 39b00533 | b3abe832 | 20e293d4 |
+
+Every hour holds 60 bars except: hour 07 has 58 on all three, hour 20 has 45 on ES and NQ against
+GC's 60, hour 21 is absent entirely (the CME break), and hour 22 was mid-flight at 17 bars.
+**Hours 21 and 22 are excluded from the table on purpose** - 22 was still filling when this was
+taken, so it will change for a legitimate reason and proves nothing.
+
+⚠️ **The comparison query is NOT the snapshot query, and two differences matter.** Drop the
+`source='live'` filter, because after the backfill runs these very rows will read `history` and a
+filtered re-run returns nothing, which looks like a clean pass. And add an upper bound, because the
+snapshot was taken when "now" was inside 09-10 and an unbounded re-run would pull in later days:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select instrument, date_trunc('hour', timestamp) as hr, count(*) as bars, left(md5(string_agg(open||'|'||high||'|'||low||'|'||close||'|'||volume||'|'||num_trades, ',' order by timestamp)), 8) as fp from public.minute_bars where timestamp >= '2026-09-10 00:00:00+00' and timestamp < '2026-09-10 21:00:00+00' group by 1,2 order by 1,2;"
+```
+
+**Reading the result.** Every fingerprint matching means the plant returns what the live tape
+already had, so the overwrite is wasted work and the defect is cosmetic. Any fingerprint differing
+means the tape is being silently revised under the ATR, the research harnesses and the chart, and
+the defect is a data-integrity one. Confirm the backfill has actually run before concluding
+anything, or the control passes vacuously:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select max(end_ts) from public.data_coverage where data_type='minute_bar';"
+```
+
+That must read past `2026-09-10 21:00:00+00` for the comparison to mean anything. While it still
+says `2026-09-09 21:00:00+00`, nothing has been re-fetched and a match is guaranteed.
+
 ## NEXT
 
 For a cold reader, the one command that reproduces the whole finding:
