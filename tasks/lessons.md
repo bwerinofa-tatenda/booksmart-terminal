@@ -4,6 +4,52 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-10: a live mutation pass makes a shared tree undeployable at every instant
+
+**What happened.** While the O4 deploy was being weighed, an uncommitted edit appeared in
+`src/booksmart/ai/orchestrator.py` that stripped `_retier_moves_the_cap` back to a bare label
+comparison, deleting the `tier_cap_ticks` lookup that `ca2d043d` had committed. It was M10 of a
+20-mutant set another session was running. The harness writes the mutant, runs the suite, and
+restores the original bytes in a `finally`, so each one exists on disk for about 25 seconds.
+
+🔑 **The hazard is not the mutant, it is that `docker build` copies the WORKING TREE and not `HEAD`,
+and `.dockerignore` excludes `tests` but not `src`.** So a deploy launched inside one of those
+windows puts a mutant on the live signal geometry path, with the test that kills it excluded from
+the image by construction. Nothing inside the container could ever catch it, and the docstring three
+lines above the mutated line still described the deleted behaviour, so it reads as correct on a skim.
+
+⚠️ **A clean `git status` clears nothing here, and that is the whole point.** The reading is
+instantaneous and a build takes minutes, so the only safe statement is about whether a pass is
+RUNNING, which `git status` cannot see. The owning session confirmed the harness cannot close this
+on its own, because the method requires the mutant to be on disk for the length of a suite run.
+**So the rule is: announce before deploying so passes can be parked, and never deploy on a tree that
+is dirty on a shipped path, whoever owns the edit.**
+
+**Do NOT respond by reverting someone's uncommitted edit.** A revert mid-pass is restored over by
+the `finally` and then reads as the harness misbehaving. It also destroys work held in no index and
+no commit, on a guess about another session's liveness. The build is the only thing such an edit can
+harm, and refusing to build is a complete defence that deletes nobody's bytes.
+
+**A red suite on a shared tree is bounded by the COUNT, not by the names.** Two full runs of the
+same collection minutes apart returned `117 failed, 7791 passed` and `1 failed, 7907 passed`, both
+totalling 7908, so the 116 difference was the pass and not the tree. Only 14 of the 117 names were
+ever captured, because both sessions piped through `Select-Object -Last N` and pytest's failure list
+sits above the cut. The names were not needed: a persistent failure fails in every run, so a second
+full sample caps the persistent count at its own failure count, and re-running that one file settled
+it. See [[pytest-timeout-prints-no-summary-line]], whose `-Last N` trap applies to any red and
+not only to a timeout kill.
+
+**One premise trap, as a worked example of a rule this repo already has.** The pass owner argued the
+deploy was urgent because production was storing overstated multiples on clamped rungs. Measured in
+the running container, `grep -c achieved_r` on the deployed orchestrator returns **0**, with
+`grep -c _clamp_targets_to_blocks` returning 2 as a control that the file resolves and an import
+check proving the exec ran. The field appears in two commits and both postdate the image. The claim
+was true of the source tree and read as a claim about the live one, which is exactly what
+"measure which side of the rebuild you are on" exists to stop. A reason TO do work is a load-bearing
+claim and takes the same evidence bar as a reason not to.
+
+---
+
 ## 2026-09-10: the harness said "low on memory" and the canary it killed had recorded 1350 MB free
 
 **What happened.** A 5 MB memory canary, `bp273peh2`, was armed at 03:07:50 for one purpose: to be
