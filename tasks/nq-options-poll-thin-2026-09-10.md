@@ -15,9 +15,9 @@ OWNER: main session (booksmart-terminal-01). Subject area belongs to ee.
 DONE: cc8774cc  red: five reason arms plus a control, all failing on "got 0 records"
       c193589c  green: _compute_f0 returns (f0, reason), _resolve_basis logs it once
       2a0c5fa3  the arm that killed the surviving futures_fresh mutant
-      Gates: tests/options 601 passed, ruff --no-cache clean, mutation 7 of 7
-      killed against an isolated git archive copy. The full suite was green at
-      c193589c and is re-running for the arm; the figure goes in D559 when it lands.
+      Gates: tests/options 601 passed, full suite 7950 passed 1 skipped at exit 0,
+      ruff --no-cache clean, mutation 7 of 7 killed against an isolated git
+      archive copy. The +7 against the earlier 7943 is accounted for in D559.
       NOT PUSHED at the time of writing, and NOT DEPLOYED.
 BLOCKED: the new log strings live in src/, so they reach production only on a build. Until
         deploy.ps1 runs, production still logs one string for five causes and the NEXT
