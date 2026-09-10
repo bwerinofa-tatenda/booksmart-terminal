@@ -9582,3 +9582,60 @@ Related: [[feedback-no-claim-without-a-command]], [[feedback-log-progress-for-re
 [[host-clock-is-utc-plus-two]], [[opencode-as-implementer]], [[two-sessions-one-working-tree]],
 [[feedback-use-the-existing-instrument]], [[check-the-model-line-before-claiming-it]].
 
+## 2026-09-10: two sessions agreeing is not a control, and the one that refuted us both was already on disk
+
+Both sessions on this host independently concluded that it has room for exactly one opencode
+implementer leg, and both wrote that into durable records inside the same twenty minutes. Both were
+wrong, in two different versions, and the thing that settles it is a command neither of us ran.
+
+- ⛔ **Version one, "two legs are the hazard", died within the hour.** It came from one observation:
+  a low-memory kill at 22:16Z with two legs up. I wrote it into the plan's NEXT field at `a1de7ff0`,
+  into the `opencode-as-implementer` memory, and into the `MEMORY.md` index line. Then a **single**
+  leg was killed at about 22:48Z, transcript ending in `[killed]`, nothing committed, 25 minutes
+  lost. The leg count was the only variable anybody had varied, which is exactly what made it look
+  like the variable.
+- ⛔ **Version two, "production Docker leaves room for one leg", is the interesting failure, because
+  it is quantitative, it is true about the numbers, and it is still not a cause.** `vmmemWSL` holds
+  7,631 MB private backing the eight production containers, against a leg's ~750 to 820 MB and a
+  32,151 MB commit limit; the peer measured it, I confirmed it independently, and the arithmetic is
+  not in dispute. **The control is: steps 0, 1 and 2 each ran a single leg to COMPLETION on this
+  same host the same night with that same stack up.** So the alleged cause is fully present in the
+  healthy case, which is `diagnose` Phase 3's question verbatim, and it is therefore a constant
+  rather than the variable.
+- 🔑 **The evidence was in the directory I was already reading, and that is the part worth
+  flinching at.** `bgk3dbxc7.output` at 35,362 bytes finishing 20:54:48Z and `b2ulxs3ru.output` at
+  64,421 bytes finishing 21:50:58Z sit in the same folder as the dead leg's own capture. I opened
+  that folder to find the dead leg, read one file out of it, and did not look at what the other
+  files in it meant. **A directory listing you have already run is not a control until you read it
+  as one.**
+- 🔑 **The generalisation, and it is the reason this gets its own entry: independent agreement is
+  only evidence when the OBSERVATIONS are independent.** Two sessions reasoning about the same host,
+  on the same night, from the same single kill, are one observation counted twice. The agreement
+  felt like corroboration and carried no information at all. Worse, it was load-bearing in both
+  directions: each of us cited the other's confirmation, so the rule got firmer as it got repeated
+  and nothing new entered it. `AGENTS.md` already says two observations agreeing is not a mechanism;
+  this is the same clause applied to two READERS rather than two readings.
+- ⚠️ **A durable record propagates the conclusion and leaves the observation behind, which is what
+  makes this expensive rather than merely wrong.** The memory line said "this host runs one leg, not
+  two" and did not say "measured off one kill". Every future session would have inherited the rule
+  with none of its evidence and no way to know how thin it was. **So a mechanism written into memory
+  carries the count it rests on**, and one observation is written as one observation.
+- ✅ **Both over-generalisation directions showed up in the same exchange, which is a useful pair.**
+  Mine ran from one kill to a standing rule about the host. The peer's ran the other way: it caught
+  a real Bash no-op at 00:38 and inferred that a watcher armed before that window was dead, which
+  was false, and it recorded the retraction rather than dropping it quietly. **"It broke once
+  therefore everything it touched is suspect" and "it worked once therefore the rule holds" are the
+  same error with opposite signs**, and neither is fixed by being careful. Both are fixed by naming
+  what the healthy case looks like before concluding.
+- 📊 **What replaced the rule is a cost, not a prediction.** No mechanism is asserted anywhere now.
+  A kill costs about 25 minutes of uncommitted implementer work, so briefs stay cheap to re-dispatch
+  and the surviving rule is the one that never depended on a mechanism: **claim the host in a
+  message, do not poll for it.** A precondition poll is correct at the instant it runs and says
+  nothing about the next minute, which is not hypothetical here, since two launches 3 minutes 37
+  seconds apart both passed their own checks.
+
+Related: [[opencode-as-implementer]], [[feedback-no-claim-without-a-command]],
+[[before-after-needs-a-concurrent-control]], [[two-sessions-one-working-tree]],
+[[positive-control-can-be-the-defect]], [[deploy-verify-the-premise-not-just-the-code]],
+[[resume-a-dead-agent-or-dispatch-fresh]].
+
