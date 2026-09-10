@@ -295,7 +295,12 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: 🚀 **THE IMPLEMENTER IS DISPATCHED AND RUNNING. THE PLAN IS IN IMPLEMENTATION.**
+STATUS: ✅ **IMPLEMENTATION IS COMPLETE THROUGH STEP 10. THE NEXT ACTION IS STEP 10b, AFTER WHICH
+        STEPS 11 AND 12 ARE THIS SESSION'S.** Step 8 is committed on the branch at **`1e3bb2e2`**,
+        step 9's four gates are clean, and step 10 allocated **`D556`**. ⚠️ **The dispatch record
+        below is HISTORY, not a running leg: both implementer legs were killed by the harness before
+        writing a single byte, and steps 7, 8, 9 and 10 were taken in-session.**
+        🚀 **THE IMPLEMENTER WAS DISPATCHED AND RAN, 2026-09-09. THE PLAN IS IN IMPLEMENTATION.**
         `opencode/muse-spark-1.3-contributor-free` at variant `xhigh`, launched 2026-09-09, in its
         own worktree at `C:\Users\Tatenda Bwerinofa\Projects\booksmart-o4` on branch
         `o4-reemission-split`, reading `402216be`. Scope is §0 whole, §1, then §4 steps 0 to 10b,
@@ -807,7 +812,11 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-09, **the implementer dispatch, launched**: the STATUS block, the
+LAST UPDATED: 2026-09-10, **steps 8, 9 and 10 closed in-session**: the STATUS block, this field, and
+              the head of `NEXT`. Step 8's commit is on the branch at `1e3bb2e2`; step 10's is on
+              `main` together with this file, which is a deliberate deviation the `NEXT` head records
+              and explains. A workflow record plus one allocation, so no plan text moved.
+              Before that, 2026-09-09, **the implementer dispatch, launched**: the STATUS block, the
               stale "neither the worktree nor that file exists yet" sentence in `NEXT`, and the new
               `NEXT` item `0aaaaa`. A workflow record rather than a revision, so no plan text moved.
               Before that, 2026-09-09, **rev 7a**: this document's own version header, which still
@@ -872,11 +881,42 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: ✅ **STEP 7 IS COMPLETE, ALL SEVENTEEN MUTANTS ARE KILLED, AND THE NEXT ACTION IS STEP 8.**
-      The four that were outstanding, **M9, M9b, M10 and M11**, were run in-session on 2026-09-10
-      between **03:09 and 03:11 local**, each at `pytest_exit 1` with its named killer failing and
-      `dirty_files = 0` after the revert; the worktree closed clean at `d2a8087b`. The four rows,
-      the 7a collect-only counts and two deviations from the plan text are in
+NEXT: ✅ **STEPS 7, 8, 9 AND 10 ARE COMPLETE. THE NEXT ACTION IS STEP 10b, THE HAND-BACK.**
+      **Step 8 is committed on the branch at `1e3bb2e2`**, `feat(scripts): read the rule verdict
+      beside the sql`, two files, 79 insertions against 6 deletions, hunk-checked at 3 in the SQL and
+      2 in the Python. Its verify ran against the EXISTING `$env:TEMP\lag-before.csv` and regenerated
+      nothing, per DELTA 3: `rows_before = 192`, `rows_after = 197`, `shared_ids = 192`,
+      `added_ids = 5`, `run_start_changed = 0`, `rule_class_present = 0`, `falsifier_band_rows = 0`,
+      with `has_seconds_since_flip = True` and `has_rule_class = True` printed ahead of the last
+      two. **Those two lines are what make the falsifier readable**, because a missing column returns
+      `0` from that same check and `0` is the pass value. The five added ids are the LEFT joins
+      working, not a fault. No STOP fired.
+      **Step 9 is clean at `1e3bb2e2`**, run in this session because DELTA 4b moved the whole-suite
+      gates off any implementer leg: `7849 passed, 1 skipped, 26 deselected, 242 warnings in 259.51s`
+      at exit 0; `python -m ruff check --no-cache src scripts tests` returned `All checks passed!`;
+      `python scripts/vale_changed.py` returned `vale_changed: no changed Markdown lines`, which
+      step 9 names as normal for a branch that touched no `.md`.
+      ⚠️ **7849 MINUS THE 7820 IN ITEM `0aaaaae` IS NOT THIS PLAN'S TEST COUNT, AND THAT SUBTRACTION
+      READS AS SIX TESTS HAVING VANISHED. IT IS THE WRONG INSTRUMENT.** Measured instead: the branch
+      adds **35** `def test_` definitions over the merge base **`402216be`** and removes **0**, across
+      nine files that all belong to this plan, with every file's collected count equal to or above
+      its definition count. So 7820 was measured MID-BRANCH rather than at step 0a, and step 9's
+      "the same or a higher count than step 0a" is met with the census as its evidence.
+      **Step 10 allocated `D556`**, at `highest_existing = 555` over `d_mentions = 577`, taking the
+      max and not the tail.
+      ⚠️ **STEP 10's COMMIT IS ON `main`, NOT ON THE BRANCH, AND THAT IS A DELIBERATE DEVIATION FROM
+      THE PLAN TEXT.** `git log --oneline main..HEAD` therefore shows **SEVEN** commits at step 10b
+      rather than the eight that step expects, and the branch is not missing work: the eighth is on
+      `main`. The reason is the allocator race. `AGENTS.md` requires the append committed "straight
+      away, which shrinks the race to seconds", a collision is explicitly not recoverable, and a row
+      sitting on an unmerged branch shrinks nothing; the peer session committed to `main` during this
+      step, so the race was live rather than theoretical. Step 10b's empty-`git status` gate is
+      unaffected.
+      ✅ **STEP 7 IS COMPLETE AND ALL SEVENTEEN MUTANTS ARE KILLED.** The four that were outstanding,
+      **M9, M9b, M10 and M11**, were run in-session on 2026-09-10 between **03:09 and 03:11 local**,
+      each at `pytest_exit 1` with its named killer failing and `dirty_files = 0` after the revert;
+      the worktree closed clean at `d2a8087b`. The four rows, the 7a collect-only counts and two
+      deviations from the plan text are in
       **`docs/o4-implementer-report-2026-09-10-part2.md`** inside the worktree. **That file is
       IGNORED by design. Do not commit it and do not add a `!docs/…` negation for it**, because
       step 10b gates on an empty `git status --porcelain`. M1 through M8b stay the previous leg's
@@ -884,8 +924,7 @@ NEXT: ✅ **STEP 7 IS COMPLETE, ALL SEVENTEEN MUTANTS ARE KILLED, AND THE NEXT A
       into the one seventeen-row table**; neither file holds all seventeen on its own.
       ⛔ **BOTH IMPLEMENTER LEGS FOR THIS SCOPE WERE KILLED BY THE HARNESS AND NEITHER WROTE A
       SINGLE BYTE.** Item **`0aaaaae`** carries the measurement, the mechanism and what it changes.
-      Do not dispatch a third leg for step 7: it is done. Steps 8 to 10b are small enough to take
-      in-session and that is the plan.
+      Do not dispatch a third leg: steps 7 through 10 were taken in-session and 10b is smaller still.
       ⚠️ **THE ONE-LEG CLAIM THAT STOOD HERE IS RETRACTED, BOTH HALVES, AND IT WAS WRONG IN THE
       DIRECTION THAT SOUNDS PRUDENT.** It read *"Two legs is what got the first one killed, and the
       cause is structural rather than situational"*, resting on `vmmemWSL` holding 7,631 MB against
