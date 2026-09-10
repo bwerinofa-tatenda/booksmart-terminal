@@ -720,6 +720,7 @@ class _DyingSampler:
         row_count=1024,
         interval_ms=1000,
         *,
+        price_per_row=1,
         extra_flags=None,
         on_missed_observation=None,
     ) -> None:

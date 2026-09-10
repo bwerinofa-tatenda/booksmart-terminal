@@ -176,7 +176,7 @@ async def get_heatmap_columns(msg: dict[str, Any], repo: Any) -> dict[str, Any]:
         # carry their own in each header, which is what every client consumer
         # reads; this pair is metadata about the product, not about the page.
         "row_count": spec.heatmap_band_rows,
-        "band_ticks": spec.heatmap_band_rows,
+        "band_ticks": spec.heatmap_band_rows * spec.heatmap_price_per_row,
         "truncated": False,
         "next_before": None,
         "columns": [],

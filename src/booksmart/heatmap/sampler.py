@@ -32,6 +32,7 @@ from .column import (
     FLAG_UNCONFIRMED,
     FLAG_UNSEEDED,
     MAX_U16,
+    band_origin,
     encode_column,
 )
 
@@ -86,6 +87,7 @@ class ColumnSampler:
         row_count: int = 1024,
         interval_ms: int = 1000,
         *,
+        price_per_row: int = 1,
         monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], object] = asyncio.sleep,
         epoch_ms: Callable[[], int] | None = None,
@@ -107,6 +109,7 @@ class ColumnSampler:
         self._book = order_book
         self._tick_size = tick_size
         self._row_count = row_count
+        self._price_per_row = price_per_row
         self._interval_ms = interval_ms
         self._monotonic = monotonic
         self._sleep = sleep
@@ -196,6 +199,7 @@ class ColumnSampler:
             source_count=1,
             flags=flags,
             row_count=self._row_count,
+            price_per_row=self._price_per_row,
         )
 
         # Council major M5. With no store consumer this whole ladder is work
@@ -374,11 +378,15 @@ class ColumnSampler:
         if not self._scale_samples or self._scale_samples[-1][0] != epoch_s:
             sizes = [size for size in keyed.values() if size > 0]
             if mid_tick is not None:
-                base = mid_tick - self._row_count // 2
+                # DQ3's own origin, so the window is exactly the band the frame
+                # carries. Only the BOUNDS widen: the pool stays one entry per
+                # tick, which is what DQ2's MAX rests on.
+                base = band_origin(mid_tick, self._row_count, self._price_per_row)
+                span = self._row_count * self._price_per_row
                 sizes = [
                     size
                     for (_, tick), size in keyed.items()
-                    if size > 0 and base <= tick < base + self._row_count
+                    if size > 0 and base <= tick < base + span
                 ]
             self._scale_samples.append((epoch_s, sizes))
             cutoff = epoch_s - self.scale_window_seconds
@@ -503,4 +511,5 @@ class ColumnSampler:
             source_count=min(tier_state.sources, MAX_U16),
             flags=flags,
             row_count=self._row_count,
+            price_per_row=self._price_per_row,
         )

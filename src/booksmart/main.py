@@ -2021,8 +2021,8 @@ def _heatmap_emit(writer, instrument: str):
                 "tier": tier,
                 # Off the frame, not off a constant: the row is the index for
                 # the bytes beside it, so a width change must not leave the two
-                # describing different bands.
-                "band_ticks": header.row_count,
+                # describing different bands. DQ6 makes a row several ticks.
+                "band_ticks": header.row_count * header.price_per_row,
                 "level_count": header.level_count,
                 "dropped": header.dropped,
                 "frame": frame,
@@ -2084,6 +2084,7 @@ def _start_column_sampler(
             order_book,
             product_spec.tick_size,
             row_count=product_spec.heatmap_band_rows,
+            price_per_row=product_spec.heatmap_price_per_row,
             interval_ms=interval_ms,
             extra_flags=monitor.check,
             on_missed_observation=monitor.observation_missed,

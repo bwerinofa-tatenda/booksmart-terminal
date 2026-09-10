@@ -672,3 +672,7 @@ class ProductSpec:
     # the mid halved. Per product because how far resting size sits from the mid
     # is an instrument fact; measured per product in D514.
     heatmap_band_rows: int = 1024
+    # Ticks per row, so the band reaches rows times this many ticks. Above 1 the
+    # ticks sharing a row collapse at MAX and the tick an order sat on is not
+    # recoverable, which is what buys the reach; D557.
+    heatmap_price_per_row: int = 1

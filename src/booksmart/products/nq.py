@@ -133,4 +133,8 @@ NQ = ProductSpec(
     # W5/D514: NQ thins out at the edges of the band the way gold does, so it
     # widens with gold. ES joined both under D553.
     heatmap_band_rows=2048,
+    # D557 D1, and the only product with a quantum above 1. At 0.25 per tick
+    # 2,048 one-tick rows reach 1.73% of price, which is small for how far this
+    # contract moves; four ticks per row reach four times that for no more bytes.
+    heatmap_price_per_row=4,
 )
