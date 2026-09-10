@@ -440,6 +440,9 @@ class OptionsSnapshotModel(Base):
     gex_basis = Column(Text, nullable=True)
     oi_coverage = Column(Float, nullable=True)
     spot_source = Column(Text, nullable=True)
+    # Per-expiration ledger, schema version 1 (migration 0046). Nullable: every
+    # row written before that migration has none.
+    expiration_ledger = Column(JSONB, nullable=True)
 
     __table_args__ = (
         Index("idx_options_snapshots_symbol_time", "symbol", "fetched_at"),

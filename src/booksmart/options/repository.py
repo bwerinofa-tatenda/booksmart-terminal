@@ -113,6 +113,7 @@ class OptionsRepository:
                 gross_gex=snapshot_data.get("gross_gex"),
                 gex_basis=snapshot_data.get("gex_basis"),
                 oi_coverage=snapshot_data.get("oi_coverage"),
+                expiration_ledger=snapshot_data.get("expiration_ledger") or None,
                 spot_source=snapshot_data.get("spot_source"),
                 zero_gamma_strike=snapshot_data.get("zero_gamma"),
                 call_wall_strike=snapshot_data.get("call_wall_strike"),
@@ -194,6 +195,7 @@ class OptionsRepository:
                     "pc_ratio": r.pc_ratio,
                     "top_5_gex": r.top_5_gex,
                     "bucket_metrics": r.bucket_metrics,
+                    "expiration_ledger": r.expiration_ledger,
                 }
                 for r in results
             ]
