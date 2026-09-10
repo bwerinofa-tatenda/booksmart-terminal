@@ -15,8 +15,8 @@ the implementation, its premises, and the two premise corrections the implementa
 **STATUS:** IMPLEMENTATION COMPLETE, 6 of 6, **and the close review's fixes are ALL committed:
 7a, 7b, 7c, and now 7d. Every finding F1 to F9 is closed and no code is left on this package.**
 The operator ruled F9 and authorised the second council leg in one message; 7d shipped, and the
-leg is the next action. The deploy is the only thing that makes any of it real, and three
-forward gates open behind that. Already pushed by a peer's push before the review returned, so
+leg is **dispatched and running**, at item 0a. The deploy is the only thing that makes any of it
+real, and three forward gates open behind that. Already pushed by a peer's push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
 **LAST UPDATED:** 2026-09-10
 
@@ -266,8 +266,9 @@ The review has returned, the push was overtaken, and step 7's code is finished i
 `94eec315`, 7b is `85a4719f`, 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, and 7d is
 `4437fc3f` plus `eccf763f` plus `10e613a3`, all in DONE above. Both of the operator's questions
 are answered: F9 is ruled and shipped, and the second council leg is authorised on `fable-*` at
-max effort. The single next action is that leg, at item 0, pinned over the complete package
-including 7d, and then the deploy at item 2, which is the only thing that makes any of this
+max effort. That leg is now DISPATCHED and running, at item 0a, pinned over the complete package
+including 7d; the next action a cold reader takes is to read its report at the path recorded
+there, and then the deploy at item 2, which is the only thing that makes any of this
 real.** Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
@@ -326,6 +327,39 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    note applies here word for word: adjudication is precision, not recall, and the adjudicator
    wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
    loop raises it.
+0a. 🚀 **DISPATCHED 2026-09-10, RUNNING. The second leg is out: `fable-code-reviewer`, Fable 5.1
+   at max effort, blind, pinned over the complete package including 7d.** This entry exists because
+   a running agent is the one piece of state a resume cannot rebuild: a committed edit survives an
+   interruption by definition, and a leg dispatched into a background context survives nothing. Four
+   facts, the same four the Opus leg carries at item 0.
+   - **Report path:** `docs/d548-council-fable-2026-09-10.md`, un-ignored at `.gitignore:186` by
+     `176c318d`, directly under the Opus leg's line. Anchor on the `!docs/d548-council-fable`
+     string rather than the number; a peer's insertions move it.
+   - **Commits it is reading:** all fourteen of the package, `4db1a4e6`, `a7225054`, `75633a46`,
+     `f0f24a5a`, `c6b9eef3`, `046272ed`, `94eec315`, `85a4719f`, `4863d763`, `caf7cc52`,
+     `ca2d043d`, `4437fc3f`, `eccf763f`, `10e613a3`, plus the plan itself as it stood at
+     `046272ed`. Its citations resolve with `git show <sha>:<path>`, never against the working
+     copy, which has moved past every one of them.
+   - **Scope:** those fourteen shas by `git show`, explicitly NOT the range `34411885..HEAD`, for
+     the contamination reason recorded at item 0. Fixes are in scope on the same terms as the
+     original implementation: a change is not exempt from review because a reviewer asked for it.
+     Off-limits: every path but its own report, no edits, no commits.
+   - **Did it leave anything behind:** `ls docs/d548-council-fable-2026-09-10.md`.
+
+   ⛔ **Its blindness has TWO doors and the second one is new, so do not undo it.** The first is the
+   Opus leg's report, which the brief forbids opening. The second is **this file**: the findings
+   table at item 0b now carries F1 to F9 by number and substance, so the working copy would hand the
+   fable leg the other leg's output under a different cover. The brief therefore sends it to
+   `git show 046272ed:tasks/d548-floor-rejection-2026-09-10.md`, which holds the design, the
+   `## Premises` table and DECIDED, and none of the Opus leg's findings. A future edit to this file
+   cannot leak into a leg that reads a fixed revision, which is the property that made the fix cheap.
+
+   ⚠️ **The brief also carries the deploy hazard this session measured**, because a review leg is
+   exactly the actor that would apply a mutant and then go read something: `docker build` copies the
+   working tree rather than `HEAD` and `.dockerignore` excludes `tests` but not `src`, so a mutant
+   left on disk during a deploy ships to production with its killing test excluded from the image.
+   Apply, run, restore, and confirm with `git status --porcelain -- src` returning empty, or reason
+   about the mutant analytically and label the finding as analytic at the claim itself.
 0b. **STEP 7, the review fixes. 7a, 7b, and 7c are committed; only 7d is open, and it is the
    operator's.** Findings and their disposition, all `path:line` resolving at `c6b9eef3` unless
    noted:
