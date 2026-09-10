@@ -1,13 +1,16 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — SPEC WRITTEN, NOTHING BUILT. No code, no test, no migration.
+**STATUS** — CLIENT SIDE IN FLIGHT. A and B1 to B2 committed. No producer
+change yet, no migration, nothing deployed.
 **LAST UPDATED** — 2026-09-10.
 **DECISION** — D557.
 
 ## STATUS block
 
-**STATUS**: spec complete and unreviewed. Implementation not started. Nothing is
-deployed and nothing in this document has been deployed.
+**STATUS**: spec complete and unreviewed. Section A and steps B1 to B2 are
+committed. The client can now read the quantum off a frame and nothing yet
+threads it, which is inert by design while the producer still emits zero.
+Nothing is deployed and nothing in this document has been deployed.
 
 **LAST UPDATED**: 2026-09-10.
 
@@ -36,11 +39,35 @@ deployed and nothing in this document has been deployed.
   `set PYTHONPATH=src && ...` really does set the variable to `'src '` with a
   trailing space, and Windows resolves it anyway, so the suite was never
   measuring the sibling repo that the editable install would otherwise point at.
+- **A1, the prefactor, `155e9de8`.** `binTicks` to `binRows` on `HeatmapEngine`
+  and `uBinTicks` to `uBinRows` in the GLSL, nine sites across three files.
+  Gates: `npx tsc -b` exit 0, `npx vitest run` 196 files and 2649 tests passed,
+  exit 0. **Resilience finding: no assert moved.** Six assertions in
+  `engineBins.test.ts` follow the renamed symbol and every asserted value is
+  unchanged at 1, 10, 64, 41, 1 and the phase modulo, so nothing was coupled to
+  the old structure. The GLSL declaration and the `getUniformLocation` string
+  were compared directly as well, because jsdom has no WebGL2 and no unit test
+  executes a line of the shader, so a disagreement between those two would leave
+  `uniform1i` writing to `null` and pass every gate silently.
+- **B1, the red, `e0ff1357`.** One file, 20 insertions. Verified red for the
+  stated reason: `1 failed | 14 passed`, `AssertionError: expected undefined to
+  be 1` at line 234. The golden-fixture licensing test in the same file still
+  passed, which proves the `setUint32(8, 0)` to two-`setUint16` split in
+  `packFrame` is byte-identical on a frame whose quantum is zero.
+- **B2, the green, `59e74fda`.** 11 files, 23 insertions, 7 deletions. Gates:
+  `npx tsc -b` exit 0, `npx vitest run` 196 files and **2650** tests passed,
+  exit 0, which is one more than A1 measured and is B1's. Two things worth
+  carrying forward. The field is **required** on `Bkh2Header` rather than
+  optional, because a threading site reading `undefined` would do NaN arithmetic
+  and draw a plausible wrong band, and required turns that into a compile error
+  instead: `tsc` named ten test files before any of them ran. Those ten edits
+  are arranges, each adding `price_per_row: 1`, and no assertion or fixture
+  value moved, so they are not the change-detector signal a prefactor looks for.
 
-**NEXT**: the single next edit is step B1 below, which is a red test in
-`frontend/src/features/heatmap/bkh2.test.ts` asserting that `decodeBkh2` returns
-`price_per_row: 1` for a frame whose bytes 8-11 are zero. Nothing else may be
-edited first: the client reads the field before the producer writes it, and
+**NEXT**: the single next edit is step B3 below, the red for the threading
+sites. Before writing it, read the amendment under B3: the list of six is
+**seven**, because `HeatmapEngine.sampleAt` bins in tick space and would name
+the wrong hover price on NQ. Nothing on the producer side may be edited first;
 §"Deploy ordering" says why that direction is not reversible.
 
 **DECIDED**: DQ1 through DQ7 below. A resume does not re-argue them.
@@ -319,17 +346,18 @@ Three commits per behaviour step, in the order prefactor, red, green.
 
 ### A — Prefactor (client, no behaviour)
 
-**A1.** Rename `binTicks` to `binRows` on `HeatmapEngine` and the uniform
-`uBinTicks` to `uBinRows`. Touch no test assertion. Run `npx tsc -b` and
-`npx vitest run`. Record whether any assert had to move.
+**A1.** ✅ DONE, `155e9de8`. Rename `binTicks` to `binRows` on `HeatmapEngine`
+and the uniform `uBinTicks` to `uBinRows`. Touch no test assertion. Run
+`npx tsc -b` and `npx vitest run`. Record whether any assert had to move. No
+assert moved; the DONE block above carries the finding and the gate results.
 
 ### B — Client reads the quantum (inert while the producer emits 0)
 
-**B1 (red).** In `frontend/src/features/heatmap/bkh2.test.ts`, assert
-`decodeBkh2` returns `price_per_row: 1` for a frame with zero bytes at 8-11, and
-`4` for a frame carrying 4 there. Commit red, alone.
+**B1 (red).** ✅ DONE, `e0ff1357`. In `frontend/src/features/heatmap/bkh2.test.ts`,
+assert `decodeBkh2` returns `price_per_row: 1` for a frame with zero bytes at
+8-11, and `4` for a frame carrying 4 there. Commit red, alone.
 
-**B2 (green).** Add `price_per_row` to `Bkh2Header` and read
+**B2 (green).** ✅ DONE, `59e74fda`. Add `price_per_row` to `Bkh2Header` and read
 `view.getUint16(8, true) || 1` in `decodeBkh2`.
 
 While in that interface: `bkh2.ts:44` documents `row_count` as "1024 on every
@@ -338,7 +366,15 @@ every shipped product now emits 2,048 (P31). They sit on the exact lines B2
 edits, so correct them in this commit rather than leaving a false statement about
 the format in the implementer's path. This is not a licence to sweep the file.
 
-**B3 (red).** Assert the six threading sites carry the quantum. One arm each:
+**Three were corrected, not two.** The module docstring at `bkh2.ts:14` opened on
+"a 1024-row column", which is the same falsified claim about the same field, in
+the file's own first statement of the format. It was taken on the rule above
+rather than on the line numbers, since a reader who opens this module reads that
+sentence before either of the two named sites. The `4096-row texture` in the same
+sentence is still true and was left alone (step 4).
+
+**B3 (red).** Assert the **seven** threading sites carry the quantum. One arm
+each:
 - `viewForPrices` divides by the quantum after subtracting the base (P10). The
   order matters and `priceWindow.ts:55-57` says why: both terms are absolute tick
   indices in the tens of thousands and their difference is in the hundreds.
@@ -347,13 +383,33 @@ the format in the implementer's path. This is not a licence to sweep the file.
 - `needsReDerive` and `viewportBaseFor` compare in rows, not ticks (P7).
 - `binPhase` takes the modulo on the row index (P11).
 - The ring clears when the arriving quantum differs from the held one (DQ4).
+- **`HeatmapEngine.sampleAt` converts price to a row before binning.**
+
+⚠️ **The seventh was missing from this list until 2026-09-10 and was found by
+reading `HeatmapEngine.ts` during A1, not by any gate.** `sampleAt` at
+`:618-627` does `binIndex(Math.floor(price / prices.tickSize + 1e-9), bin) * bin`
+and then `for (let tick = first; tick < first + bin; tick += 1)`, so it treats
+its bin as a span of TICKS. After A1 that variable is `binRows`, which is what
+makes the defect visible: the value is rows and the loop steps ticks, and the two
+coincide only under the identity this step removes. On NQ at four ticks per row
+it would read the depth of the wrong row and print the wrong price in the hover
+readout, silently and only on one product.
+
+🔑 **It is worth naming why the list was short, because the same hole would swallow
+an eighth.** The other six were found by grepping the arithmetic that converts
+between price and row. `sampleAt` does that conversion too, but its output is a
+number shown to a person rather than a number handed to the renderer, so it sits
+outside the render path the survey walked. **Grep the conversion, not the render
+path**: any site dividing by `tickSize` or multiplying a row index is a candidate,
+whoever consumes the answer.
 
 **B4 (green).** Thread it. Every site takes the quantum as a parameter; no
 module-level constant and no engine-wide field that a stale column could read.
 
-**B5.** Mutation pass on all six, per `pin-the-defect`: mutate at the seam the
-viewer observes — the rendered row a price lands on — not at the line each test
-names. Revert each mutant.
+**B5.** Mutation pass on all seven, per `pin-the-defect`: mutate at the seam the
+viewer observes — the rendered row a price lands on, and for `sampleAt` the price
+string the hover readout prints — not at the line each test names. Revert each
+mutant.
 
 ### C — Producer emits the quantum, still at 1
 
