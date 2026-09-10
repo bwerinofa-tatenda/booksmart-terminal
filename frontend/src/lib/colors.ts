@@ -24,10 +24,9 @@ export function mixHex(a: string, b: string, t: number): string {
   return `rgb(${ch(0)},${ch(1)},${ch(2)})`;
 }
 
-/** Read a CSS custom property off an element (cascade-resolved), with fallback. */
-function readToken(el: Element, name: string, fallback: string): string {
-  const v = getComputedStyle(el).getPropertyValue(name).trim();
-  return v || fallback;
+/** Read a CSS custom property off an element (cascade-resolved); empty when unset. */
+function readToken(el: Element, name: string): string {
+  return getComputedStyle(el).getPropertyValue(name).trim();
 }
 
 /** The token set every micro-chart needs, read fresh per draw (D25). */
@@ -48,17 +47,17 @@ export interface ChartTokens {
 
 export function readChartTokens(el: Element): ChartTokens {
   return {
-    bg0: readToken(el, '--bg0', '#0A0B0D'),
-    bg1: readToken(el, '--bg1', '#101216'),
-    bg3: readToken(el, '--bg3', '#1A1E24'),
-    line: readToken(el, '--line', '#22262D'),
-    lineSoft: readToken(el, '--line-soft', '#1A1D23'),
-    ink: readToken(el, '--ink', '#E8EAED'),
-    inkMid: readToken(el, '--ink-mid', '#9BA3AD'),
-    inkLow: readToken(el, '--ink-low', '#5C6570'),
-    bull: readToken(el, '--bull', '#35A26C'),
-    bear: readToken(el, '--bear', '#E5484D'),
-    accent: readToken(el, '--accent', '#B9892F'),
-    warn: readToken(el, '--warn', '#C9822E'),
+    bg0: readToken(el, '--bg0'),
+    bg1: readToken(el, '--bg1'),
+    bg3: readToken(el, '--bg3'),
+    line: readToken(el, '--line'),
+    lineSoft: readToken(el, '--line-soft'),
+    ink: readToken(el, '--ink'),
+    inkMid: readToken(el, '--ink-mid'),
+    inkLow: readToken(el, '--ink-low'),
+    bull: readToken(el, '--bull'),
+    bear: readToken(el, '--bear'),
+    accent: readToken(el, '--accent'),
+    warn: readToken(el, '--warn'),
   };
 }

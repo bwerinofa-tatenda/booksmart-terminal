@@ -16,12 +16,22 @@
     matches its source, and both skills appear in the session's skill list. The upstream
     agents/openai.yaml is not copied, because it is ChatGPT and Codex metadata that Claude Code
     does not read.
-- **NEXT:** row 6, red first. `frontend/src/lib/colors.test.ts` and a new favicon case in
-  `frontend/src/theme/theme.test.ts` are written. From `frontend/`,
-  `npx vitest run src/lib/colors.test.ts src/theme/theme.test.ts` fails 2 of 13, each on an
-  invented colour: `bg0` reads `#0A0B0D`, and the icon is stamped `#B9892F`. Commit the two test
-  files alone. Then drop the fallbacks from `readChartTokens` and have `updateFavicon` return
-  when its token is empty.
+  - Row 6, the palette fallbacks. Red `0e486c4c`, where the two new cases failed on an invented
+    colour (`bg0` read `#0A0B0D`, and the icon was stamped `#B9892F`). Green is the commit that
+    carries this line, found with `git log -1 -- frontend/src/lib/colors.ts`. `readChartTokens`
+    returns only what the cascade resolves, and `updateFavicon` returns when its accent token is
+    empty. From `frontend/`, `npx vitest run` passes 2,667 tests in 198 files and `npx tsc -b`
+    exits 0. Mutation pass at the returned tokens and the stamped icon: six mutants, six killed,
+    each by the case written for it. They were a fallback on the reader, a fallback on one field,
+    a reader that ignores its element, the favicon guard removed, the gold fallback restored, and
+    a favicon that never stamps. Both files were restored byte-identical.
+- **NEXT:** row 2, in two commits. First, make the `CHART_CHROME` case in
+  `frontend/src/theme/uiScale.cssContract.test.ts` resolve a `var()` against
+  `frontend/src/theme/tokens.css` before it compares, and commit that alone while the CSS still
+  holds literals, so it passes unchanged. Then census every `font-size`, `border-radius` and
+  `transition` or `animation` duration under `frontend/src`, add the type, radius, and motion
+  tokens to `tokens.css` as a bare `:root` block, and move each declaration whose value already
+  equals a token onto it. That second commit touches no test file.
 - **DECIDED:**
   - Operator ruling 2026-09-10, verbatim *"ill go with your recommendations. thats all the
     resources from me for now - proceed"*. Taken: rows 1 (`improve-ui` and `fixing-accessibility`

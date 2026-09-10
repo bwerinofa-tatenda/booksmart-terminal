@@ -72,16 +72,15 @@ function applyThemeAttrs(s: ThemeAttrs): void {
 /**
  * The browser-tab icon mirrors the EFFECTIVE accent (incl. product tint), in the
  * effective theme's variant. Same 24×24 rounded square as public/favicon.svg,
- * recolored via a data URI; the static file stays the pre-boot fallback. The
- * resolved CSS var is empty under jsdom / before tokens.css loads → keep the
- * static gold (#B9892F) rather than stamping a blank fill.
+ * recolored via a data URI. The resolved CSS var is empty under jsdom / before
+ * tokens.css loads → leave the static icon rather than stamping a guessed fill.
  */
 function updateFavicon(): void {
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) return;
   const varName = effectiveTheme() === 'light' ? '--accent-l' : '--accent-d';
-  const color =
-    getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || '#B9892F';
+  const color = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  if (!color) return;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="${color}"/></svg>`;
   link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
