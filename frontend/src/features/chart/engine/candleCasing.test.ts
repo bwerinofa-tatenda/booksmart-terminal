@@ -26,10 +26,18 @@
  * crosshair and the grid. What it never asserts on is a stroke's colour or a
  * stroked rectangle, and every one of its recorders has `strokeRect` as a no-op.
  *
- * Both arms assert the PROPERTY and not the call sequence: that some ground
- * stroke encloses the body, and that some earlier, wider ground stroke covers
- * the wick. Batching the casings differently, or reordering them among
- * themselves, leaves both arms green; removing the casing is what fails them.
+ * The arms assert the PROPERTY and not the call sequence: that some ground stroke
+ * encloses the body, and that some earlier, wider ground stroke covers the wick.
+ * Batching the casings differently, or reordering them among themselves, leaves
+ * them green; removing the casing is what fails them.
+ *
+ * One arm is the exception and reads the sequence on purpose, because there the
+ * z-order IS the behaviour: the outline's top edge crosses the wick where it leaves
+ * the body, so drawn before the coloured wick instead of after it, the band that
+ * separates the two is painted over and the pass loses its stated purpose. The
+ * shipped order and the reordering differ in what ends up on the canvas, so an arm
+ * that could not tell them apart would be missing a defect rather than tolerating a
+ * refactor.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -211,6 +219,16 @@ const DENSE: MinuteBar[] = Array.from({ length: 400 }, (_, i) => flat(i));
  */
 const NEAR: MinuteBar[] = Array.from({ length: 170 }, (_, i) => flat(i));
 
+/**
+ * 155 bars is a pitch near 3.21, the tightest pitch at which the device still fits:
+ * above the 3 px threshold, and below the 3.226 px where `bw` stops flooring at 2 and
+ * starts tracking the slot, so it is the narrowest slot the floored width has to sit
+ * in. The two rows above bracket the threshold from BELOW only, and a threshold
+ * tightened from 3 px to 4 px passes both of them, because nothing there requires the
+ * casing to be ON anywhere. This is the fixture that closes that.
+ */
+const TIGHT: MinuteBar[] = Array.from({ length: 155 }, (_, i) => flat(i));
+
 let live: ChartEngine | null = null;
 
 afterEach(() => {
@@ -250,6 +268,95 @@ function drawCandles(bars: MinuteBar[] = BARS): DrawCall[] {
   return rec.calls;
 }
 
+/**
+ * The three predicates below all read the PAINTED BAND rather than the rect the call
+ * carries, and that distinction is the whole of their sensitivity. A stroke is centred
+ * on its path, so it paints half a line width outside the rect on every side and half
+ * inside. An arm reading the rect alone is therefore blind to the line width: it passes
+ * a 3 px outline that has swallowed the interior of a doji whose body clamps to 1.2 px,
+ * and it passes a neighbour bleed at a 2.5 to 3.0 px pitch, where the rect clears the
+ * next bar and the band does not.
+ */
+
+/**
+ * Tangency is the intended result rather than a coincidence, since the outline is offset
+ * outward by exactly half its own line width, so `encloses` compares with a tolerance.
+ * `(y1 - 0.5) + (h + 1) - 0.5` and `y1 + h` are the same number and not the same double,
+ * and an arm that fails on that is pinning how the arithmetic associates instead of where
+ * the ink goes. Every mutant these arms exist to kill is out by 0.45 px or more.
+ */
+const EPS = 1e-9;
+
+/** Whether `outline`'s painted band encloses `body`'s fill without overlapping it. */
+function encloses(outline: DrawCall, body: DrawCall): boolean {
+  const s = outline.rect;
+  const r = body.rect;
+  if (!s || !r) return false;
+  const pad = outline.lineWidth / 2;
+  return (
+    s.x + pad <= r.x + EPS
+    && s.y + pad <= r.y + EPS
+    && s.x + s.w - pad >= r.x + r.w - EPS
+    && s.y + s.h - pad >= r.y + r.h - EPS
+  );
+}
+
+/** Ground outlines whose band lands in a candle body that is not their own. */
+function countBleeds(
+  outlines: DrawCall[],
+  bodies: DrawCall[],
+): { count: number; first: string } {
+  let count = 0;
+  let first = '';
+  for (const o of outlines) {
+    const s = o.rect;
+    if (!s) continue;
+    const pad = o.lineWidth / 2;
+    const own = s.x + s.w / 2;
+    for (const body of bodies) {
+      const r = body.rect;
+      if (!r) continue;
+      if (Math.abs(r.x + r.w / 2 - own) < 1e-6) continue;
+      const hit =
+        s.x - pad < r.x + r.w
+        && s.x + s.w + pad > r.x
+        && s.y - pad < r.y + r.h
+        && s.y + s.h + pad > r.y;
+      if (!hit) continue;
+      count += 1;
+      if (!first) {
+        first = `outline x=${s.x.toFixed(3)} w=${s.w.toFixed(3)} lineWidth=${o.lineWidth} over body x=${r.x.toFixed(3)} w=${r.w.toFixed(3)}`;
+      }
+    }
+  }
+  return { count, first };
+}
+
+/**
+ * Neighbouring wick casings whose painted bands touch. They cannot overwrite ink, being
+ * drawn before all of it, so this is the other failure the same threshold prevents: once
+ * the bands meet, the halos stop being one per candle and become a continuous ground slab
+ * over the heatmap, which is the device D555 measured and rejected as option B.
+ */
+function countMerges(calls: DrawCall[]): number {
+  const halos: { x: number; pad: number }[] = [];
+  for (const c of calls) {
+    if (c.op !== 'stroke' || c.style !== BG) continue;
+    for (const s of c.segs ?? []) {
+      if (s.x0 !== s.x1) continue;
+      halos.push({ x: s.x0, pad: c.lineWidth / 2 });
+    }
+  }
+  let merges = 0;
+  for (let a = 1; a < halos.length; a += 1) {
+    const l = halos[a - 1];
+    const r = halos[a];
+    if (Math.abs(r.x - l.x) < 1e-6) continue;
+    if (Math.abs(r.x - l.x) < l.pad + r.pad) merges += 1;
+  }
+  return merges;
+}
+
 describe('candle casing (D555 option A)', () => {
   it('encloses every candle body in a ground-coloured outline', () => {
     const calls = drawCandles();
@@ -260,27 +367,24 @@ describe('candle casing (D555 option A)', () => {
     // missing casing.
     expect(bodies).toHaveLength(BARS.length);
 
+    // BARS[2] opens and closes at the same price, so its body is the 1.2 px clamp and
+    // not the 0 px the prices give. That clamp is what the outline's outward offset
+    // exists for, and it is the case where an outline stroked on the body's own rect
+    // consumes most of the candle, so the arm that pins the offset has to pin the
+    // height it is measured against as well.
+    const doji = bodies[2].rect;
+    expect(doji).toBeDefined();
+    expect(doji?.h, `the doji body is ${doji?.h} px, not the 1.2 px clamp`).toBe(1.2);
+
     const outlines = calls.filter((c) => c.op === 'strokeRect' && c.style === BG);
     for (const body of bodies) {
       const r = body.rect;
       expect(r).toBeDefined();
       if (!r) continue;
-      // STRICTLY encloses: an outline stroked on the body's own rect straddles the
-      // edge and eats half its line width off a doji, so the arm pins the outline
-      // sitting outside the fill rather than merely existing.
-      const cased = outlines.some((o) => {
-        const s = o.rect;
-        return (
-          !!s
-          && s.x < r.x
-          && s.y < r.y
-          && s.x + s.w > r.x + r.w
-          && s.y + s.h > r.y + r.h
-        );
-      });
+      const cased = outlines.some((o) => encloses(o, body));
       expect(
         cased,
-        `body x=${r.x} y=${r.y} w=${r.w} h=${r.h} has no enclosing ground outline`,
+        `body x=${r.x} y=${r.y} w=${r.w} h=${r.h} has no ground outline whose painted band clears it`,
       ).toBe(true);
     }
   });
@@ -292,20 +396,33 @@ describe('candle casing (D555 option A)', () => {
     );
     expect(wicks).toHaveLength(BARS.length);
 
+    // One batched path for the pane, carrying the wicks and NOTHING else. The pass opens
+    // its own path, and without that it inherits whatever subpaths the axis-tick loop and
+    // the four pre-price overlay calls left behind and strokes them in ground at 3 px,
+    // which puts a 3 px ground line across the plot rather than a halo on a candle.
+    const halos = calls.filter((c) => c.op === 'stroke' && c.style === BG);
+    expect(halos).toHaveLength(1);
+    expect(
+      halos[0].segs,
+      `the batched wick casing carries ${halos[0].segs?.length} segments for ${BARS.length} bars, so it is stroking paths that are not wicks`,
+    ).toHaveLength(BARS.length);
+
     wicks.forEach((wick, i) => {
       const seg = wick.segs?.[0];
       expect(seg).toBeDefined();
       if (!seg) return;
       const at = calls.indexOf(wick);
-      // Earlier in the pass, so it is UNDER the wick rather than over it, and wider,
-      // so the ground shows either side. Any ground stroke covering the segment
-      // satisfies this, batched with the other bars' casings or not.
+      // Earlier in the pass, so it is UNDER the wick rather than over it, and wide enough
+      // to show a full pixel of ground on EACH side of it, which is two more than the
+      // wick and not merely more: a casing one pixel wider leaves half a pixel a side,
+      // which antialiases into the ramp behind it and cases nothing. Any ground stroke
+      // covering the segment satisfies this, batched with the other bars' casings or not.
       const cased = calls.some(
         (c, j) =>
           j < at
           && c.op === 'stroke'
           && c.style === BG
-          && c.lineWidth > wick.lineWidth
+          && c.lineWidth >= wick.lineWidth + 2
           && (c.segs ?? []).some(
             (s) =>
               s.x0 === seg.x0
@@ -316,6 +433,92 @@ describe('candle casing (D555 option A)', () => {
       );
       expect(cased, `wick ${i} at x=${seg.x0} is not cased`).toBe(true);
     });
+  });
+
+  it('sandwiches the coloured ink between the halo and the outlines', () => {
+    const calls = drawCandles();
+    const inkAt: number[] = [];
+    const haloAt: number[] = [];
+    const outlineAt: number[] = [];
+    calls.forEach((c, i) => {
+      const coloured = c.style === BULL || c.style === BEAR;
+      if (coloured && (c.op === 'fillRect' || c.op === 'stroke')) inkAt.push(i);
+      else if (c.style === BG && c.op === 'stroke') haloAt.push(i);
+      else if (c.style === BG && c.op === 'strokeRect') outlineAt.push(i);
+    });
+    // One wick and one body per bar, one batched halo, one outline per bar. A fixture
+    // check, so a pass that stopped drawing something fails here rather than making the
+    // ordering vacuously true over an empty list.
+    expect(inkAt).toHaveLength(2 * BARS.length);
+    expect(haloAt).toHaveLength(1);
+    expect(outlineAt).toHaveLength(BARS.length);
+
+    expect(
+      Math.max(...haloAt),
+      `the wick casing is at call ${Math.max(...haloAt)}, inside the coloured ink that runs ${Math.min(...inkAt)} to ${Math.max(...inkAt)}`,
+    ).toBeLessThan(Math.min(...inkAt));
+
+    // The outlines have to be last, and the reordering is observable rather than a
+    // preference. Pass 3's top edge is centred on `y1 - 0.5`, so it paints the row
+    // `[y1 - 1, y1]` across `x` from `X - bw/2 - 1` to `X + bw/2 + 1`, which contains the
+    // bar's centre for every `bw >= 2`: it therefore crosses the WICK exactly where the
+    // wick leaves the body, and that 1 px ground band is the pass's stated purpose. Run
+    // before the coloured wick, the wick paints over the band and it is gone.
+    expect(
+      Math.min(...outlineAt),
+      `the first body outline is at call ${Math.min(...outlineAt)}, inside the coloured ink that runs ${Math.min(...inkAt)} to ${Math.max(...inkAt)}`,
+    ).toBeGreaterThan(Math.max(...inkAt));
+  });
+
+  it('still cases every candle at the tightest pitch that fits', () => {
+    const calls = drawCandles(TIGHT);
+    const bodies = calls.filter(
+      (c) => c.op === 'fillRect' && (c.style === BULL || c.style === BEAR),
+    );
+    expect(bodies).toHaveLength(TIGHT.length);
+
+    // Measured off what was drawn, as the dense rows are, and bracketed on BOTH sides
+    // here: above 3 px the casing must be on, and below 3.226 px `bw` is still floored at
+    // 2, so this is the narrowest slot the floored width has to fit into. A view change
+    // that moved the pitch out of that window would leave the row passing at a pitch
+    // where the device is not under any pressure, so it fails as a fixture fault instead.
+    const first = bodies[0].rect;
+    const second = bodies[1].rect;
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    if (!first || !second) return;
+    const pitch = second.x - first.x;
+    expect(pitch).toBeGreaterThan(3.0);
+    expect(pitch).toBeLessThan(3.226);
+
+    const outlines = calls.filter((c) => c.op === 'strokeRect' && c.style === BG);
+    let uncased = 0;
+    let firstUncased = '';
+    for (const body of bodies) {
+      if (outlines.some((o) => encloses(o, body))) continue;
+      uncased += 1;
+      const r = body.rect;
+      if (!firstUncased && r) {
+        firstUncased = `body x=${r.x.toFixed(3)} w=${r.w.toFixed(3)}`;
+      }
+    }
+    expect(
+      uncased,
+      `${uncased} of ${bodies.length} bodies are uncased at ${pitch.toFixed(3)} px pitch, where the casing fits; first ${firstUncased}`,
+    ).toBe(0);
+
+    // And it does fit, on both of the failures the threshold exists to prevent, so this
+    // one pitch pins the number from above and below at once.
+    const bleed = countBleeds(outlines, bodies);
+    expect(
+      bleed.count,
+      `${bleed.count} ground outlines land in a foreign candle body at ${pitch.toFixed(3)} px pitch; first ${bleed.first}`,
+    ).toBe(0);
+    const merges = countMerges(calls);
+    expect(
+      merges,
+      `${merges} wick casings merge into their neighbour at ${pitch.toFixed(3)} px pitch`,
+    ).toBe(0);
   });
 
   it.each([
@@ -353,57 +556,13 @@ describe('candle casing (D555 option A)', () => {
     // anywhere but its own bar's margin, and drawing no casing satisfies that. Where
     // the device cannot work, not running it is the correct outcome.
     const outlines = calls.filter((c) => c.op === 'strokeRect' && c.style === BG);
-    let bleeds = 0;
-    let firstBleed = '';
-    for (const o of outlines) {
-      const s = o.rect;
-      if (!s) continue;
-      // The stroke is centred on the rect path, so it paints half a line width outside
-      // it on every side. That half is the whole of the defect: at this pitch the rect
-      // alone clears the neighbour and the painted band does not.
-      const pad = o.lineWidth / 2;
-      const own = s.x + s.w / 2;
-      for (const body of bodies) {
-        const r = body.rect;
-        if (!r) continue;
-        if (Math.abs(r.x + r.w / 2 - own) < 1e-6) continue;
-        const hit =
-          s.x - pad < r.x + r.w
-          && s.x + s.w + pad > r.x
-          && s.y - pad < r.y + r.h
-          && s.y + s.h + pad > r.y;
-        if (!hit) continue;
-        bleeds += 1;
-        if (!firstBleed) {
-          firstBleed = `outline x=${s.x.toFixed(3)} w=${s.w.toFixed(3)} lineWidth=${o.lineWidth} over body x=${r.x.toFixed(3)} w=${r.w.toFixed(3)}`;
-        }
-      }
-    }
+    const bleed = countBleeds(outlines, bodies);
     expect(
-      bleeds,
-      `${bleeds} ground outlines land in a foreign candle body at ${pitch.toFixed(3)} px pitch; first ${firstBleed}`,
+      bleed.count,
+      `${bleed.count} ground outlines land in a foreign candle body at ${pitch.toFixed(3)} px pitch; first ${bleed.first}`,
     ).toBe(0);
 
-    // The wick casings are the other half of the same threshold and they fail
-    // differently: they cannot overwrite ink, since they are all drawn before it, but
-    // once their painted bands touch each other they stop being a halo per candle and
-    // become one continuous ground slab over the heatmap, which is the option D555
-    // rejected as B. Merged casings are the observable form of that.
-    const halos: { x: number; pad: number }[] = [];
-    for (const c of calls) {
-      if (c.op !== 'stroke' || c.style !== BG) continue;
-      for (const s of c.segs ?? []) {
-        if (s.x0 !== s.x1) continue;
-        halos.push({ x: s.x0, pad: c.lineWidth / 2 });
-      }
-    }
-    let merges = 0;
-    for (let a = 1; a < halos.length; a += 1) {
-      const l = halos[a - 1];
-      const r = halos[a];
-      if (Math.abs(r.x - l.x) < 1e-6) continue;
-      if (Math.abs(r.x - l.x) < l.pad + r.pad) merges += 1;
-    }
+    const merges = countMerges(calls);
     expect(
       merges,
       `${merges} wick casings merge into their neighbour at ${pitch.toFixed(3)} px pitch`,
