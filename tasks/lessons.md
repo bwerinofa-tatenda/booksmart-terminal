@@ -48,11 +48,19 @@ check on a tree several sessions write to. Prove restoration at the end by blob 
 and left the shell at 255, on a run that had genuinely finished with `5 failed, 11 passed` and would
 have exited 1. `-First` stops the pipeline once it has its N objects, which kills the upstream native
 command mid-write, and `$LASTEXITCODE` then reports that kill rather than pytest's verdict. **Capture
-into a variable, read `$LASTEXITCODE` on the very next line, and filter afterwards.** Note that this
-is the opposite end of the cmdlet that cost the HC1b diagnosis on 2026-09-09, where `-Last N` threw
-away the frame naming the timing-out test: **`-Last` corrupts the output and `-First` corrupts the
-exit code**, so between them they reach both of the things a gate falls back on. An exit code outside
-pytest's own 0 to 5 range is the tell that the pipe answered instead of the program.
+into a variable, read `$LASTEXITCODE` on the very next line, and filter afterwards.** An exit code
+outside pytest's own 0 to 5 range is the tell that the pipe answered instead of the program.
+
+⚠️ **This file ALREADY held that mechanism, in the 2026-09-04 entry below, and I wrote the paragraph
+above without grepping for it. `diagnose` Phase 0 is one grep over `tasks/` for the symptom's own
+identifier, and it binds when writing a lesson exactly as it binds when opening a bug.** A peer
+session found the duplicate, which is the second reader doing the work no amount of care from the
+first one has ever done here. What is actually new is the symmetry, and the symmetry is not
+decoration: **the 2026-09-04 rule prescribes `-Last` as the safe fallback, and the 2026-09-09 HC1b
+diagnosis refutes it**, because `-Last` kept only `threading._wait_for_tstate_lock` and threw away
+the frame naming the test that had timed out. So **`-First` corrupts the EXIT CODE and `-Last`
+corrupts the OUTPUT**, and neither end is the other's fallback. The fix is OS-level redirection, or a
+variable captured and read on the very next line.
 
 ---
 
@@ -8718,8 +8726,17 @@ and then exits non-zero cannot be quoted until the exit is understood, so the ti
 correctly and only the cause was elsewhere.
 
 **The rule:** never read `$LASTEXITCODE` from a pipeline ending in `Select-Object -First`. Redirect
-to a file and read the file, or use `-Last`, which drains the stream. This is the same family as
+to a file and read the file, ~~or use `-Last`, which drains the stream~~. This is the same family as
 `docker logs` returning a stale capture past the file length: the shell is the liar, not the program.
+
+⚠️ **The `-Last` half of that rule is REFUTED, 2026-09-09, and it is struck through rather than
+deleted because following it is what cost the HC1b timeout diagnosis.** `-Last N` does drain the
+stream, so the exit code survives, and then it keeps only the tail: on a pytest run killed by
+`pytest-timeout` it discarded the frame naming the timing-out test and left
+`threading._wait_for_tstate_lock`. **`-First` corrupts the exit code and `-Last` corrupts the
+output**, so neither is the other's fallback and the only safe capture is OS-level redirection, or a
+variable read on the very next line. Full symmetry and the out-of-range tell: the 2026-09-10 entry at
+the top of this file.
 
 ## 2026-09-04 - A wrong join hid inside a legitimate verdict, so the red test needs a CONTROL arm
 
