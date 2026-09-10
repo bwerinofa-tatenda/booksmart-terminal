@@ -369,12 +369,37 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    that a dispatched agent's inputs are off-limits until it reports. Two things follow and both are
    uncomfortable enough to write down rather than leave implied. **The leak already exists**: that
    row carries F9's substance today, so the blindness on F9 alone is imperfect whatever I do now,
-   which is an argument for correcting the record later and not for touching it sooner. And the
-   correction is not urgent, because the authority for this package is this file and it was
-   corrected at `9d567cf0`; nothing acts off the row today. **Trigger: the leg's report lands at
-   `docs/d548-council-fable-2026-09-10.md`.** Then the row gets 7d and the premise correction in
-   one edit, on the same terms as `9d567cf0`, which is to say the false sentence is named and
-   replaced rather than quietly overwritten.
+   which is an argument for correcting the record later and not for touching it sooner. **Trigger:
+   the leg's report lands at `docs/d548-council-fable-2026-09-10.md`.** Then the row gets 7d and the
+   premise correction in one edit, on the same terms as `9d567cf0`, which is to say the false
+   sentence is named and replaced rather than quietly overwritten.
+
+   ⚠️ **The second reason this paragraph originally gave was OVERSTATED and is withdrawn, on a
+   peer's refutation I checked and accepted.** It said the correction is not urgent because nothing
+   acts off the row today. A peer pointed out that the two reasons pull against each other: if the
+   leg can reach the row then something IS acting off it, and if it cannot then there was no
+   input-ownership reason to hold. The dichotomy is not quite complete, because a third case exists
+   and it is the one that applies. Editing a file a running leg may already have read is the harm,
+   independent of whether the current text is stale, so holding buys the leg CONSISTENCY rather than
+   correctness. That is a real reason to hold and the urgency claim was not.
+
+   ✅ **So the delta shipped instead, which is what the ownership rule actually prescribes: message
+   the leg, never edit a file underneath it.** Sent 2026-09-10 to the running leg, carrying two
+   things. A third blindness door, since the row also holds the adjudication text and is a decision
+   register rather than a specification, so it is not evidence for this review. And the mechanical
+   correction with its measurement rather than my assertion:
+   `git show c6b9eef3:src/booksmart/ai/orchestrator.py | Select-String -Pattern '"label"' -Context
+   2,2` returns the ladder built as `{"label": f"T{idx}", "price": price, "hit": False, ...}`, one
+   match, with `_clamp_targets_to_blocks` returning 2 on the same object as the impossible-empty
+   control that makes the single hit readable. So a mechanical target carries a label, the new
+   tests' arrange blocks are production shape rather than convenience, and the leg was told to
+   verify it at its own revision rather than to take my word.
+
+   ⛔ **Measured before sending, because the whole question turned on a fact neither of us had
+   checked:** `docs/work-inventory.md:576` does carry it, reading *"since Telegram's
+   `_format_targets` renders `price` and `label` and mechanical targets carry no `label`, so the
+   ladder is not MISLABELLED to the trader, it is UNLABELLED"*. Had the row not carried it, the
+   whole hold-versus-correct argument would have dissolved and no delta was needed.
 0b. **STEP 7, the review fixes. 7a, 7b, and 7c are committed; only 7d is open, and it is the
    operator's.** Findings and their disposition, all `path:line` resolving at `c6b9eef3` unless
    noted:
