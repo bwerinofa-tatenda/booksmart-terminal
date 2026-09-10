@@ -1,7 +1,8 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — CLIENT SIDE COMPLETE AND MUTATED. A and B1 to B5 committed. No
-producer change yet, no migration, nothing deployed.
+**STATUS** — CLIENT SIDE COMPLETE AND MUTATED, PRODUCER SIDE IN PROGRESS. A and
+B1 to B5 committed, C1 red committed. No producer behaviour change yet, no
+migration, nothing deployed.
 **LAST UPDATED** — 2026-09-10.
 **DECISION** — D557.
 
@@ -157,17 +158,57 @@ deployed and nothing in this document has been deployed.
     **20 files and 220 tests** passed, against 214 before. **No production logic
     changed**: the 12 changed lines in `HeatmapEngine.ts` are all comment, and
     the other three files are tests.
+- **C1, the red, `294d13fc`.** One file, 152 insertions, six arms, all six
+  failing. Five fail on `encode_column() got an unexpected keyword argument
+  'price_per_row'`; the sixth, which is the one that pins DQ1's discriminator,
+  fails on `assert 0 == 1` at offset 8, so the current encoder is measured
+  writing the legacy zero rather than assumed to. Gates on the commit: the
+  pre-commit hook passed, `python -m ruff check --no-cache` on the file returned
+  `All checks passed!` at exit 0, and `scripts/comment_budget.py` exit 0. The
+  eleven pre-existing arms in the file all still pass, which is what says the
+  new arms are additive. Three arms pin DECISIONS and not plumbing: DQ3 as the
+  divisibility property three client sites depend on rather than as one snapped
+  number, DQ2 as MAX with an explicit assertion that the row is not the SUM, and
+  the band spanning `row_count` ROWS, which is the arm an encoder that kept a
+  tick offset as its row index fails and is the reach the whole step buys.
 
-**NEXT**: the single next step is **C1**, the producer side, at
-`tasks/heatmap-price-per-row-2026-09-10.md` §C. Add
-`ProductSpec.heatmap_price_per_row` in `src/booksmart/products/base.py`, 1 on GC
-and ES and 4 on NQ, then C2 packs it into the BKH2 header in `column.py`, C3
-derives the band from it per DQ3 in `sampler.py`, and C4 takes `band_ticks` per
-DQ6 in `main.py`. Red before green on each, starting from
-`tests/heatmap/test_column.py`, and the header shape to write against is DQ1:
-`<4sBBHHHQiHHiHHBBH`, `price_per_row` a uint16 at offset 8, still 40 bytes, no
-version bump. ⚠️ **`reserved1` at byte 37 is NOT free**: it carries
-`diverged_fraction` (`column.py`).
+**NEXT**: the single next step is **C2**, the green for the red now committed at
+`294d13fc`. In `src/booksmart/heatmap/column.py`: add a `price_per_row: int = 1`
+keyword to `encode_column`, change `_HEADER` from `<4sBBHIQiHHiHHBBH` to
+`<4sBBHHHQiHHiHHBBH` per DQ1, pack the quantum at offset 8 on BOTH the
+header-only and the full path, snap `base_tick` per DQ3, aggregate per DQ2, and
+carry the field through `DecodedHeader`, `DecodedColumn` and both decoders. Then
+C3 threads `ProductSpec.heatmap_price_per_row` (1 on GC and ES, 4 on NQ) from
+`base.py:674` through `sampler.py:190` and `:496`, moves `sampler.py:377`'s copy
+of the base formula, and sets `band_ticks` per DQ6 at `main.py:2025` and
+`repository.py:179`. C4 is the mutation pass. Red before green on each.
+⚠️ **`reserved1` at byte 37 is NOT free**: it carries `diverged_fraction`
+(`column.py`).
+
+⚠️ **THREE THINGS C2 TOUCHES THAT §C DOES NOT NAME.** All three were found while
+writing C1 and none is optional, so they are recorded here rather than
+rediscovered.
+
+1. **Both golden fixtures change, and the frontend reads the same two files.**
+   Success criterion 2 already says a quantum-1 frame differs at bytes 8-11, so
+   `tests/fixtures/heatmap/bkh2_golden.bin` and `bkh2_golden_flagged.bin` must be
+   regenerated with 1 at offset 8. `frontend/src/features/heatmap/bkh2.test.ts`
+   reads both by design ("one artifact, two codecs"), and its `packFrame` already
+   writes `spec.pricePerRow ?? 0` at offset 8, so `GOLDEN_SPEC` and
+   `FLAGGED_SPEC` each need `pricePerRow: 1` and nothing else moves. That the
+   licensing test fires here is the cross-check working, not a problem with it.
+2. **`test_header_field_offsets` asserts `<I` at offset 8 is 0** and becomes `<H`
+   at 8 equal to 1 plus `<H` at 10 equal to 0. That is an edit to an ASSERT,
+   which D497 treats as the change-detector signal, and it is NOT one here: the
+   signal only reads that way once the change is shown to be behaviour
+   preserving, and C2 deliberately changes the emitted bytes. The assert is
+   correctly objecting, which is what it is for.
+3. **`decode_column` must re-key levels to `base_tick + row * price_per_row`**,
+   the absolute tick of the row's low edge. §C says only to carry the field
+   through, and today `column.py:185` adds a bare row offset to a tick base,
+   which is exact at quantum 1 and wrong above it. The keys have no production
+   consumer to break: every `decode_column` and `decode_header` call site in the
+   repo is under `tests/`, measured by `Grep` over `**/*.py` on 2026-09-10.
 
 ⚠️ **Client-first is mandatory and inverting it FAILS SILENTLY**, which is why
 this is the ordering clause and not a preference: a producer packing 4 to a
