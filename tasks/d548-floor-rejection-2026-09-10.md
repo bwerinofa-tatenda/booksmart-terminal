@@ -360,6 +360,21 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    left on disk during a deploy ships to production with its killing test excluded from the image.
    Apply, run, restore, and confirm with `git status --porcelain -- src` returning empty, or reason
    about the mutant analytically and label the finding as analytic at the claim itself.
+
+   ⏸️ **HELD until the leg reports, and this is a deferral rather than an omission: D548's row in
+   `docs/work-inventory.md` still carries the false `label` premise, and correcting it now would be
+   an edit to a running leg's INPUT.** The row is not named in the brief, but `AGENTS.md` sends any
+   reviewer working axis 1 to the `docs/work-inventory.md` line item and to the decision-log row
+   that ruled it, so a leg following its own instructions can reach it, and the standing rule is
+   that a dispatched agent's inputs are off-limits until it reports. Two things follow and both are
+   uncomfortable enough to write down rather than leave implied. **The leak already exists**: that
+   row carries F9's substance today, so the blindness on F9 alone is imperfect whatever I do now,
+   which is an argument for correcting the record later and not for touching it sooner. And the
+   correction is not urgent, because the authority for this package is this file and it was
+   corrected at `9d567cf0`; nothing acts off the row today. **Trigger: the leg's report lands at
+   `docs/d548-council-fable-2026-09-10.md`.** Then the row gets 7d and the premise correction in
+   one edit, on the same terms as `9d567cf0`, which is to say the false sentence is named and
+   replaced rather than quietly overwritten.
 0b. **STEP 7, the review fixes. 7a, 7b, and 7c are committed; only 7d is open, and it is the
    operator's.** Findings and their disposition, all `path:line` resolving at `c6b9eef3` unless
    noted:
