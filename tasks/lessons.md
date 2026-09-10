@@ -36,8 +36,16 @@ totalling 7908, so the 116 difference was the pass and not the tree. Only 14 of 
 ever captured, because both sessions piped through `Select-Object -Last N` and pytest's failure list
 sits above the cut. The names were not needed: a persistent failure fails in every run, so a second
 full sample caps the persistent count at its own failure count, and re-running that one file settled
-it. See [[pytest-timeout-prints-no-summary-line]], whose `-Last N` trap applies to any red and
-not only to a timeout kill.
+it. A third sample later returned `7908 passed`, exit 0, zero `FAILED` lines, so all 117 were
+transient and the count bound held. See [[pytest-timeout-prints-no-summary-line]], whose `-Last N`
+trap applies to any red and not only to a timeout kill.
+
+⚠️ **And do not read the SHAPE of a failure off the names that survive a `-Last N`, which is the
+misreading this entry could otherwise invite.** pytest prints `FAILED` in collection order, so the
+pipe keeps whatever sorts late and discards every earlier failure. A cascade starting in an early
+shared module is therefore invisible by construction, and the surviving tail looks like a tidy
+localised failure that it is not. The 14 names that survived here were all late-sorting, so they
+say nothing about whether 117 was a scatter or a cascade, and that question is now unanswerable.
 
 **One premise trap, as a worked example of a rule this repo already has.** The pass owner argued the
 deploy was urgent because production was storing overstated multiples on clamped rungs. Measured in
