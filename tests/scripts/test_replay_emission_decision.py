@@ -52,3 +52,39 @@ def test_both_laterals_join_within_one_product():
             f"split_part({alias}.instrument, ':', 1) = split_part(s.instrument, ':', 1)"
             in replay._FETCH_SQL
         )
+
+
+def test_replay_measures_the_floor_in_the_tick_the_ladder_was_built_with(monkeypatch):
+    """H4 multiplies min_t1_ticks by a tick, so both have to come from one object.
+
+    In the ladder's 0.25 tick the 30-tick floor is 7.50 points and this 4.00-point
+    stop sits under it. Read in GC's 0.10 ProductSpec tick the floor is 3.00, and
+    the replay counts a row the live gate would have rejected.
+    """
+    from dataclasses import replace
+
+    from booksmart.signals.construction import locked_construction_params
+
+    params = replace(locked_construction_params("GC"), tick=0.25, min_t1_ticks=30)
+    monkeypatch.setattr(replay, "locked_construction_params", lambda product: params)
+    row = {
+        "payload": {
+            "signal_type": "LONG",
+            "entry_price": 3373.0,
+            "stop_loss": 3369.0,
+            "targets": [{"price": 3381.0}, {"price": 3385.0}],
+        },
+        "signal_type": "LONG",
+        "proxy_close": 3373.0,
+        "instrument": "GCZ6:COMEX",
+        "attempt_bias_status": None,
+        "attempt_veto_reason": None,
+    }
+
+    inputs, _ = replay._build_inputs(row)
+    decision = replay.decide_emission(inputs, replay.EmissionParams())
+
+    assert decision.primary_reason == "H4_RISK_UNDER_MIN_T1", (
+        "a 4.00-point GC stop under a 7.50-point floor should fail H4, "
+        f"got {decision.primary_reason} with gates {decision.gates}"
+    )
