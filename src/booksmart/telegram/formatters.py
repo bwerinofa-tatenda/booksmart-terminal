@@ -509,15 +509,22 @@ def _format_targets(targets: Any) -> list[list[str]]:
         return []
     values: list[list[str]] = []
     for index, target in enumerate(targets, start=1):
+        achieved: Any = None
         if isinstance(target, dict):
             price = target.get("price")
             label = target.get("label") or f"T{index}"
+            achieved = target.get("achieved_r")
         else:
             price = target
             label = f"T{index}"
         if price is None:
             continue
-        values.append([str(label), _format_price(float(price))])
+        level = str(label)
+        if isinstance(achieved, (int, float)):
+            # A floor-lifted T1 sits far off the 1R its label implies, and the
+            # price alone does not say so (D548).
+            level = f"{level} ({achieved:g}R)"
+        values.append([level, _format_price(float(price))])
     return values
 
 

@@ -160,6 +160,24 @@ def test_format_signal_renders_the_achieved_multiple_beside_each_rung():
     assert "T2 (20R)" in text
 
 
+def test_format_signal_renders_a_bare_rung_when_no_multiple_is_carried():
+    # Bare floats and a null multiple both render the label alone. Anchored at
+    # line start so the Level cell is read, not the price beside it.
+    payload = format_signal(
+        {
+            "signal_type": "LONG",
+            "instrument": "GCZ6",
+            "confidence": "HIGH",
+            "targets": [3353.0, {"label": "T2", "price": 3356.0, "achieved_r": None}],
+            "timestamp": _ts().isoformat(),
+        }
+    )
+    text = _message_text(payload)
+
+    assert re.search(r"^T1 +\| +\$3,353\.00", text, re.MULTILINE)
+    assert re.search(r"^T2 +\| +\$3,356\.00", text, re.MULTILINE)
+
+
 def test_format_signal_with_id_renders_coded_header():
     payload = format_signal(
         {

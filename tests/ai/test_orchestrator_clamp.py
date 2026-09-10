@@ -221,6 +221,34 @@ def test_clamp_drops_achieved_r_when_risk_is_unknown():
     assert t["achieved_r"] is None
 
 
+def test_unclamped_target_keeps_its_achieved_r():
+    # 4460.00 is outside the bin, so nothing moves and the geometry's own
+    # multiple must survive untouched.
+    sig = {
+        "signal_type": "LONG",
+        "entry_price": 4450.00,
+        "stop_loss": 4449.50,
+        "targets": [{"label": "T1", "price": 4460.00, "achieved_r": 20.0}],
+    }
+    _orch()._clamp_targets_to_blocks(sig, {"heatmap_targets_ranked": [_row()]})
+    t = sig["targets"][0]
+    assert t["price"] == 4460.00
+    assert t["achieved_r"] == 20.0
+
+
+def test_clamp_does_not_invent_an_achieved_r():
+    sig = {
+        "signal_type": "LONG",
+        "entry_price": 4450.00,
+        "stop_loss": 4449.50,
+        "targets": [{"label": "T1", "price": 4453.00}],
+    }
+    _orch()._clamp_targets_to_blocks(sig, {"heatmap_targets_ranked": [_row()]})
+    t = sig["targets"][0]
+    assert t["price"] == 4452.80
+    assert "achieved_r" not in t
+
+
 def test_never_moves_price_away_from_entry():
     # Placement ABOVE the target would move it away from a LONG entry — forbidden.
     row = _row(price_zone=4453.00, placement_price=4453.40)

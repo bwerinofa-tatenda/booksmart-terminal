@@ -3943,6 +3943,17 @@ class AIOrchestrator:
         if not clamp_rows:
             return
 
+        # ``achieved_r`` is measured off the price the geometry wrote, and this
+        # clamp only ever moves a target toward entry, so a multiple left alone
+        # here overstates the distance it claims (D548 F9).
+        entry = signal.get("entry_price")
+        stop = signal.get("stop_loss")
+        risk = (
+            abs(float(entry) - float(stop))
+            if isinstance(entry, (int, float)) and isinstance(stop, (int, float))
+            else 0.0
+        )
+
         clamped_prices: list[tuple[float, float]] = []
         for target in targets:
             price = target.get("price")
@@ -3977,6 +3988,14 @@ class AIOrchestrator:
                 target["raw_price"] = price
             target["price"] = target_placement
             target["clamped"] = True
+            if "achieved_r" in target:
+                # Repair only what this clamp invalidated: a target carrying no
+                # multiple does not gain one here, so the number keeps one owner.
+                target["achieved_r"] = (
+                    round(abs(target_placement - float(entry)) / risk, 2)
+                    if risk > 0
+                    else None
+                )
             clamped_prices.append((price, target_placement))
 
         if clamped_prices:
