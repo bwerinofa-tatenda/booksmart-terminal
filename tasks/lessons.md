@@ -34,13 +34,29 @@ at all, so **a tree that is clean on every manifest path can still be dirty on s
 ships**. This is AGENTS.md's "the derived set bounds the code and bounds nothing that is mounted",
 read for its consequence on the dirty-tree rule rather than on the commit count.
 
-🔑 **The frontend half is the worse of the two, on three counts.** `.dockerignore` is irrelevant to a
-vite build, so there is not even the accidental protection that excluding `tests` gives the image
-half. `frontend/dist` is read by caddy per request, so there is no cached-until-restart delay and the
-next page load gets it. And it goes to the public TLS edge rather than to an internal process.
-**Measured while this was written**: `frontend/src/features/heatmap/bkh2.ts` was dirty one commit
-after `e0ff1357` committed its red, which is a green in flight and the same shape as the options edit
-above. **Derive both sets at the moment of deciding; do not remember either.**
+🔑 **The frontend half is the worse of the two per file, on three counts.** `.dockerignore` is
+irrelevant to a vite build, so there is not even the accidental protection that excluding `tests`
+gives the image half. `frontend/dist` is read by caddy per request, so there is no
+cached-until-restart delay and the next page load gets it. And it goes to the public TLS edge rather
+than to an internal process. **Derive both sets at the moment of deciding; do not remember either.**
+
+⚠️ **But the gate is REACHABILITY, not dirtiness, and reading it as dirtiness over-blocks by an order
+of magnitude.** A peer's correction, and it is the better rule. Of the eleven paths dirty under
+`frontend/` when this was written, **ten were `.test.ts` and could not reach the bundle at all**,
+because nothing imports a test module: `import ... from '*.test'` returns **zero** matches across
+`frontend/src`, against an eighteen-match control for `from '*bkh2'` on the same tree with the same
+tool, so the zero is readable rather than a broken search. Vite bundles from the entry graph, so a
+dirty test file can only fail `tsc -b`, which aborts the deploy before a container is touched and is
+the safe direction. **The eleventh, `bkh2.ts`, was the whole exposure**, and it is worse than the
+count suggests rather than better: it is the heatmap wire-format decoder, imported by
+`heatMailbox.ts:10`, `fetchHeatmapHistory.ts:18`, `column.ts:10` and `engine/renderState.ts:26`.
+**So ask what the app entry can reach, not what `git status` printed.**
+
+⚠️ **And do not let `dist.next` answer this, because it answers a different question.** AGENTS.md
+calls the `dist.next` indirection "the whole safety property" and that is true of the failure it
+addresses: a build that BREAKS aborts before any container is touched. It does nothing about a build
+that SUCCEEDS over uncommitted source, which swaps cleanly into the live mount and looks like a
+normal deploy. Two different failures, and only the first one aborts.
 
 **Do NOT respond by reverting someone's uncommitted edit.** A revert mid-pass is restored over by
 the `finally` and then reads as the harness misbehaving. It also destroys work held in no index and
