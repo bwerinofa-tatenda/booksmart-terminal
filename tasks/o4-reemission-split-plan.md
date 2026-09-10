@@ -360,6 +360,27 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         nothing in the manifest gate would ever have shown them (`b4aeb6f4`). **Re-measure this gate
         at the moment of deciding rather than reading this line**: three sessions commit here, and
         e2's next package is the producer half, which is the commit that changes what NQ draws.
+        ⛔ **THAT ✅ IS SUPERSEDED AND (1) IS NOT CLEAR. RE-MEASURED 2026-09-10 AT `0309161c`, BY
+        ME, AND FIVE SHIPPED PATHS ARE DIRTY.** The line above is kept visible rather than rewritten
+        because a resume that reads it alone deploys.
+        `frontend/src/features/chart/engine/ChartEngine.ts` at +41/-11 by numstat,
+        `frontend/src/lib/colors.ts` +15/-16,
+        `frontend/src/theme/theme.ts` +4/-5, `src/booksmart/options/expiration_ledger.py` +41/-9 and
+        `src/booksmart/options/engine.py` +1/-1. The suite is red as well, 10 failures all under
+        `tests/options/` from ee's red-first `a6533120`, reconciled independently by bf against ee's
+        own message, so it is not a STOP and it is also not a tree to build from.
+        🔑 **AND THE GATE NEEDS A TIGHTER RULE THAN "TAKE IT YOURSELF", BECAUSE TAKING IT YOURSELF
+        IS NOT ENOUGH IF YOU THEN CARRY IT.** Measured 2026-09-10: `ChartEngine.ts` carried an mtime
+        of `15:15:49.02+02:00` against a `Get-Date` of `15:15:50.58+02:00` in the same call, both
+        pasted rather than typed, so the file was written **1.55 seconds before the read**. bf and I
+        each took `git status --porcelain` at the same `0309161c` and got different answers, four
+        paths against five; bf then explained the difference with that file's mtime as
+        `15:14:39+02:00`, which my own read a minute later had already superseded. The file was
+        therefore rewritten at least twice inside about seventy seconds. **So a clean status is
+        evidence about the instant it was taken and about nothing after it**, and gate (1) is a
+        SAME-TURN precondition: take it in the turn that runs the build, never as a box ticked
+        earlier and carried forward. A status taken and then acted on a minute later is not this
+        gate, however clean it was and whoever took it.
         ⛔ **GATE (1) IS INSIDE A KNOWN-MUTATED WINDOW FROM ABOUT 2026-09-10, AND A STATUS READ
         TAKEN IN IT IS WRONG RATHER THAN MERELY DIRTY.** e2 announced the start of their B5 mutation
         pass over `frontend/src/features/heatmap/engine`: about a dozen mutants across seven files,
