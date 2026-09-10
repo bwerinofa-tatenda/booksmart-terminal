@@ -4,6 +4,35 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-10: the Bash no-op recurred, and the free tell caught it before any probe did
+
+**What happened.** `wc -l "scripts/sql/d548_forward_gates.sql" && git log --oneline -1` was accepted
+by the `Bash` tool and returned **empty**. Nothing ran. Re-run in `PowerShell`, the same command
+answered 297 lines and `f40964d0`. This is the fifth recorded occurrence and the third in four days,
+after 2026-09-07 twice and 2026-09-08 twice.
+
+**Why it is worth a dated line rather than nothing.** AGENTS.md's blocked-probes bullet is written
+as a cycle for exactly this reason, and each recurrence is what keeps it from being read as a
+verdict about the host. The two sentences in it that say Bash executed on this host, dated
+2026-09-02 and the earlier half of 2026-09-07, are records and not facts. **Bash working twenty
+minutes ago is not evidence about the next call**, and this recurrence happened in a session where
+Bash had run `git commit` successfully earlier.
+
+🔑 **What actually caught it, and it cost nothing.** No probe. The command was `wc -l` on a file
+that exists, and a `wc -l` on an existing file cannot legitimately return nothing, so the emptiness
+refuted itself. That is the whole defence for this class and it generalises past Bash: **prefer a
+check whose empty output is IMPOSSIBLE over one whose empty output is a PASS.** `wc -l`,
+`git rev-parse HEAD` and `git log --oneline -1` all have to say something. Lead with one of those
+and a no-op announces itself; lead with `ruff check` or a `docker inspect` hash comparison and it
+does not, because their pass is also empty.
+
+**What I did.** Re-ran in `PowerShell` and kept the whole session's file work on `Read`/`Edit` and
+its gates on `PowerShell`, rather than probing Bash back into service for a task that did not need
+it. The three-part probe in AGENTS.md is for when Bash is actually required; when it is not, the
+cheapest response to an empty return is the other shell.
+
+---
+
 ## 2026-09-10: a live mutation pass makes a shared tree undeployable at every instant
 
 **What happened.** While the O4 deploy was being weighed, an uncommitted edit appeared in
