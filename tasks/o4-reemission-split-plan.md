@@ -885,7 +885,15 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **a fourth deploy gate recorded, and it is the silent one**: the head of
+LAST UPDATED: 2026-09-10, **the council leg reported and the hold moved onto a measurement**: the
+              head of `NEXT`. SOUND-WITH-FIXES, 0 blockers, so gate (2) closed and gates (2') and
+              (2'') opened in its place, both narrower. F3 is the one live-behaviour finding and
+              `ca2d043d` postdates the running image by three days, so the deploy is what would make
+              it real and it should be adjudicated before rather than after. F1 makes step 12's
+              forward gate a false-clean instrument and is now a prerequisite for that step rather
+              than a D552 item. Gate (1) cleared itself while this was written. Two measurements and
+              two blockers, so no plan text moved.
+              Before that, 2026-09-10, **a fourth deploy gate recorded, and it is the silent one**: the head of
               `NEXT`. W6 step 2 is a client-first package in two halves whose producer half lands on
               this manifest, and the owning session reports that an inverted order fails with no
               error at all. The gate is both-halves-or-neither, not tree-cleanliness. Two of the
@@ -999,17 +1007,48 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       ships whatever is uncommitted with the test that would kill it left out of the image by
       construction. **And `frontend/` is a shipped path too**, because `scripts/deploy.ps1:334`
       builds the SPA from the working tree into `dist.next` and swaps it into the live-served mount,
-      which no Dockerfile derivation can see. Measured 2026-09-10:
-      `src/booksmart/options/{engine,expiration_ledger,repository}.py` and
-      `frontend/src/features/heatmap/bkh2.ts`, all four greens in flight one commit behind their own
-      red, so they clear on their own. **Do not revert another session's uncommitted edit to clear
-      this**; refusing to build is a complete defence that deletes nobody's bytes. Mechanism,
-      the mutation-pass window, and the frontend half: `tasks/lessons.md`, 2026-09-10.
-      ⛔ **(2) D548's SECOND COUNCIL LEG IS RUNNING OVER THE LIVE EMISSION PATH**, on
-      `fable-code-reviewer` at max, report `docs/d548-council-fable-2026-09-10.md`, dispatched at
-      `949d41df` and reading fourteen pinned shas by `git show`. Its verdict is an input to this
-      deploy. Do not read that report as this session's to adjudicate; that session owns it and will
-      forward any emission-path blocker or major off its first read.
+      which no Dockerfile derivation can see. ✅ **CLEAR as of the last reading, and it cleared
+      ITSELF.** It read `src/booksmart/options/{engine,expiration_ledger,repository}.py` plus eleven
+      paths under `frontend/`, all greens in flight one commit behind their own red; `59e74fda`,
+      `58f08f09` and the `engine.py` commit landed them and no one reverted anything. **Do not revert
+      another session's uncommitted edit to clear this and do not wait on one either**; refusing to
+      build is a complete defence that deletes nobody's bytes. ⚠️ **And a clean reading here expires
+      immediately**: the owning session says `frontend/` goes dirty again several times today, the
+      read is instantaneous and the build is minutes, so **re-read at the moment of building, after
+      the announce**. Mechanism, the mutation-pass window, the frontend half and the reachability
+      narrowing: `tasks/lessons.md`, 2026-09-10.
+      🔑 **`tests/` is NOT a shipped path and a dirty test file is not a blocker**, by the same
+      reachability argument that took ten of the eleven frontend files off this list: `tests` is
+      absent from the derived manifest AND excluded by `.dockerignore`, so it cannot reach the image
+      by either route.
+      ✅ **(2) D548's SECOND COUNCIL LEG HAS REPORTED: SOUND-WITH-FIXES, 0 BLOCKERS, 4 major, 4
+      minor**, `fable-code-reviewer`, report committed at `544bbefa`. ⚠️ **That is the LEG'S claim
+      relayed by the owning session and NOT their adjudication**, which had not started when this
+      was written, so no finding here is settled. Do not adjudicate it from this session.
+      ⛔ **(2') WHAT REPLACES IT IS NARROWER AND BETTER FOUNDED: F3 IS ON CODE THIS DEPLOY WOULD
+      INTRODUCE, NOT ON CODE PRODUCTION IS RUNNING.** F3 says `ca2d043d`'s stated justification, that
+      the second net equals the first, is false when a clamp moved T1, because the clamp runs before
+      the first decision and the re-planned ladder is never re-clamped; the consequence claimed is
+      that `signal["confidence"]` is set from the first decision and never updated while the recorded
+      `emission_decision` may carry a different final tier, so the tier on the card and the tier in
+      the row can disagree. It is contingent on four conditions holding at once (enforce mode, a
+      re-tier that moves the risk cap, a T1 a block clamped, a net within 0.5 of a boundary) and the
+      leg says it did NOT measure it end to end. 🔑 **Measured here rather than assumed:
+      `ca2d043d` is `2026-09-10T05:05:08+02:00` against an image of `2026-09-07T06:28:59Z`, so it
+      postdates the running image by about three days** and is one of five commits touching
+      `orchestrator.py` since it. **So the deploy is the event that makes F3 real, whatever its
+      sign.** Its cost is therefore asymmetric across the deploy where the other seven findings are
+      not: before, it is a code question against a diff; after, it is a live-path question against a
+      running system. **Adjudicate F3 before deploying.** This is the same discriminator that
+      refuted the earlier claim that production was storing overstated multiples, run in the other
+      direction, and it is not a disagreement with the leg's 0 blockers.
+      ⛔ **(2'') AND F1 IS A PREREQUISITE FOR STEP 12, NOT A D552 ITEM.** The leg reports that the
+      forward-gate SQL's Gate 3 reads emitted signals only, so post-deploy GC ladders that H4 gates
+      write no row and the query returns **the same zero whether the system is healthy or broken**.
+      That query is what step 12's post-deploy check would run. **A post-deploy verification that
+      cannot fail is worse than none, because it certifies**, which is this repo's false-clean shape
+      exactly. Do not run step 12 against that gate until it discriminates; fix the query or write a
+      discriminating one BEFORE the deploy, since after it there is no clean baseline left to take.
       ⚠️ **(3) SCOPE, and this is the question the operator was actually asked.** The problem is what
       a rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
       just after, **34** a few hours later and **37** on the last reading, **23** of them touching
@@ -1030,6 +1069,18 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       script's own. **So the gate is not "is the tree clean" but "are both halves either both
       committed or both absent"**, and any split state is a hold whatever else is green. The owning
       session will report when the producer half lands, which is the moment this arms.
+      ✅ **MEASURED, not accepted, because a claim that a deploy is SAFE is load-bearing in exactly
+      the way a claim that it is urgent was.** The producer half is **absent**: `quantum`,
+      `ticks_per_row` and `price_per_row` return **zero** matches across `src/booksmart/heatmap`,
+      against a **23**-match control for `row_count` in the same directory with the same tool, so
+      the zero is an absence and not a broken search. `column.py:41-43` still declares the header as
+      `magic, version, flags, symbol_id, reserved0, epoch_ms, base_tick, row_count, scale_ref,
+      mid_tick, level_count, dropped, tier, reserved1, source_count` over `<4sBBHIQiHHiHHBBH`, and
+      the pack site packs literal zeros into both reserved slots. The client half's READ is
+      committed at `59e74fda` and is inert only because it decodes that zero as the legacy one tick
+      per row. 🔑 **So a deploy of the current commit is a heatmap no-op AND it puts the client in
+      front, which is the order D557 requires.** That is a mild argument for going sooner rather
+      than a trigger, and it does not touch gate (2).
       🤝 **AND THREE COMMITMENTS WERE MADE TO THE PEER SESSIONS, binding on whoever resumes.**
       Announce to both before any deploy so mutation passes can be parked and so they can reach a
       commit boundary; never build on a tree dirty on a shipped path whoever owns the edit; and treat
