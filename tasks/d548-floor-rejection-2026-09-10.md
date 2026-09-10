@@ -295,7 +295,14 @@ began. Logs under
 `git worktree list`. ✅ **The D548 row in `docs/work-inventory.md` carries 7d, the second leg's
 dispositions, these gate results and the named `label` premise correction, committed with this
 line;** `git log -1 --format='%h %s' -- docs/work-inventory.md` names it. ⏳ **Next is the deploy at
-item 2, which is the operator's to time and the only thing that makes any of this real.** Every query below is one file,
+item 2, which is the operator's to time and the only thing that makes any of this real.** ⚠️ **It
+also waits on a gate that is not the operator's.** Session 01 deploys only from a clean
+`git status --porcelain` against its `9264fdc5` baseline, by its own report. Measured after
+`0309161c`, the tree carries four dirty shipped paths, none of them D548's:
+`frontend/src/lib/colors.ts`, `frontend/src/theme/theme.ts`, `src/booksmart/options/engine.py` and
+`src/booksmart/options/expiration_ledger.py`. The last two are the uncommitted green for `a6533120`,
+so that gate cannot pass before mech-calendar step 7 goes green. 01 announces to every session
+before any build. Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
