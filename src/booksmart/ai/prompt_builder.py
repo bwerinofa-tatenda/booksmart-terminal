@@ -1781,6 +1781,8 @@ Be specific about what data supports your conclusion.
             zero_gamma_str = self._format_zero_gamma(
                 options.get("zero_gamma"), options.get("zero_gamma_status")
             )
+            oi_coverage = options.get("oi_coverage", 0)
+            oi_coverage_str = f"{oi_coverage:.0%}" if oi_coverage is not None else "n/a"
             body = (
                 f"- Total GEX: {options.get('total_gex', 0):,.0f} "
                 f"(gross {options.get('gross_gex', 0):,.0f})\n"
@@ -1793,7 +1795,7 @@ Be specific about what data supports your conclusion.
                 f"(call vol {options.get('total_call_volume', 0)} / "
                 f"put vol {options.get('total_put_volume', 0)})\n"
                 f"- Spot: ${options.get('spot_price', 0):.2f}\n"
-                f"- OI Coverage: {options.get('oi_coverage', 0):.0%}\n"
+                f"- OI Coverage: {oi_coverage_str}\n"
                 f"- GEX Basis: {options.get('gex_basis', 'oi')}"
             )
             # 0DTE sub-block (D12): same-day dealer positioning, leaned ~60/40 over

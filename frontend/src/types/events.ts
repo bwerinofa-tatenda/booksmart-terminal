@@ -434,7 +434,7 @@ export interface OptionsLadderEvent {
   instrument: string;
   spot: number;
   basis: number;
-  oi_coverage: number;
+  oi_coverage: number | null;
   gex_basis: string;
   /** nested object — `LadderBuckets` via `parseLadderBuckets`. */
   buckets: unknown;

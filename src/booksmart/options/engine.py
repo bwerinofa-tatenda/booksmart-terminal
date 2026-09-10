@@ -443,7 +443,7 @@ class OptionsEngine:
                 "total_call_volume": 0,
                 "total_put_volume": 0,
                 "total_gex_oi": 0.0,
-                "oi_coverage": 0.0,
+                "oi_coverage": None,
                 "gex_basis": "oi",  # nominal — no quotes to weight
                 "gex_ladder": {"basis": "oi", "above": [], "below": []},
                 "top_5_gex": [],
@@ -580,7 +580,7 @@ class OptionsEngine:
                 put_wall_gex = abs(agg)
                 put_wall_strike = strike
 
-        oi_coverage = oi_weight_total / all_weight_total if all_weight_total > 0 else 0.0
+        oi_coverage = oi_weight_total / all_weight_total if all_weight_total > 0 else None
         gex_ladder = self._build_gex_ladder(
             spot, net_gex_by_strike_oi, call_gex_by_strike, put_gex_by_strike
         )
@@ -999,7 +999,7 @@ class OptionsEngine:
             "zero_gamma_score": round(zero_gamma_score, 6),
             "pc_trend_score": round(pc_trend_score, 6),
             "oi_shift_score": round(oi_shift_score, 4),
-            "oi_coverage": round(oi_coverage, 4),
+            "oi_coverage": round(oi_coverage, 4) if oi_coverage is not None else None,
             "gex_basis": gex_basis,
             "call_wall_strike": call_wall,
             "put_wall_strike": put_wall,
