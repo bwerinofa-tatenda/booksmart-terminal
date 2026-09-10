@@ -388,11 +388,12 @@ def _ctx_quote(
     volume: int = 0,
     open_interest: int = 0,
     gex_vol: float = 0.0,
+    is_call: bool = True,
 ) -> LedgerQuote:
     return LedgerQuote(
         expiration=expiration,
         root=root,
-        is_call=True,
+        is_call=is_call,
         strike=2650.0,
         gamma=0.01,
         open_interest=open_interest,
@@ -600,3 +601,28 @@ def test_the_front_numerator_sums_every_block_that_shares_the_expiration() -> No
     assert derived.front is not None
     assert derived.front.volume_ratio == pytest.approx(3.0)
     assert derived.front.abs_gex_vol_ratio == pytest.approx(3.0)
+
+
+@pytest.mark.small
+def test_the_front_gamma_numerator_sums_magnitudes_not_signed_exposure() -> None:
+    """strike_gex negates a put, so a two-sided block nets toward zero.
+
+    The pool it divides is already absolute, and the ratio reads quiet on the
+    busiest day of the month rather than loud. The repository's own abs() is
+    pinned on the denominator; this is the same guard on the numerator.
+    """
+    ledger = _front_ledger(
+        volume=200,
+        gex_vol=200.0,
+        extra=(
+            _ctx_quote(
+                SETTLE, "OG", volume=100, open_interest=500, gex_vol=-100.0, is_call=False
+            ),
+        ),
+    )
+    derived = derive_front_context(ledger, baseline=_pool([100] * 12), now=DERIVED_NOW)
+
+    assert derived.front is not None
+    # 200 + 100 absolute, against 200 - 100 signed, over a pool median of 100.
+    assert derived.front.abs_gex_vol_ratio == pytest.approx(3.0)
+    assert derived.front.volume_ratio == pytest.approx(3.0)
