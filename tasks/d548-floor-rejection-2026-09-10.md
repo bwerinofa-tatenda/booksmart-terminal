@@ -430,6 +430,16 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
   their authorisation each time, and `codex exec` returned to needing a request when the council
   it was granted for closed, so neither is mine to launch. Either they authorise a second leg,
   or the one-legged review stands with the deviation on the record where it now is.
+  ⛔ **AND A PEER SESSION WITH CAPACITY IS NOT A ROUTE AROUND THAT. Offered 2026-09-10 and
+  declined, recorded here so a cold reader does not take it later.** `booksmart-terminal-5c`
+  offered to run a second leg from its own session once its step 5 lands, and was careful to
+  say it would not pre-empt the operator. **The constraint was never capacity.** The
+  authorisation is the operator's to give, so asking a peer to launch what I am not authorised
+  to launch is the same act carrying a different session's name, and a peer cannot grant what
+  the operator has reserved. Declined on that ground rather than on availability. If the
+  operator authorises a second leg, they also decide which session runs it. Read the 3:44 AM
+  Codex reset in NEXT item 0 the same way: it says when a limit lifts, not when a permission
+  does.
 
 ---
 
