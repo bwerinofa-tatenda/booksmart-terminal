@@ -256,6 +256,40 @@ async def test_enforce_blocked_returns_none_records_gated_no_event(bd_session):
     assert json.loads(rows[0].decision_json)["primary_reason"] == "H2_NO_LIVE_PRICE"
 
 
+async def test_enforce_gates_a_floored_ladder_through_the_real_adapter(bd_session):
+    """The value area this once carried, kept on purpose: VAL 3 ticks under the
+    3372.5 entry gives a 5-tick GC stop against a 30-tick minimum-T1 floor.
+
+    Pins the ADAPTER, which the predicate tests cannot reach. min_t1_ticks
+    defaults to 0 and _decide_emission_safely swallows every exception, so an
+    orchestrator that stopped passing the product's real floor would gate
+    nothing and say nothing (D548).
+    """
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={
+            "delta": {"last_price": 3373.0},
+            "volume_profile": {"value_area_high": 3374.0, "value_area_low": 3372.2},
+        },
+    )
+    published: list[SignalGenerated] = []
+    orch.event_bus.subscribe(SignalGenerated, published.append)
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
+
+    assert signal is None
+    assert published == []
+
+    rows = await _attempt_rows(bd_session)
+    assert len(rows) == 1
+    assert rows[0].outcome == "GATED"
+    assert rows[0].failed_gate == "H4_RISK_UNDER_MIN_T1"
+    # D545: the geometry that was rejected survives only here, on the snapshot.
+    persisted = json.loads(rows[0].decision_json)["inputs"]
+    assert persisted["entry"] == 3372.5
+    assert persisted["stop"] == 3372.0
+
+
 async def test_enforce_emit_uses_code_owned_tier(bd_session):
     """Enforce + clean emit: the signal emits with confidence == decision.final_tier
     and confidence_explicit True (the code owns the tier)."""

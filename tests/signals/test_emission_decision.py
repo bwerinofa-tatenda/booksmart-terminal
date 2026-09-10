@@ -376,6 +376,48 @@ def test_h4_passes_when_risk_is_exactly_the_floor():
     assert d.gates["H4"] == "PASS"
 
 
+def test_h4_rejects_a_floored_short_ladder_too():
+    """Signal 506 mirrored. The floor is a distance, so it binds both ways.
+
+    Written because the risk is an ``abs()`` and nothing else took the SHORT
+    arm: dropping that ``abs`` makes every SHORT read as a sub-tick stop, which
+    fails H4 for the wrong reason, and the gate looks fine from the LONG side.
+    """
+    d = _d(
+        _inp(
+            sig_type="SHORT",
+            entry=4462.1,
+            stop=4462.4,
+            targets=[4459.1, 4458.8, 4458.5],
+            live_price=4462.1,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "FAIL"
+    assert d.primary_reason == "H4_RISK_UNDER_MIN_T1"
+
+
+def test_h4_passes_a_short_whose_stop_clears_the_floor():
+    """The positive control for the arm above: a 50-tick SHORT stop still emits.
+
+    Without it, a gate that fired on every SHORT would satisfy the failing arm
+    and nothing would say the floor had stopped discriminating.
+    """
+    d = _d(
+        _inp(
+            sig_type="SHORT",
+            entry=4462.1,
+            stop=4467.1,
+            targets=[4457.1, 4452.1, 4447.1],
+            live_price=4462.1,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "PASS"
+
+
 def test_h4_floor_is_inert_when_the_product_declares_no_minimum():
     """The identical 3-tick stop passes once min_t1_ticks is left at its default.
 
