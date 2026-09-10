@@ -6,13 +6,12 @@
   Nothing is applied yet.
 - **LAST UPDATED:** 2026-09-10 (session 2d38f8b0).
 - **DONE:**
-  - Resource 1, ui-skills (MCP server and CLI), analysed. Recorded in this file's first commit.
-  - Resource 2, the "Voltagent Inspired" DESIGN.md, analysed. Recorded in this file's first commit.
-- **NEXT:** resource 3, the last one. The operator described it as a list whose entries link to
-  further resources, but the message carried no link or text, so get that first. Then triage the
-  entries by title and description, deep-read only the ones that fit this stack and workflow, and
-  add a section below as each is read. After resource 3, walk the candidate additions table with
-  the operator and apply the rows they take in one pass, one commit per row.
+  - Resource 1, ui-skills (MCP server and CLI), analysed. Recorded in `f56382e7`.
+  - Resource 2, the "Voltagent Inspired" DESIGN.md, analysed. Recorded in `f56382e7`.
+  - Resource 3, a post listing five UI sources, analysed, which closes the list. Recorded in the
+    commit that adds its section.
+- **NEXT:** walk the candidate additions table with the operator, who takes or drops each row.
+  Then apply the taken rows in the order written under the table, one commit per row.
 - **DECIDED:**
   - The operator said on 2026-09-10 that resource 3 is the last, so the list closes after it, and
     asked for a token-efficient approach because it may be long.
@@ -125,13 +124,71 @@ records on 2026-08-26 for the Dockerfile path list: transcribing is the defect, 
 happens to be wrong. So a DESIGN.md here is either generated from `tokens.css` by a script that
 fails on drift, or it names tokens and roles without carrying values.
 
+## Resource 3: a post listing five UI sources
+
+Source: <https://x.com/EXM7777/status/2092250905655812121>, read through
+<https://api.fxtwitter.com/EXM7777/status/2092250905655812121> because x.com answers a fetch with
+HTTP 402. The post's method: collect components other people built, give the agent the link, and
+let it fetch the code and fit it into your own frontend foundation.
+
+Measured 2026-09-10:
+
+| Source | What it is | Stack it assumes | Licence |
+| --- | --- | --- | --- |
+| <https://www.beautifului.dev/> | 21+ primitives for AI agent interfaces: thinking states, streaming text, tool chips, approvals | Not stated on the home page, and `/llms.txt` returns 404 | MIT, per its footer |
+| <https://beui.dev/> | 116+ animated components and blocks | React 19, Tailwind 4, Motion, installed through the shadcn registry | MIT, plus a paid Pro tier |
+| <https://www.rareui.com/> | 19+ decorative animated components (a fluid orb, gravity letters) | Its `package.json` on GitHub: Next 16, React 19.2, Tailwind 4, `motion` 12, Radix Slot | MIT (`swamimalode07/rare-ui`) |
+| <https://transitions.dev/> | 32 CSS transitions and a motion-token scale, shipped as agent skills | Plain CSS under `t-*` selectors, no framework, and a `prefers-reduced-motion` guard in every snippet, per [its skill file](https://github.com/Jakubantalik/transitions.dev/blob/HEAD/skills/transitions-dev/SKILL.md) | No licence file. Its terms allow use in commercial projects and forbid republishing the collection or a substantial part of it |
+| <https://ui.shadcn.com/> | The registry the two animated libraries install through | Tailwind, with oklch theme variables named by role (`--background`, `--card` with `--card-foreground`, `--muted`, `--border`, `--ring`, `--chart-1` to `--chart-5`, and a `--radius` scale) | Not stated on the pages read |
+
+Our side:
+
+- The frontend is plain CSS with no Tailwind and no animation library (`frontend/package.json`), so
+  nothing from beUI, Rare UI, or shadcn drops in. Each piece would be ported by hand.
+- Motion is deliberately small. `@keyframes`, `animation:`, `transition:` and
+  `prefers-reduced-motion` match 14 lines across 4 CSS files. The sprint plan allows a LIVE pulse
+  dot that honours reduced motion and one-shot highlights (a 1 s cell fade, a 1.2 s ring), and rules
+  out animation on the price tiles and the status dot (`docs/frontend-v2-sprint-plan.md:273`,
+  `:339`, `:500`, `:503`, `:550`).
+
+What does not transfer:
+
+- **The drop-in method as written.** It works when your stack matches the source's. Matching it
+  here means moving 25 CSS files and the token system onto Tailwind 4, Motion and shadcn, to import
+  components whose showpiece motion the plan rules out on a trading screen. Row 8.
+- **The decorative components,** such as tilt cards, orbs, and dynamic islands.
+
+What transfers:
+
+1. **A motion scale beside the type and radius scales.** transitions.dev names durations by usage,
+   such as `--duration-quick` at 150 ms for a modal close and `--duration-slow` at 400 ms for a panel
+   open, and maps an existing value to a token by what the motion does rather than by the nearest
+   number. Folded into row 2.
+2. **A read-only motion review.** transitions.dev's [`transitions-polish` skill](https://github.com/Jakubantalik/transitions.dev/blob/HEAD/skills/transitions-polish/SKILL.md) (142 lines) checks existing
+   motion against that scale. With 14 matching lines there is little to review today. Row 7, and
+   under the terms any copy stays in user scope, never in a tracked repo.
+3. **Every surface token paired with its text token,** as shadcn pairs `--card` with
+   `--card-foreground`. Our tokens are already named by role, so this is a rule for row 3's
+   contract, not a rename.
+4. **An index of components that an agent can read,** like shadcn's registry JSON and beUI's
+   `/llms.txt`. Ours would list our own shared components and the tokens each one uses. Folded into
+   row 3.
+5. **Visual reference.** Beautiful UI's thinking and streaming states are relevant to Tower's AI
+   brief surfaces as something to look at, not code to import.
+
 ## Candidate additions (applied once, at the end)
 
-| # | From | Addition | Kind | Decided by |
-| --- | --- | --- | --- | --- |
-| 1 | R1 | Copy `improve-ui`, `fixing-accessibility` and `fixing-motion-performance` into `~/.claude/skills/`, pinned to a commit | Tooling | Operator |
-| 2 | R2 | Type-role and radius tokens in `tokens.css`, with the CSS moved onto them. Best folded into the redesign, which sets the scale anyway | Frontend code | Operator sets the scale values; the migration is a coding call |
-| 3 | R2 | An agent-facing design contract in the DESIGN.md shape (token roles, component recipes, Do's and Don'ts), generated from `tokens.css` and linked from `AGENTS.md` | Doc plus script | Operator |
-| 4 | R2 | A trading-specific Do's and Don'ts list, for example green and red mean direction and nothing else | Doc | Operator, on wording |
-| 5 | R2 | A pre-commit gate refusing raw colour literals and off-scale `font-size` or `border-radius` values in added CSS lines, forward-only like `scripts/comment_budget.py` | Script plus hook | Coding call, after row 2 |
-| 6 | R2 | Remove the palette copy in `frontend/src/lib/colors.ts` fallbacks, or derive it | Frontend code | Coding call |
+| # | From | Addition | Kind | Decided by | Recommendation |
+| --- | --- | --- | --- | --- | --- |
+| 1 | R1 | Copy `improve-ui`, `fixing-accessibility` and `fixing-motion-performance` into `~/.claude/skills/`, pinned to a commit | Tooling | Operator | Take the first two. Skip `fixing-motion-performance` while motion stays this small |
+| 2 | R2, R3 | Type-role, radius and motion tokens in `tokens.css`, with the CSS moved onto them | Frontend code | Operator sets the values; the migration is a coding call | Take. It needs a scale first, and plan §3.2's five type roles are the ready starting point |
+| 3 | R2, R3 | An agent-facing design contract in the DESIGN.md shape: token roles, paired text tokens, a component index with recipes, linked from `AGENTS.md`. It names tokens and carries no values | Doc | Operator | Take. Carrying no values removes the transcription hazard, so no generator script is needed |
+| 4 | R2 | A trading-specific Do's and Don'ts list, for example green and red mean direction and nothing else, inside row 3's document | Doc | Operator, on wording | Take |
+| 5 | R2, R3 | A pre-commit gate refusing raw colour literals and off-scale `font-size`, `border-radius` or duration values in added CSS lines, forward-only like `scripts/comment_budget.py` | Script plus hook | Coding call | Take, after row 2 |
+| 6 | R2 | Remove the palette copy in `frontend/src/lib/colors.ts` fallbacks, or derive it | Frontend code | Coding call | Take, after checking what the fallbacks serve (tests, first paint) |
+| 7 | R3 | Copy transitions.dev's `transitions-polish` skill into `~/.claude/skills/`, pinned, user scope only | Tooling | Operator | Skip for now. Revisit if the redesign adds motion |
+| 8 | R3 | Adopt Tailwind 4, Motion and shadcn so these libraries drop in | Frontend stack | Operator | Do not take. Use the sites as reference and port a piece to plain CSS on our tokens when a design calls for it |
+
+Order if taken: rows 1 and 7 (tooling), then 6, then 2, then 3 with 4, then 5. Rows 2, 5, and 6
+touch `frontend/src` or its hook, so the peer hold under OPEN is checked first. Frontend changes
+reach users only through `scripts/deploy.ps1`.
