@@ -959,6 +959,93 @@ def test_header_only_frame_carries_the_sampler_band_too() -> None:
     )
 
 
+# D557 C3: the product's price quantum, through the same three pack calls the
+# three arms above cover, plus the scale_ref window, which carries a fourth copy
+# of the band formula. Q = 4 and row_count = 512, so the band is 2,048 ticks.
+
+
+def test_the_price_quantum_reaches_the_live_frame() -> None:
+    """A sampler quantised at 4 that emits 1 describes a band a quarter of the
+    one it selected, and the client lays its rows out from that field."""
+    book = _StubBook(
+        [(20_000.0, "BUY", 5), (20_500.0, "BUY", 7)],
+        bbo=_BBO(19_999.0, 20_001.0),
+    )
+    sampler = _sampler(book, row_count=512, price_per_row=4)
+
+    column = decode_column(sampler.sample(0))
+
+    assert column.price_per_row == 4, (
+        f"the frame must declare the quantum the sampler was built at, got "
+        f"{column.price_per_row}"
+    )
+    assert column.base_tick == 18_976, (
+        f"base_tick is the mid 20000 snapped to the row grid less 256 rows of 4 "
+        f"ticks, got {column.base_tick}"
+    )
+    assert column.levels == {(0, 20_000): 5, (0, 20_500): 7}, (
+        f"20500 is 500 ticks out, inside a 2048-tick band and outside a 512-tick "
+        f"one, got {column.levels}"
+    )
+    assert column.dropped == 0, f"nothing is out of band here, got {column.dropped}"
+
+
+def test_rolled_up_frames_carry_the_quantum_too() -> None:
+    """``_pack_tier`` has its own ``encode_column``, so a sampler quantised at 4
+    archived live frames at 4 and every tier above at 1. Two tiers, because
+    tier 1 rolls up tier 0."""
+    book = _StubBook([(20_000.0, "BUY", 4)], bbo=_BBO(20_000.0, 20_000.0))
+    emissions = _emitted(_sampler(book, row_count=512, price_per_row=4), [0, 1, 2, 3])
+
+    for tier in (0, 1):
+        frames = _by_tier(emissions, tier)
+        assert frames, f"tier {tier} never closed, so this arm asserts nothing"
+        for column, ts in frames:
+            assert column.price_per_row == 4, (
+                f"tier {tier} frame at ts {ts} declares a quantum of "
+                f"{column.price_per_row}, the sampler was built at 4"
+            )
+
+
+def test_the_header_only_frame_carries_the_quantum_too() -> None:
+    """DQ4 clears the client ring on a quantum change, so a no-mid bucket
+    emitting a legacy zero while live frames emit 4 would clear it on every
+    quiet bucket, discarding history nothing was wrong with."""
+    sampler = _sampler(_StubBook([]), row_count=512, price_per_row=4)
+
+    column = decode_column(sampler.sample(0))
+
+    assert column.flags & FLAG_NO_MID, "an empty book with no bbo has no mid"
+    assert column.price_per_row == 4, (
+        f"the header-only frame declares the sampler's quantum, got "
+        f"{column.price_per_row}"
+    )
+
+
+def test_the_scale_ref_window_covers_the_row_space_band() -> None:
+    """A-D11's window keeps its own copy of the band, in TICK space, so above
+    quantum 1 it is a quarter of the band the frame carries. A level the frame
+    holds whose size never reaches its own reference renders against a p99 drawn
+    from a different set of levels, which is the D555 washout one layer down.
+
+    The BOUNDS move and the POPULATION must not: the pool stays one entry per
+    tick, because a p99 over per-tick sizes is the premise DQ2's MAX rests on.
+    """
+    book = _StubBook(
+        [(20_000.0, "BUY", 10), (20_500.0, "BUY", 900)],
+        bbo=_BBO(19_999.0, 20_001.0),
+    )
+    sampler = _sampler(book, row_count=512, price_per_row=4)
+
+    column = decode_column(sampler.sample(0))
+
+    assert (0, 20_500) in column.levels, "the frame carries it, so scale_ref must see it"
+    assert column.scale_ref == 900, (
+        f"the p99 over both in-band sizes is 900; {column.scale_ref} is the p99 "
+        "over the 512 ticks around the mid, which is a quarter of this band"
+    )
+
+
 @pytest.mark.parametrize(
     ("state", "bit"),
     [(SeedState.SEEDED, 0), (SeedState.UNCONFIRMED, FLAG_UNCONFIRMED),

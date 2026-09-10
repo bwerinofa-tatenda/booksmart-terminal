@@ -9,6 +9,9 @@ the attribute. They do NOT reach the production wiring, which this file once
 claimed they did: ``_column`` passes the width to ``encode_column`` itself. The
 wiring is pinned in ``test_store_wiring`` and ``test_sampler``, one arm per pack
 call.
+
+Since D557 the band is two spec fields rather than one, so its reach is
+``heatmap_band_rows`` times ``heatmap_price_per_row`` ticks and both are here.
 """
 
 from dataclasses import replace
@@ -21,16 +24,19 @@ from booksmart.products.nq import NQ
 
 MID_TICK = 500_000
 FAR_TICK = MID_TICK + 900
+#: 3,001 and not 3,000, so a row's low edge is not also the level's own tick.
+NQ_FAR_TICK = MID_TICK + 3001
 
 
-def _column(spec: ProductSpec) -> DecodedColumn:
-    """One bid 900 ticks above the mid, packed at the product's own band."""
+def _column(spec: ProductSpec, level_tick: int = FAR_TICK) -> DecodedColumn:
+    """One bid above the mid, packed at the product's own band: rows and quantum."""
     return decode_column(
         encode_column(
             epoch_ms=1_800_000_000_000,
             mid_tick=MID_TICK,
-            levels=[(0, FAR_TICK, 10)],
+            levels=[(0, level_tick, 10)],
             row_count=spec.heatmap_band_rows,
+            price_per_row=spec.heatmap_price_per_row,
         )
     )
 
@@ -80,3 +86,32 @@ def test_a_product_left_at_the_base_default_still_drops_the_far_level():
     assert column.row_count == 1024
     assert column.dropped == 1
     assert column.levels == {}
+
+
+def test_the_nasdaq_row_spans_four_ticks():
+    """D557 D1, and the whole of what W6 step 2 buys. NQ's tick is 0.25 index
+    points, so 2,048 one-tick rows reach 1.73% of price; four ticks per row
+    reach four times that at the same row count and the same bytes on the wire.
+    """
+    column = _column(NQ, NQ_FAR_TICK)
+
+    assert column.price_per_row == 4
+    assert column.dropped == 0, "3,001 ticks out is inside 2,048 four-tick rows"
+    # The key is the ROW's low edge, so a level resting on 3,001 reports at
+    # 3,000 and the tick it sat on is not recoverable above quantum 1 (D557).
+    assert column.levels == {(0, NQ_FAR_TICK - 1): 10}
+
+
+def test_the_quantum_is_per_product_like_the_width():
+    """The control. Only NQ carries an override, so taking that one away is what
+    separates a product asking for four ticks from a producer quantising the lot.
+    """
+    unquantised = replace(NQ, heatmap_price_per_row=ProductSpec.heatmap_price_per_row)
+
+    assert _column(GC).price_per_row == 1
+    assert _column(ES).price_per_row == 1
+
+    column = _column(unquantised, NQ_FAR_TICK)
+
+    assert column.price_per_row == 1
+    assert column.dropped == 1, "3,001 ticks out is outside 2,048 one-tick rows"

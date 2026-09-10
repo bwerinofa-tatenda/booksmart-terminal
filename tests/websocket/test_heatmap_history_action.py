@@ -32,6 +32,7 @@ from booksmart.heatmap.repository import (
 )
 from booksmart.heatmap.sampler import TIER_SECONDS
 from booksmart.products.gc import GC
+from booksmart.products.nq import NQ
 from booksmart.websocket import auth as ws_auth
 from booksmart.websocket.history_api import BadRequestError
 from booksmart.websocket.server import WebSocketServer
@@ -424,6 +425,11 @@ async def test_tick_size_and_row_count_are_in_the_reply() -> None:
         _make_server(repo), instrument="NQZ6", from_ms=0, to_ms=10_000
     )
     assert nq_reply["tick_size"] == pytest.approx(0.25)
+    # DQ6, and NQ is the only product whose quantum is above 1, so this is the
+    # one place the pair can disagree. The GC assertion above stays numerically
+    # true whichever field feeds band_ticks, so it pins nothing on its own.
+    assert nq_reply["row_count"] == NQ.heatmap_band_rows
+    assert nq_reply["band_ticks"] == NQ.heatmap_band_rows * NQ.heatmap_price_per_row
 
 
 def test_main_hands_the_server_the_heatmap_repository() -> None:

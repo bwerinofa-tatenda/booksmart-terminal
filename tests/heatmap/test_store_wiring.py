@@ -70,6 +70,8 @@ def _product_spec():
         # Neither the codec default 1024, which is also the double's, nor the
         # 2048 all three products ship: either is vacuous (W5 M6, D553).
         heatmap_band_rows=1536,
+        # 3 for the same reason: not the default 1, and not NQ's 4 (D557).
+        heatmap_price_per_row=3,
     )
 
 
@@ -230,12 +232,14 @@ class _SamplerDouble:
         row_count=1024,
         interval_ms=1000,
         *,
+        price_per_row=1,
         extra_flags=None,
         on_missed_observation=None,
     ) -> None:
         self.order_book = order_book
         self.tick_size = tick_size
         self.row_count = row_count
+        self.price_per_row = price_per_row
         self.interval_ms = interval_ms
         self.extra_flags = extra_flags
         self.on_missed_observation = on_missed_observation
@@ -308,6 +312,14 @@ async def test_started_sampler_runs_and_carries_both_of_its_live_arguments(
     # stores every GC frame at half the band and says so nowhere.
     assert built.row_count == spec.heatmap_band_rows
     assert built.emit is not None, "run() was never given the emit callable"
+
+    # D557's second half of the band, and this line is why it is asserted here
+    # rather than only through a frame: the grep that found section C's sites
+    # was for `encode_column`, which does not return this constructor call.
+    assert built.price_per_row == spec.heatmap_price_per_row, (
+        f"the sampler was built at quantum {built.price_per_row}, the product "
+        f"asks for {spec.heatmap_price_per_row}"
+    )
 
     assert len(rows) == 1, "the sampler ran but no row reached the writer"
     # Resolved per frame from the provider, NOT product_spec.root_symbol, which
@@ -1295,3 +1307,36 @@ def test_the_stored_band_is_each_frames_own_width() -> None:
     ]
     # The two disagree, which is what the arm above cannot do at one width.
     assert rows[0][1]["band_ticks"] != rows[1][1]["band_ticks"]
+
+
+def test_the_stored_band_counts_ticks_and_not_rows() -> None:
+    """DQ6. The column is named ``band_ticks`` and since D557 a row is not a tick.
+
+    Both frames declare the same ``row_count``, so the width cannot separate
+    them and the arm above passes with the quantum ignored. What differs is how
+    many ticks the band spans, which is what A5's reader lays a price axis from.
+    """
+    from booksmart import main
+
+    rows: list[tuple[str, dict]] = []
+    writer = SimpleNamespace(add=lambda table, row: rows.append((table, row)))
+
+    one_tick_rows = encode_column(
+        epoch_ms=0, mid_tick=20_000, levels=[(0, 20_000, 7)], row_count=1024
+    )
+    four_tick_rows = encode_column(
+        epoch_ms=0,
+        mid_tick=20_000,
+        levels=[(0, 20_000, 7)],
+        row_count=1024,
+        price_per_row=4,
+    )
+
+    emit = main._heatmap_emit(writer, "GCZ6")
+    emit(one_tick_rows, 1_700_000_000_000, 0)
+    emit(four_tick_rows, 1_700_000_001_000, 0)
+
+    stored = [row["band_ticks"] for _, row in rows]
+    assert stored == [1024, 4096], (
+        f"band_ticks is row_count times the frame's own quantum, got {stored}"
+    )
