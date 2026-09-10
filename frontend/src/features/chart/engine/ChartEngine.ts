@@ -1357,12 +1357,18 @@ export class ChartEngine {
     // covers the map as thoroughly as a candle body does.
     if (!this.priceHidden) {
       if (this.chartType === 'candles') {
-        const bw = Math.max(2, ((W - gut) / slots) * 0.62);
+        const bw = Math.max(2, slotW * 0.62);
         // D555 option A. The heatmap behind this is opaque, and candle ink against
         // the thermal ramp measures under 3:1 at six of its seven stops, worst pair
         // 1.02:1. Casing the layer in the ground colour puts a stroke of KNOWN
         // contrast on the candle's own inner edge, 5.20:1 or better, so the shape
         // reads whatever the ramp is doing behind it.
+        // The casing needs a slot wider than the ink it paints, and under a 3 px
+        // pitch it has neither: `bw` floors at 2, so the outline's painted band is
+        // bw + 2 against the slot and lands in the NEIGHBOUR's fill, while pass 1's
+        // 3 px halos merge into the ground slab option B was rejected for. Off is
+        // the correct behaviour there, and degrades to the pre-D555 layer.
+        const cased = slotW >= 3;
         const geom = vb.map((b, i) => {
           const y1 = px2y(Math.max(b.open, b.close));
           return {
@@ -1376,14 +1382,16 @@ export class ChartEngine {
         });
         // Every casing is the same colour, so the wicks' cases are one batched path
         // for the pane rather than one stroke per bar.
-        x.strokeStyle = C.bg;
-        x.lineWidth = 3;
-        x.beginPath();
-        geom.forEach((g) => {
-          x.moveTo(g.X, g.yHigh);
-          x.lineTo(g.X, g.yLow);
-        });
-        x.stroke();
+        if (cased) {
+          x.strokeStyle = C.bg;
+          x.lineWidth = 3;
+          x.beginPath();
+          geom.forEach((g) => {
+            x.moveTo(g.X, g.yHigh);
+            x.lineTo(g.X, g.yLow);
+          });
+          x.stroke();
+        }
         geom.forEach((g) => {
           x.strokeStyle = g.col;
           x.lineWidth = 1;
@@ -1398,11 +1406,13 @@ export class ChartEngine {
         // the body, and offset half a line width OUTWARD: stroked on the body's own
         // rect the line straddles the edge, which eats half of a doji, whose body
         // clamps to 1.2 px.
-        x.strokeStyle = C.bg;
-        x.lineWidth = 1;
-        geom.forEach((g) => {
-          x.strokeRect(g.X - bw / 2 - 0.5, g.y1 - 0.5, bw + 1, g.h + 1);
-        });
+        if (cased) {
+          x.strokeStyle = C.bg;
+          x.lineWidth = 1;
+          geom.forEach((g) => {
+            x.strokeRect(g.X - bw / 2 - 0.5, g.y1 - 0.5, bw + 1, g.h + 1);
+          });
+        }
       } else {
         x.beginPath();
         vb.forEach((b, i) => {
