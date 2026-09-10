@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, insert, select
@@ -14,6 +14,7 @@ from ..core.booksmart_data_models import (
     OptionsSnapshotModel,
     OptionsStrikeDataModel,
 )
+from .expiration_ledger import BaselineSession
 from .gex import strike_gex
 
 if TYPE_CHECKING:
@@ -259,6 +260,77 @@ class OptionsRepository:
             out[symbol] = (opt_type or "?", float(oi))
         return out
 
+    async def get_front_volume_baseline(
+        self,
+        symbol: str,
+        reference_time: datetime,
+        front_dte: int,
+        *,
+        lookback_days: int = 90,
+        limit: int = 20,
+        min_strike_rows: int = 20,
+    ) -> list[BaselineSession]:
+        """Prior sessions whose front expiration sat the same number of days out.
+
+        One snapshot per session day, the one taken nearest ``reference_time``'s
+        time of day, so a pool is comparable intraday rather than mixing an open
+        against a close.
+
+        Args:
+            symbol: The underlying, matched against the snapshot's own column.
+            reference_time: Today's instant. Nothing after it is admitted.
+            front_dte: Calendar days from a session to its front expiration.
+            min_strike_rows: Below this a session's front block is a stub.
+
+        Returns:
+            Newest-first sessions, or [] when the store is unavailable.
+        """
+        if not bd_ready():
+            bd_degraded("get_front_volume_baseline")
+            return []
+        cutoff = reference_time - timedelta(days=lookback_days)
+        async with get_bd_session() as session:
+            snapshots = (
+                await session.execute(
+                    select(OptionsSnapshotModel.id, OptionsSnapshotModel.fetched_at)
+                    .where(
+                        OptionsSnapshotModel.symbol == symbol,
+                        OptionsSnapshotModel.fetched_at >= cutoff,
+                        OptionsSnapshotModel.fetched_at <= reference_time,
+                    )
+                    .order_by(OptionsSnapshotModel.fetched_at.desc())
+                )
+            ).all()
+            chosen = _one_snapshot_per_session_day(snapshots, reference_time)
+            if not chosen:
+                return []
+            groups = (
+                await session.execute(
+                    select(
+                        OptionsStrikeDataModel.snapshot_id,
+                        OptionsStrikeDataModel.expiration,
+                        func.count(),
+                        func.sum(OptionsStrikeDataModel.volume),
+                        func.sum(func.abs(func.coalesce(OptionsStrikeDataModel.gex_vol, 0.0))),
+                    )
+                    .where(
+                        OptionsStrikeDataModel.snapshot_id.in_(list(chosen)),
+                        OptionsStrikeDataModel.fetched_at >= cutoff,
+                    )
+                    .group_by(
+                        OptionsStrikeDataModel.snapshot_id,
+                        OptionsStrikeDataModel.expiration,
+                    )
+                )
+            ).all()
+        return _front_baselines(
+            chosen,
+            groups,
+            front_dte=front_dte,
+            min_strike_rows=min_strike_rows,
+            limit=limit,
+        )
+
     async def get_strikes_by_snapshot(self, snapshot_id: int) -> list[dict]:
         """Get all strike data for a specific snapshot."""
         if not bd_ready():
@@ -297,3 +369,82 @@ class OptionsRepository:
                 }
                 for r in results
             ]
+
+
+def _seconds_of_day(value: datetime) -> int:
+    return value.hour * 3600 + value.minute * 60 + value.second
+
+
+def _one_snapshot_per_session_day(
+    rows, reference_time: datetime
+) -> dict[int, datetime]:
+    """Pick one snapshot per session day, nearest ``reference_time``'s clock time.
+
+    SQLite returns a naive datetime for a timezone-aware column while Postgres
+    returns an aware one, so the two sides are compared as seconds of day rather
+    than as instants.
+    """
+    target = _seconds_of_day(reference_time)
+    best: dict[date, tuple[int, int, datetime]] = {}
+    for snapshot_id, fetched_at in rows:
+        if fetched_at is None:
+            continue
+        day = fetched_at.date()
+        distance = abs(_seconds_of_day(fetched_at) - target)
+        if day not in best or distance < best[day][0]:
+            best[day] = (distance, snapshot_id, fetched_at)
+    return {snapshot_id: fetched_at for _, snapshot_id, fetched_at in best.values()}
+
+
+def _front_baselines(
+    chosen: dict[int, datetime],
+    groups,
+    *,
+    front_dte: int,
+    min_strike_rows: int,
+    limit: int,
+) -> list[BaselineSession]:
+    """Reduce per-expiration group rows to one comparable session each.
+
+    Every group whose date equals the front date is summed, not just the first,
+    because a weekly root landing on the monthly's day is part of that day's
+    front block and the live numerator counts it the same way.
+    """
+    per_session: dict[int, dict[date, list[float]]] = {}
+    for snapshot_id, expiration, strike_rows, volume, abs_gex in groups:
+        day = _expiration_day(expiration)
+        if day is None or day < chosen[snapshot_id].date():
+            continue
+        totals = per_session.setdefault(snapshot_id, {}).setdefault(day, [0.0, 0.0, 0.0])
+        totals[0] += strike_rows or 0
+        totals[1] += volume or 0
+        totals[2] += abs_gex or 0.0
+
+    sessions: list[BaselineSession] = []
+    for snapshot_id, by_day in per_session.items():
+        front_day = min(by_day)
+        strike_rows, volume, abs_gex = by_day[front_day]
+        session_day = chosen[snapshot_id].date()
+        if strike_rows < min_strike_rows or volume <= 0:
+            continue
+        if (front_day - session_day).days != front_dte:
+            continue
+        sessions.append(
+            BaselineSession(
+                session_day=session_day,
+                front_volume=int(volume),
+                front_abs_gex_vol=float(abs_gex),
+            )
+        )
+    sessions.sort(key=lambda s: s.session_day, reverse=True)
+    return sessions[:limit]
+
+
+def _expiration_day(expiration: str | None) -> date | None:
+    """The strike row stores an ISO string, so the date is its first ten chars."""
+    if not expiration:
+        return None
+    try:
+        return date.fromisoformat(expiration[:10])
+    except ValueError:
+        return None

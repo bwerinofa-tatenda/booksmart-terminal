@@ -15,9 +15,12 @@ from __future__ import annotations
 
 import dataclasses
 import re
-from collections.abc import Iterable
+import statistics
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+
+from ..core.contract_calendar import NUM_TO_MONTH_CODE, GCContractCalendar
 
 LEDGER_SCHEMA_VERSION = 1
 
@@ -25,8 +28,20 @@ UNIT_LABEL = "contracts.v1"
 
 OPEN_INTEREST_WITHHELD_REASON = "open_interest_structurally_stale_at_or_past_expiry"
 
+# Below this many comparable sessions a ratio describes the pool, not the day.
+BASELINE_MIN_SESSIONS = 12
+
+BASELINE_NOT_LOADED = "baseline_not_loaded"
+BASELINE_BELOW_FLOOR_PREFIX = "baseline_sessions_below_floor_"
+BASELINE_MEDIAN_NOT_POSITIVE = "baseline_median_not_positive"
+CHAIN_VOLUME_ZERO = "chain_volume_zero"
+SETTLED = "settled"
+GAMMA_MEDIAN_NOT_POSITIVE = "gamma_median_not_positive"
+
 _CBOE_SYMBOL = re.compile(r"^([A-Za-z]+)\d{6}[CP]\d+$")
 _GC_TOKEN = re.compile(r"^([A-Za-z0-9]+)[A-Za-z]\d$")
+
+_GC_CALENDAR = GCContractCalendar()
 
 
 @dataclass
@@ -35,10 +50,17 @@ class _Totals:
 
     volume: int = 0
     open_interest: int = 0
+    abs_gex_vol: float = 0.0
+    settles_utc: datetime | None = None
 
     def add(self, quote: "LedgerQuote") -> None:
         self.volume += quote.volume
         self.open_interest += quote.open_interest
+        self.abs_gex_vol += abs(quote.gex_vol or 0.0)
+        if isinstance(quote.expiration, datetime) and (
+            self.settles_utc is None or quote.expiration > self.settles_utc
+        ):
+            self.settles_utc = quote.expiration
 
 
 @dataclass(frozen=True)
@@ -52,6 +74,7 @@ class LedgerQuote:
     gamma: float | None
     open_interest: int
     volume: int
+    gex_vol: float | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +87,8 @@ class ExpirationBlock:
     volume_share: float | None
     total_open_interest: int | None
     open_interest_withheld_reason: str | None
+    settles_utc: datetime | None
+    abs_gex_vol: float
     unit: str
 
 
@@ -75,7 +100,35 @@ class LargestBlock:
     root: str | None
     total_open_interest: int
     oi_share: float | None
+    matches_rule: bool
     unit: str
+
+
+@dataclass(frozen=True)
+class BaselineSession:
+    """One prior session's front-expiration totals, at the same DTE as today."""
+
+    session_day: date
+    front_volume: int
+    front_abs_gex_vol: float
+
+
+@dataclass(frozen=True)
+class FrontContext:
+    """Today's front expiration read against the baseline pool.
+
+    Every ratio is None-or-a-number with its own reason string, because the
+    reason is what the prose layer says when there is no number to say.
+    """
+
+    settles_utc: datetime | None
+    volume_ratio: float | None
+    rank: int | None
+    abs_gex_vol_ratio: float | None
+    gamma_ratio_unavailable_reason: str | None
+    baseline_sessions: int
+    baseline_unavailable_reason: str | None
+    as_of: datetime
 
 
 @dataclass(frozen=True)
@@ -92,6 +145,7 @@ class ExpirationLedger:
     front_expiration: date | None
     front_root: str | None
     largest: LargestBlock | None
+    front: FrontContext | None
     version: int
 
 
@@ -159,6 +213,7 @@ def build_expiration_ledger(
         front_expiration=blocks[0].expiration_date if blocks else None,
         front_root=blocks[0].root if blocks else None,
         largest=_select_largest(blocks),
+        front=None,
         version=LEDGER_SCHEMA_VERSION,
     )
 
@@ -179,6 +234,8 @@ def _build_block(
         volume_share=volume / total_volume if volume else None,
         total_open_interest=None if withheld else totals.open_interest,
         open_interest_withheld_reason=OPEN_INTEREST_WITHHELD_REASON if withheld else None,
+        settles_utc=totals.settles_utc,
+        abs_gex_vol=totals.abs_gex_vol,
         unit=UNIT_LABEL,
     )
 
@@ -201,5 +258,97 @@ def _select_largest(blocks: tuple[ExpirationBlock, ...]) -> LargestBlock | None:
         root=winner.root,
         total_open_interest=winner.total_open_interest,
         oi_share=winner.total_open_interest / dte1_total if dte1_total else None,
+        matches_rule=_matches_rule(winner.expiration_date),
         unit=UNIT_LABEL,
+    )
+
+
+def _matches_rule(expiration: date) -> bool:
+    """Whether this date is the published OG termination for its contract month.
+
+    An OG option terminates in the month BEFORE its contract month, so the
+    contract is one month on from the expiration, wrapping the year in December.
+    A weekly lands on no contract's rule and answers False, which is the point.
+    """
+    month = expiration.month + 1
+    year = expiration.year + 1 if month > 12 else expiration.year
+    month = 1 if month > 12 else month
+    try:
+        return _GC_CALENDAR.calculate_option_expiry(NUM_TO_MONTH_CODE[month], year) == expiration
+    except (KeyError, ValueError):
+        return False
+
+
+def front_expiration_date(
+    expirations: Iterable[date | datetime], *, evaluation_date: date | datetime
+) -> date | None:
+    """The earliest expiration not already past, or None when there is none."""
+    evaluation_day = _as_date(evaluation_date)
+    future = [day for day in map(_as_date, expirations) if day >= evaluation_day]
+    return min(future) if future else None
+
+
+def derive_front_context(
+    ledger: ExpirationLedger,
+    *,
+    baseline: Sequence[BaselineSession] | None,
+    now: datetime,
+) -> ExpirationLedger:
+    """Attach today's front-expiration context to a built ledger. Pure, no I/O.
+
+    Args:
+        ledger: The ledger to read, returned unchanged when it has no front.
+        baseline: Comparable prior sessions, or None when the read did not run.
+        now: The reference instant, which decides whether the front has settled.
+    """
+    if ledger.front_expiration is None:
+        return ledger
+
+    front_blocks = [b for b in ledger.blocks if b.expiration_date == ledger.front_expiration]
+    front_volume = sum(b.total_volume for b in front_blocks)
+    front_abs_gex_vol = sum(b.abs_gex_vol for b in front_blocks)
+    settles = [b.settles_utc for b in front_blocks if b.settles_utc is not None]
+    settles_utc = max(settles) if settles else None
+
+    sessions = list(baseline) if baseline is not None else []
+    if baseline is None:
+        pool_reason: str | None = BASELINE_NOT_LOADED
+    elif len(sessions) < BASELINE_MIN_SESSIONS:
+        pool_reason = f"{BASELINE_BELOW_FLOOR_PREFIX}{len(sessions)}"
+    else:
+        pool_reason = None
+
+    median_volume = statistics.median([s.front_volume for s in sessions]) if sessions else 0.0
+    volume_reason = pool_reason
+    if volume_reason is None and median_volume <= 0:
+        volume_reason = BASELINE_MEDIAN_NOT_POSITIVE
+    if volume_reason is None and front_volume <= 0:
+        volume_reason = CHAIN_VOLUME_ZERO
+    volume_ratio = front_volume / median_volume if volume_reason is None else None
+    rank = (
+        1 + sum(1 for s in sessions if s.front_volume > front_volume)
+        if volume_ratio is not None
+        else None
+    )
+
+    median_gex = statistics.median([s.front_abs_gex_vol for s in sessions]) if sessions else 0.0
+    gamma_reason = pool_reason
+    if gamma_reason is None and settles_utc is not None and now >= settles_utc:
+        gamma_reason = SETTLED
+    if gamma_reason is None and median_gex <= 0:
+        gamma_reason = GAMMA_MEDIAN_NOT_POSITIVE
+    gamma_ratio = front_abs_gex_vol / median_gex if gamma_reason is None else None
+
+    return dataclasses.replace(
+        ledger,
+        front=FrontContext(
+            settles_utc=settles_utc,
+            volume_ratio=volume_ratio,
+            rank=rank,
+            abs_gex_vol_ratio=gamma_ratio,
+            gamma_ratio_unavailable_reason=gamma_reason,
+            baseline_sessions=len(sessions),
+            baseline_unavailable_reason=volume_reason,
+            as_of=now,
+        ),
     )

@@ -21,7 +21,9 @@ from .config import OptionsEngineConfig
 from .expiration_ledger import (
     LedgerQuote,
     build_expiration_ledger,
+    derive_front_context,
     extract_option_root,
+    front_expiration_date,
     ledger_payload,
 )
 from .feeds.base import BaseOptionsFeed
@@ -195,6 +197,7 @@ class OptionsEngine:
             # loop-side and handed to the worker, which must never touch the
             # repository. Ordering vs the GEX calc is free: it keys off spot only.
             oi_shift = await self._load_oi_shift(chain.spot_price)
+            baseline = await self._load_expiration_baseline(chain, now)
             # Compute on a worker thread, for the 2026-06-09 slow-consumer reason
             # run_stream states (D86, `6fc42e9`). Necessary but NOT sufficient:
             # the worker holds the GIL, so a poll still degrades the loop 30x (D232).
@@ -206,7 +209,9 @@ class OptionsEngine:
                 delta_map,
                 snapshot_data,
                 persist_quotes,
-            ) = await asyncio.to_thread(self._run_pipeline_blocking, chain, now, oi_shift)
+            ) = await asyncio.to_thread(
+                self._run_pipeline_blocking, chain, now, oi_shift, baseline
+            )
 
             self._latest_snapshot = snapshot
             self._latest_hedging_pressure = hedging
@@ -363,6 +368,30 @@ class OptionsEngine:
             logger.exception("options.oi_shift_load_failed")
             return None
 
+    async def _load_expiration_baseline(self, chain: OptionsChainSnapshot, now: datetime):
+        """Load the comparable-session pool for this chain's front expiration.
+
+        Same fail-open shape as ``_load_oi_shift``: None costs the derived
+        ratios their numbers, never the cycle. The DTE is derived here rather
+        than in the worker because it is what selects the pool.
+        """
+        if self.repository is None:
+            return None
+        front = front_expiration_date(
+            (q.expiration for q in chain.quotes), evaluation_date=now
+        )
+        if front is None:
+            return None
+        try:
+            return await self.repository.get_front_volume_baseline(
+                self.config.symbol,
+                reference_time=now,
+                front_dte=(front - now.date()).days,
+            )
+        except Exception:
+            logger.exception("options.expiration_baseline_load_failed")
+            return None
+
     def _calculate_from_chain(
         self,
         chain: OptionsChainSnapshot,
@@ -370,13 +399,16 @@ class OptionsEngine:
         *,
         pre_enriched: bool = False,
         compute_zero_gamma: bool = True,
+        baseline=None,
     ) -> dict:
         """Calculate GEX, walls, zero-gamma, P/C ratio from OptionsChainSnapshot.
 
         ``pre_enriched`` skips the greeks enrichment when the caller already
         enriched the quotes (the bucket subsets reuse the top-level run's single
         enrichment pass). ``compute_zero_gamma`` gates the expensive zero-gamma
-        profile so it runs only for the views that consume it.
+        profile so it runs only for the views that consume it. ``baseline`` is
+        the comparable-session pool, read loop-side because this runs on a
+        worker thread that cannot await.
         """
         from .greeks import GreeksCalculator
 
@@ -578,20 +610,27 @@ class OptionsEngine:
         # pass 1 records, sharing their reference instant so a block is withheld
         # on exactly the days the DTE gate above calls 0DTE.
         expiration_ledger = ledger_payload(
-            build_expiration_ledger(
-                (
-                    LedgerQuote(
-                        expiration=q.expiration,
-                        root=extract_option_root(q.symbol),
-                        is_call=q.is_call,
-                        strike=q.strike,
-                        gamma=gamma,
-                        open_interest=oi,
-                        volume=volume,
-                    )
-                    for q, gamma, _dte, oi, volume in records
+            derive_front_context(
+                build_expiration_ledger(
+                    (
+                        LedgerQuote(
+                            expiration=q.expiration,
+                            root=extract_option_root(q.symbol),
+                            is_call=q.is_call,
+                            strike=q.strike,
+                            gamma=gamma,
+                            open_interest=oi,
+                            volume=volume,
+                            gex_vol=strike_gex(
+                                gamma, volume, spot, multiplier=multiplier, is_call=q.is_call
+                            ),
+                        )
+                        for q, gamma, _dte, oi, volume in records
+                    ),
+                    evaluation_date=ref_now,
                 ),
-                evaluation_date=ref_now,
+                baseline=baseline,
+                now=ref_now,
             )
         )
 
@@ -1223,7 +1262,7 @@ class OptionsEngine:
         return elapsed >= self.PIPELINE_INTERVAL_SEC
 
     def _run_pipeline_blocking(
-        self, chain: OptionsChainSnapshot, now: datetime, oi_shift=None
+        self, chain: OptionsChainSnapshot, now: datetime, oi_shift=None, baseline=None
     ) -> tuple[dict, dict, float, str, dict[str, float], dict, list]:
         """Compute GEX/hedging/buckets (worker thread); DOES NOT persist.
 
@@ -1241,7 +1280,7 @@ class OptionsEngine:
         # covers ALL of _calculate_from_chain, not just the GEX ladder;
         # hedging/buckets/insert are measured separately below.
         pipeline_t0 = time.perf_counter()
-        snapshot = self._calculate_from_chain(chain, now)
+        snapshot = self._calculate_from_chain(chain, now, baseline=baseline)
         # Capture the FULL "all" chain's delta map BEFORE _compute_buckets
         # overwrites _last_calc_deltas with a bucket subset.
         delta_map = dict(self._last_calc_deltas)
@@ -1332,6 +1371,7 @@ class OptionsEngine:
                 # Real OI-shift score is loaded loop-side (async repo read) and
                 # handed to the worker — the worker never touches the repository.
                 oi_shift = await self._load_oi_shift(pipeline_chain.spot_price)
+                baseline = await self._load_expiration_baseline(pipeline_chain, now)
                 try:
                     # Compute and store on a worker thread so the 30-min run
                     # never blocks the loop (2026-06-09 incident). Inline await:
@@ -1345,7 +1385,11 @@ class OptionsEngine:
                         snapshot_data,
                         persist_quotes,
                     ) = await asyncio.to_thread(
-                        self._run_pipeline_blocking, pipeline_chain, now, oi_shift
+                        self._run_pipeline_blocking,
+                        pipeline_chain,
+                        now,
+                        oi_shift,
+                        baseline,
                     )
                 except Exception:
                     logger.exception("Options pipeline calculation failed for snapshot")
