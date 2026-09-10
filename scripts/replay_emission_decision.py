@@ -223,7 +223,11 @@ def _build_inputs(row: asyncpg.Record) -> tuple[EmissionInputs, bool]:
         declared_confidence=payload.get("confidence"),
         confidence_explicit=bool(payload.get("confidence_explicit")),
         live_price=live_price,
-        tick_size=spec.tick_size,
+        # H4 multiplies these two together, so they come from one object or the
+        # floor is measured in a tick the ladder never used.
+        tick_size=(
+            geometry_params.tick if geometry_params is not None else spec.tick_size
+        ),
         entry_distance_pts=spec.emission_entry_distance_pts,
         min_t1_ticks=(
             geometry_params.min_t1_ticks if geometry_params is not None else 0

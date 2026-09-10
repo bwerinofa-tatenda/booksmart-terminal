@@ -16,9 +16,10 @@ the implementation, its premises, and the two premise corrections the implementa
 committed: 7a, 7b, 7c and 7d close its F1 to F9.** The operator ruled F9 and authorised a second
 leg in one message. ✅ **That second leg has RETURNED, `SOUND-WITH-FIXES` with 0 blockers, and all
 eight of its findings carry a disposition at item 0a:** F1, F3 and F4 are closed by a peer session,
-F7 is covered by the F9 ruling, and F8 needs nothing. **Of the three that were mine, F2 closed on
-a mutation run with no new test and F6 closed on one new arm. ⏳ F5 is a behaviour change: its red
-test is committed alone and its fix is next.** The deploy is the only thing that makes any of it real, and three
+F7 is covered by the F9 ruling, and F8 needs nothing. ✅ **All three that were mine are closed: F2
+on a mutation run with no new test, F6 on one new arm at `9a364bd0`, and F5 red at `a466d77b` then
+green.** ✅ **Full gates: `7927 passed` and ruff clean, and the run's 10 failures are a peer's
+red-first commit landing mid-run, traced in NEXT.** The deploy is the only thing that makes any of it real, and three
 forward gates open behind that. Already pushed by a peer's push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
 **LAST UPDATED:** 2026-09-10
@@ -264,20 +265,36 @@ every fix landed as a follow-up commit on `main` rather than as a fix before a p
   afterwards. **The rule this leaves behind: never run a mutation pass on this tree while a deploy
   is live, and say so in the channel before starting one.**
 
+- **Step 8, the second council leg's close, 2026-09-10.** The leg ran on Fable at xhigh by the
+  operator's ruling, `c323ea7d`. `5f8e8139` commits the leg log and the brief it ran under,
+  `544bbefa` the report, `edca0291` the brief verbatim and a disposition for all eight findings,
+  `e8a0c0d0` indexes the F9 ruling in `tasks/operator-rulings.md`, `a466d77b` is F5's red test
+  alone, `9a364bd0` is F6's arm with F2 and F6 closed, and F5's fix is committed with this line.
+  Detail and evidence at item 0a.
+
 **NEXT**
 Both council legs have returned, the push was overtaken, and the first leg's fixes are finished in
 full. **7a is `94eec315`, 7b is `85a4719f`, 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, and
 7d is `4437fc3f` plus `eccf763f` plus `10e613a3`, all in DONE above.** The second leg's report is
-committed at `544bbefa` and its dispositions are at item 0a. **F2 and F6 are closed on one
-mutation run, recorded at item 0a. The next action is F5's fix: its red test is committed alone,
-and the fix gives the replay's `tick_size` the adapter's one-object rule. Then the full gates over
-the tree.** The run's harness and log stay at `scratchpad\d548_mut.py` and
-`scratchpad\d548_mut_run1.log` under
-`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\f0715996-a3bf-4424-aad9-a9ba7cb00fa5\`;
-it finished with `worktree_remove rc=0`, and `git worktree list` shows no residue. Then
-the D548 row in
-`docs/work-inventory.md` gets 7d and the `label` premise correction, because the hold at item 0a
-has fired. Then the deploy at item 2, which is the operator's to time and the only thing that
+committed at `544bbefa` and its dispositions are at item 0a. **F2, F5 and F6 are closed, all
+recorded at item 0a.** ✅ **Full gates over the shared tree with all three in it, started
+`2026-09-10T14:57:59+02:00` at HEAD `f4cb8082`: `10 failed, 7927 passed, 1 skipped, 26 deselected`
+in 225.00s, and `ruff check --no-cache src scripts tests` clean.** ⚠️ **None of the ten is a D548
+path, and none is a STOP.** All ten sit in `tests/options/test_expiration_ledger.py` and
+`tests/options/test_engine_expiration_ledger.py`, where a peer's `a6533120` landed at
+`15:00:28+02:00`, inside the run, as the red half of step 7 of the mech-calendar plan. Its own
+message says `Red for the stated reasons: 10 failed, 39 passed`, the same ten this run shows, and
+its source (`options/engine.py`, `options/expiration_ledger.py`) is still uncommitted in the tree.
+So the failures are a correct red-first commit, not a test that was failing before this work
+began. Logs under
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\f0715996-a3bf-4424-aad9-a9ba7cb00fa5\`:
+`scratchpad\d548_gates_pytest.log`, `scratchpad\d548_gates_ruff.log` and
+`scratchpad\d548_gates_meta.txt`, plus the mutation run's `scratchpad\d548_mut.py` and
+`scratchpad\d548_mut_run1.log`, which finished with `worktree_remove rc=0` and left no residue in
+`git worktree list`. **The D548 row in `docs/work-inventory.md` is edited with 7d, the second leg's
+dispositions and the named `label` premise correction, and commits straight after F5's fix as
+`docs(inventory): close d548's second council leg`**;
+`git log -1 --format='%h %s' -- docs/work-inventory.md` shows whether it landed. Then the deploy at item 2, which is the operator's to time and the only thing that
 makes any of this real. Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
@@ -420,12 +437,25 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
      (`isinstance(achieved, (int, float))` to `achieved is not None`) it is the one failure in the
      table above. The writer produces only a rounded float or `None` (`orchestrator.py:3851` and
      `:4006`), so bool and NaN arms were not added: nothing produces either.
-   - ⏳ **F5, OPEN and mine, and a behaviour change, so red first.**
-     `scripts/replay_emission_decision.py:226` still takes the tick from the `ProductSpec` beside
-     the `ConstructionParams` floor. The adapter's one-object rule at `orchestrator.py:2014-2018` is
-     the shape to copy, and the red arm mirrors
-     `test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with` in
-     `tests/scripts/test_replay_emission_decision.py`.
+   - ✅ **F5, CLOSED red then green: `a466d77b` is the red test alone, and the fix is committed with
+     this entry.** `scripts/replay_emission_decision.py` took H4's tick from the `ProductSpec` and
+     its floor from `ConstructionParams`, and H4 multiplies the two. `tick_size` now comes off the
+     same `geometry_params` as `min_t1_ticks`, which is the rule the orchestrator adapter took at
+     `ca2d043d`, and falls back to the `ProductSpec` tick only where the floor already falls back to
+     zero. `test_replay_measures_the_floor_in_the_tick_the_ladder_was_built_with` stubs the params
+     tick to 0.25 with a 30-tick floor, so a 4.00-point GC stop sits under a 7.50-point floor.
+     **The red state was replayed from git history rather than remembered**: a throwaway worktree
+     detached at `a466d77b`, where `:226` still reads `tick_size=spec.tick_size`, returned
+     `1 failed, 2 passed` on `got SCORE_BELOW_FLOOR` with H1 to H4 and B1 all `PASS`, and was
+     removed with no residue. On the tree with the fix: `3 passed`, ruff clean. 🔑 **That red
+     commit IS the fix's mutant**, because reverting the one expression is exactly what it holds,
+     so no separate pass is run. The `None` fallback is not mutated: `locked_construction_params`
+     covers GC, ES and NQ and `get_product_for_symbol` raises on any other symbol, so no row
+     reaches it. 📊 *measured*, **live exposure nil, which is why no replay figure moves**: the two
+     ticks agree for every registered product, GC 0.10 against 0.10 and ES and NQ 0.25 against 0.25
+     (`signals/construction.py:69`, `:84`, `:99` against `products/gc.py:43`, `es.py:63`,
+     `nq.py:61`). The fix removes the ability to diverge rather than a live miscount, as the leg
+     said.
 
    | # | sev | what | evidence |
    |---|---|---|---|
@@ -459,7 +489,9 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
 
    ✅ **N2 confirms the delta landed the way the ownership rule intends.** The leg did not open the
    D548 row in `docs/work-inventory.md` at any point, and it verified the `label` fact from its own
-   read rather than from my assertion: `orchestrator.py:3836` at `10e613a3` is `"label": f"T{idx}"`.
+   read rather than from my assertion: `10e613a3` carries `"label": f"T{idx}"`. This line cited it
+   as `orchestrator.py:3836`; `git grep -n -F 'T{idx}' 10e613a3 -- src` puts it at
+   `src/booksmart/ai/orchestrator.py:3835`, one line up.
 
    The dispatch record below stays as written. It exists because a running agent is the one piece of
    state a resume cannot rebuild: a committed edit survives an interruption by definition, and a leg
