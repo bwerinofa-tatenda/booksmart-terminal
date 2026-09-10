@@ -4,6 +4,58 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-10: a brief that names WHICH test a mutant kills hands over a prediction that is usually wrong
+
+**What happened.** Step 3 of `tasks/mech-calendar-plan-2026-09-08.md` named seven mutants and paired
+each one with the test it said would fail. Run against the implementation that shipped, six died and
+one survived, and **five of the seven were killed by a different test than the plan predicted**. Every
+divergence ran in the direction of the suite being stronger than the plan assumed. The full table is
+in that plan under the 2026-09-10 block; the two rows carrying the lesson are mutant 4, predicted to
+fail test 5b and actually killed by test 7 while 5b passes, and mutant 5, which cannot be written at
+all and survives as an **equivalent mutant**, measured rather than argued.
+
+🔑 **The cause is structural and it is not a defect in the plan.** A plan is written before the code
+exists, so its prediction is derived from a design the implementer has not built yet and may
+legitimately improve on. Here the implementation derived the `largest` candidate set from
+`total_open_interest is not None`, which makes candidacy and withholding the same rule and cannot
+drift apart. That single choice collapsed two of the plan's three independent reasons into one, so
+one mutant relocated its kill and another became unrepresentable. The plan was right about the
+behaviour and wrong about the mechanics, which is the normal case, not the bad case.
+
+⛔ **So never write "apply this mutant, confirm test N fails" as a pass criterion in a brief.** A leg
+facing a mutant that kills the wrong test has two cheap exits and both are bad: report the named test
+as failing when it did not, or reshape the code until the prediction comes true. **Brief it as "apply
+it, report WHICH tests fail, and raise any disagreement with the prediction as a finding."** The
+disagreement is the signal. The same applies to any number a plan predicts: this step asked for a
+seventh parametrize case and then counted six, predicting 7835 where the measurement is 7836, and a
+leg handed 7835 as a gate has every incentive to make 7835 true.
+
+⛔ **I made the identical error myself in the first minutes of the pass, which is why this is written
+as a rule rather than as an observation about plans.** I opened by asserting that mutant 4 was
+"unkillable against what I just committed" and applied an `Edit` restructuring `_select_largest` on
+that belief. It was wrong: on the all-0DTE fixture, dropping the filter leaves a non-empty candidate
+list whose members all carry `None`, so a `LargestBlock` comes back where test 7 asserts `None`. I
+reasoned it out instead of running it, which is the one thing a mutation pass exists to prevent.
+
+✅ **The method that kept all of this legible, and it costs one extra line per run.** Apply the mutant
+with `Edit`, print `git hash-object` on the file at every run so a silent no-op cannot read as a kill,
+and revert with the reverse `Edit`, whose failure on a non-matching `old_string` is itself a drift
+check on a tree several sessions write to. Prove restoration at the end by blob equality against
+`HEAD:<path>`, not by reading the file.
+
+**Second finding, from the same pass, and it is what nearly made the pass unreadable.**
+`python -m pytest ... | Select-String "passed|failed" | Select-Object -First 14` reported `EXIT=-1`
+and left the shell at 255, on a run that had genuinely finished with `5 failed, 11 passed` and would
+have exited 1. `-First` stops the pipeline once it has its N objects, which kills the upstream native
+command mid-write, and `$LASTEXITCODE` then reports that kill rather than pytest's verdict. **Capture
+into a variable, read `$LASTEXITCODE` on the very next line, and filter afterwards.** Note that this
+is the opposite end of the cmdlet that cost the HC1b diagnosis on 2026-09-09, where `-Last N` threw
+away the frame naming the timing-out test: **`-Last` corrupts the output and `-First` corrupts the
+exit code**, so between them they reach both of the things a gate falls back on. An exit code outside
+pytest's own 0 to 5 range is the tell that the pipe answered instead of the program.
+
+---
+
 ## 2026-09-09: a dispatch log records that a leg was LAUNCHED, not what it had FOUND when it died
 
 **What happened.** Two council legs on the same plan were killed by provider rate limits inside one
