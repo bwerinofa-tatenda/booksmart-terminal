@@ -12,7 +12,7 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, step 5 of 6
+**STATUS:** IN PROGRESS, step 6 of 6
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -83,15 +83,45 @@ the implementation, its premises, and the two premise corrections the implementa
   closed nothing, and a mutation report that had skipped the control would have claimed they
   did.
 
+- **Step 5, recompute, measured 2026-09-10.** SQL kept at `<scratchpad>/d548_step5.sql` and
+  `<scratchpad>/d548_step5b.sql`. ⚠️ **The sample has MOVED since the plan was written: 75
+  post-sprint non-`EP` signals now, not 70, and 22 floored, not 18** (ES 1, GC 4, NQ 17).
+  D544's row already warns that this table is live; it is.
+
+  **D544's null, against the ladder as it will stand.** Observed hits are `TARGET_HIT` with
+  `target_index >= 1` joined on `(signal_code, instrument)`, per D544's own correction.
+
+  | population | n | observed | mean k | expected | sd | z |
+  |---|---|---|---|---|---|---|
+  | all, as emitted today | 75 | 17 | 2.49 | 23.36 | 3.98 | -1.60 |
+  | after D548 (b), GC floored suppressed | 71 | 16 | 2.37 | 22.40 | 3.89 | -1.64 |
+  | clean cohort only, for reference | 53 | 13 | 1.99 | 17.75 | 3.44 | -1.38 |
+
+  🔑 **The recompute does not move D544's conclusion, and the reason is P3.** The null shifts
+  from z = -1.60 to z = -1.64, because only 4 of the 22 floored signals sit on the one product
+  whose emission decision is `enforce`. No edge is demonstrated and no significant shortfall
+  either, exactly as the row says. The third line is what the null would become if enforce were
+  turned on for all three, and even that is only z = -1.38.
+
+  **What (b) actually takes off the tape**, so the suppression is legible: **4 GC signals, all
+  declaring MEDIUM**, risk 0.30 to 2.80 points, of which **1 reached TP2**. That last number is
+  the honest cost of the change and it belongs in the row.
+
+  **The counter-argument's clustering check re-runs the same way**, on a sample that has grown:
+  floored signals still arrive in day-clusters rather than independently. 2026-09-04 carries 10
+  (GC 3 of 9, NQ 7 of 7), 2026-09-10 carries 4 of 5 NQ, and 2026-09-08 3 of 6 NQ. Nothing here
+  reopens (b); the shape that produced the spurious z is still the shape.
+
 **NEXT**
-Step 5, recompute, and it is three queries rather than two:
-1. D544's null against the ladder as it now stands, so the row's numbers stop describing the
-   superseded geometry;
-2. the D548 counter-argument;
-3. **NEW, from the OPEN item below:** how many of P2's four GC floored signals declared LOW,
-   which turns the cap-versus-floor conflict from a mechanism into a measured population.
-Run from PowerShell, `set time zone 'UTC'` first:
-`docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "..."`.
+Step 6, record. Three edits and three forward gates, no code:
+1. `docs/work-inventory.md` **D548**: the P3 blast-radius correction (4 of 70, not 18 of 70),
+   the P7 never-fired finding, the step 5 recompute above, and the implementation shas
+   `4db1a4e6`, `a7225054`, `75633a46`, `f0f24a5a`, `c6b9eef3`.
+2. `docs/work-inventory.md` **D545**: the P5/P6 measurement and the fact that `_SNAPSHOT_FIELDS`
+   now carries the geometry, so the rejected cohort accumulates from this deploy on.
+3. Forward gates: D544's null re-run once GC has emitted past the deploy; the D548
+   counter-argument re-run past about 60 floored signals over more than 15 days; and the
+   cap-versus-floor parameter conflict below.
 
 **DECIDED**
 - ⛔ **The gate reads `risk < min_t1_ticks * tick` directly. It does NOT re-derive the condition
@@ -160,8 +190,17 @@ Run from PowerShell, `set time zone 'UTC'` first:
   It does not reopen the ruling: a five-tick GC stop whose T1 sits thirty ticks out is the
   untradeable geometry D548 exists to reject, whatever tier declared it. What it needs is a
   named gate, because the mechanism says the two parameters cannot both be met and neither was
-  chosen with the other in view. Goes in step 6 as the third forward gate. The measured half,
-  how many of P2's four GC floored signals were LOW tier, is step 5's query.
+  chosen with the other in view. Goes in step 6 as the third forward gate.
+  ⛔ **MEASURED 2026-09-10, and it corrects the framing above rather than the arithmetic: the
+  impossible band is EMPTY on GC, so the live blast radius of this conflict is ZERO.** Of the
+  five post-sprint GC signals declaring LOW, **none** is inside the 5-tick cap and **none** is
+  under the 30-tick floor; their risk runs **38 to 115 ticks**, 7.6x to 23x the cap. All four
+  suppressed GC signals declare **MEDIUM**. So the two parameters are inconsistent on paper and
+  no LOW signal has ever been written into the band between them, which is the same fact D447
+  measured from the other side when it found 52 of 54 LOW signals already breaching the cap.
+  🔑 **That downgrades this from a blocker to exactly what it is filed as, a forward gate**: it
+  bites the day the stop-selection path starts honouring the LOW cap, which is D552's subject,
+  and D552 must not be closed without reading this row first.
 
 ---
 
