@@ -16,9 +16,9 @@ the implementation, its premises, and the two premise corrections the implementa
 committed: 7a, 7b, 7c and 7d close its F1 to F9.** The operator ruled F9 and authorised a second
 leg in one message. ✅ **That second leg has RETURNED, `SOUND-WITH-FIXES` with 0 blockers, and all
 eight of its findings carry a disposition at item 0a:** F1, F3 and F4 are closed by a peer session,
-F7 is covered by the F9 ruling, and F8 needs nothing. ⏳ **Three are open and all three are mine,
-F2, F5 and F6**, being defects in this package: F2 turns on one mutation run, F6 is a missing pin
-and F5 is a behaviour change. The deploy is the only thing that makes any of it real, and three
+F7 is covered by the F9 ruling, and F8 needs nothing. **Of the three that were mine, F2 closed on
+a mutation run with no new test and F6 closed on one new arm. ⏳ F5 is a behaviour change: its red
+test is committed alone and its fix is next.** The deploy is the only thing that makes any of it real, and three
 forward gates open behind that. Already pushed by a peer's push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
 **LAST UPDATED:** 2026-09-10
@@ -268,18 +268,13 @@ every fix landed as a follow-up commit on `main` rather than as a fix before a p
 Both council legs have returned, the push was overtaken, and the first leg's fixes are finished in
 full. **7a is `94eec315`, 7b is `85a4719f`, 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, and
 7d is `4437fc3f` plus `eccf763f` plus `10e613a3`, all in DONE above.** The second leg's report is
-committed at `544bbefa` and its dispositions are at item 0a. **The next action is that leg's three
-open findings, in this order, each recorded at item 0a as it lands: the M-C mutation run that
-decides F2, then F6's pin, then F5's red test and its fix.** ⏳ **M-C and F6's M-F are RUNNING,
-launched 2026-09-10 after 14:38 local as ONE background harness run, so check it before re-running
-anything.** Harness `scratchpad\d548_mut.py` and log `scratchpad\d548_mut_run1.log`, both under
-`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\f0715996-a3bf-4424-aad9-a9ba7cb00fa5\`,
-the log written unbuffered so a killed run still shows how far it got. It reads a detached worktree
-at HEAD, whose sha is the log's `wt_rev` line, with only F6's new arm copied in from this tree. It
-runs an unmutated control over `tests/signals`, `tests/ai` and the two Telegram formatter files,
-then each mutant over its own files, restoring the bytes after each. Finished means the log's last
-line is `worktree_remove rc=0`. Residue shows in `git worktree list` as a `scratchpad\wt` entry and
-is cleared with `git worktree remove --force` on that path. The shared tree is never mutated. Then
+committed at `544bbefa` and its dispositions are at item 0a. **F2 and F6 are closed on one
+mutation run, recorded at item 0a. The next action is F5's fix: its red test is committed alone,
+and the fix gives the replay's `tick_size` the adapter's one-object rule. Then the full gates over
+the tree.** The run's harness and log stay at `scratchpad\d548_mut.py` and
+`scratchpad\d548_mut_run1.log` under
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\f0715996-a3bf-4424-aad9-a9ba7cb00fa5\`;
+it finished with `worktree_remove rc=0`, and `git worktree list` shows no residue. Then
 the D548 row in
 `docs/work-inventory.md` gets 7d and the `label` premise correction, because the hold at item 0a
 has fired. Then the deploy at item 2, which is the operator's to time and the only thing that
@@ -406,17 +401,25 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
      `tasks/operator-rulings.md` under 2026-09-10. The leg could not have read either from its pin.
    - **F8, no action.** Pre-existing, and the invariant it was asked about holds on every path it
      traced.
-   - ⏳ **F2, OPEN and mine, and a later test may already kill it.** D558's test asserts
-     `signal["emission_decision"]["final_tier"] == "HIGH"` after a re-decision that moved the tier
-     (`tests/signals/test_emission_wiring.py:538`). With M-C applied the payload keeps the FIRST
-     decision's stamp, which reads LOW, so that line should fail. That is analytic until run, and
-     the run is M-C over `tests/signals` and `tests/ai` in a throwaway worktree at HEAD, never on
-     this tree. If M-C survives, the leg's own arm goes in: `inputs.stop == stop_loss` on
-     `test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot`.
-   - ⏳ **F6, OPEN and mine.** No arm feeds `_format_targets` a multiple that is not a number, so
-     M-F (`isinstance(achieved, (int, float))` to `achieved is not None`) survives. The writer
-     produces only a rounded float or `None` (`orchestrator.py:3851` and `:4006`), so the pin is
-     one string arm asserting the bare rung.
+   - ✅ **F2, CLOSED with no new test, because D558's test already kills it.** M-C deletes the
+     re-decision's payload stamp, `signal["emission_decision"] = emission_decision.to_json()`
+     directly after `emission_decision = redecided`. One harness run, 2026-09-10 after 14:45 local,
+     in a throwaway worktree detached at `f69f0e84`, never on this tree:
+     | run | scope | result |
+     |---|---|---|
+     | control, unmutated | `tests/signals`, `tests/ai`, both formatter files | `2162 passed in 65.84s` |
+     | M-C, one site at `orchestrator.py:1658` | `tests/signals`, `tests/ai` | `1 failed, 2071 passed`; the one is `test_enforce_reports_a_re_decision_that_moved_the_published_tier` |
+     | M-F, one site | `tests/test_telegram_formatters.py`, `tests/test_telegram_signal_staging.py` | `1 failed, 89 passed`; the one is F6's new arm |
+
+     Both mutants restored byte-identical and `worktree_remove rc=0`. So the leg's
+     `inputs.stop == stop_loss` arm is not added, and `tests/signals/test_emission_wiring.py`, a
+     peer session's file, is not touched.
+   - ✅ **F6, CLOSED on one new arm, committed with this entry.**
+     `test_format_signal_renders_a_bare_rung_when_the_multiple_is_not_a_number` feeds
+     `_format_targets` a string multiple and asserts the bare rung. Under M-F
+     (`isinstance(achieved, (int, float))` to `achieved is not None`) it is the one failure in the
+     table above. The writer produces only a rounded float or `None` (`orchestrator.py:3851` and
+     `:4006`), so bool and NaN arms were not added: nothing produces either.
    - ⏳ **F5, OPEN and mine, and a behaviour change, so red first.**
      `scripts/replay_emission_decision.py:226` still takes the tick from the `ProductSpec` beside
      the `ConstructionParams` floor. The adapter's one-object rule at `orchestrator.py:2014-2018` is

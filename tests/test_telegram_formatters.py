@@ -178,6 +178,22 @@ def test_format_signal_renders_a_bare_rung_when_no_multiple_is_carried():
     assert re.search(r"^T2 +\| +\$3,356\.00", text, re.MULTILINE)
 
 
+def test_format_signal_renders_a_bare_rung_when_the_multiple_is_not_a_number():
+    # Dropped rather than formatted, because `:g` on a str raises.
+    payload = format_signal(
+        {
+            "signal_type": "LONG",
+            "instrument": "GCZ6",
+            "confidence": "HIGH",
+            "targets": [{"label": "T1", "price": 3353.0, "achieved_r": "10.2"}],
+            "timestamp": _ts().isoformat(),
+        }
+    )
+    text = _message_text(payload)
+
+    assert re.search(r"^T1 +\| +\$3,353\.00", text, re.MULTILINE)
+
+
 def test_format_signal_with_id_renders_coded_header():
     payload = format_signal(
         {
