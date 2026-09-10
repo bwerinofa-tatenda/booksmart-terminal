@@ -147,6 +147,8 @@ _LONG_BODY = (
     "  T1: 9999.00 (tier:A, invented)\n"
 )
 
+_SHORT_BODY = _LONG_BODY.replace("SIGNAL TYPE: LONG", "SIGNAL TYPE: SHORT")
+
 
 def test_the_llm_stop_and_targets_are_ignored():
     """The prose asks for a 100-point stop and a 9999 target; neither survives."""
@@ -345,6 +347,24 @@ def test_a_clean_ladder_records_the_multiple_its_label_claims():
 
     assert signal["stop_loss"] == 1997.0
     assert [t["achieved_r"] for t in signal["targets"]] == [1.0, 2.0, 3.0]
+
+
+def test_a_short_ladder_records_a_positive_achieved_multiple():
+    """The mirror of the arm above, and the only thing pinning the ``abs()``.
+
+    A SHORT ladder sits BELOW entry, so the unsigned distance is what makes an
+    achieved multiple comparable with the ``mechanical NR`` label beside it.
+    Dropping the ``abs()`` returns -6.0, which reads as a target behind the
+    entry. Found by the close review as F5: the mutant survived the whole
+    suite, because every existing arm here is LONG.
+    """
+    orch = _orchestrator()
+    signal = orch._parse_signal_response(_SHORT_BODY, _ctx(2000.0))
+
+    assert signal["signal_type"] == "SHORT"
+    assert signal["stop_loss"] - signal["entry_price"] == 0.5
+    assert [t["price"] for t in signal["targets"]] == [1997.0, 1996.5, 1996.0]
+    assert [t["achieved_r"] for t in signal["targets"]] == [6.0, 7.0, 8.0]
 
 
 def test_a_no_signal_body_is_untouched_by_geometry():
