@@ -5649,3 +5649,50 @@ operator was max rather than a hedge behind that gap.
 `tasks/d548-floor-rejection-2026-09-10.md` item 0a carries what it means for the running leg. This
 does not touch the resource-review hold in the ruling above: that one freezes ADDITIONS drawn from
 the resources under review, and this is a revert of a setting to what it already was.
+
+## 2026-09-10, D548's F9 goes with my recommendation, and a fable leg is authorised
+
+**The ruling, verbatim:** *"ill go with your recommendation for f9, run the review using fable at
+max effort"*, `2026-09-10T03:59:35Z` on the message, which is 05:59 at +02:00.
+
+⚠️ **This entry is LATE, and it sits below the xhigh ruling although it was given first.** Both
+halves were acted on the same morning: 7d shipped as `4437fc3f`, `eccf763f` and `10e613a3`, and the
+leg was dispatched at 08:35. The substance went into the D548 plan in the same turns. What was never
+written was this index entry, and it was found missing only after a compaction, by a search of this
+file for `F9` that returned nothing. The destination was never empty; the index was. It is the shape
+AGENTS.md warns about: a one-line answer carrying two decisions leaves nothing on disk unless
+someone puts it there.
+
+### Item 1, F9: the card shows the multiple each rung actually sits at
+
+**Substance.** The signal card renders the achieved multiple beside the rung's label, in the Level
+column, as `T1 (10.2R)`. A third column was rejected because the card is a fixed-width block read on
+a phone, and a suffix on the price because the multiple describes the rung rather than the price. It
+renders whenever a multiple is present, the ordinary values included, so that an absent number is
+never ambiguous, and `:g` keeps `10.0` reading as `10` and `1.04` as `1.04`.
+
+⚖️ **Per D298 this is MINE.** The operator agreed to reasoning I said I had already done, so it is
+recorded as *operator went with a decision I recommended*.
+
+**It also closes the fable leg's F7**, which flagged the Level-column text as product wording the
+plan at `046272ed` did not decide, and said to discount it to nothing if a ruling covered it. This is
+that ruling, and the leg could not have read it: this register held no entry, and its plan pin
+predates the finding the ruling answers.
+
+**Destination:** `tasks/d548-floor-rejection-2026-09-10.md`, item 0b, the F9 row and the RESOLVED
+paragraph under the findings table. The code is `_format_targets` in
+`src/booksmart/telegram/formatters.py`. `docs/work-inventory.md` **D548** still owes 7d; that edit
+was held while the leg ran, and its trigger has fired.
+
+### Item 2, D548's second council leg runs on `fable-code-reviewer`
+
+**Substance.** One blind leg over the fourteen D548 shas. Under the ruling of 2026-09-08 every
+`fable-*` dispatch needs the operator's word each time, so this authorises this leg only. It was
+needed because the Codex leg could not launch: the account had hit its usage limit.
+
+⚠️ **The "at max effort" half is superseded by the xhigh ruling above**, which also records that the
+effort the harness actually launched the leg with was never established.
+
+**Destination:** `tasks/d548-floor-rejection-2026-09-10.md` item 0a holds the dispatch record and
+the verdict; the brief as sent is `tasks/d548-fable-leg-brief-2026-09-10.md`, and the report is
+`docs/d548-council-fable-2026-09-10.md` at `544bbefa`.
