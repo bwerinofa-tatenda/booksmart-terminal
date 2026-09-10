@@ -125,6 +125,25 @@ def test_a_chain_reporting_no_open_interest_publishes_no_largest_block():
     )
 
 
+@pytest.mark.small
+def test_a_chain_with_nothing_to_weight_reports_open_interest_as_not_measured():
+    """An empty weight denominator is not an outage, so its reason must differ (D543)."""
+    chain = OptionsChainSnapshot(
+        underlying="GC",
+        spot_price=2000.0,
+        quotes=[
+            _quote("OGN6 C2000", 2000.0, OptionType.CALL, BACK, open_interest=0, volume=0),
+            _quote("OGM6 C2010", 2010.0, OptionType.CALL, FRONT, open_interest=0, volume=0),
+        ],
+        timestamp=NOW,
+        provider="test",
+    )
+
+    ledger = _engine()._calculate_from_chain(chain, now=NOW)["expiration_ledger"]
+
+    assert ledger["open_interest_unavailable_reason"] == "open_interest_coverage_not_measured"
+
+
 class _RunFeed(_GreeksFeed):
     def __init__(self, chain: OptionsChainSnapshot) -> None:
         self._chain = chain
