@@ -69,6 +69,30 @@ def test_front_expiration_is_the_earliest_block() -> None:
 
 
 @pytest.mark.small
+def test_the_front_block_is_identified_when_two_roots_share_the_date() -> None:
+    """A date names two blocks whenever a weekly lands on a monthly's day.
+
+    front_expiration alone cannot say which block step 6 gives its derived
+    fields to, so the ledger names the root beside it.
+    """
+    ledger = build_expiration_ledger(
+        [
+            _quote(FRONT, "OG1", volume=4, open_interest=40),
+            _quote(FRONT, "OG", volume=10, open_interest=100),
+        ],
+        evaluation_date=EVAL_DATE,
+    )
+
+    assert len(ledger.blocks) == 2
+    assert ledger.front_expiration == FRONT
+    assert ledger.front_root == "OG"
+    assert (ledger.front_expiration, ledger.front_root) == (
+        ledger.blocks[0].expiration_date,
+        ledger.blocks[0].root,
+    )
+
+
+@pytest.mark.small
 def test_volume_share_sums_to_one_across_blocks() -> None:
     """Every block here carries positive volume.
 
@@ -178,6 +202,7 @@ def test_the_ledger_serializes_through_the_projects_json_serializer() -> None:
     assert round_tripped["blocks"][0]["expiration_date"] == "2026-09-18"
     assert round_tripped["blocks"][1]["expiration_date"] == "2026-10-27"
     assert round_tripped["front_expiration"] == "2026-09-18"
+    assert round_tripped["front_root"] == "OG"
 
 
 @pytest.mark.small
