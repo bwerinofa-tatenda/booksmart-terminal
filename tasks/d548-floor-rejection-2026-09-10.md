@@ -12,9 +12,10 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** COMPLETE, 6 of 6. Close review RUNNING (NEXT item 0). Already pushed by a peer's
-push before the review returned, so the review is a follow-up; the deploy is still gated on it.
-Three forward gates open.
+**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6. **Close review RETURNED `SOUND-WITH-FIXES`, so
+step 7 is now the open work: 8 findings to fix and 1 (F9) that is the operator's** (NEXT items
+0 and 0b). Already pushed by a peer's push before the review returned, so every fix lands as a
+follow-up commit; the deploy is still gated on step 7. Three forward gates open behind it.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -139,15 +140,24 @@ Three forward gates open.
   one 15,000-character line and any edit marks the whole line changed.
 
 **NEXT**
-The package close needs its review before the push, then the push, then a deploy and three gates
-that need time. Every query below is one file, `scripts/sql/d548_forward_gates.sql`, run from
+The review has returned and the push was overtaken, so what is left is step 7's fixes, then a
+deploy, then three gates that need time. Every query below is one file,
+`scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
 booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
 
-0. ⏳ **RUNNING as this line is written: the close review, `opus-reviewer`, Opus 5 at max.**
+0. ✅ **RETURNED 2026-09-10, `SOUND-WITH-FIXES`: 0 blocker, 1 major, 8 minor**, from 17 raw
+   candidates of which it refuted 8 and downgraded 2 on live measurement rather than on argument.
+   Report committed at `a096c7bd`, 707 lines. Its own verdict line records that it ran one-legged,
+   so it cannot later be read as a cross-model check. **Triage, and step 7 below is the work:**
+   F1, F2, F3, F6 are one code fix; F4 and F8 are the SQL; F5 is a test arm for a mutant it
+   applied and watched survive; F7 and F8 are row edits. **F9 comes back to the operator**, being
+   a judgement about text a trader reads rather than a coding decision.
    Four facts a resume cannot re-derive.
-   - **Report path:** `docs/d548-council-opus-2026-09-10.md`, un-ignored at `.gitignore:178`.
+   - **Report path:** `docs/d548-council-opus-2026-09-10.md`, un-ignored at `.gitignore:185`
+     (written here as `:178`, which a peer's insertions had already moved by the time the line
+     was committed; anchor on the `!docs/d548-` string, not the number).
    - **Commits it is reading:** `4db1a4e6`, `a7225054`, `75633a46`, `f0f24a5a`, `c6b9eef3`, plus
      `scripts/sql/d548_forward_gates.sql` as added at `046272ed`. Its findings cite lines against
      those revisions, so resolve a citation with `git show <sha>:<path>` and not by opening the
@@ -182,6 +192,28 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    note applies here word for word: adjudication is precision, not recall, and the adjudicator
    wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
    loop raises it.
+0b. **STEP 7, the review fixes. This is the open work.** Findings and their disposition, all
+   `path:line` resolving at `c6b9eef3` unless noted:
+
+   | # | sev | what | mine? |
+   |---|---|---|---|
+   | F1 | major | the enforce re-tier re-plans the geometry (`orchestrator.py:1632-1664`) and never re-decides, so a cap-serving re-plan emits exactly the ladder D548 rejects, carrying `"H4": "PASS"` on its own record | fix |
+   | F2 | minor | `emission_decision` stamped at `:1579` before the re-plan at `:1640`, so an emitted row can record a plan it does not have | free with F1 |
+   | F3 | minor | the comment at `:1636-1638` is false against production (a LOW to MEDIUM re-tier on GCZ6 2026-08-25), and 7 of 13 re-plans move no cap at all | fix |
+   | F4 | minor | the SQL calls a signal floored on `t1_r > 1.05` while the gate fires on `risk < min_t1_ticks * tick`; blind band is GC 28.58 to 30.00 ticks. Live miss today 0 | fix |
+   | F5 | minor | `achieved_r`'s `abs()` is unpinned on SHORT. **Mutant applied, survived 7829 passed, with a positive control at the same expression killing 2** | fix |
+   | F6 | minor | the gate multiplies a `ConstructionParams` field by a `ProductSpec` field, so DECIDED's "cannot disagree by construction" is stronger than what is built | fix |
+   | F7 | minor | H4 now outranks B1 and H5 to H11 in `primary_reason`, a telemetry discontinuity the forward gates should expect | record |
+   | F8 | minor | the row says 18 and 4.5x where the measurement is **22 and 5.5x**, and the stale figure is Gate 0's acceptance criterion; separately `gated_on_gc` applies no product filter | fix |
+   | F9 | minor | `achieved_r` reaches **no reader in the repo**. Telegram's `_format_targets` reads `price` and `label` only, and mechanical targets carry no `label`, so the card renders three bare prices | ⛔ **OPERATOR** |
+
+   ⛔ **F9 is the one that does not come back green, and it is not a bug.** It measures this plan's
+   own `NOT MEASURED: how the Telegram card renders a 6-tick ladder` and the answer is that the
+   ladder is not mislabelled to the trader, it is **unlabelled**: `source: "mechanical 1R"` on a
+   6R rung is never rendered either. So option (a)'s label is a database-and-wire field today. The
+   choice is to give `_format_targets` the multiple, or to record that (a) has no UI, and it is a
+   judgement about text a human reads, so it is the operator's.
+
 1. ⛔ **PUSHED ALREADY, and not by me. The push gate was overtaken rather than passed, so the
    review is now a follow-up and not a fix-before-push.** Measured 2026-09-10 while the leg was
    still running: `git merge-base --is-ancestor <sha> origin/main` returns true for **all ten** of
@@ -207,8 +239,9 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    live-from-the-tree paths carries it. Until `scripts/deploy.ps1` runs, the floored ladders in
    the step 5 tables keep being emitted on GC. **The first check afterwards is the file's last
    query**, which reads 0 and 0 today: `gated_on_gc` going non-zero is the gate's first
-   suppression ever, and `decided_any_product` should run about 4.5x it off the two shadow
-   products.
+   suppression ever, and `decided_any_product` should run about **5.5x** it off the two shadow
+   products (written here as 4.5x until 2026-09-10, from the superseded 18-signal cohort; the
+   step 5 recompute measured 22 floored of which GC holds 4, and 22/4 is 5.5. F8).
 3. **Forward gate 1**, D544's null, re-run once GC has emitted past that deploy. Every figure in
    step 5 is a projection over rows the OLD geometry produced.
 4. **Forward gate 2**, the counter-argument, re-run past about 60 floored signals spanning more
@@ -295,6 +328,24 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
   🔑 **That downgrades this from a blocker to exactly what it is filed as, a forward gate**: it
   bites the day the stop-selection path starts honouring the LOW cap, which is D552's subject,
   and D552 must not be closed without reading this row first.
+- ⛔ **NEW 2026-09-10, and it is the ONE open question on this close: does option (a)'s label
+  reach the trader, or is it recorded as a database-and-wire field with no UI? OPERATOR
+  DECISION, F9.** Everything else the review returned is a coding decision and is mine to take;
+  this one's product is text a human reads, so per AGENTS.md it comes back. The measurement:
+  `achieved_r` reaches no reader in this repo. Telegram's `_format_targets` renders `price` and
+  `label`, mechanical targets carry no `label`, so the card shows three bare prices and the
+  `source: "mechanical 1R"` string on a 6R rung is not rendered either. So the ladder is not
+  MISLABELLED to the trader today, it is UNLABELLED, and (a) as shipped changes a stored field
+  and a wire field and nothing a human sees. The two answers are: give `_format_targets` the
+  multiple, one line on the price row, after which the mislabel is both visible and correct; or
+  record in D548's row that (a) has no UI, so the next reader does not assume the trader is
+  being told. What must not stand is the present state, where the row implies a labelling fix
+  that nobody can observe.
+- ⛔ **Completing the council is also the operator's, and it is a second question rather than
+  part of the first.** The close review ran one-legged (NEXT item 0). A `fable-*` leg needs
+  their authorisation each time, and `codex exec` returned to needing a request when the council
+  it was granted for closed, so neither is mine to launch. Either they authorise a second leg,
+  or the one-legged review stands with the deviation on the record where it now is.
 
 ---
 
@@ -303,8 +354,8 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
 | Claim | Label | Evidence | Date |
 |---|---|---|---|
 | P1. `emission_decision` is `enforce` on GC and `shadow` on ES and NQ, so an H4 failure suppresses on GC only. | **measured** | `config/profiles/gc.yaml:22` `enforce`; `es-draft.yaml:25` and `nq-draft.yaml:25` `shadow`. All three profile files last written `2026-09-05T23:37Z`/`23:22Z`; all three product containers report `.State.StartedAt` = `2026-09-09T15:55:29Z`, so every running process read the profiles as they now stand. | 2026-09-10 |
-| P2. The floored-T1 cohort splits ES 1, GC 4, NQ 13 of 18, over 70 post-sprint non-`EP` signals. | **measured** | Q29, `scratchpad/d548_scope.sql`, over `booksmart_data.signals` from 2026-09-01. Also returns GC min risk **0.300 pts** and NQ max T1 **12.50R**. | 2026-09-10 |
-| P3. ⛔ **Option (b) therefore suppresses 4 of 70 today, not 18 of 70.** This is an inference from P1 and P2 and is labelled separately from either. | *inference* from P1 + P2 | P1 gives which product blocks; P2 gives the per-product cohort. Neither alone says this. | 2026-09-10 |
+| P2. The floored-T1 cohort splits ES 1, GC 4, NQ 13 of 18, over 70 post-sprint non-`EP` signals. ⚠️ **SUPERSEDED by step 5's recompute the same day: ES 1, GC 4, NQ 17 of 22, over 75.** The table is live and it grew while this package was in flight; GC's 4 is the only figure that did not move, which is why P3 survives unchanged. | **measured** | Q29, `scratchpad/d548_scope.sql`, over `booksmart_data.signals` since 2026-09-01. Also returns GC min risk **0.300 pts** and NQ max T1 **12.50R**. Recompute: `scripts/sql/d548_forward_gates.sql`, tracked. | 2026-09-10 |
+| P3. ⛔ **Option (b) therefore suppresses 4 of 70 today, not 18 of 70** (on P2's recompute, 4 of 75 and not 22 of 75; the point is the same and the ratio moved from 4.5x to 5.5x, which is F8). This is an inference from P1 and P2 and is labelled separately from either. | *inference* from P1 + P2 | P1 gives which product blocks; P2 gives the per-product cohort. Neither alone says this. | 2026-09-10 |
 | P4. Every directional signal's `targets` come from `geometry._target_prices`, so a T1 distance greater than R implies the `min_t1_ticks` floor bound, with no other cause. | **mechanism** | `orchestrator.py:3651-3652`, *"`stop_loss` and `targets` are NO LONGER read from the response. Mechanical geometry (`_apply_mechanical_geometry`) is their sole"* source; both the mechanical path (`:3587`) and the LLM path (`:3630`) call it. `geometry._target_prices:449-454` sets T1 to `max(1.0 * risk, min_t1_ticks * tick)`, so T1 > R happens exactly when the floor exceeds R. | 2026-09-10 |
 | P5. A gated attempt records **no** entry, stop or targets today, so a suppressed signal cannot be scored against the tape. | **measured** | Q30: of the `signal_attempts` rows since 2026-09-01, 80 carry a `decision_json` and **0** of them mention `entry`. `SignalAttemptModel` (`core/booksmart_data_models.py:98-143`) has no entry, stop or target column, and `_record_attempt_safely` (`orchestrator.py:2007-2060`) passes none. | 2026-09-10 |
 | P6. 🔍 The reason it is missing is a comment whose premise is false for this population. | **mechanism** | `emission.py:56-58`: *"Entry, stop, targets and the declared confidence are already on the signal row ... so neither is copied."* True of an EMITTED signal; a gated one has no signal row at all. | 2026-09-10 |
@@ -320,6 +371,9 @@ still untradeable, and the label half is still needed. What they change is the *
 mechanism column makes about the blast radius**, which reads *"This REDUCES emission on 18 of
 70"*. Measured, it reduces emission on **4 of 70**, because 14 of the 18 are on products whose
 emission decision is observational. Both corrections go into D548's row in step 6.
+⚠️ **On step 5's recompute the same day the cohort is 22 of 75, so the shadow half is 18 and not
+14, and the row's figure to correct is 22 rather than 18** (F8). GC's 4 does not move, so this
+paragraph's conclusion is untouched; what moves is the multiple the deploy check expects, 5.5x.
 
 P7 has a second consequence worth stating: since H4 has never fired, this change creates the
 first population that gate will ever have, so there is no precedent for how an H4 rejection is
@@ -377,6 +431,45 @@ half of the same hole. Two forward gates are written rather than left open:
 - D544's null is recomputed against the post-deploy ladder once GC has emitted past the change;
 - the D548 counter-argument is re-run past about 60 floored signals spanning more than 15 days,
   which is now possible for the GC quarter of them only because step 3 records them.
+
+**7. Close the review.** Added 2026-09-10 after the close review returned `SOUND-WITH-FIXES`,
+so it is a step this plan did not originally have and the package is not done without it. The
+findings are tabled at NEXT item 0b; the order below is by what unblocks what, not by severity.
+
+- **7a, the row and the SQL** (F4, F7, F8). No code, and it comes first because **F8 is Gate 0's
+  own acceptance criterion**, so the gate cannot be read until the number is right: D548's row
+  says 18 and 4.5x where the recompute measured **22 and 5.5x**. Same pass corrects the gate
+  predicate in `scripts/sql/d548_forward_gates.sql` (`:49`, `:103`, `:133-134`) from `t1_r > 1.05`
+  to the floor the gate actually fires on, stops hardcoding the GC tick at `:121`, adds the
+  missing `instrument like 'GC%'` filter to `gated_on_gc` at `:141-150`, and adds one line to
+  the row on the H4-outranks-B1 telemetry discontinuity. ⛔ **Do NOT touch the earlier
+  "overstates by 4.5x" clause in that row, which is a different quantity and is arithmetically
+  correct.**
+  → verify: each corrected query run against the live DB and its rows pasted into the row's
+  gate note, since a SQL edit nobody executed is a claim rather than a measurement.
+
+- **7b, the SHORT arm** (F5). `achieved_r`'s `abs()` is unpinned on SHORT: the reviewer applied
+  that mutant, watched it survive `7829 passed`, and confirmed the harness by killing 2 with a
+  positive control at the same expression. One arm in `tests/ai/test_mechanical_geometry.py`.
+  → verify: red first is not available here (the gate exists and passes), so the evidence is the
+  mutation: re-apply the reviewer's M8, confirm the NEW arm is what fails, revert.
+
+- **7c, the re-tier fix** (F1, and F2, F3, F6 fall out of it). The enforce re-tier at
+  `orchestrator.py:1632-1664` re-plans the geometry and never re-decides, so a cap-serving
+  re-plan emits the exact ladder D548 rejects while its own record says `"H4": "PASS"`. Red
+  first, and the red test needs **two** structural levels straddling the cap plus a recipe stop
+  outside it; one level cannot express the shape, which is why the existing re-tier test does
+  not catch this. Green is a re-run of `decide_emission` after a re-tier that moved the geometry,
+  which is the more honest fix than re-running `_geometry_fails` alone because the re-plan also
+  moves P2's R:R and re-stamping closes F2 for free. F3 corrects the false comment at
+  `:1636-1638` and gates on `tier_cap_ticks(final) != tier_cap_ticks(prior)`; F6 reads
+  `tick_size` from the same `ConstructionParams` the ladder used, at `:1972-1978`.
+  → verify: `PYTHONPATH=src python -m pytest tests -q` and
+  `python -m ruff check --no-cache src scripts tests`, both shown, plus a mutation pass on the
+  new gate.
+
+- **7d, F9 goes to the operator** and is not mine to take, being a judgement about text a trader
+  reads. It stays open in this file until answered.
 
 ---
 
