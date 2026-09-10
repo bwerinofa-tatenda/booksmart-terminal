@@ -13,9 +13,10 @@ the implementation, its premises, and the two premise corrections the implementa
 ## STATUS
 
 **STATUS:** IMPLEMENTATION COMPLETE, 6 of 6. **Close review RETURNED `SOUND-WITH-FIXES`, so
-step 7 is now the open work: 8 findings to fix and 1 (F9) that is the operator's** (NEXT items
-0 and 0b). Already pushed by a peer's push before the review returned, so every fix lands as a
-follow-up commit; the deploy is still gated on step 7. Three forward gates open behind it.
+step 7 is the open work: 7a and 7b are committed, 7c (F1 with F2, F3, F6) is the single next
+edit, and 7d (F9) is the operator's** (NEXT items 0 and 0b). Already pushed by a peer's push
+before the review returned, so every fix lands as a follow-up commit; the deploy is still gated
+on step 7. Three forward gates open behind it.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -139,9 +140,34 @@ follow-up commit; the deploy is still gated on step 7. Three forward gates open 
   by hand because D530 records the forward-only filter as unsound on this file, since a row is
   one 15,000-character line and any edit marks the whole line changed.
 
+- **Step 7a, the row and the SQL, `94eec315`** (F4, F7, F8). No code. Every gate in
+  `scripts/sql/d548_forward_gates.sql` now reads a `params` CTE carrying `construction.py`'s
+  locked 30/10/75 against 0.10/0.25/0.25, so `floored` is the predicate the gate fires on
+  (`risk < tick * min_t1_ticks`) rather than the `t1_r > 1.05` proxy, gate 3 stops hardcoding
+  the GC tick, and `gated_on_gc` gained the `instrument like 'GC%'` filter its own name claims.
+  ✅ **F4's proxy was measured against the gate predicate before the swap, not merely replaced:**
+  over the same 76 post-sprint signals the two agree on every row, ES 1 and 1, GC 4 and 4,
+  NQ 18 and 18, **0 missed and 0 falsely tagged**, so this corrects the instrument and moves no
+  number already recorded. The blind band is real and is narrow: a floored GC T1 sits at 30
+  ticks, so `t1_r > 1.05` needs `risk_ticks < 28.571` and GC risk of **28.58 to 30.00 ticks** is
+  floored while the proxy cannot see it. D548's row took the 18-to-22 correction, the 5.5x
+  ratio, and F7's telemetry paragraph in the same commit.
+- **Step 7b, the SHORT arm, `85a4719f`** (F5). One arm in `tests/ai/test_mechanical_geometry.py`
+  plus a `_SHORT_BODY` fixture; the file goes 16 to 17 passing.
+  ⚠️ **Not red before green, and the reason is stated rather than papered over:** the `abs()` is
+  already correct, so no red state was available and the evidence has to be the mutation. M8 was
+  added to `<scratchpad>/d548_mutate.py` and **all eight** mutants re-run rather than M8 alone,
+  because a new arm can change which mutant each test kills (`new-guard-unpins-the-old-guard`):
+  **8 applied, 8 killed, 0 survivors**, and M8 is killed by exactly
+  `test_a_short_ladder_records_a_positive_achieved_multiple`. Full suite
+  `7865 passed, 1 skipped, 26 deselected`, ruff clean.
+
 **NEXT**
 The review has returned and the push was overtaken, so what is left is step 7's fixes, then a
-deploy, then three gates that need time. Every query below is one file,
+deploy, then three gates that need time. **7a is `94eec315` and 7b is `85a4719f`, both in DONE
+above; the single next edit is 7c, the re-tier fix (F1, with F2, F3 and F6 falling out of it),
+red before green, and the red arm needs TWO structural levels straddling the cap plus a recipe
+stop outside it.** Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
@@ -192,19 +218,19 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    note applies here word for word: adjudication is precision, not recall, and the adjudicator
    wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
    loop raises it.
-0b. **STEP 7, the review fixes. This is the open work.** Findings and their disposition, all
-   `path:line` resolving at `c6b9eef3` unless noted:
+0b. **STEP 7, the review fixes. 7a and 7b are committed; 7c and 7d are the open work.** Findings
+   and their disposition, all `path:line` resolving at `c6b9eef3` unless noted:
 
    | # | sev | what | mine? |
    |---|---|---|---|
    | F1 | major | the enforce re-tier re-plans the geometry (`orchestrator.py:1632-1664`) and never re-decides, so a cap-serving re-plan emits exactly the ladder D548 rejects, carrying `"H4": "PASS"` on its own record | fix |
    | F2 | minor | `emission_decision` stamped at `:1579` before the re-plan at `:1640`, so an emitted row can record a plan it does not have | free with F1 |
    | F3 | minor | the comment at `:1636-1638` is false against production (a LOW to MEDIUM re-tier on GCZ6 2026-08-25), and 7 of 13 re-plans move no cap at all | fix |
-   | F4 | minor | the SQL calls a signal floored on `t1_r > 1.05` while the gate fires on `risk < min_t1_ticks * tick`; blind band is GC 28.58 to 30.00 ticks. Live miss today 0 | fix |
-   | F5 | minor | `achieved_r`'s `abs()` is unpinned on SHORT. **Mutant applied, survived 7829 passed, with a positive control at the same expression killing 2** | fix |
-   | F6 | minor | the gate multiplies a `ConstructionParams` field by a `ProductSpec` field, so DECIDED's "cannot disagree by construction" is stronger than what is built | fix |
-   | F7 | minor | H4 now outranks B1 and H5 to H11 in `primary_reason`, a telemetry discontinuity the forward gates should expect | record |
-   | F8 | minor | the row says 18 and 4.5x where the measurement is **22 and 5.5x**, and the stale figure is Gate 0's acceptance criterion; separately `gated_on_gc` applies no product filter | fix |
+   | F4 | minor | the SQL calls a signal floored on `t1_r > 1.05` while the gate fires on `risk < min_t1_ticks * tick`; blind band is GC 28.58 to 30.00 ticks. Live miss today 0 | ✅ `94eec315` |
+   | F5 | minor | `achieved_r`'s `abs()` is unpinned on SHORT. **Mutant applied, survived 7829 passed, with a positive control at the same expression killing 2** | ✅ `85a4719f` |
+   | F6 | minor | the gate multiplies a `ConstructionParams` field by a `ProductSpec` field, so DECIDED's "cannot disagree by construction" is stronger than what is built | fix, with 7c |
+   | F7 | minor | H4 now outranks B1 and H5 to H11 in `primary_reason`, a telemetry discontinuity the forward gates should expect | ✅ `94eec315` |
+   | F8 | minor | the row says 18 and 4.5x where the measurement is **22 and 5.5x**, and the stale figure is Gate 0's acceptance criterion; separately `gated_on_gc` applies no product filter | ✅ `94eec315` |
    | F9 | minor | `achieved_r` reaches **no reader in the repo**. Telegram's `_format_targets` reads `price` and `label` only, and mechanical targets carry no `label`, so the card renders three bare prices | ⛔ **OPERATOR** |
 
    ⛔ **F9 is the one that does not come back green, and it is not a bug.** It measures this plan's
@@ -436,7 +462,7 @@ half of the same hole. Two forward gates are written rather than left open:
 so it is a step this plan did not originally have and the package is not done without it. The
 findings are tabled at NEXT item 0b; the order below is by what unblocks what, not by severity.
 
-- **7a, the row and the SQL** (F4, F7, F8). No code, and it comes first because **F8 is Gate 0's
+- ✅ **7a, the row and the SQL, `94eec315`** (F4, F7, F8). No code, and it comes first because **F8 is Gate 0's
   own acceptance criterion**, so the gate cannot be read until the number is right: D548's row
   says 18 and 4.5x where the recompute measured **22 and 5.5x**. Same pass corrects the gate
   predicate in `scripts/sql/d548_forward_gates.sql` (`:49`, `:103`, `:133-134`) from `t1_r > 1.05`
@@ -448,7 +474,7 @@ findings are tabled at NEXT item 0b; the order below is by what unblocks what, n
   → verify: each corrected query run against the live DB and its rows pasted into the row's
   gate note, since a SQL edit nobody executed is a claim rather than a measurement.
 
-- **7b, the SHORT arm** (F5). `achieved_r`'s `abs()` is unpinned on SHORT: the reviewer applied
+- ✅ **7b, the SHORT arm, `85a4719f`** (F5). `achieved_r`'s `abs()` is unpinned on SHORT: the reviewer applied
   that mutant, watched it survive `7829 passed`, and confirmed the harness by killing 2 with a
   positive control at the same expression. One arm in `tests/ai/test_mechanical_geometry.py`.
   → verify: red first is not available here (the gate exists and passes), so the evidence is the
