@@ -5696,3 +5696,39 @@ effort the harness actually launched the leg with was never established.
 **Destination:** `tasks/d548-floor-rejection-2026-09-10.md` item 0a holds the dispatch record and
 the verdict; the brief as sent is `tasks/d548-fable-leg-brief-2026-09-10.md`, and the report is
 `docs/d548-council-fable-2026-09-10.md` at `544bbefa`.
+
+## 2026-09-10, the resource review closes, and its rows go with my recommendations
+
+**The ruling, verbatim:** *"ill go with your recommendations. thats all the resources from me for
+now - proceed"*.
+
+**What it answers.** The eight-row candidate additions table that closed the resource review. Each
+row carried my recommendation, and I asked which rows to take.
+
+⚖️ **Per D298 every row below is MINE.** The operator went with recommendations I made, so each is
+recorded as *operator went with a decision I recommended*, and a row that proves wrong is my error.
+
+**What it binds.**
+
+| Row | Addition | Taken |
+| --- | --- | --- |
+| 1 | Copy ui-skills' `improve-ui` and `fixing-accessibility` into `~/.claude/skills/`, pinned | Yes. `fixing-motion-performance` is not taken |
+| 2 | Type, radius, and motion tokens in `tokens.css`, with the CSS moved onto them | Yes |
+| 3 | An agent-facing design contract that names tokens and carries no values, linked from `AGENTS.md` | Yes |
+| 4 | Trading Do's and Don'ts inside row 3's document | Yes |
+| 5 | A forward-only pre-commit gate on raw colour and off-scale values in added CSS lines | Yes, after row 2 |
+| 6 | Remove or derive the palette copy in the `frontend/src/lib/colors.ts` fallbacks | Yes |
+| 7 | Copy transitions.dev's `transitions-polish` skill | No |
+| 8 | Adopt Tailwind 4, Motion, and shadcn | No |
+
+It lifts the hold set by this register's first entry of the same day for the taken rows, which are
+applied in the order written under that table, one commit per row. "For now" closes this review; a
+later resource opens a new one rather than reopening this list.
+
+⚠️ **Two inputs were asked for and not given, so the ruling does not settle them.** The same reply
+asked for the operator's scale values for row 2 and their wording for row 4. Scale values are UI
+design and the Do's and Don'ts are doctrine, and both come back to the operator. How each row is
+delivered without them is recorded under DECIDED in the destination.
+
+**Destination:** `tasks/resource-review-2026-09-10.md`. Its STATUS block carries the taken rows,
+the apply order, and the delivery calls.

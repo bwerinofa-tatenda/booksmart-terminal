@@ -2,29 +2,78 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS. The operator sends resources one at a time. Each is analysed here.
-  Nothing is applied yet.
+- **STATUS:** APPLYING. The list is closed and the operator went with my recommendations, so rows
+  1 to 6 are applied in the order under the table, one commit per row. Rows 7 and 8 are not taken.
 - **LAST UPDATED:** 2026-09-10 (session 2d38f8b0).
 - **DONE:**
-  - Resource 1, ui-skills (MCP server and CLI), analysed. Recorded in `f56382e7`.
-  - Resource 2, the "Voltagent Inspired" DESIGN.md, analysed. Recorded in `f56382e7`.
-  - Resource 3, a post listing five UI sources, analysed, which closes the list. Recorded in the
-    commit that adds its section.
-- **NEXT:** walk the candidate additions table with the operator, who takes or drops each row.
-  Then apply the taken rows in the order written under the table, one commit per row.
+  - Resources 1 and 2 analysed, `f56382e7`. Resource 3 analysed, which closed the list,
+    `10f5e835`.
+  - Row 1 lives outside the repo, so it has no sha of its own. Copied from ui-skills at
+    `f5dd1de9c0fc6c033a43dc3fd2a5be41366e9f43`: `~/.claude/skills/improve-ui/SKILL.md`,
+    `~/.claude/skills/improve-ui/references/plan-template.md` and
+    `~/.claude/skills/fixing-accessibility/SKILL.md`. Each skill directory also holds the MIT
+    `LICENSE` and a `~/.claude/skills/<skill>/SOURCE.md` naming that commit. Every copy's SHA-256
+    matches its source, and both skills appear in the session's skill list. The upstream
+    agents/openai.yaml is not copied, because it is ChatGPT and Codex metadata that Claude Code
+    does not read.
+- **NEXT:** row 6, red first. `frontend/src/lib/colors.test.ts` and a new favicon case in
+  `frontend/src/theme/theme.test.ts` are written. From `frontend/`,
+  `npx vitest run src/lib/colors.test.ts src/theme/theme.test.ts` fails 2 of 13, each on an
+  invented colour: `bg0` reads `#0A0B0D`, and the icon is stamped `#B9892F`. Commit the two test
+  files alone. Then drop the fallbacks from `readChartTokens` and have `updateFavicon` return
+  when its token is empty.
 - **DECIDED:**
+  - Operator ruling 2026-09-10, verbatim *"ill go with your recommendations. thats all the
+    resources from me for now - proceed"*. Taken: rows 1 (`improve-ui` and `fixing-accessibility`
+    only), 2, 3, 4, 5, and 6. Not taken: rows 7 and 8, and `fixing-motion-performance`. Per D298
+    each row is my recommendation, which the operator went with. Register entry in
+    `tasks/operator-rulings.md`.
+  - My delivery call for row 2, because the operator's scale values were asked for and not given:
+    the migration preserves every value. Type tokens carry only the sizes plan §3.2 names, radius
+    tokens only values within its 5 px limit, and motion tokens the durations already in use, named
+    by what each motion does. A declaration moves onto a token only where its value already equals
+    that token, so nothing rendered changes. Every declaration left off the scale is listed for the
+    operator, who decides whether it joins a step or the scale gains one.
+  - My delivery call for row 4, because the wording was asked for and not given: each Do or Don't
+    restates a rule already on record and cites it, and the section is marked as awaiting the
+    operator's wording.
   - The operator said on 2026-09-10 that resource 3 is the last, so the list closes after it, and
     asked for a token-efficient approach because it may be long.
   - Operator ruling 2026-09-10: every resource is reviewed first, and all additions are made
-    **once, at the end**. Nothing is copied, installed, or edited before then. The ui-skills copy
-    recommended in resource 1 is on hold under this ruling. Register entry in
-    `tasks/operator-rulings.md`.
+    **once, at the end**. The closing ruling above lifts that hold for the taken rows. Register
+    entry in `tasks/operator-rulings.md`.
   - The ui-skills MCP server and CLI are not recommended (resource 1).
+  - Row 6 reaches two copies of the palette. The resource 2 sweep named
+    `frontend/src/lib/colors.ts:51-62` and missed `frontend/src/theme/theme.ts:84`, where
+    `updateFavicon` falls back to the gold accent. Swept again on 2026-09-10 over every non-test
+    `.ts` and `.tsx` file under `frontend/src` for a quoted hex, an `rgb(` or an `||` before a hex,
+    those two are the only copies. `#888888` in `frontend/src/features/chart/engine/tokens.ts` and
+    `frontend/src/features/chart/engine/ChartEngine.ts:1233` stays, because it copies no token; it
+    is what `mix` returns for a token value that is not hex.
+  - The fallbacks serve only the jsdom tests, so row 6 removes them rather than deriving them. In a
+    browser the tokens resolve before the first draw: the built `frontend/dist/index.html:8-9`
+    loads the module script and the stylesheet from `<head>`, `frontend/src/main.tsx:6` imports
+    `tokens.css` before `applyStoredTheme()` runs at `:15`, and
+    `frontend/src/components/micro/Sparkline.tsx:27` reads them inside the draw that the effect at
+    `:74` runs. Under vitest nothing loads `tokens.css`, and `frontend/src/test/setup.ts` stubs the
+    2d context, so the fallbacks are what those tests draw with. With its token unresolved,
+    `updateFavicon` now leaves `frontend/public/favicon.svg` in place, which already carries the
+    gold accent.
+  - Peer canvass on 2026-09-10: sessions 01, e2, e5, ee and bf each answered that none holds
+    `frontend/src`. Their conditions are that each row is committed as soon as it is done and the
+    AGENTS.md link to DESIGN.md is its own commit (01), that `frontend/src/features/heatmap` is
+    not touched (e2), and that row 5's script and its hook line land in one commit (ee), above the
+    hook's early exit for a commit that stages no `.py` (e2). e2 has since committed B5, left
+    `frontend/src/features/heatmap`, and cleared row 5 to land. Its next commit stages
+    `src/booksmart/heatmap/column.py` with tests, which runs every leg of the reordered hook.
+  - The rows go ahead without an answer from `bias-ledger-accumulator`. The only pending deploy
+    the canvass found is 01's, and it holds nothing these rows touch.
 - **OPEN:**
-  - Which candidate additions to take. That is the operator's call, made at the end.
-  - Before applying anything under `frontend/src`, confirm that no peer session still has a hold
-    on that tree. The `bias-ledger-accumulator` session asked for one, and no closure was seen by
-    this session.
+  - Whether `bias-ledger-accumulator`'s pending deploy, for which it asked this session to hold
+    `frontend/src`, is still live. That session no longer appears in the session list, and its
+    freeze protocol is at `tasks/todo.md:1616-1618`. The question goes to the operator in the
+    final report.
+  - The off-scale declarations row 2 leaves, and row 4's wording. Both are the operator's.
 
 ## Resource 1: ui-skills
 
