@@ -321,10 +321,14 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         that aborts before a container is touched. Only `bkh2.ts` reached the bundle. ⚠️ **And
         `dist.next` does not cover this**: it aborts a build that BREAKS, not a build that SUCCEEDS
         over uncommitted source.
-        ⛔ **(2) D548's SECOND COUNCIL LEG IS STILL RUNNING**, `fable-code-reviewer` at max, report
-        `docs/d548-council-fable-2026-09-10.md`, dispatched by a peer at `949d41df`. It reviews the
-        live emission path, so its verdict is an input to this deploy. That session will send the
-        emission-path answer off its first read rather than after the full adjudication.
+        ✅ **(2) D548's SECOND COUNCIL LEG HAS REPORTED**, `fable-code-reviewer`, report committed at
+        `544bbefa`: SOUND-WITH-FIXES, **0 blockers**, 4 major and 4 minor. That is the leg's claim
+        relayed by the owning session, **not their adjudication**, so nothing in it is settled and it
+        is not this session's to adjudicate. Two narrower gates replaced it and the head of `NEXT`
+        carries both: **(2') F3 is open** and is on code this deploy would introduce rather than code
+        production runs, so adjudicate it before deploying. **(2'') F1 is CLOSED**, fixed at
+        `a43df71c`; verifying it found that these gates were measuring a check disabled in the
+        running image, which also produced the deploy forecast of about a 19% drop in GC emissions.
         ⚠️ **(3) SCOPE, which is what the operator was asked about and is not by itself a refusal.**
         The derived manifest was **19** commits before the merge, **24** just after it, **34** a few
         hours later and **37** on the last reading, **23** of those touching `signals`, `ai`,
@@ -338,7 +342,8 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         🤝 **TWO COMMITMENTS MADE TO THE PEER SESSIONS, binding on whoever resumes this.** Announce
         to both before any deploy so mutation passes can be parked, and do not build on a tree dirty
         on a shipped path whoever owns the edit. **The standing recommendation given to the operator
-        is LATER**, on (1) and (2) alone; neither is this session's work and both are short.
+        is LATER**, and it is now bounded by exactly one adjudication, F3 under (2'), plus the
+        operator's scope call under (3). Gates (1), (2) and (2'') are closed and (4) is not armed.
         Step 8 is committed on the branch
         at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
         committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
@@ -885,7 +890,16 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **the council leg reported and the hold moved onto a measurement**: the
+LAST UPDATED: 2026-09-10, **F1 is fixed and the gates were measuring a disabled check**: gate (2'')
+              in `NEXT`, fixed at `a43df71c`. F1 held on its own terms, and verifying it rather than
+              accepting it found the larger fact underneath: `H4_RISK_UNDER_MIN_T1` reads 0 of
+              19,118 because `min_t1_ticks` reaches the emission inputs as 0 in the running image,
+              and the two commits that carry the real value postdate it. So the gates said the check
+              cannot fire, not that the geometry is sound. Gate 0 now reads the gates map, which
+              caught 3 masked failures immediately. The deploy forecast falls out of it: about 19%
+              of GC emissions should stop, which is the fix landing rather than a regression. One
+              blocker closed, no plan text moved.
+              Before that, 2026-09-10, **the council leg reported and the hold moved onto a measurement**: the
               head of `NEXT`. SOUND-WITH-FIXES, 0 blockers, so gate (2) closed and gates (2') and
               (2'') opened in its place, both narrower. F3 is the one live-behaviour finding and
               `ca2d043d` postdates the running image by three days, so the deploy is what would make
@@ -1042,13 +1056,34 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       running system. **Adjudicate F3 before deploying.** This is the same discriminator that
       refuted the earlier claim that production was storing overstated multiples, run in the other
       direction, and it is not a disagreement with the leg's 0 blockers.
-      ⛔ **(2'') AND F1 IS A PREREQUISITE FOR STEP 12, NOT A D552 ITEM.** The leg reports that the
-      forward-gate SQL's Gate 3 reads emitted signals only, so post-deploy GC ladders that H4 gates
-      write no row and the query returns **the same zero whether the system is healthy or broken**.
-      That query is what step 12's post-deploy check would run. **A post-deploy verification that
-      cannot fail is worse than none, because it certifies**, which is this repo's false-clean shape
-      exactly. Do not run step 12 against that gate until it discriminates; fix the query or write a
-      discriminating one BEFORE the deploy, since after it there is no clean baseline left to take.
+      ✅ **(2'') F1 WAS A PREREQUISITE FOR STEP 12 AND IT IS NOW FIXED, AT `a43df71c`.** The leg
+      reported that Gate 3 reads emitted signals only, so post-deploy GC ladders that H4 gates write
+      no row and the query returns **the same zero whether the system is healthy or broken**. That is
+      correct and it was verified here rather than accepted: Gate 3 selects from
+      `booksmart_data.signals` and computes risk off `payload->>'entry_price'` and `stop_loss`, and
+      the shape it looks for is the shape H4 removes, so its trigger was unreachable by construction.
+      🔑 **Verifying it turned up something the leg did not have, and it is bigger than F1: THE ZERO
+      IS VACUOUS, BECAUSE THE CHECK IS DISABLED IN THE RUNNING IMAGE.** `H4_RISK_UNDER_MIN_T1` has
+      fired 0 times in **19,118** attempts because `orchestrator.py:2008` passes `min_t1_ticks=0`
+      when `geometry_params is None`, `EmissionParams` defaults it to 0, and `_geometry_fails` says
+      in its own comment at `emission.py:224` that 0 disables the predicate: `risk < 0 * tick` is
+      never true for an abs. The two commits carrying the real value onto the inputs, `a7225054` and
+      `f0f24a5a`, are both **2026-09-10** against an image of **2026-09-07T06:28:59Z**. **So every
+      figure these gates produce today says the gate cannot fire, which is a different claim from
+      the geometry being sound, and the two read identically in the output.**
+      🔑 **The fix is measured, not argued.** Gate 0 gains a column reading
+      `decision_json::jsonb->'gates'->>'H4'` rather than a reason string, because `to_json` never
+      serializes `reasons`, so both existing columns can only see an H4 that came **first** in its
+      gate order. It found **3** masked failures on its first run while both reason columns stayed
+      0, two of them behind `H2_STOP_BREACHED`. Read it as a trip-wire, not a verdict: it cannot
+      separate the min-T1 case from `H4_GEOMETRY`, so a non-zero means open the row.
+      📊 **AND IT YIELDS THE DEPLOY FORECAST, which is the number to give the operator.** Over GC
+      since 09-01: LOW is 6 signals with an empty band, MEDIUM is 15 of which **4 sit under the
+      floor at 28, 18, 18 and 3 ticks**, every one recorded `H4 PASS` because the predicate is
+      inert. Those 4 are exactly the shape D548 exists to reject, so **about 19% of GC emissions
+      should stop the day this deploys**. A drop that size is the fix landing and must not be read
+      as a regression. **Pre-deploy baseline to compare against, recorded 2026-09-10:** all four
+      reason columns 0, `h4_failed_at_all` 3, `h4_passed` 375, 19,118 attempts.
       ⚠️ **(3) SCOPE, and this is the question the operator was actually asked.** The problem is what
       a rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
       just after, **34** a few hours later and **37** on the last reading, **23** of them touching
