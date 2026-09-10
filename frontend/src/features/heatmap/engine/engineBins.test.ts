@@ -69,14 +69,14 @@ function engineOn(heightPx: number): HeatmapEngine {
 /** Inside the bucket whose CLOSE is `ts`, which is how a column is keyed. */
 const insideBucketOf = (ts: number): number => ts - COLUMN_PERIOD_MS / 2;
 
-describe('HeatmapEngine.binTicks', () => {
+describe('HeatmapEngine.binRows', () => {
   it('draws one tick per row while a tick clears the four-pixel floor', () => {
     const engine = engineOn(400);
     engine.ingest([columnAt(BASE_TS)]);
     engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
 
     // 100 ticks over 400 px is 4 px each, exactly the floor.
-    expect(engine.binTicks).toBe(1);
+    expect(engine.binRows).toBe(1);
   });
 
   it('merges ticks as the pane zooms out, so a row never goes under the floor', () => {
@@ -85,7 +85,7 @@ describe('HeatmapEngine.binTicks', () => {
     engine.setPriceWindow({ loPrice: 3400, hiPrice: 3500, tickSize: TICK });
 
     // 1,000 ticks over 400 px is 0.4 px each, so ten of them make a 4 px row.
-    expect(engine.binTicks).toBe(10);
+    expect(engine.binRows).toBe(10);
   });
 
   it('stops at the ceiling that bounds the shader loop', () => {
@@ -94,7 +94,7 @@ describe('HeatmapEngine.binTicks', () => {
     engine.setPriceWindow({ loPrice: 3400, hiPrice: 7496, tickSize: TICK });
 
     // 40,960 ticks would want 410 rows aggregated. The loop is bounded at 64.
-    expect(engine.binTicks).toBe(64);
+    expect(engine.binRows).toBe(64);
   });
 
   it('bins the whole-texture default too, which is what /dev/heatmap drives', () => {
@@ -105,7 +105,7 @@ describe('HeatmapEngine.binTicks', () => {
     const engine = engineOn(400);
     engine.ingest([columnAt(BASE_TS)]);
 
-    expect(engine.binTicks).toBe(41);
+    expect(engine.binRows).toBe(41);
   });
 
   it('falls back to a single tick on a pane with no height', () => {
@@ -116,7 +116,7 @@ describe('HeatmapEngine.binTicks', () => {
     engine.ingest([columnAt(BASE_TS)]);
     engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
 
-    expect(engine.binTicks).toBe(1);
+    expect(engine.binRows).toBe(1);
   });
 });
 
@@ -126,11 +126,11 @@ describe('HeatmapEngine.binPhase', () => {
     engine.ingest([columnAt(BASE_TS)]);
     engine.setPriceWindow({ loPrice: 3400, hiPrice: 3500, tickSize: TICK });
 
-    // The shader takes `binStart = row - ((row + phase) % binTicks)`, and row r
+    // The shader takes `binStart = row - ((row + phase) % binRows)`, and row r
     // is absolute tick VIEWPORT_BASE + r. A bin boundary therefore has to land
     // on tick 34,000, which is row 1,024: (1024 + 6) % 10 is 0.
     expect(engine.binPhase).toBe(6);
-    expect((BASE_TICK - VIEWPORT_BASE + engine.binPhase) % engine.binTicks).toBe(0);
+    expect((BASE_TICK - VIEWPORT_BASE + engine.binPhase) % engine.binRows).toBe(0);
   });
 
   it('is zero while every tick keeps its own row', () => {

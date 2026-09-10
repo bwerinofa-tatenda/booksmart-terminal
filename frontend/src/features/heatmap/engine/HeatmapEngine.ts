@@ -63,7 +63,7 @@ uniform float uRowAtBottom;
 uniform float uRowSpan;
 uniform vec2 uResolution;
 uniform float uOriginX;
-uniform int uBinTicks;
+uniform int uBinRows;
 uniform int uBinPhase;
 uniform vec3 uRamp[7];
 uniform vec3 uGround;
@@ -132,9 +132,9 @@ void main() {
   // The bin is aggregated here rather than on upload because it follows zoom,
   // which moves every frame, while a column is uploaded once. MAX rather than
   // SUM: t normalises by the column's own p99, so a sum flattens the map (D500).
-  int binStart = row - ((row + uBinPhase) % uBinTicks);
+  int binStart = row - ((row + uBinPhase) % uBinRows);
   float size = 0.0;
-  for (int i = 0; i < uBinTicks; i++) {
+  for (int i = 0; i < uBinRows; i++) {
     int r = binStart + i;
     if (r < 0 || r >= uTexRows) {
       continue;
@@ -225,7 +225,7 @@ interface Uniforms {
   rowSpan: WebGLUniformLocation | null;
   resolution: WebGLUniformLocation | null;
   originX: WebGLUniformLocation | null;
-  binTicks: WebGLUniformLocation | null;
+  binRows: WebGLUniformLocation | null;
   binPhase: WebGLUniformLocation | null;
   ramp: WebGLUniformLocation | null;
   ground: WebGLUniformLocation | null;
@@ -568,22 +568,22 @@ export class HeatmapEngine {
   }
 
   /**
-   * Ticks aggregated into one drawn row, from the zoom the pane is at.
+   * Band rows aggregated into one drawn row, from the zoom the pane is at.
    *
    * A getter rather than a value stored by `draw()`: `sampleAt` has to read the
    * bin the pixel under the pointer was drawn with, and a stored one is stale
    * for every hover that lands between a zoom and the next frame.
    */
-  get binTicks(): number {
+  get binRows(): number {
     // A degenerate pane divides to Infinity or NaN, both of which `binTicksFor`
-    // already answers with a single tick, so there is no guard here.
+    // already answers with a single row, so there is no guard here.
     return binTicksFor(this.canvas.clientHeight / this.priceView.rowSpan, MIN_ROW_PX);
   }
 
   /** Shifts the shader's bin grid onto absolute ticks, so that panning the pane
    *  or re-deriving the texture never re-cuts the bins. */
   get binPhase(): number {
-    const bin = this.binTicks;
+    const bin = this.binRows;
     return (((this.viewportBaseTick ?? 0) % bin) + bin) % bin;
   }
 
@@ -615,7 +615,7 @@ export class HeatmapEngine {
       return null;
     }
 
-    const bin = this.binTicks;
+    const bin = this.binRows;
     // Floored, because the shader's `row` is. The epsilon is not tidiness:
     // `3400.7 / 0.1` is `34006.999999999996`, so a bare floor puts a pointer
     // sitting exactly on a tick one row low.
@@ -767,7 +767,7 @@ export class HeatmapEngine {
     const rows = this.priceView;
     gl.uniform1f(this.uniforms.rowAtBottom, rows.rowAtBottom);
     gl.uniform1f(this.uniforms.rowSpan, rows.rowSpan);
-    gl.uniform1i(this.uniforms.binTicks, this.binTicks);
+    gl.uniform1i(this.uniforms.binRows, this.binRows);
     gl.uniform1i(this.uniforms.binPhase, this.binPhase);
 
     const style = this.style;
@@ -897,7 +897,7 @@ export class HeatmapEngine {
       rowSpan: gl.getUniformLocation(this.program, 'uRowSpan'),
       resolution: gl.getUniformLocation(this.program, 'uResolution'),
       originX: gl.getUniformLocation(this.program, 'uOriginX'),
-      binTicks: gl.getUniformLocation(this.program, 'uBinTicks'),
+      binRows: gl.getUniformLocation(this.program, 'uBinRows'),
       binPhase: gl.getUniformLocation(this.program, 'uBinPhase'),
       // The array's first element, which is how GLSL ES names a uniform array.
       ramp: gl.getUniformLocation(this.program, 'uRamp[0]'),

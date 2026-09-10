@@ -846,12 +846,12 @@ try {
     await page.screenshot({ path: path.join(outDir, 'p3-heatmap-cleared.png') });
   }
 
-  /* -- phase 8: the shader's bin is a MAX over binTicks rows (finding 10) --- */
+  /* -- phase 8: the shader's bin is a MAX over binRows rows (finding 10) ---- */
 
   // The GLSL loop the whole zoom-bin package turns on, and until this phase
   // nothing asserted on it: jsdom has no WebGL2 so no unit test executes a line
   // of it, `engineBins.test.ts` stops at the uniform VALUES, and forcing
-  // `uBinTicks` to 1 on the GPU left all 48 assertions above green. That mutant
+  // `uBinRows` to 1 on the GPU left all 48 assertions above green. That mutant
   // and its control are `docs/heatmap-zoom-bins-phase-review.md`, finding 10.
   //
   // Every phase above feeds a 128-row band, where a bin spreading a level onto
@@ -1016,7 +1016,7 @@ try {
   checkArm('bin 2 phase 0', await binArm(BASE_TICK, 3), 2, [0, 1], [-1]);
   // An ODD one puts it at one: the bin becomes [hot - 1, hot] and the partner
   // flips to the row BELOW. Nothing but the base's parity moved between the two
-  // arms, so an assertion that reads only `binTicks` cannot pass both.
+  // arms, so an assertion that reads only `binRows` cannot pass both.
   checkArm('bin 2 phase 1', await binArm(BASE_TICK + 1, 3), 2, [0, -1], [1]);
   // At a bin of 2 the phase is 0 or 1 and `-p` is congruent to `+p` modulo 2, so
   // both arms above pass under a mirrored anchoring. Three is the smallest bin
