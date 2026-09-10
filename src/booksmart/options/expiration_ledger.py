@@ -1,0 +1,162 @@
+"""The per-expiration options ledger, computed as a pure function.
+
+The ledger is written to a JSONB column through ``json.dumps(obj, default=str)``,
+so a ``date`` degrades to its ISO string on the way out and never comes back as a
+``date``. That degradation is one-way and silent: a reader comparing a read-back
+value to a ``date`` gets ``False`` with no error.
+
+``largest.oi_share`` is computed over the DTE>=1 open-interest total, not the
+all-block total. Open interest on a block that has already expired or expires
+today is structurally stale, so it is withheld rather than zeroed and is absent
+from both the output and the arithmetic.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+
+LEDGER_SCHEMA_VERSION = 1
+
+UNIT_LABEL = "contracts.v1"
+
+OPEN_INTEREST_WITHHELD_REASON = "zero_dte_open_interest_is_structurally_stale"
+
+_CBOE_SYMBOL = re.compile(r"^([A-Za-z]+)\d{6}[CP]\d+$")
+_GC_TOKEN = re.compile(r"^([A-Za-z0-9]+)[A-Za-z]\d$")
+
+
+@dataclass(frozen=True)
+class LedgerQuote:
+    """One enriched option quote, shaped like the options engine's pass 1 record."""
+
+    expiration: date
+    root: str | None
+    is_call: bool
+    strike: float
+    gamma: float | None
+    open_interest: int
+    volume: int
+
+
+@dataclass(frozen=True)
+class ExpirationBlock:
+    """One (expiration date, root) block. It carries no open-interest share."""
+
+    expiration_date: date
+    root: str | None
+    total_volume: int
+    volume_share: float | None
+    total_open_interest: int | None
+    open_interest_withheld_reason: str | None
+    unit: str
+
+
+@dataclass(frozen=True)
+class LargestBlock:
+    """The DTE>=1 block holding the most open interest, and that block's share."""
+
+    expiration_date: date
+    root: str | None
+    total_open_interest: int
+    oi_share: float | None
+    unit: str
+
+
+@dataclass(frozen=True)
+class ExpirationLedger:
+    """The per-expiration ledger. ``blocks`` is a sequence, never a mapping."""
+
+    blocks: tuple[ExpirationBlock, ...]
+    front_expiration: date | None
+    largest: LargestBlock | None
+    version: int
+
+
+def extract_option_root(symbol: str) -> str | None:
+    """Return the product root for a GC or CBOE option symbol, or None.
+
+    The CBOE grammar is tried first because it is fully anchored. The GC rule
+    applied to a CBOE symbol yields a plausible root no product has, which
+    mislabels silently instead of falling through.
+    """
+    cboe = _CBOE_SYMBOL.match(symbol)
+    if cboe:
+        return cboe.group(1)
+    token = symbol.split(" ", 1)[0] if " " in symbol else symbol[:4]
+    gc = _GC_TOKEN.match(token)
+    if gc:
+        return gc.group(1)
+    return None
+
+
+def build_expiration_ledger(
+    quotes: Iterable[LedgerQuote], *, evaluation_date: date
+) -> ExpirationLedger:
+    """Build the per-expiration ledger from enriched quotes. Pure, and no I/O.
+
+    Args:
+        quotes: Enriched option quotes, each already carrying its root.
+        evaluation_date: The session date. A block expiring on or before it
+            withholds open interest and cannot be the ``largest`` block.
+    """
+    totals: dict[tuple[date, str | None], tuple[int, int]] = {}
+    for quote in quotes:
+        key = (quote.expiration, quote.root)
+        volume, open_interest = totals.get(key, (0, 0))
+        totals[key] = (volume + quote.volume, open_interest + quote.open_interest)
+
+    total_volume = sum(volume for volume, _ in totals.values())
+    blocks = tuple(
+        _build_block(expiration, root, volume, oi, total_volume, evaluation_date)
+        for (expiration, root), (volume, oi) in sorted(
+            totals.items(), key=lambda item: (item[0][0], item[0][1] or "")
+        )
+    )
+    return ExpirationLedger(
+        blocks=blocks,
+        front_expiration=blocks[0].expiration_date if blocks else None,
+        largest=_select_largest(blocks),
+        version=LEDGER_SCHEMA_VERSION,
+    )
+
+
+def _build_block(
+    expiration: date,
+    root: str | None,
+    volume: int,
+    open_interest: int,
+    total_volume: int,
+    evaluation_date: date,
+) -> ExpirationBlock:
+    withheld = expiration <= evaluation_date
+    return ExpirationBlock(
+        expiration_date=expiration,
+        root=root,
+        total_volume=volume,
+        volume_share=volume / total_volume if volume else None,
+        total_open_interest=None if withheld else open_interest,
+        open_interest_withheld_reason=OPEN_INTEREST_WITHHELD_REASON if withheld else None,
+        unit=UNIT_LABEL,
+    )
+
+
+def _select_largest(blocks: tuple[ExpirationBlock, ...]) -> LargestBlock | None:
+    """Rank only blocks carrying an open-interest total, which excludes 0DTE."""
+    candidates = [b for b in blocks if b.total_open_interest is not None]
+    if not candidates:
+        return None
+    dte1_total = sum(b.total_open_interest or 0 for b in candidates)
+    winner = min(
+        candidates,
+        key=lambda b: (-(b.total_open_interest or 0), b.expiration_date, b.root or ""),
+    )
+    return LargestBlock(
+        expiration_date=winner.expiration_date,
+        root=winner.root,
+        total_open_interest=winner.total_open_interest or 0,
+        oi_share=(winner.total_open_interest or 0) / dte1_total if dte1_total else None,
+        unit=UNIT_LABEL,
+    )
