@@ -1172,6 +1172,11 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       report EXISTS has not tested it.** The arm adds a control at the identical seam holding the tier
       instead of moving it, plus `row=LOW` and `payload=HIGH` on the positive case; the whole set was
       re-run afterwards, since a new guard can unpin an old one, and M1 then died on both arms.
+      ✅ **Full gates at `e44df8ba`: `7924 passed, 1 skipped, 26 deselected in 236.09s` at exit 0, and
+      `python -m ruff check --no-cache src scripts tests` clean at exit 0.** ⚠️ **Do not read 7924
+      against the ee session's 7921 as a discrepancy**: this tree takes commits from four sessions,
+      my two arms account for 2 of the 3, and a test count measured on a shared tree expires
+      backwards the moment anyone else commits.
       ✅ **(2'') F1 WAS A PREREQUISITE FOR STEP 12 AND IT IS NOW FIXED, AT `a43df71c`.** The leg
       reported that Gate 3 reads emitted signals only, so post-deploy GC ladders that H4 gates write
       no row and the query returns **the same zero whether the system is healthy or broken**. That is
