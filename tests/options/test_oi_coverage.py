@@ -101,7 +101,8 @@ def test_all_oi_chain_coverage_is_one():
 
 def test_all_volume_chain_coverage_is_zero():
     """Every quote volume-only (OI 0) -> coverage 0.0."""
-    snap = _engine()._calculate_from_chain(
+    engine = _engine()
+    snap = engine._calculate_from_chain(
         _chain(
             [
                 _quote(2000.0, OptionType.CALL, open_interest=0, volume=150),
@@ -110,7 +111,9 @@ def test_all_volume_chain_coverage_is_zero():
         ),
         now=NOW,
     )
+    hp = engine._compute_hedging_pressure(snap)
     assert snap["oi_coverage"] == pytest.approx(0.0)
+    assert hp["oi_coverage"] == pytest.approx(0.0)
 
 
 @pytest.mark.parametrize(
