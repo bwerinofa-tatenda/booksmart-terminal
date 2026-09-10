@@ -1,21 +1,21 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — CLIENT SIDE COMPLETE AND MUTATED, PRODUCER SIDE IN PROGRESS. A and
-B1 to B5 committed, C1 red committed. No producer behaviour change yet, no
-migration, nothing deployed.
+**STATUS** — BOTH SIDES COMPLETE AND LIVE IN THE REPO, C4 MUTATION PASS
+OUTSTANDING. A, B1 to B5, C1, C1b, C2, and C3 committed. NQ now emits four ticks
+per row. No migration, nothing deployed.
 **LAST UPDATED** — 2026-09-10.
 **DECISION** — D557.
 
 ## STATUS block
 
-**STATUS**: the client half is complete and mutated, and the producer's CODEC is
-done. Section A, B1 to B5, C1, C1b and C2 are committed. The stored format now
-carries the quantum at offset 8, and it is still inert on every product: no
-`ProductSpec` field feeds it yet, so both `encode_column` call sites take the
-default 1, the client reads 1 as 1, and GC, ES and NQ render exactly as before.
-What is missing is C3, the threading that makes NQ ask for 4, and C4, the
-mutation pass. Nothing is deployed and nothing in this document has been
-deployed.
+**STATUS**: both halves are complete and committed. Section A, B1 to B5, C1,
+C1b, C2, and C3 are all in. The stored format carries the quantum at offset 8,
+and it is no longer inert: `ProductSpec.heatmap_price_per_row` feeds both
+`encode_column` call sites, NQ asks for 4, and GC and ES stay at the default 1
+without either file being touched. So NQ's band is now 2,048 rows of four ticks,
+8,192 ticks, which is four times the reach W6 step 1 left it with. What is
+missing is C4, the mutation pass. Nothing is deployed and nothing in this
+document has been deployed.
 
 **LAST UPDATED**: 2026-09-10.
 
@@ -213,10 +213,111 @@ deployed.
   - **The header-only frame carries the quantum too**, and A-D10 does not
     exempt it: a no-mid bucket packing 0 while live frames pack 4 would trip
     DQ4 and clear the client ring on every quiet bucket.
+- **C3 red, `c628ba3d`.** 4 files, 176 insertions, 3 deletions. Nine new arms
+  across `test_band_width.py`, `test_sampler.py`, `test_store_wiring.py` and
+  `test_heatmap_history_action.py`. Measured **13 failed, 125 passed**, and every
+  failure was verified against its stated reason with `--tb=line`: six
+  `AttributeError: 'ProductSpec' object has no attribute
+  'heatmap_price_per_row'`, four `TypeError: ColumnSampler.__init__() got an
+  unexpected keyword argument 'price_per_row'`, and two value failures naming
+  their own subjects, "the sampler was built at quantum 1, the product asks for
+  3" at `test_store_wiring.py:319` and "band_ticks is row_count times the frame's
+  own quantum, got [1024, 1024]" at `:1340`, plus the websocket arm. Ruff clean,
+  comment budget exit 0.
+  - **Four of the 13 are PRE-EXISTING arms in `test_band_width.py`, and that was
+    predicted rather than fallout.** That file's `_column` helper claims to pack
+    "at the product's own band", and once the band is rows times ticks the helper
+    cannot pass rows alone, so all four of its callers go red on the missing
+    field. The red commit message carries the split, 9 new and 4 pre-existing, so
+    the count is legible from git and not only from here.
+  - **The C2 arm set was read BEFORE this red was written**, which is what held
+    C3's claim to one sentence. `test_column.py:336-510` already carries eight
+    quantum arms over the codec, `test_base_tick_snaps_to_the_row_grid` among
+    them, so C3's arms are about WIRING only and re-pin no byte. Four or five
+    duplicate codec arms went unwritten because of that read.
+  - `NQ_FAR_TICK` is `MID_TICK + 3001` and not +3000 on purpose, so a row's low
+    edge is not also the level's own tick, and D557's lossy re-keying shows up in
+    the expectation instead of being true by arithmetic accident. The file's
+    existing `FAR_TICK = 500_900` is divisible by 4, so the pre-existing NQ arm
+    passes for a structural reason rather than a lucky one.
+- **C3 prefactor, `b7ba140a`.** One file, 12 insertions, 2 deletions.
+  `band_origin(mid_tick, row_count, price_per_row)` in `column.py`, called by
+  `encode_column` and then by the sampler's `scale_ref` window, so DQ3's formula
+  has one home rather than two copies free to drift. **Resilience finding: no
+  test moved.** `tests/heatmap/test_column.py` 18 passed and
+  `git status --porcelain -- tests/` empty, which is both the measurement and the
+  evidence that nothing was coupled to the inlined form. Behaviour preservation
+  is shown FIRST, per D497, because a test edit here would otherwise have two
+  possible causes and the edit alone cannot separate them.
+- **C3 green, `6ba76b96`.** 6 files, 24 insertions, 5 deletions. Gates: the whole
+  Python suite **7964 passed, 1 skipped, 26 deselected** in 201.30 s at exit 0;
+  `tests/heatmap tests/websocket` **507 passed**;
+  `python -m ruff check --no-cache src scripts tests` `All checks passed!` at
+  exit 0; comment budget exit 0. No frontend gate, because C3 touches no
+  `frontend/` file. Three things worth carrying forward.
+  - ⚠️ **The green could not land in pieces, and the reason is a `try/except`.**
+    `main.py`'s `ColumnSampler` construction sits inside a
+    `try/except Exception` that logs `heatmap_sampler.startup_failed` and returns
+    `None`, so committing `main.py` before `base.py` declares the field would
+    have DISABLED the heatmap sampler on all three products with nothing raising.
+    A file-by-file sequence had already been offered to the peer session holding
+    `products/`; it was withdrawn rather than shipped.
+  - ⚠️ **A SECOND test double needed the keyword and no grep could find it.**
+    `_DyingSampler` at `test_store_wiring.py:715` replaces `ColumnSampler`
+    through `monkeypatch.setattr`, so a grep for `ColumnSampler(` does not return
+    it, and `test_started_sampler_attaches_the_callback_it_is_given` failed on
+    `TypeError: _DyingSampler.__init__() got an unexpected keyword argument
+    'price_per_row'` after the sampler was already green. Per D497 that ARRANGE
+    edit is not a change-detector signal.
+  - `price_per_row` is **keyword-only** on `ColumnSampler`, first after the `*`.
+    A positional-or-keyword insertion after `row_count` would reinterpret a
+    fourth positional argument as the quantum instead of `interval_ms`. No call
+    site passes four positionals today, so the keyword buys nothing except
+    closing a silent-corruption failure mode for free.
 
-**NEXT**: the single next step is **C3**, the threading that makes NQ ask for 4,
-and it is a RED first: no arm yet says a product's quantum reaches the emitted
-frame, which is the whole claim of C3. Seven sites, and the third is not in §C:
+**NEXT**: the single next step is **C4, the mutation pass**, and it is the last
+thing between this step and CLOSE. Nine seam sites, each applied, its failing arm
+named, then reverted:
+
+1. `products/base.py`'s default `heatmap_price_per_row: int = 1` to `4`. Kills
+   `test_the_quantum_is_per_product_like_the_width` (`test_band_width.py:105`),
+   the control arm, and it is the only one separating a product ASKING for four
+   from a producer quantising the lot.
+2. `products/nq.py`'s `heatmap_price_per_row=4` to `1`. Kills
+   `test_the_nasdaq_row_spans_four_ticks` (`test_band_width.py:91`).
+3. `sampler.py`'s `self._price_per_row = price_per_row` to `= 1`. Kills
+   `test_the_price_quantum_reaches_the_live_frame` (`test_sampler.py:967`).
+4. `sampler.py`'s `sample()` argument `price_per_row=self._price_per_row`,
+   dropped. Same arm, plus
+   `test_the_header_only_frame_carries_the_quantum_too` (`:1010`) for the no-mid
+   path through the same call.
+5. `sampler.py`'s `_pack_tier` argument, dropped. Kills
+   `test_rolled_up_frames_carry_the_quantum_too` (`:993`).
+6. `sampler.py`'s `_recompute_scale_ref` `span`, back to `self._row_count`.
+   Kills `test_the_scale_ref_window_covers_the_row_space_band` (`:1025`), which
+   discriminates on a COMPUTED p99 rather than an attribute read: the pool is
+   `[10, 900]` with the fix and `[10]` without it.
+7. The same window's `base`, back to `mid_tick - self._row_count // 2`. Same
+   arm.
+8. `main.py`'s constructor argument, dropped. Kills
+   `test_started_sampler_runs_and_carries_both_of_its_live_arguments`
+   (`test_store_wiring.py:282`), which is asserted on the constructor rather
+   than only through a frame precisely because the `encode_column` grep that
+   found section C's sites cannot see that call.
+9. `main.py:2025` and `repository.py:179`, each `band_ticks` back to the row
+   count alone. They kill different arms:
+   `test_the_stored_band_counts_ticks_and_not_rows`
+   (`test_store_wiring.py:1313`) for the live header, and the NQ pair inside
+   `test_tick_size_and_row_count_are_in_the_reply`
+   (`test_heatmap_history_action.py:405`) for the archive envelope. That file's
+   pre-existing GC assertion pins neither, since it stays numerically true
+   whichever field feeds `band_ticks`.
+
+⚠️ **Mutate at the SEAM and not at the line an arm names** (D497), and re-run
+the WHOLE set after each revert: a guard sitting in front of another can revive
+a mutant an earlier pass killed.
+
+The seven sites C3 was planned around, kept for the record:
 
 1. `products/base.py:674` gains `heatmap_price_per_row: int = 1` beside
    `heatmap_band_rows`. The default is what keeps GC and ES at one tick without
