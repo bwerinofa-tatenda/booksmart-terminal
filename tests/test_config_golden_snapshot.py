@@ -276,3 +276,23 @@ def test_golden_config_snapshot_env_overrides(monkeypatch, tmp_path):
     assert OptionsConfig().spot_stale_seconds == 123.5
     assert load_heatmap_config().marker_threshold == 77
     assert AIConfig().specialist_concurrency == 4
+
+
+def test_suppress_first_loop_delivery_defaults_on_and_binds_from_env(
+    monkeypatch, tmp_path
+):
+    """The kill switch defaults to ON and the env var can turn it off.
+
+    Default True is the D517 rule shipping in the safe direction: a fresh
+    deployment withholds without anybody setting anything. The env arm is what
+    section 5.4's rollback line depends on.
+    """
+    monkeypatch.chdir(tmp_path)
+    _scrub_env(monkeypatch)
+
+    from booksmart.config import AIConfig
+
+    assert AIConfig().suppress_first_loop_delivery is True
+
+    monkeypatch.setenv("AI_SUPPRESS_FIRST_LOOP_DELIVERY", "false")
+    assert AIConfig().suppress_first_loop_delivery is False

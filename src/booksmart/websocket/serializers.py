@@ -393,6 +393,9 @@ _PASSTHROUGH_KEYS = (
     "level_price",
     "conviction",
     "conviction_threshold",
+    "reemission_class",
+    "reemission_seconds_since_flip",
+    "reemission_suppressed",
 )
 
 

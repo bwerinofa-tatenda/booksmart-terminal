@@ -463,6 +463,60 @@ FIRST_LOOP_MINUTES = 10.0
 """The mech loop cadence. A signal at or inside this is the first loop after
 the flip, which is the predicate the proposed rule names."""
 
+FIRST_LOOP_SECONDS = 660.0
+"""The deployed rule's bound (plan O4-2). Reported beside FIRST_LOOP_MINUTES,
+never in place of it."""
+
+
+def rule_agreement(rows: list[dict]) -> str:
+    """Compare the deployed rule's stored class against this SQL's bound.
+
+    A disagreement needs BOTH sides to have resolved to a real class. Where
+    either side is unknown the pair is unresolvable, which is a different fact
+    about a different thing, so it is counted on its own line and never folded
+    into the disagreement count that step 13 expects to be zero.
+    """
+    classified = [r for r in rows if r.get("rule_class")]
+    disagree = []
+    rule_unknown = []
+    sql_unknown = []
+    for row in classified:
+        stored = row["rule_class"]
+        secs = row.get("seconds_since_flip") or ""
+        derived = "unknown" if not secs else (
+            "first" if float(secs) < FIRST_LOOP_SECONDS else "repeat"
+        )
+        if stored == "unknown":
+            rule_unknown.append(row["id"])
+            continue
+        if derived == "unknown":
+            sql_unknown.append(row["id"])
+            continue
+        if derived != stored:
+            disagree.append((row["id"], stored, derived, secs))
+    comparable = len(classified) - len(rule_unknown) - len(sql_unknown)
+    withheld = [r for r in classified if r.get("rule_suppressed") in ("t", "true", "True")]
+    band = [
+        r
+        for r in rows
+        if r.get("seconds_since_flip")
+        and 603.0 <= float(r["seconds_since_flip"]) < FIRST_LOOP_SECONDS
+    ]
+    lines = [
+        "### Rule agreement",
+        "",
+        f"- rows carrying a rule class: {len(classified)}",
+        f"- both sides resolved, so comparable: {comparable}",
+        f"- disagreements with the {FIRST_LOOP_SECONDS:.0f} s bound: {len(disagree)}",
+        f"- unresolvable, the rule stored unknown: {len(rule_unknown)}",
+        f"- unresolvable, the sql had no seconds_since_flip: {len(sql_unknown)}",
+        f"- withheld: {len(withheld)}",
+        f"- rows in [603.0, {FIRST_LOOP_SECONDS:.0f}): {len(band)}",
+    ]
+    for sid, stored, derived, secs in disagree:
+        lines.append(f"  - id {sid}: rule says {stored}, sql says {derived} at {secs} s")
+    return "\n".join(lines)
+
 
 def rule_rows(
     pool: list[Signal], lag: dict[int, float], chains: list[list[Signal]]
@@ -864,12 +918,17 @@ def main() -> None:
         pool = [r for r in pool if r.provider == args.producer]
 
     lag: dict[int, float] = {}
+    verdicts: list[dict] = []
     if args.lag_path:
         with open(args.lag_path, encoding="utf-8-sig", newline="") as handle:
             for row in csv.DictReader(handle):
+                verdicts.append(row)
                 if row.get("mins_since_flip"):
                     lag[int(row["id"])] = float(row["mins_since_flip"])
     print(report(pool, args.since, args.scores, lag))
+    if verdicts:
+        print()
+        print(rule_agreement(verdicts))
 
 
 if __name__ == "__main__":

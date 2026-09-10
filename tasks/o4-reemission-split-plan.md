@@ -1927,8 +1927,23 @@ OPEN: ✅ **NOTHING IS OPEN AND THE REVIEW GATE IS PASSED.** Round 6 returned AC
       step 4e, which gives both branches. And the **coverage** of the new rule, meaning how often
       `directive_run_start` raises or `bd_ready()` is false at emission time, is unmeasured before
       deploy by construction: nothing in §2 can measure it, step 12's `class` column is the first
-      read, and step 13's `unknown` count is the standing instrument. That is why step 13's
-      "expected 0" is a claim about agreement and not about coverage.
+       read, and step 13's `unknown` count is the standing instrument. That is why step 13's
+       "expected 0" is a claim about agreement and not about coverage.
+       IMPL-DONE: step 1 3d9511b7 (prefactor; verify: specialist_live_true=1,
+       delivery_fn=2, save_signal_import=1, save_signal_total=2, defs 1 calls 1,
+       ruff clean, suite 7814 passed / 1 skipped / 26 deselected, same as step 0a).
+       IMPL-DONE: step 2 783010a6 (tripwires; file suite 39 passed = 36 + 3).
+       IMPL-DONE: step 3 1565b5be (Red A; cmd1 exit 2 two collection errors,
+       cmd2 2 failed / 6 passed exit 1, each for its tabulated reason).
+       IMPL-DONE: step 4 c0fbfcbd (green A; suite 7835 = 7814 + 3 + 18,
+       ruff clean; one sanctioned deviation: a `# budget:` pragma above
+       directive_run_start, without which gate 3 refuses the 21-line docstring).
+       IMPL-DONE: step 5 cb73ac38 (Red B; 13 failed / 75 passed, no errors,
+       every row its tabulated first-failure; T3-4 control green at red).
+       IMPL-DONE: step 6 <sha-step-6> (green B; suite 7849 = 7835 + 14, ruff
+       clean; O4-7 read for 6a/6b-third/6d, no new deviation).
+       IMPL-NEXT: step 7 mutation pass, no commit (17 mutants from O4-13; commit
+       the fix first per the step, then apply/kill/revert one at a time).
 ```
 
 ## 0. The implementer contract

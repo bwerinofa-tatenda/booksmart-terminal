@@ -819,17 +819,107 @@ def _low_tier_broadcast_suppressed(signal: dict, broadcast_low: bool) -> bool:
     )
 
 
-def _signal_update_broadcast_suppressed(event, broadcast_low: bool) -> bool:
-    """True when a SignalUpdated Telegram ping should be withheld (LOW gate).
+def _first_loop_broadcast_suppressed(signal: dict, suppress_first_loop: bool) -> bool:
+    """True when a first-loop mech re-emission's broadcast should be withheld (D517)."""
+    if not suppress_first_loop:
+        return False
+    return signal.get("reemission_class") == "first"
 
-    REVERSED updates are EXEMPT: the P5 invalidation ping must be delivered even
-    when the underlying signal's own broadcast was LOW-gated.
+
+async def _mark_reemission(signal: dict, suppress_first_loop: bool) -> None:
+    """Stamp the D517 re-emission cohort onto a mech signal, in place."""
+    from .signals.reemission import classify_reemission
+    from .signals.repository import directive_run_start
+
+    if signal.get("ai_provider") != "mech":
+        return
+    try:
+        signal_ts = datetime.fromisoformat(signal["timestamp"]).astimezone(timezone.utc)
+        run_start = await directive_run_start(signal.get("instrument") or "", signal_ts)
+        cls, seconds = classify_reemission(signal_ts, run_start)
+    except Exception:
+        logger.exception("reemission classify failed id=%s", signal.get("id"))
+        cls, seconds = "unknown", None
+    signal["reemission_class"] = cls
+    signal["reemission_seconds_since_flip"] = seconds
+    signal["reemission_suppressed"] = _first_loop_broadcast_suppressed(
+        signal, suppress_first_loop
+    )
+
+
+def _signal_update_broadcast_suppressed(
+    event, broadcast_low: bool, *, tracked_signal: dict | None = None
+) -> bool:
+    """True when a SignalUpdated Telegram ping should be withheld.
+
+    The first-loop gate reads the TRACKED dict at ping time rather than the event,
+    because a lifecycle ping can fire before the live loop has stamped the marker
+    (D517). REVERSED is exempt from the LOW gate and NOT from the first-loop one:
+    a reversal notice for a signal nobody received is as confusing as its target
+    ping.
     """
+    if tracked_signal is not None and tracked_signal.get("reemission_suppressed"):
+        return True
     if broadcast_low:
         return False
     if str(getattr(event, "update_type", "") or "").upper() == "REVERSED":
         return False
     return str(getattr(event, "confidence", "") or "").upper() == "LOW"
+
+
+async def _persist_and_deliver_live_signal(
+    signal: dict,
+    *,
+    bot,
+    ai_config,
+    snapshot,
+    slot_at,
+) -> str:
+    """Persist a live specialist signal and broadcast it unless a gate withholds it.
+
+    Returns:
+        "delivered", "withheld_low" or "withheld_first_loop".
+    """
+    from .signals.repository import save_signal as _save_signal
+
+    signal["specialist_live"] = True
+    signal["specialist_cycle_id"] = snapshot.cycle_id
+    signal["specialist_panel_id"] = snapshot.panel_id
+    signal["specialist_source_killzone"] = snapshot.source_killzone
+    signal["specialist_bias_generated_at"] = snapshot.generated_at.isoformat()
+    await _mark_reemission(signal, ai_config.suppress_first_loop_delivery)
+    try:
+        signal_id = await _save_signal(signal)
+        logger.info(
+            "Specialist live signal persisted: id=%d type=%s slot=%s cycle_id=%s",
+            signal_id,
+            signal.get("signal_type", ""),
+            slot_at.isoformat(),
+            snapshot.cycle_id,
+        )
+    except Exception:
+        logger.exception(
+            "Failed to persist specialist live signal for slot %s",
+            slot_at.isoformat(),
+        )
+
+    if signal.get("reemission_suppressed"):
+        logger.info(
+            "First-loop re-emission id=%s instrument=%s class=%s seconds=%s not broadcast",
+            signal.get("id"),
+            signal.get("instrument"),
+            signal.get("reemission_class"),
+            signal.get("reemission_seconds_since_flip"),
+        )
+        return "withheld_first_loop"
+    if _low_tier_broadcast_suppressed(signal, ai_config.broadcast_low_signals):
+        logger.info(
+            "LOW-tier signal id=%s not broadcast (AI_BROADCAST_LOW_SIGNALS off)",
+            signal.get("id"),
+        )
+        return "withheld_low"
+    await bot.broadcast_signal(signal)
+    return "delivered"
 
 
 async def _record_specialist_live_pipeline_skip(
@@ -5044,7 +5134,11 @@ async def main() -> None:
         # Mirror the initial-broadcast gate: a LOW-tier signal withheld from the
         # Telegram thread must not surface TARGET_HIT/STOP_HIT pings there either.
         # The websocket has its own subscriber, so only Telegram is gated.
-        if _signal_update_broadcast_suppressed(event, ai_config.broadcast_low_signals):
+        if _signal_update_broadcast_suppressed(
+            event,
+            ai_config.broadcast_low_signals,
+            tracked_signal=orchestrator.get_tracked_signal(event.signal_id),
+        ):
             return
         await bot.broadcast_signal_update(event)
 
@@ -5667,7 +5761,6 @@ async def main() -> None:
     async def specialist_live_signal_loop():
         """Run the promoted specialist-fused production loop on fixed 10-minute slots."""
         from .monitoring.service import FEED_STALE_THRESHOLD_SECONDS
-        from .signals.repository import save_signal as _save_signal
 
         interval_seconds = ai_config.signal_interval_seconds
         next_due = _next_utc_interval_boundary(
@@ -5796,35 +5889,13 @@ async def main() -> None:
                     label=snapshot.source_killzone,
                 )
 
-                signal["specialist_live"] = True
-                signal["specialist_cycle_id"] = snapshot.cycle_id
-                signal["specialist_panel_id"] = snapshot.panel_id
-                signal["specialist_source_killzone"] = snapshot.source_killzone
-                signal["specialist_bias_generated_at"] = snapshot.generated_at.isoformat()
-                try:
-                    signal_id = await _save_signal(signal)
-                    logger.info(
-                        "Specialist live signal persisted: id=%d type=%s slot=%s cycle_id=%s",
-                        signal_id,
-                        signal.get("signal_type", ""),
-                        slot_at.isoformat(),
-                        snapshot.cycle_id,
-                    )
-                except Exception:
-                    logger.exception(
-                        "Failed to persist specialist live signal for slot %s",
-                        slot_at.isoformat(),
-                    )
-
-                if _low_tier_broadcast_suppressed(
-                    signal, ai_config.broadcast_low_signals
-                ):
-                    logger.info(
-                        "LOW-tier signal id=%s not broadcast (AI_BROADCAST_LOW_SIGNALS off)",
-                        signal.get("id"),
-                    )
-                else:
-                    await bot.broadcast_signal(signal)
+                await _persist_and_deliver_live_signal(
+                    signal,
+                    bot=bot,
+                    ai_config=ai_config,
+                    snapshot=snapshot,
+                    slot_at=slot_at,
+                )
             except Exception:
                 logger.exception("Error in specialist live signal loop")
 

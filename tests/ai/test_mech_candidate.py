@@ -743,3 +743,110 @@ def test_the_placement_observer_is_dark_for_a_mechanical_candidate():
     # output format and not about the parser being broken.
     micro_text = "SIGNAL TYPE: LONG\nENTRY ZONE: 1999.5 - 2000.5\nCONFIDENCE: HIGH"
     assert _reparse_entry_zone_bounds(micro_text) == (1999.5, 2000.5)
+
+
+@pytest.mark.medium
+def test_a_withheld_first_loop_signal_still_blocks_the_next_slot(_init_bd):
+    """D517's constraint: the rule withholds delivery and nothing else.
+
+    MECH_POSITION_OPEN keys on the tracked signal, so a signal that is recorded
+    but not sent must still decline the next slot. If it did not, the rule would
+    quietly re-open a position the desk believes is closed.
+    """
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+
+    from booksmart.core.booksmart_data import get_bd_session
+    from booksmart.core.booksmart_data_models import StagingMechDirectiveModel
+    from booksmart.main import _persist_and_deliver_live_signal
+
+    flip = datetime.now(timezone.utc) - timedelta(seconds=300)
+
+    class _Recorder:
+        def __init__(self):
+            self.sent = []
+
+        async def broadcast_signal(self, sig):
+            self.sent.append(sig)
+
+    recorder = _Recorder()
+    o = _orchestrator()
+
+    async def _run():
+        async with get_bd_session() as db:
+            for offset, bias in ((-1800, "SHORT"), (0, "LONG")):
+                db.add(
+                    StagingMechDirectiveModel(
+                        created_at=flip + timedelta(seconds=offset),
+                        generated_at=flip + timedelta(seconds=offset),
+                        instrument="GCZ6:COMEX",
+                        brief_mode="mech",
+                        bias=bias,
+                    )
+                )
+            await db.flush()
+        parsed = _brief(bias="LONG", conviction="STRONG")
+        signal = await o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+            brief_producer="mech",
+        )
+        assert signal is not None, "the producer made no signal, so there is no seam to test"
+        return await _persist_and_deliver_live_signal(
+            signal,
+            bot=recorder,
+            ai_config=SimpleNamespace(
+                broadcast_low_signals=True, suppress_first_loop_delivery=True
+            ),
+            snapshot=SimpleNamespace(
+                cycle_id="cyc-1",
+                panel_id="pan-1",
+                source_killzone="NY",
+                generated_at=flip,
+            ),
+            slot_at=flip,
+        )
+
+    outcome = asyncio.run(_run())
+
+    assert outcome == "withheld_first_loop"
+    assert recorder.sent == []
+
+    candidate = o._build_mech_candidate(
+        _brief(bias="LONG"), _ctx(), None, instrument="GCZ6:COMEX"
+    )
+    assert candidate["failed_gate"] == "MECH_POSITION_OPEN", (
+        "a withheld signal stopped blocking the next slot, so the rule broke "
+        "the D517 constraint it was built under"
+    )
+
+
+def test_the_orchestrators_accessor_is_what_withholds_a_lifecycle_ping():
+    """The composition step 6d performs, run for real rather than described.
+
+    Every other lifecycle arm hands _signal_update_broadcast_suppressed a dict
+    it built itself, so get_tracked_signal is never executed and a mutant that
+    guts it survives the whole suite.
+    """
+    from types import SimpleNamespace
+
+    from booksmart.main import _signal_update_broadcast_suppressed
+
+    o = _orchestrator()
+    o._active_signals["sig-withheld"] = {
+        "id": "sig-withheld",
+        "reemission_suppressed": True,
+    }
+    event = SimpleNamespace(
+        signal_id="sig-withheld", update_type="TARGET_HIT", confidence="HIGH"
+    )
+
+    assert _signal_update_broadcast_suppressed(
+        event,
+        False,
+        tracked_signal=o.get_tracked_signal(event.signal_id),
+    ) is True, (
+        "the accessor did not hand the tracked dict to the gate, so a signal "
+        "the trader never received would still get a target-hit ping"
+    )

@@ -219,6 +219,7 @@ class AIConfig(BaseSettings):
     # published to the event bus and websocket either way. Dark so the exploratory
     # tier opens for a measurement window rather than on deploy.
     broadcast_low_signals: bool = False   # env: AI_BROADCAST_LOW_SIGNALS
+    suppress_first_loop_delivery: bool = True  # env: AI_SUPPRESS_FIRST_LOOP_DELIVERY
 
     signal_interval_seconds: int = 600  # env: AI_SIGNAL_INTERVAL_SECONDS
 

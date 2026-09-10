@@ -800,3 +800,119 @@ def test_the_live_loop_actually_calls_the_stale_feed_gate_before_it_does_any_wor
     assert bias_reads, "no get_live_specialist_bias call found - the parse is wrong"
     # Gate first: a dark tape should cost nothing downstream of it.
     assert calls[0].lineno < min(b.lineno for b in bias_reads)
+
+
+def test_generate_signal_does_not_carry_the_reemission_rule():
+    """D517's rule lives in the delivery leg, never in the producer.
+
+    A suppression written inside generate_signal would sit fifty lines below a
+    cooldown that returns None, and the first refactor towards that shape stops
+    the signal being tracked at all, which is what MECH_POSITION_OPEN keys on.
+    """
+    import inspect
+
+    from booksmart.ai.orchestrator import AIOrchestrator
+
+    source = inspect.getsource(AIOrchestrator.generate_signal)
+    assert "reemission" not in source, (
+        "generate_signal names the re-emission rule; it belongs in "
+        "main._persist_and_deliver_live_signal, see plan O4-1"
+    )
+    assert "directive_run_start" not in source, (
+        "generate_signal reads the directive run; it belongs in "
+        "main._persist_and_deliver_live_signal, see plan O4-1"
+    )
+
+
+def test_the_live_loop_delivers_through_exactly_one_seam():
+    """One delivery call, so the rule has one place to sit."""
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_persist_and_deliver_live_signal"
+    ]
+    assert len(calls) == 1, (
+        f"expected exactly one _persist_and_deliver_live_signal call, found {len(calls)}"
+    )
+
+
+def test_signal_updates_are_persisted_by_a_subscriber_of_their_own():
+    """D517 ruling 2: a withheld signal keeps accruing outcomes.
+
+    on_signal_update carries the Telegram gate and returns early. If the two
+    handlers were ever folded together, a withheld signal would stop being
+    scored and nothing else in the suite would fail.
+    """
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    source = inspect.getsource(main_module)
+    tree = ast.parse(source)
+    handlers = [
+        node.args[1].id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "subscribe"
+        and len(node.args) == 2
+        and isinstance(node.args[0], ast.Name)
+        and node.args[0].id == "SignalUpdated"
+        and isinstance(node.args[1], ast.Name)
+    ]
+    assert sorted(handlers) == ["_persist_signal_event", "on_signal_update"], (
+        f"expected two distinct SignalUpdated subscribers, found {sorted(handlers)}"
+    )
+    persist = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.AsyncFunctionDef)
+        and node.name == "_persist_signal_event"
+    )
+    body = ast.get_source_segment(source, persist) or ""
+    assert "_signal_update_broadcast_suppressed" not in body, (
+        "the persistence handler must not consult the Telegram gate"
+    )
+
+
+def test_the_lifecycle_gate_is_wired_to_the_orchestrators_accessor():
+    """Step 6d's call site, which no behavioural test in this suite can reach.
+
+    on_signal_update is a closure inside main() and cannot be imported, so the
+    wiring is checked as source rather than executed. Without this, skipping 6d
+    entirely leaves the whole suite green and every lifecycle ping delivered.
+    """
+    import ast
+    import inspect
+
+    import booksmart.main as main_module
+
+    tree = ast.parse(inspect.getsource(main_module))
+    wired = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_signal_update_broadcast_suppressed"
+        and any(
+            kw.arg == "tracked_signal"
+            and isinstance(kw.value, ast.Call)
+            and isinstance(kw.value.func, ast.Attribute)
+            and kw.value.func.attr == "get_tracked_signal"
+            for kw in node.keywords
+        )
+    ]
+    assert len(wired) == 1, (
+        "expected exactly one call to _signal_update_broadcast_suppressed "
+        "passing tracked_signal=<orchestrator>.get_tracked_signal(...), found "
+        f"{len(wired)}; step 6d is the edit that creates it"
+    )

@@ -7,6 +7,11 @@
 -- Used by scripts/reemission_split.py to test whether the cluster head is in
 -- fact the first loop after a flip, which is the predicate the proposed rule
 -- names and is not the predicate the first/repeat split partitions on.
+--
+-- Both sides measure from the signal's own payload timestamp, coalescing to
+-- generated_at, so this and the in-process rule read the same instant. The
+-- joins are LEFT so a signal with no attachable directive is reported with a
+-- null run_start rather than dropped. See plan O4-3 and O4-10.
 COPY (
     WITH d AS (
         SELECT instrument,
@@ -28,7 +33,13 @@ COPY (
         GROUP BY 1, 2, 3
     ),
     s AS (
-        SELECT id, instrument, signal_type, generated_at
+        SELECT id,
+               instrument,
+               signal_type,
+               generated_at,
+               COALESCE((payload->>'timestamp')::timestamptz, generated_at) AS signal_at,
+               payload->>'reemission_class' AS rule_class,
+               (payload->>'reemission_suppressed')::boolean AS rule_suppressed
         FROM booksmart_data.signals
         WHERE payload->>'ai_provider' = 'mech' AND payload ? 'entry_price'
     )
@@ -37,16 +48,19 @@ COPY (
            s.signal_type,
            m.bias AS directive_bias,
            r.run_start,
-           ROUND((EXTRACT(EPOCH FROM (s.generated_at - r.run_start)) / 60)::numeric, 1)
-               AS mins_since_flip
+           ROUND((EXTRACT(EPOCH FROM (s.signal_at - r.run_start)) / 60)::numeric, 1)
+               AS mins_since_flip,
+           EXTRACT(EPOCH FROM (s.signal_at - r.run_start)) AS seconds_since_flip,
+           s.rule_class,
+           s.rule_suppressed
     FROM s
-    JOIN LATERAL (
+    LEFT JOIN LATERAL (
         SELECT bias, run_id
         FROM marked m
-        WHERE m.instrument = s.instrument AND m.generated_at <= s.generated_at
+        WHERE m.instrument = s.instrument AND m.generated_at <= s.signal_at
         ORDER BY m.generated_at DESC
         LIMIT 1
     ) m ON TRUE
-    JOIN runs r ON r.instrument = s.instrument AND r.run_id = m.run_id
+    LEFT JOIN runs r ON r.instrument = s.instrument AND r.run_id = m.run_id
     ORDER BY s.generated_at
 ) TO STDOUT WITH CSV HEADER
