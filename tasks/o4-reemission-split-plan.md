@@ -295,9 +295,12 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: ✅ **IMPLEMENTATION IS COMPLETE THROUGH STEP 10. THE NEXT ACTION IS STEP 10b, AFTER WHICH
-        STEPS 11 AND 12 ARE THIS SESSION'S.** Step 8 is committed on the branch at **`1e3bb2e2`**,
-        step 9's four gates are clean, and step 10 allocated **`D556`**. ⚠️ **The dispatch record
+STATUS: ✅ **THE IMPLEMENTATION IS COMPLETE AND HANDED BACK. STEPS 0 TO 10b ARE DONE. THE NEXT
+        ACTION IS STEP 11, THE DEPLOY, AND IT IS THIS SESSION'S.** Step 8 is committed on the branch
+        at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
+        committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
+        **`docs/o4-implementer-handback-2026-09-10.md`**, which is where the seventeen-row mutation
+        table, the eight shas in step order and both falsifier readings now live. ⚠️ **The dispatch record
         below is HISTORY, not a running leg: both implementer legs were killed by the harness before
         writing a single byte, and steps 7, 8, 9 and 10 were taken in-session.**
         🚀 **THE IMPLEMENTER WAS DISPATCHED AND RAN, 2026-09-09. THE PLAN IS IN IMPLEMENTATION.**
@@ -812,7 +815,12 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **steps 8, 9 and 10 closed in-session**: the STATUS block, this field, and
+LAST UPDATED: 2026-09-10, **step 10b closed and the work handed back**: the STATUS block, this
+              field, and the head of `NEXT`. The four hand-back commands are run, and the merged
+              seventeen-row mutation table is the tracked
+              `docs/o4-implementer-handback-2026-09-10.md`. The implementer's part-2 report stays
+              ignored inside the worktree, which is why the merge had to be written out first.
+              Before that, 2026-09-10, **steps 8, 9 and 10 closed in-session**: the STATUS block, this field, and
               the head of `NEXT`. Step 8's commit is on the branch at `1e3bb2e2`; step 10's is on
               `main` together with this file, which is a deliberate deviation the `NEXT` head records
               and explains. A workflow record plus one allocation, so no plan text moved.
@@ -881,7 +889,19 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: ✅ **STEPS 7, 8, 9 AND 10 ARE COMPLETE. THE NEXT ACTION IS STEP 10b, THE HAND-BACK.**
+NEXT: ✅ **STEPS 0 TO 10b ARE COMPLETE AND THE WORK IS HANDED BACK. THE NEXT ACTION IS STEP 11, THE
+      DEPLOY, AND STEP 11a's THREE PRE-DEPLOY READS ARE ITS FIRST COMMAND.**
+      **Step 10b ran against the worktree and all four outputs are as expected bar the recorded
+      one**: branch `o4-reemission-split`, toplevel
+      `C:/Users/Tatenda Bwerinofa/Projects/booksmart-o4` which is not the primary tree,
+      `commit_lines = 7`, `porcelain_lines = 0`. The seven are steps 1, 2, 3, 4, 5, 6 and 8; the
+      eighth is step 10 on `main` at `e2f22feb`, which the deviation note further down explains.
+      **The hand-back itself is `docs/o4-implementer-handback-2026-09-10.md`, tracked here through
+      its own `.gitignore` negation.** It is the merge of the leg's part-1 report with the part-2
+      that lives only inside the worktree, so it is the one place the seventeen-row mutation table,
+      the eight shas in step order, both falsifier readings, `D556` and the refusal count survive
+      the worktree being deleted. ⚠️ **Read it before step 11 rather than the two source reports**,
+      because part 2 is gitignored on the branch by design and goes when the worktree goes.
       **Step 8 is committed on the branch at `1e3bb2e2`**, `feat(scripts): read the rule verdict
       beside the sql`, two files, 79 insertions against 6 deletions, hunk-checked at 3 in the SQL and
       2 in the Python. Its verify ran against the EXISTING `$env:TEMP\lag-before.csv` and regenerated

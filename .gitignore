@@ -147,6 +147,13 @@ docs/*
 # worktree's own filename would break that gate the moment the branches meet.
 !docs/o4-implementer-report-2026-09-09-part1.md
 
+# Step 10b's hand-back. It is the MERGE of that part-1 report with a part-2 that
+# exists only inside the worktree, so it is the one place the seventeen-row
+# mutation table, the eight shas in step order and the two falsifier readings all
+# survive the worktree being deleted. Same naming rule as above: this filename
+# appears in no worktree, so the negation cannot dirty step 10b's gate.
+!docs/o4-implementer-handback-2026-09-10.md
+
 !docs/ohlcv-bars-sprint-plan.md
 !docs/frontend-spec/
 !docs/trader-manual/
