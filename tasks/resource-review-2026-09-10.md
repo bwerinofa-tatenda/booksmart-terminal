@@ -36,12 +36,19 @@
     were `--fs4` given another size, `--fs3` left undefined, `.tf button` pointed at the wrong
     step, and `--fs4` overridden under the light query alone, which the four-arm token contract
     caught. Both files were restored byte-identical.
-- **NEXT:** rows 3 and 4. Write a DESIGN.md for agents at the root of `frontend/`. It names tokens
-  and carries no values: token roles with each surface paired with its text token, the six type
-  steps with the plan §3.2 role each carries, radius, motion, and an index of the plan §3.3
-  components with the tokens each one reads. Its Do's and Don'ts each restate a recorded rule with
-  its citation and are marked as awaiting the operator's wording. Commit it alone, then commit the
-  AGENTS.md link to it on its own.
+  - Rows 3 and 4, the design contract for agents. `frontend/DESIGN.md` lands in the commit that
+    carries this line, found with `git log -1 -- frontend/DESIGN.md`. It names each token's role,
+    pairs each surface with the text token on it, maps the six type steps onto the plan §3.2
+    roles, and indexes the plan §3.3 components and the micro-chart kit by the tokens each one
+    reads. It carries no values. Row 4 is its Do's and Don'ts: each item restates a recorded rule
+    with its citation, under a notice that the list awaits the operator's wording. From the repo
+    root, `python scripts/vale_changed.py` reports 0 alerts and `python scripts/check_doc_paths.py`
+    0 unresolved paths on both files.
+- **NEXT:** the AGENTS.md link. Add one sentence to the `AGENTS.md` paragraph that begins "The
+  frontend is `frontend/`, not `client/`", sending an agent to `frontend/DESIGN.md` before it
+  changes the UI. Commit it alone with this block, path-scoped. Row 5 follows: a spec with a
+  Premises table in this file, the red tests committed alone, then the gate script and its hook
+  line in one commit.
 - **DECIDED:**
   - Operator ruling 2026-09-10, verbatim *"ill go with your recommendations. thats all the
     resources from me for now - proceed"*. Taken: rows 1 (`improve-ui` and `fixing-accessibility`
@@ -102,6 +109,20 @@
     because the migration script moves only `font-size` longhands. Two groups are not off-scale
     and stay out of the list below: the px ladders the ui-scale test exempts (the chart `.lvl`
     chips and the `html` anchors), and the shape radii `50%` and `999px`.
+  - `frontend/DESIGN.md` keeps the section order of Google's DESIGN.md format and leaves out its
+    YAML front matter, which exists to hold values. It adds `## Motion`, because row 2 gave motion
+    its own tokens, and `## Known departures`, so shipped code that breaks a listed rule is named
+    rather than copied.
+  - It cites identifiers and files rather than line numbers, which drift, and writes every path
+    from the repo root, where `scripts/check_doc_paths.py` resolves it. A decision of
+    `docs/frontend-v2-sprint-plan.md` is written as plan D11, never as a bare D11, because that
+    plan numbers its own locked decisions and a bare number reads as a row of
+    `docs/work-inventory.md`.
+  - Row 4's example rule, that green and red mean direction and nothing else, is left out of the
+    list. No record carries it, and the plan puts `--bull` and `--bear` on connection state
+    (`docs/frontend-v2-sprint-plan.md:503`), so listing it would write new doctrine. The census in
+    the row 4 section gives its search terms and file set, so it can be re-run, and the uses that
+    rule would move.
 - **OPEN:**
   - Whether `bias-ledger-accumulator`'s pending deploy, for which it asked this session to hold
     `frontend/src`, is still live. That session no longer appears in the session list, and its
@@ -109,6 +130,13 @@
     final report.
   - The declarations row 2 leaves off the scale, listed in the next section, and row 4's wording.
     Both are the operator's: each off-scale size either joins a step or the scale gains one.
+  - Whether green and red mean direction and nothing else. If the operator rules that they do, the
+    rows marked "No" in the row 4 census are the code that moves.
+  - The departures listed at the end of `frontend/DESIGN.md`, each waiting on the operator: the
+    `Popover` literal shadow and 6 px radius, the peek dock's literal shadow, the 6 px radii on
+    `EmptyState` and on the pressed accent swatch's ring, the raw hex in
+    `frontend/src/components/KitchenSink.css`, and the `DepthBar` bid and ask labels in `--bull`
+    and `--bear`, where the mockup and plan §3.4 disagree.
 
 ## Row 2: declarations left off the scale
 
@@ -126,6 +154,38 @@ Line numbers are unchanged by the migration. Every font-size here is in rem at t
 | 7.5 px | 2 | `frontend/src/features/intel/specialists/specialists.css` at 100 and 103 | below `--fs6` |
 | 7 px | 2 | `frontend/src/features/intel/intel.css` at 141 and 178 | below `--fs6` |
 | 6 px radius | 3 | `frontend/src/components/EmptyState.css:1`, `frontend/src/components/Popover.css:1`, `frontend/src/theme/base.css:38` | over the 5 px limit |
+
+## Row 4: `--bull` and `--bear` beyond direction
+
+Row 4 gave an example rule of mine: green and red mean direction and nothing else. No record
+carries it. The plan says colour is reserved for semantics, naming bull, bear, warn, and accent
+(`docs/frontend-v2-sprint-plan.md:334`), which is broader, and it puts `--bull` and `--bear` on
+connection state itself (`docs/frontend-v2-sprint-plan.md:503`). I searched the 885 Markdown files
+on disk under `docs/`, `tasks/`, and `frontend/`, leaving out `node_modules` and the build output,
+and `AGENTS.md`, for a line that names a colour, `--bull`, or `--bear` together with green, red,
+bull, bear, or up/down and one of only, nothing else, one meaning, reserved, exclusively, or solely.
+It returned 31 lines, and none states the rule. The closest record I found is the blue/red decision
+at `tasks/todo.md:5227`, which keeps one meaning per colour by putting blue at up and red at down.
+So `frontend/DESIGN.md` does not list the rule. Whether it becomes one is the operator's call, and
+if it does, the rows marked "No" are the code it would move.
+
+Measured 2026-09-10 by searching `frontend/src` for `var(--bull)`, `var(--bear)`, and the Badge
+variants `bull` and `bear`, then reading each use. Uses that mean direction or side are left out,
+and so are signed quantities, such as delta, the hedging score, or stacking against pulling
+(`docs/frontend-v2-sprint-plan.md:501` and `:532`), which count as direction.
+
+| Meaning | Where | On record |
+| --- | --- | --- |
+| Connection state | `.stat-dot` and `.stat-dot.down` in `frontend/src/shell/shell.css` | Yes, `docs/frontend-v2-sprint-plan.md:503` |
+| Volatility heat | `.rgv-x` and the EXPANDED flash in `frontend/src/features/flow/flow.css` | Yes, `frontend/src/theme/tokens.css:179-180` |
+| Support or resistance | `.lvl.sup` and `.lvl.res` in `frontend/src/features/chart/chart.css`, and `roleBadge` in `frontend/src/features/structure/keyLevels.ts` | The classes, `docs/frontend-v2-sprint-plan.md:530` |
+| Market open or closed | The LIVE dot's states in `frontend/src/components/SummaryStrip.css` | No |
+| A live toggle | `.spc-live-dot.on` in `frontend/src/features/intel/specialists/specialists.css` | No |
+| Pass or fail | `.rt-ck.ok` and `.rt-ck.no` in `frontend/src/features/flow/flow.css`; `.dec-gate-pass`, `.dec-gate-fail`, `.sig-ok`, and `.sig-bad` in `frontend/src/features/intel/intel.css`; `.kl-table .yes` in `frontend/src/features/structure/structure.css` | No |
+| An outcome | `.dec-marker.emit` and `.dec-marker.blocked` in `frontend/src/features/intel/intel.css`; HIT and INVALIDATED in `statusVariant` in `frontend/src/features/intel/SignalBoard.tsx`; the directive badge in `frontend/src/features/intel/specialists/FusionStrip.tsx`; HELD, REJECTED, and BROKEN in `reactionBadge` in `frontend/src/features/structure/levelReactions.ts`, whichever side the level is on | No |
+| Favourable or adverse to a trade | `.pp-mfe`, `.pp-mae`, `.pp-track`, and `.pp-target.crossed` in `frontend/src/features/intel/intel.css` | No |
+| A quality tier | `.dec-band.below` and `.dec-band.high` in `frontend/src/features/intel/intel.css` | No |
+| Error, severity, or a destructive action | `.login-error` in `frontend/src/shell/LoginScreen.css`; `.badge.neut.sev-critical` in `frontend/src/features/options/options.css`; `.dec-reason` in `frontend/src/features/intel/intel.css`; `.spc-mismatch` in `frontend/src/features/intel/specialists/specialists.css`; the degraded badge in `frontend/src/features/intel/specialists/PanelNow.tsx`; `.set-logout` in `frontend/src/shell/settings.css` | No |
 
 ## Resource 1: ui-skills
 
