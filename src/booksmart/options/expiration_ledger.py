@@ -23,7 +23,7 @@ LEDGER_SCHEMA_VERSION = 1
 
 UNIT_LABEL = "contracts.v1"
 
-OPEN_INTEREST_WITHHELD_REASON = "zero_dte_open_interest_is_structurally_stale"
+OPEN_INTEREST_WITHHELD_REASON = "open_interest_structurally_stale_at_or_past_expiry"
 
 _CBOE_SYMBOL = re.compile(r"^([A-Za-z]+)\d{6}[CP]\d+$")
 _GC_TOKEN = re.compile(r"^([A-Za-z0-9]+)[A-Za-z]\d$")
