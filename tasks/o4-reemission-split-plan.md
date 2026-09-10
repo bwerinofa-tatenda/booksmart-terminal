@@ -346,18 +346,30 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         on a shipped path whoever owns the edit. **The standing recommendation given to the operator
         is LATER**, and it is now bounded by the operator's scope call under (3) plus gate (1), with
         every review gate closed: (2), (2') and (2'') are all adjudicated and (4) is not armed.
-        ⛔ **(1) IS RE-ARMED AND IT IS NOW THE ONLY TECHNICAL BLOCKER.** Ten paths under
-        `frontend/src/features/heatmap/engine/` are dirty, six of them real modules reached from the
-        app entry through `useChartHeatmap.ts` and `HeatmapDevPage.tsx`. **The e2 session claimed
-        them on 2026-09-10 and named the hazard precisely**: this is W6 step 2 / D557, a per-product
-        price quantum, and it is HALF of a two-sided change whose producer still packs a literal zero,
-        so the rendered heatmap is unchanged by design and the dirt is an intended intermediate state
-        rather than a defect. What makes it a deploy hazard is the finding at `b4aeb6f4`:
-        `deploy.ps1:334` runs a second build and Vite reads the WORKING TREE, so these files ship in
-        whatever state they are in at that moment, and the Dockerfile-derived manifest holds no
-        frontend path so nothing in the manifest gate would show them. They expect to commit within
-        the hour and will message when it lands. **Do not deploy across this**, and re-measure the
-        gate rather than assuming their message arrived.
+        ✅ **(1) IS CLEAR, RE-MEASURED 2026-09-10 AFTER e2's MESSAGE RATHER THAN ON IT.**
+        `git status --porcelain` returns EMPTY on `src alembic config skills scripts pyproject.toml
+        Dockerfile alembic.ini deploy frontend`, so no shipped path is dirty. e2 landed the ten
+        `frontend/src/features/heatmap/engine/` paths at **`94dec8df`** (the quantum threaded through
+        six modules and four test files) and **`9264fdc5`** (its log). What ships from them renders
+        identically to the deployed build, because the producer still packs a literal zero and the
+        client reads zero as one, which is W6 step 2 / D557 working as designed rather than a half
+        state. **The hazard the gate exists for is unchanged and stays written down**: `deploy.ps1:334`
+        runs a second build and Vite reads the WORKING TREE, so frontend files ship in whatever state
+        they are in at that moment, and the Dockerfile-derived manifest holds no frontend path, so
+        nothing in the manifest gate would ever have shown them (`b4aeb6f4`). **Re-measure this gate
+        at the moment of deciding rather than reading this line**: three sessions commit here, and
+        e2's next package is the producer half, which is the commit that changes what NQ draws.
+        ⚠️ **e2 WITHDREW their refutation of the load hypothesis, and it changes how a red vitest
+        suite reads on this host.** They had called contention refuted after five failures reproduced
+        in an isolated run; that run was itself loaded, at 274 s for 33 files against 57 s for the
+        same 33 four minutes later, environment time 995 s against 196 s. Quiet, all 33 files and 401
+        tests pass. Every failure is `Test timed out in 5000ms` in a React wiring test and none is an
+        assertion; the marginal test passes in 780 ms quiet and the host runs 6.7x slow under a
+        concurrent build, so 780 x 6.7 is 5.2 s against a 5,000 ms default and it tips by about 4%.
+        🔑 **So a full-suite vitest red tells you nothing here while a build is running**, and the
+        STOP condition on a pre-existing failing test must not be fired on one. The discriminator is
+        to run `src/features/heatmap` alone and read its environment time against 195.65 s. Their
+        write-up is O-C in `tasks/heatmap-price-per-row-2026-09-10.md`.
         Step 8 is committed on the branch
         at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
         committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
@@ -904,7 +916,15 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **F3 is adjudicated and every review gate is now closed**: gate (2') in
+LAST UPDATED: 2026-09-10, **F3's fix is shipped as D558 and gate (1) is CLEAR, so no technical
+              blocker is left**: gates (1) and (2') in `NEXT`. Red `a1f7d19e`, green `302f3fd0`, arm
+              `e44df8ba`, allocation `4b0d2572`. Three mutants and the first pass killed one of
+              three: deleting the guard and swapping the reported sides both survived 18 arms, which
+              says a test asking only whether a report EXISTS has not tested the report. Gate (1)
+              re-measured empty on every shipped path after e2 landed `94dec8df` and `9264fdc5`,
+              rather than taken from their message. What remains is the operator's scope call under
+              (3) and the operator's word on the deploy itself, which has never been given.
+              Before that, 2026-09-10, **F3 is adjudicated and every review gate is now closed**: gate (2') in
               `NEXT`, on the operator's word. The finding is real and its severity is inverted. The
               ladder is planned off `signal["confidence"]` at `:3816`, after `:1611` writes it, so
               the label and the cap agree and the PAYLOAD is the outlier, which makes it a reporting
@@ -1137,6 +1157,21 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       after a re-decision. That decides whether the real fix re-plans the ladder a second time or
       stops the payload overwriting the tier, and its product is a rule a human reads. At 0
       occurrences in 82 emissions it does not need to ride this deploy.
+      ✅ **SHIPPED 2026-09-10 as `D558`, red then green then armed.** Red alone at **`a1f7d19e`**,
+      failing on its last assertion only with the row at LOW, the payload at HIGH and `calls["n"] ==
+      2` proving the re-decision ran. Green at **`302f3fd0`**, twelve lines: one `logger.warning`
+      guarded on `emission_decision.final_tier != signal.get("confidence")`, placed immediately
+      before `:1684`'s comment so it fires only on the published path. Arm at **`e44df8ba`**.
+      🧪 **Three mutants, three killed, and the first pass killed only ONE of them, which is the part
+      worth carrying.** M1, `!=` to `==`, died immediately. **M2, deleting the guard so it logs
+      unconditionally, SURVIVED all 18 arms**, and it is a real defect rather than a technicality: on
+      the measured window it fires on all 82 GC enforce emissions instead of none. **M3, swapping the
+      two reported sides, also SURVIVED**, because asserting the marker string alone says nothing
+      about which tier the line names. 🔑 **Both survivors are the same lesson from opposite ends: the
+      entire product of this change is a report a human reads, so a test that only asks whether the
+      report EXISTS has not tested it.** The arm adds a control at the identical seam holding the tier
+      instead of moving it, plus `row=LOW` and `payload=HIGH` on the positive case; the whole set was
+      re-run afterwards, since a new guard can unpin an old one, and M1 then died on both arms.
       ✅ **(2'') F1 WAS A PREREQUISITE FOR STEP 12 AND IT IS NOW FIXED, AT `a43df71c`.** The leg
       reported that Gate 3 reads emitted signals only, so post-deploy GC ladders that H4 gates write
       no row and the query returns **the same zero whether the system is healthy or broken**. That is
@@ -1183,6 +1218,19 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       though it ships one rule**. That is a scope question the operator owns, not a coding decision.
       The precedent for a batch this size is a two-model council
       (`tasks/deploy-batch-2026-09-01.md`).
+      ⚠️ **A THIRD SESSION'S PAYLOAD IS ON THIS MANIFEST AND IT IS NOT CODE-ONLY.** The `ee` session
+      (mech-calendar) reports steps 0 to 6 complete and gated on `main`, green at **`58f08f09`** with
+      7,921 passed, 1 skipped, 26 deselected and `ruff --no-cache` clean, plus a test-only guard at
+      **`3f8f5401`**, and asks for no hold on their range. What a deploy fires from it: **migration
+      0046** adds one nullable JSONB column, `expiration_ledger`, to
+      `booksmart_data.options_snapshots`; the engine starts writing it; and **every options cycle
+      gains a DB read**, `get_front_volume_baseline`, a 90-day scan of `options_snapshots` plus an
+      aggregate grouped over strike rows. ⚠️ **NOT MEASURED AND IT MATTERS: that read's cost against
+      production.** It is the only item on this manifest that adds recurring work to a live loop
+      rather than changing a decision. They are running a read-only `EXPLAIN ANALYZE` through the
+      sanctioned psql path and will send the number before any deploy. 🔑 **A migration takes this
+      batch out of the ordinary deploy-lag class**: `deploy.ps1` migrates from the freshly built
+      image BEFORE it recreates, so rolling the image back on its own does not undo the schema.
       ⛔ **(4) NOT ARMED YET, AND IT IS THE ONE THAT FAILS SILENTLY. W6 step 2 (D557) IS A
       CLIENT-FIRST PACKAGE IN TWO HALVES, AND A DEPLOY OVER A SPLIT COMMIT STATE INVERTS IT.** The
       client half is under `frontend/src/features/heatmap`; the producer half is under
