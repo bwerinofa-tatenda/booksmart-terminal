@@ -66,6 +66,8 @@ interface FrameSpec {
   tier?: number;
   sourceCount?: number;
   rowCount?: number;
+  /** Ticks spanned by one band row, at bytes 8-9. Zero is the legacy 1 (D557). */
+  pricePerRow?: number;
   /** Only the truncated-payload case states a count the entries do not back. */
   levelCount?: number;
   /** Only the magic-discrimination case passes anything but `BKH2`. */
@@ -85,7 +87,8 @@ function packFrame(spec: FrameSpec): Uint8Array {
   view.setUint8(4, 2); // version
   view.setUint8(5, spec.flags ?? 0); // flags
   view.setUint16(6, 0, true); // symbol_id
-  view.setUint32(8, 0, true); // reserved0
+  view.setUint16(8, spec.pricePerRow ?? 0, true); // price_per_row
+  view.setUint16(10, 0, true); // reserved0, the half of it that is still spare
   view.setBigUint64(12, BigInt(spec.epochMs), true); // epoch_ms
   view.setInt32(20, spec.baseTick, true); // base_tick
   view.setUint16(24, spec.rowCount ?? ROW_COUNT, true); // row_count
@@ -220,6 +223,22 @@ describe('decodeBkh2', () => {
     // The sparse frame expands into a ZEROED plane, so nothing else is lit and
     // the two dropped levels are absent rather than clamped to an edge row.
     expect(nonZeroIndices(dense)).toEqual([0, 1024, 1025, 1027]);
+  });
+
+  it('reads the price quantum at bytes 8-9, and reads a zero there as one tick', () => {
+    // W6 step 2, D557. Every frame already in the store was written by a
+    // producer that packs a literal zero here, so zero has to decode as the
+    // legacy one-tick-per-row identity and never as a row of no width.
+    const zeroed = packFrame(GOLDEN_SPEC);
+    expect(zeroed.subarray(8, 12)).toEqual(new Uint8Array([0, 0, 0, 0]));
+    expect(decodeBkh2(zeroed).header.price_per_row).toBe(1);
+
+    // NQ's 4 ticks per row, which is what widens its band to 8,192 ticks at an
+    // unchanged 2,048 rows. The length assertion is the point of the whole
+    // design: the quantum rides in bytes the frame already carried.
+    const quantised = packFrame({ ...GOLDEN_SPEC, pricePerRow: 4 });
+    expect(quantised.length).toBe(zeroed.length);
+    expect(decodeBkh2(quantised).header.price_per_row).toBe(4);
   });
 
   it('writes the last row of the band at offset 1023', () => {
