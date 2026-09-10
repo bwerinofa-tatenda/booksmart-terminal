@@ -70,7 +70,8 @@ def test_header_field_offsets():
     assert struct.unpack_from("<B", frame, 4)[0] == 2  # version
     assert struct.unpack_from("<B", frame, 5)[0] == 0  # flags
     assert struct.unpack_from("<H", frame, 6)[0] == 0  # symbol_id, A-D9
-    assert struct.unpack_from("<I", frame, 8)[0] == 0  # reserved0, A-D9
+    assert struct.unpack_from("<H", frame, 8)[0] == 1  # price_per_row, D557
+    assert struct.unpack_from("<H", frame, 10)[0] == 0  # reserved0, A-D9
     assert struct.unpack_from("<Q", frame, 12)[0] == GOLDEN_EPOCH_MS
     assert struct.unpack_from("<i", frame, 20)[0] == GOLDEN_BASE_TICK
     assert struct.unpack_from("<H", frame, 24)[0] == 1024  # row_count

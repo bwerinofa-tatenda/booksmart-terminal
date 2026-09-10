@@ -117,6 +117,7 @@ const GOLDEN_SPEC: FrameSpec = {
   baseTick: GOLDEN_BASE_TICK,
   midTick: GOLDEN_MID_TICK,
   scaleRef: GOLDEN_SCALE_REF,
+  pricePerRow: 1,
   dropped: 2,
   entries: [
     { side: 1, row: 513, size: 900 }, // ask 24001
@@ -137,15 +138,16 @@ const GOLDEN_SPEC: FrameSpec = {
  * together, which is exactly the drift the docstring above says the licensing
  * test closes, left this suite green at 16 passed / 0 failed. Same for `tier`.
  *
- * `symbol_id`, `reserved0` and `reserved1` are still zero here because A-D9
- * says no producer ever writes them, so there is no non-zero value a shared
- * artifact could honestly carry. The two a producer does write are covered.
+ * `symbol_id`, `reserved0` and `reserved1` stay zero here, since A-D9 says no
+ * producer writes them. `price_per_row` is 1 in both frames, so the golden one
+ * pins offset 8 on its own; `flags` and `tier` are what need this frame.
  */
 const FLAGGED_SPEC: FrameSpec = {
   epochMs: 1_700_000_256_000,
   baseTick: 30_000 - 512,
   midTick: 30_000,
   scaleRef: 500,
+  pricePerRow: 1,
   flags: FLAG_UNSEEDED | FLAG_SATURATED,
   tier: 3,
   sourceCount: 61,
@@ -228,8 +230,9 @@ describe('decodeBkh2', () => {
   it('reads the price quantum at bytes 8-9, and reads a zero there as one tick', () => {
     // W6 step 2, D557. Every frame already in the store was written by a
     // producer that packs a literal zero here, so zero has to decode as the
-    // legacy one-tick-per-row identity and never as a row of no width.
-    const zeroed = packFrame(GOLDEN_SPEC);
+    // legacy one-tick-per-row identity and never as a row of no width. The
+    // zero is stated rather than defaulted, since GOLDEN_SPEC now carries 1.
+    const zeroed = packFrame({ ...GOLDEN_SPEC, pricePerRow: 0 });
     expect(zeroed.subarray(8, 12)).toEqual(new Uint8Array([0, 0, 0, 0]));
     expect(decodeBkh2(zeroed).header.price_per_row).toBe(1);
 
