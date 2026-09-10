@@ -156,6 +156,36 @@ def test_zero_dte_block_withholds_open_interest() -> None:
 
 
 @pytest.mark.small
+def test_an_expired_block_is_withheld_under_a_reason_that_fits_it() -> None:
+    """The condition is <=, so it covers an expired block as well as 0DTE.
+
+    A reason naming only zero_dte misnames the expired one, and the reason
+    string is not internal: it goes into the JSONB payload and a human reads
+    it at step 8. Asserted as a literal, because an assertion against the
+    imported constant moves with it and pins nothing.
+    """
+    expired = date(2026, 9, 11)
+    ledger = build_expiration_ledger(
+        [
+            _quote(expired, "OG", volume=10, open_interest=5000),
+            _quote(EVAL_DATE, "OG", volume=10, open_interest=4000),
+            _quote(FRONT, "OG", volume=10, open_interest=3000),
+        ],
+        evaluation_date=EVAL_DATE,
+    )
+    by_expiration = {block.expiration_date: block for block in ledger.blocks}
+
+    assert by_expiration[expired].total_open_interest is None
+    assert by_expiration[EVAL_DATE].total_open_interest is None
+    assert (
+        by_expiration[expired].open_interest_withheld_reason
+        == by_expiration[EVAL_DATE].open_interest_withheld_reason
+        == "open_interest_structurally_stale_at_or_past_expiry"
+    )
+    assert by_expiration[FRONT].open_interest_withheld_reason is None
+
+
+@pytest.mark.small
 def test_largest_excludes_zero_dte_and_its_share_uses_the_dte1_denominator() -> None:
     ledger = build_expiration_ledger(
         [
