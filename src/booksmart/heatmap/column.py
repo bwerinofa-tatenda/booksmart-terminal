@@ -102,6 +102,16 @@ class DecodedColumn:
     levels: dict[tuple[int, int], int]
 
 
+def band_origin(mid_tick: int, row_count: int, price_per_row: int) -> int:
+    """The absolute tick of the band's first row, snapped to the row grid (DQ3).
+
+    Shared rather than inlined because the sampler's ``scale_ref`` window has to
+    select exactly the band the frame carries, and two copies of this that drift
+    put the p99 over a different set of levels with nothing raising.
+    """
+    return (mid_tick // price_per_row - row_count // 2) * price_per_row
+
+
 def encode_column(
     *,
     epoch_ms: int,
@@ -138,8 +148,8 @@ def encode_column(
     # DQ3: the band origin snaps to the row grid, so a difference of two base
     # ticks is always divisible by the quantum. Three client sites use that
     # quotient as an array index. ``mid_tick`` itself stays exact.
-    base_row = mid_tick // price_per_row - row_count // 2
-    base_tick = base_row * price_per_row
+    base_tick = band_origin(mid_tick, row_count, price_per_row)
+    base_row = base_tick // price_per_row
     sizes: dict[int, int] = {}
     dropped = 0
     for side, abs_tick, size in levels:
