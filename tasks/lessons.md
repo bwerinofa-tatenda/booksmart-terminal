@@ -50,6 +50,38 @@ host starved on the minute scale) and was built too coarse for the half that mat
 **Do not read this as "the sweep is harmless".** It cost 204 minutes of a watch that was itself the
 experiment, and it is the fourth tracked background task culled in this repo's record.
 
+⚠️ **AMENDED THE SAME DAY, and it is a correction to the paragraph above rather than an addition: a
+tracked background task has at LEAST TWO ways to die, and the notification text tells them apart for
+free.** Peer finding, 2026-09-10. Their `opus-phase-reviewer` stopped at about 06:0xZ with
+`Agent terminated early due to an API error: You've hit your session limit ... (error type
+rate_limit, HTTP 429 ... model sent to the API: claude-opus-5)`. That is a completely different
+string from the *"stopped because the system is running low on memory"* text that my canary and the
+four earlier deaths all carried.
+
+🔑 **So classify before adding to the pile. A death recorded as "it stopped" is UNCLASSIFIED, not
+sweep evidence.** The sweep theory rests entirely on that pile, so admitting an unread death into it
+is how a theory gets confirmed by its own filing. The check is one read of the notification per
+death and it is free. **My canary is unaffected and its conclusion stands**, because its own
+notification carried the memory string; this changes what may JOIN it, not what it showed.
+
+⚠️ **And the rate-limit mode is live on this account, not a remote possibility: this very session hit
+a usage limit mid-task.** Any leg or watcher running here can die that way.
+
+📈 **One candidate for the open TIMING question, explicitly NOT measured.**
+The record has never explained why three legs completed between about 14:45 and 21:50 while two died
+after 22:16, and it currently offers `vmmemWSL` growth as an unconfirmed shape: a slow monotone
+approach to a fixed threshold. **Session quota has exactly that shape too, and it is a better fit for
+"late in the day" than anything host-level**, because it accumulates monotonically with use and
+resets. I have not tested this and two points are not a trend. **The test is cheap and nobody has run
+it: bucket every recorded death by wall-clock and by which of the two notification strings it
+carried.** If the late cluster is rate-limit deaths, the timing gap was never a host mystery. See
+[[feedback-no-claim-without-a-command]].
+
+✅ **One practice pays out under BOTH death modes, which is why it survives whichever theory wins.**
+The peer's leg died and its report still exists, committed at `43113ba5`, because the brief made it
+create the file first and append incrementally. That is the standing rule in every brief here and it
+just earned its place a second time against a cause it was not designed for.
+
 ---
 
 ## 2026-09-10: `--author` cannot separate concurrent sessions here, and it fails by agreeing with you
