@@ -360,6 +360,18 @@ STATUS: ✅ **THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE C
         nothing in the manifest gate would ever have shown them (`b4aeb6f4`). **Re-measure this gate
         at the moment of deciding rather than reading this line**: three sessions commit here, and
         e2's next package is the producer half, which is the commit that changes what NQ draws.
+        ⛔ **GATE (1) IS INSIDE A KNOWN-MUTATED WINDOW FROM ABOUT 2026-09-10, AND A STATUS READ
+        TAKEN IN IT IS WRONG RATHER THAN MERELY DIRTY.** e2 announced the start of their B5 mutation
+        pass over `frontend/src/features/heatmap/engine`: about a dozen mutants across seven files,
+        one at a time, each reverted before the next with a gate run between, so the dirty windows
+        are SHORT AND FREQUENT rather than one long one. Expected duration about half an hour.
+        🔑 **The failure mode is not that the tree is dirty, it is that a mutant is real code in a
+        real file for the seconds it lives, so a reader who measures mid-pass sees something that
+        looks like a defect and is not.** The clean baseline to compare against is **`9264fdc5`**.
+        ⚠️ **Do NOT clear this gate on e2 saying the pass is over.** Their own instruction is the
+        right one and it is recorded here because it is the half a resume would drop: assume nothing
+        is applied only after seeing a clean `git status` YOU took, not because a message said so. A
+        silence from them means unknown, not finished.
         ⚠️ **e2 WITHDREW their refutation of the load hypothesis, and it changes how a red vitest
         suite reads on this host.** They had called contention refuted after five failures reproduced
         in an isolated run; that run was itself loaded, at 274 s for 33 files against 57 s for the
