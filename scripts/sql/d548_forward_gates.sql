@@ -190,6 +190,13 @@ order by 1, 2;
 -- recorded H4 PASS because the predicate is inert. Those 4 are the shape
 -- D548 exists to reject, so about 19% of GC emissions should stop the day
 -- this deploys. A drop of that size is the fix landing, not a regression.
+--
+-- Read those as TWO claims with different labels. Measured: 4 of 21 GC
+-- signals since 09-01 carry a risk under the 30-tick floor and all four
+-- recorded a pass. Inferred, not measured: that about 19% of emissions stop
+-- on the deploy. The inference adds a forward rate taken from a trailing
+-- n=21, which is roughly 5% to 42% at 95%, so 19% is the centre of a wide
+-- band rather than a threshold to alert on.
 with params (sym, tick, min_t1_ticks, low_risk_cap_ticks) as (
   values ('GC', 0.10::numeric, 30, 5),
          ('ES', 0.25::numeric, 10, 2),
@@ -288,3 +295,52 @@ select
   ) as h4_passed,
   count(*) as attempts_all_time
 from booksmart_data.signal_attempts;
+
+-- ---------------------------------------------------------------------------
+-- Gate 4: does the PUBLISHED tier still agree with the RECORDED one?
+--
+-- The D548 re-decision at orchestrator.py:1647 replaces `emission_decision`
+-- with a verdict taken on the re-planned ladder, and :1658 writes that into
+-- the payload. It does not rewrite signal["confidence"], which :1611 set from
+-- the FIRST decision. So after a re-decision the row and the payload can carry
+-- different tiers. Reported as F3 by the fable council leg.
+--
+-- Which side is the outlier is settled by the ladder rather than argued.
+-- _apply_mechanical_geometry passes tier=signal.get("confidence") into
+-- plan_trade_geometry (:3816) and runs at :1618, which is AFTER :1611, so the
+-- cap and the published label agree and the PAYLOAD is the odd one out. A hit
+-- here is a reporting divergence, not a mis-sized stop.
+--
+-- READ cap_moved BEFORE READING A ZERO IN tier_diverged. Only LOW is capped
+-- (geometry.py:372 returns None for MEDIUM and HIGH), so _retier_moves_the_cap
+-- is true exactly when one side is LOW, and that is the condition under which
+-- the re-decision runs at all. cap_moved = 0 means the path was cold and the
+-- zero beside it says nothing. It is a proxy and not a copy: declared_
+-- confidence is the PRE-veto tier while prior_tier at :1610 is the post-veto
+-- one, so a veto downgrade makes them differ.
+--
+-- The shadow rows are the control, and they are in this same result rather
+-- than in a second query: there :1611 never runs, confidence is the LLM's own
+-- tier, and the disagreement is the ordinary LLM-versus-code one that :1689
+-- already logs. A non-zero there with a zero on enforce means the expression
+-- discriminates. Both zero means it is measuring nothing.
+--
+-- Baseline recorded 2026-09-10, all time: GC enforce 82 rows, tier_diverged 0,
+-- cap_moved 10 (7 MEDIUM-to-LOW, 2 HIGH-to-LOW, 1 LOW-to-MEDIUM). ES shadow
+-- tier_diverged 4, which is the control and NOT this defect. NQ shadow 0.
+select
+  left(instrument, 2) as sym,
+  payload -> 'emission_decision' ->> 'mode' as mode,
+  count(*) as rows_with_decision,
+  count(*) filter (
+    where (upper(coalesce(payload ->> 'declared_confidence', 'LOW')) = 'LOW')
+       <> (upper(coalesce(confidence, 'LOW')) = 'LOW')
+  ) as cap_moved,
+  count(*) filter (
+    where upper(coalesce(confidence, ''))
+       <> upper(coalesce(payload -> 'emission_decision' ->> 'final_tier', ''))
+  ) as tier_diverged
+from booksmart_data.signals
+where jsonb_typeof(payload -> 'emission_decision') = 'object'
+group by 1, 2
+order by 1, 2;
