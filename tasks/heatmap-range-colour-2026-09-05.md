@@ -71,13 +71,19 @@ STATUS: **THE COLOUR HALF IS COMPLETE, COUNCILLED, FIXED AND MERGED. O9 IS
         ES emits 2,048 rows.** Producer-only, no client change, no memory:
         `widenColumn` returns a column already at `BAND_ROWS` unchanged, so an
         ES frame takes the pass-through branch GC and NQ already take. Coverage
-        97.9% to 100%. ⛔ **Step 2, NQ at 4 ticks per row, is NOT PLANNED and
-        needs a spec with a `## Premises` table first. Step 3, GC's quantum,
-        returns to the operator after 1 and 2 are live. `TEX_ROWS` stays 4,096.
-        NOTHING IS DEPLOYED.**
-LAST UPDATED: 2026-09-10, D549's rung withdrawn by **D553** and W6 step 1 built,
+        97.9% to 100%. ✅ **STEP 2 IS SPECIFIED AND UNBUILT:
+        `tasks/heatmap-price-per-row-2026-09-10.md`, D557.** A per-product
+        `price_per_row` distinct from `tick_size`, riding in the BKH2 header's
+        free `reserved0` bytes at no wire cost and no migration, measured 40
+        bytes both ways. The client ships ahead of the producer, and the reason
+        is stricter than step 1's: a quantum change at unchanged width is
+        refused by nothing, so an old client draws 2,048 ticks of price where
+        8,192 are meant and renders a believable wrong picture. ⛔ **Step 3,
+        GC's quantum, returns to the operator after 1 and 2 are live.
+        `TEX_ROWS` stays 4,096. NOTHING IS DEPLOYED.**
+LAST UPDATED: 2026-09-10, D549's rung withdrawn by **D553**, W6 step 1 built,
 red before green, with the global-widening mutant killed by the arm written for
-it. The deploy is COMPLETE and verified, D527; the reseed capture ran on a
+it, and W6 step 2 specified as **D557** in its own file. The deploy is COMPLETE and verified, D527; the reseed capture ran on a
 holiday control, D524, and again on a live RTH book. The W10 row in
 `tasks/post-deploy-measurements-2026-09-01.md` carries the coverage tables, the
 production `dropped` corroboration and the three rejected recovery paths; D549
@@ -597,15 +603,26 @@ DONE:
       GC and NQ have been taking since W5. The ring allocated 2,048 rows for ES
       regardless, which is the first half of what refutes D514's cost reasoning.
 NEXT:
-  - ⛔ **W6 STEP 2, the NQ 4-tick quantum, IS NOT PLANNED.** It is architectural and
-    needs a spec with a `## Premises` table before any code (AGENTS.md, Plan first).
-    What it has to thread: a per-product `price_per_row` distinct from `tick_size`,
-    through the column header, the row-to-price map, `binIndex`/`baseTick`, the shader
-    row math, and the history cross-check at
+  - ✅ **W6 STEP 2, the NQ 4-tick quantum, IS NOW SPECIFIED AND STILL UNBUILT:
+    `tasks/heatmap-price-per-row-2026-09-10.md`, D557.** Premises P1 to P34, decisions
+    DQ1 to DQ7, build order A to D, success criteria stated before starting. The
+    quantum is a per-product `price_per_row` distinct from `tick_size`, and it ships
+    in the BKH2 header's free `reserved0` bytes, measured at 40 bytes both before and
+    after, so the frame does not grow and no stored frame needs a migration. What it
+    threads is what this bullet already listed: the column header, the row-to-price
+    map, `binIndex`/`baseTick`, the shader row math, and the history cross-check at
     `frontend/src/features/heatmap/chart/useChartHeatmap.ts:201`, which refuses a
-    history reply whose `tick_size` disagrees with the product facts. **Client ships
-    first**: `widenColumn` returns an over-wide column unchanged and `ring.write`
-    refuses it by name, so a producer moving ahead of the client renders NQ as nothing.
+    history reply whose `tick_size` disagrees with the product facts.
+    - ⚠️ **Client still ships first, but the REASON this bullet gave is step 1's and
+      does not hold for step 2.** It said a producer moving ahead renders NQ as
+      nothing, because `widenColumn` returns an over-wide column unchanged and
+      `ring.write` refuses it by name. That is true of a WIDTH change. A QUANTUM
+      change at unchanged width is refused by **nothing**: the frame is the same size
+      carrying the same `row_count`, so an old client accepts it, reads `base_tick` as
+      a per-tick origin, and draws 2,048 ticks of price where 8,192 are meant. **Step
+      2 fails silently where step 1 failed loudly**, which makes the ordering stricter
+      rather than the same, and an agent carrying step 1's reasoning forward would
+      under-rate it by the difference between a blank chart and a believable one.
   - ✅ **DEPLOY COMPLETE. `a9698f44-dirty` is live, built 2026-09-07 06:28:59Z, on operator
     instruction. D527, and the ruling is in `tasks/operator-rulings.md` under 2026-09-07.**
     It shipped 32 commits over the Dockerfile-derived paths and 28 `frontend/` commits,

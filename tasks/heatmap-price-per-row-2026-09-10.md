@@ -1,0 +1,415 @@
+# W6 step 2: a per-product price quantum for the heatmap row
+
+**STATUS** — SPEC WRITTEN, NOTHING BUILT. No code, no test, no migration.
+**LAST UPDATED** — 2026-09-10.
+**DECISION** — D557.
+
+## STATUS block
+
+**STATUS**: spec complete and unreviewed. Implementation not started. Nothing is
+deployed and nothing in this document has been deployed.
+
+**LAST UPDATED**: 2026-09-10.
+
+**DONE**:
+- W6 step 1, the ES band widening, is live in the repo and pushed: red
+  `08edf594`, green `f9c5f7e3`, log `129f807b`. All three products now ship
+  `heatmap_band_rows=2048`. That step is closed and this one does not revisit it.
+- This spec: the premises below are measured against the working tree today.
+
+**NEXT**: the single next edit is step B1 below, which is a red test in
+`frontend/src/features/heatmap/bkh2.test.ts` asserting that `decodeBkh2` returns
+`price_per_row: 1` for a frame whose bytes 8-11 are zero. Nothing else may be
+edited first: the client reads the field before the producer writes it, and
+§"Deploy ordering" says why that direction is not reversible.
+
+**DECIDED**: DQ1 through DQ7 below. A resume does not re-argue them.
+
+**OPEN**: O-A and O-B at the foot of this file. Neither blocks the build.
+
+---
+
+## What this step does, in one paragraph
+
+One heatmap row is one tick today, hardcoded everywhere. This step makes the
+number of ticks a row spans a per-product fact, `price_per_row`, distinct from
+`tick_size`, and sets it to 4 on NQ while leaving GC and ES at 1. The band NQ
+covers goes from 2,048 ticks to 8,192 ticks at the same 2,048 rows, at no
+memory cost and no wire cost, paid for in resolution. GC's quantum is step 3 and
+returns to the operator after this ships; `TEX_ROWS` stays 4,096 throughout.
+
+**This is D553's chosen lever.** Reach is `±(row_count / 2) × price_per_row /
+mid`. Of its two free variables, `row_count` is device- and memory-bound and
+`price_per_row` is free in memory. D553 chose the second.
+
+---
+
+## Premises
+
+Every row was established against the working tree on **2026-09-10** by the tool
+named in the evidence column. One row, one claim, one label.
+
+### The frame has room, and the field is free on both sides
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P1 | The BKH2 header is exactly 40 bytes and its layout is `<4sBBHIQiHHiHHBBH`. | measured | Format read at `src/booksmart/heatmap/column.py:43` against `HEADER_SIZE = 40` at `:20`; `struct.calcsize` on it returned **40**. |
+| P2 | The `I` in that format is `reserved0` and occupies bytes 8-11. | measured | `struct.calcsize` accumulated per field: magic 0, version 4, flags 5, symbol_id 6, **reserved0 8 (size 4)**, epoch_ms 12, base_tick 20, row_count 24, scale_ref 26, mid_tick 28, level_count 32, dropped 34, tier 36, reserved1 37, source_count 38, total 40. Every offset equals the one `bkh2.ts:73-86` reads for the same field. |
+| P2b | Replacing that `I` with `HH` keeps the header at exactly 40 bytes. | measured | `struct.calcsize("<4sBBHHHQiHHiHHBBH")` returned **40**, against 40 for the current format in the same run. |
+| P3 | Python packs `reserved0` as a literal `0` on both encode paths and discards it on decode. | mechanism | `column.py:121` and `:144` pack `0` in that position; `column.py:154` unpacks it into `_reserved0` and never uses it. |
+| P4 | The TypeScript decoder never reads bytes 8-11. | mechanism | `frontend/src/features/heatmap/bkh2.ts:73-86` reads offsets 4, 5, 6, 12, 20, 24, 26, 28, 32, 34, 36, 38 and no others. |
+| P5 | `reserved1` (byte 37) is NOT free: it carries `diverged_fraction`. | mechanism | `column.py:146` passes `diverged_fraction` in that position. It is named `_reserved1` on decode at `column.py:156`, which is why it reads as free and is not. |
+| P5b | This format already uses "an unset byte is an exact legacy discriminator" as a deliberate encoding convention. | mechanism | `sampler.py:478-479`, D538, for `diverged_fraction`: the value is floored at 1 whenever there is any divergence, so zero is unambiguous. |
+| P5c | `encode_column` has exactly two call sites, the live frame and the stored tier roll-up, and both pass `row_count=self._row_count`. | measured | `Grep` for `encode_column` over `src/booksmart`: `sampler.py:190` (`:198`) and `sampler.py:496` (`:505`). |
+
+P3 and P4 together are what make this a zero-growth change: the field already
+exists, is already transmitted, and is already ignored by every reader.
+
+### Where the one-row-is-one-tick identity is baked in
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P6 | `base_tick = mid_tick - row_count // 2` has exactly two production sites. | measured | `Grep` for `row_count // 2\|rowCount / 2\|row_count / 2\|BAND_ROWS / 2\|mid_tick -` over `*.py,*.ts,*.tsx`: `column.py:125` and `sampler.py:377`. Every other hit is a test or a docstring. |
+| P7 | `needsReDerive` compares a tick difference against `DRIFT_BUDGET`, which is a row count. | mechanism | `reDerive.ts:48-49` computes `baseTick - viewportBaseTick` and compares to `DRIFT_BUDGET`, defined at `:37` as `TEX_ROWS - BAND_ROWS`. |
+| P8 | `mapColumnIntoScratch` uses `viewportBaseTick - frameBase` directly as a row index into the source and destination. | mechanism | `mapColumn.ts:43-44`, and the module docstring at `:4-8` states the assumption in words: "A column covers `row_count` ticks starting at its own `base_tick`, and the texture covers `texRows` ticks starting at `viewportBaseTick`." |
+| P9 | `widenColumn` subtracts a row offset from a tick value. | mechanism | `widenColumn.ts:38` computes `offset` in rows, `:44` writes `base_tick: column.header.base_tick - offset`. |
+| P10 | `viewForPrices` converts price to a tick and returns it as a texture row. | mechanism | `priceWindow.ts:58-59`: `rowAtBottom: loPrice / tickSize - viewportBaseTick` and `rowSpan: (hiPrice - loPrice) / tickSize`. |
+| P11 | `binPhase` takes `viewportBaseTick` modulo the bin, mixing a tick and a row count. | mechanism | `HeatmapEngine.ts:585-588`. |
+| P12 | `HeatmapEngine.binTicks` divides pane height by `priceView.rowSpan`, so its input is pixels per tick only because P10 makes rowSpan a tick count. | mechanism | `HeatmapEngine.ts:577-581` against `priceWindow.ts:59`. |
+
+P7 through P12 are the six client sites the change threads. P6 is the two
+producer sites. There are eight in total and this list is the whole of it.
+
+### The alignment rule already exists in this codebase
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P13 | Display bins are aligned on absolute tick index precisely so they do not move under a pan or a texture re-derive. | mechanism | `frontend/src/features/chart/engine/priceBins.ts:23-24`, in those words, and `binIndex` at `:25-27` implements it as `floor(tick / binTicks)`. |
+| P14 | `uBinPhase` exists to carry that absolute alignment into a shader whose `row` is texture-relative. | mechanism | `HeatmapEngine.ts:583-584` docstring, consumed at `:135`. |
+
+P13 is the in-repo precedent for DQ3. The producer quantum is not inventing an
+alignment rule; it is the same rule one stage earlier.
+
+### Aggregation: what a row's value means when it holds four ticks
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P15 | The shader aggregates a display bin with MAX, not SUM, and D500's recorded reason is that `t` normalises by the column's own p99 so a SUM flattens the map. | mechanism | `HeatmapEngine.ts:132-134` states the reason; `:143` is `size = max(size, float(book.r) + float(book.g))`. |
+| P16 | `scale_ref` is a p99 over per-level, per-tick sizes inside the band. | mechanism | `sampler.py:368-380`, and the p99 window is bounded in seconds at `:371-374`. |
+| P17 | `_to_ticks` SUMS when two distinct prices round to the same tick. | mechanism | `sampler.py:332`: `keyed[(side_bit, tick)] = keyed.get((side_bit, tick), 0) + size`. |
+| P18 | `decode_column` keys levels into a dict, so two entries at one address are last-write-wins with no error. | mechanism | `column.py:181-185` builds `levels[(side, base_tick + row)] = size` in a loop. |
+| P19 | The encoder's own comment treats a duplicate address as a producer defect, detectable as a sort violation. | mechanism | `column.py:140-142`. |
+| P20 | The TypeScript decoder likewise writes `dense[row * 2 + side] = size` with no accumulation, so it is last-write-wins too. | mechanism | `bkh2.ts:114`. |
+
+P18, P19 and P20 are why aggregation is **mandatory at the producer** rather
+than optional: at a quantum above 1 the encoder would otherwise emit duplicate
+addresses, which both decoders resolve silently and differently from each other's
+intent, and which P19 says the format does not permit.
+
+### Store and envelope
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P21 | `band_ticks` is a persisted per-row column in `heatmap_columns`. | mechanism | `src/booksmart/core/models.py:566`, created by `alembic/versions/0035_heatmap_columns.py:61`. |
+| P22 | It is written from `header.row_count`, deliberately off the frame rather than off a constant. | mechanism | `src/booksmart/main.py:2022-2025`, whose comment reads "the row is the index for the bytes beside it, so a width change must not leave the two describing different bands". |
+| P23 | The history envelope sets `row_count` and `band_ticks` from the same field, `spec.heatmap_band_rows`. | mechanism | `src/booksmart/heatmap/repository.py:178-179`. |
+| P24 | The envelope's own comment already establishes that per-frame header fields, not envelope fields, are what client consumers read across a width change. | mechanism | `repository.py:175-177`. |
+| P25 | The client refuses a history reply whose `tick_size` disagrees with the product facts, and backs off rather than retrying. | mechanism | `useChartHeatmap.ts:201-212`, with the reason at `:198-200`: "rows are in product ticks, so a reply in other units draws the band off the texture and the pane goes blank". |
+
+P21 through P23 are a latent unit bug this step must fix rather than inherit:
+`band_ticks` is a count of **ticks** and `row_count` a count of **rows**, and
+they are equal today only because the quantum is 1. P22's own stated reason
+requires them to diverge once it is not.
+
+P24 is the second half of DQ1's argument, alongside P4.
+
+### Ring and deploy ordering
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P26 | The ring stores one `baseTick` per slot in an `Int32Array` and holds no quantum. | mechanism | `ring.ts:70` declares `baseTicks`, `:140` writes `column.header.base_tick`. |
+| P27 | `rebase` already exists as the discard-everything primitive for a grid change, on the reasoning that the same index addresses a different instant at a different period. | mechanism | `ring.ts:101-117`. |
+| P28 | At an unchanged `row_count`, a quantum change does NOT trip `ring.write`'s stride guard. | mechanism | `ring.ts:120-124` throws only on `column.dense.length !== this.stride`; at 2,048 rows the length is unchanged whatever the quantum. |
+| P29 | `widenColumn` returns a column unchanged when it already has at least `rows` rows. | mechanism | `widenColumn.ts:34-36`. |
+
+⚠️ **P28 and P29 together are the most important premise in this document, and
+they correct what W6 step 1's log said about ordering.** Step 1 was a *width*
+change, where a producer running ahead of the client is caught loudly:
+`widenColumn` passes an over-wide column through and `ring.write` throws by name.
+A *quantum* change at unchanged width is caught by **nothing**. An old client
+accepts the frame, reads `base_tick` as a per-tick origin, and draws 2,048 ticks
+of price where 8,192 ticks are meant — silently, at a quarter of the true span,
+with the heatmap misaligned against the candles and no error anywhere. The
+ordering requirement is therefore stricter here than in step 1, not the same, and
+the failure it prevents is a wrong picture rather than an absent one.
+
+### The arithmetic this buys
+
+| # | Claim | Label | Evidence |
+|---|---|---|---|
+| P30 | NQ's `tick_size` is 0.25 index points. | mechanism | `src/booksmart/products/nq.py:61`. |
+| P31 | All three products ship `heatmap_band_rows = 2048`. | measured | `Grep` for `heatmap_band_rows`: `gc.py:106`, `nq.py:135`, `es.py:137`, against the `ProductSpec` default of 1024 at `base.py:674`. |
+| P32 | At quantum 1 an NQ band spans 512 index points; at quantum 4 it spans 2,048. | mechanism | P30 × P31: 2048 × 0.25 = 512, and 2048 × 4 × 0.25 = 2048. Pure arithmetic, no measurement. |
+| P33 | The engine constants are `TEX_ROWS` 4096, `BAND_ROWS` 2048, `DRIFT_BUDGET` 2048, `MIN_HEADROOM` 512. | mechanism | `reDerive.ts:22`, `:34`, `:37`, `:44`. |
+| P34 | A row address is 15 bits, so `row_count` cannot exceed 32,768. | mechanism | `column.py:38-39` (`_SIDE_BIT 0x8000`, `_ROW_MASK 0x7FFF`); `bkh2.ts:33-34` and the refusal at `:111-113`. |
+
+P32 is stated in **points rather than percent** on purpose. A percentage needs a
+mid, the mid moves, and a percentage written into a spec goes stale silently. The
+band in points is exact and permanent; divide by whatever the mid is on the day.
+Against a mid near 29,760 the quantum-1 band is about 1.72% and the quantum-4
+band about 6.88%.
+
+---
+
+## Decisions
+
+### DQ1 — The quantum travels in the frame header, at `reserved0`
+
+`price_per_row` becomes a `u16` at byte offset 8. Bytes 10-11 stay reserved.
+The struct format changes from `<4sBBHIQiHHiHHBBH` to `<4sBBHHHQiHHiHHBBH`,
+which is the same 40 bytes because `H + H` replaces `I` exactly (P1, P2).
+
+**A value of 0 means 1.** Every frame in the archive and every frame from a
+producer that has not shipped yet carries a literal zero there (P3), so zero has
+to be the legacy reading, and the client applies `price_per_row || 1`. P5b is
+the precedent: this format already treats an unset byte as an exact legacy
+discriminator, deliberately, under D538, and does it by making the live path
+never write zero.
+
+**Why the header and not the envelope, or a client-side product fact.** The
+archive holds frames written at the old quantum and never rewrites them. P24 is
+the same argument already made in this repo for `row_count`, in the envelope's
+own comment: per-frame header fields are what client consumers read, "this pair
+is metadata about the product, not about the page". A quantum carried only as a
+product fact would misread every stored frame written before the flip, which is
+the entire archive at the moment of the flip.
+
+The envelope still gains a `price_per_row` alongside `tick_size`, on the same
+footing as `row_count` at P23: advisory product metadata, never authoritative.
+
+### DQ2 — The producer aggregates with MAX
+
+**Rejected: SUM.** Recording the reason because a reason for not doing work is a
+load-bearing claim (operator instruction 2026-09-06).
+
+SUM has a local precedent: `_to_ticks` sums when two prices round to one tick
+(P17). That precedent does not carry, because it answers a different question.
+Two prices landing on one tick are genuinely two orders at that price and their
+sum is the true resting size there. Four *ticks* folded into one row is a
+display aggregation, which is the operation D500 already ruled on (P15), and its
+recorded reason applies verbatim one stage earlier: `t` normalises by the
+column's own p99, so a sum flattens the map.
+
+Concretely, `scale_ref` is a p99 over per-tick sizes (P16). Summing four ticks
+into a row multiplies row values by roughly four against an unchanged
+`scale_ref`, so NQ saturates to a solid block — which is the D555
+candle-legibility defect, made worse, on the one product this step is for.
+Recovering from that would mean recomputing `scale_ref` on post-quantum rows,
+which moves the colour calibration of GC and ES too, and neither is in scope.
+
+MAX keeps a row's value in the same distribution as a tick's value. `scale_ref`
+stays valid unchanged, the colour calibration does not move, and the producer
+agrees with the shader about what combining rows means.
+
+### DQ3 — `base_tick` is snapped to the row grid
+
+The producer computes:
+
+```
+base_row  = mid_tick // price_per_row - row_count // 2
+base_tick = base_row * price_per_row
+```
+
+so `base_tick` is always an exact multiple of `price_per_row`. `mid_tick` is a
+separate header field and stays exact; only the band origin snaps.
+
+**Why it is mandatory rather than tidy.** Three client sites divide a difference
+of two base ticks by the quantum and use the result as an array index: P8's
+memcpy offsets, P9's pad offset, P11's bin phase. If two base ticks are not
+congruent modulo the quantum, that division is not exact, the memcpy is
+misaligned by a fraction of a row, and `mapColumn.ts:6-8`'s "one memcpy, not a
+gather" property — which is what lets a re-derive upload the ring in a single
+call — stops holding. Snapping makes every such difference divisible by
+construction.
+
+P13 is the precedent: display bins already align on absolute tick index for the
+same reason, in the same words, so this rule is inherited rather than invented.
+
+### DQ4 — A quantum change clears the ring
+
+`widenColumn` pads a narrower column at the *same* quantum; it cannot bridge two
+quanta, because that is a resample and not a pad. So the client tracks the
+quantum of what the ring holds and clears on a change, exactly as
+`rebase(periodMs)` does for the grid (P27). The reasoning transfers one for one:
+a generation is an absolute index and the same index addresses a different
+instant at a different period; a `baseTick` is a row origin and the same origin
+addresses a different price span at a different quantum.
+
+This covers the deploy transition, a product switch, and a mixed history page,
+as three instances of one case rather than three cases — which is the property
+`widenColumn.ts:6-9` says the width normalisation was built to have.
+
+### DQ5 — Client first, and the reason is stronger than in step 1
+
+The client ships reading the field, with 0 meaning 1 (DQ1). While the producer
+still emits zero there, the client computes a quantum of 1 and behaves exactly
+as it does today, so the client change is inert on arrival and observable only
+by its tests. Then the producer sets NQ to 4.
+
+P28 and P29 say what the reverse order costs, and it is not what step 1 cost: no
+guard fires, and NQ renders a plausible, wrong picture rather than nothing.
+
+### DQ6 — `band_ticks` becomes `row_count * price_per_row`
+
+At the store write (P22) and in the envelope (P23). The column's name is a count
+of ticks and P22's stated reason — the row must not describe a different band
+from the bytes beside it — requires the two to diverge once the quantum is not 1.
+No migration: the column is an `Integer` already and only its value changes.
+
+### DQ7 — `MAX_BIN_TICKS` needs no change
+
+`priceBins.ts:14-15` bounds the shader loop at 64 and claims it is never binding
+on a 4,096-row texture. At a quantum above 1 the display bin is computed from
+pixels per **row**, which is `price_per_row` times larger than pixels per tick,
+so `binTicksFor` returns a *smaller* number (P12, `priceBins.ts:20`). The bound
+becomes less binding, not more. Nothing to change, and the claim in that comment
+survives.
+
+---
+
+## Naming
+
+`binTicks` on the engine becomes `binRows`, and the shader uniforms `uBinTicks`
+and `uBinPhase` become `uBinRows` and `uBinPhase` unchanged in meaning. The
+shader's loop already walks texture rows (P15's `:135-143` indexes `r` into the
+texture), so this is a rename to what the code already does, not a behaviour
+change. Ticks per drawn row, where a caller wants it, is `binRows *
+price_per_row`.
+
+**This rename is the prefactor**, and it goes first, alone, touching no test
+assertion. If it forces an edit to an `assert`, that is a change-detector test
+and the edit is the evidence (D497). Following the rename in an import or a call
+is not evidence.
+
+---
+
+## Build order
+
+Three commits per behaviour step, in the order prefactor, red, green.
+
+### A — Prefactor (client, no behaviour)
+
+**A1.** Rename `binTicks` to `binRows` on `HeatmapEngine` and the uniform
+`uBinTicks` to `uBinRows`. Touch no test assertion. Run `npx tsc -b` and
+`npx vitest run`. Record whether any assert had to move.
+
+### B — Client reads the quantum (inert while the producer emits 0)
+
+**B1 (red).** In `frontend/src/features/heatmap/bkh2.test.ts`, assert
+`decodeBkh2` returns `price_per_row: 1` for a frame with zero bytes at 8-11, and
+`4` for a frame carrying 4 there. Commit red, alone.
+
+**B2 (green).** Add `price_per_row` to `Bkh2Header` and read
+`view.getUint16(8, true) || 1` in `decodeBkh2`.
+
+While in that interface: `bkh2.ts:44` documents `row_count` as "1024 on every
+frame" and `:88-93` repeats it. Both were falsified by W5 and again by D553, and
+every shipped product now emits 2,048 (P31). They sit on the exact lines B2
+edits, so correct them in this commit rather than leaving a false statement about
+the format in the implementer's path. This is not a licence to sweep the file.
+
+**B3 (red).** Assert the six threading sites carry the quantum. One arm each:
+- `viewForPrices` divides by the quantum after subtracting the base (P10). The
+  order matters and `priceWindow.ts:55-57` says why: both terms are absolute tick
+  indices in the tens of thousands and their difference is in the hundreds.
+- `mapColumnIntoScratch` divides both offsets by the quantum (P8).
+- `widenColumn` moves `base_tick` by `offset * price_per_row` (P9).
+- `needsReDerive` and `viewportBaseFor` compare in rows, not ticks (P7).
+- `binPhase` takes the modulo on the row index (P11).
+- The ring clears when the arriving quantum differs from the held one (DQ4).
+
+**B4 (green).** Thread it. Every site takes the quantum as a parameter; no
+module-level constant and no engine-wide field that a stale column could read.
+
+**B5.** Mutation pass on all six, per `pin-the-defect`: mutate at the seam the
+viewer observes — the rendered row a price lands on — not at the line each test
+names. Revert each mutant.
+
+### C — Producer emits the quantum, still at 1
+
+**C1 (red).** In `tests/heatmap/test_column.py`, assert `encode_column` writes
+`price_per_row` at bytes 8-11 and `decode_column` returns it; assert a default
+of 1 round-trips as 1; assert `base_tick` snaps to a multiple of the quantum
+(DQ3); assert two levels inside one row collapse to one entry at MAX (DQ2).
+
+**C2 (green).** Add the `price_per_row` parameter to `encode_column`, change the
+struct format per DQ1, snap `base_tick` per DQ3, aggregate per DQ2, and carry
+the field through `DecodedHeader` and `DecodedColumn`.
+
+**C3.** `sampler.py:377`'s copy of the base formula (P6) moves with it. Add
+`heatmap_price_per_row: int = 1` to `ProductSpec` beside `heatmap_band_rows`
+(`base.py:674`), thread it to the sampler and to both `encode_column` sites
+(`sampler.py:190`, `:496`), and set `band_ticks` per DQ6 at `main.py:2025` and
+`repository.py:179`.
+
+**C4.** Mutation pass. The control arm that matters: a product left at the
+`ProductSpec` default must still emit quantum 1 with an unsnapped-equivalent
+base, which is what says the quantum is per product rather than global. This is
+the same shape as the control W6 step 1 needed, and for the same reason — once
+NQ is at 4 and GC and ES are at 1, the three product arms no longer separate a
+per-product implementation from a global one on their own.
+
+### D — Flip NQ to 4
+
+**D1 (red).** Assert `NQ.heatmap_price_per_row == 4` and that GC and ES are 1.
+
+**D2 (green).** One line in `nq.py`.
+
+**D3.** Full gates: `$env:PYTHONPATH="src"; python -m pytest tests -q` and
+`python -m ruff check --no-cache src scripts tests`, both with output shown.
+Frontend: `npx tsc -b` and `npx vitest run`. Never a bare `npm run build`.
+
+---
+
+## Success criteria, stated before starting
+
+1. `npx tsc -b` and `npx vitest run` clean; `pytest` and `ruff --no-cache` clean.
+2. A quantum-1 frame is byte-identical to what the current encoder produces,
+   except for bytes 8-11 carrying 1 instead of 0. GC and ES render unchanged.
+3. Every mutant in B5 and C4 is killed and reverted, with the surviving-mutant
+   rule applied: a survivor is re-derived before it is accepted as equivalent.
+4. NQ's `dropped` count over a live session falls, measured before and after on
+   the same window. This is the number the whole step exists to move and it is
+   **not** yet measured — see O-A.
+5. Nothing is deployed.
+
+---
+
+## OPEN
+
+**O-A — NQ's current `dropped` rate is not measured.** Criterion 4 needs a
+before figure and this session has not taken one. It is not a blocker for the
+build, because the arithmetic at P32 does not depend on it, but the step should
+not be *closed* without it. The query is over `heatmap_columns.dropped` for NQ
+against `level_count` on the same rows, on a session where the tape was live.
+⚠️ An absence here is not a finding: a window with no rows means the sampler was
+not running, not that nothing was dropped, so the refuting query is whether that
+window has any NQ rows at all.
+
+**O-B — GC's quantum is step 3 and returns to the operator**, by looking at a
+rendered 2-tick gold heatmap once this ships. §B6.8's residue decomposition is
+the reason it is not decided here: gold's mod-2 residues split 21.1/21.2 across
+the eight non-dominant classes, which is dead even, so GC does not combine the
+way NQ's mod-4 concentration says NQ does. That is an argument against a gold
+quantum, not a decision, and the decision is the operator's.
+
+---
+
+## What this step does NOT do
+
+- It does not change `TEX_ROWS`, which stays 4,096 (D553).
+- It does not change `BAND_ROWS` or any product's `heatmap_band_rows`.
+- It does not touch the candle-legibility defect, which is D555 and is awaiting
+  the operator's pick between options A, B and C.
+- It does not migrate the archive. Stored frames keep their zero at bytes 8-11
+  and are read as quantum 1, which is what they were written at.

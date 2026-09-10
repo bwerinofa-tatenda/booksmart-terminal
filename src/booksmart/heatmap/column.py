@@ -20,7 +20,7 @@ VERSION = 2
 HEADER_SIZE = 40
 ENTRY_SIZE = 4
 #: A-D8's band, as the default a caller naming no width gets. Per product since
-#: W5 (``ProductSpec.heatmap_band_rows``, 2048 on GC and NQ), and every frame
+#: W5 (``ProductSpec.heatmap_band_rows``, 2048 on all three since D553), and every frame
 #: carries its own ``row_count``, header-only ones included (A-D9).
 ROW_COUNT = 1024
 #: Both a level size and ``dropped`` are u16, so both saturate here.
