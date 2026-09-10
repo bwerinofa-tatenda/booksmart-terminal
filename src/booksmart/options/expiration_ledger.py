@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 LEDGER_SCHEMA_VERSION = 1
 
@@ -32,7 +32,7 @@ _GC_TOKEN = re.compile(r"^([A-Za-z0-9]+)[A-Za-z]\d$")
 class LedgerQuote:
     """One enriched option quote, shaped like the options engine's pass 1 record."""
 
-    expiration: date
+    expiration: date | datetime
     root: str | None
     is_call: bool
     strike: float
@@ -92,8 +92,17 @@ def extract_option_root(symbol: str) -> str | None:
     return None
 
 
+def _as_date(value: date | datetime) -> date:
+    """Narrow a datetime to its calendar date.
+
+    A datetime is a date by subclassing, so nothing static rejects one and
+    every options feed supplies one. A block is a day, not an instant.
+    """
+    return value.date() if isinstance(value, datetime) else value
+
+
 def build_expiration_ledger(
-    quotes: Iterable[LedgerQuote], *, evaluation_date: date
+    quotes: Iterable[LedgerQuote], *, evaluation_date: date | datetime
 ) -> ExpirationLedger:
     """Build the per-expiration ledger from enriched quotes. Pure, and no I/O.
 
@@ -102,15 +111,16 @@ def build_expiration_ledger(
         evaluation_date: The session date. A block expiring on or before it
             withholds open interest and cannot be the ``largest`` block.
     """
+    evaluation_day = _as_date(evaluation_date)
     totals: dict[tuple[date, str | None], tuple[int, int]] = {}
     for quote in quotes:
-        key = (quote.expiration, quote.root)
+        key = (_as_date(quote.expiration), quote.root)
         volume, open_interest = totals.get(key, (0, 0))
         totals[key] = (volume + quote.volume, open_interest + quote.open_interest)
 
     total_volume = sum(volume for volume, _ in totals.values())
     blocks = tuple(
-        _build_block(expiration, root, volume, oi, total_volume, evaluation_date)
+        _build_block(expiration, root, volume, oi, total_volume, evaluation_day)
         for (expiration, root), (volume, oi) in sorted(
             totals.items(), key=lambda item: (item[0][0], item[0][1] or "")
         )
