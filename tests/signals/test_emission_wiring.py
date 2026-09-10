@@ -492,6 +492,53 @@ async def test_enforce_leaves_the_plan_alone_when_the_re_tier_moves_no_cap(bd_se
     assert signal["atr_points"] == 0.30
 
 
+async def test_enforce_reports_a_re_decision_that_moved_the_published_tier(bd_session, caplog):
+    """The re-decision can return a tier the published row never takes, and until
+    now nothing said so in enforce mode.
+
+    signal["confidence"] is written from the FIRST decision and is never
+    rewritten once the re-decision is adopted; the payload carries the SECOND.
+    Only the row's tier reaches the ladder, through plan_trade_geometry's cap, so
+    the payload is the outlier and the divergence is a reporting one. The line
+    that compares exactly these two values sits in the shadow branch, so it
+    cannot fire here.
+
+    Arranged at the re-decision seam rather than end to end, on purpose. The four
+    live preconditions have never co-occurred in 82 GC enforce emissions, so a
+    fixture reproducing them would pin a numeric coincidence rather than the
+    contract; what is asserted is the report, through the log, not the internals.
+    """
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={
+            "delta": {"last_price": 3372.5},
+            "volume_profile": {"value_area_low": 3369.20},  # stop 3369.00 = 35 ticks
+        },
+        responses=["macro brief", _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: HIGH")],
+    )
+    decided = orch._decide_emission_safely
+    calls = {"n": 0}
+
+    def _tier_moves_on_the_re_decision(*args, **kwargs):
+        # hygiene: an ARRANGE at the seam the re-decision already goes through.
+        calls["n"] += 1
+        decision = decided(*args, **kwargs)
+        if decision is None or calls["n"] < 2:
+            return decision
+        return replace(decision, final_tier="HIGH")
+
+    orch._decide_emission_safely = _tier_moves_on_the_re_decision
+
+    with caplog.at_level(logging.WARNING):
+        signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
+
+    assert signal is not None
+    assert calls["n"] == 2  # the re-decision ran, so the divergence is reachable
+    assert signal["confidence"] == "LOW"
+    assert signal["emission_decision"]["final_tier"] == "HIGH"
+    assert "EMISSION-TIER-DIVERGENCE" in caplog.text
+
+
 async def test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with(bd_session):
     """H4 multiplies min_t1_ticks by a tick, and it has to be the ladder's own.
 
