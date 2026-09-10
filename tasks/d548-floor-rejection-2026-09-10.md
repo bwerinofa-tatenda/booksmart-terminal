@@ -167,6 +167,20 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    at 3:44 AM`. That is a ChatGPT-tier account limit, not a wedge and not a wrong model name, so
    retrying it sooner cannot succeed. The Opus leg's brief says so in its own terms, so the report
    cannot be read later as a full council.
+
+   ⛔ **And the limit is the SECOND blocker, not the first: a second leg is not mine to launch at
+   all today, whichever model it runs on.** The ruling of 2026-09-08
+   (`tasks/operator-rulings.md:5219`) makes every `fable-*` dispatch the operator's to authorise
+   each time, and closes with *"`codex exec` returns to needing a request once this council
+   closes"*, which it has. Only the `opus-*` legs are mine unasked. So a cold reader must not read
+   the 3:44 AM line as an invitation to retry Codex on their own; **completing the council is an
+   operator decision and it is the one open question on this close.** What the ruling of
+   2026-08-28 (`:2777`) supplies in the meantime is the mitigation the operator named when they
+   dropped the council elsewhere, which is depth and scoping, and that same entry is explicit that
+   the council **still governs the live trading path**, which is exactly where D548 sits. Its cost
+   note applies here word for word: adjudication is precision, not recall, and the adjudicator
+   wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
+   loop raises it.
 1. **Push**, per `feedback-commit-and-push-each-task.md`, once the review's blocking findings are
    fixed and committed: fetch, pin `git rev-parse HEAD`, print the range, confirm
    `git merge-base --is-ancestor`, secret-scan the range, then `git push origin <sha>:main`,
