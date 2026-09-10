@@ -245,7 +245,7 @@ def test_empty_input_returns_an_empty_ledger_not_an_error() -> None:
     assert len(ledger.blocks) == 0
     assert ledger.front_expiration is None
     assert ledger.largest is None
-    assert ledger.version == 1
+    assert ledger.version == 2
 
 
 @pytest.mark.small
@@ -281,7 +281,7 @@ def test_the_ledger_serializes_through_the_projects_json_serializer() -> None:
     assert round_tripped["blocks"][1]["expiration_date"] == "2026-10-27"
     assert round_tripped["front_expiration"] == "2026-09-18"
     assert round_tripped["front_root"] == "OG"
-    assert round_tripped["version"] == 1
+    assert round_tripped["version"] == 2
     assert round_tripped["blocks"][0]["unit"] == "contracts.v1"
     assert round_tripped["largest"]["unit"] == "contracts.v1"
 
@@ -436,16 +436,20 @@ def _front_ledger(
     *,
     volume: int = 300,
     gex_vol: float = 300.0,
+    back_volume: int = 50,
+    oi_coverage: float | None = 1.0,
     extra: Sequence[LedgerQuote] = (),
 ):
     return build_expiration_ledger(
         [
             _ctx_quote(SETTLE, "OG", volume=volume, open_interest=1000, gex_vol=gex_vol),
-            _ctx_quote(BACK, "OG", volume=50, open_interest=2000, gex_vol=50.0),
+            _ctx_quote(
+                BACK, "OG", volume=back_volume, open_interest=2000, gex_vol=float(back_volume)
+            ),
             *extra,
         ],
         evaluation_date=EVAL_DATE,
-        oi_coverage=1.0,
+        oi_coverage=oi_coverage,
     )
 
 
@@ -643,3 +647,169 @@ def test_the_front_gamma_numerator_sums_magnitudes_not_signed_exposure() -> None
     # 200 + 100 absolute, against 200 - 100 signed, over a pool median of 100.
     assert derived.front.abs_gex_vol_ratio == pytest.approx(3.0)
     assert derived.front.volume_ratio == pytest.approx(3.0)
+
+
+@pytest.mark.small
+def test_low_oi_coverage_nulls_the_open_interest_and_the_largest() -> None:
+    """Below the floor a block total counts only the minority of the chain that
+    reported open interest, so no total is published and nothing ranks.
+    """
+    ledger = build_expiration_ledger(
+        [
+            _quote(FRONT, "OG", volume=10, open_interest=3000),
+            _quote(BACK, "OG", volume=30, open_interest=1000),
+        ],
+        evaluation_date=EVAL_DATE,
+        oi_coverage=0.125,
+    )
+
+    assert [block.total_open_interest for block in ledger.blocks] == [None, None]
+    assert ledger.largest is None
+
+
+@pytest.mark.small
+def test_low_oi_coverage_leaves_volume_shares_intact() -> None:
+    """Coverage measures open interest only, and both front ratios read volume."""
+    ledger = derive_front_context(
+        _front_ledger(volume=300, oi_coverage=0.125),
+        baseline=_pool([100] * 12),
+        now=DERIVED_NOW,
+    )
+
+    assert [block.volume_share for block in ledger.blocks] == pytest.approx(
+        [300 / 350, 50 / 350]
+    )
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio == pytest.approx(3.0)
+    assert ledger.front.abs_gex_vol_ratio == pytest.approx(3.0)
+    assert ledger.front.baseline_unavailable_reason is None
+
+
+@pytest.mark.small
+def test_low_oi_coverage_records_the_reason() -> None:
+    """A 0DTE block keeps the stale reason, which holds whatever the coverage.
+
+    Literals, so a renamed constant is caught rather than followed.
+    """
+    ledger = build_expiration_ledger(
+        [
+            _quote(EVAL_DATE, "OG", volume=10, open_interest=5000),
+            _quote(FRONT, "OG", volume=10, open_interest=3000),
+        ],
+        evaluation_date=EVAL_DATE,
+        oi_coverage=0.125,
+    )
+    by_expiration = {block.expiration_date: block for block in ledger.blocks}
+
+    assert ledger.open_interest_unavailable_reason == (
+        "open_interest_coverage_below_threshold_0.1250"
+    )
+    assert (
+        by_expiration[EVAL_DATE].open_interest_withheld_reason
+        == "open_interest_structurally_stale_at_or_past_expiry"
+    )
+    assert (
+        by_expiration[FRONT].open_interest_withheld_reason
+        == "open_interest_coverage_below_threshold_0.1250"
+    )
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("oi_coverage", "reason"),
+    [(0.19, "open_interest_coverage_below_threshold_0.1900"), (0.20, None)],
+)
+def test_the_coverage_floor_refuses_below_twenty_percent_and_admits_at_it(
+    oi_coverage: float, reason: str | None
+) -> None:
+    ledger = build_expiration_ledger(
+        [_quote(FRONT, "OG", volume=10, open_interest=3000)],
+        evaluation_date=EVAL_DATE,
+        oi_coverage=oi_coverage,
+    )
+
+    assert ledger.open_interest_unavailable_reason == reason
+    assert ledger.blocks[0].total_open_interest == (None if reason else 3000)
+
+
+@pytest.mark.small
+def test_an_unmeasured_coverage_withholds_open_interest_instead_of_raising() -> None:
+    """None means the engine did not measure, which is not the same as enough."""
+    ledger = build_expiration_ledger(
+        [_quote(FRONT, "OG", volume=10, open_interest=3000)],
+        evaluation_date=EVAL_DATE,
+        oi_coverage=None,
+    )
+
+    assert ledger.open_interest_unavailable_reason == "open_interest_coverage_not_measured"
+    assert ledger.blocks[0].total_open_interest is None
+    assert ledger.largest is None
+
+
+@pytest.mark.small
+def test_zero_total_volume_nulls_the_ratio_and_the_rank() -> None:
+    """No volume anywhere says nothing about today's activity. Open interest
+    is a separate measurement and still reads.
+    """
+    ledger = derive_front_context(
+        _front_ledger(volume=0, gex_vol=0.0, back_volume=0),
+        baseline=_pool([100] * 12),
+        now=DERIVED_NOW,
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio is None
+    assert ledger.front.rank is None
+    assert ledger.front.baseline_unavailable_reason == "chain_volume_zero"
+    assert ledger.largest is not None
+
+
+@pytest.mark.small
+def test_a_dark_chain_mutes_the_gamma_ratio_rather_than_reading_zero() -> None:
+    """The front's gamma exposure is weighted by volume, so no volume fabricates 0.0."""
+    ledger = derive_front_context(
+        _front_ledger(volume=0, gex_vol=0.0, back_volume=0),
+        baseline=_pool([100] * 12),
+        now=DERIVED_NOW,
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.abs_gex_vol_ratio is None
+    assert ledger.front.gamma_ratio_unavailable_reason == "chain_volume_zero"
+
+
+@pytest.mark.small
+def test_a_dark_front_on_a_traded_chain_says_the_front_is_dark() -> None:
+    """The baseline admits only sessions whose front traded, so a zero cannot rank
+    against it. The back month traded here, so the chain is not the reason.
+    """
+    ledger = derive_front_context(
+        _front_ledger(volume=0, gex_vol=0.0),
+        baseline=_pool([100] * 12),
+        now=DERIVED_NOW,
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio is None
+    assert ledger.front.rank is None
+    assert ledger.front.abs_gex_vol_ratio is None
+    assert ledger.front.baseline_unavailable_reason == "front_volume_zero"
+    assert ledger.front.gamma_ratio_unavailable_reason == "front_volume_zero"
+
+
+@pytest.mark.small
+def test_both_dark_mutes_both_halves_and_says_so() -> None:
+    ledger = derive_front_context(
+        _front_ledger(volume=0, gex_vol=0.0, back_volume=0, oi_coverage=0.0),
+        baseline=_pool([100] * 12),
+        now=DERIVED_NOW,
+    )
+
+    assert ledger.largest is None
+    assert ledger.open_interest_unavailable_reason == (
+        "open_interest_coverage_below_threshold_0.0000"
+    )
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio is None
+    assert ledger.front.baseline_unavailable_reason == "chain_volume_zero"
+    assert ledger.front.gamma_ratio_unavailable_reason == "chain_volume_zero"

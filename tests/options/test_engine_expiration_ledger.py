@@ -103,6 +103,28 @@ def test_the_ledger_survives_the_projection_into_the_persisted_row():
     assert row["expiration_ledger"]["front_expiration"] == date(2026, 6, 19)
 
 
+@pytest.mark.small
+def test_a_chain_reporting_no_open_interest_publishes_no_largest_block():
+    """The ledger has to receive the coverage the engine measured, not a constant."""
+    chain = OptionsChainSnapshot(
+        underlying="GC",
+        spot_price=2000.0,
+        quotes=[
+            _quote("OGN6 C2000", 2000.0, OptionType.CALL, BACK, open_interest=0, volume=10),
+            _quote("OGM6 C2010", 2010.0, OptionType.CALL, FRONT, open_interest=0, volume=20),
+        ],
+        timestamp=NOW,
+        provider="test",
+    )
+
+    ledger = _engine()._calculate_from_chain(chain, now=NOW)["expiration_ledger"]
+
+    assert ledger["largest"] is None
+    assert ledger["open_interest_unavailable_reason"] == (
+        "open_interest_coverage_below_threshold_0.0000"
+    )
+
+
 class _RunFeed(_GreeksFeed):
     def __init__(self, chain: OptionsChainSnapshot) -> None:
         self._chain = chain
