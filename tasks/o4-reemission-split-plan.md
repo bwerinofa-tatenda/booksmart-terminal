@@ -1282,8 +1282,20 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       grew. Its growth is bounded by the 90-day lookback, which bounds the ROW COUNT and not the
       plan the planner picks once the table is larger; at 987 ms planning against 724 ms execution
       the surprise to watch for is a plan flip rather than linear growth, and ee is recording that
-      as a deferred-evaluation row with the query, the 2026-09-10 numbers and a re-measure gate at
-      the point the ES and NQ pools reach GC's session count. 🔑 **A migration takes this
+      as a deferred-evaluation row with the query and the 2026-09-10 numbers.
+      ⚠️ **Its gate is a DATE, `2026-10-18`, and the session-count trigger both of us reached for
+      first is UNREACHABLE.** Measured by ee against production: ES and NQ options history both
+      begin `2026-07-20` while GC begins `2026-06-04`, and for ES and NQ the earliest row ever
+      equals the earliest row in the window, so those two pools are small because their history is
+      YOUNG and not because they poll less. **NQ is RTH-only, so it has no Sunday sessions**: 36
+      session days against ES's 43 over the same span, and it may never reach GC's 63 at all. A
+      gate on parity would therefore have waited forever on a condition that cannot arrive.
+      `2026-10-18` is the date both products first fill the 90-day lookback, after which row count
+      stops growing with history LENGTH, so a cost change from then on points at the query plan.
+      🔑 **Record the row count beside the latency at the re-measure, because the discriminator is
+      not clean on its own**: rows can still grow after that date if more strikes get listed, and
+      cost that grew with rows is not a plan flip. This is the same denominator point the latency
+      itself needed. 🔑 **A migration takes this
       batch out of the ordinary deploy-lag class**: `deploy.ps1` migrates from the freshly built
       image BEFORE it recreates, so rolling the image back on its own does not undo the schema.
       ✅ **THE VERSION QUESTION IS SETTLED AND IT PUTS NO CONSTRAINT ON DEPLOY TIMING.** ee asked
@@ -1300,6 +1312,12 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       hides the key-presence tell. **So this row is closed and a resume must not re-raise the
       race.** ee began step 7 (prefactor, red, green) on 2026-09-10; if it lands before the deploy
       is authorised, production never carries a version 1 gated-looking row from this batch at all.
+      **And the version is not the place to read whether the gate FIRED, which is a separate
+      question with its own answer**: the ledger carries `open_interest_unavailable_reason`,
+      non-null only where low coverage actually suppressed the open-interest data, and each
+      suppressed block repeats it in `open_interest_withheld_reason`, the exception being 0DTE
+      blocks, which keep their stale reason. A version says what the writing image COULD do; those
+      fields say what it DID.
       ⛔ **(4) NOT ARMED YET, AND IT IS THE ONE THAT FAILS SILENTLY. W6 step 2 (D557) IS A
       CLIENT-FIRST PACKAGE IN TWO HALVES, AND A DEPLOY OVER A SPLIT COMMIT STATE INVERTS IT.** The
       client half is under `frontend/src/features/heatmap`; the producer half is under
