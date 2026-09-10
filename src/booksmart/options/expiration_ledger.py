@@ -68,10 +68,17 @@ class LargestBlock:
 
 @dataclass(frozen=True)
 class ExpirationLedger:
-    """The per-expiration ledger. ``blocks`` is a sequence, never a mapping."""
+    """The per-expiration ledger. ``blocks`` is a sequence, never a mapping.
+
+    A block is identified by ``(expiration_date, root)``, so the front block
+    needs both: a weekly landing on a monthly's day gives one date two blocks.
+    The front block is the earliest expiration, and among blocks sharing it the
+    alphabetically first root, with an unrooted block ahead of any named one.
+    """
 
     blocks: tuple[ExpirationBlock, ...]
     front_expiration: date | None
+    front_root: str | None
     largest: LargestBlock | None
     version: int
 
@@ -139,6 +146,7 @@ def build_expiration_ledger(
     return ExpirationLedger(
         blocks=blocks,
         front_expiration=blocks[0].expiration_date if blocks else None,
+        front_root=blocks[0].root if blocks else None,
         largest=_select_largest(blocks),
         version=LEDGER_SCHEMA_VERSION,
     )
