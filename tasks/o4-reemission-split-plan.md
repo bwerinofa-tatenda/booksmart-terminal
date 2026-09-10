@@ -1198,6 +1198,22 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       report EXISTS has not tested it.** The arm adds a control at the identical seam holding the tier
       instead of moving it, plus `row=LOW` and `payload=HIGH` on the positive case; the whole set was
       re-run afterwards, since a new guard can unpin an old one, and M1 then died on both arms.
+      🔬 **A FOURTH MUTANT, CHOSEN BY ANOTHER SESSION AND AIMED AT A LINE THIS TEST WAS NOT WRITTEN
+      FOR, ALSO DIED ON IT, AND THAT IS BETTER EVIDENCE THAN THE THREE ABOVE.** The `bf` session ran
+      their D548 `M-C` in a worktree detached at `f69f0e84`: delete the single re-stamp at
+      `orchestrator.py:1658`, the line that writes `signal["emission_decision"] =
+      emission_decision.to_json()`. **Exactly one test failed and it was
+      `test_enforce_reports_a_re_decision_that_moved_the_published_tier`**, this plan's own D558
+      positive arm, at `1 failed, 2071 passed` against a `2162` control over `tests/signals`,
+      `tests/ai` and the formatter files. Their numbers reconcile, `2072 + 90 = 2162`, which is the
+      check that a mutant run was not quietly narrowed against its control. 🔑 **Why it is stronger
+      evidence: my own three mutants were chosen by the person who wrote the test, which is
+      circular in exactly the way `pin-the-defect` warns about, and this one was not.** It also
+      lands the doctrine's own clause squarely: `bf` mutated at `:1658`, a seam the consumer reads,
+      rather than at the logger at `:1684` that the test names, and the test still caught it,
+      because it asserts on `signal["emission_decision"]["final_tier"]` rather than on the shape of
+      the code. F2 closed with no new test as a result, so `test_emission_wiring.py` and
+      `orchestrator.py` were never touched by that leg.
       ✅ **Full gates at `e44df8ba`: `7924 passed, 1 skipped, 26 deselected in 236.09s` at exit 0, and
       `python -m ruff check --no-cache src scripts tests` clean at exit 0.** ⚠️ **Do not read 7924
       against the ee session's 7921 as a discrepancy**: this tree takes commits from four sessions,
