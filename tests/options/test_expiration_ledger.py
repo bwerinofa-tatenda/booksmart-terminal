@@ -93,23 +93,32 @@ def test_the_front_block_is_identified_when_two_roots_share_the_date() -> None:
 
 
 @pytest.mark.small
-def test_volume_share_sums_to_one_across_blocks() -> None:
-    """Every block here carries positive volume.
+def test_volume_share_sums_to_one_over_every_block_including_zero_dte() -> None:
+    """Every block here carries positive volume, the 0DTE block included.
 
     A zero-volume block's share is None rather than 0.0, and None does not
     sum, so a fixture mixing the two would make this test and the next one
     disagree about what a share is.
+
+    0DTE is in the denominator on purpose. Its open interest is stale and is
+    withheld; its volume traded today and is most of what expiry-day gamma
+    is. Excluding it would inflate every other block's share.
     """
     ledger = build_expiration_ledger(
         [
+            _quote(EVAL_DATE, "OG", volume=10, open_interest=5000),
             _quote(FRONT, "OG", volume=10, open_interest=100),
             _quote(BACK, "OG", volume=30, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
     )
+    by_expiration = {block.expiration_date: block for block in ledger.blocks}
 
-    assert len(ledger.blocks) == 2
+    assert len(ledger.blocks) == 3
     assert sum(block.volume_share for block in ledger.blocks) == pytest.approx(1.0)
+    assert by_expiration[EVAL_DATE].volume_share == pytest.approx(0.2)
+    assert by_expiration[FRONT].total_volume == 10
+    assert by_expiration[BACK].total_volume == 30
 
 
 @pytest.mark.small
@@ -203,6 +212,9 @@ def test_the_ledger_serializes_through_the_projects_json_serializer() -> None:
     assert round_tripped["blocks"][1]["expiration_date"] == "2026-10-27"
     assert round_tripped["front_expiration"] == "2026-09-18"
     assert round_tripped["front_root"] == "OG"
+    assert round_tripped["version"] == 1
+    assert round_tripped["blocks"][0]["unit"] == "contracts.v1"
+    assert round_tripped["largest"]["unit"] == "contracts.v1"
 
 
 @pytest.mark.small
@@ -263,6 +275,7 @@ def test_one_expiry_day_is_one_block_however_the_feeds_time_it() -> None:
     assert len(ledger.blocks) == 1
     assert ledger.blocks[0].expiration_date == FRONT
     assert ledger.blocks[0].total_open_interest == 400
+    assert ledger.blocks[0].total_volume == 40
 
 
 @pytest.mark.small
