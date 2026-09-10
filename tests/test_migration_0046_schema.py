@@ -96,4 +96,8 @@ def test_the_column_is_nullable_jsonb_in_both_places():
 
 
 def test_it_chains_onto_the_current_head():
-    assert _load_migration().down_revision == "0045"
+    module = _load_migration()
+    # Alembic keys a migration on this variable, not on the filename, so a
+    # wrong value fails on the NEXT migration's down_revision (F1).
+    assert module.revision == "0046"
+    assert module.down_revision == "0045"
