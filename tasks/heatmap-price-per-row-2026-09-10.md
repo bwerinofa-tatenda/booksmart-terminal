@@ -1,16 +1,19 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — CLIENT SIDE IN FLIGHT. A and B1 to B2 committed. No producer
-change yet, no migration, nothing deployed.
+**STATUS** — CLIENT SIDE COMPLETE, UNMUTATED. A and B1 to B4 committed. No
+producer change yet, no migration, nothing deployed.
 **LAST UPDATED** — 2026-09-10.
 **DECISION** — D557.
 
 ## STATUS block
 
-**STATUS**: spec complete and unreviewed. Section A and steps B1 to B2 are
-committed. The client can now read the quantum off a frame and nothing yet
-threads it, which is inert by design while the producer still emits zero.
-Nothing is deployed and nothing in this document has been deployed.
+**STATUS**: spec complete and unreviewed. Section A and steps B1 to B4 are
+committed, so the whole client half is written and the seven sites are
+threaded. It is still inert by design: the producer packs a literal zero and
+the client reads zero as one, so every frame decodes exactly as it did before
+and GC, ES and NQ all render unchanged. What is missing is B5's mutation pass,
+which is what decides whether the eight arms are load-bearing. Nothing is
+deployed and nothing in this document has been deployed.
 
 **LAST UPDATED**: 2026-09-10.
 
@@ -63,16 +66,67 @@ Nothing is deployed and nothing in this document has been deployed.
   instead: `tsc` named ten test files before any of them ran. Those ten edits
   are arranges, each adding `price_per_row: 1`, and no assertion or fixture
   value moved, so they are not the change-detector signal a prefactor looks for.
+- **B3, the red, `e7a3e26e`.** One new file,
+  `frontend/src/features/heatmap/engine/engineQuantum.test.ts`, 233 lines, eight
+  arms, every one at the engine seam rather than at a module's own signature.
+  Constants: `TICK` 0.25, `Q` 4, `MID_TICK` 80,000, `BASE_ROW` 18,976,
+  `BASE_TICK` 75,904, `VIEWPORT_BASE_ROW` 17,952. Its fixture keys levels by
+  ROW, not by tick, which is what makes an arm fail on a site that read a tick.
+- **B4, the green, `94dec8df`.** 10 files, 192 insertions, 97 deletions. Six
+  production modules and the four test files whose arranges follow the
+  signatures. Gates: `npx tsc -b` exit 0; the B3 file green at **8 of 8**; and
+  the whole of `src/features/heatmap`, 33 files and 401 tests, passed on a quiet
+  host. Three things worth carrying forward.
+  - **Five of the seven sites take the quantum as a parameter; two take it off
+    an engine field, and the spec's own clause is what admits them.** B4 says
+    "no engine-wide field that a stale column could read". `binPhase` reads no
+    column at all and `sampleAt` reads a `RingSlot`, which carries no header
+    (`ring.ts`), so a field is the only source available at those two. DQ4's
+    clear-on-change is precisely what makes a stale column impossible there, so
+    the qualifying clause is satisfied rather than waived.
+  - **The parameters are required, not defaulted, and that was the deliberate
+    trade.** A `pricePerRow = 1` default costs zero arrange edits; it also hands
+    a forgetting caller a silent 1, which is an invisible 4x over-restage from
+    `needsReDerive` and, from `viewportBaseFor`, a base that is not a multiple
+    of the quantum, which breaks `mapColumn`'s single-memcpy alignment. Both are
+    the confident-wrong-answer class this whole step exists to prevent.
+    Required turns them into compile errors. Same defence B2 made for the header
+    field, and §12 is explicit that an ARRANGE edit is not the change-detector
+    signal.
+  - **`clear()` deliberately does not reset `pricePerRow`.** The quantum is a
+    product property, `viewportBaseTick` goes null on a clear so `viewForPrices`
+    returns the whole-texture default anyway, and resetting it would make the
+    next ingest see a spurious change and clear a second time. Verified there is
+    no observable difference.
+- **Five full-suite failures on this commit are the host, not the change, and
+  the control is quantitative rather than a judgement.** `npx vitest run` over
+  all 197 files returned `5 failed | 2645 passed` twice, every failure a
+  `Test timed out in 5000ms` in a React wiring test and not one an assertion.
+  All five live under `src/features/heatmap`, and that directory alone returned
+  `33 passed (33)`, `401 passed (401)` on a quiet host, the two named files
+  among them. The numbers: heatmap-suite environment time is 195.65 s quiet
+  against 1302.21 s loaded, a factor of 6.7, and the marginal test passes in
+  780 ms quiet, so 780 ms x 6.7 is 5.2 s against a 5,000 ms default and it tips
+  by about 4%. A loaded run also produced an `lstat` errno -4094 inside
+  `node_modules/jsdom`, which is not a test failure at all. Recorded as O-C.
 
-**NEXT**: the single next edit is step B3 below, the red for the threading
-sites. Before writing it, read the amendment under B3: the list of six is
-**seven**, because `HeatmapEngine.sampleAt` bins in tick space and would name
-the wrong hover price on NQ. Nothing on the producer side may be edited first;
-§"Deploy ordering" says why that direction is not reversible.
+**NEXT**: the single next step is **B5**, the mutation pass, at
+`tasks/heatmap-price-per-row-2026-09-10.md` §B5. Seven sites, and the rule that
+makes it worth running is to mutate **at the seam the viewer observes** rather
+than at the line each arm names: the rendered row a price lands on, and for
+`sampleAt` the price string the hover readout prints. Read the eight arms first
+at `git show e7a3e26e:frontend/src/features/heatmap/engine/engineQuantum.test.ts`,
+because the working copy has not moved but the citation is stable there. Revert
+every mutant, and apply the surviving-mutant rule: a survivor is re-derived
+before it is accepted as equivalent. The command is
+`cd frontend; npx vitest run src/features/heatmap/engine/engineQuantum.test.ts`,
+and it must be run on a quiet host for the reason O-C records. Nothing on the
+producer side may be edited first; §"Deploy ordering" says why that direction is
+not reversible.
 
 **DECIDED**: DQ1 through DQ7 below. A resume does not re-argue them.
 
-**OPEN**: O-A and O-B at the foot of this file. Neither blocks the build.
+**OPEN**: O-A, O-B, O-C and O-D at the foot of this file. None blocks the build.
 
 ---
 
@@ -478,6 +532,46 @@ the reason it is not decided here: gold's mod-2 residues split 21.1/21.2 across
 the eight non-dominant classes, which is dead even, so GC does not combine the
 way NQ's mod-4 concentration says NQ does. That is an argument against a gold
 quantum, not a decision, and the decision is the operator's.
+
+**O-C — five React wiring tests fail on a loaded host and it is the default
+`testTimeout`, not this step.** `heatToggleWiring.test.tsx` and
+`liveHeatWiring.test.tsx` are the named files; the measurement is in B4's DONE
+entry above. The marginal test needs 780 ms quiet against a 5,000 ms budget and
+the host runs 6.7x slow under a concurrent build, so it tips by about 4%. This
+is a pre-existing fragility rather than a defect introduced here, and the fix is
+a config decision that belongs to whoever owns the vitest config rather than to
+W6: either raise `testTimeout` for the wiring tests or stop rendering the whole
+app in them. ⚠️ **Do not read a green full suite as evidence that it is gone**,
+and do not read these five as a red baseline that blocks a STOP condition: the
+discriminator is to run `src/features/heatmap` alone and compare the reported
+environment time against 195.65 s.
+
+**O-D — Option R, the row-space refactor, was considered and DEFERRED, and this
+row exists so nobody re-argues it from scratch.** B4 leaves the quantum
+appearing at seven conversion sites. Option R holds the viewport in ROW space
+instead, so the engine's field becomes `viewportBaseRow` and the ring stores
+`baseRow`, which collapses the quantum to **two** conversion points: once where
+a column's `base_tick` arrives from the producer, and once where a price is
+turned into a row. That is the better long-term shape and it is why this is an
+OPEN rather than a rejected idea.
+
+Why not now, and the reason is measured rather than an estimate. The refactor's
+blast radius is **104 occurrences of `viewportBaseTick|baseTick|base_tick`
+across 25 files**, so it is a change an order of magnitude larger than the step
+it would be smuggled inside, and §"Grow in layers" says not to trade a working
+product for unfinished complexity. The narrow form of it was tested separately
+and refuted: moving only the engine's own field to `viewportBaseRow` saves
+exactly one site, `binPhase`, and ADDS tick-to-row conversions at four others,
+because a column's base tick is the producer's wire format and arrives as a tick
+whatever the engine calls its own field. So the cheap version is worse than what
+B4 shipped, and only the full version pays.
+
+**The removal trigger**, per the stopgap rule: Option R becomes the right call
+when a THIRD quantum-bearing concern arrives, because seven conversion sites
+that each have to agree is already the shape that produces a silent
+disagreement, and the next one added by hand is the one that gets it wrong.
+Until then B4's seven parameterised sites are load-bearing and correct, and B5
+is what demonstrates that.
 
 ---
 
