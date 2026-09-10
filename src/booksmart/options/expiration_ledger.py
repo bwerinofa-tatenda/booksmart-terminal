@@ -145,6 +145,7 @@ class ExpirationLedger:
     front_expiration: date | None
     front_root: str | None
     largest: LargestBlock | None
+    open_interest_unavailable_reason: str | None
     front: FrontContext | None
     version: int
 
@@ -186,7 +187,10 @@ def _as_date(value: date | datetime) -> date:
 
 
 def build_expiration_ledger(
-    quotes: Iterable[LedgerQuote], *, evaluation_date: date | datetime
+    quotes: Iterable[LedgerQuote],
+    *,
+    evaluation_date: date | datetime,
+    oi_coverage: float | None,
 ) -> ExpirationLedger:
     """Build the per-expiration ledger from enriched quotes. Pure, and no I/O.
 
@@ -194,6 +198,8 @@ def build_expiration_ledger(
         quotes: Enriched option quotes, each already carrying its root.
         evaluation_date: The session date. A block expiring on or before it
             withholds open interest and cannot be the ``largest`` block.
+        oi_coverage: The engine's open-interest coverage of the chain, or None
+            when it was not measured.
     """
     evaluation_day = _as_date(evaluation_date)
     totals: dict[tuple[date, str | None], _Totals] = {}
@@ -213,6 +219,7 @@ def build_expiration_ledger(
         front_expiration=blocks[0].expiration_date if blocks else None,
         front_root=blocks[0].root if blocks else None,
         largest=_select_largest(blocks),
+        open_interest_unavailable_reason=None,
         front=None,
         version=LEDGER_SCHEMA_VERSION,
     )

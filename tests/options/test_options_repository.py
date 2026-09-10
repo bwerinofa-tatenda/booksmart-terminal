@@ -63,6 +63,7 @@ def _ledger_payload() -> dict:
             _quote(BACK, "OG1", 100, 10),
         ],
         evaluation_date=EVALUATION_DAY,
+        oi_coverage=1.0,
     )
     return ledger_payload(ledger)
 

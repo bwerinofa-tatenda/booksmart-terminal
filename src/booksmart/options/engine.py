@@ -628,6 +628,7 @@ class OptionsEngine:
                         for q, gamma, _dte, oi, volume in records
                     ),
                     evaluation_date=ref_now,
+                    oi_coverage=oi_coverage,
                 ),
                 baseline=baseline,
                 now=ref_now,

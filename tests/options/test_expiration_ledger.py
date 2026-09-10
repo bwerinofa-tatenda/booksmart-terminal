@@ -52,6 +52,7 @@ def test_blocks_are_keyed_by_expiration_and_root() -> None:
             _quote(FRONT, "OG1", volume=4, open_interest=40),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert len(ledger.blocks) == 2
@@ -68,6 +69,7 @@ def test_front_expiration_is_the_earliest_block() -> None:
             _quote(FAR, "OG", volume=3, open_interest=30),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert ledger.front_expiration == FRONT
@@ -86,6 +88,7 @@ def test_the_front_block_is_identified_when_two_roots_share_the_date() -> None:
             _quote(FRONT, "OG", volume=10, open_interest=100),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert len(ledger.blocks) == 2
@@ -116,6 +119,7 @@ def test_volume_share_sums_to_one_over_every_block_including_zero_dte() -> None:
             _quote(BACK, "OG", volume=30, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
     by_expiration = {block.expiration_date: block for block in ledger.blocks}
 
@@ -134,6 +138,7 @@ def test_zero_volume_block_has_none_share_not_zero() -> None:
             _quote(BACK, "OG", volume=0, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
     by_expiration = {block.expiration_date: block for block in ledger.blocks}
 
@@ -149,6 +154,7 @@ def test_zero_dte_block_withholds_open_interest() -> None:
             _quote(BACK, "OG", volume=10, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
     by_expiration = {block.expiration_date: block for block in ledger.blocks}
 
@@ -177,6 +183,7 @@ def test_an_expired_block_is_withheld_under_a_reason_that_fits_it() -> None:
             _quote(FRONT, "OG", volume=10, open_interest=3000),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
     by_expiration = {block.expiration_date: block for block in ledger.blocks}
 
@@ -199,6 +206,7 @@ def test_largest_excludes_zero_dte_and_its_share_uses_the_dte1_denominator() -> 
             _quote(BACK, "OG", volume=10, open_interest=1000),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert ledger.largest is not None
@@ -223,6 +231,7 @@ def test_the_largest_block_breaks_a_tie_on_the_earlier_expiration() -> None:
             _quote(FRONT, "OG", volume=10, open_interest=3000),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert ledger.largest is not None
@@ -231,7 +240,7 @@ def test_the_largest_block_breaks_a_tie_on_the_earlier_expiration() -> None:
 
 @pytest.mark.small
 def test_empty_input_returns_an_empty_ledger_not_an_error() -> None:
-    ledger = build_expiration_ledger([], evaluation_date=EVAL_DATE)
+    ledger = build_expiration_ledger([], evaluation_date=EVAL_DATE, oi_coverage=1.0)
 
     assert len(ledger.blocks) == 0
     assert ledger.front_expiration is None
@@ -247,6 +256,7 @@ def test_all_blocks_are_zero_dte_leaves_largest_none() -> None:
             _quote(EVAL_DATE, "OG1", volume=4, open_interest=2000),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert len(ledger.blocks) == 2
@@ -262,6 +272,7 @@ def test_the_ledger_serializes_through_the_projects_json_serializer() -> None:
             _quote(BACK, "OG", volume=30, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
     round_tripped = json.loads(_json_serializer(ledger_payload(ledger)))
 
@@ -285,6 +296,7 @@ def test_the_raw_dataclass_serializes_to_a_repr_string_not_an_object() -> None:
     ledger = build_expiration_ledger(
         [_quote(FRONT, "OG", volume=10, open_interest=100)],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert isinstance(json.loads(_json_serializer({"led": ledger}))["led"], str)
@@ -307,6 +319,7 @@ def test_datetime_expirations_serialize_as_calendar_dates() -> None:
             _quote(back_dt, "OG", volume=30, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
     round_tripped = json.loads(_json_serializer(ledger_payload(ledger)))
 
@@ -328,6 +341,7 @@ def test_one_expiry_day_is_one_block_however_the_feeds_time_it() -> None:
             _quote(afternoon, "OG", volume=30, open_interest=300),
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
     assert len(ledger.blocks) == 1
@@ -353,6 +367,7 @@ def test_a_datetime_evaluation_date_withholds_the_whole_expiry_day() -> None:
             _quote(front_dt, "OG", volume=10, open_interest=3000),
         ],
         evaluation_date=evaluation_dt,
+        oi_coverage=1.0,
     )
     by_expiration = {block.expiration_date: block for block in ledger.blocks}
 
@@ -430,6 +445,7 @@ def _front_ledger(
             *extra,
         ],
         evaluation_date=EVAL_DATE,
+        oi_coverage=1.0,
     )
 
 
@@ -523,6 +539,7 @@ def test_the_largest_block_says_whether_it_lands_on_the_published_rule(
     ledger = build_expiration_ledger(
         [_quote(expiration, "OG", volume=10, open_interest=3000)],
         evaluation_date=date(2026, 9, 10),
+        oi_coverage=1.0,
     )
 
     assert ledger.largest is not None
