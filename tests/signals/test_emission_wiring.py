@@ -537,6 +537,47 @@ async def test_enforce_reports_a_re_decision_that_moved_the_published_tier(bd_se
     assert signal["confidence"] == "LOW"
     assert signal["emission_decision"]["final_tier"] == "HIGH"
     assert "EMISSION-TIER-DIVERGENCE" in caplog.text
+    assert "row=LOW" in caplog.text  # the tier the ladder was capped with
+    assert "payload=HIGH" in caplog.text  # the tier only the record carries
+
+
+async def test_enforce_stays_quiet_when_the_re_decision_keeps_the_published_tier(
+    bd_session, caplog
+):
+    """The control for the arm above: same seam, same re-decision, tier agrees.
+
+    An unconditional warning would fire on every enforce emission, 82 of 82 on
+    the measured GC window, so the silence is the half worth pinning.
+    """
+    orch = _orchestrator(
+        mode="enforce",
+        ctx={
+            "delta": {"last_price": 3372.5},
+            "volume_profile": {"value_area_low": 3369.20},  # stop 3369.00 = 35 ticks
+        },
+        responses=["macro brief", _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: HIGH")],
+    )
+    decided = orch._decide_emission_safely
+    calls = {"n": 0}
+
+    def _tier_holds_on_the_re_decision(*args, **kwargs):
+        # hygiene: an ARRANGE at the seam the re-decision already goes through.
+        calls["n"] += 1
+        decision = decided(*args, **kwargs)
+        if decision is None or calls["n"] < 2:
+            return decision
+        return replace(decision, final_tier="LOW")
+
+    orch._decide_emission_safely = _tier_holds_on_the_re_decision
+
+    with caplog.at_level(logging.WARNING):
+        signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
+
+    assert signal is not None
+    assert calls["n"] == 2  # the re-decision ran, so a report was reachable
+    assert signal["confidence"] == "LOW"
+    assert signal["emission_decision"]["final_tier"] == "LOW"
+    assert "EMISSION-TIER-DIVERGENCE" not in caplog.text
 
 
 async def test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with(bd_session):
