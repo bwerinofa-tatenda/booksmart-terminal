@@ -147,21 +147,30 @@ describe('favicon follows the accent', () => {
     dispose?.();
     dispose = null;
     link.remove();
+    root.style.removeProperty('--accent-d');
     delete root.dataset.theme;
     delete root.dataset.scheme;
     delete root.dataset.accent;
   });
 
   it('stamps a data-URI icon on init and re-stamps on accent change', () => {
+    root.style.setProperty('--accent-d', '#123456');
     dispose = initTheme();
     expect(link.href.startsWith('data:image/svg+xml,')).toBe(true);
     const goldHref = link.href;
-    // jsdom resolves no CSS vars → both stamps use the fallback fill; the assert
-    // is that the accent change RE-STAMPS the icon (href write observed), not the
-    // resolved color (that's the browser's job via --accent-d/-l).
+    // jsdom applies no [data-accent] rule → both stamps carry the same fill; the
+    // assert is that the accent change RE-STAMPS the icon (href write observed),
+    // not the resolved color (that's the browser's job via --accent-d/-l).
     link.href = 'about:blank';
     useThemeStore.getState().setAccent('ice');
     expect(link.href.startsWith('data:image/svg+xml,')).toBe(true);
     expect(goldHref.startsWith('data:image/svg+xml,')).toBe(true);
+  });
+
+  it('leaves the static icon in place while the accent token is unresolved', () => {
+    // The var reads empty under jsdom or before tokens.css applies, and the static
+    // file is the accent's own icon, so any stamp here would be a guessed colour.
+    dispose = initTheme();
+    expect(link.getAttribute('href')).toBe('/favicon.svg');
   });
 });
