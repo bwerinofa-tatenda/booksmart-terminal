@@ -81,12 +81,16 @@ class _StubBook:
 class _Clock:
     """A monotonic clock the test advances by hand, and the wall clock with it.
 
-    Pass ``epoch_ms=clock.epoch_ms`` to any arm that moves ``now`` by more than
-    ``ColumnSampler._RESYNC_DRIFT_MS``. ``run`` re-anchors its grid when the two
-    clocks disagree, so a hand-advanced monotonic paired with either the real
-    wall clock or a frozen ``epoch_ms`` is an incoherent pair that reads as a
-    host suspend and re-anchors mid-test. A stall advances both clocks, which is
-    what this models; only a suspend advances one.
+    Pass ``epoch_ms=clock.epoch_ms`` to any arm that hand-advances ``now`` at
+    all. The threshold is not on how far one advance moves it: ``run`` anchors
+    the grid to the epoch once, so the gap widens by ``interval_ms`` per slot
+    and re-anchors at slot ``_RESYNC_DRIFT_MS // interval_ms`` however small
+    each step was. A hand-advanced monotonic paired with the real wall clock or
+    a frozen ``epoch_ms`` is that incoherent pair, and it reads as a host
+    suspend. A stall advances both clocks, which is what this models; only a
+    suspend advances one. The arms freezing ``epoch_ms`` at a literal stay
+    inside the threshold by construction, since at ``interval_ms=50`` that slot
+    is 40 and the longest of them stops at 20.
     """
 
     def __init__(self, start: float = 1000.0, epoch_start_ms: int = 1_750_000_000_000) -> None:
@@ -177,7 +181,7 @@ async def test_a_one_second_clock_jump_emits_one_column() -> None:
         clock.slept.append(seconds)
         clock.now += seconds
 
-    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep, epoch_ms=clock.epoch_ms)
 
     def emit(frame, ts, tier):
         if tier != 0:
@@ -275,7 +279,7 @@ async def test_a_wakeup_late_by_part_of_a_period_samples_where_it_is_due() -> No
         clock.slept.append(seconds)
         clock.now += seconds
 
-    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep)
+    sampler = _sampler(book, monotonic=clock.monotonic, sleep=sleep, epoch_ms=clock.epoch_ms)
 
     def emit(frame, ts, tier):
         if tier != 0:
