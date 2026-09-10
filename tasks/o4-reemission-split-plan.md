@@ -1313,8 +1313,19 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       run and a warm one is a few percent of it.** It is awaited loop-side before
       `asyncio.to_thread`, so the loop keeps running and the stream consumer pauses exactly as it
       already pauses for `_load_oi_shift` and for the pipeline itself. ⚖️ **ee is NOT caching it and
-      the reason holds**: a cache keyed on the session day would move the pool's time-of-day pick,
-      which is a correctness change, and one keyed on the 30-minute bucket never hits. ⚠️ **The one
+      the DECISION holds, but the reason recorded here was wrong for two of the three products and
+      is replaced.** It read: a cache keyed on the session day would move the pool's time-of-day
+      pick, which is a correctness change, and one keyed on the 30-minute bucket never hits.
+      **The second clause is GC-only.** GC's stream path gates on `_pipeline_due` at 30 minutes,
+      but ES and NQ run off `main.py`'s `options_fetch` job at `options_config.fetch_interval_min`.
+      Measured by ee over the three days to 2026-09-10 12:42Z from
+      `booksmart_data.options_snapshots.fetched_at`: **ES median gap 1200.18 s, with 82 of 91 gaps
+      under 30 minutes**, so a half-hour key would serve roughly one ES run in three rather than
+      none. 🔑 **The surviving reason is the correctness one, and it is enough on its own**: the
+      most a cache could save is that one ES read in three and nothing at all on GC, while any key
+      coarser than the run's own instant hands a reused run a pool picked for an earlier time of
+      day, 20 minutes off on ES. A saving that small does not buy a correctness change. Recorded by
+      ee as **DE-62** at `ee037e31`, `docs/work-inventory.md:789`. ⚠️ **The one
       thing to carry forward is a MONITORING blind spot, not a cost**: `pipeline_duration_ms` is
       measured inside the worker, so this read is outside the metric and nothing would alert if it
       grew. Its growth is bounded by the 90-day lookback, which bounds the ROW COUNT and not the
