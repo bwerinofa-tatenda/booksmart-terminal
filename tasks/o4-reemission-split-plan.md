@@ -872,15 +872,29 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: 🚀 **A DELTA LEG IS RUNNING RIGHT NOW.** Launched 2026-09-10 **00:49:41 local, PID 8**, off
-      `Win32_Process.CreationDate`, harness background task **`bqm1fdkus`**. It resumes at step 7
-      from `d2a8087b` and stops at 10b. Item **`0aaaaad`** below carries the four facts a resume
-      cannot re-derive and the one command that shows what it left behind.
-      ⛔ **DO NOT DISPATCH ANOTHER, AND DO NOT START A SECOND `opencode` LEG ON THIS HOST FOR ANY
-      REASON.** Two legs is what got the first one killed, and the cause is structural rather than
-      situational: measured at this launch, `vmmemWSL` alone holds **7,631 MB private** for the
-      production Docker stack and four `claude` processes hold about 3,446 MB, against a 32,151 MB
-      commit limit. There is no stale process to reclaim and the only lever is production.
+NEXT: ✅ **STEP 7 IS COMPLETE, ALL SEVENTEEN MUTANTS ARE KILLED, AND THE NEXT ACTION IS STEP 8.**
+      The four that were outstanding, **M9, M9b, M10 and M11**, were run in-session on 2026-09-10
+      between **03:09 and 03:11 local**, each at `pytest_exit 1` with its named killer failing and
+      `dirty_files = 0` after the revert; the worktree closed clean at `d2a8087b`. The four rows,
+      the 7a collect-only counts and two deviations from the plan text are in
+      **`docs/o4-implementer-report-2026-09-10-part2.md`** inside the worktree. **That file is
+      IGNORED by design. Do not commit it and do not add a `!docs/…` negation for it**, because
+      step 10b gates on an empty `git status --porcelain`. M1 through M8b stay the previous leg's
+      claim in `docs/o4-implementer-report-2026-09-09-part1.md`, and **step 10b merges the two
+      into the one seventeen-row table**; neither file holds all seventeen on its own.
+      ⛔ **BOTH IMPLEMENTER LEGS FOR THIS SCOPE WERE KILLED BY THE HARNESS AND NEITHER WROTE A
+      SINGLE BYTE.** Item **`0aaaaae`** carries the measurement, the mechanism and what it changes.
+      Do not dispatch a third leg for step 7: it is done. Steps 8 to 10b are small enough to take
+      in-session and that is the plan.
+      ⚠️ **THE ONE-LEG CLAIM THAT STOOD HERE IS RETRACTED, BOTH HALVES, AND IT WAS WRONG IN THE
+      DIRECTION THAT SOUNDS PRUDENT.** It read *"Two legs is what got the first one killed, and the
+      cause is structural rather than situational"*, resting on `vmmemWSL` holding 7,631 MB against
+      a 32,151 MB commit limit. **The second leg died with exactly ONE leg up**, and the peer
+      session's control is decisive: **three single legs ran to completion earlier the same evening
+      on that same Docker footprint**. So `vmmemWSL` is present in the healthy case and cannot be
+      the discriminator; it is part of the LEVEL, not the trigger. Leg count is not established as
+      the mechanism either. **What is established is in `0aaaaae` and it is a different thing
+      entirely.**
       ✅ **ROUND 6 RETURNED, ACCEPT, and rev 7 closes its three minors. THE REVIEW GATE IS PASSED
       AND THE FIRST ACTION AFTER IT WAS THE IMPLEMENTER DISPATCH, not a seventh round.** Rev 7 is committed at
       **`8f904898`**, one file, 205 insertions against 61 deletions, named here by the commit after
@@ -1233,6 +1247,93 @@ NEXT: 🚀 **A DELTA LEG IS RUNNING RIGHT NOW.** Launched 2026-09-10 **00:49:41 
          leg is still up then, send one line saying so, because they are holding step 4 on an
          open-ended hold and cannot otherwise tell a live leg from a dead one. The host was claimed
          to them in a message at the launch, never by a poll.
+      0aaaaae. ⛔ **THE DELTA LEG WAS KILLED AT 4m33s BY A HARNESS MEMORY SWEEP, STEP 7 WAS THEN
+         TAKEN IN-SESSION AND IS COMPLETE, AND THE ONE-LEG RULE IS RETRACTED. 2026-09-10, 00:54 to
+         03:11.**
+         **The kill, dated off the mtimes of the two harness task output files.** `bqm1fdkus` (the
+         leg) and `bsgxrf2p3` (the watcher) were both killed at **`00:54:14`, the same second**.
+         The leg had lived **4 minutes 33 seconds** from its 00:49:41 launch. It left **nothing**:
+         no `docs/o4-implementer-report-2026-09-10-part2.md`, worktree HEAD still `d2a8087b`,
+         `git status --porcelain` empty. Its transcript froze at **416 bytes, mtime 00:49:44**,
+         three seconds after launch, so everything after the agent banner went to a buffer that
+         never flushed. The peer's leg died the same way at about 25 minutes with the same nil
+         result.
+         🔑 **THE PROXIMATE CAUSE IS A HARNESS POLICY SWEEP OVER ITS OWN BACKGROUND-TASK LIST, NOT
+         THE OS, AND NOT THE LEG BEING STARVED. TWO INDEPENDENT EXCLUSIONS, ONE FROM EACH SESSION.**
+         Mine is the selection: **a 60-second PowerShell polling loop holding single-digit MB was
+         culled in the same second as the leg**, and a poller that size cannot be what relieves
+         memory pressure, so the sweep does not choose the largest consumer. The peer's is the
+         level, and it is the stronger half: at every kill the host sat at **75.2% to 79.3%
+         committed with 2.3 to 2.8 GB free physical and 6.7 to 8.0 GB of commit headroom**, and
+         **Windows has no OOM killer that selects and terminates a healthy process under mild
+         pressure** - it fails allocations when the commit limit is actually reached. So the OS is
+         excluded by the numbers and "something picked the biggest process" is excluded by the
+         poller. Both notifications read *"stopped because the system is running low on memory"*,
+         which is the harness's sentence and not the OS's.
+         ⚠️ **THE TRIGGER IS STILL UNKNOWN AND IS DELIBERATELY LEFT OPEN.** Three legs completed
+         between roughly 14:45 and 21:50 and two died after 22:16, and nothing measured explains
+         the timing: 75.2% against 79.3% is not the gap you would expect from a fixed host
+         threshold. Neither session took a reading during the healthy window, which is the
+         measurement that was missing. **Two observations agreeing is not a mechanism** and neither
+         session is writing one.
+         ✅ **The instrument for the trigger costs 5 MB and is armed: background task `bp273peh2`.**
+         It logs free physical, commit used, commit percent and the `opencode` process count every
+         60 seconds, appends each line to `<scratchpad>/canary.log` so the record outlives the
+         task, is bounded at four hours, and does nothing else. **When the sweep next fires, its
+         last line is the reading taken immediately before the kill, and the kill's timestamp.**
+         🔑 **The design lesson is bigger than this bug: the selection question never needed a leg.**
+         A trivial background task is in the population being culled and costs nothing to put
+         there, so a 5 MB canary answers it as well as a 1 GB implementer does. Reaching for the
+         leg was reaching for the thing I already wanted to run. **When a probe and the work happen
+         to be the same object, that is a coincidence to distrust, not a saving.**
+         ⛔ **WHY NO THIRD LEG WAS LAUNCHED, AND IT IS A DELIBERATE DECISION RATHER THAN A BLOCK.**
+         A detached `Start-Process` launch would sit outside the harness's task list and very
+         likely escape the sweep. It was prepared and then declined: at 03:02 the host read
+         **FreePhysMB 2,204, CommitUsedMB 24,003 of 32,151, 74.7% committed**, and that free
+         physical is **lower than the worst reading taken at any kill tonight**. Routing around a
+         memory guard that had just fired twice, to put a persistent gigabyte on the host at
+         01:02Z with Globex open and the WSL VM carrying the live tape, for work on nobody's
+         critical path, is the 2026-08-18 shape exactly - a memory-hungry build on a starved host
+         is what bounced the Docker engine that day. **The work was cheaper to do than to
+         dispatch.**
+         ✅ **STEP 7 IS DONE, IN-SESSION, AND ALL FOUR MUTANTS DIED.** M9, M9b, M10 and M11, each
+         applied to the shipped code at `d2a8087b`, killer run alone with `$env:PYTHONPATH="src"`
+         on the command, `pytest_exit 1` every time with the named test failing, `dirty_files = 0`
+         after every `git checkout --`. Step 7a's collect-only agreed with all four node ids the
+         kickoff carried and every count matched: `test_broadcast_gates.py` 11, `test_live_delivery.py`
+         6, and T8's named test present. Rows, assertion messages and two deviations are in the
+         part-2 report.
+         ⚠️ **M10's mutant cell predicts the wrong assert by one line, and the kill is still real.**
+         O4-13 says the killer is "T3 arm 1: the persisted payload has no `reemission_suppressed`".
+         The arm and the mechanism are right, but the assert that fires is the one above it, on
+         `reemission_class`, because moving `_mark_reemission` after `save_signal` strips **all
+         three** re-emission keys from the persisted payload rather than only the flag. Left in
+         the table as a shipped record rather than corrected.
+         ✅ **M9b is the mutant R10 argued could not exist. It exists, it is reachable, and it dies**
+         on the one arm of the five that passes `broadcast_low=True`, exactly as M9b's own
+         retraction predicted. The cell is right and R10 was wrong.
+         🔑 **A TOOLING FINDING WORTH MORE THAN THIS TASK: `git checkout --` ARMS THE `Edit`
+         STALENESS REFUSAL, SO A MUTATION PASS MUST `Read` BETWEEN MUTANTS ON THE SAME FILE.**
+         Measured here: the revert after M9 made the M9b `Edit` fail with *"File has been modified
+         since read ... Read it again before attempting to write it"*, even though the revert
+         restored the exact bytes that had been read. It is an mtime check, not a content check.
+         ⛔ **The reason this matters is the workaround an implementer reaches for.** A weak leg
+         hitting that refusal mid-pass will read it as the tool being broken and switch to
+         `sed -i`, which per `AGENTS.md` is **the one write path with nothing at all in front of
+         it** - outside both `Edit` gates by construction, silently rewriting line endings, exiting
+         0 when it matched nothing, and unanchored. So the cheap correct response, one `Read`, and
+         the expensive wrong one look equally available at the moment of the refusal. **Any future
+         mutation brief says: after each revert, `Read` the file before the next `Edit`, and never
+         reach for a shell editor when a write tool refuses.**
+         ⚠️ **AND THE LEG'S OWN SHELL CAPS A SINGLE COMMAND AT 120,000 ms, RETURNING EMPTY.**
+         Measured by the peer on this exact route tonight: `pytest tests -q` hit the cap, returned
+         **empty output, which is also what a pass looks like**, and only a retry with
+         `-p no:cacheprovider` produced the real `7820 passed, 1 skipped, 26 deselected in
+         252.85s`. Over 6 of their leg's 25 minutes went on baseline suite runs, one of them pure
+         waste. **The whole-suite pytest and the repo-wide ruff are therefore removed from any
+         implementer leg's scope on this plan** and belong to the orchestrating session; the
+         kickoff carries that as DELTA 4b. Same false-clean shape as the ruff `--no-cache` trap,
+         arriving through a different door.
       0aaaa. ✅ **ROUND 6 RETURNED THE FIRST ACCEPT, 2026-09-09, and rev 7 answers it.**
          `docs/o4-plan-rev6-review-codex-2026-09-09.md`, 211 lines, committed at **`3f31e666`**
          BEFORE it was read, per the gate-report rule. It needed no repair first: a byte probe
