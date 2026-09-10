@@ -295,12 +295,39 @@ they stay mine; they are not to be written up as the operator's choices.**
 | 4 | **The dashboard keeps showing withheld signals.** O4's scope is therefore "not delivered on **Telegram**". A deliberate, reasoned scope exemption, not a closed frame. | O4-6b and O4-11; reason row R16 |
 
 ```
-STATUS: ✅ **THE IMPLEMENTATION IS COMPLETE AND HANDED BACK. STEPS 0 TO 10b ARE DONE. THE NEXT
-        ACTION IS STEP 11, THE DEPLOY, AND IT IS THIS SESSION'S.** Step 8 is committed on the branch
+STATUS: ✅ **THE IMPLEMENTATION IS COMPLETE AND HANDED BACK. STEPS 0 TO 11a ARE DONE. THE NEXT
+        ACTION IS THE MERGE, AND ITS ONE BLOCKER HAS CLEARED.** Step 8 is committed on the branch
         at **`1e3bb2e2`**, step 9's four gates are clean, step 10 allocated **`D556`** and is
         committed on `main` at **`e2f22feb`**, and step 10b's hand-back is the tracked
         **`docs/o4-implementer-handback-2026-09-10.md`**, which is where the seventeen-row mutation
-        table, the eight shas in step order and both falsifier readings now live. ⚠️ **The dispatch record
+        table, the eight shas in step order and both falsifier readings now live.
+        ⛔ **THE MERGE REFUSED ONCE AND THE REFUSAL WAS CORRECT. IT IS NOW CLEAR, AND THE MECHANISM
+        IS THE PART TO KEEP.** `git merge --no-ff o4-reemission-split` answered `error: Your local
+        changes to the following files would be overwritten by merge` over **nine files staged in
+        the shared index by nobody**. The branch touched none of them: the overlap between
+        `git diff --name-only main...o4-reemission-split` (19 files) and `git status --porcelain`
+        was **0**, and `git merge-tree --write-tree` exits **0** with a clean tree, so it was an
+        index-safety refusal rather than a content conflict. **A merge writes an entirely new index,
+        and those nine were staged ADDITIONS present in neither tree, so the new index would have
+        dropped them; git refuses rather than doing that.** All four live sessions checked
+        independently and none owned them: they were already `A` at `dcd20f7b`, before any of these
+        sessions started, so they are a pre-existing condition of the tree. They are now unstaged,
+        the files are on disk byte for byte (`git diff --name-only` over them returned empty, so no
+        version existed only in the index), and `git diff --cached --name-only` returns nothing.
+        ⛔ **The workaround must NOT be used if this recurs.** `git stash` is banned on this tree,
+        and merging in a temp worktree and then `--ff-only` in the primary tree has the same failure
+        mode with the safety net removed: a successful fast-forward rewrites the index too and drops
+        the entries SILENTLY, where the refusal at least announces itself.
+        🔑 **Re-run the overlap check immediately before merging rather than trusting an earlier
+        reading.** It measured 0 when the nine were the only dirty paths and **1** an hour later,
+        the one being this very file's uncommitted edit, which is itself one of the 19. So the
+        commit of this progress log is what clears the merge, and the check has to run after it.
+        ✅ **STEP 11a IS MEASURED AND IT CLEARS THE STACK**, with the D340 comparison written from
+        AGENTS.md rather than quoted from this plan's table: `differs_and_NOT_pinned = 0` on all
+        five services that declare `env_file`, and the single staged key is D536's benign
+        `JOURNAL_SERVER_TIMEZONE`. ⚠️ **The deploy this plan calls step 11 is a FOUR-SESSION BATCH:
+        19 commits from other sessions already ship before this branch's 7 are merged, three of them
+        on the live emission path.** The head of `NEXT` carries the manifest and the numbers. ⚠️ **The dispatch record
         below is HISTORY, not a running leg: both implementer legs were killed by the harness before
         writing a single byte, and steps 7, 8, 9 and 10 were taken in-session.**
         🚀 **THE IMPLEMENTER WAS DISPATCHED AND RAN, 2026-09-09. THE PLAN IS IN IMPLEMENTATION.**
@@ -815,7 +842,15 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **step 10b closed and the work handed back**: the STATUS block, this
+LAST UPDATED: 2026-09-10, **step 11a measured and the merge refused**: the STATUS block, this field,
+              and the head of `NEXT`. The three pre-deploy reads are run, the D340 comparison was
+              written from AGENTS.md rather than quoted from this plan's table and reproduces it
+              exactly, and the deploy manifest is derived rather than transcribed. The merge is
+              blocked by nine files another session had staged in the shared index, which is an
+              index-safety refusal rather than a conflict; both the mechanism and the workaround
+              that must NOT be used are recorded at the head of `NEXT`. A measurement plus a
+              blocker, so no plan text moved.
+              Before that, 2026-09-10, **step 10b closed and the work handed back**: the STATUS block, this
               field, and the head of `NEXT`. The four hand-back commands are run, and the merged
               seventeen-row mutation table is the tracked
               `docs/o4-implementer-handback-2026-09-10.md`. The implementer's part-2 report stays
@@ -889,8 +924,71 @@ DONE: rev 3 is committed path-scoped at **`08dd02c4`**, one file, 1,501 insertio
       file has
       been touched: rev 3 is a plan revision and nothing else. `python scripts/vale_changed.py`
       returned `0 on changed lines` before the commit.
-NEXT: ✅ **STEPS 0 TO 10b ARE COMPLETE AND THE WORK IS HANDED BACK. THE NEXT ACTION IS STEP 11, THE
-      DEPLOY, AND STEP 11a's THREE PRE-DEPLOY READS ARE ITS FIRST COMMAND.**
+NEXT: ✅ **STEPS 0 TO 11a ARE COMPLETE AND THE MERGE IS UNBLOCKED. THE NEXT COMMAND IS THE MERGE,
+      THEN `.\scripts\deploy.ps1`.** The message is written and gated at exit 0 in the scratchpad as
+      `msg_merge.txt`; the command is
+      `git merge --no-ff -F <scratchpad>/msg_merge.txt o4-reemission-split`.
+      ⛔ **IT REFUSED ONCE AND THE MECHANISM IS WORTH KEEPING, BECAUSE THE REFUSAL LOOKS LIKE A
+      CONFLICT AND IS NOT ONE.** `git merge --no-ff o4-reemission-split` answered `error: Your local
+      changes to the following files would be overwritten by merge`, naming **nine files staged in
+      the shared index**: `codex_gate7_output.txt`, `codex_gate7_prompt.txt`, the two
+      `docs/trader-manual/sources/*.zip`, `docs/risk-manual/figures/fig-02-1-the-crossover.svg`,
+      `rev8.diff.txt`, `rule_sim_output.txt`, `scratch_msg.txt` and `viz.zip`. **The branch touches
+      none of them**: `git diff --name-only main...o4-reemission-split` returns 19 files and the
+      overlap against `git status --porcelain` was **0**, while
+      `git merge-tree --write-tree main o4-reemission-split` exits **0** with a clean tree
+      (`0e63072d`). So the merge itself was conflict-free and the index was the only thing in the
+      way. **A merge writes an entirely new index, and those nine were staged ADDITIONS present in
+      neither tree, so the new index would not have carried them; git refuses rather than dropping
+      them, which is correct.**
+      ✅ **CLEARED, and by whom is the interesting half: nobody owned them.** All four live sessions
+      checked independently and none claimed the nine; they were already `A` at `dcd20f7b`
+      (2026-09-09T17:31), before any of these sessions started. They are unstaged now, nothing was
+      lost (`git diff --name-only` over them returned empty, so the index blob and the working file
+      agreed byte for byte and no version existed only in the index), all nine are on disk, and
+      `git diff --cached --name-only` returns nothing. One reading wrinkle: the svg shows as
+      `?? docs/risk-manual/figures/` rather than by filename, because git collapses a wholly
+      untracked directory.
+      ⛔ **Do NOT work around this if it recurs.** `git stash` is banned on this tree. The tempting
+      workaround, merging in a temp worktree and then `--ff-only` in the primary tree, has the same
+      failure mode with the safety net removed: a successful fast-forward rewrites the index too and
+      drops the entries SILENTLY, where the refusal at least announces itself.
+      🔑 **Re-run the overlap check immediately before the merge rather than trusting a reading from
+      earlier in the session.** It measured **0** while the nine were the only dirty paths and **1**
+      an hour later, the one being this file's own uncommitted edit, which is itself one of the 19.
+      The commit of this progress log is therefore what clears the merge, and the check belongs
+      after it. Two of the peer's commits also landed on `main` mid-session, `feba5605` and
+      `61d518f7`, so the merge base moved as well; neither touches the 19.
+      ✅ **STEP 11a IS COMPLETE AND IT CLEARS THE STACK.** All four timestamps printed, so the
+      dead-shell fault did not fire: `env_prod_written = 2026-09-08T20:02:37.3419004Z`,
+      `container_created = 2026-09-07T06:29:11.7738412Z`,
+      `container_started = 2026-09-09T15:55:29.274691251Z`,
+      `image_created = 2026-09-07T06:28:59.158852348Z`,
+      `env_prod_is_older_than_container = False`, which is the KNOWN state this step's box predicts.
+      **The D340 comparison was written from AGENTS.md rather than quoted from the table, and it
+      reproduces the table exactly**: 82 keys in the file; `keys_absent_from_EVERY_container = 1`,
+      `JOURNAL_SERVER_TIMEZONE`; **`differs_and_NOT_pinned = 0` on all five services**; and the
+      pinned-and-permanent counts are 6, 6, 6, 4 and 6 for `booksmart`, `booksmart-es`,
+      `booksmart-nq`, `watchdog` and `rithmic-bridge`. Rev 5's table wrote that multiset as
+      "6, 6, 6, 6 and 4", which is the same five numbers in a different service order and not a
+      discrepancy. So exactly one key is staged, it is an ADDITION, and it is D536's benign
+      `JOURNAL_SERVER_TIMEZONE`. The script is
+      `<scratchpad>/d340_compare.ps1`; it prints names, counts and fingerprints only.
+      ✅ **All six live-from-the-tree paths are already in force, so the recreate activates nothing
+      surprising.** Against `container_started = 2026-09-09T15:55:29Z`: `config/` newest
+      2026-09-05T23:37:23Z with **0** files pending, `skills/` newest 2026-09-04T17:30:03Z with
+      **0** pending, `scripts/docker_autoheal.ps1` 2026-08-15, `deploy/Caddyfile` 2026-08-29,
+      `frontend/dist` newest 2026-09-07T06:28:47Z. Only `.env.prod` carries anything staged and that
+      is the one benign key above.
+      ⚠️ **THE DEPLOY MANIFEST IS 19 COMMITS BEFORE THIS BRANCH IS EVEN MERGED, AND THAT IS THE
+      NUMBER TO CARRY INTO STEP 11.** Derived, not transcribed, from the Dockerfile path list
+      `alembic alembic.ini config Dockerfile pyproject.toml scripts skills src` against
+      `image_created`. Three of them are on the LIVE EMISSION PATH (`f0f24a5a` rejecting a ladder the
+      min-t1 floor lifted off 1r, plus `a7225054` and `4db1a4e6` behind it), and the rest are the
+      heatmap ES band at 2048 rows, the calendar closure names, the OG expiry delegation, HC1b's
+      diverged fraction and the ClaudeProvider API fix. **This is a four-session batch deploy, not a
+      one-rule deploy**, and the manifest belongs in the report whatever else happens. The count is
+      stale the moment it is written, for the reason AGENTS.md gives: recompute it after the merge.
       **Step 10b ran against the worktree and all four outputs are as expected bar the recorded
       one**: branch `o4-reemission-split`, toplevel
       `C:/Users/Tatenda Bwerinofa/Projects/booksmart-o4` which is not the primary tree,
