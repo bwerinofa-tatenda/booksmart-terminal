@@ -22,11 +22,16 @@ from datetime import date, datetime
 
 from ..core.contract_calendar import NUM_TO_MONTH_CODE, GCContractCalendar
 
-LEDGER_SCHEMA_VERSION = 1
+LEDGER_SCHEMA_VERSION = 2
 
 UNIT_LABEL = "contracts.v1"
 
 OPEN_INTEREST_WITHHELD_REASON = "open_interest_structurally_stale_at_or_past_expiry"
+
+# Starts at the engine valve's value, gating a different population (mech-calendar plan 3.9).
+LEDGER_OI_AVAILABILITY_THRESHOLD = 0.20
+OI_COVERAGE_BELOW_THRESHOLD_PREFIX = "open_interest_coverage_below_threshold_"
+OI_COVERAGE_NOT_MEASURED = "open_interest_coverage_not_measured"
 
 # Below this many comparable sessions a ratio describes the pool, not the day.
 BASELINE_MIN_SESSIONS = 12
@@ -35,6 +40,7 @@ BASELINE_NOT_LOADED = "baseline_not_loaded"
 BASELINE_BELOW_FLOOR_PREFIX = "baseline_sessions_below_floor_"
 BASELINE_MEDIAN_NOT_POSITIVE = "baseline_median_not_positive"
 CHAIN_VOLUME_ZERO = "chain_volume_zero"
+FRONT_VOLUME_ZERO = "front_volume_zero"
 SETTLED = "settled"
 GAMMA_MEDIAN_NOT_POSITIVE = "gamma_median_not_positive"
 
@@ -199,9 +205,11 @@ def build_expiration_ledger(
         evaluation_date: The session date. A block expiring on or before it
             withholds open interest and cannot be the ``largest`` block.
         oi_coverage: The engine's open-interest coverage of the chain, or None
-            when it was not measured.
+            when it was not measured. Below the threshold, or None, every block
+            withholds its open interest and no block is the ``largest``.
     """
     evaluation_day = _as_date(evaluation_date)
+    oi_reason = _open_interest_unavailable_reason(oi_coverage)
     totals: dict[tuple[date, str | None], _Totals] = {}
     for quote in quotes:
         key = (_as_date(quote.expiration), quote.root)
@@ -209,7 +217,7 @@ def build_expiration_ledger(
 
     total_volume = sum(acc.volume for acc in totals.values())
     blocks = tuple(
-        _build_block(expiration, root, acc, total_volume, evaluation_day)
+        _build_block(expiration, root, acc, total_volume, evaluation_day, oi_reason)
         for (expiration, root), acc in sorted(
             totals.items(), key=lambda item: (item[0][0], item[0][1] or "")
         )
@@ -219,10 +227,18 @@ def build_expiration_ledger(
         front_expiration=blocks[0].expiration_date if blocks else None,
         front_root=blocks[0].root if blocks else None,
         largest=_select_largest(blocks),
-        open_interest_unavailable_reason=None,
+        open_interest_unavailable_reason=oi_reason,
         front=None,
         version=LEDGER_SCHEMA_VERSION,
     )
+
+
+def _open_interest_unavailable_reason(oi_coverage: float | None) -> str | None:
+    if oi_coverage is None:
+        return OI_COVERAGE_NOT_MEASURED
+    if oi_coverage < LEDGER_OI_AVAILABILITY_THRESHOLD:
+        return f"{OI_COVERAGE_BELOW_THRESHOLD_PREFIX}{oi_coverage:.4f}"
+    return None
 
 
 def _build_block(
@@ -231,16 +247,19 @@ def _build_block(
     totals: _Totals,
     total_volume: int,
     evaluation_date: date,
+    oi_reason: str | None,
 ) -> ExpirationBlock:
-    withheld = expiration <= evaluation_date
+    # Staleness holds whatever the coverage, so it names the block first.
+    stale = expiration <= evaluation_date
+    withheld_reason = OPEN_INTEREST_WITHHELD_REASON if stale else oi_reason
     volume = totals.volume
     return ExpirationBlock(
         expiration_date=expiration,
         root=root,
         total_volume=volume,
         volume_share=volume / total_volume if volume else None,
-        total_open_interest=None if withheld else totals.open_interest,
-        open_interest_withheld_reason=OPEN_INTEREST_WITHHELD_REASON if withheld else None,
+        total_open_interest=None if withheld_reason else totals.open_interest,
+        open_interest_withheld_reason=withheld_reason,
         settles_utc=totals.settles_utc,
         abs_gex_vol=totals.abs_gex_vol,
         unit=UNIT_LABEL,
@@ -313,6 +332,7 @@ def derive_front_context(
 
     front_blocks = [b for b in ledger.blocks if b.expiration_date == ledger.front_expiration]
     front_volume = sum(b.total_volume for b in front_blocks)
+    chain_volume = sum(b.total_volume for b in ledger.blocks)
     front_abs_gex_vol = sum(b.abs_gex_vol for b in front_blocks)
     settles = [b.settles_utc for b in front_blocks if b.settles_utc is not None]
     settles_utc = max(settles) if settles else None
@@ -329,8 +349,8 @@ def derive_front_context(
     volume_reason = pool_reason
     if volume_reason is None and median_volume <= 0:
         volume_reason = BASELINE_MEDIAN_NOT_POSITIVE
-    if volume_reason is None and front_volume <= 0:
-        volume_reason = CHAIN_VOLUME_ZERO
+    if volume_reason is None:
+        volume_reason = _dark_volume_reason(chain_volume, front_volume)
     volume_ratio = front_volume / median_volume if volume_reason is None else None
     rank = (
         1 + sum(1 for s in sessions if s.front_volume > front_volume)
@@ -344,6 +364,9 @@ def derive_front_context(
         gamma_reason = SETTLED
     if gamma_reason is None and median_gex <= 0:
         gamma_reason = GAMMA_MEDIAN_NOT_POSITIVE
+    # The front's gamma exposure is volume-weighted, so no volume reads 0.0.
+    if gamma_reason is None:
+        gamma_reason = _dark_volume_reason(chain_volume, front_volume)
     gamma_ratio = front_abs_gex_vol / median_gex if gamma_reason is None else None
 
     return dataclasses.replace(
@@ -359,3 +382,12 @@ def derive_front_context(
             as_of=now,
         ),
     )
+
+
+def _dark_volume_reason(chain_volume: int, front_volume: int) -> str | None:
+    """Name the chain before the front, since a dark chain darkens its front too."""
+    if chain_volume <= 0:
+        return CHAIN_VOLUME_ZERO
+    if front_volume <= 0:
+        return FRONT_VOLUME_ZERO
+    return None

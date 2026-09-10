@@ -606,7 +606,7 @@ class OptionsEngine:
             else (None, "not_computed")
         )
 
-        # Per-expiration ledger (schema v1): an aggregation over the FINISHED
+        # Per-expiration ledger (schema v2): an aggregation over the FINISHED
         # pass 1 records, sharing their reference instant so a block is withheld
         # on exactly the days the DTE gate above calls 0DTE.
         expiration_ledger = ledger_payload(
