@@ -7423,3 +7423,45 @@ that median sits on a different surface, and nothing here says how steeply the r
 
 ⚠️ *not measured*: 20:30 UTC carries **2** GC observations against 65 to 70 everywhere else, so it is
 a boundary artifact of the settlement break rather than a slot. Do not read it.
+
+## 8.59 The resting book reaches far outside the heatmap band, and on the Nasdaq the majority of it does
+
+*measured*, 2026-09-11, over `public.heatmap_columns` tier 0 in the frozen window `2026-09-07
+06:29:34+00` to `2026-09-10 22:41:00+00`, one trading week of live tape.
+
+**Of the book levels the sampler is offered, the share that falls outside the band and is discarded
+is 56.69% for NQ, 35.02% for GC and 25.04% for ES.** NQ's mean is **849.1** levels dropped per
+column against 188.4M kept over 290,420 columns, p50 1,294 and p95 1,409; ES's mean is 203.2 and
+GC's 317.8. So on the Nasdaq the band holds a minority of the resting book, and on the S&P it holds
+three quarters of it.
+
+*mechanism*: a level is dropped when its row offset falls outside `[0, row_count)`
+(`heatmap/column.py:155-161`), counted rather than clamped to an edge row, deliberately, because
+clamping paints a wall of liquidity that does not exist. The bands these rates were measured at are
+2,048 ticks for NQ and GC and 1,024 for ES.
+
+🔑 **The ordering is not a simple function of how wide the band is.** GC and NQ ran the same 2,048
+ticks over this window and dropped 35.0% against 56.7%, so the Nasdaq's resting book is spread
+substantially further from mid, in its own tick units, than gold's. ES's rate is the lowest of the
+three on HALF the band width of the other two.
+⚠️ *not measured*: the same comparison expressed as a percentage of price, which needs each
+product's tick value and a reference price and is not derivable from the columns read here. The
+tick-unit comparison above is what the data supports.
+
+🔑 **Doubling the band recovered about 7.5 points, and that figure needed a concurrent control to
+be worth anything.** NQ's band went from 1,024 to 2,048 rows at `2026-09-07 06:29:34+00` and its
+drop share fell 66.655% to 56.690%, a fall of 9.97 points. ES changed nothing at all across the same
+two windows and still fell 27.474% to 25.039%, 2.44 points, so a fifth of NQ's apparent improvement
+was the tape rather than the change.
+⚠️ **And the absolute count moves the other way, which is why the share is the better instrument
+here.** ES's mean dropped per column ROSE 187.9 to 203.2, up 8.2%, with no configuration change of
+any kind. Book activity over a week is enough to move a raw count by that much, so a before-and-after
+on counts alone would read a busier tape as a regression.
+
+⚠️ *not measured and it matters*: **where the dropped levels actually sit.** A dropped level is
+discarded at encode time and never reaches the stored frame, so nothing in the store says whether
+the levels outside 2,048 ticks are just past the edge or far beyond it. That is the one question
+which would say how much a wider band buys, and it cannot be answered from stored history at any
+band width. It needs an instrument at the sampler, or a live capture of the raw book.
+⚠️ *not measured*: whether the 7.5-points-per-doubling slope continues past 2,048 ticks. One
+doubling was measured; extrapolating it assumes a tail shape nothing here establishes.
