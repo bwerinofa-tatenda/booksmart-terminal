@@ -12,12 +12,12 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6. **Close review RETURNED `SOUND-WITH-FIXES`, and
-every fix that is mine is now committed: 7a, 7b, and 7c. Nothing left on this package is code.**
-7d (F9) and the one-legged council are the operator's two questions (NEXT items 0 and 0b), the
-deploy is the only thing that makes any of it real, and three forward gates open behind that.
-Already pushed by a peer's push before the review returned, so all three fixes landed as
-follow-up commits on `main` rather than as fixes before a push.
+**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6, **and the close review's fixes are ALL committed:
+7a, 7b, 7c, and now 7d. Every finding F1 to F9 is closed and no code is left on this package.**
+The operator ruled F9 and authorised the second council leg in one message; 7d shipped, and the
+leg is the next action. The deploy is the only thing that makes any of it real, and three
+forward gates open behind that. Already pushed by a peer's push before the review returned, so
+every fix landed as a follow-up commit on `main` rather than as a fix before a push.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -209,13 +209,66 @@ follow-up commits on `main` rather than as fixes before a push.
   ⛔ **The tier is NOT re-taken on the second pass**, and that is a design call rather than an
   omission: a second bite opens a fixed point with no termination argument, and by step (3) above
   it would change no number today.
+- **Step 7d, F9, `4437fc3f` red, `eccf763f` green, `10e613a3` a strengthened arm.** The signal card
+  now renders the multiple the rung actually sits at, in the Level column, as `T1 (10.2R)`. The red
+  carried three arms and all three failed on their own assertions.
+  ⚠️ **The finding's substance held and the review's WORDING of it was false.** The correction and
+  its evidence sit under F9 in the findings table, and it is flagged here as well because I had
+  already propagated the false sentence into this file and into D548's inventory row.
+  ⚠️ **A defect found while implementing had to land with it**: `_clamp_targets_to_blocks` rewrites
+  `target["price"]` without recomputing `achieved_r`, and only ever moves a target toward entry, so
+  a clamped rung carries a multiple that OVERSTATES its own distance. It now recomputes, and drops
+  the value where the risk cannot be computed. Per AGENTS.md a bug found while doing a task belongs
+  to that task.
+  ⛔ **That defect is in the SOURCE TREE and has NEVER been in production, and `eccf763f`'s commit
+  message says otherwise. Corrected here on a peer's measurement, and the error is this repo's
+  standard one.** The message reads *"had been going stale on the live path since the clamp
+  shipped"*, which is true of the tree and false of the deployment. `git log -S "achieved_r" --all
+  -- src` returns exactly two commits, `f0f24a5a` (this package's own step 5, 2026-09-10) and
+  `eccf763f`, while the running image is `2026-09-07T06:28:59Z`, so the deployed code has no such
+  field for the clamp to invalidate. `booksmart-terminal-01` measured it from inside the container
+  with two controls against the false-clean risk: `grep -c 'achieved_r'` returns 0 while
+  `grep -c '_clamp_targets_to_blocks'` on the same file returns 2, so the path resolves and the
+  clamp itself IS deployed. 🔑 **What the correction costs is the URGENCY, not the fix**: this
+  deploy is the first shipment of a new number together with the guard that keeps it honest under
+  clamping, not the repair of a live defect, so nothing accumulates while it waits. I had told a
+  peer the opposite while they were weighing a live deploy, which is the reason it is written here
+  in full rather than quietly fixed.
+  ✅ **Mutation, the WHOLE set re-run again for 7c's reason: 20 applied, 19 killed, 1 survivor.**
+  The seven new ones are M14 (the card never renders the multiple, which is F9 restored) and M15
+  (rendered to whole R), both killed by
+  `test_format_signal_renders_the_achieved_multiple_beside_each_rung`; M16 (the clamp stops
+  repairing) by two arms; M17 (the repair measures off the PRE-clamp price, which is the defect in
+  disguise) by `test_clamp_recomputes_achieved_r_from_the_clamped_price`; M18 (a stale multiple kept
+  rather than dropped) by `test_clamp_drops_achieved_r_when_risk_is_unknown`; M19 (a multiple
+  invented on a target carrying none) by `test_clamp_does_not_invent_an_achieved_r`; and M20 (risk
+  computed without type-checking entry and stop) by 11 arms, since it raises inside a method
+  documented as never raising. **M12 is still the only survivor and the derivation above is
+  unchanged**, which is the point of re-running the whole set rather than the new seven.
+  🔑 **One arm was strengthened BEFORE the run rather than after it**
+  (`positive-control-can-be-the-defect`). `test_unclamped_target_keeps_its_achieved_r` stored a
+  multiple a recompute would have reproduced, so no mutant of the repair could ever have been killed
+  by it. Dropping the entry and the stop makes a recompute yield `None` there, so the arm now
+  separates "left alone" from "recomputed".
+  ✅ **7908 passed, 1 skipped, 26 deselected**, `ruff check --no-cache src scripts tests` clean.
+  The count reconciles: 7900 at the last full run, plus my 6 new arms, plus 2 from a peer's
+  `tests/options/test_engine_expiration_ledger.py` and `tests/test_migration_0046_schema.py`.
+  ⚠️ **A peer caught mutant M10 on disk mid-pass and was right to ask.** `docker build` copies the
+  working tree rather than `HEAD` and `.dockerignore` excludes `tests` but not `src`, so a deploy
+  launched inside one of those 25-second windows would ship a mutant on the live geometry path with
+  the test that kills it excluded from the image. The harness restores the bytes in a `finally` and
+  re-checks the tree green at the end, and `git status --porcelain -- src tests` was empty
+  afterwards. **The rule this leaves behind: never run a mutation pass on this tree while a deploy
+  is live, and say so in the channel before starting one.**
 
 **NEXT**
-The review has returned, the push was overtaken, and step 7's code is finished. **7a is
-`94eec315`, 7b is `85a4719f` and 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, all in DONE
-above. The single next action is NOT an edit: it is the operator's two questions at item 0b's F9
-and at item 0's council deviation, and then the deploy at item 2, which is the only thing that
-makes any of this real.** Every query below is one file,
+The review has returned, the push was overtaken, and step 7's code is finished in full. **7a is
+`94eec315`, 7b is `85a4719f`, 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, and 7d is
+`4437fc3f` plus `eccf763f` plus `10e613a3`, all in DONE above. Both of the operator's questions
+are answered: F9 is ruled and shipped, and the second council leg is authorised on `fable-*` at
+max effort. The single next action is that leg, at item 0, pinned over the complete package
+including 7d, and then the deploy at item 2, which is the only thing that makes any of this
+real.** Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
@@ -253,8 +306,15 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    retrying it sooner cannot succeed. The Opus leg's brief says so in its own terms, so the report
    cannot be read later as a full council.
 
-   ⛔ **And the limit is the SECOND blocker, not the first: a second leg is not mine to launch at
-   all today, whichever model it runs on.** The ruling of 2026-09-08
+   ✅ **AUTHORISED 2026-09-10, and this closes the paragraph below rather than deleting it.** The
+   operator's words were *"run the review using fable at max effort"*, given in the same message
+   that ruled F9. So the second leg runs on `fable-code-reviewer`, blind to the Opus leg's report,
+   pinned over the complete package including 7d. The paragraph that follows stays as written
+   because the constraint it records is still the standing one: the authorisation was needed, it
+   was given here for this leg only, and the next `fable-*` dispatch needs its own.
+
+   ⛔ **And the limit was the SECOND blocker, not the first: a second leg was not mine to launch at
+   all, whichever model it ran on.** The ruling of 2026-09-08
    (`tasks/operator-rulings.md:5219`) makes every `fable-*` dispatch the operator's to authorise
    each time, and closes with *"`codex exec` returns to needing a request once this council
    closes"*, which it has. Only the `opus-*` legs are mine unasked. So a cold reader must not read
@@ -280,14 +340,35 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    | F6 | minor | the gate multiplies a `ConstructionParams` field by a `ProductSpec` field, so DECIDED's "cannot disagree by construction" is stronger than what is built | ✅ `caf7cc52` red, `ca2d043d` green |
    | F7 | minor | H4 now outranks B1 and H5 to H11 in `primary_reason`, a telemetry discontinuity the forward gates should expect | ✅ `94eec315` |
    | F8 | minor | the row says 18 and 4.5x where the measurement is **22 and 5.5x**, and the stale figure is Gate 0's acceptance criterion; separately `gated_on_gc` applies no product filter | ✅ `94eec315` |
-   | F9 | minor | `achieved_r` reaches **no reader in the repo**. Telegram's `_format_targets` reads `price` and `label` only, and mechanical targets carry no `label`, so the card renders three bare prices | ⛔ **OPERATOR** |
+   | F9 | minor | the rung's MULTIPLE reaches no reader: `_format_targets` renders `label` and `price`, so a T1 the floor lifted to 10R reads exactly like a T1 at 1R. ⚠️ the review's own wording of this is false, corrected below | ✅ `4437fc3f` red, `eccf763f` green |
 
-   ⛔ **F9 is the one that does not come back green, and it is not a bug.** It measures this plan's
-   own `NOT MEASURED: how the Telegram card renders a 6-tick ladder` and the answer is that the
-   ladder is not mislabelled to the trader, it is **unlabelled**: `source: "mechanical 1R"` on a
-   6R rung is never rendered either. So option (a)'s label is a database-and-wire field today. The
-   choice is to give `_format_targets` the multiple, or to record that (a) has no UI, and it is a
-   judgement about text a human reads, so it is the operator's.
+   ⚠️ **F9's substance survives and the review's WORDING of it is FALSE, and I propagated the false
+   half into this file and into D548's inventory row before checking it.** The review wrote that
+   "mechanical targets carry no `label`, so the card renders three bare prices". Mechanical targets
+   DO carry `"label": f"T{idx}"` (`orchestrator.py:3835`, present at `c6b9eef3`, which is the
+   revision the leg read), so the card has always rendered `T1 | $4,455.10` and never a bare price.
+   The red arm's failure output at `4437fc3f` shows both labels rendering, and that is the evidence.
+   What is true is the substance, and it is enough on its own: the rung's MULTIPLE reaches nobody,
+   so a T1 the min-T1 floor lifted to 10R reads exactly like a T1 sitting at 1R.
+
+   ✅ **RESOLVED 2026-09-10. The operator went with a recommendation of mine, which was to give
+   `_format_targets` the achieved multiple.** It renders in the Level column as `T1 (10.2R)`, chosen
+   over a third column because the card is a fixed-width block on a phone, and over a suffix on the
+   price because the multiple qualifies the rung rather than the price. It renders whenever one is
+   present, the unremarkable values included, because suppressing the sane case would make an absent
+   number ambiguous. `:g` keeps `10.0` reading as `10` and `1.04` as `1.04`.
+
+   ⚠️ **Implementing it turned up a defect that had to land with it: `achieved_r` goes stale the
+   moment the clamp runs.** (In the TREE, never in production, and step 7d's DONE entry carries the
+   measurement plus the correction to what I first wrote.) `_clamp_targets_to_blocks` runs
+   after `_apply_mechanical_geometry` (`:1440` against `:3664`) and rewrites `target["price"]`
+   without recomputing the multiple, and it only ever moves a target toward entry, so every clamped
+   rung has carried a number that OVERSTATES its own distance. Rendering that unfixed would have put
+   a figure on the card contradicting the price beside it, in the direction that matters for a
+   scale-out decision. The clamp now recomputes, and drops the value where the risk cannot be
+   recomputed, because a stale number is worse than an absent one. Deriving the multiple in the
+   formatter instead was rejected for the reason DECIDED already gives for the H4 floor: it would be
+   a second implementation of a number `_apply_mechanical_geometry` owns.
 
 1. ⛔ **PUSHED ALREADY, and not by me. The push gate was overtaken rather than passed, so the
    review is now a follow-up and not a fix-before-push.** Measured 2026-09-10 while the leg was
@@ -412,19 +493,16 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
   🔑 **That downgrades this from a blocker to exactly what it is filed as, a forward gate**: it
   bites the day the stop-selection path starts honouring the LOW cap, which is D552's subject,
   and D552 must not be closed without reading this row first.
-- ⛔ **NEW 2026-09-10, and it is the ONE open question on this close: does option (a)'s label
-  reach the trader, or is it recorded as a database-and-wire field with no UI? OPERATOR
-  DECISION, F9.** Everything else the review returned is a coding decision and is mine to take;
-  this one's product is text a human reads, so per AGENTS.md it comes back. The measurement:
-  `achieved_r` reaches no reader in this repo. Telegram's `_format_targets` renders `price` and
-  `label`, mechanical targets carry no `label`, so the card shows three bare prices and the
-  `source: "mechanical 1R"` string on a 6R rung is not rendered either. So the ladder is not
-  MISLABELLED to the trader today, it is UNLABELLED, and (a) as shipped changes a stored field
-  and a wire field and nothing a human sees. The two answers are: give `_format_targets` the
-  multiple, one line on the price row, after which the mislabel is both visible and correct; or
-  record in D548's row that (a) has no UI, so the next reader does not assume the trader is
-  being told. What must not stand is the present state, where the row implies a labelling fix
-  that nobody can observe.
+- ✅ **CLOSED 2026-09-10. Was: does option (a)'s label reach the trader, or is it recorded as a
+  database-and-wire field with no UI? OPERATOR DECISION, F9.** Everything else the review
+  returned was a coding decision and mine to take; this one's product is text a human reads, so
+  per AGENTS.md it came back. **The operator went with a recommendation of mine, which was to
+  give `_format_targets` the multiple.** Shipped at `4437fc3f` red and `eccf763f` green, rendered
+  in the Level column as `T1 (10.2R)`. The measurement that framed the question is corrected in
+  the findings table above: the card was never showing bare prices, it was showing labelled rungs
+  whose multiple nobody could see. The `source: "mechanical 1R"` string is still not rendered and
+  deliberately so, since it is the multiple the ladder ASKED for and the trader needs the one the
+  rung sits at.
 - ⛔ **Completing the council is also the operator's, and it is a second question rather than
   part of the first.** The close review ran one-legged (NEXT item 0). A `fable-*` leg needs
   their authorisation each time, and `codex exec` returned to needing a request when the council
