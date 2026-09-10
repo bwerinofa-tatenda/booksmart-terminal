@@ -12,11 +12,14 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6, **and the close review's fixes are ALL committed:
-7a, 7b, 7c, and now 7d. Every finding F1 to F9 is closed and no code is left on this package.**
-The operator ruled F9 and authorised the second council leg in one message; 7d shipped, and the
-leg is **dispatched and running**, at item 0a. The deploy is the only thing that makes any of it
-real, and three forward gates open behind that. Already pushed by a peer's push before the review returned, so
+**STATUS:** IMPLEMENTATION COMPLETE, 6 of 6, **and the first council leg's fixes are ALL
+committed: 7a, 7b, 7c and 7d close its F1 to F9.** The operator ruled F9 and authorised a second
+leg in one message. ✅ **That second leg has RETURNED, `SOUND-WITH-FIXES` with 0 blockers, and all
+eight of its findings carry a disposition at item 0a:** F1, F3 and F4 are closed by a peer session,
+F7 is covered by the F9 ruling, and F8 needs nothing. ⏳ **Three are open and all three are mine,
+F2, F5 and F6**, being defects in this package: F2 turns on one mutation run, F6 is a missing pin
+and F5 is a behaviour change. The deploy is the only thing that makes any of it real, and three
+forward gates open behind that. Already pushed by a peer's push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
 **LAST UPDATED:** 2026-09-10
 
@@ -262,14 +265,25 @@ every fix landed as a follow-up commit on `main` rather than as a fix before a p
   is live, and say so in the channel before starting one.**
 
 **NEXT**
-The review has returned, the push was overtaken, and step 7's code is finished in full. **7a is
-`94eec315`, 7b is `85a4719f`, 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, and 7d is
-`4437fc3f` plus `eccf763f` plus `10e613a3`, all in DONE above. Both of the operator's questions
-are answered: F9 is ruled and shipped, and the second council leg is authorised on `fable-*` at
-max effort. That leg is now DISPATCHED and running, at item 0a, pinned over the complete package
-including 7d; the next action a cold reader takes is to read its report at the path recorded
-there, and then the deploy at item 2, which is the only thing that makes any of this
-real.** Every query below is one file,
+Both council legs have returned, the push was overtaken, and the first leg's fixes are finished in
+full. **7a is `94eec315`, 7b is `85a4719f`, 7c is `4863d763` plus `caf7cc52` plus `ca2d043d`, and
+7d is `4437fc3f` plus `eccf763f` plus `10e613a3`, all in DONE above.** The second leg's report is
+committed at `544bbefa` and its dispositions are at item 0a. **The next action is that leg's three
+open findings, in this order, each recorded at item 0a as it lands: the M-C mutation run that
+decides F2, then F6's pin, then F5's red test and its fix.** ⏳ **M-C and F6's M-F are RUNNING,
+launched 2026-09-10 after 14:38 local as ONE background harness run, so check it before re-running
+anything.** Harness `scratchpad\d548_mut.py` and log `scratchpad\d548_mut_run1.log`, both under
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\f0715996-a3bf-4424-aad9-a9ba7cb00fa5\`,
+the log written unbuffered so a killed run still shows how far it got. It reads a detached worktree
+at HEAD, whose sha is the log's `wt_rev` line, with only F6's new arm copied in from this tree. It
+runs an unmutated control over `tests/signals`, `tests/ai` and the two Telegram formatter files,
+then each mutant over its own files, restoring the bytes after each. Finished means the log's last
+line is `worktree_remove rc=0`. Residue shows in `git worktree list` as a `scratchpad\wt` entry and
+is cleared with `git worktree remove --force` on that path. The shared tree is never mutated. Then
+the D548 row in
+`docs/work-inventory.md` gets 7d and the `label` premise correction, because the hold at item 0a
+has fired. Then the deploy at item 2, which is the operator's to time and the only thing that
+makes any of this real. Every query below is one file,
 `scripts/sql/d548_forward_gates.sql`, run from
 PowerShell: `docker compose --env-file .env.prod -p booksmart cp
 scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
@@ -348,14 +362,33 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    and merging them is the open work. `path:line` resolves at **`10e613a3`** unless a row names
    another sha.
 
-   ✅ **TWO ARE NOW ADJUDICATED AND BOTH ARE CLOSED, 2026-09-10, on the operator's standing word.
-   The other six are not, and this line does not settle them.** The adjudications live in
-   `tasks/o4-reemission-split-plan.md` under gates (2'') and (2'), which is where the reasoning and
-   the measurements sit; what follows is only the disposition.
+   ✅ **ALL EIGHT NOW CARRY A DISPOSITION, 2026-09-10: three closed by a peer session, two needing
+   nothing, and three open and mine.** F1 and F3 were adjudicated on the operator's standing word
+   in `tasks/o4-reemission-split-plan.md` under gates (2'') and (2'), which is where the reasoning
+   and the measurements sit; what follows is only the disposition.
    - **F1, fixed at `a43df71c`.** It held on its own terms, and verifying it rather than accepting
-     it found the larger fact underneath: `H4_RISK_UNDER_MIN_T1` reads 0 of 19,118 because
-     `min_t1_ticks` reaches the emission inputs as 0 in the running image. So the gates were
-     reporting that the check cannot fire, not that the geometry is sound.
+     it found the larger fact underneath: `H4_RISK_UNDER_MIN_T1` reads 0 of 19,118 because the
+     check cannot fire in the running image. So the gates were reporting that, not that the
+     geometry is sound.
+     ⚠️ **The MECHANISM this bullet first gave was WRONG, and the conclusion survives it.** It said
+     `min_t1_ticks` "reaches the emission inputs as 0". The running image carries neither the
+     field nor the reason code, so nothing passes a 0: there is nothing to pass it to. Measured
+     2026-09-10 after 14:30, from PowerShell. `docker image inspect booksmart-booksmart` returns
+     `2026-09-07T06:28:59Z`. Inside `booksmart-booksmart-1`, `grep -rl --include=*.py` over
+     `/app/src` finds `min_t1_ticks` in `main.py`, `signals/geometry.py`,
+     `signals/construction.py` and `research/episode_outcomes.py` and NOT in `signals/emission.py`,
+     and finds `H4_RISK_UNDER_MIN_T1` in no file at all. The control is the same grep for
+     `H4_GEOMETRY`, which does find `signals/emission.py`, so the instrument can see that module.
+     On the tree, `git log -S` puts the field into `emission.py` at `a7225054` and the reason code
+     at `f0f24a5a`, both 2026-09-10, three days after the image. **What the correction changes:**
+     H4's floor has never executed in production, so the deploy is its first run rather than the
+     repair of a zero at one call site. The peer session that owns
+     `tasks/o4-reemission-split-plan.md` and `scripts/sql/d548_forward_gates.sql` carried the same
+     wrong mechanism, replicated the container measurement on this evidence, and corrected both at
+     `f69f0e84`, keeping the wrong sentence beside the fix. One consequence lives there and bears on
+     item 2: the o4 plan's Claim B, about 19% fewer GC emissions after the deploy, is a forecast
+     about a code path with no production history at all, and its own interval at n=21 already runs
+     from 5% to 42%.
    - **F3, shipped as `D558`: red `a1f7d19e`, green `302f3fd0`, arm `e44df8ba`.** ⚠️ **CONFIRMED as
      real, severity INVERTED, and the fix it proposes REJECTED in the form given.** The mechanism is
      correctly located, but the ladder is planned off `signal["confidence"]` at `:3816` after
@@ -366,6 +399,30 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
      with the re-decision firing on 10 of them, against 4 on ES shadow rows in the same query.
      ⛔ **What is NOT settled and is the operator's: which tier is canonical after a re-decision.**
      What shipped is only the report, which presumes nothing about that answer.
+   - **F4, fixed at `f40964d0`** by the same peer session, which gave Gate 2 a continuation past
+     the deploy.
+   - **F7, covered by the F9 ruling.** The leg said to discount it to nothing if a ruling decided
+     the Level-column text, and one did: item 0b's RESOLVED paragraph, indexed in
+     `tasks/operator-rulings.md` under 2026-09-10. The leg could not have read either from its pin.
+   - **F8, no action.** Pre-existing, and the invariant it was asked about holds on every path it
+     traced.
+   - ⏳ **F2, OPEN and mine, and a later test may already kill it.** D558's test asserts
+     `signal["emission_decision"]["final_tier"] == "HIGH"` after a re-decision that moved the tier
+     (`tests/signals/test_emission_wiring.py:538`). With M-C applied the payload keeps the FIRST
+     decision's stamp, which reads LOW, so that line should fail. That is analytic until run, and
+     the run is M-C over `tests/signals` and `tests/ai` in a throwaway worktree at HEAD, never on
+     this tree. If M-C survives, the leg's own arm goes in: `inputs.stop == stop_loss` on
+     `test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot`.
+   - ⏳ **F6, OPEN and mine.** No arm feeds `_format_targets` a multiple that is not a number, so
+     M-F (`isinstance(achieved, (int, float))` to `achieved is not None`) survives. The writer
+     produces only a rounded float or `None` (`orchestrator.py:3851` and `:4006`), so the pin is
+     one string arm asserting the bare rung.
+   - ⏳ **F5, OPEN and mine, and a behaviour change, so red first.**
+     `scripts/replay_emission_decision.py:226` still takes the tick from the `ProductSpec` beside
+     the `ConstructionParams` floor. The adapter's one-object rule at `orchestrator.py:2014-2018` is
+     the shape to copy, and the red arm mirrors
+     `test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with` in
+     `tests/scripts/test_replay_emission_decision.py`.
 
    | # | sev | what | evidence |
    |---|---|---|---|
@@ -446,6 +503,8 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    the leg's report lands at `docs/d548-council-fable-2026-09-10.md`.** Then the row gets 7d and the
    premise correction in one edit, on the same terms as `9d567cf0`, which is to say the false
    sentence is named and replaced rather than quietly overwritten.
+   🔔 **TRIGGER FIRED: the report is committed at `544bbefa`, so the hold is over.** The row edit
+   is queued in NEXT.
 
    ⚠️ **The second reason this paragraph originally gave was OVERSTATED and is withdrawn, on a
    peer's refutation I checked and accepted.** It said the correction is not urgent because nothing
