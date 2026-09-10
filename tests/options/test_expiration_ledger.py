@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from collections.abc import Sequence
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
 from booksmart.core.booksmart_data import _json_serializer
 from booksmart.options.expiration_ledger import (
+    BaselineSession,
     LedgerQuote,
     build_expiration_ledger,
+    derive_front_context,
     extract_option_root,
     ledger_payload,
 )
@@ -19,6 +22,8 @@ EVAL_DATE = date(2026, 9, 14)
 FRONT = date(2026, 9, 18)
 BACK = date(2026, 10, 27)
 FAR = date(2026, 11, 24)
+SETTLE = datetime(2026, 9, 18, 18, 30, tzinfo=timezone.utc)
+DERIVED_NOW = datetime(2026, 9, 14, 17, 0, tzinfo=timezone.utc)
 
 
 def _quote(
@@ -374,3 +379,224 @@ def test_extract_option_root_handles_both_symbol_grammars(
     symbol: str, expected: str | None
 ) -> None:
     assert extract_option_root(symbol) == expected
+
+
+def _ctx_quote(
+    expiration: date | datetime,
+    root: str | None,
+    *,
+    volume: int = 0,
+    open_interest: int = 0,
+    gex_vol: float = 0.0,
+) -> LedgerQuote:
+    return LedgerQuote(
+        expiration=expiration,
+        root=root,
+        is_call=True,
+        strike=2650.0,
+        gamma=0.01,
+        open_interest=open_interest,
+        volume=volume,
+        gex_vol=gex_vol,
+    )
+
+
+def _pool(
+    volumes: Sequence[int], gex_vol: Sequence[float] | None = None
+) -> list[BaselineSession]:
+    values = list(volumes)
+    exposures = list(gex_vol) if gex_vol is not None else [float(v) for v in values]
+    return [
+        BaselineSession(
+            session_day=date(2026, 8, 3) + timedelta(days=index),
+            front_volume=volume,
+            front_abs_gex_vol=abs_gex,
+        )
+        for index, (volume, abs_gex) in enumerate(zip(values, exposures, strict=True))
+    ]
+
+
+def _front_ledger(
+    *,
+    volume: int = 300,
+    gex_vol: float = 300.0,
+    extra: Sequence[LedgerQuote] = (),
+):
+    return build_expiration_ledger(
+        [
+            _ctx_quote(SETTLE, "OG", volume=volume, open_interest=1000, gex_vol=gex_vol),
+            _ctx_quote(BACK, "OG", volume=50, open_interest=2000, gex_vol=50.0),
+            *extra,
+        ],
+        evaluation_date=EVAL_DATE,
+    )
+
+
+@pytest.mark.small
+def test_the_volume_ratio_divides_by_the_pools_median_not_its_mean() -> None:
+    """The pool is skewed, so the two statistics cannot agree by accident.
+
+    Eleven quiet sessions and one heavy one give a median of 100 and a mean of
+    200, which is the shape a holiday week or an expiry-day spike produces.
+    """
+    ledger = derive_front_context(
+        _front_ledger(volume=300), baseline=_pool([100] * 11 + [1300]), now=DERIVED_NOW
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio == pytest.approx(3.0)
+    assert ledger.front.baseline_sessions == 12
+    assert ledger.front.baseline_unavailable_reason is None
+
+
+@pytest.mark.small
+def test_a_pool_one_session_short_of_the_floor_names_the_count_it_had() -> None:
+    """Eleven is asserted as a literal, not as the constant minus one.
+
+    Reading the floor off the module makes the arrange move with a mutant and
+    the test agree with whatever the code says.
+    """
+    ledger = derive_front_context(
+        _front_ledger(), baseline=_pool([100] * 11), now=DERIVED_NOW
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio is None
+    assert ledger.front.rank is None
+    assert ledger.front.abs_gex_vol_ratio is None
+    assert ledger.front.baseline_sessions == 11
+    assert ledger.front.baseline_unavailable_reason == "baseline_sessions_below_floor_11"
+    assert (
+        ledger.front.gamma_ratio_unavailable_reason == "baseline_sessions_below_floor_11"
+    )
+
+
+@pytest.mark.small
+def test_the_floor_admits_a_pool_of_exactly_twelve_sessions() -> None:
+    """The other half of the boundary: 11 refuses and 12 admits, so 12 it is."""
+    ledger = derive_front_context(
+        _front_ledger(volume=300), baseline=_pool([100] * 12), now=DERIVED_NOW
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.baseline_sessions == 12
+    assert ledger.front.baseline_unavailable_reason is None
+    assert ledger.front.volume_ratio == pytest.approx(3.0)
+
+
+@pytest.mark.small
+def test_a_missing_baseline_leaves_the_rest_of_the_ledger_whole() -> None:
+    """No baseline is a distinct reason from a short one, and both are read.
+
+    A step 8 reader that cannot tell "the query failed" from "this product is
+    twelve sessions old" has no way to decide whether to wait.
+    """
+    ledger = derive_front_context(_front_ledger(), baseline=None, now=DERIVED_NOW)
+
+    assert ledger.front is not None
+    assert ledger.front.volume_ratio is None
+    assert ledger.front.rank is None
+    assert ledger.front.abs_gex_vol_ratio is None
+    assert ledger.front.baseline_sessions == 0
+    assert ledger.front.baseline_unavailable_reason == "baseline_not_loaded"
+    assert ledger.front.gamma_ratio_unavailable_reason == "baseline_not_loaded"
+    assert ledger.front.as_of == DERIVED_NOW
+    assert ledger.front.settles_utc == SETTLE
+    assert [block.expiration_date for block in ledger.blocks] == [FRONT, BACK]
+    assert ledger.largest is not None
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("expiration", "expected"),
+    [(date(2026, 9, 24), True), (date(2026, 9, 25), False)],
+)
+def test_the_largest_block_says_whether_it_lands_on_the_published_rule(
+    expiration: date, expected: bool
+) -> None:
+    """OGV6 terminated 2026-09-24, having walked back off Friday 09-25.
+
+    The False case is that Friday, which is the day the naive fourth-to-last
+    business day rule returns and the exchange does not use.
+    """
+    ledger = build_expiration_ledger(
+        [_quote(expiration, "OG", volume=10, open_interest=3000)],
+        evaluation_date=date(2026, 9, 10),
+    )
+
+    assert ledger.largest is not None
+    assert ledger.largest.matches_rule is expected
+
+
+@pytest.mark.small
+def test_the_rank_counts_the_baseline_sessions_that_traded_more() -> None:
+    ledger = derive_front_context(
+        _front_ledger(volume=300),
+        baseline=_pool([500] * 6 + [100] * 6),
+        now=DERIVED_NOW,
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.rank == 7
+    assert ledger.front.volume_ratio == pytest.approx(1.0)
+
+
+@pytest.mark.small
+def test_a_session_that_matched_todays_volume_does_not_outrank_it() -> None:
+    """Ties are ordinary here: a quiet week repeats the same round lot size.
+
+    Counting them as ahead sends a median session to the bottom of its own
+    pool, which is the reading a trader acts on.
+    """
+    ledger = derive_front_context(
+        _front_ledger(volume=200),
+        baseline=_pool([500] * 3 + [200] * 9),
+        now=DERIVED_NOW,
+    )
+
+    assert ledger.front is not None
+    assert ledger.front.rank == 4
+
+
+@pytest.mark.small
+def test_the_gamma_ratio_stops_at_settlement_and_the_volume_ratio_does_not() -> None:
+    """One ledger, two instants, so nothing but the clock differs.
+
+    Past settlement the front's gamma is discharged and the ratio describes an
+    expired surface; the day's volume is a completed fact and still compares.
+    """
+    pool = _pool([100] * 12)
+    ledger = _front_ledger(volume=300, gex_vol=300.0)
+
+    before = derive_front_context(
+        ledger, baseline=pool, now=SETTLE - timedelta(minutes=1)
+    )
+    after = derive_front_context(ledger, baseline=pool, now=SETTLE)
+
+    assert before.front is not None
+    assert before.front.abs_gex_vol_ratio == pytest.approx(3.0)
+    assert before.front.gamma_ratio_unavailable_reason is None
+    assert after.front is not None
+    assert after.front.abs_gex_vol_ratio is None
+    assert after.front.gamma_ratio_unavailable_reason == "settled"
+    assert after.front.volume_ratio == pytest.approx(3.0)
+
+
+@pytest.mark.small
+def test_the_front_numerator_sums_every_block_that_shares_the_expiration() -> None:
+    """A weekly landing on the monthly's day makes one date two blocks.
+
+    Taking the front BLOCK rather than the front DATE drops the weekly, and it
+    drops it on the busiest day of the month.
+    """
+    ledger = _front_ledger(
+        volume=200,
+        gex_vol=200.0,
+        extra=(_ctx_quote(SETTLE, "OG1", volume=100, open_interest=500, gex_vol=100.0),),
+    )
+    derived = derive_front_context(ledger, baseline=_pool([100] * 12), now=DERIVED_NOW)
+
+    assert len([b for b in ledger.blocks if b.expiration_date == FRONT]) == 2
+    assert derived.front is not None
+    assert derived.front.volume_ratio == pytest.approx(3.0)
+    assert derived.front.abs_gex_vol_ratio == pytest.approx(3.0)
