@@ -1358,20 +1358,50 @@ export class ChartEngine {
     if (!this.priceHidden) {
       if (this.chartType === 'candles') {
         const bw = Math.max(2, ((W - gut) / slots) * 0.62);
-        vb.forEach((b, i) => {
-          const X = i2x(i);
-          const up = b.close >= b.open;
-          const col = up ? C.bull : C.bear;
-          x.strokeStyle = col;
+        // D555 option A. The heatmap behind this is opaque, and candle ink against
+        // the thermal ramp measures under 3:1 at six of its seven stops, worst pair
+        // 1.02:1. Casing the layer in the ground colour puts a stroke of KNOWN
+        // contrast on the candle's own inner edge, 5.20:1 or better, so the shape
+        // reads whatever the ramp is doing behind it.
+        const geom = vb.map((b, i) => {
+          const y1 = px2y(Math.max(b.open, b.close));
+          return {
+            X: i2x(i),
+            yHigh: px2y(b.high),
+            yLow: px2y(b.low),
+            y1,
+            h: Math.max(1.2, px2y(Math.min(b.open, b.close)) - y1),
+            col: b.close >= b.open ? C.bull : C.bear,
+          };
+        });
+        // Every casing is the same colour, so the wicks' cases are one batched path
+        // for the pane rather than one stroke per bar.
+        x.strokeStyle = C.bg;
+        x.lineWidth = 3;
+        x.beginPath();
+        geom.forEach((g) => {
+          x.moveTo(g.X, g.yHigh);
+          x.lineTo(g.X, g.yLow);
+        });
+        x.stroke();
+        geom.forEach((g) => {
+          x.strokeStyle = g.col;
           x.lineWidth = 1;
           x.beginPath();
-          x.moveTo(X, px2y(b.high));
-          x.lineTo(X, px2y(b.low));
+          x.moveTo(g.X, g.yHigh);
+          x.lineTo(g.X, g.yLow);
           x.stroke();
-          x.fillStyle = col;
-          const y1 = px2y(Math.max(b.open, b.close));
-          const y2 = px2y(Math.min(b.open, b.close));
-          x.fillRect(X - bw / 2, y1, bw, Math.max(1.2, y2 - y1));
+          x.fillStyle = g.col;
+          x.fillRect(g.X - bw / 2, g.y1, bw, g.h);
+        });
+        // Outlines last, so they sit over the fill and over the wick where it leaves
+        // the body, and offset half a line width OUTWARD: stroked on the body's own
+        // rect the line straddles the edge, which eats half of a doji, whose body
+        // clamps to 1.2 px.
+        x.strokeStyle = C.bg;
+        x.lineWidth = 1;
+        geom.forEach((g) => {
+          x.strokeRect(g.X - bw / 2 - 0.5, g.y1 - 0.5, bw + 1, g.h + 1);
         });
       } else {
         x.beginPath();
