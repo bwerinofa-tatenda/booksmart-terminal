@@ -332,3 +332,155 @@ def test_addr_packs_side_in_bit15():
 
     column = decode_column(frame)
     assert column.levels == {(0, mid_tick): 700, (1, mid_tick): 42}
+
+
+# W6 step 2, D557: a row spans ``price_per_row`` ticks. Every expectation below is
+# transcribed from that step's decisions DQ1 to DQ3 and not from any
+# implementation, and the quantum-4 numbers are stated here rather than computed.
+Q = 4
+Q_MID_TICK = 24_000
+Q_ROW_COUNT = 1024
+#: ``mid_tick // Q - row_count // 2`` back in ticks: (6000 - 512) * 4. DQ3.
+Q_BASE_TICK = 21_952
+#: The band is a count of ROWS, so it spans Q times as many ticks: [21952, 26048).
+Q_BAND_TICKS = Q_ROW_COUNT * Q
+
+
+def test_price_per_row_travels_at_offset_8():
+    from booksmart.heatmap.column import HEADER_SIZE, decode_column, decode_header, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=Q_MID_TICK,
+        levels=[(0, Q_MID_TICK, 700)],
+        scale_ref=GOLDEN_SCALE_REF,
+        price_per_row=Q,
+    )
+
+    # DQ1 spends the u32 at offset 8 as two u16, so the header does not grow and
+    # no version bump is needed. Read at the frame table's offsets, not through
+    # the decoder, so a matching pair of offset mistakes cannot hide.
+    assert HEADER_SIZE == 40
+    assert struct.unpack_from("<H", frame, 8)[0] == Q
+    assert struct.unpack_from("<H", frame, 10)[0] == 0, "bytes 10-11 stay reserved"
+    assert decode_header(frame).price_per_row == Q
+    assert decode_column(frame).price_per_row == Q
+
+
+def test_the_live_path_never_writes_a_zero_quantum():
+    """Zero at offset 8 is the pre-D557 one-tick-per-row reading (DQ1)."""
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=GOLDEN_MID_TICK,
+        levels=GOLDEN_LEVELS,
+        scale_ref=GOLDEN_SCALE_REF,
+    )
+
+    # A shipped producer that wrote zero would be indistinguishable from one that
+    # has not shipped, which is the whole of what the field discriminates.
+    assert struct.unpack_from("<H", frame, 8)[0] == 1
+    assert decode_column(frame).price_per_row == 1
+
+
+def test_a_header_only_frame_carries_the_quantum():
+    """A-D10's frame is not exempt: DQ4 clears the client ring on a change."""
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=None,
+        levels=[(0, Q_MID_TICK, 700)],
+        scale_ref=GOLDEN_SCALE_REF,
+        price_per_row=Q,
+    )
+
+    # A no-mid bucket emitting 0 while live frames emit 4 would clear the ring on
+    # every quiet bucket, discarding history nothing was wrong with.
+    assert len(frame) == 40
+    assert struct.unpack_from("<H", frame, 8)[0] == Q
+    assert decode_column(frame).price_per_row == Q
+
+
+def test_base_tick_snaps_to_the_row_grid():
+    from booksmart.heatmap.column import encode_column
+
+    def base_of(mid_tick: int) -> int:
+        frame = encode_column(
+            epoch_ms=GOLDEN_EPOCH_MS,
+            mid_tick=mid_tick,
+            levels=[],
+            scale_ref=GOLDEN_SCALE_REF,
+            price_per_row=Q,
+        )
+        assert struct.unpack_from("<i", frame, 28)[0] == mid_tick, "the mid stays exact"
+        return struct.unpack_from("<i", frame, 20)[0]
+
+    assert base_of(Q_MID_TICK) == Q_BASE_TICK
+    assert Q_BASE_TICK % Q == 0
+
+    # DQ3's property, and the reason it is mandatory rather than tidy: three
+    # client sites divide a difference of two base ticks by the quantum and use
+    # the result as an array index, so every such difference must be exact.
+    assert base_of(Q_MID_TICK + 1) == Q_BASE_TICK
+    assert base_of(Q_MID_TICK + 3) == Q_BASE_TICK
+    assert base_of(Q_MID_TICK + 4) == Q_BASE_TICK + Q
+    for mid in (Q_MID_TICK + 1, Q_MID_TICK + 3, Q_MID_TICK + 4, Q_MID_TICK - 7):
+        assert (base_of(mid) - Q_BASE_TICK) % Q == 0
+
+
+def test_ticks_inside_one_row_collapse_at_max():
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    # Row 512 of this frame is ticks 24000 to 24003 inclusive.
+    row_origin = Q_BASE_TICK + 512 * Q
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=Q_MID_TICK,
+        levels=[
+            (0, row_origin, 300),
+            (0, row_origin + 2, 900),
+            (0, row_origin + 1, 100),
+            (1, row_origin + 1, 50),
+        ],
+        scale_ref=GOLDEN_SCALE_REF,
+        price_per_row=Q,
+    )
+
+    # DQ2. MAX, not SUM: scale_ref is a p99 over per-tick sizes, so a sum would
+    # multiply row values by roughly four against an unchanged reference and
+    # saturate the map, which is the D555 defect on the one product this is for.
+    assert struct.unpack_from("<H", frame, 32)[0] == 2, "one entry per row per side"
+    column = decode_column(frame)
+    assert column.levels == {(0, row_origin): 900, (1, row_origin): 50}
+    assert column.levels[(0, row_origin)] != 300 + 900 + 100
+    assert struct.unpack_from("<H", frame, 34)[0] == 0, "a collapse is not a drop"
+
+
+def test_the_band_spans_row_count_times_the_quantum():
+    """The band is `row_count` ROWS, which is what the step buys: 4x the reach."""
+    from booksmart.heatmap.column import decode_column, encode_column
+
+    top_row_origin = Q_BASE_TICK + (Q_ROW_COUNT - 1) * Q
+    frame = encode_column(
+        epoch_ms=GOLDEN_EPOCH_MS,
+        mid_tick=Q_MID_TICK,
+        levels=[
+            (0, Q_BASE_TICK - 1, 111),
+            (0, Q_BASE_TICK, 5),
+            (1, Q_BASE_TICK + Q_BAND_TICKS - 1, 222),
+            (1, Q_BASE_TICK + Q_BAND_TICKS, 333),
+        ],
+        scale_ref=GOLDEN_SCALE_REF,
+        price_per_row=Q,
+    )
+
+    # An encoder that kept a tick offset as its row index would admit 1024 TICKS
+    # and drop the top three quarters of the band, silently, at a quarter reach.
+    assert struct.unpack_from("<H", frame, 32)[0] == 2
+    assert struct.unpack_from("<H", frame, 34)[0] == 2
+    column = decode_column(frame)
+    assert column.levels == {(0, Q_BASE_TICK): 5, (1, top_row_origin): 222}
+    assert 111 not in column.levels.values()
+    assert 333 not in column.levels.values()
