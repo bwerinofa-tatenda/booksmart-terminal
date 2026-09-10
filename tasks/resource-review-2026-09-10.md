@@ -8,10 +8,14 @@
 - **DONE:**
   - Resource 1, ui-skills (MCP server and CLI), analysed. Recorded in this file's first commit.
   - Resource 2, the "Voltagent Inspired" DESIGN.md, analysed. Recorded in this file's first commit.
-- **NEXT:** wait for the operator's next resource and add it as a new section below. When the
-  operator says the list is complete, walk the candidate additions table with them, then apply the
-  rows they take in one pass, one commit per row.
+- **NEXT:** resource 3, the last one. The operator described it as a list whose entries link to
+  further resources, but the message carried no link or text, so get that first. Then triage the
+  entries by title and description, deep-read only the ones that fit this stack and workflow, and
+  add a section below as each is read. After resource 3, walk the candidate additions table with
+  the operator and apply the rows they take in one pass, one commit per row.
 - **DECIDED:**
+  - The operator said on 2026-09-10 that resource 3 is the last, so the list closes after it, and
+    asked for a token-efficient approach because it may be long.
   - Operator ruling 2026-09-10: every resource is reviewed first, and all additions are made
     **once, at the end**. Nothing is copied, installed, or edited before then. The ui-skills copy
     recommended in resource 1 is on hold under this ruling. Register entry in
