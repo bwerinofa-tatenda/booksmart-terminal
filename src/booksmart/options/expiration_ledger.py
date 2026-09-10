@@ -13,6 +13,7 @@ from both the output and the arithmetic.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -90,6 +91,16 @@ def extract_option_root(symbol: str) -> str | None:
     if gc:
         return gc.group(1)
     return None
+
+
+def ledger_payload(ledger: ExpirationLedger) -> dict:
+    """Return the ledger in the shape the JSONB column takes.
+
+    The write path is ``json.dumps(obj, default=str)``, which swallows a
+    dataclass and stores its repr as a JSON string with no error, so every
+    writer goes through here rather than through the dataclass.
+    """
+    return dataclasses.asdict(ledger)
 
 
 def _as_date(value: date | datetime) -> date:
