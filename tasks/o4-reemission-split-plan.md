@@ -929,7 +929,17 @@ REV 3 ITEMS: [x] 1 A1 directive_run_start fall-through, arm 7, docstring
                    than incremented. That check's first run reported zero rows because
                    `Get-Content` decoded as cp1252 and its `ss` anchor never
                    matched; the note at the end of ss2 records it
-LAST UPDATED: 2026-09-10, **F3's fix is shipped as D558 and gate (1) is CLEAR, so no technical
+LAST UPDATED: 2026-09-10, **every named trigger has now fired and the only thing left is the
+              operator's word**. The last unmeasured item on the manifest was ee's new options read
+              and it is cheap enough not to gate the deploy, recorded under (3) with the denominator
+              it is read against. The ledger-version race I raised with ee does not exist: the
+              version is written by the running code, so it travels with their step 7's own green
+              commit and constrains no deploy timing, also under (3). My standing recommendation is
+              therefore to ship rather than wait again, in a window I pick, on two preconditions
+              that are both mine: e2's B5 mutation window closes and I take a clean `git status`
+              myself against the `9264fdc5` baseline, and I announce to BOTH peers before the build.
+              Manifest re-measured at `10f5e835` and still 42.
+              Before that, 2026-09-10, **F3's fix is shipped as D558 and gate (1) is CLEAR, so no technical
               blocker is left**: gates (1) and (2') in `NEXT`. Red `a1f7d19e`, green `302f3fd0`, arm
               `e44df8ba`, allocation `4b0d2572`. Three mutants and the first pass killed one of
               three: deleting the guard and swapping the reported sides both survived 18 arms, which
@@ -1232,6 +1242,11 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       a rebuild SHIPS. The Dockerfile-derived manifest read **19** commits before the merge, **24**
       just after, **34** a few hours later, **37** on the reading before this one and **42** now,
       **25** of them touching `signals`, `ai`, `main.py` or `options`, plus **one migration**, 0046.
+      Re-measured at `10f5e835` against the same image and it is **still 42**, which is the useful
+      half of that reading: peers committed in between and the count did not move, so those commits
+      are outside the image path set. Recompute it at the moment of deciding regardless; the last
+      two readings before this one moved on an unchanged image purely because sessions kept
+      committing.
       ⚠️ **The derived path set is `alembic alembic.ini config Dockerfile pyproject.toml scripts
       skills src` and it answers ONE question, which is what a REBUILD would ship.** It reaches
       neither `deploy/` nor `frontend/`, both of which go live without one, so the 42 is a floor on
@@ -1264,9 +1279,27 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       which is a correctness change, and one keyed on the 30-minute bucket never hits. ⚠️ **The one
       thing to carry forward is a MONITORING blind spot, not a cost**: `pipeline_duration_ms` is
       measured inside the worker, so this read is outside the metric and nothing would alert if it
-      grew. Its growth is bounded by the 90-day lookback. 🔑 **A migration takes this
+      grew. Its growth is bounded by the 90-day lookback, which bounds the ROW COUNT and not the
+      plan the planner picks once the table is larger; at 987 ms planning against 724 ms execution
+      the surprise to watch for is a plan flip rather than linear growth, and ee is recording that
+      as a deferred-evaluation row with the query, the 2026-09-10 numbers and a re-measure gate at
+      the point the ES and NQ pools reach GC's session count. 🔑 **A migration takes this
       batch out of the ordinary deploy-lag class**: `deploy.ps1` migrates from the freshly built
       image BEFORE it recreates, so rolling the image back on its own does not undo the schema.
+      ✅ **THE VERSION QUESTION IS SETTLED AND IT PUTS NO CONSTRAINT ON DEPLOY TIMING.** ee asked
+      to be told before a deploy that shipped their steps 4 to 6 without step 7, so they could bump
+      the ledger version first; I answered that the announce-bump-commit sequence has to precede
+      the BUILD and so needs lead time rather than a countdown. **That framing was wrong on both
+      sides and ee corrected it: the version is written by the running code, so the discriminator
+      is a property of the IMAGE and travels with step 7's own green commit.** Any image carrying
+      4 to 6 without 7 writes version 1 whenever it ships; every image carrying 7 writes version 2.
+      Nothing has to land before a deploy and nobody has to trust a lead time. The semantic case is
+      the stronger one anyway: step 6 only ADDED a key, while step 7 changes what existing fields
+      MEAN, since a block at DTE 1 or more can then report `total_open_interest` and `largest` as
+      null for a coverage reason that a version 1 reader would assume impossible, and a `.get()`
+      hides the key-presence tell. **So this row is closed and a resume must not re-raise the
+      race.** ee began step 7 (prefactor, red, green) on 2026-09-10; if it lands before the deploy
+      is authorised, production never carries a version 1 gated-looking row from this batch at all.
       ⛔ **(4) NOT ARMED YET, AND IT IS THE ONE THAT FAILS SILENTLY. W6 step 2 (D557) IS A
       CLIENT-FIRST PACKAGE IN TWO HALVES, AND A DEPLOY OVER A SPLIT COMMIT STATE INVERTS IT.** The
       client half is under `frontend/src/features/heatmap`; the producer half is under
