@@ -8,14 +8,14 @@ migration, nothing deployed.
 
 ## STATUS block
 
-**STATUS**: the client half is complete and mutated. Section A and steps B1 to
-B5 are committed, so the sites are threaded and the arms are now proved
-load-bearing rather than merely green: 22 mutants, 16 killed by the eight B3
-arms, and the six survivors closed by six new arms committed in B5. It is still
-inert by design: the producer packs a literal zero and the client reads zero as
-one, so every frame decodes exactly as it did before and GC, ES and NQ all
-render unchanged. What is missing is the producer side, C1 to C4. Nothing is
-deployed and nothing in this document has been deployed.
+**STATUS**: the client half is complete and mutated, and the producer's CODEC is
+done. Section A, B1 to B5, C1, C1b and C2 are committed. The stored format now
+carries the quantum at offset 8, and it is still inert on every product: no
+`ProductSpec` field feeds it yet, so both `encode_column` call sites take the
+default 1, the client reads 1 as 1, and GC, ES and NQ render exactly as before.
+What is missing is C3, the threading that makes NQ ask for 4, and C4, the
+mutation pass. Nothing is deployed and nothing in this document has been
+deployed.
 
 **LAST UPDATED**: 2026-09-10.
 
@@ -171,23 +171,88 @@ deployed and nothing in this document has been deployed.
   number, DQ2 as MAX with an explicit assertion that the row is not the SUM, and
   the band spanning `row_count` ROWS, which is the arm an encoder that kept a
   tick offset as its row index fails and is the reach the whole step buys.
+- **C1b, the red, `f6941e54`.** One file, 22 insertions, one arm. C1 pinned the
+  ENCODER never writing a zero and left the DECODER's reading of one unpinned,
+  which is behaviour rather than plumbing, so it went in as its own red instead
+  of riding into the green. Verified red for the stated reason: `AttributeError`,
+  `DecodedHeader` has no attribute `price_per_row`. The arm builds its legacy
+  frame by zeroing bytes 8 and 9 of a freshly encoded one rather than by reading
+  the golden fixture, because C2 regenerates that fixture with a 1 there and it
+  stops being a legacy frame; and it asserts the decoded levels equal the same
+  frame read normally, which is what says the legacy path is the IDENTITY rather
+  than merely non-empty. Read as a bare zero the failure is not an off-by-one:
+  a row index multiplies out to nothing and every level in the stored archive
+  decodes onto `base_tick`.
+- **C2, the green, `ff1ae65c`.** 5 files, 49 insertions, 19 deletions.
+  `_HEADER` is `<4sBBHHHQiHHiHHBBH`, still **40 bytes**, so no version bump and
+  no migration. All seven new arms pass and the eleven pre-existing ones in the
+  file still do. Gates: `tests/heatmap` **162 passed**; the whole Python suite
+  **7957 passed, 1 skipped, 26 deselected** in 208.95 s at exit 0;
+  `python -m ruff check --no-cache src scripts tests` `All checks passed!` at
+  exit 0; `npx tsc -b` exit 0; `npx vitest run src/features/heatmap` **33 files
+  and 407 tests** passed. Four things worth carrying forward.
+  - 🔑 **The fixtures moved by exactly ONE byte, byte 8, and that was measured
+    rather than assumed.** Success criterion 2 predicted bytes 8-11; bytes 9,
+    10 and 11 were zero before and are zero after, because the u16 quantum's
+    high byte and the surviving u16 `reserved0` are both zero. **`base_tick` is
+    untouched in both frames, which is the evidence that DQ3's snapping is the
+    IDENTITY at quantum 1** and not merely believed to be. The regenerator
+    refused to write unless the diff was confined to 8-11, so a moved
+    `base_tick` would have failed closed instead of being committed as fallout.
+  - **The comment budget refused the first attempt at 51%, 22 of 43 added
+    lines, and the fix was the rule rather than the pragma.** Two comments
+    carried the *consequence* as well as the why, and both consequences are
+    already in the record: DQ1's is in `f6941e54`'s message, DQ2's is in DQ2
+    below. Cutting them to the non-derivable why alone took the change to 20 of
+    41. No `# budget:` line was written, because none was earned.
+  - **`decode_column`'s re-keying is a lossy contract now and says so.** A
+    level's key is the absolute tick of its ROW's low edge, so above quantum 1
+    the row covers `[tick, tick + price_per_row)` and the tick a contributing
+    order sat on is not recoverable. Safe because every `decode_column` and
+    `decode_header` call site in the repo is under `tests/`.
+  - **The header-only frame carries the quantum too**, and A-D10 does not
+    exempt it: a no-mid bucket packing 0 while live frames pack 4 would trip
+    DQ4 and clear the client ring on every quiet bucket.
 
-**NEXT**: the single next step is **C2**, the green for the red now committed at
-`294d13fc`. In `src/booksmart/heatmap/column.py`: add a `price_per_row: int = 1`
-keyword to `encode_column`, change `_HEADER` from `<4sBBHIQiHHiHHBBH` to
-`<4sBBHHHQiHHiHHBBH` per DQ1, pack the quantum at offset 8 on BOTH the
-header-only and the full path, snap `base_tick` per DQ3, aggregate per DQ2, and
-carry the field through `DecodedHeader`, `DecodedColumn` and both decoders. Then
-C3 threads `ProductSpec.heatmap_price_per_row` (1 on GC and ES, 4 on NQ) from
-`base.py:674` through `sampler.py:190` and `:496`, moves `sampler.py:377`'s copy
-of the base formula, and sets `band_ticks` per DQ6 at `main.py:2025` and
-`repository.py:179`. C4 is the mutation pass. Red before green on each.
+**NEXT**: the single next step is **C3**, the threading that makes NQ ask for 4,
+and it is a RED first: no arm yet says a product's quantum reaches the emitted
+frame, which is the whole claim of C3. Seven sites, and the third is not in §C:
+
+1. `products/base.py:674` gains `heatmap_price_per_row: int = 1` beside
+   `heatmap_band_rows`. The default is what keeps GC and ES at one tick without
+   either file being touched.
+2. `products/nq.py:135` sets it to 4, beside that file's `heatmap_band_rows`.
+   That one line is D1 and it is the step's only behaviour change on a product.
+3. ⚠️ **`main.py:2086` is the third site and §C does not name it.** It is
+   `ColumnSampler(...)`'s constructor, taking `row_count=product_spec.
+   heatmap_band_rows`, so it is where the value ENTERS the sampler and no
+   `encode_column` change can substitute for it. Measured 2026-09-10; the
+   `encode_column` grep does not return it, which is why §C missed it.
+4. `sampler.py` accepts and stores the quantum, then passes it at the two
+   `encode_column` calls, `:190` and `:496`.
+5. ⚠️ **`sampler.py:377-382` is A-D11's `scale_ref` window and carries its own
+   copy of the band formula in TICK space**: `base = mid_tick - self._row_count
+   // 2`, then `base <= tick < base + self._row_count`. Both bounds move to
+   `base_row * ppr` and `base + self._row_count * ppr`. **Change the BOUNDS and
+   not the population**: `keyed` is keyed by tick and the p99 stays a p99 over
+   PER-TICK sizes, because that is exactly the premise DQ2's MAX rests on. A
+   per-row pre-aggregation here would quietly invalidate DQ2.
+6. `repository.py:179` and `main.py:2025` set `band_ticks` per DQ6, to
+   `spec.heatmap_band_rows * spec.heatmap_price_per_row` and
+   `header.row_count * header.price_per_row`. No migration: the column is
+   already `Integer` (`core/models.py:566`).
+7. Then **C4**, the mutation pass. The control arm that carries the whole claim:
+   a product left at the `ProductSpec` default still emits quantum 1 with an
+   unsnapped-equivalent base, which is what says the quantum is PER PRODUCT
+   rather than global.
+
 ⚠️ **`reserved1` at byte 37 is NOT free**: it carries `diverged_fraction`
 (`column.py`).
 
-⚠️ **THREE THINGS C2 TOUCHES THAT §C DOES NOT NAME.** All three were found while
-writing C1 and none is optional, so they are recorded here rather than
-rediscovered.
+⚠️ **WHAT C2 TOUCHED THAT §C DID NOT NAME: three predicted, one not.** Items 1
+to 3 were found while writing C1 and written here BEFORE the green, so the
+fallout is legible as predicted rather than as breakage. Item 4 was not
+predicted and is recorded as missed.
 
 1. **Both golden fixtures change, and the frontend reads the same two files.**
    Success criterion 2 already says a quantum-1 frame differs at bytes 8-11, so
@@ -209,16 +274,48 @@ rediscovered.
    which is exact at quantum 1 and wrong above it. The keys have no production
    consumer to break: every `decode_column` and `decode_header` call site in the
    repo is under `tests/`, measured by `Grep` over `**/*.py` on 2026-09-10.
+4. ⚠️ **NOT PREDICTED, and it is the same defect I had already reasoned about in
+   the other language.** Setting `pricePerRow: 1` on `GOLDEN_SPEC` broke the
+   client's own legacy-zero arm at `bkh2.test.ts:230`, because that arm built its
+   frame from `packFrame(GOLDEN_SPEC)` and relied on `spec.pricePerRow ?? 0` to
+   supply the zero. Once the spec states 1, the arm asserts a legacy reading on
+   a frame that is not legacy, and it failed on `expected [1,0,0,0] to equal
+   [0,0,0,0]` after every Python gate was already green. The fix is one word:
+   `packFrame({ ...GOLDEN_SPEC, pricePerRow: 0 })`, so the zero is STATED and
+   cannot be moved by a default again.
+   🔑 **The lesson is not "check the frontend too".** C1b's own commit message
+   says a legacy frame must be built by zeroing the bytes rather than by reading
+   the golden fixture, *because the green regenerates that fixture*. That is
+   exactly this defect, written down an hour earlier, and it was not carried
+   across the language boundary. **A reason recorded for a Python arm applies to
+   the TypeScript arm that pins the same byte**, and the two-codec cross-check
+   this file keeps praising is what caught it, one gate later than it should
+   have been caught.
 
 ⚠️ **Client-first is mandatory and inverting it FAILS SILENTLY**, which is why
 this is the ordering clause and not a preference: a producer packing 4 to a
 client that reads the field as a row count draws a plausible wrong band with no
 error anywhere. The client half is committed and inert, so a producer packing 4
 is safe from this moment on and not before. DQ5, P28 and P29 say it again.
-Announce to the peer session before the producer commit; that is their gate 4.
-Read the ten engine-seam arms first at
-`git show f4cb8082:frontend/src/features/heatmap/engine/engineQuantum.test.ts`,
-which is the stable citation.
+✅ **The ordering is SATISFIED and it is satisfied in git, not by anyone's
+acknowledgement**: the client half is committed at `155e9de8` through
+`f4cb8082` and the producer's codec at `ff1ae65c`, in that order. ~~Announce to
+the peer session before the producer commit; that is their gate 4.~~ **That
+attribution was wrong.** `booksmart-terminal-bf` was told, and replied that it
+runs no heatmap work, holds no gate 4, and owns neither the uncommitted
+`frontend/src/types/events.ts` edit nor the root scratch files. Three other
+peers are live and none was identified as the owner. Nothing is blocked by it,
+because the hazard the clause guards is a DEPLOYED old client against a new
+producer, and nothing is deployed.
+✅ **The ten engine-seam arms are read**, at the working-tree copy, confirmed
+identical to the stable citation by hash: `git rev-parse
+f4cb8082:frontend/src/features/heatmap/engine/engineQuantum.test.ts` and
+`git hash-object` on the working copy both answer
+`998ab13482c090f34a385eaf4d16d3f69eaf5d13`. What they pin that C4 must not
+duplicate: `columnAt` derives `BASE_ROW`/`BASE_TICK` by DQ3's own formula and
+every arm passes a quantum-multiple base, so the client arms CONSUME the
+producer's snapping and `test_base_tick_snaps_to_the_row_grid` is what makes
+them describe reality. The property is pinned on both sides of the seam.
 
 **DECIDED**: DQ1 through DQ7 below. A resume does not re-argue them.
 
