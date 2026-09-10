@@ -960,8 +960,11 @@ LAST UPDATED: 2026-09-10, **every named trigger has now fired and the only thing
               Before that, 2026-09-10, **F1 is fixed and the gates were measuring a disabled check**: gate (2'')
               in `NEXT`, fixed at `a43df71c`. F1 held on its own terms, and verifying it rather than
               accepting it found the larger fact underneath: `H4_RISK_UNDER_MIN_T1` reads 0 of
-              19,118 because `min_t1_ticks` reaches the emission inputs as 0 in the running image,
-              and the two commits that carry the real value postdate it. So the gates said the check
+              19,118 because the floor predicate is ABSENT from the running image, both the
+              `min_t1_ticks` field on the emission inputs and the reason code itself, and the two
+              commits that carry it postdate the image. (This line said the field reaches the
+              inputs as 0 until the `bf` session refuted it; corrected in the (3) block, where the
+              re-measurement is recorded.) So the gates said the check
               cannot fire, not that the geometry is sound. Gate 0 now reads the gates map, which
               caught 3 masked failures immediately. The deploy forecast falls out of it: about 19%
               of GC emissions should stop, which is the fix landing rather than a regression. One
@@ -1207,14 +1210,32 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       `booksmart_data.signals` and computes risk off `payload->>'entry_price'` and `stop_loss`, and
       the shape it looks for is the shape H4 removes, so its trigger was unreachable by construction.
       🔑 **Verifying it turned up something the leg did not have, and it is bigger than F1: THE ZERO
-      IS VACUOUS, BECAUSE THE CHECK IS DISABLED IN THE RUNNING IMAGE.** `H4_RISK_UNDER_MIN_T1` has
-      fired 0 times in **19,118** attempts because `orchestrator.py:2008` passes `min_t1_ticks=0`
-      when `geometry_params is None`, `EmissionParams` defaults it to 0, and `_geometry_fails` says
-      in its own comment at `emission.py:224` that 0 disables the predicate: `risk < 0 * tick` is
-      never true for an abs. The two commits carrying the real value onto the inputs, `a7225054` and
+      IS VACUOUS, BECAUSE THE CHECK IS ABSENT FROM THE RUNNING IMAGE.** `H4_RISK_UNDER_MIN_T1` has
+      fired 0 times in **19,118** attempts. The two commits that carry the floor, `a7225054` and
       `f0f24a5a`, are both **2026-09-10** against an image of **2026-09-07T06:28:59Z**. **So every
       figure these gates produce today says the gate cannot fire, which is a different claim from
       the geometry being sound, and the two read identically in the output.**
+      ⚠️ **THIS PARAGRAPH NAMED THE WRONG MECHANISM UNTIL 2026-09-10 AND THE CORRECTION MATTERS FOR
+      THE DEPLOY, SO IT IS KEPT VISIBLE RATHER THAN OVERWRITTEN.** It said the zero was caused by
+      `orchestrator.py:2008` passing `min_t1_ticks=0` when `geometry_params is None`, with
+      `EmissionParams` defaulting it to 0 and `_geometry_fails` treating 0 as disabling, since
+      `risk < 0 * tick` is never true for an abs. That describes a predicate that EXISTS and is
+      being fed a neutralising value. **The image has no such predicate.** Raised by the `bf`
+      session and re-measured here from PowerShell inside `booksmart-booksmart-1`:
+      `grep -rl --include=*.py min_t1_ticks /app/src` returns `main.py`, `signals/geometry.py`,
+      `signals/construction.py` and `research/episode_outcomes.py` and **NOT**
+      `signals/emission.py`; `H4_RISK_UNDER_MIN_T1` returns **nothing at all**; and the control
+      `H4_GEOMETRY` does return `signals/emission.py`, so the grep reaches the file and the absence
+      is real rather than a failed search. `git log -S` agrees from the other side:
+      `H4_RISK_UNDER_MIN_T1` enters `src` only at `f0f24a5a`, and `min_t1_ticks` enters
+      `signals/emission.py` only at `a7225054` and `f0f24a5a`. **Nothing passes a 0, because no
+      field exists to receive one.**
+      🔑 **What that changes, and it is a change of RISK CLASS rather than of conclusion: the deploy
+      is the floor's FIRST EXECUTION, not a repair to one zeroed call site.** The 0-of-19,118 result
+      and the vacuity conclusion both stand untouched. What does not survive is the softer reading
+      the old sentence invited, that the mechanism was already live and merely mis-parameterised.
+      It has never run in production at all, so there is no production history for it and Claim B
+      below is a forecast about a code path with none.
       🔑 **The fix is measured, not argued.** Gate 0 gains a column reading
       `decision_json::jsonb->'gates'->>'H4'` rather than a reason string, because `to_json` never
       serializes `reasons`, so both existing columns can only see an H4 that came **first** in its
@@ -1234,8 +1255,9 @@ NEXT: ⛔ **THE MERGE IS DONE. THE ONLY REMAINING ACTION IS STEP 11b, `.\scripts
       `H4 PASS`. That is a query over rows on disk. **Claim B, inference, NOT measured:** about 19%
       of GC emissions stop when this deploys. B rests on A plus three things A does not establish,
       namely that the forward rate matches a trailing rate over **n=21**, that the deploy is what
-      puts a non-zero `min_t1_ticks` onto the emission inputs, and that nothing else moves the
-      population in the same window. At n=21, 4 successes is roughly 5% to 42% at 95%, so **treat 19%
+      introduces the floor predicate at all (corrected 2026-09-10 from "puts a non-zero
+      `min_t1_ticks` onto the emission inputs", which presumed a predicate the image does not
+      carry), and that nothing else moves the population in the same window. At n=21, 4 successes is roughly 5% to 42% at 95%, so **treat 19%
       as the centre of a wide band and not as a threshold**. Step 12 tests B against the baseline
       above; it does not assume it.
       ⚠️ **(3) SCOPE, and this is the question the operator was actually asked.** The problem is what

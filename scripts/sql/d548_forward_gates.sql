@@ -252,14 +252,20 @@ order by 1;
 --
 -- THE ZERO IS VACUOUS PRE-DEPLOY, and this is the part to read before
 -- treating any figure here as a baseline. H4_RISK_UNDER_MIN_T1 has fired 0
--- times in 19,118 attempts because the check is DISABLED in the running
--- image, not because the geometry is sound. orchestrator.py passes
--- min_t1_ticks=0 when geometry_params is None, emission.EmissionParams
--- defaults it to 0, and emission._geometry_fails says in its own comment that
--- 0 disables the predicate: risk < 0 * tick is never true for an abs. The two
--- commits that carry the real value onto the inputs, a7225054 and f0f24a5a,
--- are both 2026-09-10 against an image of 2026-09-07T06:28:59Z, so they are
--- on the far side of the rebuild. Measured 2026-09-10.
+-- times in 19,118 attempts because the check is ABSENT from the running
+-- image, not because the geometry is sound. The two commits that carry the
+-- floor, a7225054 and f0f24a5a, are both 2026-09-10 against an image of
+-- 2026-09-07T06:28:59Z, so they are on the far side of the rebuild.
+--
+-- This comment said DISABLED and blamed a zeroed min_t1_ticks until the bf
+-- session refuted it on 2026-09-10. Re-measured inside booksmart-booksmart-1:
+-- min_t1_ticks is in main.py, signals/geometry.py, signals/construction.py
+-- and research/episode_outcomes.py, and NOT in signals/emission.py;
+-- H4_RISK_UNDER_MIN_T1 is in no file; the control H4_GEOMETRY does resolve
+-- signals/emission.py, so the search reaches the file. Nothing passes a 0,
+-- because no field exists to receive one. The conclusion is unchanged and the
+-- risk class is not: the deploy is this floor's first execution rather than a
+-- repair to a live but neutralised check. Measured 2026-09-10.
 --
 -- So the pre-deploy run of this file establishes that the gate cannot fire,
 -- which is a different claim from the band being empty, and the two read
