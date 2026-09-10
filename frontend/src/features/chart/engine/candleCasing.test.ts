@@ -181,6 +181,27 @@ const BARS: MinuteBar[] = [
   bar(T0 + 3 * TF, 101, 105, 100, 104),
 ];
 
+/**
+ * A dense view, where the slot pitch falls under 3 px. That is the regime the
+ * phase review measured pass 3 failing in: the outline rect is `bw + 1` wide and
+ * the stroke paints half a line width outside it either side, so the painted band
+ * spans `bw + 2` while the slot it sits in is narrower, and because every outline
+ * is drawn AFTER every fill it lands in the neighbour's ink rather than its own
+ * bar's margin. Review measurement on a 1110 px plot: pitch 1.25 at the 1M
+ * timeframe's own opening view, 58.2% of candle ink surviving, and 12.8% at the
+ * seven-day fit-all.
+ *
+ * 400 bars over this 526 px plot is a pitch near 1.24, so it reproduces the 1M
+ * case rather than an invented extreme. Every body is deliberately the SAME rect,
+ * open and close swapped so both colours appear: that fixes the vertical overlap
+ * and leaves the arm reading the x axis, which is where the defect is.
+ */
+const DENSE: MinuteBar[] = Array.from({ length: 400 }, (_, i) =>
+  i % 2 === 0
+    ? bar(T0 + i * TF, 100, 102, 99, 101)
+    : bar(T0 + i * TF, 101, 102, 99, 100),
+);
+
 let live: ChartEngine | null = null;
 
 afterEach(() => {
@@ -192,8 +213,8 @@ afterEach(() => {
   }
 });
 
-/** Draw the four bars as candles and return what the context recorded. */
-function drawCandles(): DrawCall[] {
+/** Draw `bars` as candles and return what the context recorded. */
+function drawCandles(bars: MinuteBar[] = BARS): DrawCall[] {
   document.documentElement.style.setProperty('--bg0', BG);
   document.documentElement.style.setProperty('--bull', BULL);
   document.documentElement.style.setProperty('--bear', BEAR);
@@ -215,7 +236,7 @@ function drawCandles(): DrawCall[] {
   live = engine;
   engine.setSeeded(true);
   engine.setChartType('candles');
-  engine.setBars(BARS);
+  engine.setBars(bars);
   engine.draw();
   return rec.calls;
 }
@@ -286,5 +307,62 @@ describe('candle casing (D555 option A)', () => {
       );
       expect(cased, `wick ${i} at x=${seg.x0} is not cased`).toBe(true);
     });
+  });
+
+  it('paints no ground casing into a neighbouring body at dense pitch', () => {
+    const calls = drawCandles(DENSE);
+    const bodies = calls.filter(
+      (c) => c.op === 'fillRect' && (c.style === BULL || c.style === BEAR),
+    );
+    expect(bodies).toHaveLength(DENSE.length);
+
+    // Fixture check, and it has to be measured off what was DRAWN rather than
+    // recomputed here: the arm only says anything in the regime where the painted
+    // casing is wider than the slot, so if the view math ever moves the pitch back
+    // over 3 px this fails as a fixture fault instead of passing vacuously.
+    const first = bodies[0].rect;
+    const second = bodies[1].rect;
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    if (!first || !second) return;
+    const pitch = second.x - first.x;
+    expect(pitch).toBeGreaterThan(0);
+    expect(pitch).toBeLessThan(3);
+
+    // No assertion that outlines EXIST here, deliberately. Arm 1 pins the casing at
+    // a pitch where it fits; this arm pins that ground ink never lands in another
+    // bar's body, and drawing no casing at all satisfies that. Where the device
+    // cannot work, not running it is the correct outcome and not a regression.
+    const outlines = calls.filter((c) => c.op === 'strokeRect' && c.style === BG);
+    let bleeds = 0;
+    let firstBleed = '';
+    for (const o of outlines) {
+      const s = o.rect;
+      if (!s) continue;
+      // The stroke is centred on the rect path, so it paints half a line width
+      // outside it on every side. That half is the whole of the defect: at this
+      // pitch the rect alone clears the neighbour and the painted band does not.
+      const pad = o.lineWidth / 2;
+      const own = s.x + s.w / 2;
+      for (const body of bodies) {
+        const r = body.rect;
+        if (!r) continue;
+        if (Math.abs(r.x + r.w / 2 - own) < 1e-6) continue;
+        const hit =
+          s.x - pad < r.x + r.w
+          && s.x + s.w + pad > r.x
+          && s.y - pad < r.y + r.h
+          && s.y + s.h + pad > r.y;
+        if (!hit) continue;
+        bleeds += 1;
+        if (!firstBleed) {
+          firstBleed = `outline x=${s.x.toFixed(3)} w=${s.w.toFixed(3)} lineWidth=${o.lineWidth} over body x=${r.x.toFixed(3)} w=${r.w.toFixed(3)}`;
+        }
+      }
+    }
+    expect(
+      bleeds,
+      `${bleeds} ground casings land in a foreign candle body at ${pitch.toFixed(3)} px pitch; first ${firstBleed}`,
+    ).toBe(0);
   });
 });
