@@ -58,7 +58,7 @@ The tiers are mechanical, in `.vale.ini` sections. Change that file and this tab
 | **B. Under the contract** | `docs/trader-manual/chapters/**`, `docs/risk-manual/**` | Word list, text formatting, headings, lists, global audience, the 26-word sentence ceiling, prescriptive wording, timeless documentation. The contract wins any conflict |
 | **C. Words and formatting only** | Everything else in `docs/**`, plus `tasks/**`, `AGENTS.md`, `.claude/agents/**` | Word list, Latin abbreviations, sentence-case headings, dashes, Oxford comma. Timeless, first person and "will" are **off**: these are dated records in an internal voice, so those rules are wrong here rather than merely noisy |
 | **D. Volume gated, prose on convention** | `src/**/*.py` docstrings and comments | Google's [API reference code comments](https://developers.google.com/style/api-reference-comments) page is the prose convention and is still unlinted; turning Vale itself on source comments waits until tiers A to C are quiet. **What IS enforced as of 2026-08-26 is volume, not wording**: a comment block caps at 3 consecutive lines, a docstring at 15, and a diff's comment share at 50% once it adds more than 10 comment lines. Only a line of code ends a block, so blank lines buy nothing. Gate is `scripts/comment_budget.py` from `scripts/hooks/pre-commit`, scoring added lines only. Rule and calibration in `AGENTS.md`; thresholds in **D429** |
-| **E. Not governed** | `skills/**`, `telegram/formatters.py`, `docs/trader-manual/sources/**`, `docs/archive/**`, `docs/*-{codex,phase,fable}*.md`, `graphify-out/**`, `signal_lab/**` | Prompt text has its own emphatic register and is a live bind mount, so an edit there is a deploy. Sources are third-party. Archives are superseded by definition. **A report an agent returned is evidence held at a pinned revision, and editing one to satisfy a prose rule corrupts the artifact**, because the file's whole value is that it is what the tool returned |
+| **E. Not governed** | `skills/**`, `telegram/formatters.py`, `docs/trader-manual/sources/**`, `docs/archive/**`, `{docs,tasks}/*-{codex,phase,fable,opus}*.md` **except** `{docs,tasks}/*brief*.md`, which is governed because a brief is mine whoever it names, `graphify-out/**`, `signal_lab/**` | Prompt text has its own emphatic register and is a live bind mount, so an edit there is a deploy. Sources are third-party. Archives are superseded by definition. **A report an agent returned is evidence held at a pinned revision, and editing one to satisfy a prose rule corrupts the artifact**, because the file's whole value is that it is what the tool returned |
 
 ### Tier E and agent reports: the boundary is authorship
 
@@ -104,6 +104,64 @@ So the `fable` arm does match, both agent legs are exempt, and the adjudication 
 still linted. The five alerts on the third are two `BookSmart.EnDash`, two `Google.EmDash` and one
 `Google.Latin`, which is the whole of the bad line being caught rather than a partial match. Probes
 deleted after measuring.
+
+⚠️ **Widened again 2026-09-10, to `{docs,tasks}/*-{codex,phase,fable,opus}*.md`, on two holes that
+are the same shape as both widenings before them: an arm the glob never named, and a directory the
+glob never reached.** Neither was subtle once probed, and the reason both survived two prior
+verifications is that every probe so far had been written to `docs/` under a name the glob already
+matched.
+
+- **`opus` was missing.** Roughly half the council legs here run on Opus, and every one of them was
+  governed while its Codex twin sitting beside it was not: `cob-followups-council-{codex,opus}`,
+  `standaside-f1-gate-{fable,opus}`, `deploy-batch-review-2026-09-01-{codex,opus}`,
+  `d548-council-opus-2026-09-10`. The exemption's own justification covers a report whoever wrote it,
+  so exempting one leg of a two-leg council and linting the other is the rule contradicting itself
+  once per council.
+- **`tasks/` was unreachable.** Reports land there as well as under `docs/`, and the glob named only
+  `docs/`. `tasks/mech-calendar-plan-review-2-opus-2026-09-08.md` is a review an agent returned and
+  was linted as though I had written it.
+
+**And one thing that looked like a third hole and is not, recorded so nobody "fixes" it: Vale's `*`
+CROSSES a path separator.** `docs/signal-review/2026-09-05/council-codex.md` was already exempt under
+the single-star glob. A probe at that path returned 0 alerts *before* this change. No `**` is needed
+and adding one would widen nothing.
+
+| probe | alerts before | alerts after | governed after? |
+|---|---|---|---|
+| `docs/probe-alpha-opus-2026-09-10.md` | 4 | 0 | no, exempt |
+| `tasks/probe-beta-codex-2026-09-10.md` | 4 | 0 | no, exempt |
+| `docs/signal-review/2026-09-05/probe-gamma-codex.md` | 0 | 0 | no, already exempt |
+| `tasks/probe-delta-review-brief-fable.md` | 4 | 4 | yes, a brief is mine |
+| `tasks/probe-epsilon-2026-09-10.md` | 4 | 4 | yes, plain tier C |
+
+🔑 **The `brief` arm is a deliberate take-back of the widening, and it is where the authorship rule
+INVERTS.** A model token in a filename is the proxy this whole tier runs on, and on a brief the proxy
+points at the wrong person: I wrote `tasks/o4-rev3-review-brief-fable.md` *for* a Fable leg to read,
+so the token names the reader. Without `[{docs,tasks}/*brief*.md]` re-enabling the styles, this
+widening would have silently stopped governing every brief in the repo, which is the exact
+filename-over-authorship defect the section exists to correct. A later section wins in Vale, measured,
+and that is cheaper than a negation inside the glob.
+
+⚠️ **A 0 from Vale on a real file is ambiguous and nearly fooled this check.** The real
+`tasks/o4-rev3-review-brief-fable.md` returned 0 alerts after the change, which reads as "wrongly
+exempt" and is actually "clean": the file contains zero en dashes. The discriminator is to write the
+SAME content to two names and compare, which is the one-variable form of the probe:
+`tasks/probe-eta-review-brief-fable.md` returned **4** and `tasks/probe-theta-review-fable.md`
+returned **0**. Same bytes, opposite verdicts, so the arms are doing the work and the real file was
+simply clean. Reading the real file's 0 as a verdict on the glob would have recorded a passing check
+on an arm that had never been exercised, one level deeper than the 2026-08-27 failure above.
+
+⛔ **Residual gap, named rather than papered over: an agent report whose FILENAME carries no model
+token is still governed.** `tasks/mech-calendar-step3-review-2026-09-10.md` is a review a leg
+returned and it returns 4 alerts, because the glob has nothing to match on. Widening to `*review*`
+would swallow every adjudication and consolidation I write, which is the thing the authorship
+boundary exists to keep governed, so the glob is not the place to fix it. **The fix is a naming
+convention going forward: an agent report carries the model or agent token in its filename**, the way
+`-codex`, `-fable`, `-opus` and `-phase` already do. Existing files are not renamed, because their
+names are cited from plans and decision rows and a rename breaks those citations for a lint
+exemption, which is a bad trade.
+
+Probes deleted after measuring, verified with a recursive listing rather than by trusting the delete.
 
 ⚠️ **Measured 2026-08-21: Vale cannot read five of the nine files in `.claude/agents/`, so tier C's
 coverage of that directory is four ninths in practice.** Vale parses a Markdown file's YAML
