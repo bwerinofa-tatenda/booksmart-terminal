@@ -6,16 +6,24 @@ it as a step change starting 2026-09-04. **The step-change framing does not surv
 window, and that matters, because it points every search at a 09-04 cause that does not exist.**
 
 ```
-STATUS: ROOT CAUSE NARROWED TO ONE LEG. 78% of in-window NQ polls are skipped by a deliberate
-        spot-provenance guard, and the futures leg is measured healthy, so the ATM put-call
-        parity is what fails. Which of its three exits is taken cannot be read off the current
-        logs, because one string reports four causes. Splitting it is the next step.
-LAST UPDATED: 2026-09-10, on measuring the futures leg healthy against a three-instrument control
+STATUS: THE INSTRUMENT IS BUILT, THE CAUSE IS STILL OPEN. The skip reason is now five distinct
+        strings instead of one, committed and pinned at a 7/7 mutation score. Nothing about the
+        thin poll is fixed: what changed is that one NQ poll cycle can now name which leg failed,
+        where before it could not. That cycle needs a DEPLOY, which is not authorized.
+LAST UPDATED: 2026-09-10, on committing the arm that killed the surviving mutant
 OWNER: main session (booksmart-terminal-01). Subject area belongs to ee.
-DONE: nothing but this file. No code changed and none can, so a cold reader is not
-        repeating a committed step by starting from the NEXT command below.
-NEXT: the one command under "Next" at the bottom. Nothing is in flight for this symptom,
-        no agent is running on it, and no other session has been asked to take it.
+DONE: cc8774cc  red: five reason arms plus a control, all failing on "got 0 records"
+      c193589c  green: _compute_f0 returns (f0, reason), _resolve_basis logs it once
+      2a0c5fa3  the arm that killed the surviving futures_fresh mutant
+      Gates: tests/options 601 passed, ruff --no-cache clean, mutation 7 of 7
+      killed against an isolated git archive copy. The full suite was green at
+      c193589c and is re-running for the arm; the figure goes in D559 when it lands.
+      NOT PUSHED at the time of writing, and NOT DEPLOYED.
+BLOCKED: the new log strings live in src/, so they reach production only on a build. Until
+        deploy.ps1 runs, production still logs one string for five causes and the NEXT
+        command below returns the old vocabulary. The deploy is held pending the operator.
+NEXT: the one command under "Next" at the bottom, AFTER a deploy. Nothing is in flight for
+        this symptom, no agent is running on it, and no other session has been asked to take it.
 NOT DEPLOY-BLOCKING: the low days predate the running image of 2026-09-07T06:28:59Z, so a deploy
         neither caused this nor obviously fixes it. Recorded so nobody reads it as a deploy gate.
 ```
@@ -158,31 +166,67 @@ if f0 is None or not futures_fresh:
   ⚠️ **The control is what makes that readable, and it caught a false negative in my own first
   query**: the instrument key is `NQU6`, not `NQ`, and querying `instrument='NQ'` returned zero
   rows. A wrong key and a real absence return the identical empty table.
-- ✅ **So the failing leg is `f0`, the ATM put-call parity** (`_compute_f0`, `:378-416`). It returns
-  `None` when `current_price <= 0`, when `legs` is empty, or when no ATM strike of the nearest
-  0/1-DTE expiry carries BOTH a call and a put with `bid > 0` and `ask > 0` (`:389`). Label:
-  **mechanism**, by elimination against a measured control rather than observed directly.
+- ✅ **So the failing leg is `f0`, the ATM put-call parity** (`_compute_f0`). Label: **mechanism**,
+  by elimination against a measured control rather than observed directly.
+  ⚠️ **It has FOUR exits, not three, and this paragraph said three until the split was
+  implemented.** Reading the function to write the fix is what found the fourth: it returns `None`
+  when `current_price <= 0`, when `legs` is empty, when the freshness filter empties `by_expiry`
+  (every leg one-sided or expired), and when a populated `by_expiry` carries no strike with both a
+  call and a put. The last two look like one cause and diagnose differently: the first says the
+  chain carries no live quote at all, the second says fresh legs arrived and the ATM pairing is
+  what is missing.
 
-⚠️ **Which of those three sub-causes it is CANNOT be read off the current logs**, because
+⚠️ **Which of those sub-causes it is CANNOT be read off the current logs**, because
 `_resolve_basis` collapses all of them plus the futures leg into one `"stale"` string. This is the
 same trap as the scheduler line one level down, and it is what stopped the diagnosis here rather
-than at the cause.
+than at the cause. **Fixed in the repo, see below; still true in production until a deploy.**
 
-## Next: split the skip reason, because nothing else can proceed
+## The skip reason is split: DONE, and it is an instrument rather than a fix
 
-**The next step is a code change, and it is small.** `_resolve_basis` should say WHICH leg failed,
-and `_compute_f0` should distinguish its three exits. Four distinct reasons instead of one string:
-`futures_stale`, `no_current_price`, `no_legs`, `no_two_sided_atm`. The engine's warning at
-`engine.py:184` already interpolates whatever it is given, so the change is confined to the feed.
+`_compute_f0` now returns `(f0, reason)` and `_resolve_basis` logs it once at the point of decision,
+keyed `options.basis_stale`. **FIVE reasons, not the four this section prescribed**, because reading
+the function to implement it found a fourth exit inside `_compute_f0`:
 
-⚠️ **Red before green, and the red test is the interesting one here**, because the guard's behaviour
-must not move: the pipeline still skips on every one of those four, and the only new thing is the
-label. So the test asserts on the REASON reaching the log for each of the four constructed inputs,
-not on whether the pipeline skipped. Assert at the seam a reader consumes, which is the emitted
-warning, not on `_resolve_basis`'s tuple.
+| reason | what it means | exit |
+|---|---|---|
+| `futures_stale` | own-futures BBO older than `spot_stale_seconds` | `_resolve_basis` |
+| `no_current_price` | no index level in the payload | `current_price <= 0` |
+| `no_legs` | the chain arrived empty | `not legs` |
+| `no_quotable_legs` | legs arrived, every one one-sided or expired | `not by_expiry` |
+| `no_two_sided_atm` | fresh legs, but no strike carries both a call and a put | `atm is None` |
 
-After it ships, one poll cycle of NQ logs names the sub-cause and the actual fix follows from it.
-Until then any fix is a guess between three exits of one function.
+The parity reason wins when both legs fail and `futures_fresh` rides the same line, so a double
+failure stays readable. `spot_source` is **untouched**: it is a typed, persisted, served and
+UI-rendered three-value vocabulary, so the reason goes in the log rather than widening that type.
+The engine's guard is unchanged and still skips on anything but `"live"`.
+
+⚠️ **Collapsing `no_quotable_legs` and `no_two_sided_atm` back into one string would have
+reproduced, in miniature, the exact defect this work exists to remove.** That is why the count went
+from four to five rather than the plan being followed as written.
+
+**Mutation pass: 7 of 7 killed**, against an isolated `git archive` copy so the shared tree was
+never mutated. Six died on the first pass. The seventh inverted `futures_fresh` in the warning's
+args and survived, because every arm read `args[0]` alone; `2a0c5fa3` adds the arm that pins the
+precedence rule and kills it. The whole set was re-run afterwards rather than just the survivor,
+since a guard added in front can revive a mutant. M6 (logging on every parse) is killed by the
+control arm, which is what proves the control is load-bearing rather than vacuous.
+
+## Next: read one NQ poll cycle, AFTER a deploy
+
+⛔ **Blocked, and the block is the deploy.** The reasons live in `src/`, which is in the image, so
+production still logs one string until `scripts/deploy.ps1` runs. That is held pending the
+operator and must not be run on this file's authority.
+
+Once deployed, one in-window NQ poll cycle names the sub-cause:
+
+```powershell
+docker compose -p booksmart logs --tail 200 booksmart-nq | Select-String "options.basis_stale"
+```
+
+Expect `reason=` to be one of the five above. `no_two_sided_atm` or `no_quotable_legs` points at
+the `_NDX` chain itself and revives H2 in its narrow form; `futures_stale` would contradict the
+measured-healthy futures leg above and means that measurement needs redoing. The actual fix follows
+from which string comes back. Until then any fix is a guess between five exits.
 
 ⚠️ **This is `src/booksmart/options/`, which is the ee session's subject area.** ee committed step 7
 green at `a6d5cead` and confirmed the tree is free to read, and their mutation pass runs against a
