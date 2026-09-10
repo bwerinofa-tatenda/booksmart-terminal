@@ -71,8 +71,10 @@ def test_downgrade_drops_the_column_from_the_same_schema():
 def test_the_model_declares_the_column():
     """A column in the migration and not the model is invisible to the writer.
 
-    One in the model and not the migration fails the INSERT on a fresh database.
-    Only checking both together catches either direction.
+    A subset check reads that direction only. The reverse, a model column no
+    migration adds, fails the INSERT on a fresh database and is NOT gated here:
+    catching it needs an alembic-against-metadata comparison this plan does not
+    build.
     """
     assert _COLUMNS <= set(OptionsSnapshotModel.__table__.columns.keys())
 

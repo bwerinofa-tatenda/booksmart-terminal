@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from booksmart.core.booksmart_data_models import OptionsSnapshotModel
 from booksmart.options.expiration_ledger import (
     LEDGER_SCHEMA_VERSION,
     LedgerQuote,
@@ -25,6 +26,19 @@ from booksmart.options.repository import OptionsRepository
 EVALUATION_DAY = date(2026, 9, 10)
 FRONT = date(2026, 9, 18)
 BACK = date(2026, 9, 25)
+
+# D541: written by the insert, deliberately absent from the read projection.
+_KNOWN_UNPROJECTED = frozenset(
+    {
+        "created_at",
+        "gex_basis",
+        "gross_gex",
+        "oi_coverage",
+        "spot_source",
+        "total_gex_vol",
+        "total_gex_weighted",
+    }
+)
 
 
 def _quote(expiration: date, root: str, open_interest: int, volume: int) -> LedgerQuote:
@@ -101,16 +115,14 @@ async def test_an_empty_ledger_persists_as_null_not_empty(bd_session):
     assert header["expiration_ledger"] is None
 
 
-async def test_the_read_projection_carries_every_key_the_insert_writes_for_this_plan(
-    bd_session,
-):
-    """Scoped to this plan's one key.
+async def test_the_read_projection_covers_every_column_but_the_known_drift(bd_session):
+    """The insert names 20 columns and the projection 15, 82 lines apart.
 
-    Asserting the projection covers every model column fails on the six of D541
-    and turns a recorded deferral into this step's problem.
+    An eighth column drifting into one and not the other is invisible to every
+    other test here. D541's six stay in a frozen allowlist, so the deferral is
+    not relitigated and only a NEW drift fails.
     """
-    header = await _write_then_read(
-        bd_session, _snapshot(expiration_ledger=_ledger_payload())
-    )
+    header = await _write_then_read(bd_session, _snapshot())
 
-    assert "expiration_ledger" in header
+    model_columns = set(OptionsSnapshotModel.__table__.columns.keys())
+    assert model_columns - set(header) == _KNOWN_UNPROJECTED
