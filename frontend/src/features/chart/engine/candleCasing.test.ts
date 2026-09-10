@@ -196,11 +196,20 @@ const BARS: MinuteBar[] = [
  * open and close swapped so both colours appear: that fixes the vertical overlap
  * and leaves the arm reading the x axis, which is where the defect is.
  */
-const DENSE: MinuteBar[] = Array.from({ length: 400 }, (_, i) =>
+const flat = (i: number): MinuteBar =>
   i % 2 === 0
     ? bar(T0 + i * TF, 100, 102, 99, 101)
-    : bar(T0 + i * TF, 101, 102, 99, 100),
-);
+    : bar(T0 + i * TF, 101, 102, 99, 100);
+
+const DENSE: MinuteBar[] = Array.from({ length: 400 }, (_, i) => flat(i));
+
+/**
+ * 170 bars is a pitch near 2.92, just inside the threshold. A fixture only at the
+ * extreme cannot tell a correct threshold from a loose one: at 1.24 px a gate of
+ * `>= 2` is off as well, so it would pass one. This is the arm that pins WHERE the
+ * casing has to stop, and 2.92 is where the painted band first exceeds its slot.
+ */
+const NEAR: MinuteBar[] = Array.from({ length: 170 }, (_, i) => flat(i));
 
 let live: ChartEngine | null = null;
 
@@ -309,39 +318,49 @@ describe('candle casing (D555 option A)', () => {
     });
   });
 
-  it('paints no ground casing into a neighbouring body at dense pitch', () => {
-    const calls = drawCandles(DENSE);
+  it.each([
+    ['the 1M opening view', DENSE, 1.0, 1.5],
+    ['just inside the threshold', NEAR, 2.5, 3.0],
+  ])('keeps ground casing out of neighbouring ink at %s', (_name, bars, loPitch, hiPitch) => {
+    const calls = drawCandles(bars);
     const bodies = calls.filter(
       (c) => c.op === 'fillRect' && (c.style === BULL || c.style === BEAR),
     );
-    expect(bodies).toHaveLength(DENSE.length);
+    const wicks = calls.filter(
+      (c) => c.op === 'stroke' && (c.style === BULL || c.style === BEAR),
+    );
+    // The candles themselves are unaffected by the gate: this arm is about where the
+    // GROUND ink goes, so a pass that stopped drawing bars would be a different fault
+    // and has to fail here rather than read as compliance.
+    expect(bodies).toHaveLength(bars.length);
+    expect(wicks).toHaveLength(bars.length);
 
-    // Fixture check, and it has to be measured off what was DRAWN rather than
-    // recomputed here: the arm only says anything in the regime where the painted
-    // casing is wider than the slot, so if the view math ever moves the pitch back
-    // over 3 px this fails as a fixture fault instead of passing vacuously.
+    // Fixture check, measured off what was DRAWN rather than recomputed from the view
+    // math: each row is only in the regime it names while the pitch stays in its band,
+    // so a change to `rightEdgePad`, the chrome, or the fit-all rule fails here as a
+    // fixture fault instead of leaving the arm passing on an untested pitch.
     const first = bodies[0].rect;
     const second = bodies[1].rect;
     expect(first).toBeDefined();
     expect(second).toBeDefined();
     if (!first || !second) return;
     const pitch = second.x - first.x;
-    expect(pitch).toBeGreaterThan(0);
-    expect(pitch).toBeLessThan(3);
+    expect(pitch).toBeGreaterThan(loPitch);
+    expect(pitch).toBeLessThan(hiPitch);
 
-    // No assertion that outlines EXIST here, deliberately. Arm 1 pins the casing at
-    // a pitch where it fits; this arm pins that ground ink never lands in another
-    // bar's body, and drawing no casing at all satisfies that. Where the device
-    // cannot work, not running it is the correct outcome and not a regression.
+    // Nothing here asserts that a casing EXISTS, deliberately. Arms 1 and 2 pin the
+    // casing at a pitch where it fits; these two pin that ground ink never lands
+    // anywhere but its own bar's margin, and drawing no casing satisfies that. Where
+    // the device cannot work, not running it is the correct outcome.
     const outlines = calls.filter((c) => c.op === 'strokeRect' && c.style === BG);
     let bleeds = 0;
     let firstBleed = '';
     for (const o of outlines) {
       const s = o.rect;
       if (!s) continue;
-      // The stroke is centred on the rect path, so it paints half a line width
-      // outside it on every side. That half is the whole of the defect: at this
-      // pitch the rect alone clears the neighbour and the painted band does not.
+      // The stroke is centred on the rect path, so it paints half a line width outside
+      // it on every side. That half is the whole of the defect: at this pitch the rect
+      // alone clears the neighbour and the painted band does not.
       const pad = o.lineWidth / 2;
       const own = s.x + s.w / 2;
       for (const body of bodies) {
@@ -362,7 +381,32 @@ describe('candle casing (D555 option A)', () => {
     }
     expect(
       bleeds,
-      `${bleeds} ground casings land in a foreign candle body at ${pitch.toFixed(3)} px pitch; first ${firstBleed}`,
+      `${bleeds} ground outlines land in a foreign candle body at ${pitch.toFixed(3)} px pitch; first ${firstBleed}`,
+    ).toBe(0);
+
+    // The wick casings are the other half of the same threshold and they fail
+    // differently: they cannot overwrite ink, since they are all drawn before it, but
+    // once their painted bands touch each other they stop being a halo per candle and
+    // become one continuous ground slab over the heatmap, which is the option D555
+    // rejected as B. Merged casings are the observable form of that.
+    const halos: { x: number; pad: number }[] = [];
+    for (const c of calls) {
+      if (c.op !== 'stroke' || c.style !== BG) continue;
+      for (const s of c.segs ?? []) {
+        if (s.x0 !== s.x1) continue;
+        halos.push({ x: s.x0, pad: c.lineWidth / 2 });
+      }
+    }
+    let merges = 0;
+    for (let a = 1; a < halos.length; a += 1) {
+      const l = halos[a - 1];
+      const r = halos[a];
+      if (Math.abs(r.x - l.x) < 1e-6) continue;
+      if (Math.abs(r.x - l.x) < l.pad + r.pad) merges += 1;
+    }
+    expect(
+      merges,
+      `${merges} wick casings merge into their neighbour at ${pitch.toFixed(3)} px pitch`,
     ).toBe(0);
   });
 });
