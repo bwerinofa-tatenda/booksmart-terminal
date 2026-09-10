@@ -12,7 +12,7 @@ the implementation, its premises, and the two premise corrections the implementa
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, step 6 of 6
+**STATUS:** COMPLETE, 6 of 6. Awaiting a deploy; three forward gates open.
 **LAST UPDATED:** 2026-09-10
 
 **DONE**
@@ -83,8 +83,12 @@ the implementation, its premises, and the two premise corrections the implementa
   closed nothing, and a mutation report that had skipped the control would have claimed they
   did.
 
-- **Step 5, recompute, measured 2026-09-10.** SQL kept at `<scratchpad>/d548_step5.sql` and
-  `<scratchpad>/d548_step5b.sql`. ⚠️ **The sample has MOVED since the plan was written: 75
+- **Step 5, recompute, measured 2026-09-10.** ✅ **The three queries a forward gate has to re-run
+  are at `scripts/sql/d548_forward_gates.sql`, tracked, alongside a fourth that says whether the
+  gate has fired at all yet.** They were written at a psql prompt and would otherwise have died
+  with this session's scratchpad, which is the shape `tasks/lessons.md` 2026-09-09 warns about:
+  ad-hoc SQL sits outside every guard the codebase has. Verified end to end against production
+  and it reproduces every figure below. ⚠️ **The sample has MOVED since the plan was written: 75
   post-sprint non-`EP` signals now, not 70, and 22 floored, not 18** (ES 1, GC 4, NQ 17).
   D544's row already warns that this table is live; it is.
 
@@ -112,16 +116,47 @@ the implementation, its premises, and the two premise corrections the implementa
   (GC 3 of 9, NQ 7 of 7), 2026-09-10 carries 4 of 5 NQ, and 2026-09-08 3 of 6 NQ. Nothing here
   reopens (b); the shape that produced the spurious z is still the shape.
 
+- **Step 5's plan edits, `3bd2e2a1`.** ⚠️ **The file carried mojibake when this step was
+  written, and the cause was mine: the STATUS line was advanced with a PowerShell
+  `Get-Content | Set-Content -Encoding utf8` round trip instead of an `Edit`, which is what
+  global CLAUDE.md §8 forbids.** Byte-probed rather than eyeballed, per the discriminator that
+  shell output cannot tell a corrupt file from a corrupt pipe: the blob held a literal `0x8F`
+  at offset 2500 and a BOM at 0, which is prose that cannot occur, so the corruption was in the
+  FILE. Repaired in bytes by re-encoding the text as cp1252 with the five holes Python leaves
+  undefined filled in, and the repair was PROVEN rather than trusted by diffing it line by line
+  against `git show HEAD:` and finding only this step's four intended edits.
+
+- **Step 6, record, `72d9b10a`.** Three rows in `docs/work-inventory.md`, no code.
+  **D548** gains the blast-radius correction, the never-fired finding, the step 5 recompute,
+  the implementation shas and the three forward gates. **D544** gains the recomputed null and a
+  re-run gate for after the deploy. **D545** gains the P5/P6 measurement and the fact that
+  `_SNAPSHOT_FIELDS` now carries the geometry, so its status moves from nothing-implemented to
+  the recording half done. ✅ `python scripts/vale_changed.py` returns 7 alerts across the three
+  rows and **all 7 sit on pre-existing prose**, checked by offset one at a time; that check is
+  by hand because D530 records the forward-only filter as unsound on this file, since a row is
+  one 15,000-character line and any edit marks the whole line changed.
+
 **NEXT**
-Step 6, record. Three edits and three forward gates, no code:
-1. `docs/work-inventory.md` **D548**: the P3 blast-radius correction (4 of 70, not 18 of 70),
-   the P7 never-fired finding, the step 5 recompute above, and the implementation shas
-   `4db1a4e6`, `a7225054`, `75633a46`, `f0f24a5a`, `c6b9eef3`.
-2. `docs/work-inventory.md` **D545**: the P5/P6 measurement and the fact that `_SNAPSHOT_FIELDS`
-   now carries the geometry, so the rejected cohort accumulates from this deploy on.
-3. Forward gates: D544's null re-run once GC has emitted past the deploy; the D548
-   counter-argument re-run past about 60 floored signals over more than 15 days; and the
-   cap-versus-floor parameter conflict below.
+No further work in this plan. What remains is a deploy and three gates that need time. Every
+query below is one file, `scripts/sql/d548_forward_gates.sql`, run from PowerShell:
+`docker compose --env-file .env.prod -p booksmart cp scripts/sql/d548_forward_gates.sql
+timescaledb:/tmp/` then `... exec -T timescaledb psql -U booksmart -d booksmart -f
+/tmp/d548_forward_gates.sql`.
+
+1. **Deploy.** `emission.py`, `orchestrator.py` and `geometry.py` reach production only through
+   `COPY src/ src/` (`Dockerfile:15`), so nothing here is live and none of the six
+   live-from-the-tree paths carries it. Until `scripts/deploy.ps1` runs, the floored ladders in
+   the step 5 tables keep being emitted on GC. **The first check afterwards is the file's last
+   query**, which reads 0 and 0 today: `gated_on_gc` going non-zero is the gate's first
+   suppression ever, and `decided_any_product` should run about 4.5x it off the two shadow
+   products.
+2. **Forward gate 1**, D544's null, re-run once GC has emitted past that deploy. Every figure in
+   step 5 is a projection over rows the OLD geometry produced.
+3. **Forward gate 2**, the counter-argument, re-run past about 60 floored signals spanning more
+   than 15 days. What it has to show before the ruling is reopened is floored signals arriving
+   INDEPENDENTLY; today they still arrive in day-clusters.
+4. **Forward gate 3**, the cap-versus-floor conflict in OPEN below. It reaches **D552**, which
+   must not be closed without reading D548's row first.
 
 **DECIDED**
 - ⛔ **The gate reads `risk < min_t1_ticks * tick` directly. It does NOT re-derive the condition
