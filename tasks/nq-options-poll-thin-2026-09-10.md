@@ -6,10 +6,11 @@ it as a step change starting 2026-09-04. **The step-change framing does not surv
 window, and that matters, because it points every search at a 09-04 cause that does not exist.**
 
 ```
-STATUS: NARROWED, NOT DIAGNOSED. Handed over rather than finished, because the next step reads
-        src/booksmart/options/, which the ee session holds through their step 7. This is bin 2:
-        the expensive half is paid and the file says exactly what the cheap half is.
-LAST UPDATED: 2026-09-10, on establishing the scheduler is healthy and the fetch is not
+STATUS: ROOT CAUSE NARROWED TO ONE LEG. 78% of in-window NQ polls are skipped by a deliberate
+        spot-provenance guard, and the futures leg is measured healthy, so the ATM put-call
+        parity is what fails. Which of its three exits is taken cannot be read off the current
+        logs, because one string reports four causes. Splitting it is the next step.
+LAST UPDATED: 2026-09-10, on measuring the futures leg healthy against a three-instrument control
 OWNER: main session (booksmart-terminal-01). Subject area belongs to ee.
 DONE: nothing but this file. No code changed and none can, so a cold reader is not
         repeating a committed step by starting from the NEXT command below.
@@ -112,33 +113,83 @@ Job "main.<locals>._run_options_poll ..." executed successfully
   cannot on its own distinguish a healthy skip from a silent failure. Anyone reading only these
   lines would conclude the poller is fine. Label: **measured**.
 
-## Ranked hypotheses, none tested
+## Ranked hypotheses, and what testing them returned
 
-1. **H1, the CBOE fetch fails intermittently and the failure is swallowed.** NQ is the `_NDX` CBOE
-   path, delayed and polled, where GC is Rithmic push. Fits NQ-only, fits mid-window loss, fits the
-   cadence-multiple gaps. Predicts an error or a warning at the fetch site on a depressed day.
-2. **H2, an upstream availability difference between `_NDX` and `_SPX`.** ES is the same CBOE
-   provider and is healthy, which weakens H2 but does not kill it, since the two chains are
-   different products at the vendor.
-3. **H3, restarts.** Real, visible in 09-09's two grids, but restarts shift the grid rather than
-   thin it, so H3 explains at most a few missing rows and not a fifth-rate.
-4. **H4, `is_poll_window_open` narrowing.** Weakest. Refuted in the direction that matters by the
-   first and last rows of every depressed day sitting at the window edges.
+1. ⛔ **H1, the CBOE fetch fails intermittently and the failure is swallowed. REFUTED.** The fetch
+   succeeds. What fails is a guard AFTER it, and the guard is deliberate.
+2. **H2, an upstream `_NDX` against `_SPX` availability difference.** Still open, and now the
+   leading candidate in a narrower form, see the root cause below.
+3. **H3, restarts.** Real but small. Restarts shift the poll grid, they do not thin it.
+4. ⛔ **H4, `is_poll_window_open` narrowing. REFUTED** by the first and last rows of every depressed
+   day sitting at the window edges.
 
-## Next: one command, written for a cold reader
+## Root cause, narrowed to one leg
 
-Read an in-window fire on a depressed day and see what the fetch itself said, rather than what the
-scheduler said about it:
+**The poll fires on time, the chain arrives, and the pipeline then refuses to run.** Measured over
+`--since 2026-09-09T12:00:00Z`, newest log line `16:16:50Z` against a contemporaneous clock, so this
+is the live file and not a rotated capture:
 
-```powershell
-docker compose -p booksmart logs --since 2026-09-09T13:00:00Z --until 2026-09-09T20:30:00Z booksmart-nq 2>&1 |
-  Select-String -Pattern 'cboe|options.fetch|options.poll|error|warning' | Select-Object -First 60
+```
+poll fires : 83     (the ~56 balance are correct out-of-window no-ops)
+skipped    : 21     100% of them "Options pipeline skipped (degraded): spot_source=stale"
+completed  :  6
+stored     :  6     matches 09-09's five rows plus today's one
 ```
 
-⚠️ Read `docker logs` carefully here: asking for more lines than the current file holds returns the
-rotated file with no warning, so print the newest timestamp and confirm it is near the window before
-trusting the capture. `--since` with a naked timestamp is read as LOCAL time; the `Z` above is
-explicit for that reason.
+**So 21 of 27 in-window fires, 78%, are skipped, and every one has the same reason.** Label:
+**measured**.
 
-⛔ **Do not open `src/booksmart/options/` to chase this while ee holds it through step 7.** The log
-route above needs none of that tree.
+`engine.py:178-189` is the guard, and it is correct: *"Spot provenance guard: never price GEX off a
+stale/fallback spot."* It is not the defect. The defect is whatever makes the spot stale.
+
+🔑 **`cboe_feed.py:418-427` needs TWO legs fresh and reports ONE reason.**
+
+```python
+futures_fresh = self._futures_is_fresh(futures)
+if f0 is None or not futures_fresh:
+    return 0.0, "stale", 0.0
+```
+
+- **The futures leg is MEASURED HEALTHY, so it is not this.** `_futures_is_fresh` allows a BBO age
+  up to `spot_stale_seconds`, default **300 s** (`feeds/config.py:332`, env
+  `OPTIONS_SPOT_STALE_SECONDS`). `public.minute_bars` carries **198 rows for `NQU6`** spanning
+  13:00 to 16:17 today with the newest write at 16:19, which is full minute coverage across the
+  15:45 skip, and identical to `ESU6` and `GCZ6` at 198 each. Label: **measured**.
+  ⚠️ **The control is what makes that readable, and it caught a false negative in my own first
+  query**: the instrument key is `NQU6`, not `NQ`, and querying `instrument='NQ'` returned zero
+  rows. A wrong key and a real absence return the identical empty table.
+- ✅ **So the failing leg is `f0`, the ATM put-call parity** (`_compute_f0`, `:378-416`). It returns
+  `None` when `current_price <= 0`, when `legs` is empty, or when no ATM strike of the nearest
+  0/1-DTE expiry carries BOTH a call and a put with `bid > 0` and `ask > 0` (`:389`). Label:
+  **mechanism**, by elimination against a measured control rather than observed directly.
+
+⚠️ **Which of those three sub-causes it is CANNOT be read off the current logs**, because
+`_resolve_basis` collapses all of them plus the futures leg into one `"stale"` string. This is the
+same trap as the scheduler line one level down, and it is what stopped the diagnosis here rather
+than at the cause.
+
+## Next: split the skip reason, because nothing else can proceed
+
+**The next step is a code change, and it is small.** `_resolve_basis` should say WHICH leg failed,
+and `_compute_f0` should distinguish its three exits. Four distinct reasons instead of one string:
+`futures_stale`, `no_current_price`, `no_legs`, `no_two_sided_atm`. The engine's warning at
+`engine.py:184` already interpolates whatever it is given, so the change is confined to the feed.
+
+⚠️ **Red before green, and the red test is the interesting one here**, because the guard's behaviour
+must not move: the pipeline still skips on every one of those four, and the only new thing is the
+label. So the test asserts on the REASON reaching the log for each of the four constructed inputs,
+not on whether the pipeline skipped. Assert at the seam a reader consumes, which is the emitted
+warning, not on `_resolve_basis`'s tuple.
+
+After it ships, one poll cycle of NQ logs names the sub-cause and the actual fix follows from it.
+Until then any fix is a guess between three exits of one function.
+
+⚠️ **This is `src/booksmart/options/`, which is the ee session's subject area.** ee committed step 7
+green at `a6d5cead` and confirmed the tree is free to read, and their mutation pass runs against a
+`git archive` copy in their scratchpad rather than in the tree. So the path is clear, but the
+courtesy of telling them first is not.
+
+**A second, independent item this turned up.** `docker compose -p booksmart logs` proved far more
+useful than the DB for this, and the reason is worth keeping: the row count in
+`options_snapshots` shows that NQ is dark and cannot show why, because the skip writes no row at
+all. A dimension that goes dark by NOT writing is invisible to any query over what it writes.
