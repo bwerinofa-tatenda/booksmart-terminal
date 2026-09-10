@@ -30,6 +30,7 @@ from ..signals.geometry import (
     ATR_UNATTRIBUTED,
     TARGET_R_MULTIPLES,
     ATRReading,
+    tier_cap_ticks,
 )
 from ..signals.path_metrics import FLUSH_SECONDS, SignalPathSampler
 from ..signals.signal_code import build_signal_code, session_abbrev, source_date_for
@@ -1604,6 +1605,57 @@ class AIOrchestrator:
                                 emission_decision.net,
                             )
                     if self._emission_mode == "enforce":
+                        if emission_decision.emit:
+                            # EMIT: the code owns the tier (replaces the LLM tier).
+                            prior_tier = str(signal.get("confidence") or "LOW").upper()
+                            signal["confidence"] = emission_decision.final_tier
+                            # The tier reaches the ladder ONLY through the risk cap,
+                            # and moves it BOTH ways: a LOW lifted to MEDIUM re-opens
+                            # the cap as surely as a HIGH cut to LOW closes it.
+                            if self._retier_moves_the_cap(
+                                prior_tier, emission_decision.final_tier
+                            ):
+                                if not self._apply_mechanical_geometry(signal, ctx):
+                                    signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
+                                    logger.warning(
+                                        "EMISSION-GATED instrument=%s primary=%s tier=%s "
+                                        "(no usable stop after the code-owned re-tier)",
+                                        instrument,
+                                        _NO_MECHANICAL_STOP_GATE,
+                                        emission_decision.final_tier,
+                                    )
+                                    await self._record_attempt_safely(
+                                        instrument=instrument,
+                                        outcome=signal_attempts.OUTCOME_GATED,
+                                        ctx=ctx,
+                                        signal=signal,
+                                        macro_result=macro_result,
+                                        micro_provider=response_provider,
+                                        micro_model=response_model,
+                                        veto_reason=veto_downgrade_reason,
+                                        latency_ms=_elapsed_ms(start_perf),
+                                        trigger=signal_trigger,
+                                        bias_status=bias_status,
+                                        decision_json=json.dumps(
+                                            emission_decision.to_json()
+                                        ),
+                                    )
+                                    return None
+                                # The re-planned ladder is the one that emits, so it is
+                                # the one H4 has to answer (D548). None keeps the first
+                                # decision, matching the adapter's inert contract.
+                                redecided = self._decide_emission_safely(
+                                    signal=signal,
+                                    ctx=ctx,
+                                    sig_type=sig_type,
+                                    parsed_brief=parsed_brief,
+                                    bias_status=bias_status,
+                                    veto_reason=veto_downgrade_reason,
+                                    fusion_panel=fusion_panel,
+                                )
+                                if redecided is not None:
+                                    emission_decision = redecided
+                                    signal["emission_decision"] = emission_decision.to_json()
                         if not emission_decision.emit:
                             # GATED: the code-owned decision blocks the signal.
                             signal["failed_gate"] = emission_decision.primary_reason
@@ -1629,39 +1681,9 @@ class AIOrchestrator:
                                 decision_json=json.dumps(emission_decision.to_json()),
                             )
                             return None
-                        # EMIT: the code owns the tier (replaces the LLM tier).
-                        prior_tier = str(signal.get("confidence") or "LOW").upper()
-                        signal["confidence"] = emission_decision.final_tier
+                        # Stamped last: it says the LLM declared a tier, and the
+                        # re-decision above reads it into E4.
                         signal["confidence_explicit"] = True
-                        # The code-owned tier can only LOWER the declared one, pulling
-                        # the risk cap under an already-placed stop, so geometry is
-                        # re-derived. Gates only when the re-plan finds no stop at all.
-                        if emission_decision.final_tier != prior_tier and not (
-                            self._apply_mechanical_geometry(signal, ctx)
-                        ):
-                            signal["failed_gate"] = _NO_MECHANICAL_STOP_GATE
-                            logger.warning(
-                                "EMISSION-GATED instrument=%s primary=%s tier=%s "
-                                "(no usable stop after the code-owned re-tier)",
-                                instrument,
-                                _NO_MECHANICAL_STOP_GATE,
-                                emission_decision.final_tier,
-                            )
-                            await self._record_attempt_safely(
-                                instrument=instrument,
-                                outcome=signal_attempts.OUTCOME_GATED,
-                                ctx=ctx,
-                                signal=signal,
-                                macro_result=macro_result,
-                                micro_provider=response_provider,
-                                micro_model=response_model,
-                                veto_reason=veto_downgrade_reason,
-                                latency_ms=_elapsed_ms(start_perf),
-                                trigger=signal_trigger,
-                                bias_status=bias_status,
-                                decision_json=json.dumps(emission_decision.to_json()),
-                            )
-                            return None
                     elif (
                         not emission_decision.emit
                         or emission_decision.final_tier != signal.get("confidence")
@@ -1975,7 +1997,13 @@ class AIOrchestrator:
                 declared_confidence=str(signal.get("declared_confidence") or "LOW"),
                 confidence_explicit=bool(signal.get("confidence_explicit")),
                 live_price=live_price,
-                tick_size=product.tick_size,
+                # H4 multiplies these two together, so they come from one object
+                # or the floor is measured in a tick the ladder never used.
+                tick_size=(
+                    geometry_params.tick
+                    if geometry_params is not None
+                    else product.tick_size
+                ),
                 entry_distance_pts=product.emission_entry_distance_pts,
                 min_t1_ticks=(
                     geometry_params.min_t1_ticks if geometry_params is not None else 0
@@ -3702,6 +3730,19 @@ class AIOrchestrator:
         except Exception:  # pragma: no cover — defensive
             logger.warning("geometry params unavailable", exc_info=True)
             return None
+
+    def _retier_moves_the_cap(self, prior_tier: str, final_tier: str) -> bool:
+        """Whether re-tiering ``prior_tier`` to ``final_tier`` moves the risk cap.
+
+        The tier reaches ``plan_trade_geometry`` through ``tier_cap_ticks`` and
+        nowhere else, so two tiers sharing a cap plan the same ladder. With no
+        params it falls back to comparing the labels, which is the safe
+        direction: geometry declines the signal outright on that path anyway.
+        """
+        params = self._geometry_params()
+        if params is None:
+            return final_tier != prior_tier
+        return tier_cap_ticks(final_tier, params) != tier_cap_ticks(prior_tier, params)
 
     def _recipe_stops(self, context: dict, direction: str, params) -> tuple[float, ...]:
         """``required_stop`` of every offered menu candidate on ``direction``.
