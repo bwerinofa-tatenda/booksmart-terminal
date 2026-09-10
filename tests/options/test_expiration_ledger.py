@@ -172,6 +172,29 @@ def test_largest_excludes_zero_dte_and_its_share_uses_the_dte1_denominator() -> 
 
 
 @pytest.mark.small
+def test_the_largest_block_breaks_a_tie_on_the_earlier_expiration() -> None:
+    """Equal open interest is ordinary, not a corner: two roots share a date
+    every week a weekly lands on a monthly, and a roll week levels two months.
+
+    The plan names a tiebreak for the block sort and none for largest, so this
+    pins the one the implementation has rather than leaving step 6 to find it.
+    The quotes arrive out of order on purpose: the answer is a property of the
+    ledger, not of the order the feed happened to emit.
+    """
+    ledger = build_expiration_ledger(
+        [
+            _quote(BACK, "OG", volume=10, open_interest=3000),
+            _quote(FRONT, "OG1", volume=10, open_interest=3000),
+            _quote(FRONT, "OG", volume=10, open_interest=3000),
+        ],
+        evaluation_date=EVAL_DATE,
+    )
+
+    assert ledger.largest is not None
+    assert (ledger.largest.expiration_date, ledger.largest.root) == (FRONT, "OG")
+
+
+@pytest.mark.small
 def test_empty_input_returns_an_empty_ledger_not_an_error() -> None:
     ledger = build_expiration_ledger([], evaluation_date=EVAL_DATE)
 
