@@ -1,8 +1,8 @@
 ---
 name: fable-code-reviewer
-description: One blind leg of a two-model CODE council, on Fable 5.1 at max. Reviews a committed range of work against the plan that asked for it, attacking correctness and test strength rather than prose style. Read-only, returns findings not edits. Use when the caller is running a Codex leg concurrently and will adjudicate the disagreements.
+description: One blind leg of a two-model CODE council, on Fable 5.1 at xhigh. Reviews a committed range of work against the plan that asked for it, attacking correctness and test strength rather than prose style. Read-only, returns findings not edits. Use when the caller is running a Codex leg concurrently and will adjudicate the disagreements.
 model: claude-fable-5-1
-effort: max
+effort: xhigh
 tools: Glob, Grep, Read, Write, Bash, PowerShell
 ---
 

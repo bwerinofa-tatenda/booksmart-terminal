@@ -5592,3 +5592,60 @@ measurement untouched, because the ceiling it established is still true and stil
 rung remains available. The substance is `tasks/heatmap-range-colour-2026-09-05.md` §B6.8, which
 also carries the pull SQL and the wrapper so the numbers survive the scratchpad. **The build is W6
 and is not yet specified**; it needs a plan with a `## Premises` table before any code.
+
+## 2026-09-10, resources are reviewed first, and every addition lands once at the end
+
+**The ruling, verbatim:** *"before we make those copies I want us to chat about some resources I am
+finding that could improve the quality of our work, I want us to analyse these resources and
+include whats useful from them into our own workflows and systems. we will make all the additions
+once at the end once we've looked through the resources"*.
+
+**What it answers.** My recommendation, in the same session, to copy three ui-skills skills
+(`improve-ui`, `fixing-accessibility`, `fixing-motion-performance`) into `~/.claude/skills/`,
+pinned to a commit. That copy is held, and so is every other addition a resource suggests, until
+the operator has sent the whole list and the review is closed.
+
+**What it binds.** Each resource gets an analysis and rows in a candidate additions table. Nothing
+is copied, installed, or edited in the frontend, the skills, the agent definitions, or `AGENTS.md`
+before the operator closes the list, and then the rows they take are applied in one pass. The
+review record itself is not an addition: it is the progress log the project rules require, so it
+is written as each resource is analysed. This session has already been compacted twice.
+
+**Destination:** `tasks/resource-review-2026-09-10.md`. Its STATUS block carries this ruling under
+DECIDED, and its candidate additions table is the list to walk at the end.
+
+## 2026-09-10, the fable code leg runs at xhigh, and max is not to be reached for
+
+**The ruling, verbatim:** *"confirm the reviewer is not running at max? fable xhigh was our setting
+but is actually enough for this kind of review, max will burn our tokens unnecessarily"*.
+
+**What it answers, and the answer was no.** Earlier the same day the operator said *"run the review
+using fable at max effort"*, and the dispatch tool offers no per-dispatch effort override, so the
+only way to honour that was to raise the tracked agent definition. I did, at `760ae132`, moving
+`effort: xhigh` to `effort: max` and the `description:` line with it, and dispatched the D548 leg
+about ninety seconds later. So the leg in flight was dispatched on the max definition and the honest
+answer to the question is that it was not running at xhigh.
+
+⚠️ **Per D298 the raise was MINE, not theirs, and the record has to say so.** The operator asked for
+max effort on one review; editing the standing default to get it was my call, wider than what was
+asked, and I said so in that commit body at the time with an explicit invitation to revert it if the
+reading was wrong. This ruling is that revert. It is not the operator changing their mind about a
+decision they made; it is them correcting a decision I made about how to deliver theirs.
+
+**What it binds.** `.claude/agents/fable-code-reviewer.md` is back to `effort: xhigh`, description
+included so the file does not contradict itself. xhigh is the setting for this class of review and
+max is not reached for on a caller's judgement. It does **not** retroactively change the leg already
+running, because effort is fixed at launch; what to do about that leg is a separate call recorded
+with this one.
+
+⚠️ **What could NOT be measured, stated rather than papered over.** The tracked file said `max` at
+dispatch, but this session's agent listing was captured at session start and still describes the leg
+at xhigh, so whether the harness read the edited file or a cached registration is unknown. The
+subagent transcript carries no `effort` field, `grep` over it returning nothing, so that route
+settles nothing either. The intent and the tracked file were both max, and the answer given to the
+operator was max rather than a hedge behind that gap.
+
+**Destination:** `.claude/agents/fable-code-reviewer.md` is the change itself.
+`tasks/d548-floor-rejection-2026-09-10.md` item 0a carries what it means for the running leg. This
+does not touch the resource-review hold in the ruling above: that one freezes ADDITIONS drawn from
+the resources under review, and this is a revert of a setting to what it already was.
