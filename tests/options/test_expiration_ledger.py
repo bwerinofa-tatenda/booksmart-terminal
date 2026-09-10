@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -178,6 +178,76 @@ def test_the_ledger_serializes_through_the_projects_json_serializer() -> None:
     assert round_tripped["blocks"][0]["expiration_date"] == "2026-09-18"
     assert round_tripped["blocks"][1]["expiration_date"] == "2026-10-27"
     assert round_tripped["front_expiration"] == "2026-09-18"
+
+
+@pytest.mark.small
+def test_datetime_expirations_serialize_as_calendar_dates() -> None:
+    """Every feed builds an OptionQuote whose expiration is a datetime.
+
+    datetime subclasses date, so the annotation on LedgerQuote.expiration
+    accepts one and nothing static objects. Without a coercion the block is
+    keyed by an instant rather than a day.
+    """
+    front_dt = datetime(2026, 9, 18, 20, 30, tzinfo=timezone.utc)
+    back_dt = datetime(2026, 10, 27, 20, 30, tzinfo=timezone.utc)
+    ledger = build_expiration_ledger(
+        [
+            _quote(front_dt, "OG", volume=10, open_interest=100),
+            _quote(back_dt, "OG", volume=30, open_interest=300),
+        ],
+        evaluation_date=EVAL_DATE,
+    )
+    round_tripped = json.loads(_json_serializer(dataclasses.asdict(ledger)))
+
+    assert [block["expiration_date"] for block in round_tripped["blocks"]] == [
+        "2026-09-18",
+        "2026-10-27",
+    ]
+    assert round_tripped["front_expiration"] == "2026-09-18"
+
+
+@pytest.mark.small
+def test_one_expiry_day_is_one_block_however_the_feeds_time_it() -> None:
+    """Two quotes on the same expiry day, timed apart, are one block."""
+    morning = datetime(2026, 9, 18, 13, 30, tzinfo=timezone.utc)
+    afternoon = datetime(2026, 9, 18, 20, 30, tzinfo=timezone.utc)
+    ledger = build_expiration_ledger(
+        [
+            _quote(morning, "OG", volume=10, open_interest=100),
+            _quote(afternoon, "OG", volume=30, open_interest=300),
+        ],
+        evaluation_date=EVAL_DATE,
+    )
+
+    assert len(ledger.blocks) == 1
+    assert ledger.blocks[0].expiration_date == FRONT
+    assert ledger.blocks[0].total_open_interest == 400
+
+
+@pytest.mark.small
+def test_a_datetime_evaluation_date_withholds_the_whole_expiry_day() -> None:
+    """A 0DTE block expiring later in the session day is still 0DTE.
+
+    Comparing instants rather than days lets a block that expires this
+    afternoon outrank every real block on open interest the ledger exists
+    to call stale, and nothing raises on the way.
+    """
+    evaluation_dt = datetime(2026, 9, 14, 13, 30, tzinfo=timezone.utc)
+    zero_dte = datetime(2026, 9, 14, 20, 30, tzinfo=timezone.utc)
+    front_dt = datetime(2026, 9, 18, 20, 30, tzinfo=timezone.utc)
+    ledger = build_expiration_ledger(
+        [
+            _quote(zero_dte, "OG", volume=10, open_interest=5000),
+            _quote(front_dt, "OG", volume=10, open_interest=3000),
+        ],
+        evaluation_date=evaluation_dt,
+    )
+    by_expiration = {block.expiration_date: block for block in ledger.blocks}
+
+    assert by_expiration[EVAL_DATE].total_open_interest is None
+    assert by_expiration[EVAL_DATE].open_interest_withheld_reason is not None
+    assert ledger.largest is not None
+    assert ledger.largest.expiration_date == FRONT
 
 
 @pytest.mark.small
