@@ -5649,24 +5649,3 @@ operator was max rather than a hedge behind that gap.
 `tasks/d548-floor-rejection-2026-09-10.md` item 0a carries what it means for the running leg. This
 does not touch the resource-review hold in the ruling above: that one freezes ADDITIONS drawn from
 the resources under review, and this is a revert of a setting to what it already was.
-
-## 2026-09-10, resources are reviewed first, and every addition lands once at the end
-
-**The ruling, verbatim:** *"before we make those copies I want us to chat about some resources I am
-finding that could improve the quality of our work, I want us to analyse these resources and
-include whats useful from them into our own workflows and systems. we will make all the additions
-once at the end once we've looked through the resources"*.
-
-**What it answers.** My recommendation, in the same session, to copy three ui-skills skills
-(`improve-ui`, `fixing-accessibility`, `fixing-motion-performance`) into `~/.claude/skills/`,
-pinned to a commit. That copy is held, and so is every other addition a resource suggests, until
-the operator has sent the whole list and the review is closed.
-
-**What it binds.** Each resource gets an analysis and rows in a candidate additions table. Nothing
-is copied, installed, or edited in the frontend, the skills, the agent definitions, or `AGENTS.md`
-before the operator closes the list, and then the rows they take are applied in one pass. The
-review record itself is not an addition: it is the progress log the project rules require, so it
-is written as each resource is analysed. This session has already been compacted twice.
-
-**Destination:** `tasks/resource-review-2026-09-10.md`. Its STATUS block carries this ruling under
-DECIDED, and its candidate additions table is the list to walk at the end.
