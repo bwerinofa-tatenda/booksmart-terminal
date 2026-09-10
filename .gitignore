@@ -505,3 +505,6 @@ docs/signal-review/**/*.json
 # Trade journal. The review is tracked; the pipeline PLAN stays untracked by
 # operator ruling, so do not add a !docs line for it.
 !docs/trade-journal-review-2026-09-08.md
+
+# W6 step 2, the heatmap price-per-row quantum. Package-close review.
+!docs/heatmap-price-per-row-phase-review-2026-09-11.md

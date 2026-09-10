@@ -341,11 +341,36 @@ deployed.
     and the longest of them stops at 20 sleeps.
 
 **NEXT**: **the build is DONE, C4 is closed, and O-A's BEFORE half is measured.
-There is no next command in this session.** What remains of criterion 4 is the
-AFTER half, and it cannot be taken here: it needs a deploy, which criterion 5
-forbids. So the step stays **BUILT** and the two criteria are in tension by
-construction rather than by oversight. Whoever runs that deploy takes the after
-reading; the recipe and its traps are in O-A below.
+The one thing running is the package-close review, dispatched below.** What
+remains of criterion 4 is the AFTER half, and it cannot be taken here: it needs a
+deploy, which criterion 5 forbids. So the step stays **BUILT** and the two
+criteria are in tension by construction rather than by oversight. Whoever runs
+that deploy takes the after reading; the recipe and its traps are in O-A below.
+
+⚠️ **DISPATCHED 2026-09-11: `opus-phase-reviewer` on the package close.** Logged
+here in the turn it happened, because a running agent is the one piece of state a
+resume cannot rebuild from the tree.
+
+- **Report path**: `docs/heatmap-price-per-row-phase-review-2026-09-11.md`, with
+  its `!docs/` negation added to `.gitignore`, since `docs/*` is ignored.
+- **Commit under review**: `08b287ec`. Findings cite lines against that
+  revision, so resolve a citation with `git show 08b287ec:<path>` rather than by
+  opening the working copy, which will have moved.
+- **Code range**: `155e9de8` (A1, the prefactor) through `7098fbae`, plus
+  `a2e98533` for the flake fix. The task, inventory, and ledger commits after
+  that carry no code.
+- **Scope**: W6 step 2 only. The BKH2 header quantum, `band_origin`, the two
+  `encode_column` call sites, the store write and envelope per DQ6, and the
+  client's `binRows` rename and shader. NOT the W6 step 1 ES widening, NOT GC's
+  quantum (O-B, the operator's), NOT the D549 texture ceiling.
+- **Did it leave anything behind**:
+  `ls docs/heatmap-price-per-row-phase-review-2026-09-11.md`
+- **Why it is due even though every gate is green**: the operator's ruling of
+  2026-08-28 is that a review fires on the package being finished rather than on
+  something feeling wrong, and that a clean inner loop is exactly the condition
+  under which nobody asks. Ten mutants at ten killed proves properties of code I
+  wrote against tests I wrote; it cannot see a misread requirement or a seam
+  never thought of.
 
 **O-A, measured 2026-09-11.** NQ discards **56.69%** of the book levels it is
 offered. Frozen window `2026-09-07 06:29:34+00` to `2026-09-10 22:41:00+00`,
