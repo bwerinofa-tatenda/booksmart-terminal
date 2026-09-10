@@ -327,11 +327,84 @@ booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
    note applies here word for word: adjudication is precision, not recall, and the adjudicator
    wrote the code, so with one leg the review's recall IS that leg's recall and nothing in the
    loop raises it.
-0a. 🚀 **DISPATCHED 2026-09-10, RUNNING. The second leg is out: `fable-code-reviewer`, Fable 5.1
-   at max effort, blind, pinned over the complete package including 7d.** This entry exists because
-   a running agent is the one piece of state a resume cannot rebuild: a committed edit survives an
-   interruption by definition, and a leg dispatched into a background context survives nothing. Four
-   facts, the same four the Opus leg carries at item 0.
+0a. ✅ **RETURNED 2026-09-10, `SOUND-WITH-FIXES`: 0 blocker, 4 major, 4 minor, 2 process notes**,
+   from 12 mutants applied, run and restored, with the restore verified per file. The second leg
+   was `fable-code-reviewer`, Fable 5.1, blind, pinned over the complete package including 7d.
+   **Report committed at `544bbefa`, 122 lines.** The brief it ran under is written out at
+   `tasks/d548-fable-leg-brief-2026-09-10.md`, because a report records what a leg FOUND and
+   nothing recorded what it was ASKED, which is what a re-dispatch after an interruption needs.
+   ⚠️ **Which effort the harness launched it at was never established, so it must not be cited as
+   a max-effort run**; the two available instruments disagree and the reasoning sits with the
+   ruling in `tasks/operator-rulings.md`.
+
+   ✅ **The leg established that its working-tree runs measure THIS package**, which is what makes
+   its executed evidence admissible at all: HEAD at dispatch was `ff018f18`, and the D548-touched
+   files are byte-identical between `10e613a3` and that HEAD, `git diff --stat` empty. So the
+   mutants it applied and the suites it ran were against the package's own code and not against
+   three peer sessions' later work.
+
+   ⛔ **NOTHING BELOW WAS ADJUDICATED WHEN IT WAS WRITTEN. These are the leg's numbers, not mine.**
+   The two legs use independent F-numbering over the same code, so `F1` here is NOT `F1` at item 0b,
+   and merging them is the open work. `path:line` resolves at **`10e613a3`** unless a row names
+   another sha.
+
+   ✅ **TWO ARE NOW ADJUDICATED AND BOTH ARE CLOSED, 2026-09-10, on the operator's standing word.
+   The other six are not, and this line does not settle them.** The adjudications live in
+   `tasks/o4-reemission-split-plan.md` under gates (2'') and (2'), which is where the reasoning and
+   the measurements sit; what follows is only the disposition.
+   - **F1, fixed at `a43df71c`.** It held on its own terms, and verifying it rather than accepting
+     it found the larger fact underneath: `H4_RISK_UNDER_MIN_T1` reads 0 of 19,118 because
+     `min_t1_ticks` reaches the emission inputs as 0 in the running image. So the gates were
+     reporting that the check cannot fire, not that the geometry is sound.
+   - **F3, shipped as `D558`: red `a1f7d19e`, green `302f3fd0`, arm `e44df8ba`.** ⚠️ **CONFIRMED as
+     real, severity INVERTED, and the fix it proposes REJECTED in the form given.** The mechanism is
+     correctly located, but the ladder is planned off `signal["confidence"]` at `:3816` after
+     `:1611` writes it, so the label and the cap AGREE and the payload is the outlier: it is a
+     reporting defect, not a mis-sized stop. The leg's smallest fix is wrong in direction rather
+     than in size, since only LOW is capped, so writing the second tier onto the row would move the
+     disagreement onto the pair that is currently correct. 📊 Measured 0 of 82 GC enforce emissions
+     with the re-decision firing on 10 of them, against 4 on ES shadow rows in the same query.
+     ⛔ **What is NOT settled and is the operator's: which tier is canonical after a re-decision.**
+     What shipped is only the report, which presumes nothing about that answer.
+
+   | # | sev | what | evidence |
+   |---|---|---|---|
+   | F1 | major | Gate 3 (`d548_forward_gates.sql:145-176`) reads `booksmart_data.signals`, which holds EMITTED rows only. Post-deploy a GC ladder under the 30-tick floor is GATED and writes no row, so a healthy system and a broken one both return zero. False-clean, and NEXT item 4 sends D552 to this query | read, plus one executed test showing the mechanism |
+   | F2 | major | `signal["emission_decision"] = ...to_json()` at `orchestrator.py:1660` is pinned by nothing. The attempt half is pinned, the payload half is not, and 77 of 120 production rows since 09-01 carry that stamp | **executed**: mutant M-C deleted the line, survived 100/100 |
+   | F3 | major, contingent | `ca2d043d`'s stated reason, "the second net equals the first", is false whenever a block clamped T1. `signal["confidence"]` set at `:1613` is never updated while `redecided` at `:1659` may carry another `final_tier`, so the card and the stored row can disagree on tier | **executed at the pure seam**: 7.00 against 6.50, boundaries 4.0 and 6.5. NOT reproduced end to end |
+   | F4 | major, conservative | Gate 2 (`:108-133`) has the same blindness as F1, against step 6's own claim that the GC quarter is trackable "only because step 3 records them". The direction delays a reopen rather than causing a bad one; the leg says discounting to minor is reasonable | read |
+   | F5 | minor | F6's one-object rule reached the adapter and not `scripts/replay_emission_decision.py:226`, which still pairs a `ProductSpec` tick with a `geometry_params` floor. Live exposure nil, since the three products agree on the shipped table | read |
+   | F6 | minor | the formatter type guard at `formatters.py:520` is pinned by nothing. The writer only ever produces a rounded float or `None`, so this is robustness with no test | **executed**: mutant M-F survived 85/85 |
+   | F7 | minor, process | `eccf763f` puts `T1 (10.2R)` on the trader's card and picks the column and the format, which the plan at `046272ed` does not decide, and AGENTS.md routes product text to the operator. The leg says discount to nothing if a ruling covered it, which it could not read | read |
+   | F8 | minor, pre-existing | a re-planned ladder is never re-clamped, at either re-plan site. Predates D548 and is recorded because it is the ordering that makes F3 possible. ✅ **the brief's invariant question is answered YES**: multiple-matches-price-or-absent holds on every path traced, including SHORT, a second clamp call, and a target the clamp declines to move | read |
+
+   Plus **nine refuted suspicions, R1 to R9**, which are worth as much as the findings because they
+   are what stops the next reader spending the same hours: R2 shows a gated row records the tier
+   that produced the rejected geometry on BOTH paths, which is a stronger property than
+   `ca2d043d`'s own message claims for it; R3 kills the exact-floor float trap by measurement; R4
+   is the leg's own four-step equivalent-survivor derivation, offered in place of the one my brief
+   sent it to attack and could not.
+
+   ⛔ **N1 is an error in MY brief, and it is recorded here rather than left only in the report.** I
+   told the leg that a four-step equivalence derivation for a surviving mutant sat in the plan at
+   `046272ed` and to attack it. It is not there: that revision says "Seven mutants applied, killed
+   and reverted. No survivors", and the 20-applied, 19-killed figure landed in the **nine** later
+   plan commits (`4fbda348`..`9d567cf0`) that the brief itself had put out of scope. So the leg was
+   sent to attack a passage its own pin does not contain. It correctly declined to break scope to
+   go and find it, and derived R4 independently instead. 🔑 **The general shape: a blindness pin and
+   a citation have to be checked against each other**, and neither half reveals the contradiction on
+   its own. It is invisible exactly when the brief is written from the working copy while the pin
+   points at history. One command per citation before dispatch:
+   `git show <pin>:<path> | Select-String <the thing being cited>`.
+
+   ✅ **N2 confirms the delta landed the way the ownership rule intends.** The leg did not open the
+   D548 row in `docs/work-inventory.md` at any point, and it verified the `label` fact from its own
+   read rather than from my assertion: `orchestrator.py:3836` at `10e613a3` is `"label": f"T{idx}"`.
+
+   The dispatch record below stays as written. It exists because a running agent is the one piece of
+   state a resume cannot rebuild: a committed edit survives an interruption by definition, and a leg
+   dispatched into a background context survives nothing. Four facts, the same four the Opus leg
+   carries at item 0.
    - **Report path:** `docs/d548-council-fable-2026-09-10.md`, un-ignored at `.gitignore:186` by
      `176c318d`, directly under the Opus leg's line. Anchor on the `!docs/d548-council-fable`
      string rather than the number; a peer's insertions move it.
