@@ -1,9 +1,11 @@
 # W6 step 2: a per-product price quantum for the heatmap row
 
-**STATUS** — BOTH SIDES COMPLETE, LIVE IN THE REPO, AND MEASURED. A, B1 to B5,
-C1, C1b, C2, C3, and C4 committed. NQ now emits four ticks per row, and the
-mutation pass is closed at ten mutants and ten killed. What is left before CLOSE
-is O-A, which is a reading rather than a build. No migration, nothing deployed.
+**STATUS** — BUILT, and everything reachable without a deploy is done. A, B1 to
+B5, C1, C1b, C2, C3, and C4 committed; NQ emits four ticks per row; the mutation
+pass is closed at ten mutants and ten killed; O-A's before figure is measured at
+**56.69% of NQ levels dropped**. The only thing left is O-A's after figure, which
+needs a deploy this step forbids, so BUILT is where it closes. No migration,
+nothing deployed.
 **LAST UPDATED** — 2026-09-11.
 **DECISION** — D557, and D560 for one flake found on the way.
 
@@ -15,10 +17,13 @@ offset 8, and it is no longer inert: `ProductSpec.heatmap_price_per_row` feeds
 both `encode_column` call sites, NQ asks for 4, and GC and ES stay at the default
 1 without either file being touched. So NQ's band is now 2,048 rows of four
 ticks, 8,192 ticks, which is four times the reach W6 step 1 left it with. C4 is
-closed at ten mutants and ten killed. What is missing is **O-A**, NQ's `dropped`
-rate, and it is a reading off the store rather than an edit: the step is BUILT
-and it is not yet CLOSED. Nothing is deployed and nothing in this document has
-been deployed.
+closed at ten mutants and ten killed. **O-A's before figure is measured**: NQ
+discards 56.69% of the levels it is offered, mean 849.1 per column over 290,420
+tier-0 columns, so the number this step exists to move is a majority of the book.
+Its after figure only exists once quantum-4 frames are being written, which needs
+a deploy, so **the step closes at BUILT and criterion 4 stays half-taken by
+construction**. Nothing is deployed and nothing in this document has been
+deployed.
 
 **LAST UPDATED**: 2026-09-11.
 
@@ -335,43 +340,68 @@ been deployed.
     `interval_ms=50` drift is `-50*(k+1)`, 2,000 ms first arrives at slot 40,
     and the longest of them stops at 20 sleeps.
 
-**NEXT**: **the build is DONE and C4 is closed. The single next step is O-A, and
-it is a MEASUREMENT rather than an edit**: NQ's `dropped` rate before the
-quantum, which is what makes the after figure mean anything. D557 claims
-`dropped` should fall to near zero at four ticks, and neither side of that has
-been read, so this step can be reported BUILT and cannot be reported CLOSED
-until it is.
+**NEXT**: **the build is DONE, C4 is closed, and O-A's BEFORE half is measured.
+There is no next command in this session.** What remains of criterion 4 is the
+AFTER half, and it cannot be taken here: it needs a deploy, which criterion 5
+forbids. So the step stays **BUILT** and the two criteria are in tension by
+construction rather than by oversight. Whoever runs that deploy takes the after
+reading; the recipe and its traps are in O-A below.
 
-⚠️ **Check the instrument before reading a number, because a zero here has two
-causes.** `dropped` is a `u16` in the frame header, counted at
-`column.py:154-160` for a level that fell outside the band, and it saturates at
-`MAX_U16` (`column.py:26`, `:177`). It is ALSO a first-class column on the store
-table, beside `level_count` and `band_ticks` (`core/models.py:566-568`), so the
-reading is plain SQL: no frame decode, no live subscription, no NATS.
-⚠️ **That corrects a claim written in this same block and it is worth keeping
-visible**: it said the reading was an offline decode of `HeatmapColumnModel.frame`,
-which is true and is the expensive way to answer a question the schema already
-answers. The frame decode is the fallback for a field the table does NOT carry,
-and `price_per_row` is one of those.
-⚠️ But an empty result means either no drops or no stored rows, and **whether the
-heatmap store is enabled and populated for NQ in production is NOT verified
-here**: check that first, count the NQ rows in the window, and report that
-denominator beside the rate. A rate with no denominator is the
-absence-is-not-a-finding failure this repo has already paid for twice.
+**O-A, measured 2026-09-11.** NQ discards **56.69%** of the book levels it is
+offered. Frozen window `2026-09-07 06:29:34+00` to `2026-09-10 22:41:00+00`,
+`public.heatmap_columns`, tier 0, `band_ticks` 2048: **290,420 columns**,
+mean **849.1** dropped per column, p50 **1,294**, p95 **1,409**, and
+246,589,475 dropped against 188,391,278 kept. That is the number the step
+exists to move, and it is a majority of the book, so criterion 4 has something
+real to act on.
 
-⚠️ **The before figure has to come from rows written at quantum 1**, so it is
-bounded by the deploy and not by the commit: nothing is deployed, so every stored
-NQ row today is a quantum-1 row and the before reading is available now. Once a
-deploy carries C3 the same query returns a mixture, and the two populations split
-on **`band_ticks`**, which is a stored column and needs no decode. That is DQ6
-paying for itself: before it, `band_ticks` was the row count, so a quantum change
-moved no stored value and the two populations were indistinguishable in SQL.
-⚠️ **Read the before value off the data rather than computing it**
-(`select distinct band_ticks from heatmap_columns where instrument like 'NQ%'`).
-The after value is `2048 * 4 = 8192` by DQ6, but the before value is whatever the
-DEPLOYED image wrote, and that is not 2,048 by assumption: NQ's row widening is
-`46520b6e` (W5, D514), which is a separate commit from this step and may itself
-be behind the running image, in which case the stored rows carry 1,024.
+⚠️ **`dropped` should fall, and "to near zero" was MY claim rather than D557's.**
+This block said D557 claimed near zero; criterion 4 says only that the count
+*falls*, and nothing in the spec says zero. The measurement makes near zero
+implausible anyway: the concurrent control below puts one doubling of the band at
+about 7.5 points recovered, so a 4x reach lands nowhere near 0% unless the level
+distribution's tail is far thinner past 2,048 ticks than inside it, which is
+**not measured**.
+
+⚠️ **The instrument CHANGES MEANING at the deploy, so do not reuse this
+percentage as the after figure.** `level_count` is `len(entries)`
+(`column.py:173-177`), the count of distinct `(side, row_offset)` addresses
+kept, and at quantum 1 that equals the in-band level count because each tick is
+its own row. At quantum 4 it counts ROWS, with up to four ticks collapsed into
+one by DQ2's MAX, so `dropped / (dropped + level_count)` silently switches
+denominators and the two sides are not comparable. The comparable instrument is
+**`dropped` per column**, and the split is on `band_ticks` (2048 before,
+`2048 * 4 = 8192` after, by DQ6).
+
+⚠️ **And `dropped` per column needs a CONCURRENT control, because it drifts on
+its own.** ES held 1,024 rows across this whole window and changed nothing, and
+its mean dropped still rose from 187.9 to 203.2, up 8.2%, purely with book
+activity. So an after reading that only compares NQ to NQ measures the tape as
+much as the change. ES is the control that was available here and it is the one
+to re-use.
+
+✅ **The widening's own effect, control-adjusted, and it is why this is worth
+recording rather than just noting a number.** At the `2026-09-07 06:29:34+00`
+widening NQ went 66.655% to 56.690% dropped, a fall of 9.97 points, while ES,
+unwidened at 1,024 in the same two windows, went 27.474% to 25.039%, a fall of
+2.44 points. Subtracting the secular drift leaves about **7.5 points per
+doubling** of the band. Two doublings is what quantum 4 buys.
+⚠️ Read that as one measured doubling and an extrapolation, not two measurements:
+the shape past 2,048 ticks is unmeasured, and **the store cannot answer it**,
+because a dropped level is discarded at encode time (`column.py:160` `continue`)
+and never reaches the frame. Its position is not recoverable from anything
+stored, which is precisely why the after figure needs the deploy.
+
+✅ **The store is enabled and current, checked before the rate was read**, since
+an empty result would have meant a dark sampler rather than a clean band:
+`HEATMAP_STORE_ENABLED=true` in the running `booksmart-booksmart-nq-1`, and
+`now()` 22:41:39Z against a newest NQ column at 22:41:40Z, an age of zero. The
+denominator is reported above beside the rate for the same reason.
+⚠️ The table is `public.heatmap_columns`, NOT `booksmart_data` (asked of
+`information_schema.tables`, per the standing rule that the owning schema is not
+derivable from the table's subject), and it is LIVE at about one tier-0 row per
+second per product, so an unbounded query returns a different count each run.
+That is why the window above is frozen at both ends.
 
 The nine seam sites C4 mutated, kept for the record:
 
@@ -909,22 +939,53 @@ Frontend: `npx tsc -b` and `npx vitest run`. Never a bare `npm run build`.
 3. Every mutant in B5 and C4 is killed and reverted, with the surviving-mutant
    rule applied: a survivor is re-derived before it is accepted as equivalent.
 4. NQ's `dropped` count over a live session falls, measured before and after on
-   the same window. This is the number the whole step exists to move and it is
-   **not** yet measured — see O-A.
+   the same window. This is the number the whole step exists to move. **The
+   BEFORE half is measured: 56.69% of levels dropped, mean 849.1 per column over
+   290,420 columns** (O-A). The AFTER half needs a deploy, so it is out of reach
+   of criterion 5 and this step closes at BUILT.
 5. Nothing is deployed.
+
+⚠️ **Criteria 4 and 5 cannot both complete in one step, and that is structural
+rather than a mistake in either.** The after reading only exists once quantum-4
+frames are being written, and nothing is deployed. Whoever takes the deploy owns
+the second half; it is the first item of O-A below rather than a loose end here.
 
 ---
 
 ## OPEN
 
-**O-A — NQ's current `dropped` rate is not measured.** Criterion 4 needs a
-before figure and this session has not taken one. It is not a blocker for the
-build, because the arithmetic at P32 does not depend on it, but the step should
-not be *closed* without it. The query is over `heatmap_columns.dropped` for NQ
-against `level_count` on the same rows, on a session where the tape was live.
-⚠️ An absence here is not a finding: a window with no rows means the sampler was
-not running, not that nothing was dropped, so the refuting query is whether that
-window has any NQ rows at all.
+**O-A: the BEFORE figure is MEASURED, and what is left is the AFTER figure,
+which belongs to the deploy.** Measured 2026-09-11: NQ drops **56.69%** of the
+levels it is offered, mean **849.1** per column over **290,420** tier-0 columns
+in the frozen window `2026-09-07 06:29:34+00` to `2026-09-10 22:41:00+00`. The
+full numbers, the ES control, the store-liveness check and the schema are in the
+NEXT block above; this entry carries only what the next reader has to DO.
+
+**The recipe for the after half, and each line of it is a trap this session
+already hit:**
+
+1. Split on **`band_ticks`**, 2048 before and 8192 after (DQ6). Do not assume
+   the before value: read it with
+   `select distinct band_ticks from public.heatmap_columns where instrument like 'NQ%'`.
+   ✅ Checked here, and it mattered: NQ's row widening `46520b6e` (W5, D514) IS
+   deployed, flipping `band_ticks` 1024 to 2048 at `2026-09-07 06:29:34+00`, so
+   the before population is the 2048 one and not the whole table.
+   ⚠️ **ES's widening `f9c5f7e3` is NOT deployed**: every stored ESU6 row still
+   carries `band_ticks` 1024, so step 1 of the sequence is committed and not yet
+   live. That is a fact about the deploy, not a defect in step 1.
+2. Compare **`dropped` per column**, never `dropped / (dropped + level_count)`.
+   `level_count` counts kept ADDRESSES, so at quantum 4 it becomes a row count
+   and the ratio changes denominators mid-comparison.
+3. Carry **ESU6 as the concurrent control** in the same query and the same
+   windows. Its mean dropped moved 8.2% with nothing changed at all, so an
+   NQ-only before/after measures the tape as much as the quantum.
+4. Freeze both ends of the window. The table takes about one tier-0 row per
+   second per product, so an unbounded query returns a different denominator
+   every run; three runs here disagreed by up to 76 rows.
+5. Report the denominator beside the rate. ⚠️ An absence is not a finding: no
+   rows means the sampler was dark, not that nothing was dropped, so the
+   refuting query is whether the window holds any NQ rows at all, and the
+   store-enabled check comes before the rate rather than after it.
 
 **O-B — GC's quantum is step 3 and returns to the operator**, by looking at a
 rendered 2-tick gold heatmap once this ships. §B6.8's residue decomposition is
