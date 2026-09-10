@@ -105,6 +105,22 @@ function chartRules(): Map<string, string> {
   return new Map(rules(css).map((r) => [r.selector, r.body]));
 }
 
+/** Custom properties set by a top-level `:root` rule in tokens.css, which is where constants live. */
+function rootTokens(): Map<string, string> {
+  const css = readFileSync(join(SRC, 'theme', 'tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const blocks = [...css.matchAll(/(?<=^|\})\s*:root\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  return new Map(
+    blocks.flatMap((b) =>
+      [...b.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)].map((d): [string, string] => [d[1], d[2].trim()]),
+    ),
+  );
+}
+
+/** A rule body with each `var(--token)` replaced by the value tokens.css gives it. */
+function resolved(body: string | undefined, tokens: Map<string, string>): string | undefined {
+  return body?.replace(/var\((--[\w-]+)\)/g, (ref, name: string) => tokens.get(name) ?? ref);
+}
+
 describe('every chrome font-size is on the UI scale', () => {
   it('names the parser control, so a silent parse failure cannot pass the sweep', () => {
     // Three claims at once: px is found (`.a`), an at-rule prelude is stripped off the
@@ -129,8 +145,9 @@ describe('every chrome font-size is on the UI scale', () => {
 
   it('leaves the chart chrome at its exact original size at 100%', () => {
     const bySelector = chartRules();
+    const tokens = rootTokens();
     for (const [selector, px] of Object.entries(CHART_CHROME)) {
-      expect(bySelector.get(selector)).toContain(`font-size: ${pxToRem(px)};`);
+      expect(resolved(bySelector.get(selector), tokens), selector).toContain(`font-size: ${pxToRem(px)};`);
     }
   });
 });
