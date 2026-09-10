@@ -162,6 +162,9 @@ docs/*
 !docs/market-dynamics-ledger.md
 !docs/band-collision-phase-review-2026-08-31.md
 !docs/band-collision-fixes-review-2026-08-31.md
+# The date suffix puts this outside the `!docs/*-review.md` glob at the bottom
+# of this file, same trap the rev-3 block above records, so it needs its own line.
+!docs/d555-casing-phase-review-2026-09-10.md
 !docs/ledger-backfill-candidates-inventory-2026-08-14.md
 !docs/ledger-backfill-candidates-sprints-2026-08-14.md
 !docs/t24-t5-diagnosis-2026-08-14.md

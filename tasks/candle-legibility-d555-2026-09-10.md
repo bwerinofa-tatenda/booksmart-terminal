@@ -31,9 +31,28 @@ mutation-tested and committed. Nothing is deployed.
 
 ### NEXT
 
-Nothing on option A. It is closed. The candle half of the operator's report is
-answered and the saturation half is option C, which is a separate question
-listed under OPEN.
+**A phase review is RUNNING.** Logged here before dispatch, because a running
+leg is the one kind of state a resume cannot rebuild.
+
+| Fact | Value |
+|---|---|
+| Agent | `opus-phase-reviewer` |
+| Report path | `docs/d555-casing-phase-review-2026-09-10.md` |
+| Un-ignored at | `.gitignore`, beside the band-collision precedent |
+| Reviewing | `0309161c` (red) and `68c245cf` (green) |
+| Scope | the candle casing only: the fix, the two arms, the mutation reasoning, whether the arms are change detectors |
+| Did it leave anything? | `Get-ChildItem docs/d555-casing-phase-review-2026-09-10.md` |
+
+Its findings cite lines against `68c245cf`, so resolve a citation with
+`git show 68c245cf:frontend/src/features/chart/engine/ChartEngine.ts` rather
+than by opening the working copy, which four sessions share and which moves.
+
+While it runs, `ChartEngine.ts`, `candleCasing.test.ts`, the D555 row and this
+file are the leg's inputs and are not to be edited.
+
+Once it reports: act on the findings, then option A is closed. The candle half
+of the operator's report is answered and the saturation half is option C,
+which is a separate question listed under OPEN.
 
 If a viewer wants to see it, the frontend dev server is
 `cd frontend && npm run dev` on Vite :5173. **Never run a bare
