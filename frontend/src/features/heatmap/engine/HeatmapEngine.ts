@@ -543,9 +543,15 @@ export class HeatmapEngine {
   /**
    * The span of ticks the drawable columns cover, over anchoring ones only.
    *
-   * The arriving column is written to the ring before the rebuild is decided,
-   * so whenever a rebuild asks for this the union holds at least that column
-   * and is never empty.
+   * `position` runs once up front, before the batch reaches the ring, so this
+   * spans the PREVIOUS ingests only and it is the `lastAbsIdx` guard at the
+   * call site, not the arriving column, that makes it never empty.
+   *
+   * `hi` is a band above the highest base and a band is 2,048 ROWS, so at a
+   * quantum above one it is that many times the ticks. The caller subtracts the
+   * same band back off in the same units, and the two have to agree: read as
+   * ticks, the union collapses onto the arriving column and drops the bands the
+   * ring still holds off the top of the texture.
    */
   private anchorUnion(): { lo: number; hi: number } {
     let lo = Infinity;

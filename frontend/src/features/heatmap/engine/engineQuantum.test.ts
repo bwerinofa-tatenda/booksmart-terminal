@@ -211,6 +211,38 @@ describe('placement holds price fixed across a quantum', () => {
 
     expect(engine.rebuilds).toBe(settled);
   });
+
+  it('unions the band the RING holds in rows, so a return to it does not restage', () => {
+    const engine = engineOn(400);
+    // Base row 18,500, then a fall to 17,000. That is 1,904 ticks below the
+    // texture base, so it re-derives, and the rebuild has to keep the first
+    // column's band. A band's top is 2,048 ROWS above its base, which is 8,192
+    // ticks and not 2,048: read as ticks the union collapses onto the arriving
+    // column and the held band goes off the top of the texture.
+    //
+    // Arm 7 cannot reach this. It stays inside the budget, so it returns before
+    // the ring is walked at all, and arm 8 clears the ring instead of unioning
+    // it.
+    engine.ingest([columnAt(BASE_TS, new Map(), { baseTick: 18_500 * Q })]);
+    engine.ingest([
+      columnAt(BASE_TS + COLUMN_PERIOD_MS, new Map(), { baseTick: 17_000 * Q }),
+    ]);
+    engine.setPriceWindow({ loPrice: 19_000, hiPrice: 19_100, tickSize: TICK });
+
+    // Texture base row 16,488. 19,000 is tick 76,000, row 19,000, so the pane
+    // sits at 19,000 - 16,488 = 2,512. The collapsed union answers 3,024.
+    expect(engine.priceView.rowAtBottom).toBe(2512);
+
+    const settled = engine.rebuilds;
+    // And the held band is whole, which is what unioning it was for: a column
+    // back at 18,500 is 2,012 rows off the base, inside the budget. Against the
+    // collapsed base it is 2,524 and restages 39.3 MB.
+    engine.ingest([
+      columnAt(BASE_TS + 2 * COLUMN_PERIOD_MS, new Map(), { baseTick: 18_500 * Q }),
+    ]);
+
+    expect(engine.rebuilds).toBe(settled);
+  });
 });
 
 describe('a change of quantum discards what the ring holds', () => {
@@ -229,5 +261,29 @@ describe('a change of quantum discards what the ring holds', () => {
     // The one-tick column is gone, so the count is the arriving column alone
     // rather than the two the grid would otherwise hold.
     expect(engine.columnCount).toBe(1);
+  });
+
+  it('drops the other quantum from a MIXED page, not only the page before it', () => {
+    // One history page can carry both, because the quantum is a per-frame
+    // header field like `row_count`. The arm above changes quantum BETWEEN two
+    // ingests, where the clear alone is enough; inside one batch the clear has
+    // already run and the arriving array still holds the frame it discarded.
+    const engine = engineOn(400);
+    engine.ingest([
+      columnAt(BASE_TS, new Map([[50, [700, 300] as const]]), {
+        pricePerRow: 1,
+        baseTick: MID_TICK - BAND_ROWS / 2,
+      }),
+      columnAt(BASE_TS + COLUMN_PERIOD_MS, new Map([[50, [100, 900] as const]])),
+    ]);
+    engine.setPriceWindow({ loPrice: 19_000, hiPrice: 19_100, tickSize: TICK });
+
+    expect(engine.columnCount).toBe(1);
+
+    // WHICH one survived, because a count of one is also what keeping the
+    // one-tick frame and dropping the arriving one would report.
+    const sample = engine.sampleAt(insideBucketOf(BASE_TS + COLUMN_PERIOD_MS), 19_026.5);
+    expect(sample?.bid).toBe(100);
+    expect(sample?.price).toBeCloseTo(19_026, 9);
   });
 });

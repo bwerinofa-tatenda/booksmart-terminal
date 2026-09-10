@@ -22,8 +22,11 @@ import { type PlaceableColumn, mapColumnIntoScratch } from './mapColumn';
  */
 
 const TEX_ROWS = 8;
-/** One tick to a row, which is GC and ES. NQ's four are in engineQuantum. */
+/** One tick to a row, which is GC and ES. */
 const Q = 1;
+/** NQ's four (D557). At Q the two clip divides are identity, so arms 1 to 5
+ * would pass a mapping that compared ticks against a row count. */
+const NQ_Q = 4;
 
 /**
  * A column whose payload identifies its own rows.
@@ -142,6 +145,46 @@ describe('mapColumnIntoScratch', () => {
     const scratch = new Uint16Array(TEX_ROWS * 2).fill(0xbeef);
 
     const copied = mapColumnIntoScratch(column(105, 8), 100, TEX_ROWS, Q, scratch);
+
+    expect(copied).toBe(3);
+    expect(rows(scratch)).toEqual([
+      EMPTY,
+      EMPTY,
+      EMPTY,
+      EMPTY,
+      EMPTY,
+      [100, 200],
+      [101, 201],
+      [102, 202],
+    ]);
+  });
+
+  it('arm 6: clips the low end by rows, so twelve ticks below is three rows', () => {
+    const scratch = new Uint16Array(TEX_ROWS * 2);
+
+    // frameBase 400, viewportBase 412: twelve ticks, which is three rows and
+    // not twelve. Reading it as twelve makes the whole column disjoint.
+    const copied = mapColumnIntoScratch(column(400, 8), 412, TEX_ROWS, NQ_Q, scratch);
+
+    expect(copied).toBe(5);
+    expect(rows(scratch)).toEqual([
+      [103, 203],
+      [104, 204],
+      [105, 205],
+      [106, 206],
+      [107, 207],
+      EMPTY,
+      EMPTY,
+      EMPTY,
+    ]);
+  });
+
+  it('arm 7: clips the high end by rows too, which is the other divide', () => {
+    const scratch = new Uint16Array(TEX_ROWS * 2);
+
+    // The two divides are separate lines and only one can be nonzero, so the
+    // low clip above cannot reach this one. frameBase 420 is five rows up.
+    const copied = mapColumnIntoScratch(column(420, 8), 400, TEX_ROWS, NQ_Q, scratch);
 
     expect(copied).toBe(3);
     expect(rows(scratch)).toEqual([

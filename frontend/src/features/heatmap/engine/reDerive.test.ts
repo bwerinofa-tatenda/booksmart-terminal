@@ -45,8 +45,12 @@ import {
 
 const VIEWPORT_BASE = 19_488;
 /** One tick to a row, so a tick offset and a row offset are the same number
- *  here. `engineQuantum.test.ts` drives the case where they are not. */
+ *  here, which is what arms 13 and 14 exist to stop being the only case. */
 const Q = 1;
+/** NQ's four (D557). `engineQuantum.test.ts` drives this function through the
+ * engine, which only ever reaches the clamped return with a fitting union, so
+ * the two paths it cannot reach are pinned here instead. */
+const NQ_Q = 4;
 
 describe('needsReDerive', () => {
   it('arm 1: a base tick inside the band does not re-derive', () => {
@@ -218,5 +222,28 @@ describe('viewportBaseFor', () => {
       expect(needsReDerive(33_488, viewport, Q)).toBe(false);
       expect(needsReDerive(35_025, viewport, Q)).toBe(false);
     }
+  });
+
+  it('arm 13: the unfittable union answers in ticks, not in the rows it reasoned in', () => {
+    // Arm 7's union, at four ticks to a row: rows [30000, 41024) against a
+    // 4096-row texture, so `lowest` exceeds `highest` and the early return
+    // fires. Same 38464 rows of answer, and 153856 ticks of it.
+    //
+    // The engine cannot reach this branch. A union this wide needs the ring to
+    // hold 11024 rows of distinct bands, which is 16384 ticks past the texture
+    // at this quantum, so the early return has no caller that drives it and no
+    // arm above it that scales.
+    expect(viewportBaseFor(160_000, NQ_Q, 120_000, 164_096)).toBe(153_856);
+  });
+
+  it('arm 14: the self union default is a band of ROWS, so four ticks apiece', () => {
+    // Arm 9 at four ticks to a row. The default `unionHi` is a band above the
+    // newest base, and a band is 2048 ROWS, so at this quantum it is 8192 ticks
+    // up rather than 2048: rows [5000, 7048), centred at 3976, times four.
+    //
+    // Arm 9 cannot pin that multiply, because at quantum one the band in rows
+    // and the band in ticks are the same 2048. The engine cannot either: its
+    // only call passes all four arguments, so nothing else reaches the default.
+    expect(viewportBaseFor(20_000, NQ_Q)).toBe(15_904);
   });
 });
