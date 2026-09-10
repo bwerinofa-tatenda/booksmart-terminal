@@ -29,6 +29,18 @@ _CBOE_SYMBOL = re.compile(r"^([A-Za-z]+)\d{6}[CP]\d+$")
 _GC_TOKEN = re.compile(r"^([A-Za-z0-9]+)[A-Za-z]\d$")
 
 
+@dataclass
+class _Totals:
+    """Mutable per-block accumulator. Internal, and never part of the payload."""
+
+    volume: int = 0
+    open_interest: int = 0
+
+    def add(self, quote: "LedgerQuote") -> None:
+        self.volume += quote.volume
+        self.open_interest += quote.open_interest
+
+
 @dataclass(frozen=True)
 class LedgerQuote:
     """One enriched option quote, shaped like the options engine's pass 1 record."""
@@ -130,16 +142,15 @@ def build_expiration_ledger(
             withholds open interest and cannot be the ``largest`` block.
     """
     evaluation_day = _as_date(evaluation_date)
-    totals: dict[tuple[date, str | None], tuple[int, int]] = {}
+    totals: dict[tuple[date, str | None], _Totals] = {}
     for quote in quotes:
         key = (_as_date(quote.expiration), quote.root)
-        volume, open_interest = totals.get(key, (0, 0))
-        totals[key] = (volume + quote.volume, open_interest + quote.open_interest)
+        totals.setdefault(key, _Totals()).add(quote)
 
-    total_volume = sum(volume for volume, _ in totals.values())
+    total_volume = sum(acc.volume for acc in totals.values())
     blocks = tuple(
-        _build_block(expiration, root, volume, oi, total_volume, evaluation_day)
-        for (expiration, root), (volume, oi) in sorted(
+        _build_block(expiration, root, acc, total_volume, evaluation_day)
+        for (expiration, root), acc in sorted(
             totals.items(), key=lambda item: (item[0][0], item[0][1] or "")
         )
     )
@@ -155,18 +166,18 @@ def build_expiration_ledger(
 def _build_block(
     expiration: date,
     root: str | None,
-    volume: int,
-    open_interest: int,
+    totals: _Totals,
     total_volume: int,
     evaluation_date: date,
 ) -> ExpirationBlock:
     withheld = expiration <= evaluation_date
+    volume = totals.volume
     return ExpirationBlock(
         expiration_date=expiration,
         root=root,
         total_volume=volume,
         volume_share=volume / total_volume if volume else None,
-        total_open_interest=None if withheld else open_interest,
+        total_open_interest=None if withheld else totals.open_interest,
         open_interest_withheld_reason=OPEN_INTEREST_WITHHELD_REASON if withheld else None,
         unit=UNIT_LABEL,
     )
