@@ -1531,7 +1531,7 @@ def _cal(**overrides) -> CalendarFacts:
         "index_options_close_unavailable_reason": "no_index_options",
         "front_expiration": date(2026, 9, 14),
         "front_root": "OG2",
-        "front_dte": 3,
+        "front_dte": 5,
         "front_settles_utc": datetime(2026, 9, 14, 17, 30, tzinfo=timezone.utc),
         "front_unavailable_reason": None,
         "front_volume_ratio": 1.25,
@@ -1570,7 +1570,7 @@ _FACT_VARIANTS = {
         "baseline_sessions": None,
         "baseline_unavailable_reason": "front_volume_zero",
         "front_abs_gex_vol_ratio": None,
-        "gamma_ratio_unavailable_reason": "front_volume_zero",
+        "gamma_ratio_unavailable_reason": "gamma_median_not_positive",
     },
     "gamma_settled": {"front_abs_gex_vol_ratio": None, "gamma_ratio_unavailable_reason": "settled"},
     "largest_off_rule": {"largest": LargestBlockFacts(date(2026, 9, 21), 0.6, False)},
@@ -1636,9 +1636,25 @@ def test_none_fact_renders_an_explicit_unknown():
     facts = _cal(**_FACT_VARIANTS["dark_front"])
     assert facts.front_dte >= 1
     expiry = _expiry(facts)
-    assert "front_volume_zero" in expiry, expiry
+    volume_clause = re.search(r"traded volume ([^;]*)", expiry)
+    assert volume_clause, expiry
+    assert "front_volume_zero" in volume_clause.group(1), expiry
+    assert "times its" not in volume_clause.group(1), expiry
+    assert "gamma_median_not_positive" in expiry, expiry
     assert "None" not in expiry, expiry
     assert not re.search(r"\d\.\d", expiry), expiry
+
+
+@pytest.mark.small
+def test_expiry_and_block_lines_carry_the_bound_values():
+    expiry = _expiry(_cal())
+    for token in ("2026-09-14", "5 DTE", "17:30", "1.25", "12-session", "rank 3 of 13", "2.50"):
+        assert token in expiry, (token, expiry)
+    assert "0.80" not in expiry, expiry
+    block = [line for line in _fact_lines(_cal()) if line.startswith("BLOCK:")]
+    assert len(block) == 1 and "2026-09-24" in block[0] and "90" in block[0], block
+    no_settle = _expiry(_cal(front_settles_utc=None))
+    assert not re.search(r"\d\d:\d\d", no_settle), no_settle
 
 
 @pytest.mark.small
