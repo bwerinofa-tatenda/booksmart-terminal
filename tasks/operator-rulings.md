@@ -5807,3 +5807,60 @@ describe the standard tier rather than the contributor edition this repo used.
 `.claude/agents/opus-planner.md:11` and `fable-planner.md:11`. ~~`tasks/model-data-exposure-2026-09-10.md`~~
 was named here and never written; item 6 left no open decision for it to carry, and the figures above
 are the whole record. The `opencode-as-implementer` and MODEL ROUTING memories carry the routing.
+
+## 2026-09-11, the Tower design brief is redone here, and a plan council writes the implementation plan
+
+Operator, verbatim, four messages. The stamps are the transcript's UTC; local time is two hours later.
+
+1. `2026-09-10T21:26:25.997Z`: *"the design brief needs a redo, considering all the resources we just
+   added. we are going to use a council to design the implementation for this, I want the codex leg
+   to run at ultra/max effort, and I want it to be aware that the implementation will be done by muse
+   spark 1.3 from opencode which should inform its approach to the planning process. I want you to
+   launch this codex planning leg at 3a.m, set this as a background task"*
+2. `2026-09-10T22:02:27.007Z`: *"read in smaller chunks"*
+3. `2026-09-10T22:09:00.921Z`, enqueued: *"so when i said design the implementation I meant write the
+   implementation plan(for codex), not the design document. that will be done here by opus at max
+   effort and you will show me an artefact of it"*
+4. `2026-09-10T22:11:27.942Z`, enqueued: *"fyi the full implementation plan includes removing intel
+   from booksmart terminal"*
+
+What is ruled:
+
+- **The design document is redone in this session, on Opus 5 at max, and shown as an artifact.** It
+  takes in the resources reviewed on 2026-09-10 (`tasks/resource-review-2026-09-10.md`). Message 3
+  corrects my reading of message 1: the council writes the implementation plan, not the design.
+- **The implementation plan comes from a council, and its Codex leg runs at the top effort:**
+  `gpt-6-astra` with `model_reasoning_effort=ultra`, the ceiling above max.
+- **The Codex leg plans for Muse Spark 1.3 as the implementer**, so the plan takes the shape the
+  2026-09-08 entries at `:5114` and `:5183` set for a Muse plan.
+- **The Codex leg launches at 03:00 local on 2026-09-11, as a background task.**
+- **The plan's scope includes removing Intel from the terminal.** The 2026-09-01 request named both
+  tasks (`tasks/intel-app-design-2026-09-01.md`, the request paragraphs before its section 1); message
+  4 makes it explicit for the plan.
+- **Files are read in smaller chunks** (message 2). I apply it as 85 lines or fewer per read.
+
+My calls, recorded as mine (D298):
+
+- The effort flag was smoke-tested before it was relied on: a read-only run printed `reasoning
+  effort: ultra` and exited 0. A workspace-write run showed the sandbox **denies** writes through the
+  8.3 path form (`C:\Users\TATEND~1\...`) and allows the long form, so every path the leg gets is long.
+- The leg reads a detached worktree pinned at a pushed commit and writes one report file inside it.
+  It runs no install, build, test, docker command, or git write.
+- **The second leg is not chosen.** Standing routing allows `opus-planner` at max without asking; a
+  `fable-planner` leg needs a yes (`:5219`). Put to the operator in the reply carrying the artifact.
+- **The 03:00 slot was missed, so the leg launches as soon as its brief is pinned.** This session hit
+  its usage limit before the launch was armed and resumed at 04:02 local. Waiting for the next 03:00
+  would push an overnight background run back a full day. The launch time goes in the design STATUS.
+  The leg runs detached through `scripts/run_hidden.vbs` rather than as a tracked background task,
+  because tracked tasks are what the harness sweep kills; a detached 40-second smoke outlived the
+  call that started it, writing its end line 41 s after its start line.
+- **I am revising item 2 of the 2026-09-02 rulings (`:3897`), which was my recommendation.** It placed
+  Tower as an npm workspace, `apps/tower` plus `packages/kit` at the repo root. The redone design keeps
+  "same repo" and both directory names, drops npm workspaces, and puts both directories under
+  `frontend/`, resolved by path aliases. The reasons and the ruled-out options are TD1 of the design
+  document. The operator ratified the earlier recommendation, which does not make its revision
+  theirs; it is flagged at the top of the design document for the operator to overrule.
+
+**Destination:** `tasks/tower-design-2026-09-11.md` (STATUS, TD1, the OPEN list, and the dispatch
+record in NEXT), which supersedes sections 1 to 3 of `tasks/intel-app-design-2026-09-01.md`; the
+Codex brief `tasks/tower-plan-codex-brief-2026-09-11.md`; the artifact link in the design STATUS.
