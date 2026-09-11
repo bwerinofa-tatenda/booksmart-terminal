@@ -5864,3 +5864,69 @@ My calls, recorded as mine (D298):
 **Destination:** `tasks/tower-design-2026-09-11.md` (STATUS, TD1, the OPEN list, and the dispatch
 record in NEXT), which supersedes sections 1 to 3 of `tasks/intel-app-design-2026-09-01.md`; the
 Codex brief `tasks/tower-plan-codex-brief-2026-09-11.md`; the artifact link in the design STATUS.
+
+## 2026-09-11, a Fable leg joins the plan council, and GLM 5.3 Flash builds the sprint
+
+Operator, verbatim, one message at `2026-09-11T09:56:09.169Z`, typos kept:
+
+```text
+rememeber the codex plan leg is one leg of 2 in a council, the other leg will be fable at xhigh. Its important that the removal of intel from booksmart terminal is clean and the plan is robust for implementation by glm 5.3 flash at max effort(xhigh) from cline - which is a model roughly as capable as opus high(this should inform the approach by both codex and fable to the planning) - my current thinking on this is: glm 5.3 flash does all frontend work and design implementation while opus 5 xhigh handles the backend work and live wiring - what do you think(I suspect glm 5.3 flash can also handle the backend work)? you can push back on this. note that we are going to do this build in one go, with minimal reviews in between(this is where planning quality and completeness is really going to carry us). remember astra burns tokens as much as fable so its instructions when its time to plan must be like our token efficient approaches. we will have audit council reviews after every major gate: max 2 for the the sprint, then a final one for the whole sprint so in total there will be 3 of them. as im writing this I just realized that we might not have access to codex when we implement, will hammering down on its side of the council by repeated reviews make its side of the council less needed when implementation time commes? or should we get it to do the reconciliation and verifying of the council outputs that opus usually does? how can we ensure that we need codex as little as possible when it comes to council time
+```
+
+What is ruled:
+
+- **The plan council has two legs: the Codex leg (`gpt-6-astra` at `ultra`) and a Fable 5.1 leg at
+  `xhigh`.** This closes the open second leg at `:5849-5850` (TO11) and is the yes that a
+  `fable-planner` leg needs under `:5219`.
+- **GLM 5.3 Flash at `xhigh` through Cline implements this sprint.** The operator rates it at roughly
+  Opus 5 at high, and both legs plan for that level. It replaces the Muse Spark 1.3 target at
+  `:5834-5835`. Whether it replaces Muse beyond this sprint is not ruled, and `AGENTS.md` still
+  names Muse project-wide (`:5736`).
+- **The removal of Intel from the terminal must be clean**, and the plan must hold up for that
+  implementer.
+- **The build runs in one go with minimal reviews in between**, so the plan's quality and
+  completeness carry it.
+- **Three audit councils: at most two at major gates during the sprint, then one final audit of the
+  whole sprint.**
+- **Both legs get token-efficient briefs**, because `gpt-6-astra` spends tokens at the rate Fable
+  does.
+- **Codex may be unavailable when the build runs**, so the council should need it as little as
+  possible then.
+
+Put to me as questions, not ruled:
+
+- The operator's current split: GLM 5.3 Flash builds all frontend and design implementation, and
+  Opus 5 at `xhigh` builds the backend and the live wiring. The operator suspects GLM can build the
+  backend too, and invites pushback.
+- Whether repeated Codex reviews now make Codex less needed later, or whether Codex should take over
+  the reconciliation and verification of council outputs that this session usually does.
+
+My answers, sent in the reply to this message and recorded as mine (D298). None is ratified:
+
+- **Split by what a mistake costs rather than by layer.** GLM builds whatever the gates catch
+  before it ships: all frontend, plus the ledger event and serializer, the history domain, the
+  migration file, the performance query, both halves of each contract entry, and the tests. Opus 5
+  builds the few edits where a mistake can pass the gates and still reach production: the publish
+  hook in `_flush_ledger` (`episodes/runner.py:725`), the alert write in `_send_monitoring_alert`
+  (`monitoring/service.py:1201`), the Caddyfile, compose, `deploy.ps1`, migration numbering at
+  merge, and each deploy. Two reasons against the frontend and backend split. Both contract suites
+  load `frontend/contract/ws_contract.json` and assert their own side against it, so a new event
+  passes neither suite until both halves exist. And a hook that raises inside the guard before
+  `_arm` (`runner.py:776`) or before the broadcast (`service.py:1205`) loses a live emission or an
+  alert; the docstring of `_store_gate_decision` (`runner.py:788-792`) records the same hazard.
+- **Pushback on the one-go plan:** the mechanical gates still run after every unit, and a red gate
+  stops the build. One graded calibration unit goes to GLM first, which also measures Cline's
+  command timeout. Every unit is written to GLM's standard with an owner column, so the split is a
+  column edit and does not hold up the council.
+- **Codex:** repeated plan reviews return less than they cost, because an audit reads the code as
+  built and no plan review sees that. Codex should not reconcile, because it would adjudicate a
+  council it sits on. Instead, one narrow Codex pass after the plan merge re-runs every premise,
+  checks that each plan anchor resolves once, and writes an audit kit that any auditor runs without
+  Codex. Without Codex, the audit council is Opus 5 at max plus Fable 5.1 at `xhigh`, adjudicated
+  here. If Codex is available for only one audit, it takes the second, which gates migration 0047
+  and the two hooks.
+
+**Destination:** `tasks/tower-design-2026-09-11.md` (STATUS DECIDED and NEXT now; rows 1.3 and 1.4,
+and the sections on the split, the council, and the audits, once the operator replies);
+`tasks/tower-plan-codex-brief-2026-09-11.md`, rewritten for GLM and the token-efficient shape; a
+Fable leg brief carrying the same content.
