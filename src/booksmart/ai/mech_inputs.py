@@ -172,6 +172,7 @@ def _events(ctx: dict, key: str) -> tuple:
 
 _WEEKDAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
 _LEDGER_MISSING = "expiration_ledger_missing"
+_FRONT_STALE = "front_context_stale"
 
 
 def _as_int(x: object) -> int | None:
@@ -275,10 +276,20 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
     ledger_reason = None if isinstance(ledger, dict) else _LEDGER_MISSING
     ledger = ledger if isinstance(ledger, dict) else {}
     front_expiration = _as_date(ledger.get("front_expiration"))
+    front_root = ledger.get("front_root")
     front = ledger.get("front")
     if not isinstance(front, dict):
         missing = ledger_reason or "front_context_missing"
         front = {"baseline_unavailable_reason": missing, "gamma_ratio_unavailable_reason": missing}
+    front_reason = None if front_expiration else ledger_reason or "no_front_expiration"
+    as_of = _as_datetime(front.get("as_of"))
+    if as_of is not None and as_of.astimezone(timezone.utc).date() != today:
+        # Polled on an earlier session date, so its front block and ratios have aged out.
+        front_expiration, front_root, front_reason = None, None, _FRONT_STALE
+        front = {
+            "baseline_unavailable_reason": _FRONT_STALE,
+            "gamma_ratio_unavailable_reason": _FRONT_STALE,
+        }
     largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
 
     return CalendarFacts(
@@ -293,12 +304,10 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
         index_options_close_et=index_close,
         index_options_close_unavailable_reason=index_reason,
         front_expiration=front_expiration,
-        front_root=ledger.get("front_root"),
+        front_root=front_root,
         front_dte=(front_expiration - today).days if front_expiration else None,
         front_settles_utc=_as_datetime(front.get("settles_utc")),
-        front_unavailable_reason=(
-            None if front_expiration else ledger_reason or "no_front_expiration"
-        ),
+        front_unavailable_reason=front_reason,
         front_volume_ratio=_as_float(front.get("volume_ratio")),
         front_rank=_as_int(front.get("rank")),
         baseline_sessions=_as_int(front.get("baseline_sessions")),

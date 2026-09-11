@@ -18,7 +18,7 @@ import re
 import statistics
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from ..core.contract_calendar import NUM_TO_MONTH_CODE, GCContractCalendar
 
@@ -48,6 +48,7 @@ _CBOE_SYMBOL = re.compile(r"^([A-Za-z]+)\d{6}[CP]\d+$")
 _GC_TOKEN = re.compile(r"^([A-Za-z0-9]+)[A-Za-z]\d$")
 
 _GC_CALENDAR = GCContractCalendar()
+_MIDNIGHT = time(0)
 
 
 @dataclass
@@ -63,8 +64,11 @@ class _Totals:
         self.volume += quote.volume
         self.open_interest += quote.open_interest
         self.abs_gex_vol += abs(quote.gex_vol or 0.0)
-        if isinstance(quote.expiration, datetime) and (
-            self.settles_utc is None or quote.expiration > self.settles_utc
+        # A midnight stamp is the CBOE parse's date-only expiry, not a settle time.
+        if (
+            isinstance(quote.expiration, datetime)
+            and quote.expiration.time() != _MIDNIGHT
+            and (self.settles_utc is None or quote.expiration > self.settles_utc)
         ):
             self.settles_utc = quote.expiration
 
