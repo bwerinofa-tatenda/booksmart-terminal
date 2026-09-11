@@ -10,14 +10,18 @@ arm/carry/supersede/NONE, and a grid-wide VALUE_REJECT-absence guard.
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
+import re
+from dataclasses import asdict, replace
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 
 import pytest
 
 from booksmart.ai.mech_directive import (
     AbsorptionEvent,
+    CalendarFacts,
     CalendarNext,
+    LargestBlockFacts,
     MechDirective,
     SqueezeCarry,
     SweepEvent,
@@ -1504,3 +1508,194 @@ def test_grid_matches_the_captured_golden(name):
     fresh = asdict(synth(inputs, carry))
     del fresh["digest_text"]
     assert fresh == _GOLDEN[name]
+
+
+# ── Calendar fact lines (mech-calendar plan step 9) ──────────────────────────
+
+_CALENDAR_HEADING = "## CALENDAR FACTS"
+_FACT_LABELS = {"EXPIRY", "BLOCK", "GC FRIDAY"}
+
+
+def _cal(**overrides) -> CalendarFacts:
+    # The maximal fixture: GC at 10:00 ET on an ordinary Friday, every fact populated.
+    facts = {
+        "product_id": "GC",
+        "holiday_semantics": "none_scheduled",
+        "holiday_unavailable_reason": None,
+        "weekday": "FRIDAY",
+        "session": "NEW_YORK",
+        "as_of_et": time(10, 0),
+        "cash_close_et": time(16, 0),
+        "clock_unavailable_reason": None,
+        "index_options_close_et": None,
+        "index_options_close_unavailable_reason": "no_index_options",
+        "front_expiration": date(2026, 9, 14),
+        "front_root": "OG2",
+        "front_dte": 3,
+        "front_settles_utc": datetime(2026, 9, 14, 17, 30, tzinfo=timezone.utc),
+        "front_unavailable_reason": None,
+        "front_volume_ratio": 1.25,
+        "front_rank": 3,
+        "baseline_sessions": 12,
+        "baseline_unavailable_reason": None,
+        "front_abs_gex_vol_ratio": 2.5,
+        "gamma_ratio_unavailable_reason": None,
+        "largest": LargestBlockFacts(date(2026, 9, 24), 0.9, True),
+        "largest_unavailable_reason": None,
+        "next_monthly_termination_dte": 13,
+        "next_monthly_termination_unavailable_reason": None,
+    }
+    facts.update(overrides)
+    return CalendarFacts(**facts)
+
+
+_FACT_VARIANTS = {
+    "maximal": {},
+    "unknown_front": {
+        "front_expiration": None,
+        "front_root": None,
+        "front_dte": None,
+        "front_settles_utc": None,
+        "front_unavailable_reason": "no_front_expiration",
+        "front_volume_ratio": None,
+        "front_rank": None,
+        "baseline_sessions": None,
+        "baseline_unavailable_reason": "front_context_missing",
+        "front_abs_gex_vol_ratio": None,
+        "gamma_ratio_unavailable_reason": "front_context_missing",
+    },
+    "dark_front": {
+        "front_volume_ratio": None,
+        "front_rank": None,
+        "baseline_sessions": None,
+        "baseline_unavailable_reason": "front_volume_zero",
+        "front_abs_gex_vol_ratio": None,
+        "gamma_ratio_unavailable_reason": "front_volume_zero",
+    },
+    "gamma_settled": {"front_abs_gex_vol_ratio": None, "gamma_ratio_unavailable_reason": "settled"},
+    "largest_off_rule": {"largest": LargestBlockFacts(date(2026, 9, 21), 0.6, False)},
+    "no_largest": {
+        "largest": None,
+        "largest_unavailable_reason": "open_interest_coverage_not_measured",
+    },
+    "london": {"session": "LONDON", "as_of_et": time(4, 0)},
+    "new_york_1400_et": {"as_of_et": time(14, 0)},
+    "new_york_afternoon": {"as_of_et": time(14, 30)},
+    "thursday": {"weekday": "THURSDAY"},
+    "es": {"product_id": "ES"},
+    "bare_product": {"product_id": None},
+    "early_close": {
+        "holiday_semantics": "early_close",
+        "cash_close_et": None,
+        "clock_unavailable_reason": "early_close_time_unknown",
+    },
+    "holiday_unknown": {
+        "holiday_semantics": "unknown",
+        "holiday_unavailable_reason": "calendar_horizon_exceeded",
+        "cash_close_et": None,
+        "clock_unavailable_reason": "calendar_horizon_exceeded",
+    },
+}
+
+
+def _fact_lines(facts: CalendarFacts) -> list[str]:
+    digest = synth(base_inputs(calendar_facts=facts)).digest_text
+    for section in digest.split("\n\n"):
+        heading, *lines = section.split("\n")
+        if heading == _CALENDAR_HEADING:
+            return lines
+    return []
+
+
+def _labels(facts: CalendarFacts) -> list[str]:
+    return [line.split(":", 1)[0] for line in _fact_lines(facts)]
+
+
+def _expiry(facts: CalendarFacts) -> str:
+    lines = [line for line in _fact_lines(facts) if line.startswith("EXPIRY:")]
+    assert len(lines) == 1, _fact_lines(facts)
+    return lines[0]
+
+
+@pytest.mark.small
+def test_digest_carries_the_three_fact_lines():
+    labels = _labels(_cal())
+    assert all(label in labels for label in _FACT_LABELS), labels
+
+
+@pytest.mark.small
+def test_the_fact_section_carries_only_the_three_labels():
+    assert set(_labels(_cal())) == _FACT_LABELS
+    for name, overrides in _FACT_VARIANTS.items():
+        labels = _labels(_cal(**overrides))
+        assert set(labels) <= _FACT_LABELS, (name, labels)
+
+
+@pytest.mark.small
+def test_none_fact_renders_an_explicit_unknown():
+    facts = _cal(**_FACT_VARIANTS["dark_front"])
+    assert facts.front_dte >= 1
+    expiry = _expiry(facts)
+    assert "front_volume_zero" in expiry, expiry
+    assert "None" not in expiry, expiry
+    assert not re.search(r"\d\.\d", expiry), expiry
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(("name", "inputs", "carry"), GRID, ids=[case[0] for case in GRID])
+def test_fact_lines_change_only_the_digest_text(name, inputs, carry):
+    without = asdict(synth(inputs, carry))
+    with_facts = asdict(synth(replace(inputs, calendar_facts=_cal()), carry))
+    digest_without = without.pop("digest_text")
+    digest_with = with_facts.pop("digest_text")
+    assert with_facts == without, name
+    kept = [s for s in digest_with.split("\n\n") if not s.startswith(_CALENDAR_HEADING)]
+    assert kept == digest_without.split("\n\n"), name
+    assert digest_with != digest_without, name
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("matches_rule", "renders"), [(True, True), (False, False)], ids=["on_rule", "off_rule"]
+)
+def test_block_line_muted_when_largest_disagrees_with_the_rule(matches_rule, renders):
+    labels = _labels(_cal(largest=LargestBlockFacts(date(2026, 9, 21), 0.6, matches_rule)))
+    assert ("BLOCK" in labels) is renders, labels
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("variant", "renders"),
+    [
+        ("maximal", True),
+        ("london", False),
+        ("new_york_1400_et", False),
+        ("new_york_afternoon", False),
+    ],
+)
+def test_gc_friday_absent_outside_the_new_york_morning(variant, renders):
+    labels = _labels(_cal(**_FACT_VARIANTS[variant]))
+    assert ("GC FRIDAY" in labels) is renders, labels
+
+
+@pytest.mark.small
+def test_expiry_line_carries_the_rank_and_the_session_count():
+    expiry = _expiry(_cal(front_rank=3, baseline_sessions=12))
+    assert "rank 3 of 13" in expiry, expiry
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("variant", "renders"),
+    [
+        ("maximal", True),
+        ("thursday", False),
+        ("es", False),
+        ("bare_product", False),
+        ("early_close", False),
+        ("holiday_unknown", False),
+    ],
+)
+def test_gc_friday_absent_off_an_ordinary_gc_friday(variant, renders):
+    labels = _labels(_cal(**_FACT_VARIANTS[variant]))
+    assert ("GC FRIDAY" in labels) is renders, labels

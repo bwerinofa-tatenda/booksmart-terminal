@@ -55,7 +55,7 @@ def _finding(key: str) -> Finding:
     )
 
 
-def _facts(ctx: dict, product: object, now: datetime) -> mech_directive.CalendarFacts:
+def _inputs(ctx: dict, product: object, now: datetime) -> mech_directive.SynthInputs:
     panel = SpecialistPanel(
         findings={key: _finding(key) for key in SPECIALISTS},
         generated_at=0.0,
@@ -64,8 +64,11 @@ def _facts(ctx: dict, product: object, now: datetime) -> mech_directive.Calendar
         invoked_keys=tuple(SPECIALISTS),
         latency_by_key=dict.fromkeys(SPECIALISTS, 0.0),
     )
-    inputs = build_synth_inputs(ctx, fuse_panel(panel), panel, None, product, now=now)
-    return inputs.calendar_facts
+    return build_synth_inputs(ctx, fuse_panel(panel), panel, None, product, now=now)
+
+
+def _facts(ctx: dict, product: object, now: datetime) -> mech_directive.CalendarFacts:
+    return _inputs(ctx, product, now).calendar_facts
 
 
 def _quote(expiration: date | datetime, root: str, open_interest: int, volume: int) -> LedgerQuote:
@@ -81,7 +84,9 @@ def _quote(expiration: date | datetime, root: str, open_interest: int, volume: i
     )
 
 
-def _ledger_ctx(quotes: tuple[LedgerQuote, ...], *, oi_coverage: float, now: datetime) -> dict:
+def _ledger_ctx(
+    quotes: tuple[LedgerQuote, ...], *, oi_coverage: float | None, now: datetime
+) -> dict:
     ledger = build_expiration_ledger(quotes, evaluation_date=now, oi_coverage=oi_coverage)
     baseline = [BaselineSession(date(2026, 8, day), 400, 2.0) for day in range(1, 13)]
     payload = ledger_payload(derive_front_context(ledger, baseline=baseline, now=now))
@@ -296,3 +301,28 @@ def test_the_product_and_the_eastern_wall_clock_are_bound(
 ) -> None:
     facts = _facts({}, product, now)
     assert (facts.product_id, facts.as_of_et) == (product_id, as_of_et)
+
+
+# P21, 2026-09-08: every GC snapshot from 04:30Z to 13:30Z read no open interest and no
+# volume, so the engine measured no coverage at all.
+_P21_SESSION = _at(2026, 9, 8, 10)
+_P21_QUOTES = tuple(
+    dataclasses.replace(quote, open_interest=0, volume=0, gex_vol=0.0) for quote in _GC_QUOTES
+)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("quotes", "oi_coverage", "renders"),
+    [(_P21_QUOTES, None, False), (_GC_QUOTES, 0.05, False), (_GC_QUOTES, 0.9, True)],
+    ids=["p21_session", "gated_coverage", "healthy_control"],
+)
+def test_block_line_absent_when_there_is_no_largest_group(
+    quotes: tuple[LedgerQuote, ...], oi_coverage: float | None, renders: bool
+) -> None:
+    ctx = _ledger_ctx(quotes, oi_coverage=oi_coverage, now=_P21_SESSION)
+    inputs = _inputs(ctx, GC, _P21_SESSION)
+    params = mech_directive.SynthParams(tick_size=0.10, level_grid=2.0)
+    digest = mech_directive.synthesize_directive(inputs, params, None).digest_text
+    labels = [line.split(":", 1)[0] for line in digest.splitlines()]
+    assert ("BLOCK" in labels) is renders, labels
