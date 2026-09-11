@@ -3533,6 +3533,18 @@ one of them one bar to the left of the bar that actually contains it. **Anything
 timestamp onto a bar has to add a minute first**, and the failure is silent in both directions: the
 study looked significant and the chart looks plausible.
 
+⚠️ **2026-09-11: this entry is true of the table as it stood when it was measured, and it is WRONG
+for `public.minute_bars` today.** Migration 0037, deployed on 2026-08-20 (D303, D306), rebuilt
+every row one minute earlier onto the opening edge, and the old rows are kept in
+`public.minute_bars_pre0037` (374,286 rows, last written 2026-08-20 12:25:00Z). Re-measured on this
+entry's own window, gold over 2026-08-18 18:00Z to 2026-08-19 01:00Z, on minutes carrying at least
+30 live trades: of 227 minutes, 226 match the bar with the same label in today's table and 3 match
+the next one (a minute can match both). The archive still reads end-labelled: on GCQ6 on
+2026-06-19 the bar labelled 12:53 holds the 12:52 minute's volume of 112, and so on through the bar
+labelled 13:00, which holds 38. So **add a minute first only when reading `minute_bars_pre0037` or
+an extract taken before the migration**; a query against today's table applies no shift. 2.32
+stands as a record of what went wrong on the old table. See 8.51 and 3.28.
+
 ## 3.26 Gold's tape omits the aggressor on about one print in twenty and the CME index products never do, so gold's tick delta is part inference and theirs is not
 
 **Manual:** both. **Evidence:** *measured*, 30 days of live tape across five contracts.
@@ -7013,6 +7025,19 @@ its headline that 09:30 is the most extreme minute of the index day stands.
 band boundaries, and the study is what they read to choose them. At hour-band resolution the error
 is one minute in sixty and harmless. At minute resolution it moves the opening print into the wrong
 bar, which is precisely where the largest effect in this tape lives.
+
+⚠️ **2026-09-11: the convention above is right for today's table, and the paragraph on the timing
+study is WRONG about why the two disagree.** The data did change. Migration 0037, deployed on
+2026-08-20 (D303, D306), rebuilt every row of `public.minute_bars` one minute earlier onto the
+opening edge, so an era split over today's table compares two halves that were both rewritten and
+cannot see the change. The archive the migration left, `public.minute_bars_pre0037`, is the control
+that can: across the break it holds bars labelled 17:00 (46, 42, and 105 for ES, NQ, and GC) and
+none labelled 18:00, while today's table holds those same counts at 16:59 and none at 17:00. The
+archive's 18:01 counts (63, 66, and 131) sit at 18:00 today. So the timing study's control 2 was
+right for the table it read, and the 2026-09-07 correction to it is corrected in place; the table
+is in `docs/mech-calendar/2026-09-07/tape-calendar-effects.md`. **Before calling a documented
+convention an error, check `alembic/versions/` for a migration that rewrote the table**, because a
+split inside the rebuilt table returns stable on both sides whether or not anything changed.
 
 ## 8.52 What the published record on expiration actually supports, and the four claims it does not
 

@@ -176,6 +176,28 @@ Label 17:00 returns zero rows in both eras and both discriminators point the sam
 convention is stable and start-labelled across the study's own window, so this is an error in the
 study rather than a drift in the writer.**
 
+⚠️ **2026-09-11: this conclusion is WRONG, and the timing study's control was right for the table it
+read.** The change was not in the writer at the study's boundary. It was in the whole table at once,
+which is the one kind of change an era split cannot see. Until 2026-08-20 `public.minute_bars` stored
+Rithmic's end-of-interval stamp verbatim. Migration 0037 then rebuilt every row, both eras included,
+one minute earlier onto the opening edge (D303, carried into production by D306), and kept the old
+rows in `public.minute_bars_pre0037`. Every query in this section read the rebuilt table, so both
+halves of the split show the new convention. Discriminator 1, re-run on the archive with
+`source='history'` and `timestamp < '2026-08-04'`, comes out the way the study reported:
+
+```
+ table               | 16:59 es/nq/gc | 17:00 es/nq/gc | 18:00 es/nq/gc | 18:01 es/nq/gc
+---------------------+----------------+----------------+----------------+----------------
+ minute_bars_pre0037 |  42 / 38 / 101 |  46 / 42 / 105 |   0 /  0 /   0 |  63 / 66 / 131
+ minute_bars, today  |  46 / 42 / 105 |   0 /  0 /   0 |  63 / 66 / 131 |  55 / 49 / 113
+```
+
+The archive has a 17:00 bar and no 18:00 bar, and today's table carries the same counts one label
+earlier. **What stands:** every reading in this section, the start-labelled convention of today's
+table, and this report's rule of applying no shift to it. **What falls:** "an error in the study".
+The study shifted end-of-interval labels to reach clock minutes, and today's opening-edge labels
+already are clock minutes, so the two agree and nothing downstream moves.
+
 **What it does and does not change.** It does not change the timing study's headline. Its
 minute-resolution table is numerically consistent with unshifted labels: the ratio structure of its
 rows `09:28:00` through `09:32:00` (1.29, 1.94, 6.55, 4.88, 4.02) matches my labels 09:28 through

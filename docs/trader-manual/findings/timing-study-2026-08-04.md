@@ -16,7 +16,7 @@ Three, all passed or usefully failed:
    ET) must appear as a volume hole. It does: hour 17 holds 0.5% of expected bars and
    0.03–0.04% of volume on all three instruments. Clock handling verified.
 
-2. ⚠️ **Bar-labelling control. THIS CONTROL IS WRONG AND WAS CORRECTED ON 2026-09-07. Bars are
+2. ⚠️ **Bar-labelling control. 2026-09-11: THE CONTROL WAS RIGHT FOR THE TABLE IT READ, and the 2026-09-07 correction below is wrong about the study; the note that closes this item has the measurement.** That correction, kept as written: **THIS CONTROL IS WRONG AND WAS CORRECTED ON 2026-09-07. Bars are
    START-labelled.** What it said, kept visible because the conclusions below were computed under
    it: *"The session resumes at 18:00 ET; the first bar present is labelled 18:01, not 18:00. Bars
    are therefore end-labelled: a bar stamped `m` covers clock minute `m−1`. This shifted every
@@ -56,6 +56,30 @@ Three, all passed or usefully failed:
    Full measurement, with two further discriminators: `docs/mech-calendar/2026-09-07/tape-calendar-effects.md`
    section 0.4. Found by the leg-3 research agent on that task and re-measured independently before
    this correction was written.
+
+   ⚠️ **2026-09-11: the 2026-09-07 correction above is itself wrong about the study, and the control
+   as first written was right for the table it read.** `public.minute_bars` changed convention
+   underneath this document. Until 2026-08-20 it stored Rithmic's end-of-interval stamp verbatim, so
+   a bar labelled `m` did cover minute `m-1`. Migration 0037 then rebuilt every row one minute
+   earlier onto the opening edge (D303, carried into production by D306), and kept the old rows in
+   `public.minute_bars_pre0037`. The 2026-09-07 measurement read the rebuilt table, where both sides
+   of this study's sample boundary already carry the new labels, so its era split could not see the
+   change, and "an error in the study rather than a change in the data" is false. This control's own
+   test, re-run with `source='history'` and `timestamp < '2026-08-04'`:
+
+   ```
+    table               | 16:59 es/nq/gc | 17:00 es/nq/gc | 18:00 es/nq/gc | 18:01 es/nq/gc
+   ---------------------+----------------+----------------+----------------+----------------
+    minute_bars_pre0037 |  42 / 38 / 101 |  46 / 42 / 105 |   0 /  0 /   0 |  63 / 66 / 131
+    minute_bars, today  |  46 / 42 / 105 |   0 /  0 /   0 |  63 / 66 / 131 |  55 / 49 / 113
+   ```
+
+   The archive holds a 17:00 bar and no 18:00 bar, which is what the control reported, and today's
+   table holds the same counts one label earlier. **Nothing below moves.** The study shifted
+   end-of-interval labels to reach clock minutes, and today's opening-edge labels already are clock
+   minutes, so both readings of the minute table land on the same minutes. A query against today's
+   table applies no shift; one against the archive, or against an extract taken before 2026-08-20,
+   adds a minute first.
 
 3. **Coverage control.** History bars cover only **24–45% of clock minutes, and coverage rises
    with activity** (24.1% at 00:00 ET, 45.3% at 10:00 ET). This is a backfill artefact, not an
@@ -155,7 +179,10 @@ straight at the worst-value window of the day.
 
 Minute-resolution around the open (⚠️ **the parenthetical here said "end-label corrected, so the
 bar labelled 09:31 covers 09:30:00-09:30:59"; bars are start-labelled, see control 2 above, so read
-the clock minutes in this table as the RAW labels, which is what they turn out to match.** The
+the clock minutes in this table as the RAW labels, which is what they turn out to match.** 2026-09-11:
+the original parenthetical was right for the table the study read, which stored end-of-interval labels
+until migration 0037 re-based it on 2026-08-20, so its shift and today's raw labels give the same
+clock minutes; see the second note on control 2. The
 conclusion is unaffected: 09:30 is the first minute of the cash session and it is the extreme one):
 
 | Clock minute (ET) | ES vol | ES rng | NQ vol | NQ rng |
