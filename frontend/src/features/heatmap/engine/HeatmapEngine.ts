@@ -378,9 +378,9 @@ export class HeatmapEngine {
     // DQ4. The newest column decides the quantum, and everything arriving at
     // another one is dropped rather than padded: `widenColumn` pads at one
     // quantum and cannot bridge two, and the same `base_tick` addresses a
-    // different price span either side of a change. That covers the deploy
-    // transition, a product switch and a mixed history page as one case, which
-    // is the property the width normalisation below was built to have.
+    // different price span either side of a change. A mixed page is NOT
+    // transient: retention is 7 days (migration 0035), so for a week after a
+    // change, scrolling back across it draws the older side empty.
     const quantum = columns[columns.length - 1]?.header.price_per_row ?? this.pricePerRow;
     if (quantum !== this.pricePerRow) {
       this.pricePerRow = quantum;

@@ -57,9 +57,9 @@ export function viewForPrices(
   return {
     // Subtracted here rather than in the shader. Both terms are absolute tick
     // indices in the tens of thousands and their difference is in the hundreds,
-    // which is the same reason `timeWindow` hands the shader a slot. The divide
-    // comes after the subtraction for that same reason, and it is exact because
-    // DQ3 snaps both terms to the row grid.
+    // which is the same reason `timeWindow` hands the shader a slot. Only
+    // `viewportBaseTick` is on the row grid, so the quotient is fractional
+    // wherever the view does not start on a row, and `uRowAtBottom` is a float.
     rowAtBottom: (loPrice / tickSize - viewportBaseTick) / pricePerRow,
     rowSpan: (hiPrice - loPrice) / tickSize / pricePerRow,
   };
