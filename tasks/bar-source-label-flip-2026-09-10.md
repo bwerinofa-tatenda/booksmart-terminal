@@ -1,8 +1,12 @@
 # Bar `source` label flip at persist time
 
-**STATUS:** CLOSED. The `source` flip is the DESIGNED repair working correctly, not a defect, and
-the control proves the tape is not revised. One genuine defect survives next to it, in
-`_persist_closed`, and it is the only thing here that needs a fix.
+**STATUS:** CLOSED, and the surviving defect is no longer theoretical. The `source` flip is the
+DESIGNED repair working correctly, not a defect, and the control proves the tape is not revised.
+One genuine defect survives next to it, in `_persist_closed`, and it is the only thing here that
+needs a fix. **Its consequence was measured on 2026-09-11 and it is expensive:** the flip is what
+blinds the live-only ATR for 3h45m after every bar heal, which is about 40% of all signal attempts
+carrying no `atr_points`. See `tasks/atr-null-daytime-2026-09-11.md` (committed `150df465`), which
+owns that half and does not re-derive this one.
 **LAST UPDATED:** 2026-09-11T02:24Z (DB `now()`, pasted; the host runs UTC+2 so local reads 04:24)
 **OWNER:** session 01. Carried over from `tasks/absence-checks-2026-09-06.md:28` and
 `docs/signal-review/2026-09-06/diagnosis-bar-source.md:88-91`, which left it as the last unpinned
@@ -12,6 +16,13 @@ step and asked for a weekday probe. This is that probe.
 
 - Weekday probe run 2026-09-10 ~22:06Z, six minutes past the 22:00Z session open, market live.
 - Root cause found and confirmed by three independent measurements. Nothing committed but this file.
+- 2026-09-11: the cost of the surviving `_persist_closed` defect is now measured, in
+  `tasks/atr-null-daytime-2026-09-11.md`. GC `minute_bars` holds 2641 `history` rows against 119
+  `live` over 09-09 and 09-10, with `created_at` proving nearly all were written in real time and
+  relabelled. `seed_from_db_and_heal` then loads that range into the warm series **ungated**
+  (`feeds/bars/feed.py:255-271`, before the `gap > heal_gap_seconds` test at `:284`), so every heal
+  empties the ATR's `sources=(SOURCE_LIVE,)` window and it rebuilds for 3h45m. Four heals over
+  three days, each predicting its blackout to the exact 15-minute bucket.
 
 ## ROOT CAUSE (measured, plus the code path that produces it)
 

@@ -285,11 +285,23 @@ Red test: assert a pre-generation skip row persists a non-null `atr_reason`.
   "history")` at `feed.py:334-336` is what strips the live label from bars the
   live path delivered, and the ungated DB seed at `:255-271` is what carries that
   into the warm series. Fixing the relabel fixes the blackouts.
-- **The fix is NOT to gate the DB seed.** Half 1 is correct: a warm series
+- **The fix shape is NOT mine to restate, and it is already decided.**
+  `tasks/bar-source-label-flip-2026-09-10.md:227-231` owns this surface and is
+  more precise than the sentence that stood here for one revision. The repair is
+  to **carry `Bar.source` per row** through the persist boundary; the defect is a
+  per-bar field collapsed to a per-batch one at `:199`. ⚠️ **Passing a different
+  `source` from the heal is explicitly NOT the fix**, because the heal
+  legitimately writes some history bars and some live ones in the same batch, so
+  correcting the caller's argument just moves the collapse. My earlier wording,
+  "the repair belongs at the write, not the read", is compatible but loose enough
+  to be read as exactly the fix that file rules out.
+- **The fix is NOT to gate the DB seed either.** Half 1 is correct: a warm series
   reseeded after a reconnect should get whatever the DB holds. The defect is that
-  the DB holds a false label, so the repair belongs at the write, not the read.
-  Widening the ATR's `sources` would be worse still - it would hand a live stop
-  the replayed bars #153 excluded on purpose.
+  the DB holds a false label. Widening the ATR's `sources` would be worse still -
+  it would hand a live stop the replayed bars #153 excluded on purpose.
+- **Neither file re-derives the other.** This one owns the consequence (the ATR
+  blackout, its 3h45m clock, and the heal count); that one owns the label flip,
+  the backfill control and the fix shape. Read them together before writing code.
 - **The cost is worth stating whatever the trigger turns out to be**: about 40%
   of all signal attempts carry no ATR, and `atr_points` feeds the stop floor
   (`ATR_STOP_FLOOR_MULTIPLE`, `geometry.py:46`) and the ATR stop fallback.
