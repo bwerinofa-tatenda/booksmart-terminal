@@ -5,9 +5,11 @@ B5, C1, C1b, C2, C3, and C4 committed; NQ emits four ticks per row; the mutation
 pass is closed at ten mutants and ten killed; O-A's before figure is measured at
 **56.69% of NQ levels dropped**. Two things are left and neither is code. O-A's
 after figure needs a deploy this step forbids, so BUILT is where it closes. **The
-package-close review is still OWED**: the first leg died on a session limit with
-no findings written, and a fresh leg is running since 02:07Z, so the push gate is
-not met until it reports. No migration, nothing deployed.
+package-close review is IN** (`f10a728f`), and its findings are closed: D561 at
+`12a7b4b9` fixes the band-width unit error the two measurement scripts carried,
+`3c922b97` corrects two client comments, and three false claims in this file are
+corrected in place with the wrong versions kept visible. No migration, nothing
+deployed.
 **LAST UPDATED** — 2026-09-11.
 **DECISION** — D557, and D560 for one flake found on the way.
 
@@ -25,10 +27,14 @@ tier-0 columns, so the number this step exists to move is a majority of the book
 Its after figure only exists once quantum-4 frames are being written, which needs
 a deploy, so **the step closes at BUILT and criterion 4 stays half-taken by
 construction**. Nothing is deployed and nothing in this document has been
-deployed. ⛔ **The package-close review is OWED, not done**: the first leg died on
-a session limit having written no findings, and a fresh leg has been running
-since 02:07Z, so the push gate of REVIEWED and COMPLETED is not met until it
-reports. NEXT has it.
+deployed. ✅ **The package-close review is IN and its findings are closed.** The
+first leg died on a session limit having written no findings (`31f555b4` is that
+loss, kept as a record); the fresh leg dispatched at 02:07Z reported to
+`docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md`, saved at
+`f10a728f`, with a fix-first verdict on F1 alone: 11 raw findings, 4 verified, 7
+refuted. F1 is **D561**, red `3302f53f`, green `12a7b4b9`, allocation
+`18fc70f3`. F2 and F3 are client comments, `3c922b97`. F4 and two more false
+claims are corrected in place below, with the wrong versions kept visible.
 
 **LAST UPDATED**: 2026-09-11.
 
@@ -345,13 +351,36 @@ reports. NEXT has it.
     `interval_ms=50` drift is `-50*(k+1)`, 2,000 ms first arrives at slot 40,
     and the longest of them stops at 20 sleeps.
 
-**NEXT**: **the build is DONE, C4 is closed, and O-A's BEFORE half is measured.
-The package-close review DIED on a session limit with no findings written and was
-re-dispatched fresh at 02:07Z; that leg is the one thing running.** What remains of
-criterion 4 is the AFTER half, and it cannot be taken here: it needs a deploy,
-which criterion 5 forbids. So the step stays **BUILT** and the two criteria are
-in tension by construction rather than by oversight. Whoever runs that deploy
-takes the after reading; the recipe and its traps are in O-A below.
+**NEXT**: **the build is DONE, C4 is closed, O-A's BEFORE half is measured, and
+the package-close review has REPORTED and is closed out. Nothing is running.**
+What remains of criterion 4 is the AFTER half. It cannot be taken here, but the
+reason has narrowed: it needs either a deploy, which criterion 5 forbids, or a
+paired counterfactual through `probe_column_stream.py` whose three preconditions
+are not met. So the step stays **BUILT**; the two criteria are in tension by
+construction rather than by oversight. Both routes and their traps are in O-A.
+
+✅ **REPORTED 2026-09-11.** The fresh `opus-phase-reviewer` leg finished and its
+report is `docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md`, saved at
+`f10a728f` before anything was acted on. **Fix-first verdict on F1 alone: 11 raw
+findings, 4 verified, 7 refuted.** All four verified findings are now closed.
+
+- **F1, the only defect in code**: a frame's band is `row_count * price_per_row`
+  TICKS and two offline scripts had it as `row_count`, which is a ROW count.
+  **D561**, allocation `18fc70f3`, red `3302f53f`, green `12a7b4b9`. Ten mutants
+  applied, ten killed. Full suite `8001 passed, 1 skipped, 26 deselected` at exit
+  0, ruff `--no-cache` clean. Two of the ten needed re-derivation rather than
+  acceptance as equivalent, and both turned out to be reachable.
+- **F2 and F3, client comments**: `3c922b97`. `priceWindow` claimed the divide is
+  exact because DQ3 snaps both terms to the row grid, and only one term is on
+  that grid; `HeatmapEngine`'s DQ4 comment framed a mixed history page as
+  transient when retention is 7 days.
+- **F4, and two more false claims the review surfaced**, corrected in this file
+  with the wrong versions kept visible: DQ2's "the colour calibration does not
+  move", §B6's "every call site is under `tests/`", and the answer I gave Q2
+  about the after half needing a deploy.
+- **Q1's gap is recorded in two places now**: the stored
+  `public.heatmap_columns.level_count` changes denominator mid-column for NQ and
+  is recoverable only from the co-stored `band_ticks`. O-A step 2 and D561's row.
 
 ⛔ **DIED 2026-09-11: the dispatched `opus-phase-reviewer` hit a session limit
 and left NO findings. The review is still owed, and the push stays blocked.**
@@ -576,9 +605,25 @@ predicted and is recorded as missed.
 3. **`decode_column` must re-key levels to `base_tick + row * price_per_row`**,
    the absolute tick of the row's low edge. §C says only to carry the field
    through, and today `column.py:185` adds a bare row offset to a tick base,
-   which is exact at quantum 1 and wrong above it. The keys have no production
-   consumer to break: every `decode_column` and `decode_header` call site in the
-   repo is under `tests/`, measured by `Grep` over `**/*.py` on 2026-09-10.
+   which is exact at quantum 1 and wrong above it. ⚠️ **This item then claimed
+   "the keys have no production consumer to break: every `decode_column` and
+   `decode_header` call site in the repo is under `tests/`, measured by `Grep`
+   over `**/*.py` on 2026-09-10". THAT CLAIM IS FALSE, the package-close review
+   found it, and it is kept visible here rather than overwritten.** Re-measured
+   2026-09-11 by the same grep over the same glob: there are **four call sites
+   outside `tests/`**, at `scripts/probe_heatmap_weekend.py:172`,
+   `scripts/probe_column_stream.py:291`, `scripts/heatmap_band_distance.py:45`
+   and `src/booksmart/main.py:2015`, plus one internal at `column.py:228` where
+   `decode_column` calls `decode_header`. 🔑 **Two of the four did carry the unit
+   error, so the conclusion was right and its reason was not.** `main.py:2025`
+   already multiplies `row_count` by `price_per_row` when it writes `band_ticks`,
+   and `probe_heatmap_weekend.py` reads only `level_count` and `dropped`, which
+   need no band bound; the two that bounded the band by hand were wrong from the
+   moment NQ shipped at 4, and D561 fixes them. 🔑 **The grep was right and the
+   reading of it was wrong. A `scripts/` path is production here**, being inside
+   the Dockerfile-derived path set, so "not under `tests/`" was the question and
+   "no production consumer" was an inference laid on top of it. One row, one
+   claim, one label.
 4. ⚠️ **NOT PREDICTED, and it is the same defect I had already reasoned about in
    the other language.** Setting `pricePerRow: 1` on `GOLDEN_SPEC` broke the
    client's own legacy-zero arm at `bkh2.test.ts:230`, because that arm built its
@@ -808,8 +853,24 @@ Recovering from that would mean recomputing `scale_ref` on post-quantum rows,
 which moves the colour calibration of GC and ES too, and neither is in scope.
 
 MAX keeps a row's value in the same distribution as a tick's value. `scale_ref`
-stays valid unchanged, the colour calibration does not move, and the producer
-agrees with the shader about what combining rows means.
+stays valid unchanged, and the producer agrees with the shader about what
+combining rows means.
+
+⚠️ **This paragraph also said "the colour calibration does not move", and that
+is FALSE. The package-close review found it, and the wrong claim is kept above
+rather than deleted.** A row's value is the MAX of `k` tick values, so its
+position in the tick distribution is `1 - (1 - p)^k` and not `p`: at `k = 4` the
+exact figure is `1 - 0.99^4 = 3.94%` of rows at or above the old p99, not 1%.
+The reviewer's modelled knock-on is a `scale_ref` pool shift of **-9.6%** and
+full-intensity cells moving from **1.03% to 1.92%**, so NQ does get brighter, by
+roughly a factor of two on the saturated fraction. 🔑 **What survives unchanged
+is the RANKING that picked MAX over SUM, which is what DQ2 actually decides.**
+The SUM arm multiplies row values by roughly four against an unchanged
+`scale_ref`, an order of magnitude past this, so the decision stands with an
+honest number under it instead of a false one. ⚠️ **NOT MEASURED: 1.92% is
+MODELLED and nothing has read it off a rendered NQ chart**, which is the same
+gap O-A's after half carries and is one more reason the two want the same
+instrument.
 
 ### DQ3 — `base_tick` is snapped to the row grid
 
@@ -1019,6 +1080,24 @@ rather than a mistake in either.** The after reading only exists once quantum-4
 frames are being written, and nothing is deployed. Whoever takes the deploy owns
 the second half; it is the first item of O-A below rather than a loose end here.
 
+⚠️ **CORRECTION, 2026-09-11, and it NARROWS the paragraph above rather than
+reversing it.** That paragraph, and the answer I gave the review's Q2, both read
+as though a DEPLOY were the only instrument that can produce the after figure.
+Too broad. It holds for STORED history: `column.py:160` `continue`s before the
+payload and no `CREATE TABLE` in `alembic/versions/` stores raw depth, so
+nothing on disk can be re-run at a different quantum. It does NOT hold for the
+live tape. `scripts/probe_column_stream.py` drives a production `ColumnSampler`
+off the live tape inside a throwaway container, and `dropped` depends only on
+the mid, the row count, the quantum and the levels offered, so a **paired
+counterfactual over one book snapshot returns both arms at the identical
+instant**. 🔑 **That is a BETTER instrument than a deploy rather than a
+substitute for one**, because a deploy has no concurrent control and the feed
+moves far enough between two sequential windows to swamp the effect this step
+exists to show. Three preconditions, all cheap, none met yet: `src` mounted into
+the container, the market open, and D561's band fix present in the image the
+probe runs. **So BUILT is a defensible CHOICE, which is what this paragraph
+should have said, and not a structural necessity.**
+
 ---
 
 ## OPEN
@@ -1044,7 +1123,14 @@ already hit:**
    live. That is a fact about the deploy, not a defect in step 1.
 2. Compare **`dropped` per column**, never `dropped / (dropped + level_count)`.
    `level_count` counts kept ADDRESSES, so at quantum 4 it becomes a row count
-   and the ratio changes denominators mid-comparison.
+   and the ratio changes denominators mid-comparison. ⚠️ **That applies to the
+   STORED column as much as to the live one, and the stored one is the trap**:
+   `public.heatmap_columns.level_count` silently changes meaning part-way down
+   the NQ rows, and the only thing in the table that says which meaning a row
+   carries is the co-stored `band_ticks` beside it. Divide `band_ticks` by
+   `row_count` to recover the quantum. The review flagged that this instruction
+   lived nowhere but here, so it is also in D561's row in
+   `docs/work-inventory.md`.
 3. Carry **ESU6 as the concurrent control** in the same query and the same
    windows. Its mean dropped moved 8.2% with nothing changed at all, so an
    NQ-only before/after measures the tape as much as the quantum.
@@ -1055,6 +1141,22 @@ already hit:**
    rows means the sampler was dark, not that nothing was dropped, so the
    refuting query is whether the window holds any NQ rows at all, and the
    store-enabled check comes before the rate rather than after it.
+
+⚠️ **There is a SECOND route to the after figure and it does not need the
+deploy, added 2026-09-11 after the review's Q2 showed my answer there was too
+broad.** `scripts/probe_column_stream.py` runs a production `ColumnSampler`
+against the live tape in a throwaway container, and `dropped` is a function of
+the mid, the row count, the quantum and the levels offered and of nothing else.
+So one book snapshot can be sampled twice, at quantum 1 and at quantum 4, and
+the two arms come from the **identical instant**. 🔑 **That beats the deploy on
+the one axis the recipe above spends five of its six steps defending, which is
+the concurrent control**: the ES arm exists to correct for a tape that moved
+between two sequential windows, and a paired counterfactual has no gap to
+correct for. Three preconditions, all cheap and none met yet: `src` mounted into
+the container, the market open, and D561's band fix in the image the probe runs.
+⚠️ **It answers `dropped` only.** What a 4-tick NQ heatmap LOOKS like still
+needs a rendered chart, and so does DQ2's corrected `scale_ref` figure, so the
+deploy is not retired by this.
 
 **O-B — GC's quantum is step 3 and returns to the operator**, by looking at a
 rendered 2-tick gold heatmap once this ships. §B6.8's residue decomposition is
