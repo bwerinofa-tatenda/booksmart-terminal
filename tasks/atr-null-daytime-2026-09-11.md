@@ -1,18 +1,21 @@
 # Null `atr_points`: the daytime group is the heal, not a second cause
 
-**STATUS:** PARTLY DIAGNOSED. The mechanism is confirmed; the TRIGGER is not,
-and my first answer for it was refuted by my own later measurement. Read the
-REFUTED section before acting on anything here.
+**STATUS:** DIAGNOSED. Mechanism and trigger both confirmed, the trigger on its
+second attempt: my first answer was refuted, and the refutation then turned out
+to rest on a premise I had not measured either. Read RETRACTED AND RE-ESTABLISHED
+before citing anything here.
 **LAST UPDATED:** 2026-09-11
 **DONE:** this file (diagnosis only; no code change, none is permitted yet).
-**NEXT:** identify what empties the live-labelled warm window. The next probe is
-to find the discriminator between a feed-session boundary that starts a 220-min
-blackout and one that does not: GC has 41 live sessions over 3 days and only
-about 4 blackouts, so most boundaries cost nothing. Do NOT resume from the claim
-that the heal causes this; see REFUTED.
+**NEXT:** nothing measurable is left on this question. The fix belongs to item 12
+(`_persist_closed` stamping `history` on bars the live path delivered) and is
+blocked on the `src/` hold. When that lifts, the red test is an ATR that survives
+a `seed_from_db_and_heal` call.
 **DECIDED:** the daytime group is NOT a separate group from the overnight one.
-They share one mechanism, the 15-bucket rebuild. That part is settled.
-**OPEN:** the trigger; the overnight CME-break window; the 23 reasonless nulls.
+They share one mechanism, the 15-bucket rebuild. The trigger is the bar heal, and
+the reason most reconnects are free is the `gap <= heal_gap_seconds` guard at
+`feeds/bars/feed.py:284`.
+**OPEN:** the overnight CME-break window (with the operator); the daily 02:00Z
+backfill, which is what leaves the DB with no live rows for a heal to restore.
 
 ---
 
@@ -38,6 +41,14 @@ explained.
 | Nulls run 39.3% (GC) / 41.0% (NQ) / 41.2% (ES) since 09-08, with THIN = 139 on all three | measured | per-product query | 2026-09-11 |
 | GC tape over the retained window is 4138 of a possible 4140 minutes | measured | `minute_bars` count vs 3 days less 3 break hours | 2026-09-11 |
 | Through both 09-09 daytime null runs the tape was 60/60 bars an hour, 55-60 written within 3 min of the minute they cover | measured | `created_at - timestamp` query | 2026-09-11 |
+| GC `minute_bars` over 09-09 and 09-10 holds 2641 `history` rows against 119 `live`, and 09-09 has zero `live` in any hour | measured | per-hour source counts | 2026-09-11 |
+| Nearly every `history` row was written in real time (`created_at - timestamp < 3 min`), so it was relabelled and not backfilled | measured | same query, `relabelled` column, 60/60 in most hours | 2026-09-11 |
+| The DB seed at `feed.py:255-271` is ungated and runs before the gap test on every heal call | mechanism | `feeds/bars/feed.py:255-285` | 2026-09-11 |
+| The history replay and the `history` relabel are gated on `gap > heal_gap_seconds`, default 120 s | mechanism | `feed.py:284`, `feeds/bars/config.py:18` | 2026-09-11 |
+| A heal's history fetch writes a `data_coverage` row with `data_type = 'minute_bar'`, so heals are countable | measured | 6 rows over the window | 2026-09-11 |
+| Four of those six are reconnect heals, all on 09-09; two are a daily scheduled 02:00Z backfill | measured | `created_at` ordering | 2026-09-11 |
+| Each reconnect heal predicts its blackout's end to the exact 15-minute bucket, from constants only | measured | table in Root cause, three independent events | 2026-09-11 |
+| 09-10 had zero reconnect heals and zero daytime blackouts, against about 17 live coverage boundaries | measured | the control for the whole claim | 2026-09-11 |
 
 Two identifier traps cost a query each and are worth carrying:
 
@@ -93,16 +104,45 @@ rebuilt one live bar at a time. It needs 15 whole buckets, so the ATR returns
 nothing for **3h45m** afterwards. That is the 220-minute signature, and it is
 the settled half.
 
-**What does the emptying is NOT established.** Two candidates, both of which
-would produce exactly this and neither of which is confirmed:
+**What does the emptying is `seed_from_db_and_heal()`, and it is confirmed.** The
+two candidates carried here earlier were not two candidates. They are the two
+halves of one function, and only the second half is gated.
 
-1. The heal rewriting the same in-memory series, stamping `history` on every
-   closed bar under `floor(now)` (`feed.py:334-336`), including bars the live
-   path delivered and it never verified against the plant. Those bars stop
-   matching the live-only filter.
-2. A process restart re-seeding the warm series from the DB
-   (`seed_from_db_and_heal()`), where rows past the backfill cutover are already
-   `history`-labelled, so the reseeded series carries no live bars at all.
+1. `feed.py:255-271` loads the DB range with `sources=(SOURCE_LIVE,
+   SOURCE_HISTORY)` and upserts every row into the warm series. This is
+   **ungated**: it runs on every call, before any gap test.
+2. `feed.py:284` returns early when `gap <= heal_gap_seconds` (120 s by default,
+   `feeds/bars/config.py:18`). Only past that does the history replay at
+   `:298-324` run, stamping `SOURCE_HISTORY` at `:322`, and only then does
+   `_persist_closed(..., source="history")` at `:334-336` write that label back
+   over bars the live path delivered.
+
+So half 2 poisons the DB and half 1 carries the poison into memory. The warm
+series holds correctly-labelled live bars right up until any heal, at which point
+the ungated DB load overwrites them with whatever the DB says. **The DB says
+`history` for effectively everything**: over 09-09 and 09-10, GC holds 2,641
+`history` bars against 119 `live`, and 09-09 has zero live rows in any hour. So
+the load does not merely dilute the live window, it empties it outright, and the
+ATR's `sources=(SOURCE_LIVE,)` filter then has nothing to read for 3h45m.
+
+**The trigger count is 4 over three days, not 41, and it is directly measurable
+rather than inferred.** A heal's history fetch writes its own `data_coverage` row
+with `data_type = 'minute_bar'`. There are six in the window. Two are a daily
+scheduled backfill at 02:00Z. The other four are reconnect-driven heals, all on
+09-09, and their `created_at` stamps are the blackout starts.
+
+| Heal `created_at` | Fetch `end_ts`, so live resumes | First bucket with >= 12 live bars | +15 buckets | First non-null measured |
+|---|---|---|---|---|
+| 09-09 05:15:59 and 05:16:04 | 05:15, live from 05:16 | 05:15 (14 bars) | 09:00 | **09:00** |
+| 09-09 10:33:17 | 10:33, live from 10:34 | 10:45 (10:30 gets 11 bars) | 14:30 | **14:30** |
+| 09-09 15:57:08 | 15:56, live from 15:57 | 16:00 (15:45 gets 3 bars) | 19:45 | **19:50**, next attempt |
+
+Nothing here is fitted. `ATR_MIN_BUCKET_BARS = 12`, `ATR_PERIOD = 14` and
+`ATR_BUCKET_MINUTES = 15` are constants already in `geometry.py:32-37`, the
+history cutoff is each coverage row's own `end_ts`, and the attempt cadence is 10
+minutes. The 12-bar rule is what decides whether the heal's own partial bucket
+counts, and it decides correctly in all three cases, including the two where it
+throws the bucket away.
 
 **The competing explanation was a feed outage, and it is refuted.** An outage
 would null a live-only ATR for the same 3h45m and would be correct to. Through
@@ -121,7 +161,35 @@ window needs, so the count fails before contiguity is ever tested. Its timing
 was exact: 22:00Z plus 3h45m is 01:45Z, and hour 1 measures 83% null against
 hour 2 at 0%.
 
-## REFUTED, by my own later measurement
+## RETRACTED AND RE-ESTABLISHED
+
+Read this section as a record of two errors, not one. The original claim was
+wrong about the rate. The measurement that refuted it was right about the rate
+and wrong about what it was counting, so it retired a true mechanism. Both are
+below, in the order they happened, because the second is the more instructive.
+
+**Where it landed:** the heal IS the trigger. The arithmetic that supported it in
+`24b4de33` was still fitted and is still withdrawn; what stands it up now is the
+`minute_bar` coverage table in Root cause, which counts the heals directly and
+predicts three blackout boundaries from constants.
+
+**The error in the refutation, and it is the one worth carrying: I counted 41
+live `data_coverage` sessions and read them as 41 heals.** They are not. A live
+coverage row records the tape, and a heal is gated behind `gap >
+heal_gap_seconds` at `feed.py:284`, so a reconnect whose bar tail is under two
+minutes stale returns before fetching anything and writes no row. 41 boundaries
+and 4 heals are both true and were never in tension. I treated a count of the
+wrong table as a refutation of a mechanism I had not yet looked up, and the code
+that settles it was two greps away the whole time.
+
+🔑 **An absence is not a finding, and neither is a PRESENCE you have not
+identified.** The standing rule here says a zero from any instrument proves
+nothing. This is its mirror: 41 non-zero rows proved nothing either, because I
+never established what one row meant. The refuting query was correct SQL, it ran,
+its output was true, and the conclusion drawn from it was false, which is exactly
+the shape the 2026-09-06 instruction was written about.
+
+## The original claim, as refuted
 
 **Claim:** "the heal fires on `FeedReconnected` 1-2 times a day, which is 4 to
 7.5 hours of dead ATR daily against a measured daytime residue of about 4.75
@@ -139,12 +207,16 @@ carrying the most boundaries, has **no daytime null run at all** and the best AT
 coverage of the window at 328 of 412 attempts. If every reconnect-driven heal
 blinded the ATR for 3h45m, 09-10 is the day that could least look like that.
 
-**So most session boundaries cost nothing, and about four cost 3h45m each.** What
-separates them is the open question. I can back-calculate each blackout's end
-minus 3h45m to within minutes of a particular session start, but there are 41
-starts and 4 blackouts, so that fit means very little and I am not carrying it as
-a finding. It is the shape of the coincidence reasoning that has already been
-corrected here twice.
+**So most session boundaries cost nothing, and about four cost 3h45m each.** That
+observation was correct and is still correct. What was wrong was the next step:
+treating "which boundaries are expensive" as a question to be answered by finding
+a pattern across the 41, when the boundaries were never the population. The
+answer is that a boundary is expensive exactly when it triggers a heal, the heal
+writes its own row, and there are four of them.
+
+I refused at this point to back-fit a trigger to 3 of 41 boundaries, and that
+refusal was right. The fix for it was not a better fit; it was counting a
+different table.
 
 **What survives unchanged**, because it rests on measurement rather than on the
 trigger:
@@ -207,11 +279,17 @@ Red test: assert a pre-generation skip row persists a non-null `atr_reason`.
 - **The daytime and overnight groups are ONE mechanism, the 15-bucket rebuild.**
   That is settled and does not depend on the trigger. Item 7 needs no separate
   investigation from here; what is left is one question, not two.
-- **Do NOT fund item 12's fix on this evidence.** It may well be the trigger, and
-  it is a real defect on its own terms, but this file no longer supports the
-  claim that it causes the blackouts. If it is fixed for its own reasons, treat
-  any improvement here as a hypothesis to measure afterwards, not as the
-  expected result.
+- **Item 12 IS the fix, and this file now funds it.** This bullet said the
+  opposite for one revision; the reversal is on the `minute_bar` coverage count,
+  not on a re-reading of the same evidence. `_persist_closed(..., source=
+  "history")` at `feed.py:334-336` is what strips the live label from bars the
+  live path delivered, and the ungated DB seed at `:255-271` is what carries that
+  into the warm series. Fixing the relabel fixes the blackouts.
+- **The fix is NOT to gate the DB seed.** Half 1 is correct: a warm series
+  reseeded after a reconnect should get whatever the DB holds. The defect is that
+  the DB holds a false label, so the repair belongs at the write, not the read.
+  Widening the ATR's `sources` would be worse still - it would hand a live stop
+  the replayed bars #153 excluded on purpose.
 - **The cost is worth stating whatever the trigger turns out to be**: about 40%
   of all signal attempts carry no ATR, and `atr_points` feeds the stop floor
   (`ATR_STOP_FLOOR_MULTIPLE`, `geometry.py:46`) and the ATR stop fallback.
@@ -230,13 +308,19 @@ Red test: assert a pre-generation skip row persists a non-null `atr_reason`.
    outside it, or to accept a nightly dead window, is a decision about what a
    stop may be sized from. **It is the operator's, not mine** - it changes what
    tape reaches a live stop, which is the exact question #153 ruled on.
-2. **What empties the live-labelled window.** The one question left, and the
-   sharp form of it is: GC has 41 live sessions over 3 days and about 4
-   blackouts, so what separates a boundary that costs 3h45m from the 37 that cost
-   nothing? Worth checking first, and cheap: whether the expensive ones are
-   process restarts rather than reconnects. A restart reseeds the warm series
-   from a DB whose rows are already `history`-labelled, which empties the
-   live-only window completely, where a reconnect need not. `data_coverage` opens
-   a `bbo` AND a `trade` live row together at a restart, which is a usable
-   discriminator and is visible at 09-09 05:15:51 and 05:15:54.
-3. ~~The 650-minute run~~ and ~~the 23 reasonless nulls~~ are answered above.
+2. **The daily 02:00Z backfill.** Answered as a trigger, open as a cause. It is
+   not what empties the warm series, but it is a large part of why the DB has no
+   live rows left for a heal to restore: two of the six `minute_bar` coverage
+   rows are this job, and they span 1380 and 303 minutes. Whether it should be
+   relabelling rows the live path already wrote is the same question as item 12
+   and probably has the same answer, but it is a different writer and was not
+   examined here.
+3. ~~What empties the live-labelled window~~, ~~the 650-minute run~~ and ~~the 23
+   reasonless nulls~~ are all answered above.
+4. **Two discriminators tried and refuted**, recorded so they are not retried.
+   `bbo` and `trade` open together at 41 of 42 live boundaries, so pairing does
+   not separate restarts from reconnects. And `start_ts <> prev_end` on all 83
+   live rows, so there are no stitched continuations and the whole-second stamps
+   are not a bookkeeping artifact. The fractional-second stamps looked like a
+   signature and are not one: 09-09 15:07:15.090307 is fractional and produced no
+   null run at all.
