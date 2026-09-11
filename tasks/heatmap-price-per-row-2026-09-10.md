@@ -5,9 +5,9 @@ B5, C1, C1b, C2, C3, and C4 committed; NQ emits four ticks per row; the mutation
 pass is closed at ten mutants and ten killed; O-A's before figure is measured at
 **56.69% of NQ levels dropped**. Two things are left and neither is code. O-A's
 after figure needs a deploy this step forbids, so BUILT is where it closes. **The
-package-close review is still OWED**: it was dispatched, died on a session limit
-with no findings written, and needs a fresh dispatch after 02:00Z, so the push
-gate is not met. No migration, nothing deployed.
+package-close review is still OWED**: the first leg died on a session limit with
+no findings written, and a fresh leg is running since 02:07Z, so the push gate is
+not met until it reports. No migration, nothing deployed.
 **LAST UPDATED** — 2026-09-11.
 **DECISION** — D557, and D560 for one flake found on the way.
 
@@ -25,9 +25,10 @@ tier-0 columns, so the number this step exists to move is a majority of the book
 Its after figure only exists once quantum-4 frames are being written, which needs
 a deploy, so **the step closes at BUILT and criterion 4 stays half-taken by
 construction**. Nothing is deployed and nothing in this document has been
-deployed. ⛔ **The package-close review is OWED, not done**: the dispatched leg
-died on a session limit having written no findings, so a fresh dispatch is the
-next action and the push gate of REVIEWED and COMPLETED is not met. NEXT has it.
+deployed. ⛔ **The package-close review is OWED, not done**: the first leg died on
+a session limit having written no findings, and a fresh leg has been running
+since 02:07Z, so the push gate of REVIEWED and COMPLETED is not met until it
+reports. NEXT has it.
 
 **LAST UPDATED**: 2026-09-11.
 
@@ -345,8 +346,8 @@ next action and the push gate of REVIEWED and COMPLETED is not met. NEXT has it.
     and the longest of them stops at 20 sleeps.
 
 **NEXT**: **the build is DONE, C4 is closed, and O-A's BEFORE half is measured.
-Nothing is running: the package-close review DIED and has to be dispatched
-again, which is the single next action and is described below.** What remains of
+The package-close review DIED on a session limit with no findings written and was
+re-dispatched fresh at 02:07Z; that leg is the one thing running.** What remains of
 criterion 4 is the AFTER half, and it cannot be taken here: it needs a deploy,
 which criterion 5 forbids. So the step stays **BUILT** and the two criteria are
 in tension by construction rather than by oversight. Whoever runs that deploy
@@ -375,8 +376,15 @@ standing rule names as an incident rather than a schedule item.
   was. **Same scope, not a narrowed one**, since nothing is banked to exclude.
   It gets its **own report path**, so this record is not overwritten by the
   thing that replaces it.
-- **Not before 02:00Z**, when the limit resets. Everything else here is done, so
-  a cold reader arriving earlier should not start the dispatch and wait on it.
+- ✅ **RE-DISPATCHED 2026-09-11 at 02:07Z**, six minutes after the limit reset,
+  to `docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md` with its own
+  `!docs/` negation. **That path is the live one; the path below is the dead
+  leg's record and must not be written to.** Everything else in this block still
+  describes the fresh leg unchanged: same commit under review, same code range,
+  same scope, same reason it is due.
+- **Logged before the dispatch rather than after it**, deliberately. This file is
+  one of the leg's inputs, and a brief is not edited under a running leg, so the
+  record goes in first and the agent id is not carried here.
 - **One thing the dead leg did leave** is worth keeping: its toolset probe is a
   fresh sighting of the intermittent Bash no-op (D484) on 2026-09-11, and the
   standing preflight caught it unprompted and routed the leg to PowerShell. That

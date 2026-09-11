@@ -506,5 +506,8 @@ docs/signal-review/**/*.json
 # operator ruling, so do not add a !docs line for it.
 !docs/trade-journal-review-2026-09-08.md
 
-# W6 step 2, the heatmap price-per-row quantum. Package-close review.
+# W6 step 2, the heatmap price-per-row quantum. Package-close review. The first
+# leg died on a session limit with no findings, so rev2 is a fresh dispatch on a
+# new path and the dead one stays tracked as the record of that loss.
 !docs/heatmap-price-per-row-phase-review-2026-09-11.md
+!docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md
