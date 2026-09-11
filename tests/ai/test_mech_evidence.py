@@ -67,6 +67,7 @@ def digest(findings, fired=()):
         call_wall=None,
         put_wall=None,
         calendar_next=None,
+        calendar_facts=None,
     )
 
 

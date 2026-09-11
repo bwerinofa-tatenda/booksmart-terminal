@@ -360,7 +360,7 @@ class MechDirective:
     """The synthesized directive — every ``<brief_directive>`` field + digest.
 
     ``directive_block`` is the exact text rendered by ``render_directive_block``;
-    ``digest_text`` is the five-section human brief. ``rules_fired`` records every
+    ``digest_text`` is the sectioned human brief. ``rules_fired`` records every
     fired-or-suspended conflict rule.
     """
 
@@ -829,6 +829,7 @@ def synthesize_directive(
         call_wall=inputs.call_wall,
         put_wall=inputs.put_wall,
         calendar_next=inputs.calendar_next,
+        calendar_facts=inputs.calendar_facts,
     )
 
     directive = MechDirective(
@@ -1046,8 +1047,9 @@ def _build_digest(
     call_wall: float | None,
     put_wall: float | None,
     calendar_next: CalendarNext | None,
+    calendar_facts: CalendarFacts | None,
 ) -> str:
-    """§1.8 — five templated sections. No prose beyond these constants.
+    """§1.8 — five templated sections, six with CALENDAR FACTS. No prose beyond these constants.
 
     Accurate as of M3. It was NOT before: until then the KEY EVIDENCE dimension
     lines spliced ``findings[key].one_line`` — raw specialist LLM prose — into an
@@ -1124,7 +1126,74 @@ def _build_digest(
             "down into the print."
         )
 
-    return "\n\n".join([primary, alternatives, evidence, levels, action])
+    sections = [primary, alternatives, evidence, levels]
+    if calendar_facts is not None:
+        sections.append(_calendar_section(calendar_facts))
+    return "\n\n".join([*sections, action])
+
+
+# Provisional wording (mech-calendar plan step 9); the operator ratifies it before any deploy.
+_GC_FRIDAY_PRIOR = (
+    "GC FRIDAY: 09:30 to 10:30 ET has run about 20 percent above its own normal and "
+    "14:00 to 16:00 ET about 15 percent below, on 17 Fridays; a weakly held prior on "
+    "activity, not a permission or a prohibition"
+)
+_GC_FRIDAY_PRIOR_ENDS_ET = time(14, 0)
+
+
+def _unknown(reason: str | None) -> str:
+    return f"unknown ({reason})" if reason else "unknown"
+
+
+def _expiry_line(facts: CalendarFacts) -> str:
+    """Render EXPIRY; every None fact reads as unknown with its reason, never as a number."""
+    if facts.front_expiration is None:
+        return f"EXPIRY: front block {_unknown(facts.front_unavailable_reason)}"
+    settles = (
+        f"settles {facts.front_settles_utc:%H:%M} UTC"
+        if facts.front_settles_utc is not None
+        else "settlement time unknown"
+    )
+    if (
+        facts.front_volume_ratio is not None
+        and facts.front_rank is not None
+        and facts.baseline_sessions is not None
+    ):
+        volume = (
+            f"traded volume {facts.front_volume_ratio:.2f} times its "
+            f"{facts.baseline_sessions}-session norm by this time of day "
+            f"(rank {facts.front_rank} of {facts.baseline_sessions + 1})"
+        )
+    else:
+        volume = f"traded volume {_unknown(facts.baseline_unavailable_reason)}"
+    if facts.front_abs_gex_vol_ratio is not None:
+        gamma = f"volume-weighted gamma {facts.front_abs_gex_vol_ratio:.2f} times its norm (provisional)"
+    else:
+        gamma = f"volume-weighted gamma {_unknown(facts.gamma_ratio_unavailable_reason)}"
+    return (
+        f"EXPIRY: front block {facts.front_expiration.isoformat()} "
+        f"({facts.front_dte} DTE) {settles}; {volume}; {gamma}"
+    )
+
+
+def _calendar_section(facts: CalendarFacts) -> str:
+    """Render CALENDAR FACTS: EXPIRY always, BLOCK and GC FRIDAY only when their facts hold."""
+    lines = [_expiry_line(facts)]
+    largest = facts.largest
+    if largest is not None and largest.matches_rule:
+        lines.append(
+            f"BLOCK: largest listed block {largest.expiration.isoformat()}, "
+            f"{largest.oi_share * 100:.0f} percent of open interest in blocks expiring after today"
+        )
+    if (
+        facts.product_id == "GC"
+        and facts.weekday == "FRIDAY"
+        and facts.session == "NEW_YORK"
+        and facts.as_of_et < _GC_FRIDAY_PRIOR_ENDS_ET
+        and facts.holiday_semantics == "none_scheduled"
+    ):
+        lines.append(_GC_FRIDAY_PRIOR)
+    return "## CALENDAR FACTS\n" + "\n".join(lines)
 
 
 def render_directive_block(d: MechDirective) -> str:
