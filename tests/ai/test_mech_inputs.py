@@ -15,6 +15,7 @@ from booksmart.ai.specialists.contract import STATE_ENUMS, Finding
 from booksmart.ai.specialists.fusion import fuse_panel
 from booksmart.ai.specialists.registry import SPECIALISTS
 from booksmart.ai.specialists.runtime import SpecialistPanel
+from booksmart.core import market_holidays
 from booksmart.options.expiration_ledger import (
     OI_COVERAGE_BELOW_THRESHOLD_PREFIX,
     BaselineSession,
@@ -27,8 +28,8 @@ from booksmart.products.es import ES
 from booksmart.products.gc import GC
 
 
-def _at(year: int, month: int, day: int, hour: int) -> datetime:
-    return datetime(year, month, day, hour, tzinfo=timezone.utc)
+def _at(year: int, month: int, day: int, hour: int, minute: int = 0) -> datetime:
+    return datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
 
 
 # 10:00 ET on a Thursday inside the calendar horizon, with no holiday.
@@ -67,7 +68,7 @@ def _facts(ctx: dict, product: object, now: datetime) -> mech_directive.Calendar
     return inputs.calendar_facts
 
 
-def _quote(expiration: date, root: str, open_interest: int, volume: int) -> LedgerQuote:
+def _quote(expiration: date | datetime, root: str, open_interest: int, volume: int) -> LedgerQuote:
     return LedgerQuote(
         expiration=expiration,
         root=root,
@@ -82,15 +83,16 @@ def _quote(expiration: date, root: str, open_interest: int, volume: int) -> Ledg
 
 def _ledger_ctx(quotes: tuple[LedgerQuote, ...], *, oi_coverage: float, now: datetime) -> dict:
     ledger = build_expiration_ledger(quotes, evaluation_date=now, oi_coverage=oi_coverage)
-    baseline = [BaselineSession(date(2026, 8, day), 400, 4.0) for day in range(1, 13)]
+    baseline = [BaselineSession(date(2026, 8, day), 400, 2.0) for day in range(1, 13)]
     payload = ledger_payload(derive_front_context(ledger, baseline=baseline, now=now))
     return {"options": {"expiration_ledger": payload}}
 
 
 # A weekly expiring the next day, and the OGV6 monthly holding nine tenths of the OI.
+_OG2_SETTLES = _at(2026, 9, 11, 17, 30)
 _GC_QUOTES = (
-    _quote(date(2026, 9, 11), "OG2", open_interest=100, volume=500),
-    _quote(date(2026, 9, 24), "OG", open_interest=900, volume=300),
+    _quote(_OG2_SETTLES, "OG2", open_interest=100, volume=500),
+    _quote(_at(2026, 9, 24, 17, 30), "OG", open_interest=900, volume=300),
 )
 
 
@@ -105,29 +107,44 @@ def test_calendar_facts_are_bound_into_synth_inputs(round_trip: bool) -> None:
     assert facts.cash_close_et == time(16, 0)
     assert (facts.weekday, facts.session) == ("THURSDAY", "NEW_YORK")
     assert (facts.front_expiration, facts.front_dte) == (date(2026, 9, 11), 1)
+    assert (facts.front_root, facts.front_settles_utc) == ("OG2", _OG2_SETTLES)
     assert (facts.front_volume_ratio, facts.front_rank, facts.baseline_sessions) == (1.25, 1, 12)
+    assert (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason) == (2.5, None)
     assert facts.largest == mech_directive.LargestBlockFacts(date(2026, 9, 24), 0.9, True)
     assert facts.next_monthly_termination_dte == 14
 
 
 @pytest.mark.small
 @pytest.mark.parametrize(
-    ("now", "semantics", "reason"),
+    ("now", "semantics", "holiday_reason", "clock_reason"),
     [
-        (_at(2028, 3, 15, 15), "unknown", "calendar_horizon_exceeded"),
-        (_at(2026, 11, 27, 15), "early_close", "early_close_time_unknown"),
-        (_at(2026, 9, 7, 15), "full_closure", "full_closure"),
-        (_at(2026, 9, 12, 15), "none_scheduled", "weekend"),
+        (_at(2028, 3, 15, 15), "unknown", "calendar_horizon_exceeded", "calendar_horizon_exceeded"),
+        (_at(2026, 11, 27, 15), "early_close", None, "early_close_time_unknown"),
+        (_at(2026, 9, 7, 15), "full_closure", None, "full_closure"),
+        (_at(2026, 9, 12, 15), "none_scheduled", None, "weekend"),
     ],
     ids=["past_horizon", "early_close", "full_closure", "weekend"],
 )
 def test_clock_facts_are_none_off_an_ordinary_weekday(
-    now: datetime, semantics: str, reason: str
+    now: datetime, semantics: str, holiday_reason: str | None, clock_reason: str
 ) -> None:
     facts = _facts({}, ES, now)
-    assert facts.holiday_semantics == semantics
+    assert (facts.holiday_semantics, facts.holiday_unavailable_reason) == (semantics, holiday_reason)
     assert (facts.cash_close_et, facts.index_options_close_et) == (None, None)
-    assert facts.clock_unavailable_reason == reason
+    assert facts.clock_unavailable_reason == clock_reason
+
+
+@pytest.mark.small
+def test_a_holiday_name_without_semantics_is_unknown_not_an_ordinary_day(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delitem(market_holidays.HOLIDAY_SEMANTICS, "Labor Day")
+    facts = _facts({}, ES, _at(2026, 9, 7, 15))
+    assert (facts.holiday_semantics, facts.holiday_unavailable_reason) == (
+        "unknown",
+        "holiday_semantics_unknown",
+    )
+    assert (facts.cash_close_et, facts.clock_unavailable_reason) == (None, "holiday_semantics_unknown")
 
 
 @pytest.mark.small
@@ -158,8 +175,31 @@ def test_missing_ledger_nulls_expiration_facts_and_keeps_calendar_facts() -> Non
     missing = "expiration_ledger_missing"
     assert (facts.front_expiration, facts.front_unavailable_reason) == (None, missing)
     assert (facts.front_volume_ratio, facts.baseline_unavailable_reason) == (None, missing)
+    assert facts.gamma_ratio_unavailable_reason == missing
+    assert (facts.largest, facts.largest_unavailable_reason) == (None, missing)
     assert facts.holiday_semantics == "none_scheduled"
     assert facts.cash_close_et == time(16, 0)
+
+
+@pytest.mark.small
+def test_an_empty_chain_names_its_own_reasons_not_a_missing_ledger() -> None:
+    facts = _facts(_ledger_ctx((), oi_coverage=0.9, now=_THURSDAY), GC, _THURSDAY)
+    assert (facts.front_expiration, facts.front_unavailable_reason) == (None, "no_front_expiration")
+    reasons = (facts.baseline_unavailable_reason, facts.gamma_ratio_unavailable_reason)
+    assert reasons == ("front_context_missing", "front_context_missing")
+    assert facts.largest_unavailable_reason == "no_dte1_block_with_open_interest"
+
+
+@pytest.mark.small
+def test_a_settled_front_keeps_its_volume_ratio_and_names_why_gamma_is_gone() -> None:
+    after_settle = _at(2026, 9, 11, 18)
+    facts = _facts(_ledger_ctx(_GC_QUOTES, oi_coverage=0.9, now=after_settle), GC, after_settle)
+    assert (facts.front_dte, facts.front_volume_ratio, facts.baseline_unavailable_reason) == (
+        0,
+        1.25,
+        None,
+    )
+    assert (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason) == (None, "settled")
 
 
 @pytest.mark.small
@@ -181,6 +221,25 @@ def test_gated_oi_leaves_no_largest_group_at_all() -> None:
     for name in whole:
         with pytest.raises(ValueError, match=name):
             mech_directive.LargestBlockFacts(**{**whole, name: None})
+
+
+@pytest.mark.small
+def test_a_largest_block_with_no_open_interest_share_is_withheld_whole() -> None:
+    no_oi = (
+        _quote(_OG2_SETTLES, "OG2", open_interest=0, volume=500),
+        _quote(_at(2026, 9, 24, 17, 30), "OG", open_interest=0, volume=300),
+    )
+    facts = _facts(_ledger_ctx(no_oi, oi_coverage=0.9, now=_THURSDAY), GC, _THURSDAY)
+    assert (facts.largest, facts.largest_unavailable_reason) == (None, "largest_oi_share_unavailable")
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(("key", "value"), [("matches_rule", None), ("expiration_date", "not-a-date")])
+def test_a_malformed_largest_block_is_a_reason_not_a_crash(key: str, value: object) -> None:
+    ctx = _ledger_ctx(_GC_QUOTES, oi_coverage=0.9, now=_THURSDAY)
+    ctx["options"]["expiration_ledger"]["largest"][key] = value
+    facts = _facts(ctx, GC, _THURSDAY)
+    assert (facts.largest, facts.largest_unavailable_reason) == (None, "largest_block_malformed")
 
 
 @pytest.mark.small
