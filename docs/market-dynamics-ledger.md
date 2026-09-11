@@ -7590,3 +7590,62 @@ which would say how much a wider band buys, and it cannot be answered from store
 band width. It needs an instrument at the sampler, or a live capture of the raw book.
 ⚠️ *not measured*: whether the 7.5-points-per-doubling slope continues past 2,048 ticks. One
 doubling was measured; extrapolating it assumes a tail shape nothing here establishes.
+
+## 8.60 Break-and-accept is two minute closes, and on that definition it trails its own tape at an hour while the loading campaign on the S&P is one flurry split by a five-second timeout
+
+*measured*, 2026-09-11, `scripts/score_episode_outcomes.py --control-window-minutes 60` at both
+horizons over all 3,541 rows of `public.pattern_episodes` (2026-08-25 18:20Z to 2026-09-11 08:25Z),
+plus grouped SQL over the same table, `public.absorption_events` and `public.ledger_gate_decisions`
+since 2026-09-01.
+
+**Lift against the local control, T3 target, PROMOTED rows only.**
+
+| type | scored | 60 min rate | 60 min lift | 15 min lift |
+|---|---|---|---|---|
+| LOADING_AGGRESSIVE | 949 | 52.1% | -0.1 | +2.6 |
+| BREAK_ACCEPT | 585 | 45.5% | **-7.2** | -0.6 |
+| STOP_RUN_RECLAIM | 14 | 64.3% | +9.6 | +21.3 |
+| LOADING_PASSIVE | 11 | 63.6% | +4.7 | +5.2 |
+| FLOW_ABSORPTION | 22 | 54.5% | -1.7 | -0.7 |
+| LEVEL_RESOLUTION | 7 | 42.9% | -17.5 | -13.8 |
+
+Break-and-accept is the only high-volume pattern that is WORSE than no information, and it is worse
+on both sides (SHORT -6.5, LONG -8.3). The rerun of 2026-08-26 read -19.5 on 71 rows; the sign held
+on eight times the sample. By regime it is a drift-entry problem: NEUTRAL/LONDON -13.9 on 117,
+DRIFT_SHORT/ASIA -15.1 on 41, DRIFT_SHORT/LONDON -20.3 on 14, while CHOPPY/LONDON is +10.7 on 29 and
+CHOPPY/NEW_YORK +2.6 on 17. A break out of chop carries something; a break inside a drift is late.
+
+*mechanism*: what the detector calls acceptance is `acceptance_min_closes = 2` and
+`acceptance_min_volume = 150` in `indicators/volume_profile/config.py`, borrowed from the level
+reaction machine by VP.1 and never fitted. Every row on all three products carries `mc=2 mv=150` in
+its priors; `VolumeProfileTemplate` exposes neither field, so the ES template's
+`acceptance_min_volume: 1250` at line 70 is the LIQUIDITY section's key and does not reach this
+tracker. Median PROMOTED duration is 59 s on ES, 71 s on NQ and 88 s on GC: the second close
+promotes, and the "run" is one minute old. Median volume outside on a promoted ES run is 823
+contracts against a floor of 150, so the volume prior binds nowhere. Two closes outside a 70% value
+area is a poke, not value migrating, and the scorer says so.
+
+**The S&P's loading campaign is not a campaign.** Since 09-01: ES 945 LOADING_AGGRESSIVE rows,
+NQ 212, GC 125. Median ES PROMOTED duration is **36.5 s** (p25 13 s); GC's is 444 s, NQ's 190 s.
+The arming rule is a second same-side burst inside an hour, and a burst ends after
+`burst_timeout_seconds = 5.0`, so on a tape with 804 prints of 20 lots per 35 hours (3.27) the
+second burst is the same flurry re-opened five seconds later. 8.11's premise that repetition is
+what makes a campaign is defeated by the burst boundary on ES. This is also why ES is the product
+that emits: 126 bias emissions since 09-01 against GC 15 and NQ 31, and 106 of ES's 126 were
+confirmed by LOADING_AGGRESSIVE.
+
+**Passive loading is starved by a single-slot tracker, not by the tape.** HELD absorptions with a
+side since 09-01: ES 93, GC 96, NQ 52. Opens: ES 29, GC 40, NQ 27. A HELD arriving while a campaign
+is open at another level is dropped silently (`_PassiveLoading.on_absorption`), and a campaign lives
+an hour, so on ES 64 of 93 candidates never opened anything. Of those arriving within an hour of
+the previous HELD, only ES 9, GC 3, NQ 2 were same-side within four ticks, which is the pair the
+definition needs. Verdicts since 09-01: ES 6 promoted / 22 expired, GC 1 / 39, NQ 1 / 24.
+
+**"Episodes rarely fire on ES and NQ" is refuted by the log.** Rows since 08-25: ES 1,886, GC 866,
+NQ 789. The chart shows no episode rows at all (only bias-emission marks in the bottom pad); the
+orderflow tape shows every verdict, with EXPIRED and INVALIDATED painted neutral by design.
+
+*not measured and it matters*: whether a 3-close or 5-close acceptance restores the edge. It cannot
+be run from history: the tracker publishes only STARTED, REJECTED and the acceptance event, so the
+closes a run reached after promotion are not stored. A replay over `public.trades` with the
+value-area tracker is the instrument.
