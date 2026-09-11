@@ -265,10 +265,12 @@ class CalendarFacts:
     The cash close and the index-options close are different facts.
     """
 
+    product_id: str | None
     holiday_semantics: str  # full_closure / early_close / unknown / none_scheduled
     holiday_unavailable_reason: str | None
     weekday: str
     session: str
+    as_of_et: time
     cash_close_et: time | None
     clock_unavailable_reason: str | None
     index_options_close_et: time | None

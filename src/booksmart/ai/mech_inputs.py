@@ -114,7 +114,8 @@ KEYMAP: dict[str, str] = {
     "calendar_next": "min(ctx['calendar'][*] by minutes_until): event_name / minutes_until / impact",
     "calendar_facts": (
         "ctx['options']['expiration_ledger']: front / largest / reasons; core.market_holidays; "
-        "product.market_hours.cash_session / product.options.session_close_et / product.calendar"
+        "product.product_id / product.market_hours.cash_session / "
+        "product.options.session_close_et / product.calendar; the cycle clock in ET"
     ),
     "trend_1h": "ladder['1h']['price_regime']",
     "trend_30m": "ladder['30m']['price_regime']",
@@ -281,10 +282,12 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
     largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
 
     return CalendarFacts(
+        product_id=getattr(product, "product_id", None),
         holiday_semantics=semantics,
         holiday_unavailable_reason=holiday_reason,
         weekday=_WEEKDAYS[et.weekday()],
         session=KillzoneScheduler().get_current_session(at=now),
+        as_of_et=et.time(),
         cash_close_et=cash_close,
         clock_unavailable_reason=cash_reason,
         index_options_close_et=index_close,
