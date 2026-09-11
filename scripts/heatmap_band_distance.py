@@ -61,7 +61,7 @@ def episodes(cols: list) -> list[tuple]:
     active: dict[tuple[int, int], list] = {}
     out: list[tuple] = []
     for i, col in enumerate(cols):
-        lo, hi = col.base_tick, col.base_tick + col.row_count
+        lo, hi = col.base_tick, col.band_top_tick
         for level in list(active):
             if not lo <= level[1] < hi:
                 continue
@@ -92,12 +92,21 @@ class Hist:
 
 
 def analyse(cols: list, persistent_frames: int, carry_frames: int):
+    """Distance histograms, plus the tick residues where they are answerable.
+
+    ``residues`` is None for a quantised frame rather than a number. A level's
+    key is its ROW's low edge and the origin snaps to the row grid, so every
+    key is a multiple of the quantum and the histogram would read 100% in
+    bucket 0. The tick an order sat on is discarded at encode time, so this is
+    the question being unanswerable and not an arithmetic slip to correct.
+    """
     mids = [c.mid_tick for c in cols]
     hists = {
         key: Hist()
         for key in ("all.strict", "all.carry", "persistent.strict", "persistent.carry")
     }
-    residues = {m: [0] * m for m in MODULI}
+    quantised = any(c.price_per_row != 1 for c in cols)
+    residues = None if quantised else {m: [0] * m for m in MODULI}
     eps = episodes(cols)
     persistent_count = 0
     for level, start, last_seen, size, gone_at in eps:
@@ -109,9 +118,10 @@ def analyse(cols: list, persistent_frames: int, carry_frames: int):
             persistent_count += 1
             strict_targets += [hists["persistent.strict"], hists["persistent.carry"]]
             carry_targets.append(hists["persistent.carry"])
-            weight = size * (last_seen - start + 1)
-            for m in MODULI:
-                residues[m][tick % m] += weight
+            if residues is not None:
+                weight = size * (last_seen - start + 1)
+                for m in MODULI:
+                    residues[m][tick % m] += weight
         for i in range(start, last_seen + 1):
             b = _bin(abs(tick - mids[i]))
             for h in strict_targets:
@@ -163,6 +173,13 @@ def main(path: str, period_s: int) -> int:
                 s = sum(strict.shares(field)[: _bin(half - 1) + 1])
                 c = sum(carry.shares(field)[: _bin(half - 1) + 1])
                 print(f"      +/-{half:>5} ticks {field:<6}: {100 * s:5.1f}% / {100 * c:5.1f}%")
+        if residues is None:
+            # A file can straddle the deploy, so report the set rather than one.
+            quanta = sorted({c.price_per_row for c in cols})
+            print(f"   persistent size by tick residue: NOT AVAILABLE at quanta {quanta}.")
+            print("      The key is the row's low edge, so every residue is 0 by construction")
+            print("      and the tick an order sat on was discarded at encode time (D561).")
+            continue
         print("   persistent size by tick residue (what row binning would merge):")
         for m in MODULI:
             total_w = sum(residues[m]) or 1

@@ -76,6 +76,16 @@ class DecodedHeader:
     tier: int
     source_count: int
 
+    @property
+    def band_top_tick(self) -> int:
+        """One past the last tick the band covers, so ``[base_tick, top)``.
+
+        The band is ``row_count * price_per_row`` ticks, not ``row_count``.
+        Offline readers had the product written out by hand and two of them
+        dropped the quantum, which is silent at 1 and wrong above it (D561).
+        """
+        return self.base_tick + self.row_count * self.price_per_row
+
 
 @dataclass(frozen=True)
 class DecodedColumn:
@@ -100,6 +110,11 @@ class DecodedColumn:
     tier: int
     source_count: int
     levels: dict[tuple[int, int], int]
+
+    @property
+    def band_top_tick(self) -> int:
+        """One past the last tick the band covers. See ``DecodedHeader``."""
+        return self.base_tick + self.row_count * self.price_per_row
 
 
 def band_origin(mid_tick: int, row_count: int, price_per_row: int) -> int:

@@ -107,6 +107,22 @@ def _pct(values, q):
     return float(ordered[min(len(ordered) - 1, int(q * len(ordered)))])
 
 
+def _out_of_band(header, keyed) -> tuple[int, int]:
+    """(size total, max absolute distance from mid) over the levels outside it.
+
+    Extracted from the subscription callback so the band bound has a seam: the
+    bound was wrong for a quantised frame and nothing could fail (D561).
+    """
+    size_total = 0
+    max_distance = 0
+    for (_side, tick), size in keyed.items():
+        if header.base_tick <= tick < header.band_top_tick:
+            continue
+        size_total += size
+        max_distance = max(max_distance, abs(tick - header.mid_tick))
+    return size_total, max_distance
+
+
 class _Timer:
     """Cumulative wall time and call count for one wrapped callable.
 
@@ -287,17 +303,12 @@ async def main() -> int:
         if header.dropped:
             oob_columns += 1
             oob_levels_total += header.dropped
-            # base_tick and row_count come off the header, so this uses the band
-            # the ENCODER used rather than the sampler's row_count. The two are
-            # separate values today: encode_column reads the module constant.
-            low = header.base_tick
-            high = header.base_tick + header.row_count
-            for (_side, tick), size in last_keyed.items():
-                if low <= tick < high:
-                    continue
-                oob_size_total += size
-                distance = tick - header.mid_tick
-                oob_max_distance = max(oob_max_distance, abs(distance))
+            # The band comes off the HEADER, so this is the one the encoder
+            # used rather than the sampler's row_count. The two are separate
+            # values today: encode_column reads the module constant.
+            size_total, max_distance = _out_of_band(header, last_keyed)
+            oob_size_total += size_total
+            oob_max_distance = max(oob_max_distance, max_distance)
 
     # M2's third element, and N5's floor. A 10 ms ticker co-resident on the same
     # loop: what it reports is how late the loop is running, which is the thing
@@ -479,4 +490,5 @@ async def main() -> int:
     return 0
 
 
-sys.exit(asyncio.run(main()))
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

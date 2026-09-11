@@ -13,6 +13,9 @@ the arm that uses it. None is read back from the implementation.
 
 from __future__ import annotations
 
+import importlib
+import sys
+
 from booksmart.heatmap.column import decode_column, decode_header, encode_column
 from scripts import heatmap_band_distance as hbd
 
@@ -29,10 +32,10 @@ Q4_UPPER_TICK = 1004
 Q1_TICKS = (997, 999)
 
 
-def _frame(epoch_ms: int, ticks, quantum: int) -> bytes:
+def _frame(epoch_ms: int, ticks, quantum: int, mid: int = MID) -> bytes:
     return encode_column(
         epoch_ms=epoch_ms,
-        mid_tick=MID,
+        mid_tick=mid,
         levels=[(0, tick, 100) for tick in ticks],
         row_count=ROWS,
         price_per_row=quantum,
@@ -46,6 +49,16 @@ def _columns(per_frame, quantum: int) -> list:
     ]
 
 
+def _probe_module():
+    """The probe reads sys.argv at import, so patch it around the import."""
+    saved = sys.argv
+    sys.argv = ["probe_column_stream", "NQZ6", "CME", "600"]
+    try:
+        return importlib.import_module("scripts.probe_column_stream")
+    finally:
+        sys.argv = saved
+
+
 def _episode(eps, tick: int):
     for level, start, last_seen, _size, gone_at in eps:
         if level[1] == tick:
@@ -54,12 +67,7 @@ def _episode(eps, tick: int):
 
 
 def test_band_top_tick_spans_the_quantum():
-    """The seam both scripts read, and the only thing pinning the probe's copy.
-
-    ``probe_column_stream`` computes its out-of-band bound inside a NATS
-    callback with no seam of its own, so this arm is what holds that call site
-    honest once it reads the property instead of recomputing the product.
-    """
+    """The seam both scripts read, and what the probe's own arm defers to."""
     frame = _frame(0, [Q4_UPPER_TICK], 4)
     assert decode_header(frame).band_top_tick == Q4_BASE + ROWS * 4
     assert decode_column(frame).band_top_tick == Q4_BASE + ROWS * 4
@@ -68,6 +76,22 @@ def test_band_top_tick_spans_the_quantum():
 def test_band_top_tick_is_the_row_count_at_quantum_one():
     frame = _frame(0, [Q1_TICKS[0]], 1)
     assert decode_header(frame).band_top_tick == 996 + ROWS
+
+
+def test_probe_leaves_an_upper_band_level_out_of_its_out_of_band_total():
+    """The probe's own arm, reachable only since it grew a main guard.
+
+    Before that the module ran its 600 s NATS watch at import, so nothing in
+    this file could reach the bound it computes and its mutant survived.
+    """
+    pcs = _probe_module()
+    top = Q4_BASE + ROWS * 4
+    header = decode_header(_frame(0, [Q4_UPPER_TICK], 4))
+    size_total, max_distance = pcs._out_of_band(
+        header, {(0, Q4_UPPER_TICK): 100, (0, top): 50, (0, top + 8): 7}
+    )
+    assert size_total == 57
+    assert max_distance == top + 8 - MID
 
 
 def test_upper_band_episode_closes_when_the_level_leaves():
@@ -87,6 +111,23 @@ def test_upper_band_episode_closes_when_the_level_leaves():
     )
     start, last_seen, gone_at = _episode(hbd.episodes(cols), Q4_UPPER_TICK)
     assert (start, last_seen, gone_at) == (0, 1, 2)
+
+
+def test_a_level_on_a_later_frames_band_top_does_not_close_its_episode():
+    """The band is half open, and the carried level is what reaches the edge.
+
+    A mid of 988 puts frame 1's band at [972, 1004), so the level carried from
+    frame 0 sits exactly on its top tick. Reading the top as inclusive closes
+    the episode there and dates the level's disappearance to a frame that
+    never saw it.
+    """
+    cols = [
+        decode_column(_frame(0, (Q4_UPPER_TICK,), 4)),
+        decode_column(_frame(1000, (Q4_LOW_TICK,), 4, mid=988)),
+    ]
+    assert cols[1].band_top_tick == Q4_UPPER_TICK
+    start, last_seen, gone_at = _episode(hbd.episodes(cols), Q4_UPPER_TICK)
+    assert (start, last_seen, gone_at) == (0, 0, 2)
 
 
 def test_lower_band_episode_closes_when_the_level_leaves():
@@ -118,6 +159,17 @@ def test_residue_histogram_is_refused_for_a_quantised_frame():
     time. The script prints the refusal rather than a plausible 100%.
     """
     cols = _columns([(Q4_LOW_TICK, Q4_UPPER_TICK)] * 2, quantum=4)
+    _hists, residues, _eps, _persistent = hbd.analyse(cols, 1, 1)
+    assert residues is None
+
+
+def test_residue_histogram_is_refused_for_a_file_straddling_the_deploy():
+    """One quantised frame poisons the histogram, so any is the test, not all.
+
+    A stored week spans the deploy, so a mixed file is the normal case for
+    seven days rather than a corner.
+    """
+    cols = _columns([Q1_TICKS], quantum=1) + _columns([(Q4_UPPER_TICK,)], quantum=4)
     _hists, residues, _eps, _persistent = hbd.analyse(cols, 1, 1)
     assert residues is None
 
