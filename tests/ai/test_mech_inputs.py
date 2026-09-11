@@ -276,3 +276,23 @@ def test_monthly_termination_dte_is_none_with_a_reason(
     facts = _facts({}, product, now)
     assert facts.next_monthly_termination_dte is None
     assert facts.next_monthly_termination_unavailable_reason == reason
+
+
+_BARE_GC = SimpleNamespace(market_hours=GC.market_hours, calendar=GC.calendar)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("product", "now", "product_id", "as_of_et"),
+    [
+        (GC, _THURSDAY, "GC", time(10, 0)),
+        (ES, _at(2026, 11, 12, 15), "ES", time(10, 0)),
+        (_BARE_GC, _THURSDAY, None, time(10, 0)),
+    ],
+    ids=["gc_daylight_time", "es_standard_time", "bare_product"],
+)
+def test_the_product_and_the_eastern_wall_clock_are_bound(
+    product: object, now: datetime, product_id: str | None, as_of_et: time
+) -> None:
+    facts = _facts({}, product, now)
+    assert (facts.product_id, facts.as_of_et) == (product_id, as_of_et)
