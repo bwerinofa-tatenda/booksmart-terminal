@@ -8923,6 +8923,13 @@ because a second install would cost minutes. `Remove-Item -Recurse -Force` on th
 the junction and deletes the target's contents. The link is what you meant to remove and the target
 is what goes.
 
+⚠️ **Corrected 2026-09-11: that attribution did not reproduce.** On this host `Remove-Item -Recurse
+-Force` kept a junction's target both when run on the link and when run on the folder holding it.
+What emptied the target in the probe was `git worktree remove`: always with `--force`, and without
+it whenever the junction's path is gitignored, which `frontend/node_modules` is (`.gitignore:63`).
+The rules below still stand. The probe and the removal rule are in the entry headed "2026-09-11.
+`git worktree remove` deletes through a junction, with or without `--force`".
+
 **Why nobody caught it for a whole session: three of the four frontend gates cannot see this
 damage.** This project runs rolldown-vite, which needs no esbuild, so `npx tsc -b`, the headless GPU
 gate and `check:no-legacy-client` all stayed green on a tree that could not run a single test. Only
@@ -10069,4 +10076,45 @@ to use your prompts and completions to train future Meta models".
 
 Related: [[opencode-as-implementer]], [[feedback-recommendations-stay-mine]],
 [[no-fable-at-implementation]], [[feedback-no-claim-without-a-command]].
+
+## 2026-09-11. `git worktree remove` deletes through a junction, with or without `--force`
+
+The 2026-09-04 entry names `Remove-Item -Recurse -Force` as the command that deleted through the
+`frontend/node_modules` junction. On 2026-09-11 I probed it on this host, Windows PowerShell
+5.1.26100.9444 and git 2.43.0.windows.1. Each case got a fresh scratch repo, a detached worktree,
+and a junction `nm` inside the worktree whose target held `pkg\keep.txt`. That attribution did not
+reproduce, and `git worktree remove` emptied the target in both forms.
+
+| Command | Junction path gitignored | Result | Target contents |
+| --- | --- | --- | --- |
+| `Remove-Item -Recurse -Force <link>` | No | Succeeds | Kept |
+| `Remove-Item -Recurse -Force <worktree>` | No | Succeeds | Kept |
+| `git worktree remove <worktree>` | No | Exit 128, `contains modified or untracked files, use --force to delete it` | Kept, and the worktree stays |
+| `git worktree remove <worktree>` | Yes, as `nm/` and again as `nm` | Exit 0 | **Deleted**, the target folder left empty |
+| `git worktree remove --force <worktree>` | No | Exit 0 | **Deleted**, the target folder left empty |
+| `cmd /c rmdir <link>`, then `git worktree remove --force <worktree>` | No | Exit 0 | Kept |
+| `cmd /c rmdir <link>`, then `git worktree remove <worktree>` | Yes, as `nm/` | Exit 0 | Kept |
+
+The ignored case, as the probe printed it at 09:32 local:
+
+```text
+[plain-ignored-slash] step='git worktree remove' reparse=True status_lines=0 ignored=True exit=0 wt_exists=False keep_exists=False target_items=0 msg=''
+```
+
+- ⛔ **An ignored junction is the trap, and this repo's `node_modules` is ignored.** With the
+  junction's path gitignored, `git status --porcelain` printed no lines, so a plain removal had
+  nothing to refuse over: it exited 0 and emptied the target. The root `.gitignore:63` is
+  `node_modules/`, so a `frontend/node_modules` junction in any worktree here is that case. Git
+  refused only in the case where the junction's path wasn't ignored, and its message then points at
+  `--force`, which empties the target too.
+- 🔑 **Which command ran on 2026-09-04 can't be recovered from that entry**, so its `Remove-Item`
+  rule stays, since it costs nothing. What changes is how a worktree is removed.
+- ✅ **The rules.** Unlink every junction inside a worktree with a bare `cmd /c rmdir <link>` before
+  any `git worktree remove`, and check the target before and after. Never run `git worktree
+  remove`, in either form, on a worktree that still holds a junction. A worktree that an implementer
+  builds in gets its own `npm ci` instead of a link to the main tree's `node_modules`, because a
+  write through the link lands in the main tree too (`tasks/tower-design-2026-09-11.md`, TD14).
+
+Related: [[opencode-as-implementer]], [[two-sessions-one-working-tree]],
+[[feedback-no-claim-without-a-command]].
 
