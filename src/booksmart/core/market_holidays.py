@@ -41,7 +41,7 @@ class HolidayInfo:
 
 # Name-keyed so a date moving year to year keeps its meaning. The nine
 # products/cme_holidays.py names are verbatim; the generator also emits plain
-# "Independence Day" (2028 on) and Juneteenth, and the early close is ours.
+# "Independence Day" (2028 on) and Juneteenth, and the early closes are ours.
 HOLIDAY_SEMANTICS: dict[str, HolidaySemantics] = {
     "New Year's Day": HolidaySemantics.FULL_CLOSURE,
     "Martin Luther King Jr. Day": HolidaySemantics.FULL_CLOSURE,
@@ -55,6 +55,8 @@ HOLIDAY_SEMANTICS: dict[str, HolidaySemantics] = {
     "Thanksgiving": HolidaySemantics.FULL_CLOSURE,
     "Christmas Day": HolidaySemantics.FULL_CLOSURE,
     "Day after Thanksgiving": HolidaySemantics.EARLY_CLOSE,
+    "Christmas Eve": HolidaySemantics.EARLY_CLOSE,
+    "Day before Independence Day": HolidaySemantics.EARLY_CLOSE,
 }
 
 # One year past the shipped CME table, which covers 2026; extend with it.
@@ -62,10 +64,16 @@ CALENDAR_HORIZON_END: date = date(2027, 12, 31)
 
 
 def get_early_closes(year: int) -> dict[date, str]:
-    """Day-after-Thanksgiving early close, derived from the holiday by rule."""
+    """Rule-derived early closes for one year, keyed by date."""
     first = date(year, 11, 1)
     thanksgiving = first + timedelta(days=(3 - first.weekday()) % 7 + 21)
-    return {thanksgiving + timedelta(days=1): "Day after Thanksgiving"}
+    closes = {thanksgiving + timedelta(days=1): "Day after Thanksgiving"}
+    eves = ((date(year, 12, 24), "Christmas Eve"), (date(year, 7, 3), "Day before Independence Day"))
+    for day, name in eves:
+        # On a Friday the eve is the observed holiday itself, a full closure.
+        if day.weekday() <= 3:
+            closes[day] = name
+    return closes
 
 
 def resolve_holiday(day: date) -> HolidayInfo:
