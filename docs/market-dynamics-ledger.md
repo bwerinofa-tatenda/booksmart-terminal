@@ -3667,6 +3667,106 @@ there, and the shipped code applies it in the runner rather than in the detector
 the live path cannot disagree about it. What the measurement changes is how the output may be pooled,
 not whether the number is right.
 
+## 3.28 In 2026, Juneteenth and the observed Independence Day were half days on Globex: the morning traded and everything halted at 13:00 ET
+
+**Manual:** both, and risk for study design. **Evidence:** *measured* for gold on 2026-06-19, from
+the tick record; *mechanism* for the S&P and the Nasdaq that day and for all three on 2026-07-03,
+where only bars exist. **Date:** 2026-09-11.
+
+**Source:** `public.trades` and `public.minute_bars` for ESU6, NQU6 and GCQ6, the contracts the tape
+carried, on 2026-06-18, 06-19, 07-02 and 07-03. Both holidays fell on a Friday, and the Thursday
+before each is the control. All times are ET.
+
+The tick record for gold, with `source` shown because the table mixes writers:
+
+```sql
+select instrument, (ts at time zone 'America/New_York')::date as et_date,
+  max((ts at time zone 'America/New_York')::time) filter (where (ts at time zone 'America/New_York')::time < '17:00') as last_trade_before_1700,
+  count(*) filter (where (ts at time zone 'America/New_York')::time >= '12:55' and (ts at time zone 'America/New_York')::time < '13:00') as n_1255_1300,
+  count(*) filter (where (ts at time zone 'America/New_York')::time >= '13:00' and (ts at time zone 'America/New_York')::time < '17:00') as n_1300_1700,
+  count(*) filter (where source = 'live' and (ts at time zone 'America/New_York')::time >= '13:00' and (ts at time zone 'America/New_York')::time < '17:00') as n_1300_1700_live,
+  string_agg(distinct source, ',') as sources
+from public.trades
+where (ts >= '2026-06-18 04:00Z' and ts < '2026-06-20 04:00Z') or (ts >= '2026-07-02 04:00Z' and ts < '2026-07-04 04:00Z')
+group by 1, 2 order by 1, 2;
+```
+
+```
+ instrument |  et_date   | last_trade_before_1700 | n_1255_1300 | n_1300_1700 | n_1300_1700_live |     sources
+------------+------------+------------------------+-------------+-------------+------------------+------------------
+ GCQ6       | 2026-06-18 | 16:59:59.703875        |         434 |       14148 |            14148 | backfill_vp,live
+ GCQ6       | 2026-06-19 | 12:59:56.288105        |         289 |           0 |                0 | live
+```
+
+Gold printed 289 times in the five minutes before 13:00 on Juneteenth, the last at 12:59:56, and
+then nothing for four hours. The Thursday before carried 14,148 live prints in the same afternoon
+window. **The query returns no rows at all for the S&P or the Nasdaq, or for any product on 07-02
+and 07-03.** That absence says nothing about whether they traded, because the tick table has
+permanent holes.
+
+The bar record, all three products and both holidays:
+
+```sql
+select instrument, (timestamp at time zone 'America/New_York')::date as et_date,
+  count(*) filter (where (timestamp at time zone 'America/New_York')::time < '17:00') as day_rows,
+  max((timestamp at time zone 'America/New_York')::time) filter (where (timestamp at time zone 'America/New_York')::time < '17:00') as last_bar_before_1700,
+  count(*) filter (where (timestamp at time zone 'America/New_York')::time >= '13:00' and (timestamp at time zone 'America/New_York')::time < '17:00') as rows_1300_1700
+from public.minute_bars
+where timestamp >= '2026-06-18 04:00Z' and timestamp < '2026-07-04 04:00Z'
+  and instrument in ('ESU6', 'NQU6', 'GCQ6')
+  and (timestamp at time zone 'America/New_York')::date in ('2026-06-18', '2026-06-19', '2026-07-02', '2026-07-03')
+group by 1, 2 order by 1, 2;
+```
+
+| | Thu 06-18 | **Fri 06-19** | Thu 07-02 | **Fri 07-03** |
+|---|---|---|---|---|
+| ESU6: bars before 17:00, last label, bars 13:00 to 16:59 | 1,020, 16:59, 240 | **780, 12:59, 0** | 1,020, 16:59, 240 | **780, 12:59, 0** |
+| NQU6 | 1,020, 16:59, 240 | **780, 12:59, 0** | 1,020, 16:59, 240 | **779, 12:59, 0** |
+| GCQ6 | 1,020, 16:59, 240 | **780, 12:59, 0** | 1,020, 16:59, 240 | **779, 12:59, 0** |
+
+**On both holidays all three products carry the overnight and morning session and stop on the same
+bar.** 1,020 bars is exactly 00:00 to 16:59, and 780 is exactly 00:00 to 12:59. The two 779s are
+each one bar short somewhere before 12:59, which was not located.
+
+**The labels are the opening edge, checked on these rows.** Bar volume equals the volume of live gold
+trades in the same clock minute on all 14 bars, 16:54 to 16:59 on 06-18 and 12:52 to 12:59 on 06-19:
+17, 21, 34, 94, 66, and 20 on the Thursday, then 112, 61, 42, 108, 58, 67, 71, and 38 on Juneteenth.
+
+```sql
+with t as (
+  select date_trunc('minute', ts) as m, sum(volume) as v from public.trades
+  where source = 'live' and instrument = 'GCQ6'
+    and ((ts >= '2026-06-18 20:54Z' and ts < '2026-06-18 21:00Z') or (ts >= '2026-06-19 16:52Z' and ts < '2026-06-19 17:00Z'))
+  group by 1)
+select (b.timestamp at time zone 'America/New_York') as bar_et, b.volume as bar_vol, t.v as live_trade_vol, b.volume = t.v as equal, b.source
+from public.minute_bars b left join t on t.m = b.timestamp
+where b.instrument = 'GCQ6'
+  and ((b.timestamp >= '2026-06-18 20:54Z' and b.timestamp < '2026-06-18 21:00Z') or (b.timestamp >= '2026-06-19 16:52Z' and b.timestamp < '2026-06-19 17:00Z'))
+order by 1;
+```
+
+So the bar labelled 12:59 holds 12:59:00 to 13:00:00, and the halt is at 13:00. ⚠️ **Do not apply
+3.25's rule of adding a minute here.** That rule describes `minute_bars` before migration 0037
+re-based it on 2026-08-20; see the dated note on 3.25.
+
+**What it means for a reader of the tape.** On these days Globex is neither shut nor normal. It opens
+the evening before as usual, trades through the morning, and stops at 13:00, four hours before the
+normal 17:00 close, while the stock market is closed all day. A study that drops the day as a holiday
+throws away a real overnight and morning session. A study that keeps it as an ordinary day reads four
+hours of halt as four hours of no interest, and any per-minute baseline pooled across it is wrong for
+the afternoon either way. ⚠️ **The 13:00 time is what the tape shows. The exchange's holiday notice
+was not read for this entry**, so the halt time on any other holiday, or in any other year, is not
+established here.
+
+**Our two calendars disagree, and the one that is wrong is the one the session logic reads.**
+Measured against the shipped code on 2026-09-11. The NYSE cash calendar that the mech calendar facts
+read (`core.market_holidays`) calls both days a full closure, which is right for the cash session and
+the index options. The Globex table that `MarketHoursSpec.is_open` reads lists 07-03 and omits 06-19,
+so for all three products it reports the market open at 14:00 on Juneteenth, during the halt, and
+closed at 10:00 on 07-03, during the morning that traded. That table holds holidays as whole dates,
+so a 13:00 halt has no representation, and neither date can be fixed by adding or removing a row. The
+call to record this rather than fix it, and the gate that reopens it, are D562.
+
 # 4. Open
 
 Things named as insights but not yet written up here.
