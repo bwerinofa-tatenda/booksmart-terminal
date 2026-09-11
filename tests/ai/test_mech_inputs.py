@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 from datetime import date, datetime, time, timezone
 from types import SimpleNamespace
 
@@ -26,6 +27,7 @@ from booksmart.options.expiration_ledger import (
 )
 from booksmart.products.es import ES
 from booksmart.products.gc import GC
+from booksmart.products.nq import NQ
 
 
 def _at(year: int, month: int, day: int, hour: int, minute: int = 0) -> datetime:
@@ -326,3 +328,49 @@ def test_block_line_absent_when_there_is_no_largest_group(
     digest = mech_directive.synthesize_directive(inputs, params, None).digest_text
     labels = [line.split(":", 1)[0] for line in digest.splitlines()]
     assert ("BLOCK" in labels) is renders, labels
+
+
+# The CBOE parse stamps a date-only expiry as midnight UTC (cboe_feed.py, expiry_dt).
+_MIDNIGHT_QUOTES = (
+    _quote(_at(2026, 9, 10, 0), "SPXW", open_interest=0, volume=900),
+    _quote(_at(2026, 9, 11, 0), "SPXW", open_interest=5000, volume=300),
+    _quote(_at(2026, 9, 15, 0), "SPXW", open_interest=20000, volume=200),
+)
+
+
+def _expiry_line(ctx: dict, product: object, now: datetime) -> str:
+    inputs = _inputs(ctx, product, now)
+    params = mech_directive.SynthParams(tick_size=0.25, level_grid=5.0)
+    digest = mech_directive.synthesize_directive(inputs, params, None).digest_text
+    return next(line for line in digest.splitlines() if line.startswith("EXPIRY:"))
+
+
+@pytest.mark.small
+def test_a_midnight_stamped_expiry_is_not_a_settle_time() -> None:
+    ctx = _ledger_ctx(_MIDNIGHT_QUOTES, oi_coverage=0.9, now=_THURSDAY)
+    facts = _facts(ctx, ES, _THURSDAY)
+    assert (facts.front_dte, facts.front_settles_utc) == (0, None)
+    assert (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason) == (2.5, None)
+    line = _expiry_line(ctx, ES, _THURSDAY)
+    assert "settled" not in line, line
+    assert not re.search(r"\d\d:\d\d", line), line
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("brief_at", "stale"),
+    [(_at(2026, 9, 10, 22), False), (_at(2026, 9, 11, 0, 30), True)],
+    ids=["same_session", "after_the_session_date_rolled"],
+)
+def test_a_front_context_from_an_earlier_session_date_is_withheld(
+    brief_at: datetime, stale: bool
+) -> None:
+    last_poll = _at(2026, 9, 10, 20, 25)
+    ctx = _ledger_ctx(_MIDNIGHT_QUOTES, oi_coverage=0.9, now=last_poll)
+    facts = _facts(ctx, NQ, brief_at)
+    reason = "front_context_stale" if stale else None
+    assert (facts.front_dte, facts.front_volume_ratio) == ((None, None) if stale else (0, 2.25))
+    assert facts.front_unavailable_reason == reason
+    assert facts.baseline_unavailable_reason == reason
+    assert facts.gamma_ratio_unavailable_reason == reason
+    assert "(-" not in _expiry_line(ctx, NQ, brief_at)
