@@ -3356,6 +3356,11 @@ writes straight into the live caddy mount. `python -m pytest tests -q` and
   which are the wider break band, the wider hold band, and the `refill_ratio` change tightening a
   gate that used to auto-pass on NULL, and only the sweep channel has a darkness watch. Opus council
   leg finding O8. `blocked` on the deploy, which is itself blocked on the two council blockers.
+- **DeepSeek credits reloaded (operator, 2026-09-11).** The configured provider is fundable again
+  (`AI_BRIEF_MODEL=deepseek-v4-pro`, `AI_SPECIALIST_PROVIDER=deepseek` in all three containers,
+  measured 08:50Z by the steps 8-9 review). Wire-up is queued behind mech-calendar step 11: the
+  narrative flag (`AI_NARRATIVE_ENABLED`, default false) is its first consumer, and turning it on is
+  an `.env.prod` change plus a recreate, ordered by the operator. `queued`
 
 ---
 
