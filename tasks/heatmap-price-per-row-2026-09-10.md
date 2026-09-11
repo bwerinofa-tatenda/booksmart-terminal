@@ -1227,7 +1227,10 @@ forces it. **The removal trigger** is the next change that touches `position`.
 
 - It does not change `TEX_ROWS`, which stays 4,096 (D553).
 - It does not change `BAND_ROWS` or any product's `heatmap_band_rows`.
-- It does not touch the candle-legibility defect, which is D555 and is awaiting
-  the operator's pick between options A, B and C.
+- It does not touch the candle-legibility defect, which is D555. That line said
+  D555 was awaiting a pick between options A, B and C, and it was stale:
+  **option A is closed, in code, and not deployed**, on a recommendation the
+  operator went with. What is left of D555 lives in its own file,
+  `tasks/candle-legibility-d555-2026-09-10.md`, not here.
 - It does not migrate the archive. Stored frames keep their zero at bytes 8-11
   and are read as quantum 1, which is what they were written at.
