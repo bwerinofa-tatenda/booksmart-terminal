@@ -4,6 +4,50 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-11: I grepped my theory's vocabulary, then read a line number as a function
+
+**I told the operator AGENTS.md was wrong about `is_poll_window_open` and asked them to act on it.
+It was right. A peer refuted me in one message and the refutation took them one grep.**
+
+AGENTS.md says the poll window is `options/feeds/cboe_feed.py:183-190, 09:15 to 16:30 ET`. I
+grepped `_RTH_CLOSE|_RTH_OPEN|session_close_et`, got `:181 return _RTH_OPEN <= now_et.time() <=
+_RTH_CLOSE`, saw 09:30 and 16:15, and reported both ends of the documented window as 15 minutes
+wrong. Measured afterwards by reading the file: `:66-67` are `_POLL_OPEN = time(9, 15)` and
+`_POLL_CLOSE = time(16, 30)`; `:184` is `def is_poll_window_open` and `:190` returns those two.
+`:181` sits inside `is_market_open`, which is a different function with a different window.
+**AGENTS.md was correct to the minute. Only its anchor was one line off, which that section's own
+hints-not-addresses rule already covers.**
+
+- ⛔ **The grep could not have refuted me, and that is the defect rather than the wrong answer.** My
+  pattern named the three identifiers my hypothesis was built from. `_POLL_OPEN` was never in it, so
+  no output of that command could have contained the thing that proves me wrong. `diagnose` Phase 0
+  states this exactly - *grep the symptom, not your theory, since a theory's vocabulary returns your
+  own reasoning* - and I had the symptom available as a free search term: the function name
+  `is_poll_window_open`, which AGENTS.md handed me in the sentence I was disputing.
+- ⛔ **I inferred the function from the line number.** AGENTS.md said `:183-190`, my hit was `:181`,
+  and I read "close enough" as "same function". Two functions here are 13 lines apart and end with
+  structurally identical return statements, so proximity is worthless and the `def` line is the only
+  thing that settles it. That same section opens by saying **anchor on the identifier, not the
+  number**, and gives its own measured drift table showing anchors off by as much as 642 lines. I
+  used the number as evidence in the file that tells me the numbers are hints.
+- 🔑 **The cheap habit that closes both: when disputing a claim about a FUNCTION, read the function.**
+  Not a grep for what you think is inside it. `Read` with an offset around the cited anchor costs one
+  call, shows the `def` line, and would have ended this before the message was sent. A grep hit is a
+  location, never a scope: nothing in `:181 return _RTH_OPEN <= ...` says which function owns it.
+- ⚠️ **The failure direction was the expensive one.** I did not merely believe something wrong, I
+  escalated it - flagged it to the operator as needing their action, and sent it to a peer as a
+  finding about their area. A false alarm raised against a shared reference file costs everyone who
+  reads it next, and AGENTS.md is loaded by every session and every subagent on this repo.
+- ✅ **What the peer did right, worth copying.** They quoted the `def` lines and the constant
+  definitions with line numbers, so their refutation was checkable in one read rather than being a
+  counter-assertion. They also caught the real consequence I had missed: the single-source change
+  now queued against `cboe_feed.py` has **two** pairs of constants, and pointing the poll bounds at
+  `session_close_et` directly would make NQ stop polling 15 minutes early. The poll window has to
+  derive from the market window `+/-15 min`, not read it.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[plan-cannot-overrule-a-measurement]], [[grep-the-register-for-the-test-name]].
+
 ## 2026-09-10: the Bash no-op recurred, and the free tell caught it before any probe did
 
 **What happened.** `wc -l "scripts/sql/d548_forward_gates.sql" && git log --oneline -1` was accepted
