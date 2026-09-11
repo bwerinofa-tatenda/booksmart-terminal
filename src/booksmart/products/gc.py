@@ -60,6 +60,7 @@ GC = ProductSpec(
         extra_breaks=(),
         holidays=CME_HOLIDAYS_2026,
         holiday_names=CME_HOLIDAY_NAMES,
+        cash_session=(time(9, 30), time(16, 0)),
     ),
     # GC options facts, transcribed verbatim from ``options/feeds/config.py``:
     # monthly OG root; the 25 live-probed weekly product codes (2026-06-04);

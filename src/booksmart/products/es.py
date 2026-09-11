@@ -77,6 +77,7 @@ ES = ProductSpec(
         extra_breaks=((time(16, 15), time(16, 30)),),  # equity-futures halt
         holidays=CME_HOLIDAYS_2026,
         holiday_names=CME_HOLIDAY_NAMES,
+        cash_session=(time(9, 30), time(16, 0)),
     ),
     # CBOE _SPX analytics chain (WP7b), basis-translated to ES points. rth_only
     # False → the near-24×5 GTH complex matches the Globex session (es §7). The

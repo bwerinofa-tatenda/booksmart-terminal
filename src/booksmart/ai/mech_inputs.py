@@ -41,6 +41,9 @@ Key-path evidence (verified 2026-07-16 against branch ``symbol-agnostic``):
   * calendar — the NEAREST ``ctx['calendar'][*]`` entry by numeric
     ``minutes_until`` (feed order is unsorted document order), keys
     ``event_name`` / ``minutes_until`` / ``impact`` (prompt_builder.py:1886-1887).
+  * calendar facts — ``ctx['options']['expiration_ledger']`` in memory or after a
+    JSONB round trip (options/engine.py); holidays from ``core.market_holidays``;
+    the closes and the monthly option termination rule from ``product``.
   * price — ``current_price_from_context`` canonical helper (bias_tracker.py:388).
   * ladder — ``DeltaTracker.get_regime_ladder`` per-window ``price_regime`` /
     ``vol_regime`` (tracker.py:455-461).
@@ -51,15 +54,26 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 
 from booksmart.ai import mech_dimensions
 from booksmart.ai.mech_directive import (
     AbsorptionEvent,
+    CalendarFacts,
     CalendarNext,
+    LargestBlockFacts,
     SweepEvent,
     SynthInputs,
 )
+from booksmart.core.contract_calendar import MONTH_CODE_TO_NUM
+from booksmart.core.market_holidays import (
+    CALENDAR_HORIZON_END,
+    HolidaySemantics,
+    resolve_holiday,
+    validate_coverage,
+)
+from booksmart.core.market_hours import ET_TZ
+from booksmart.killzones.scheduler import KillzoneScheduler
 from booksmart.signals.bias_tracker import current_price_from_context
 
 logger = logging.getLogger(__name__)
@@ -98,6 +112,10 @@ KEYMAP: dict[str, str] = {
     # inert — degrade to False (never arms a token that could not fire; §1.6).
     "value_reject_active": "CONST False (orchestrator-owned flag; synthesizer never emits VALUE_REJECT)",
     "calendar_next": "min(ctx['calendar'][*] by minutes_until): event_name / minutes_until / impact",
+    "calendar_facts": (
+        "ctx['options']['expiration_ledger']: front / largest / reasons; core.market_holidays; "
+        "product.market_hours.cash_session / product.options.session_close_et / product.calendar"
+    ),
     "trend_1h": "ladder['1h']['price_regime']",
     "trend_30m": "ladder['30m']['price_regime']",
     "vol_30m": "ladder['30m']['vol_regime']",
@@ -149,6 +167,146 @@ def _events(ctx: dict, key: str) -> tuple:
     """
     v = ctx.get(key)
     return tuple(v) if isinstance(v, (list, tuple)) else ()
+
+
+_WEEKDAYS = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+_LEDGER_MISSING = "expiration_ledger_missing"
+
+
+def _as_int(x: object) -> int | None:
+    return x if isinstance(x, int) and not isinstance(x, bool) else None
+
+
+def _as_date(x: object) -> date | None:
+    """A date from a date, a datetime, or the ISO string a JSONB round trip leaves."""
+    if isinstance(x, datetime):
+        return x.date()
+    if isinstance(x, date):
+        return x
+    try:
+        return date.fromisoformat(x[:10]) if isinstance(x, str) else None
+    except ValueError:
+        return None
+
+
+def _as_datetime(x: object) -> datetime | None:
+    if isinstance(x, datetime):
+        return x
+    try:
+        return datetime.fromisoformat(x) if isinstance(x, str) else None
+    except ValueError:
+        return None
+
+
+def _holiday(day: date) -> tuple[str, str | None, str | None]:
+    """(semantics, holiday reason, clock reason) for one ET date, step 8 call (a)."""
+    if not validate_coverage(day, day).covered:
+        return "unknown", "calendar_horizon_exceeded", "calendar_horizon_exceeded"
+    info = resolve_holiday(day)
+    if info.semantics is HolidaySemantics.FULL_CLOSURE:
+        return "full_closure", None, "full_closure"
+    if info.semantics is HolidaySemantics.EARLY_CLOSE:
+        return "early_close", None, "early_close_time_unknown"
+    if info.name is not None:
+        return "unknown", "holiday_semantics_unknown", "holiday_semantics_unknown"
+    # Inside the horizon the generator and the early-close rules are the whole sourced set.
+    return "none_scheduled", None, "weekend" if day.weekday() >= 5 else None
+
+
+def _clock_fact(
+    value: time | None, missing: str, clock_reason: str | None
+) -> tuple[time | None, str | None]:
+    """A close time on an ordinary weekday, else None with the reason."""
+    if value is None:
+        return None, missing
+    if clock_reason is not None:
+        return None, clock_reason
+    return value, None
+
+
+def _termination_dte(calendar: object, today: date) -> tuple[int | None, str | None]:
+    """Days to the next monthly option termination, step 8 call (i)."""
+    rule = getattr(calendar, "calculate_option_expiry", None)
+    if rule is None:
+        return None, "no_monthly_option_termination_rule"
+    upcoming = min(
+        day
+        for year in (today.year, today.year + 1)
+        for code in MONTH_CODE_TO_NUM
+        if (day := rule(code, year)) >= today
+    )
+    if upcoming > CALENDAR_HORIZON_END:
+        return None, "calendar_horizon_exceeded"
+    return (upcoming - today).days, None
+
+
+def _largest(ledger: dict) -> tuple[LargestBlockFacts | None, str | None]:
+    """The whole largest-block group, or None with the reason (step 8 blocker 6)."""
+    raw = ledger.get("largest")
+    if not isinstance(raw, dict):
+        reason = ledger.get("open_interest_unavailable_reason")
+        return None, reason or "no_dte1_block_with_open_interest"
+    share = _as_float(raw.get("oi_share"))
+    if share is None:
+        return None, "largest_oi_share_unavailable"
+    expiration = _as_date(raw.get("expiration_date"))
+    matches = raw.get("matches_rule")
+    if expiration is None or not isinstance(matches, bool):
+        return None, "largest_block_malformed"
+    return LargestBlockFacts(expiration, share, matches), None
+
+
+def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
+    """Calendar and expiration facts for this cycle (mech-calendar plan step 8)."""
+    et = now.astimezone(ET_TZ)
+    today = now.astimezone(timezone.utc).date()
+    semantics, holiday_reason, clock_reason = _holiday(et.date())
+    cash = getattr(getattr(product, "market_hours", None), "cash_session", None)
+    cash_close, cash_reason = _clock_fact(cash[1] if cash else None, "no_cash_session", clock_reason)
+    index_close, index_reason = _clock_fact(
+        getattr(getattr(product, "options", None), "session_close_et", None),
+        "no_index_options",
+        clock_reason,
+    )
+    termination_dte, termination_reason = _termination_dte(getattr(product, "calendar", None), today)
+
+    ledger = opt.get("expiration_ledger")
+    ledger_reason = None if isinstance(ledger, dict) else _LEDGER_MISSING
+    ledger = ledger if isinstance(ledger, dict) else {}
+    front_expiration = _as_date(ledger.get("front_expiration"))
+    front = ledger.get("front")
+    if not isinstance(front, dict):
+        missing = ledger_reason or "front_context_missing"
+        front = {"baseline_unavailable_reason": missing, "gamma_ratio_unavailable_reason": missing}
+    largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
+
+    return CalendarFacts(
+        holiday_semantics=semantics,
+        holiday_unavailable_reason=holiday_reason,
+        weekday=_WEEKDAYS[et.weekday()],
+        session=KillzoneScheduler().get_current_session(at=now),
+        cash_close_et=cash_close,
+        clock_unavailable_reason=cash_reason,
+        index_options_close_et=index_close,
+        index_options_close_unavailable_reason=index_reason,
+        front_expiration=front_expiration,
+        front_root=ledger.get("front_root"),
+        front_dte=(front_expiration - today).days if front_expiration else None,
+        front_settles_utc=_as_datetime(front.get("settles_utc")),
+        front_unavailable_reason=(
+            None if front_expiration else ledger_reason or "no_front_expiration"
+        ),
+        front_volume_ratio=_as_float(front.get("volume_ratio")),
+        front_rank=_as_int(front.get("rank")),
+        baseline_sessions=_as_int(front.get("baseline_sessions")),
+        baseline_unavailable_reason=front.get("baseline_unavailable_reason"),
+        front_abs_gex_vol_ratio=_as_float(front.get("abs_gex_vol_ratio")),
+        gamma_ratio_unavailable_reason=front.get("gamma_ratio_unavailable_reason"),
+        largest=largest,
+        largest_unavailable_reason=largest_reason,
+        next_monthly_termination_dte=termination_dte,
+        next_monthly_termination_unavailable_reason=termination_reason,
+    )
 
 
 @dataclass(frozen=True)
@@ -221,9 +379,9 @@ def build_synth_inputs(
 ) -> SynthInputs:
     """Distil live state into ``SynthInputs`` (§1.1). TOTAL — never raises.
 
-    ``product`` is part of the locked B.1 signature; the per-product constants it
-    carries (``tick_size`` / ``level_grid``) flow through ``SynthParams`` built at
-    the call site, not through ``SynthInputs``, so it is not read here.
+    ``product`` supplies the closes and the monthly option termination rule for
+    ``calendar_facts``, read through ``getattr`` so a bare product stays total;
+    ``tick_size`` / ``level_grid`` still flow through ``SynthParams``.
 
     ``findings`` are the panel's, and ``fusion`` is that same panel fused — one
     source for the whole directive. The Phase 4a swap used to happen HERE, which
@@ -237,8 +395,6 @@ def build_synth_inputs(
     distilled here and the panel all age against one instant (council #21).
     Defaults to the wall clock for direct callers.
     """
-    del product  # locked-signature arg; constants flow via SynthParams (see docstring)
-
     ctx = ctx or {}
     ladder = ladder if isinstance(ladder, dict) else {}
     if now is None:
@@ -323,6 +479,8 @@ def build_synth_inputs(
         row = ladder.get(window)
         return row.get(field) if isinstance(row, dict) else None
 
+    calendar_facts = _calendar_facts(opt, product, now)
+
     return SynthInputs(
         dominant_side=fusion.dominant_side,
         long_dims=fusion.long_dimensions_aligned,
@@ -343,6 +501,7 @@ def build_synth_inputs(
         put_wall=put_wall,
         value_reject_active=False,
         calendar_next=calendar_next,
+        calendar_facts=calendar_facts,
         trend_1h=_ladder("1h", "price_regime"),
         trend_30m=_ladder("30m", "price_regime"),
         vol_30m=_ladder("30m", "vol_regime"),

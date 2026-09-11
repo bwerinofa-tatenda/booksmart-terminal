@@ -39,6 +39,8 @@ class MarketHoursSpec:
     holidays: Sequence[date]
     holiday_names: Mapping[date, str] = field(default_factory=dict)
     extra_breaks: tuple[tuple[time, time], ...] = ()
+    # NYSE cash session (open, close) in ``tz``; the mech calendar facts read its close.
+    cash_session: tuple[time, time] | None = None
 
     @staticmethod
     def _coerce_utc(now_utc: datetime | None) -> datetime:
@@ -603,6 +605,8 @@ class CboeIndexOptionsSpec:
     # 0.50 (0.5x-1.5x). The GC/Rithmic path keeps the engine's ±5% zero-gamma grid
     # (this field is unread there), so GC output stays byte-identical.
     profile_range: float = 0.50
+    # Index options close at 16:15 ET, after the 16:00 cash close (mech-calendar plan P103).
+    session_close_et: time = time(16, 15)
 
 
 # Discriminated union (discriminator: the ``source`` ClassVar). The analytics

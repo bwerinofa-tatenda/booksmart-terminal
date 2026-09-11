@@ -17,6 +17,7 @@ makes every decision here; the doctrine it mechanizes is skills/gc/market_macro.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, datetime, time
 
 from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 
@@ -243,6 +244,53 @@ class CalendarNext:
 
 
 @dataclass(frozen=True)
+class LargestBlockFacts:
+    """The DTE>=1 block holding the most open interest, whole or not at all."""
+
+    expiration: date
+    oi_share: float
+    matches_rule: bool
+
+    def __post_init__(self) -> None:
+        for name in ("expiration", "oi_share", "matches_rule"):
+            if getattr(self, name) is None:
+                raise ValueError(f"LargestBlockFacts.{name} is None")
+
+
+@dataclass(frozen=True)
+class CalendarFacts:
+    """Calendar and expiration facts for one cycle (mech-calendar plan step 8).
+
+    A None fact is unknown, never zero, and the reason field beside it says why.
+    The cash close and the index-options close are different facts.
+    """
+
+    holiday_semantics: str  # full_closure / early_close / unknown / none_scheduled
+    holiday_unavailable_reason: str | None
+    weekday: str
+    session: str
+    cash_close_et: time | None
+    clock_unavailable_reason: str | None
+    index_options_close_et: time | None
+    index_options_close_unavailable_reason: str | None
+    front_expiration: date | None
+    front_root: str | None
+    front_dte: int | None
+    front_settles_utc: datetime | None
+    front_unavailable_reason: str | None
+    front_volume_ratio: float | None
+    front_rank: int | None
+    baseline_sessions: int | None
+    baseline_unavailable_reason: str | None
+    front_abs_gex_vol_ratio: float | None
+    gamma_ratio_unavailable_reason: str | None
+    largest: LargestBlockFacts | None
+    largest_unavailable_reason: str | None
+    next_monthly_termination_dte: int | None
+    next_monthly_termination_unavailable_reason: str | None
+
+
+@dataclass(frozen=True)
 class SynthInputs:
     """The distilled panel/fusion/ctx/ladder state feeding synthesis (§1.1).
 
@@ -275,6 +323,7 @@ class SynthInputs:
     put_wall: float | None = None
     value_reject_active: bool = False
     calendar_next: CalendarNext | None = None
+    calendar_facts: CalendarFacts | None = None
 
     # From ladder
     trend_1h: str | None = None

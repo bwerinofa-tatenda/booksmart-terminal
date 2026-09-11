@@ -75,6 +75,7 @@ NQ = ProductSpec(
         extra_breaks=((time(16, 15), time(16, 30)),),  # equity-futures halt
         holidays=CME_HOLIDAYS_2026,
         holiday_names=CME_HOLIDAY_NAMES,
+        cash_session=(time(9, 30), time(16, 0)),
     ),
     # CBOE _NDX analytics chain (WP7b), basis-translated to NQ points. rth_only
     # True → NDX options trade 09:30–16:15 ET only (no GTH). The analytics feed
