@@ -3,9 +3,11 @@
 **STATUS** — BUILT, and everything reachable without a deploy is done. A, B1 to
 B5, C1, C1b, C2, C3, and C4 committed; NQ emits four ticks per row; the mutation
 pass is closed at ten mutants and ten killed; O-A's before figure is measured at
-**56.69% of NQ levels dropped**. The only thing left is O-A's after figure, which
-needs a deploy this step forbids, so BUILT is where it closes. No migration,
-nothing deployed.
+**56.69% of NQ levels dropped**. Two things are left and neither is code. O-A's
+after figure needs a deploy this step forbids, so BUILT is where it closes. **The
+package-close review is still OWED**: it was dispatched, died on a session limit
+with no findings written, and needs a fresh dispatch after 02:00Z, so the push
+gate is not met. No migration, nothing deployed.
 **LAST UPDATED** — 2026-09-11.
 **DECISION** — D557, and D560 for one flake found on the way.
 
@@ -23,7 +25,9 @@ tier-0 columns, so the number this step exists to move is a majority of the book
 Its after figure only exists once quantum-4 frames are being written, which needs
 a deploy, so **the step closes at BUILT and criterion 4 stays half-taken by
 construction**. Nothing is deployed and nothing in this document has been
-deployed.
+deployed. ⛔ **The package-close review is OWED, not done**: the dispatched leg
+died on a session limit having written no findings, so a fresh dispatch is the
+next action and the push gate of REVIEWED and COMPLETED is not met. NEXT has it.
 
 **LAST UPDATED**: 2026-09-11.
 
@@ -341,15 +345,47 @@ deployed.
     and the longest of them stops at 20 sleeps.
 
 **NEXT**: **the build is DONE, C4 is closed, and O-A's BEFORE half is measured.
-The one thing running is the package-close review, dispatched below.** What
-remains of criterion 4 is the AFTER half, and it cannot be taken here: it needs a
-deploy, which criterion 5 forbids. So the step stays **BUILT** and the two
-criteria are in tension by construction rather than by oversight. Whoever runs
-that deploy takes the after reading; the recipe and its traps are in O-A below.
+Nothing is running: the package-close review DIED and has to be dispatched
+again, which is the single next action and is described below.** What remains of
+criterion 4 is the AFTER half, and it cannot be taken here: it needs a deploy,
+which criterion 5 forbids. So the step stays **BUILT** and the two criteria are
+in tension by construction rather than by oversight. Whoever runs that deploy
+takes the after reading; the recipe and its traps are in O-A below.
+
+⛔ **DIED 2026-09-11: the dispatched `opus-phase-reviewer` hit a session limit
+and left NO findings. The review is still owed, and the push stays blocked.**
+The leg terminated on HTTP 429, `You've hit your session limit · resets 4am
+(Africa/Harare)`, which on this host is 02:00Z. Its last emitted line was "Now
+the client side. Let me extract the key frontend files at the review revision",
+so it had gone through the backend pass in its own context and was moving to the
+client.
+
+⚠️ **That last line is the trap in this record, so read it carefully: the backend
+pass reached the leg's CONTEXT and never reached the DISK.** The `ls` below
+returns a file, and the file holds a skeleton: `CHECKED: nothing yet`,
+`CONFIRMED: nothing yet`, `(none recorded yet)` under both headings. The brief
+told it to write findings as it found them, for exactly this outcome, and it
+wrote the skeleton and then nothing. So **none of the backend pass is banked**,
+and a resume would be recovering nothing that exists. This is the loss the
+standing rule names as an incident rather than a schedule item.
+
+- **The replacement is a FRESH dispatch, not a resume**, per
+  `resume-a-dead-agent-or-dispatch-fresh.md`: a resume replays the context that
+  hit the limit, so the retry is *less* likely to survive than the first attempt
+  was. **Same scope, not a narrowed one**, since nothing is banked to exclude.
+  It gets its **own report path**, so this record is not overwritten by the
+  thing that replaces it.
+- **Not before 02:00Z**, when the limit resets. Everything else here is done, so
+  a cold reader arriving earlier should not start the dispatch and wait on it.
+- **One thing the dead leg did leave** is worth keeping: its toolset probe is a
+  fresh sighting of the intermittent Bash no-op (D484) on 2026-09-11, and the
+  standing preflight caught it unprompted and routed the leg to PowerShell. That
+  is the second recorded instance of that mitigation firing on its own.
 
 ⚠️ **DISPATCHED 2026-09-11: `opus-phase-reviewer` on the package close.** Logged
 here in the turn it happened, because a running agent is the one piece of state a
-resume cannot rebuild from the tree.
+resume cannot rebuild from the tree. **The four facts below are unchanged and are
+what the fresh dispatch is built from; only the report path moves.**
 
 - **Report path**: `docs/heatmap-price-per-row-phase-review-2026-09-11.md`, with
   its `!docs/` negation added to `.gitignore`, since `docs/*` is ignored.
