@@ -7652,8 +7652,9 @@ value-area tracker is the instrument.
 
 ## 8.61 No episode type precedes more movement than the hour around it already carries, and break-and-accept is a symmetric fade of a fifth of a T3
 
-*measured*, 2026-09-12, `scripts/score_episode_followthrough.py --horizons 15,60`, PROMOTED rows of
-`public.pattern_episodes` (3,674 rows, 08-25 to 09-12) whose forward window is complete, against the
+*measured*, 2026-09-12, `scripts/score_episode_followthrough.py --horizons 15,60`, the PROMOTED
+rows of `public.pattern_episodes` (3,674 rows of every verdict, 08-25 to 09-12) whose forward
+window is complete, against the
 same +/-60 min local control as 8.60. Units are T3 distances (ES 7.5, GC 9, NQ 56.25 points). Three
 statistics per row: realised range over the horizon (direction-agnostic), favourable excursion in
 the episode's side (MFE), adverse excursion against it (MAE); each reported as own minus local.
@@ -7695,4 +7696,69 @@ what a stop run and a passive campaign are and a break is not.
 *not measured and it matters*: the fade on BREAK_ACCEPT is measured against the side the detector
 assigned; whether inverting it clears the ledger's conviction threshold on the same rows is a
 `scripts/replay_ledger.py` question, not run. STOP_RUN_RECLAIM's 16 rows need a trades replay to
-reach a sample that can carry a decision.
+reach a sample that can carry a decision. 8.62 answers the first.
+
+## 8.62 What the bias ledger emits fades at one hour, and filing an accepted break for the other side removes the fade without adding an edge
+
+*measured*, 2026-09-12, `scripts/score_ledger_output.py --horizons 15,60`. One real `BiasLedger`
+per instrument on each product's shipped template (thresholds GC 0.36, ES 0.40, NQ 0.32, half-life
+3600 s, default weights), fed every row of `public.pattern_episodes` (3,674, every verdict, 08-25 to
+09-12) in resolution order. An emit is an evaluation where conviction meets the threshold and an
+unspent fresh confirmation exists; the cap of 3 emits per session sits downstream and is not
+applied. Each emit is scored as in 8.61, in T3 distances against the +/-60 min local control, and
+the statistic is the mean of `d_mfe - d_mae` per emit, called with-side below. A regime rewrites
+the event stream before the ledger sees it (`off` never files the type, `flip` files it on the
+opposite side, `flip_promoted` flips only its PROMOTED rows) or halves a weight. The first five
+rows of the table were registered before the run; the last three were added after it was read.
+
+| regime | emits (conviction met) | 15 min, all | 15 min, BREAK_ACCEPT-confirmed | 60 min, all | 60 min, BREAK_ACCEPT-confirmed |
+|---|---|---|---|---|---|
+| `shipped` | 496 (754) | -0.04 (z -0.8, 484) | -0.14 (z -1.9, 111) | -0.41 (z -5.1, 453) | -0.50 (z -3.4, 106) |
+| `ba_off` | 300 (507) | +0.04 (z +0.7, 292) | none | -0.28 (z -2.7, 273) | none |
+| `ba_flip` | 483 (740) | +0.08 (z +1.8, 471) | +0.12 (z +1.5, 83) | -0.03 (z -0.4, 435) | +0.47 (z +2.7, 76) |
+| `la_off` | 46 (76) | -0.29 (z -2.7, 45) | -0.26 (z -2.3, 42) | -0.43 (z -1.7, 42) | -0.32 (z -1.2, 39) |
+| `ba_flip_la_off` | 46 (65) | +0.19 (z +1.9, 45) | +0.19 (z +1.9, 41) | +0.47 (z +1.9, 43) | +0.40 (z +1.6, 39) |
+| `ba_flip_promoted` | 514 (779) | +0.07 (z +1.6, 501) | +0.11 (z +1.5, 111) | -0.00 (z -0.0, 464) | +0.41 (z +2.9, 103) |
+| `la_half` | 232 (343) | -0.04 (z -0.8, 231) | -0.20 (z -2.3, 75) | -0.51 (z -4.8, 220) | -0.41 (z -2.3, 70) |
+| `ba_flip_la_half` | 200 (287) | +0.07 (z +1.1, 199) | +0.15 (z +1.6, 63) | -0.00 (z -0.0, 191) | +0.46 (z +2.4, 59) |
+
+**Shipped emits fade at one hour and precede a quieter hour.** With-side is -0.41 on 453 emits, and
+`d_mfe` is negative in all six product-and-side cells (ES LONG 184 -0.33/+0.20, ES SHORT 177
+-0.09/-0.02, NQ SHORT 33 -0.17/+0.26, GC SHORT 23 -1.04/+0.47, NQ LONG 23 -0.41/+0.47, GC LONG 13
+-0.24/+0.35). The fade is not confined to emits a break confirmed: emits LOADING_AGGRESSIVE
+confirmed carry -0.24/+0.11 (332). The hour after an emit also carries less range than its
+neighbourhood, -0.11 T3 (z -2.7, 38% beat), so the gate does not select for movement either. At
+15 min the same emits are flat on both counts.
+
+**Filing PROMOTED BREAK_ACCEPT rows for the other side removes the fade and adds no edge.** All
+emits read -0.00 at 60 min and +0.07 at 15, and the range deficit is unchanged at -0.11 (z -2.7).
+Emits LOADING_AGGRESSIVE confirmed move to -0.11/+0.00 (343) and emits BREAK_ACCEPT confirmed to
++0.21/-0.21 (103). It is not uniform by product: ES LONG still runs against its side (179,
+-0.20/+0.05), GC SHORT precedes quiet (20, range -0.97 T3, z -3.6), and at 15 min NQ SHORT moves
+(37, range +0.24, z +2.1) with the excursion on the adverse side (+0.03/+0.21). Flipping INVALIDATED
+rows as well (`ba_flip`), or halving LOADING_AGGRESSIVE on top of that (`ba_flip_la_half`), lands
+within 0.06 T3 and 0.7 z of it on both statistics at both horizons.
+
+**Each product emits on a different detector.** Never filing LOADING_AGGRESSIVE leaves 46 emits:
+under `la_off` 42 of the 45 scored at 15 min sit in GC and NQ cells, so ES keeps 3 or 4, and under
+`ba_flip_la_off` 5 or 6, against 388 ES emits scored under `shipped`. Never filing BREAK_ACCEPT
+leaves GC at most 5 of the 292 emits scored at 15 min, against 38, and still fades at one hour
+(-0.28, z -2.7). The +0.47 of `ba_flip_la_off` is 43 emits, 39 of them BREAK_ACCEPT-confirmed: the
+flipped break again, on a tenth of the emits and at z +1.9. Halving LOADING_AGGRESSIVE's weight
+makes `shipped` worse (-0.51, z -4.8) and, on top of `ba_flip`, cuts the emits from 483 to 200 for
+the same statistic.
+
+*mechanism*: with-side is mirrored. At one instant the opposite side's MFE is this side's MAE, and
+the local control scores both sides at every minute, so an emit filed on the other side scores the
+exact negative of the same instant. The flip's BREAK_ACCEPT-confirmed +0.41 is therefore largely
+`shipped`'s -0.50 read from the other side, not independent evidence. What the replay adds to 8.61
+is what the ledger's arithmetic does with the moved rows: every product keeps emitting, all emits go
+from -0.41 to -0.00, and emits no break confirmed move with them, as expected when conviction is a
+decayed sum over one side and the confirming type is only its newest positive contribution.
+
+*not measured and it matters*: whether the fade holds forward. The regime was chosen on the rows
+whose fade suggested it, three of the eight regimes were added after the first five were read, and
+08-25 to 09-12 is one stretch of tape; the test is this scorer with `--since` over rows resolved
+after the change ships. The emit counts ignore the per-session cap, so what reaches a trader is not
+measured. LOADING_AGGRESSIVE's weight once the flip is in is step 4 of
+`tasks/episodes-followthrough-2026-09-12.md`.

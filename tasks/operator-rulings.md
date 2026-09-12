@@ -6005,3 +6005,55 @@ My calls on what the loss of Codex changes, recorded as mine (D298) and overrula
 **Destination:** `AGENTS.md`, the implementation bullet, rewritten in this commit;
 `tasks/tower-design-2026-09-11.md` rows 1.3 and 1.4 and the sections on the split, the council and
 the audits; the two leg briefs, now for `opus-planner` and `fable-planner` rather than for Codex.
+
+## 2026-09-12, the four episode calls are delegated to me, and each is gated before it is applied
+
+Operator, verbatim, one message on 2026-09-12:
+
+```text
+ill go with your recommendations, continue, still on fable
+```
+
+What it answers: the close of step 1 in `tasks/episodes-followthrough-2026-09-12.md`, which listed
+four decisions under OPEN as the operator's (1 BREAK_ACCEPT in the ledger: invert, zero or keep;
+2 LOADING_AGGRESSIVE: keep a side or re-type as an activity flag; 3 FLOW_ABSORPTION: a quiet
+marker or leave it; 4 a chart episode layer with EXPIRED markers). That message gave the options
+and the measurement behind each and stated no recommendation on any of the four, so there was no
+recommendation to ratify. The ruling is a delegation: I take each of the four, on evidence, and they
+stay mine under D298 whichever way they go. Recorded as *operator went with decisions I recommend*,
+never as *the operator decided*.
+
+What is ruled:
+
+- **The four product decisions are delegated to me.**
+- **The work continues on Fable, token-efficient**, the standing instruction of this task.
+
+What I take, and the gate on each, recorded as mine (D298):
+
+1. **BREAK_ACCEPT and 2. LOADING_AGGRESSIVE are not taken on the follow-through table alone.** 8.61
+   scores the DETECTOR's rows; the decision is about the LEDGER's output, a different population,
+   gated on conviction and on a fresh confirmation. The gate is `scripts/score_ledger_output.py`,
+   which drives the real ledger on each product's shipped template under five regimes (shipped,
+   BREAK_ACCEPT never filed, BREAK_ACCEPT filed on the opposite side, LOADING_AGGRESSIVE never
+   filed, both) and scores what each would emit against the same local control. The regime whose
+   emits carry the most with-side excursion decides; a tie keeps shipped. Zeroing a weight is not a
+   config option: `LedgerConfig.__post_init__` refuses it because `_fresh_confirmation` splits on the
+   sign of a contribution, so "zero" is modelled as never filed.
+3. **FLOW_ABSORPTION stays as it is.** 23 rows precede quiet (8.61); that is a lead for the ledger,
+   not a product surface.
+4. **The chart EXPIRED layer is deferred** until a detector measurably precedes action. A reason for
+   not doing work is a claim: the evidence is 8.61's 60 min table, where every type is flat on
+   range against its own neighbourhood, so a marker for the deadline passing would annotate nothing
+   a trader can act on.
+
+**Destination:** `tasks/episodes-followthrough-2026-09-12.md`, whose DECIDED block records each
+gate and its result; `docs/market-dynamics-ledger.md` 8.62 for the ledger-output measurement.
+
+**Gate result, 2026-09-12, mine under D298.** The first run of `scripts/score_ledger_output.py`
+carried exactly the five regimes above. Read literally, the rule picks BREAK_ACCEPT on the opposite
+side with LOADING_AGGRESSIVE never filed, which leaves ES 5 or 6 emits in three weeks: a disarm the
+2026-09-01 ruling had already closed, so the rule should have been stated over regimes that keep
+every product emitting. Over those it picks BREAK_ACCEPT on the opposite side. I take a variant
+added after that run, which moves only BREAK_ACCEPT's PROMOTED rows: the two tie on the statistic,
+and the variant changes only the rows 8.61 measured. LOADING_AGGRESSIVE keeps its side. Numbers and
+reasoning: the task file's DECIDED block and ledger 8.62.
