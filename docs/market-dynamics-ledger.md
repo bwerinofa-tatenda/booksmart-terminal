@@ -7649,3 +7649,50 @@ orderflow tape shows every verdict, with EXPIRED and INVALIDATED painted neutral
 be run from history: the tracker publishes only STARTED, REJECTED and the acceptance event, so the
 closes a run reached after promotion are not stored. A replay over `public.trades` with the
 value-area tracker is the instrument.
+
+## 8.61 No episode type precedes more movement than the hour around it already carries, and break-and-accept is a symmetric fade of a fifth of a T3
+
+*measured*, 2026-09-12, `scripts/score_episode_followthrough.py --horizons 15,60`, PROMOTED rows of
+`public.pattern_episodes` (3,674 rows, 08-25 to 09-12) whose forward window is complete, against the
+same +/-60 min local control as 8.60. Units are T3 distances (ES 7.5, GC 9, NQ 56.25 points). Three
+statistics per row: realised range over the horizon (direction-agnostic), favourable excursion in
+the episode's side (MFE), adverse excursion against it (MAE); each reported as own minus local.
+
+**At one hour, every type is flat on range.** `d_range` is within +/-0.05 T3 for the three
+high-volume types (LOADING_AGGRESSIVE 977 rows -0.00, BREAK_ACCEPT 586 -0.01, LOADING_PASSIVE 13
++0.05). The share of rows whose range beat their own neighbourhood is 44%, 45% and 38%. An episode
+does not mark the start of a move; it sits inside a period that was already moving, which is why
+its neighbourhood matches it.
+
+**BREAK_ACCEPT is a fade, uniformly.** At 60 min `d_mfe` -0.21 and `d_mae` +0.20 on 586 rows: the
+tape goes a fifth of a T3 further against the side than the neighbourhood does, and a fifth less
+with it. The sign holds on every product (ES -0.26/+0.22, GC -0.22/+0.19, NQ -0.15/+0.19), every
+regime (NEUTRAL -0.21/+0.23, CHOPPY -0.13/+0.21, DRIFT_SHORT -0.19/+0.14, DRIFT_LONG -0.27/+0.10)
+and every session with 20 rows. 8.60's regime split on the T3 hit rate (CHOPPY/LONDON +10.7 on 29)
+does not survive as an excursion: CHOPPY is against-side on the mean. A hit rate is a threshold
+statistic on a small cell; the excursion mean is the steadier instrument and it says fade.
+
+**Longer does not help either detector.** By open-to-promote duration at 60 min: BREAK_ACCEPT
+<60 s -0.18/+0.18 (266), <300 s -0.23/+0.21 (317). LOADING_AGGRESSIVE >=900 s, which is the
+campaign 8.11 meant, is flat with no side at both horizons (15 min +0.00 range, -0.01/+0.01; 60 min
++0.01, +0.02/-0.01, 93 rows). The only cell with any range lift is the <60 s flurry on ES that 8.60
+called a non-campaign: +0.14 T3 at 15 min, z +5.0 on 561 rows, and no side (+0.05/+0.09). So a
+minimum inter-burst gap would remove the one thing the detector finds and add no direction, and a
+slower acceptance has no support from the stored rows.
+
+**What does precede movement, on small samples.** STOP_RUN_RECLAIM at 15 min: range +0.50 T3,
+MFE +0.39, MAE +0.11 on 16 rows (z +2.2), the only with-side cell in the log; at 60 min its MAE is
+-0.71 against a range of -0.50, so the adverse side is capped after the reclaim while the
+neighbourhood keeps moving. FLOW_ABSORPTION precedes quiet: range -0.61 T3 at 60 min (z -2.3, 23
+rows, 26% beat), MFE -0.54. LOADING_PASSIVE at 60 min is +0.25/-0.20 on 13 rows, the right shape and
+too few to read.
+
+*mechanism*: the three high-volume detectors trigger on consequences of activity (a burst of 20-lot
+prints, two closes outside value), so their local control is drawn from the same active hour and
+they cannot lead it. A leading marker has to fire on something that precedes activity, which is
+what a stop run and a passive campaign are and a break is not.
+
+*not measured and it matters*: the fade on BREAK_ACCEPT is measured against the side the detector
+assigned; whether inverting it clears the ledger's conviction threshold on the same rows is a
+`scripts/replay_ledger.py` question, not run. STOP_RUN_RECLAIM's 16 rows need a trades replay to
+reach a sample that can carry a decision.
