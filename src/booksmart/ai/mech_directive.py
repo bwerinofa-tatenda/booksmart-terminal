@@ -191,6 +191,8 @@ _PRIMARY_SENTENCE = {
     ),
 }
 
+PRIMARY_REGIMES: tuple[str, ...] = tuple(_PRIMARY_SENTENCE)
+
 # The price-trend half of the BALANCE sentence (ruling 3, D504). Keyed on the
 # closed set the caller derives: the four _TREND_LABELS plus None, no default.
 _TREND_CLAUSE = {

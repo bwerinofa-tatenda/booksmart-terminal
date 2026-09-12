@@ -85,6 +85,10 @@ _VETO_RESERVE_MAX_FRACTION = 0.25
 # configure no wall clock at all, and for a server that dribbles bytes forever.
 _CHAIN_ATTEMPT_CAP_SECONDS = 150.0
 
+# The narrative await inherits no slot deadline (P74-P76), so it carries its own.
+# Same value as one budgeted chain attempt, applied to the whole chain: 3.19.
+_NARRATIVE_TIMEOUT_SECONDS = _CHAIN_ATTEMPT_CAP_SECONDS
+
 
 class SlotBudgetExhausted(RuntimeError):
     """Raised when a fallback chain runs out of slot budget mid-chain.
@@ -316,11 +320,13 @@ class BriefGenerationResult:
     # specialist shadow caller can validate it against the code-owned fusion count
     # without re-parsing. None for callers that do not parse.
     parsed_brief: "ParsedBrief | None" = None
+    # The mech directive the content was built from; None when the brain wrote it.
+    directive: "MechDirective | None" = None
 
 
 def directive_producer(result: BriefGenerationResult, *, directive_repaired: bool) -> str:
     """Who authored the delivered directive, read off the artefact and never off the mode."""
-    return "mech" if result.provider == "mech" and not directive_repaired else "llm"
+    return "mech" if result.directive is not None and not directive_repaired else "llm"
 
 
 @dataclass(frozen=True, slots=True)
@@ -432,6 +438,7 @@ class AIOrchestrator:
         brief_mode: str = "shadow",
         mech_dimensions_enabled: bool = False,
         mech_candidate_enabled: bool = False,
+        narrative_enabled: bool = False,
         repo_binding: SignalRepoBinding | None = None,
         external_brief_cache: bool = False,
         brief_source: "AIOrchestrator | None" = None,
@@ -563,6 +570,8 @@ class AIOrchestrator:
         # skipped. Belongs to whichever orchestrator runs generate_signal, not to the
         # directive's producer, and reads the verdict off ``parsed_brief``.
         self._mech_candidate_enabled = mech_candidate_enabled
+        # Mech-calendar step 11: an LLM narrates the mech digest behind the validator.
+        self._narrative_enabled = narrative_enabled
         # Persistence indirection. None binds to the live signal_repository and
         # signal_attempts module functions; the shadow pipeline injects a staging one.
         self._repo = repo_binding or _default_repo_binding()
@@ -2205,6 +2214,7 @@ class AIOrchestrator:
         cache: bool = True,
         previous_daily: str | None = None,
         mech_override: "MechDirective | None" = None,
+        mech_inputs_json: str | None = None,
     ) -> BriefGenerationResult | None:
         """Generate a market brief with provider retry and fallback metadata.
 
@@ -2244,7 +2254,7 @@ class AIOrchestrator:
                 # No LLM ran: zero tokens, provider stamped mech, no fallback alert.
                 # This return skips the ``if cache:`` stanza below, which is a no-op
                 # anyway because both override call sites pass cache=False (D23).
-                return BriefGenerationResult(
+                mech_result = BriefGenerationResult(
                     content=content,
                     provider="mech",
                     model="mech-directive-v1",
@@ -2253,7 +2263,11 @@ class AIOrchestrator:
                     cached_tokens=0,
                     total_tokens=0,
                     parsed_brief=parsed,
+                    directive=mech_override,
                 )
+                if not self._narrative_enabled:
+                    return mech_result
+                return await self._narrate(mech_result, mech_override, mech_inputs_json)
             if ctx is None:
                 ctx = await self.context.build_context(instrument)
 
@@ -2359,6 +2373,39 @@ class AIOrchestrator:
         if result is None:
             return None
         return result.content
+
+    async def _narrate(
+        self,
+        mech_result: BriefGenerationResult,
+        directive: "MechDirective",
+        inputs_json: str | None,
+    ) -> BriefGenerationResult:
+        """Replace the mech digest with accepted LLM prose; any failure keeps ``mech_result``."""
+        # Local, like the mech_directive imports: the specialists package imports this module.
+        from . import narrative
+        from .narrative_validator import validate
+
+        try:
+            bound = narrative.bound_values(directive, inputs_json)
+            system_prompt, user_prompt = narrative.build_prompt(directive, bound)
+            async with asyncio.timeout(_NARRATIVE_TIMEOUT_SECONDS):
+                reply = await self._generate_brief_text_with_fallback(
+                    system_prompt, user_prompt, brief_type="Narrative brief", max_tokens=1024
+                )
+            result = narrative.parse_reply(reply.content)
+            verdict = validate(result, directive, bound)
+            if not verdict.accepted:
+                logger.warning("Narrative rejected (%s); mech digest kept", verdict.reason)
+                return mech_result
+            content = narrative.substitute(result.prose, bound) + "\n\n" + directive.directive_block
+            parsed = bias_tracker.parse_brief_directive(content)
+            if parsed is None or parsed.malformed:
+                logger.warning("Narrated brief does not parse; mech digest kept")
+                return mech_result
+        except (Exception, TimeoutError):
+            logger.warning("Narrative failed; mech digest kept", exc_info=True)
+            return mech_result
+        return replace(reply, content=content, parsed_brief=parsed, directive=directive)
 
     def _build_mech_directive_safely(
         self, instrument, fusion, panel, ctx, *, ladder=None, now=None
@@ -2675,7 +2722,7 @@ class AIOrchestrator:
         # so the built directive is passed as mech_override and the brain is skipped.
         # Shadow builds it but withholds it; a failed build falls back to the brain.
         mech_override_kwargs = (
-            {"mech_override": mech_directive}
+            {"mech_override": mech_directive, "mech_inputs_json": mech_inputs_json}
             if mech_directive is not None
             and self._brief_mode in {"mech", "mech_shadow"}
             else {}
@@ -3002,7 +3049,7 @@ class AIOrchestrator:
         # mech_override skips the brain LLM. llm -> None; shadow -> built but withheld;
         # a failed mech build (None) falls back to the brain.
         mech_override_kwargs = (
-            {"mech_override": mech_directive}
+            {"mech_override": mech_directive, "mech_inputs_json": mech_inputs_json}
             if mech_directive is not None
             and self._brief_mode in {"mech", "mech_shadow"}
             else {}

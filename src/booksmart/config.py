@@ -327,6 +327,10 @@ class AIConfig(BaseSettings):
     # 2026-07-30, no-LLM ruling; pairs with the ATR plan, mech sprint plan §1.3-1.4.
     brief_mode: str = "mech"  # env: AI_BRIEF_MODE
 
+    # A flag on mech mode, never a fifth brief_mode (mech-calendar plan step 11):
+    # an LLM narrates the mech facts above the directive block, behind the validator.
+    narrative_enabled: bool = False  # env: AI_NARRATIVE_ENABLED
+
     # Legacy / fallback
     model_signals: str = "deepseek-v4-pro"
     model_briefs: str = "deepseek-v4-pro"
