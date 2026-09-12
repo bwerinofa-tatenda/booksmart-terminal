@@ -318,6 +318,11 @@ class BriefGenerationResult:
     parsed_brief: "ParsedBrief | None" = None
 
 
+def directive_producer(result: BriefGenerationResult, *, directive_repaired: bool) -> str:
+    """Who authored the delivered directive, read off the artefact and never off the mode."""
+    return "mech" if result.provider == "mech" and not directive_repaired else "llm"
+
+
 @dataclass(frozen=True, slots=True)
 class SpecialistBiasSnapshot:
     cycle_id: str
@@ -2783,14 +2788,9 @@ class AIOrchestrator:
         if not brief_persisted or directive_ok is not True or shadow_parsed is None:
             return None
 
-        # Provenance is read off the ARTEFACT, never off the mode: ``provider ==
-        # "mech"`` is written in one place and survives every fallback. A REPAIR
-        # demotes it, because repaired text is LLM prose re-parsed. D23, mech log.
-        brief_producer = (
-            "mech"
-            if brief_result.provider == "mech" and not directive_repaired
-            else "llm"
-        )
+        # A REPAIR demotes provenance, because repaired text is LLM prose re-parsed.
+        # D23, mech log.
+        brief_producer = directive_producer(brief_result, directive_repaired=directive_repaired)
         if brief_producer != "mech" and self._brief_mode in {"mech", "mech_shadow"}:
             logger.info(
                 "%s: directive producer is LLM in %s mode (provider=%s repaired=%s) "
