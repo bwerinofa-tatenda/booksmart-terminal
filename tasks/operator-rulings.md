@@ -5772,7 +5772,12 @@ describe the standard tier rather than the contributor edition this repo used.
   `--variant xhigh` in every session on this repo.** Item 6. The project-wide statement is the
   routing bullet in `AGENTS.md`, which every session and subagent loads, and both planner definitions
   under `.claude/agents/` name this implementer. In this repo it replaces the implementation half of
-  `~/.claude/CLAUDE.md` §5, which is the operator's global file and is not edited.
+  `~/.claude/CLAUDE.md` §5. ✅ **That §5 was amended on 2026-09-12 on the operator's instruction**
+  (*"do number 4 its a quick edit"*), so the global file no longer contradicts this ruling: its
+  routing bullet now reads that implementation routing is set by the project and that a project
+  naming an implementer wins, with review and planning still on Opus or Fable. The amendment states
+  the project-override form rather than naming Muse for every project, because the ruling was
+  project-wide within this repo and widening it was not the operator's to be assumed.
 - ~~🛑 **No leg runs on `muse-spark-1.3-contributor-free` until the operator rules on item 4.**~~
   **Lifted by item 6.** The hold was mine, set in the reply to item 4, and never a ruling. The two
   2026-09-08 entries it suspended stand again.
@@ -5797,14 +5802,18 @@ describe the standard tier rather than the contributor edition this repo used.
   `.claude/agents/opus-planner.md:11`, `.claude/agents/fable-planner.md:11` and `:92`, the MODEL
   ROUTING memory, and `~/.claude/CLAUDE.md` §5. ~~Their fix waits for the decision.~~ Item 6
   decided it: the first three are corrected with this entry, and §5 is overridden for this repo by
-  the `AGENTS.md` bullet.
+  the `AGENTS.md` bullet. ✅ **All four are now closed**: §5 itself was amended 2026-09-12, so the
+  contradiction is gone rather than merely overridden.
 - 🔴 **Found on the way, outside Muse and so outside item 5; reported once and not pursued here:** in May, DeepSeek's first-party
   API received five GitHub tokens and an Anthropic API key read out of files under `D:\.claude`,
   plus a GitHub token used throughout a MySpanServer session. DeepSeek's privacy policy lists model
   training among its uses, with an opt-out by email. Rotating them is the operator's to do.
 
-**Destination:** the routing bullet in `AGENTS.md` under *Agent operating rules*, and
-`.claude/agents/opus-planner.md:11` and `fable-planner.md:11`. ~~`tasks/model-data-exposure-2026-09-10.md`~~
+**Destination:** the routing bullet in `AGENTS.md` under *Agent operating rules*,
+`.claude/agents/opus-planner.md:11` and `fable-planner.md:11`, and `~/.claude/CLAUDE.md` §5 as
+amended 2026-09-12. ⚠️ That last one is **outside this repository and unversioned**, the same
+exposure D497 recorded for §12: a lost home directory loses it, and no git history holds it.
+~~`tasks/model-data-exposure-2026-09-10.md`~~
 was named here and never written; item 6 left no open decision for it to carry, and the figures above
 are the whole record. The `opencode-as-implementer` and MODEL ROUTING memories carry the routing.
 
@@ -5930,3 +5939,58 @@ My answers, sent in the reply to this message and recorded as mine (D298). None 
 and the sections on the split, the council, and the audits, once the operator replies);
 `tasks/tower-plan-codex-brief-2026-09-11.md`, rewritten for GLM and the token-efficient shape; a
 Fable leg brief carrying the same content.
+
+## 2026-09-12, Codex is gone, the split is approved, and GLM replaces Muse project-wide
+
+Operator, verbatim, one message on 2026-09-12, typos kept:
+
+```text
+we no longer have access to codex, But i agree with your split, glm replacement for muse can be project wide - its more capable for coding. check which is better as the provider between cline and opencode, remember glm will be a max effort. lets continue with ths task
+```
+
+What is ruled:
+
+- **Codex is no longer available.** The Codex plan leg ruled at `:5878-5880` cannot run, the Codex
+  pass I proposed at `:5921-5927` cannot run, and no audit council can use Codex.
+- **The split is approved as I recommended it** at `:5906-5916`. Ratifying it does not move its
+  authorship, so it stays mine under D298: GLM builds whatever the gates catch before it ships, and
+  Opus 5 at `xhigh` builds the few edits where a mistake passes the gates and still reaches
+  production.
+- **GLM 5.3 Flash replaces Muse Spark 1.3 project-wide**, on the operator's reason that it is the
+  more capable coder. This closes the question left open at `:5883-5884` and supersedes the
+  2026-09-10 routing at `:5736`.
+- **GLM runs at max effort**, which on the Cline CLI is `--thinking xhigh`.
+
+Put to me as a question, not ruled:
+
+- Which is the better provider for GLM, Cline or opencode.
+
+My answer, measured on this host on 2026-09-12 and recorded as mine (D298):
+
+- **Cline, and opencode is not a candidate at all.** `opencode models` returns 27 models and not one
+  is a GLM; `opencode auth list` holds two credentials, Anthropic and DeepSeek. Cline is already
+  authenticated and set to `z-ai/glm-5.3-flash`, and a headless probe returned in 8 s at exit 0 with
+  `totalCost` 0.
+- **`--thinking xhigh` reaches the model.** With `--json`, the stream carries
+  `contentType:"reasoning"` blocks before the answer, on a run that billed 5,450 input and 464
+  output tokens at cost 0.
+- **Cline's command timeout is 30,000 ms and no CLI flag raises it**, four times tighter than the
+  120 s that already cut a command under opencode on 2026-09-10. Measured with a 135 s sleep. The
+  mechanism and what it costs the plan are in the `AGENTS.md` implementation bullet.
+- **The data terms are unpublished, not permissive.** Cline's privacy notice puts the content under
+  the upstream provider's notice and says some providers may train unless you opt out; z.ai
+  publishes no training or retention policy for the GLM API. That is a different exposure from
+  Muse's known one, and it is the operator's call.
+
+My calls on what the loss of Codex changes, recorded as mine (D298) and overrulable:
+
+- **The plan council becomes `opus-planner` at max plus `fable-planner` at `xhigh`**, launched
+  concurrently and adjudicated here, which keeps two legs and loses the second model family.
+- **This session writes the audit kit** during adjudication, because it re-runs every premise anyway.
+- **One GLM pass over the merged plan** answers only what it would have to guess, which is the
+  question a one-go build turns on and the implementer is the right reader for it.
+- **Each of the three audit councils is Opus 5 at max plus Fable 5.1 at `xhigh`**, adjudicated here.
+
+**Destination:** `AGENTS.md`, the implementation bullet, rewritten in this commit;
+`tasks/tower-design-2026-09-11.md` rows 1.3 and 1.4 and the sections on the split, the council and
+the audits; the two leg briefs, now for `opus-planner` and `fable-planner` rather than for Codex.
