@@ -332,21 +332,50 @@ began. Logs under
 `scratchpad\d548_mut_run1.log`, which finished with `worktree_remove rc=0` and left no residue in
 `git worktree list`. ✅ **The D548 row in `docs/work-inventory.md` carries 7d, the second leg's
 dispositions, these gate results and the named `label` premise correction, committed with this
-line;** `git log -1 --format='%h %s' -- docs/work-inventory.md` names it. ⏳ **Next is the deploy at
-item 2, which is the operator's to time and the only thing that makes any of this real.** ⚠️ **It
-also waits on a gate that is not the operator's.** Session 01 deploys only from a clean
-`git status --porcelain` against its `9264fdc5` baseline, **and it clears that gate only on a status
-it takes itself at the moment it acts, never on a list in a file or a message.** So no path list
-lives here: one would read as satisfied early, and the dirty set moves by the minute. Measured
-2026-09-10: four modified shipped paths just after `0309161c`, then five at `15:14:42+02:00`, when
-`frontend/src/features/chart/engine/ChartEngine.ts` had been written three seconds earlier. None is
-D548's. The structural blocker is `src/booksmart/options/engine.py` and `expiration_ledger.py`,
-which hold the uncommitted green for `a6533120`, so the gate cannot pass before mech-calendar step 7
-goes green. 01 announces to every session before any build. Every query below is one file,
-`scripts/sql/d548_forward_gates.sql`, run from
-PowerShell: `docker compose --env-file .env.prod -p booksmart cp
-scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
-booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
+line;** `git log -1 --format='%h %s' -- docs/work-inventory.md` names it. ~~⏳ Next is the deploy at
+item 2, which is the operator's to time and the only thing that makes any of this real, run by
+session 01 from a clean tree it measures itself.~~ ✅ **Deployed 2026-09-12T19:14Z by a peer
+session, and D548 is live in the running image; the evidence is in STATUS.**
+
+⏳ **NEXT is the post-deploy re-run of the forward gates, and it cannot usefully run before
+2026-09-13T22:00Z.** The operator ruled the session closed on 2026-09-12 with this left for the
+tape. GC's `MarketHoursSpec` in `products/gc.py` opens at 18:00 `America/New_York` on Sunday, which
+is `22:00Z` on 2026-09-13 under EDT, converted with `zoneinfo` rather than typed. The run at
+2026-09-12T19:26Z gave gates 0 and 2b no attempt to judge, so its zeros are not a result.
+
+1. **Run the refuting query first, and read no gate until it is non-zero.** From PowerShell:
+   `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d
+   booksmart -c "select count(*) filter (where created_at >= '2026-09-12T19:14:39Z') as
+   attempts_since_deploy, max(created_at) as last_attempt from booksmart_data.signal_attempts;"`
+   It read `0` and `2026-09-11 20:50Z` on 2026-09-12. The first attempt after the open is not
+   instant, so a zero a few minutes past 22:00Z is still the market and not the floor.
+2. **Then the whole file:** `docker compose --env-file .env.prod -p booksmart cp
+   scripts/sql/d548_forward_gates.sql timescaledb:/tmp/` then `... exec -T timescaledb psql -U
+   booksmart -d booksmart -f /tmp/d548_forward_gates.sql`.
+3. **How to read it, against the pre-deploy baseline** that the 2026-09-12 run did establish,
+   because every one of its 19,702 attempts predates the image: `h4_failed_at_all 3`,
+   `h4_passed 382`, both reason columns 0.
+   - **Gate 0.** A non-zero in `decided_any_product` or `gated_on_gc` names the floor's own reason
+     string, so it is the first direct evidence the floor executes. A rise in `h4_failed_at_all`
+     above 3 is only the trip-wire: `H4_GEOMETRY` fails H4 too and was live before the deploy, and
+     `reasons` is not serialized, so open the row before calling it the floor. A zero still
+     standing after a full session of attempts is a real question; a zero before that is nothing.
+   - **Gate 2b.** For GC, add its day counts to gate 2's 27 floored arrivals, since an enforced
+     floor stops GC's floored ladders reaching `signals`. ⚠️ **Not for ES and NQ, which is 22 of
+     the 27.** Gate 0's header says the shadow products record the FAIL without suppressing, so a
+     floored shadow arrival would land in both queries and count twice. That is mechanism read off
+     the SQL's own comments, not measured: before adding the shadow rows, match one ES or NQ H4
+     FAIL attempt to an emitted signal at the same minute.
+   - **Gate 1.** Its populations are still the pre-deploy ones and move only once GC emits past
+     19:14Z.
+   - **Gate 3** describes the emitted GC population. Four MEDIUM signals under the 30-tick floor
+     are the pre-deploy count; after the deploy that shape is rejected at H4, so the count should
+     stop growing. That is the fix landing, not a regression.
+   - **Gate 4.** Read `cap_moved` first, since a zero beside a cold path says nothing. Healthy is
+     GC enforce `tier_diverged` at 0 while the ES shadow control stays non-zero; a non-zero on GC
+     enforce is F3's reporting divergence arriving, not a mis-sized stop.
+4. **Write the results into STATUS and commit path-scoped**, reading the insertion count against
+   what you wrote before the commit: this file sits beside a busy register on a shared tree.
 
 0. ✅ **RETURNED 2026-09-10, `SOUND-WITH-FIXES`: 0 blocker, 1 major, 8 minor**, from 17 raw
    candidates of which it refuted 8 and downgraded 2 on live measurement rather than on argument.
