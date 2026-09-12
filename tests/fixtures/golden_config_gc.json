@@ -27,6 +27,7 @@
     "micro_reasoning_effort": "none",
     "model_briefs": "deepseek-v4-pro",
     "model_signals": "deepseek-v4-pro",
+    "narrative_enabled": false,
     "price_regime_enabled": false,
     "regime_transition_align_decay_minutes": 30,
     "regime_transition_confirm_minutes": 3,
