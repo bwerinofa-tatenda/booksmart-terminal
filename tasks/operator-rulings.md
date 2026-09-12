@@ -6057,3 +6057,47 @@ every product emitting. Over those it picks BREAK_ACCEPT on the opposite side. I
 added after that run, which moves only BREAK_ACCEPT's PROMOTED rows: the two tie on the statistic,
 and the variant changes only the rows 8.61 measured. LOADING_AGGRESSIVE keeps its side. Numbers and
 reasoning: the task file's DECIDED block and ledger 8.62.
+
+## 2026-09-12, plans get a frozen contract and review rounds cap at two
+
+Operator, verbatim, one message on 2026-09-12 at 22:50Z:
+
+```text
+ill go with your recommendations(consider the decisions I have made before on similar questions)
+```
+
+What it answers: "The fix, as options" in `tasks/work-convergence-2026-09-12.md` (`dd863c57`),
+which recommended option 1 with option 3 as a number, called option 2 a consequence of option 1,
+and left open whether option 4, a sweep of 106 stale task files, was authorised. Recorded as
+*operator went with decisions I recommended*, never as *the operator decided*: the recommendations
+stay mine under D298.
+
+What is ruled:
+
+- **Option 1.** A plan opens with a `## CONTRACT` block: numbered deliverables, one verification
+  command, anti-goals. A pre-commit gate refuses a commit that changes or removes a frozen block, and
+  the hatch is an `**AMENDED:** Dnnn <reason>` line added inside it in the same commit.
+- **Option 3.** Review rounds cap at two, as a number in `AGENTS.md`. From round three a
+  non-blocking finding becomes a row in `docs/work-inventory.md` with a trigger; a blocker still
+  blocks.
+- **Option 2** comes with option 1: a finding is a fix inside the contract or a row with a trigger.
+  No new backlog file.
+
+What I take, recorded as mine (D298):
+
+- **Option 4 is not taken.** It carried no recommendation, so the parenthetical settles it, and
+  every earlier ruling on a sweep went forward-only: *"nothing already written is a work list"* and
+  *"No em-dash sweep. Forward-only, on the STE-retirement precedent"* in this file, and the Google
+  style adoption in `~/.claude/CLAUDE.md` §7.
+- **A block freezes when a `**FROZEN:**` line with a real date is written into it**, not at the
+  first implementation commit as the proposal put it, because a hook cannot tell which commit that
+  was.
+- **The 2026-08-15 autonomous-fix rule is bounded by the contract, not reversed.** A bug inside the
+  contract, including anything its verification command needs, is fixed in the task; a finding
+  outside it is a row with a trigger.
+- **No plan review, council or Fable leg for this task**: the shape is settled and the change is one
+  gate with its own tests. Implementation goes to GLM through Cline, per `AGENTS.md`.
+
+**Destination:** `tasks/work-convergence-2026-09-12.md`, whose CONTRACT and DECIDED blocks hold the
+substance; D564 and DE-63 in `docs/work-inventory.md`; the `AGENTS.md` bullet and the planner and
+reviewer shapes once the gate lands.
