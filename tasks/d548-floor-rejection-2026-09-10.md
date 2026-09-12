@@ -20,10 +20,48 @@ F7 is covered by the F9 ruling, and F8 needs nothing. ✅ **All three that were 
 on a mutation run with no new test, F6 on one new arm at `9a364bd0`, and F5 red at `a466d77b` then
 green at `662dfd07`.** ✅ **Full gates: `7927 passed` and ruff clean, and the run's 10 failures
 are a peer's red-first commit landing mid-run, traced in NEXT.** ✅ **The D548 row carries all of
-it.** The deploy is the only thing that makes any of it real, and three forward gates open behind
-that. Already pushed by a peer's push before the review returned, so
+it.** ~~The deploy is the only thing that makes any of it real~~ ✅ **DEPLOYED 2026-09-12 by a peer
+session**, and the forward gates have had their first post-deploy run. Already pushed by a peer's
+push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
-**LAST UPDATED:** 2026-09-10
+**LAST UPDATED:** 2026-09-12
+
+✅ **THE DEPLOY LANDED 2026-09-12T19:14Z.** Image `booksmart-booksmart` built `19:14:21Z`, all six
+product containers recreated `19:14:38Z` to `19:14:58Z`, live `alembic_version` `0046`, and
+`git log --since=<image>` over the Dockerfile-derived path set returns **0 commits**, so `src/` is
+level with what is running. The decisive check is the identifier inside the container rather than
+the image date: `grep -c` over the running GC container now reads `emission.py:1`,
+`ai/orchestrator.py:5`, `telegram/formatters.py:1` against `0 0 0` before, and those match host
+`HEAD`. **D548 is live.**
+
+⚠️ **The forward gates RAN on 2026-09-12T19:26Z and THREE OF THEM CANNOT ANSWER YET. Do not read
+their zeros.** `scripts/sql/d548_forward_gates.sql`, whole file, against the live database.
+
+| gate | result | informative? |
+| --- | --- | --- |
+| 0, the trip-wire | `gated_on_gc 0`, `decided_any_product 0`, `h4_failed_at_all 3`, `h4_passed 382`, `attempts_all_time 19702` | **NO** |
+| 1, D544's null | all 87 / suppressed 83 / clean 60, `z` -1.80, -1.85, -1.67 | partly, cohort frozen by the deploy |
+| 2, clustering | 27 floored over 9 days, NQ 22 of them | frozen by the deploy, as its own 2b note predicted |
+| 2b, the continuation | 0 rows | **NO** |
+| 3, cap versus floor | GC LOW 6, band still **empty**, 38.0 to 115.0 ticks; MEDIUM 15 with 4 under the floor | yes, and unchanged from 2026-09-10 |
+| 4, published versus recorded tier | GC enforce 82 rows, `cap_moved` 10, `tier_diverged` **0**; ES shadow `tier_diverged` 4 | yes |
+
+🔑 **What the healthy case returns for gates 0 and 2b today is exactly the zero they returned**, so
+the refuting query is stated here rather than left for a later reader to think of:
+`select count(*) filter (where created_at >= '2026-09-12T19:14:39Z') ... from
+booksmart_data.signal_attempts` returns **0 attempts since the deploy**, `max(created_at)` is
+`2026-09-11 20:50Z`, and **2026-09-12 is a Saturday**. There has been no tape since the image was
+built. A zero from a gate whose predicate has not yet been given a single attempt to judge is not
+evidence that the floor does not fire; it is the market being shut. **The first informative run is
+after the tape reopens**, and gate 0's first non-zero is still the first evidence the check
+executes at all.
+
+✅ **Gate 4 is the one that says something now, and it says the F3 divergence is absent while the
+expression still discriminates.** GC enforce carries `tier_diverged` 0 over 82 rows with
+`cap_moved` 10, so the path was warm rather than cold, and the ES shadow control carries 4. Both
+figures are identical to the 2026-09-10 baseline, which is consistent with GC having emitted
+nothing new: gate 3's GC population is still 6 LOW and 15 MEDIUM, and the last signal of any
+product is `2026-09-11 13:11Z`.
 
 **DONE**
 - Step 1, the prefactor, `4db1a4e6`, committed in the same commit as this file. `_geometry_fails` returns
