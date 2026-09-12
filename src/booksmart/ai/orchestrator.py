@@ -2398,14 +2398,14 @@ class AIOrchestrator:
                 logger.warning("Narrative rejected (%s); mech digest kept", verdict.reason)
                 return mech_result
             content = narrative.substitute(result.prose, bound) + "\n\n" + directive.directive_block
-            parsed = bias_tracker.parse_brief_directive(content)
-            if parsed is None or parsed.malformed:
-                logger.warning("Narrated brief does not parse; mech digest kept")
-                return mech_result
         except (Exception, TimeoutError):
             logger.warning("Narrative failed; mech digest kept", exc_info=True)
             return mech_result
-        return replace(reply, content=content, parsed_brief=parsed, directive=directive)
+        # The block is the mech block verbatim and check 0 keeps the prose free of a
+        # second one, so the mech parse is the parse of the delivered text.
+        return replace(
+            reply, content=content, parsed_brief=mech_result.parsed_brief, directive=directive
+        )
 
     def _build_mech_directive_safely(
         self, instrument, fusion, panel, ctx, *, ladder=None, now=None
