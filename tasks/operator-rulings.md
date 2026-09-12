@@ -5774,10 +5774,14 @@ describe the standard tier rather than the contributor edition this repo used.
   under `.claude/agents/` name this implementer. In this repo it replaces the implementation half of
   `~/.claude/CLAUDE.md` §5. ✅ **That §5 was amended on 2026-09-12 on the operator's instruction**
   (*"do number 4 its a quick edit"*), so the global file no longer contradicts this ruling: its
-  routing bullet now reads that implementation routing is set by the project and that a project
-  naming an implementer wins, with review and planning still on Opus or Fable. The amendment states
-  the project-override form rather than naming Muse for every project, because the ruling was
-  project-wide within this repo and widening it was not the operator's to be assumed.
+  routing bullet now reads that implementation routing is set by the project, that a project naming
+  an implementer wins, and that BookSmart names one in the implementation bullet of its `AGENTS.md`.
+  Review and planning are unchanged there.
+  🔑 **It names NO model, and that is the point rather than a hedge.** The first draft of the
+  amendment named Muse, and the 2026-09-12 entry below had already replaced Muse with GLM 5.3 Flash
+  the same day, in a peer session's uncommitted text I had not yet read. A model name in an
+  unversioned global file that no gate reads goes stale silently and in every project at once, so
+  the amendment points at the repo bullet, which is the surface that gets kept current.
 - ~~🛑 **No leg runs on `muse-spark-1.3-contributor-free` until the operator rules on item 4.**~~
   **Lifted by item 6.** The hold was mine, set in the reply to item 4, and never a ruling. The two
   2026-09-08 entries it suspended stand again.
@@ -5950,25 +5954,32 @@ we no longer have access to codex, But i agree with your split, glm replacement 
 
 What is ruled:
 
-- **Codex is no longer available.** The Codex plan leg ruled at `:5878-5880` cannot run, the Codex
-  pass I proposed at `:5921-5927` cannot run, and no audit council can use Codex.
-- **The split is approved as I recommended it** at `:5906-5916`. Ratifying it does not move its
-  authorship, so it stays mine under D298: GLM builds whatever the gates catch before it ships, and
-  Opus 5 at `xhigh` builds the few edits where a mistake passes the gates and still reaches
-  production.
+- **Codex is no longer available.** The two-leg plan council ruled in the entry above ("The plan
+  council has two legs", `:5887`) loses its first leg, the narrow Codex pass I proposed there
+  ("**Codex:** repeated plan reviews", `:5930`) cannot run, and no audit council can use Codex.
+- **The split is approved as I recommended it** ("Split by what a mistake costs", `:5915`).
+  Ratifying it does not move its authorship, so it stays mine under D298: GLM builds whatever the
+  gates catch before it ships, and Opus 5 at `xhigh` builds the few edits where a mistake passes the
+  gates and still reaches production.
 - **GLM 5.3 Flash replaces Muse Spark 1.3 project-wide**, on the operator's reason that it is the
-  more capable coder. This closes the question left open at `:5883-5884` and supersedes the
-  2026-09-10 routing at `:5736`.
+  more capable coder. This closes the question left open at "Whether it replaces Muse beyond this
+  sprint" (`:5892`) and supersedes the 2026-09-10 entry "Muse stays the implementer, project-wide"
+  (`:5736`).
+
 - **GLM runs at max effort**, which on the Cline CLI is `--thinking xhigh`.
+
+⚠️ **Cite a phrase beside any line number inside this register.** Four sessions append here, so a
+number written one day resolves elsewhere the next: every anchor in the entry above moved nine lines
+since 2026-09-11, while the file grew only at its end.
 
 Put to me as a question, not ruled:
 
-- Which is the better provider for GLM, Cline or opencode.
+- Which is the better provider for GLM: Cline or opencode.
 
 My answer, measured on this host on 2026-09-12 and recorded as mine (D298):
 
 - **Cline, and opencode is not a candidate at all.** `opencode models` returns 27 models and not one
-  is a GLM; `opencode auth list` holds two credentials, Anthropic and DeepSeek. Cline is already
+  is a GLM; `opencode auth list` holds exactly two credentials: Anthropic and DeepSeek. Cline is
   authenticated and set to `z-ai/glm-5.3-flash`, and a headless probe returned in 8 s at exit 0 with
   `totalCost` 0.
 - **`--thinking xhigh` reaches the model.** With `--json`, the stream carries
