@@ -24,8 +24,16 @@ on main, verified, and refused a live edit to this block in step 5.
   vocabulary entry with its style guide note. Each of the four files contains its text as it stood
   in `96e2e595`. The Vale control on this file now prints `0`, and
   `python scripts/vale_changed.py -- docs/style-guide.md` printed `0 on changed lines`.
-**NEXT:** Plan step 7, item 1: dispatch `opus-phase-reviewer`. No agent is running, and the host
-claim was released to `7b`, `83`, `9d` and `c5` at `2026-09-13T10:03:43Z`.
+**NEXT:** Plan step 7, item 3, when the reviewer returns. **An agent IS running:** `opus-phase-reviewer`
+round 1, dispatched in the background at `2026-09-13T10:14:30Z`.
+- Report: `docs/contract-freeze-phase-review.md`, opening `STATUS: in progress`, closing `STATUS: complete`.
+- It reads `1f569b2f`. Scope: deliverables 1 to 4 against the block, at `30340d22` (red), `46a975ec`
+  (green), `3b109d0c` and `199409f2` (`docs(agents)`), plus `1c33aec4`, the vocabulary commit, which
+  is deliverable 3 and landed after step 7 was written.
+- Limits: the D484 preflight first; findings, not edits; file-scoped tests only; mutants and live
+  commits only in its own `<sp>\cfr1-*`, removed before it closes; other sessions' paths off limits.
+- Did it leave anything: `Get-ChildItem docs\contract-freeze-phase-review.md`.
+- The host claim was released to `7b`, `83`, `9d` and `c5` at `2026-09-13T10:03:43Z`.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
