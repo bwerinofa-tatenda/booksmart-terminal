@@ -74,10 +74,32 @@ the next deploy. Run 4 died on HTTP 429 after P3; M1 was never applied and c5 is
 **`DEPLOY FREEZE ON` sent at 19:12Z** to cc, 83, 9d and c5, the four live peers in `ListAgents` at
 19:10Z. The ask: no uncommitted change to any tracked file anywhere (`deploy.ps1:466` refuses on
 `git status --porcelain --untracked-files=no`), no untracked file under a shipped path, and no
-commits, mutation passes, Cline legs, docker builds or full suites until FREEZE OFF. c5 first pushes
+commits, mutation passes, Cline legs, docker builds, or full suites until FREEZE OFF. c5 first pushes
 its `tasks/` records (about 15 minutes), then answers. Waiting on `TREE CLEAN` from all four; at
 19:10Z `origin/main` = HEAD = `a216da52`, shipped-path diff from `7c9bdc9f` 0, host 4,229 MB free
-physical.
+physical. **`TREE CLEAN` so far:** 83 (19:12Z, nothing running; its two untracked files are under
+`tasks/`) and cc (19:13Z, nothing in flight; its round 2 reviewer died on a 429 at about 15:11Z and
+`cfr2-wt` is idle; its partial report is untracked under `docs/`). Both flagged the same two tracked
+modifications, `tasks/mech-calendar-plan-2026-09-08.md` and the review report, which are c5's pending
+commits. Still waiting on 9d and c5.
+**Recheck rows re-run by this session, 19:12Z to 19:14Z, HEAD `ebf77930`, all green:**
+
+| Check | Result |
+|---|---|
+| Tracked-dirty, whole tree (`deploy.ps1:466`'s own command) | the two c5 `tasks/` files only, pending c5's commit |
+| Porcelain over shipped paths and mounts, untracked included | 0 lines, against 20 whole-tree |
+| Shipped-path commits since the image (Dockerfile-derived paths) | 8: `a2d014e6`, `8344f525`, `142d3c50`, `6430b971`, `465f70f0`, `3da49b45`, `46a975ec`, `850f3cd6` |
+| `alembic`, `services`, `frontend`, `deploy`, compose, `deploy.ps1` since the image | none |
+| `config/` and `skills/` changed since `4bff57c6` | none, so no mount is ahead of or behind the image |
+| Suite coverage | `git diff --name-only 7c9bdc9f HEAD` over the shipped paths is 0, so the green `7c9bdc9f` run covers this HEAD |
+| `.env.prod` staged | written 2026-09-08T20:02:37Z; all five `env_file` containers created 2026-09-12T19:14:38Z to `:39Z`; nothing staged |
+| Infra recreate | overlay `config --hash` for `nats` `f6b69f63eb69` and `timescaledb` `907a889d2e40` equal the running labels, so `deploy.ps1:254` recreates neither |
+| Containers | all 8 `running` |
+| `AI_NARRATIVE_ENABLED` | 0 names in `.env.prod` (redacted grep), 0 in both compose files, 0 in all three product containers |
+| Host memory | 4,100 MB available; commit 21.8 of 31.4 GB |
+| `frontend/dist.next` leftover | absent |
+| Autoheal task | `Ready` |
+| Market | closed until the 22:00Z Sunday reopen, so this deploy costs no tape |
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
