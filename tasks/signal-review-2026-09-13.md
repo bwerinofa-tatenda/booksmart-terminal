@@ -6,10 +6,10 @@ questions, group the failures by mechanism, and put improvement options in front
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Scoring is done and committed. The agent legs haven't been dispatched:
-they wait on review priority 2 landing, and any Fable leg is asked first.
-**LAST UPDATED:** 2026-09-13 14:05Z, committing the scores. At that time the review report still
-had no `^## Priority 2` and had last been written at 09:15:12Z.
+**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1 legs (dossiers, reference delta,
+prior findings) DISPATCHED 19:40Z, see §6. The two script fixes are next and are this session's.
+**LAST UPDATED:** 2026-09-13 19:40Z. Review priority 2 landed (`b537121a`) and the redeploy went
+out (`4063a247`, FREEZE OFF sent), so both waits in the old NEXT are over.
 **DONE:**
 - Operator go-ahead registered in `tasks/operator-rulings.md` ("three pieces of work start while
   the deploy waits"), `6054162c`.
@@ -19,10 +19,10 @@ had no `^## Priority 2` and had last been written at 09:15:12Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** wait for review priority 2 (`^## Priority 2` in
-`tasks/mech-calendar-step10-11-review-2026-09-13.md`), then dispatch the dossier, reference and
-prior-findings legs per §6, reading the commit that carries this file. Before the diagnosis legs
-run, and after the redeploy's `DEPLOY FREEZE OFF`, land the two script fixes in DECIDED.
+**NEXT:** (a) Phase 1 legs are RUNNING; the §6 table has each report path, scope, and `ls`.
+When all three return, commit their reports path-scoped and dispatch the phase 2 assembly legs.
+(b) Meanwhile, in a worktree, land the two script fixes in DECIDED: red test first, then Cline
+GLM, then this session's gates and mutation pass.
 **DECIDED:**
 - **Boundary: `generated_at > 2026-09-07T06:28:59Z`, the creation time of the image live for the
   whole population.** This is an assumption. The rule in D506 names the last deploy that shipped
@@ -45,8 +45,18 @@ run, and after the redeploy's `DEPLOY FREEZE OFF`, land the two script fixes in 
   2. Both scripts hardcode `2026-09-05` in the page title (§7.2).
 - Model routing is the 09-05 routing, less what was retired on 2026-09-12. Scoring is
   script-only this week because the modules exist. Dossiers, reference and assembly go to Sonnet,
-  prior findings to Haiku, synthesis to Opus. A Fable leg is asked for first
+  synthesis to Opus. A Fable leg is asked for first
   (`tasks/operator-rulings.md`, 2026-09-13).
+- **Prior findings move from Haiku to Sonnet (19:40Z).** This week's prior set is the 09-05
+  classes A to K, options O1 to O10, ledger 8.40 to 8.62, and decision rows D506 to D566, several
+  over 20,000 characters. Each item also needs a `git merge-base --is-ancestor` check against the
+  image's commit. The synthesis labels new against prior from this table, so an extraction error
+  there becomes a wrong label.
+- **The reference leg writes a delta, not a second reference.** The 09-05 reference cites
+  `2aa86bea`. This week's image was built from `a9698f44` (D527; nothing uncommitted reached it),
+  and `git rev-list --count 2aa86bea..a9698f44 -- src/booksmart/signals src/booksmart/ai
+  src/booksmart/main.py` is 8. So the leg re-checks each 09-05 fact at `a9698f44` and adds what
+  those commits introduced.
 **OPEN:**
 - Edits to the `config/` and `skills/` mounts inside the window haven't been measured. They change
   behaviour without an image change, so "one code version" covers the image only. This belongs to
@@ -145,8 +155,20 @@ Rulings go to `tasks/operator-rulings.md` in the turn they're given.
 
 ## 6. Dispatch log
 
-Nothing dispatched yet. Each leg gets its report path, the commit it reads, its scope, and the one
-`ls` command that shows whether it left anything behind, logged in the turn it goes out.
+Each leg gets its report path, the commit it reads, its scope, and the one `ls` command that shows
+whether it left anything behind, logged in the turn it goes out.
+
+Phase 1, three legs dispatched 2026-09-13 at 19:40Z in one turn, in the background from the session
+that owns this file. They read the commit that carries this table (`tasks(signal-review): dispatch
+the phase 1 legs`). Code facts cite `a9698f44`, the commit the week's image was built from. No leg
+commits: this session commits the reports. The D563 plan review (`opus-reviewer`) was running at
+the same time, so a 429 on any leg is a re-dispatch with the same row.
+
+| leg | model | report path | scope | left anything behind? |
+| --- | --- | --- | --- | --- |
+| dossiers | Sonnet | `docs/signal-review/2026-09-13/dossier-report.md` | run `scripts/signal_review_dossiers.py --since 2026-09-07T06:28:59Z` into `dossiers/` (49 JSON); `dossier-index.md` in the 09-05 columns, built by a scratchpad script; join-route tallies; the OPEN item, which `config/` and `skills/` commits fell inside the window and the first measured process start after each | `ls docs/signal-review/2026-09-13/dossier-report.md docs/signal-review/2026-09-13/dossier-index.md docs/signal-review/2026-09-13/dossiers` |
+| reference delta | Sonnet | `docs/signal-review/2026-09-13/pipeline-reference-delta.md` | every fact in `docs/signal-review/2026-09-05/pipeline-reference.md` re-checked at `a9698f44` (unchanged, changed, or removed, with new `file:line`); what `2aa86bea..a9698f44` added on the signal path; facts only | `ls docs/signal-review/2026-09-13/pipeline-reference-delta.md` |
+| prior findings | Sonnet | `docs/signal-review/2026-09-13/prior-findings.md` | one row per 09-05 class A to K, option O1 to O10, ledger 8.40 to 8.62 entry, and signal-path decision row D506 to D566: finding, status, implementing commit, whether it is an ancestor of `a9698f44`, citation; no predictions | `ls docs/signal-review/2026-09-13/prior-findings.md` |
 
 ## 7. Probes
 
