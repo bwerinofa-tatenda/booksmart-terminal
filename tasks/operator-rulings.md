@@ -6262,3 +6262,41 @@ stays open.
 
 **Destination:** `tasks/signal-review-2026-09-13.md` STATUS; the D563 plan's STATUS;
 `tasks/heatmap-price-per-row-2026-09-10.md` NEXT.
+
+## 2026-09-13, the calendar redeploy gates on a clean priority 2, the flag on the whole review
+
+Operator, verbatim, to booksmart-terminal-c5 on 2026-09-13, given at about 10:17Z and recorded at
+10:27Z:
+
+```text
+on second though with the open item, we can go with your recommendation
+```
+
+What it answers: the conflict between two deploy gates for the calendar commits `8344f525`,
+`142d3c50`, `6430b971`, `465f70f0` and `3da49b45`. The 09:21Z entry above ("the redeploy gates on
+review priority 2 and a check with the other sessions") redeploys on a clean priority 2 of the step
+10 and 11 review, while `tasks/mech-calendar-plan-2026-09-08.md` DECIDED (xvii) waited for the
+whole review's pass and an operator order. It is also the question the 10:18Z entry above leaves
+open. I offered (a), deploy once priority 2 is clean and fix the findings from priorities 3 to 6
+before the flag is turned on, and (b), deploy only after the whole review passes, which at max
+effort may not happen before the 22:00Z reopen, and I recommended (a). Recorded as *operator went
+with a decision I recommended* (D298).
+
+What is ruled:
+
+- **The redeploy goes ahead on a clean priority 2.** Clean means no blocker and no major finding in
+  priority 2 of review run 3 (`tasks/mech-calendar-step10-11-review-2026-09-13.md`), as
+  booksmart-terminal-c5 adjudicates it, together with booksmart-terminal-7b's check with the live
+  sessions. This ruling is the operator order that (xvii) required. (xvii) also named 6f's recheck;
+  6f is no longer a live session, so 7b re-runs every row of that recheck (`2aee5024`) after the
+  freeze handshake.
+- **The whole review's pass gates turning `AI_NARRATIVE_ENABLED` on**, and findings from priorities
+  3 to 6 are fixed before that flip. Measured at 10:01Z: the flag is absent from `.env.prod`, every
+  compose file, `deploy/` and `config/`, and defaults to `False`, so the recreate leaves the
+  narrative layer off.
+- **A priority 2 that is not clean holds the deploy** until its fixes land red first and gate on
+  `main`. The 20:00Z fallback in the 09:21Z entry stands.
+
+**Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (xvii) and NEXT;
+booksmart-terminal-7b, by message at 10:26Z, for `tasks/deploy-2026-09-12-live-gap.md`, which it
+owns.
