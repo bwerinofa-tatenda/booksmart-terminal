@@ -19,8 +19,13 @@ ruff in a scratch worktree, and it clears only on an **explicit release message 
 STATUS line alone. cc will commit `scripts/contract_freeze.py` (new), `scripts/hooks/pre-commit` and
 `tests/scripts/test_contract_freeze.py` before its plan step 4 ends; `scripts/` is in the Dockerfile
 COPY, so those ship with this deploy and the "0 shipped-path files changed after the gates" row
-below goes stale when they land. 83 answered clean: nothing in flight that a deploy touches. 9d and
-c5 had not answered at 09:31Z; both are live in `ListAgents`. Background watcher: this session's
+below goes stale when they land. 83 answered clean: nothing in flight that a deploy touches. 9d answered clean at 09:35Z: 0 lines of
+porcelain over the shipped paths and mounts at `7df8b82d`; its D565/D566 code is only in worktree
+`booksmart-ba-fade` (branch `ba-fade-promoted`, `95d4be72`) and does not merge before `DEPLOY FREEZE
+OFF` unless the operator orders it; it commits `tasks/` files only until then; no container probe; its
+suites, mutation pass and Cline legs wait on cc's release and never run inside the freeze. Its
+`a2d014e6` (`scripts/score_ledger_output.py`, no import under `src`) is already counted in the
+shipped-path rows below. c5 had not answered at 09:35Z; it is live in `ListAgents`. Background watcher: this session's
 PowerShell task `b9zgetk3s` runs the scratchpad `watch_gates.ps1` (60 s polls, 55 min cap) and exits
 on a priority 2 heading, a verdict, a report STATUS change, a stale report, a cc STATUS change or
 20:00Z. (3) On a clean priority 2, cc's explicit release and an answer from every live peer: send
