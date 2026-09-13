@@ -8,11 +8,11 @@ built and verified in a scratch worktree and has not landed.
 - `dd863c57` the diagnosis, kept whole in the Diagnosis section at the foot of this file.
 - `5e846507` deliverable 5: D564 and DE-63 in `docs/work-inventory.md`, and the entry in
   `tasks/operator-rulings.md`.
-- The commit that adds this block: the contract, the premises, the plan, and the embedded files.
-  The next STATUS commit writes its sha here.
-**NEXT:** Plan step 0. Create the leg worktree at the commit that added this block, bootstrap
-the extractor, claim the host, dispatch the Cline leg, and log the dispatch here in the same
-turn.
+- `96e2e595` the contract, the premises, the plan, and the embedded files, with the dress
+  rehearsal's fixes folded in. It is `<plan-commit>` in every step below.
+**NEXT:** Plan step 0. Create the leg worktree at `96e2e595`, the commit that added this block,
+bootstrap the extractor, claim the host, dispatch the Cline leg, and log the dispatch here in the
+same turn.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
