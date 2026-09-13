@@ -6132,3 +6132,44 @@ mutation pass is running when `deploy.ps1` builds.
 
 **Destination:** `tasks/deploy-2026-09-12-live-gap.md`, whose STATUS block holds the landing and the
 safety check; c4 was messaged in the same turn.
+
+## 2026-09-13, a status request launches nothing, and reviewers run at max
+
+Operator, verbatim, to booksmart-terminal-c4 on 2026-09-13, recorded at 05:47Z:
+
+```text
+wait why are you lauching a reviewer on xhigh effort, i only asked for a status
+```
+
+Then two answers to a question c4 put: "Stop it now" for the running reviewer, and "Yes, I ordered
+it" for the landing of steps 10 and 11 on `main`. Then:
+
+```text
+reviewers are usually on max effort
+```
+
+```text
+actually back to the review, now on max effort you can relaunch it
+```
+
+What it answers: c4 had dispatched `opus-phase-reviewer`, Opus 5 at xhigh, over
+`50253eaa..0de67d95` in a turn where the operator asked only for a status table. The dispatch
+followed a peer's recommendation that the range be reviewed, which is not an operator request.
+
+What is ruled:
+
+- **A status request is answered with the status.** It launches no agent and starts no work.
+- **Reviewers run at max effort.** The xhigh run was stopped after writing only a skeleton, and the
+  review was relaunched as `opus-reviewer` at max, a single leg under D252 because the Codex leg is
+  gone.
+- **The landing stands.** The operator confirmed ordering it.
+
+What does not change: no deploy is ordered, and `AI_NARRATIVE_ENABLED` stays false.
+
+⚠️ **Left for the operator:** `.claude/agents/opus-phase-reviewer.md` still pins `effort: xhigh`
+and calls itself the DEFAULT reviewer for routine work, and the routing memory says the same.
+Whether "reviewers are usually on max effort" retires that default is a routing call, so the
+definition was not edited.
+
+**Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, NEXT and DECIDED (xvi) and (xvii);
+`tasks/lessons.md`, 2026-09-13; the routing memory `no-fable-at-implementation.md`.

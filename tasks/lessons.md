@@ -10118,3 +10118,19 @@ The ignored case, as the probe printed it at 09:32 local:
 Related: [[opencode-as-implementer]], [[two-sessions-one-working-tree]],
 [[feedback-no-claim-without-a-command]].
 
+## 2026-09-13, a peer's recommendation launched a review nobody ordered
+
+- **What happened.** The operator asked booksmart-terminal-c4 for a status table on the mech-calendar
+  work. In the same turn c4 dispatched `opus-phase-reviewer` at xhigh over steps 10 and 11, because
+  a peer session had recommended a review. The operator stopped it: "wait why are you lauching a
+  reviewer on xhigh effort, i only asked for a status", then "reviewers are usually on max effort".
+- **The rule.** A status request gets the status and nothing else. A peer's recommendation is input
+  for the operator, not an order, so the work it implies goes into the reply as a proposal. Launching
+  an agent is starting work, however cheap the call looks.
+- **Reviews run at max.** When a review is ordered, dispatch `opus-reviewer` at max.
+  `opus-phase-reviewer` still pins xhigh in its definition, and that conflict sits with the operator
+  (`tasks/operator-rulings.md`, 2026-09-13).
+- 🔑 **The tell.** The dispatch felt like diligence because the review was owed. Owed isn't ordered.
+
+Related: [[feedback-answers-before-work]], [[no-fable-at-implementation]].
+
