@@ -6234,3 +6234,31 @@ What is ruled:
 
 **Destination:** `tasks/lessons.md`, 2026-09-13, the entry that corrects "a status request ends the
 stretch of work"; the memory `feedback-answers-before-work.md`.
+
+## 2026-09-13, three pieces of work start while the deploy waits
+
+Operator, verbatim, to booksmart-terminal-7b on 2026-09-13, recorded at 10:18Z:
+
+```text
+go ahead
+```
+
+What it answers: my closing question "Go?" on three items I recommended starting while the redeploy
+waits. Recorded as *operator went with a decision I recommended* (D298).
+
+What is ruled:
+
+- **The weekly signal review's scoring scripts run now** (`score_week_signals.py`,
+  `score_week_capture.py`), over the 49 signals of the `2026-09-07T06:28:59Z` image, stated as an
+  assumption because the boundary rule read literally gives an empty population. The review's agent
+  legs still wait on review priority 2 landing (usage limit), and any Fable leg is still asked first.
+- **The D563 alerting half gets its plan drafted and its premises measured now.** The edit to
+  `scripts/docker_autoheal.ps1` waits until after the deploy; the plan review waits on priority 2.
+- **The heatmap O-A probe commands are written now** and run after the 22:00Z reopen.
+
+What it does not answer: whether the redeploy gates on a clean priority 2 or on the full review pass
+(`tasks/mech-calendar-plan-2026-09-08.md:564`, (xvii)). That question was in the same reply and
+stays open.
+
+**Destination:** `tasks/signal-review-2026-09-13.md` STATUS; the D563 plan's STATUS;
+`tasks/heatmap-price-per-row-2026-09-10.md` NEXT.
