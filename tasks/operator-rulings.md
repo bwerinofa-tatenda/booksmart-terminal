@@ -6101,3 +6101,34 @@ What I take, recorded as mine (D298):
 **Destination:** `tasks/work-convergence-2026-09-12.md`, whose CONTRACT and DECIDED blocks hold the
 substance; D564 and DE-63 in `docs/work-inventory.md`; the `AGENTS.md` bullet and the planner and
 reviewer shapes once the gate lands.
+
+## 2026-09-13, the bias-ledger-accumulator hold is released
+
+Operator, verbatim, one message on 2026-09-13, recorded at 05:17Z:
+
+```text
+release the hold, tell c4 to land it. recheck deploy safety
+```
+
+What it answers: my recommendation to release the orphaned `src/` hold that the departed
+`bias-ledger-accumulator` session left under the deploy-capture freeze of 2026-08-27
+(`tasks/todo.md:1615-1621`), recorded with no release condition at
+`tasks/bar-source-label-flip-2026-09-10.md:243-245`. Recorded as *operator went with a decision I
+recommended*; the recommendation stays mine under D298. It rested on three measurements: that
+session is absent from `ListAgents`, 35 commits touching `src/` landed on `main` on 09-10 and 09-11,
+and the 09-12 deploy built from `main` at `4bff57c6`.
+
+What is ruled:
+
+- **The hold is released for every session on this repo.** Nothing waits on an answer from
+  `bias-ledger-accumulator` any more.
+- **booksmart-terminal-c4 lands `mech-calendar-rev89-fixes` on `main`**, which carries the calendar
+  fix `5c0f6439` and steps 10 and 11 of `tasks/mech-calendar-plan-2026-09-08.md`.
+- **Deploy safety is re-checked before any redeploy.** The ruling does not itself order the deploy.
+
+What does not change: a deploy still captures the working tree, not HEAD, so the hazard the freeze
+was written for is real. The release removes one session's claim, not the need to confirm that no
+mutation pass is running when `deploy.ps1` builds.
+
+**Destination:** `tasks/deploy-2026-09-12-live-gap.md`, whose STATUS block holds the landing and the
+safety check; c4 was messaged in the same turn.

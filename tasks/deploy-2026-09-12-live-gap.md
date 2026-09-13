@@ -1,12 +1,17 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: RECORDED. Nothing here is mine to fix; the owner is named below.
-LAST UPDATED: 2026-09-13 01:03 +0200, re-measured after the session resumed (containers up 4 hours).
-DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`.
-NEXT: none for this session. The fix lands with the owner's branch, then the next `deploy.ps1`.
-DECIDED: this session does not land `mech-calendar-rev89-fixes`. Both files it touches are inside
-booksmart-terminal-c4's step 11 claim, and the branch is held behind the bias-ledger-accumulator hold.
-OPEN: the exposure window below is labelled mechanism, not measured.
+STATUS: HOLD RELEASED, landing with c4, deploy-safety recheck in progress.
+LAST UPDATED: 2026-09-13T05:17Z.
+DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`.
+NEXT: c4 was messaged at 05:17Z to land `mech-calendar-rev89-fixes` on `main` and reply with the new
+sha and any mutation pass in flight. The branch-independent safety checks run now. Once `main` moves,
+run the Dockerfile-derived `git log --since=<image Created> -- <paths>` count, the alembic range, and
+`PYTHONPATH=src python -m pytest tests -q` plus `python -m ruff check --no-cache src scripts tests`.
+DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 and c4 lands the branch
+(`tasks/operator-rulings.md`, last section). This session still lands nothing of c4's. The ruling
+orders a safety recheck, not a deploy.
+OPEN: the exposure window below is labelled mechanism, not measured. Whether to redeploy is the
+operator's call once the recheck is reported.
 
 ## The defect
 
