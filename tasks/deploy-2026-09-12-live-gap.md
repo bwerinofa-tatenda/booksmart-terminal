@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
 STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON A CLEAN REVIEW PRIORITY 2 AND THE FREEZE HANDSHAKE.
-LAST UPDATED: 2026-09-13 14:49Z (`[DateTime]::UtcNow`), watcher re-armed after memory freed, below. The operator answered the gate question
+LAST UPDATED: 2026-09-13 15:03Z (`[DateTime]::UtcNow`), cc's claim cleared and the early suite run, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -24,14 +24,25 @@ suites until `tasks/work-convergence-2026-09-12.md` logs the leg as landed. That
 `scripts/contract_freeze.py` and `tests/scripts/test_contract_freeze.py` (`:634-646`), both inside the
 coverage pathspec, so once they land, `46a975ec`'s 8107-pass run no longer covers the deploy HEAD
 and ruff `--no-cache` plus the full suite re-run on that HEAD before the build (NEXT (3)).
-`bncnhhz7q` (from 14:41Z) was killed by the harness on low host memory, the second watcher lost that
-way. At 14:45Z the verdict poll returned 0 matches (report last written 14:37:57Z), the landing-log
-grep returned 0 commits, and the host had 2,770 MB free physical. The operator then freed memory:
-4,396 MB free physical and 10,707 MB free virtual of 16,075 MB at 14:48:56Z. **Background watch
-`bztkpov35`** (PowerShell, from 14:49Z, 75 min cap) now polls once a minute for either gate,
-`Select-String -Path tasks\mech-calendar-step10-11-review-2026-09-13.md -Pattern 'Priority 2 verdict'`
-or `git log --all --oneline -20 --grep "landed round 1 fixes"`, and exits on the first hit. If it dies
-too, c5's message and those two commands are the trigger.
+✅ **cc's second claim cleared at 15:00:42Z** (commit stamp `17:00:42+02:00`): `1684fdbb tasks(freeze): log the
+landed round 1 fixes`, on main. It logs red `e937ff01` and green `850f3cd6`, 27 of 27 mutants killed,
+and cc's full suite in a worktree at `850f3cd6`: `8125 passed, 1 skipped, 26 deselected` with ruff
+clean. After it only `7c9bdc9f` (cc's round 2 review dispatch, a `tasks/` file) landed, and
+`git diff --name-only 850f3cd6 main` over the shipped paths returned 0 at 15:02Z. cc's round 2
+`opus-phase-reviewer` runs in worktree `cfr2-wt` at `1684fdbb` and holds no host claim.
+The watch `bztkpov35` caught the landing log at 15:01:17Z and exited; `bncnhhz7q` before it had been
+killed on low memory, and the operator then freed memory (4,598 MB free physical at 15:02Z).
+**Two background jobs are running from this session, both started 15:02Z:**
+- **`bs0fduxug`**, ruff `--no-cache` then the full suite (`PYTHONPATH=src`, `-p no:cacheprovider`) in
+  a clean detached worktree `<scratchpad>\deploy-verify` at `7c9bdc9f`, 0 porcelain lines. It is the
+  deploy's suite gate, run early so a failure surfaces hours before 21:15Z. At deploy time
+  `git diff --name-only 7c9bdc9f <deploy HEAD>` over the shipped paths decides: 0 means this run
+  covers the deploy, anything else re-runs. Whether it left a result: the `ruff exit=`, `suite exit=`
+  and `end` lines in the session's `tasks\bs0fduxug.output`. Remove the worktree afterwards with
+  `git worktree remove <path>`.
+- **`b63sj7yku`**, the verdict watch: polls the report once a minute for `Priority 2 verdict`, 90 min
+  cap. If it dies, c5's message and `Select-String -Path tasks\mech-calendar-step10-11-review-2026-09-13.md
+  -Pattern 'Priority 2 verdict'` are the trigger.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
