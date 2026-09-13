@@ -3,7 +3,7 @@
 OWNER: booksmart-terminal-d4 (session 01)
 **STATUS:** RULED 2026-09-12 (D564), IN PROGRESS. The contract below is frozen. The gate is
 on main, verified, and refused a live edit to this block in step 5. Round 1 of the phase review is
-complete and its fixes are planned in `## Round 1 fixes`.
+complete and its fixes are landed and verified. Round 2, the last, is next.
 **LAST UPDATED:** 2026-09-13
 **DONE:**
 - `dd863c57` the diagnosis, kept whole in the Diagnosis section at the foot of this file.
@@ -43,16 +43,18 @@ complete and its fixes are planned in `## Round 1 fixes`.
   worktree `<fx>` on branch `contract-freeze-fix` at `bdc7fd64`, clean; extractor `579` bytes,
   `655022ab`; commit limit 33.7 GB, 24.5 GB committed, 3,215 MB available; the four live peers
   told the host claim still stands.
-**NEXT:** Step E of `## Round 1 fixes`, when the leg exits. **An agent IS running:** the GLM leg,
-Cline session `1789310643668_oso7u`, whose session file names `z-ai/glm-5.3-flash`, dispatched in
-the background at about `2026-09-13T14:44:04Z` from this session.
-- Report: `<fx>\docs\contract-freeze-fix-report.md`, ending `DONE` when step D is finished.
-- Base: `bdc7fd64`. Scope: steps B, C and D only, which commit the red test and then the gate on
-  `contract-freeze-fix`.
-- Background capture: `<sp>\..\tasks\b6wrpqvky.output`, ending `cline exit=<code>`.
-- Did it leave anything: `Get-ChildItem "<fx>\docs\contract-freeze-fix-report.md"; git -C "<fx>" log --oneline -3`.
-- If it dies: read the capture, tell a memory kill from a 429, then remove nothing, re-read the
-  report, and dispatch a fresh leg with the same brief in a fresh worktree off `bdc7fd64`.
+- `e937ff01` the round 1 red test and `850f3cd6` the fixed gate, landed by step E item 6 from the
+  leg's `831a37b0` and `0e5429bd`. The leg, Cline session `1789310643668_oso7u`, exited 0, and
+  every check in `<fx>\docs\contract-freeze-fix-report.md` reads PASS, ending DONE. Items 2 to 5
+  printed `0`, `2 files changed, 67 insertions(+), 14 deletions(-)`, both blob ids, and a clean
+  path status; item 7 printed the same ids at HEAD.
+- Step E verified `850f3cd6` in `<sp>\cf-verify-fix`. The mutant pass printed
+  `cf-mutants.py 4199 bytes 0 CR`, hash `beb2ae3c`, BASELINE `46 passed`, KILLED for M1 to M27, no
+  SURVIVED, and RESTORED `exit=0 46 passed`. The full suite printed
+  `8125 passed, 1 skipped, 26 deselected, 242 warnings in 219.48s`, and ruff printed
+  `All checks passed!`.
+**NEXT:** Step F item 1 of `## Round 1 fixes`: dispatch the round 2 `opus-phase-reviewer` over
+`e937ff01`, `850f3cd6`, `37d60bee` and `344e25b0`, and log the dispatch here in the same turn.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
