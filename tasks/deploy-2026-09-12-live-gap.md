@@ -13,7 +13,14 @@ fresh at 09:03Z by the session that took over from c4 (its name is not known her
 (2) Also wait for booksmart-terminal-cc's host claim to clear. At about 09:24Z cc started the D564
 Cline leg in `booksmart-contract-freeze` and asked every session to hold docker builds and full
 suites until `tasks/work-convergence-2026-09-12.md` logs the leg finished in its STATUS block. A
-deploy is a docker build, so it waits. Canvass answers, 09:2xZ: cc says the claim also covers a
+deploy is a docker build, so it waits. ✅ **Released at 10:03:43Z by cc's explicit message.** cc's runs
+in a worktree detached at `46a975ec`: 17 of 17 freeze-gate mutants killed; full suite 8107 passed,
+1 skipped, 26 deselected in 226.73 s; ruff `--no-cache` clean. At 10:04Z `git diff --name-only
+46a975ec HEAD` over `src scripts tests config skills alembic alembic.ini pyproject.toml Dockerfile`
+returned 0 (HEAD `0ecda9d0`; only two `tasks/` files moved), and no test reads a real `tasks/` file
+(the hits in `tests/` are synthetic repos and diff strings). Coding decision: at deploy time that same
+diff against the deploy HEAD decides; 0 means cc's result covers the deploy, anything else re-runs
+ruff and the suite. Canvass answers, 09:2xZ: cc says the claim also covers a
 mutation pass (about 100 s) over `tests/scripts/test_contract_freeze.py` and a full pytest suite plus
 ruff in a scratch worktree, and it clears only on an **explicit release message from cc**, not on the
 STATUS line alone. cc will commit `scripts/contract_freeze.py` (new), `scripts/hooks/pre-commit` and
