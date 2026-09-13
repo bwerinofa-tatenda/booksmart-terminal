@@ -6,11 +6,18 @@ questions, group the failures by mechanism, and put improvement options in front
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1 legs (dossiers, reference delta,
-prior findings) DISPATCHED 19:40Z, see §6. The two script fixes are next and are this session's.
-**LAST UPDATED:** 2026-09-13 19:40Z. Review priority 2 landed (`b537121a`) and the redeploy went
-out (`4063a247`, FREEZE OFF sent), so both waits in the old NEXT are over.
+**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1: the dossier leg has returned and
+its reports are committed; the reference delta and prior findings legs are still running (§6). The
+two script fixes are this session's and are being planned.
+**LAST UPDATED:** 2026-09-13 19:43Z. The dossier leg returned. The phase 1 dispatch stamp of 19:40Z
+was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so the legs
+went out at about 19:33Z.
 **DONE:**
+- Dossier leg (§6 row 1): `docs/signal-review/2026-09-13/dossier-report.md` and `dossier-index.md`,
+  committed with this line; 49 JSON dossiers written and untracked (`.gitignore:495`). Join routes:
+  `payload.specialist_panel_id` 34, `directive.panel_id` 15. The 15 EP emissions are the only rows
+  with no attempt and no events. No `config/` or `skills/` commit fell inside the window (last touch
+  `563760be`, 2026-09-05 23:37:52Z), which closes the first OPEN item for committed edits.
 - Operator go-ahead registered in `tasks/operator-rulings.md` ("three pieces of work start while
   the deploy waits"), `6054162c`.
 - Population measured (§2).
@@ -19,8 +26,9 @@ out (`4063a247`, FREEZE OFF sent), so both waits in the old NEXT are over.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** (a) Phase 1 legs are RUNNING; the §6 table has each report path, scope, and `ls`.
-When all three return, commit their reports path-scoped and dispatch the phase 2 assembly legs.
+**NEXT:** (a) The reference delta and prior findings legs are RUNNING; the §6 table has each report
+path, scope, and `ls`. As each returns, commit its report path-scoped; when both have, dispatch the
+phase 2 assembly legs.
 (b) Meanwhile, in a worktree, land the two script fixes in DECIDED: red test first, then Cline
 GLM, then this session's gates and mutation pass.
 **DECIDED:**
@@ -58,9 +66,11 @@ GLM, then this session's gates and mutation pass.
   src/booksmart/main.py` is 8. So the leg re-checks each 09-05 fact at `a9698f44` and adds what
   those commits introduced.
 **OPEN:**
-- Edits to the `config/` and `skills/` mounts inside the window haven't been measured. They change
-  behaviour without an image change, so "one code version" covers the image only. This belongs to
-  the dossier leg.
+- Uncommitted edits to the `config/` and `skills/` mounts inside the window can't be measured from
+  git. Committed edits are measured and there were none (DONE, dossier leg), so "one code version"
+  holds for everything git can see. The dossier report labels the 2026-09-09 15:48:06Z host boot as a
+  missed probe tick rather than a restart; a host boot restarts every container, so synthesis should
+  read it as a third process start.
 - `scripts/tape_coverage.py` reads 162% coverage on 2026-09-07 (389 bars against an expected 240
   per product). That was Labor Day, so the schedule under-counts the holiday session. No signal
   falls on that day and it is outside this review. It is recorded here so a later reader of the
