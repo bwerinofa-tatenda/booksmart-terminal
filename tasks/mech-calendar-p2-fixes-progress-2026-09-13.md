@@ -1,5 +1,5 @@
-STATUS: step 3 (C4 red) finished, expected failures confirmed.
-LAST UPDATED: 2026-09-13T22:11:15+02:00 (commit da4f9982 time).
+STATUS: step 4 (C4 green) finished, 35 passed.
+LAST UPDATED: 2026-09-13T22:14:27+02:00 (commit d0b98c50 time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
@@ -23,9 +23,13 @@ DONE:
   `2 failed, 33 passed in 3.48s`, the failures the `[at_the_settle]` and
   `[after_the_settle]` arms, each with `(1.25, 2.5, None)` against `(1.25, None, 'settled')`.
   LINT `All checks passed!`. Commit subject: `tests(calendar): pin settled to the brief clock`.
+- step 4, C4 green: imported `SETTLED`, decided settled again against the read clock before
+  the `CalendarFacts` return, and passed the settled decision into `front_settles_utc`. TEST
+  `35 passed in 2.16s`. LINT `All checks passed!`. Commit subject:
+  `fix(calendar): decide settled again when the brief reads`.
 
-NEXT: step 4 of the brief, C4 green: import `SETTLED` and decide settled again at the read
-clock in `_calendar_facts`.
+NEXT: step 5 of the brief, C2 red: move the staleness test's fresh read before the cash close
+and append `test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close`.
 
 DECIDED:
 
