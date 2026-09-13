@@ -32,8 +32,16 @@ def _load(name: str):
 cf = _load("contract_freeze")
 
 FENCE = "`" * 3
+TILDE = "~" * 3
 DELIVERABLES = ("1. The gate.", "2. Its tests.")
 RULED = "**AMENDED:** D999 the operator ruled it in"
+FENCED = {
+    "backtick": (FENCE + "sh", "# from the repo root", FENCE),
+    "tilde": (TILDE + "sh", "# from the repo root", TILDE),
+    "tilde-holding-backtick": (TILDE + "md", FENCE + "sh", "# from the repo root", FENCE, TILDE),
+    "long-holding-short": ("`" * 4 + "md", FENCE + "sh", "# from the repo root", FENCE, "`" * 4),
+    "info-string-closes-nothing": (FENCE + "md", FENCE + "sh", "# from the repo root", FENCE),
+}
 
 
 def _plan(*contract: str, frozen: str = "**FROZEN:** 2026-09-13", below: str = "Notes.") -> str:
@@ -92,6 +100,19 @@ class TestTheAmendmentHatch:
         new = _plan(*DELIVERABLES, "3. One more thing.", "**AMENDED:** it seemed small")
         assert cf.verdict(head, new) == cf.CHANGED
 
+    @pytest.mark.parametrize(
+        "edited", [RULED + ".", RULED.replace("**", "")], ids=["full-stop", "unbolded"]
+    )
+    def test_editing_an_old_amended_line_licenses_nothing(self, edited):
+        head = _plan(*DELIVERABLES, RULED)
+        new = _plan(*DELIVERABLES, edited, "3. One more thing.")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    def test_a_second_amended_line_licenses_the_change(self):
+        head = _plan(*DELIVERABLES, RULED)
+        new = _plan(*DELIVERABLES, RULED, "3. One more thing.", "**AMENDED:** D1000 ruled again")
+        assert cf.verdict(head, new) is None
+
 
 class TestWhereTheBlockEnds:
     def test_edits_outside_the_block_pass(self):
@@ -105,11 +126,27 @@ class TestWhereTheBlockEnds:
         new = _plan("### Deliverables", *DELIVERABLES, "3. One more thing.")
         assert cf.verdict(head, new) == cf.CHANGED
 
-    def test_a_comment_in_a_fenced_command_does_not_end_the_block(self):
-        command = (FENCE + "sh", "# from the repo root", "python -m pytest tests -q", FENCE)
-        head = _plan(*command, *DELIVERABLES)
-        new = _plan(*command, *DELIVERABLES, "3. One more thing.")
+    @pytest.mark.parametrize("fenced", list(FENCED.values()), ids=list(FENCED))
+    def test_a_comment_in_a_fenced_command_does_not_end_the_block(self, fenced):
+        head = _plan(*fenced, *DELIVERABLES)
+        new = _plan(*fenced, *DELIVERABLES, "3. One more thing.")
         assert cf.verdict(head, new) == cf.CHANGED
+
+    @pytest.mark.parametrize("fenced", list(FENCED.values()), ids=list(FENCED))
+    def test_the_block_still_ends_after_a_fence_closes(self, fenced):
+        head = _plan(*fenced, *DELIVERABLES)
+        new = _plan(*fenced, *DELIVERABLES, below="Notes, and a finding for later.")
+        assert cf.verdict(head, new) is None
+
+    def test_a_level_one_heading_ends_the_block(self):
+        head = _plan(*DELIVERABLES).replace("## Plan", "# Appendix")
+        new = head.replace("Notes.", "Notes, and a finding for later.")
+        assert cf.verdict(head, new) is None
+
+    def test_a_heading_that_only_starts_with_contract_is_not_a_block(self):
+        head = _plan(*DELIVERABLES).replace("## CONTRACT", "## CONTRACT notes")
+        new = head.replace("2. Its tests.", "2. Its docs.")
+        assert cf.verdict(head, new) is None
 
     def test_a_contract_heading_inside_a_fence_is_not_a_block(self):
         example = [FENCE, "## CONTRACT", "", "**FROZEN:** 2026-09-13", "", "1. Example.", FENCE]
@@ -132,6 +169,19 @@ class TestTheComparisonIsByWords:
     def test_layout_is_not_an_edit(self, reflow):
         head = _plan(*DELIVERABLES)
         assert cf.verdict(head, reflow(head)) is None
+
+    @pytest.mark.parametrize(
+        ("head", "new"),
+        [
+            (_plan(*DELIVERABLES), _plan("1. The gate.", "2. Its docs.")),
+            (_plan(*DELIVERABLES), _plan(*DELIVERABLES, frozen="**FROZEN:** 2026-09-14")),
+            (_plan(*DELIVERABLES), _plan("2. Its tests.", "1. The gate.")),
+            (_plan("1. No sweep.", "2. No retrofit."), _plan("1. No sweep.", "2. retrofit.")),
+        ],
+        ids=["same-length", "frozen-date", "swapped-lines", "repeated-word"],
+    )
+    def test_an_edit_keeping_the_length_or_the_vocabulary_is_refused(self, head, new):
+        assert cf.verdict(head, new) == cf.CHANGED
 
 
 class TestWhatFreezesABlock:
