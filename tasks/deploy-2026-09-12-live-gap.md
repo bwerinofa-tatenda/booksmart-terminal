@@ -9,8 +9,8 @@ returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths,
 8,119 MB free virtual. The report still has no priority 2 and was last written at 09:15:12Z.
 ⛔ **Run 3 died** (c5, about 14:10Z): HTTP 429 on the account session limit, which reset at 14:00Z,
 before it wrote anything under priority 2; the partial report is `cc34ecea`. **Run 4** went out at
-about 14:10Z from c5: `opus-reviewer` at max, one leg, priority 2 only, re-running run 3's scratch
-probes rather than trusting them, no full suite and no docker. It writes `Priority 2 verdict: CLEAN`
+about 14:10Z from c5: `opus-reviewer` at max, one leg, priority 2 only. It re-runs run 3's scratch
+probes rather than trusting them, and it runs neither a full suite nor docker. It writes `Priority 2 verdict: CLEAN`
 or `NOT CLEAN` into the same report and stops; c5 expects it around 15:30Z and messages the
 adjudicated verdict. Liveness: `Select-String -Path <report> -Pattern 'Priority 2 verdict'`.
 ⛔ **cc claimed the host again** at about 14:08Z (a mutation pass of about 2 minutes, then a Cline leg
