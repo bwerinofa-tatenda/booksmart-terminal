@@ -2,7 +2,7 @@
 
 OWNER: booksmart-terminal-d4 (session 01)
 **STATUS:** RULED 2026-09-12 (D564), IN PROGRESS. The contract below is frozen. The gate is
-on main and verified, and the live probe of step 5 has not run.
+on main, verified, and refused a live edit to this block in step 5.
 **LAST UPDATED:** 2026-09-13
 **DONE:**
 - `dd863c57` the diagnosis, kept whole in the Diagnosis section at the foot of this file.
@@ -18,9 +18,10 @@ on main and verified, and the live probe of step 5 has not run.
   KILLED for M1 to M17, no SURVIVED, and 28 passed after restore. The full suite printed
   `8107 passed, 1 skipped, 26 deselected, 242 warnings in 226.73s`, and ruff printed
   `All checks passed!`. `cf-proto` and `cf-sim` are removed.
-**NEXT:** Plan step 5, from item 1. This STATUS edit is the unstaged change item 1 expects, and
-item 5 commits it. The host claim was released to `7b`, `83`, `9d` and `c5` at
-`2026-09-13T10:03:43Z`.
+- `4a0fc95e` step 5. Appending ` Probe.` to the last anti-goal made the commit exit 1 with the
+  expected `contract_freeze:` line and stage nothing, and after the revert the same commit landed.
+**NEXT:** Plan step 6, from item 1. No agent is running, and the host claim was released to `7b`,
+`83`, `9d` and `c5` at `2026-09-13T10:03:43Z`.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
