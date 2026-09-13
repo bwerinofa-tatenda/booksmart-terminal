@@ -11,7 +11,27 @@ DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 an
 (`tasks/operator-rulings.md`, last section). This session still lands nothing of c4's. The ruling
 orders a safety recheck, not a deploy.
 OPEN: the exposure window below is labelled mechanism, not measured. Whether to redeploy is the
-operator's call once the recheck is reported.
+operator's call once the recheck is reported. Steps 10 and 11 are unreviewed per their own plan
+(`tasks/mech-calendar-plan-2026-09-08.md`, STATUS), and c4 had cherry-picked past the three calendar
+commits by 05:20Z, so a fix-only deploy needs a revert. Recommendation (mine, D298): review steps 10
+and 11 before the deploy, which the 22:00Z reopen leaves time for.
+
+## Deploy-safety recheck, 2026-09-13
+
+| Check | Label | Result |
+|---|---|---|
+| Host memory | measured | 3,717 MB free physical, 11,818 MB free virtual, 05:17Z |
+| DNS, six build hosts | measured | all OK after `Clear-DnsClientCache` |
+| `.env.prod` staged | measured | written 2026-09-08T20:02Z, every `env_file` container created 2026-09-12 19:14Z; nothing staged |
+| Infra recreate | measured | overlay `config --hash` equals the running label for `timescaledb` and `nats` |
+| Uncommitted in shipped paths and mounts | measured | none; whole-tree porcelain count 17 as the control |
+| Shipped-path commits since the image, before landing | measured | `a2d014e6` only, a script and docs |
+| Bridge, frontend, deploy, compose since the image | measured | none |
+| New flag | measured | `AI_NARRATIVE_ENABLED` defaults false, unset in `.env.prod`, the compose files and all three running containers |
+| Flag-off live-path change | mechanism | only `directive_producer`, which reads `result.directive is not None` in place of `provider == "mech"`; the one brief constructor stamping `provider="mech"` (`orchestrator.py:2259` at `cabc93f9`) now carries the directive, and the value gates `mech_produced` at `:1394` |
+| Market | observed | closed until the Sunday 22:00Z reopen, so a deploy before then costs no tape |
+| Calendar steps 0 to 9 | measured | already in `4bff57c6` (`b2f90122`, `b0fe5b41` are ancestors), contrary to the plan's "nothing is deployed" |
+| After landing | pending | shipped-path count, alembic range, full pytest and ruff `--no-cache` on the landed `main` |
 
 ## The defect
 
