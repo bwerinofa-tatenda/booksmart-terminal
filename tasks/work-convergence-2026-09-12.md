@@ -2,7 +2,7 @@
 
 OWNER: booksmart-terminal-d4 (session 01)
 **STATUS:** RULED 2026-09-12 (D564), IN PROGRESS. The contract below is frozen. The gate is
-built and verified in a scratch worktree and has not landed.
+on main and verified, and the live probe of step 5 has not run.
 **LAST UPDATED:** 2026-09-13
 **DONE:**
 - `dd863c57` the diagnosis, kept whole in the Diagnosis section at the foot of this file.
@@ -10,17 +10,17 @@ built and verified in a scratch worktree and has not landed.
   `tasks/operator-rulings.md`.
 - `96e2e595` the contract, the premises, the plan, and the embedded files, with the dress
   rehearsal's fixes folded in. It is `<plan-commit>` in every step below.
-**NEXT:** Plan step 0.8, poll the leg from the foreground, then step 4. The leg is RUNNING,
-dispatched `2026-09-13T09:25:25Z` as Cline session `1789291528857_38h8p`, whose session file
-names `z-ai/glm-5.3-flash`.
-- Report: `<wt>\docs\contract-freeze-leg-report.md`.
-- Base: `96e2e595`, so a citation in the report resolves with `git -C <wt> show 96e2e595:<path>`.
-- Scope: Plan steps 1 to 3, nothing else.
-- Check: `Get-ChildItem "<wt>\docs\contract-freeze-leg-report.md"; git -C "<wt>" log --oneline -3`.
-- Capture: background task `b18rnopsy`, written to
-  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\da36e52a-218d-426e-ad67-23504e204143\tasks\b18rnopsy.output`.
-- The host is claimed with the four live peers (`7b`, `83`, `9d`, `c5`). Release the claim when
-  the leg ends.
+- `30340d22` the red test and `46a975ec` the gate and hook, landed by step 4.6 from the leg's
+  `70f414e0` and `8b4af96f`. The leg ran as Cline session `1789291528857_38h8p` on
+  `z-ai/glm-5.3-flash` from `2026-09-13T09:25:25Z` and exited 0 at `09:53:24Z`. Every check in
+  `<wt>\docs\contract-freeze-leg-report.md` reads PASS and the report ends with DONE.
+- Step 4 verified `46a975ec` in `<sp>\cf-verify`. The mutant pass printed 28 passed at baseline,
+  KILLED for M1 to M17, no SURVIVED, and 28 passed after restore. The full suite printed
+  `8107 passed, 1 skipped, 26 deselected, 242 warnings in 226.73s`, and ruff printed
+  `All checks passed!`. `cf-proto` and `cf-sim` are removed.
+**NEXT:** Plan step 5, from item 1. This STATUS edit is the unstaged change item 1 expects, and
+item 5 commits it. The host claim was released to `7b`, `83`, `9d` and `c5` at
+`2026-09-13T10:03:43Z`.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
@@ -51,9 +51,7 @@ names `z-ai/glm-5.3-flash`.
 - `CONTRACT` goes in the vocabulary rather than in backticks. The style guide's fix for an
   identifier in a heading is a code span, and a backticked heading is not a block to the gate, so
   following the guide would switch the freeze off with no error (Premises rows 36 to 38).
-**OPEN:** none. The classifier refusal of step 0.5 cleared when the operator allowed the dispatch
-through `/permissions`. The next attempt failed inside `cline` on `--timeout 0`, which step 0.5
-no longer passes (Premises rows 39 and 40), and the attempt after that is the running leg.
+**OPEN:** none.
 
 ## CONTRACT
 
