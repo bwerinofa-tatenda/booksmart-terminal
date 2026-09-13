@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
 STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON A CLEAN REVIEW PRIORITY 2 AND THE FREEZE HANDSHAKE.
-LAST UPDATED: 2026-09-13 15:03Z (`[DateTime]::UtcNow`), cc's claim cleared and the early suite run, below. The operator answered the gate question
+LAST UPDATED: 2026-09-13 15:07Z (`[DateTime]::UtcNow`), cc's claim cleared and the suite gate green, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -32,16 +32,16 @@ clean. After it only `7c9bdc9f` (cc's round 2 review dispatch, a `tasks/` file) 
 `opus-phase-reviewer` runs in worktree `cfr2-wt` at `1684fdbb` and holds no host claim.
 The watch `bztkpov35` caught the landing log at 15:01:17Z and exited; `bncnhhz7q` before it had been
 killed on low memory, and the operator then freed memory (4,598 MB free physical at 15:02Z).
-**Two background jobs are running from this session, both started 15:02Z:**
-- **`bs0fduxug`**, ruff `--no-cache` then the full suite (`PYTHONPATH=src`, `-p no:cacheprovider`) in
-  a clean detached worktree `<scratchpad>\deploy-verify` at `7c9bdc9f`, 0 porcelain lines. It is the
-  deploy's suite gate, run early so a failure surfaces hours before 21:15Z. At deploy time
-  `git diff --name-only 7c9bdc9f <deploy HEAD>` over the shipped paths decides: 0 means this run
-  covers the deploy, anything else re-runs. Whether it left a result: the `ruff exit=`, `suite exit=`
-  and `end` lines in the session's `tasks\bs0fduxug.output`. Remove the worktree afterwards with
-  `git worktree remove <path>`.
-- **`b63sj7yku`**, the verdict watch: polls the report once a minute for `Priority 2 verdict`, 90 min
-  cap. If it dies, c5's message and `Select-String -Path tasks\mech-calendar-step10-11-review-2026-09-13.md
+✅ **The deploy's suite gate is GREEN at `7c9bdc9f`**, run early by this session so a failure would
+surface hours before 21:15Z. Clean detached worktree `<scratchpad>\deploy-verify`, 0 porcelain lines:
+`python -m ruff check --no-cache src scripts tests` printed `All checks passed!` (exit 0), and
+`PYTHONPATH=src python -m pytest tests -q -p no:cacheprovider` printed
+`8125 passed, 1 skipped, 26 deselected, 242 warnings in 219.35s` (exit 0), 15:02:38Z to 15:06:24Z.
+The worktree is removed. At deploy time `git diff --name-only 7c9bdc9f <deploy HEAD> -- src scripts
+tests config skills alembic alembic.ini pyproject.toml Dockerfile` decides: 0 means this run covers
+the deploy, anything else re-runs both. At 15:03Z it was 0 against `b0f6f421`.
+**One background job is running from this session:** **`b63sj7yku`**, the verdict watch, from 15:02Z:
+polls the report once a minute for `Priority 2 verdict`, 90 min cap. If it dies, c5's message and `Select-String -Path tasks\mech-calendar-step10-11-review-2026-09-13.md
   -Pattern 'Priority 2 verdict'` are the trigger.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
