@@ -7,18 +7,29 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PLAN DRAFTED, NOT REVIEWED, NOT STARTED. Nothing under `scripts/` has changed.
-**LAST UPDATED:** 2026-09-13 14:22Z. Premises measured and the plan written.
+**STATUS:** PLAN REVIEW DISPATCHED 19:30Z, NOT STARTED. Nothing under `scripts/` has changed.
+**LAST UPDATED:** 2026-09-13 19:30Z. Plan review dispatched.
 **DONE:**
 - Operator go-ahead to draft this plan and measure its premises now, with the edit after the
   redeploy: `tasks/operator-rulings.md:6238`, "2026-09-13, three pieces of work start while the
   deploy waits", `6054162c`.
 - Premises measured (§Premises), 2026-09-13 between 14:04Z and 14:22Z.
-**NEXT:** after review priority 2 lands, dispatch the plan review: one `opus-reviewer` leg at max
-over this file, reading the commit that carries it, report to
-`docs/d563-autoheal-alert-plan-review.md` plus its `!docs/` line in `.gitignore`. Liveness: `ls` of
-that path. The review waits because the account usage limit killed review run 3 today, and the
-priority 2 leg has first claim on it.
+- Plan committed `65673b1a`. Review priority 2 landed (`b537121a`) and the redeploy went out
+  (`4063a247`, FREEZE OFF sent), so the plan review's wait is over.
+- Drift check at 19:28Z: `git log cef5bf6e..HEAD` over `scripts/docker_autoheal.ps1`, its tests,
+  `scripts/market_window.ps1`, `config/profiles`, `docker-compose.yml`, `watchdog.py` and `bot.py`
+  returns nothing, so every line anchor in §Premises and §2 still holds.
+**NEXT:** the plan review is RUNNING. One `opus-reviewer` leg at max (Opus 5 only; the Codex leg is
+retired), dispatched 19:30Z in the background from the session that wrote this plan.
+- Report: `docs/d563-autoheal-alert-plan-review.md`. The leg writes it; this session adds the
+  `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore` and commits both.
+- Reads: this file at the commit that carries this STATUS (the `tasks(d563): dispatch the plan
+  review` commit), and the cited sources at that same commit.
+- Scope: the whole plan (CONTRACT, Premises, §1 to §5) as a plan gate before implementation:
+  premises re-measured, decisions attacked, test and mutant sufficiency, implementer ambiguity.
+  Read-only; no send to Telegram, no `.env.prod` read, no edit to `scripts/`.
+- Liveness: `Test-Path docs\d563-autoheal-alert-plan-review.md`.
+- After it returns: blockers fixed in this file, then CONTRACT `**FROZEN:**`, then §3 step 1.
 **DECIDED:** §2. Each one is a coding decision taken on my recommendation under D563's split, where
 alerting is mine and recovery is the operator's.
 **OPEN:**
