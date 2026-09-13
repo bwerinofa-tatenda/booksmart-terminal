@@ -85,7 +85,7 @@ Search the record for the symptom's own identifier: the column name, the error s
 
 ## Output shape
 
-1. **Goal and success criteria**: what "done and verified" means, as a binary check.
+1. **Contract**: the plan opens with a `## CONTRACT` block holding the numbered deliverables, the checks that decide done written as binary checks, and the anti-goals. Leave its `**FROZEN:** YYYY-MM-DD` line as the placeholder; the caller dates it once the plan is settled, before the first implementation commit. Once dated, the block changes only through a new `**AMENDED:** Dnnn <reason>` line in the same commit, and `scripts/hooks/pre-commit` refuses anything else (D564).
 2. **Premises**: the table above.
 3. **Decisions**: each design decision, with a one-line rationale and what it rejected.
 4. **Steps**: ordered, each written as `[change] -> verify: [check]`, naming the exact files and symbols to touch, and marked prefactor, red, or green.
