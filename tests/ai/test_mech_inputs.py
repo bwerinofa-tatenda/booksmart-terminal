@@ -374,3 +374,27 @@ def test_a_front_context_from_an_earlier_session_date_is_withheld(
     assert facts.baseline_unavailable_reason == reason
     assert facts.gamma_ratio_unavailable_reason == reason
     assert "(-" not in _expiry_line(ctx, NQ, brief_at)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("brief_at", "stale"),
+    [(_at(2026, 9, 23, 23, 45), False), (_at(2026, 9, 24, 0, 0), True)],
+    ids=["same_utc_date", "after_the_utc_date_rolled"],
+)
+def test_a_stale_ledger_withholds_its_largest_block_too(brief_at: datetime, stale: bool) -> None:
+    quotes = (
+        _quote(_at(2026, 9, 24, 17, 30), "OG", open_interest=900, volume=300),
+        _quote(_at(2026, 10, 27, 17, 30), "OG", open_interest=100, volume=50),
+    )
+    ctx = _ledger_ctx(quotes, oi_coverage=0.9, now=_at(2026, 9, 23, 23, 30))
+    inputs = _inputs(ctx, GC, brief_at)
+    facts = inputs.calendar_facts
+    got = (facts.largest is None, facts.largest_unavailable_reason)
+    expected = (stale, "front_context_stale" if stale else None)
+    assert got == expected, f"GC polled 23:30Z, read {brief_at.isoformat()}: {facts.largest}"
+    params = mech_directive.SynthParams(tick_size=0.10, level_grid=2.0)
+    digest = mech_directive.synthesize_directive(inputs, params, None).digest_text
+    labels = [line.split(":", 1)[0] for line in digest.splitlines()]
+    assert ("BLOCK" in labels) is not stale, labels
+
