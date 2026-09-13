@@ -10176,3 +10176,25 @@ Related: [[feedback-answers-before-work]], [[two-sessions-one-working-tree]].
 
 Related: [[feedback-answers-before-work]], [[feedback-prefer-tables-for-reports]].
 
+## 2026-09-11, 41 rows read as 41 heals: a presence you haven't identified isn't a finding either
+
+- **What happened.** Working the daytime ATR nulls, I tested whether a reconnect heal blinds the ATR
+  by counting live `data_coverage` sessions for GCZ6. There were 41 in three days, I read them as 41
+  heals, and I used that rate to refute the mechanism. A live coverage row records the tape. A heal
+  is gated in `RithmicBarFeed` by `if gap <= self.config.heal_gap_seconds` (`feeds/bars/feed.py:284`,
+  120 s), so a reconnect whose bars are less than two minutes stale writes no heal. There were 4
+  heals, and the heal is the trigger. The refutation retired a true mechanism.
+- **Why it happened.** The query was correct SQL, it ran, and its output was true. I never checked
+  what one row of that table records before counting rows as the event I was testing, and the gate
+  that settles it was two greps away.
+- **The rule.** The absence rule of 2026-09-06 has a mirror. A zero proves nothing until you know
+  what the healthy case returns, and a count proves nothing until you know what one row is. Before a
+  count supports or refutes a mechanism, name the code that writes the row and the condition it
+  writes on, with its `file:line`.
+- 🔑 **The tell.** A count from a table whose writer you haven't looked up, used as evidence about a
+  different event.
+
+Record: `tasks/atr-null-daytime-2026-09-11.md`, "The error in the refutation".
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
+
