@@ -1,14 +1,18 @@
-STATUS: NOT STARTED. The leg has not run step 0.
-LAST UPDATED: 2026-09-13, by c5 when the brief was committed.
+STATUS: step 0 preflight finished, all seven checks passed.
+LAST UPDATED: 2026-09-13T22:03:44+02:00 (commit 01b898c8 time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
 
 DONE:
 
-- (nothing yet)
+- step 0, preflight: branch `## mech-calendar-p2-fixes` with no tracked or untracked lines; HEAD
+  ends with `tasks(calendar): brief the priority 2 fix leg`; probe bytes exactly
+  `p2fix-probe-4e1d`, file deleted; ORIGIN path contains `wt-p2fix`; TEST `29 passed in 3.11s`;
+  LINT `All checks passed!`. Commit subject: `tasks(calendar): record the p2 fix preflight`.
 
-NEXT: step 0 of the brief, preflight.
+NEXT: step 1 of the brief, C3 red: append
+`test_a_stale_ledger_withholds_its_largest_block_too` to `tests/ai/test_mech_inputs.py`.
 
 DECIDED:
 
