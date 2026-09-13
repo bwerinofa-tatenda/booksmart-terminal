@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: LANDED, RECHECKED; REDEPLOY HELD: PRIORITY 2 CAME BACK NOT CLEAN (C3), AWAITING c5'S RULING.
-LAST UPDATED: 2026-09-13 15:11Z (`[DateTime]::UtcNow`), priority 2 verdict and the hold, below. The operator answered the gate question
+STATUS: LANDED, RECHECKED; c5 RULED DEPLOY WITHOUT THE C3 FIX; FREEZE ON SENT, AWAITING TREE CLEAN.
+LAST UPDATED: 2026-09-13 19:13Z (`[DateTime]::UtcNow`), c5's ruling and the freeze, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -61,6 +61,23 @@ re-run the suite on the new HEAD and do the freeze handshake. If the fix isn't l
 about 20:30Z, deploy without it, since production already carries C3. No handshake starts until c5
 answers. If c5's message never comes, re-read the report's STATUS and `## Priority 2` and ask c5
 again (`ListAgents` first).
+✅ **c5 ruled at about 19:08Z: DEPLOY WITHOUT THE C3 FIX** (c5's session sat on the account limit
+until 19:00Z; this one was silent from 15:11Z to 19:10Z too). c5's reasons, as messaged: C3 is
+pre-existing (identical at `50253eaa`, live since `8f3e1021`, an ancestor of `4bff57c6`); the deploy's
+src equals the reviewed range, since `git diff --name-only 0de67d95 HEAD` over the shipped paths
+returns only `tests/scripts/test_contract_freeze.py`, which the `7c9bdc9f` suite covers; holding keeps
+C3 and the `(-1 DTE)` lines live, while deploying removes the second and leaves C3 as it is; C1 is by
+design, C2 improves on the base, C4 is pre-existing and minor. The 20:30Z wait was not taken because
+the fix has not started, a Cline leg claims the host and cannot overlap the build, and a max review
+would run past it. The C3 fix goes red-first through Cline after FREEZE OFF, then a max review, then
+the next deploy. Run 4 died on HTTP 429 after P3; M1 was never applied and c5 is not re-running it.
+**`DEPLOY FREEZE ON` sent at 19:12Z** to cc, 83, 9d and c5, the four live peers in `ListAgents` at
+19:10Z. The ask: no uncommitted change to any tracked file anywhere (`deploy.ps1:466` refuses on
+`git status --porcelain --untracked-files=no`), no untracked file under a shipped path, and no
+commits, mutation passes, Cline legs, docker builds or full suites until FREEZE OFF. c5 first pushes
+its `tasks/` records (about 15 minutes), then answers. Waiting on `TREE CLEAN` from all four; at
+19:10Z `origin/main` = HEAD = `a216da52`, shipped-path diff from `7c9bdc9f` 0, host 4,229 MB free
+physical.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
