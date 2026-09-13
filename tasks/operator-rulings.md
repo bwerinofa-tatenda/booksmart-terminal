@@ -6324,3 +6324,25 @@ What is ruled:
 
 **Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, LAST UPDATED, NEXT and DECIDED (xviii)
 onward.
+
+## 2026-09-13, implementer and reviewer legs log progress so an interruption resumes
+
+Operator, verbatim, to booksmart-terminal-c5 on 2026-09-13, recorded at 19:11Z:
+
+```text
+ensure the agent is logging progress to ensure smooth continuation if theres an interruption
+```
+
+What is ruled:
+
+- **Every Cline brief from this session requires a progress file** in the leg's worktree, with
+  STATUS, LAST UPDATED, DONE (each line with its sha), NEXT and, where the step has one, a mutation
+  table. The leg updates and commits it after every step, so `git -C <worktree> log --oneline
+  main..HEAD` and the file together show where a dead leg stopped.
+- **Every reviewer leg keeps its report's STATUS header current** as it works, so a leg that dies on
+  a rate limit leaves its verdict and its unfinished items readable, as run 4 did at 15:11Z.
+- This applies the progress-log ruling of 2026-08-15 in `AGENTS.md` to dispatched legs. It adds no
+  field.
+
+**Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (xxxvii) and NEXT; the briefs
+`tasks/mech-calendar-p2-fixes-brief-2026-09-13.md` and `tasks/mech-calendar-step12-brief-2026-09-13.md`.
