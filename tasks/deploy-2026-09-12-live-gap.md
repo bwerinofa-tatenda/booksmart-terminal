@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON A CLEAN REVIEW PRIORITY 2 AND THE FREEZE HANDSHAKE.
-LAST UPDATED: 2026-09-13 15:07Z (`[DateTime]::UtcNow`), cc's claim cleared and the suite gate green, below. The operator answered the gate question
+STATUS: LANDED, RECHECKED; REDEPLOY HELD: PRIORITY 2 CAME BACK NOT CLEAN (C3), AWAITING c5'S RULING.
+LAST UPDATED: 2026-09-13 15:11Z (`[DateTime]::UtcNow`), priority 2 verdict and the hold, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -40,9 +40,27 @@ surface hours before 21:15Z. Clean detached worktree `<scratchpad>\deploy-verify
 The worktree is removed. At deploy time `git diff --name-only 7c9bdc9f <deploy HEAD> -- src scripts
 tests config skills alembic alembic.ini pyproject.toml Dockerfile` decides: 0 means this run covers
 the deploy, anything else re-runs both. At 15:03Z it was 0 against `b0f6f421`.
-**One background job is running from this session:** **`b63sj7yku`**, the verdict watch, from 15:02Z:
-polls the report once a minute for `Priority 2 verdict`, 90 min cap. If it dies, c5's message and `Select-String -Path tasks\mech-calendar-step10-11-review-2026-09-13.md
-  -Pattern 'Priority 2 verdict'` are the trigger.
+⛔ **Priority 2 verdict: NOT CLEAN** (written 15:05Z; watch `b63sj7yku` caught it at 15:08:40Z and
+exited; no background job runs from this session now). One major, C3, and no blocker: the GC BLOCK
+line is built at `mech_inputs.py:293` from a ledger the stale gate at `:285-292` has just rejected,
+so a stale ledger renders a block that terminates today as "the largest listed block expiring after
+today" (report `:73-105`). Minors C4 and C1. P3 and mutant M1 (the two-line C3 fix) had not run yet.
+**The gate is not met, so the deploy holds.** The operator went with gating the redeploy on a clean
+priority 2 as I recommended it (via c5, about 10:17Z), so this hold is on that call.
+**C3 is already live, measured at 15:09Z:** `git merge-base --is-ancestor 4bff57c6 50253eaa` exits 0
+and `git diff --name-only 4bff57c6 50253eaa -- src` is empty, so the running image (built from
+`4bff57c6`) carries the range base's code. Inside `booksmart-booksmart-1`, `grep -c
+front_context_stale` on `mech_inputs.py` returns 0 and `grep -c "largest listed block"` on
+`mech_directive.py` returns 1, the same as `git show 50253eaa:` (0 and 1; `0de67d95` returns 1 for
+the first). The report's P2 finds every BLOCK line identical at both endpoints, so the deploy neither
+introduces nor worsens C3, beyond step 11's flag-off narrative binding. It does remove the live
+`(-1 DTE)` front lines.
+**My recommendation, sent to c5 at 15:10Z (c5 owns the review and the 20:00Z deploy-or-hold call):**
+land the C3 fix (M1 plus the red test the report names) before the deploy and ship them together, then
+re-run the suite on the new HEAD and do the freeze handshake. If the fix isn't landed and verified by
+about 20:30Z, deploy without it, since production already carries C3. No handshake starts until c5
+answers. If c5's message never comes, re-read the report's STATUS and `## Priority 2` and ask c5
+again (`ListAgents` first).
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
