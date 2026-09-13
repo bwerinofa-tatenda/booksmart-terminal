@@ -6315,7 +6315,7 @@ What is ruled:
 - **The deadline.** Midnight on the operator's clock is 22:00Z (the host clock and Harare are both
   UTC+2), which is the CME Globex reopen the calendar plan already names.
 - **The work is the rest of `tasks/mech-calendar-plan-2026-09-08.md`**: the review of steps 10 and
-  11 and its fixes, the redeploy that priority 2 gates, step 12 and the close at 4.1.
+  11 and its fixes, the redeploy that priority 2 gates, step 12, and the close at 4.1.
 - **Each decision that work needs is taken in this session on my recommendation**, recorded in the
   plan's DECIDED with its reason as *operator went with a decision I recommended* (D298). My
   reading, stated so it can be corrected: this does not reach wording a human reads as the product
