@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: LANDED, RECHECKED; c5 RULED DEPLOY WITHOUT THE C3 FIX; FREEZE ON SENT, AWAITING TREE CLEAN.
-LAST UPDATED: 2026-09-13 19:13Z (`[DateTime]::UtcNow`), c5's ruling and the freeze, below. The operator answered the gate question
+STATUS: LANDED, RECHECKED; c5 RULED DEPLOY WITHOUT THE C3 FIX; FREEZE ON, ALL FOUR TREE CLEAN; DEPLOYING.
+LAST UPDATED: 2026-09-13 19:17Z (`[DateTime]::UtcNow`), all four TREE CLEAN and the final pre-deploy check, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -81,7 +81,18 @@ physical. **`TREE CLEAN` so far:** 83 (19:12Z, nothing running; its two untracke
 `tasks/`) and cc (19:13Z, nothing in flight; its round 2 reviewer died on a 429 at about 15:11Z and
 `cfr2-wt` is idle; its partial report is untracked under `docs/`). Both flagged the same two tracked
 modifications, `tasks/mech-calendar-plan-2026-09-08.md` and the review report, which are c5's pending
-commits. Still waiting on 9d and c5.
+commits. 9d, before c5: nothing uncommitted on `main` and nothing in flight; it keeps writing an untracked
+plan file in its separate `booksmart-ba-fade` worktree, which no deploy reads. c5, after its push (commit
+stamp 19:14:55Z): pushed `b537121a` (the plan, the review report and the rulings register, `tasks/` only), tracked porcelain
+empty, no untracked file under a shipped path, nothing in flight, and until FREEZE OFF only untracked
+briefs under `tasks/`. **All four answered `TREE CLEAN`.**
+**Final pre-deploy check, 19:16Z, measured:** `git status --porcelain --untracked-files=no` prints
+nothing; `git rev-parse HEAD origin/main` both `b537121a` after a fetch; `git show --stat b537121a`
+lists the three `tasks/` files only; `git diff --name-only 7c9bdc9f HEAD` over the shipped paths prints
+nothing, so the green `7c9bdc9f` suite covers the deploy HEAD; no `CHERRY_PICK_HEAD`, `MERGE_HEAD`,
+`REVERT_HEAD`, `index.lock` or rebase directory in `.git`; 4,049 MB available; all 8 containers up,
+image `2026-09-12T19:14:21Z`; `frontend/` holds `dist` and `dist.rollback` and no `dist.next`.
+Next is the deploy, bare, from the commit that records this paragraph.
 **Recheck rows re-run by this session, 19:12Z to 19:14Z, HEAD `ebf77930`, all green:**
 
 | Check | Result |
