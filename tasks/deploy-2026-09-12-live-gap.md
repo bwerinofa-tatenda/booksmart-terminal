@@ -6,8 +6,16 @@ through c5's session; the rest of the recheck still holds. Measured at 14:05Z: H
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
 `deploy` and the compose file, against 19 whole-tree; host memory 3,111 MB free physical and
-8,119 MB free virtual. The report still has no priority 2 and was last written at 09:15:12Z, and
-c5 was asked for run 3's state at 14:05Z.
+8,119 MB free virtual. The report still has no priority 2 and was last written at 09:15:12Z.
+⛔ **Run 3 died** (c5, about 14:10Z): HTTP 429 on the account session limit, which reset at 14:00Z,
+before it wrote anything under priority 2; the partial report is `cc34ecea`. **Run 4** went out at
+about 14:10Z from c5: `opus-reviewer` at max, one leg, priority 2 only, re-running run 3's scratch
+probes rather than trusting them, no full suite and no docker. It writes `Priority 2 verdict: CLEAN`
+or `NOT CLEAN` into the same report and stops; c5 expects it around 15:30Z and messages the
+adjudicated verdict. Liveness: `Select-String -Path <report> -Pattern 'Priority 2 verdict'`.
+⛔ **cc claimed the host again** at about 14:08Z (a mutation pass of about 2 minutes, then a Cline leg
+and one full suite for the contract freeze fixes): no docker builds and no full suites until cc's
+explicit release. Those fixes may commit into `scripts/`, which re-opens the suite-coverage diff.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
@@ -67,15 +75,21 @@ HEAD being deployed unless cc's suite ran on that exact HEAD; set `$env:CADDY_DO
 container and run `scripts/deploy.ps1` bare in the same PowerShell call; send `DEPLOY FREEZE OFF`
 once it has captured. (4) In `booksmart-booksmart-es-1` and `-nq-1`: `front_context_stale` and
 `_MIDNIGHT` present, `AI_NARRATIVE_ENABLED` unset, all 8 containers up. (5) After 22:00Z, the first
-ES/NQ directive. Cut-off: if priority 2 is not in by 20:00Z, the operator chooses between deploying
-and holding to Monday's 21:00-22:00Z break.
+ES/NQ directive. Cut-off: if priority 2 is not in by 20:00Z, c5 makes the deploy-or-hold call and
+records it (next paragraph). A deploy starts no later than about 21:15Z, because `deploy.ps1` builds
+before it recreates and a recreate after the 22:00Z reopen costs tape; past that the only call is
+hold, to Monday's 21:00-22:00Z break.
 DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 and c4 landed the
 branch. Later the same day the operator went with my recommended next steps (D298;
 `tasks/operator-rulings.md`, last section): the redeploy gates on a clean priority 2, not on the full
 verdict, because priorities 3 to 5 reach only the flag-on narrative layer and 6 is test strength, so
 3 to 6 gate turning `AI_NARRATIVE_ENABLED` on. That replaces my earlier recommendation to finish the
 review first. The operator added that deploy safety is checked with the other sessions before any
-deploy. No heavy agent work from this session until priority 2 lands, because run 2 died on the
+deploy. **Who makes the 20:00Z call moved.** The 09:21Z entry returned it to the operator. At 14:08Z
+the operator told c5, verbatim in `tasks/operator-rulings.md` ("finish the calendar implementation
+before the 22:00Z reopen"), to continue autonomously on c5's recommendations. c5 reads that as
+covering the redeploy its plan gates, and so do I, so c5 makes and records the call. What stays
+with this session: cc's release, the freeze handshake, the pre-deploy checks and the deploy itself. No heavy agent work from this session until priority 2 lands, because run 2 died on the
 account usage limit. This session lands nothing of c4's.
 OPEN: ~~the review half of the deploy gate conflicts with (xvii) and needs the operator's explicit
 call~~ ✅ resolved at about 10:17Z (NEXT (2)). The miss that opened it stays mine (D298): the
