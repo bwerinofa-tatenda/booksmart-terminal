@@ -4,8 +4,10 @@ STATUS: LANDED, RECHECKED, DEPLOY WAITS ON THE STEP 10-11 REVIEW.
 LAST UPDATED: 2026-09-13, after the gates on `2aee5024`.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows green.
-NEXT: the verdict of c4's review leg. `ls tasks/mech-calendar-step10-11-review-2026-09-13.md` shows
-whether it wrote anything. On a clean verdict, the operator decides the redeploy, which is
+NEXT: the review leg stalled at priority 2 and every session restarted about 08:00Z, so c4's
+successor session re-dispatches it fresh from priority 2 (priority 1 is written in the report). Which
+new session name is c4's is not known here. `ls tasks/mech-calendar-step10-11-review-2026-09-13.md`
+and its `LAST UPDATED` line show whether a new leg is writing. On a clean verdict, the operator decides the redeploy, which is
 `$env:CADDY_DOMAIN` set from the caddy container in the same call, then `scripts/deploy.ps1` bare,
 before the 22:00Z reopen. No mutation pass may run in the shared tree during the build.
 DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 and c4 lands the branch
@@ -37,7 +39,8 @@ and 11 before the deploy, which the 22:00Z reopen leaves time for.
 | Migrations, bridge, frontend, compose, deploy script since the image | measured | none of each |
 | Uncommitted in shipped paths and mounts, after landing | measured | none; whole-tree porcelain count 17 as the control |
 | Gates on `2aee5024`, run by this session | measured | ruff `--no-cache` clean; pytest 8079 passed, 1 skipped, 26 deselected, exit 0, 196.69 s; matches c4's run on `0de67d95` |
-| Code review of steps 10 and 11 | pending | the first leg, `opus-phase-reviewer` at xhigh, was stopped by the operator; the rerun is one `opus-reviewer` leg at max (D252) over `50253eaa..0de67d95`, brief `99e7e8f0`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md`; a pass is no blocker and no major |
+| Code review of steps 10 and 11 | pending | the first leg, `opus-phase-reviewer` at xhigh, was stopped by the operator; the rerun is one `opus-reviewer` leg at max (D252) over `50253eaa..0de67d95`, brief `99e7e8f0`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md`; a pass is no blocker and no major. At 09:01Z the report was last written 06:05:54Z, `Verdict: pending`, priority 1 done and priorities 2 to 6 outstanding; every session on the host had restarted about 08:00Z under new names (host boot still 2026-09-12T06:54Z, all 8 containers up 14 hours), so the leg is presumed dead with its parent (observed, not measured) |
+| Flag-off `directive_producer` equivalence, re-labelled | measured by the review leg | a driven differential in `git archive` trees of `50253eaa` and `0de67d95`, 10 scenarios, zero differences in producer, brief text or persisted rows beyond the new field and the wall clock; the harness carried no expiration ledger, so it does not cover the rev89 paths (report, "Priority 1") |
 
 ## The defect
 
