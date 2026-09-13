@@ -10,11 +10,17 @@ built and verified in a scratch worktree and has not landed.
   `tasks/operator-rulings.md`.
 - `96e2e595` the contract, the premises, the plan, and the embedded files, with the dress
   rehearsal's fixes folded in. It is `<plan-commit>` in every step below.
-**NEXT:** Plan step 0, from item 4, once the operator rules on OPEN. Items 1 to 3 are done and
-checked: `<wt>` is at `96e2e595` on `contract-freeze-leg` with a clean status, and
-`docs/cf_extract.py` there is 579 bytes with blob `655022ab87d7971fc207def0fdac01209f8cba72`.
-Re-read the memory counters, claim the host again (the first claim was released), dispatch, and
-log the dispatch here in the same turn.
+**NEXT:** Plan step 0.8, poll the leg from the foreground, then step 4. The leg is RUNNING,
+dispatched `2026-09-13T09:25:25Z` as Cline session `1789291528857_38h8p`, whose session file
+names `z-ai/glm-5.3-flash`.
+- Report: `<wt>\docs\contract-freeze-leg-report.md`.
+- Base: `96e2e595`, so a citation in the report resolves with `git -C <wt> show 96e2e595:<path>`.
+- Scope: Plan steps 1 to 3, nothing else.
+- Check: `Get-ChildItem "<wt>\docs\contract-freeze-leg-report.md"; git -C "<wt>" log --oneline -3`.
+- Capture: background task `b18rnopsy`, written to
+  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\da36e52a-218d-426e-ad67-23504e204143\tasks\b18rnopsy.output`.
+- The host is claimed with the four live peers (`7b`, `83`, `9d`, `c5`). Release the claim when
+  the leg ends.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
@@ -45,11 +51,9 @@ log the dispatch here in the same turn.
 - `CONTRACT` goes in the vocabulary rather than in backticks. The style guide's fix for an
   identifier in a heading is a code span, and a backticked heading is not a block to the gate, so
   following the guide would switch the freeze off with no error (Premises rows 36 to 38).
-**OPEN:**
-- BLOCKER, 2026-09-13. The Claude Code auto-mode classifier refused step 0.5, the background
-  `cline` dispatch, on its first attempt. It was not retried and not reworded to get past the
-  classifier. The operator decides how the leg runs: allow the `cline` command, or name another
-  route.
+**OPEN:** none. The classifier refusal of step 0.5 cleared when the operator allowed the dispatch
+through `/permissions`. The next attempt failed inside `cline` on `--timeout 0`, which step 0.5
+no longer passes (Premises rows 39 and 40), and the attempt after that is the running leg.
 
 ## CONTRACT
 
@@ -152,6 +156,8 @@ pass. All three are removed and both branches deleted before this block is commi
 | 36 | Under the committed vocabulary `## CONTRACT` raises `Google.Headings`, and a `CONTRACT` entry clears it | measured | `vale --output=line probe.md` in `<sp>\vale-probe`, holding copies of `.vale` and `.vale.ini` and a file carrying `## CONTRACT`, `## STATUS` and `` ## `CONTRACT` ``: one alert, `probe.md:3:4:Google.Headings:'CONTRACT' should use sentence-style capitalization.`, and none for the other two headings. With `CONTRACT` appended to the copy's `accept.txt`, no alert. `vale_changed.py` over this plan raised the same alert at `:48:4`, and step 6 item 8's count printed `1` in the main tree and `0` over a copy of this plan under the probe's vocabulary | 2026-09-13 |
 | 37 | A backticked heading is not a block to the gate | measured | `contract_block` from `<sp>\cf-proto\scripts\contract_freeze.py` on a frozen block under `## CONTRACT` returns a block, and an edit gets `changes the frozen ## CONTRACT block and adds no AMENDED line`; under `` ## `CONTRACT` `` it returns `None` and the same edit gets verdict `None`. The heading must match `HEADING` in full (`contract_freeze.py:23`, `:56`) | 2026-09-13 |
 | 38 | The style guide's fix for an identifier in a heading is a code span | mechanism | `docs/style-guide.md:286-290`, "Wrap the identifier in a code span. Vale ignores the `code` scope by default" | 2026-09-13 |
+| 39 | `cline` 3.0.61 refuses an explicit `--timeout 0` | measured | The step 0.5 dispatch with `--timeout 0` printed `error: invalid timeout "0" (expected integer >= 1)` and exited 1 three seconds after starting, and no new directory appeared under `~/.cline/data/sessions`; `cline --version` prints `3.0.61` | 2026-09-13 |
+| 40 | Leaving `--timeout` out gives no timeout | mechanism | `cline --help` reads `-t, --timeout <seconds>  Optional timeout in seconds (default: 0 for no timeout)` | 2026-09-13 |
 
 ## Plan
 
@@ -184,11 +190,13 @@ commit that added the CONTRACT block, and `<wt>` is
    $brief = @'
    You are the implementer for one task in this git worktree. Read tasks/work-convergence-2026-09-12.md and carry out its Plan steps 1, 2 and 3 exactly as written there, in order, and nothing else. Every file you commit comes out of that plan through docs/cf_extract.py; never type or edit code yourself. After every command, compare its output with the expected output the step gives. Expected output names the lines that must appear, and other lines are not a mismatch, such as a hook line reading All checks passed or a git add warning that LF will be replaced by CRLF. On any mismatch, stop, write what you ran and what came back into the report, and end the task. Write the report to docs/contract-freeze-leg-report.md as you go: after each numbered check, append the command, its full output and PASS or MISMATCH. Do not wait until the end to write it. Stay inside this worktree. The main working tree at C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal, every other worktree, and every other session report are off limits: do not read or write them. Never run git add -A, git stash, git push, git commit --no-verify, git reset, git checkout of a branch, docker, npm, or any deploy script. Any command you run is killed at 30 seconds; a timeout is a mismatch to report, not a pass. Step 1 is a preflight: if the side effect file is missing or its content differs, or a command whose output cannot be empty returns empty, run it once more, and if it is still wrong, stop and report. When step 3 is done, append DONE and the output of git log --oneline -3 to the report.
    '@
-   cline -c "C:\Users\Tatenda Bwerinofa\Projects\booksmart-contract-freeze" -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true --timeout 0 $brief
+   cline -c "C:\Users\Tatenda Bwerinofa\Projects\booksmart-contract-freeze" -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true $brief
    ```
 
    The brief carries no double quote, dollar sign, backtick, apostrophe, parenthesis, or shell
-   operator, so no shell between here and the model can rewrite it.
+   operator, so no shell between here and the model can rewrite it. The command sets no
+   `--timeout`: `cline` 3.0.61 rejects `--timeout 0`, and leaving the flag out gives its default,
+   which is no timeout (Premises rows 39 and 40).
 6. Grep the newest `~/.cline/data/sessions/<id>/<id>.json` for `"model"`; it names
    `z-ai/glm-5.3-flash`.
 7. In the same turn, log the dispatch in the STATUS block: the report path
