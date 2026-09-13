@@ -10148,7 +10148,31 @@ Related: [[feedback-answers-before-work]], [[no-fable-at-implementation]].
   restarts only when the operator says so in a later message. Peer messages, resume notices and
   usage-limit resets are not that message. A turn with no operator instruction gets a short reply
   and no tool call that advances the task.
+  ⚠️ **Read too wide. The operator corrected it the same day (next entry): a status request doesn't
+  stop work that is in progress. It only doesn't start work that isn't.**
 - 🔑 **The tell.** Writing "Resuming" or "continuing" in a turn the operator didn't start.
 
 Related: [[feedback-answers-before-work]], [[two-sessions-one-working-tree]].
+
+## 2026-09-13, a status request doesn't stop work in progress: the rule above was read too wide
+
+- **What happened.** In session 3411b5a9 the operator had gone with my recommendations for the
+  break-accept fade (D565, D566) and said "continue", and I was writing its plan. After a compaction
+  the operator asked "status, give a table". I read the entry above as saying any status request
+  ends the work, so I stopped the plan, answered in bullets, and said the plan would wait for a new
+  "continue". The operator, at 09:36Z: "you did not give a table and you misunderstood the status
+  rule. its not a request to resume work if there was no work in progress, but if there was work in
+  progress it can continue".
+- **The rule, as the operator stated it.** A status request is not an instruction either way. Work
+  that was in progress when it arrived continues after the status reply. Work that wasn't in
+  progress stays stopped, and the status request is no reason to start it. The two entries above
+  still hold on their own facts: c4 launched a review nobody had ordered, and 2d38f8b0 went back to
+  work that had stopped at a usage-limit pause. What was wrong is the sentence "A status request
+  ends the stretch of work".
+- **A status reply is a table.** The operator asked for one and got bullets.
+- 🔑 **The tell.** Stopping mid-task to wait for an instruction the operator had already given.
+  Before stopping, check whether the task was running when the status request came. If it was,
+  send the table and carry on.
+
+Related: [[feedback-answers-before-work]], [[feedback-prefer-tables-for-reports]].
 

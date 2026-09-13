@@ -6212,3 +6212,25 @@ touch the ruling that reviewers run at max.
 
 **Destination:** `tasks/deploy-2026-09-12-live-gap.md`, STATUS block; the deployed state of the
 heatmap quantum in `tasks/heatmap-price-per-row-2026-09-10.md`, STATUS.
+
+## 2026-09-13, a status request doesn't stop work in progress, and the reply is a table
+
+Operator, verbatim, to booksmart-terminal-9d (session 3411b5a9) on 2026-09-13, recorded at 09:36Z:
+
+```text
+you did not give a table and you misunderstood the status rule. its not a request to resume work if there was no work in progress, but if there was work in progress it can continue
+```
+
+What it answers: the operator had asked "status, give a table" while I was writing the break-accept
+fade plan (D565, D566). I read the 2026-09-13 lesson "A status request ends the stretch of work" as
+covering that, stopped the plan, and replied in bullets.
+
+What is ruled:
+
+- **A status request neither starts nor stops work.** Work in progress when it arrives continues
+  after the reply. Work not in progress isn't started by it. The entry above ("It launches no agent
+  and starts no work") stands.
+- **The status reply is a table.**
+
+**Destination:** `tasks/lessons.md`, 2026-09-13, the entry that corrects "a status request ends the
+stretch of work"; the memory `feedback-answers-before-work.md`.
