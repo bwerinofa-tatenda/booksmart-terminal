@@ -1,0 +1,181 @@
+# Weekly signal review, 2026-09-13
+
+The second run of the weekend review (D506), with `tasks/signal-review-2026-09-05.md` as the
+template. Score every signal the pipeline emitted in the window, diagnose each one on the four
+questions, group the failures by mechanism, and put improvement options in front of the operator.
+
+## STATUS
+
+**STATUS:** IN PROGRESS. Scoring is done and committed. The agent legs haven't been dispatched:
+they wait on review priority 2 landing, and any Fable leg is asked first.
+**LAST UPDATED:** 2026-09-13 14:05Z, committing the scores. At that time the review report still
+had no `^## Priority 2` and had last been written at 09:15:12Z.
+**DONE:**
+- Operator go-ahead registered in `tasks/operator-rulings.md` ("three pieces of work start while
+  the deploy waits"), `6054162c`.
+- Population measured (§2).
+- Scoring run (§3): `docs/signal-review/2026-09-13/scores.md` and `capture.md`, committed with
+  this file. Both scripts exited 0; the signal run took 1 s, the capture run 2 s. The JSON twins are gitignored
+  (`.gitignore:496`) and can be regenerated with the same commands.
+- Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
+  closures, not tape holes. It changes no constructed verdict this week and one EP race.
+**NEXT:** wait for review priority 2 (`^## Priority 2` in
+`tasks/mech-calendar-step10-11-review-2026-09-13.md`), then dispatch the dossier, reference and
+prior-findings legs per §6, reading the commit that carries this file. Before the diagnosis legs
+run, and after the redeploy's `DEPLOY FREEZE OFF`, land the two script fixes in DECIDED.
+**DECIDED:**
+- **Boundary: `generated_at > 2026-09-07T06:28:59Z`, the creation time of the image live for the
+  whole population.** This is an assumption. The rule in D506 names the last deploy that shipped
+  signal or brief changes, which is the `2026-09-12T19:14:21Z` image, and no signal has been
+  generated since then (§2), so the rule read literally leaves nothing to review. Every one of the
+  49 signals came from one image, so the week is one code version. It can be corrected in one line.
+- Both populations are reviewed as in 09-05: the 34 constructed signals get the four questions,
+  and the 15 `EP` emissions get a tape-scored direction and a line per row.
+- Outcome is measured on the tape. The live record is a cross-check, and where the two disagree
+  that is a finding.
+- **Two defects in the scoring scripts are fixed after the redeploy, not now.** Both live in paths
+  the image ships (`src/booksmart/research/`, `scripts/`), and the redeploy's suite coverage holds
+  only while those paths stay unchanged since `46a975ec`
+  (`tasks/deploy-2026-09-12-live-gap.md`, NEXT (2)). Neither changes a number the diagnosis reads
+  this week (§7.1, §7.2). Owner: this session. Trigger: `DEPLOY FREEZE OFF`, or the operator
+  holding the deploy to Monday. Each fix goes red first and gets a `Dnnn` row. The implementation
+  goes to Cline GLM per `AGENTS.md`.
+  1. `_window_complete` counts wall-clock minutes, so it treats a scheduled closure as missing tape
+     (§7.1).
+  2. Both scripts hardcode `2026-09-05` in the page title (§7.2).
+- Model routing is the 09-05 routing, less what was retired on 2026-09-12. Scoring is
+  script-only this week because the modules exist. Dossiers, reference and assembly go to Sonnet,
+  prior findings to Haiku, synthesis to Opus. A Fable leg is asked for first
+  (`tasks/operator-rulings.md`, 2026-09-13).
+**OPEN:**
+- Edits to the `config/` and `skills/` mounts inside the window haven't been measured. They change
+  behaviour without an image change, so "one code version" covers the image only. This belongs to
+  the dossier leg.
+- `scripts/tape_coverage.py` reads 162% coverage on 2026-09-07 (389 bars against an expected 240
+  per product). That was Labor Day, so the schedule under-counts the holiday session. No signal
+  falls on that day and it is outside this review. It is recorded here so a later reader of the
+  table doesn't take it for a tape fault.
+
+## 1. The ask
+
+The standing weekend review, D506. It is the operator's ask of 2026-09-05, recorded verbatim in
+substance in `tasks/signal-review-2026-09-05.md` §1: the four questions per signal, deep diagnosis
+first, then improvements (simplifications count), token-efficient routing. The second ask applies
+too: how much of the move each signal captured beyond its last target, and whether better targets
+were available when the signal was generated.
+
+## 2. Population, measured 2026-09-13
+
+All queries go through `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql`.
+
+| fact | value |
+| --- | --- |
+| Boundary | `generated_at > '2026-09-07T06:28:59Z'` |
+| Rows after the `2026-09-12T19:14:21Z` image | **0** |
+| `booksmart_data.signals` rows | **49**: ES 23, NQ 20, GC 6 |
+| Constructed signals | **34**: ES 11, NQ 20, GC 3. First `09-08 05:10Z` (NQ), last `09-11 06:10Z` (NQ) |
+| `EP` emissions (`payload.episode_emission = true`) | **15**: ES 12, GC 3, NQ 0 |
+| Tier of the 34 (`confidence`) | LOW 28, MEDIUM 6 |
+| Live status of the 34 (`payload.status`) | INVALIDATED 31, CLOSED 3 |
+| `signal_events` in window (`ts`) | STOP_HIT 31 on 31 signals; TARGET_HIT index 0: 10, index 1: 4, index 2: 3 |
+| `signal_attempts` in window | NO_SIGNAL 1,335, SKIPPED 45, EMITTED 40 |
+| The 40 EMITTED against 34 | 34 with `suppressed_duplicate` false and 6 with it true; zero orphans on `(signal_id, instrument)` |
+| Last attempt | `2026-09-11 20:50:00Z`, the Friday close |
+| Tape coverage, 09-08 to 09-11 | 99.9% to 100.1% per product per day (`scripts/tape_coverage.py --since 2026-09-07 --until 2026-09-12`) |
+
+Shapes visible before diagnosis, to be tested rather than assumed:
+
+- **NQ overnight LONG clusters, all stopped.** 513 to 517 on 09-10, 00:10 to 01:00Z; then
+  526 to 528 on 09-10, 23:10 to 23:50Z. 529, the next signal at 09-11 00:00Z, reached T3
+  and then ran 134 R on the day.
+- **Stops of a few ticks.** R is 0.30 on 506 (GC), 1.25 on 503 (ES) and 1.50 on 493 (NQ), so every
+  figure in R on those rows is inflated. 506 reads 322 R of adverse excursion at 24 hours.
+- **The live record disagrees on three rows** (`agree = no`): 503, 506, and 507.
+
+## 3. Method
+
+Same as `tasks/signal-review-2026-09-05.md` §3. The modules and scripts built there do the work. Commands,
+run from the repo root in PowerShell with `$env:PYTHONPATH='src'` and
+`$env:PYTHONIOENCODING='utf-8'`:
+
+```powershell
+cmd /c "python scripts\score_week_signals.py --since 2026-09-07T06:28:59Z --json docs\signal-review\2026-09-13\scores.json > docs\signal-review\2026-09-13\scores.md"
+python scripts\score_week_capture.py --since 2026-09-07T06:28:59Z --json docs\signal-review\2026-09-13\capture.json --out docs\signal-review\2026-09-13\capture.md
+```
+
+Headline figures, off the generated pages:
+
+| measure | value |
+| --- | --- |
+| T1 verdicts, 34 constructed | HIT_BEFORE_STOP 12 and STOP_FIRST 22; no row AMBIGUOUS or UNSCORABLE |
+| T1 first / T3 first / stop first | 35% / 18% / 65% |
+| By product, T1 first | ES 45% (11), GC 67% (3), NQ 25% (20) |
+| By side, T1 first | LONG 28% (25), SHORT 56% (9) |
+| By tier, T1 first | LOW 25% (28), MEDIUM 83% (6) |
+| Reached mechanical T3 before the stop | 6 |
+| Beyond the last target, before the stop | 27 rows measured, sum 72.78 R, median 1.41 R |
+| Beyond the last target, whole day | sum 654.87 R, median 4.07 R; NQ carries 544.77 |
+| Mechanical ladder | 17.01 R over 34, 0.50 R per signal |
+| Mechanical plus a key-level fourth rung | 27.54 R, 0.81 R per signal |
+| Candidates past T3 that the tape reached before the stop | 2 rows (501, 529); 1 of them a named key level (529 `put_wall`) |
+| Rows with no bar before the stop | 7: 490, 492, 493, 495, 496, 500, 528 |
+
+## 4. Completion criteria
+
+- **C1.** Every one of the 49 rows has a tape verdict or an explicit UNSCORABLE reason, in
+  `docs/signal-review/2026-09-13/scores.md`, reproducible by the §3 command. **Met** at this
+  file's commit. EP 512's 60-minute race is UNSCORABLE because of §7.1.
+- **C2.** Every one of the 34 constructed signals has a dossier and a written answer to the four
+  questions.
+- **C3.** The 15 `EP` emissions have a cohort score and a line per row.
+- **C4.** A synthesis with failure classes and counts, each marked new or prior against the 09-05
+  classes A to K.
+- **C5.** An options section with tradeoffs, and no pipeline code change applied.
+- **C6.** Every constructed signal has a beyond-last-target figure and the levels available at
+  generation, in `docs/signal-review/2026-09-13/capture.md`. **Met** at this file's commit.
+- **Gates** for the two script fixes: red first, `PYTHONPATH=src python -m pytest tests/research
+  tests/scripts -q`, `python -m ruff check --no-cache src scripts tests`, and a mutation pass at the
+  seam (the verdict, not the named line).
+
+## 5. Where the record goes
+
+Reports under `docs/signal-review/2026-09-13/`, tracked by `.gitignore:485`; JSON and dossiers stay
+untracked. Market facts go to `docs/market-dynamics-ledger.md`. A `Dnnn` row for each script fix.
+Rulings go to `tasks/operator-rulings.md` in the turn they're given.
+
+## 6. Dispatch log
+
+Nothing dispatched yet. Each leg gets its report path, the commit it reads, its scope, and the one
+`ls` command that shows whether it left anything behind, logged in the turn it goes out.
+
+## 7. Probes
+
+### 7.1 `complete = no` on every constructed row
+
+The symptom: the `complete` column in `scores.md` §1 reads `no` on 34 of 34 rows. It read `no` on
+45 of 45 in `docs/signal-review/2026-09-05/scores.md` too, and that review didn't flag it.
+
+| claim | label | evidence | date |
+| --- | --- | --- | --- |
+| `complete` is `no` on 34 of 34 rows this week and 45 of 45 in the 09-05 run | measured | column 16 of each `\| id \| prod \| side \|` row parsed in PowerShell from both `scores.md` files | 2026-09-13 |
+| The tape is complete across the window | measured | `tape_coverage.py --since 2026-09-07 --until 2026-09-12`: 99.9% to 100.1% per product per trading day | 2026-09-13 |
+| Scheduled closures leave no bars | measured | 09-09, 20:14 to 20:31Z: ES and NQ 3 bars each; 21:00 to 22:00Z: ES and NQ 0, GC 1 | 2026-09-13 |
+| ES and NQ halt 16:15 to 16:30 ET daily, and all three products break 17:00 to 18:00 ET | mechanism | `products/es.py:76-77`, `products/nq.py:74-75`, `products/gc.py:59` | 2026-09-13 |
+| `_window_complete` requires consecutive bars and a count equal to the wall-clock minutes in `(at, at + horizon]` | mechanism | `src/booksmart/research/episode_outcomes.py:178-184` | 2026-09-13 |
+| So every 1,440-minute window crosses a closure and reads incomplete | mechanism | follows from the two rows above; a 24-hour window always contains the 17:00 ET break | 2026-09-13 |
+| A touch stands whatever `window_complete` says; only an untouched race becomes UNSCORABLE | mechanism | `signal_outcomes.py:122-133`, `episode_outcomes.py:231-243` | 2026-09-13 |
+| No constructed verdict changes this week | measured | `scores.md` §2: 34 decided of 34 | 2026-09-13 |
+| One EP race changes: 512 at 60 minutes | measured | `scores.md` §3: generated 20:01Z, window to 21:01Z crosses the 21:00Z break, `race 60` UNSCORABLE | 2026-09-13 |
+
+The fix is schedule-aware counting: expected bars equal the minutes the product's
+`MarketHoursSpec` says are open in the interval, the same denominator `tape_coverage.py` reads.
+A real hole inside open hours still fails the check. The episode follow-through scorer shares
+`_window_complete`, and its control drops incomplete windows symmetrically
+(`tasks/episodes-followthrough-2026-09-12.md` premises), so the fix widens both sides equally
+there. The red test and the control arm are part of the fix plan.
+
+### 7.2 Page titles read 2026-09-05
+
+`scripts/score_week_signals.py:785` and `scripts/score_week_capture.py:611` hardcode the date in
+the H1. Both pages this week are titled "2026-09-05" while their second line names the true
+`--since`. Cosmetic, and it misdates a record. The fix derives the title from the run.
