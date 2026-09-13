@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
 STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON A CLEAN REVIEW PRIORITY 2 AND THE FREEZE HANDSHAKE.
-LAST UPDATED: 2026-09-13 14:06Z (`[DateTime]::UtcNow`). The operator answered the gate question
+LAST UPDATED: 2026-09-13 14:44Z (`[DateTime]::UtcNow`), cc's second leg below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -16,10 +16,22 @@ adjudicated verdict. Liveness: `Select-String -Path <report> -Pattern 'Priority 
 ⛔ **cc claimed the host again** at about 14:08Z (a mutation pass of about 2 minutes, then a Cline leg
 and one full suite for the contract freeze fixes): no docker builds and no full suites until cc's
 explicit release. Those fixes may commit into `scripts/`, which re-opens the suite-coverage diff.
+⛔ **cc's second Cline leg started at about 14:41Z**, in worktree `booksmart-contract-freeze-fix`
+(the D564 round 1 gate fixes). cc's message: the host claim stands, so no docker builds and no full
+suites until `tasks/work-convergence-2026-09-12.md` logs the leg as landed. That log is the commit
+`tasks(freeze): log the landed round 1 fixes` (its plan, `:680`), checked with
+`git log --oneline -20 --grep "landed round 1 fixes"`. The leg's red and green commits change
+`scripts/contract_freeze.py` and `tests/scripts/test_contract_freeze.py` (`:634-646`), both inside the
+coverage pathspec, so once they land, `46a975ec`'s 8107-pass run no longer covers the deploy HEAD
+and ruff `--no-cache` plus the full suite re-run on that HEAD before the build (NEXT (3)).
+Background watch `bncnhhz7q` (PowerShell, from 14:41Z, 55 min cap) polls the report once a minute
+for `Priority 2 verdict` and exits on the first match or at the cap; its output file is under this
+session's scratchpad `tasks\bncnhhz7q.output`.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
-NEXT: (1) Wait for run 3 of the review to write priority 2. Run 3 is `opus-reviewer` at max, sent
+NEXT: (1) Wait for **run 4** of the review to write priority 2 (STATUS above; run 3 is dead and
+what follows is its record). Run 3 was `opus-reviewer` at max, sent
 fresh at 09:03Z by the session that took over from c4 (its name is not known here), subject
 `50253eaa..0de67d95`, brief `tasks/mech-calendar-step10-11-review-brief-2026-09-13.md`, report
 `tasks/mech-calendar-step10-11-review-2026-09-13.md`. Liveness: `Select-String -Path <report>
