@@ -1,9 +1,11 @@
 # Why work here does not converge
 
 OWNER: booksmart-terminal-d4 (session 01)
-**STATUS:** RULED 2026-09-12 (D564), IN PROGRESS. The contract below is frozen. The gate is
-on main, verified, and refused a live edit to this block in step 5. Round 1 of the phase review is
-complete and its fixes are landed and verified. Round 2, the last, is next.
+**STATUS:** DONE. RULED 2026-09-12 (D564). Every check that decides done passed, the phase
+review closed after round 2 with a Pass and no blocker, and its three findings are rows.
+Deliverables: 1 `46a975ec`, fixed by `850f3cd6`; 2 `30340d22`, extended by `e937ff01`; 3
+`3b109d0c` and `1c33aec4`, reworded by `344e25b0` and `37d60bee`; 4 `199409f2`, reworded by
+`344e25b0`; 5 `5e846507`; 6 `cecad2c0` (round 1) and `0d75ee9a` (round 2).
 **LAST UPDATED:** 2026-09-13
 **DONE:**
 - `dd863c57` the diagnosis, kept whole in the Diagnosis section at the foot of this file.
@@ -62,19 +64,17 @@ complete and its fixes are landed and verified. Round 2, the last, is next.
   `2026-09-13T15:01Z`, stopped on a usage limit at about `15:11Z` with `STATUS: in progress`, R1
   and R2 written, both non-blocking, and S4 refuted. Its commit waited out 7b's deploy freeze,
   which lifted at `19:22:15Z`.
-**NEXT:** Step F item 3 of `## Round 1 fixes`, when the reviewer returns. **An agent IS running:**
-a second round 2 `opus-phase-reviewer`, still the last round, dispatched in the background from
-this session at about `2026-09-13T19:24Z` to finish the first one's report.
-- Report: `docs/contract-freeze-round-2-review.md`, resumed from `f28aaa7a` and closing
-  `STATUS: complete`. Commit it first, then fix any blocker and turn the rest into inventory rows.
-- Reads: `e937ff01`, `850f3cd6`, `37d60bee` and `344e25b0`, against the CONTRACT block and
-  `## Round 1 fixes`. Scope: the first reviewer's OUTSTANDING line (a fence-rule census, R2 shape
-  prevalence, `vale_changed.py` on F5 and F6, a cherry-pick, rebase and revert probe of the F5
-  sentence), then the verdict. R1, R2 and its CHECKED line stand.
-- Its worktree and scratch: `<sp>\cfr2-wt` reused or `<sp>\cfr2b-wt`, and `<sp>\cfr2*`, all
-  removed before it closes.
-- Did it leave anything: `Get-ChildItem docs\contract-freeze-round-2-review.md; git diff --stat f28aaa7a -- docs/contract-freeze-round-2-review.md; Get-ChildItem <sp> -Filter "cfr2*"`.
-- If it dies: commit whatever report exists, then dispatch a fresh reviewer that resumes from it.
+- `0d75ee9a` the round 2 report, complete: Pass, 0 blockers, R1 to R3 non-blocking. The second
+  round 2 reviewer finished it from `f28aaa7a`, deleted its 15 probe branches, removed `cfr2-wt`,
+  and left no `<sp>\cfr2*` path.
+- `9485af05` DE-67 for R1, DE-68 for R2 and DE-69 for R3, each with the report's trigger.
+- Step 8 at `9485af05`. The Step F checker printed `True` for each of the four files, on a `fix`
+  line for `AGENTS.md` and both planners and a `text` line for `fable-plan-reviewer`, plus
+  `fix docs/style-guide.md True`. The Vale control printed `0`, against 3 alerts in all. The
+  suite, ruff and mutant checks are the Step E run above; no commit after `850f3cd6` touches the
+  gate, the hook or the test file. `cf-verify-fix` and `<fx>` are removed, `contract-freeze-fix`
+  is deleted, and no `<sp>\cf-*` path is left.
+**NEXT:** none. The push and the report to the operator follow this commit.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
@@ -117,7 +117,15 @@ this session at about `2026-09-13T19:24Z` to finish the first one's report.
   check prints `True` on one line per file.
 - The fix leg may start while nothing else runs, and round 2 reads the red and green shas plus
   `37d60bee` and `344e25b0`, with its report at `docs/contract-freeze-round-2-review.md`.
-**OPEN:** none.
+- Round 2 found no blocker, so nothing more lands in this task. R1 and R2 are code and wait on
+  their triggers; R3 is wording, so it goes to the operator.
+**OPEN:**
+- The F5 wording, for the operator (DE-69). The `AGENTS.md` bullet and both planners name a
+  deleted or re-created plan and an automatic merge as the routes the freeze doesn't refuse.
+  `git cherry-pick`, `git rebase` and `git revert` also land an edit to a frozen block with no
+  hook run. Whether the text names them, and whether a plan's close runs
+  `--range <dating-sha>..HEAD` (DE-66 option b, the only candidate that sees every route), is the
+  operator's call.
 
 ## CONTRACT
 
