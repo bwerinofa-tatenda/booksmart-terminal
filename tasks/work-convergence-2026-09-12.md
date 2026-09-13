@@ -2,7 +2,8 @@
 
 OWNER: booksmart-terminal-d4 (session 01)
 **STATUS:** RULED 2026-09-12 (D564), IN PROGRESS. The contract below is frozen. The gate is
-on main, verified, and refused a live edit to this block in step 5.
+on main, verified, and refused a live edit to this block in step 5. Round 1 of the phase review is
+complete and its fixes are planned in `## Round 1 fixes`.
 **LAST UPDATED:** 2026-09-13
 **DONE:**
 - `dd863c57` the diagnosis, kept whole in the Diagnosis section at the foot of this file.
@@ -27,21 +28,20 @@ on main, verified, and refused a live edit to this block in step 5.
 - `1adc6696` the partial round 1 report. The first reviewer, dispatched at `2026-09-13T10:14:30Z`,
   stopped on a rate limit after its last write at `10:26:40Z`, with `STATUS: in progress` and F1 to
   F5 verified: F1 to F4 are test and gate fixes for the GLM brief, F5 is doctrine wording.
-**NEXT:** Plan step 7, item 3, when the reviewer returns. **An agent IS running:** a fresh
-`opus-phase-reviewer`, dispatched in the background at `2026-09-13T14:02:30Z` to finish round 1 from
-the report's status block, not to restart it.
-- Report: `docs/contract-freeze-phase-review.md`, closing `STATUS: complete`. Commit it on return.
-- It reads `1f569b2f`; the block there is lines 61 to 112. Scope: only the report's OUTSTANDING line,
-  which is the Vale probes, size and resilience notes on the test file, file-scoped pytest and ruff in
-  the main tree, and the verdict with the cull. F1 to F5 are not redone.
-- It keeps a `SCRATCH:` line naming every `<sp>\cfr1-*` and `<sp>\cfr1b-*` path, and removes them
-  all, including the first reviewer's `cfr1-wt` worktree, before it closes.
-- If it dies too: dispatch another fresh `opus-phase-reviewer` with the same brief. It reads the report,
-  continues from `OUTSTANDING`, and cleans what `SCRATCH:` names.
-- Did it leave anything: `git diff --stat -- docs\contract-freeze-phase-review.md` and
-  `Get-ChildItem <sp> -Filter "cfr1*"`.
-- Then step 7 item 4: F1 to F4 plus any new code finding go to one batched GLM brief in a fresh
-  leg worktree; F5 is mine and comes back to the operator in the close.
+- `cecad2c0` the round 1 report, complete: fix-first, no blocker, F1 to F8. The second reviewer,
+  dispatched at `2026-09-13T14:02:30Z`, finished it, removed its `cfr1-wt` worktree, and left no
+  `<sp>\cfr1*` path.
+- `cef5bf6e` DE-64 for F7 and DE-65 for F6's `STATUS` note; `856db637` DE-66 for F8.
+- `37d60bee` F6: `(?-i)CONTRACT` in `accept.txt` and one style guide sentence saying why.
+- `344e25b0` F5: the `AGENTS.md` bullet and both planners now say the gate does not score a deleted
+  or re-created plan or an automatic merge. So three of step 6's four texts no longer match
+  `96e2e595`, by design; the `fix=` blocks in `## Round 1 fixes` carry them.
+- The commit adding `## Round 1 fixes` is `<fix-commit>`. Its drafts were rehearsed in
+  `<sp>\cf-fix1` (rows 41 to 47), and its fences and checker were measured over the finished
+  section (rows 48 and 55).
+**NEXT:** Step A of `## Round 1 fixes`. No agent is running. `<fix-commit>` is the sha
+`git log --format=%h -S"## Round 1 fixes" -- tasks/work-convergence-2026-09-12.md` prints. Step A
+dispatches the GLM leg in the background and logs it here in the same turn; then steps E and F.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
@@ -72,6 +72,18 @@ the report's status block, not to restart it.
 - `CONTRACT` goes in the vocabulary rather than in backticks. The style guide's fix for an
   identifier in a heading is a code span, and a backticked heading is not a block to the gate, so
   following the guide would switch the freeze off with no error (Premises rows 36 to 38).
+- Round 1 triage is the table in `## Round 1 fixes`. F1 to F4 go to one batched GLM leg. F5 and
+  F6 were fixed by this session and their wording is quoted to the operator in the close. F7, F8
+  and F6's `STATUS` note are rows, because the contract's checks name none of them.
+- The reviewer's two open questions. F7's backtick case stays in DE-64: DECIDED above already
+  answered backticks by prevention, and no check names detection. No gate beyond round 2, because
+  deliverable 6 names one review pass of at most two rounds and no finding is a blocker.
+- The round 1 fences sit above `## Embedded files`, so the extractor's first match takes them and
+  the originals stay as the record of what landed first.
+- Round 1 wording goes in `fix=` blocks rather than replacing the `text=` blocks, so the close
+  check prints `True` on one line per file.
+- The fix leg may start while nothing else runs, and round 2 reads the red and green shas plus
+  `37d60bee` and `344e25b0`, with its report at `docs/contract-freeze-round-2-review.md`.
 **OPEN:** none.
 
 ## CONTRACT
@@ -471,6 +483,866 @@ The four texts, exact:
 3. Set STATUS to `DONE` with each deliverable's sha, and commit it.
 4. Read memory `feedback-commit-and-push-each-task` and push if it says to.
 5. Report to the operator, quoting the step 6 wording, because it is doctrine a human reads.
+
+## Round 1 fixes
+
+Written 2026-09-13 under step 7 item 4, from `docs/contract-freeze-phase-review.md` as committed
+in `cecad2c0`: round 1 of 2, fix-first, no blocker. All of it sits below the CONTRACT block, so none of it changes what done
+means. `<fix-commit>` is the commit that adds this section, `<fx>` is
+`C:\Users\Tatenda Bwerinofa\Projects\booksmart-contract-freeze-fix`, and `<sp>` is this
+session's scratchpad directory.
+
+The three fences in this section sit above `## Embedded files`, and `docs/cf_extract.py` copies
+out the first fence that names its target, so from `<fix-commit>` on it extracts these copies of
+the test file, the gate, and the harness. The originals further down stay as the record of what
+landed first. The extractor and the hook are not re-embedded and extract as before.
+
+### Triage
+
+| Finding | Where it goes | What lands |
+|---|---|---|
+| F1 [major]: a same-length, date, swap or repeated-word edit is unpinned | the GLM leg, red commit | four refusing arms, which kill M18 and M19 |
+| F2 [minor]: tilde fences, nested fences, `# ` headings and the full heading match are unpinned | the GLM leg, red commit | the fence arms run over five fences, plus a level-one heading arm and a `## CONTRACT notes` arm |
+| F3 [minor]: an edited AMENDED line licenses any change | the GLM leg: red arms, then the gate | an AMENDED line is appended, never edited, so every earlier one must survive the commit |
+| F4 [minor]: a four-backtick fence is closed by three backticks | the GLM leg: red arms, then the gate | a fence closes only on a bare run of its own character at least as long as the one that opened it, the CommonMark rule |
+| F5 [minor]: "refuses anything else" overstates | this session, `344e25b0` | the `fix=` texts at the end of this section, quoted to the operator in the close |
+| F6 [minor]: the bare `CONTRACT` entry flags sentence-case headings | this session, `37d60bee` | `(?-i)CONTRACT` in `accept.txt`, and the style guide sentence in the `fix=` text, quoted to the operator in the close |
+| F6's note: `STATUS` has the same width | DE-65, `cef5bf6e` | a row with a trigger, because nothing in the contract names `STATUS` |
+| F7 [minor]: a heading form the gate does not see carries a dated FROZEN line silently | DE-64, `cef5bf6e` | a row with a trigger, because the review placed it outside the contract |
+| F8 [minor]: a merge that git commits on its own is not scored | DE-66, `856db637` | a row with a trigger, because no deliverable names merges and the anti-goal bounds the hook edit to `pre-commit` |
+
+### Round 1 premises
+
+Rows continue the numbering of the Premises table. `<sp>\cf-fix1` is a detached worktree
+rehearsing the leg: `780af280` is its base, `dba43c69` the red commit and `72d01c27` the green one.
+
+| # | Claim | Label | Evidence | Date |
+|---|---|---|---|---|
+| 41 | The red arms fail against the landed gate, four of them, and for F3 and F4 | measured | `python -m pytest tests/scripts/test_contract_freeze.py -q` in `<sp>\cf-fix1` with the new test file and the gate as landed: `4 failed, 42 passed in 3.57s`, the four FAILED lines step C item 2 names | 2026-09-13 |
+| 42 | The fixed gate passes every arm | measured | the same command at `72d01c27`: `46 passed` | 2026-09-13 |
+| 43 | The preflight suite still passes, and ruff is clean on both files | measured | at `72d01c27`: `78 passed` for the step 1e command; `python -m ruff check --no-cache` on the two files printed `All checks passed!`, and `python -m ruff format --check` printed `2 files already formatted` | 2026-09-13 |
+| 44 | All 27 mutants are killed and the restore passes | measured | the harness in this section, blob `beb2ae3c`, as `python <sp>\cf-fix1\cf-mutants.py <sp>\cf-fix1` at `72d01c27`: `BASELINE exit=0 46 passed in 3.62s`, M1 to M27 each `KILLED`, no `SURVIVED`, `RESTORED exit=0 46 passed in 3.71s`, in 166,017 ms, and `git status --porcelain` then showed only the untracked harness (`<sp>\cf-fix1-mutants.txt`) | 2026-09-13 |
+| 45 | The red commit, the green commit and the whole change have these sizes | measured | `git diff --shortstat` over `780af280 dba43c69`: `1 file changed, 54 insertions(+), 4 deletions(-)`; over `dba43c69 72d01c27`: `1 file changed, 13 insertions(+), 10 deletions(-)`; over `780af280 72d01c27`: `2 files changed, 67 insertions(+), 14 deletions(-)` | 2026-09-13 |
+| 46 | Nothing on main since that base touches the files the leg changes or runs | measured | `git rev-list --count 780af280..HEAD -- scripts/contract_freeze.py tests/scripts/test_contract_freeze.py scripts/hooks/pre-commit tests/scripts/test_test_hygiene.py tests/scripts/test_check_encoding.py` printed `0` at `344e25b0`, and `git ls-tree HEAD` still shows the ids deliverables 1 and 2 name. Re-measured before landing | 2026-09-13 |
+| 47 | Both commit messages pass the `commit-msg` gate | measured | `python scripts/hooks/commit_msg_check.py` exited 0 on `<sp>\cf-msg-red.txt` and `<sp>\cf-msg-green.txt`, which hold the step C and step D messages as their `-m` paragraphs write them | 2026-09-13 |
+| 48 | Each fence in this section extracts with its blob id from an LF and a CRLF copy of this plan | measured | `python <sp>\cf-extract-check2.py` wrote this plan as an LF copy and a CRLF copy, sliced the extractor out of each the way step 0 item 3 does, and ran `python docs/cf_extract.py` over five targets. In both copies each printed `0 CR` and hashed to its id: the test file `ba1b0cc5` at 13482 bytes, the gate `b4918bf0` at 6073, the harness `beb2ae3c` at 4199, the extractor `655022ab` at 579 and the hook `1d868a5e` at 4522. The landed gate and the round 1 gate both return no verdict for the plan at `344e25b0` against this one, and the block still ends at `## Premises` | 2026-09-13 |
+| 49 | The fix leg's report and preflight file stay out of git, and the round 2 report can be tracked | measured | `git check-ignore -v -n`: `.gitignore:93:docs/*` for `docs/contract-freeze-fix-report.md` and `docs/cf-preflight-7k3p.txt`; `.gitignore:225:!docs/*-review.md` for `docs/contract-freeze-round-2-review.md` | 2026-09-13 |
+| 50 | The drafts' worktree runs the repo hooks | measured | `git -C <sp>\cf-fix1 config core.hooksPath` prints `scripts/hooks`, which resolves inside that worktree (row 15) | 2026-09-13 |
+| 51 | Under the bare `CONTRACT` entry, sentence-case headings using the word raise `Google.Headings`, and `(?-i)CONTRACT` clears them while keeping both controls | measured | `vale --output=line --config .vale.ini <sp>\cf-vale-probe.md` from the main tree, over five headings: with `CONTRACT`, `Contract roll handling`, `The front-month contract`, `The Frozen CONTRACT Block Is Here` and `A Heading That Is Wrongly Capitalized Everywhere` raised and `## CONTRACT` did not; with `(?-i)CONTRACT`, only the last two raised | 2026-09-13 |
+| 52 | With `(?-i)CONTRACT` the deliverable 3 check still prints `0`, over a run that linted the file | measured | the check command in the main tree printed `0`, and the same Vale run without the filter printed 1 line, so the count is not an empty run | 2026-09-13 |
+| 53 | A deleted or re-created plan file is not scored | mechanism | the gate lists rows with `"--diff-filter=MR"` (M6 pins it), so a `D` or `A` row never reaches `verdict`; DECIDED and anti-goal 2 say the same | 2026-09-13 |
+| 54 | A merge that git commits on its own runs no gate | mechanism | `githooks.html:587-592` in Git 2.43.0: an automatic merge commit invokes `pre-merge-commit`, not `pre-commit`, and `Get-ChildItem scripts/hooks` lists only `commit-msg`, `commit_msg_check.py` and `pre-commit` | 2026-09-13 |
+| 55 | Each of the four files carries its step 6 text or its round 1 text | measured | the step F item 4 command, reading the plan from the working copy instead of `HEAD:`, printed `text AGENTS.md False`, `text .claude/agents/opus-planner.md False`, `text .claude/agents/fable-planner.md False` and `text .claude/agents/fable-plan-reviewer.md True`, then `True` on the `fix` line for `AGENTS.md`, both planners and `docs/style-guide.md`. The three `False` lines are the F5 edit, which the `fix=` texts carry | 2026-09-13 |
+
+### Step A (this session): worktree, extractor, dispatch
+
+1. `git worktree add -b contract-freeze-fix "C:\Users\Tatenda Bwerinofa\Projects\booksmart-contract-freeze-fix" <fix-commit>`
+2. `git -C <fx> rev-parse HEAD` prints `<fix-commit>`, and `git -C <fx> status --porcelain --branch`
+   prints only `## contract-freeze-fix`.
+3. Bootstrap the extractor with the step 0 item 3 commands, with `$wt` set to `<fx>`. Expect `579`,
+   then `655022ab87d7971fc207def0fdac01209f8cba72`.
+4. Read the two memory counters, run `ListAgents`, and send each live peer one message saying a
+   second Cline leg is starting in `<fx>` and the host claim still stands. Do not wait for replies.
+5. Dispatch in the background, the brief below as `$brief`, with `'@` at column 0:
+
+   ```powershell
+   $brief = @'
+   You are the implementer for one task in this git worktree. Read tasks/work-convergence-2026-09-12.md and carry out Step B, Step C and Step D in its section headed Round 1 fixes, exactly as written there, in order, and nothing else. Every file you commit comes out of that plan through docs/cf_extract.py; never type or edit code yourself. After every command, compare its output with the expected output the step gives. Expected output names the lines that must appear, and other lines are not a mismatch, such as a hook line reading All checks passed or a git add warning that LF will be replaced by CRLF. On any mismatch, stop, write what you ran and what came back into the report, and end the task. Write the report to docs/contract-freeze-fix-report.md as you go: after each numbered check, append the command, its full output and PASS or MISMATCH. Do not wait until the end to write it. Stay inside this worktree. The main working tree at C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal, every other worktree, and every other session report are off limits: do not read or write them. Never run git add -A, git stash, git push, git commit --no-verify, git reset, git checkout of a branch, docker, npm, or any deploy script. Any command you run is killed at 30 seconds; a timeout is a mismatch to report, not a pass. Step B is a preflight: if the side effect file is missing or its content differs, or a command whose output cannot be empty returns empty, run it once more, and if it is still wrong, stop and report. When Step D is done, append DONE and the output of git log --oneline -3 to the report.
+   '@
+   cline -c "C:\Users\Tatenda Bwerinofa\Projects\booksmart-contract-freeze-fix" -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true $brief
+   ```
+
+6. Grep the newest `~/.cline/data/sessions/<id>/<id>.json` for `"model"`; it names
+   `z-ai/glm-5.3-flash`.
+7. In the same turn, log the dispatch in the STATUS block: the report path
+   `<fx>\docs\contract-freeze-fix-report.md`, the base `<fix-commit>`, the scope (steps B to D),
+   the check `Get-ChildItem "<fx>\docs\contract-freeze-fix-report.md"; git -C "<fx>" log --oneline -3`,
+   and the background capture path. Commit it with
+   `git commit --only -m "tasks(freeze): log the fix leg dispatch" -- tasks/work-convergence-2026-09-12.md`.
+8. Poll as step 0 item 8 does.
+
+### Step B (leg): preflight and baseline
+
+After each check, append its command, its full output, and PASS or MISMATCH to
+`docs/contract-freeze-fix-report.md` before running the next.
+
+- **Ba.** `git rev-parse HEAD` prints a 40-character hexadecimal id.
+- **Bb.** `git config --file docs/cf-preflight-7k3p.txt probe.token fix-7k3p-contract`, then
+  `git config --file docs/cf-preflight-7k3p.txt --get probe.token` prints `fix-7k3p-contract`.
+  Then open `docs/cf-preflight-7k3p.txt` with your file-reading tool: it contains
+  `token = fix-7k3p-contract`. If either answer is empty or different, run both commands once
+  more, and stop if it is still wrong.
+- **Bc.** `git status --porcelain --branch` prints exactly one line, `## contract-freeze-fix`.
+- **Bd.** `python docs/cf_extract.py docs/cf_extract.py` prints `docs/cf_extract.py 579 bytes 0 CR`,
+  and `git hash-object docs/cf_extract.py` prints `655022ab87d7971fc207def0fdac01209f8cba72`.
+- **Be.** `python -m pytest tests/scripts/test_test_hygiene.py tests/scripts/test_check_encoding.py -q`
+  ends with a line starting `78 passed`.
+- **Bf.** `python -m pytest tests/scripts/test_contract_freeze.py -q` ends with a line starting
+  `28 passed`.
+
+### Step C (leg): the red commit
+
+- **Ca.** `python docs/cf_extract.py tests/scripts/test_contract_freeze.py` prints
+  `tests/scripts/test_contract_freeze.py 13482 bytes 0 CR`, and
+  `git hash-object tests/scripts/test_contract_freeze.py` prints
+  `ba1b0cc5f9c9b75009bb2373c0704e9bd68004fe`.
+- **Cb.** `python -m pytest tests/scripts/test_contract_freeze.py -q` exits nonzero, its last line
+  starts `4 failed, 42 passed`, and it prints four lines starting with these four texts. That
+  failure is the expected result.
+  - `FAILED tests/scripts/test_contract_freeze.py::TestTheAmendmentHatch::test_editing_an_old_amended_line_licenses_nothing[full-stop]`
+  - `FAILED tests/scripts/test_contract_freeze.py::TestTheAmendmentHatch::test_editing_an_old_amended_line_licenses_nothing[unbolded]`
+  - `FAILED tests/scripts/test_contract_freeze.py::TestWhereTheBlockEnds::test_a_comment_in_a_fenced_command_does_not_end_the_block[long-holding-short]`
+  - `FAILED tests/scripts/test_contract_freeze.py::TestWhereTheBlockEnds::test_a_comment_in_a_fenced_command_does_not_end_the_block[info-string-closes-nothing]`
+- **Cc.** `git add tests/scripts/test_contract_freeze.py`. It may print a warning that LF will be
+  replaced by CRLF (Premises row 34); that is not a mismatch.
+- **Cd.** `git commit -m "tests(freeze): pin the phase review findings before the fix" -m "Round 1 found an edited AMENDED line licensing any change, F3." -m "It also found a long fence closed by a shorter inner one, F4." -m "Red: the four arms for those fail against the landed gate." -m "The other new arms pin comparison and fence rules, F1 and F2."`
+  prints `1 file changed, 54 insertions(+), 4 deletions(-)`.
+- **Ce.** `git log --oneline -1` shows `tests(freeze): pin the phase review findings before the fix`.
+
+### Step D (leg): the green commit
+
+- **Da.** `python docs/cf_extract.py scripts/contract_freeze.py` prints
+  `scripts/contract_freeze.py 6073 bytes 0 CR`, and `git hash-object scripts/contract_freeze.py`
+  prints `b4918bf0f7d19102537404e83e0965511b48e23b`.
+- **Db.** `python -m pytest tests/scripts/test_contract_freeze.py -q` ends with a line starting
+  `46 passed`.
+- **Dc.** The Be command again ends with a line starting `78 passed`.
+- **Dd.** `python -m ruff check --no-cache scripts/contract_freeze.py tests/scripts/test_contract_freeze.py`
+  prints `All checks passed!`, and
+  `python -m ruff format --check scripts/contract_freeze.py tests/scripts/test_contract_freeze.py`
+  prints `2 files already formatted`.
+- **De.** `git add scripts/contract_freeze.py`. The same warning may appear; that is not a mismatch.
+- **Df.** `git ls-files -s scripts/contract_freeze.py tests/scripts/test_contract_freeze.py` prints
+  `100644 b4918bf0f7d19102537404e83e0965511b48e23b 0` and
+  `100644 ba1b0cc5f9c9b75009bb2373c0704e9bd68004fe 0`, each followed by its path.
+- **Dg.** `git commit -m "hooks(freeze): fix the two gate defects the phase review found" -m "AMENDED lines are append-only now: an edited one licenses nothing." -m "A fence closes only on its own character, no shorter and bare." -m "That is the CommonMark rule. Findings F3 and F4, ruling D564."`
+  prints `1 file changed, 13 insertions(+), 10 deletions(-)`.
+- **Dh.** `git log --oneline -3` shows the green subject, the red subject, and then the commit this
+  worktree started from, in that order, and `git status --porcelain --branch` prints only
+  `## contract-freeze-fix`.
+- **Di.** Append `DONE` and the output of `git log --oneline -3` to the report.
+
+The rules for the leg are the ones under step 3, and the brief repeats them.
+
+### Step E (this session): verify the leg and land it
+
+1. Read `<fx>\docs\contract-freeze-fix-report.md` and the background capture. Every check reads
+   PASS and the report ends with `DONE`. On a MISMATCH, handle it as step 4 item 1 does, reading
+   `<fix-commit>` where that item says `<plan-commit>`.
+2. On main, `git rev-list --count <fix-commit>..HEAD -- scripts/contract_freeze.py tests/scripts/test_contract_freeze.py`
+   prints `0`. Anything else stops the landing, because the leg's blobs would revert a peer's change.
+3. `git diff --shortstat <fix-commit> contract-freeze-fix` prints
+   `2 files changed, 67 insertions(+), 14 deletions(-)`.
+4. `git ls-tree contract-freeze-fix -- scripts/contract_freeze.py tests/scripts/test_contract_freeze.py`
+   prints `100644 blob b4918bf0f7d19102537404e83e0965511b48e23b` and
+   `100644 blob ba1b0cc5f9c9b75009bb2373c0704e9bd68004fe`, each followed by its path.
+5. `git status --porcelain --branch -- scripts/contract_freeze.py tests/scripts/test_contract_freeze.py`
+   prints only the branch line.
+6. Land both commits in one PowerShell call. The red commit lands alone and first, with the fixed
+   gate already on disk, so a peer's run in the main tree never sees the four red arms fail:
+
+   ```powershell
+   $red = git rev-parse contract-freeze-fix~1
+   $green = git rev-parse contract-freeze-fix
+   git checkout $green -- tests/scripts/test_contract_freeze.py scripts/contract_freeze.py
+   if ($LASTEXITCODE -eq 0) { git commit --only -C $red -- tests/scripts/test_contract_freeze.py }
+   if ($LASTEXITCODE -eq 0) { git commit --only -C $green -- scripts/contract_freeze.py }
+   git log --oneline -3
+   ```
+
+   If the red commit was refused, nothing landed: run
+   `git checkout HEAD -- tests/scripts/test_contract_freeze.py scripts/contract_freeze.py`, which
+   puts the index and both files back, and diagnose. If the green commit was refused after the red
+   one landed, fix it and land the gate in the same turn.
+7. `git ls-tree HEAD -- scripts/contract_freeze.py tests/scripts/test_contract_freeze.py` prints the
+   item 4 ids, and `git log --oneline -3` shows the green subject above the red one.
+8. `git worktree add --detach "<sp>\cf-verify-fix" <green>`, where `<green>` is the landed green sha
+   on main.
+9. The mutant pass, with a 600 s timeout. Never extract into the main tree:
+
+   ```powershell
+   $v = "<sp>\cf-verify-fix"
+   Copy-Item "C:\Users\Tatenda Bwerinofa\Projects\booksmart-contract-freeze-fix\docs\cf_extract.py" "$v\docs\cf_extract.py"
+   Push-Location $v; python docs/cf_extract.py cf-mutants.py; Pop-Location
+   git hash-object "$v\cf-mutants.py"
+   python "$v\cf-mutants.py" $v
+   ```
+
+   The extractor prints `cf-mutants.py 4199 bytes 0 CR`, the hash is
+   `beb2ae3c9269ffda7d28d7135e3accfeda2e4a24`, and the harness prints a BASELINE line with
+   `46 passed`, `KILLED` for each of M1 to M27, no `SURVIVED`, and a RESTORED line with `exit=0`
+   and `46 passed`. That covers the CONTRACT's M1 to M17 check.
+10. Read the memory counters, then run the step 4 item 11 command in `<sp>\cf-verify-fix`, with a
+    600 s timeout. The summary line names no `failed` and no `error`, and ruff prints
+    `All checks passed!`. A failing test outside `tests/scripts/test_contract_freeze.py` is a STOP
+    condition: run it at `<fix-commit>` before anything else, and ask.
+11. Log the red and green shas and the results of items 9 and 10 in STATUS, and commit with
+    `git commit --only -m "tasks(freeze): log the landed round 1 fixes" -- tasks/work-convergence-2026-09-12.md`.
+
+### Step F (this session): round 2, then the close
+
+1. Dispatch `opus-phase-reviewer` in the background for round 2 of 2. Its brief: the step E red and
+   green shas, `37d60bee` and `344e25b0`, against the CONTRACT block and this section, and nothing
+   else; the report written as it goes to `docs/contract-freeze-round-2-review.md` (row 49),
+   opening `STATUS: in progress` and closing `STATUS: complete`; the D484 three-part preflight
+   first; scratch named `<sp>\cfr2-*`, listed on a `SCRATCH:` line and removed before it closes;
+   every other session's paths, reports and worktrees off limits; findings, not edits.
+2. In the same turn, log the dispatch in STATUS: the report path, the shas it reads, the scope, and
+   `Get-ChildItem docs\contract-freeze-round-2-review.md`. Commit it.
+3. When it returns, and before anything else, commit the report with
+   `git commit --only -m "docs(freeze): record the round 2 review" -- docs/contract-freeze-round-2-review.md`
+   after a `git add`. Round 2 is the last round: a blocker is fixed in this task, and every other
+   finding becomes a `docs/work-inventory.md` row with a trigger.
+4. Close with step 8, changed in three places. For the check on the four texts, run the command
+   below: each of the four files prints `True` on a `text` line or a `fix` line. Item 2 also
+   removes `<sp>\cf-verify-fix`, `<fx>` and `<sp>\cf-fix1` with `git worktree remove --force`,
+   deletes the branch `contract-freeze-fix`, and deletes this session's `<sp>\cf-*` files. Item 5
+   also quotes the `fix=` texts below, because they are wording a human reads.
+
+   ```powershell
+   python -c "import re,subprocess; show=lambda ref: subprocess.run(['git','show',ref],capture_output=True,check=True).stdout.replace(bytes([13,10]),bytes([10])).decode(); plan=show('HEAD:tasks/work-convergence-2026-09-12.md'); [print(kind, path, text in show('HEAD:'+path)) for kind, path, text in re.findall(r'~~~markdown (text|fix)=(\S+)\n(.*?)\n~~~\n', plan, re.S)]"
+   ```
+
+   Row 55 is what it printed over this section before `<fix-commit>`.
+
+### The round 1 wording, as landed
+
+F5 changed one line in each of three files at `344e25b0`, and F6 extended the style guide bullet at
+`37d60bee`. Each block is the whole line or bullet as it now stands.
+
+~~~markdown fix=AGENTS.md
+- **A plan's `## CONTRACT` block freezes, and review stops at two rounds. Operator ruling 2026-09-12, on a recommendation of mine the operator took (D564).** A plan opens with a `## CONTRACT` block written before implementation: the numbered deliverables, the checks that decide done, and the anti-goals. It freezes when it carries `**FROZEN:** YYYY-MM-DD` with a real date. From then on `scripts/contract_freeze.py`, run by `scripts/hooks/pre-commit`, refuses a commit that changes the block's words or removes it, so what is learned later goes below the block or into `docs/work-inventory.md` and cannot change what done means. The gate does not score a plan file that is deleted or re-created, and a merge that git commits on its own runs no pre-commit hook, so neither is refused. **The only way to change a frozen block is a ruling:** the same commit adds `**AMENDED:** Dnnn <reason>` inside the block. The gate checks that the line is new and never looks the number up, so like `# budget:` the exception is visible rather than verified. **Review stops at two rounds.** From round three a non-blocking finding becomes a `docs/work-inventory.md` row with a trigger; a blocker still blocks. **This bounds the autonomous-fix bullet above rather than reversing it:** a bug inside the contract, including anything its checks need, is fixed in the task, and a finding outside it is a row with a trigger. Forward-only: no existing plan gets a block, and nothing already written is a work list. **Why:** a plan here was spec, progress log, findings register and correction record at once, three of those append-only by rule, with nothing bounding the deliverables; a task file that closed took a median of 3 commits while the open tail reached 62 to 180. Whether this worked is DE-63.
+~~~
+
+~~~markdown fix=.claude/agents/opus-planner.md
+1. **Contract**: the plan opens with a `## CONTRACT` block holding the numbered deliverables, the checks that decide done, and the anti-goals. Write its `**FROZEN:** YYYY-MM-DD` line with the placeholder left in; the caller dates it once the plan is settled, before the first implementation commit. Once dated, the block changes only through a new `**AMENDED:** Dnnn <reason>` line in the same commit, and `scripts/hooks/pre-commit` refuses any other edit to it. The hook does not score a deleted or re-created plan file, and a merge that git commits on its own never runs it (D564).
+~~~
+
+~~~markdown fix=.claude/agents/fable-planner.md
+1. **Contract**: the plan opens with a `## CONTRACT` block holding the numbered deliverables, the checks that decide done written as binary checks, and the anti-goals. Leave its `**FROZEN:** YYYY-MM-DD` line as the placeholder; the caller dates it once the plan is settled, before the first implementation commit. Once dated, the block changes only through a new `**AMENDED:** Dnnn <reason>` line in the same commit, and `scripts/hooks/pre-commit` refuses any other edit to it. The hook does not score a deleted or re-created plan file, and a merge that git commits on its own never runs it (D564).
+~~~
+
+~~~markdown fix=docs/style-guide.md
+- **"CONTRACT"**, added 2026-09-13. D564 opens every new plan with a `## CONTRACT` block, so like
+  `STATUS` it is a standing structural heading, and `Google.Headings` flags it in each one.
+  **Backticks would be worse than the alert here.** `scripts/contract_freeze.py` finds the block by
+  its bare heading, so `` ## `CONTRACT` `` passes Vale and freezes nothing, and a plan whose author
+  followed the section above would lose its freeze with no error. Same control as `STATUS`: with the
+  term absent the probe raises the alert, and with it present the alert clears.
+  **The entry is written `(?-i)CONTRACT`, case-sensitive, and a bare `CONTRACT` was too wide.**
+  Vale matches a bare entry against a heading in any case and then asks for the entry's own case,
+  so the bare form made `Google.Headings` flag sentence-cased headings that use the word, such as
+  `## Contract roll handling` and `## The front-month contract`. Measured 2026-09-13: with `(?-i)`, those
+  clear, `## CONTRACT` still clears, and `## The Frozen CONTRACT Block Is Here` still raises.
+  `STATUS` has the same width, and DE-65 holds that one.
+~~~
+
+### What each new mutant breaks, and the test that kills it
+
+Measured in `<sp>\cf-fix1` at `72d01c27` (row 44). M1 to M17 break what the table under the
+originals says, and their kills are unchanged except M2, which now fails six tests: the fenced
+comment arm for all five fences, and `test_a_contract_heading_inside_a_fence_is_not_a_block`.
+
+| Mutant | What it breaks | Killed by |
+|---|---|---|
+| M18 | Blocks are compared by word count | `test_an_edit_keeping_the_length_or_the_vocabulary_is_refused[same-length]`, `[frozen-date]`, `[swapped-lines]` |
+| M19 | Blocks are compared by the set of their words | `test_an_edit_keeping_the_length_or_the_vocabulary_is_refused[repeated-word]`, `[swapped-lines]` |
+| M20 | A tilde fence is not a fence | `test_a_comment_in_a_fenced_command_does_not_end_the_block[tilde]` |
+| M21 | A long enough marker closes a fence whatever its character | `test_the_block_still_ends_after_a_fence_closes[tilde-holding-backtick]` |
+| M22 | A marker of the same character closes a fence however short | `test_the_block_still_ends_after_a_fence_closes[long-holding-short]` |
+| M23 | A marker carrying an info string closes a fence | `test_a_comment_in_a_fenced_command_does_not_end_the_block[info-string-closes-nothing]` |
+| M24 | Editing an old AMENDED line licenses the change | `test_editing_an_old_amended_line_licenses_nothing[full-stop]`, `[unbolded]` |
+| M25 | A new AMENDED line licenses a change only in a block that had none | `test_a_second_amended_line_licenses_the_change` |
+| M26 | A level-one heading no longer ends the block | `test_a_level_one_heading_ends_the_block` |
+| M27 | A heading that only starts with `CONTRACT` opens a block | `test_a_heading_that_only_starts_with_contract_is_not_a_block` |
+
+### The test file, blob ba1b0cc5f9c9b75009bb2373c0704e9bd68004fe, 13482 bytes
+
+~~~python file=tests/scripts/test_contract_freeze.py
+"""Pin the contract freeze: a frozen ## CONTRACT block changes only by ruling.
+
+The gate reads the block from HEAD and from the commit, compares their words,
+and refuses a change or a removal that adds no AMENDED line. Ruling: D564.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+_ROOT = Path(__file__).resolve().parents[2]
+_SCRIPTS = _ROOT / "scripts"
+
+
+def _load(name: str):
+    if str(_SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(_SCRIPTS))
+    spec = importlib.util.spec_from_file_location(name, _SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+cf = _load("contract_freeze")
+
+FENCE = "`" * 3
+TILDE = "~" * 3
+DELIVERABLES = ("1. The gate.", "2. Its tests.")
+RULED = "**AMENDED:** D999 the operator ruled it in"
+FENCED = {
+    "backtick": (FENCE + "sh", "# from the repo root", FENCE),
+    "tilde": (TILDE + "sh", "# from the repo root", TILDE),
+    "tilde-holding-backtick": (TILDE + "md", FENCE + "sh", "# from the repo root", FENCE, TILDE),
+    "long-holding-short": ("`" * 4 + "md", FENCE + "sh", "# from the repo root", FENCE, "`" * 4),
+    "info-string-closes-nothing": (FENCE + "md", FENCE + "sh", "# from the repo root", FENCE),
+}
+
+
+def _plan(*contract: str, frozen: str = "**FROZEN:** 2026-09-13", below: str = "Notes.") -> str:
+    rows = ["# A plan", "", "STATUS: in progress", "", "## CONTRACT", ""]
+    if frozen:
+        rows += [frozen, ""]
+    rows += [*contract, "", "## Plan", "", below]
+    return "\n".join(rows) + "\n"
+
+
+class TestWhatTheFreezeRefuses:
+    def test_an_unfrozen_block_may_change(self):
+        head = _plan(*DELIVERABLES, frozen="")
+        new = _plan(*DELIVERABLES, "3. One more thing.", frozen="")
+        assert cf.verdict(head, new) is None
+
+    def test_a_change_to_a_frozen_block_is_refused(self):
+        head = _plan(*DELIVERABLES)
+        new = _plan(*DELIVERABLES, "3. One more thing.")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    def test_removing_a_frozen_block_is_refused(self):
+        head = _plan(*DELIVERABLES)
+        new = "# A plan\n\nSTATUS: in progress\n\n## Plan\n\nNotes.\n"
+        assert cf.verdict(head, new) == cf.REMOVED
+
+    def test_deleting_the_frozen_line_is_a_change(self):
+        head = _plan(*DELIVERABLES)
+        new = _plan(*DELIVERABLES, frozen="")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    def test_freezing_an_unfrozen_block_passes(self):
+        head = _plan(*DELIVERABLES, frozen="")
+        new = _plan(*DELIVERABLES)
+        assert cf.verdict(head, new) is None
+
+
+class TestTheAmendmentHatch:
+    @pytest.mark.parametrize(
+        "amended",
+        [RULED, "- AMENDED: D999 the operator ruled it in"],
+        ids=["bold", "bullet"],
+    )
+    def test_a_new_amended_line_licenses_the_change(self, amended):
+        head = _plan(*DELIVERABLES)
+        new = _plan(*DELIVERABLES, "3. One more thing.", amended)
+        assert cf.verdict(head, new) is None
+
+    def test_an_amended_line_already_in_head_licenses_nothing_further(self):
+        head = _plan(*DELIVERABLES, RULED)
+        new = _plan(*DELIVERABLES, RULED, "3. One more thing.")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    def test_an_amended_line_without_a_ruling_number_licenses_nothing(self):
+        head = _plan(*DELIVERABLES)
+        new = _plan(*DELIVERABLES, "3. One more thing.", "**AMENDED:** it seemed small")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    @pytest.mark.parametrize(
+        "edited", [RULED + ".", RULED.replace("**", "")], ids=["full-stop", "unbolded"]
+    )
+    def test_editing_an_old_amended_line_licenses_nothing(self, edited):
+        head = _plan(*DELIVERABLES, RULED)
+        new = _plan(*DELIVERABLES, edited, "3. One more thing.")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    def test_a_second_amended_line_licenses_the_change(self):
+        head = _plan(*DELIVERABLES, RULED)
+        new = _plan(*DELIVERABLES, RULED, "3. One more thing.", "**AMENDED:** D1000 ruled again")
+        assert cf.verdict(head, new) is None
+
+
+class TestWhereTheBlockEnds:
+    def test_edits_outside_the_block_pass(self):
+        head = _plan(*DELIVERABLES)
+        new = _plan(*DELIVERABLES, below="Notes, and a finding for later.")
+        new = new.replace("STATUS: in progress", "STATUS: DONE")
+        assert cf.verdict(head, new) is None
+
+    def test_a_level_three_heading_stays_inside_the_block(self):
+        head = _plan("### Deliverables", *DELIVERABLES)
+        new = _plan("### Deliverables", *DELIVERABLES, "3. One more thing.")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    @pytest.mark.parametrize("fenced", list(FENCED.values()), ids=list(FENCED))
+    def test_a_comment_in_a_fenced_command_does_not_end_the_block(self, fenced):
+        head = _plan(*fenced, *DELIVERABLES)
+        new = _plan(*fenced, *DELIVERABLES, "3. One more thing.")
+        assert cf.verdict(head, new) == cf.CHANGED
+
+    @pytest.mark.parametrize("fenced", list(FENCED.values()), ids=list(FENCED))
+    def test_the_block_still_ends_after_a_fence_closes(self, fenced):
+        head = _plan(*fenced, *DELIVERABLES)
+        new = _plan(*fenced, *DELIVERABLES, below="Notes, and a finding for later.")
+        assert cf.verdict(head, new) is None
+
+    def test_a_level_one_heading_ends_the_block(self):
+        head = _plan(*DELIVERABLES).replace("## Plan", "# Appendix")
+        new = head.replace("Notes.", "Notes, and a finding for later.")
+        assert cf.verdict(head, new) is None
+
+    def test_a_heading_that_only_starts_with_contract_is_not_a_block(self):
+        head = _plan(*DELIVERABLES).replace("## CONTRACT", "## CONTRACT notes")
+        new = head.replace("2. Its tests.", "2. Its docs.")
+        assert cf.verdict(head, new) is None
+
+    def test_a_contract_heading_inside_a_fence_is_not_a_block(self):
+        example = [FENCE, "## CONTRACT", "", "**FROZEN:** 2026-09-13", "", "1. Example.", FENCE]
+        head = "\n".join(["# A plan", "", *example, ""])
+        new = head.replace("1. Example.", "1. Another example.")
+        assert cf.verdict(head, new) is None
+
+
+class TestTheComparisonIsByWords:
+    @pytest.mark.parametrize(
+        "reflow",
+        [
+            lambda text: text.replace("\n", "\r\n"),
+            lambda text: text.replace("1. The gate.", "1. The\ngate."),
+            lambda text: text.replace("1. The gate.", "1.  The   gate."),
+            lambda text: text.replace("2. Its tests.", "\n\n2. Its tests."),
+        ],
+        ids=["crlf", "rewrap", "spaces", "blank-lines"],
+    )
+    def test_layout_is_not_an_edit(self, reflow):
+        head = _plan(*DELIVERABLES)
+        assert cf.verdict(head, reflow(head)) is None
+
+    @pytest.mark.parametrize(
+        ("head", "new"),
+        [
+            (_plan(*DELIVERABLES), _plan("1. The gate.", "2. Its docs.")),
+            (_plan(*DELIVERABLES), _plan(*DELIVERABLES, frozen="**FROZEN:** 2026-09-14")),
+            (_plan(*DELIVERABLES), _plan("2. Its tests.", "1. The gate.")),
+            (_plan("1. No sweep.", "2. No retrofit."), _plan("1. No sweep.", "2. retrofit.")),
+        ],
+        ids=["same-length", "frozen-date", "swapped-lines", "repeated-word"],
+    )
+    def test_an_edit_keeping_the_length_or_the_vocabulary_is_refused(self, head, new):
+        assert cf.verdict(head, new) == cf.CHANGED
+
+
+class TestWhatFreezesABlock:
+    def test_the_date_placeholder_does_not_freeze(self):
+        placeholder = "**FROZEN:** YYYY-MM-DD"
+        head = _plan(*DELIVERABLES, frozen=placeholder)
+        new = _plan(*DELIVERABLES, "3. One more thing.", frozen=placeholder)
+        assert cf.verdict(head, new) is None
+
+    @pytest.mark.parametrize(
+        "marker",
+        ["**FROZEN:** 2026-09-13", "FROZEN: 2026-09-13", "- **FROZEN:** 2026-09-13"],
+        ids=["bold", "plain", "bullet"],
+    )
+    def test_a_dated_frozen_line_freezes(self, marker):
+        head = _plan(*DELIVERABLES, frozen=marker)
+        new = _plan(*DELIVERABLES, "3. One more thing.", frozen=marker)
+        assert cf.verdict(head, new) == cf.CHANGED
+
+
+def _git(repo: Path, *args: str, check: bool = True, env=None) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", "-c", "user.email=t@e.st", "-c", "user.name=t", *args],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=check,
+    )
+
+
+def _write(repo: Path, name: str, text: str) -> None:
+    path = repo / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+
+
+def _repo(tmp_path: Path, files: dict[str, str]) -> Path:
+    _git(tmp_path, "init", "-q")
+    for name, text in files.items():
+        _write(tmp_path, name, text)
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "seed")
+    return tmp_path
+
+
+def _run_gate(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(_SCRIPTS / "contract_freeze.py"), *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
+PLAN = "tasks/plan.md"
+
+
+@pytest.mark.medium
+class TestTheGateAgainstARepository:
+    def test_a_staged_edit_to_a_frozen_block_is_refused(self, tmp_path):
+        repo = _repo(tmp_path, {PLAN: _plan(*DELIVERABLES)})
+        _write(repo, PLAN, _plan(*DELIVERABLES, "3. One more thing."))
+        _git(repo, "add", PLAN)
+        result = _run_gate(repo)
+        assert result.returncode == 1, result.stderr
+        assert f"{PLAN}: {cf.CHANGED}" in result.stderr
+
+    def test_a_staged_edit_outside_the_block_passes(self, tmp_path):
+        repo = _repo(tmp_path, {PLAN: _plan(*DELIVERABLES)})
+        _write(repo, PLAN, _plan(*DELIVERABLES, below="Notes, and a finding for later."))
+        _git(repo, "add", PLAN)
+        result = _run_gate(repo)
+        assert result.returncode == 0, result.stderr
+
+    def test_a_renamed_plan_is_scored_against_its_old_path(self, tmp_path):
+        # Enough lines that the edit stays above git's 50% similarity threshold,
+        # or git reports a delete plus an add and the rename path never runs.
+        notes = "\n".join(f"Note {i}." for i in range(40))
+        repo = _repo(tmp_path, {PLAN: _plan(*DELIVERABLES, below=notes)})
+        _git(repo, "mv", PLAN, "tasks/renamed.md")
+        _write(repo, "tasks/renamed.md", _plan(*DELIVERABLES, "3. One more thing.", below=notes))
+        _git(repo, "add", "tasks/renamed.md")
+        status = _git(repo, "diff", "--cached", "--name-status").stdout
+        assert status.startswith("R"), f"git did not call this a rename: {status!r}"
+        result = _run_gate(repo)
+        assert result.returncode == 1, result.stderr
+        assert f"tasks/renamed.md: {cf.CHANGED}" in result.stderr
+
+    def test_the_row_after_a_rename_is_still_scored(self, tmp_path):
+        frozen = _plan(*DELIVERABLES)
+        repo = _repo(tmp_path, {"tasks/a.md": "An old note.\n", "tasks/c.md": frozen})
+        _git(repo, "mv", "tasks/a.md", "tasks/b.md")
+        _write(repo, "tasks/c.md", _plan(*DELIVERABLES, "3. One more thing."))
+        _git(repo, "add", "tasks/c.md")
+        status = _git(repo, "diff", "--cached", "--name-status").stdout
+        assert status.startswith("R"), f"the rename is not the first row: {status!r}"
+        result = _run_gate(repo)
+        assert result.returncode == 1, result.stderr
+        assert f"tasks/c.md: {cf.CHANGED}" in result.stderr
+
+    def test_a_committed_range_is_scored(self, tmp_path):
+        repo = _repo(tmp_path, {PLAN: _plan(*DELIVERABLES)})
+        _write(repo, PLAN, _plan(*DELIVERABLES, "3. One more thing."))
+        _git(repo, "commit", "-qam", "edit")
+        result = _run_gate(repo, "--range", "HEAD~1..HEAD")
+        assert result.returncode == 1, result.stderr
+        assert f"{PLAN}: {cf.CHANGED}" in result.stderr
+
+    def test_a_contract_outside_markdown_is_not_scored(self, tmp_path):
+        repo = _repo(tmp_path, {"notes.txt": _plan(*DELIVERABLES)})
+        _write(repo, "notes.txt", _plan(*DELIVERABLES, "3. One more thing."))
+        _git(repo, "add", "notes.txt")
+        result = _run_gate(repo)
+        assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.medium
+class TestTheHook:
+    def test_a_plan_only_commit_is_refused_and_one_outside_the_block_lands(self, tmp_path):
+        repo = _repo(tmp_path, {PLAN: _plan(*DELIVERABLES)})
+        for name in ("hooks/pre-commit", "check_encoding.py", "contract_freeze.py"):
+            (repo / "scripts" / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(_SCRIPTS / name, repo / "scripts" / name)
+        path = f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"
+        env = {**os.environ, "PATH": path}
+        hooked = ("-c", "core.hooksPath=scripts/hooks", "commit", "-qm", "edit", "--", PLAN)
+
+        _write(repo, PLAN, _plan(*DELIVERABLES, "3. One more thing."))
+        refused = _git(repo, *hooked, check=False, env=env)
+        assert refused.returncode != 0, "the hook let a frozen contract edit through"
+        assert "contract_freeze:" in refused.stderr
+
+        _write(repo, PLAN, _plan(*DELIVERABLES).replace("in progress", "DONE"))
+        landed = _git(repo, *hooked, check=False, env=env)
+        assert landed.returncode == 0, landed.stderr
+~~~
+
+### The gate, blob b4918bf0f7d19102537404e83e0965511b48e23b, 6073 bytes
+
+~~~python file=scripts/contract_freeze.py
+"""Refuse a commit that edits a frozen ## CONTRACT block in a Markdown file.
+
+A plan opens with a ## CONTRACT block: the deliverables, the checks that decide
+done and the anti-goals. Once the block carries a FROZEN line with a real
+date, what done means is fixed. A commit that changes the block's words, or
+removes the block, is refused unless the same commit adds a new AMENDED line
+naming the Dnnn that ruled the change and leaves every earlier AMENDED line as
+it was. Edits anywhere else in the file pass.
+
+Scores staged modifications and renames of Markdown paths, or a commit range
+with --range base..head. A file deleted, or deleted and re-created, is not
+scored, and an AMENDED line's Dnnn is never looked up. Ruling: D564.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+
+# The git plumbing is check_encoding's; both scripts run from the same hook.
+from check_encoding import GitFailed, blob, git_output, parse_range
+
+HEADING = re.compile(r"## CONTRACT\s*")
+END = re.compile(r"#{1,2} ")
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
+# A bullet may lead either marker: plans write their lines as lists, and a
+# marker the gate cannot see would freeze nothing and say nothing.
+FROZEN = re.compile(r"\s*(?:[-*+]\s+)?\*{0,2}FROZEN:\*{0,2} \d{4}-\d{2}-\d{2}")
+AMENDED = re.compile(r"\s*(?:[-*+]\s+)?\*{0,2}AMENDED:\*{0,2} D\d+ +\S")
+DIFF = ("--name-status", "-M", "--diff-filter=MR", "-z")
+
+CHANGED = "changes the frozen ## CONTRACT block and adds no AMENDED line"
+REMOVED = "removes the frozen ## CONTRACT block"
+
+
+def contract_block(text: str) -> list[str] | None:
+    """The lines of the first ## CONTRACT block outside a code fence, or None.
+
+    The block runs to the next level-one or level-two heading, so a ###
+    subsection stays inside it and a # comment in a fenced command ends nothing.
+    A fence closes as CommonMark closes one: the same character, at least as
+    many of it, and nothing after them.
+    """
+    lines = text.splitlines()
+    fence = None
+    start = None
+    for index, line in enumerate(lines):
+        marker = FENCE.match(line)
+        if fence is not None:
+            if marker and marker.group(1).startswith(fence) and not marker.group(2).strip():
+                fence = None
+        elif marker:
+            fence = marker.group(1)
+        elif start is None:
+            if HEADING.fullmatch(line):
+                start = index
+        elif END.match(line):
+            return lines[start:index]
+    return None if start is None else lines[start:]
+
+
+def frozen(block: list[str] | None) -> bool:
+    return block is not None and any(FROZEN.match(line) for line in block)
+
+
+def amendments(block: list[str]) -> set[str]:
+    return {line.strip() for line in block if AMENDED.match(line)}
+
+
+def words(block: list[str]) -> list[str]:
+    """The block's words, so a rewrap or a line-ending change is not an edit."""
+    return " ".join(block).split()
+
+
+def verdict(head_text: str, new_text: str) -> str | None:
+    """Why the new text breaks the head text's freeze, or None when it does not."""
+    old = contract_block(head_text)
+    if not frozen(old):
+        return None
+    new = contract_block(new_text)
+    if new is None:
+        return REMOVED
+    if words(new) == words(old):
+        return None
+    # Amendments are appended, never edited: an edited old line is not a ruling.
+    if amendments(old) <= amendments(new) and amendments(new) - amendments(old):
+        return None
+    return CHANGED
+
+
+def changed_pairs(raw: bytes) -> list[tuple[str, str]]:
+    """(old path, new path) for each row of `git diff --name-status -z`."""
+    fields = raw.decode("utf-8", errors="replace").split("\0")
+    pairs: list[tuple[str, str]] = []
+    index = 0
+    while index < len(fields) and fields[index]:
+        if fields[index][0] in "RC":
+            pairs.append((fields[index + 1], fields[index + 2]))
+            index += 3
+        else:
+            pairs.append((fields[index + 1], fields[index + 1]))
+            index += 2
+    return pairs
+
+
+def findings(rev_range: str | None = None) -> list[str]:
+    """Every reason to refuse, as printable lines."""
+    if rev_range:
+        base, head = parse_range(rev_range)
+        args = ["diff", *DIFF, base, head]
+    else:
+        base, head = "HEAD", ""
+        args = ["diff", "--cached", *DIFF]
+
+    out: list[str] = []
+    for old_path, new_path in changed_pairs(git_output(args)):
+        # The freeze lives in the old blob, and a rename's old path is the only
+        # one the base revision holds.
+        if not old_path.lower().endswith(".md"):
+            continue
+        before = blob(base, old_path)
+        if before is None:
+            continue
+        after = blob(head, new_path) or b""
+        reason = verdict(
+            before.decode("utf-8", errors="replace"), after.decode("utf-8", errors="replace")
+        )
+        if reason:
+            out.append(f"{new_path}: {reason}")
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Refuse an edit to a frozen plan contract.")
+    parser.add_argument("--range", dest="rev_range", help="score a commit range, base..head")
+    args = parser.parse_args()
+
+    try:
+        problems = findings(args.rev_range)
+    except (ValueError, GitFailed) as exc:
+        parser.error(str(exc))
+    if not problems:
+        return 0
+    print("contract_freeze: refusing the commit.", file=sys.stderr)
+    for line in problems:
+        print(f"contract_freeze: {line}", file=sys.stderr)
+    print(file=sys.stderr)
+    print("contract_freeze: what done means was fixed when the block froze. Put", file=sys.stderr)
+    print("contract_freeze: new material outside the block, or rule the change", file=sys.stderr)
+    print("contract_freeze: and add `**AMENDED:** Dnnn <reason>` inside it, with", file=sys.stderr)
+    print("contract_freeze: the Dnnn row in docs/work-inventory.md. See D564.", file=sys.stderr)
+    print("contract_freeze: --no-verify is not the answer.", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+~~~
+
+### The mutant harness, blob beb2ae3c9269ffda7d28d7135e3accfeda2e4a24, 4199 bytes
+
+Run by this session in step E, never by the leg. M18 to M27 are the round 1 mutants; `CLOSES` and
+`KEPT` name the two expressions the gate fix added.
+
+~~~python file=cf-mutants.py
+"""Apply each contract_freeze mutant, run the test file, report the failures, restore."""
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+WT = Path(sys.argv[1])
+GATE = WT / "scripts" / "contract_freeze.py"
+HOOK = WT / "scripts" / "hooks" / "pre-commit"
+TESTS = "tests/scripts/test_contract_freeze.py"
+HOOK_LINE = b"python scripts/contract_freeze.py || exit 1\n"
+EXIT_LINE = b'[ -z "$files" ] && exit 0\n'
+CLOSES = b"marker.group(1).startswith(fence)"
+KEPT = b"amendments(old) <= amendments(new)"
+
+MUTANTS = {
+    "M1": [(GATE, rb'END = re.compile(r"#{1,2} ")', rb'END = re.compile(r"#{1,3} ")')],
+    "M2": [(GATE, b"marker = FENCE.match(line)", b"marker = None")],
+    "M3": [(GATE, b"    if not frozen(old):", b"    if not frozen(contract_block(new_text)):")],
+    "M4": [(GATE, b"amendments(new) - amendments(old)", b"amendments(new)")],
+    "M5": [(GATE, b"words(new) == words(old)", b"new == old")],
+    "M6": [(GATE, b'"--diff-filter=MR"', b'"--diff-filter=M"')],
+    "M7": [(GATE, b"before = blob(base, old_path)", b"before = blob(base, new_path)")],
+    "M8": [(GATE, b'base, head = "HEAD", ""', b'base, head = "HEAD", "HEAD"')],
+    "M9": [(HOOK, HOOK_LINE, b""), (HOOK, EXIT_LINE, EXIT_LINE + HOOK_LINE)],
+    "M10": [(GATE, rb' \d{4}-\d{2}-\d{2}")', rb' \S+")')],
+    "M11": [(GATE, b"        return REMOVED", b"        return None")],
+    "M12": [(GATE, b"after = blob(head, new_path)", b"after = blob(base, new_path)")],
+    "M13": [(GATE, b'        if not old_path.lower().endswith(".md"):\n            continue\n', b"")],
+    "M14": [(GATE, rb'AMENDED:\*{0,2} D\d+ +\S")', rb'AMENDED:\*{0,2}")')],
+    "M15": [(GATE, rb'r"\s*(?:[-*+]\s+)?\*{0,2}FROZEN', rb'r"\s*\*{0,2}FROZEN')],
+    "M16": [(GATE, rb'r"\s*(?:[-*+]\s+)?\*{0,2}AMENDED', rb'r"\s*\*{0,2}AMENDED')],
+    "M17": [(GATE, b"            index += 3", b"            index += 2")],
+    "M18": [(GATE, b"words(new) == words(old)", b"len(words(new)) == len(words(old))")],
+    "M19": [(GATE, b"words(new) == words(old)", b"set(words(new)) == set(words(old))")],
+    "M20": [(GATE, rb'(`{3,}|~{3,})(.*)")', rb'(`{3,})(.*)")')],
+    "M21": [(GATE, CLOSES, b"len(marker.group(1)) >= len(fence)")],
+    "M22": [(GATE, CLOSES, b"marker.group(1)[0] == fence[0]")],
+    "M23": [(GATE, b" and not marker.group(2).strip()", b"")],
+    "M24": [(GATE, KEPT + b" and ", b"")],
+    "M25": [(GATE, KEPT, b"not amendments(old)")],
+    "M26": [(GATE, rb'END = re.compile(r"#{1,2} ")', rb'END = re.compile(r"#{2} ")')],
+    "M27": [(GATE, b"HEADING.fullmatch(line)", b"HEADING.match(line)")],
+}
+
+
+def run() -> tuple[int, list[str], str]:
+    env = {**os.environ, "PYTHONPATH": "src"}
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", TESTS, "-q", "-rfE", "-p", "no:cacheprovider"],
+        cwd=WT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    failed = sorted(
+        m.group(2) for m in re.finditer(r"^(FAILED|ERROR) \S+::(\S+)", proc.stdout, re.M)
+    )
+    tail = proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "<no output>"
+    return proc.returncode, failed, tail
+
+
+def main() -> None:
+    names = sys.argv[2:] or list(MUTANTS)
+    code, failed, tail = run()
+    print(f"BASELINE exit={code} {tail} failed={failed}")
+    for name in names:
+        originals = {path: path.read_bytes() for path, _, _ in MUTANTS[name]}
+        try:
+            for path, old, new in MUTANTS[name]:
+                current = path.read_bytes().replace(b"\r\n", b"\n")
+                count = current.count(old)
+                if count != 1:
+                    raise SystemExit(f"{name}: expected 1 match in {path.name}, found {count}")
+                path.write_bytes(current.replace(old, new))
+            code, failed, tail = run()
+            verdict = "KILLED" if failed else "SURVIVED"
+            print(f"{name} {verdict} exit={code} {tail}")
+            for test in failed:
+                print(f"    {test}")
+        finally:
+            for path, data in originals.items():
+                path.write_bytes(data)
+    code, failed, tail = run()
+    print(f"RESTORED exit={code} {tail} failed={failed}")
+
+
+if __name__ == "__main__":
+    main()
+~~~
 
 ## Embedded files
 
