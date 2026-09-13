@@ -359,13 +359,13 @@ def test_a_midnight_stamped_expiry_is_not_a_settle_time() -> None:
 @pytest.mark.small
 @pytest.mark.parametrize(
     ("brief_at", "stale"),
-    [(_at(2026, 9, 10, 22), False), (_at(2026, 9, 11, 0, 30), True)],
+    [(_at(2026, 9, 10, 19, 45), False), (_at(2026, 9, 11, 0, 30), True)],
     ids=["same_session", "after_the_session_date_rolled"],
 )
 def test_a_front_context_from_an_earlier_session_date_is_withheld(
     brief_at: datetime, stale: bool
 ) -> None:
-    last_poll = _at(2026, 9, 10, 20, 25)
+    last_poll = _at(2026, 9, 10, 19, 25)
     ctx = _ledger_ctx(_MIDNIGHT_QUOTES, oi_coverage=0.9, now=last_poll)
     facts = _facts(ctx, NQ, brief_at)
     reason = "front_context_stale" if stale else None
@@ -433,3 +433,10 @@ def test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave() -> None:
     assert got == (None, "baseline_sessions_below_floor_0"), "GC polled 17:15Z, read 18:00Z"
 
 
+@pytest.mark.small
+def test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close() -> None:
+    last_poll = _at(2026, 9, 10, 19, 25)
+    ctx = _ledger_ctx(_MIDNIGHT_QUOTES, oi_coverage=0.9, now=last_poll)
+    facts = _facts(ctx, NQ, _at(2026, 9, 10, 21))
+    got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
+    assert got == (None, "settled"), "NQ front settled at the 20:00Z cash close"
