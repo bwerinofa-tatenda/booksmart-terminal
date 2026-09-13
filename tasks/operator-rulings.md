@@ -6173,3 +6173,42 @@ definition was not edited.
 
 **Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, NEXT and DECIDED (xvi) and (xvii);
 `tasks/lessons.md`, 2026-09-13; the routing memory `no-fable-at-implementation.md`.
+
+## 2026-09-13, the redeploy gates on review priority 2 and a check with the other sessions
+
+Operator, verbatim, one message on 2026-09-13, recorded at 09:21Z:
+
+```text
+continue with the recommended next steps, if you are going to deploy checck if its safe with the other sessions, switching effort to xhigh
+```
+
+What it answers: my list of next steps for closing the calendar-fix thread. Recorded as *operator
+went with a decision I recommended*; the recommendations stay mine under D298. One of them changes a
+gate: the redeploy waits on a clean priority 2 of the step 10-11 review, not on the full verdict,
+which replaces my earlier recommendation to finish the review before deploying. It rests on two
+measurements. Of the six priorities in `tasks/mech-calendar-step10-11-review-brief-2026-09-13.md`,
+only 1 (the flag-off live path, done and clean) and 2 (the rev89 fixes as live-path code) reach code
+that runs with `AI_NARRATIVE_ENABLED` off; 3 to 5 cover the narrative layer and 6 is test strength.
+And the flag defaults to `False` in `config.py:332` and in the orchestrator constructor
+(`orchestrator.py:441`), passed only at `main.py:3434`, so a wiring gap leaves the layer off.
+
+What is ruled:
+
+- **The next steps proceed in the recommended order.** Records first; no heavy agent work from
+  this session until priority 2 lands, because run 2 died on the account usage limit; the redeploy;
+  in-container verification and the first ES/NQ directive after the reopen; heatmap O-A on live
+  tape; the ATR fix (item 12) after the verdict; D563 alerting after the deploy.
+- **The redeploy gates on a clean priority 2.** Priorities 3 to 6 gate turning
+  `AI_NARRATIVE_ENABLED` on, not the deploy.
+- **Before any deploy, its safety is checked with the other sessions on the host.** This condition
+  is the operator's own, added to the recommendation.
+
+What does not change: a deploy captures the working tree, so the check with the other sessions
+includes the freeze handshake of 2026-08-27 (`tasks/todo.md:1615-1621`), not only a question. If
+priority 2 is not in by 20:00Z, the choice between deploying and holding to Monday's daily break
+returns to the operator. The weekly signal review (D506) and ATR's nightly dead window are not
+answered by this message and stay open. The effort switch is this session's setting and does not
+touch the ruling that reviewers run at max.
+
+**Destination:** `tasks/deploy-2026-09-12-live-gap.md`, STATUS block; the deployed state of the
+heatmap quantum in `tasks/heatmap-price-per-row-2026-09-10.md`, STATUS.

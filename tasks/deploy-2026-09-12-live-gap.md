@@ -1,23 +1,37 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: LANDED, RECHECKED, DEPLOY WAITS ON THE STEP 10-11 REVIEW.
-LAST UPDATED: 2026-09-13, after the gates on `2aee5024`.
+STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON REVIEW PRIORITY 2 AND A CHECK WITH THE OTHER SESSIONS.
+LAST UPDATED: 2026-09-13, after the operator took the recommended next steps (09:21Z, `[DateTime]::UtcNow`).
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
-ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows green.
-NEXT: the review leg stalled at priority 2 and every session restarted about 08:00Z, so c4's
-successor session re-dispatches it fresh from priority 2 (priority 1 is written in the report). Which
-new session name is c4's is not known here. `ls tasks/mech-calendar-step10-11-review-2026-09-13.md`
-and its `LAST UPDATED` line show whether a new leg is writing. On a clean verdict, the operator decides the redeploy, which is
-`$env:CADDY_DOMAIN` set from the caddy container in the same call, then `scripts/deploy.ps1` bare,
-before the 22:00Z reopen. No mutation pass may run in the shared tree during the build.
-DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 and c4 lands the branch
-(`tasks/operator-rulings.md`, last section). This session still lands nothing of c4's. The ruling
-orders a safety recheck, not a deploy.
-OPEN: the exposure window below is labelled mechanism, not measured. Whether to redeploy is the
-operator's call once the recheck is reported. Steps 10 and 11 are unreviewed per their own plan
-(`tasks/mech-calendar-plan-2026-09-08.md`, STATUS), and c4 had cherry-picked past the three calendar
-commits by 05:20Z, so a fix-only deploy needs a revert. Recommendation (mine, D298): review steps 10
-and 11 before the deploy, which the 22:00Z reopen leaves time for.
+ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
+green; no shipped-path file changed after `2aee5024` (row below).
+NEXT: (1) Wait for run 3 of the review to write priority 2. Run 3 is `opus-reviewer` at max, sent
+fresh at 09:03Z by the session that took over from c4 (its name is not known here), subject
+`50253eaa..0de67d95`, brief `tasks/mech-calendar-step10-11-review-brief-2026-09-13.md`, report
+`tasks/mech-calendar-step10-11-review-2026-09-13.md`. Liveness: `Select-String -Path <report>
+-Pattern '^#{2,3} Priority 2|^STATUS|^LAST UPDATED|^Verdict'` and the file's `LastWriteTimeUtc`.
+(2) Also wait for booksmart-terminal-cc's host claim to clear. At about 09:24Z cc started the D564
+Cline leg in `booksmart-contract-freeze` and asked every session to hold docker builds and full
+suites until `tasks/work-convergence-2026-09-12.md` logs the leg finished in its STATUS block. A
+deploy is a docker build, so it waits. (3) On a clean priority 2 and a cleared claim: send `DEPLOY FREEZE ON` to every live peer in `ListAgents`
+(`tasks/todo.md:1615-1621`) and wait for `TREE CLEAN` from each; re-run the uncommitted-shipped-path,
+staged-env, infra-hash, memory and shipped-path-commit checks; set `$env:CADDY_DOMAIN` from the caddy
+container and run `scripts/deploy.ps1` bare in the same PowerShell call; send `DEPLOY FREEZE OFF`
+once it has captured. (4) In `booksmart-booksmart-es-1` and `-nq-1`: `front_context_stale` and
+`_MIDNIGHT` present, `AI_NARRATIVE_ENABLED` unset, all 8 containers up. (5) After 22:00Z, the first
+ES/NQ directive. Cut-off: if priority 2 is not in by 20:00Z, the operator chooses between deploying
+and holding to Monday's 21:00-22:00Z break.
+DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 and c4 landed the
+branch. Later the same day the operator went with my recommended next steps (D298;
+`tasks/operator-rulings.md`, last section): the redeploy gates on a clean priority 2, not on the full
+verdict, because priorities 3 to 5 reach only the flag-on narrative layer and 6 is test strength, so
+3 to 6 gate turning `AI_NARRATIVE_ENABLED` on. That replaces my earlier recommendation to finish the
+review first. The operator added that deploy safety is checked with the other sessions before any
+deploy. No heavy agent work from this session until priority 2 lands, because run 2 died on the
+account usage limit. This session lands nothing of c4's.
+OPEN: the exposure window below is labelled mechanism, not measured. Priorities 3 to 6 of the review.
+If run 3 dies, its owner cannot be identified by name, so this session tells the operator and
+re-dispatches only on the operator's go.
 
 ## Deploy-safety recheck, 2026-09-13
 
@@ -39,7 +53,9 @@ and 11 before the deploy, which the 22:00Z reopen leaves time for.
 | Migrations, bridge, frontend, compose, deploy script since the image | measured | none of each |
 | Uncommitted in shipped paths and mounts, after landing | measured | none; whole-tree porcelain count 17 as the control |
 | Gates on `2aee5024`, run by this session | measured | ruff `--no-cache` clean; pytest 8079 passed, 1 skipped, 26 deselected, exit 0, 196.69 s; matches c4's run on `0de67d95` |
-| Code review of steps 10 and 11 | pending | the first leg, `opus-phase-reviewer` at xhigh, was stopped by the operator; the rerun is one `opus-reviewer` leg at max (D252) over `50253eaa..0de67d95`, brief `99e7e8f0`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md`; a pass is no blocker and no major. At 09:01Z the report was last written 06:05:54Z, `Verdict: pending`, priority 1 done and priorities 2 to 6 outstanding; every session on the host had restarted about 08:00Z under new names (host boot still 2026-09-12T06:54Z, all 8 containers up 14 hours), so the leg is presumed dead with its parent (observed, not measured) |
+| Code review of steps 10 and 11 | pending | the first leg, `opus-phase-reviewer` at xhigh, was stopped by the operator; the rerun is one `opus-reviewer` leg at max (D252) over `50253eaa..0de67d95`, brief `99e7e8f0`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md`; a pass is no blocker and no major. At 09:01Z the report was last written 06:05:54Z, `Verdict: pending`, priority 1 done and priorities 2 to 6 outstanding. Run 2 died on the account usage limit (HTTP 429 at about 06:06Z per the report; commit `97d36fa6`). ⚠️ This row read "presumed dead with its parent" until 09:2xZ: the death was right and the cause was wrong. Run 3, the same single leg at max, went out fresh at 09:03Z from priority 2, and since 2026-09-13 the deploy gate is its priority 2 (STATUS, DECIDED) |
+| Shipped-path files changed after the gates | measured | `git diff --name-only 2aee5024 HEAD` over the Dockerfile-derived paths at 09:19Z: 0, against 7 across all paths as the control, so the gates on `2aee5024` still describe what a build ships |
+| Narrative flag where the orchestrator is built | measured | defaults `False` at `orchestrator.py:441` and `config.py:332`, passed only at `main.py:3434`, so a wiring gap leaves the narrative layer off |
 | Flag-off `directive_producer` equivalence, re-labelled | measured by the review leg | a driven differential in `git archive` trees of `50253eaa` and `0de67d95`, 10 scenarios, zero differences in producer, brief text or persisted rows beyond the new field and the wall clock; the harness carried no expiration ledger, so it does not cover the rev89 paths (report, "Priority 1") |
 
 ## The defect

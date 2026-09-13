@@ -8,9 +8,15 @@ after figure needs a deploy this step forbids, so BUILT is where it closes. **Th
 package-close review is IN** (`f10a728f`), and its findings are closed: D561 at
 `12a7b4b9` fixes the band-width unit error the two measurement scripts carried,
 `3c922b97` corrects two client comments, and three false claims in this file are
-corrected in place with the wrong versions kept visible. No migration, nothing
-deployed.
-**LAST UPDATED** — 2026-09-11.
+corrected in place with the wrong versions kept visible. No migration. ~~Nothing
+deployed.~~ ✅ **DEPLOYED 2026-09-12 in `4bff57c6`** (image
+`2026-09-12T19:14:21Z`), measured 2026-09-13: `6ba76b96`, `12a7b4b9`, `f9c5f7e3`,
+`46520b6e` and `3c922b97` are ancestors of it, the running NQ container carries
+`heatmap_price_per_row=4` at `products/nq.py:140`, and stored tier-0 columns flip
+to `band_ticks` 8192 for NQ at 19:15:05Z and 2048 for ES at 19:15:06Z. That deploy
+was not this step's; it carried the whole of `main`. O-A's after half now needs
+open-market tape, not a deploy (O-A).
+**LAST UPDATED** — 2026-09-13.
 **DECISION** — D557, and D560 for one flake found on the way.
 
 ## STATUS block
@@ -26,8 +32,9 @@ discards 56.69% of the levels it is offered, mean 849.1 per column over 290,420
 tier-0 columns, so the number this step exists to move is a majority of the book.
 Its after figure only exists once quantum-4 frames are being written, which needs
 a deploy, so **the step closes at BUILT and criterion 4 stays half-taken by
-construction**. Nothing is deployed and nothing in this document has been
-deployed. ✅ **The package-close review is IN and its findings are closed.** The
+construction**. ~~Nothing is deployed and nothing in this document has been
+deployed.~~ True on 2026-09-11 and false since the deploy of 2026-09-12 carried
+all of it (top STATUS). ✅ **The package-close review is IN and its findings are closed.** The
 first leg died on a session limit having written no findings (`31f555b4` is that
 loss, kept as a record); the fresh leg dispatched at 02:07Z reported to
 `docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md`, saved at
@@ -358,6 +365,11 @@ reason has narrowed: it needs either a deploy, which criterion 5 forbids, or a
 paired counterfactual through `probe_column_stream.py` whose three preconditions
 are not met. So the step stays **BUILT**; the two criteria are in tension by
 construction rather than by oversight. Both routes and their traps are in O-A.
+🔀 **2026-09-13: the deploy has happened, and not by this step** (top STATUS).
+NEXT is now `scripts/probe_column_stream.py` after the 22:00Z reopen, quantum 1
+against quantum 4 on the same snapshot, per O-A's second route. Do not read the
+post-deploy rows in `public.heatmap_columns` as the after figure: until the
+reopen they are closed-market zeros (O-A step 1).
 
 ✅ **REPORTED 2026-09-11.** The fresh `opus-phase-reviewer` leg finished and its
 report is `docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md`, saved at
@@ -1121,6 +1133,16 @@ already hit:**
    ⚠️ **ES's widening `f9c5f7e3` is NOT deployed**: every stored ESU6 row still
    carries `band_ticks` 1024, so step 1 of the sequence is committed and not yet
    live. That is a fact about the deploy, not a defect in step 1.
+   🔀 **Stale since 2026-09-12 19:15Z, measured 2026-09-13**: the same deploy
+   shipped both, so ES went 1024 to 2048 one second after NQ went 2048 to 8192.
+   ⛔ **And the post-deploy rows are a trap of their own.** The sampler writes
+   about one tier-0 row per second whether or not the market trades: between
+   Friday's close and 09:00Z Sunday, 35,243 NQ rows before the deploy and 49,495
+   after carry `dropped` 0 with a single `level_count` value, and ES is the same.
+   A before/after that starts the after window at the deploy averages in about
+   50,000 zeros and reports a collapse the quantum did not cause. The after window
+   starts at the 2026-09-13 22:00Z reopen, and the before window ends at the
+   2026-09-11 21:00Z close.
 2. Compare **`dropped` per column**, never `dropped / (dropped + level_count)`.
    `level_count` counts kept ADDRESSES, so at quantum 4 it becomes a row count
    and the ratio changes denominators mid-comparison. ⚠️ **That applies to the
@@ -1134,6 +1156,12 @@ already hit:**
 3. Carry **ESU6 as the concurrent control** in the same query and the same
    windows. Its mean dropped moved 8.2% with nothing changed at all, so an
    NQ-only before/after measures the tape as much as the quantum.
+   ⛔ **ES stopped being a control on 2026-09-12**: its band doubled in the same
+   deploy, so its own `dropped` moves by the widening as well as by the tape, and
+   it corrects NQ for nothing. GC is the only product whose band did not move
+   (`band_ticks` 2048 on all 248,044 tier-0 rows from 2026-09-10 to 09:27Z on
+   09-13), and its book is a different market, so it is a weak control at best.
+   **The paired route below is the one to take.**
 4. Freeze both ends of the window. The table takes about one tier-0 row per
    second per product, so an unbounded query returns a different denominator
    every run; three runs here disagreed by up to 76 rows.
@@ -1154,6 +1182,10 @@ the concurrent control**: the ES arm exists to correct for a tape that moved
 between two sequential windows, and a paired counterfactual has no gap to
 correct for. Three preconditions, all cheap and none met yet: `src` mounted into
 the container, the market open, and D561's band fix in the image the probe runs.
+🔀 **2026-09-13: the third is met** (`12a7b4b9` is in `4bff57c6`, which is
+running), the second arrives at the 22:00Z reopen, and the first is part of the
+probe's own setup. So this route runs on Monday's tape, and it is now the
+primary route rather than the second, because the deploy route lost its control.
 ⚠️ **It answers `dropped` only.** What a 4-tick NQ heatmap LOOKS like still
 needs a rendered chart, and so does DQ2's corrected `scale_ref` figure, so the
 deploy is not retired by this.
