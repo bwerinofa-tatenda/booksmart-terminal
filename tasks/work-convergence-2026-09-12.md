@@ -10,9 +10,11 @@ built and verified in a scratch worktree and has not landed.
   `tasks/operator-rulings.md`.
 - `96e2e595` the contract, the premises, the plan, and the embedded files, with the dress
   rehearsal's fixes folded in. It is `<plan-commit>` in every step below.
-**NEXT:** Plan step 0. Create the leg worktree at `96e2e595`, the commit that added this block,
-bootstrap the extractor, claim the host, dispatch the Cline leg, and log the dispatch here in the
-same turn.
+**NEXT:** Plan step 0, from item 4, once the operator rules on OPEN. Items 1 to 3 are done and
+checked: `<wt>` is at `96e2e595` on `contract-freeze-leg` with a clean status, and
+`docs/cf_extract.py` there is 579 bytes with blob `655022ab87d7971fc207def0fdac01209f8cba72`.
+Re-read the memory counters, claim the host again (the first claim was released), dispatch, and
+log the dispatch here in the same turn.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
@@ -43,7 +45,11 @@ same turn.
 - `CONTRACT` goes in the vocabulary rather than in backticks. The style guide's fix for an
   identifier in a heading is a code span, and a backticked heading is not a block to the gate, so
   following the guide would switch the freeze off with no error (Premises rows 36 to 38).
-**OPEN:** none.
+**OPEN:**
+- BLOCKER, 2026-09-13. The Claude Code auto-mode classifier refused step 0.5, the background
+  `cline` dispatch, on its first attempt. It was not retried and not reworded to get past the
+  classifier. The operator decides how the leg runs: allow the `cline` command, or name another
+  route.
 
 ## CONTRACT
 
