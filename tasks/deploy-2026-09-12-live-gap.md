@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
 STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON A CLEAN REVIEW PRIORITY 2 AND THE FREEZE HANDSHAKE.
-LAST UPDATED: 2026-09-13 14:44Z (`[DateTime]::UtcNow`), cc's second leg below. The operator answered the gate question
+LAST UPDATED: 2026-09-13 14:45Z (`[DateTime]::UtcNow`), watcher lost to low memory below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -24,9 +24,11 @@ suites until `tasks/work-convergence-2026-09-12.md` logs the leg as landed. That
 `scripts/contract_freeze.py` and `tests/scripts/test_contract_freeze.py` (`:634-646`), both inside the
 coverage pathspec, so once they land, `46a975ec`'s 8107-pass run no longer covers the deploy HEAD
 and ruff `--no-cache` plus the full suite re-run on that HEAD before the build (NEXT (3)).
-Background watch `bncnhhz7q` (PowerShell, from 14:41Z, 55 min cap) polls the report once a minute
-for `Priority 2 verdict` and exits on the first match or at the cap; its output file is under this
-session's scratchpad `tasks\bncnhhz7q.output`.
+⛔ **No background watch is running.** `bncnhhz7q` (from 14:41Z) was killed by the harness on low host
+memory, the second watcher lost that way, and it is deliberately not re-armed. The verdict trigger is
+c5's message, backed by a manual poll: `Select-String -Path tasks\mech-calendar-step10-11-review-2026-09-13.md
+-Pattern 'Priority 2 verdict'`. At 14:45Z it returned 0 matches (report last written 14:37:57Z), the
+landing-log grep returned 0 commits, and the host had 2,770 MB free physical and 7,915 MB free virtual.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
