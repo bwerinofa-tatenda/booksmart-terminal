@@ -39,9 +39,20 @@ complete and its fixes are planned in `## Round 1 fixes`.
 - The commit adding `## Round 1 fixes` is `<fix-commit>`. Its drafts were rehearsed in
   `<sp>\cf-fix1` (rows 41 to 47), and its fences and checker were measured over the finished
   section (rows 48 and 55).
-**NEXT:** Step A of `## Round 1 fixes`. No agent is running. `<fix-commit>` is the sha
-`git log --format=%h -S"## Round 1 fixes" -- tasks/work-convergence-2026-09-12.md` prints. Step A
-dispatches the GLM leg in the background and logs it here in the same turn; then steps E and F.
+- `bdc7fd64` the `## Round 1 fixes` section, which is `<fix-commit>`. Step A items 1 to 6 ran:
+  worktree `<fx>` on branch `contract-freeze-fix` at `bdc7fd64`, clean; extractor `579` bytes,
+  `655022ab`; commit limit 33.7 GB, 24.5 GB committed, 3,215 MB available; the four live peers
+  told the host claim still stands.
+**NEXT:** Step E of `## Round 1 fixes`, when the leg exits. **An agent IS running:** the GLM leg,
+Cline session `1789310643668_oso7u`, whose session file names `z-ai/glm-5.3-flash`, dispatched in
+the background at about `2026-09-13T14:44:04Z` from this session.
+- Report: `<fx>\docs\contract-freeze-fix-report.md`, ending `DONE` when step D is finished.
+- Base: `bdc7fd64`. Scope: steps B, C and D only, which commit the red test and then the gate on
+  `contract-freeze-fix`.
+- Background capture: `<sp>\..\tasks\b6wrpqvky.output`, ending `cline exit=<code>`.
+- Did it leave anything: `Get-ChildItem "<fx>\docs\contract-freeze-fix-report.md"; git -C "<fx>" log --oneline -3`.
+- If it dies: read the capture, tell a memory kill from a 429, then remove nothing, re-read the
+  report, and dispatch a fresh leg with the same brief in a fresh worktree off `bdc7fd64`.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
