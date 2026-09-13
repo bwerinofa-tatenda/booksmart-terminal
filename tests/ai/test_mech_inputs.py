@@ -398,3 +398,38 @@ def test_a_stale_ledger_withholds_its_largest_block_too(brief_at: datetime, stal
     labels = [line.split(":", 1)[0] for line in digest.splitlines()]
     assert ("BLOCK" in labels) is not stale, labels
 
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("brief_at", "gamma"),
+    [
+        (_at(2026, 9, 11, 17, 20), (2.5, None)),
+        (_OG2_SETTLES, (None, "settled")),
+        (_at(2026, 9, 11, 18), (None, "settled")),
+    ],
+    ids=["before_the_settle", "at_the_settle", "after_the_settle"],
+)
+def test_settled_is_decided_again_at_the_brief_clock(
+    brief_at: datetime, gamma: tuple[float | None, str | None]
+) -> None:
+    ctx = _ledger_ctx(_GC_QUOTES, oi_coverage=0.9, now=_at(2026, 9, 11, 17, 15))
+    facts = _facts(ctx, GC, brief_at)
+    got = (
+        facts.front_volume_ratio,
+        facts.front_abs_gex_vol_ratio,
+        facts.gamma_ratio_unavailable_reason,
+    )
+    assert got == (1.25, *gamma), f"GC front polled 17:15Z, read at {brief_at.isoformat()}"
+
+
+@pytest.mark.small
+def test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave() -> None:
+    polled_at = _at(2026, 9, 11, 17, 15)
+    ledger = build_expiration_ledger(_GC_QUOTES, evaluation_date=polled_at, oi_coverage=0.9)
+    front = derive_front_context(ledger, baseline=[], now=polled_at)
+    ctx = {"options": {"expiration_ledger": ledger_payload(front)}}
+    facts = _facts(ctx, GC, _at(2026, 9, 11, 18))
+    got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
+    assert got == (None, "baseline_sessions_below_floor_0"), "GC polled 17:15Z, read 18:00Z"
+
+

@@ -1,5 +1,5 @@
-STATUS: step 2 (C3 green) finished, 31 passed.
-LAST UPDATED: 2026-09-13T22:09:48+02:00 (commit 762da5a1 time).
+STATUS: step 3 (C4 red) finished, expected failures confirmed.
+LAST UPDATED: 2026-09-13T22:11:15+02:00 (commit da4f9982 time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
@@ -18,10 +18,14 @@ DONE:
 - step 2, C3 green: moved `_largest` above the stale gate and withheld it with
   `_FRONT_STALE`. TEST `31 passed in 2.48s`. LINT `All checks passed!`. Commit subject:
   `fix(calendar): withhold the largest block of a stale ledger`.
+- step 3, C4 red: appended `test_settled_is_decided_again_at_the_brief_clock` and
+  `test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave`. TEST
+  `2 failed, 33 passed in 3.48s`, the failures the `[at_the_settle]` and
+  `[after_the_settle]` arms, each with `(1.25, 2.5, None)` against `(1.25, None, 'settled')`.
+  LINT `All checks passed!`. Commit subject: `tests(calendar): pin settled to the brief clock`.
 
-NEXT: step 3 of the brief, C4 red: append
-`test_settled_is_decided_again_at_the_brief_clock` and
-`test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave`.
+NEXT: step 4 of the brief, C4 green: import `SETTLED` and decide settled again at the read
+clock in `_calendar_facts`.
 
 DECIDED:
 
