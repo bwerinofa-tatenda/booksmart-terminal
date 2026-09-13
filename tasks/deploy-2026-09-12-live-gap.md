@@ -1,7 +1,13 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON REVIEW PRIORITY 2 AND A CHECK WITH THE OTHER SESSIONS.
-LAST UPDATED: 2026-09-13, peer canvass answers from cc and 83 recorded (09:31Z, `[DateTime]::UtcNow`).
+STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON A CLEAN REVIEW PRIORITY 2 AND THE FREEZE HANDSHAKE.
+LAST UPDATED: 2026-09-13 14:06Z (`[DateTime]::UtcNow`). The operator answered the gate question
+through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
+`git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
+returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
+`deploy` and the compose file, against 19 whole-tree; host memory 3,111 MB free physical and
+8,119 MB free virtual. The report still has no priority 2 and was last written at 09:15:12Z, and
+c5 was asked for run 3's state at 14:05Z.
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
@@ -43,12 +49,18 @@ PASS, the deploy owner's recheck and an operator order. My recommendation the op
 moved the review half to priority 2, but neither the recommendation nor the ruling's destination
 reconciled it with (xvii), so the plan's owner was never told. The deploy therefore also waits on the
 operator answering, with (xvii) in front of them, whether priority 2 or the full pass gates it. See
-OPEN. Background watcher: this session's
-PowerShell task `b9zgetk3s` runs the scratchpad `watch_gates.ps1` (60 s polls, 55 min cap) and exits
-on a priority 2 heading, a verdict, a report STATUS change, a stale report, a cc STATUS change or
-20:00Z. (3) On a clean priority 2, cc's explicit release and an answer from every live peer: send
+OPEN. ✅ **Answered**: at about 10:17Z the operator told c5, in c5's session, "on second though with
+the open item, we can go with your recommendation". c5 recorded it as its own recommendation under
+D298, appended it to `tasks/operator-rulings.md`, and amended (xvii) at
+`tasks/mech-calendar-plan-2026-09-08.md:564`. The redeploy gates on a clean priority 2 (no blocker,
+no major, as c5 adjudicates it); the whole pass gates turning `AI_NARRATIVE_ENABLED` on. Background
+watchers: `b9zgetk3s` exited at its 55 min cap at 10:24Z with no change, and its successor
+`b61qv1q3m` was killed on low system memory. Neither is re-armed; c5's verdict message is the
+trigger. (3) On a clean priority 2, cc's explicit release and an answer from every live peer: send
 `DEPLOY FREEZE ON` to every live peer in `ListAgents`
-(`tasks/todo.md:1615-1621`) and wait for `TREE CLEAN` from each; re-run the uncommitted-shipped-path,
+(`tasks/todo.md:1615-1621`; at 14:04Z that was cc, 83, 9d and c5) and wait for `TREE CLEAN` from each.
+6f, which ran the recheck table below, isn't a live session any more, so this session re-runs every
+measured row of that table itself at deploy time rather than asking 6f. Then re-run the uncommitted-shipped-path,
 staged-env, infra-hash, memory and shipped-path-commit checks, re-deriving shipped-path commits since
 the image so cc's scripts commits are counted; re-run ruff `--no-cache` and the full suite on the
 HEAD being deployed unless cc's suite ran on that exact HEAD; set `$env:CADDY_DOMAIN` from the caddy
@@ -65,10 +77,10 @@ verdict, because priorities 3 to 5 reach only the flag-on narrative layer and 6 
 review first. The operator added that deploy safety is checked with the other sessions before any
 deploy. No heavy agent work from this session until priority 2 lands, because run 2 died on the
 account usage limit. This session lands nothing of c4's.
-OPEN: **the review half of the deploy gate conflicts with `tasks/mech-calendar-plan-2026-09-08.md:564`
-(xvii), the full pass, and needs the operator's explicit call**; the miss is mine (D298), since the
+OPEN: ~~the review half of the deploy gate conflicts with (xvii) and needs the operator's explicit
+call~~ ✅ resolved at about 10:17Z (NEXT (2)). The miss that opened it stays mine (D298): the
 recommendation changed a gate recorded in another session's plan without naming it. The exposure
-window below is labelled mechanism, not measured. Priorities 3 to 6 of the review.
+window below is labelled mechanism, not measured. Priorities 2 to 6 of the review.
 If run 3 dies, its owner cannot be identified by name, so this session tells the operator and
 re-dispatches only on the operator's go.
 
