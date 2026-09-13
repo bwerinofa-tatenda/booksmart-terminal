@@ -4,7 +4,8 @@ A plan opens with a ## CONTRACT block: the deliverables, the checks that decide
 done and the anti-goals. Once the block carries a FROZEN line with a real
 date, what done means is fixed. A commit that changes the block's words, or
 removes the block, is refused unless the same commit adds a new AMENDED line
-naming the Dnnn that ruled the change. Edits anywhere else in the file pass.
+naming the Dnnn that ruled the change and leaves every earlier AMENDED line as
+it was. Edits anywhere else in the file pass.
 
 Scores staged modifications and renames of Markdown paths, or a commit range
 with --range base..head. A file deleted, or deleted and re-created, is not
@@ -22,7 +23,7 @@ from check_encoding import GitFailed, blob, git_output, parse_range
 
 HEADING = re.compile(r"## CONTRACT\s*")
 END = re.compile(r"#{1,2} ")
-FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 # A bullet may lead either marker: plans write their lines as lists, and a
 # marker the gate cannot see would freeze nothing and say nothing.
 FROZEN = re.compile(r"\s*(?:[-*+]\s+)?\*{0,2}FROZEN:\*{0,2} \d{4}-\d{2}-\d{2}")
@@ -38,20 +39,19 @@ def contract_block(text: str) -> list[str] | None:
 
     The block runs to the next level-one or level-two heading, so a ###
     subsection stays inside it and a # comment in a fenced command ends nothing.
+    A fence closes as CommonMark closes one: the same character, at least as
+    many of it, and nothing after them.
     """
     lines = text.splitlines()
     fence = None
     start = None
     for index, line in enumerate(lines):
         marker = FENCE.match(line)
-        if marker:
-            char = marker.group(1)[0]
-            if fence is None:
-                fence = char
-            elif fence == char:
+        if fence is not None:
+            if marker and marker.group(1).startswith(fence) and not marker.group(2).strip():
                 fence = None
-        elif fence is not None:
-            continue
+        elif marker:
+            fence = marker.group(1)
         elif start is None:
             if HEADING.fullmatch(line):
                 start = index
@@ -81,7 +81,10 @@ def verdict(head_text: str, new_text: str) -> str | None:
     new = contract_block(new_text)
     if new is None:
         return REMOVED
-    if words(new) == words(old) or amendments(new) - amendments(old):
+    if words(new) == words(old):
+        return None
+    # Amendments are appended, never edited: an edited old line is not a ruling.
+    if amendments(old) <= amendments(new) and amendments(new) - amendments(old):
         return None
     return CHANGED
 
