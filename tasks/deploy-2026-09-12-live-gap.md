@@ -1,12 +1,13 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: HOLD RELEASED, landing with c4, deploy-safety recheck in progress.
-LAST UPDATED: 2026-09-13T05:17Z.
-DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`.
-NEXT: c4 was messaged at 05:17Z to land `mech-calendar-rev89-fixes` on `main` and reply with the new
-sha and any mutation pass in flight. The branch-independent safety checks run now. Once `main` moves,
-run the Dockerfile-derived `git log --since=<image Created> -- <paths>` count, the alembic range, and
-`PYTHONPATH=src python -m pytest tests -q` plus `python -m ruff check --no-cache src scripts tests`.
+STATUS: LANDED, RECHECKED, DEPLOY WAITS ON THE STEP 10-11 REVIEW.
+LAST UPDATED: 2026-09-13, after the gates on `2aee5024`.
+DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
+ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows green.
+NEXT: the verdict of c4's review leg. `ls tasks/mech-calendar-step10-11-review-2026-09-13.md` shows
+whether it wrote anything. On a clean verdict, the operator decides the redeploy, which is
+`$env:CADDY_DOMAIN` set from the caddy container in the same call, then `scripts/deploy.ps1` bare,
+before the 22:00Z reopen. No mutation pass may run in the shared tree during the build.
 DECIDED: the operator released the bias-ledger-accumulator hold on 2026-09-13 and c4 lands the branch
 (`tasks/operator-rulings.md`, last section). This session still lands nothing of c4's. The ruling
 orders a safety recheck, not a deploy.
@@ -31,7 +32,12 @@ and 11 before the deploy, which the 22:00Z reopen leaves time for.
 | Flag-off live-path change | mechanism | only `directive_producer`, which reads `result.directive is not None` in place of `provider == "mech"`; the one brief constructor stamping `provider="mech"` (`orchestrator.py:2259` at `cabc93f9`) now carries the directive, and the value gates `mech_produced` at `:1394` |
 | Market | observed | closed until the Sunday 22:00Z reopen, so a deploy before then costs no tape |
 | Calendar steps 0 to 9 | measured | already in `4bff57c6` (`b2f90122`, `b0fe5b41` are ancestors), contrary to the plan's "nothing is deployed" |
-| After landing | pending | shipped-path count, alembic range, full pytest and ruff `--no-cache` on the landed `main` |
+| Landed `main` | measured | `origin/main` = HEAD = `2aee5024`, c4's ten commits plus this note |
+| Shipped-path commits since the image, after landing | measured | five code commits from the branch (`8344f525` fix, `142d3c50`, `6430b971`, `465f70f0`, `3da49b45`) plus `a2d014e6` |
+| Migrations, bridge, frontend, compose, deploy script since the image | measured | none of each |
+| Uncommitted in shipped paths and mounts, after landing | measured | none; whole-tree porcelain count 17 as the control |
+| Gates on `2aee5024`, run by this session | measured | ruff `--no-cache` clean; pytest 8079 passed, 1 skipped, 26 deselected, exit 0, 196.69 s; matches c4's run on `0de67d95` |
+| Code review of steps 10 and 11 | pending | c4 dispatched one `opus-phase-reviewer` over `50253eaa..0de67d95`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md` |
 
 ## The defect
 
