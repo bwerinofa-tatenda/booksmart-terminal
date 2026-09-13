@@ -1,7 +1,8 @@
 #!/bin/sh
-# Refuse a commit that introduces encoding damage, whose staged Python fails
-# ruff, or that adds more commentary or test rot than the budgets allow. Four
-# gates, in that order, and the order is load-bearing: see below.
+# Refuse a commit that introduces encoding damage, edits a frozen plan
+# contract, whose staged Python fails ruff, or that adds more commentary or
+# test rot than the budgets allow. Five gates, in that order, and the order is
+# load-bearing: see below.
 #
 # Why this exists: AGENTS.md has always required `ruff check src scripts tests`
 # before a commit, and on 2026-08-05 two committed test files were found with
@@ -52,6 +53,12 @@ if [ ! -f scripts/check_encoding.py ]; then
 fi
 
 python scripts/check_encoding.py || exit 1
+
+# CONTRACT FREEZE, above the Python-only exit for the same reason as the
+# encoding gate: a plan is Markdown, so below that exit it would never run on
+# the one kind of commit it exists for. Refuses an edit to a frozen ## CONTRACT
+# block in a staged Markdown file (D564).
+python scripts/contract_freeze.py || exit 1
 
 # R is in the filter because a rename plus an edit is neither A nor M, so ACM
 # skipped ruff entirely on any file moved in the same commit that changed it.
