@@ -58,16 +58,22 @@ complete and its fixes are landed and verified. Round 2, the last, is next.
   `fable-plan-reviewer`), and the CONTRACT's Vale control printed `0`. Step 8 item 2 is done:
   `cf-verify`, `cf-fix1` and `booksmart-contract-freeze` are removed and `contract-freeze-leg` is
   deleted. `cf-verify-fix`, `<fx>` and `contract-freeze-fix` stay until round 2 returns.
+- `f28aaa7a` the partial round 2 report. The first round 2 reviewer, dispatched at about
+  `2026-09-13T15:01Z`, stopped on a usage limit at about `15:11Z` with `STATUS: in progress`, R1
+  and R2 written, both non-blocking, and S4 refuted. Its commit waited out 7b's deploy freeze,
+  which lifted at `19:22:15Z`.
 **NEXT:** Step F item 3 of `## Round 1 fixes`, when the reviewer returns. **An agent IS running:**
-the round 2 `opus-phase-reviewer`, the last round, dispatched in the background from this session
-at about `2026-09-13T15:01Z`.
-- Report: `docs/contract-freeze-round-2-review.md`, opening `STATUS: in progress` and closing
+a second round 2 `opus-phase-reviewer`, still the last round, dispatched in the background from
+this session at about `2026-09-13T19:24Z` to finish the first one's report.
+- Report: `docs/contract-freeze-round-2-review.md`, resumed from `f28aaa7a` and closing
   `STATUS: complete`. Commit it first, then fix any blocker and turn the rest into inventory rows.
 - Reads: `e937ff01`, `850f3cd6`, `37d60bee` and `344e25b0`, against the CONTRACT block and
-  `## Round 1 fixes` at `1684fdbb`. Scope: whether they resolve F1 to F6 and add no new defect.
-  F7, F8 and the unchanged hook are out.
-- Its worktree and scratch: `<sp>\cfr2-wt` and `<sp>\cfr2-*`, removed before it closes.
-- Did it leave anything: `Get-ChildItem docs\contract-freeze-round-2-review.md; Get-ChildItem <sp> -Filter "cfr2*"`.
+  `## Round 1 fixes`. Scope: the first reviewer's OUTSTANDING line (a fence-rule census, R2 shape
+  prevalence, `vale_changed.py` on F5 and F6, a cherry-pick, rebase and revert probe of the F5
+  sentence), then the verdict. R1, R2 and its CHECKED line stand.
+- Its worktree and scratch: `<sp>\cfr2-wt` reused or `<sp>\cfr2b-wt`, and `<sp>\cfr2*`, all
+  removed before it closes.
+- Did it leave anything: `Get-ChildItem docs\contract-freeze-round-2-review.md; git diff --stat f28aaa7a -- docs/contract-freeze-round-2-review.md; Get-ChildItem <sp> -Filter "cfr2*"`.
 - If it dies: commit whatever report exists, then dispatch a fresh reviewer that resumes from it.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
