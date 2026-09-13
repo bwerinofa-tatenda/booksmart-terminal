@@ -350,6 +350,12 @@ passed.** Backtick the id and the question does not arise.
   its bare heading, so `` ## `CONTRACT` `` passes Vale and freezes nothing, and a plan whose author
   followed the section above would lose its freeze with no error. Same control as `STATUS`: with the
   term absent the probe raises the alert, and with it present the alert clears.
+  **The entry is written `(?-i)CONTRACT`, case-sensitive, and a bare `CONTRACT` was too wide.**
+  Vale matches a bare entry against a heading in any case and then asks for the entry's own case,
+  so the bare form made `Google.Headings` flag sentence-cased headings that use the word, such as
+  `## Contract roll handling` and `## The front-month contract`. Measured 2026-09-13: with `(?-i)`, those
+  clear, `## CONTRACT` still clears, and `## The Frozen CONTRACT Block Is Here` still raises.
+  `STATUS` has the same width, and DE-65 holds that one.
 
 ## Em dashes
 
