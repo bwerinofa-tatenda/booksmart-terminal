@@ -37,7 +37,7 @@ and 11 before the deploy, which the 22:00Z reopen leaves time for.
 | Migrations, bridge, frontend, compose, deploy script since the image | measured | none of each |
 | Uncommitted in shipped paths and mounts, after landing | measured | none; whole-tree porcelain count 17 as the control |
 | Gates on `2aee5024`, run by this session | measured | ruff `--no-cache` clean; pytest 8079 passed, 1 skipped, 26 deselected, exit 0, 196.69 s; matches c4's run on `0de67d95` |
-| Code review of steps 10 and 11 | pending | c4 dispatched one `opus-phase-reviewer` over `50253eaa..0de67d95`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md` |
+| Code review of steps 10 and 11 | pending | the first leg, `opus-phase-reviewer` at xhigh, was stopped by the operator; the rerun is one `opus-reviewer` leg at max (D252) over `50253eaa..0de67d95`, brief `99e7e8f0`, report to `tasks/mech-calendar-step10-11-review-2026-09-13.md`; a pass is no blocker and no major |
 
 ## The defect
 
