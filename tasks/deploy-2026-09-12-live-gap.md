@@ -93,6 +93,17 @@ nothing, so the green `7c9bdc9f` suite covers the deploy HEAD; no `CHERRY_PICK_H
 `REVERT_HEAD`, `index.lock` or rebase directory in `.git`; 4,049 MB available; all 8 containers up,
 image `2026-09-12T19:14:21Z`; `frontend/` holds `dist` and `dist.rollback` and no `dist.next`.
 Next is the deploy, bare, from the commit that records this paragraph.
+⏳ **Deploy RUNNING, dispatched 19:18:28Z** from `4063a247`, bare, `CADDY_DOMAIN` read from
+`booksmart-caddy-1` in the same PowerShell call, as this session's background task `bjze3c8eo`
+(output `<scratchpad>\..\tasks\bjze3c8eo.output`). DNS for the six build hosts was OK at 19:18:59Z.
+By 19:19Z it had passed the AI preflight, the dirty-tree gate and the `:rollback` snapshot, and was in
+the SPA build. **FREEZE OFF waits for the script to finish, not for that capture**, because
+`compose build` at `:511` reads the working tree, so a peer edit under a shipped path before then
+would ship under this commit's tag. If this session dies mid-run, the check is
+`docker image inspect booksmart-booksmart --format '{{.Created}}'` (new if the build finished),
+`docker ps` (all 8 up), and `docker images booksmart-booksmart` for a `:4063a247` tag; the script's
+health gate (`deploy.ps1:593`) rolls back on a crash-loop, and a failed build leaves the running
+containers untouched (`:513`).
 **Recheck rows re-run by this session, 19:12Z to 19:14Z, HEAD `ebf77930`, all green:**
 
 | Check | Result |
