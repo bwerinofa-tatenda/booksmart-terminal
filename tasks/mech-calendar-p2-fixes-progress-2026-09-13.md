@@ -1,5 +1,5 @@
-STATUS: step 1 (C3 red) finished, expected failure confirmed.
-LAST UPDATED: 2026-09-13T22:07:01+02:00 (commit 80deffd0 time).
+STATUS: step 2 (C3 green) finished, 31 passed.
+LAST UPDATED: 2026-09-13T22:09:48+02:00 (commit 762da5a1 time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
@@ -15,9 +15,13 @@ DONE:
   `[after_the_utc_date_rolled]` arm on the first assert with `(False, None)` against
   `(True, 'front_context_stale')`. LINT `All checks passed!`. Commit subject:
   `tests(calendar): pin the largest block to the stale gate`.
+- step 2, C3 green: moved `_largest` above the stale gate and withheld it with
+  `_FRONT_STALE`. TEST `31 passed in 2.48s`. LINT `All checks passed!`. Commit subject:
+  `fix(calendar): withhold the largest block of a stale ledger`.
 
-NEXT: step 2 of the brief, C3 green: move the `_largest` call above the stale gate in
-`_calendar_facts`.
+NEXT: step 3 of the brief, C4 red: append
+`test_settled_is_decided_again_at_the_brief_clock` and
+`test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave`.
 
 DECIDED:
 

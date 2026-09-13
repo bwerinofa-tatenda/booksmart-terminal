@@ -283,14 +283,15 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
         front = {"baseline_unavailable_reason": missing, "gamma_ratio_unavailable_reason": missing}
     front_reason = None if front_expiration else ledger_reason or "no_front_expiration"
     as_of = _as_datetime(front.get("as_of"))
+    largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
     if as_of is not None and as_of.astimezone(timezone.utc).date() != today:
-        # Polled on an earlier session date, so its front block and ratios have aged out.
+        # Polled on an earlier session date, so every block fact in it has aged out.
         front_expiration, front_root, front_reason = None, None, _FRONT_STALE
         front = {
             "baseline_unavailable_reason": _FRONT_STALE,
             "gamma_ratio_unavailable_reason": _FRONT_STALE,
         }
-    largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
+        largest, largest_reason = None, _FRONT_STALE
 
     return CalendarFacts(
         product_id=getattr(product, "product_id", None),
