@@ -25,7 +25,18 @@ porcelain over the shipped paths and mounts at `7df8b82d`; its D565/D566 code is
 OFF` unless the operator orders it; it commits `tasks/` files only until then; no container probe; its
 suites, mutation pass and Cline legs wait on cc's release and never run inside the freeze. Its
 `a2d014e6` (`scripts/score_ledger_output.py`, no import under `src`) is already counted in the
-shipped-path rows below. c5 had not answered at 09:35Z; it is live in `ListAgents`. Background watcher: this session's
+shipped-path rows below. c5 answered at about 10:00Z: it owns run 3 (dispatched 09:03Z, reading
+`0de67d95`) and the five calendar commits; nothing uncommitted in the shipped paths; fixes it accepts
+from run 3 would land in `src/` and `tests/` and it messages this session first; no container probe,
+no build; run 3's mutation passes run in its worktree `wt-step10` with file-scoped pytest; its full
+gate on `main` runs after run 3, any fixes and cc's release. If run 3 dies, c5 commits the partial and
+sends run 4 (`tasks/mech-calendar-plan-2026-09-08.md:42`). ⛔ **c5 also named a gate this note did
+not carry**: that plan's DECIDED (xvii) at `:564` says a redeploy of steps 10 and 11 needs the review's
+PASS, the deploy owner's recheck and an operator order. My recommendation the operator took at 09:21Z
+moved the review half to priority 2, but neither the recommendation nor the ruling's destination
+reconciled it with (xvii), so the plan's owner was never told. The deploy therefore also waits on the
+operator answering, with (xvii) in front of them, whether priority 2 or the full pass gates it. See
+OPEN. Background watcher: this session's
 PowerShell task `b9zgetk3s` runs the scratchpad `watch_gates.ps1` (60 s polls, 55 min cap) and exits
 on a priority 2 heading, a verdict, a report STATUS change, a stale report, a cc STATUS change or
 20:00Z. (3) On a clean priority 2, cc's explicit release and an answer from every live peer: send
@@ -47,7 +58,10 @@ verdict, because priorities 3 to 5 reach only the flag-on narrative layer and 6 
 review first. The operator added that deploy safety is checked with the other sessions before any
 deploy. No heavy agent work from this session until priority 2 lands, because run 2 died on the
 account usage limit. This session lands nothing of c4's.
-OPEN: the exposure window below is labelled mechanism, not measured. Priorities 3 to 6 of the review.
+OPEN: **the review half of the deploy gate conflicts with `tasks/mech-calendar-plan-2026-09-08.md:564`
+(xvii), the full pass, and needs the operator's explicit call**; the miss is mine (D298), since the
+recommendation changed a gate recorded in another session's plan without naming it. The exposure
+window below is labelled mechanism, not measured. Priorities 3 to 6 of the review.
 If run 3 dies, its owner cannot be identified by name, so this session tells the operator and
 re-dispatches only on the operator's go.
 
