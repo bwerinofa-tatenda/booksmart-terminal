@@ -53,8 +53,17 @@ complete and its fixes are landed and verified. Round 2, the last, is next.
   SURVIVED, and RESTORED `exit=0 46 passed`. The full suite printed
   `8125 passed, 1 skipped, 26 deselected, 242 warnings in 219.48s`, and ruff printed
   `All checks passed!`.
-**NEXT:** Step F item 1 of `## Round 1 fixes`: dispatch the round 2 `opus-phase-reviewer` over
-`e937ff01`, `850f3cd6`, `37d60bee` and `344e25b0`, and log the dispatch here in the same turn.
+**NEXT:** Step F item 3 of `## Round 1 fixes`, when the reviewer returns. **An agent IS running:**
+the round 2 `opus-phase-reviewer`, the last round, dispatched in the background from this session
+at about `2026-09-13T15:01Z`.
+- Report: `docs/contract-freeze-round-2-review.md`, opening `STATUS: in progress` and closing
+  `STATUS: complete`. Commit it first, then fix any blocker and turn the rest into inventory rows.
+- Reads: `e937ff01`, `850f3cd6`, `37d60bee` and `344e25b0`, against the CONTRACT block and
+  `## Round 1 fixes` at `1684fdbb`. Scope: whether they resolve F1 to F6 and add no new defect.
+  F7, F8 and the unchanged hook are out.
+- Its worktree and scratch: `<sp>\cfr2-wt` and `<sp>\cfr2-*`, removed before it closes.
+- Did it leave anything: `Get-ChildItem docs\contract-freeze-round-2-review.md; Get-ChildItem <sp> -Filter "cfr2*"`.
+- If it dies: commit whatever report exists, then dispatch a fresh reviewer that resumes from it.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
