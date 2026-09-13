@@ -1,4 +1,5 @@
-STATUS: step 5 (C2 red) finished, expected failure confirmed.
+STATUS: STOPPED at step 6. Step 5's committed test does not match the brief's, and the step 6
+TEST check failed with 27 failures. Working tree restored to commit 600db5e4 (step 5 red state).
 LAST UPDATED: 2026-09-13T22:15:49+02:00 (commit dde189d3 time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
@@ -33,14 +34,63 @@ DONE:
   `(None, 'settled')`. LINT `All checks passed!`. Commit subject:
   `tests(calendar): settle an unstamped front at the cash close`.
 
-NEXT: step 6 of the brief, C2 green: implement the cash-close settle rule in
-`_calendar_facts` and verify the code-path marker.
+NEXT: dispatcher: correct step 5's test to the brief's six-arm version, re-run the red check,
+then apply the brief's step 6 code verbatim.
 
 DECIDED:
 
 - The brief's code and tests are final. The leg writes them as given.
 - The dispatcher runs the mutation pass and the full suite after the leg.
+- 2026-09-13: Per the operator's stop rule, the leg stopped at the first mismatched check
+  instead of fixing forward. The step 5 red commit is already in history, so correcting it is
+  an amend or a corrective commit, and that call is the dispatcher's.
 
 OPEN:
 
-- (nothing yet)
+- STOP, 2026-09-13. Step 5's committed test deviates from the brief, and the step 6 TEST check
+  failed. Two transcription deviations, both mine:
+  1. The brief's step 5 test (brief lines 321-396) is `test_a_front_with_no_settle_stamp_has_
+     settled_by_the_cash_close` parametrized over SIX arms (`before_the_cash_close`,
+     `at_the_cash_close`, `after_the_cash_close`, `next_utc_date_before_its_own_close`,
+     `early_close_day_after_the_regular_close`, `product_without_a_cash_session`) plus the
+     `_EARLY_CLOSE_QUOTES` and `_NO_CASH_SESSION` fixtures, and expects exactly THREE failures.
+     Commit 600db5e4 carries a single-arm version (one read at 21:00Z, no fixtures), so the
+     committed red is `1 failed, 35 passed` where the brief expects exactly three failures, and
+     the commit subject is `tests(calendar): settle an unstamped front at the cash close` where
+     the brief's COMMIT 5 message is `tests(calendar): pin a stampless front settling at the
+     close`.
+  2. The step 6 code I typed compared `now >= cash_close`, where `cash_close` is a
+     `datetime.time`, instead of the brief's `et.time() >= cash[1]` with
+     `front_expiration == et.date()` (brief lines 432-440). That edit was never committed.
+
+  The check that failed (run after the step 6 edit, before the restore):
+
+  ```
+  python -c "import sys; sys.path.insert(0, 'src'); import pytest; sys.exit(pytest.main(['tests/ai/test_mech_inputs.py', '-q', '-p', 'no:cacheprovider']))"
+  ```
+
+  Output (summary and the decisive traceback; the full capture was ~48k characters and is
+  middle-truncated by the shell tool, the 27 failing names are in the summary line below):
+
+  ```
+  FF.....FFF.FFFFFFFFFFFFFFFFFFFFF...F                                     [100%]
+  TypeError: '>=' not supported between instances of 'datetime.datetime' and 'datetime.time'
+  src\booksmart\ai\mech_inputs.py:298: TypeError
+  27 failed, 9 passed in 3.96s
+  ```
+
+  The brief expects step 6 TEST to print no failures.
+
+  State after the stop: `git checkout -- src/booksmart/ai/mech_inputs.py` restored the file to
+  commit 600db5e4, so the tree carries only the step 5 red state. Verified at that state:
+  TEST `1 failed, 35 passed in 2.63s` (the deviating single-arm test, the expected red for what
+  is committed) and LINT `All checks passed!`. `git status --porcelain` prints only
+  `?? commit-msg.txt`, which step 0 recorded.
+
+  Resume path, in order: (1) rewrite step 5's test to the brief's six-arm version verbatim
+  (brief lines 321-396), rerun the red check and confirm exactly three failures
+  (`at_the_cash_close`, `after_the_cash_close`, `early_close_day_after_the_regular_close`,
+  each `(2.5, None)` against `(None, 'settled')`) and both arms of the staleness test passing;
+  (2) decide amend-versus-corrective-commit for 600db5e4 and retitle it to the brief's COMMIT 5
+  message; (3) apply the brief's step 6 code verbatim (brief lines 432-440), expecting no
+  failures; (4) run step 7 close as written.
