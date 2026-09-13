@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: LANDED, RECHECKED; c5 RULED DEPLOY WITHOUT THE C3 FIX; FREEZE ON, ALL FOUR TREE CLEAN; DEPLOYING.
-LAST UPDATED: 2026-09-13 19:17Z (`[DateTime]::UtcNow`), all four TREE CLEAN and the final pre-deploy check, below. The operator answered the gate question
+STATUS: DEPLOYED `4063a247` AT 19:22:15Z, VERIFIED IN THE CONTAINERS; FREEZE OFF SENT. First ES/NQ directive after the 22:00Z reopen is still to check.
+LAST UPDATED: 2026-09-13 19:25Z (`[DateTime]::UtcNow`), the deploy and its post-deploy checks, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -93,17 +93,32 @@ nothing, so the green `7c9bdc9f` suite covers the deploy HEAD; no `CHERRY_PICK_H
 `REVERT_HEAD`, `index.lock` or rebase directory in `.git`; 4,049 MB available; all 8 containers up,
 image `2026-09-12T19:14:21Z`; `frontend/` holds `dist` and `dist.rollback` and no `dist.next`.
 Next is the deploy, bare, from the commit that records this paragraph.
-⏳ **Deploy RUNNING, dispatched 19:18:28Z** from `4063a247`, bare, `CADDY_DOMAIN` read from
+✅ **Deploy DONE: `deploy.ps1` exited 0 at 19:22:15Z**, printing `Deployed 4063a247 (DB migrated to head,
+app healthy)`. Migration gate `0046 (head)`; SPA swapped, previous build kept as `dist.rollback`; every
+app container, the bridge, the watchdog and caddy recreated, `timescaledb` and `nats` left running (as
+the hash rows predicted); health gate passed on 5 containers; caddy edge check passed. `DEPLOY FREEZE
+OFF` sent to cc, 83, 9d and c5 at about 19:22Z.
+**Post-deploy checks, 19:22Z to 19:24Z, measured:**
+
+| Check | Result |
+|---|---|
+| Images | `booksmart-booksmart`, `-es`, `-nq` and `watchdog` created `2026-09-13T19:19:38Z`; all five repos carry a `:4063a247` tag (the bridge layers were all cached, so its image is still `2026-09-12T19:14:27Z`) |
+| Running image IDs | GC `e2fa5129`, ES `2067b74a`, NQ `b4cc7480`, equal to the manifest lists the build exported |
+| Containers | all 8 up; GC, ES, NQ created 19:19:50Z, started 19:20:06Z, `RestartCount` 0 |
+| New code inside GC, ES, and NQ | `grep -c -e _MIDNIGHT -e front_context_stale` gives `expiration_ledger.py` 2 and `mech_inputs.py` 1, equal to `git grep -c` at `4063a247`; the old image returned 0 for `front_context_stale` (15:09Z row above) |
+| `AI_NARRATIVE_ENABLED` | 0 `AI_NARRATIVE*` names in all three product containers, so the narrative layer is off |
+| Product and watchdog logs | `--tail 400` to a file: 0 lines matching `Traceback`, `ERROR`, `CRITICAL`, `Exception` or an error level in GC, ES, NQ or the watchdog; newest lines at about 19:22Z; watchdog `telegram_connected` |
+| Bridge | logged in (`rp_code 0`) at 19:20:18Z; heartbeat loop carries `stale_threshold_ms 90000`; RTT about 225 ms; front months `GCZ6`, `ESU6`, `NQU6`. Two error kinds at startup, both transient: `Name or service not known (rprotocol-nyc.rithmic.com:443)` at 19:20:11Z and 19:20:15Z, resolved on the next attempt; and `HISTORY_PLANT busy: rp_code=[13, permission denied]` from `LiveBarClient` at 19:20:27Z and 19:20:33Z while the products' startup history replays held the plant, which is the known one-session limit (`tasks/decisions-execution-2026-08-18.md:184-185`); live bar logged in at 19:20:41Z and reset its backoff as stable at 19:21:41Z |
+
+Still open from this deploy: the first ES and NQ directive after the 22:00Z reopen, read for no
+`(-1 DTE)` front line.
+Dispatch record: the deploy ran from `4063a247`, bare, `CADDY_DOMAIN` read from
 `booksmart-caddy-1` in the same PowerShell call, as this session's background task `bjze3c8eo`
 (output `<scratchpad>\..\tasks\bjze3c8eo.output`). DNS for the six build hosts was OK at 19:18:59Z.
 By 19:19Z it had passed the AI preflight, the dirty-tree gate and the `:rollback` snapshot, and was in
-the SPA build. **FREEZE OFF waits for the script to finish, not for that capture**, because
+the SPA build. FREEZE OFF waited for the script to finish rather than for that capture, because
 `compose build` at `:511` reads the working tree, so a peer edit under a shipped path before then
-would ship under this commit's tag. If this session dies mid-run, the check is
-`docker image inspect booksmart-booksmart --format '{{.Created}}'` (new if the build finished),
-`docker ps` (all 8 up), and `docker images booksmart-booksmart` for a `:4063a247` tag; the script's
-health gate (`deploy.ps1:593`) rolls back on a crash-loop, and a failed build leaves the running
-containers untouched (`:513`).
+would have shipped under this commit's tag.
 **Recheck rows re-run by this session, 19:12Z to 19:14Z, HEAD `ebf77930`, all green:**
 
 | Check | Result |
@@ -122,7 +137,15 @@ containers untouched (`:513`).
 | `frontend/dist.next` leftover | absent |
 | Autoheal task | `Ready` |
 | Market | closed until the 22:00Z Sunday reopen, so this deploy costs no tape |
-DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
+DONE (2026-09-13): deploy `4063a247` at 19:22:15Z, verified (paragraph above); note commits `4063a247`
+(TREE CLEAN) and `d3e7d6dc` (dispatch).
+NEXT (current, 19:25Z): (a) Read the first ES directive and the first NQ directive after the 22:00Z
+reopen to confirm neither carries a `(-1 DTE)` front line; record it here and close this note. (b) The heatmap O-A paired probe, not
+before 21:50Z, per the NEXT of `tasks/heatmap-price-per-row-2026-09-10.md` (it runs on the
+`booksmart-booksmart-nq` image, which now carries `4063a247`). (c) Not this session's: the C3 fix
+(c5, red-first through Cline, then a max review and the next deploy).
+Everything from here to DECIDED is the earlier record, kept as written.
+DONE (earlier): deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
 NEXT: (1) Wait for **run 4** of the review to write priority 2 (STATUS above; run 3 is dead and
