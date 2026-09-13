@@ -6300,3 +6300,27 @@ What is ruled:
 **Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (xvii) and NEXT;
 booksmart-terminal-7b, by message at 10:26Z, for `tasks/deploy-2026-09-12-live-gap.md`, which it
 owns.
+
+## 2026-09-13, finish the calendar implementation before the 22:00Z reopen, on my recommendations
+
+Operator, verbatim, to booksmart-terminal-c5 on 2026-09-13, given while this session waited on the
+account usage limit that reset at 14:00Z, and recorded at 14:08Z:
+
+```text
+lets continue with the work here, I want us to have finished implementation before the next market open at midnight. continue autonomously, where a decision is needed I'll go with your recommendation. just ensure you're recording all decisions
+```
+
+What is ruled:
+
+- **The deadline.** Midnight on the operator's clock is 22:00Z (the host clock and Harare are both
+  UTC+2), which is the CME Globex reopen the calendar plan already names.
+- **The work is the rest of `tasks/mech-calendar-plan-2026-09-08.md`**: the review of steps 10 and
+  11 and its fixes, the redeploy that priority 2 gates, step 12 and the close at 4.1.
+- **Each decision that work needs is taken in this session on my recommendation**, recorded in the
+  plan's DECIDED with its reason as *operator went with a decision I recommended* (D298). My
+  reading, stated so it can be corrected: this does not reach wording a human reads as the product
+  (plan §5.2, the fact lines and `narrative.SYSTEM_PROMPT`), and nothing left before 22:00Z needs
+  that wording, because it gates only the flag flip.
+
+**Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, LAST UPDATED, NEXT and DECIDED (xviii)
+onward.
