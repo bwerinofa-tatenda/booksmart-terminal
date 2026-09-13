@@ -20,8 +20,12 @@ on main, verified, and refused a live edit to this block in step 5.
   `All checks passed!`. `cf-proto` and `cf-sim` are removed.
 - `4a0fc95e` step 5. Appending ` Probe.` to the last anti-goal made the commit exit 1 with the
   expected `contract_freeze:` line and stage nothing, and after the revert the same commit landed.
-**NEXT:** Plan step 6, from item 1. No agent is running, and the host claim was released to `7b`,
-`83`, `9d` and `c5` at `2026-09-13T10:03:43Z`.
+- Step 6: `3b109d0c` the `AGENTS.md` rule, `199409f2` the three agent files, and `1c33aec4` the
+  vocabulary entry with its style guide note. Each of the four files contains its text as it stood
+  in `96e2e595`. The Vale control on this file now prints `0`, and
+  `python scripts/vale_changed.py -- docs/style-guide.md` printed `0 on changed lines`.
+**NEXT:** Plan step 7, item 1: dispatch `opus-phase-reviewer`. No agent is running, and the host
+claim was released to `7b`, `83`, `9d` and `c5` at `2026-09-13T10:03:43Z`.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
