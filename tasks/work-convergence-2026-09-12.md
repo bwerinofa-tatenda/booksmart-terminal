@@ -53,6 +53,11 @@ complete and its fixes are landed and verified. Round 2, the last, is next.
   SURVIVED, and RESTORED `exit=0 46 passed`. The full suite printed
   `8125 passed, 1 skipped, 26 deselected, 242 warnings in 219.48s`, and ruff printed
   `All checks passed!`.
+- While round 2 runs, at `7c9bdc9f`: the Step F checker printed `True` on a line for each of the
+  five files (`fix` for `AGENTS.md`, both planners and the style guide, `text` for
+  `fable-plan-reviewer`), and the CONTRACT's Vale control printed `0`. Step 8 item 2 is done:
+  `cf-verify`, `cf-fix1` and `booksmart-contract-freeze` are removed and `contract-freeze-leg` is
+  deleted. `cf-verify-fix`, `<fx>` and `contract-freeze-fix` stay until round 2 returns.
 **NEXT:** Step F item 3 of `## Round 1 fixes`, when the reviewer returns. **An agent IS running:**
 the round 2 `opus-phase-reviewer`, the last round, dispatched in the background from this session
 at about `2026-09-13T15:01Z`.
