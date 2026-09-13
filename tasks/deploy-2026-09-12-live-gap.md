@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
 STATUS: LANDED, RECHECKED; THE REDEPLOY GATES ON REVIEW PRIORITY 2 AND A CHECK WITH THE OTHER SESSIONS.
-LAST UPDATED: 2026-09-13, after the operator took the recommended next steps (09:21Z, `[DateTime]::UtcNow`).
+LAST UPDATED: 2026-09-13, peer canvass answers from cc and 83 recorded (09:31Z, `[DateTime]::UtcNow`).
 DONE: deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows
 green; no shipped-path file changed after `2aee5024` (row below).
@@ -13,9 +13,22 @@ fresh at 09:03Z by the session that took over from c4 (its name is not known her
 (2) Also wait for booksmart-terminal-cc's host claim to clear. At about 09:24Z cc started the D564
 Cline leg in `booksmart-contract-freeze` and asked every session to hold docker builds and full
 suites until `tasks/work-convergence-2026-09-12.md` logs the leg finished in its STATUS block. A
-deploy is a docker build, so it waits. (3) On a clean priority 2 and a cleared claim: send `DEPLOY FREEZE ON` to every live peer in `ListAgents`
+deploy is a docker build, so it waits. Canvass answers, 09:2xZ: cc says the claim also covers a
+mutation pass (about 100 s) over `tests/scripts/test_contract_freeze.py` and a full pytest suite plus
+ruff in a scratch worktree, and it clears only on an **explicit release message from cc**, not on the
+STATUS line alone. cc will commit `scripts/contract_freeze.py` (new), `scripts/hooks/pre-commit` and
+`tests/scripts/test_contract_freeze.py` before its plan step 4 ends; `scripts/` is in the Dockerfile
+COPY, so those ship with this deploy and the "0 shipped-path files changed after the gates" row
+below goes stale when they land. 83 answered clean: nothing in flight that a deploy touches. 9d and
+c5 had not answered at 09:31Z; both are live in `ListAgents`. Background watcher: this session's
+PowerShell task `b9zgetk3s` runs the scratchpad `watch_gates.ps1` (60 s polls, 55 min cap) and exits
+on a priority 2 heading, a verdict, a report STATUS change, a stale report, a cc STATUS change or
+20:00Z. (3) On a clean priority 2, cc's explicit release and an answer from every live peer: send
+`DEPLOY FREEZE ON` to every live peer in `ListAgents`
 (`tasks/todo.md:1615-1621`) and wait for `TREE CLEAN` from each; re-run the uncommitted-shipped-path,
-staged-env, infra-hash, memory and shipped-path-commit checks; set `$env:CADDY_DOMAIN` from the caddy
+staged-env, infra-hash, memory and shipped-path-commit checks, re-deriving shipped-path commits since
+the image so cc's scripts commits are counted; re-run ruff `--no-cache` and the full suite on the
+HEAD being deployed unless cc's suite ran on that exact HEAD; set `$env:CADDY_DOMAIN` from the caddy
 container and run `scripts/deploy.ps1` bare in the same PowerShell call; send `DEPLOY FREEZE OFF`
 once it has captured. (4) In `booksmart-booksmart-es-1` and `-nq-1`: `front_context_stale` and
 `_MIDNIGHT` present, `AI_NARRATIVE_ENABLED` unset, all 8 containers up. (5) After 22:00Z, the first
