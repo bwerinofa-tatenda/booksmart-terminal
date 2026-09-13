@@ -15,7 +15,8 @@ deployed.~~ ✅ **DEPLOYED 2026-09-12 in `4bff57c6`** (image
 `heatmap_price_per_row=4` at `products/nq.py:140`, and stored tier-0 columns flip
 to `band_ticks` 8192 for NQ at 19:15:05Z and 2048 for ES at 19:15:06Z. That deploy
 was not this step's; it carried the whole of `main`. O-A's after half now needs
-open-market tape, not a deploy (O-A).
+open-market tape, not a deploy (O-A). Its probe is written and checked, and runs
+at tonight's 22:00Z reopen (NEXT).
 **LAST UPDATED** — 2026-09-13.
 **DECISION** — D557, and D560 for one flake found on the way.
 
@@ -43,7 +44,7 @@ refuted. F1 is **D561**, red `3302f53f`, green `12a7b4b9`, allocation
 `18fc70f3`. F2 and F3 are client comments, `3c922b97`. F4 and two more false
 claims are corrected in place below, with the wrong versions kept visible.
 
-**LAST UPDATED**: 2026-09-11.
+**LAST UPDATED**: 2026-09-13.
 
 **DONE**:
 - W6 step 1, the ES band widening, is live in the repo and pushed: red
@@ -366,10 +367,54 @@ paired counterfactual through `probe_column_stream.py` whose three preconditions
 are not met. So the step stays **BUILT**; the two criteria are in tension by
 construction rather than by oversight. Both routes and their traps are in O-A.
 🔀 **2026-09-13: the deploy has happened, and not by this step** (top STATUS).
-NEXT is now `scripts/probe_column_stream.py` after the 22:00Z reopen, quantum 1
-against quantum 4 on the same snapshot, per O-A's second route. Do not read the
-post-deploy rows in `public.heatmap_columns` as the after figure: until the
-reopen they are closed-market zeros (O-A step 1).
+~~NEXT is now `scripts/probe_column_stream.py` after the 22:00Z reopen, quantum 1
+against quantum 4 on the same snapshot, per O-A's second route.~~ **Wrong
+instrument, corrected 2026-09-13 14:40Z.** That script runs ONE sampler at its
+default `row_count` of 1024 and quantum 1, so it can't pair and doesn't measure
+the shipped band. Do not read the post-deploy rows in `public.heatmap_columns`
+as the after figure: until the reopen they are closed-market zeros (O-A step 1).
+
+**The paired probe is `tasks/heatmap-oa-paired-probe-2026-09-13.py`.** Two
+production `ColumnSampler`s share one `OrderBook`, take the band and the quantum
+from `products/nq.py`, and are sampled back to back on every 50 ms slot with no
+await between them. It reports live and tier-0 `dropped` at quantum 1 and 4, a
+mid-mismatch count that must be 0, and the production-twin SQL for its own
+window. It lives under `tasks/` so that committing it before the redeploy leaves
+the suite-coverage diff at zero. Checked two ways on 2026-09-13:
+
+- host smoke test, three levels per side at 0, 2,000 and 5,000 ticks from mid:
+  predicted `dropped` 4 at quantum 1 and 2 at quantum 4, `level_count` 2 and 4,
+  and all four read exactly that, live and tier-0
+- dry run in `booksmart-booksmart-nq` at 14:36Z: it connected, read band 2048 and
+  quanta 1 and 4 off the spec, and exited 1 on 0 MBP messages, as a closed
+  market should
+
+**Run it like this, from host PowerShell, and not before 21:50Z:**
+
+1. Only after tonight's deploy is done (FREEZE OFF) or ruled out. Confirm the
+   front symbol first; it read `NQU6` at 14:31Z:
+   `select distinct instrument from public.heatmap_columns where tier = 0 and instrument like 'NQ%' and ts > now() - interval '1 day';`
+2. Start it detached, so it is subscribed before the reopen:
+   `docker run -d --name booksmart-probe-oa --network booksmart_default -v "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\tasks:/probe:ro" -e NATS_URL=nats://nats:4222 booksmart-booksmart-nq python /probe/heatmap-oa-paired-probe-2026-09-13.py NQU6 CME 3600 1800`
+   The arguments are symbol, exchange, 3,600 s measured, and up to 1,800 s of
+   waiting for a seeded book. Starting early is the point. Production's NQ book
+   re-seeded inside the first minute of the 2026-09-10 22:00Z reopen: 0 of 300
+   tier-0 columns were seeded in 21:55-22:00Z and 288 of 300 in 22:00-22:05Z.
+   A listener that is already subscribed gets the same image, and the probe
+   prints `snapshot image received` when it does. Without one it prints a
+   LOWER BOUND warning and measures anyway.
+3. Once `docker inspect booksmart-probe-oa --format '{{.State.Status}} {{.State.ExitCode}}'`
+   reads `exited`, run `docker logs --tail 200 booksmart-probe-oa`. That is about
+   23:05Z, or 23:25Z if no image seeded the book and it measured after the full
+   wait. Exit 0 is a measurement and exit 1 names why there isn't one. The report
+   is under 40 lines, and its second-to-last line is a SQL statement.
+4. Run that statement through
+   `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "<sql>"`.
+   It returns production's stored quantum-4 figure for the identical window,
+   which is also the deploy route's after figure, and its gap to the probe's
+   quantum-4 arm is how far the probe's book sits from production's.
+5. Record both figures with their denominators in O-A, then
+   `docker rm booksmart-probe-oa`.
 
 ✅ **REPORTED 2026-09-11.** The fresh `opus-phase-reviewer` leg finished and its
 report is `docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md`, saved at
@@ -1186,6 +1231,10 @@ the container, the market open, and D561's band fix in the image the probe runs.
 running), the second arrives at the 22:00Z reopen, and the first is part of the
 probe's own setup. So this route runs on Monday's tape, and it is now the
 primary route rather than the second, because the deploy route lost its control.
+🔀 **And the first precondition no longer applies, 2026-09-13 14:40Z.** The
+running image carries the quantum and D561, so the probe runs on the image's
+code. Mounting `src` would run the working tree instead, which other sessions
+edit. Only `tasks/` is mounted. The probe and its commands are in NEXT.
 ⚠️ **It answers `dropped` only.** What a 4-tick NQ heatmap LOOKS like still
 needs a rendered chart, and so does DQ2's corrected `scale_ref` figure, so the
 deploy is not retired by this.
