@@ -6,13 +6,18 @@ questions, group the failures by mechanism, and put improvement options in front
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1: the dossier leg has returned and
-its reports are committed; the reference delta and prior findings legs are still running (§6). The
-two script fixes are this session's and are being planned.
-**LAST UPDATED:** 2026-09-13 19:43Z. The dossier leg returned. The phase 1 dispatch stamp of 19:40Z
-was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so the legs
-went out at about 19:33Z.
+**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1: the dossier and prior findings
+legs have returned and their reports are committed; the reference delta leg is still running (§6).
+The two script fixes are this session's and are being planned.
+**LAST UPDATED:** 2026-09-13 19:59:12Z. The prior findings leg returned. The phase 1 dispatch stamp
+of 19:40Z was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so
+the legs went out at about 19:33Z.
 **DONE:**
+- Prior findings leg (§6): `docs/signal-review/2026-09-13/prior-findings.md`, committed with this
+  line. 59 rows: classes A to K, O1 to O10, 16 ledger entries (8.40 to 8.62), 22 decision rows
+  (D506 to D566). By status: applied 15, measured-only 15, deferred 13, rejected 6,
+  adopted-not-built 5, recorded-no-action 3, no ruling found 2 (B and O5). All 43 cited shas
+  resolved against `a9698f44`.
 - Dossier leg (§6 row 1): `docs/signal-review/2026-09-13/dossier-report.md` and `dossier-index.md`,
   committed with this line; 49 JSON dossiers written and untracked (`.gitignore:495`). Join routes:
   `payload.specialist_panel_id` 34, `directive.panel_id` 15. The 15 EP emissions are the only rows
@@ -26,9 +31,8 @@ went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** (a) The reference delta and prior findings legs are RUNNING; the §6 table has each report
-path, scope, and `ls`. As each returns, commit its report path-scoped; when both have, dispatch the
-phase 2 assembly legs.
+**NEXT:** (a) The reference delta leg is RUNNING; the §6 table has its report path, scope, and
+`ls`. When it returns, commit its report path-scoped and dispatch the phase 2 assembly legs.
 (b) Meanwhile, in a worktree, land the two script fixes in DECIDED: red test first, then Cline
 GLM, then this session's gates and mutation pass.
 **DECIDED:**
