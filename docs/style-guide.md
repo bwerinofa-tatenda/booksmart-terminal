@@ -344,6 +344,12 @@ passed.** Backtick the id and the question does not arise.
   still fails, so the entries exempt the token and leave the rule doing its job. Probing all three
   matters: measuring only `GC` and adding only `GC` would have left the identical gap for the other
   two products for the next session to rediscover.
+- **"CONTRACT"**, added 2026-09-13. D564 opens every new plan with a `## CONTRACT` block, so like
+  `STATUS` it is a standing structural heading, and `Google.Headings` flags it in each one.
+  **Backticks would be worse than the alert here.** `scripts/contract_freeze.py` finds the block by
+  its bare heading, so `` ## `CONTRACT` `` passes Vale and freezes nothing, and a plan whose author
+  followed the section above would lose its freeze with no error. Same control as `STATUS`: with the
+  term absent the probe raises the alert, and with it present the alert clears.
 
 ## Em dashes
 
