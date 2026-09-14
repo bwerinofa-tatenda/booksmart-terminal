@@ -74,7 +74,12 @@ from booksmart.core.market_holidays import (
 )
 from booksmart.core.market_hours import ET_TZ
 from booksmart.killzones.scheduler import KillzoneScheduler
-from booksmart.options.expiration_ledger import SETTLED
+from booksmart.options.expiration_ledger import (
+    CHAIN_VOLUME_ZERO,
+    FRONT_VOLUME_ZERO,
+    GAMMA_MEDIAN_NOT_POSITIVE,
+    SETTLED,
+)
 from booksmart.signals.bias_tracker import current_price_from_context
 
 logger = logging.getLogger(__name__)
@@ -299,8 +304,13 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
         settled = bool(cash) and front_expiration == et.date() and et.time() >= cash[1]
     else:
         settled = now >= settles_utc
-    if settled and front.get("gamma_ratio_unavailable_reason") is None:
-        # A ratio the poll published is withdrawn once the front settles at the read clock.
+    if settled and front.get("gamma_ratio_unavailable_reason") in (
+        None,
+        GAMMA_MEDIAN_NOT_POSITIVE,
+        CHAIN_VOLUME_ZERO,
+        FRONT_VOLUME_ZERO,
+    ):
+        # A settle at the read clock replaces the poll's ratio or a reason ranked below it.
         front = {**front, "abs_gex_vol_ratio": None, "gamma_ratio_unavailable_reason": SETTLED}
 
     return CalendarFacts(
