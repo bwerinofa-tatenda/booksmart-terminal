@@ -91,8 +91,9 @@ def _drive_by_hand(events, config):
             if event.instrument != instrument or event.resolved_at != at:
                 continue
             ledger.observe(event)
-            if event.side not in sides:
-                sides.append(event.side)
+            side = ledger.filing_side(event)
+            if side not in sides:
+                sides.append(side)
         for side in sides:
             decision = ledger.emission_check(side, at, enabled=True)
             out[(instrument, side, at)] = (decision.conviction,
@@ -118,14 +119,14 @@ def test_replay_conviction_matches_hand_computed_decay(events):
     """The arithmetic itself, independent of any driver, so this is not a mirror."""
     got = {(a.instrument, a.side, a.at): a.conviction for a in R.replay(events)}
 
-    assert got[(GC, "LONG", T0)] == pytest.approx(0.18)
-    assert got[(GC, "SHORT", T0)] == pytest.approx(0.05)
-    assert got[(NQ, "SHORT", T0 + timedelta(seconds=300))] == pytest.approx(0.10)
+    assert got[(GC, "LONG", T0)] == pytest.approx(0.08)
+    assert got[(GC, "SHORT", T0)] == pytest.approx(0.15)
+    assert got[(NQ, "LONG", T0 + timedelta(seconds=300))] == pytest.approx(0.10)
     assert got[(GC, "LONG", T0 + HALF)] == pytest.approx(
-        0.18 * 0.5**0.5 - 0.05, abs=1e-12
+        0.08 * 0.5**0.5 - 0.05, abs=1e-12
     )
     assert got[(GC, "LONG", T0 + FULL)] == pytest.approx(
-        0.18 * 0.5 - 0.05 * 0.5**0.5, abs=1e-12
+        0.08 * 0.5 - 0.05 * 0.5**0.5, abs=1e-12
     )
 
 
@@ -239,3 +240,18 @@ def test_the_thresholds_are_read_off_whatever_the_profiles_name(tmp_path, monkey
 def test_a_threshold_override_keeps_the_products_it_does_not_name():
     got = R._parse_thresholds("es=0.5")
     assert got == {**{p: _template_threshold(p) for p in ("GC", "ES", "NQ")}, "ES": 0.5}
+
+
+@pytest.mark.parametrize(
+    ("episode_type", "verdict", "fade", "expected"),
+    [
+        ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, True, "SHORT"),
+        ("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, True, "SHORT"),
+        ("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, True, "LONG"),
+        ("BREAK_ACCEPT", EpisodeVerdict.EXPIRED, True, "LONG"),
+        ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, False, "LONG"),
+    ],
+)
+def test_the_race_bets_the_side_the_ledger_files_for(episode_type, verdict, fade, expected):
+    ledger = BiasLedger(GC, LedgerConfig(fade_promoted_break_accept=fade))
+    assert R.bet_side(ledger, _event(episode_type, "LONG", verdict, T0)) == expected
