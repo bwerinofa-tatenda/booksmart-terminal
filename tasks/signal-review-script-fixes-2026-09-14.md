@@ -51,13 +51,23 @@ Earlier: 10:13:54Z, the dead first leg and the second dispatch; 06:45:31Z, check
   F3, reversal `main`'s `run_date` is unpinned (mutant MA survived) and §5.1's reason for that is
   false; F4, DECIDED 5's lookup order is unpinned (mutant MB survived). C3 refuted; mutant MC killed.
   The four file-scoped test files pass at `9b6c590a` (9, 2, 25 and 7).
-**NEXT:** one batched fix brief to GLM in the worktree (Muse through opencode if GLM is refused),
-every command under 30 s. It carries F3's arm in `tests/scripts/test_score_week_reversal.py`,
-F4's arm in `tests/test_score_week_signals.py` and F1's replacement strings in the three
-`scripts/score_week_*.py`, as the report's findings give them, in two commits on the branch: tests,
-then copy. Log the dispatch here the turn it happens. Then verify in this session: both test files
-pass; mutants MA and MB (`<scratchpad>/leg2/mutants_leg2.py`) each fail the new arm, then restore
-byte-exact; `ruff check --no-cache` on the changed files. F2 and F3's plan text are mine, on main,
+**NEXT:** the fix leg is RUNNING. Cline with `-m z-ai/glm-5.3-flash --thinking xhigh`, background
+task `bsnjrf61l`, dispatched 10:32:54Z (its output file's creation time), working in the worktree
+on `9b6c590a`. **Brief:** `docs/fix-brief-2026-09-14-f1-f3-f4.md` inside the worktree, git-ignored,
+so it is not in any commit. **Scope:** a `main` run-date arm in each of the three test files (F3,
+widened from reversal alone because deliverable 3 names all three `main`s and the same arm drives
+each; the three were dry-run against the worktree at 10:31Z and all titled `2026-09-19`), F4's
+emission arm in `tests/test_score_week_signals.py`, and F1's replacement strings in the three
+scripts, in two branch commits: tests, then copy. The arms substitute a `datetime` subclass whose
+`now` honours `tz`, because freezegun 1.5.5 adds `tz_offset` to `now(timezone.utc)` too
+(`freezegun/api.py:404`) and so can't model a local clock ahead of UTC. **Log:**
+`<scratchpad>/cline_fix_leg.log`. **Liveness:** `git -C ..\booksmart-script-fixes log --oneline -3`
+and `git -C ..\booksmart-script-fixes status --short`. **If this session dies first:** check both;
+if the leg left a partial edit, re-dispatch the same brief on a clean tree, never resume. Then
+verify in this session: the three test files pass; mutants MA and MB
+(`<scratchpad>/leg2/mutants_leg2.py`) each fail a new arm, plus a literal-date mutant in capture's
+and signals' `main` and a local-clock mutant (`datetime.now()`), each restored byte-exact;
+`ruff check --no-cache` on the changed files. F2 and F3's plan text are mine, on main,
 below the CONTRACT block with the wrong sentences kept visible. Then land: check `.git` for an
 in-progress operation, apply every branch commit as path-scoped commits on main, push, run one full
 suite in the slot `tasks/usage-close-2026-09-14.md` gives, and ping 9d, whose landing imports
