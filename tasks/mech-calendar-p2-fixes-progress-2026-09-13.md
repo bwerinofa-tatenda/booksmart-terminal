@@ -1,5 +1,5 @@
-STATUS: Step A done. The six-arm step 5 test is restored from 6ea75160 and its red check passed.
-LAST UPDATED: 2026-09-14T02:10:43+02:00 (commit d860688d time).
+STATUS: Step B done. The brief's step 6 code is restored from 77028a54 and TEST is 41 passed.
+LAST UPDATED: 2026-09-14T02:15:08+02:00 (commit edf97d6f time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
@@ -37,7 +37,7 @@ DONE:
   the p2 fix leg` (d860688d); probe bytes exactly `p2finish-probe-8k2w`, file deleted, Test-Path
   False; ORIGIN path contains `wt-p2fix`; TEST `1 failed, 35 passed`, the expected red state
   commit 600db5e4 left; LINT `All checks passed!`. No commit, per the finishing brief.
-- finishing leg step A, corrective red: `git restore --source=6ea75160 -- tests/ai/test_mech_inputs.py`;
+- edf97d6f finishing leg step A, corrective red: `git restore --source=6ea75160 -- tests/ai/test_mech_inputs.py`;
   diff against 6ea75160 empty; `git diff --stat` names only `tests/ai/test_mech_inputs.py`; TEST
   `3 failed, 38 passed in 3.09s`, the failures the `[at_the_cash_close]`,
   `[after_the_cash_close]` and `[early_close_day_after_the_regular_close]` arms, each
@@ -45,8 +45,13 @@ DONE:
   `test_a_front_context_from_an_earlier_session_date_is_withheld` passing. LINT
   `All checks passed!`. Commit subject: `tests(calendar): pin a stampless front settling at the close`.
 
-NEXT: step B: `git restore --source=77028a54 -- src/booksmart/ai/mech_inputs.py`, then the diff
-checks, TEST `41 passed`, LINT, progress update, COMMIT 6.
+- finishing leg step B, C2 green: `git restore --source=77028a54 -- src/booksmart/ai/mech_inputs.py`;
+  diff against 77028a54 over both files empty; `git diff --stat` names only
+  `src/booksmart/ai/mech_inputs.py`; TEST `41 passed in 3.55s`, no failed or error. LINT
+  `All checks passed!`. Commit subject: `fix(calendar): settle a stampless front at the cash close`.
+
+NEXT: step C: delete `commit-msg.txt`, `git status --porcelain` check, TEST and LINT, set STATUS
+to DONE, append `git log --oneline -10` under DONE, close commit on the progress file alone.
 
 DECIDED:
 

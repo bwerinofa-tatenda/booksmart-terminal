@@ -294,7 +294,11 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
         }
         largest, largest_reason = None, _FRONT_STALE
     settles_utc = _as_datetime(front.get("settles_utc"))
-    settled = settles_utc is not None and now >= settles_utc
+    if settles_utc is None:
+        # No settle stamp (CBOE): an index option has settled by its ET date's cash close.
+        settled = bool(cash) and front_expiration == et.date() and et.time() >= cash[1]
+    else:
+        settled = now >= settles_utc
     if settled and front.get("gamma_ratio_unavailable_reason") is None:
         # A ratio the poll published is withdrawn once the front settles at the read clock.
         front = {**front, "abs_gex_vol_ratio": None, "gamma_ratio_unavailable_reason": SETTLED}
