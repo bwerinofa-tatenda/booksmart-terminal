@@ -7,9 +7,12 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PARKED 2026-09-14 under the usage close-out (`tasks/usage-close-2026-09-14.md`). The
-plan review has no verdict after three legs. Nothing under `scripts/` has changed.
-**LAST UPDATED:** 2026-09-14 10:13:54Z, pasted from `Get-Date`. The third leg died and the plan is
+**STATUS:** PINNED by the operator, 2026-09-14 about 15:35Z: "lets put a pin in d563 we can come back
+to it another time" (`tasks/operator-rulings.md`, "2026-09-14, D563's alerting plan is pinned until
+the operator brings it back"). No trigger: NEXT below runs only when the operator raises D563 again.
+Before that it was PARKED under the usage close-out. The plan review has no verdict after three
+legs. Nothing under `scripts/` has changed.
+**LAST UPDATED:** 2026-09-14 15:41:21Z, pasted from `Get-Date`: pinned. Earlier, 10:13:54Z: the third leg died and the plan is
 parked. Why parked rather than finished: checkpoint 3 leans REJECT on two blockers, so the cycle
 left (review, fixes, re-review, implementation, suite, landing) is about four to five hours, which
 does not fit before the close-out's 13:00Z stop. Earlier, 06:45:31Z: the third dispatch logged.

@@ -8,8 +8,9 @@ limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit 
 ## STATUS
 
 **STATUS:** RUNNING. Every reachable session has its triage in; the host-suite slots are below.
-**LAST UPDATED:** 2026-09-14 15:32:59Z, pasted from `Get-Date`. The operator ruled decisions 2, 4 and
-5, and 7b applied the caveat wording; 7b is finished. Earlier: 15:29:51Z; 15:07:11Z, 7b finished: check 5
+**LAST UPDATED:** 2026-09-14 15:41:21Z, pasted from `Get-Date`. D563 pinned; ATR record corrected,
+uncommitted behind c5's hold. Earlier: 15:32:59Z, the operator ruled decisions 2, 4 and
+5, and 7b applied the caveat wording; 15:29:51Z; 15:07:11Z, 7b finished: check 5
 ruled, both of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed and its landing pushed; 10:42:32Z;
 10:13:54Z.
 **DONE:**
@@ -42,8 +43,13 @@ ruled, both of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed an
   7b's short caveat draft. The three `scripts/score_week_*.py` caveats now carry it: their three test
   files 38 passed, ruff clean, at 15:32:59Z. No full suite, because no test reads the strings, the
   host had 577 MB free and c5's deploy is next.
-**NEXT:** none for 7b. Its parked
-rows keep their resume pointers below. 9d and
+- 7b, 15:41:21Z: the operator pinned D563 with no trigger. Checking item 12 found it unbuilt, and
+  found the ATR file's trigger wrong: the "heals" are backfill runs. Correction in
+  `tasks/atr-null-daytime-2026-09-11.md` STATUS. Not committed, see NEXT.
+**NEXT:** 7b commits `tasks/operator-rulings.md`, `tasks/d563-autoheal-alert-2026-09-13.md`,
+`tasks/atr-null-daytime-2026-09-11.md` and this file, path-scoped, once c5 messages that its deploy
+has finished; c5 asked for no commits until then. Nothing else for 7b. Its parked rows keep their
+resume pointers below. 9d and
 c5 own their rows. c5 asks 7b before the bare `deploy.ps1` whether anything is in flight on a
 Dockerfile path or a live mount; 7b's answer is none.
 **DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
@@ -68,7 +74,7 @@ committed as it stands and a re-dispatch note, never a resume.
 
 | Session | Finish | Park | Host claims | Waiting on the operator |
 |---|---|---|---|---|
-| 7b | ~~Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite.~~ Done, pushed `81f79d43`. ~~NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md`~~ Done, closed. Plan closed on D569 | D563 plan review; ATR item 12; the O-A recording | ~~One full suite after landing~~ Done | ~~Check 5 ruling~~ D569; ~~caveat wording~~ ruled, short draft |
+| 7b | ~~Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite.~~ Done, pushed `81f79d43`. ~~NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md`~~ Done, closed. Plan closed on D569 | ~~D563 plan review~~ pinned by the operator, no trigger; ATR item 12, not built and its trigger corrected (see its file); the O-A recording | ~~One full suite after landing~~ Done | ~~Check 5 ruling~~ D569; ~~caveat wording~~ ruled, short draft |
 | 9d | ~~ba-fade D565/D566: close-out review (one `opus-reviewer` leg since 10:09Z), a batched Muse fix brief if it finds blockers, merge `ba-fade-promoted` to main, ETA 12:30Z, hard stop 13:00Z~~ | Parked, branch pushed `692ea142`, lands after the deploy (relayed by c5 at about 15:12Z). DE-70 is already a row | One full suite at about 12:00Z, one more only if fixes land. No docker build, no deploy, and no DB write | Nothing |
 | c5 | Mech calendar: p2 by 12:00Z, step 12 by 12:45Z; two max legs running | Per its plan's queue (`4c9cd4ba`) | Full suites at about 11:45Z and 12:40Z; no deploy | ~~Step 9 fact-line wording and the narrative SYSTEM_PROMPT~~ both ratified; ~~a mid-week deploy~~ ruled, c5 deploys |
 | 75 | Week 37 Signal Desk, if the operator approves its §1 design in time to build by 13:00Z | Otherwise parks at `828eb3d6` | None | ~~§1 design approval~~ approved |

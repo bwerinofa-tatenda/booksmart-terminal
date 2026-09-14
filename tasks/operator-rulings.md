@@ -6716,3 +6716,19 @@ caveat drafts and the recommended pick are mine too.
 PROVISIONAL comments in both source files come out is c5's call. The caveat goes to
 `scripts/score_week_signals.py`, `scripts/score_week_capture.py` and `scripts/score_week_reversal.py`.
 Decisions 2, 4 and 5 in `tasks/usage-close-2026-09-14.md`.
+
+## 2026-09-14, D563's alerting plan is pinned until the operator brings it back
+
+Operator, verbatim, to booksmart-terminal-7b at about 15:35Z:
+
+```text
+lets put a pin in d563 we can come back to it another time, and for atr item 12 that seems like a small change - has it already been implemented?
+```
+
+What is ruled: the D563 alerting plan stays parked with no trigger. No session resumes its review
+because usage frees up; it resumes when the operator raises it again. The recovery half (whether a
+boot task may start Docker Desktop) stays the operator's and waits with it. The ATR half of the
+message is a question, not a ruling; 7b's answer and the correction it turned up are in the ATR file.
+
+**Destination:** STATUS in `tasks/d563-autoheal-alert-2026-09-13.md`; 7b's roster row in
+`tasks/usage-close-2026-09-14.md`.
