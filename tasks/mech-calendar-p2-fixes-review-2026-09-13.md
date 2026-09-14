@@ -1,4 +1,4 @@
-STATUS: in progress
+STATUS: complete, closed by the dispatcher (session c5) at 2026-09-14T15:27Z; the leg died on the session limit, and `## Dispatcher close` at the end is the dispatcher's, not the reviewer's
 LAST UPDATED: 2026-09-14 fourth run: K3, K4 and K5 SETTLED from the arms (their sections now carry the
               measured results; the K3 sub-claim about the missing path is corrected); K6, a new
               candidate, REFUTED on reachability (analytic); a regression check RUN on the unedited dry
@@ -842,3 +842,28 @@ files pass under it too, because `test_mech_directive.py` and its siblings rende
 - **Restore procedure if the run dies mid-mutant.** As in the mutation pass: copy
   `mech_inputs_77028a54.orig.bin` over the target, confirm sha256 `76567dc0...af11b4e`, and confirm
   `git -C scratchpad/dry-p2fix status --porcelain` returns 0 lines.
+
+## Dispatcher close (written by the dispatcher, session c5, 2026-09-14T15:27Z; not the review leg)
+
+The review leg died on the session limit with OUTSTANDING (1) to (3) open. Under the operator's ruling of
+2026-09-14 (plan DECIDED (m)) it is not re-dispatched, and the dispatcher closed the three items as follows.
+
+- **(1) `python mutate5.py M0W M16W`, run from `scratchpad/p2review`**, output
+  `scratchpad/p2review/regress.run1.out.txt`, measured:
+
+  | Variant | Edit | 11-file regression | Proposed arms |
+  |---|---|---|---|
+  | M0W | none (control) | `394 passed`, exit 0 | `3 failed, 3 passed`: the three K3 params fail |
+  | M16W | the K3 fix | `394 passed`, exit 0 | `6 passed` |
+
+  Target restored: `final target sha matches 77028a54 bytes: True`. So the K3 fix breaks none of the 11 test
+  files that reach `mech_inputs.py`, and each K3 param goes red to green on it, as the section above predicted.
+- **(2) Verdict.** No blocker and no major. CONFIRMED and fixed, all minor: **K3** (a defect: a settled front
+  keeps `gamma_median_not_positive`, `front_volume_zero` or `chain_volume_zero`), **K4** (a test gap: M17
+  survives) and **K5** (a test gap: M13 survives). K1, K2 and K6 stay REFUTED as recorded above.
+- **(3) Porcelain.** `git -C scratchpad/dry-p2fix status --porcelain` was empty after the run.
+
+**Disposition.** All three go into one GLM fix brief, `tasks/mech-calendar-p2-review-fixes-brief-2026-09-14.md`,
+on `mech-calendar-p2-fixes` from `fdbf900a`, dispatched 2026-09-14T15:25Z (plan NEXT (l)). No second review
+runs. The dispatcher re-applies M16's tuple drops, M13 and M17 on the fixed branch before landing, and each
+must be killed.

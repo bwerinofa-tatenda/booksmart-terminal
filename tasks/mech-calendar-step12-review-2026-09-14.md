@@ -1,7 +1,7 @@
 # Review: mech-calendar step 12, the narrative shadow envelope
 
 ```
-STATUS: in progress
+STATUS: complete, closed by the dispatcher (session c5) at 2026-09-14T15:27Z; the leg died on the session limit, and `## Dispatcher close` at the end is the dispatcher's, not the reviewer's
 LAST UPDATED: 2026-09-14T11:22Z  Mutation pass 1 complete (M1 survived, M3a-M23 all killed, control 68 passed
               first and last, dry worktree porcelain empty at the end); M2 re-run alone after a harness defect
               (survived, so F4 is confirmed); red-state checks of 4b28ed6f and 341963c8 run and recorded; batch 2
@@ -535,3 +535,36 @@ _Results: not run yet._
 ## Open questions
 
 _None yet._
+
+## Dispatcher close (written by the dispatcher, session c5, 2026-09-14T15:27Z; not the review leg)
+
+The review leg died on the session limit with batch 2 written and not applied. Under the operator's ruling of
+2026-09-14 (plan DECIDED (m)) it is not re-dispatched, and the dispatcher ran the NEXT COMMAND above unchanged,
+`python "<scratchpad>\s12_mut_b.py"`, 15:03Z to 15:05Z; the log is `<scratchpad>\s12-mut-log.txt`.
+
+| Mutant | Edit in `orchestrator.py` | Scoped run | Verdict |
+|---|---|---|---|
+| CONTROL-first | none | `68 passed` | control |
+| M24 | rejected branch binds `{}` for `bound` | `68 passed` | SURVIVED |
+| M25 | unparseable branch binds `{}` for `bound` | `68 passed` | SURVIVED |
+| M26 | rejected branch passes `None` for `now` | `68 passed` | SURVIVED |
+| M27 | unparseable branch passes `None` for `now` | `68 passed` | SURVIVED |
+| CONTROL-last | none | `68 passed` | control |
+
+Each mutant landed with its old text counted 0 afterwards and was restored with a SHA-256 match, and the log
+ends `END porcelain empty True`. The CONTROL-last probe read `REFAT_EQUALS_CYCLE_CLOCK=True`, so the code is
+right and only the pins are missing.
+
+**F5 [minor], a test gap, from the survivors.** No test pins the bound values or the reference price of a
+rejected or unparseable envelope, and no test ties `reference_at` to the cycle clock on any envelope, so
+dropping `bound` on either failure branch or `now` on either of them passes the suite.
+
+**Verdict.** No blocker. **F1 [major]** (a flag-off row stores the JSON text `null`, so `IS NULL` misses it)
+and the minors **F2**, **F3**, **F4** and **F5**, as recorded above and here.
+
+**Disposition.** F1, F4 and F5 go into one GLM fix brief,
+`tasks/mech-calendar-step12-review-fixes-brief-2026-09-14.md`, on `mech-calendar-step12` from `8c64c980`,
+dispatched 2026-09-14T15:25Z (plan NEXT (l)). F2 and F3 are rows DE-74 and DE-75 in `docs/work-inventory.md`,
+triggered before `AI_NARRATIVE_ENABLED` is ordered on; the flag is absent from production and defaults off, so
+neither is reachable there. No second review runs. The dispatcher re-applies the `none_as_null` revert, M2 and
+M24 to M27 on the fixed branch before landing, and each must be killed.
