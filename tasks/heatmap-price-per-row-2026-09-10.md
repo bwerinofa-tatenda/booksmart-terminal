@@ -16,8 +16,11 @@ deployed.~~ ✅ **DEPLOYED 2026-09-12 in `4bff57c6`** (image
 to `band_ticks` 8192 for NQ at 19:15:05Z and 2048 for ES at 19:15:06Z. That deploy
 was not this step's; it carried the whole of `main`. O-A's after half now needs
 open-market tape, not a deploy (O-A). Its probe is written and checked, and runs
-at tonight's 22:00Z reopen (NEXT).
-**LAST UPDATED** — 2026-09-13.
+at tonight's 22:00Z reopen (NEXT). ⛔ **It did not run on 2026-09-13**: the session
+that owned it sat on the account usage limit until 00:00Z on 09-14, past the
+21:50Z start. ~~tonight's 22:00Z reopen~~ **Next window: Monday 2026-09-14,
+started at 21:50Z for the 22:00Z daily reopen** (NEXT).
+**LAST UPDATED** — 2026-09-14 00:21Z.
 **DECISION** — D557, and D560 for one flake found on the way.
 
 ## STATUS block
@@ -388,6 +391,18 @@ the suite-coverage diff at zero. Checked two ways on 2026-09-13:
 - dry run in `booksmart-booksmart-nq` at 14:36Z: it connected, read band 2048 and
   quanta 1 and 4 off the spec, and exited 1 on 0 MBP messages, as a closed
   market should
+
+⛔ **Missed on 2026-09-13, rescheduled to Monday 2026-09-14 at 21:50Z.** The
+session that owned the run was on the account usage limit until 00:00Z, and
+running it now, mid-session, would get no snapshot image and measure only a
+LOWER BOUND. The 21:50Z start exists so the 1,800 s seed wait spans a reopen,
+and a daily reopen works as well as Sunday's: the re-seed evidence in step 2 is
+from Thursday 2026-09-10 22:00Z, a daily reopen. c5 released its host hold by
+message shortly after 00:19Z on 09-14 (it named 00:3xZ, which is ahead of the
+clock at the time and is not quoted as a stamp), so no known hold blocks a
+`docker run` then; re-check `ListAgents` and any peer claim before starting. Step 1's "tonight's
+deploy" is done (`4063a247`, FREEZE OFF sent 2026-09-13 19:22Z), and the
+running `booksmart-booksmart-nq` image carries the quantum and D561.
 
 **Run it like this, from host PowerShell, and not before 21:50Z:**
 
