@@ -386,10 +386,9 @@ def _conventions(items: list[Reversal], horizon: int) -> str:
             "their re-entry is NOT ENTERED. It is counted, and it is never "
             "scored as a loss.",
             f"- **{short} of the {len(plays)} hypothetical windows do not "
-            "cover their full horizon, and the cause is the daily break, not "
-            "the end of the stored tape.** The session closes 20:59 to 22:00 "
-            "UTC on all three instruments, a 61-minute hole, so a window this "
-            "long cannot be contiguous wherever it starts. The flag moves no "
+            "cover their full horizon.** A window is complete when every minute "
+            "its product's schedule calls open holds a bar, so a scheduled "
+            "closure never counts against it. The flag moves no "
             "number on this page: a touch stands whatever the missing minutes "
             "hold, and a window that touched nothing scores no R whether it "
             "was complete or not. It is reported because the coverage is real, "

@@ -891,12 +891,11 @@ def _measured(scored: list[ScoredSignal], horizons: list[int]) -> list[str]:
         if v in (TargetVerdict.HIT_BEFORE_STOP, TargetVerdict.STOP_FIRST)
     )
     return [
-        f"- **Complete windows, measured:** {', '.join(done)}. The longest",
-        "  horizon is complete on nothing, and that is the CME break rather than",
-        "  the tape running out: the tape carries a 61-minute hole at 21:00 UTC",
-        "  daily, so no 24-hour window is contiguous. It changes no verdict here,",
-        f"  because {touched} of the {len(races)} target races were decided by a",
-        "  touch, and a touch stands whatever the missing tail holds.",
+        f"- **Complete windows, measured:** {', '.join(done)}. A window is",
+        "  complete when every minute its product's schedule calls open holds a",
+        "  bar, so a scheduled closure never counts against it. Completeness",
+        f"  changes no verdict decided by a touch, and {touched} of the",
+        f"  {len(races)} target races were decided by one.",
         f"- **Entry never reached forward on {len(unfilled)} rows** "
         f"({', '.join(str(i) for i in unfilled) or 'none'}): the MFE at "
         f"{shortest}",

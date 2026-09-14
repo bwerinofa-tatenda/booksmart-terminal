@@ -752,9 +752,10 @@ def _conventions(items: list[Capture], horizon: int) -> str:
             f"- **{no_atr} rows carry no `atr_points`**, so they have no ATR "
             "column and no ATR ladder; those rows fall back to the mechanical "
             "score rather than scoring zero.",
-            f"- **The forward window is {horizon} minutes** and the tape carries a "
-            "61-minute hole at 21:00 UTC daily, so no window of that length is "
-            "contiguous. It changes no verdict reached by a touch.",
+            f"- **The forward window is {horizon} minutes**, and it is complete "
+            "when every minute its product's schedule calls open holds a bar, so "
+            "a scheduled closure never counts against it. Completeness changes no "
+            "verdict reached by a touch.",
             "- **Prior day** is the most recent New York calendar day before the "
             "one the signal was written on, excluded whole rather than truncated. "
             "**Prior cash session** is the most recent 09:30 to 16:00 New York "
