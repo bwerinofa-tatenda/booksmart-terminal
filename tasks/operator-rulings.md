@@ -6527,3 +6527,27 @@ operator the same turn.
 **Destination:** the implementation bullet in `AGENTS.md`; DECIDED (xlviii) in
 `tasks/mech-calendar-plan-2026-09-08.md`, which amends (xlvii)'s clause that review fixes wait for
 the GLM reset; the routing memory `no-fable-at-implementation.md`.
+
+## 2026-09-14, the GLM-limit fallback runs Muse through opencode, not Cline
+
+Operator, verbatim, to booksmart-terminal-c5, after being told Cline refuses Muse on a negative
+credit balance. The operator said the same answer had just gone to another session:
+
+```text
+noted, just answered in the other session we can use muse from opencode at max effort
+```
+
+What is ruled: the route in the entry above moves from Cline to opencode. The trigger (Cline refusing
+a GLM leg on its daily limit), the project-wide scope and the fuller brief are unchanged. Dispatch is
+`opencode run --dir <worktree> -m opencode/muse-spark-1.3-contributor-free --variant xhigh "<brief>"`.
+
+Measured 2026-09-14 on opencode 1.18.30. `opencode models` lists `opencode/muse-spark-1.3-contributor-free`
+at zero cost. Its variants in `opencode models opencode --verbose` are `minimal`, `low`, `medium`,
+`high` and `xhigh`, so max effort is `--variant xhigh`. A run with `--variant max` exited 0 and
+answered, with no warning, so a wrong variant name fails silently. The run from 06:13:25Z to 06:13:31Z
+returned `ready` under `build · muse-spark-1.3-contributor-free`, so the route works now. The
+contributor tier lets Meta train on every prompt, which the operator accepted on 2026-09-10; the
+`meta/muse-spark-1.3` id choice in the entry above applied to Cline only and lapses.
+
+**Destination:** the implementation bullet in `AGENTS.md`, rewritten to this route; DECIDED (xlix) in
+`tasks/mech-calendar-plan-2026-09-08.md`; the routing memory `no-fable-at-implementation.md`.
