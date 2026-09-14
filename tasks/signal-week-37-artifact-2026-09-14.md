@@ -36,9 +36,11 @@ and Step B `build.py` and a partial `template.html`. Step C has not started.
   (`tasks/deploy-2026-09-12-live-gap.md:192`); `2026-09-13T19:19:38Z` `4063a247`
   (`tasks/operator-rulings.md:6452`); `2026-09-14T15:53:45Z` `434905ec` (c5, calendar steps 0 to 12
   and migration 0047). No deploy between 09-07 and 09-12 (`tasks/d548-floor-rejection-2026-09-10.md:290`).
+- `parts/briefs.json` saved to `main` after its leg exited 0: 9 entries, 4 decisions, 5 notes,
+  parsed as JSON (`4513a784`). Statuses are still §7a placeholders.
 **NEXT (resume):** 1. `Get-Process cline` and the files in both worktrees show whether each leg
 finished. A leg that is gone without its file goes to Muse under D14 and resumes from what is on
-disk. 2. Copy `briefs.json` and `episodes.json` from `..\bst-week37-research` to `main`, and check
+disk. 2. Copy `episodes.json` from `..\bst-week37-research` to `main`, and check
 Step B with §6.5 in `..\bst-signal-week-37`. 3. Step C, with statuses set against deployed commit
 `434905ec` and the flag off. If another deploy has happened by then, redo A0 first. The dispatch
 record below still holds.

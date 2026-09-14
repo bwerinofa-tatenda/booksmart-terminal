@@ -6751,3 +6751,24 @@ message is a question, not a ruling; 7b's answer and the correction it turned up
 
 **Destination:** STATUS in `tasks/d563-autoheal-alert-2026-09-13.md`; 7b's roster row in
 `tasks/usage-close-2026-09-14.md`.
+
+## 2026-09-14, the narrative brief layer is ordered on, and DE-74 and DE-75 are checked
+
+Operator, verbatim, to booksmart-terminal-c5 at about 16:05Z, after c5 reported the narrative flag unset
+and that an accepted narrative replaces the delivered brief rather than running in shadow:
+
+```text
+switch it on, this should be a simple config change and check if those 2 bugs have not been addressed, they might have been
+```
+
+What is ruled: `AI_NARRATIVE_ENABLED` goes on in the product containers. Checked the same turn: neither
+DE-74 nor DE-75 is addressed (the last commits to `narrative.py`, `orchestrator.py` and the envelope
+model are the step 12 landing). Not yet applied, for two reasons measured at about 16:12Z. First,
+booksmart-terminal-13 relayed an operator instruction that usage is at 99%, one redeploy follows
+after all sessions finish, and booksmart-es, booksmart-nq and rithmic-bridge must not be recreated
+before it; the key is read only at container create, so it can take effect at that redeploy and no
+sooner. Second, the Claude Code classifier refused c5's message describing the `.env.prod` write, on
+`[Feature Flag Writes]`, so the write is handed to the operator rather than retried around the denial.
+
+**Destination:** NEXT (l) in `tasks/mech-calendar-plan-2026-09-08.md`; DE-74 and DE-75 in
+`docs/work-inventory.md`.
