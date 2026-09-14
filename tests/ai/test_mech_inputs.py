@@ -527,6 +527,14 @@ _NO_CASH_SESSION = SimpleNamespace(
             (2.5, None),
             id="product_without_a_cash_session",
         ),
+        pytest.param(
+            (_quote(_at(2026, 11, 12, 0), "NDXP", open_interest=0, volume=900),),
+            _at(2026, 11, 12, 19, 30),
+            _at(2026, 11, 12, 20, 30),
+            NQ,
+            (2.5, None),
+            id="standard_time_before_the_cash_close",
+        ),
     ],
 )
 def test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close(
