@@ -8,7 +8,9 @@ The model interprets and never supplies a number. Every value it may name is a
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
 from .mech_directive import PRIMARY_REGIMES, MechDirective
@@ -161,3 +163,64 @@ def parse_reply(text: str) -> NarrativeResult:
 def substitute(prose: str, bound: Mapping[str, str]) -> str:
     """Resolve every accepted placeholder to the value the code bound for it."""
     return PLACEHOLDER.sub(lambda match: bound[match.group(1)], prose)
+
+
+ENVELOPE_VERSION = 1
+
+_EXPECTED_DIRECTION = {"LONG": "up", "SHORT": "down"}
+
+
+def envelope(
+    status: str,
+    directive: MechDirective,
+    bound: Mapping[str, str],
+    inputs_json: str | None,
+    now: datetime | None,
+    *,
+    prose: str | None = None,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    """The shadow record of one narrative outcome (mech-calendar plan step 12).
+
+    ``status`` is ``accepted``, ``rejected`` or ``provider_failure``, and all nine
+    keys are present on each; a provider failure nulls every key but ``version`` and
+    ``status``. The reference is the snapshot's price stamped with ``now``, both or
+    neither, and only for a finite positive price.
+    """
+    if status == "provider_failure":
+        return {
+            "version": ENVELOPE_VERSION,
+            "status": status,
+            "reason": None,
+            "prose": None,
+            "regime": None,
+            "bound_values": None,
+            "reference_price": None,
+            "reference_at": None,
+            "target": None,
+        }
+    price = _dig(_snapshot(inputs_json), ("price",))
+    valid = (
+        now is not None
+        and isinstance(price, (int, float))
+        and math.isfinite(price)
+        and price > 0
+    )
+    return {
+        "version": ENVELOPE_VERSION,
+        "status": status,
+        "reason": reason,
+        "prose": prose,
+        "regime": directive.regime,
+        "bound_values": dict(bound),
+        "reference_price": price if valid else None,
+        "reference_at": now.isoformat() if valid else None,
+        "target": {
+            "measure": "mid_price_direction",
+            "horizons_minutes": [30, 60],
+            "expected": _EXPECTED_DIRECTION.get(directive.bias),
+            "stratum": "neutral" if directive.bias == "NEUTRAL" else "directional",
+            "ties": "own_outcome",
+            "reference_source": "directive_input_price",
+        },
+    }
