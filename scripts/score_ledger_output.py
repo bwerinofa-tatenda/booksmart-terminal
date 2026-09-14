@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT_DIR))
 from booksmart.config import load_episodes_config  # noqa: E402
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict  # noqa: E402
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig  # noqa: E402
-from booksmart.products.templates import load_template  # noqa: E402
+from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402
 from booksmart.research.episode_outcomes import Bar, forward_window, t3_distance  # noqa: E402
 from scripts.replay_ledger import (  # noqa: E402
     Anchor,
@@ -50,8 +50,6 @@ from scripts.score_episode_followthrough import (  # noqa: E402
 )
 from scripts.score_episode_followthrough import emit as print_groups  # noqa: E402
 from scripts.score_episode_outcomes import Episode  # noqa: E402
-
-TEMPLATES = {"GC": "gc-default.yaml", "ES": "es-draft.yaml", "NQ": "nq-draft.yaml"}
 
 Transform = Callable[[EpisodeEvent], EpisodeEvent | None]
 
@@ -92,9 +90,13 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
 
 
 def shipped_configs() -> dict[str, LedgerConfig]:
+    # Fade off: each regime keeps the definition it was scored under, and
+    # ba_flip_promoted stands for the live fade (D565).
     return {
-        product: load_episodes_config(load_template(ROOT_DIR / "config" / "templates" / name))
-        for product, name in TEMPLATES.items()
+        product: replace(
+            load_episodes_config(load_template(path)), fade_promoted_break_accept=False
+        )
+        for product, path in template_path_by_product().items()
     }
 
 
@@ -123,7 +125,7 @@ def replay_regime(
             seen = transform(event)
             if seen is not None:
                 ledger.observe(seen)
-            side = event.side if seen is None else seen.side
+            side = event.side if seen is None else ledger.filing_side(seen)
             if side not in touched:
                 touched.append(side)
         for side in touched:
@@ -205,6 +207,7 @@ def main() -> None:
         + f"; half-life {configs['GC'].decay_half_life_s:g}s; units are T3 distances"
     )
     print("emit = conviction met AND a fresh unspent confirmation; the session cap is downstream")
+    print("the D565 fade is off in every regime; ba_flip_promoted reproduces it")
     by_regime = {
         name: replay_regime(events, transform, overridden(configs, overrides))
         for name, (transform, overrides) in REGIMES.items()

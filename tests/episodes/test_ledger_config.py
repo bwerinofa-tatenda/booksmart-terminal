@@ -153,9 +153,11 @@ def test_the_env_var_home_is_gone(monkeypatch, env_name, field):
     assert not hasattr(Settings(), field)
 
 
-@pytest.mark.parametrize("field", ["emission_enabled", "log_enabled"])
-def test_a_breaker_value_that_is_not_a_bool_is_refused(field):
-    """The YAML foot-gun, and it is specific to these two fields being bools.
+@pytest.mark.parametrize(
+    "field", ["emission_enabled", "log_enabled", "fade_promoted_break_accept"]
+)
+def test_a_flag_value_that_is_not_a_bool_is_refused(field):
+    """The YAML foot-gun, and it is specific to these fields being bools.
 
     `_section` validates key NAMES only and `_pick` takes anything that is not
     None, so `emission_enabled: "false"` - quoted, which YAML reads as a string
@@ -165,6 +167,29 @@ def test_a_breaker_value_that_is_not_a_bool_is_refused(field):
     """
     with pytest.raises(ValueError, match=field):
         LedgerConfig(**{field: "false"})
+
+
+def test_the_fade_defaults_on():
+    assert load_episodes_config(None).fade_promoted_break_accept is True
+
+
+def test_the_template_can_turn_the_fade_off(tmp_path):
+    path = tmp_path / "fade-off.yaml"
+    path.write_text(
+        "episodes:\n  fade_promoted_break_accept: false\n  conviction_threshold: 0.75\n",
+        encoding="utf-8",
+    )
+    config = load_episodes_config(load_template(path))
+    assert config.fade_promoted_break_accept is False
+    assert config.conviction_threshold == 0.75
+
+
+def test_a_template_that_omits_the_fade_key_keeps_the_fade_on(tmp_path):
+    path = tmp_path / "fade-unset.yaml"
+    path.write_text("episodes:\n  conviction_threshold: 0.75\n", encoding="utf-8")
+    config = load_episodes_config(load_template(path))
+    assert config.fade_promoted_break_accept is True
+    assert config.conviction_threshold == 0.75
 
 
 def test_defaults_are_the_shipped_priors():

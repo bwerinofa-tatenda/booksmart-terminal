@@ -52,20 +52,21 @@ BURST_WINDOW_MIN = 5
 
 # Every armed evaluation, with the level joined on the emission payload's own key.
 # PROMOTED only: `_fresh_confirmation` admits strictly positive contributions.
+# A faded BREAK_ACCEPT confirms the opposite case (D565), so its side is not joined.
 ARMS_SQL = """
 COPY (
     SELECT g.at, g.instrument, g.side, g.conviction, g.threshold,
            g.fresh_type, g.fresh_age_s,
            (SELECT count(*) FROM public.pattern_episodes p
              WHERE p.instrument = g.instrument
-               AND p.side = g.side
+               AND (p.side = g.side OR p.episode_type = 'BREAK_ACCEPT')
                AND p.episode_type = g.fresh_type
                AND p.verdict = 'PROMOTED'
                AND p.resolved_at
                    = g.at - (g.fresh_age_s || ' seconds')::interval) AS level_n,
            (SELECT min(p.level_price) FROM public.pattern_episodes p
              WHERE p.instrument = g.instrument
-               AND p.side = g.side
+               AND (p.side = g.side OR p.episode_type = 'BREAK_ACCEPT')
                AND p.episode_type = g.fresh_type
                AND p.verdict = 'PROMOTED'
                AND p.resolved_at

@@ -511,3 +511,6 @@ docs/signal-review/**/*.json
 # new path and the dead one stays tracked as the record of that loss.
 !docs/heatmap-price-per-row-phase-review-2026-09-11.md
 !docs/heatmap-price-per-row-phase-review-2026-09-11-rev2.md
+
+# Break-accept fade (D565, D566). The close-out review, check 7 of its plan.
+!docs/ba-fade-review.md

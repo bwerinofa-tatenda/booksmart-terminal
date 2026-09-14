@@ -703,13 +703,14 @@ class EpisodeRunner:
         list its row, and that is the failure shape this layer must not have.
         The bus's own logging does not give that property back.
 
-        The stamp kept per side is the NEWEST resolution seen in the cycle,
-        which is the instant the case is being asked about.
+        The side marked is the case ``filing_side`` names (D565), stamped with
+        the NEWEST resolution seen in the cycle, the instant it is asked about.
         """
         if self.ledger is None:
             return
         try:
             self.ledger.observe(event)
+            side = self.ledger.filing_side(event)
         except Exception:
             logger.exception(
                 "episodes.ledger_failed",
@@ -718,9 +719,9 @@ class EpisodeRunner:
                 side=event.side,
             )
             return
-        seen = self._ledger_pending.get(event.side)
+        seen = self._ledger_pending.get(side)
         if seen is None or event.resolved_at > seen:
-            self._ledger_pending[event.side] = event.resolved_at
+            self._ledger_pending[side] = event.resolved_at
 
     def _flush_ledger(self) -> None:
         """Log what moved and evaluate the gate, once per side per cycle.

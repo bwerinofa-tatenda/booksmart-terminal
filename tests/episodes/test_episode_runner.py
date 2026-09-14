@@ -2327,6 +2327,9 @@ class _SpyLedger:
             raise RuntimeError("ledger is broken")
         self.observed.append(event)
 
+    def filing_side(self, event: object) -> str:
+        return event.side
+
     def changelog(self, side: str, at: datetime) -> str | None:
         return None
 
@@ -2349,6 +2352,9 @@ class _OrderSpyLedger:
 
     def observe(self, event: object) -> None:
         self.rows_at_observe.append(len(self._writer.calls))
+
+    def filing_side(self, event: object) -> str:
+        return event.side
 
     def changelog(self, side: str, at: datetime) -> str | None:
         return None
@@ -3131,7 +3137,7 @@ async def test_the_cycle_is_evaluated_at_its_newest_resolution():
         runner._record(
             [
                 _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, early),
-                _episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, late),
+                _episode_at("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, late),
             ]
         )
 
@@ -3188,7 +3194,7 @@ async def test_both_sides_moved_in_one_cycle_are_both_evaluated():
         runner._record(
             [
                 _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, at),
-                _episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, at, side="SHORT"),
+                _episode_at("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, at, side="SHORT"),
             ]
         )
 
@@ -3196,6 +3202,43 @@ async def test_both_sides_moved_in_one_cycle_are_both_evaluated():
     assert [c["side"] for c in checks] == ["LONG", "SHORT"]
     changed = [e for e in logs if e["event"] == "episodes.ledger_changed"]
     assert len(changed) == 2
+
+
+async def test_a_promoted_break_accept_is_evaluated_on_the_case_it_fades():
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    at = _ts("2026-08-27T10:00:30+00:00")
+
+    with capture_logs() as logs:
+        runner._record([_episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, at)])
+        await asyncio.sleep(0)
+
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert [c["side"] for c in checks] == ["SHORT"]
+    (armed,) = spy.seen
+    assert armed.decision.side == "SHORT"
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_an_expired_break_accept_is_evaluated_on_its_own_side():
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    at = _ts("2026-08-27T10:00:30+00:00")
+
+    with capture_logs() as logs:
+        runner._record([_episode_at("BREAK_ACCEPT", EpisodeVerdict.EXPIRED, at)])
+        await asyncio.sleep(0)
+
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert [c["side"] for c in checks] == ["LONG"]
+    assert spy.seen == []
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
 
 
 def test_a_side_whose_observe_raised_is_not_evaluated():

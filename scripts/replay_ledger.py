@@ -30,20 +30,17 @@ from typing import Iterable, Sequence
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from booksmart.config import load_episodes_config  # noqa: E402
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict  # noqa: E402
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig  # noqa: E402
 from booksmart.killzones.scheduler import KillzoneScheduler  # noqa: E402
+from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402
 from booksmart.research.episode_outcomes import Bar, t3_distance  # noqa: E402
 
 PSQL = [
     "docker", "compose", "--env-file", ".env.prod", "-p", "booksmart",
     "exec", "-T", "timescaledb", "psql", "-U", "booksmart", "-d", "booksmart",
 ]
-
-# The live per-product thresholds as measured on 2026-08-31 (D465). A default,
-# not a constant: --threshold overrides it, because a stale figure here would
-# silently change every session-reach number computed after the next config move.
-SHIPPED_THRESHOLDS = {"GC": 0.36, "ES": 0.88, "NQ": 0.32}
 
 EPISODES_SQL = """
 COPY (
@@ -172,9 +169,10 @@ def replay(
 ) -> list[Anchor]:
     """Drive a real ledger per instrument and record every gate evaluation.
 
-    A side is evaluated whenever an episode of that side resolves, EXPIRED
-    included: ``observe`` files nothing for one, but the runner marks the side
-    pending regardless, so the evaluation happens either way.
+    The side evaluated is the one ``filing_side`` names, whenever an episode
+    resolves, EXPIRED included: ``observe`` files nothing for one, but the
+    runner marks that side pending regardless, so the evaluation happens
+    either way.
     """
     ledgers: dict[str, BiasLedger] = {}
     anchors: list[Anchor] = []
@@ -185,8 +183,9 @@ def replay(
         touched: list[str] = []
         for event in group:
             ledger.observe(event)
-            if event.side not in touched:
-                touched.append(event.side)
+            side = ledger.filing_side(event)
+            if side not in touched:
+                touched.append(side)
         for side in touched:
             decision = ledger.emission_check(side, at, enabled=enabled)
             fresh = decision.fresh_confirmation
@@ -341,15 +340,26 @@ def _report_session_reach(
               f"({reached / len(values):.0%})")
 
 
+def bet_side(ledger: BiasLedger, event: EpisodeEvent) -> str:
+    """The side the ledger's contribution for this episode argues for."""
+    side = ledger.filing_side(event)
+    if event.verdict is EpisodeVerdict.INVALIDATED:
+        return {"LONG": "SHORT", "SHORT": "LONG"}[side]
+    return side
+
+
 def _report_verdict_races(
     events: Sequence[EpisodeEvent],
     bars: dict[str, list[Bar]],
+    config: LedgerConfig,
     horizon_min: int,
     gap_min: int,
 ) -> None:
     print("\n=== first-touch race per verdict class, on the ledger's bet side ===")
     print("INVALIDATED is raced on the OPPOSITE side, which is what the ledger bets")
-    other = {"LONG": "SHORT", "SHORT": "LONG"}
+    if config.fade_promoted_break_accept:
+        print("PROMOTED BREAK_ACCEPT is raced on the OPPOSITE side too, where it files")
+    ledger = BiasLedger("verdict-races", config)
     for product in sorted({product_of(e.instrument) for e in events}):
         distance = t3_distance(product)
         for label, verdict in (("INVALIDATED", EpisodeVerdict.INVALIDATED),
@@ -360,8 +370,7 @@ def _report_verdict_races(
                       and e.verdict is verdict]
             scored = []
             for event in subset:
-                side = (other[event.side]
-                        if verdict is EpisodeVerdict.INVALIDATED else event.side)
+                side = bet_side(ledger, event)
                 result = race(event.instrument, side, event.resolved_at, bars,
                               distance, horizon_min)
                 if result in ("WIN", "LOSS"):
@@ -378,9 +387,12 @@ def _report_verdict_races(
 
 
 def _parse_thresholds(raw: str | None) -> dict[str, float]:
+    out = {
+        product: load_episodes_config(load_template(path)).conviction_threshold
+        for product, path in template_path_by_product().items()
+    }
     if not raw:
-        return dict(SHIPPED_THRESHOLDS)
-    out = dict(SHIPPED_THRESHOLDS)
+        return out
     for pair in raw.split(","):
         product, _, value = pair.partition("=")
         out[product.strip().upper()] = float(value)
@@ -429,11 +441,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"anchors {len(anchors)} over {hours} active hours, "
           f"half-life {config.decay_half_life_s:.0f}s, "
           f"freshness {config.freshness_window_s:.0f}s, "
-          f"invalidated fraction {config.invalidated_fraction}")
+          f"invalidated fraction {config.invalidated_fraction}, "
+          f"fade promoted BREAK_ACCEPT {config.fade_promoted_break_accept}")
 
     _report_distribution(anchors)
     _report_session_reach(anchors, thresholds)
-    _report_verdict_races(events, bars, args.horizon_min, args.gap_min)
+    _report_verdict_races(events, bars, config, args.horizon_min, args.gap_min)
     return 0
 
 

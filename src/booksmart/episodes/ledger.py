@@ -91,6 +91,9 @@ class LedgerConfig:
     emission_enabled: bool = False
     log_enabled: bool = True
 
+    # A PROMOTED BREAK_ACCEPT files against the opposite case (D565).
+    fade_promoted_break_accept: bool = True
+
     def __post_init__(self) -> None:
         """Refuse a prior outside its range, at construction.
 
@@ -131,13 +134,13 @@ class LedgerConfig:
                 f"breaker spelled where the breaker is not: the gate arms, logs "
                 f"that it armed, and delivers nothing)"
             )
-        for field_name in ("emission_enabled", "log_enabled"):
+        for field_name in ("emission_enabled", "log_enabled", "fade_promoted_break_accept"):
             flag = getattr(self, field_name)
             if not isinstance(flag, bool):
                 raise ValueError(
                     f"{field_name} must be a bool, got {flag!r} (a quoted YAML "
                     f'scalar such as "false" arrives as a truthy STRING, so '
-                    f"the breaker reads as thrown and is not; these are the "
+                    f"a flag written as off is read as on; these are the "
                     f"only non-numeric keys in the section, so no range check "
                     f"catches them)"
                 )
@@ -199,6 +202,9 @@ class EvidenceContribution:
     to rather than a positive one on the other side, because a long setup that
     armed and failed is evidence against the long case and is not, by itself, a
     reason to be short.
+
+    `side` is the episode's own, which is not always the case holding it: a
+    PROMOTED BREAK_ACCEPT files against the opposite case (D565).
     """
 
     at: datetime
@@ -328,13 +334,24 @@ class BiasLedger:
             "episodes.ledger_priors", instrument=instrument, **asdict(self.config)
         )
 
+    def filing_side(self, event: EpisodeEvent) -> str:
+        """The case ``observe`` files this episode against."""
+        if (
+            self.config.fade_promoted_break_accept
+            and event.episode_type == "BREAK_ACCEPT"
+            and event.verdict is EpisodeVerdict.PROMOTED
+        ):
+            return {"LONG": "SHORT", "SHORT": "LONG"}.get(event.side, event.side)
+        return event.side
+
     def observe(self, event: EpisodeEvent) -> None:
-        """File a resolved episode's evidence against its own case."""
+        """File a resolved episode's evidence against the case ``filing_side`` names."""
         weight = self._signed_weight(event)
         if weight is None:
             return
-        self._prune(event.side, event.resolved_at)
-        case = self._case(event.side)
+        side = self.filing_side(event)
+        self._prune(side, event.resolved_at)
+        case = self._case(side)
         contribution = EvidenceContribution(
             at=event.resolved_at,
             weight=weight,
@@ -344,7 +361,7 @@ class BiasLedger:
             level_price=event.level_price,
         )
         case.append(contribution)
-        pending = self._unreported[event.side]
+        pending = self._unreported[side]
         pending.append(contribution)
         # One rule, and it is what bounds this list: pending never holds a
         # contribution the case no longer holds. That covers both ways a
@@ -353,7 +370,7 @@ class BiasLedger:
         # case, and a contribution filed while the case sat at a clamp bound
         # cannot be credited in a line it did not move.
         held = {id(c) for c in case}
-        self._unreported[event.side] = [c for c in pending if id(c) in held]
+        self._unreported[side] = [c for c in pending if id(c) in held]
 
     def changelog(self, side: str, at: datetime) -> str | None:
         """The line for this case, or None if it has not meaningfully moved.
@@ -378,7 +395,7 @@ class BiasLedger:
         if abs(current - previous) < self.config.epsilon:
             return None
         pending = self._unreported[side]
-        terms = [self._describe(c) for c in pending]
+        terms = [self._describe(c, side) for c in pending]
         # The episodes alone do not account for the move. `_describe` prints
         # the raw weight, so without this the line asserts
         # `previous + sum(weights) == current`, which holds only when no time
@@ -484,9 +501,12 @@ class BiasLedger:
         return newest
 
     @staticmethod
-    def _describe(contribution: EvidenceContribution) -> str:
+    def _describe(contribution: EvidenceContribution, side: str) -> str:
+        faded = ""
+        if contribution.side != side:
+            faded = f" ({contribution.side}, counted for {side})"
         return (
-            f"{contribution.episode_type} {contribution.verdict.value} "
+            f"{contribution.episode_type} {contribution.verdict.value}{faded} "
             f"at {contribution.level_price:g} ({contribution.weight:+.2f})"
         )
 

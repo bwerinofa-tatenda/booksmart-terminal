@@ -287,10 +287,10 @@ def test_a_reported_contribution_is_not_listed_twice():
     ledger = BiasLedger("GCZ6")
     ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
     ledger.changelog("LONG", T0)
-    ledger.observe(_event(episode_type="BREAK_ACCEPT"))
+    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))
     line = ledger.changelog("LONG", T0)
     assert line.count("STOP_RUN_RECLAIM") == 0
-    assert line.count("BREAK_ACCEPT") == 1
+    assert line.count("FLOW_ABSORPTION") == 1
 
 
 def test_an_expired_episode_is_absent_from_the_changelog():
@@ -671,12 +671,12 @@ def test_the_confirmation_named_is_the_freshest_one():
     ledger = BiasLedger("GCZ6")
     _stack(ledger, 7)  # STOP_RUN_RECLAIM x7, all at T0
     later = T0 + timedelta(seconds=60)
-    ledger.observe(_event(episode_type="BREAK_ACCEPT", resolved_at=later))
+    ledger.observe(_event(episode_type="FLOW_ABSORPTION", resolved_at=later))
 
     decision = ledger.emission_check("LONG", later, enabled=True)
 
-    assert decision.fresh_confirmation.episode_type == "BREAK_ACCEPT"
-    assert decision.reason.endswith("confirmed by BREAK_ACCEPT")
+    assert decision.fresh_confirmation.episode_type == "FLOW_ABSORPTION"
+    assert decision.reason.endswith("confirmed by FLOW_ABSORPTION")
 
 
 def test_a_no_names_the_limb_that_refused():
@@ -915,3 +915,93 @@ def test_the_ledger_logs_its_priors_once_at_construction():
     assert entry["conviction_threshold"] == 0.60
     assert entry["decay_half_life_s"] == 1800.0
     assert entry["weight_stop_run_reclaim"] == 0.10
+
+
+# --- D565: a PROMOTED BREAK_ACCEPT files against the opposite case ---
+
+
+@pytest.mark.parametrize(("side", "opposite"), [("LONG", "SHORT"), ("SHORT", "LONG")])
+def test_a_promoted_break_accept_files_against_the_opposite_case(side, opposite):
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(side, episode_type="BREAK_ACCEPT"))
+    assert ledger.score(opposite, T0) == pytest.approx(0.10)
+    assert ledger.score(side, T0) == 0.0
+
+
+def test_the_fade_prunes_the_case_it_files_into():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("SHORT"))
+    late = T0 + 5 * HALF_LIFE
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=late))
+    assert ledger.score("SHORT", late) == pytest.approx(0.10)
+
+
+def test_a_fade_does_not_coerce_an_unknown_side_into_a_case():
+    ledger = BiasLedger("GCZ6")
+    with pytest.raises(KeyError, match="unknown ledger side"):
+        ledger.observe(_event("BUY", episode_type="BREAK_ACCEPT"))
+
+
+def test_the_changelog_marks_a_faded_contribution():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT"))
+    line = ledger.changelog("SHORT", T0)
+    assert line is not None
+    assert "BREAK_ACCEPT PROMOTED (LONG, counted for SHORT) at 3400 (+0.10)" in line
+
+
+def test_a_faded_contribution_stays_off_its_own_sides_changelog():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG"))
+    ledger.changelog("LONG", T0)
+    later = T0 + HALF_LIFE
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
+    line = ledger.changelog("LONG", later)
+    assert line is not None
+    assert "BREAK_ACCEPT" not in line
+
+
+def test_a_faded_break_accept_confirms_the_case_it_files_into():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 6, side="SHORT")
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
+    decision = ledger.emission_check("SHORT", later, enabled=True)
+    assert decision.emit
+    assert decision.fresh_confirmation.episode_type == "BREAK_ACCEPT"
+    assert decision.fresh_confirmation.side == "LONG"
+
+
+def test_the_fade_switched_off_files_on_the_episodes_own_side():
+    ledger = BiasLedger("GCZ6", LedgerConfig(fade_promoted_break_accept=False))
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT"))
+    assert ledger.score("LONG", T0) == pytest.approx(0.10)
+    assert ledger.score("SHORT", T0) == 0.0
+
+
+@pytest.mark.parametrize(
+    "episode_type",
+    [
+        "FLOW_ABSORPTION",
+        "LOADING_AGGRESSIVE",
+        "LOADING_PASSIVE",
+        "LEVEL_RESOLUTION",
+        "STOP_RUN_RECLAIM",
+    ],
+)
+def test_no_other_promoted_episode_is_faded(episode_type):
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG", episode_type=episode_type))
+    assert ledger.score("LONG", T0) == pytest.approx(ledger.config.weight_for(episode_type))
+    assert ledger.score("SHORT", T0) == 0.0
+
+
+def test_an_invalidated_break_accept_still_counts_against_its_own_case():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG"))
+    invalidated = _event(
+        "LONG", episode_type="BREAK_ACCEPT", verdict=EpisodeVerdict.INVALIDATED
+    )
+    ledger.observe(invalidated)
+    assert ledger.score("LONG", T0) == pytest.approx(0.05)
+    assert ledger.score("SHORT", T0) == 0.0

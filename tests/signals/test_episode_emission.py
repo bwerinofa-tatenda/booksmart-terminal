@@ -963,6 +963,7 @@ def _emission() -> EpisodeEmission:
         threshold=0.36,
         confirming_type="STOP_RUN_RECLAIM",
         confirming_verdict="PROMOTED",
+        confirming_side="LONG",
         confirming_age_s=118.0,
         confirming_at=T0 - timedelta(seconds=118),
         changelog="long case 0.34, up from 0.22",
@@ -1004,3 +1005,26 @@ def test_the_score_still_reaches_the_row_it_no_longer_reaches_in_prose():
 
     assert payload["conviction"] == 0.45
     assert payload["conviction_threshold"] == 0.36
+
+
+def _faded_emission():
+    ledger = BiasLedger("GCZ6")
+    for _ in range(6):
+        ledger.observe(_event("SHORT", resolved_at=T0))
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
+    decision = ledger.emission_check("SHORT", later, enabled=True)
+    return EpisodeEmitter("GCZ6").build(decision)
+
+
+def test_a_faded_confirmation_is_named_in_the_narrative():
+    emission = _faded_emission()
+    assert emission.side == "SHORT"
+    assert emission.confirming_side == "LONG"
+    assert "(LONG, counted for SHORT)" in emission.reasoning
+
+
+def test_the_payload_names_the_side_that_confirmed():
+    payload = _faded_emission().to_signal()
+    assert payload["signal_type"] == "SHORT"
+    assert payload["confirming_side"] == "LONG"

@@ -350,6 +350,23 @@ def test_format_signal_episode_emission_header_survives_a_missing_type():
     assert "<b>EPISODE EP250826NY1 - LONG GCZ6</b>" in text
 
 
+def test_format_signal_episode_emission_header_names_a_faded_confirmation():
+    faded = {
+        **_episode_signal(),
+        "signal_type": "SHORT",
+        "episode_type": "BREAK_ACCEPT",
+        "confirming_side": "LONG",
+    }
+    text = _message_text(format_signal(faded))
+    assert "<b>EPISODE BREAK ACCEPT FADE EP250826NY1 - SHORT GCZ6</b>" in text
+
+
+def test_format_signal_episode_emission_header_has_no_fade_on_its_own_side():
+    same = {**_episode_signal(), "confirming_side": "LONG"}
+    text = _message_text(format_signal(same))
+    assert "<b>EPISODE STOP RUN RECLAIM EP250826NY1 - LONG GCZ6</b>" in text
+
+
 def test_format_signal_episode_emission_shows_the_level_it_fired_on():
     """The level is the one number a trader needs and nothing else prints it.
 

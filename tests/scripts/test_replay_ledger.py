@@ -21,8 +21,11 @@ from pathlib import Path
 
 import pytest
 
+from booksmart.config import load_episodes_config
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig
+from booksmart.products.registry import get_product
+from booksmart.products.templates import load_product_template
 from booksmart.research.episode_outcomes import Bar
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "replay_ledger.py"
@@ -88,8 +91,9 @@ def _drive_by_hand(events, config):
             if event.instrument != instrument or event.resolved_at != at:
                 continue
             ledger.observe(event)
-            if event.side not in sides:
-                sides.append(event.side)
+            side = ledger.filing_side(event)
+            if side not in sides:
+                sides.append(side)
         for side in sides:
             decision = ledger.emission_check(side, at, enabled=True)
             out[(instrument, side, at)] = (decision.conviction,
@@ -115,14 +119,14 @@ def test_replay_conviction_matches_hand_computed_decay(events):
     """The arithmetic itself, independent of any driver, so this is not a mirror."""
     got = {(a.instrument, a.side, a.at): a.conviction for a in R.replay(events)}
 
-    assert got[(GC, "LONG", T0)] == pytest.approx(0.18)
-    assert got[(GC, "SHORT", T0)] == pytest.approx(0.05)
-    assert got[(NQ, "SHORT", T0 + timedelta(seconds=300))] == pytest.approx(0.10)
+    assert got[(GC, "LONG", T0)] == pytest.approx(0.08)
+    assert got[(GC, "SHORT", T0)] == pytest.approx(0.15)
+    assert got[(NQ, "LONG", T0 + timedelta(seconds=300))] == pytest.approx(0.10)
     assert got[(GC, "LONG", T0 + HALF)] == pytest.approx(
-        0.18 * 0.5**0.5 - 0.05, abs=1e-12
+        0.08 * 0.5**0.5 - 0.05, abs=1e-12
     )
     assert got[(GC, "LONG", T0 + FULL)] == pytest.approx(
-        0.18 * 0.5 - 0.05 * 0.5**0.5, abs=1e-12
+        0.08 * 0.5 - 0.05 * 0.5**0.5, abs=1e-12
     )
 
 
@@ -213,3 +217,41 @@ def test_run_level_collapses_each_cluster_to_its_majority():
     ]
     wins, losses, _ = R.run_level(scored)
     assert (wins, losses) == (1, 1)
+
+
+def _template_threshold(product):
+    template = load_product_template(get_product(product))
+    return load_episodes_config(template).conviction_threshold
+
+
+def test_the_default_thresholds_are_the_templates():
+    got = R._parse_thresholds(None)
+    assert got == {p: _template_threshold(p) for p in ("GC", "ES", "NQ")}
+
+
+def test_the_thresholds_are_read_off_whatever_the_profiles_name(tmp_path, monkeypatch):
+    template = tmp_path / "probe.yaml"
+    template.write_text("episodes:\n  conviction_threshold: 0.77\n", encoding="utf-8")
+    monkeypatch.setattr(R, "template_path_by_product", lambda: {"GC": template})
+    got = R._parse_thresholds(None)
+    assert got == {"GC": 0.77}
+
+
+def test_a_threshold_override_keeps_the_products_it_does_not_name():
+    got = R._parse_thresholds("es=0.5")
+    assert got == {**{p: _template_threshold(p) for p in ("GC", "ES", "NQ")}, "ES": 0.5}
+
+
+@pytest.mark.parametrize(
+    ("episode_type", "verdict", "fade", "expected"),
+    [
+        ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, True, "SHORT"),
+        ("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, True, "SHORT"),
+        ("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, True, "LONG"),
+        ("BREAK_ACCEPT", EpisodeVerdict.EXPIRED, True, "LONG"),
+        ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, False, "LONG"),
+    ],
+)
+def test_the_race_bets_the_side_the_ledger_files_for(episode_type, verdict, fade, expected):
+    ledger = BiasLedger(GC, LedgerConfig(fade_promoted_break_accept=fade))
+    assert R.bet_side(ledger, _event(episode_type, "LONG", verdict, T0)) == expected
