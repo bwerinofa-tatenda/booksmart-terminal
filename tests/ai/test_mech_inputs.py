@@ -393,6 +393,9 @@ def test_a_stale_ledger_withholds_its_largest_block_too(brief_at: datetime, stal
     got = (facts.largest is None, facts.largest_unavailable_reason)
     expected = (stale, "front_context_stale" if stale else None)
     assert got == expected, f"GC polled 23:30Z, read {brief_at.isoformat()}: {facts.largest}"
+    assert (facts.front_settles_utc is None) is stale, (
+        f"GC polled 23:30Z, read {brief_at.isoformat()}: settles {facts.front_settles_utc}"
+    )
     params = mech_directive.SynthParams(tick_size=0.10, level_grid=2.0)
     digest = mech_directive.synthesize_directive(inputs, params, None).digest_text
     labels = [line.split(":", 1)[0] for line in digest.splitlines()]
