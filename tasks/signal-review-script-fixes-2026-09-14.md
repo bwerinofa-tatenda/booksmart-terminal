@@ -10,7 +10,9 @@ instruments.
 
 **STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch, and check 3
 holds on `9b6c590a`. The step 5 phase review is running.
-**LAST UPDATED:** 2026-09-14 07:00Z. Check 3 re-run logged.
+**LAST UPDATED:** 2026-09-14 06:45:31Z, pasted from `Get-Date`. Check 3 re-run and the reviewer's
+checkpoint logged. The stamps this block carried before this update (06:45Z dispatch, 07:00Z) were
+typed and ran fast; the dispatch time below is measured.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -40,13 +42,24 @@ holds on `9b6c590a`. The step 5 phase review is running.
   scripts tests` exit 0, All checks passed.
 **NEXT:** wait for the phase review, then save it (if the reviewer did not write it), log it, and
 fix any blocker on the branch.
-- **Phase review**, `opus-phase-reviewer`, dispatched 06:45Z. **Reading:** `b06c1204..9b6c590a` on
+- **Phase review**, `opus-phase-reviewer`, agent id `a1da4cf52fafa1a14`, dispatched 06:38:28Z (the
+  creation time of its task output file). **Reading:** `b06c1204..9b6c590a` on
   the branch, against this plan as committed at `cb0d3d0b`. **Scope:** the seven areas in its
   brief: the helper and the `hours` branch, the three scripts' call sites, the anti-goals, test
   strength, M13, the prediction 3 finding, and whether the copy commit's sentences are true. It is
   read-only, because the suite runs in the same worktree. **Report:**
   `docs/signal-review-script-fixes-phase-review.md`, which it writes itself. **Liveness:**
   `ls docs/signal-review-script-fixes-phase-review.md` in the main tree.
+  **Progress at 06:45Z:** the report holds the reviewer's own STATUS checkpoint, written 06:43:45Z.
+  Bash is dead for it (a unique side-effect file was absent), so it runs on PowerShell. Checked:
+  the call-site census (6 `forward_window` calls in the three scripts all pass `hours`, 5 other
+  scripts pass none), anti-goal 2 clean, and premise 24 re-checked against `scores-fixed.json`. No
+  findings yet. Outstanding: file-scoped tests, scratch-copy mutants, M13, the `tape_coverage`
+  explanation, the copy commit, and the holiday judgement.
+  **If this session dies before it returns:** dispatch a fresh leg with the same scope and the
+  report's checkpoint as leads to re-verify; don't resume the agent id.
+  **When it returns:** `.gitignore:225` (`!docs/*-review.md`) already un-ignores the report, so it
+  needs no new line. Commit the report with this block.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
 - Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it

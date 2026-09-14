@@ -7,9 +7,11 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PLAN REVIEW RE-DISPATCHED A THIRD TIME 2026-09-14 06:50Z. Nothing under `scripts/`
+**STATUS:** PLAN REVIEW RE-DISPATCHED A THIRD TIME 2026-09-14 06:40:15Z. Nothing under `scripts/`
 has changed.
-**LAST UPDATED:** 2026-09-14 06:50Z. The 00:06Z leg reached a recorded checkpoint 3 (verification
+**LAST UPDATED:** 2026-09-14 06:45:31Z, pasted from `Get-Date`, logging the running leg's
+checkpoint. The 06:50Z and 06:48Z stamps this block carried were typed and ran fast; the dispatch
+time is now the measured creation time of the leg's task output file. The 00:06Z leg reached a recorded checkpoint 3 (verification
 measurements, draft findings F1 to F14, leaning REJECT on F1 and F2) and died before its final
 report. A fresh leg is dispatched with that checkpoint as leads to re-verify, not resumed. The
 19:30Z leg before it had died on a session usage limit (429) with a 19-line skeleton.
@@ -28,16 +30,24 @@ report. A fresh leg is dispatched with that checkpoint as leads to re-verify, no
 - Third dispatch logged in `3aeabc67`, whose commit message is WRONG: it reads `docs(inventory):
   record the reboot that left production down`, a stale message file reused by mistake. The commit
   changes only this file's STATUS. It is pushed, so it stays rather than being force-rewritten.
-- Drift check at 2026-09-14 06:48Z: `git log 28b7f72d..HEAD` over the same paths plus
+- Drift check just before the third dispatch (typed as 06:48Z, which ran fast): `git log 28b7f72d..HEAD` over the same paths plus
   `scripts/docker_autoheal.Tests.ps1`, `scripts/autoheal_alert.ps1`,
   `scripts/autoheal_alert.Tests.ps1` and `scripts/pg_backup.ps1` returns nothing.
 **NEXT:** the plan review is RUNNING. One `opus-reviewer` leg at max (Opus 5 only; the Codex leg is
-retired), dispatched 2026-09-14 06:50Z in the background from the session that wrote this plan.
+retired), agent id `a2009bb010cfbeb50`, dispatched 2026-09-14 06:40:15Z in the background from the
+session that wrote this plan.
 - Report: `docs/d563-autoheal-alert-plan-review.md`. The leg overwrites the dead leg's untracked
   checkpoint, whose copy is `<scratchpad>/d563-review-checkpoint3.md` (this session's scratchpad,
   `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`).
-  This session adds the `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore` and
-  commits both.
+  `.gitignore:225` (`!docs/*-review.md`) already un-ignores it, so no new line is needed; this
+  session commits the report when the leg returns.
+- Progress at 06:45Z: the report holds only the leg's skeleton, written 06:40:53Z. Its toolset probe
+  found Bash dead (a unique side-effect file was absent), so it runs on PowerShell; it had not yet
+  started reading. Its next items are the plan at `cc8d81ac`, the script, the tests,
+  `market_window.ps1` and `run_hidden.vbs`, then F1's Pester probe and F2's basis.
+- If this session dies before it returns: dispatch a fresh leg with the same scope, handing it both
+  the checkpoint 3 copy and whatever the report holds by then as leads to re-verify. Don't resume
+  the agent id.
 - Reads: this file at `cc8d81ac`, the HEAD when it was dispatched. Every cited source is unchanged
   since `920f5267`, where the first leg read it. It was told to re-run whatever a blocker or major
   from the checkpoint rests on, F1's Pester probe at minimum.
