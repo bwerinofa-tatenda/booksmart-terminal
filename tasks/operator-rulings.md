@@ -6551,3 +6551,39 @@ contributor tier lets Meta train on every prompt, which the operator accepted on
 
 **Destination:** the implementation bullet in `AGENTS.md`, rewritten to this route; DECIDED (xlix) in
 `tasks/mech-calendar-plan-2026-09-08.md`; the routing memory `no-fable-at-implementation.md`.
+
+## 2026-09-14, Week 37 Signal Desk: a week of changes, the best 10 slots and the risk rules
+
+Operator, verbatim, in four messages to this session:
+
+```text
+I want to get a clearer picture of what weve done over the past week that touches the signal generation and market briefs and episodes. can you create an artifact showing this? it must show what it was before and what we changed it to, it must also show if something is brand new, it must show decisions made and why,
+```
+
+```text
+plam for the artefact, glm will implement. keep in mind glm needs more handholding than opus
+```
+
+```text
+included in the article must also be the best 10 slots to trade for each asset and the risk management approach that we discussed here
+```
+
+```text
+1. I want both of those, open to design suggestions on how to include them both in this artefact, 2. yes use both
+```
+
+Between the third and fourth messages I asked which of two rules to use: rule 1, R = min(MLL
+headroom / 30, equity / 500), or rule 2, a stop smaller than the slot's median move. The operator
+answered "whats the difference?" and then "I feel like 2 is the way to go here 1, is mechanical - but
+1 is also locially sound. what do you suggest". I recommended using both, in order, and the operator
+went with that recommendation. It stays mine.
+
+What is ruled: one artifact carries three parts, the week's changes in signal generation, market
+briefs and episodes (each with before and after, brand-new marked, decision and why), the best 10
+half-hour slots per product from Forty-Six Half Hours, and the risk approach. Both rules apply, in
+order: rule 2 decides whether to take a trade and rule 1 sizes it. GLM implements the page tools from
+a plan written with more detail than an Opus brief. The page's design is text a human reads, so my
+design suggestion goes back to the operator rather than being taken as settled.
+
+**Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, DECIDED D10 and D11 and the design in
+§1.
