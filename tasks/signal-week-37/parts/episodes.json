@@ -1,0 +1,140 @@
+{
+  "entries": [
+    {
+      "id": "break-accept-fade-in-ledger",
+      "area": "episodes",
+      "touches": ["episodes", "signals"],
+      "kind": "changed",
+      "status": "not_deployed",
+      "title": "A promoted break-accept now counts against its own side",
+      "summary": "In the bias ledger, a promoted BREAK_ACCEPT used to reinforce its own case. It now files its contribution on the opposite case, and the Telegram card carries a FADE header.",
+      "before": "A LONG break that promoted added conviction to the LONG case in the bias ledger. Scoring showed the shipped emits carried -0.41 T3 with-side at 60 minutes, and BREAK_ACCEPT-confirmed emits carried +0.41 against them, so the ledger was reading confirmation out of a move the tape had already refused.",
+      "after": "A promoted BREAK_ACCEPT files its contribution on the opposite case: a LONG break that promotes is evidence for SHORT. The contribution keeps the episode's own side, so the changelog can say it plainly: a faded contribution reads (LONG, counted for SHORT), and a faded card's header reads EPISODE BREAK ACCEPT FADE. INVALIDATED and EXPIRED keep their meaning.",
+      "decision": "Ship the fade as a `LedgerConfig` default with a per-product template field to switch it off, not a YAML key, because `config/` is a live bind mount and a key written ahead of the image crash-loops a restart.",
+      "why": "The 2026-09-12 gate measured the shipped emits at -0.41 T3 with-side at 60 minutes while BREAK_ACCEPT-confirmed emits carried +0.41 against them, so the shipped reading removed a fade instead of finding an edge. Filing the promoted contribution on the opposite case reproduces the regime the gate picked. The regime was chosen on the rows whose fade suggested it, so it is post hoc, and whether it holds forward is not measured and is tracked as DE-70.",
+      "d_numbers": ["D565"],
+      "commits": [
+        {"sha": "bdb48d9d", "date": "2026-09-14", "subject": "test(episodes): pin the promoted break-accept fade"},
+        {"sha": "7770a8fc", "date": "2026-09-14", "subject": "feat(episodes): fade a promoted break-accept in the ledger"},
+        {"sha": "7fc74824", "date": "2026-09-14", "subject": "test(episodes): pin the fade default through a template"},
+        {"sha": "eb219191", "date": "2026-09-14", "subject": "tasks(episodes): record the approved break-accept fade texts"}
+      ],
+      "evidence": [
+        "`docs/work-inventory.md` D565 row",
+        "`tasks/episodes-followthrough-2026-09-12.md:41-62`",
+        "`docs/market-dynamics-ledger.md` ledger 8.62",
+        "`src/booksmart/episodes/ledger.py`",
+        "`tasks/ba-fade-plan-2026-09-13.md`"
+      ],
+      "first_date": "2026-09-14"
+    },
+    {
+      "id": "replay-thresholds-off-templates",
+      "area": "episodes",
+      "touches": ["episodes"],
+      "kind": "fixed",
+      "status": "host_tool",
+      "title": "The replay scripts read conviction thresholds off the templates",
+      "summary": "`replay_ledger.py` carried a copy of the per-product conviction thresholds and held ES at 0.88 after the template had moved to 0.40. It now reads them off each product's template, and `score_ledger_output.py` does the same.",
+      "before": "`SHIPPED_THRESHOLDS` in `scripts/replay_ledger.py` held GC 0.36, ES 0.88, NQ 0.32 under a comment calling them the live thresholds. `61df6534` had moved ES to 0.40 the evening the copy was written, so every session-reach report stated ES's reach against 0.88.",
+      "after": "Both scripts call `template_path_by_product()` and `load_episodes_config`, the reader the runner itself uses, so a threshold move lands in the reports the day it ships. `--thresholds` still overrides per product.",
+      "decision": "Read the source rather than a newer copy. Correcting 0.88 to 0.40 was rejected because it leaves a copy to go stale at the next move.",
+      "why": "A transcribed copy of config went stale the day it was written. The defect was found while planning D565, and the live gate rows in `public.ledger_gate_decisions` proved the template was the correct side, ES having run at 0.4 for days. A second copy of the same class, the replay half-life, was observed and deliberately left, and is recorded as a gate on the next session-reach reading.",
+      "d_numbers": ["D566"],
+      "commits": [
+        {"sha": "291d4811", "date": "2026-09-14", "subject": "test(scripts): pin the replay thresholds to the templates"},
+        {"sha": "fc6ceb8f", "date": "2026-09-14", "subject": "fix(scripts): read replay thresholds off the templates"}
+      ],
+      "evidence": [
+        "`docs/work-inventory.md` D566 row",
+        "`scripts/replay_ledger.py`",
+        "`scripts/score_ledger_output.py`",
+        "`src/booksmart/products/templates.py`",
+        "`config/templates/es-draft.yaml`"
+      ],
+      "first_date": "2026-09-14"
+    },
+    {
+      "id": "weekly-windows-read-market-hours",
+      "area": "episodes",
+      "touches": ["episodes", "signals"],
+      "kind": "fixed",
+      "status": "host_tool",
+      "title": "Weekly scoring windows are complete against market hours",
+      "summary": "Every 1,440-minute scoring window crossed a market break and read incomplete however good the tape was. The weekly scripts now judge completeness against the product's own market hours.",
+      "before": "`_window_complete` required a bar for every wall-clock minute of the forward window, so any window crossing the ES and NQ halt at 16:15 ET or the 17:00 ET break read incomplete. Complete read no on 34 of 34 rows in the 09-13 run and 45 of 45 in the 09-05 run.",
+      "after": "`forward_window` takes the product's `MarketHoursSpec` and calls a window complete when every open minute holds a bar. A bar in a closed minute is allowed, and a window with no open minute at all is incomplete. A touch still decides a race before the flag is read.",
+      "decision": "Change the weekly scripts only, leaving the wall-clock rule in five other scoring scripts, because `tasks/episodes-followthrough-2026-09-12.md` is an active measurement owned by another session and would have moved mid-run. The split is a recorded stopgap.",
+      "why": "The defect was in the review's own instrument, found by the 09-13 signal review. The tape was not the cause: the week measured 99.9% to 100.1% coverage per product per trading day. Only the completeness flag moves, so constructed verdicts do not change.",
+      "d_numbers": ["D567"],
+      "commits": [
+        {"sha": "61ecb9fb", "date": "2026-09-14", "subject": "test(scoring): pin schedule-aware completeness and dated titles"},
+        {"sha": "71212a7f", "date": "2026-09-14", "subject": "fix(scoring): read product hours and date the weekly pages"},
+        {"sha": "b65771ff", "date": "2026-09-14", "subject": "fix(scoring): stop the weekly pages blaming the daily break"},
+        {"sha": "8aef2cbf", "date": "2026-09-14", "subject": "test(scoring): pin the two guards the phase review found open"},
+        {"sha": "3aff7d72", "date": "2026-09-14", "subject": "fix(scoring): say a window with no open minute is incomplete"}
+      ],
+      "evidence": [
+        "`docs/work-inventory.md` D567 row",
+        "`src/booksmart/research/episode_outcomes.py`",
+        "`tasks/signal-review-script-fixes-2026-09-14.md`",
+        "`tasks/signal-review-2026-09-13.md`"
+      ],
+      "first_date": "2026-09-14"
+    },
+    {
+      "id": "ledger-emits-scored-on-own-side",
+      "area": "episodes",
+      "touches": ["episodes"],
+      "kind": "finding",
+      "status": "recorded",
+      "title": "Scoring the bias ledger: a promoted break is evidence against its own side",
+      "summary": "Three scoring runs over the week put numbers on what the bias ledger emits: shipped emits carried negative follow-through, and the negative part concentrated in confirmed break-accepts.",
+      "before": null,
+      "after": null,
+      "decision": null,
+      "why": "The episode log scored on 3,541 rows, follow-through was scored against a local control, and the emits scored against the same control at 60 minutes: -0.41 T3 with-side for shipped, +0.41 for BREAK_ACCEPT-confirmed emits. That measurement is what the break-accept fade acts on.",
+      "d_numbers": ["D565"],
+      "commits": [
+        {"sha": "e9e0d761", "date": "2026-09-11", "subject": "docs(ledger): score the episode log on 3541 rows"},
+        {"sha": "e3a161b8", "date": "2026-09-12", "subject": "research(episodes): score follow-through against the local control"},
+        {"sha": "a2d014e6", "date": "2026-09-13", "subject": "docs(episodes): score what the bias ledger emits"}
+      ],
+      "evidence": [
+        "`docs/work-inventory.md` D565 row",
+        "`docs/market-dynamics-ledger.md` ledgers 8.61 and 8.62",
+        "`scripts/score_ledger_output.py`",
+        "`tasks/episodes-followthrough-2026-09-12.md`"
+      ],
+      "first_date": "2026-09-11"
+    }
+  ],
+  "decisions": [
+    {
+      "d": "D565",
+      "date": "2026-09-13",
+      "gist": "A promoted BREAK_ACCEPT files its contribution on the opposite case in the bias ledger, shipping as a config default with a per-product template field, on the 8.62 gate.",
+      "entry_ids": ["break-accept-fade-in-ledger", "ledger-emits-scored-on-own-side"]
+    },
+    {
+      "d": "D566",
+      "date": "2026-09-13",
+      "gist": "The replay and scoring scripts read each product's conviction threshold off its template instead of carrying a copy that had gone stale the day it was written.",
+      "entry_ids": ["replay-thresholds-off-templates"]
+    },
+    {
+      "d": "D567",
+      "date": "2026-09-14",
+      "gist": "The weekly scoring scripts judge a forward window complete against the product's market hours, not wall-clock minutes; a window with no open minute is incomplete.",
+      "entry_ids": ["weekly-windows-read-market-hours"]
+    }
+  ],
+  "out_of_scope": [],
+  "notes": [
+    "D567 belongs: it landed on main (red 61ecb9fb, green 71212a7f, then b65771ff, 8aef2cbf and 3aff7d72), so it is written up as a host_tool fix, as section 8 asks.",
+    "D565's inventory row says not deployed, and the measurement agrees: the three fade commits are not ancestors of the deployed commit 434905ec, so the fade entry's status is not_deployed.",
+    "D566's commits are not ancestors of 434905ec either, but the entry is host_tool either way: nothing under src/ imports either script.",
+    "The five starting commits are placed: e9e0d761, e3a161b8 and a2d014e6 make up the finding entry, eb219191 is a commit of the fade entry, and c9ec70be is cited as evidence because it is the inventory row itself.",
+    "D568 shares two commits with the weekly-windows entry (61ecb9fb and 71212a7f carry both changes) but its title-date change stays in the page's Left out list, so this part cites only D567."
+  ]
+}

@@ -39,15 +39,18 @@ and is the two-day-old hub server, not a leg.
   and migration 0047). No deploy between 09-07 and 09-12 (`tasks/d548-floor-rejection-2026-09-10.md:290`).
 - `parts/briefs.json` saved to `main` after its leg exited 0: 9 entries, 4 decisions, 5 notes,
   parsed as JSON (`4513a784`). Statuses are still §7a placeholders.
-**NEXT (resume, all in this session per D15):** 1. Episodes: write `parts/episodes.json` here from
-the §7 task for AREA=episodes (§8's paragraph: D565, D566, e9e0d761, e3a161b8, c9ec70be, eb219191,
-a2d014e6; D567 belongs as a `host_tool` fix if it has landed on `main`, otherwise in notes), with
-statuses set finally against deployed commit `434905ec` and the narrative flag off. 2. Copy
-`build.py` and `template.html` from `..\bst-signal-week-37` to `main`, verify the template against
-§6.2 parts 3 and 4, continue from part 5, write `check.py` (§6.3) and `mutants.py` (§6.4), run §6.5
-from `main`. 3. Step C as §5 says: recompute signals and briefs statuses, `out_of_scope` from §8,
-merge `data.json`, run the four checks, publish the built page to `docs/` (CONTRACT amended, D570),
-look once at desktop and about 400px, commit. 4. Remove both worktrees and the branch.
+- Episodes part written in this session instead of a leg (D15): `parts/episodes.json` with 4
+  entries, 3 decisions, 5 notes, parsed as JSON. Statuses are final, not placeholders: the fade
+  commits (bdb48d9d, 7770a8fc, 7fc74824) are **not** ancestors of the deployed `434905ec`, so the
+  fade entry is `not_deployed`; the D566 and D567 script fixes are `host_tool` either way, and all
+  five D567 commits are ancestors. D565, D566 and D567 rows were read whole from the inventory;
+  `git show --stat` confirmed the file lists of 7770a8fc, 71212a7f and fc6ceb8f.
+**NEXT (resume, all in this session per D15):** 1. Step B: `build.py` and `template.html` are
+copied to `main`; verify the template against §6.2 parts 3 and 4, continue from part 5, write
+`check.py` (§6.3) and `mutants.py` (§6.4), run §6.5 from `main`. 2. Step C as §5 says: recompute
+signals and briefs statuses, `out_of_scope` from §8, merge `data.json`, run the four checks,
+publish the built page to `docs/week-37-signal-desk.html`, look once at desktop and about 400px,
+commit. 3. Remove both worktrees and the branch.
 Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
