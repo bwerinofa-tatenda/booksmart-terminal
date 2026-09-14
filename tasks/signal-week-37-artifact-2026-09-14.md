@@ -25,7 +25,15 @@ Parked at 15:06Z (`c42e1466`) before the approval.
 **NEXT:** Four GLM legs RUNNING, dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
-  ..\bst-signal-week-37\tasks\signal-week-37`. Log: scratchpad `leg-b.log`.
+  ..\bst-signal-week-37\tasks\signal-week-37`. **Stopped at 15:47Z and re-dispatched at 15:49Z.**
+  The first run wrote nothing in 29 minutes. Cline's `read_files` answered `[outdated]` for its
+  earlier chunks of this plan once it read the same file again, so it could never hold all of §6 at
+  once and kept re-reading it (scratchpad `leg-b.log`). The second run reads §6 split, verbatim, into
+  seven files under the worktree's untracked `tasks/signal-week-37/brief/`: 1-rules (plan lines
+  294-318 at `338518db`), 2-build-py (319-359), 3-template-head-css (360-535),
+  4-template-skeleton-js (536-701), 5-template-js-rest (702-832), 6-check-py (833-940),
+  7-mutants-and-verify (941-986). Each is read once, and each file is written right after its part.
+  Log: scratchpad `leg-b2.log`.
 - Step A signals, briefs, episodes in `..\bst-week37-research` (detached), scope §7a. Left behind:
   `ls ..\bst-week37-research\tasks\signal-week-37\parts`. Logs: scratchpad `leg-<area>.log`
   (session scratchpad, so lost with this session; the files in the worktrees are what count).
