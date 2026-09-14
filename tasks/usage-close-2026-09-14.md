@@ -8,8 +8,9 @@ limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit 
 ## STATUS
 
 **STATUS:** RUNNING. Every reachable session has its triage in; the host-suite slots are below.
-**LAST UPDATED:** 2026-09-14 10:51:55Z, pasted from `Get-Date`. 7b's suite passed and its scoring
-landing is pushed. Earlier: 10:42:32Z, the landing on local main; 10:13:54Z.
+**LAST UPDATED:** 2026-09-14 15:07:11Z, pasted from `Get-Date`. 7b is finished: check 5 ruled, both
+of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed and its landing pushed; 10:42:32Z;
+10:13:54Z.
 **DONE:**
 - The ruling recorded, and this file created, in the commit that carries this block.
 - Messages to 75, c5, 9d and myspan-f1 between the 10:00Z reset and 10:12Z, with a scope correction
@@ -26,12 +27,19 @@ landing is pushed. Earlier: 10:42:32Z, the landing on local main; 10:13:54Z.
 - 9d reported its combined suite, on `ba-fade-promoted` merged with `81f79d43` in a throwaway
   worktree: 8180 passed, 1 skipped, exit 0, 10:49:55Z to 10:55:17Z, ruff clean. The host is free
   for c5. 9d's landing waits only on its close review; a fix there claims one more suite slot.
-**NEXT:** 7b runs its column of the schedule below and re-reads this table at each checkpoint:
-13:00Z and 14:00Z (10:45Z is past). Two background waiters in 7b's session wake it, and die with it:
-`btnas2o4x` at 12:58Z (prints main's commits since 10:00Z) and `b329mzsvy` at 14:02Z (runs the NQ
-directive query from `tasks/deploy-2026-09-12-live-gap.md` NEXT (a)). If 7b is gone, those two
-things are done by hand. A third, `be4ih10yt` at 11:38Z, was stopped at about 10:43Z because the
-word it was for reached 9d at 10:37Z.
+- 7b's two waiters, `btnas2o4x` and `b329mzsvy`, were killed by the harness on low host memory
+  (about 1 GB free at 15:01:52Z) and their jobs were done by hand: nothing landed on main after
+  `b7cdeff1` until 75's `c42e1466`, and the NQ read ran at 15:02Z and again at 15:07:27Z.
+- 7b: the NQ read met its close condition (14:00Z row `front block 2026-09-14 (0 DTE)`), and
+  `tasks/deploy-2026-09-12-live-gap.md` is CLOSED. The operator accepted the §5.4 containment probe
+  as meeting scoring check 5 (D569, on my recommendation), so
+  `tasks/signal-review-script-fixes-2026-09-14.md` and `tasks/signal-review-2026-09-13.md` are
+  CLOSED. All in the commit that carries this line.
+- c5 relayed the operator at about 15:07Z: usage is at 93%, so every session wraps up and starts
+  nothing new, and c5 runs today's deploy once its p2 fixes and step 12 (migration 0047) are on main.
+**NEXT:** 7b is finished and starts nothing; its parked rows keep their resume pointers below. 9d and
+c5 own their rows. c5 asks 7b before the bare `deploy.ps1` whether anything is in flight on a
+Dockerfile path or a live mount; 7b's answer is none.
 **DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
 stay mine.
 **OPEN:** the operator decisions at the foot of this file.
@@ -54,7 +62,7 @@ committed as it stands and a re-dispatch note, never a resume.
 
 | Session | Finish | Park | Host claims | Waiting on the operator |
 |---|---|---|---|---|
-| 7b | ~~Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite.~~ Done, pushed `81f79d43`. NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md` | D563 plan review; ATR item 12; the O-A recording | One full suite after landing | Check 5 ruling; caveat wording |
+| 7b | ~~Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite.~~ Done, pushed `81f79d43`. ~~NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md`~~ Done, closed. Plan closed on D569 | D563 plan review; ATR item 12; the O-A recording | ~~One full suite after landing~~ Done | ~~Check 5 ruling~~ D569; caveat wording (not blocking) |
 | 9d | ba-fade D565/D566: close-out review (one `opus-reviewer` leg since 10:09Z), a batched Muse fix brief if it finds blockers, merge `ba-fade-promoted` to main, ETA 12:30Z, hard stop 13:00Z | None; DE-70 is already a row | One full suite at about 12:00Z, one more only if fixes land. No docker build, no deploy, and no DB write | Nothing |
 | c5 | Mech calendar: p2 by 12:00Z, step 12 by 12:45Z; two max legs running | Per its plan's queue (`4c9cd4ba`) | Full suites at about 11:45Z and 12:40Z; no deploy | Step 9 fact-line wording and the narrative SYSTEM_PROMPT (not blocking); a mid-week deploy |
 | 75 | Week 37 Signal Desk, if the operator approves its §1 design in time to build by 13:00Z | Otherwise parks at `828eb3d6` | None | §1 design approval |
@@ -97,10 +105,10 @@ and 7b lands on top of it. **Settled:** 7b landed first and pushed `81f79d43`, s
 
 ## Decisions waiting on the operator
 
-1. **Scoring check 5, prediction 3.** The live run refuted prediction 3 as worded, while a direct
+1. ~~**Scoring check 5, prediction 3.** The live run refuted prediction 3 as worded, while a direct
    probe explains every false row. Accepting the probe as meeting check 5 changes what done means,
    so it needs a ruling and an `**AMENDED:**` line. I recommend accepting it. It blocks the plan's
-   close, not the landing.
+   close, not the landing.~~ Ruled: accepted, D569.
 2. **The weekly pages' caveat wording** (`9b6c590a`, corrected by the review's F1 in `3aff7d72`).
    It states the rule and nothing else; the operator may reword it. Not blocking.
 3. **A mid-week deploy of c5's landings.** It moves the D506 review boundary for the 09-19/20

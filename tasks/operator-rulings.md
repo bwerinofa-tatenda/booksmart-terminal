@@ -6612,6 +6612,23 @@ deadlines and the triage are my recommendation and stay mine.
 **Destination:** `tasks/usage-close-2026-09-14.md`, which holds the deadlines, every session's
 triage, the host-suite slots and the decisions waiting on the operator.
 
+## 2026-09-14, check 5 of the scoring-script fixes is met by the containment probe
+
+Operator, verbatim, to booksmart-terminal-7b after 15:00Z:
+
+```text
+accept that check as meeting check 5. is the work here complete and can I close this session?
+```
+
+What is ruled: check 5 of `tasks/signal-review-script-fixes-2026-09-14.md` counts as met by the
+direct probe in its §5.4, although prediction 3 failed as worded. The prediction tested the flag
+against `scripts/tape_coverage.py`, which compares counts and can read 100.0% on a day missing an
+open minute, while the probe found a real missing open minute, or the tape's end, in every window
+the flag marks incomplete. The acceptance was my recommendation and stays mine (D298).
+
+**Destination:** D569 in `docs/work-inventory.md`; the `**AMENDED:** D569` line in that plan's
+CONTRACT, its STATUS (CLOSED) and §5.4; STATUS in `tasks/signal-review-2026-09-13.md` (CLOSED).
+
 ## 2026-09-14, c5 deploys once its reviews are done, the fixes go back to GLM, and there is no second review
 
 Operator, verbatim, to booksmart-terminal-c5, typed while that session waited out the session limit (its two review legs had died on HTTP 429 at about 11:25Z; the session resumed at 15:00Z):

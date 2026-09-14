@@ -1,7 +1,7 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: DEPLOYED `4063a247` AT 19:22:15Z, VERIFIED IN THE CONTAINERS; FREEZE OFF SENT. Post-reopen read: no `(-1 DTE)` front line in any directive; ES exercised both paths, NQ's front line can't render until its first RTH options poll on Monday.
-LAST UPDATED: 2026-09-14 00:17:08Z (`[DateTime]::UtcNow`), the post-reopen directive read, in the paragraph after the post-deploy table.
+STATUS: CLOSED 2026-09-14. DEPLOYED `4063a247` AT 19:22:15Z, VERIFIED IN THE CONTAINERS; FREEZE OFF SENT. Post-reopen read: no `(-1 DTE)` front line in any directive; ES exercised both paths, and NQ's first directive after its Monday RTH options poll (14:00Z) reads `front block 2026-09-14 (0 DTE)`, NEXT (a).
+LAST UPDATED: 2026-09-14 15:07:27Z (DB `now()`), the NQ read in NEXT (a). Earlier: 00:17:08Z (`[DateTime]::UtcNow`), the post-reopen directive read, in the paragraph after the post-deploy table.
 Earlier: 2026-09-13 19:25Z, the deploy and its post-deploy checks, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
@@ -167,7 +167,15 @@ would have shipped under this commit's tag.
 | Market | closed until the 22:00Z Sunday reopen, so this deploy costs no tape |
 DONE (2026-09-13): deploy `4063a247` at 19:22:15Z, verified (paragraph above); note commits `4063a247`
 (TREE CLEAN) and `d3e7d6dc` (dispatch).
-NEXT (current, 2026-09-14 00:19Z): (a) After NQ's first Monday RTH options poll (from about
+DONE (2026-09-14, 15:07:27Z by DB `now()`): (a) below, run as written by 7b. Three `NQU6:CME` rows
+from 13:00Z. 13:00Z: `EXPIRY: front block unknown (expiration_ledger_missing)`, written before the
+13:15Z poll could store a ledger. 14:00Z: `EXPIRY: front block 2026-09-14 (0 DTE) settlement time
+unknown`, then traded volume at 0.34 times its 20-session norm. 15:00Z: the same front block at 0 DTE,
+volume 1.12 times its norm. So the first row after a stored ledger shows a dated front block with a
+non-negative DTE, and "settlement time unknown" is the shape ES's 23:00Z row had. The note closes;
+(b) and (c) were never this note's.
+NEXT: none.
+NEXT (2026-09-14 00:19Z, done): (a) After NQ's first Monday RTH options poll (from about
 13:15Z), re-run the tally in the post-reopen paragraph above for `NQU6:CME` from 13:00Z:
 `select created_at, (regexp_match(digest_text, 'EXPIRY:[^\n]*'))[1] from booksmart_data.staging_mech_directives where instrument = 'NQU6:CME' and created_at >= '2026-09-14 13:00:00+00' order by created_at;`
 The first row after a stored NQ ledger must show a dated front block with a non-negative DTE; record

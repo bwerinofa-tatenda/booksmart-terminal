@@ -11,9 +11,9 @@ review stops"). Last week's signals ran on an image that carried only one of the
 fixes, so diagnosing them is not worth the cost. Scoring, phase 1 and the EP table are committed.
 Phase 2 stopped part-way: NQ at 8 of 20 blocks, ES complete at 11, GC never written. No synthesis.
 C2, C4 and C5 are withdrawn, not failed. The two script fixes, which next weekend's run needs, are
-on main and pushed (`81f79d43`); their plan's close is all that remains.
-**LAST UPDATED:** 2026-09-14 10:51:55Z. The script fixes landed and pushed; NEXT points at their
-plan's close. Earlier: 05:44:24Z, stopped, the checked per-signal pages committed with that line;
+on main and pushed (`81f79d43`), and their plan is CLOSED on the check 5 ruling (D569). **CLOSED.**
+**LAST UPDATED:** 2026-09-14 15:07:11Z. The script-fixes plan closed, so this review closes.
+Earlier: 10:51:55Z, the script fixes landed and pushed; 05:44:24Z, stopped, the checked per-signal pages committed with that line;
 00:19:10Z, EP leg returned, checked, corrected, and committed. 00:11:05Z, phase 2
 legs dispatched at `a2059a69`. The reference delta leg returned
 on 2026-09-13; its report was committed after a session limit that ran to 00:00Z (`128373c1`).
@@ -67,10 +67,8 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** nothing runs for this review. It waits on the close of
-`tasks/signal-review-script-fixes-2026-09-14.md`, which waits on the operator's check 5 ruling; when
-that plan reads CLOSED, set this file's STATUS to CLOSED. The phase 2 legs in §6 are dead and are
-not re-dispatched.
+**NEXT:** none. The script-fixes plan is CLOSED (D569), so this review is closed. The phase 2 legs
+in §6 are dead and are not re-dispatched.
 **DECIDED:**
 - **Stopped, by operator ruling (2026-09-14).** No NQ or GC re-dispatch, no synthesis. The measured
   premise is in the ruling: of the 09-05 accepted fixes only F (D519, D525, D526) is an ancestor

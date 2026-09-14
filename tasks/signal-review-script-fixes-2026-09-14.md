@@ -8,11 +8,11 @@ instruments.
 
 ## STATUS
 
-**STATUS:** LANDED and pushed, origin/main at `81f79d43`. Every CONTRACT check is met except check
-5, which waits on an operator ruling (OPEN); nothing else is left. This was a FINISH item under the
-usage close-out (`tasks/usage-close-2026-09-14.md`).
-**LAST UPDATED:** 2026-09-14 10:51:55Z, pasted from `Get-Date`. The suite on main passed, the landing
-is pushed, and the worktree is removed. Earlier: 10:42:32Z (fix leg verified; branch landed
+**STATUS:** CLOSED. Landed and pushed, origin/main at `81f79d43`, and every CONTRACT check is met;
+check 5 by operator ruling D569. This was a FINISH item under the usage close-out
+(`tasks/usage-close-2026-09-14.md`).
+**LAST UPDATED:** 2026-09-14 15:04:32Z, pasted from `Get-Date`. Check 5 ruled met, and the plan
+closed. Earlier: 10:51:55Z (suite on main passed; landing pushed; worktree removed); 10:42:32Z (fix leg verified; branch landed
 locally); 10:24:22Z (phase review's report saved); 10:13:54Z (dead first leg; second dispatch);
 06:45:31Z (check 3 re-run).
 **DONE:**
@@ -69,21 +69,24 @@ locally); 10:24:22Z (phase review's report saved); 10:13:54Z (dead first leg; se
   close (both in the commit that carries this block). The worktree is removed, with its git-ignored
   brief. The branch `script-fixes-2026-09-14` stays at `cba46ac4`, because §5 and the review cite
   its shas.
-**NEXT:** the operator's ruling on check 5 (OPEN). If the containment probe in §5.4 is accepted as
-meeting it: allocate a `Dnnn` in `docs/work-inventory.md`, add `**AMENDED:** Dnnn <reason>` inside
-the CONTRACT block in the same commit, set STATUS to CLOSED, commit path-scoped and push. Any other
-ruling: record it here and follow it. Until then the plan stays LANDED, and nothing runs for it.
+- Check 5: the operator accepted the containment probe in §5.4 as meeting it, on my
+  recommendation. D569 records it, `tasks/operator-rulings.md` holds the ruling, and the CONTRACT
+  carries `**AMENDED:** D569`, all in the commit that carries this block.
+**NEXT:** none. The plan is closed.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
-- Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
+- ~~Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
   changes what done means, so it takes a ruling and an `**AMENDED:**` line, not a call of mine. It
-  goes to the operator at close.
-- The new caveat wording is text a human reads. It states the rule and nothing else; the operator
-  may reword it. Since `3aff7d72` it also says a window with no open minute is incomplete (F1).
+  goes to the operator at close.~~ Ruled met, D569.
+- Not blocking: the new caveat wording is text a human reads, and it stands as shipped in
+  `3aff7d72` unless the operator rewords it. It states the rule and nothing else, including that a
+  window with no open minute is incomplete (F1).
 
 ## CONTRACT
 
 **FROZEN:** 2026-09-14
+
+**AMENDED:** D569 check 5 is met by the containment probe in §5.4, by operator ruling; prediction 3 named the wrong instrument.
 
 **Deliverables**
 
@@ -507,6 +510,8 @@ printed so. Output at `<scratchpad>/scores-fixed.md` and `scores-fixed.json`.
    and the prediction named the wrong instrument. Every false row is a real missing open minute or
    the tape's end, which is what deliverable 1 asks the flag to report. Check 5 as worded is still
    not met on this prediction; STATUS OPEN.
+
+   **Ruled 2026-09-14, D569:** the operator accepted this probe as meeting check 5.
 
 ### 5.5 Defect found in the live run: caveats green made false
 
