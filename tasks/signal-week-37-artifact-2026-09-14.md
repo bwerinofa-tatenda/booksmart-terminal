@@ -40,7 +40,12 @@ and Step B `build.py` and a partial `template.html`. Step C has not started.
   parsed as JSON (`4513a784`). Statuses are still §7a placeholders.
 **NEXT (resume):** 1. `Get-Process cline` and the files in both worktrees show whether each leg
 finished. A leg that is gone without its file goes to Muse under D14 and resumes from what is on
-disk. 2. Copy `episodes.json` from `..\bst-week37-research` to `main`, and check
+disk. Leg B2 is already gone: it exited 1 at about 16:20Z on `Response stream ended without a
+finish reason`, while planning the brief's `5-template-js-rest.md` part. On disk in
+`..\bst-signal-week-37\tasks\signal-week-37\`: `build.py` (1,263 bytes) and `template.html` (20,895
+bytes, last written 16:04:35Z, so it holds at most parts 3 and 4). Not re-dispatched because of the
+park; on resume it goes to Muse under D14, starting from part 5 after checking parts 3 and 4 against
+`template.html`. 2. Copy `episodes.json` from `..\bst-week37-research` to `main`, and check
 Step B with §6.5 in `..\bst-signal-week-37`. 3. Step C, with statuses set against deployed commit
 `434905ec` and the flag off. If another deploy has happened by then, redo A0 first. The dispatch
 record below still holds.
