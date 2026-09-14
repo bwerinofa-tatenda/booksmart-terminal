@@ -9,7 +9,10 @@ before citing anything here.
 **NEXT:** nothing measurable is left on this question. The fix belongs to item 12
 (`_persist_closed` stamping `history` on bars the live path delivered) and is
 blocked on the `src/` hold. When that lifts, the red test is an ATR that survives
-a `seed_from_db_and_heal` call.
+a `seed_from_db_and_heal` call. ⏸️ **PARKED 2026-09-14** under the usage close-out
+(`tasks/usage-close-2026-09-14.md`). **Trigger:** the next weekend deploy window,
+after the 09-19/20 weekly review, because a mid-week deploy would split the week
+that review scores. Nothing was started, so there is nothing to resume but this.
 **DECIDED:** the daytime group is NOT a separate group from the overnight one.
 They share one mechanism, the 15-bucket rebuild. The trigger is the bar heal, and
 the reason most reconnects are free is the `gap <= heal_gap_seconds` guard at

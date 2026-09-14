@@ -6587,3 +6587,27 @@ design suggestion goes back to the operator rather than being taken as settled.
 
 **Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, DECIDED D10 and D11 and the design in
 §1.
+
+## 2026-09-14, the weekly usage limit is close: finish the important work before 90%, all sessions
+
+Operator, verbatim, to booksmart-terminal-7b at about 06:47Z, followed by a switch to max effort "for
+you to set up the above":
+
+```text
+lets finish off what important limit is almost done: share this with all the sessions. i dont want lingering work when my limit exhausts we are currently on 80% done, I want all work finished(all important work if we cant finish all of it) by the time we hit 90% weekly usage, which is gonig to be within our next 5 hour run, starting around 12pm, I want you to ensure that this will be the case
+```
+
+What is ruled: the weekly account usage stood at 80%. Every session finishes its important work, or
+parks the rest in a state a later session can resume, before usage reaches 90%. The operator expects
+90% inside the five-hour run that starts about 12:00 Harare time, which is 10:00Z, so 15:00Z is the
+outer bound and 90% may come sooner. 7b coordinates and shares it with every session.
+
+No session can read the usage figure, so what makes this hold is mine to set up, and I set it as
+recommendations. Triage replies come in by 10:45Z. Work is finished or parked by 13:00Z. Nothing
+new is dispatched after 14:00Z. One hard trigger overrides the clock: park everything the moment
+the operator reports 87%. Parking means a
+tracked checkpoint and a NEXT a cold reader can run, never a killed leg with nothing on disk. The
+deadlines and the triage are my recommendation and stay mine.
+
+**Destination:** `tasks/usage-close-2026-09-14.md`, which holds the deadlines, every session's
+triage, the host-suite slots and the decisions waiting on the operator.

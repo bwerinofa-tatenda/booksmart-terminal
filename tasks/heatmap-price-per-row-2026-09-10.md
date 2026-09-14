@@ -19,8 +19,9 @@ open-market tape, not a deploy (O-A). Its probe is written and checked, and runs
 at tonight's 22:00Z reopen (NEXT). ⛔ **It did not run on 2026-09-13**: the session
 that owned it sat on the account usage limit until 00:00Z on 09-14, past the
 21:50Z start. ~~tonight's 22:00Z reopen~~ **Next window: Monday 2026-09-14,
-started at 21:50Z for the 22:00Z daily reopen** (NEXT).
-**LAST UPDATED** — 2026-09-14 00:21Z.
+started at 21:50Z for the 22:00Z daily reopen** (NEXT). A self-timed container
+already waits for it, so only the recording is left, from about 23:05Z (NEXT).
+**LAST UPDATED** — 2026-09-14 10:13:54Z (pasted), the self-timed probe container.
 **DECISION** — D557, and D560 for one flake found on the way.
 
 ## STATUS block
@@ -403,6 +404,29 @@ clock at the time and is not quoted as a stamp), so no known hold blocks a
 `docker run` then; re-check `ListAgents` and any peer claim before starting. Step 1's "tonight's
 deploy" is done (`4063a247`, FREEZE OFF sent 2026-09-13 19:22Z), and the
 running `booksmart-booksmart-nq` image carries the quantum and D561.
+
+✅ **Steps 1 and 2 are DONE, and the run needs no session at 21:50Z.** Parked under the
+usage close-out (`tasks/usage-close-2026-09-14.md`), so it can't depend on a session still having
+usage tonight. 7b launched the container at 10:08:20Z on 2026-09-14 with a shell loop in front of
+the probe, so it sleeps in 30 s steps until 21:50:00Z (epoch 1789422600) and then runs the step 2
+command unchanged:
+
+```powershell
+$target = [DateTimeOffset]::Parse('2026-09-14T21:50:00Z').ToUnixTimeSeconds()
+$sh = 'while [ $(date +%s) -lt ' + $target + ' ]; do sleep 30; done; exec python /probe/heatmap-oa-paired-probe-2026-09-13.py NQU6 CME 3600 1800'
+docker run -d --name booksmart-probe-oa --network booksmart_default -v "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\tasks:/probe:ro" -e NATS_URL=nats://nats:4222 booksmart-booksmart-nq sh -c $sh
+```
+
+Checked after launch: status `running`, image `sha256:b4cc7480…`, the command as above,
+`/probe/heatmap-oa-paired-probe-2026-09-13.py` visible inside, and the container clock on UTC. The
+front symbol `NQU6` is step 1's reading on 2026-09-13 and was not re-read. The probe runs production's
+image: `docker inspect` gives `sha256:b4cc748050779b3f…` for both `booksmart-probe-oa` and
+`booksmart-booksmart-nq-1`, the latter created 2026-09-13T19:19:50Z by the `4063a247` deploy (the
+permission classifier refused the first attempt at this check and allowed the second). **What is
+left is steps 3 to 5**, from about 23:05Z, by any
+session, within 7 days, because `public.heatmap_columns` keeps 7 days and step 4's statement reads
+it. If the container is gone or exited before 21:50Z, the run did not happen; re-run step 2 at the
+next daily reopen.
 
 **Run it like this, from host PowerShell, and not before 21:50Z:**
 

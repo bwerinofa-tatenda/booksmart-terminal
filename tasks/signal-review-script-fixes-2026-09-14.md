@@ -9,10 +9,11 @@ instruments.
 ## STATUS
 
 **STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch, and check 3
-holds on `9b6c590a`. The step 5 phase review is running.
-**LAST UPDATED:** 2026-09-14 06:45:31Z, pasted from `Get-Date`. Check 3 re-run and the reviewer's
-checkpoint logged. The stamps this block carried before this update (06:45Z dispatch, 07:00Z) were
-typed and ran fast; the dispatch time below is measured.
+holds on `9b6c590a`. The step 5 phase review's first leg died on the session limit; a second,
+narrowed leg is running. This is a FINISH item under the usage close-out
+(`tasks/usage-close-2026-09-14.md`): land on main by about 11:45Z.
+**LAST UPDATED:** 2026-09-14 10:13:54Z, pasted from `Get-Date`. The dead first leg and the second
+dispatch logged. Earlier: 06:45:31Z, check 3 re-run and the first leg's checkpoint.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -40,26 +41,29 @@ typed and ran fast; the dispatch time below is measured.
 - Check 3 re-run on `9b6c590a` (task `b55rck1a2`, 06:38:06Z to 06:42:28Z): pytest exit 0 with
   `8142 passed, 1 skipped, 26 deselected, 242 warnings in 253.10s`; `ruff check --no-cache src
   scripts tests` exit 0, All checks passed.
-**NEXT:** wait for the phase review, then save it (if the reviewer did not write it), log it, and
-fix any blocker on the branch.
-- **Phase review**, `opus-phase-reviewer`, agent id `a1da4cf52fafa1a14`, dispatched 06:38:28Z (the
-  creation time of its task output file). **Reading:** `b06c1204..9b6c590a` on
-  the branch, against this plan as committed at `cb0d3d0b`. **Scope:** the seven areas in its
-  brief: the helper and the `hours` branch, the three scripts' call sites, the anti-goals, test
-  strength, M13, the prediction 3 finding, and whether the copy commit's sentences are true. It is
-  read-only, because the suite runs in the same worktree. **Report:**
-  `docs/signal-review-script-fixes-phase-review.md`, which it writes itself. **Liveness:**
-  `ls docs/signal-review-script-fixes-phase-review.md` in the main tree.
-  **Progress at 06:45Z:** the report holds the reviewer's own STATUS checkpoint, written 06:43:45Z.
-  Bash is dead for it (a unique side-effect file was absent), so it runs on PowerShell. Checked:
-  the call-site census (6 `forward_window` calls in the three scripts all pass `hours`, 5 other
-  scripts pass none), anti-goal 2 clean, and premise 24 re-checked against `scores-fixed.json`. No
-  findings yet. Outstanding: file-scoped tests, scratch-copy mutants, M13, the `tape_coverage`
-  explanation, the copy commit, and the holiday judgement.
-  **If this session dies before it returns:** dispatch a fresh leg with the same scope and the
-  report's checkpoint as leads to re-verify; don't resume the agent id.
-  **When it returns:** `.gitignore:225` (`!docs/*-review.md`) already un-ignores the report, so it
-  needs no new line. Commit the report with this block.
+**NEXT:** wait for the second phase-review leg, commit its report with this block, fix any
+blocker on the branch in one batched brief, then land on main.
+- **Leg 1 is DEAD.** `opus-phase-reviewer`, agent `a1da4cf52fafa1a14`, dispatched 06:38:28Z, died
+  on the session limit that reset at 10:00Z (HTTP 429). Its report was last written 06:49:02Z and
+  is committed as it left it in `63084198`: areas 1, 2, 3, 5, 6 and 7 analysed and clean, and
+  three unverified minor candidates, C1 to C3.
+- **Leg 2 is RUNNING.** `opus-phase-reviewer`, agent `a8d806ad24fb3648a`, dispatched 10:07:30Z
+  (the creation time of its task output file), due about 11:30Z. **Reading:** `b06c1204..9b6c590a`
+  on the branch, against this plan as committed at `63084198`. **Scope, narrowed so it fits the
+  close-out:** verify or refute C1 to C3, run the four file-scoped test files, apply up to three new
+  mutants at the seam, and write a verdict. It trusts leg 1's clean areas rather than redoing them.
+  Read-only. **Report:** `docs/signal-review-script-fixes-phase-review.md`, which it extends in
+  place. **Progress at 10:08:12Z:** its toolset probe is in the report (Bash dead again, PowerShell
+  working). **Liveness:** `Select-String -Path docs\signal-review-script-fixes-phase-review.md
+  -Pattern 'Verdict:'`.
+- **If this session dies before it returns:** dispatch a fresh leg with the same narrowed scope,
+  the report as it stands as leads; don't resume the agent id.
+- **When it returns:** `.gitignore:225` (`!docs/*-review.md`) already un-ignores the report. Commit
+  it with this block. If fixes are needed, one batched brief to GLM in the worktree (Muse through
+  opencode if GLM is refused), commands under 30 s. Then land: check `.git` for an in-progress
+  operation, apply red, green and copy as three path-scoped commits on main, push, run one full
+  suite in the slot `tasks/usage-close-2026-09-14.md` gives, and ping 9d, whose landing imports
+  `episode_outcomes.py`. Tell 9d by 11:40Z if the landing will miss 12:00Z.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
 - Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it

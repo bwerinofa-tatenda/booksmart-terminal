@@ -171,7 +171,10 @@ NEXT (current, 2026-09-14 00:19Z): (a) After NQ's first Monday RTH options poll 
 13:15Z), re-run the tally in the post-reopen paragraph above for `NQU6:CME` from 13:00Z:
 `select created_at, (regexp_match(digest_text, 'EXPIRY:[^\n]*'))[1] from booksmart_data.staging_mech_directives where instrument = 'NQU6:CME' and created_at >= '2026-09-14 13:00:00+00' order by created_at;`
 The first row after a stored NQ ledger must show a dated front block with a non-negative DTE; record
-it and close this note. The ES half is done. (b) The heatmap O-A paired probe missed the Sunday
+it and close this note. The ES half is done. **Owner and time, 2026-09-14:** 7b reads it at about
+14:01Z, after the 14:00Z directive, the first written after the 13:15Z poll can store a ledger.
+It is a FINISH item under `tasks/usage-close-2026-09-14.md`; if 7b has no usage left, any session
+runs the query as written. (b) The heatmap O-A paired probe missed the Sunday
 window and moves to the Monday 22:00Z daily reopen, tracked in the NEXT of
 `tasks/heatmap-price-per-row-2026-09-10.md`, not here. (c) Not this session's: the C3 fix (c5,
 red-first through Cline, then a max review and the next deploy).

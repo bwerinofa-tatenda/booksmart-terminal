@@ -7,14 +7,15 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PLAN REVIEW RE-DISPATCHED A THIRD TIME 2026-09-14 06:40:15Z. Nothing under `scripts/`
-has changed.
-**LAST UPDATED:** 2026-09-14 06:45:31Z, pasted from `Get-Date`, logging the running leg's
-checkpoint. The 06:50Z and 06:48Z stamps this block carried were typed and ran fast; the dispatch
-time is now the measured creation time of the leg's task output file. The 00:06Z leg reached a recorded checkpoint 3 (verification
-measurements, draft findings F1 to F14, leaning REJECT on F1 and F2) and died before its final
-report. A fresh leg is dispatched with that checkpoint as leads to re-verify, not resumed. The
-19:30Z leg before it had died on a session usage limit (429) with a 19-line skeleton.
+**STATUS:** PARKED 2026-09-14 under the usage close-out (`tasks/usage-close-2026-09-14.md`). The
+plan review has no verdict after three legs. Nothing under `scripts/` has changed.
+**LAST UPDATED:** 2026-09-14 10:13:54Z, pasted from `Get-Date`. The third leg died and the plan is
+parked. Why parked rather than finished: checkpoint 3 leans REJECT on two blockers, so the cycle
+left (review, fixes, re-review, implementation, suite, landing) is about four to five hours, which
+does not fit before the close-out's 13:00Z stop. Earlier, 06:45:31Z: the third dispatch logged.
+The 00:06Z leg reached a recorded checkpoint 3 (verification measurements, draft findings F1 to
+F14, leaning REJECT on F1 and F2) and died before its final report. The 19:30Z leg before it had
+died on a session usage limit (429) with a 19-line skeleton.
 **DONE:**
 - Operator go-ahead to draft this plan and measure its premises now, with the edit after the
   redeploy: `tasks/operator-rulings.md:6238`, "2026-09-13, three pieces of work start while the
@@ -33,24 +34,24 @@ report. A fresh leg is dispatched with that checkpoint as leads to re-verify, no
 - Drift check just before the third dispatch (typed as 06:48Z, which ran fast): `git log 28b7f72d..HEAD` over the same paths plus
   `scripts/docker_autoheal.Tests.ps1`, `scripts/autoheal_alert.ps1`,
   `scripts/autoheal_alert.Tests.ps1` and `scripts/pg_backup.ps1` returns nothing.
-**NEXT:** the plan review is RUNNING. One `opus-reviewer` leg at max (Opus 5 only; the Codex leg is
-retired), agent id `a2009bb010cfbeb50`, dispatched 2026-09-14 06:40:15Z in the background from the
-session that wrote this plan.
-- Report: `docs/d563-autoheal-alert-plan-review.md`. The leg overwrites the dead leg's untracked
-  checkpoint, whose copy is `<scratchpad>/d563-review-checkpoint3.md` (this session's scratchpad,
-  `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`).
-  `.gitignore:225` (`!docs/*-review.md`) already un-ignores it, so no new line is needed; this
-  session commits the report when the leg returns.
-- Progress at 06:45Z: the report holds only the leg's skeleton, written 06:40:53Z. Its toolset probe
-  found Bash dead (a unique side-effect file was absent), so it runs on PowerShell; it had not yet
-  started reading. Its next items are the plan at `cc8d81ac`, the script, the tests,
-  `market_window.ps1` and `run_hidden.vbs`, then F1's Pester probe and F2's basis.
-- If this session dies before it returns: dispatch a fresh leg with the same scope, handing it both
-  the checkpoint 3 copy and whatever the report holds by then as leads to re-verify. Don't resume
-  the agent id.
-- Reads: this file at `cc8d81ac`, the HEAD when it was dispatched. Every cited source is unchanged
-  since `920f5267`, where the first leg read it. It was told to re-run whatever a blocker or major
-  from the checkpoint rests on, F1's Pester probe at minimum.
+**NEXT:** when a session has usage for the whole cycle, dispatch a FRESH `opus-reviewer` leg at max
+with the scope below. Its leads are checkpoint 3, now tracked in
+`docs/d563-autoheal-alert-plan-review.md` (`63084198`), to re-verify rather than adopt; checkpoint
+3's line numbers are against `28b7f72d`. Re-run the drift check below first. Don't resume any of
+the three agent ids.
+- **Third leg, DEAD:** agent `a2009bb010cfbeb50`, dispatched 06:40:15Z, wrote a skeleton at
+  06:40:53Z and died on the session limit that reset at 10:00Z (HTTP 429, request
+  `req_011Cf2tajdnXq6KhEGVVDyCg`). Its record is the report's header. What follows is how it was
+  dispatched, kept as the template for the fresh leg.
+- Dispatched as: one `opus-reviewer` leg at max (Opus 5 only; the Codex leg is retired), in the
+  background from the session that wrote this plan.
+- Report: `docs/d563-autoheal-alert-plan-review.md`, tracked since `63084198`. A fresh leg writes
+  its own report there under the header that records all three legs, keeping checkpoint 3 below
+  it until its own findings supersede it. `.gitignore:225` (`!docs/*-review.md`) already
+  un-ignores it; the dispatching session commits it when the leg returns.
+- Reads: this file at the HEAD of its dispatch. The third leg read `cc8d81ac`, and every cited
+  source was unchanged since `920f5267`, where the first leg read it. Tell the fresh leg to re-run
+  whatever a blocker or major from the checkpoint rests on, F1's Pester probe at minimum.
 - Scope: the whole plan (CONTRACT, Premises, §1 to §5) as a plan gate before implementation:
   premises re-measured, decisions attacked, test and mutant sufficiency, implementer ambiguity.
   Read-only; no send to Telegram, no `.env.prod` read, no edit to `scripts/`.

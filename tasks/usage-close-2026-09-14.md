@@ -1,0 +1,96 @@
+# Usage close-out, 2026-09-14: finish the important work before 90%
+
+The weekly account usage stood at 80% and the operator expects 90% inside the five-hour run that
+starts at 10:00Z. Every session finishes its important work, or parks the rest where a cold reader
+can resume it, before then. The ruling: `tasks/operator-rulings.md`, "2026-09-14, the weekly usage
+limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit its own row.
+
+## STATUS
+
+**STATUS:** RUNNING. Every reachable session has its triage in; the host-suite slots are below.
+**LAST UPDATED:** 2026-09-14 10:13:54Z, pasted from `Get-Date`.
+**DONE:**
+- The ruling recorded, and this file created, in the commit that carries this block.
+- Messages to 75, c5, 9d and myspan-f1 between the 10:00Z reset and 10:12Z, with a scope correction
+  to c5 and 9d (7b's landing also touches `src/booksmart/research/episode_outcomes.py` and
+  `tests/research/`, not only `scripts/`). All four replied.
+**NEXT:** 7b runs its column of the schedule below and re-reads this table at each checkpoint:
+10:45Z, 13:00Z and 14:00Z.
+**DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
+stay mine.
+**OPEN:** the operator decisions at the foot of this file.
+
+## Deadlines
+
+| When | What happens |
+|---|---|
+| 10:45Z | Triage in from every session (met at 10:13Z) |
+| 13:00Z | Every item is finished or parked; nothing new starts after this |
+| 14:00Z | Quiet: no leg is dispatched and no full suite starts; single reads only |
+| Operator reports 87% | Park at once, whatever the clock says: write the checkpoint, commit, stop dispatching |
+| 15:00Z | Outer bound of the run |
+
+**Parking means** a tracked checkpoint and a NEXT that a cold reader can run. A leg killed with
+nothing on disk is not parked. A running leg that can't finish before the stop gets its report
+committed as it stands and a re-dispatch note, never a resume.
+
+## Roster
+
+| Session | Finish | Park | Host claims | Waiting on the operator |
+|---|---|---|---|---|
+| 7b | Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite. NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md` | D563 plan review; ATR item 12; the O-A recording | One full suite after landing | Check 5 ruling; caveat wording |
+| 9d | ba-fade D565/D566: close-out review (one `opus-reviewer` leg since 10:09Z), a batched Muse fix brief if it finds blockers, merge `ba-fade-promoted` to main, ETA 12:30Z, hard stop 13:00Z | None; DE-70 is already a row | One full suite at about 12:00Z, one more only if fixes land. No docker build, no deploy, and no DB write | Nothing |
+| c5 | Mech calendar: p2 by 12:00Z, step 12 by 12:45Z; two max legs running | Per its plan's queue (`4c9cd4ba`) | Full suites at about 11:45Z and 12:40Z; no deploy | Step 9 fact-line wording and the narrative SYSTEM_PROMPT (not blocking); a mid-week deploy |
+| 75 | Week 37 Signal Desk, if the operator approves its §1 design in time to build by 13:00Z | Otherwise parks at `828eb3d6` | None | §1 design approval |
+| myspan-f1 | Nothing open | | None | Nothing |
+| ultraplan (cloud) | Can't reply to messages; not tracked here | | | |
+| Remote Control sessions | Offline, unreachable | | | |
+
+## Host: one full suite at a time
+
+A full suite takes about four minutes (253 s on 7b's last run). Before starting one, check that none
+is running, and wait if one is:
+
+```powershell
+Get-CimInstance Win32_Process -Filter "name='python.exe'" | Where-Object { $_.CommandLine -match 'pytest' } | Select-Object ProcessId, CreationDate
+```
+
+| Planned start | Session | Tree |
+|---|---|---|
+| About 11:45Z | c5 | Calendar p2 |
+| When c5's ends | 7b | main after the scoring landing |
+| When 7b's ends, about 12:00Z | 9d | main plus ba-fade |
+| About 12:40Z | c5 | Calendar step 12 |
+| Only if fixes land | 9d | Its second run |
+
+**9d and 7b land in either order.** 9d's `scripts/replay_ledger.py`, `score_ledger_output.py` and
+`replay_episode_dedup.py` import `research/episode_outcomes.py`, which 7b's landing changes, so
+**whichever lands second runs the full suite on the combined tree**. 7b tells 9d by 11:40Z whether
+its landing is on time. If the phase review needs fixes that won't land by 12:00Z, 9d merges first
+and 7b lands on top of it.
+
+## 7b's triage, with reasons
+
+| Item | Call | Reason | Resume from |
+|---|---|---|---|
+| Scoring-script fixes (D567, D568) | FINISH | Checks 1 to 4 met on the branch; only the review and the landing are left, about 90 minutes | `tasks/signal-review-script-fixes-2026-09-14.md` NEXT |
+| NQ directive read | FINISH | One query after the 14:00Z directive | `tasks/deploy-2026-09-12-live-gap.md` NEXT (a) |
+| D563 alert plan review | PARK | Three legs died without a verdict. Checkpoint 3 leans REJECT on two blockers, so the cycle left is review, fixes, re-review, implementation, suite and landing, about four to five hours | `docs/d563-autoheal-alert-plan-review.md` NEXT |
+| ATR item 12 | PARK | Blocked on the `src/` hold. A mid-week deploy would also split the week the 09-19/20 review scores | `tasks/atr-null-daytime-2026-09-11.md` NEXT |
+| O-A after figure | PARK, recording only | The probe needs no session: `booksmart-probe-oa` starts itself at 21:50Z and exits about 23:05Z. Any session records it within 7 days, the `public.heatmap_columns` retention | `tasks/heatmap-price-per-row-2026-09-10.md`, steps 3 to 5 |
+
+## Decisions waiting on the operator
+
+1. **Scoring check 5, prediction 3.** The live run refuted prediction 3 as worded, while a direct
+   probe explains every false row. Accepting the probe as meeting check 5 changes what done means,
+   so it needs a ruling and an `**AMENDED:**` line. I recommend accepting it. It blocks the plan's
+   close, not the landing.
+2. **The weekly pages' caveat wording** (`9b6c590a`). It states the new rule and nothing else; the
+   operator may reword it. Not blocking.
+3. **A mid-week deploy of c5's landings.** It moves the D506 review boundary for the 09-19/20
+   review. No session deploys in this window without a ruling.
+4. **75's Week 37 Signal Desk §1 design.** Gates 75's finish by 13:00Z.
+5. **c5's step 9 fact-line wording and narrative SYSTEM_PROMPT.** Not blocking.
+6. **Standing, not for this window:** the D506 amendment; O3 and O9 unbuilt; D563's open items
+   (a reboot without a sign-in pages nobody, the live test page, the page wording).
+7. **Report usage at 87%**, so every session parks before 90%.
