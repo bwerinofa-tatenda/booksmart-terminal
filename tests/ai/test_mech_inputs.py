@@ -433,6 +433,38 @@ def test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave() -> None:
     assert got == (None, "baseline_sessions_below_floor_0"), "GC polled 17:15Z, read 18:00Z"
 
 
+_DARK_OG2 = dataclasses.replace(
+    _quote(_OG2_SETTLES, "OG2", open_interest=100, volume=0), gex_vol=0.0
+)
+_DARK_OG = dataclasses.replace(
+    _quote(_at(2026, 9, 24, 17, 30), "OG", open_interest=900, volume=0), gex_vol=0.0
+)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("quotes", "gex_norm", "poll_reason"),
+    [
+        (_GC_QUOTES, 0.0, "gamma_median_not_positive"),
+        ((_DARK_OG2, _GC_QUOTES[1]), 2.0, "front_volume_zero"),
+        ((_DARK_OG2, _DARK_OG), 2.0, "chain_volume_zero"),
+    ],
+    ids=["gamma_median_not_positive", "front_volume_zero", "chain_volume_zero"],
+)
+def test_a_read_after_the_settle_says_settled_over_a_reason_ranked_below_it(
+    quotes: tuple[LedgerQuote, ...], gex_norm: float, poll_reason: str
+) -> None:
+    polled_at = _at(2026, 9, 11, 17, 15)
+    ledger = build_expiration_ledger(quotes, evaluation_date=polled_at, oi_coverage=0.9)
+    baseline = [BaselineSession(date(2026, 8, day), 400, gex_norm) for day in range(1, 13)]
+    derived = derive_front_context(ledger, baseline=baseline, now=polled_at)
+    assert derived.front.gamma_ratio_unavailable_reason == poll_reason, "arrange"
+    ctx = {"options": {"expiration_ledger": ledger_payload(derived)}}
+    facts = _facts(ctx, GC, _at(2026, 9, 11, 18))
+    got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
+    assert got == (None, "settled"), f"GC polled 17:15Z with {poll_reason}, read 18:00Z"
+
+
 _EARLY_CLOSE_QUOTES = (_quote(_at(2026, 11, 27, 0), "NDXP", open_interest=0, volume=900),)
 _NO_CASH_SESSION = SimpleNamespace(
     market_hours=dataclasses.replace(NQ.market_hours, cash_session=None),
