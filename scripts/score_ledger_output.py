@@ -90,8 +90,12 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
 
 
 def shipped_configs() -> dict[str, LedgerConfig]:
+    # Fade off: each regime keeps the definition it was scored under, and
+    # ba_flip_promoted stands for the live fade (D565).
     return {
-        product: load_episodes_config(load_template(path))
+        product: replace(
+            load_episodes_config(load_template(path)), fade_promoted_break_accept=False
+        )
         for product, path in template_path_by_product().items()
     }
 
@@ -121,7 +125,7 @@ def replay_regime(
             seen = transform(event)
             if seen is not None:
                 ledger.observe(seen)
-            side = event.side if seen is None else seen.side
+            side = event.side if seen is None else ledger.filing_side(seen)
             if side not in touched:
                 touched.append(side)
         for side in touched:
@@ -203,6 +207,7 @@ def main() -> None:
         + f"; half-life {configs['GC'].decay_half_life_s:g}s; units are T3 distances"
     )
     print("emit = conviction met AND a fresh unspent confirmation; the session cap is downstream")
+    print("the D565 fade is off in every regime; ba_flip_promoted reproduces it")
     by_regime = {
         name: replay_regime(events, transform, overridden(configs, overrides))
         for name, (transform, overrides) in REGIMES.items()

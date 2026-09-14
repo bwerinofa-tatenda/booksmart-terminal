@@ -232,12 +232,11 @@ class CrossContextTemplate:
 class EpisodesTemplate:
     """Bias-ledger priors (P4). Mirrors ``episodes.ledger.LedgerConfig``.
 
-    Schema-only on arrival: no shipped template carries an ``episodes:`` block,
-    and ``tests/episodes/test_ledger_config.py`` pins that. Adding one before
-    the image that parses it is deployed crash-loops every process started
-    afterwards, because ``load_template`` rejects an unknown SECTION and
-    ``config/`` is a live bind mount. Code ships first; the YAML follows the
-    rebuild (D386's precedent).
+    Every shipped template carries an ``episodes:`` block now, so the hazard is
+    per KEY: ``_section`` rejects an unknown key and ``config/`` is a live bind
+    mount, so a key written ahead of the image that declares its field
+    crash-loops every process started afterwards. Code ships first; the YAML
+    follows the rebuild (D386's precedent).
     """
 
     decay_half_life_s: float | None = None
@@ -254,6 +253,7 @@ class EpisodesTemplate:
     max_emissions_per_session: int | None = None
     emission_enabled: bool | None = None
     log_enabled: bool | None = None
+    fade_promoted_break_accept: bool | None = None
 
 
 @dataclass(frozen=True)

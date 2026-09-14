@@ -2327,6 +2327,9 @@ class _SpyLedger:
             raise RuntimeError("ledger is broken")
         self.observed.append(event)
 
+    def filing_side(self, event: object) -> str:
+        return event.side
+
     def changelog(self, side: str, at: datetime) -> str | None:
         return None
 
@@ -2349,6 +2352,9 @@ class _OrderSpyLedger:
 
     def observe(self, event: object) -> None:
         self.rows_at_observe.append(len(self._writer.calls))
+
+    def filing_side(self, event: object) -> str:
+        return event.side
 
     def changelog(self, side: str, at: datetime) -> str | None:
         return None

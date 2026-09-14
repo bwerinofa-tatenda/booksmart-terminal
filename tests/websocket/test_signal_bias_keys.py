@@ -39,6 +39,7 @@ def _emission_payload() -> dict:
         threshold=0.6,
         confirming_type="BREAK_ACCEPT",
         confirming_verdict="RESOLVED_BREAK",
+        confirming_side="SHORT",
         confirming_age_s=90.0,
         confirming_at=_CONFIRMING_AT,
     ).to_signal()

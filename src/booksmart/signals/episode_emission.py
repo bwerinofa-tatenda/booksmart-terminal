@@ -65,6 +65,7 @@ class EpisodeEmission:
     threshold: float
     confirming_type: str
     confirming_verdict: str
+    confirming_side: str
     confirming_age_s: float
     confirming_at: datetime
     changelog: str | None = None
@@ -78,8 +79,11 @@ class EpisodeEmission:
         measured as tracking arrival density instead: D494.
         """
         lines = [self.changelog] if self.changelog else []
+        faded = ""
+        if self.confirming_side != self.side:
+            faded = f" ({self.confirming_side}, counted for {self.side})"
         lines.append(
-            f"Confirmed by {self.confirming_type} {self.confirming_verdict} "
+            f"Confirmed by {self.confirming_type} {self.confirming_verdict}{faded} "
             f"at {self.level_price:g}, {self.confirming_age_s:.0f}s old."
         )
         return "\n".join(lines)
@@ -104,6 +108,7 @@ class EpisodeEmission:
             # TRIGGERING episode's, which is a different row whenever an event
             # carrying no weight runs the gate (P7-3).
             "confirming_at": self.confirming_at.isoformat(),
+            "confirming_side": self.confirming_side,
             "level_price": self.level_price,
             "conviction": round(self.conviction, 4),
             "conviction_threshold": self.threshold,
@@ -191,6 +196,7 @@ class EpisodeEmitter:
             threshold=decision.threshold,
             confirming_type=fresh.episode_type,
             confirming_verdict=fresh.verdict.value,
+            confirming_side=fresh.side,
             confirming_age_s=(decision.at - fresh.at).total_seconds(),
             confirming_at=fresh.at,
             changelog=changelog,

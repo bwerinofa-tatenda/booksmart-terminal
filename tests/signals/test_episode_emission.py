@@ -963,6 +963,7 @@ def _emission() -> EpisodeEmission:
         threshold=0.36,
         confirming_type="STOP_RUN_RECLAIM",
         confirming_verdict="PROMOTED",
+        confirming_side="LONG",
         confirming_age_s=118.0,
         confirming_at=T0 - timedelta(seconds=118),
         changelog="long case 0.34, up from 0.22",

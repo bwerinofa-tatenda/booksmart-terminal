@@ -556,6 +556,9 @@ def format_signal(signal: dict[str, Any]) -> TelegramMessage:
         # DE-14: a thread list previews the header alone, so the pattern name
         # goes in it. EPISODE leads so this cannot read as a graded signal.
         pattern = str(signal.get("episode_type") or "").replace("_", " ").strip()
+        if signal.get("confirming_side") not in (None, signal_type):
+            # A confirmation from the other side is a faded break (D565).
+            pattern = f"{pattern} FADE".strip()
         prefix = f"EPISODE {pattern}" if pattern else "EPISODE"
     else:
         prefix = "LOW SIGNAL" if is_low else "SIGNAL"
