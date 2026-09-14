@@ -21,8 +21,11 @@ from pathlib import Path
 
 import pytest
 
+from booksmart.config import load_episodes_config
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig
+from booksmart.products.registry import get_product
+from booksmart.products.templates import load_product_template
 from booksmart.research.episode_outcomes import Bar
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "replay_ledger.py"
@@ -213,3 +216,26 @@ def test_run_level_collapses_each_cluster_to_its_majority():
     ]
     wins, losses, _ = R.run_level(scored)
     assert (wins, losses) == (1, 1)
+
+
+def _template_threshold(product):
+    template = load_product_template(get_product(product))
+    return load_episodes_config(template).conviction_threshold
+
+
+def test_the_default_thresholds_are_the_templates():
+    got = R._parse_thresholds(None)
+    assert got == {p: _template_threshold(p) for p in ("GC", "ES", "NQ")}
+
+
+def test_the_thresholds_are_read_off_whatever_the_profiles_name(tmp_path, monkeypatch):
+    template = tmp_path / "probe.yaml"
+    template.write_text("episodes:\n  conviction_threshold: 0.77\n", encoding="utf-8")
+    monkeypatch.setattr(R, "template_path_by_product", lambda: {"GC": template})
+    got = R._parse_thresholds(None)
+    assert got == {"GC": 0.77}
+
+
+def test_a_threshold_override_keeps_the_products_it_does_not_name():
+    got = R._parse_thresholds("es=0.5")
+    assert got == {**{p: _template_threshold(p) for p in ("GC", "ES", "NQ")}, "ES": 0.5}
