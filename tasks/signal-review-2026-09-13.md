@@ -6,13 +6,23 @@ questions, group the failures by mechanism, and put improvement options in front
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1: the dossier and prior findings
-legs have returned and their reports are committed; the reference delta leg is still running (§6).
-The two script fixes are this session's and are being planned.
-**LAST UPDATED:** 2026-09-13 19:59:12Z. The prior findings leg returned. The phase 1 dispatch stamp
+**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1 is done: all three legs have
+returned and their reports are committed. Phase 2 assembly is next. The two script fixes are this
+session's and are being planned.
+**LAST UPDATED:** 2026-09-14 00:05:09Z. The reference delta leg returned on 2026-09-13; its report
+was committed after a session limit that ran to 00:00Z. The phase 1 dispatch stamp
 of 19:40Z was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so
 the legs went out at about 19:33Z.
 **DONE:**
+- Reference delta leg (§6): `docs/signal-review/2026-09-13/pipeline-reference-delta.md`, committed
+  with this line. 96 cited facts from the 09-05 reference re-checked at `a9698f44`: unchanged 67,
+  moved 27, changed 2, removed 0. The two changes are both lifecycle: `check_signal_levels` now
+  closes a signal whose ladder is fully hit (`4af71ce2`, the green half of D519), and
+  `rehydrate_active_signals` closes a complete ladder instead of restoring it (`be696087`, no
+  D-number in its message). 14 commits on the path, 8 live
+  and 6 offline research; `563760be` (Telegram routing) excluded. Templates have zero diff. This
+  session fixed 20 Vale alerts in the leg's prose (headings, ellipses, one spaced dash); no fact
+  changed.
 - Prior findings leg (§6): `docs/signal-review/2026-09-13/prior-findings.md`, committed with this
   line. 59 rows: classes A to K, O1 to O10, 16 ledger entries (8.40 to 8.62), 22 decision rows
   (D506 to D566). By status: applied 15, measured-only 15, deferred 13, rejected 6,
@@ -31,9 +41,9 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** (a) The reference delta leg is RUNNING; the §6 table has its report path, scope, and
-`ls`. When it returns, commit its report path-scoped and dispatch the phase 2 assembly legs.
-(b) Meanwhile, in a worktree, land the two script fixes in DECIDED: red test first, then Cline
+**NEXT:** (a) Write the phase 2 assembly brief to the scratchpad and dispatch three Sonnet legs
+(NQ 20, ES and GC 14, EP 15), logged in §6 in the same turn. (b) Meanwhile, in a worktree, land
+the two script fixes in DECIDED: red test first, then Cline
 GLM, then this session's gates and mutation pass.
 **DECIDED:**
 - **Boundary: `generated_at > 2026-09-07T06:28:59Z`, the creation time of the image live for the
@@ -181,7 +191,7 @@ the same time, so a 429 on any leg is a re-dispatch with the same row.
 | leg | model | report path | scope | left anything behind? |
 | --- | --- | --- | --- | --- |
 | dossiers | Sonnet | `docs/signal-review/2026-09-13/dossier-report.md` | run `scripts/signal_review_dossiers.py --since 2026-09-07T06:28:59Z` into `dossiers/` (49 JSON); `dossier-index.md` in the 09-05 columns, built by a scratchpad script; join-route tallies; the OPEN item, which `config/` and `skills/` commits fell inside the window and the first measured process start after each | `ls docs/signal-review/2026-09-13/dossier-report.md docs/signal-review/2026-09-13/dossier-index.md docs/signal-review/2026-09-13/dossiers` |
-| reference delta | Sonnet | `docs/signal-review/2026-09-13/pipeline-reference-delta.md` | every fact in `docs/signal-review/2026-09-05/pipeline-reference.md` re-checked at `a9698f44` (unchanged, changed, or removed, with new `file:line`); what `2aa86bea..a9698f44` added on the signal path; facts only | `ls docs/signal-review/2026-09-13/pipeline-reference-delta.md` |
+| reference delta (returned; committed 09-14) | Sonnet | `docs/signal-review/2026-09-13/pipeline-reference-delta.md` | every fact in `docs/signal-review/2026-09-05/pipeline-reference.md` re-checked at `a9698f44` (unchanged, changed, or removed, with new `file:line`); what `2aa86bea..a9698f44` added on the signal path; facts only | `ls docs/signal-review/2026-09-13/pipeline-reference-delta.md` |
 | prior findings | Sonnet | `docs/signal-review/2026-09-13/prior-findings.md` | one row per 09-05 class A to K, option O1 to O10, ledger 8.40 to 8.62 entry, and signal-path decision row D506 to D566: finding, status, implementing commit, whether it is an ancestor of `a9698f44`, citation; no predictions | `ls docs/signal-review/2026-09-13/prior-findings.md` |
 
 ## 7. Probes
