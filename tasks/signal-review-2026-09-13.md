@@ -63,10 +63,9 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** Plan the two script fixes (DECIDED) in `tasks/signal-review-script-fixes-2026-09-14.md`
-with a CONTRACT and Premises, allocate their `Dnnn` rows, then land them in worktree
-`../booksmart-script-fixes`: red test first, then Cline GLM, then this session's gates and
-mutation pass. Their trigger has fired: the image built 2026-09-13T19:19:38Z from `4063a247` is
+**NEXT:** The two script fixes are planned in `tasks/signal-review-script-fixes-2026-09-14.md`
+(D567, D568) and run from that file's STATUS: red tests in worktree `../booksmart-script-fixes`,
+then Cline GLM, then this session's gates and mutation pass. Their trigger has fired: the image built 2026-09-13T19:19:38Z from `4063a247` is
 live. No leg is running for this review; the phase 2 legs in §6 are dead and are not re-dispatched.
 **DECIDED:**
 - **Stopped, by operator ruling (2026-09-14).** No NQ or GC re-dispatch, no synthesis. The measured
