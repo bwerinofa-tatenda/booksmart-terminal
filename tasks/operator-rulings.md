@@ -6491,3 +6491,39 @@ return `model not found`. So the ruling cannot run until the Cline credit balanc
 the operator picks another route. That was put back to the operator the same turn.
 
 **Destination:** NEXT and DECIDED in `tasks/ba-fade-plan-2026-09-13.md` (branch `ba-fade-promoted`).
+
+## 2026-09-14, Muse Spark 1.3 at max through Cline takes any leg that GLM's daily limit refuses
+
+Operator, verbatim, to booksmart-terminal-c5, after its step 12 GLM leg died on Cline's daily free
+limit at about 05:43Z:
+
+```text
+when the glm limit is reached we can switch to muse spark 1.3 at max effort from cline, which is a slightly weaker model so more handholding is needed
+```
+
+What is ruled: this is project-wide, so it is wider than the entry above, which covered legs R2 and
+G2 of the break-accept fade only. GLM 5.3 Flash through Cline stays the implementer. When Cline
+refuses a GLM leg with `Daily free model limit reached`, the leg goes to Muse Spark 1.3 through
+Cline at `--thinking xhigh`, Cline's highest level, instead of waiting for the reset. Review fixes
+are code and take the same route.
+
+What "more handholding" means as I apply it: a Muse brief goes back to the level the retired Muse
+route demanded, which the GLM bullet in `AGENTS.md` relaxed. The two 2026-09-08 entries in this file
+hold that shape: every decision taken, the exact text to find and its replacement, the red test and
+the assertion that must fail, each step's verification command, and the anti-goals, with nothing
+left for the model to infer. A GLM brief that the limit strands is rewritten to that level before it
+goes to Muse.
+
+Which id, a call I took: `meta/muse-spark-1.3`, not `meta/muse-spark-1.3-contributor`. `AGENTS.md`
+records that Muse's contributor tier lets Meta train on every prompt and completion, and both ids
+bill Cline credits here, so the contributor id buys nothing for that exposure.
+
+Measured at 2026-09-14T06:02:09Z: `cline -m meta/muse-spark-1.3 --thinking xhigh` exits 1 with
+`Insufficient balance. Your Cline Credits balance is $-0.21`, the same answer as the 05:58Z
+measurement in the entry above, which also found no free Muse 1.3 id on Cline. So the route is billed
+where GLM bills zero, and it can't run until the Cline credit balance is topped up. Put back to the
+operator the same turn.
+
+**Destination:** the implementation bullet in `AGENTS.md`; DECIDED (xlviii) in
+`tasks/mech-calendar-plan-2026-09-08.md`, which amends (xlvii)'s clause that review fixes wait for
+the GLM reset; the routing memory `no-fable-at-implementation.md`.
