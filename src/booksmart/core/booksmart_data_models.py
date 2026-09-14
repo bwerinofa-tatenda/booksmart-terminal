@@ -326,7 +326,7 @@ class StagingMechDirectiveModel(Base):
     # Narrative shadow envelope (mech-calendar plan step 12). NULL on every row
     # written before migration 0047 and on any cycle with the narrative off, which
     # is why nothing may require it.
-    narrative_envelope = Column(JSONB, nullable=True)
+    narrative_envelope = Column(JSONB(none_as_null=True), nullable=True)
     brain_regime = Column(Text, nullable=True)
     brain_bias = Column(Text, nullable=True)
     brain_conviction = Column(Text, nullable=True)
