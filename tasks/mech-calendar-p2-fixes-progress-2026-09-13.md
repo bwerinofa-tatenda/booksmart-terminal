@@ -1,5 +1,5 @@
-STATUS: Step B done. The brief's step 6 code is restored from 77028a54 and TEST is 41 passed.
-LAST UPDATED: 2026-09-14T02:15:08+02:00 (commit edf97d6f time).
+STATUS: DONE, all six commits landed on the branch
+LAST UPDATED: 2026-09-14T02:16:17+02:00 (commit 3269ad04 time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
@@ -45,13 +45,25 @@ DONE:
   `test_a_front_context_from_an_earlier_session_date_is_withheld` passing. LINT
   `All checks passed!`. Commit subject: `tests(calendar): pin a stampless front settling at the close`.
 
-- finishing leg step B, C2 green: `git restore --source=77028a54 -- src/booksmart/ai/mech_inputs.py`;
+- 3269ad04 finishing leg step B, C2 green: `git restore --source=77028a54 -- src/booksmart/ai/mech_inputs.py`;
   diff against 77028a54 over both files empty; `git diff --stat` names only
   `src/booksmart/ai/mech_inputs.py`; TEST `41 passed in 3.55s`, no failed or error. LINT
   `All checks passed!`. Commit subject: `fix(calendar): settle a stampless front at the cash close`.
 
-NEXT: step C: delete `commit-msg.txt`, `git status --porcelain` check, TEST and LINT, set STATUS
-to DONE, append `git log --oneline -10` under DONE, close commit on the progress file alone.
+```
+3269ad04 fix(calendar): settle a stampless front at the cash close
+edf97d6f tests(calendar): pin a stampless front settling at the close
+d860688d tasks(calendar): add the finishing brief for the p2 fix leg
+d272fb94 tasks(calendar): stop the p2 fix leg at a mismatched check
+600db5e4 tests(calendar): settle an unstamped front at the cash close
+dde189d3 fix(calendar): decide settled again when the brief reads
+d0b98c50 tests(calendar): pin settled to the brief clock
+da4f9982 fix(calendar): withhold the largest block of a stale ledger
+762da5a1 tests(calendar): pin the largest block to the stale gate
+80deffd0 tasks(calendar): record the p2 fix preflight
+```
+
+NEXT: dispatcher: verify red and green, run the mutation pass, dispatch the review
 
 DECIDED:
 
