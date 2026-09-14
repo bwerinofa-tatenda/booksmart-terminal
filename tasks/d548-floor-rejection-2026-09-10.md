@@ -24,7 +24,7 @@ it.** ~~The deploy is the only thing that makes any of it real~~ ✅ **DEPLOYED 
 session**, and the forward gates have had their first post-deploy run. Already pushed by a peer's
 push before the review returned, so
 every fix landed as a follow-up commit on `main` rather than as a fix before a push.
-**LAST UPDATED:** 2026-09-12
+**LAST UPDATED:** 2026-09-14
 
 ✅ **THE DEPLOY LANDED 2026-09-12T19:14Z.** Image `booksmart-booksmart` built `19:14:21Z`, all six
 product containers recreated `19:14:38Z` to `19:14:58Z`, live `alembic_version` `0046`, and
@@ -62,6 +62,25 @@ expression still discriminates.** GC enforce carries `tier_diverged` 0 over 82 r
 figures are identical to the 2026-09-10 baseline, which is consistent with GC having emitted
 nothing new: gate 3's GC population is still 6 LOW and 15 MEDIUM, and the last signal of any
 product is `2026-09-11 13:11Z`.
+
+⚠️ **Second post-deploy run, 2026-09-14T00:02Z, two hours into the Sunday open, and the gates
+STILL cannot answer.** The refuting query went first and read `attempts_since_deploy 39`, last
+`2026-09-14 00:00:00Z`, so the tape is back. The whole file then returned the 2026-09-12 figures
+unchanged except `attempts_all_time`, which moved from 19,702 to **19,741**: gate 0 `gated_on_gc 0`,
+`decided_any_product 0`, `h4_failed_at_all 3`, **`h4_passed 382`**; gate 2b 0 rows; gate 3 GC LOW 6
+and MEDIUM 15 with 4 under the floor; gate 4 GC enforce `cap_moved` 10 and `tier_diverged` 0, ES
+shadow 4. No signal of any product since the deploy (`signals.generated_at`).
+
+🔑 **`h4_passed` not moving is what makes the zeros unreadable: none of the 39 reached H4 at all.**
+Measured by grouping the 39 on `outcome` and `failed_gate`: 36 are `NO_SIGNAL` / `MECH_WAIT`, 12 per
+product, and 3 are the `SKIPPED` / `NO_CURRENT_SPECIALIST_BIAS` row each product writes at 22:00:00Z.
+All 39 carry a null `decision_json`, so no geometry was built for the floor to judge. **The healthy
+case returns the same thing:** from 2026-09-01 to the deploy, 87.5% of 3,031 attempts were
+`MECH_WAIT` against 92.3% here, and 98 of them (3.23%) carried an H4 verdict, which predicts about
+1.3 in 39. Seeing none is ordinary. Per product that base rate is GC 3.1, ES 2.8 and NQ 6.4 H4
+verdicts per trading day over 8 days, so **a readable gate 0 needs about one full session, not
+hours**. That per-day figure is an estimate from the pre-deploy tape, not a measurement of the
+post-deploy one.
 
 **DONE**
 - Step 1, the prefactor, `4db1a4e6`, committed in the same commit as this file. `_geometry_fails` returns
@@ -338,10 +357,13 @@ session 01 from a clean tree it measures itself.~~ ✅ **Deployed 2026-09-12T19:
 session, and D548 is live in the running image; the evidence is in STATUS.**
 
 ⏳ **NEXT is the post-deploy re-run of the forward gates, and it cannot usefully run before
-2026-09-13T22:00Z.** The operator ruled the session closed on 2026-09-12 with this left for the
-tape. GC's `MarketHoursSpec` in `products/gc.py` opens at 18:00 `America/New_York` on Sunday, which
-is `22:00Z` on 2026-09-13 under EDT, converted with `zoneinfo` rather than typed. The run at
-2026-09-12T19:26Z gave gates 0 and 2b no attempt to judge, so its zeros are not a result.
+2026-09-14T21:00Z.** ~~It cannot usefully run before 2026-09-13T22:00Z.~~ The tape reopened then,
+and the run at 2026-09-14T00:02Z found 39 attempts of which none reached H4, so its zeros are not a
+result either; the numbers are in STATUS. `21:00Z` is 17:00 `America/New_York`, the end of Monday's
+GC session, which gives one full session of attempts at the pre-deploy rate of about 12 H4 verdicts
+a day across the three products. The run at 2026-09-12T19:26Z gave gates 0 and 2b no attempt to
+judge at all. **Before reading any gate, also check `h4_passed` has moved off 382**: if it has not,
+no attempt reached the floor and gate 0's zero is still the WAIT rate, not the floor.
 
 1. **Run the refuting query first, and read no gate until it is non-zero.** From PowerShell:
    `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d
