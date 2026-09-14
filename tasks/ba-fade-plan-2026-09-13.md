@@ -1,18 +1,22 @@
 # Break-accept fade in the ledger, and replay thresholds off the templates
 
 **OWNER:** booksmart-terminal-9d (session 3411b5a9)
-**STATUS:** legs R1 and G1 committed; leg R2 dispatched to Muse Spark 1.3 on opencode at xhigh.
-**LAST UPDATED:** 2026-09-14T06:17Z
+**STATUS:** legs R1, G1 and R2 committed; §G2 exact texts dry-run green; leg G2 dispatched to Muse Spark 1.3 on opencode at xhigh.
+**LAST UPDATED:** 2026-09-14T06:39Z
 
 **DONE**
 - `eb219191` (main): the operator's approval of the two trader-facing texts is in `tasks/operator-rulings.md`, the D565 row records the answer and clears both landing gates, and DE-70 holds the forward check and the market-state split.
 - `87e7950a`: this plan, CONTRACT frozen.
 - `291d4811`: leg R1, red. Both test files match §Leg R1 exactly; re-run by the dispatcher in PowerShell: `3 failed, 20 passed`, the ES assert reads `{'ES': 0.88} != {'ES': 0.4}`, both other failures are `AttributeError` naming `template_path_by_product`, and ruff `--no-cache` is clean on both files.
 - `fc6ceb8f`: leg G1, green. Re-run by the dispatcher: `23 passed`, ruff `--no-cache` clean on both scripts and both test files, and `_parse_thresholds(None)` returns `{'ES': 0.4, 'GC': 0.36, 'NQ': 0.32}`. No `SHIPPED_THRESHOLDS` or `TEMPLATES` reference is left under `src`, `scripts` or `tests`. §Leg G1 step 3 asks for one blank line and then two between `PSQL` and `EPISODES_SQL`; the implementer left one, which is the spacing the file had before the deleted block, and ruff accepts it.
+- `bdb48d9d`: leg R2, red, implemented by Muse Spark 1.3 on opencode at xhigh (run 06:17:35Z to 06:20:49Z, exit 0, transcript `opencode_r2.log`). The diff matches §Leg R2 block for block, and only the seven test files changed. Re-run by the dispatcher in PowerShell: `7 failed, 62 passed` (ledger), `3 failed, 40 passed` (config), `1 failed, 117 passed` (runner), `2 failed, 40 passed` (emission), `8 failed, 22 passed` (both replay scripts), `1 failed, 87 passed` (formatters), so 22 failures, each for the reason the Expected red table names; every named guard passes; ruff `--no-cache` clean on the seven files.
 
 **NEXT**
+- **G2 RUNNING.** Dispatched to `opencode/muse-spark-1.3-contributor-free --variant xhigh` straight after the commit that adds this bullet (parent `bdb48d9d`), with the G2 brief in §Muse briefs (copy at `brief_g2.txt` in the session scratchpad) and the exact texts in §G2 exact texts. Transcript: `opencode_g2.log` in the scratchpad; start and end stamps and the exit code in `opencode_g2_stamps.txt` beside it. Scope: the eleven files named in §Leg G2. What it left behind: `git -C <worktree> status --porcelain` plus the transcript's tail. On return, re-run the six R2 pytest commands, `tests/websocket/test_signal_bias_keys.py`, and ruff `--no-cache` over the eleven files in PowerShell (all pass); compare `git diff bdb48d9d` against `g2_expected.diff` ignoring line endings, and confirm no other file changed; then commit path-scoped with `msg_g2.txt` (subject `feat(episodes): fade a promoted break-accept in the ledger`, wording already checked against the expected diff) and run checks 2 to 6.
+- Pre-dispatch dry run of §G2 exact texts, by the dispatcher, so a copying fault in the plan cannot reach Muse. `g2_apply.py` in the scratchpad parses the section and counts each BEFORE in its file at `bdb48d9d`: 33 of 33 match (8b twice, as stated). Applied in a throwaway worktree `dry-g2` in the scratchpad: `69 passed` (ledger), `43 passed` (config), `118 passed` (runner), `42 passed` (emission), `30 passed` (both replay scripts), `88 passed` (formatters), `7 passed` (bias keys), ruff `--no-cache` clean on the eleven files, so all 22 R2 failures turn green. Committed there as `3a62c5c0` with `msg_g2.txt`, and both hooks passed. That commit is unreachable and exists only to produce `g2_expected.diff` (422 lines). Every `EpisodeEmission(` construction site and both ledger fakes are covered by the eleven files. Checks 4 and 5 on the dry tree, through copies of the Appendix A scripts pointed at it (`*_dry.py`): 3769 episodes, `fade_on == ba_flip_promoted, anchor for anchor: True`, `differing anchors: 0 length delta: 0`; the smoke exits 0 and its header ends `fade promoted BREAK_ACCEPT True`; Appendix B returns 255 lines with 0 differences from `dedup_before.txt`. Checks 2 and 3 on the dry tree: `8159 passed, 1 skipped, 26 deselected` (06:34:07Z to 06:38:30Z, exit 0), and ruff `--no-cache src scripts tests` prints `All checks passed!`. So on Muse's return the only open question is whether its diff equals `g2_expected.diff`; checks 2 to 5 are still re-run on the real commit.
+- D484 probes at the G2 dispatch: Bash did nothing both times (`probe_g2_4d91e7.txt` and, at 06:39Z, `probe_g2b_8f3a61.txt` never appeared; `wc -l` printed nothing); PowerShell read HEAD as `bdb48d9d`.
 - The first R2 run, dispatched 2026-09-14T05:30Z, died at about 05:45Z before editing anything (porcelain empty): cline exit 1, `error: Response stream ended without a finish reason`, after a `hook dispatch failed` line. Its transcript is `cline_r2.log`. Peer c5's GLM leg had died at 05:43Z on `Daily free model limit reached ... Try again in 3h 42m`, so if the retry fails on that message, the leg waits for the reset or the operator picks another implementer.
-- **R2 RUNNING.** Dispatched about 2026-09-14T06:18Z to `opencode/muse-spark-1.3-contributor-free --variant xhigh`, from the commit that adds this bullet (parent `a469d886`), with the R2 brief in §Muse briefs (copy at `brief_r2.txt` in the session scratchpad). Transcript: `opencode_r2.log` in the scratchpad. Scope: the seven test files named in §Leg R2. What it left behind: `git -C <worktree> status --porcelain` plus the transcript's tail. On return, re-run the six pytest commands and ruff from §Leg R2 in PowerShell, check red against the table (22 failures, each for its named reason, nothing else fails), confirm the named guards pass and no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped with `msg_r2.txt`.
+- R2 returned and is committed (DONE, `bdb48d9d`). It was dispatched about 06:18Z from `e6a529ed`.
 - The retry, dispatched 2026-09-14T05:46Z from `0d6354d9`, died at once before editing anything (porcelain empty): `Daily free model limit reached ... Try again in 3h 39m`, so GLM 5.3 Flash is out until about 09:26Z, per account. Transcript `cline_r2b.log`. Cline Muse then refused on a credit balance of $-0.21 (05:58Z), and the operator moved the route to opencode (DECIDED).
 - D484 probe at the R2 opencode dispatch: Bash did nothing again (`probe_r2c_5b8e31.txt` never appeared); PowerShell read HEAD as `a469d886`.
 - Host hold from peer c5, received about 2026-09-14T05:40Z, released by c5 about 05:58Z (its suite: 8156 passed, 1 skipped, 26 deselected). Full suites are free again.
@@ -875,7 +879,7 @@ For R1 and R2, the brief adds the line `The tests in this leg are expected to fa
 
 GLM's daily limit refused R2, so R2 and G2 run on Muse Spark 1.3 through opencode at `--variant xhigh` (DECIDED, operator ruling in `tasks/operator-rulings.md` at `f00ed9e3`). Muse gets more handholding, so its brief names the files, the anti-goals and the stop conditions that the GLM brief left to the plan. `--variant max` exits 0 and silently does nothing, so write `xhigh`.
 
-**Command**, from PowerShell, output to the scratchpad:
+**Command**, from PowerShell, output to the scratchpad, with `r2` or `g2` for the leg:
 
 ```powershell
 $brief = Get-Content <scratchpad>\brief_r2.txt -Raw
@@ -894,6 +898,593 @@ Set PYTHONPATH to src for every Python command. Run only the verification comman
 The tests in this leg are expected to fail; do not make them pass. The table under Expected red names 22 failures and the reason each must fail with, and every other test in the seven files must pass.
 Stop and report, without fixing anything, if a test fails for a reason the table does not name (for example NameError, ImportError, SyntaxError or a fixture error), if a test outside the table fails, or if ruff reports an error.
 Finish by listing each file you changed, the last line of each pytest run, and the ruff output.
+```
+
+**G2 brief text:**
+
+```text
+You are the implementer for one leg of a plan in this worktree. Read tasks/ba-fade-plan-2026-09-13.md in full first. Then make exactly the edits in the section titled G2 exact texts, which carries the before and after text of every edit that the section titled Leg G2 describes, and nothing else.
+Edit only these eleven files: src/booksmart/episodes/ledger.py, src/booksmart/episodes/runner.py, src/booksmart/signals/episode_emission.py, src/booksmart/products/templates.py, src/booksmart/telegram/formatters.py, scripts/replay_ledger.py, scripts/score_ledger_output.py, scripts/replay_episode_dedup.py, tests/episodes/test_episode_runner.py, tests/signals/test_episode_emission.py, tests/websocket/test_signal_bias_keys.py. Never edit any other file, and never edit anything under config, skills or tasks.
+For each edit, find the BEFORE text exactly as quoted, including its indentation, and replace it with the AFTER text character for character. Every BEFORE text occurs exactly once in its file, except the one the section says occurs twice. If a BEFORE text is not found, or is found a different number of times, stop and report which one; do not edit a nearby match instead.
+In the three test files, add only the lines the section gives. Never change, add or delete an assert, and never edit a test function.
+Do not add, remove or reorder any import: every name the new code uses is already imported in its file. Do not rename, reformat, rewrap or tidy anything the section does not name, and leave every other comment and docstring exactly as it is. Do not run ruff with --fix, and do not run any formatter.
+Do not write any YAML, do not add a CLI flag, and do not commit or stage anything.
+Set PYTHONPATH to src for every Python command. Run only these commands, one at a time: python -m pytest tests/episodes/test_ledger.py -q, then python -m pytest tests/episodes/test_ledger_config.py -q, then python -m pytest tests/episodes/test_episode_runner.py -q, then python -m pytest tests/signals/test_episode_emission.py -q, then python -m pytest tests/scripts/test_replay_ledger.py tests/scripts/test_score_ledger_output.py -q, then python -m pytest tests/test_telegram_formatters.py -q, then python -m pytest tests/websocket/test_signal_bias_keys.py -q, then python -m ruff check --no-cache followed by the eleven file paths. Every command must finish within 30 seconds; never run the whole test suite.
+Every one of those runs must pass. If a test fails or ruff reports an error, you may compare your edits against the section once and correct a copying mistake. If it still fails, stop and report the test name and its failure. Never change a test to make it pass.
+Finish by listing each file you changed, the last line of each pytest run, and the ruff output.
+```
+
+### G2 exact texts
+
+The before and after text for every edit in §Leg G2, checked against `bdb48d9d`. Each BEFORE occurs once in its file, except 8b, which occurs twice.
+
+**1a. `src/booksmart/episodes/ledger.py`.** BEFORE:
+
+```python
+    emission_enabled: bool = False
+    log_enabled: bool = True
+
+    def __post_init__(self) -> None:
+```
+
+AFTER:
+
+```python
+    emission_enabled: bool = False
+    log_enabled: bool = True
+
+    # A PROMOTED BREAK_ACCEPT files against the opposite case (D565).
+    fade_promoted_break_accept: bool = True
+
+    def __post_init__(self) -> None:
+```
+
+**1b.** BEFORE:
+
+```python
+        for field_name in ("emission_enabled", "log_enabled"):
+```
+
+AFTER:
+
+```python
+        for field_name in ("emission_enabled", "log_enabled", "fade_promoted_break_accept"):
+```
+
+**1c.** BEFORE:
+
+```python
+                    f"the breaker reads as thrown and is not; these are the "
+```
+
+AFTER:
+
+```python
+                    f"a flag written as off is read as on; these are the "
+```
+
+**1d.** BEFORE:
+
+```python
+    armed and failed is evidence against the long case and is not, by itself, a
+    reason to be short.
+    """
+```
+
+AFTER:
+
+```python
+    armed and failed is evidence against the long case and is not, by itself, a
+    reason to be short.
+
+    `side` is the episode's own, which is not always the case holding it: a
+    PROMOTED BREAK_ACCEPT files against the opposite case (D565).
+    """
+```
+
+**1e.** BEFORE:
+
+```python
+    def observe(self, event: EpisodeEvent) -> None:
+        """File a resolved episode's evidence against its own case."""
+        weight = self._signed_weight(event)
+        if weight is None:
+            return
+        self._prune(event.side, event.resolved_at)
+        case = self._case(event.side)
+```
+
+AFTER:
+
+```python
+    def filing_side(self, event: EpisodeEvent) -> str:
+        """The case ``observe`` files this episode against."""
+        if (
+            self.config.fade_promoted_break_accept
+            and event.episode_type == "BREAK_ACCEPT"
+            and event.verdict is EpisodeVerdict.PROMOTED
+        ):
+            return {"LONG": "SHORT", "SHORT": "LONG"}.get(event.side, event.side)
+        return event.side
+
+    def observe(self, event: EpisodeEvent) -> None:
+        """File a resolved episode's evidence against the case ``filing_side`` names."""
+        weight = self._signed_weight(event)
+        if weight is None:
+            return
+        side = self.filing_side(event)
+        self._prune(side, event.resolved_at)
+        case = self._case(side)
+```
+
+The line `            side=event.side,` inside the `EvidenceContribution(...)` call that follows stays exactly as it is.
+
+**1f.** BEFORE:
+
+```python
+        pending = self._unreported[event.side]
+```
+
+AFTER:
+
+```python
+        pending = self._unreported[side]
+```
+
+**1g.** BEFORE:
+
+```python
+        self._unreported[event.side] = [c for c in pending if id(c) in held]
+```
+
+AFTER:
+
+```python
+        self._unreported[side] = [c for c in pending if id(c) in held]
+```
+
+**1h.** BEFORE:
+
+```python
+        terms = [self._describe(c) for c in pending]
+```
+
+AFTER:
+
+```python
+        terms = [self._describe(c, side) for c in pending]
+```
+
+**1i.** BEFORE:
+
+```python
+    @staticmethod
+    def _describe(contribution: EvidenceContribution) -> str:
+        return (
+            f"{contribution.episode_type} {contribution.verdict.value} "
+            f"at {contribution.level_price:g} ({contribution.weight:+.2f})"
+        )
+```
+
+AFTER:
+
+```python
+    @staticmethod
+    def _describe(contribution: EvidenceContribution, side: str) -> str:
+        faded = ""
+        if contribution.side != side:
+            faded = f" ({contribution.side}, counted for {side})"
+        return (
+            f"{contribution.episode_type} {contribution.verdict.value}{faded} "
+            f"at {contribution.level_price:g} ({contribution.weight:+.2f})"
+        )
+```
+
+**2a. `src/booksmart/episodes/runner.py`.** BEFORE:
+
+```python
+        The stamp kept per side is the NEWEST resolution seen in the cycle,
+        which is the instant the case is being asked about.
+        """
+```
+
+AFTER:
+
+```python
+        The side marked is the case ``filing_side`` names (D565), stamped with
+        the NEWEST resolution seen in the cycle, the instant it is asked about.
+        """
+```
+
+**2b.** BEFORE:
+
+```python
+        try:
+            self.ledger.observe(event)
+        except Exception:
+```
+
+AFTER:
+
+```python
+        try:
+            self.ledger.observe(event)
+            side = self.ledger.filing_side(event)
+        except Exception:
+```
+
+The `logger.exception(...)` call below it keeps `side=event.side,` unchanged.
+
+**2c.** BEFORE:
+
+```python
+        seen = self._ledger_pending.get(event.side)
+        if seen is None or event.resolved_at > seen:
+            self._ledger_pending[event.side] = event.resolved_at
+```
+
+AFTER:
+
+```python
+        seen = self._ledger_pending.get(side)
+        if seen is None or event.resolved_at > seen:
+            self._ledger_pending[side] = event.resolved_at
+```
+
+**3a. `src/booksmart/signals/episode_emission.py`.** BEFORE:
+
+```python
+    confirming_verdict: str
+```
+
+AFTER:
+
+```python
+    confirming_verdict: str
+    confirming_side: str
+```
+
+**3b.** BEFORE:
+
+```python
+        lines = [self.changelog] if self.changelog else []
+        lines.append(
+            f"Confirmed by {self.confirming_type} {self.confirming_verdict} "
+```
+
+AFTER:
+
+```python
+        lines = [self.changelog] if self.changelog else []
+        faded = ""
+        if self.confirming_side != self.side:
+            faded = f" ({self.confirming_side}, counted for {self.side})"
+        lines.append(
+            f"Confirmed by {self.confirming_type} {self.confirming_verdict}{faded} "
+```
+
+**3c.** BEFORE:
+
+```python
+            "confirming_at": self.confirming_at.isoformat(),
+```
+
+AFTER:
+
+```python
+            "confirming_at": self.confirming_at.isoformat(),
+            "confirming_side": self.confirming_side,
+```
+
+**3d.** BEFORE:
+
+```python
+            confirming_verdict=fresh.verdict.value,
+```
+
+AFTER:
+
+```python
+            confirming_verdict=fresh.verdict.value,
+            confirming_side=fresh.side,
+```
+
+**4a. `src/booksmart/products/templates.py`.** BEFORE:
+
+```text
+    Schema-only on arrival: no shipped template carries an ``episodes:`` block,
+    and ``tests/episodes/test_ledger_config.py`` pins that. Adding one before
+    the image that parses it is deployed crash-loops every process started
+    afterwards, because ``load_template`` rejects an unknown SECTION and
+    ``config/`` is a live bind mount. Code ships first; the YAML follows the
+    rebuild (D386's precedent).
+```
+
+AFTER:
+
+```text
+    Every shipped template carries an ``episodes:`` block now, so the hazard is
+    per KEY: ``_section`` rejects an unknown key and ``config/`` is a live bind
+    mount, so a key written ahead of the image that declares its field
+    crash-loops every process started afterwards. Code ships first; the YAML
+    follows the rebuild (D386's precedent).
+```
+
+**4b.** BEFORE:
+
+```python
+    log_enabled: bool | None = None
+```
+
+AFTER:
+
+```python
+    log_enabled: bool | None = None
+    fade_promoted_break_accept: bool | None = None
+```
+
+**5. `src/booksmart/telegram/formatters.py`.** BEFORE:
+
+```python
+        pattern = str(signal.get("episode_type") or "").replace("_", " ").strip()
+        prefix = f"EPISODE {pattern}" if pattern else "EPISODE"
+```
+
+AFTER:
+
+```python
+        pattern = str(signal.get("episode_type") or "").replace("_", " ").strip()
+        if signal.get("confirming_side") not in (None, signal_type):
+            # A confirmation from the other side is a faded break (D565).
+            pattern = f"{pattern} FADE".strip()
+        prefix = f"EPISODE {pattern}" if pattern else "EPISODE"
+```
+
+**6a. `scripts/replay_ledger.py`.** BEFORE:
+
+```text
+    A side is evaluated whenever an episode of that side resolves, EXPIRED
+    included: ``observe`` files nothing for one, but the runner marks the side
+    pending regardless, so the evaluation happens either way.
+```
+
+AFTER:
+
+```text
+    The side evaluated is the one ``filing_side`` names, whenever an episode
+    resolves, EXPIRED included: ``observe`` files nothing for one, but the
+    runner marks that side pending regardless, so the evaluation happens
+    either way.
+```
+
+**6b.** BEFORE:
+
+```python
+            ledger.observe(event)
+            if event.side not in touched:
+                touched.append(event.side)
+```
+
+AFTER:
+
+```python
+            ledger.observe(event)
+            side = ledger.filing_side(event)
+            if side not in touched:
+                touched.append(side)
+```
+
+**6c.** BEFORE:
+
+```python
+def _report_verdict_races(
+    events: Sequence[EpisodeEvent],
+    bars: dict[str, list[Bar]],
+    horizon_min: int,
+    gap_min: int,
+) -> None:
+    print("\n=== first-touch race per verdict class, on the ledger's bet side ===")
+    print("INVALIDATED is raced on the OPPOSITE side, which is what the ledger bets")
+    other = {"LONG": "SHORT", "SHORT": "LONG"}
+```
+
+AFTER, where the two blank lines between the functions are part of the text:
+
+```python
+def bet_side(ledger: BiasLedger, event: EpisodeEvent) -> str:
+    """The side the ledger's contribution for this episode argues for."""
+    side = ledger.filing_side(event)
+    if event.verdict is EpisodeVerdict.INVALIDATED:
+        return {"LONG": "SHORT", "SHORT": "LONG"}[side]
+    return side
+
+
+def _report_verdict_races(
+    events: Sequence[EpisodeEvent],
+    bars: dict[str, list[Bar]],
+    config: LedgerConfig,
+    horizon_min: int,
+    gap_min: int,
+) -> None:
+    print("\n=== first-touch race per verdict class, on the ledger's bet side ===")
+    print("INVALIDATED is raced on the OPPOSITE side, which is what the ledger bets")
+    if config.fade_promoted_break_accept:
+        print("PROMOTED BREAK_ACCEPT is raced on the OPPOSITE side too, where it files")
+    ledger = BiasLedger("verdict-races", config)
+```
+
+**6d.** BEFORE:
+
+```python
+                side = (other[event.side]
+                        if verdict is EpisodeVerdict.INVALIDATED else event.side)
+```
+
+AFTER:
+
+```python
+                side = bet_side(ledger, event)
+```
+
+**6e.** BEFORE:
+
+```python
+          f"invalidated fraction {config.invalidated_fraction}")
+
+    _report_distribution(anchors)
+    _report_session_reach(anchors, thresholds)
+    _report_verdict_races(events, bars, args.horizon_min, args.gap_min)
+```
+
+AFTER:
+
+```python
+          f"invalidated fraction {config.invalidated_fraction}, "
+          f"fade promoted BREAK_ACCEPT {config.fade_promoted_break_accept}")
+
+    _report_distribution(anchors)
+    _report_session_reach(anchors, thresholds)
+    _report_verdict_races(events, bars, config, args.horizon_min, args.gap_min)
+```
+
+**7a. `scripts/score_ledger_output.py`.** BEFORE:
+
+```python
+def shipped_configs() -> dict[str, LedgerConfig]:
+    return {
+        product: load_episodes_config(load_template(path))
+        for product, path in template_path_by_product().items()
+    }
+```
+
+AFTER:
+
+```python
+def shipped_configs() -> dict[str, LedgerConfig]:
+    # Fade off: each regime keeps the definition it was scored under, and
+    # ba_flip_promoted stands for the live fade (D565).
+    return {
+        product: replace(
+            load_episodes_config(load_template(path)), fade_promoted_break_accept=False
+        )
+        for product, path in template_path_by_product().items()
+    }
+```
+
+**7b.** BEFORE:
+
+```python
+            side = event.side if seen is None else seen.side
+```
+
+AFTER:
+
+```python
+            side = event.side if seen is None else ledger.filing_side(seen)
+```
+
+**7c.** BEFORE:
+
+```python
+    print("emit = conviction met AND a fresh unspent confirmation; the session cap is downstream")
+```
+
+AFTER:
+
+```python
+    print("emit = conviction met AND a fresh unspent confirmation; the session cap is downstream")
+    print("the D565 fade is off in every regime; ba_flip_promoted reproduces it")
+```
+
+**8a. `scripts/replay_episode_dedup.py`.** BEFORE:
+
+```python
+# PROMOTED only: `_fresh_confirmation` admits strictly positive contributions.
+ARMS_SQL = """
+```
+
+AFTER:
+
+```python
+# PROMOTED only: `_fresh_confirmation` admits strictly positive contributions.
+# A faded BREAK_ACCEPT confirms the opposite case (D565), so its side is not joined.
+ARMS_SQL = """
+```
+
+**8b. This BEFORE occurs TWICE in ARMS_SQL; replace both.** BEFORE, indented 15 spaces:
+
+```text
+               AND p.side = g.side
+```
+
+AFTER, indented 15 spaces:
+
+```text
+               AND (p.side = g.side OR p.episode_type = 'BREAK_ACCEPT')
+```
+
+**9a. `tests/episodes/test_episode_runner.py`, in `_SpyLedger`.** BEFORE:
+
+```python
+        self.observed.append(event)
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+```
+
+AFTER:
+
+```python
+        self.observed.append(event)
+
+    def filing_side(self, event: object) -> str:
+        return event.side
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+```
+
+**9b. Same file, in `_OrderSpyLedger`.** BEFORE:
+
+```python
+        self.rows_at_observe.append(len(self._writer.calls))
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+```
+
+AFTER:
+
+```python
+        self.rows_at_observe.append(len(self._writer.calls))
+
+    def filing_side(self, event: object) -> str:
+        return event.side
+
+    def changelog(self, side: str, at: datetime) -> str | None:
+```
+
+**10. `tests/signals/test_episode_emission.py`, in `_emission()`.** BEFORE:
+
+```python
+        confirming_verdict="PROMOTED",
+```
+
+AFTER:
+
+```python
+        confirming_verdict="PROMOTED",
+        confirming_side="LONG",
+```
+
+**11. `tests/websocket/test_signal_bias_keys.py`, in `_emission_payload()`.** BEFORE:
+
+```python
+        confirming_verdict="RESOLVED_BREAK",
+```
+
+AFTER:
+
+```python
+        confirming_verdict="RESOLVED_BREAK",
+        confirming_side="SHORT",
 ```
 
 ## Risks
