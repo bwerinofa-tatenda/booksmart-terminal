@@ -16,8 +16,8 @@ this plan run at max effort by the operator's standing order.
 
 ## Subject
 
-- **Commits:** `9d464c0d..77028a54` on the local branch `mech-calendar-p2-fixes-dry`, six commits,
-  `f54f717e` to `77028a54`, as three red and green pairs. Cite every line against `77028a54` with
+- **Commits:** `9d464c0d..77028a54` on the local branch `mech-calendar-p2-fixes-dry`: six commits
+  from `f54f717e` to `77028a54` in three red-green pairs. Cite every line against `77028a54` with
   `git show 77028a54:<path>`.
 - **Files:** `src/booksmart/ai/mech_inputs.py` and `tests/ai/test_mech_inputs.py`.
 - **The findings being fixed:** C3 (major), C4 (minor) and C2 (open) in
@@ -36,7 +36,7 @@ this plan run at max effort by the operator's standing order.
    earlier UTC date. C4 decides SETTLED again at the brief clock for a stamped front. C2 settles a
    stampless front when the product has a cash session, the front expires on the brief's ET date and
    the ET clock is at or past `cash[1]`. Attack DST transitions, naive against aware clocks, the
-   20:00 to 24:00 ET window where the UTC date has already rolled, early-close days, weekends and
+   20:00 to 24:00 ET window where the UTC date has already rolled, days that close early, weekends and
    holidays, a product with no cash session, and a stale ledger read after its settle. Give each
    finding the input that breaks it.
 2. **Reason precedence.** The override withdraws the ratio only when the poll published no reason.
@@ -57,7 +57,7 @@ this plan run at max effort by the operator's standing order.
 
 - The wording of the fact lines belongs to the operator. Report wording only where it causes a
   correctness defect.
-- The regular 16:00 close on an early-close day and the AM-settled monthly limit are recorded in
+- The regular 16:00 close on a day that closes early and the AM-settled monthly limit are recorded in
   (xxxix), with a row due at the 4.1 close. Challenge either only with evidence that it's wrong.
 
 ## Rules
@@ -84,7 +84,7 @@ this plan run at max effort by the operator's standing order.
   analytic, at the claim.
 - **Write the report incrementally** to `tasks/mech-calendar-p2-fixes-review-2026-09-13.md`: the
   STATUS block first and kept current, then each finding the moment it's confirmed. State the cull as
-  raw, verified and refuted.
+  raw, verified, and refuted.
 - **Verdict:** ACCEPT, ACCEPT WITH FIXES, or REJECT. Rank findings blocker, major, minor, each with
   `file:line` at `77028a54`, the input that breaks it, and the smallest fix. A pass means no blocker
   and no major.
