@@ -30,20 +30,17 @@ from typing import Iterable, Sequence
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from booksmart.config import load_episodes_config  # noqa: E402
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict  # noqa: E402
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig  # noqa: E402
 from booksmart.killzones.scheduler import KillzoneScheduler  # noqa: E402
+from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402
 from booksmart.research.episode_outcomes import Bar, t3_distance  # noqa: E402
 
 PSQL = [
     "docker", "compose", "--env-file", ".env.prod", "-p", "booksmart",
     "exec", "-T", "timescaledb", "psql", "-U", "booksmart", "-d", "booksmart",
 ]
-
-# The live per-product thresholds as measured on 2026-08-31 (D465). A default,
-# not a constant: --threshold overrides it, because a stale figure here would
-# silently change every session-reach number computed after the next config move.
-SHIPPED_THRESHOLDS = {"GC": 0.36, "ES": 0.88, "NQ": 0.32}
 
 EPISODES_SQL = """
 COPY (
@@ -378,9 +375,12 @@ def _report_verdict_races(
 
 
 def _parse_thresholds(raw: str | None) -> dict[str, float]:
+    out = {
+        product: load_episodes_config(load_template(path)).conviction_threshold
+        for product, path in template_path_by_product().items()
+    }
     if not raw:
-        return dict(SHIPPED_THRESHOLDS)
-    out = dict(SHIPPED_THRESHOLDS)
+        return out
     for pair in raw.split(","):
         product, _, value = pair.partition("=")
         out[product.strip().upper()] = float(value)

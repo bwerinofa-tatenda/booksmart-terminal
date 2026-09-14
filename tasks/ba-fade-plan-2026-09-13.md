@@ -1,16 +1,17 @@
 # Break-accept fade in the ledger, and replay thresholds off the templates
 
 **OWNER:** booksmart-terminal-9d (session 3411b5a9)
-**STATUS:** leg R1 committed, leg G1 dispatched.
-**LAST UPDATED:** 2026-09-14T05:23Z
+**STATUS:** legs R1 and G1 committed, leg R2 dispatched.
+**LAST UPDATED:** 2026-09-14T05:30Z
 
 **DONE**
 - `eb219191` (main): the operator's approval of the two trader-facing texts is in `tasks/operator-rulings.md`, the D565 row records the answer and clears both landing gates, and DE-70 holds the forward check and the market-state split.
 - `87e7950a`: this plan, CONTRACT frozen.
-- The commit that records this line (parent `8e3a4f78`): leg R1, red. Both test files match §Leg R1 exactly; re-run by the dispatcher in PowerShell: `3 failed, 20 passed`, the ES assert reads `{'ES': 0.88} != {'ES': 0.4}`, both other failures are `AttributeError` naming `template_path_by_product`, and ruff `--no-cache` is clean on both files.
+- `291d4811`: leg R1, red. Both test files match §Leg R1 exactly; re-run by the dispatcher in PowerShell: `3 failed, 20 passed`, the ES assert reads `{'ES': 0.88} != {'ES': 0.4}`, both other failures are `AttributeError` naming `template_path_by_product`, and ruff `--no-cache` is clean on both files.
+- The commit that records this line (parent `291d4811`): leg G1, green. Re-run by the dispatcher: `23 passed`, ruff `--no-cache` clean on both scripts and both test files, and `_parse_thresholds(None)` returns `{'ES': 0.4, 'GC': 0.36, 'NQ': 0.32}`. No `SHIPPED_THRESHOLDS` or `TEMPLATES` reference is left under `src`, `scripts` or `tests`. §Leg G1 step 3 asks for one blank line and then two between `PSQL` and `EPISODES_SQL`; the implementer left one, which is the spacing the file had before the deleted block, and ruff accepts it.
 
 **NEXT**
-- Leg G1 is running in Cline, dispatched 2026-09-14T05:23Z with the G1 brief, from the commit that records the R1 line above. Its transcript is `cline_g1.log` in the session scratchpad. Scope: `scripts/replay_ledger.py` and `scripts/score_ledger_output.py` only. To see what it left behind: `git -C <worktree> status --porcelain` and the log's tail. Then check `23 passed` plus ruff clean on both scripts and both test files, confirm no other file changed, and commit `fix(scripts): read replay thresholds off the templates` path-scoped.
+- Leg R2 is running in Cline, dispatched 2026-09-14T05:30Z with the R2 brief, from the commit that records the G1 line above. Its transcript is `cline_r2.log` in the session scratchpad. Scope: the seven test files named in §Leg R2 only. To see what it left behind: `git -C <worktree> status --porcelain` and the log's tail. Then check red against the §Leg R2 table (22 failures, each for its named reason, and nothing else fails), confirm the named guards pass, confirm no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped.
 - D484 probe at the R1 dispatch: Bash accepted the command and did nothing (the probe file `probe_r1_q4k9.txt` never appeared, and `git rev-parse HEAD` printed nothing). PowerShell returned `87e7950a79d45dc185368ba965f5a42ea595bb8e`. So this session runs every gate through PowerShell.
 
 **DECIDED**

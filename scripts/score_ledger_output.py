@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT_DIR))
 from booksmart.config import load_episodes_config  # noqa: E402
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict  # noqa: E402
 from booksmart.episodes.ledger import BiasLedger, LedgerConfig  # noqa: E402
-from booksmart.products.templates import load_template  # noqa: E402
+from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402
 from booksmart.research.episode_outcomes import Bar, forward_window, t3_distance  # noqa: E402
 from scripts.replay_ledger import (  # noqa: E402
     Anchor,
@@ -50,8 +50,6 @@ from scripts.score_episode_followthrough import (  # noqa: E402
 )
 from scripts.score_episode_followthrough import emit as print_groups  # noqa: E402
 from scripts.score_episode_outcomes import Episode  # noqa: E402
-
-TEMPLATES = {"GC": "gc-default.yaml", "ES": "es-draft.yaml", "NQ": "nq-draft.yaml"}
 
 Transform = Callable[[EpisodeEvent], EpisodeEvent | None]
 
@@ -93,8 +91,8 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
 
 def shipped_configs() -> dict[str, LedgerConfig]:
     return {
-        product: load_episodes_config(load_template(ROOT_DIR / "config" / "templates" / name))
-        for product, name in TEMPLATES.items()
+        product: load_episodes_config(load_template(path))
+        for product, path in template_path_by_product().items()
     }
 
 
