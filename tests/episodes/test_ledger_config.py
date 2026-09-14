@@ -184,6 +184,14 @@ def test_the_template_can_turn_the_fade_off(tmp_path):
     assert config.conviction_threshold == 0.75
 
 
+def test_a_template_that_omits_the_fade_key_keeps_the_fade_on(tmp_path):
+    path = tmp_path / "fade-unset.yaml"
+    path.write_text("episodes:\n  conviction_threshold: 0.75\n", encoding="utf-8")
+    config = load_episodes_config(load_template(path))
+    assert config.fade_promoted_break_accept is True
+    assert config.conviction_threshold == 0.75
+
+
 def test_defaults_are_the_shipped_priors():
     """The priors are stated constants (locked decision 6), logged, and are the
     thing P5's scorer moves away from. None of them is measured yet."""
