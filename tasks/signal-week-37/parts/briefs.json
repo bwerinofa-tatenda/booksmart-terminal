@@ -1,0 +1,234 @@
+{
+  "entries": [
+    {
+      "id": "holiday-closures-early-closes",
+      "title": "Named US holiday closures and early closes for the contract calendar",
+      "kind": "new",
+      "first_date": "2026-09-10",
+      "commits": [
+        {"sha": "e450aa6c", "date": "2026-09-10", "subject": "feat(calendar): name full closures and separate early closes"},
+        {"sha": "69bf6aec", "date": "2026-09-10", "subject": "fix(calendar): account for the two unshipped holiday names"},
+        {"sha": "7aa48847", "date": "2026-09-11", "subject": "fix(calendar): add christmas eve and july 3 early closes"}
+      ],
+      "d_numbers": ["D554"],
+      "summary": "Every US market holiday now resolves with a name and a semantics (full closure, early close, unknown), and early closes are separate from full closures; Christmas Eve and July 3 early closes are added when they fall Monday through Thursday.",
+      "before": "Holidays were an unnamed set of dates: `_get_us_holidays` in `contract_calendar.py` returned dates only, early closes were not represented, and Christmas Eve and July 3 early closes were absent, so those days traded as full sessions.",
+      "after": "A new `core/market_holidays.py` holds the full 2026 to 2030 NYSE holiday calendar with names and `HolidaySemantics` (full closure, early close, unknown), `get_early_closes` for conditional early closes, and `resolve_holiday` and `validate_coverage` as the read API.",
+      "why": "The mech calendar facts need a holiday answer that separates a full closure from an early close and never reads unknown as zero; the old date set could not carry either. D554 corrected a comment overstating provenance in the same landing, net one line.",
+      "evidence": [
+        "`src/booksmart/core/market_holidays.py:45`",
+        "`src/booksmart/core/market_holidays.py:66`",
+        "`src/booksmart/core/market_holidays.py:79`",
+        "`src/booksmart/core/market_holidays.py:104`",
+        "`tests/core/test_market_holidays.py:17`",
+        "`tests/core/test_market_holidays.py:24`"
+      ],
+      "notes": ["status holiday-closures-early-closes: runs in the product containers"]
+    },
+    {
+      "id": "calendar-facts-mech-inputs",
+      "title": "Calendar facts bound into the mech synthesis inputs",
+      "kind": "new",
+      "first_date": "2026-09-11",
+      "commits": [
+        {"sha": "8f3e1021", "date": "2026-09-11", "subject": "feat(mech): bind calendar facts into synth inputs"},
+        {"sha": "27c43950", "date": "2026-09-11", "subject": "feat(calendar): bind the product and eastern clock facts"},
+        {"sha": "a41416fe", "date": "2026-09-13", "subject": "test(calendar): assert the bound values on the fact lines"}
+      ],
+      "d_numbers": [],
+      "summary": "SynthInputs carries a calendar_facts block: holiday semantics, weekday and session, the cash close and the index options close as separate facts, front expiry context, the largest open interest block, and days to the next monthly option termination.",
+      "before": "No calendar facts reached the synthesis inputs: `SynthInputs` carried `calendar_next` (the nearest calendar event) and nothing else, and no fact for holidays, weekday, session, closes, front expiry or option termination existed anywhere on the brief path.",
+      "after": "`_calendar_facts` builds a `CalendarFacts` dataclass where every None fact carries a reason beside it, so unknown is never read as zero; `product_id` and `as_of_et`, the cycle clock in Eastern time, were added by 27c43950.",
+      "why": "The mech plan fires on calendar state (a GC Friday prior, an expiry cycle, an early close) and the synthesizer had no calendar input at all. `ProductSpec` gained the NYSE cash session and the 16:15 ET index options close; both are read through `getattr` so a bare product stays total.",
+      "evidence": [
+        "`src/booksmart/ai/mech_inputs.py:261`",
+        "`src/booksmart/ai/mech_directive.py:263`",
+        "`src/booksmart/products/base.py:43`",
+        "`src/booksmart/products/gc.py:63`",
+        "`tests/ai/test_mech_inputs.py:108`"
+      ],
+      "notes": ["status calendar-facts-mech-inputs: runs in the product containers"]
+    },
+    {
+      "id": "digest-calendar-fact-lines",
+      "title": "The mech digest renders a CALENDAR FACTS section with three fact lines",
+      "kind": "new",
+      "first_date": "2026-09-11",
+      "commits": [
+        {"sha": "b0fe5b41", "date": "2026-09-11", "subject": "feat(calendar): render the three digest fact lines"},
+        {"sha": "b2f90122", "date": "2026-09-11", "subject": "test(calendar): pin the three digest fact lines"}
+      ],
+      "d_numbers": [],
+      "summary": "The mech digest gains a CALENDAR FACTS section: EXPIRY always renders, BLOCK only for a largest block on the calendar rule, GC FRIDAY only on an ordinary GC Friday in the New York session before 14:00 ET.",
+      "before": "The digest was five fixed sections with no calendar content; a digest built without facts is unchanged by this, and the golden digest tests still pass either way. No EXPIRY, BLOCK or GC FRIDAY line existed.",
+      "after": "Every unknown fact renders as unknown with its reason, never as a number; the GC FRIDAY wording is provisional and marked so in the source, pending operator ratification before any deploy.",
+      "why": "The digest is the human-facing surface of the mech brief, and the calendar facts from 8f3e1021 otherwise stop at the inputs. The Friday gate needs product and clock facts because weekday and session alone cannot mute it at 14:30 ET when New York runs to 21:00 UTC.",
+      "evidence": [
+        "`src/booksmart/ai/mech_directive.py:1181`",
+        "`src/booksmart/ai/mech_directive.py:1138`",
+        "`src/booksmart/ai/mech_directive.py:1031`",
+        "`tests/ai/test_mech_directive.py:1515`"
+      ],
+      "notes": ["status digest-calendar-fact-lines: runs in the product containers"]
+    },
+    {
+      "id": "midnight-settle-stale-front",
+      "title": "Midnight settles and stale front contexts withheld from the calendar facts",
+      "kind": "fixed",
+      "first_date": "2026-09-13",
+      "commits": [
+        {"sha": "8344f525", "date": "2026-09-13", "subject": "fix(calendar): withhold a midnight settle and a stale front"}
+      ],
+      "d_numbers": [],
+      "summary": "A CBOE expiry stamped midnight UTC is no longer taken as the settle instant, and a front context polled on an earlier UTC date is withheld under `front_context_stale` instead of counted forward into a negative DTE.",
+      "before": "The ledger took any later datetime as the settle, so a midnight CBOE stamp won; and a front context held from a Thursday or Friday poll counted into the next session as a negative DTE. NQ polls RTH only and ES pauses over the weekend, so both hit it.",
+      "after": "`_Totals.add` skips midnight stamps when taking the settle (GC is unaffected, its quotes carry 17:30 UTC), and `_calendar_facts` nulls every front fact with reason `front_context_stale` when the poll date is not the brief date.",
+      "why": "Both defects put a wrong number where unknown was meant to read: a midnight settle and a negative DTE. Green on the two tests of e6a64252; the four claimed files pass, 265 tests, ruff clean, per the commit message.",
+      "evidence": [
+        "`src/booksmart/options/expiration_ledger.py:62`",
+        "`src/booksmart/ai/mech_inputs.py:175`",
+        "`src/booksmart/ai/mech_inputs.py:261`"
+      ],
+      "notes": ["status midnight-settle-stale-front: runs in the product containers"]
+    },
+    {
+      "id": "mech-parse-defects-deferred",
+      "title": "Three parse_brief_directive defects recorded and deferred (D539)",
+      "kind": "decision",
+      "first_date": "2026-09-09",
+      "commits": [],
+      "d_numbers": ["D539"],
+      "summary": "Three defects in `parse_brief_directive` are recorded and deferred rather than fixed: `primary_p` accepts `nan` and `inf`, `regime` is unvalidated, and a PARTIAL injected block sets `malformed=True`, which suppresses directional signals.",
+      "before": null,
+      "after": null,
+      "why": "Folding the fix into the mech-calendar plan was rejected as the wrong blast radius: the plan's subject is the mech signal path and `mech_directive.py`, not the `llm` brief mode's parser in `bias_tracker.py`. The plan's checks 0 and 11 stop new prose reaching the parser, but `llm` mode runs today, so all three defects are live.",
+      "evidence": [
+        "`src/booksmart/signals/bias_tracker.py:291`",
+        "`src/booksmart/signals/bias_tracker.py:359`"
+      ],
+      "notes": ["status mech-parse-defects-deferred: not_deployed; the defects run in the parser used by the llm brief mode, the fix is deferred under D539"]
+    },
+    {
+      "id": "narrative-validator",
+      "title": "The narrative validator checks model prose against the directive",
+      "kind": "new",
+      "first_date": "2026-09-13",
+      "commits": [
+        {"sha": "142d3c50", "date": "2026-09-13", "subject": "refactor(brief): extract the directive producer derivation"},
+        {"sha": "6430b971", "date": "2026-09-13", "subject": "feat(narrative): validate model prose against the directive"}
+      ],
+      "d_numbers": [],
+      "summary": "New `ai/narrative_validator.py`: five checks in order, first failure wins (directive delimiter, any numeral, unknown [[placeholder]], regime mismatch, lean contradicting the bias); the verdict never edits the prose, the caller substitutes after acceptance.",
+      "before": "No validation existed: a brief LLM answering in mech mode was not a path at all, and nothing mechanically checked model prose against the directive before values were substituted into it.",
+      "after": "`validate(result, directive, bound)` returns a `Verdict` naming the first failing check; numerals count by `str.isnumeric`, so every script counts. 142d3c50 is the prefactor: the provenance rule moves to module-level `directive_producer()` so the step's test asserts through a public seam.",
+      "why": "Mech-calendar step 10: values and state claims are checked mechanically, contradiction only where a lean is declared, and interpretation is not enforceable at all. PLACEHOLDER is public so the caller substitutes with the same pattern.",
+      "evidence": [
+        "`src/booksmart/ai/narrative_validator.py:30`",
+        "`src/booksmart/ai/orchestrator.py:327`"
+      ],
+      "notes": ["status narrative-validator: behind flag AI_NARRATIVE_ENABLED, default false"]
+    },
+    {
+      "id": "narrated-brief-flag",
+      "title": "The brief LLM narrates the mech directive behind AI_NARRATIVE_ENABLED",
+      "kind": "new",
+      "first_date": "2026-09-13",
+      "commits": [
+        {"sha": "465f70f0", "date": "2026-09-13", "subject": "feat(brief): narrate the mech directive behind a flag"},
+        {"sha": "3da49b45", "date": "2026-09-13", "subject": "refactor(brief): reuse the mech parse for the narrated brief"}
+      ],
+      "d_numbers": [],
+      "summary": "When the flag is on, the mech override routes through the brief fallback chain: the LLM returns regime, lean and prose, the validator accepts or rejects, and accepted prose replaces the digest only, the directive block emitted verbatim after it.",
+      "before": "Mech mode returned the digest directly and never called a model; the flag did not exist, `BriefGenerationResult` carried no directive, and provenance was read off the `provider` string, which the narrated result can no longer stamp as mech.",
+      "after": "Any provider failure, rejection, parse failure or timeout returns the mech result unchanged; the await carries its own `_NARRATIVE_TIMEOUT_SECONDS` because nothing upstream sets a slot deadline on this path. New module `ai/narrative.py` holds the prompt, parse, bound table and substitution.",
+      "why": "Mech-calendar step 11: the flag is a flag on mech mode, never a fifth brief_mode. 3da49b45 reuses the mech parse because the delivered block is the mech block verbatim and check 0 keeps the prose free of a second one.",
+      "evidence": [
+        "`src/booksmart/ai/orchestrator.py:2377`",
+        "`src/booksmart/ai/orchestrator.py:90`",
+        "`src/booksmart/config.py:332`",
+        "`src/booksmart/main.py:3434`",
+        "`src/booksmart/ai/narrative.py:1`"
+      ],
+      "notes": ["status narrated-brief-flag: behind flag AI_NARRATIVE_ENABLED, default false"]
+    },
+    {
+      "id": "mech-golden-fixture",
+      "title": "The mech golden capture script runs from a clean tree again (D550)",
+      "kind": "fixed",
+      "first_date": "2026-09-09",
+      "commits": [
+        {"sha": "09d116b0", "date": "2026-09-09", "subject": "tests(ai): capture df7beb31 mech directive golden over grid"},
+        {"sha": "8cf3ef80", "date": "2026-09-09", "subject": "tests(ai): let the golden capture script run from scratch"}
+      ],
+      "d_numbers": ["D550"],
+      "summary": "The golden capture script execs the test module, which read the fixture at import, so from a clean tree the script died with FileNotFoundError on the file it exists to create; the fixture now loads only when it exists.",
+      "before": "`open(_GOLDEN_PATH)` ran at import, so a missing fixture killed the capture script and also collected zero parametrized cases, silently, since an empty parametrize list is a pass.",
+      "after": "A missing fixture collects as one failing placeholder case naming the path, never as zero tests; regenerating with the fixture removed reproduces 23 cases identical to the committed ones, measuring the determinism P64 asserts.",
+      "why": "09d116b0 landed the golden and its capture together and the import-time read shipped in the same commit, so the recorded capture command failed from scratch. D550 owns the fix.",
+      "evidence": [
+        "`tests/ai/test_mech_directive.py:1495`",
+        "`scripts/capture_mech_directive_golden.py:1`",
+        "`tests/fixtures/mech_directive_golden_df7beb31.json:1`"
+      ],
+      "notes": ["host_tool"]
+    },
+    {
+      "id": "cme-holidays-left-wrong",
+      "title": "CME_HOLIDAYS_2026 measured wrong on both dates and deliberately left",
+      "kind": "decision",
+      "first_date": "2026-09-11",
+      "commits": [],
+      "d_numbers": ["D562"],
+      "summary": "The mech calendar facts read the NYSE cash calendar, so 2026-06-19 (Juneteenth) and 2026-07-03 (Independence Day observed) both bind as full_closure; CME_HOLIDAYS_2026 stays the Globex session table and is not corrected, although the tape shows it wrong on both dates.",
+      "before": null,
+      "after": null,
+      "why": "Two calendars answer two different questions. The table is wrong on both dates in opposite directions (06-19: is_open true at 14:00 ET while the tape is halted; 07-03: is_open false at 10:00 ET while the tape trades), but the fix is not a table row: MarketHoursSpec.is_open closes whole ET dates and has no per-date 13:00 halt representation, so adding or deleting a date swaps one wrong answer for the other.",
+      "evidence": [
+        "`src/booksmart/products/gc.py:61`",
+        "`src/booksmart/products/base.py:52`",
+        "`src/booksmart/products/cme_holidays.py:1`"
+      ],
+      "notes": ["status cme-holidays-left-wrong: not_deployed; a recorded decision, no code change ships"]
+    }
+  ],
+  "decisions": [
+    {
+      "d": "D539",
+      "date": "2026-09-09",
+      "gist": "Three parse_brief_directive defects deferred; wrong blast radius to fold into the mech-calendar plan",
+      "entry_ids": ["mech-parse-defects-deferred"]
+    },
+    {
+      "d": "D550",
+      "date": "2026-09-09",
+      "gist": "Golden fixture bootstrap circularity fixed: tolerant load, loud missing-fixture case",
+      "entry_ids": ["mech-golden-fixture"]
+    },
+    {
+      "d": "D554",
+      "date": "2026-09-10",
+      "gist": "Holiday naming landing carried a provenance comment defect, corrected in place at net +1 line",
+      "entry_ids": ["holiday-closures-early-closes"]
+    },
+    {
+      "d": "D562",
+      "date": "2026-09-11",
+      "gist": "CME_HOLIDAYS_2026 left as the Globex table; the mech facts read the NYSE cash calendar instead",
+      "entry_ids": ["cme-holidays-left-wrong"]
+    }
+  ],
+  "out_of_scope": [
+    {
+      "topic": "Options expiry ledger docstrings rewritten as prose summaries (D551)",
+      "reason": "Another area's surface: the docstrings document the options ledger, not the briefs path; listed here so the D number is accounted for.",
+      "d_numbers": ["D551"]
+    }
+  ],
+  "notes": [
+    "The provisional commit list of §8 was validated by the §7 sweep over briefs paths; five additional commits were found and triaged: a41416fe and b2f90122 (test-only, added to entries), 09d116b0 and 8cf3ef80 (D550 pair, added), ceb27e8f (D551 docstrings, another area, in out_of_scope).",
+    "Options expiration ledger and signals commits the sweep surfaced carry no briefs-side change and belong to other areas; they are not entered here.",
+    "The §8 left-out list (heatmap and chart work and its D numbers) is written by Step C, not by this leg, so it is not reproduced here.",
+    "This file is not committed: §7a directs this leg to write this file only; Step C commits.",
+    "Worktree HEAD is 377b0d18; commits landing on main after it are Step C's to add, so none are sought here."
+  ]
+}
