@@ -9,11 +9,11 @@ instruments.
 ## STATUS
 
 **STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch, and check 3
-holds on `9b6c590a`. The step 5 phase review's first leg died on the session limit; a second,
-narrowed leg is running. This is a FINISH item under the usage close-out
-(`tasks/usage-close-2026-09-14.md`): land on main by about 11:45Z.
-**LAST UPDATED:** 2026-09-14 10:13:54Z, pasted from `Get-Date`. The dead first leg and the second
-dispatch logged. Earlier: 06:45:31Z, check 3 re-run and the first leg's checkpoint.
+holds on `9b6c590a`. The step 5 phase review returned **SHIP** with four minor findings, which go to
+the implementer in one batched brief before the landing. This is a FINISH item under the usage
+close-out (`tasks/usage-close-2026-09-14.md`): land on main by about 11:45Z.
+**LAST UPDATED:** 2026-09-14 10:24:22Z, pasted from `Get-Date`. The phase review's report saved.
+Earlier: 10:13:54Z, the dead first leg and the second dispatch; 06:45:31Z, check 3 re-run.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -41,29 +41,27 @@ dispatch logged. Earlier: 06:45:31Z, check 3 re-run and the first leg's checkpoi
 - Check 3 re-run on `9b6c590a` (task `b55rck1a2`, 06:38:06Z to 06:42:28Z): pytest exit 0 with
   `8142 passed, 1 skipped, 26 deselected, 242 warnings in 253.10s`; `ruff check --no-cache src
   scripts tests` exit 0, All checks passed.
-**NEXT:** wait for the second phase-review leg, commit its report with this block, fix any
-blocker on the branch in one batched brief, then land on main.
-- **Leg 1 is DEAD.** `opus-phase-reviewer`, agent `a1da4cf52fafa1a14`, dispatched 06:38:28Z, died
-  on the session limit that reset at 10:00Z (HTTP 429). Its report was last written 06:49:02Z and
-  is committed as it left it in `63084198`: areas 1, 2, 3, 5, 6 and 7 analysed and clean, and
-  three unverified minor candidates, C1 to C3.
-- **Leg 2 is RUNNING.** `opus-phase-reviewer`, agent `a8d806ad24fb3648a`, dispatched 10:07:30Z
-  (the creation time of its task output file), due about 11:30Z. **Reading:** `b06c1204..9b6c590a`
-  on the branch, against this plan as committed at `63084198`. **Scope, narrowed so it fits the
-  close-out:** verify or refute C1 to C3, run the four file-scoped test files, apply up to three new
-  mutants at the seam, and write a verdict. It trusts leg 1's clean areas rather than redoing them.
-  Read-only. **Report:** `docs/signal-review-script-fixes-phase-review.md`, which it extends in
-  place. **Progress at 10:08:12Z:** its toolset probe is in the report (Bash dead again, PowerShell
-  working). **Liveness:** `Select-String -Path docs\signal-review-script-fixes-phase-review.md
-  -Pattern 'Verdict:'`.
-- **If this session dies before it returns:** dispatch a fresh leg with the same narrowed scope,
-  the report as it stands as leads; don't resume the agent id.
-- **When it returns:** `.gitignore:225` (`!docs/*-review.md`) already un-ignores the report. Commit
-  it with this block. If fixes are needed, one batched brief to GLM in the worktree (Muse through
-  opencode if GLM is refused), commands under 30 s. Then land: check `.git` for an in-progress
-  operation, apply red, green and copy as three path-scoped commits on main, push, run one full
-  suite in the slot `tasks/usage-close-2026-09-14.md` gives, and ping 9d, whose landing imports
-  `episode_outcomes.py`. Tell 9d by 11:40Z if the landing will miss 12:00Z.
+- Step 5, phase review. Leg 1 (`opus-phase-reviewer`, agent `a1da4cf52fafa1a14`, dispatched
+  06:38:28Z) died on the session limit (HTTP 429) and its checkpoint is in `63084198`. Leg 2 (agent
+  `a8d806ad24fb3648a`, dispatched 10:07:30Z, narrowed to C1 to C3 plus three mutants) returned at
+  about 10:20Z: **SHIP**. It found no blocker and no major. Its report,
+  `docs/signal-review-script-fixes-phase-review.md` (last written 10:20:20Z), is committed with this
+  block. Four minors, all verified against `9b6c590a`: F1, the caveat's "never counts against it"
+  is false for a window with no open minute; F2, §5.4 states an unmeasured inference as a result;
+  F3, reversal `main`'s `run_date` is unpinned (mutant MA survived) and §5.1's reason for that is
+  false; F4, DECIDED 5's lookup order is unpinned (mutant MB survived). C3 refuted; mutant MC killed.
+  The four file-scoped test files pass at `9b6c590a` (9, 2, 25 and 7).
+**NEXT:** one batched fix brief to GLM in the worktree (Muse through opencode if GLM is refused),
+every command under 30 s. It carries F3's arm in `tests/scripts/test_score_week_reversal.py`,
+F4's arm in `tests/test_score_week_signals.py` and F1's replacement strings in the three
+`scripts/score_week_*.py`, as the report's findings give them, in two commits on the branch: tests,
+then copy. Log the dispatch here the turn it happens. Then verify in this session: both test files
+pass; mutants MA and MB (`<scratchpad>/leg2/mutants_leg2.py`) each fail the new arm, then restore
+byte-exact; `ruff check --no-cache` on the changed files. F2 and F3's plan text are mine, on main,
+below the CONTRACT block with the wrong sentences kept visible. Then land: check `.git` for an
+in-progress operation, apply every branch commit as path-scoped commits on main, push, run one full
+suite in the slot `tasks/usage-close-2026-09-14.md` gives, and ping 9d, whose landing imports
+`episode_outcomes.py`. Tell 9d by 11:40Z if the landing will miss 12:00Z.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
 - Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
