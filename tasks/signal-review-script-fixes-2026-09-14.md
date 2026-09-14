@@ -8,14 +8,33 @@ instruments.
 
 ## STATUS
 
-**STATUS:** PLANNED 2026-09-14, NOT STARTED. Nothing under `src/`, `scripts/` or `tests/` has
-changed.
-**LAST UPDATED:** 2026-09-14 06:06:15Z. The plan is committed with D567 and D568.
+**STATUS:** IN PROGRESS. Step 1 (red) is committed on the branch; step 2's implementation leg is
+running.
+**LAST UPDATED:** 2026-09-14 06:22Z. Leg dispatched.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
-  in the commit that carries this plan.
-**NEXT:** create the worktree from the plan commit and write the red tests (§3 step 1):
-`git worktree add ..\booksmart-script-fixes -b script-fixes-2026-09-14 <plan commit>`.
+  in the commit that carries this plan (`b06c1204`).
+- Worktree `..\booksmart-script-fixes`, branch `script-fixes-2026-09-14`, created at `b06c1204`.
+- Step 1, red: `9ee45f6b` on the branch (`test(scoring): pin schedule-aware completeness and dated
+  titles`). The four files ran 16 failed, 27 passed, each failure for its §3 reason: 8 `TypeError`
+  on `hours`, 3 `TypeError` on `run_date`, and 5 windows reading incomplete. The signals-test arms
+  are module-level functions rather than the class §3 names; nothing else differs.
+**NEXT:** wait for the step 2 leg, then step 3's gates on the branch.
+- **Leg running.** Muse Spark 1.3 through opencode, because Cline refused GLM at 06:16:40Z with
+  `Daily free model limit reached ... Try again in 3h 9m` (ruling of 2026-09-14, `f00ed9e3`).
+  Command: `opencode run "<message>" --dir <worktree> -m opencode/muse-spark-1.3-contributor-free
+  --variant xhigh --agent build --auto -f <scratchpad>/leg-brief-script-fixes.md`, background task
+  `blwg8h98p`, launched 06:22Z.
+- **Brief:** §4 rewritten at the fuller level that route needs. It gives the exact find and replace
+  text for every edit, the per-command baseline and expected counts, and a stop-on-mismatch rule. It lives at
+  `<scratchpad>/leg-brief-script-fixes.md`, where `<scratchpad>` is this session's
+  `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`.
+  If it is lost, §4 regenerates it.
+- **Reading:** the leg works on `9ee45f6b`. **Scope:** the five files in §4, one commit
+  `fix(scoring): read product hours and date the weekly pages`.
+- **Liveness:** `git -C ..\booksmart-script-fixes log --oneline -2` shows a commit above `9ee45f6b`
+  when it finished; `git -C ..\booksmart-script-fixes status --short` shows edits while it works.
+  The harness capture is `<scratchpad>\..\tasks\blwg8h98p.output`.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:** nothing.
 
@@ -235,9 +254,13 @@ Remove the worktree.
 For `cline -c C:\Users\Tatenda Bwerinofa\Projects\booksmart-script-fixes --thinking xhigh
 --auto-approve true "<prompt>"`. The prompt tells the leg to implement this section exactly, and no
 command it runs may take longer than 30 seconds. If Cline refuses GLM on its daily free limit, the
-leg goes to `-m meta/muse-spark-1.3` under the same flags (AGENTS.md, ruling of 2026-09-14), after
-probing the Cline credit balance. This brief already gives the exact text of every change, which is
-the level that route asks for. If neither route runs, the leg waits for the limit to reset.
+leg goes to Muse Spark 1.3 through opencode (AGENTS.md, rulings of 2026-09-14; the Cline Muse route
+this paragraph first named was moved to opencode by `f00ed9e3`). If neither route runs, the leg
+waits for the limit to reset.
+
+Line numbers below are against `b06c1204`. The red commit moved the reversal test's `render` call
+from `:282` to `:325`. The dispatched brief (STATUS NEXT) carries the exact find text for every
+edit, so it is anchored on text rather than on these numbers.
 
 **Rules.** Work only in the worktree. Change only the files named here. Keep each import block in
 the order ruff's isort wants; `python -m ruff check --fix` on the named files is allowed. Don't
