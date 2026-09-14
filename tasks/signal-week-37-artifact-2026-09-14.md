@@ -22,8 +22,15 @@ Parked at 15:06Z (`c42e1466`) before the approval.
   tasks/signal-week-37/slot_rows.py check tasks/signal-week-37/sample-data.json` printed `slot_rows:
   30 rows match the study and the ledger 8.56 controls`; `python -m ruff check --no-cache
   tasks/signal-week-37/slot_rows.py` printed `All checks passed!`.
-**NEXT:** Create both worktrees and dispatch Step B (§5 B) and the three §7a legs; log each dispatch
-here. Then wait for c5's deploy to finish, then Step A0, then Step C (recompute statuses from A0).
+**NEXT:** Four GLM legs RUNNING, dispatched 15:18Z, all reading commit `377b0d18`:
+- Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
+  `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
+  ..\bst-signal-week-37\tasks\signal-week-37`. Log: scratchpad `leg-b.log`.
+- Step A signals, briefs, episodes in `..\bst-week37-research` (detached), scope §7a. Left behind:
+  `ls ..\bst-week37-research\tasks\signal-week-37\parts`. Logs: scratchpad `leg-<area>.log`
+  (session scratchpad, so lost with this session; the files in the worktrees are what count).
+When they finish: run §6.5 on the B worktree. Then wait for c5's deploy, then Step A0, then Step C
+(recompute statuses from A0, add commits after `377b0d18`). Remove both worktrees at the end.
 If Cline refuses on the daily limit, the leg goes to Muse through opencode (row 16).
 **DECIDED:** §2. D1 to D9 and D13 are calls I took; D10 is the operator's; D11 is my recommendation
 the operator took; D12 is the operator's ruling of about 15:15Z.
