@@ -967,7 +967,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
                 cmd = self._chain_subscribe_command(root, expiry, exchange)
                 await self._nc.publish("rithmic.command", json.dumps(cmd).encode())
 
-            await self._sync_symbol_subscriptions(set(option_symbols))
+            if not self._trade_only:
+                await self._sync_symbol_subscriptions(set(option_symbols))
 
             for symbol in option_symbols:
                 if symbol in self._subscribed_symbols:
