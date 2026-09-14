@@ -6772,3 +6772,27 @@ sooner. Second, the Claude Code classifier refused c5's message describing the `
 
 **Destination:** NEXT (l) in `tasks/mech-calendar-plan-2026-09-08.md`; DE-74 and DE-75 in
 `docs/work-inventory.md`.
+
+## 2026-09-14, the Week 37 Signal Desk finishes in this session and the html goes to docs/
+
+Operator, verbatim, to this session at about 17:30Z, lifting the 16:11Z park:
+
+```text
+finish off whats needed to get this done then execute, you can save the html to docs/
+```
+
+And, on the tooling, after being told the two failed legs were about to go to Muse through opencode
+under D14:
+
+```text
+since we are in zcode, we dont actually need to call opencode, you can just run everything here - this is for future operations in this task not operations already completedthat also applies to cline
+```
+
+What is ruled: the Week 37 Signal Desk artifact is finished now, and the built html is saved to
+`docs/` rather than published to a URL. The remaining work, the episodes research leg and the
+unfinished half of the page tools, runs directly in the ZCode session instead of through Cline or
+opencode. That applies to future operations in this task only; what the failed GLM legs already
+wrote stands. D13's GLM routing and D14's Muse fallback are spent for this task.
+
+**Destination:** STATUS, DECIDED D15 and the `**AMENDED:** D571` line in the CONTRACT of
+`tasks/signal-week-37-artifact-2026-09-14.md`; D571 in `docs/work-inventory.md`.

@@ -12,14 +12,15 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** PARKED at 16:11Z. booksmart-terminal-13 relayed an operator instruction of about 16:10Z:
-weekly usage is at 99%, mission-critical work only, wrap or pause the rest. This page is not
-mission critical. A0 is done (below). The GLM legs cost no Claude usage and write only inside their
-worktrees, so they were left to finish rather than killed. `parts/signals.json` (14 entries, 13
-decisions, 15 notes) finished at 16:06Z and is copied to `main` with this commit. At 16:10Z the
-briefs leg had written `briefs.json` (17,549 bytes, maybe partial), the episodes leg nothing yet,
-and Step B `build.py` and a partial `template.html`. Step C has not started.
-**LAST UPDATED:** 2026-09-14 16:11Z.
+**STATUS:** RESUMED at 17:50Z on the operator's order to finish and to save the html to `docs/`
+(recorded in `tasks/operator-rulings.md`, entry of 2026-09-14). The two failed legs are not
+re-dispatched: the operator ruled the remaining work runs in this session instead of through Cline
+or opencode (DECIDED D15). What the legs left stands: `parts/signals.json` (14 entries, 13
+decisions, 15 notes) and `parts/briefs.json` (9 entries, 4 decisions, 5 notes) are on `main`; the
+Step B worktree holds `build.py` (1,263 bytes) and a partial `template.html` (20,895 bytes) still
+to copy to `main` and finish; the episodes leg left nothing. The one live `cline.exe` was checked
+and is the two-day-old hub server, not a leg.
+**LAST UPDATED:** 2026-09-14 17:50Z.
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -38,21 +39,15 @@ and Step B `build.py` and a partial `template.html`. Step C has not started.
   and migration 0047). No deploy between 09-07 and 09-12 (`tasks/d548-floor-rejection-2026-09-10.md:290`).
 - `parts/briefs.json` saved to `main` after its leg exited 0: 9 entries, 4 decisions, 5 notes,
   parsed as JSON (`4513a784`). Statuses are still §7a placeholders.
-**NEXT (resume):** 1. `Get-Process cline` and the files in both worktrees show whether each leg
-finished. A leg that is gone without its file goes to Muse under D14 and resumes from what is on
-disk. Leg B2 is already gone: it exited 1 at about 16:20Z on `Response stream ended without a
-finish reason`, while planning the brief's `5-template-js-rest.md` part. On disk in
-`..\bst-signal-week-37\tasks\signal-week-37\`: `build.py` (1,263 bytes) and `template.html` (20,895
-bytes, last written 16:04:35Z, so it holds at most parts 3 and 4). Not re-dispatched because of the
-park; on resume it goes to Muse under D14, starting from part 5 after checking parts 3 and 4 against
-`template.html`. The episodes leg is gone too: it exited 1 at about 16:25Z on the same `Response
-stream ended without a finish reason`, while it was drafting D565's evidence list, and it wrote no
-`episodes.json`. So nothing of it is on disk to resume from, and on resume it goes to Muse under D14
-from the start of the §7 task for AREA=episodes. 2. Once Muse writes `episodes.json` in
-`..\bst-week37-research`, copy it to `main`, and check
-Step B with §6.5 in `..\bst-signal-week-37`. 3. Step C, with statuses set against deployed commit
-`434905ec` and the flag off. If another deploy has happened by then, redo A0 first. The dispatch
-record below still holds.
+**NEXT (resume, all in this session per D15):** 1. Episodes: write `parts/episodes.json` here from
+the §7 task for AREA=episodes (§8's paragraph: D565, D566, e9e0d761, e3a161b8, c9ec70be, eb219191,
+a2d014e6; D567 belongs as a `host_tool` fix if it has landed on `main`, otherwise in notes), with
+statuses set finally against deployed commit `434905ec` and the narrative flag off. 2. Copy
+`build.py` and `template.html` from `..\bst-signal-week-37` to `main`, verify the template against
+§6.2 parts 3 and 4, continue from part 5, write `check.py` (§6.3) and `mutants.py` (§6.4), run §6.5
+from `main`. 3. Step C as §5 says: recompute signals and briefs statuses, `out_of_scope` from §8,
+merge `data.json`, run the four checks, publish the built page to `docs/` (CONTRACT amended, D570),
+look once at desktop and about 400px, commit. 4. Remove both worktrees and the branch.
 Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
@@ -68,11 +63,11 @@ Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step A signals, briefs, episodes in `..\bst-week37-research` (detached), scope §7a. Left behind:
   `ls ..\bst-week37-research\tasks\signal-week-37\parts`. Logs: scratchpad `leg-<area>.log`
   (session scratchpad, so lost with this session; the files in the worktrees are what count).
-When they finish: run §6.5 on the B worktree. Then wait for c5's deploy, then Step A0, then Step C
-(recompute statuses from A0, add commits after `377b0d18`). Remove both worktrees at the end.
-If Cline refuses on the daily limit, the leg goes to Muse through opencode (row 16).
+The dispatch record below is historical, from the parked state. The Muse fallback of D14 is not
+needed while the work runs in-session (D15).
 **DECIDED:** §2. D1 to D9 and D13 are calls I took; D10 is the operator's; D11 is my recommendation
-the operator took; D12 is the operator's ruling of about 15:15Z.
+the operator took; D12 and D14 are the operator's rulings of about 15:15Z and 15:47Z; D15 is the
+operator's instruction of about 17:30Z.
 **OPEN:**
 - Journal stops of "about 12 points" cannot be re-derived: `booksmart_data.journal_positions` has no
   stop column. The page says "about 12" and cites the review (row 9).
@@ -82,6 +77,11 @@ the operator took; D12 is the operator's ruling of about 15:15Z.
 ## CONTRACT
 
 **FROZEN:** 2026-09-14
+
+**AMENDED:** D571 operator instruction 2026-09-14 at about 17:30Z: the built page is saved to
+`docs/week-37-signal-desk.html` rather than published to a URL, which carves the one `docs/`
+exception into the anti-goal below, and the remaining work runs in-session rather than through
+Cline or opencode (DECIDED D15).
 
 **Deliverables**
 
@@ -99,8 +99,8 @@ the operator took; D12 is the operator's ruling of about 15:15Z.
    them and never shows a contract count.
 5. `tasks/signal-week-37/data.json` holds every word and number on the page.
 6. `tasks/signal-week-37/template.html`, `build.py`, `check.py` and `mutants.py`, written to §6.
-7. `tasks/signal-week-37/index.html` built from `data.json`, committed, and published; its URL is
-   recorded in STATUS.
+7. `tasks/signal-week-37/index.html` built from `data.json`, committed, and saved to
+   `docs/week-37-signal-desk.html`; the path is recorded in STATUS.
 8. The ruling entry in `tasks/operator-rulings.md`.
 
 **Checks that decide done**
@@ -115,7 +115,8 @@ the operator took; D12 is the operator's ruling of about 15:15Z.
 
 **Anti-goals**
 
-- No change under `src/`, `scripts/`, `tests/`, `config/`, `skills/`, `frontend/` or `docs/`.
+- No change under `src/`, `scripts/`, `tests/`, `config/`, `skills/` or `frontend/`. Under `docs/`,
+  the only change is the published page itself, `docs/week-37-signal-desk.html` (D571).
 - No contract count and no value per point in the calculator.
 - No slot figure re-measured, rounded differently or re-ranked.
 - No `fetch`, no runtime capability, no browser storage, no external script. The data is inline.
@@ -217,6 +218,11 @@ kind, used for the pill, the dot and the After cell. Light and dark themes.
     the split one under `brief/`, and the files to keep are whichever of `build.py`,
     `template.html`, `check.py` and `mutants.py` exist. For a research leg it is `parts/<area>.json`
     if it exists, plus its log's last notes.
+15. **D15. The remaining work runs in this session, not through Cline or opencode.** Operator
+    instruction 2026-09-14 at about 17:30Z, scoped to future operations in this task; what the legs
+    already wrote stands. D13's GLM routing and D14's Muse fallback are spent for this task. The
+    session is also told to save the built html to `docs/`, which amends the CONTRACT anti-goal on
+    `docs/` for the published page only (see the `**AMENDED:**` line there).
 
 ## 3. `data.json` schema
 
