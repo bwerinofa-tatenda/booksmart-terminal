@@ -25,6 +25,9 @@ report. A fresh leg is dispatched with that checkpoint as leads to re-verify, no
   returns nothing, so every line anchor in §Premises and §2 still holds.
 - Drift check at 2026-09-14 00:06Z: `git log 920f5267..HEAD` over the same paths plus
   `run_hidden.vbs` and this file returns nothing.
+- Third dispatch logged in `3aeabc67`, whose commit message is WRONG: it reads `docs(inventory):
+  record the reboot that left production down`, a stale message file reused by mistake. The commit
+  changes only this file's STATUS. It is pushed, so it stays rather than being force-rewritten.
 - Drift check at 2026-09-14 06:48Z: `git log 28b7f72d..HEAD` over the same paths plus
   `scripts/docker_autoheal.Tests.ps1`, `scripts/autoheal_alert.ps1`,
   `scripts/autoheal_alert.Tests.ps1` and `scripts/pg_backup.ps1` returns nothing.
