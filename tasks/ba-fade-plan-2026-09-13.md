@@ -1,8 +1,8 @@
 # Break-accept fade in the ledger, and replay thresholds off the templates
 
 **OWNER:** booksmart-terminal-9d (session 3411b5a9)
-**STATUS:** legs R1 and G1 committed; leg R2 ruled to Muse Spark 1.3 via Cline, blocked on Cline credits.
-**LAST UPDATED:** 2026-09-14T06:01Z
+**STATUS:** legs R1 and G1 committed; leg R2 dispatched to Muse Spark 1.3 on opencode at xhigh.
+**LAST UPDATED:** 2026-09-14T06:17Z
 
 **DONE**
 - `eb219191` (main): the operator's approval of the two trader-facing texts is in `tasks/operator-rulings.md`, the D565 row records the answer and clears both landing gates, and DE-70 holds the forward check and the market-state split.
@@ -12,7 +12,9 @@
 
 **NEXT**
 - The first R2 run, dispatched 2026-09-14T05:30Z, died at about 05:45Z before editing anything (porcelain empty): cline exit 1, `error: Response stream ended without a finish reason`, after a `hook dispatch failed` line. Its transcript is `cline_r2.log`. Peer c5's GLM leg had died at 05:43Z on `Daily free model limit reached ... Try again in 3h 42m`, so if the retry fails on that message, the leg waits for the reset or the operator picks another implementer.
-- **BLOCKED, operator decision.** The retry, dispatched 2026-09-14T05:46Z from `0d6354d9`, died at once before editing anything (porcelain empty): `Daily free model limit reached ... Try again in 3h 39m`, so GLM 5.3 Flash is out until about 09:26Z, and the limit is per account (c5 hit it too). Transcript `cline_r2b.log`. Operator ruling, 2026-09-14 (see DECIDED): R2 and G2 go to Muse Spark 1.3 at `--thinking xhigh` through Cline. That cannot run yet: at 05:58Z both `meta/muse-spark-1.3` and `meta/muse-spark-1.3-contributor` refused with `Insufficient balance. Your Cline Credits balance is $-0.21` (control `meta/no-such-model-9` returns `model not found`), and Cline has no free Muse 1.3 id. **Waiting on the operator** to top up Cline credits or pick another route. Once it can run, re-dispatch R2 with the same brief and `-m meta/muse-spark-1.3` (or the id the operator names), then check red against the §Leg R2 table (22 failures, each for its named reason, and nothing else fails), confirm the named guards pass and no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped. Scope: the seven test files named in §Leg R2 only.
+- **R2 RUNNING.** Dispatched about 2026-09-14T06:18Z to `opencode/muse-spark-1.3-contributor-free --variant xhigh`, from the commit that adds this bullet (parent `a469d886`), with the R2 brief in §Muse briefs (copy at `brief_r2.txt` in the session scratchpad). Transcript: `opencode_r2.log` in the scratchpad. Scope: the seven test files named in §Leg R2. What it left behind: `git -C <worktree> status --porcelain` plus the transcript's tail. On return, re-run the six pytest commands and ruff from §Leg R2 in PowerShell, check red against the table (22 failures, each for its named reason, nothing else fails), confirm the named guards pass and no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped with `msg_r2.txt`.
+- The retry, dispatched 2026-09-14T05:46Z from `0d6354d9`, died at once before editing anything (porcelain empty): `Daily free model limit reached ... Try again in 3h 39m`, so GLM 5.3 Flash is out until about 09:26Z, per account. Transcript `cline_r2b.log`. Cline Muse then refused on a credit balance of $-0.21 (05:58Z), and the operator moved the route to opencode (DECIDED).
+- D484 probe at the R2 opencode dispatch: Bash did nothing again (`probe_r2c_5b8e31.txt` never appeared); PowerShell read HEAD as `a469d886`.
 - Host hold from peer c5, received about 2026-09-14T05:40Z, released by c5 about 05:58Z (its suite: 8156 passed, 1 skipped, 26 deselected). Full suites are free again.
 - D484 probe at the R2 dispatch: Bash still did nothing (`probe_r2_7c1e.txt` never appeared); PowerShell read HEAD as `fc6ceb8f`.
 - D484 probe at the R1 dispatch: Bash accepted the command and did nothing (the probe file `probe_r1_q4k9.txt` never appeared, and `git rev-parse HEAD` printed nothing). PowerShell returned `87e7950a79d45dc185368ba965f5a42ea595bb8e`. So this session runs every gate through PowerShell.
@@ -22,6 +24,7 @@
 - 2026-09-14, operator ruling on a recommendation of mine (D298, so the texts stay mine): a faded card's Telegram header reads `EPISODE BREAK ACCEPT FADE`, the ledger and narrative marker reads `(LONG, counted for SHORT)`, the fade ships labelled FADE, and the trader manual is left alone until the forward check. Recorded in `tasks/operator-rulings.md` at `eb219191`.
 - The market-state check before merge was offered and not asked for, so it is DE-70 and does not gate this plan.
 - 2026-09-14, operator ruling: with GLM 5.3 Flash at its daily limit, legs R2 and G2 go to Muse Spark 1.3 at max effort through Cline ("we can use muse spark 1.3 at max effort from cline"). The brief and the checks are unchanged. Recorded in `tasks/operator-rulings.md`.
+- 2026-09-14, operator ruling, superseding the one above: Cline refused Muse on credits, and the operator answered "opencode free Muse" here and ruled the same project-wide to peer c5. R2 and G2 run on `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`, with the fuller Muse brief in §Muse briefs; the plan's legs and checks are unchanged. Register entry "the GLM-limit fallback runs Muse through opencode, not Cline", `f00ed9e3` on main.
 
 **OPEN**
 - Whether the fade holds forward, and whether it holds in every `confirmed_regime`: DE-70. Not a blocker for this plan.
@@ -867,6 +870,31 @@ Finish by listing each file you changed and the last line of each pytest run.
 ```
 
 For R1 and R2, the brief adds the line `The tests in this leg are expected to fail; do not make them pass.`
+
+## Muse briefs, for legs R2 and G2
+
+GLM's daily limit refused R2, so R2 and G2 run on Muse Spark 1.3 through opencode at `--variant xhigh` (DECIDED, operator ruling in `tasks/operator-rulings.md` at `f00ed9e3`). Muse gets more handholding, so its brief names the files, the anti-goals and the stop conditions that the GLM brief left to the plan. `--variant max` exits 0 and silently does nothing, so write `xhigh`.
+
+**Command**, from PowerShell, output to the scratchpad:
+
+```powershell
+$brief = Get-Content <scratchpad>\brief_r2.txt -Raw
+opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\booksmart-ba-fade" -m opencode/muse-spark-1.3-contributor-free --variant xhigh $brief 2>&1 | Out-File -Encoding utf8 <scratchpad>\opencode_r2.log
+```
+
+**R2 brief text:**
+
+```text
+You are the implementer for one leg of a plan in this worktree. Read tasks/ba-fade-plan-2026-09-13.md in full first. Then do exactly what the section titled Leg R2 says, and nothing else.
+Edit only these seven files: tests/episodes/test_ledger.py, tests/episodes/test_ledger_config.py, tests/episodes/test_episode_runner.py, tests/signals/test_episode_emission.py, tests/scripts/test_replay_ledger.py, tests/scripts/test_score_ledger_output.py, tests/test_telegram_formatters.py. Never edit anything under src, scripts, config, skills or tasks.
+Copy each code block character for character, with its indentation, at the place the section names: the end of the file, or directly after the named test. For a swap, change only the text BREAK_ACCEPT to FLOW_ABSORPTION on the lines the section quotes, inside the test it names, and nowhere else.
+Do not add, remove or reorder any import: every name the new tests use already exists in its file. Do not rename, reformat or tidy anything the section does not name. Do not run ruff with --fix, and do not run any formatter.
+Do not commit and do not stage anything. Do not change any assert that the section does not quote.
+Set PYTHONPATH to src for every Python command. Run only the verification commands the section lists, one at a time. Write ruff as python -m ruff check --no-cache followed by the seven file paths. Every command must finish within 30 seconds; never run the whole test suite.
+The tests in this leg are expected to fail; do not make them pass. The table under Expected red names 22 failures and the reason each must fail with, and every other test in the seven files must pass.
+Stop and report, without fixing anything, if a test fails for a reason the table does not name (for example NameError, ImportError, SyntaxError or a fixture error), if a test outside the table fails, or if ruff reports an error.
+Finish by listing each file you changed, the last line of each pytest run, and the ruff output.
+```
 
 ## Risks
 
