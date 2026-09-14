@@ -8,8 +8,9 @@ limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit 
 ## STATUS
 
 **STATUS:** RUNNING. Every reachable session has its triage in; the host-suite slots are below.
-**LAST UPDATED:** 2026-09-14 15:41:21Z, pasted from `Get-Date`. D563 pinned; ATR record corrected,
-uncommitted behind c5's hold. Earlier: 15:32:59Z, the operator ruled decisions 2, 4 and
+**LAST UPDATED:** 2026-09-14 15:58:51Z, pasted from `Get-Date`. c5's deploy finished; 7b's records
+are on origin/main and 7b is finished. Earlier: 15:41:21Z, when D563 was pinned and the ATR
+record was corrected; 15:32:59Z, the operator ruled decisions 2, 4 and
 5, and 7b applied the caveat wording; 15:29:51Z; 15:07:11Z, 7b finished: check 5
 ruled, both of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed and its landing pushed; 10:42:32Z;
 10:13:54Z.
@@ -45,13 +46,10 @@ ruled, both of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed an
   host had 577 MB free and c5's deploy is next.
 - 7b, 15:41:21Z: the operator pinned D563 with no trigger. Checking item 12 found it unbuilt, and
   found the ATR file's trigger wrong: the "heals" are backfill runs. Correction in
-  `tasks/atr-null-daytime-2026-09-11.md` STATUS. Not committed, see NEXT.
-**NEXT:** 7b commits `tasks/operator-rulings.md`, `tasks/d563-autoheal-alert-2026-09-13.md`,
-`tasks/atr-null-daytime-2026-09-11.md` and this file, path-scoped, once c5 messages that its deploy
-has finished; c5 asked for no commits until then. Nothing else for 7b. Its parked rows keep their
-resume pointers below. 9d and
-c5 own their rows. c5 asks 7b before the bare `deploy.ps1` whether anything is in flight on a
-Dockerfile path or a live mount; 7b's answer is none.
+  `tasks/atr-null-daytime-2026-09-11.md` STATUS. Committed `b42d2b34` at c5's request so its
+  dirty-tree gate passed; it shipped in c5's `434905ec` and is on origin/main (`3f0f4818`).
+- c5 messaged at about 15:58Z that the deploy finished and is verified, which released 7b's hold.
+**NEXT:** none for 7b. Its parked rows keep their resume pointers below. 9d and c5 own their rows.
 **DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
 stay mine.
 **OPEN:** the operator decisions at the foot of this file.
@@ -124,10 +122,12 @@ and 7b lands on top of it. **Settled:** 7b landed first and pushed `81f79d43`, s
 2. ~~**The weekly pages' caveat wording** (`9b6c590a`, corrected by the review's F1 in `3aff7d72`).
    It states the rule and nothing else; the operator may reword it. Not blocking.~~ Ruled: reword,
    to 7b's short draft, which the operator picked. 7b applies it to the three scripts.
-3. **A mid-week deploy of c5's landings.** It moves the D506 review boundary for the 09-19/20
+3. ~~**A mid-week deploy of c5's landings.** It moves the D506 review boundary for the 09-19/20
    review. No session deploys in this window without a ruling. c5 reported, before 7b's 10:36Z ack, that
    step 12 carries alembic migration 0047 (down_revision 0046), so the first `deploy.ps1` after
-   step 12 lands also applies that migration. c5 sends the step 12 landing sha when it lands.
+   step 12 lands also applies that migration. c5 sends the step 12 landing sha when it lands.~~
+   Ruled: c5 deploys (relayed by c5 at about 15:07Z). c5 shipped `434905ec`, alembic at 0047,
+   product containers started 15:54:20Z; record in `tasks/mech-calendar-plan-2026-09-08.md` NEXT (l).
 4. ~~**75's Week 37 Signal Desk §1 design.** Gates 75's finish by 13:00Z.~~ Ruled: approved, at
    about 15:15Z to 75.
 5. ~~**c5's step 9 fact-line wording and narrative SYSTEM_PROMPT.** Not blocking.~~ Ruled: both
