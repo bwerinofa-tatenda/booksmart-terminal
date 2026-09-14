@@ -20,6 +20,7 @@ Recording/scripted-provider harness mirrors
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timezone
 
@@ -41,6 +42,7 @@ from booksmart.core.booksmart_data_models import (
     StagingMechDirectiveModel,
 )
 from booksmart.core.event_bus import EventBus
+from booksmart.core.market_hours import ET_TZ
 
 
 @pytest.fixture()
@@ -1100,8 +1102,6 @@ class _Narrator:
         return True
 
     async def generate(self, system_prompt, user_prompt, *, model="", **kwargs) -> AIResponse:
-        import json
-
         del system_prompt, kwargs
         self.prompts.append(user_prompt)
         if self.error is not None:
@@ -1151,6 +1151,14 @@ def _pick(envelope: dict | None, *keys: str) -> tuple | None:
     return None if envelope is None else tuple(envelope[key] for key in keys)
 
 
+def _reference_and_cycle_clock(row) -> tuple[str | None, str]:
+    stamp = row.narrative_envelope["reference_at"]
+    cycle = json.loads(row.inputs_json)["calendar_facts"]["as_of_et"]
+    if stamp is None:
+        return None, cycle
+    return datetime.fromisoformat(stamp).astimezone(ET_TZ).time().isoformat(), cycle
+
+
 async def test_envelope_round_trips(_init_bd):
     build, row = await _envelope_row(_init_bd, _Narrator())
 
@@ -1158,6 +1166,8 @@ async def test_envelope_round_trips(_init_bd):
     assert _pick(row.narrative_envelope, "status", "reference_price") == ("accepted", 2350.0)
     # Values, not references: the row must read the same after the inputs move.
     assert row.narrative_envelope["bound_values"]["price"] == "2350"
+    reference, cycle = _reference_and_cycle_clock(row)
+    assert reference == cycle, f"accepted envelope reference_at {reference} ET, cycle {cycle} ET"
 
 
 async def test_rejection_is_recorded_with_its_reason(_init_bd):
@@ -1167,6 +1177,11 @@ async def test_rejection_is_recorded_with_its_reason(_init_bd):
         "rejected",
         "unknown_placeholder:not_a_value",
     )
+    envelope = row.narrative_envelope
+    got = (envelope["bound_values"].get("price"), envelope["reference_price"])
+    assert got == ("2350", 2350.0), f"rejected envelope bound price, reference price: {got}"
+    reference, cycle = _reference_and_cycle_clock(row)
+    assert reference == cycle, f"rejected envelope reference_at {reference} ET, cycle {cycle} ET"
 
 
 async def test_provider_failure_is_recorded(_init_bd):
@@ -1235,6 +1250,11 @@ async def test_an_unparseable_reply_is_recorded_as_rejected(_init_bd):
         "unparseable_reply",
         None,
     )
+    envelope = row.narrative_envelope
+    got = (envelope["bound_values"].get("price"), envelope["reference_price"])
+    assert got == ("2350", 2350.0), f"unparseable envelope bound price, reference price: {got}"
+    reference, cycle = _reference_and_cycle_clock(row)
+    assert reference == cycle, f"unparseable envelope reference_at {reference} ET, cycle {cycle} ET"
 
 
 async def test_the_shadow_cycle_row_carries_the_envelope(_init_bd):
@@ -1245,3 +1265,5 @@ async def test_the_shadow_cycle_row_carries_the_envelope(_init_bd):
     rows = await _mech_rows(_init_bd)
     assert len(rows) == 1, f"expected one staging_mech_directives row, got {len(rows)}"
     assert _pick(rows[0].narrative_envelope, "status", "reference_price") == ("accepted", 2350.0)
+    reference, cycle = _reference_and_cycle_clock(rows[0])
+    assert reference == cycle, f"shadow envelope reference_at {reference} ET, cycle {cycle} ET"
