@@ -893,7 +893,8 @@ def _measured(scored: list[ScoredSignal], horizons: list[int]) -> list[str]:
     return [
         f"- **Complete windows, measured:** {', '.join(done)}. A window is",
         "  complete when every minute its product's schedule calls open holds a",
-        "  bar, so a scheduled closure never counts against it. Completeness",
+        "  bar, so a scheduled closure inside it does not count against it; a window",
+        "  with no open minute at all measured nothing and is incomplete. Completeness",
         f"  changes no verdict decided by a touch, and {touched} of the",
         f"  {len(races)} target races were decided by one.",
         f"- **Entry never reached forward on {len(unfilled)} rows** "

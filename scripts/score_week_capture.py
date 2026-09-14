@@ -754,7 +754,8 @@ def _conventions(items: list[Capture], horizon: int) -> str:
             "score rather than scoring zero.",
             f"- **The forward window is {horizon} minutes**, and it is complete "
             "when every minute its product's schedule calls open holds a bar, so "
-            "a scheduled closure never counts against it. Completeness changes no "
+            "a scheduled closure inside it does not count against it; a window with "
+            "no open minute at all measured nothing and is incomplete. Completeness changes no "
             "verdict reached by a touch.",
             "- **Prior day** is the most recent New York calendar day before the "
             "one the signal was written on, excluded whole rather than truncated. "
