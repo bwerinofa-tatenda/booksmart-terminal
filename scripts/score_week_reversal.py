@@ -385,15 +385,12 @@ def _conventions(items: list[Reversal], horizon: int) -> str:
             f"- **{never_back} rows never traded back through the entry**, so "
             "their re-entry is NOT ENTERED. It is counted, and it is never "
             "scored as a loss.",
-            f"- **{short} of the {len(plays)} hypothetical windows do not "
-            "cover their full horizon.** A window is complete when every minute "
-            "its product's schedule calls open holds a bar, so a scheduled "
-            "closure inside it does not count against it; a window with no open "
-            "minute at all measured nothing and is incomplete. The flag moves no "
-            "number on this page: a touch stands whatever the missing minutes "
-            "hold, and a window that touched nothing scores no R whether it "
-            "was complete or not. It is reported because the coverage is real, "
-            "not because it changed an answer.",
+            f"- **{short} of the {len(plays)} hypothetical windows are "
+            "incomplete:** a bar is missing from a minute the market was "
+            "scheduled to be open, or the window has no scheduled open minute "
+            "at all. No number on this page changes because of it. A touch "
+            "counts whatever the missing minutes hold, and a window that "
+            "touched nothing scores no R either way.",
             "- **UNDECIDED is a trade still open at the horizon**, and "
             f"{open_at_horizon} of the {len(plays)} hypotheticals ended that "
             "way. Neither the ladder nor the stop was touched, so there is no "

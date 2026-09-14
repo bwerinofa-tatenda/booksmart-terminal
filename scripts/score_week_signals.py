@@ -892,11 +892,10 @@ def _measured(scored: list[ScoredSignal], horizons: list[int]) -> list[str]:
     )
     return [
         f"- **Complete windows, measured:** {', '.join(done)}. A window is",
-        "  complete when every minute its product's schedule calls open holds a",
-        "  bar, so a scheduled closure inside it does not count against it; a window",
-        "  with no open minute at all measured nothing and is incomplete. Completeness",
-        f"  changes no verdict decided by a touch, and {touched} of the",
-        f"  {len(races)} target races were decided by one.",
+        "  complete when no bar is missing from the minutes the market was",
+        "  scheduled to be open. A window with no scheduled open minute at all is",
+        f"  incomplete. {touched} of the {len(races)} target races were decided by",
+        "  a touch, and a touch counts whether or not its window is complete.",
         f"- **Entry never reached forward on {len(unfilled)} rows** "
         f"({', '.join(str(i) for i in unfilled) or 'none'}): the MFE at "
         f"{shortest}",
