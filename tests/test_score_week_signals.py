@@ -7,6 +7,7 @@ place, and the ordering of the two touches is what separates the two cases.
 
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timedelta, timezone
 
 from booksmart.research.episode_outcomes import Bar
@@ -15,6 +16,7 @@ from scripts.score_week_signals import (
     ScoredSignal,
     SignalRow,
     disagreements,
+    main,
     render,
     score_all,
 )
@@ -196,6 +198,41 @@ def test_an_emission_race_across_the_halt_is_complete():
     )
 
 
+def test_an_emission_on_an_unrecognised_product_reads_as_one():
+    row = _es_row(
+        id=9103, instrument="CLZ6:NYMEX", signal_code="EP-2", side="SHORT", entry=None,
+        stop=None, targets=(), target_hit=(),
+    )
+    _, emissions = score_all([row], {"CLZ6": _halt_tape()["ESZ6"]}, [60])
+    got = (emissions[0].distance, emissions[0].races, emissions[0].reason)
+    assert got == (None, {}, "unrecognised product"), (
+        "CLZ6 has tape but no registered product, so its emission should read as an "
+        f"unrecognised product with no distance and no race, but got {got}"
+    )
+
+
 def test_the_title_carries_the_run_date():
     page = render([], [], {}, [], [60], "2026-09-07T06:28:59Z", {}, run_date="2026-09-19")
     assert page.splitlines()[0].endswith(", 2026-09-19"), page.splitlines()[0]
+
+
+class _ClockAt2330Z(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        instant = datetime(2026, 9, 19, 23, 30, tzinfo=timezone.utc)
+        if tz is None:  # a local clock two hours ahead of UTC already reads the 20th
+            return instant.astimezone(timezone(timedelta(hours=2))).replace(tzinfo=None)
+        return instant.astimezone(tz)
+
+
+def test_main_titles_the_page_with_the_utc_run_date(monkeypatch, capsys):
+    monkeypatch.setattr("scripts.score_week_signals.datetime", _ClockAt2330Z)
+    monkeypatch.setattr("scripts.score_week_signals.load", lambda since, horizon: ([], [], {}))
+    monkeypatch.setattr(sys, "argv", ["score_week_signals.py", "--horizon-minutes", "60"])
+    main()
+
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.endswith(", 2026-09-19"), (
+        f"main ran at 2026-09-19 23:30Z, so the title should carry that UTC date, "
+        f"but its first line is {first!r}"
+    )

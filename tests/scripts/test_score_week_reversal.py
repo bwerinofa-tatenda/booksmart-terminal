@@ -382,3 +382,31 @@ def test_the_page_is_written_without_a_byte_order_mark(tmp_path, monkeypatch):
 
     assert out.read_bytes()[:3] != b"\xef\xbb\xbf"
     assert "GC-001" in out.read_text(encoding="utf-8")
+
+
+class _ClockAt2330Z(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        instant = datetime(2026, 9, 19, 23, 30, tzinfo=timezone.utc)
+        if tz is None:  # a local clock two hours ahead of UTC already reads the 20th
+            return instant.astimezone(timezone(timedelta(hours=2))).replace(tzinfo=None)
+        return instant.astimezone(tz)
+
+
+def test_main_titles_the_page_with_the_utc_run_date(tmp_path, monkeypatch):
+    out = tmp_path / "reversal.md"
+    monkeypatch.setattr(S, "datetime", _ClockAt2330Z)
+    monkeypatch.setattr(S, "load_rows", lambda since: [_row()])
+    monkeypatch.setattr(S, "load_bars", lambda rows, horizon: {"GCZ6": LOST_AT_ONCE})
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["score_week_reversal.py", "--out", str(out), "--horizon-minutes", "5"],
+    )
+    S.main()
+
+    first = out.read_text(encoding="utf-8").splitlines()[0]
+    assert first.endswith(", 2026-09-19"), (
+        f"main ran at 2026-09-19 23:30Z, so the title should carry that UTC date, "
+        f"but its first line is {first!r}"
+    )

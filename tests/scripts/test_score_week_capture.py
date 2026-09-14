@@ -61,3 +61,31 @@ def test_a_window_across_the_halt_is_complete():
 def test_the_title_carries_the_run_date():
     page = C.render([], "2026-09-07T06:28:59Z", 60, run_date="2026-09-19")
     assert page.splitlines()[0].endswith(", 2026-09-19"), page.splitlines()[0]
+
+
+class _ClockAt2330Z(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        instant = datetime(2026, 9, 19, 23, 30, tzinfo=timezone.utc)
+        if tz is None:  # a local clock two hours ahead of UTC already reads the 20th
+            return instant.astimezone(timezone(timedelta(hours=2))).replace(tzinfo=None)
+        return instant.astimezone(tz)
+
+
+def test_main_titles_the_page_with_the_utc_run_date(tmp_path, monkeypatch):
+    out = tmp_path / "capture.md"
+    monkeypatch.setattr(C, "datetime", _ClockAt2330Z)
+    monkeypatch.setattr(C, "load_rows", lambda since: [])
+    monkeypatch.setattr(C, "load_bars", lambda rows, horizon, lookback_days: {})
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["score_week_capture.py", "--out", str(out), "--horizon-minutes", "60"],
+    )
+    C.main()
+
+    first = out.read_text(encoding="utf-8").splitlines()[0]
+    assert first.endswith(", 2026-09-19"), (
+        f"main ran at 2026-09-19 23:30Z, so the title should carry that UTC date, "
+        f"but its first line is {first!r}"
+    )
