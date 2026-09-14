@@ -25,7 +25,7 @@ Parked at 15:06Z (`c42e1466`) before the approval.
 **NEXT:** Four GLM legs RUNNING, dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
-  ..\bst-signal-week-37\tasks\signal-week-37`. **Stopped at 15:47Z and re-dispatched at 15:49Z.**
+  ..\bst-signal-week-37\tasks\signal-week-37`. **Stopped at about 15:46Z and re-dispatched at about 15:47Z.**
   The first run wrote nothing in 29 minutes. Cline's `read_files` answered `[outdated]` for its
   earlier chunks of this plan once it read the same file again, so it could never hold all of §6 at
   once and kept re-reading it (scratchpad `leg-b.log`). The second run reads §6 split, verbatim, into
@@ -179,6 +179,13 @@ kind, used for the pill, the dot and the After cell. Light and dark themes.
     the deploy needs what is left, so Step A goes to `z-ai/glm-5.3-flash` through Cline, per §7a,
     in a worktree of its own. The legs cannot know the deployed commit, so they write a placeholder
     status and I recompute it in Step C from A0. Mine, not the operator's.
+14. **D14. A failing leg goes to Muse and resumes (operator ruling 2026-09-14, about 15:47Z).** Any
+    leg that fails is replaced by `opencode run --dir <its worktree> -m
+    opencode/muse-spark-1.3-contributor-free --variant xhigh`, with a brief that lists the files the
+    failed leg left behind and says to continue from them, not start over. For Step B the brief is
+    the split one under `brief/`, and the files to keep are whichever of `build.py`,
+    `template.html`, `check.py` and `mutants.py` exist. For a research leg it is `parts/<area>.json`
+    if it exists, plus its log's last notes.
 
 ## 3. `data.json` schema
 

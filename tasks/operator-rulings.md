@@ -6664,6 +6664,25 @@ recomputed by me after the deploy rather than by the legs. These are mine (D298)
 
 **Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, STATUS, DECIDED D12 and D13, and §7a.
 
+## 2026-09-14, a failing Week 37 build goes to Muse Spark and resumes from what is on disk
+
+Operator, verbatim, to this session at about 15:47Z, after being told the page-tools leg had stalled
+on GLM:
+
+```text
+you can replace the failing builds with muse spark, they must pick up where the work left off
+```
+
+What is ruled: a Week 37 Signal Desk leg that fails may be replaced by Muse Spark 1.3 (through
+opencode at `--variant xhigh`, the fallback route of the 06:13Z ruling). The replacement must
+continue from the files the failed leg left in its worktree, not start over. Whether to swap is
+permitted rather than required ("you can"). The page-tools leg had already been re-dispatched on GLM
+with a split brief when this arrived, and had written nothing, so there was no work to resume. I kept
+it on GLM while it reads cleanly, and any leg that fails from here goes to Muse under this ruling.
+That call is mine (D298).
+
+**Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, DECIDED D14.
+
 ## 2026-09-14, c5's calendar fact lines and narrative prompt are ratified, and the weekly caveat is reworded
 
 Operator, verbatim, to booksmart-terminal-7b, then the four answers the operator picked when 7b put
