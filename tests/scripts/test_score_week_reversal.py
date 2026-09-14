@@ -322,7 +322,7 @@ class TestThePage:
             _measure(_row(id=3, signal_code="GC-003"), TARGET_THEN_STOP),
             _measure(_row(id=4, signal_code="GC-004"), FLAT),
         ]
-        return S.render(items, "2026-09-01T21:15:03Z", HORIZON)
+        return S.render(items, "2026-09-01T21:15:03Z", HORIZON, run_date="2026-09-05")
 
     def test_the_two_populations_are_reported_apart(self):
         page = self._page()

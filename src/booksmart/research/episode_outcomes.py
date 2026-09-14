@@ -54,6 +54,7 @@ from datetime import datetime, timedelta
 from enum import Enum
 from typing import Sequence
 
+from ..products.base import MarketHoursSpec
 from ..signals.construction import LOCKED_PRODUCT_PARAMS
 from ..signals.geometry import TARGET_R_MULTIPLES
 
@@ -184,8 +185,35 @@ def _window_complete(window: list[Bar], at: datetime, horizon: timedelta) -> boo
     return contiguous and starts_immediately and len(window) == expected
 
 
+def _open_minutes_covered(
+    window: list[Bar], at: datetime, horizon: timedelta, hours: MarketHoursSpec
+) -> bool:
+    """Whether ``window`` holds a bar for every open minute in ``(at, at + horizon]``.
+
+    ``_window_complete`` counts wall-clock minutes, so a window crossing a
+    scheduled halt reads incomplete (D567). A bar in a closed minute is
+    allowed; an interval with no open minute measured nothing and is not.
+    """
+    held = {bar.at for bar in window}
+    minute = at.replace(second=0, microsecond=0) + BAR
+    end = at + horizon
+    any_open = False
+    while minute <= end:
+        if hours.is_open(minute):
+            if minute not in held:
+                return False
+            any_open = True
+        minute += BAR
+    return any_open
+
+
 def forward_window(
-    series: list[Bar], stamps: list[datetime], at: datetime, horizon: timedelta
+    series: list[Bar],
+    stamps: list[datetime],
+    at: datetime,
+    horizon: timedelta,
+    *,
+    hours: MarketHoursSpec | None = None,
 ) -> tuple[float | None, list[Bar], bool]:
     """The reference price, the bars ahead of it, and whether they cover it.
 
@@ -194,13 +222,20 @@ def forward_window(
     as its own outcome, and it runs to the horizon inclusive: the interval is
     the half-open ``(at, at + horizon]``, which is the same interval
     ``control_window`` uses.
+
+    With ``hours``, completeness counts the product's open minutes instead
+    (``_open_minutes_covered``).
     """
     prior = bisect_right(stamps, at) - 1
     if prior < 0:
         return None, [], False
     start = bisect_right(stamps, at)
     window = series[start : bisect_right(stamps, at + horizon)]
-    return series[prior].close, window, _window_complete(window, at, horizon)
+    if hours is None:
+        complete = _window_complete(window, at, horizon)
+    else:
+        complete = _open_minutes_covered(window, at, horizon, hours)
+    return series[prior].close, window, complete
 
 
 def first_touch_race(
