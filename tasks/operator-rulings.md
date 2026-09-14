@@ -6663,3 +6663,56 @@ deploy, the three research legs move from Opus to GLM through Cline, and every e
 recomputed by me after the deploy rather than by the legs. These are mine (D298).
 
 **Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, STATUS, DECIDED D12 and D13, and §7a.
+
+## 2026-09-14, c5's calendar fact lines and narrative prompt are ratified, and the weekly caveat is reworded
+
+Operator, verbatim, to booksmart-terminal-7b, then the four answers the operator picked when 7b put
+the questions with the exact text and a recommendation each:
+
+```text
+continue with those 2 items up to me, also tell me what d563 is and whats atr item 12
+```
+
+```text
+"Keep the caveat about incomplete windows on the weekly scoring pages as shipped?"="Reword it"
+"Approve 75's design for the Week 37 Signal Desk page?"="Approve as written (Recommended)"
+"Ratify c5's calendar fact lines as they read live now?"="Ratify as live (Recommended)"
+"Ratify the narrative prompt (switched off in all three products)?"="Ratify now (Recommended)"
+```
+
+What is ruled:
+
+- **The step 9 fact lines** (`EXPIRY`, `BLOCK` and `GC FRIDAY` in `src/booksmart/ai/mech_directive.py`)
+  are ratified as they read live since the 2026-09-13 19:22:15Z deploy. This clears the ratification
+  gate c5's plan puts on any deploy.
+- **The narrative `SYSTEM_PROMPT`** in `src/booksmart/ai/narrative.py` is ratified as written.
+  `narrative_enabled` is false in all three product containers, so nothing reads it yet.
+- **The Week 37 design** answer repeats the 15:15Z ruling above and adds nothing to it.
+- **The weekly pages' caveat about incomplete windows** is reworded rather than kept. The operator
+  gave no text, so 7b put two drafts, and the operator picked the shorter one:
+
+```text
+"Which wording should replace the incomplete-window caveat on the three weekly pages? Braces are numbers the script fills in."="Short (Recommended)"
+```
+
+  The picked text, page by page. It keeps every claim of the shipped caveat and drops two
+  explanations. The reversal page's count reads "are incomplete" instead of "do not cover their full
+  horizon", the same count under a header that is also true of a window with no open minute.
+  - Signals: "A window is complete when no bar is missing from the minutes the market was scheduled
+    to be open. A window with no scheduled open minute at all is incomplete. {N} of the {M} target
+    races were decided by a touch, and a touch counts whether or not its window is complete."
+  - Capture: "The forward window is {horizon} minutes. It is complete when no bar is missing from
+    the minutes the market was scheduled to be open, and a window with no scheduled open minute at
+    all is incomplete. A verdict decided by a touch counts either way."
+  - Reversal: "{S} of the {P} hypothetical windows are incomplete: a bar is missing from a minute the
+    market was scheduled to be open, or the window has no scheduled open minute at all. No number
+    on this page changes because of it. A touch counts whatever the missing minutes hold, and a
+    window that touched nothing scores no R either way."
+
+Ratifying was my recommendation for both of c5's texts, and it stays mine (D298). c5 wrote both. The
+caveat drafts and the recommended pick are mine too.
+
+**Destination:** c5's `tasks/mech-calendar-plan-2026-09-08.md` STATUS, which c5 updates; whether the
+PROVISIONAL comments in both source files come out is c5's call. The caveat goes to
+`scripts/score_week_signals.py`, `scripts/score_week_capture.py` and `scripts/score_week_reversal.py`.
+Decisions 2, 4 and 5 in `tasks/usage-close-2026-09-14.md`.

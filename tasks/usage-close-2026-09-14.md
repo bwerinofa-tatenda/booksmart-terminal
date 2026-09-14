@@ -8,8 +8,9 @@ limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit 
 ## STATUS
 
 **STATUS:** RUNNING. Every reachable session has its triage in; the host-suite slots are below.
-**LAST UPDATED:** 2026-09-14 15:07:11Z, pasted from `Get-Date`. 7b is finished: check 5 ruled, both
-of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed and its landing pushed; 10:42:32Z;
+**LAST UPDATED:** 2026-09-14 15:32:59Z, pasted from `Get-Date`. The operator ruled decisions 2, 4 and
+5, and 7b applied the caveat wording; 7b is finished. Earlier: 15:29:51Z; 15:07:11Z, 7b finished: check 5
+ruled, both of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed and its landing pushed; 10:42:32Z;
 10:13:54Z.
 **DONE:**
 - The ruling recorded, and this file created, in the commit that carries this block.
@@ -37,7 +38,12 @@ of its FINISH items closed. Earlier: 10:51:55Z, 7b's suite passed and its landin
   CLOSED. All in the commit that carries this line.
 - c5 relayed the operator at about 15:07Z: usage is at 93%, so every session wraps up and starts
   nothing new, and c5 runs today's deploy once its p2 fixes and step 12 (migration 0047) are on main.
-**NEXT:** 7b is finished and starts nothing; its parked rows keep their resume pointers below. 9d and
+- 7b: the operator ratified c5's fact lines and narrative prompt (c5 acked at `7842b51d`) and picked
+  7b's short caveat draft. The three `scripts/score_week_*.py` caveats now carry it: their three test
+  files 38 passed, ruff clean, at 15:32:59Z. No full suite, because no test reads the strings, the
+  host had 577 MB free and c5's deploy is next.
+**NEXT:** none for 7b. Its parked
+rows keep their resume pointers below. 9d and
 c5 own their rows. c5 asks 7b before the bare `deploy.ps1` whether anything is in flight on a
 Dockerfile path or a live mount; 7b's answer is none.
 **DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
@@ -62,10 +68,10 @@ committed as it stands and a re-dispatch note, never a resume.
 
 | Session | Finish | Park | Host claims | Waiting on the operator |
 |---|---|---|---|---|
-| 7b | ~~Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite.~~ Done, pushed `81f79d43`. ~~NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md`~~ Done, closed. Plan closed on D569 | D563 plan review; ATR item 12; the O-A recording | ~~One full suite after landing~~ Done | ~~Check 5 ruling~~ D569; caveat wording (not blocking) |
+| 7b | ~~Scoring-script fixes: phase review (due 11:30Z), fixes if any, land on main, one suite.~~ Done, pushed `81f79d43`. ~~NQ directive read at about 14:01Z, then close `tasks/deploy-2026-09-12-live-gap.md`~~ Done, closed. Plan closed on D569 | D563 plan review; ATR item 12; the O-A recording | ~~One full suite after landing~~ Done | ~~Check 5 ruling~~ D569; ~~caveat wording~~ ruled, short draft |
 | 9d | ~~ba-fade D565/D566: close-out review (one `opus-reviewer` leg since 10:09Z), a batched Muse fix brief if it finds blockers, merge `ba-fade-promoted` to main, ETA 12:30Z, hard stop 13:00Z~~ | Parked, branch pushed `692ea142`, lands after the deploy (relayed by c5 at about 15:12Z). DE-70 is already a row | One full suite at about 12:00Z, one more only if fixes land. No docker build, no deploy, and no DB write | Nothing |
-| c5 | Mech calendar: p2 by 12:00Z, step 12 by 12:45Z; two max legs running | Per its plan's queue (`4c9cd4ba`) | Full suites at about 11:45Z and 12:40Z; no deploy | Step 9 fact-line wording and the narrative SYSTEM_PROMPT (not blocking); a mid-week deploy |
-| 75 | Week 37 Signal Desk, if the operator approves its §1 design in time to build by 13:00Z | Otherwise parks at `828eb3d6` | None | §1 design approval |
+| c5 | Mech calendar: p2 by 12:00Z, step 12 by 12:45Z; two max legs running | Per its plan's queue (`4c9cd4ba`) | Full suites at about 11:45Z and 12:40Z; no deploy | ~~Step 9 fact-line wording and the narrative SYSTEM_PROMPT~~ both ratified; ~~a mid-week deploy~~ ruled, c5 deploys |
+| 75 | Week 37 Signal Desk, if the operator approves its §1 design in time to build by 13:00Z | Otherwise parks at `828eb3d6` | None | ~~§1 design approval~~ approved |
 | myspan-f1 | Nothing open | | None | Nothing |
 | ultraplan (cloud) | Can't reply to messages; not tracked here | | | |
 | Remote Control sessions | Offline, unreachable | | | |
@@ -109,14 +115,17 @@ and 7b lands on top of it. **Settled:** 7b landed first and pushed `81f79d43`, s
    probe explains every false row. Accepting the probe as meeting check 5 changes what done means,
    so it needs a ruling and an `**AMENDED:**` line. I recommend accepting it. It blocks the plan's
    close, not the landing.~~ Ruled: accepted, D569.
-2. **The weekly pages' caveat wording** (`9b6c590a`, corrected by the review's F1 in `3aff7d72`).
-   It states the rule and nothing else; the operator may reword it. Not blocking.
+2. ~~**The weekly pages' caveat wording** (`9b6c590a`, corrected by the review's F1 in `3aff7d72`).
+   It states the rule and nothing else; the operator may reword it. Not blocking.~~ Ruled: reword,
+   to 7b's short draft, which the operator picked. 7b applies it to the three scripts.
 3. **A mid-week deploy of c5's landings.** It moves the D506 review boundary for the 09-19/20
    review. No session deploys in this window without a ruling. c5 reported, before 7b's 10:36Z ack, that
    step 12 carries alembic migration 0047 (down_revision 0046), so the first `deploy.ps1` after
    step 12 lands also applies that migration. c5 sends the step 12 landing sha when it lands.
-4. **75's Week 37 Signal Desk §1 design.** Gates 75's finish by 13:00Z.
-5. **c5's step 9 fact-line wording and narrative SYSTEM_PROMPT.** Not blocking.
+4. ~~**75's Week 37 Signal Desk §1 design.** Gates 75's finish by 13:00Z.~~ Ruled: approved, at
+   about 15:15Z to 75.
+5. ~~**c5's step 9 fact-line wording and narrative SYSTEM_PROMPT.** Not blocking.~~ Ruled: both
+   ratified as they stand, 15:29Z to 7b.
 6. **Standing, not for this window:** the D506 amendment; O3 and O9 unbuilt; D563's open items
    (a reboot without a sign-in pages nobody, the live test page, the page wording).
 7. **Report usage at 87%**, so every session parks before 90%.
