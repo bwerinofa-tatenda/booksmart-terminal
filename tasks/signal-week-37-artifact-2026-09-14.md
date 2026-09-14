@@ -45,7 +45,11 @@ finish reason`, while planning the brief's `5-template-js-rest.md` part. On disk
 `..\bst-signal-week-37\tasks\signal-week-37\`: `build.py` (1,263 bytes) and `template.html` (20,895
 bytes, last written 16:04:35Z, so it holds at most parts 3 and 4). Not re-dispatched because of the
 park; on resume it goes to Muse under D14, starting from part 5 after checking parts 3 and 4 against
-`template.html`. 2. Copy `episodes.json` from `..\bst-week37-research` to `main`, and check
+`template.html`. The episodes leg is gone too: it exited 1 at about 16:25Z on the same `Response
+stream ended without a finish reason`, while it was drafting D565's evidence list, and it wrote no
+`episodes.json`. So nothing of it is on disk to resume from, and on resume it goes to Muse under D14
+from the start of the §7 task for AREA=episodes. 2. Once Muse writes `episodes.json` in
+`..\bst-week37-research`, copy it to `main`, and check
 Step B with §6.5 in `..\bst-signal-week-37`. 3. Step C, with statuses set against deployed commit
 `434905ec` and the flag off. If another deploy has happened by then, redo A0 first. The dispatch
 record below still holds.
