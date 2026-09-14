@@ -1,7 +1,7 @@
 # Break-accept fade in the ledger, and replay thresholds off the templates
 
 **OWNER:** booksmart-terminal-9d (session 3411b5a9)
-**STATUS:** F1 committed at `7fc74824`, on the operator's instruction after the 93% usage park; not landed, and the landing waits for c5's deploy. Legs R1, G1, R2 and G2 committed; checks 1 to 6 and 8 pass on the G2 commit and on the tree merged with main; the close-out review returned ship with one minor, F1, now fixed and pinned.
+**STATUS:** F1 committed at `7fc74824`, on the operator's instruction after the 93% usage park; not landed, and the landing waits for c5's deploy. Legs R1, G1, R2 and G2 committed; checks 1 to 6 and 8 pass on the G2 commit and on the tree merged with main; the close-out review returned ship with one minor, F1, whose fix is committed with its mutant killed.
 **LAST UPDATED:** 2026-09-14T15:49:10Z
 
 **DONE**
