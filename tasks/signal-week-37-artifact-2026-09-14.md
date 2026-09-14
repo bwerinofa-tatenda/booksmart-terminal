@@ -22,6 +22,16 @@ Parked at 15:06Z (`c42e1466`) before the approval.
   tasks/signal-week-37/slot_rows.py check tasks/signal-week-37/sample-data.json` printed `slot_rows:
   30 rows match the study and the ledger 8.56 controls`; `python -m ruff check --no-cache
   tasks/signal-week-37/slot_rows.py` printed `All checks passed!`.
+- Step A0, read at 15:58Z after c5's deploy (D12). `docker inspect` on the three product containers:
+  created `15:54:03Z`, started `15:54:20Z`, restart count 0. Images `booksmart-booksmart`,
+  `-es:434905ec` and `-nq:434905ec`, all created `2026-09-14T15:53:45Z`. The deployed commit is
+  **`434905ec`**: the ES and NQ tags name it, and `git log 434905ec..origin/main` over the image paths
+  plus `config` and `skills` is empty. `load_ai_config().narrative_enabled` is **False** in `booksmart`,
+  `booksmart-es` and `booksmart-nq`. Deploys in the window, by image creation time:
+  `2026-09-07T06:28:59Z` `a9698f44` (D527, a dirty tree); `2026-09-12T19:14:21Z` `4bff57c6`
+  (`tasks/deploy-2026-09-12-live-gap.md:192`); `2026-09-13T19:19:38Z` `4063a247`
+  (`tasks/operator-rulings.md:6452`); `2026-09-14T15:53:45Z` `434905ec` (c5, calendar steps 0 to 12
+  and migration 0047). No deploy between 09-07 and 09-12 (`tasks/d548-floor-rejection-2026-09-10.md:290`).
 **NEXT:** Four GLM legs RUNNING, dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
