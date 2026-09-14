@@ -7,8 +7,11 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PLAN REVIEW DISPATCHED 19:30Z, NOT STARTED. Nothing under `scripts/` has changed.
-**LAST UPDATED:** 2026-09-13 19:30Z. Plan review dispatched.
+**STATUS:** PLAN REVIEW RE-DISPATCHED 2026-09-14 00:06Z, NOT STARTED. Nothing under `scripts/`
+has changed.
+**LAST UPDATED:** 2026-09-14 00:06:11Z. The 19:30Z review leg died on a session usage limit (429)
+and left only a 19-line skeleton with nothing investigated, so it is re-dispatched fresh with the
+same row rather than resumed.
 **DONE:**
 - Operator go-ahead to draft this plan and measure its premises now, with the edit after the
   redeploy: `tasks/operator-rulings.md:6238`, "2026-09-13, three pieces of work start while the
@@ -19,12 +22,16 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 - Drift check at 19:28Z: `git log cef5bf6e..HEAD` over `scripts/docker_autoheal.ps1`, its tests,
   `scripts/market_window.ps1`, `config/profiles`, `docker-compose.yml`, `watchdog.py` and `bot.py`
   returns nothing, so every line anchor in §Premises and §2 still holds.
+- Drift check at 2026-09-14 00:06Z: `git log 920f5267..HEAD` over the same paths plus
+  `run_hidden.vbs` and this file returns nothing.
 **NEXT:** the plan review is RUNNING. One `opus-reviewer` leg at max (Opus 5 only; the Codex leg is
-retired), dispatched 19:30Z in the background from the session that wrote this plan.
-- Report: `docs/d563-autoheal-alert-plan-review.md`. The leg writes it; this session adds the
-  `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore` and commits both.
-- Reads: this file at the commit that carries this STATUS (the `tasks(d563): dispatch the plan
-  review` commit), and the cited sources at that same commit.
+retired), re-dispatched 2026-09-14 00:06Z in the background from the session that wrote this plan.
+- Report: `docs/d563-autoheal-alert-plan-review.md`. The leg overwrites the dead leg's untracked
+  skeleton; this session adds the `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore`
+  and commits both.
+- Reads: this file at the commit that carries this STATUS (the `tasks(d563): re-dispatch the plan
+  review` commit), and the cited sources at that same commit. Every source is unchanged since
+  `920f5267`, where the first leg read it.
 - Scope: the whole plan (CONTRACT, Premises, §1 to §5) as a plan gate before implementation:
   premises re-measured, decisions attacked, test and mutant sufficiency, implementer ambiguity.
   Read-only; no send to Telegram, no `.env.prod` read, no edit to `scripts/`.
