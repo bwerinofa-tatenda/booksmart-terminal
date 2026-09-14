@@ -8,9 +8,9 @@ instruments.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch. Check 3's
-re-run and the step 5 phase review are running.
-**LAST UPDATED:** 2026-09-14 06:45Z. Suite and reviewer dispatched.
+**STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch, and check 3
+holds on `9b6c590a`. The step 5 phase review is running.
+**LAST UPDATED:** 2026-09-14 07:00Z. Check 3 re-run logged.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -35,12 +35,11 @@ re-run and the step 5 phase review are running.
   break`), 3 files, 12 insertions and 13 deletions, exactly the §5.5 brief. Muse Spark 1.3 through
   opencode, task `bnk3i2oo6`, because GLM stays refused until about 09:26Z. The leg's own runs:
   signals tests 7 passed, capture and reversal tests 27 passed, ruff clean on the three files.
-**NEXT:** wait for both running jobs, then save the review (if the reviewer did not write it), log
-it, and fix any blocker on the branch.
-- **Check 3 re-run**, background task `b55rck1a2`: full suite then `ruff check --no-cache` in the
-  worktree at `9b6c590a`. Output `<scratchpad>/fullsuite-9b6c590a.txt`; the pytest and ruff exit
-  codes are in `<scratchpad>\..\tasks\b55rck1a2.output`. `<scratchpad>` is this session's
-  `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`.
+- Check 3 re-run on `9b6c590a` (task `b55rck1a2`, 06:38:06Z to 06:42:28Z): pytest exit 0 with
+  `8142 passed, 1 skipped, 26 deselected, 242 warnings in 253.10s`; `ruff check --no-cache src
+  scripts tests` exit 0, All checks passed.
+**NEXT:** wait for the phase review, then save it (if the reviewer did not write it), log it, and
+fix any blocker on the branch.
 - **Phase review**, `opus-phase-reviewer`, dispatched 06:45Z. **Reading:** `b06c1204..9b6c590a` on
   the branch, against this plan as committed at `cb0d3d0b`. **Scope:** the seven areas in its
   brief: the helper and the `hours` branch, the three scripts' call sites, the anti-goals, test
