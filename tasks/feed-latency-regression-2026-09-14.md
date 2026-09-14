@@ -32,8 +32,14 @@ mitigation is the only thing holding the traffic down (it reverts it, see step 1
 
 ## STATUS
 
-- **STATUS:** mitigation applied, fix on main, waiting for the one redeploy.
-- **LAST UPDATED:** 2026-09-14T16:25Z (Opus 5)
+- **STATUS:** DEPLOYED 2026-09-14T16:37Z (image 16:34:44Z, HEAD `af81482a`). Acceptance 1 and 2
+  met at 16:37:49Z: 3,770 msg/s, zero CME option BBO, futures lag p50 0.7 s, bridge per-symbol
+  subscribe 1,280 COMEX only. The mitigation took effect on NATS at 16:34Z as predicted. D570.
+- **LAST UPDATED:** 2026-09-14T16:40Z (Opus 5)
+- **REMAINING:** acceptance 3 (one full NY session with feed_age under 60 s; read 2026-09-15
+  13:30-16:00Z) and 4 (ES/NQ rows in `booksmart_data.uoa_alerts` after 16:37Z); step 5 lever 6
+  plan; the stale "not deployed" line in `tasks/options-strike-trim-impl-report.md` §3. Deploy
+  needed `$env:CADDY_DOMAIN` from the live caddy container first.
 - **DONE:**
   - Step 1: 3,663 CME option symbols unsubscribed 16:08:56-16:09:03Z, bridge `known` = `count` on
     all 8 batches. The c5 deploy had recreated the stack at 15:54Z, so the count is from the new
