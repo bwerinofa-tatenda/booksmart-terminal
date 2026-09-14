@@ -1,6 +1,5 @@
-STATUS: STOPPED at step 6. Step 5's committed test does not match the brief's, and the step 6
-TEST check failed with 27 failures. Working tree restored to commit 600db5e4 (step 5 red state).
-LAST UPDATED: 2026-09-13T22:15:49+02:00 (commit dde189d3 time).
+STATUS: Step A done. The six-arm step 5 test is restored from 6ea75160 and its red check passed.
+LAST UPDATED: 2026-09-14T02:10:43+02:00 (commit d860688d time).
 
 Brief: `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md`. Worktree `wt-p2fix`, branch
 `mech-calendar-p2-fixes`.
@@ -33,9 +32,21 @@ DONE:
   TEST `1 failed, 35 passed in 2.68s`, the new test with `(2.5, None)` against
   `(None, 'settled')`. LINT `All checks passed!`. Commit subject:
   `tests(calendar): settle an unstamped front at the cash close`.
+- 2026-09-14 finishing leg step 0, preflight: `## mech-calendar-p2-fixes` first and the only
+  other line `?? commit-msg.txt`; HEAD ends with `tasks(calendar): add the finishing brief for
+  the p2 fix leg` (d860688d); probe bytes exactly `p2finish-probe-8k2w`, file deleted, Test-Path
+  False; ORIGIN path contains `wt-p2fix`; TEST `1 failed, 35 passed`, the expected red state
+  commit 600db5e4 left; LINT `All checks passed!`. No commit, per the finishing brief.
+- finishing leg step A, corrective red: `git restore --source=6ea75160 -- tests/ai/test_mech_inputs.py`;
+  diff against 6ea75160 empty; `git diff --stat` names only `tests/ai/test_mech_inputs.py`; TEST
+  `3 failed, 38 passed in 3.09s`, the failures the `[at_the_cash_close]`,
+  `[after_the_cash_close]` and `[early_close_day_after_the_regular_close]` arms, each
+  `(2.5, None)` against `(None, 'settled')`, both arms of
+  `test_a_front_context_from_an_earlier_session_date_is_withheld` passing. LINT
+  `All checks passed!`. Commit subject: `tests(calendar): pin a stampless front settling at the close`.
 
-NEXT: dispatcher: correct step 5's test to the brief's six-arm version, re-run the red check,
-then apply the brief's step 6 code verbatim.
+NEXT: step B: `git restore --source=77028a54 -- src/booksmart/ai/mech_inputs.py`, then the diff
+checks, TEST `41 passed`, LINT, progress update, COMMIT 6.
 
 DECIDED:
 
@@ -94,3 +105,5 @@ OPEN:
   (2) decide amend-versus-corrective-commit for 600db5e4 and retitle it to the brief's COMMIT 5
   message; (3) apply the brief's step 6 code verbatim (brief lines 432-440), expecting no
   failures; (4) run step 7 close as written.
+
+Resolved 2026-09-14 by the finishing leg: step A replaced the one-arm test, step B applied step 6.

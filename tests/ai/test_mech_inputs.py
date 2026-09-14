@@ -433,10 +433,75 @@ def test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave() -> None:
     assert got == (None, "baseline_sessions_below_floor_0"), "GC polled 17:15Z, read 18:00Z"
 
 
+_EARLY_CLOSE_QUOTES = (_quote(_at(2026, 11, 27, 0), "NDXP", open_interest=0, volume=900),)
+_NO_CASH_SESSION = SimpleNamespace(
+    market_hours=dataclasses.replace(NQ.market_hours, cash_session=None),
+    calendar=NQ.calendar,
+)
+
+
 @pytest.mark.small
-def test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close() -> None:
-    last_poll = _at(2026, 9, 10, 19, 25)
-    ctx = _ledger_ctx(_MIDNIGHT_QUOTES, oi_coverage=0.9, now=last_poll)
-    facts = _facts(ctx, NQ, _at(2026, 9, 10, 21))
+@pytest.mark.parametrize(
+    ("quotes", "polled_at", "brief_at", "product", "gamma"),
+    [
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 19, 30),
+            _at(2026, 9, 10, 19, 59),
+            NQ,
+            (2.5, None),
+            id="before_the_cash_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 19, 30),
+            _at(2026, 9, 10, 20),
+            NQ,
+            (None, "settled"),
+            id="at_the_cash_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 20, 25),
+            _at(2026, 9, 10, 22),
+            NQ,
+            (None, "settled"),
+            id="after_the_cash_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES[1:],
+            _at(2026, 9, 11, 0, 15),
+            _at(2026, 9, 11, 0, 30),
+            NQ,
+            (2.5, None),
+            id="next_utc_date_before_its_own_close",
+        ),
+        pytest.param(
+            _EARLY_CLOSE_QUOTES,
+            _at(2026, 11, 27, 21),
+            _at(2026, 11, 27, 23),
+            NQ,
+            (None, "settled"),
+            id="early_close_day_after_the_regular_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 20, 25),
+            _at(2026, 9, 10, 22),
+            _NO_CASH_SESSION,
+            (2.5, None),
+            id="product_without_a_cash_session",
+        ),
+    ],
+)
+def test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close(
+    quotes: tuple[LedgerQuote, ...],
+    polled_at: datetime,
+    brief_at: datetime,
+    product: object,
+    gamma: tuple[float | None, str | None],
+) -> None:
+    ctx = _ledger_ctx(quotes, oi_coverage=0.9, now=polled_at)
+    facts = _facts(ctx, product, brief_at)
     got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
-    assert got == (None, "settled"), "NQ front settled at the 20:00Z cash close"
+    assert got == gamma, f"front {facts.front_expiration} read at {brief_at.isoformat()}"
