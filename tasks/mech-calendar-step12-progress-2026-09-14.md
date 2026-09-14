@@ -1,5 +1,5 @@
-STATUS: step 2 finished, matched.
-LAST UPDATED: 2026-09-14T07:48:02+02:00, taken before this step's commit.
+STATUS: step 3 finished, matched.
+LAST UPDATED: 2026-09-14T07:48:13+02:00, taken before this step's commit.
 
 Brief: `tasks/mech-calendar-step12-brief-2026-09-14.md`. Worktree `wt-step12`, branch
 `mech-calendar-step12`.
@@ -10,9 +10,10 @@ DONE:
   commit, probe read back and deleted, ORIGIN inside `wt-step12`, TEST-BASE `66 passed in 6.73s`,
   ruff `All checks passed!`.
 - Step 1 `9d3e20f4`, `refactor(narrative): extract the inputs snapshot parse`: TEST-BASE `66 passed in 8.06s`.
-- Step 2 (sha pending), `tests(narrative): pin migration 0047's envelope column`: TEST-MIG `5 failed in 1.45s`.
+- Step 2 `84973f6d`, `tests(narrative): pin migration 0047's envelope column`: TEST-MIG `5 failed in 1.45s`.
+- Step 3 (sha pending), `feat(narrative): add migration 0047's envelope column`: TEST-A `71 passed in 9.07s`.
 
-NEXT: step 3, RESTORE `50af3716`
+NEXT: step 4, RESTORE `341963c8`
 
 DECIDED:
 
