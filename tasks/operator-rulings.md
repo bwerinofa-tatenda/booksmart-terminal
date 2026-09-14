@@ -6611,3 +6611,17 @@ deadlines and the triage are my recommendation and stay mine.
 
 **Destination:** `tasks/usage-close-2026-09-14.md`, which holds the deadlines, every session's
 triage, the host-suite slots and the decisions waiting on the operator.
+
+## 2026-09-14, c5 deploys once its reviews are done, the fixes go back to GLM, and there is no second review
+
+Operator, verbatim, to booksmart-terminal-c5, typed while that session waited out the session limit (its two review legs had died on HTTP 429 at about 11:25Z; the session resumed at 15:00Z):
+
+```text
+this session has the largest work chunks still running, I want you to deploy once the agents are done: ensure the agents are doing mission critical work because weekly usage is now 93% and we need to have enough left over for the deployment. and ensure that the fixes are airtight once the reviews come back we wont have the budget for another review. and by the way when the reviews are done glm will be back so we can switch back to it from muse
+```
+
+What is ruled: weekly usage stands at 93%. c5, not 7b, runs the deploy, once its review work is done, and enough usage must be left for it. Whatever agent work remains must be mission critical. The fixes that come out of the two reviews must be right the first time, because there is no budget for a second review of them. GLM's daily limit has reset, so implementation goes back to GLM through Cline rather than Muse through opencode.
+
+What I took under it, each a decision I recommended that the operator took in advance (D298), is in the destination's DECIDED (m): neither dead review leg is re-dispatched, the fix scope, the checks that stand in for a second review, and the deploy's order and preconditions.
+
+**Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (m) and NEXT (l).
