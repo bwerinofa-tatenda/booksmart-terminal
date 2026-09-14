@@ -8,9 +8,9 @@ instruments.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Step 1 (red) is committed on the branch; step 2's implementation leg is
-running.
-**LAST UPDATED:** 2026-09-14 06:22Z. Leg dispatched.
+**STATUS:** IN PROGRESS. Steps 1 to 4 are done on the branch. A copy fix for three page caveats
+that green made false is running (§5.5), then step 5.
+**LAST UPDATED:** 2026-09-14 06:40Z. Caveat leg dispatched.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -19,24 +19,40 @@ running.
   titles`). The four files ran 16 failed, 27 passed, each failure for its §3 reason: 8 `TypeError`
   on `hours`, 3 `TypeError` on `run_date`, and 5 windows reading incomplete. The signals-test arms
   are module-level functions rather than the class §3 names; nothing else differs.
-**NEXT:** wait for the step 2 leg, then step 3's gates on the branch.
-- **Leg running.** Muse Spark 1.3 through opencode, because Cline refused GLM at 06:16:40Z with
-  `Daily free model limit reached ... Try again in 3h 9m` (ruling of 2026-09-14, `f00ed9e3`).
+- Step 2, green: `c7ad4ae6` on the branch (`fix(scoring): read product hours and date the weekly
+  pages`): 5 files, with 87 insertions and 23 deletions. Written by a Muse Spark 1.3 leg through
+  opencode (task `blwg8h98p`), because Cline refused GLM at 06:16:40Z on its daily limit. No
+  deviation from §4.
+- Step 3, checks 1 to 3 met on `c7ad4ae6`: full suite `8142 passed, 1 skipped, 26 deselected,
+  242 warnings in 246.82s`, exit 0; `ruff check --no-cache src scripts tests` All checks passed;
+  `git diff 9ee45f6b..c7ad4ae6 --stat` lists exactly the five §3 files, so both episode test files
+  pass unedited.
+- Step 4, mutation: every §5.1 mutant applied, killed by its named arm and reverted; M13
+  equivalent, re-derived. §5.3. Check 4 met.
+- Step 4, live run: predictions 1 and 2 met; prediction 3 is refuted as worded by its instrument,
+  while a direct probe explains every false row. §5.4.
+**NEXT:** wait for the caveat leg, then re-run checks 1 to 3 and step 5.
+- **Leg running.** Muse Spark 1.3 through opencode again: GLM stays refused until about 09:26Z.
   Command: `opencode run "<message>" --dir <worktree> -m opencode/muse-spark-1.3-contributor-free
-  --variant xhigh --agent build --auto -f <scratchpad>/leg-brief-script-fixes.md`, background task
-  `blwg8h98p`, launched 06:22Z.
-- **Brief:** §4 rewritten at the fuller level that route needs. It gives the exact find and replace
-  text for every edit, the per-command baseline and expected counts, and a stop-on-mismatch rule. It lives at
-  `<scratchpad>/leg-brief-script-fixes.md`, where `<scratchpad>` is this session's
+  --variant xhigh --agent build --auto -f <scratchpad>/leg-brief-caveats.md`, background task
+  `bnk3i2oo6`, launched 06:38Z.
+- **Brief:** exact find and replace text for the three sites in §5.5, file-scoped verification, and
+  a stop-on-mismatch rule. `<scratchpad>` is this session's
   `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`.
-  If it is lost, §4 regenerates it.
-- **Reading:** the leg works on `9ee45f6b`. **Scope:** the five files in §4, one commit
-  `fix(scoring): read product hours and date the weekly pages`.
-- **Liveness:** `git -C ..\booksmart-script-fixes log --oneline -2` shows a commit above `9ee45f6b`
-  when it finished; `git -C ..\booksmart-script-fixes status --short` shows edits while it works.
-  The harness capture is `<scratchpad>\..\tasks\blwg8h98p.output`.
+  If it is lost, §5.5 regenerates it.
+- **Reading:** the leg works on `c7ad4ae6`. **Scope:** the three scripts, string literals only, one
+  commit `fix(scoring): stop the weekly pages blaming the daily break`.
+- **Liveness:** `git -C ..\booksmart-script-fixes log --oneline -2` shows a commit above `c7ad4ae6`
+  when it finished. The harness capture is `<scratchpad>\..\tasks\bnk3i2oo6.output`.
+- **After it:** full suite and ruff on the branch; then the `opus-phase-reviewer` leg over
+  `b06c1204..<caveat sha>`, report `docs/signal-review-script-fixes-phase-review.md`.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
-**OPEN:** nothing.
+**OPEN:**
+- Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
+  changes what done means, so it takes a ruling and an `**AMENDED:**` line, not a call of mine. It
+  goes to the operator at close.
+- The new caveat wording is text a human reads. It states the rule and nothing else; the operator
+  may reword it.
 
 ## CONTRACT
 
@@ -148,6 +164,15 @@ running.
 10. **Landing keeps red and green as separate commits on `main`.** Each is applied as a patch and
    committed path-scoped with `git commit --only`, so the pre-commit gates run on `main` too. No cherry-pick,
    because two sessions share the tree and a cherry-pick commits whatever the index holds.
+11. **The caveat prose that green made false is fixed in this task, as copy, with no red test.**
+   Added 2026-09-14 after the live run (§5.5). The prose is output of the three scripts this
+   contract changes, and the change is what made it false, so it is inside the contract. No test
+   reads it (`Grep "61-minute|contiguous|complete on nothing" tests`: no match in any `score_week`
+   test), red-first exempts copy, and an arm on the rendered sentence would both assert on a
+   rendered string and break the anti-goal on test files. The new text states the rule and claims
+   no cause for any incomplete window.
+12. **Prediction 3's result is recorded in two parts rather than as met or refuted** (§5.4). The
+   wording of check 5 is frozen, so it is not edited to fit the result.
 
 ## 3. Steps
 
@@ -393,3 +418,71 @@ Stated before the run. `python scripts/score_week_signals.py --since 2026-09-07T
 3. The 1440-minute `window_complete` is true on most of the 34 constructed rows. Every row where it
    is false has a window that overlaps a day `scripts/tape_coverage.py` reports under 100% for that
    product. A false row with no such day refutes the fix.
+
+### 5.3 Mutation results
+
+Run 2026-09-14 in the worktree at `c7ad4ae6` by `<scratchpad>/mutate_script_fixes.py`. Every
+mutant reported `applied=True restored=True`, and `git status --short` was clean afterwards.
+
+| id | result | failing arms |
+| --- | --- | --- |
+| M1 | killed | `test_incomplete_when_the_horizon_minute_is_missing` only |
+| M2 | killed | the named arm, `test_complete_when_every_open_minute_has_a_bar` and `test_a_bar_stamped_inside_the_halt_is_allowed` |
+| M3 | killed | the named arm and `test_a_bar_stamped_inside_the_halt_is_allowed` |
+| M4 | killed | `test_an_interval_with_no_open_minute_is_incomplete` only |
+| M5 | killed | `test_a_bar_stamped_inside_the_halt_is_allowed` only |
+| M6 | killed | the named arm and `test_a_bar_stamped_inside_the_halt_is_allowed` |
+| M7 | killed by a crash, not an assertion | the named arm, on `AttributeError: 'NoneType' object has no attribute 'is_open'` |
+| M7b | killed on the assertion | `complete = True` in the `None` branch, added because M7's kill was a crash; the named arm fails on its value |
+| M8 to M12 | killed | each by the arm §5.1 names |
+| M13 | survived, 25 passed | equivalent, re-derived from `signal_outcomes.py`: `_race_target` returns on a touch inside its loop and reads the flag only after it, and `stop_hit_at` comes from `_first_touch`, which takes no flag. `measure` reads only `stop_hit_at` and `targets[0]` from that score |
+| M14a to M14c | killed | each by its own script's `test_the_title_carries_the_run_date` |
+
+The first pass of M1 to M5 matched its find text 0 times and applied nothing, because the find text
+carried the brief's markdown indentation rather than the file's 4, 8, and 12 spaces. That was a
+harness defect, not a survivor; the corrected strings were re-run alone.
+
+### 5.4 Live run results
+
+Run 2026-09-14 from the main tree, since compose needs `.env.prod` by path, through
+`<scratchpad>/run_worktree_script.py`, which pins every `booksmart.*` import to the worktree and
+printed so. Output at `<scratchpad>/scores-fixed.md` and `scores-fixed.json`.
+
+1. **Met.** The first line is `# Weekly signal scores, 2026-09-14`.
+2. **Met.** EP 512's 60-minute race moved from UNSCORABLE to NEITHER, and its 240-minute race is
+   still UP.
+3. **Refuted as worded, by its instrument; the fix is confirmed by a direct probe.** The run holds
+   35 constructed rows, not 34, because GC 539 was written after the plan counted. The 1440-minute
+   flag is true on 26 of 35. `<scratchpad>/probe_false_windows.py` lists, for each false flag, the
+   open minutes in its window with no bar:
+
+   | rows | open minute with no bar | `tape_coverage.py` for that product and day |
+   | --- | --- | --- |
+   | ES 494, 495, 496, 502 | 09-08 23:17Z | 1125 of 1125, 100.0% |
+   | ES 503, 504, 505 | 09-09 23:34Z | 1365 of 1365, 100.0% |
+   | GC 522 | 09-10 23:28Z | 1379 of 1380, 99.9% |
+   | GC 539 | none; the window runs past the tape's end at 09-14 06:25Z | 09-14, 99.5% |
+
+   Over the whole tape, ES misses 2 open minutes, GC 1, and NQ 0. On the emissions, EP 512's
+   240-minute window is false on the same ES 09-09 23:34Z, and EPs 510 and 511 are now complete at
+   240 where they were not before.
+
+   The two ES days read 100.0% because `tape_coverage.py` compares a day's row count with the
+   schedule's open-minute count. On each of those days one open minute has no bar and one bar is
+   stamped in a closed minute, so the count nets to 100.0%. It measures a count, not containment,
+   and the prediction named the wrong instrument. Every false row is a real missing open minute or
+   the tape's end, which is what deliverable 1 asks the flag to report. Check 5 as worded is still
+   not met on this prediction; STATUS OPEN.
+
+### 5.5 Defect found in the live run: caveats green made false
+
+The three pages print a standing explanation of the old wall-clock rule:
+`score_week_signals.py` `_measured` ("the longest horizon is complete on nothing, and that is the
+CME break"), the capture conventions ("no window of that length is contiguous") and the reversal
+conventions ("the cause is the daily break, not the end of the stored tape"). After `c7ad4ae6` each
+is false, and the signals page prints its sentence beside `1440 min 26 of 35`.
+
+The fix replaces each causal claim with the rule: a window is complete when every minute its
+product's schedule calls open holds a bar, so a scheduled closure never counts against it. The
+sentences that remain true stay: a touch decides a verdict whatever the flag says, and the counts.
+String literals only (DECIDED 11).
