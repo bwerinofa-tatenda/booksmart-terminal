@@ -7,15 +7,16 @@ questions, group the failures by mechanism, and put improvement options in front
 ## STATUS
 
 **STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1 is done: all three legs have
-returned and their reports are committed. Phase 2 assembly is next. The two script fixes are this
-session's and are being planned.
-**LAST UPDATED:** 2026-09-14 00:05:09Z. The reference delta leg returned on 2026-09-13; its report
-was committed after a session limit that ran to 00:00Z. The phase 1 dispatch stamp
+returned and their reports are committed. Phase 2 assembly is RUNNING (three legs, §6). The two
+script fixes are this session's and are being planned.
+**LAST UPDATED:** 2026-09-14 00:11:05Z. Phase 2 legs dispatched. The reference delta leg returned
+on 2026-09-13; its report was committed after a session limit that ran to 00:00Z (`128373c1`).
+The phase 1 dispatch stamp
 of 19:40Z was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so
 the legs went out at about 19:33Z.
 **DONE:**
-- Reference delta leg (§6): `docs/signal-review/2026-09-13/pipeline-reference-delta.md`, committed
-  with this line. 96 cited facts from the 09-05 reference re-checked at `a9698f44`: unchanged 67,
+- Reference delta leg (§6): `docs/signal-review/2026-09-13/pipeline-reference-delta.md`,
+  `128373c1`. 96 cited facts from the 09-05 reference re-checked at `a9698f44`: unchanged 67,
   moved 27, changed 2, removed 0. The two changes are both lifecycle: `check_signal_levels` now
   closes a signal whose ladder is fully hit (`4af71ce2`, the green half of D519), and
   `rehydrate_active_signals` closes a complete ladder instead of restoring it (`be696087`, no
@@ -41,10 +42,11 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** (a) Write the phase 2 assembly brief to the scratchpad and dispatch three Sonnet legs
-(NQ 20, ES and GC 14, EP 15), logged in §6 in the same turn. (b) Meanwhile, in a worktree, land
-the two script fixes in DECIDED: red test first, then Cline
-GLM, then this session's gates and mutation pass.
+**NEXT:** (a) The three phase 2 legs are RUNNING; §6 has their report paths, the commit they
+read, their scope, and `ls`. When each returns: check its blocks against its row count and the
+brief's caveats, commit its files path-scoped, and log it in DONE. When all three are in, dispatch
+the Opus synthesis leg (C4, C5). (b) Meanwhile, in a worktree, land the two script fixes in
+DECIDED: red test first, then Cline GLM, then this session's gates and mutation pass.
 **DECIDED:**
 - **Boundary: `generated_at > 2026-09-07T06:28:59Z`, the creation time of the image live for the
   whole population.** This is an assumption. The rule in D506 names the last deploy that shipped
@@ -79,6 +81,17 @@ GLM, then this session's gates and mutation pass.
   and `git rev-list --count 2aa86bea..a9698f44 -- src/booksmart/signals src/booksmart/ai
   src/booksmart/main.py` is 8. So the leg re-checks each 09-05 fact at `a9698f44` and adds what
   those commits introduced.
+- **Phase 2 legs report measurements and assign no failure class (00:11Z).** In 09-05 the assembly
+  legs wrote a `classes` field into each block heading. This week the four answers are stated in
+  measured terms only, and classes, causes and options go to the Opus synthesis leg, which is the
+  routing above applied as written: a class is a judgment, and the synthesis leg would otherwise
+  inherit a Sonnet guess as evidence. The brief is tracked at
+  `tasks/signal-review-2026-09-13-assembly-brief.md` rather than left in the scratchpad, so a
+  resume can read what the legs were told.
+- **Burst, for the `EP` table: other ids on the same product within 15 minutes of `generated_at`,
+  either side.** The 09-05 page has a burst column but no written rule. This rule reproduces every
+  09-05 burst cell checked by eye (450 and 453 at 14 minutes apart are a burst; 430 and 432 at 19
+  are not), but that is a consistency check over one page, not a recovered definition.
 **OPEN:**
 - Uncommitted edits to the `config/` and `skills/` mounts inside the window can't be measured from
   git. Committed edits are measured and there were none (DONE, dossier leg), so "one code version"
@@ -193,6 +206,20 @@ the same time, so a 429 on any leg is a re-dispatch with the same row.
 | dossiers | Sonnet | `docs/signal-review/2026-09-13/dossier-report.md` | run `scripts/signal_review_dossiers.py --since 2026-09-07T06:28:59Z` into `dossiers/` (49 JSON); `dossier-index.md` in the 09-05 columns, built by a scratchpad script; join-route tallies; the OPEN item, which `config/` and `skills/` commits fell inside the window and the first measured process start after each | `ls docs/signal-review/2026-09-13/dossier-report.md docs/signal-review/2026-09-13/dossier-index.md docs/signal-review/2026-09-13/dossiers` |
 | reference delta (returned; committed 09-14) | Sonnet | `docs/signal-review/2026-09-13/pipeline-reference-delta.md` | every fact in `docs/signal-review/2026-09-05/pipeline-reference.md` re-checked at `a9698f44` (unchanged, changed, or removed, with new `file:line`); what `2aa86bea..a9698f44` added on the signal path; facts only | `ls docs/signal-review/2026-09-13/pipeline-reference-delta.md` |
 | prior findings | Sonnet | `docs/signal-review/2026-09-13/prior-findings.md` | one row per 09-05 class A to K, option O1 to O10, ledger 8.40 to 8.62 entry, and signal-path decision row D506 to D566: finding, status, implementing commit, whether it is an ancestor of `a9698f44`, citation; no predictions | `ls docs/signal-review/2026-09-13/prior-findings.md` |
+
+Phase 2 assembly, three legs dispatched 2026-09-14 at about 00:12Z in one turn, in the background
+from the session that owns this file. Each reads `tasks/signal-review-2026-09-13-assembly-brief.md`
+at the commit that carries these rows (`tasks(signal-review): dispatch the phase 2 legs`), and the
+sources it names: `scores.md` and `capture.md` from `780af280`, `dossier-index.md` from
+`9d464c0d`, and the untracked dossier JSON through a scratchpad extraction script. Each writes only
+its own files and none commits. The D563 plan review (`opus-reviewer`) is running at the same
+time, so a 429 on any leg is a re-dispatch with the same row.
+
+| leg | model | report path | scope | left anything behind? |
+| --- | --- | --- | --- | --- |
+| assemble NQ | Sonnet | `docs/signal-review/2026-09-13/per-signal-nq.md` | 20 constructed blocks: 490, 491, 492, 493, 500, 501, 507, 509, 513, 514, 515, 516, 517, 518, 519, 526, 527, 528, 529, 532; brief §5 | `ls docs/signal-review/2026-09-13/per-signal-nq.md` |
+| assemble ES and GC | Sonnet | `docs/signal-review/2026-09-13/per-signal-es.md`, `per-signal-gc.md` | 11 ES blocks (494, 495, 496, 502, 503, 504, 505, 520, 521, 523, 525) and 3 GC blocks (506, 508, 522); brief §5 | `ls docs/signal-review/2026-09-13/per-signal-es.md docs/signal-review/2026-09-13/per-signal-gc.md` |
+| assemble EP | Sonnet | `docs/signal-review/2026-09-13/per-emission.md` | the 15-row `EP` table (497, 498, 499, 510, 511, 512, 524, 530, 531, 533, 534, 535, 536, 537, 538), the copied cohort, and the counts; brief §6 | `ls docs/signal-review/2026-09-13/per-emission.md` |
 
 ## 7. Probes
 
