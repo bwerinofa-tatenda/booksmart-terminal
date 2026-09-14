@@ -10,16 +10,20 @@ questions, group the failures by mechanism, and put improvement options in front
 review stops"). Last week's signals ran on an image that carried only one of the 09-05 review's
 fixes, so diagnosing them is not worth the cost. Scoring, phase 1 and the EP table are committed.
 Phase 2 stopped part-way: NQ at 8 of 20 blocks, ES complete at 11, GC never written. No synthesis.
-C2, C4 and C5 are withdrawn, not failed. What remains open is the two script fixes, which next
-weekend's run needs.
-**LAST UPDATED:** 2026-09-14 05:44:24Z. Stopped; the checked per-signal pages committed with this
-line. Earlier: 00:19:10Z, EP leg returned, checked, corrected, and committed. 00:11:05Z, phase 2
+C2, C4 and C5 are withdrawn, not failed. The two script fixes, which next weekend's run needs, are
+on main and pushed (`81f79d43`); their plan's close is all that remains.
+**LAST UPDATED:** 2026-09-14 10:51:55Z. The script fixes landed and pushed; NEXT points at their
+plan's close. Earlier: 05:44:24Z, stopped, the checked per-signal pages committed with that line;
+00:19:10Z, EP leg returned, checked, corrected, and committed. 00:11:05Z, phase 2
 legs dispatched at `a2059a69`. The reference delta leg returned
 on 2026-09-13; its report was committed after a session limit that ran to 00:00Z (`128373c1`).
 The phase 1 dispatch stamp
 of 19:40Z was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so
 the legs went out at about 19:33Z.
 **DONE:**
+- The two script fixes (D567, D568) landed on main and are pushed: `61ecb9fb` red, `71212a7f`
+  green, `b65771ff`, `8aef2cbf` and `3aff7d72` after them, origin/main at `81f79d43`. Record:
+  `tasks/signal-review-script-fixes-2026-09-14.md`.
 - Phase 2 NQ and ES legs (§6), stopped and committed with this line as partial records, each page
   headed by a stop note. `per-signal-nq.md`: 8 of 20 blocks (490, 491, 492, 493, 500, 501, 507,
   509). `per-signal-es.md`: all 11 ES blocks; the leg wrote no GC page. This session re-derived
@@ -63,10 +67,10 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** The two script fixes are planned in `tasks/signal-review-script-fixes-2026-09-14.md`
-(D567, D568) and run from that file's STATUS: red tests in worktree `../booksmart-script-fixes`,
-then Cline GLM, then this session's gates and mutation pass. Their trigger has fired: the image built 2026-09-13T19:19:38Z from `4063a247` is
-live. No leg is running for this review; the phase 2 legs in §6 are dead and are not re-dispatched.
+**NEXT:** nothing runs for this review. It waits on the close of
+`tasks/signal-review-script-fixes-2026-09-14.md`, which waits on the operator's check 5 ruling; when
+that plan reads CLOSED, set this file's STATUS to CLOSED. The phase 2 legs in §6 are dead and are
+not re-dispatched.
 **DECIDED:**
 - **Stopped, by operator ruling (2026-09-14).** No NQ or GC re-dispatch, no synthesis. The measured
   premise is in the ruling: of the 09-05 accepted fixes only F (D519, D525, D526) is an ancestor

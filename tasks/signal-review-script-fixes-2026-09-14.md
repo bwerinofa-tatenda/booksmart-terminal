@@ -8,12 +8,13 @@ instruments.
 
 ## STATUS
 
-**STATUS:** LANDING. Every branch commit is on local main, `61ecb9fb` to `3aff7d72`, and the phase
-review's minors are fixed and verified (§5.6). The full suite is running on main, and the push
-follows it. This is a FINISH item under the usage close-out (`tasks/usage-close-2026-09-14.md`).
-**LAST UPDATED:** 2026-09-14 10:42:32Z, pasted from `Get-Date`. The fix leg verified and the branch
-landed locally. Earlier: 10:24:22Z, the phase review's report saved; 10:13:54Z, the dead first leg
-and the second dispatch; 06:45:31Z, check 3 re-run.
+**STATUS:** LANDED and pushed, origin/main at `81f79d43`. Every CONTRACT check is met except check
+5, which waits on an operator ruling (OPEN); nothing else is left. This was a FINISH item under the
+usage close-out (`tasks/usage-close-2026-09-14.md`).
+**LAST UPDATED:** 2026-09-14 10:51:55Z, pasted from `Get-Date`. The suite on main passed, the landing
+is pushed, and the worktree is removed. Earlier: 10:42:32Z (fix leg verified; branch landed
+locally); 10:24:22Z (phase review's report saved); 10:13:54Z (dead first leg; second dispatch);
+06:45:31Z (check 3 re-run).
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -57,20 +58,21 @@ and the second dispatch; 06:45:31Z, check 3 re-run.
   mutants were killed by the arm each targets and restored (§5.6). F2 is corrected in §5.4 and F3 in §5.1.
 - Landed on local main, path-scoped, in branch order: `61ecb9fb` red, `71212a7f` green, `b65771ff`
   copy, `8aef2cbf` tests, `3aff7d72` copy. The eight paths are identical to `cba46ac4`. 9d was told
-  at 10:37Z that the landing is on time. Not pushed yet.
-**NEXT:** the full suite is RUNNING on main at `3aff7d72`, as background task `b1fp1d3eo`, started
-10:41:08Z (the first line of its output file): `python -m pytest tests -q -p no:cacheprovider`, then
-`ruff check --no-cache src scripts tests`. **Output:** pytest goes to
-`<scratchpad>/suite_scoring_landing.txt`, which ends with a `pytest exit:` line and an `end` stamp;
-ruff goes to the task's own output file. **Liveness:** the pytest process list in
-`tasks/usage-close-2026-09-14.md`. c5 agreed at 10:38Z that this suite runs ahead of its 11:45Z
-slot, and was told at 10:41Z that it had started. **If this session dies first:** run both commands
-by hand on main, one suite at a time. On a pass: `git push origin main`; send 9d the pushed sha (9d
-now lands second, so it runs the combined suite); tell c5 the host is free; append the red and green
-shas to D567 and D568 in `docs/work-inventory.md`; point `tasks/signal-review-2026-09-13.md` NEXT
-at this plan's close; remove the worktree with `git worktree remove ..\booksmart-script-fixes`,
-whose git-ignored brief goes with it. Keep the branch, because §5 and the review cite its shas. The
-plan's close then waits on check 5 (OPEN).
+  at 10:37Z that the landing is on time. ~~Not pushed yet.~~ Pushed, next bullet.
+- Check 3 on main at `3aff7d72` (task `b1fp1d3eo`, 10:41:08Z to 10:45:53Z): `8146 passed, 1 skipped,
+  26 deselected, 242 warnings in 278.44s`, pytest exit 0; `ruff check --no-cache src scripts tests`
+  exit 0, All checks passed. Pushed, `e1c87282..81f79d43`, which carries the five landing commits
+  and the task-file commit `81f79d43`. Check 7 met.
+- Between 10:48:04Z and 10:50:38Z: 9d was sent the pushed sha, so it lands second and runs the
+  combined suite, and c5 was told the host is free. D567 and D568 carry the shas, the suite result
+  and a corrected revert line, and `tasks/signal-review-2026-09-13.md` NEXT points at this plan's
+  close (both in the commit that carries this block). The worktree is removed, with its git-ignored
+  brief. The branch `script-fixes-2026-09-14` stays at `cba46ac4`, because §5 and the review cite
+  its shas.
+**NEXT:** the operator's ruling on check 5 (OPEN). If the containment probe in §5.4 is accepted as
+meeting it: allocate a `Dnnn` in `docs/work-inventory.md`, add `**AMENDED:** Dnnn <reason>` inside
+the CONTRACT block in the same commit, set STATUS to CLOSED, commit path-scoped and push. Any other
+ruling: record it here and follow it. Until then the plan stays LANDED, and nothing runs for it.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
 - Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
