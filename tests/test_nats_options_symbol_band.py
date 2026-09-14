@@ -27,8 +27,8 @@ from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed  # noqa: E
 _EXPIRY = datetime(2026, 6, 26, tzinfo=timezone.utc)
 
 
-def _make_feed() -> tuple[NatsOptionsFeed, MagicMock]:
-    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+def _make_feed(*, trade_only: bool = False) -> tuple[NatsOptionsFeed, MagicMock]:
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig(), trade_only=trade_only)
     feed._connected = True
     nc = MagicMock()
     nc.is_connected = True
@@ -185,3 +185,19 @@ class TestContractRoll:
         await feed.resubscribe_after_bridge_restart()
 
         assert _commands(nc, "subscribe_options_symbols") == []
+
+
+class TestTradeOnlyTap:
+    async def test_a_trade_only_tap_asks_for_no_per_symbol_quotes(self, monkeypatch):
+        feed, nc = _make_feed(trade_only=True)
+
+        await _subscribe_band(feed, monkeypatch, ["OGM6 C3060", "OGM6 C3070"])
+
+        assert _commands(nc, "subscribe_options_symbols") == [], (
+            "a trade-only tap subscribed per-symbol BBO; the ES/NQ UOA taps quoting "
+            "every strike is the flood the strike trim was meant to remove"
+        )
+        assert _commands(nc, "subscribe_options_underlying"), (
+            "the chain subscribe (trades and open interest) must still go out"
+        )
+
