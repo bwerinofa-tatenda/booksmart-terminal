@@ -1,10 +1,22 @@
 STATUS: in progress
-LAST UPDATED: 2026-09-14 third run; mutation batches 1 to 3 (M0-M21, R1) RUN and recorded below: M1-M12,
-              M15 and M18-M21 KILLED; M13 SURVIVED (K5), M14 SURVIVED (equivalent, K2), M16 SURVIVED
-              (the K3 fix breaks no test), M17 SURVIVED (K4); R1 41 passed with 0 witness lines moved;
-              every mutant landed and restored, target sha equal to 77028a54 after each batch. The
-              proposed-arms check (A0, M16, M16a-c, M16+M17, M16+M13) is recorded below, NOT yet run.
-TOOLS: third run (2026-09-14): Bash DEAD again (`echo probe-q7z3k9-third; git rev-parse HEAD` returned
+LAST UPDATED: 2026-09-14 fourth run: K3, K4 and K5 SETTLED from the arms (their sections now carry the
+              measured results; the K3 sub-claim about the missing path is corrected); K6, a new
+              candidate, REFUTED on reachability (analytic); a regression check RUN on the unedited dry
+              tree over the 11 test files that reach the changed module (394 passed, exit 0); the
+              `mutate5.py M0W M16W` run RECORDED below and NOT yet applied. Before that in this run: the
+              seven proposed-arms records verified and recorded under `## Proposed arms: results`.
+              Carried from the third run: batches 1 to 3 (M0-M21, R1) run and recorded below.
+TOOLS: fourth run (2026-09-14): Bash DEAD in a new shape: both calls, `echo probe-r4-q7m2x9k > <unique
+       scratchpad file>; git rev-parse HEAD` and a bare `echo probe-r4-b2`, came back as the tool error
+       `ENAMETOOLONG: name too long, uv_spawn`, so no shell spawned; the side-effect file
+       `scratchpad/bashprobe-r4-q7m2x9k.txt` is absent (PowerShell Test-Path False). PowerShell WORKS:
+       `scratchpad/psprobe-r4-z8w3v.txt` written and read back by content `probe-r4-z8w3v-content`, and
+       `git rev-parse HEAD` in the shared tree returned `c77711a3`. Re-probed after a context compaction:
+       token `probe-r4-resume3-k2v9` returned, dry-p2fix HEAD `77028a54c9b9...`, porcelain 0 lines, target
+       sha256 `76567dc0...af11b4e`, `regress.out.jsonl` absent. Read, Glob, Grep and Write available;
+       there is no Edit tool, so the report is rewritten whole with Write and each rewrite is checked
+       with `git diff --numstat`. Every command in this run goes through PowerShell.
+       third run (2026-09-14): Bash DEAD again (`echo probe-q7z3k9-third; git rev-parse HEAD` returned
        EMPTY; side-effect file `scratchpad/bashprobe-third-v5n2w8.txt` absent per Glob and PowerShell
        Test-Path False). PowerShell WORKS (token `ps-probe-m4x8r2` returned; `git rev-parse HEAD` in the
        shared tree = 0480e526; file `scratchpad/psprobe-third-k8d3q1.txt` written and read back by content
@@ -19,11 +31,13 @@ TOOLS: third run (2026-09-14): Bash DEAD again (`echo probe-q7z3k9-third; git re
 LEGS: opus: in progress (single strong leg at max per the brief and D252; no Codex leg, no Fable leg,
       by the brief's instruction, so this is a SINGLE-LEG review)
       codex: not dispatched (brief: Codex gone since 2026-09-12; brief forbids a second leg)
-CONFIRMED: K3 (minor defect; behaviour re-executed this run); K5 (minor test gap; M13 survived); K4 (minor
-           test gap; M17 survived)
-OUTSTANDING: (1) from `scratchpad/p2review` run
-             `python mutate4.py A0 M16 M16a M16b M16c M16+M17 M16+M13` and record the per-arm results;
-             (2) cull, verdict, what I verified, final porcelain and sha check; flip STATUS last.
+CONFIRMED: K3 (minor defect; the proposed arm is red on 77028a54 and green under the fix, and each
+           tuple member is pinned by its own param); K5 (minor test gap; M13 survives the suite and
+           the proposed param kills it); K4 (minor test gap; M17 survives the suite and the proposed
+           line kills it)
+OUTSTANDING: (1) run `python mutate5.py M0W M16W` from `scratchpad/p2review` and record it; (2) cull,
+             verdict, ranked findings, what I verified; (3) final porcelain and sha check in dry-p2fix;
+             flip STATUS last.
 
 # Review: mech-calendar priority 2 fixes for C3, C4 and C2
 
@@ -35,8 +49,10 @@ OUTSTANDING: (1) from `scratchpad/p2review` run
 - **Shape:** single strong leg at max (D252). No second model leg was run.
 - **History:** the first run of this review died on the account usage limit at about 20:08Z on
   2026-09-13 and left only a skeleton. The second run was from scratch and died on the same limit; its
-  report was last written 00:36:41Z on 2026-09-14 and committed at `0480e526`. The third run continues
-  from that report and keeps its executed results.
+  report was last written 00:36:41Z on 2026-09-14 and committed at `0480e526`. The third run continued
+  from that report, kept its executed results, and died on the limit after issuing the arms command; its
+  report was committed at `61da23de`. The fourth run continues from that commit. Times in this report
+  are the host's own UTC readings.
 
 ## Baseline (executed)
 
@@ -120,7 +136,7 @@ harness diffs these lines against the M0 control. Output `scratchpad/p2review/pr
 The first line is the forced past-dated construction K2 rests on (unreachable, see K2); every other
 line is a production-shaped input.
 
-## Candidates under verification (run 2's list, dispositions below)
+## Candidates under verification (run 2's list plus K6; dispositions below)
 
 - **K1** `mech_inputs.py:301` naive stamp raises. EXECUTED: new raise path, base did not raise.
   REFUTED on reachability.
@@ -132,6 +148,9 @@ line is a production-shaped input.
   minor test gap.
 - **K5** test gap: every stampless boundary arm is in EDT; production is DST-correct (executed above), the
   question is whether a fixed-offset mutant survives. M13 SURVIVED. CONFIRMED, minor test gap.
+- **K6** (added in the fourth run) `mech_inputs.py:288`: a ledger with no front dict carries no `as_of`,
+  so the stale gate can never fire on it and its largest block would survive a read on a later date.
+  REFUTED on reachability (analytic; see the fourth-run section).
 
 ## Third run: dispositions
 
@@ -227,16 +246,16 @@ self.context.build_context(instrument)`) and the brief clock is taken after it a
 So every C3, C4 and C2 defect that the running image `4063a247` carries is in delivered brief text today
 under the code-default mode, and this fix changes delivered text on the day it deploys.
 
-### K3 / Priority 2: CONFIRMED, a defect, minor (behaviour executed in run 2 and re-executed in run 3)
+### K3 / Priority 2: CONFIRMED, a defect, minor (behaviour executed in run 2 and re-executed in run 3; red and green arms executed, recorded in the fourth run)
 
 - **What happens.** The override at `mech_inputs.py:302` fires only when the poll published no gamma
   reason. `derive_front_context` ranks the pool reason (`expiration_ledger.py:366`), then SETTLED
   (`:367-368`), then `GAMMA_MEDIAN_NOT_POSITIVE` (`:369-370`), then dark volume (`:372-373`, whose
   `_dark_volume_reason` at `:391-397` returns only `chain_volume_zero`, `front_volume_zero` or None),
-  and withholds the ratio whenever any reason is set (`:374`). Re-read this run. A stamped front polled
-  before its settle with one of the three lower reasons keeps that reason when read after the settle,
-  while a poll after the settle prints `settled` for the identical brief-clock state.
-- **Breaking input** (re-executed this run, identical output): GC OG2 front stamped 17:30Z on
+  and withholds the ratio whenever any reason is set (`:374`). Re-read in the third and fourth runs. A
+  stamped front polled before its settle with one of the three lower reasons keeps that reason when read
+  after the settle, while a poll after the settle prints `settled` for the identical brief-clock state.
+- **Breaking input** (re-executed in the third run, identical output): GC OG2 front stamped 17:30Z on
   2026-09-11 with a baseline whose `front_abs_gex_vol` is 0.0, polled 17:15Z, read 18:00Z, renders
   `volume-weighted gamma unknown (gamma_median_not_positive)`; the same ledger polled 17:45Z renders
   `(settled)`. The same split holds for a zero front volume (`front_volume_zero`) and a zero chain
@@ -250,9 +269,16 @@ under the code-default mode, and this fix changes delivered text on the day it d
   `gamma_ratio_unavailable_reason` in `src/` is the renderer at `mech_directive.py:1174` (Grep for
   `gamma_ratio_unavailable_reason|SETTLED|"settled"` over the dry tree's `src/`). Beyond the label, the
   reason also rides into the persisted `inputs_json` (Priority 3 above).
-- **Can the lower reasons co-occur with `settled=True`?** Yes for all three. Stale and missing reasons
-  cannot: both replace `front` with a dict that carries no `settles_utc` and clear `front_expiration`, so
-  `settled` is False on both paths (`mech_inputs.py:282-295`, `:297-299`).
+- **Can the lower reasons co-occur with `settled=True`?** Yes for all three. The stale path cannot
+  settle: it replaces `front` with a dict that carries no `settles_utc` and clears `front_expiration`
+  (`mech_inputs.py:290-294`), so the stampless rule at `:299` is False there.
+  **Corrected in the fourth run (analytic, code read at `77028a54`).** The third run's sentence here
+  said the same of the missing path, and that half was wrong. The missing path replaces `front`
+  (`:282-284`) but does not clear `front_expiration`, which is read from the ledger at `:279` and
+  cleared only at `:290`; so a stampless read on that path can make `settled` True. The output is still
+  identical under the current guard and under the fix, because that path's reason is
+  `front_context_missing` or `expiration_ledger_missing` (`:175`, `:277`, `:283`), which is neither None
+  nor in the fix's tuple, so the override never fires on it.
 - **The fix breaks no current test** (executed: M16, the fix below, 41 passed; its witness moved exactly
   the seven K3 lines to `settled` and left `baseline_not_loaded` kept). So no test encodes the narrow
   guard, and the only test that pins the guard at all is the pool-reason arm that kills M15.
@@ -268,28 +294,54 @@ under the code-default mode, and this fix changes delivered text on the day it d
   Plus one arm per reason in that tuple, beside
   `test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave` (`test_mech_inputs.py:425-433`),
   because an arm for one reason leaves a mutant that drops another from the tuple alive. The arms are
-  the K3 test in the proposed-arms section below; their run is pending.
+  the K3 test in the proposed-arms section below.
+- **Measured (proposed arms, results section below).** The arm is red on `77028a54`: under A0 all three
+  params fail at the final assert (`test_proposed_arms.py:58`) with the poll's own reason as the actual
+  value, so the `arrange` assert at `:54` held. It is green under the fix (M16: 6 passed). Each tuple
+  member is pinned by its own param: M16a, M16b and M16c each drop one reason and each fail only that
+  reason's param. The measured fix used string literals; the constant form above is the same tuple,
+  because the three names are those strings (`expiration_ledger.py:42-45`; analytic). The arm needs no
+  new import in `test_mech_inputs.py`: `dataclasses` (`:5`), `date` (`:8`), `BaselineSession`,
+  `build_expiration_ledger`, `derive_front_context` and `ledger_payload` (`:22-26`), `GC` (`:29`), and
+  the `_at` (`:33`), `_facts` (`:72-73`), `_quote` (`:76`), `_OG2_SETTLES` (`:99`) and `_GC_QUOTES`
+  (`:100-103`) helpers are already there (read this run). Placing it in that file drops the `base.`
+  prefixes and nothing else (analytic).
 
-### K5: CONFIRMED, a test gap, minor (executed: M13 survived)
+### K5: CONFIRMED, a test gap, minor (executed: M13 survived; the proposed param kills it)
 
 - **What is unpinned.** The stampless rule reads the ET wall clock through `ET_TZ`
-  (`mech_inputs.py:264`, `:299`), which is DST-correct (run 2's EST probes, re-executed this run). No
-  test arm reads a stampless front inside the one hour where EDT and EST disagree about the cash close,
-  so a fixed UTC-4 clock passes all 41 tests. The one EST arm, `early_close_day_after_the_regular_close`
-  (`test_mech_inputs.py:479-486`), reads 23:00Z, where both clocks are past the close.
+  (`mech_inputs.py:264`, `:299`), which is DST-correct (run 2's EST probes, re-executed in the third
+  run). No test arm reads a stampless front inside the one hour where EDT and EST disagree about the
+  cash close, so a fixed UTC-4 clock passes all 41 tests. The one EST arm,
+  `early_close_day_after_the_regular_close` (`test_mech_inputs.py:479-486`), reads 23:00Z, where both
+  clocks are past the close.
 - **Breaking input** (executed through the witness under M13): an NDXP front dated 2026-11-12 (EST),
   polled 19:30Z, read 20:00Z or 20:59Z (15:00 and 15:59 EST). Correct result `(2.5, None)`; under M13
   `(None, 'settled')`, and the same on the JSONB round trip at 20:59Z.
 - **What it would cost if it regressed.** From November to March the valid gamma ratio would be
   withdrawn from the delivered brief for the last hour of every expiry day's cash session. A wrong
   label on a fact, not a signal, which is why it is minor.
-- **Smallest fix.** One `pytest.param` in `test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close`
-  (parameters at `test_mech_inputs.py:446-495`): quotes `(_quote(_at(2026, 11, 12, 0), "NDXP",
-  open_interest=0, volume=900),)`, polled `_at(2026, 11, 12, 19, 30)`, read `_at(2026, 11, 12, 20, 30)`,
-  product `NQ`, expected `(2.5, None)`, id `standard_time_before_the_cash_close`. Its run is pending
-  (proposed arms).
+- **Smallest fix.** One `pytest.param` in `test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close`,
+  whose parameter names are `("quotes", "polled_at", "brief_at", "product", "gamma")` (`:445`; the
+  params list is `test_mech_inputs.py:446-495`):
 
-### K4: CONFIRMED, a test gap, minor (executed: M17 survived)
+  ```python
+  pytest.param(
+      (_quote(_at(2026, 11, 12, 0), "NDXP", open_interest=0, volume=900),),
+      _at(2026, 11, 12, 19, 30),
+      _at(2026, 11, 12, 20, 30),
+      NQ,
+      (2.5, None),
+      id="standard_time_before_the_cash_close",
+  ),
+  ```
+
+- **Measured (proposed arms).** The executed arm passes on `77028a54` (A0) and under the fix (M16), and
+  with M13 stacked on the fix (M16+M13) it is the only one of the six arms that fails. The param form
+  above is the same arrange and assert, because the parametrized body at `test_mech_inputs.py:504-507`
+  is the executed arm's three lines with these values bound (analytic; read this run).
+
+### K4: CONFIRMED, a test gap, minor (executed: M17 survived; the proposed line kills it)
 
 - **What is unpinned.** The fix reads `settles_utc` after the stale gate (`mech_inputs.py:296`), so a
   stale front, whose dict the gate replaces (`:291-294`), carries no settle time. Base `9d464c0d` had the
@@ -307,10 +359,17 @@ under the code-default mode, and this fix changes delivered text on the day it d
 - **Why the natural home is not the earlier-session test.** `test_a_front_context_from_an_earlier_session_date_is_withheld`
   (`test_mech_inputs.py:365-376`) uses CBOE midnight stamps, which the ledger drops, so its front has no
   settle time on either side of M17 and an assert there cannot kill it. The stamped stale arm is
-  `test_a_stale_ledger_withholds_its_largest_block_too` (`test_mech_inputs.py:385-399`).
-- **Smallest fix.** One line after `test_mech_inputs.py:395`:
-  `assert (facts.front_settles_utc is None) is stale, facts.front_settles_utc`. Its run is pending
-  (proposed arms).
+  `test_a_stale_ledger_withholds_its_largest_block_too` (decorators from `test_mech_inputs.py:379`,
+  `def` at `:385`, body to `:399`).
+- **Smallest fix.** One line after `test_mech_inputs.py:395`, using that test's own `facts` (`:392`) and
+  `stale` (parametrized at `:381-382`, bound at `:385`), with a message in the style of `:395`:
+  `assert (facts.front_settles_utc is None) is stale, f"GC polled 23:30Z, read {brief_at.isoformat()}: {facts.front_settles_utc}"`.
+- **Measured (proposed arms).** The executed arm passes on `77028a54` (A0) and under the fix (M16), and
+  with M17 stacked on the fix (M16+M17) exactly `[after_the_utc_date_rolled]` fails. The in-file line is
+  the same assert on the same arrange: the test's quotes (`:386-389`), poll (`:390`) and brief clocks
+  (`:382`) equal the arm's, and `inputs.calendar_facts` (`:391-392`) is exactly what the arm's `_facts`
+  returns (`:72-73`). That equivalence is read, not executed (analytic). Only the failure message
+  differs from the executed arm, and a message cannot change an outcome.
 
 ### M14: equivalent on reachable input (executed: survived; witness moves only the forced line)
 
@@ -631,3 +690,155 @@ M16+M13 the M16 edit, then M13's edit (disjoint anchors)
 
 Stacking M17 and M13 on the fix isolates each arm: on the fixed tree the K3 arms pass, so any failure
 is the arm the mutant exists for.
+
+## Proposed arms: results (executed by the third run's command; verified and recorded in the fourth run)
+
+The third run issued `python mutate4.py A0 M16 M16a M16b M16c M16+M17 M16+M13` from `scratchpad/p2review`.
+It finished at 06:42:10Z on 2026-09-14, after that run had died. Its records are
+`scratchpad/p2review/arms.out.jsonl` (7 lines, 6969 bytes) and its stdout `arms.run1.out.txt` (the same
+seven records, then `final target sha matches 77028a54 bytes: True`). Every record carries the proof
+below, so no arm was re-run.
+
+| Id | Edit (as recorded above) | note / landed / restored | pytest summary (exit) | K3 gmnp | K3 fvz | K3 cvz | K4 same | K4 rolled | K5 | As predicted |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A0 | none | applied / True / True | 3 failed, 3 passed in 8.07s (1) | FAIL | FAIL | FAIL | pass | pass | pass | yes |
+| M16 | the K3 fix | applied / True / True | 6 passed in 7.68s (0) | pass | pass | pass | pass | pass | pass | yes |
+| M16a | fix without `gamma_median_not_positive` | applied / True / True | 1 failed, 5 passed in 6.53s (1) | FAIL | pass | pass | pass | pass | pass | yes |
+| M16b | fix without `chain_volume_zero` | applied / True / True | 1 failed, 5 passed in 7.46s (1) | pass | pass | FAIL | pass | pass | pass | yes |
+| M16c | fix without `front_volume_zero` | applied / True / True | 1 failed, 5 passed in 7.59s (1) | pass | FAIL | pass | pass | pass | pass | yes |
+| M16+M17 | fix, then M17 | applied / True / True | 1 failed, 5 passed in 5.81s (1) | pass | pass | pass | pass | FAIL | pass | yes |
+| M16+M13 | fix, then M13 | applied / True / True | 1 failed, 5 passed in 7.82s (1) | pass | pass | pass | pass | pass | FAIL | yes |
+
+Column key: `K3 gmnp`, `K3 fvz` and `K3 cvz` are
+`test_k3_a_read_after_the_settle_says_settled_over_a_reason_ranked_below_it[gamma_median_not_positive]`,
+`[front_volume_zero]` and `[chain_volume_zero]`; `K4 same` and `K4 rolled` are
+`test_k4_a_stale_stamped_front_carries_no_settle_time[same_utc_date]` and
+`[after_the_utc_date_rolled]`; `K5` is
+`test_k5_a_stampless_front_has_not_settled_before_the_standard_time_close`. Every summary also carries
+`34 warnings`.
+
+Proof, property by property (all executed in the fourth run unless marked analytic):
+
+- **The run used the recorded text.** The 53-line python block under "The arms" above equals lines
+  29-81 of `test_proposed_arms.py` with 0 line diffs (PowerShell line comparison). The file's mtime is
+  06:28:29Z, before the run, and it has not been written since. `mutate4.py` (mtime 06:28:43Z, read in
+  full) builds exactly the recorded variants: A0 has no edit; M16 is `mutate.MUTANTS["M16"]`; M16a,
+  M16b and M16c come from `_guard(...)`, whose output is the recorded L302 replacement character for
+  character; M16+M17 and M16+M13 concatenate M16 with `mutate.MUTANTS["M17"]` and `["M13"]`, the
+  mutation pass's recorded edits. sha256 of `test_proposed_arms.py`
+  `6a6a5f4d36335af8da89a042a07b03cf2aa840dfd02843e1857d6a81f0372377`, of `mutate4.py`
+  `94687a010612ea4381646df5202ccb61636e0cbd9eddc8cf969963dc2fc92b3e`, of `mutate.py`
+  `e0b7af88d5d4ffd6e640fce581f07510f48ac68ea8c5c11acf988e416e82a6e2`.
+- **Each mutant landed.** `note: applied` means every anchor was found exactly once. `landed: true`
+  means the bytes on disk equalled the mutated text and their sha differed from the original (for A0,
+  equal by design: `mutate4.py:65`). The outcomes give the behavioural half: each variant flips exactly
+  the arm its edit predicts, which needs the edit to be in the imported module. The harness ran each arm
+  set with a fresh `PYTHONPYCACHEPREFIX` and `PYTHONDONTWRITEBYTECODE=1` (`mutate4.py:58-60`), and the
+  arms file asserts at import that `booksmart.ai.mech_inputs` resolves inside `dry-p2fix`
+  (`test_proposed_arms.py:26-27`); a failing assert there would have errored every arm at collection,
+  and no record shows an error.
+- **Each mutant was restored.** All seven records carry `restored: true` (the sha after the `finally`
+  equals `76567dc0...af11b4e`), and the run ended `final target sha matches 77028a54 bytes: True`.
+  Re-measured in the fourth run: target sha256
+  `76567dc0144718eceb7583ce90d7be97ce2779d2bcec41ff647bec3d4af11b4e`, equal to
+  `mech_inputs_77028a54.orig.bin`; target LastWriteTimeUtc `2026-09-14T06:42:10.663Z`, which is the last
+  arm's restore, with no write since; `dry-p2fix` HEAD `77028a54c9b9cf9e9df279b2efff73a76db7af62`;
+  `git status --porcelain` 0 lines; no `pyc-arms-*` directory left in `p2review`.
+- **The red is the defect, not a broken arrange.** `scratchpad/p2review/arms.A0.direct.out.txt` was
+  written at 06:43:00Z, after the last restore; the third run recorded no provenance for it. It is a
+  direct `-rA` run of the arms file on the unedited tree: `3 failed, 3 passed, 34 warnings in 11.46s`,
+  the same outcomes as A0. Each K3 arm fails at `test_proposed_arms.py:58`, the final assert. The first
+  prints `assert (None, 'gamma...not_positive') == (None, 'settled')`, which is pytest's own truncation;
+  its diff line reads `At index 1 diff: 'gamma_median_not_positive' != 'settled'`. The other two diff
+  lines read `'front_volume_zero' != 'settled'` and `'chain_volume_zero' != 'settled'`. So the `arrange`
+  assert at `:54` passed for all three.
+- **The 34 warnings.** 22 are `PytestUnknownMarkWarning: Unknown pytest.mark.small`, one at each of the
+  22 `@pytest.mark.small` lines of `dry-p2fix/tests/ai/test_mech_inputs.py` from `:106` to `:443`, and
+  12 are one `DeprecationWarning` from `pytest_freezegun.py:17`; the direct output lists both. The first
+  kind shows the arms ran without `dry-p2fix/pyproject.toml` as their config, because the arms file sits
+  outside that tree. It follows (analytic) that `dry-p2fix/tests/conftest.py`, with its autouse
+  environment snapshot and size timeouts, did not load either. None of the six arms reads the
+  environment, a socket or a wall clock, so neither difference can change an outcome (analytic).
+
+## Fourth run: regression check over every test file that reaches the changed module (executed)
+
+The implementer's route kills any command at 30 s, so the wider suite is the part most likely never to
+have run on this subject. The brief allows file-scoped runs only, so the files were selected by two
+Greps over `dry-p2fix/tests` (re-run while writing this section, same result). The first,
+`calendar_facts|CalendarFacts|build_synth_inputs|front_settles_utc|expiration_ledger|_calendar_section|_expiry_line`,
+matches 9 files. The second, `mech_inputs|synth_inputs_json|mech_override|_build_specialist_bias_cycle|generate_specialist_live_bias`,
+matches 7. Their union is 13 files, and two were left out:
+
+- `tests/test_migration_0046_schema.py` matches only at `:30` (the migration file name), `:33` and `:95`
+  (the `expiration_ledger` column).
+- `tests/options/test_options_repository.py` matches only on building a ledger payload and persisting
+  it (`:20-23`, `:60`, `:91-119`).
+
+Neither is in the second Grep's list, so neither names `mech_inputs` (measured); that neither reaches
+`_calendar_facts` another way is analytic.
+
+Command, from `dry-p2fix` in PowerShell with `$env:PYTHONPATH="src"`, the brief's form:
+
+```
+python -m pytest tests/ai/test_mech_directive.py tests/ai/test_mech_directive_flow_seam.py
+  tests/ai/test_mech_directive_wiring.py tests/ai/test_mech_evidence.py
+  tests/ai/test_specialist_shadow_lineage.py tests/ai/test_mech_bias_cycle.py
+  tests/ai/test_mech_directive_cutover.py tests/ai/test_narrative_branch.py
+  tests/options/test_expiration_ledger.py tests/options/test_engine_expiration_ledger.py
+  tests/ai/test_mech_inputs.py -q -p no:cacheprovider
+```
+
+Result: `394 passed in 10.84s`, with `$LASTEXITCODE` 0 read at the time. The output is
+`scratchpad/p2review/regress.r4.out.txt` (7 lines, pytest's stdout only, so the command and the exit
+code are recorded here rather than in that file; the M0W control below re-measures the same set under
+the harness). HEAD `77028a54c9b9cf9e9df279b2efff73a76db7af62`, porcelain 0 lines before and after,
+target sha256 `76567dc0...af11b4e` before and after. This run used the dry tree's own config and
+conftest.
+
+## Fourth run: K6, a new candidate, REFUTED on reachability (analytic; code read this run at `77028a54`)
+
+**Claim tested.** The stale gate at `mech_inputs.py:288` needs `as_of`, which is read only from the
+front dict (`:286`). A ledger dict whose `front` is not a dict gets a replacement front with no `as_of`
+(`:282-284`), so the gate can never fire on it and `largest` keeps whatever `_largest(ledger)` returned
+at `:287`, however old the ledger is. That would be C3's defect surviving on one shape.
+
+**Why no runtime input has that shape.**
+
+1. The only producer of `expiration_ledger` in `src/` is the engine (Grep `expiration_ledger` over the
+   dry tree's `src/`), which builds the payload as
+   `ledger_payload(derive_front_context(build_expiration_ledger(...), baseline=..., now=ref_now))`
+   (`engine.py:612-636`) and puts it in the snapshot (`:655`).
+2. Both assignments of the in-memory snapshot the cycle reads, `engine.py:216` and `:1400`, take the
+   result of that same pipeline (`_run_pipeline_blocking`, `:212-214` and `:1388-1394`). The persisted
+   row (`repository.py:199`) is read back only by `get_latest_snapshot` at `engine.py:1134`, which
+   primes open-interest fallbacks; this is K2 item 4, unchanged.
+3. `derive_front_context` returns the ledger without a front only when `front_expiration` is None
+   (`expiration_ledger.py:334-335`); otherwise it always attaches a `FrontContext` whose `as_of` is
+   `now` (`:376-388`).
+4. `front_expiration` is None only when there are no blocks (`:231`), and with no blocks
+   `_select_largest` has no candidates and returns None (`expiration_ledger.py:281-283`).
+
+So a payload without a front also has no largest block, and the stale gate has nothing to withhold.
+
+## Fourth run: the K3 fix across the wider files, recorded before it is applied
+
+The 41-test file already passes under M16 (batch 3). The fix is only safe to recommend if the other ten
+files pass under it too, because `test_mech_directive.py` and its siblings render the same facts.
+
+- **Harness.** `scratchpad/p2review/mutate5.py`, written this run and read in full before the run,
+  sha256 `320772527da0efecbf5484fe204b0c76cd7e4d3d51cb4c67965dcaea115023b0`. It is `mutate4.py`'s loop
+  with the same sha refusal, backup assert, CRLF anchors, exactly-once anchor count, `landed` check,
+  `finally` restore, fresh `PYTHONPYCACHEPREFIX` and `PYTHONDONTWRITEBYTECODE=1`. Inside the mutated
+  window it runs the 11-file command above with `-rfE` (`mutate5.py:68-69`), then the proposed arms file
+  with `-rA` (`:70-71`), whose K3 params pass only when the widened guard is the module that process
+  imported. Output is appended to `scratchpad/p2review/regress.out.jsonl`, which did not exist before
+  this run (PowerShell `Test-Path` False).
+- **Variants.** `M0W`: no edit, the harness control. `M16W`: exactly M16's recorded edit
+  (`mutate.MUTANTS["M16"]`, `mutate5.py:35`), L302
+  `    if settled and front.get("gamma_ratio_unavailable_reason") is None:` replaced by
+  `    if settled and front.get("gamma_ratio_unavailable_reason") in (None, "gamma_median_not_positive", "chain_volume_zero", "front_volume_zero"):`.
+- **Expected.** M0W: 394 passed, exit 0; K3 arms 3 failed. M16W: 394 passed, exit 0; K3 arms 3 passed.
+- **Command.** `python mutate5.py M0W M16W` from `scratchpad/p2review`.
+- **Restore procedure if the run dies mid-mutant.** As in the mutation pass: copy
+  `mech_inputs_77028a54.orig.bin` over the target, confirm sha256 `76567dc0...af11b4e`, and confirm
+  `git -C scratchpad/dry-p2fix status --porcelain` returns 0 lines.
