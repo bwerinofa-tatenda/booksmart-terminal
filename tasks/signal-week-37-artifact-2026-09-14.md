@@ -12,10 +12,14 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** RESUMED. The operator approved the §1 design at about 15:15Z and ruled that container
-facts wait for c5's deploy (D12). Steps A (on GLM, D13) and B run now; A0 and C wait for the deploy.
-Parked at 15:06Z (`c42e1466`) before the approval.
-**LAST UPDATED:** 2026-09-14 15:25Z.
+**STATUS:** PARKED at 16:11Z. booksmart-terminal-13 relayed an operator instruction of about 16:10Z:
+weekly usage is at 99%, mission-critical work only, wrap or pause the rest. This page is not
+mission critical. A0 is done (below). The GLM legs cost no Claude usage and write only inside their
+worktrees, so they were left to finish rather than killed. `parts/signals.json` (14 entries, 13
+decisions, 15 notes) finished at 16:06Z and is copied to `main` with this commit. At 16:10Z the
+briefs leg had written `briefs.json` (17,549 bytes, maybe partial), the episodes leg nothing yet,
+and Step B `build.py` and a partial `template.html`. Step C has not started.
+**LAST UPDATED:** 2026-09-14 16:11Z.
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -32,7 +36,13 @@ Parked at 15:06Z (`c42e1466`) before the approval.
   (`tasks/deploy-2026-09-12-live-gap.md:192`); `2026-09-13T19:19:38Z` `4063a247`
   (`tasks/operator-rulings.md:6452`); `2026-09-14T15:53:45Z` `434905ec` (c5, calendar steps 0 to 12
   and migration 0047). No deploy between 09-07 and 09-12 (`tasks/d548-floor-rejection-2026-09-10.md:290`).
-**NEXT:** Four GLM legs RUNNING, dispatched 15:18Z, all reading commit `377b0d18`:
+**NEXT (resume):** 1. `Get-Process cline` and the files in both worktrees show whether each leg
+finished. A leg that is gone without its file goes to Muse under D14 and resumes from what is on
+disk. 2. Copy `briefs.json` and `episodes.json` from `..\bst-week37-research` to `main`, and check
+Step B with §6.5 in `..\bst-signal-week-37`. 3. Step C, with statuses set against deployed commit
+`434905ec` and the flag off. If another deploy has happened by then, redo A0 first. The dispatch
+record below still holds.
+Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
   ..\bst-signal-week-37\tasks\signal-week-37`. **Stopped at about 15:46Z and re-dispatched at about 15:47Z.**
