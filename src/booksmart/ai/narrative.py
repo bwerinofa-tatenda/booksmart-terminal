@@ -96,6 +96,15 @@ def _dig(snapshot: Any, path: tuple[str, ...]) -> Any:
     return snapshot
 
 
+def _snapshot(inputs_json: str | None) -> Any:
+    if not inputs_json:
+        return None
+    try:
+        return json.loads(inputs_json)
+    except ValueError:
+        return None
+
+
 def bound_values(directive: MechDirective, inputs_json: str | None) -> dict[str, str]:
     """The placeholder table: directive fields plus the persisted inputs snapshot.
 
@@ -107,12 +116,7 @@ def bound_values(directive: MechDirective, inputs_json: str | None) -> dict[str,
         value = getattr(directive, name)
         if value is not None:
             bound[name] = _render(value)
-    snapshot: Any = None
-    if inputs_json:
-        try:
-            snapshot = json.loads(inputs_json)
-        except ValueError:
-            snapshot = None
+    snapshot = _snapshot(inputs_json)
     for name, path in _SNAPSHOT_VALUES:
         value = _dig(snapshot, path)
         if value is not None:

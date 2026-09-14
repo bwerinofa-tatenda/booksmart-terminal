@@ -1,5 +1,5 @@
-STATUS: step 0 finished, preflight matched.
-LAST UPDATED: 2026-09-14T07:38:51+02:00, the brief commit's time taken before this commit.
+STATUS: step 1 finished, matched.
+LAST UPDATED: 2026-09-14T07:46:32+02:00, taken before this step's commit.
 
 Brief: `tasks/mech-calendar-step12-brief-2026-09-14.md`. Worktree `wt-step12`, branch
 `mech-calendar-step12`.
@@ -9,8 +9,9 @@ DONE:
 - Step 0, preflight: branch line with no tracked-file line and no `??` line, HEAD on the brief
   commit, probe read back and deleted, ORIGIN inside `wt-step12`, TEST-BASE `66 passed in 6.73s`,
   ruff `All checks passed!`.
+- Step 1 (sha pending), `refactor(narrative): extract the inputs snapshot parse`: TEST-BASE `66 passed in 8.06s`.
 
-NEXT: step 1, RESTORE `44aa04c6` `src/booksmart/ai/narrative.py`.
+NEXT: step 2, RESTORE `4b28ed6f`
 
 DECIDED:
 
