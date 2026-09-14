@@ -1,0 +1,871 @@
+# Break-accept fade in the ledger, and replay thresholds off the templates
+
+**OWNER:** booksmart-terminal-9d (session 3411b5a9)
+**STATUS:** planned; no leg dispatched yet.
+**LAST UPDATED:** 2026-09-14
+
+**DONE**
+- `eb219191` (main): the operator's approval of the two trader-facing texts is in `tasks/operator-rulings.md`, the D565 row records the answer and clears both landing gates, and DE-70 holds the forward check and the market-state split.
+
+**NEXT**
+- Dispatch leg R1: run the D484 probe (§Cline briefs), then the Cline command with brief R1 from the worktree root. Log the dispatch here in the same turn, with the probe values and the sha the leg starts from.
+
+**DECIDED**
+- D1 to D17 in §Decisions. Not to be re-argued on a resume.
+- 2026-09-14, operator ruling on a recommendation of mine (D298, so the texts stay mine): a faded card's Telegram header reads `EPISODE BREAK ACCEPT FADE`, the ledger and narrative marker reads `(LONG, counted for SHORT)`, the fade ships labelled FADE, and the trader manual is left alone until the forward check. Recorded in `tasks/operator-rulings.md` at `eb219191`.
+- The market-state check before merge was offered and not asked for, so it is DE-70 and does not gate this plan.
+
+**OPEN**
+- Whether the fade holds forward, and whether it holds in every `confirmed_regime`: DE-70. Not a blocker for this plan.
+
+## CONTRACT
+
+**FROZEN:** 2026-09-14
+
+Deliverables.
+
+1. D566, legs R1 then G1. `scripts/replay_ledger.py` reads its default per-product thresholds off the templates the session profiles name, through `template_path_by_product()`, and a `--thresholds` override keeps the products it does not name. `scripts/score_ledger_output.py` reads its configs the same way and its hand-typed template map is deleted.
+2. D565 (a), in G2. `LedgerConfig` gains `fade_promoted_break_accept: bool = True`, validated as a bool with the two breakers, and `EpisodesTemplate` gains the matching optional field so a template can switch the fade off. No YAML is written.
+3. D565 (b), in G2. `BiasLedger.filing_side(event)` is the single definition of the case an episode files against: the opposite case for a PROMOTED BREAK_ACCEPT while the flag is on, the episode's own side otherwise, and an unknown side passes through unchanged so `_case` still refuses it. `observe` prunes, files and queues the changelog entry on that case, and the contribution keeps the episode's own side. The changelog marks a contribution whose side differs from the case as `(LONG, counted for SHORT)`.
+4. D565 (c), in G2. The runner marks the case `filing_side` names for the flush; `episodes.ledger_failed` keeps the episode's own side.
+5. D565 (d), in G2. `EpisodeEmission` gains a required `confirming_side`, set from the fresh confirmation; the narrative carries the same marker when it differs from the emission's side; the payload gains `confirming_side`; the Telegram header gains ` FADE` when a payload's `confirming_side` is present and differs from its `signal_type`. A payload without the key renders exactly as today.
+6. D565 (e), in G2. `replay_ledger.replay` evaluates the case `filing_side` names; the verdict race bets through `bet_side`, and the report header prints the flag. `score_ledger_output` pins the fade off in every regime so each regime keeps the definition it was scored under, and evaluates `filing_side(seen)`. `replay_episode_dedup`'s ARMS_SQL joins a BREAK_ACCEPT confirmation on either side.
+
+Checks that decide done.
+
+1. R1 and R2 are each committed alone, before their green, and fail as named in §Legs: R1 with 3 failures, R2 with 22.
+2. The full suite, `PYTHONPATH=src python -m pytest tests -q`, reports no failure on the G2 commit.
+3. `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`.
+4. Appendix A on the G2 tree prints `differing anchors: 0 length delta: 0`, and its replay smoke exits 0.
+5. Appendix B on the G2 tree prints output identical to the pre-change baseline `dedup_before.txt`.
+6. Every mutant in §Mutation table is applied, killed by the test named, and reverted, and `git status --porcelain` is empty afterwards.
+7. `docs/ba-fade-review.md` holds the review report with every blocker fixed, and review stopped at two rounds.
+8. `python scripts/vale_changed.py` is run over the changed prose files and its alerts are dealt with.
+
+Anti-goals.
+
+- No YAML edit, no migration, no deploy, no restart, no `.env` change.
+- The WebSocket passthrough keys, the gate row, and the frontend stay unchanged. The formatter changes only by the FADE suffix.
+- INVALIDATED and EXPIRED semantics, the weights, the thresholds, the half-life and the scorer REGIMES stay unchanged. No new CLI flag and no `config.py` edit.
+- The implementer never commits, never stages, and never edits an assert the leg section does not quote.
+- No trader-manual edit.
+- No merge while a freeze is announced; freeze messages are re-checked immediately before the merge.
+
+## Premises
+
+Line numbers are against `42ea6729`, the branch point. Read on 2026-09-14 unless the row says otherwise.
+
+| # | Claim | Label | Evidence | Date |
+|---|---|---|---|---|
+| P1 | The replay's default ES threshold is 0.88 | mechanism | `scripts/replay_ledger.py:46` | 2026-09-14 |
+| P2 | The live ES template threshold is 0.40; GC 0.36 and NQ 0.32 | mechanism | `config/templates/es-draft.yaml:186`, `gc-default.yaml:152`, `nq-draft.yaml:194` | 2026-09-14 |
+| P3 | P1 and P2 disagree only on ES, so the R1 override control passes before G1 | mechanism | P1 and P2 read together | 2026-09-14 |
+| P4 | The scorer names its templates by hand | mechanism | `scripts/score_ledger_output.py:54`, `:94-98` | 2026-09-14 |
+| P5 | `template_path_by_product()` reads the product-to-template map off the session profiles, uncached | mechanism | `src/booksmart/products/templates.py:410-430` | 2026-09-14 |
+| P6 | `observe` files on `event.side`: prune `:336`, case `:337`, contribution side `:342`, changelog queue `:347` and `:356` | mechanism | `src/booksmart/episodes/ledger.py:331-356` | 2026-09-14 |
+| P7 | Only a strictly positive contribution confirms, so only a PROMOTED BREAK_ACCEPT can confirm a case other than its own side | mechanism | `ledger.py:473-477`, `:514-527` | 2026-09-14 |
+| P8 | EXPIRED files nothing; INVALIDATED files `-base * invalidated_fraction` on its own side | mechanism | `ledger.py:522-527` | 2026-09-14 |
+| P9 | `_case` raises `KeyError("unknown ledger side ...")` on a side outside LONG and SHORT | mechanism | `ledger.py:529-537` | 2026-09-14 |
+| P10 | `_prune` scans only the side it is given | mechanism | `ledger.py:539-558` | 2026-09-14 |
+| P11 | The changelog's pending list is read per side and each term is rendered by `_describe` | mechanism | `ledger.py:380-381`, `:486-491` | 2026-09-14 |
+| P12 | The two breakers are refused unless a bool, in one loop | mechanism | `ledger.py:134-143` | 2026-09-14 |
+| P13 | `load_episodes_config` builds `LedgerConfig` over every dataclass field, so a new field needs no `config.py` edit | mechanism | `src/booksmart/config.py:714-721` | 2026-09-14 |
+| P14 | `load_template` rejects an unknown key inside a section, and `EpisodesTemplate` has no fade field today | mechanism | `templates.py:366-371`, `:243-256` | 2026-09-14 |
+| P15 | The runner marks `event.side` pending after a contained `observe` | mechanism | `src/booksmart/episodes/runner.py:711-723` | 2026-09-14 |
+| P16 | The live ledger is built from the template config at startup, so the default-on fade is live on the first deploy that carries it | mechanism | `src/booksmart/main.py:2604-2606` | 2026-09-14 |
+| P17 | `EpisodeEmission` is constructed in `build` and in two tests only | measured | Grep `EpisodeEmission\(` over `src`, `scripts`, `tests`: `episode_emission.py:181`, `tests/signals/test_episode_emission.py:956`, `tests/websocket/test_signal_bias_keys.py:32` | 2026-09-14 |
+| P18 | The payload and the narrative are built in `to_signal` and `reasoning` | mechanism | `src/booksmart/signals/episode_emission.py:72-111` | 2026-09-14 |
+| P19 | `confirming_side` does not reach the WebSocket, because the passthrough is an allowlist that does not name it | mechanism | `src/booksmart/websocket/serializers.py:386-399` | 2026-09-14 |
+| P20 | The dashboard card shows `bias_reasoning`, so the narrative marker reaches it with no frontend change | mechanism | `frontend/src/features/intel/signalCard.ts:58` | 2026-09-14 |
+| P21 | The episode header's pattern name comes from `episode_type` | mechanism | `src/booksmart/telegram/formatters.py:555-559` | 2026-09-14 |
+| P22 | The replay touches `event.side` and the verdict race flips only INVALIDATED | mechanism | `scripts/replay_ledger.py:186-189`, `:352-364` | 2026-09-14 |
+| P23 | The scorer touches `seen.side` | mechanism | `scripts/score_ledger_output.py:126` | 2026-09-14 |
+| P24 | ARMS_SQL joins the confirming episode on `p.side = g.side` twice | mechanism | `scripts/replay_episode_dedup.py:61`, `:68` | 2026-09-14 |
+| P25 | Tests driving a PROMOTED BREAK_ACCEPT through a real ledger and asserting its own side: `test_ledger.py:290`, `:674`; `test_episode_runner.py:3134`, `:3191`; the replay fixture | measured | Grep `BREAK_ACCEPT` over `tests`, each hit read: 42 hits in 14 files; the rest are detector, research, dedup-arm, INVALIDATED, or constructor uses | 2026-09-14 |
+| P26 | The fade flag on the prototype replays `ba_flip_promoted` anchor for anchor over the stored rows: 0 differing, delta 0; over 3,662 anchors the fade meets conviction 779 times and emits 514 times, where shipped does so 754 and 496 times | measured | Appendix A on the G2 prototype | 2026-09-13 |
+| P27 | The absolute counts in P26 move once the market reopens, so only the zero delta is a check | observed | market open since 2026-09-13 22:00Z | 2026-09-14 |
+| P28 | Every leg test file runs under 7 s wall, inside Cline's 30 s command cap | measured | file-scoped pytest per file, slowest 6.4 s | 2026-09-14 |
+| P29 | The suite baseline is 8107 passed, 1 skipped, 26 deselected | measured | `suite_step0_1f569b2f.txt` in the session scratchpad, run at `1f569b2f` | 2026-09-13 |
+| P30 | `EpisodeArmed`, `_ArmedSpy`, `_arming_runner`, `_episode_at`, `_ts`, `capture_logs` are available to new runner tests | mechanism | `tests/episodes/test_episode_runner.py:2852-2871`, `:2980-3000`, `:3142-3171` | 2026-09-14 |
+| P31 | Both runner spies lack `filing_side`, and an AttributeError inside `_feed_ledger`'s try would be logged as `ledger_failed` and drop the side | mechanism | `test_episode_runner.py:2316-2357`, `runner.py:711-720` | 2026-09-14 |
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | `filing_side` on `BiasLedger` is the single definition, used by `observe`, the runner, and both scripts | Four readers of one rule drift unless they call one function |
+| D2 | The contribution keeps the episode's own side | The marker and the payload need the side that actually printed on the tape; the case already says which side it counts for |
+| D3 | An unknown side passes through `filing_side` unchanged | `_case` owns that refusal (P9); a ternary would silently file BUY as LONG |
+| D4 | The flag defaults on, is bool-validated, and has a template field for revert only; no YAML ships | A template key ahead of its image crash-loops (P14); the field lets a revert be a YAML edit after this image is live |
+| D5 | Marker `(LONG, counted for SHORT)` | Operator ruling 2026-09-14 on my recommendation |
+| D6 | The runner marks `filing_side`; `ledger_failed` keeps `event.side` | The flush must evaluate the case that moved; the failure line reports the episode as the detector sent it |
+| D7 | `confirming_side` is a required field | P17 shows two constructors outside `build`; a default would hide a missing value |
+| D8 | The payload gains `confirming_side`; the WebSocket passthrough is not widened | The formatter needs it (D16); the dashboard reads the narrative (P20), and widening the wire is not asked for |
+| D9 | The scorer pins the fade off and evaluates `filing_side(seen)` | Each regime keeps the definition it was scored under, and `ba_flip_promoted` then stands for the live fade (P26) |
+| D10 | `replay_ledger` uses `filing_side`, a tested `bet_side`, and prints the flag in its header | The race must bet the side the ledger files for, and a report must say which definition produced it |
+| D11 | ARMS_SQL joins a BREAK_ACCEPT confirmation on either side | After the deploy a faded arm's `g.side` is opposite the episode row's side |
+| D12 | D566 reads through `template_path_by_product()`; the scorer's half-life print stays | The profiles are the only mapping (P5) |
+| D13 | The five test swaps from BREAK_ACCEPT to FLOW_ABSORPTION are assert edits for a behaviour change and go in R2 | Those tests pin type-agnostic ledger behaviour and pass before and after with the swap |
+| D14 | Order R1, G1, R2, G2; spy and constructor edits go in G2 | They are arrange edits that only the green change makes necessary |
+| D15 | One `opus-reviewer` leg at max at close; review stops at two rounds | The change reaches the live emission path |
+| D16 | Telegram header gains ` FADE` when `confirming_side` is present and differs from `signal_type`; old payloads unchanged; dashboard untouched | Operator ruling 2026-09-14 on my recommendation |
+| D17 | c5's progress-file ruling is not adopted for these one-step legs; this plan's NEXT logs each dispatch | Each leg is one Cline run with one file-scoped check |
+
+## Legs
+
+Every leg runs from the worktree root, `C:\Users\Tatenda Bwerinofa\Projects\booksmart-ba-fade`, with `PYTHONPATH=src`. The implementer edits only the files its leg names, never commits or stages, and runs only the leg's verification commands, each of which finishes inside 30 s (P28).
+
+### Leg R1: pin the replay thresholds to the templates (tests only)
+
+**File 1: `tests/scripts/test_replay_ledger.py`.**
+
+Replace the three `booksmart` import lines (24-26) with exactly:
+
+```python
+from booksmart.config import load_episodes_config
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
+from booksmart.episodes.ledger import BiasLedger, LedgerConfig
+from booksmart.products.registry import get_product
+from booksmart.products.templates import load_product_template
+from booksmart.research.episode_outcomes import Bar
+```
+
+Append at the end of the file, after `test_run_level_collapses_each_cluster_to_its_majority`, with two blank lines before each function:
+
+```python
+def _template_threshold(product):
+    template = load_product_template(get_product(product))
+    return load_episodes_config(template).conviction_threshold
+
+
+def test_the_default_thresholds_are_the_templates():
+    got = R._parse_thresholds(None)
+    assert got == {p: _template_threshold(p) for p in ("GC", "ES", "NQ")}
+
+
+def test_the_thresholds_are_read_off_whatever_the_profiles_name(tmp_path, monkeypatch):
+    template = tmp_path / "probe.yaml"
+    template.write_text("episodes:\n  conviction_threshold: 0.77\n", encoding="utf-8")
+    monkeypatch.setattr(R, "template_path_by_product", lambda: {"GC": template})
+    got = R._parse_thresholds(None)
+    assert got == {"GC": 0.77}
+
+
+def test_a_threshold_override_keeps_the_products_it_does_not_name():
+    got = R._parse_thresholds("es=0.5")
+    assert got == {**{p: _template_threshold(p) for p in ("GC", "ES", "NQ")}, "ES": 0.5}
+```
+
+**File 2: `tests/scripts/test_score_ledger_output.py`, new.** Exactly:
+
+```python
+"""The ledger-output scorer's own tests.
+
+Loaded by path and registered in ``sys.modules`` before exec, following
+``test_replay_ledger.py`` next door.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "score_ledger_output.py"
+_spec = importlib.util.spec_from_file_location("score_ledger_output", _SCRIPT)
+assert _spec and _spec.loader
+S = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = S
+_spec.loader.exec_module(S)
+
+
+def test_the_configs_come_from_the_profiles_templates(tmp_path, monkeypatch):
+    template = tmp_path / "probe.yaml"
+    template.write_text("episodes:\n  conviction_threshold: 0.77\n", encoding="utf-8")
+    monkeypatch.setattr(S, "template_path_by_product", lambda: {"GC": template})
+    configs = S.shipped_configs()
+    assert list(configs) == ["GC"]
+    assert configs["GC"].conviction_threshold == 0.77
+```
+
+**Verification (the implementer runs these):**
+
+- `python -m pytest tests/scripts/test_replay_ledger.py tests/scripts/test_score_ledger_output.py -q`
+- `python -m ruff check --no-cache tests/scripts/test_replay_ledger.py tests/scripts/test_score_ledger_output.py`
+
+**Expected red:** `3 failed, 20 passed` (19 existing items, measured with `--collect-only` at `42ea6729`, plus four new).
+
+| Test | Must fail with |
+|---|---|
+| `test_the_default_thresholds_are_the_templates` | an assert showing `'ES': 0.88` against `'ES': 0.4` |
+| `test_the_thresholds_are_read_off_whatever_the_profiles_name` | `AttributeError` naming `template_path_by_product` |
+| `test_the_configs_come_from_the_profiles_templates` | `AttributeError` naming `template_path_by_product` |
+
+`test_a_threshold_override_keeps_the_products_it_does_not_name` passes (P3). Commit subject: `test(scripts): pin the replay thresholds to the templates`.
+
+### Leg G1: read replay thresholds off the templates
+
+**File 1: `scripts/replay_ledger.py`.**
+
+1. Insert `from booksmart.config import load_episodes_config  # noqa: E402` as the line before `from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict  # noqa: E402`.
+2. Insert `from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402` between the `booksmart.killzones.scheduler` import and the `booksmart.research.episode_outcomes` import.
+3. Delete the three comment lines starting `# The live per-product thresholds as measured on 2026-08-31 (D465).`, the line `SHIPPED_THRESHOLDS = {"GC": 0.36, "ES": 0.88, "NQ": 0.32}`, and the one blank line after it, so `PSQL` is followed by one blank line and then `EPISODES_SQL`. Keep two blank lines between the `PSQL` list and `EPISODES_SQL` as ruff wants.
+4. Replace the whole `_parse_thresholds` function with:
+
+```python
+def _parse_thresholds(raw: str | None) -> dict[str, float]:
+    out = {
+        product: load_episodes_config(load_template(path)).conviction_threshold
+        for product, path in template_path_by_product().items()
+    }
+    if not raw:
+        return out
+    for pair in raw.split(","):
+        product, _, value = pair.partition("=")
+        out[product.strip().upper()] = float(value)
+    return out
+```
+
+**File 2: `scripts/score_ledger_output.py`.**
+
+1. `from booksmart.products.templates import load_template  # noqa: E402` becomes `from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402`.
+2. Delete the line `TEMPLATES = {"GC": "gc-default.yaml", "ES": "es-draft.yaml", "NQ": "nq-draft.yaml"}` and the blank line after it.
+3. Replace `shipped_configs` with:
+
+```python
+def shipped_configs() -> dict[str, LedgerConfig]:
+    return {
+        product: load_episodes_config(load_template(path))
+        for product, path in template_path_by_product().items()
+    }
+```
+
+**Verification:** the two pytest and ruff commands from R1 on the same two test files, plus `python -m ruff check --no-cache scripts/replay_ledger.py scripts/score_ledger_output.py`. **Expected:** `23 passed`, and ruff clean. Commit subject: `fix(scripts): read replay thresholds off the templates`.
+
+### Leg R2: pin the promoted break-accept fade (tests only)
+
+**File 1: `tests/episodes/test_ledger.py`.**
+
+Swaps, each `"BREAK_ACCEPT"` to `"FLOW_ABSORPTION"`:
+
+- In `test_a_reported_contribution_is_not_listed_twice`: `ledger.observe(_event(episode_type="BREAK_ACCEPT"))` and `assert line.count("BREAK_ACCEPT") == 1`.
+- In `test_the_confirmation_named_is_the_freshest_one`: `ledger.observe(_event(episode_type="BREAK_ACCEPT", resolved_at=later))`, `assert decision.fresh_confirmation.episode_type == "BREAK_ACCEPT"` and `assert decision.reason.endswith("confirmed by BREAK_ACCEPT")`.
+
+Append at the end of the file:
+
+```python
+# --- D565: a PROMOTED BREAK_ACCEPT files against the opposite case ---
+
+
+@pytest.mark.parametrize(("side", "opposite"), [("LONG", "SHORT"), ("SHORT", "LONG")])
+def test_a_promoted_break_accept_files_against_the_opposite_case(side, opposite):
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(side, episode_type="BREAK_ACCEPT"))
+    assert ledger.score(opposite, T0) == pytest.approx(0.10)
+    assert ledger.score(side, T0) == 0.0
+
+
+def test_the_fade_prunes_the_case_it_files_into():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("SHORT"))
+    late = T0 + 5 * HALF_LIFE
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=late))
+    assert ledger.score("SHORT", late) == pytest.approx(0.10)
+
+
+def test_a_fade_does_not_coerce_an_unknown_side_into_a_case():
+    ledger = BiasLedger("GCZ6")
+    with pytest.raises(KeyError, match="unknown ledger side"):
+        ledger.observe(_event("BUY", episode_type="BREAK_ACCEPT"))
+
+
+def test_the_changelog_marks_a_faded_contribution():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT"))
+    line = ledger.changelog("SHORT", T0)
+    assert line is not None
+    assert "BREAK_ACCEPT PROMOTED (LONG, counted for SHORT) at 3400 (+0.10)" in line
+
+
+def test_a_faded_contribution_stays_off_its_own_sides_changelog():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG"))
+    ledger.changelog("LONG", T0)
+    later = T0 + HALF_LIFE
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
+    line = ledger.changelog("LONG", later)
+    assert line is not None
+    assert "BREAK_ACCEPT" not in line
+
+
+def test_a_faded_break_accept_confirms_the_case_it_files_into():
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 6, side="SHORT")
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
+    decision = ledger.emission_check("SHORT", later, enabled=True)
+    assert decision.emit
+    assert decision.fresh_confirmation.episode_type == "BREAK_ACCEPT"
+    assert decision.fresh_confirmation.side == "LONG"
+
+
+def test_the_fade_switched_off_files_on_the_episodes_own_side():
+    ledger = BiasLedger("GCZ6", LedgerConfig(fade_promoted_break_accept=False))
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT"))
+    assert ledger.score("LONG", T0) == pytest.approx(0.10)
+    assert ledger.score("SHORT", T0) == 0.0
+
+
+@pytest.mark.parametrize(
+    "episode_type",
+    [
+        "FLOW_ABSORPTION",
+        "LOADING_AGGRESSIVE",
+        "LOADING_PASSIVE",
+        "LEVEL_RESOLUTION",
+        "STOP_RUN_RECLAIM",
+    ],
+)
+def test_no_other_promoted_episode_is_faded(episode_type):
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG", episode_type=episode_type))
+    assert ledger.score("LONG", T0) == pytest.approx(ledger.config.weight_for(episode_type))
+    assert ledger.score("SHORT", T0) == 0.0
+
+
+def test_an_invalidated_break_accept_still_counts_against_its_own_case():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("LONG"))
+    invalidated = _event(
+        "LONG", episode_type="BREAK_ACCEPT", verdict=EpisodeVerdict.INVALIDATED
+    )
+    ledger.observe(invalidated)
+    assert ledger.score("LONG", T0) == pytest.approx(0.05)
+    assert ledger.score("SHORT", T0) == 0.0
+```
+
+**File 2: `tests/episodes/test_ledger_config.py`.**
+
+1. The one line `@pytest.mark.parametrize("field", ["emission_enabled", "log_enabled"])` becomes exactly these three lines:
+
+```python
+@pytest.mark.parametrize(
+    "field", ["emission_enabled", "log_enabled", "fade_promoted_break_accept"]
+)
+```
+2. Rename `test_a_breaker_value_that_is_not_a_bool_is_refused` to `test_a_flag_value_that_is_not_a_bool_is_refused`, and its first docstring line `The YAML foot-gun, and it is specific to these two fields being bools.` becomes `The YAML foot-gun, and it is specific to these fields being bools.` The body is unchanged.
+3. Insert directly after that test:
+
+```python
+def test_the_fade_defaults_on():
+    assert load_episodes_config(None).fade_promoted_break_accept is True
+
+
+def test_the_template_can_turn_the_fade_off(tmp_path):
+    path = tmp_path / "fade-off.yaml"
+    path.write_text(
+        "episodes:\n  fade_promoted_break_accept: false\n  conviction_threshold: 0.75\n",
+        encoding="utf-8",
+    )
+    config = load_episodes_config(load_template(path))
+    assert config.fade_promoted_break_accept is False
+    assert config.conviction_threshold == 0.75
+```
+
+**File 3: `tests/episodes/test_episode_runner.py`.**
+
+Swaps, each `"BREAK_ACCEPT"` to `"FLOW_ABSORPTION"`:
+
+- In `test_the_cycle_is_evaluated_at_its_newest_resolution`: `_episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, late),`.
+- In `test_both_sides_moved_in_one_cycle_are_both_evaluated`: `_episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, at, side="SHORT"),`.
+
+Do NOT change `_episode_at("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, ...)` anywhere.
+
+Insert directly after `test_both_sides_moved_in_one_cycle_are_both_evaluated`:
+
+```python
+async def test_a_promoted_break_accept_is_evaluated_on_the_case_it_fades():
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    at = _ts("2026-08-27T10:00:30+00:00")
+
+    with capture_logs() as logs:
+        runner._record([_episode_at("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, at)])
+        await asyncio.sleep(0)
+
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert [c["side"] for c in checks] == ["SHORT"]
+    (armed,) = spy.seen
+    assert armed.decision.side == "SHORT"
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+
+
+async def test_an_expired_break_accept_is_evaluated_on_its_own_side():
+    bus = EventBus()
+    spy = _ArmedSpy()
+    bus.subscribe(EpisodeArmed, spy)
+    runner, _ = _arming_runner(threshold=0.04, enabled=True)
+    runner.subscribe(bus)
+    at = _ts("2026-08-27T10:00:30+00:00")
+
+    with capture_logs() as logs:
+        runner._record([_episode_at("BREAK_ACCEPT", EpisodeVerdict.EXPIRED, at)])
+        await asyncio.sleep(0)
+
+    checks = [e for e in logs if e["event"] == "episodes.emission_check"]
+    assert [c["side"] for c in checks] == ["LONG"]
+    assert spy.seen == []
+    assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
+```
+
+**File 4: `tests/signals/test_episode_emission.py`.** Append at the end of the file:
+
+```python
+def _faded_emission():
+    ledger = BiasLedger("GCZ6")
+    for _ in range(6):
+        ledger.observe(_event("SHORT", resolved_at=T0))
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
+    decision = ledger.emission_check("SHORT", later, enabled=True)
+    return EpisodeEmitter("GCZ6").build(decision)
+
+
+def test_a_faded_confirmation_is_named_in_the_narrative():
+    emission = _faded_emission()
+    assert emission.side == "SHORT"
+    assert emission.confirming_side == "LONG"
+    assert "(LONG, counted for SHORT)" in emission.reasoning
+
+
+def test_the_payload_names_the_side_that_confirmed():
+    payload = _faded_emission().to_signal()
+    assert payload["signal_type"] == "SHORT"
+    assert payload["confirming_side"] == "LONG"
+```
+
+**File 5: `tests/scripts/test_replay_ledger.py`.**
+
+1. In `_drive_by_hand`, the two lines `if event.side not in sides:` and `sides.append(event.side)` become:
+
+```python
+            side = ledger.filing_side(event)
+            if side not in sides:
+                sides.append(side)
+```
+
+2. In `test_replay_conviction_matches_hand_computed_decay`, the five assertions become exactly:
+
+```python
+    assert got[(GC, "LONG", T0)] == pytest.approx(0.08)
+    assert got[(GC, "SHORT", T0)] == pytest.approx(0.15)
+    assert got[(NQ, "LONG", T0 + timedelta(seconds=300))] == pytest.approx(0.10)
+    assert got[(GC, "LONG", T0 + HALF)] == pytest.approx(
+        0.08 * 0.5**0.5 - 0.05, abs=1e-12
+    )
+    assert got[(GC, "LONG", T0 + FULL)] == pytest.approx(
+        0.08 * 0.5 - 0.05 * 0.5**0.5, abs=1e-12
+    )
+```
+
+3. Append at the end of the file:
+
+```python
+@pytest.mark.parametrize(
+    ("episode_type", "verdict", "fade", "expected"),
+    [
+        ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, True, "SHORT"),
+        ("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, True, "SHORT"),
+        ("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, True, "LONG"),
+        ("BREAK_ACCEPT", EpisodeVerdict.EXPIRED, True, "LONG"),
+        ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, False, "LONG"),
+    ],
+)
+def test_the_race_bets_the_side_the_ledger_files_for(episode_type, verdict, fade, expected):
+    ledger = BiasLedger(GC, LedgerConfig(fade_promoted_break_accept=fade))
+    assert R.bet_side(ledger, _event(episode_type, "LONG", verdict, T0)) == expected
+```
+
+**File 6: `tests/scripts/test_score_ledger_output.py`.** Replace the whole file with:
+
+```python
+"""The ledger-output scorer's own tests.
+
+Loaded by path and registered in ``sys.modules`` before exec, following
+``test_replay_ledger.py`` next door.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
+from booksmart.episodes.ledger import LedgerConfig
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "score_ledger_output.py"
+_spec = importlib.util.spec_from_file_location("score_ledger_output", _SCRIPT)
+assert _spec and _spec.loader
+S = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = S
+_spec.loader.exec_module(S)
+
+GC = "GCZ6"
+T0 = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
+
+
+def _event(episode_type, side, verdict, at, instrument=GC):
+    return EpisodeEvent(
+        episode_type=episode_type,
+        instrument=instrument,
+        side=side,
+        level_price=3400.0,
+        verdict=verdict,
+        opened_at=at - timedelta(minutes=5),
+        resolved_at=at,
+        session_bucket="RTH",
+        instant_regime="BALANCED",
+        confirmed_regime="BALANCED",
+    )
+
+
+def test_the_configs_come_from_the_profiles_templates(tmp_path, monkeypatch):
+    template = tmp_path / "probe.yaml"
+    template.write_text("episodes:\n  conviction_threshold: 0.77\n", encoding="utf-8")
+    monkeypatch.setattr(S, "template_path_by_product", lambda: {"GC": template})
+    configs = S.shipped_configs()
+    assert list(configs) == ["GC"]
+    assert configs["GC"].conviction_threshold == 0.77
+
+
+def test_the_shipped_regime_files_a_promoted_break_accept_on_its_own_side():
+    events = [_event("BREAK_ACCEPT", "LONG", EpisodeVerdict.PROMOTED, T0)]
+    configs = S.shipped_configs()
+    (anchor,) = S.replay_regime(events, lambda event: event, configs)
+    assert anchor.side == "LONG"
+    assert anchor.conviction == pytest.approx(configs["GC"].weight_for("BREAK_ACCEPT"))
+
+
+def test_the_fade_flag_replays_what_the_flip_transform_scored():
+    events = [
+        _event("STOP_RUN_RECLAIM", "SHORT", EpisodeVerdict.PROMOTED, T0),
+        _event("BREAK_ACCEPT", "LONG", EpisodeVerdict.PROMOTED, T0 + timedelta(seconds=60)),
+        _event("BREAK_ACCEPT", "SHORT", EpisodeVerdict.INVALIDATED, T0 + timedelta(seconds=120)),
+        _event("BREAK_ACCEPT", "LONG", EpisodeVerdict.EXPIRED, T0 + timedelta(seconds=180)),
+    ]
+    faded = {"GC": LedgerConfig(conviction_threshold=0.05, fade_promoted_break_accept=True)}
+    flipped = {"GC": LedgerConfig(conviction_threshold=0.05, fade_promoted_break_accept=False)}
+    got = S.replay_regime(events, lambda event: event, faded)
+    flipped_got = S.replay_regime(events, S._flip_promoted_break_accept, flipped)
+    assert [a.side for a in got] == ["SHORT", "SHORT", "SHORT", "LONG"]
+    assert got == flipped_got
+```
+
+**File 7: `tests/test_telegram_formatters.py`.** Insert directly after `test_format_signal_episode_emission_header_survives_a_missing_type`:
+
+```python
+def test_format_signal_episode_emission_header_names_a_faded_confirmation():
+    faded = {
+        **_episode_signal(),
+        "signal_type": "SHORT",
+        "episode_type": "BREAK_ACCEPT",
+        "confirming_side": "LONG",
+    }
+    text = _message_text(format_signal(faded))
+    assert "<b>EPISODE BREAK ACCEPT FADE EP250826NY1 - SHORT GCZ6</b>" in text
+
+
+def test_format_signal_episode_emission_header_has_no_fade_on_its_own_side():
+    same = {**_episode_signal(), "confirming_side": "LONG"}
+    text = _message_text(format_signal(same))
+    assert "<b>EPISODE STOP RUN RECLAIM EP250826NY1 - LONG GCZ6</b>" in text
+```
+
+**Verification (the implementer runs each file separately):**
+
+- `python -m pytest tests/episodes/test_ledger.py -q`
+- `python -m pytest tests/episodes/test_ledger_config.py -q`
+- `python -m pytest tests/episodes/test_episode_runner.py -q`
+- `python -m pytest tests/signals/test_episode_emission.py -q`
+- `python -m pytest tests/scripts/test_replay_ledger.py tests/scripts/test_score_ledger_output.py -q`
+- `python -m pytest tests/test_telegram_formatters.py -q`
+- `python -m ruff check --no-cache` over the seven files.
+
+**Expected red: 22 failures, and nothing else fails.**
+
+| File | Failing test | Must fail with |
+|---|---|---|
+| test_ledger | `test_a_promoted_break_accept_files_against_the_opposite_case[LONG-SHORT]`, `[SHORT-LONG]` | assert on the opposite score, 0.0 against 0.10 |
+| test_ledger | `test_the_fade_prunes_the_case_it_files_into` | assert, about 0.0031 against 0.10 |
+| test_ledger | `test_the_changelog_marks_a_faded_contribution` | `line is not None` fails |
+| test_ledger | `test_a_faded_contribution_stays_off_its_own_sides_changelog` | `BREAK_ACCEPT` found in the long line |
+| test_ledger | `test_a_faded_break_accept_confirms_the_case_it_files_into` | `decision.emit` is False |
+| test_ledger | `test_the_fade_switched_off_files_on_the_episodes_own_side` | `TypeError` on the unknown keyword |
+| test_ledger_config | `test_a_flag_value_that_is_not_a_bool_is_refused[fade_promoted_break_accept]` | `TypeError` instead of `ValueError` |
+| test_ledger_config | `test_the_fade_defaults_on` | `AttributeError` |
+| test_ledger_config | `test_the_template_can_turn_the_fade_off` | `TemplateError` on the unknown key |
+| runner | `test_a_promoted_break_accept_is_evaluated_on_the_case_it_fades` | checks `['LONG']` against `['SHORT']` |
+| emission | `test_a_faded_confirmation_is_named_in_the_narrative`, `test_the_payload_names_the_side_that_confirmed` | `ValueError: emission_check did not arm` from `build` |
+| test_replay_ledger | `test_replay_agrees_with_a_hand_driven_ledger` | `AttributeError` naming `filing_side` |
+| test_replay_ledger | `test_replay_conviction_matches_hand_computed_decay` | assert, 0.18 against 0.08 |
+| test_replay_ledger | `test_the_race_bets_the_side_the_ledger_files_for`, all 5 | `TypeError` on the unknown keyword |
+| test_score_ledger_output | `test_the_fade_flag_replays_what_the_flip_transform_scored` | `TypeError` on the unknown keyword |
+| test_telegram_formatters | `test_format_signal_episode_emission_header_names_a_faded_confirmation` | header without FADE |
+
+Guards that pass at R2: `test_a_fade_does_not_coerce_an_unknown_side_into_a_case`, `test_no_other_promoted_episode_is_faded` (5), `test_an_invalidated_break_accept_still_counts_against_its_own_case`, `test_an_expired_break_accept_is_evaluated_on_its_own_side`, `test_the_shipped_regime_files_a_promoted_break_accept_on_its_own_side`, `test_format_signal_episode_emission_header_has_no_fade_on_its_own_side`, and every swap. Commit subject: `test(episodes): pin the promoted break-accept fade`.
+
+### Leg G2: fade a promoted break-accept in the ledger
+
+**File 1: `src/booksmart/episodes/ledger.py`.**
+
+1. After the line `    log_enabled: bool = True` in `LedgerConfig`, insert a blank line, then:
+
+```python
+    # A PROMOTED BREAK_ACCEPT files against the opposite case (D565).
+    fade_promoted_break_accept: bool = True
+```
+
+2. In `__post_init__`, `for field_name in ("emission_enabled", "log_enabled"):` becomes `for field_name in ("emission_enabled", "log_enabled", "fade_promoted_break_accept"):`, and the message line `f"the breaker reads as thrown and is not; these are the "` becomes `f"a flag written as off is read as on; these are the "`.
+3. Append to the `EvidenceContribution` docstring, as a new paragraph before its closing quotes:
+
+```text
+    `side` is the episode's own, which is not always the case holding it: a
+    PROMOTED BREAK_ACCEPT files against the opposite case (D565).
+```
+
+4. Insert directly before `def observe`:
+
+```python
+    def filing_side(self, event: EpisodeEvent) -> str:
+        """The case ``observe`` files this episode against."""
+        if (
+            self.config.fade_promoted_break_accept
+            and event.episode_type == "BREAK_ACCEPT"
+            and event.verdict is EpisodeVerdict.PROMOTED
+        ):
+            return {"LONG": "SHORT", "SHORT": "LONG"}.get(event.side, event.side)
+        return event.side
+
+```
+
+5. In `observe`: the docstring becomes `"""File a resolved episode's evidence against the case ``filing_side`` names."""`; insert `side = self.filing_side(event)` on the line after `return`; then `self._prune(event.side, event.resolved_at)` becomes `self._prune(side, event.resolved_at)`, `case = self._case(event.side)` becomes `case = self._case(side)`, `pending = self._unreported[event.side]` becomes `pending = self._unreported[side]`, and `self._unreported[event.side] = [c for c in pending if id(c) in held]` becomes `self._unreported[side] = [c for c in pending if id(c) in held]`. KEEP `side=event.side,` inside the `EvidenceContribution(...)` call.
+6. In `changelog`, `terms = [self._describe(c) for c in pending]` becomes `terms = [self._describe(c, side) for c in pending]`.
+7. Replace `_describe` with:
+
+```python
+    @staticmethod
+    def _describe(contribution: EvidenceContribution, side: str) -> str:
+        faded = ""
+        if contribution.side != side:
+            faded = f" ({contribution.side}, counted for {side})"
+        return (
+            f"{contribution.episode_type} {contribution.verdict.value}{faded} "
+            f"at {contribution.level_price:g} ({contribution.weight:+.2f})"
+        )
+```
+
+**File 2: `src/booksmart/episodes/runner.py`, `_feed_ledger`.**
+
+1. The docstring's last two lines `The stamp kept per side is the NEWEST resolution seen in the cycle,` and `which is the instant the case is being asked about.` become `The side marked is the case ``filing_side`` names (D565), stamped with` and `the NEWEST resolution seen in the cycle, the instant it is asked about.`
+2. Inside the `try`, after `self.ledger.observe(event)`, add `side = self.ledger.filing_side(event)`.
+3. `seen = self._ledger_pending.get(event.side)` becomes `seen = self._ledger_pending.get(side)`, and `self._ledger_pending[event.side] = event.resolved_at` becomes `self._ledger_pending[side] = event.resolved_at`. The `logger.exception` call keeps `side=event.side`.
+
+**File 3: `src/booksmart/signals/episode_emission.py`.**
+
+1. In `EpisodeEmission`, add `confirming_side: str` on the line after `confirming_verdict: str`.
+2. In `reasoning`, before `lines.append(`, insert:
+
+```python
+        faded = ""
+        if self.confirming_side != self.side:
+            faded = f" ({self.confirming_side}, counted for {self.side})"
+```
+
+   and `f"Confirmed by {self.confirming_type} {self.confirming_verdict} "` becomes `f"Confirmed by {self.confirming_type} {self.confirming_verdict}{faded} "`.
+3. In `to_signal`, add `"confirming_side": self.confirming_side,` on the line after `"confirming_at": self.confirming_at.isoformat(),`.
+4. In `build`, add `confirming_side=fresh.side,` on the line after `confirming_verdict=fresh.verdict.value,`.
+
+**File 4: `src/booksmart/products/templates.py`, `EpisodesTemplate`.**
+
+1. Replace the docstring paragraph starting `Schema-only on arrival:` and ending `rebuild (D386's precedent).` with:
+
+```text
+    Every shipped template carries an ``episodes:`` block now, so the hazard is
+    per KEY: ``_section`` rejects an unknown key and ``config/`` is a live bind
+    mount, so a key written ahead of the image that declares its field
+    crash-loops every process started afterwards. Code ships first; the YAML
+    follows the rebuild (D386's precedent).
+```
+
+2. After `log_enabled: bool | None = None`, add `fade_promoted_break_accept: bool | None = None`.
+
+**File 5: `src/booksmart/telegram/formatters.py`, `format_signal`.** After the line `pattern = str(signal.get("episode_type") or "").replace("_", " ").strip()`, insert:
+
+```python
+        if signal.get("confirming_side") not in (None, signal_type):
+            # A confirmation from the other side is a faded break (D565).
+            pattern = f"{pattern} FADE".strip()
+```
+
+**File 6: `scripts/replay_ledger.py`.**
+
+1. In the `replay` docstring, the paragraph `A side is evaluated whenever an episode of that side resolves, EXPIRED included: ``observe`` files nothing for one, but the runner marks the side pending regardless, so the evaluation happens either way.` becomes, wrapped at the same width, `The side evaluated is the one ``filing_side`` names, whenever an episode resolves, EXPIRED included: ``observe`` files nothing for one, but the runner marks that side pending regardless, so the evaluation happens either way.`
+2. In `replay`, the loop body becomes:
+
+```python
+        for event in group:
+            ledger.observe(event)
+            side = ledger.filing_side(event)
+            if side not in touched:
+                touched.append(side)
+```
+
+3. Insert directly before `def _report_verdict_races`:
+
+```python
+def bet_side(ledger: BiasLedger, event: EpisodeEvent) -> str:
+    """The side the ledger's contribution for this episode argues for."""
+    side = ledger.filing_side(event)
+    if event.verdict is EpisodeVerdict.INVALIDATED:
+        return {"LONG": "SHORT", "SHORT": "LONG"}[side]
+    return side
+
+```
+
+4. In `_report_verdict_races`: add the parameter `config: LedgerConfig,` after `bars: dict[str, list[Bar]],`; after the line printing `INVALIDATED is raced on the OPPOSITE side, which is what the ledger bets` add
+
+```python
+    if config.fade_promoted_break_accept:
+        print("PROMOTED BREAK_ACCEPT is raced on the OPPOSITE side too, where it files")
+    ledger = BiasLedger("verdict-races", config)
+```
+
+   delete the line `other = {"LONG": "SHORT", "SHORT": "LONG"}`, and replace the two-line `side = (other[event.side] ... else event.side)` assignment with `side = bet_side(ledger, event)`.
+5. In `main`, the header print's last line `f"invalidated fraction {config.invalidated_fraction}")` becomes `f"invalidated fraction {config.invalidated_fraction}, "` followed by a new line `f"fade promoted BREAK_ACCEPT {config.fade_promoted_break_accept}")`, and `_report_verdict_races(events, bars, args.horizon_min, args.gap_min)` becomes `_report_verdict_races(events, bars, config, args.horizon_min, args.gap_min)`.
+
+**File 7: `scripts/score_ledger_output.py`.**
+
+1. Replace `shipped_configs` with:
+
+```python
+def shipped_configs() -> dict[str, LedgerConfig]:
+    # Fade off: each regime keeps the definition it was scored under, and
+    # ba_flip_promoted stands for the live fade (D565).
+    return {
+        product: replace(
+            load_episodes_config(load_template(path)), fade_promoted_break_accept=False
+        )
+        for product, path in template_path_by_product().items()
+    }
+```
+
+2. In `replay_regime`, `side = event.side if seen is None else seen.side` becomes `side = event.side if seen is None else ledger.filing_side(seen)`.
+3. In `main`, after the line printing `emit = conviction met AND a fresh unspent confirmation; the session cap is downstream`, add `print("the D565 fade is off in every regime; ba_flip_promoted reproduces it")`.
+
+**File 8: `scripts/replay_episode_dedup.py`.** Above `ARMS_SQL`, after the comment line `# PROMOTED only: ...`, add `# A faded BREAK_ACCEPT confirms the opposite case (D565), so its side is not joined.`. In ARMS_SQL, both lines `AND p.side = g.side` become `AND (p.side = g.side OR p.episode_type = 'BREAK_ACCEPT')`, keeping their indentation.
+
+**File 9, arrange only: `tests/episodes/test_episode_runner.py`.** In both `_SpyLedger` and `_OrderSpyLedger`, between `observe` and `changelog`, add:
+
+```python
+    def filing_side(self, event: object) -> str:
+        return event.side
+
+```
+
+**File 10, arrange only: `tests/signals/test_episode_emission.py`.** In `_emission()`, add `confirming_side="LONG",` on the line after `confirming_verdict="PROMOTED",`.
+
+**File 11, arrange only: `tests/websocket/test_signal_bias_keys.py`.** In `_emission_payload()`, add `confirming_side="SHORT",` on the line after `confirming_verdict="RESOLVED_BREAK",`.
+
+**Verification (the implementer runs each separately):** the six R2 pytest commands, plus `python -m pytest tests/websocket/test_signal_bias_keys.py -q`, plus `python -m ruff check --no-cache` over the eleven files. **Expected:** every one passes. The dispatching session then runs checks 2 to 6. Commit subject: `feat(episodes): fade a promoted break-accept in the ledger`.
+
+## Mutation table
+
+Each mutant is applied to the G2 tree, the named test file is run, the mutant is reverted, and `git status --porcelain` is checked empty. Mutate at the seam the test observes.
+
+| # | Mutant | Killed by |
+|---|---|---|
+| M1 | `filing_side` drops the verdict condition | `test_an_invalidated_break_accept_still_counts_against_its_own_case`, `test_an_expired_break_accept_is_evaluated_on_its_own_side`, `test_the_race_bets_the_side_the_ledger_files_for[...INVALIDATED...]` and `[...EXPIRED...]` |
+| M2 | `filing_side` drops the type condition | `test_no_other_promoted_episode_is_faded` |
+| M3 | `filing_side` returns `"SHORT" if event.side == "LONG" else "LONG"` | `test_a_fade_does_not_coerce_an_unknown_side_into_a_case` |
+| M4 | the runner marks `event.side` | `test_a_promoted_break_accept_is_evaluated_on_the_case_it_fades` |
+| M5 | `replay` touches `event.side` | `test_replay_conviction_matches_hand_computed_decay`, `test_replay_agrees_with_a_hand_driven_ledger` |
+| M6 | `_describe` never adds the marker | `test_the_changelog_marks_a_faded_contribution` |
+| M7 | `_describe` always adds the marker | `test_the_changelog_reproduces_the_worked_examples_arithmetic` |
+| M8 | `reasoning` never adds the marker | `test_a_faded_confirmation_is_named_in_the_narrative` |
+| M9 | `reasoning` always adds the marker | `test_the_narrative_keeps_the_changelog_and_the_confirmation` |
+| M10 | `to_signal` drops `confirming_side` | `test_the_payload_names_the_side_that_confirmed` |
+| M11 | the scorer's `replay_regime` touches `seen.side` | `test_the_fade_flag_replays_what_the_flip_transform_scored` |
+| M12 | `shipped_configs` drops the `replace(..., fade_promoted_break_accept=False)` | `test_the_shipped_regime_files_a_promoted_break_accept_on_its_own_side` |
+| M13 | `_parse_thresholds` builds `out` from a literal `{"GC": 0.36, "ES": 0.40, "NQ": 0.32}` | `test_the_thresholds_are_read_off_whatever_the_profiles_name` |
+| M14 | `shipped_configs` restores the hand-typed template map | `test_the_configs_come_from_the_profiles_templates` |
+| M15 | the contribution is filed with `side=side` | `test_a_faded_break_accept_confirms_the_case_it_files_into`, `test_the_changelog_marks_a_faded_contribution` |
+| M16 | `pending = self._unreported[event.side]` alone | `test_a_faded_contribution_stays_off_its_own_sides_changelog` |
+| M17 | `self._unreported[event.side] = [...]` alone | `test_a_faded_contribution_stays_off_its_own_sides_changelog` |
+| M18 | `self._prune(event.side, ...)` | `test_the_fade_prunes_the_case_it_files_into` |
+| M19 | `_parse_thresholds` starts `out` empty when `raw` is given | `test_a_threshold_override_keeps_the_products_it_does_not_name` |
+| M20 | the bool loop drops `fade_promoted_break_accept` | `test_a_flag_value_that_is_not_a_bool_is_refused[fade_promoted_break_accept]` |
+| M21 | `EpisodesTemplate` drops `fade_promoted_break_accept` | `test_the_template_can_turn_the_fade_off` |
+| M22 | the formatter's FADE suffix is removed | `test_format_signal_episode_emission_header_names_a_faded_confirmation` |
+| M23 | the formatter adds FADE whenever `confirming_side` is truthy | `test_format_signal_episode_emission_header_has_no_fade_on_its_own_side` |
+| M24 | the formatter tests `not in (signal_type,)`, dropping the None exclusion | `test_format_signal_episode_emission_names_the_pattern_in_its_header` |
+| M25 | `LedgerConfig` default flips to False | `test_the_fade_defaults_on` |
+
+## Appendix A: fade equivalence over the stored rows
+
+`fade_equivalence.py` in the session scratchpad. It puts the worktree's `src` and root on `sys.path`, imports `scripts.replay_ledger as rl`, sets `rl.ROOT` to the main tree so psql runs where the env file lives, imports `scripts.score_ledger_output as so`, and replays the stored episodes three ways: `shipped` (identity, fade pinned off), `ba_flip_promoted` (the flip transform, fade pinned off) and `fade_on` (identity, fade on). It prints the per-regime counts, then `differing anchors: N length delta: M`. Pass is `0` and `0`; the absolute counts drift with the tape (P27).
+
+Run from the main tree: `$env:PYTHONPATH="src"; python <scratchpad>\fade_equivalence.py`.
+
+The replay smoke, `replay_smoke.py` in the scratchpad, sets up the same paths and `rl.ROOT`, then calls `sys.exit(rl.main(["--since", "2026-09-07"]))`. Pass is exit 0 with a header line ending `fade promoted BREAK_ACCEPT True`.
+
+## Appendix B: the dedup replay is unchanged on historic rows
+
+`dedup_run.py <tree>` in the scratchpad inserts `<tree>/src` and `<tree>` into `sys.path`, imports `scripts.replay_episode_dedup as d`, sets `d.ROOT` to the main tree, and calls `sys.exit(d.main([]))`, which uses the script's default 2026-09-02 to 2026-09-05 window. Every armed row in that window predates the fade, so the OR in ARMS_SQL must change nothing. Run it on the G2 worktree and compare with `dedup_before.txt`, captured before any change: `Compare-Object (Get-Content before) (Get-Content after)` returns nothing.
+
+## Cline briefs
+
+**D484 probe, before every dispatch.** Mint a value, write it through Bash to a uniquely named scratchpad file, read the content back through PowerShell and compare; then run `git -C <worktree> rev-parse HEAD` in PowerShell, whose empty output is impossible. Re-probe after any empty return from a command whose pass is empty.
+
+**Command**, from PowerShell, with the brief in a single-quoted here-string:
+
+```powershell
+$brief = @'
+<brief text>
+'@
+cline -c "C:\Users\Tatenda Bwerinofa\Projects\booksmart-ba-fade" -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true $brief
+```
+
+**Brief text, with LEG replaced by R1, G1, R2 or G2:**
+
+```text
+You are the implementer for one leg of a plan in this worktree.
+Read tasks/ba-fade-plan-2026-09-13.md in full first.
+Then do exactly what the section titled Leg LEG says, and nothing else.
+Edit only the files that section names. Match the given code exactly.
+Do not commit and do not stage anything.
+Do not change any assert that the section does not quote.
+Set PYTHONPATH to src for every Python command.
+Run only the verification commands that section lists, one at a time.
+Every command must finish within 30 seconds; never run the whole test suite.
+If a result differs from what the section expects, stop and report it.
+Finish by listing each file you changed and the last line of each pytest run.
+```
+
+For R1 and R2, the brief adds the line `The tests in this leg are expected to fail; do not make them pass.`
+
+## Risks
+
+| # | Risk | Handling |
+|---|---|---|
+| K1 | The fade is live on the first deploy after merge (P16); on the stored rows it adds about 18 emits and flips the side of every BREAK_ACCEPT-confirmed emit | Accepted by the 2026-09-14 approval; DE-70 carries the forward check and the switch-off rule; a revert is a template key once this image is live (D4) |
+| K2 | Historic payloads lack `confirming_side` | The formatter's None exclusion keeps their header; a query reads `COALESCE(payload->>'confirming_side', signal_type)` |
+| K3 | The evidence for the fade is post hoc and blind to market state | DE-70 part 2 |
+| K4 | ARMS_SQL's OR could join an opposite-side BREAK_ACCEPT resolving at the same instant as a same-side one | Appendix B shows no change on the historic window; `level_n` counts any such tie |
+| K5 | A spy or constructor outside the files named in G2 lacks the new member | P17 and P31 are exhaustive greps; check 2 is the full suite |
