@@ -12,15 +12,20 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** PLANNED. Build inputs are written and checked. A0 is next, then the three research legs.
-**LAST UPDATED:** 2026-09-14 06:41Z.
+**STATUS:** PARKED at the usage close (`tasks/usage-close-2026-09-14.md`). The operator reported 93%
+weekly usage at about 15:00Z with the §1 design still unapproved, so no step past A1 ran. Nothing is
+running: no research leg, no GLM or Muse leg, and no `bst-signal-week-37` worktree exists
+(`git worktree list`, 15:05Z). Resume only after the operator approves §1.
+**LAST UPDATED:** 2026-09-14 15:06Z.
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
   tasks/signal-week-37/slot_rows.py check tasks/signal-week-37/sample-data.json` printed `slot_rows:
   30 rows match the study and the ledger 8.56 controls`; `python -m ruff check --no-cache
   tasks/signal-week-37/slot_rows.py` printed `All checks passed!`.
-**NEXT:** Step A0 (§5), mine. Then dispatch the three Step A legs with the A0 facts pasted into §7.
+**NEXT:** Get the operator's approval of §1. Then re-check the window: the page covers 2026-09-07 to
+2026-09-14, so a resume on a later day either keeps that window or moves `window_*` in §3 with a
+note. Then Step A0 (§5), mine. Then dispatch the three Step A legs with the A0 facts pasted into §7.
 The GLM leg (Step B) cannot start before about 09:25Z (Premises row 15); if Cline refuses it on the
 daily limit, it goes to Muse through opencode (row 16) with the same §6 brief.
 **DECIDED:** §2. D1 to D9 are coding and presentation calls I took; D10 and D11 are the operator's
