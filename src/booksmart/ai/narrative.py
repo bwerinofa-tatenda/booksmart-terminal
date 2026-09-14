@@ -16,8 +16,8 @@ from typing import Any
 from .mech_directive import PRIMARY_REGIMES, MechDirective
 from .narrative_validator import PLACEHOLDER, NarrativeResult
 
-# PROVISIONAL wording: the operator owns text a human reads (plan 5.2). The
-# contract it states (JSON shape, no digits, placeholders only) is the code's.
+# Wording ratified by the operator on 2026-09-14 (plan 5.2). The contract it
+# states (JSON shape, no digits, placeholders only) is the code's.
 SYSTEM_PROMPT = (
     "You narrate a mechanical market directive for a futures trader. The facts and "
     "the verdict are fixed; you interpret them and never add or change a fact.\n"
