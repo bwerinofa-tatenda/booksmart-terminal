@@ -1,8 +1,8 @@
 # Break-accept fade in the ledger, and replay thresholds off the templates
 
 **OWNER:** booksmart-terminal-9d (session 3411b5a9)
-**STATUS:** legs R1 and G1 committed; leg R2 blocked on the GLM daily limit, operator decision.
-**LAST UPDATED:** 2026-09-14T05:48Z
+**STATUS:** legs R1 and G1 committed; leg R2 ruled to Muse Spark 1.3 via Cline, blocked on Cline credits.
+**LAST UPDATED:** 2026-09-14T06:01Z
 
 **DONE**
 - `eb219191` (main): the operator's approval of the two trader-facing texts is in `tasks/operator-rulings.md`, the D565 row records the answer and clears both landing gates, and DE-70 holds the forward check and the market-state split.
@@ -12,8 +12,8 @@
 
 **NEXT**
 - The first R2 run, dispatched 2026-09-14T05:30Z, died at about 05:45Z before editing anything (porcelain empty): cline exit 1, `error: Response stream ended without a finish reason`, after a `hook dispatch failed` line. Its transcript is `cline_r2.log`. Peer c5's GLM leg had died at 05:43Z on `Daily free model limit reached ... Try again in 3h 42m`, so if the retry fails on that message, the leg waits for the reset or the operator picks another implementer.
-- **BLOCKED, operator decision.** The retry, dispatched 2026-09-14T05:46Z from `0d6354d9`, died at once before editing anything (porcelain empty): `Daily free model limit reached ... Try again in 3h 39m`, so GLM 5.3 Flash is out until about 09:26Z, and the limit is per account (c5 hit it too). Transcript `cline_r2b.log`. AGENTS.md routes implementation to GLM through Cline, so waiting for the reset or using another implementer for R2 and G2 is the operator's call. Once decided, re-dispatch R2 with the same brief (or hand it to the chosen implementer), then check red against the §Leg R2 table (22 failures, each for its named reason, and nothing else fails), confirm the named guards pass and no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped. Scope: the seven test files named in §Leg R2 only.
-- Host hold from peer c5, received about 2026-09-14T05:40Z: no docker build and no full test suite for about 30 minutes while its GLM leg replays step 12 (host at 1403 MB available). c5 messages when it ends. File-scoped pytest runs are fine. So the full suite in check 2 waits for that message.
+- **BLOCKED, operator decision.** The retry, dispatched 2026-09-14T05:46Z from `0d6354d9`, died at once before editing anything (porcelain empty): `Daily free model limit reached ... Try again in 3h 39m`, so GLM 5.3 Flash is out until about 09:26Z, and the limit is per account (c5 hit it too). Transcript `cline_r2b.log`. Operator ruling, 2026-09-14 (see DECIDED): R2 and G2 go to Muse Spark 1.3 at `--thinking xhigh` through Cline. That cannot run yet: at 05:58Z both `meta/muse-spark-1.3` and `meta/muse-spark-1.3-contributor` refused with `Insufficient balance. Your Cline Credits balance is $-0.21` (control `meta/no-such-model-9` returns `model not found`), and Cline has no free Muse 1.3 id. **Waiting on the operator** to top up Cline credits or pick another route. Once it can run, re-dispatch R2 with the same brief and `-m meta/muse-spark-1.3` (or the id the operator names), then check red against the §Leg R2 table (22 failures, each for its named reason, and nothing else fails), confirm the named guards pass and no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped. Scope: the seven test files named in §Leg R2 only.
+- Host hold from peer c5, received about 2026-09-14T05:40Z, released by c5 about 05:58Z (its suite: 8156 passed, 1 skipped, 26 deselected). Full suites are free again.
 - D484 probe at the R2 dispatch: Bash still did nothing (`probe_r2_7c1e.txt` never appeared); PowerShell read HEAD as `fc6ceb8f`.
 - D484 probe at the R1 dispatch: Bash accepted the command and did nothing (the probe file `probe_r1_q4k9.txt` never appeared, and `git rev-parse HEAD` printed nothing). PowerShell returned `87e7950a79d45dc185368ba965f5a42ea595bb8e`. So this session runs every gate through PowerShell.
 
@@ -21,6 +21,7 @@
 - D1 to D17 in §Decisions. Not to be re-argued on a resume.
 - 2026-09-14, operator ruling on a recommendation of mine (D298, so the texts stay mine): a faded card's Telegram header reads `EPISODE BREAK ACCEPT FADE`, the ledger and narrative marker reads `(LONG, counted for SHORT)`, the fade ships labelled FADE, and the trader manual is left alone until the forward check. Recorded in `tasks/operator-rulings.md` at `eb219191`.
 - The market-state check before merge was offered and not asked for, so it is DE-70 and does not gate this plan.
+- 2026-09-14, operator ruling: with GLM 5.3 Flash at its daily limit, legs R2 and G2 go to Muse Spark 1.3 at max effort through Cline ("we can use muse spark 1.3 at max effort from cline"). The brief and the checks are unchanged. Recorded in `tasks/operator-rulings.md`.
 
 **OPEN**
 - Whether the fade holds forward, and whether it holds in every `confirmed_regime`: DE-70. Not a blocker for this plan.
