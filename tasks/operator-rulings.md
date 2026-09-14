@@ -6346,3 +6346,45 @@ What is ruled:
 
 **Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (xxxvii) and NEXT; the briefs
 `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md` and `tasks/mech-calendar-step12-brief-2026-09-13.md`.
+
+## 2026-09-14, the freeze doctrine names cherry-pick, rebase and revert, as I drafted it
+
+Operator, verbatim, two messages to booksmart-terminal-cc before the account usage limit reset at
+00:00Z on 2026-09-14, recorded at 00:03Z:
+
+```text
+yes - land it in all 3 files
+```
+
+```text
+also note that when you continue the market will be open
+```
+
+What the first answers: the close report of `tasks/work-convergence-2026-09-12.md` put finding R3
+of `docs/contract-freeze-round-2-review.md` (DE-69) to the operator, with one drafted sentence for
+`AGENTS.md`, the same change in both planners, and a recommendation to fix the wording now and
+leave the range audit to DE-66's trigger. Recorded as *operator went with a decision I
+recommended* (D298): the draft and the recommendation are mine.
+
+What is ruled:
+
+- **The wording.** The D564 bullet in `AGENTS.md` reads "The gate does not score a plan file that
+  is deleted or re-created, and git runs no pre-commit hook when it commits a merge on its own or a
+  cherry-pick, rebase or revert, so none of those is refused." The Contract line in
+  `.claude/agents/opus-planner.md` and `.claude/agents/fable-planner.md` ends "and git never
+  runs it when it commits a merge on its own or a cherry-pick, rebase or revert (D564)." Landed at
+  `007686bf`.
+- **No new mechanism.** A plan's close does not gain a `--range` audit now; DE-66 keeps its
+  triggers.
+
+What I record as mine: the drafted sentence understates the guard on one route. A conflicted
+cherry-pick finished with `git cherry-pick --continue` does run the hook and is refused (round 2,
+R3's table), so the text is wrong only in the safe direction.
+
+What the second changes for this work: nothing reaches the live stack. The three files are
+doctrine, none sits under `config/`, `skills/`, `frontend/dist` or a scheduled script, and no
+suite, build, or deploy runs from this session.
+
+**Destination:** `AGENTS.md`, `.claude/agents/opus-planner.md` and
+`.claude/agents/fable-planner.md` at `007686bf`; DE-69 closed in `docs/work-inventory.md`; DONE
+and OPEN in `tasks/work-convergence-2026-09-12.md`.
