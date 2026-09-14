@@ -12,26 +12,22 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** PARKED at the usage close (`tasks/usage-close-2026-09-14.md`). The operator reported 93%
-weekly usage at about 15:00Z with the §1 design still unapproved, so no step past A1 ran. Nothing is
-running: no research leg, no GLM or Muse leg, and no `bst-signal-week-37` worktree exists
-(`git worktree list`, 15:05Z). Resume only after the operator approves §1.
-**LAST UPDATED:** 2026-09-14 15:06Z.
+**STATUS:** RESUMED. The operator approved the §1 design at about 15:15Z and ruled that container
+facts wait for c5's deploy (D12). Steps A (on GLM, D13) and B run now; A0 and C wait for the deploy.
+Parked at 15:06Z (`c42e1466`) before the approval.
+**LAST UPDATED:** 2026-09-14 15:25Z.
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
   tasks/signal-week-37/slot_rows.py check tasks/signal-week-37/sample-data.json` printed `slot_rows:
   30 rows match the study and the ledger 8.56 controls`; `python -m ruff check --no-cache
   tasks/signal-week-37/slot_rows.py` printed `All checks passed!`.
-**NEXT:** Get the operator's approval of §1. Then re-check the window: the page covers 2026-09-07 to
-2026-09-14, so a resume on a later day either keeps that window or moves `window_*` in §3 with a
-note. Then Step A0 (§5), mine. Then dispatch the three Step A legs with the A0 facts pasted into §7.
-The GLM leg (Step B) cannot start before about 09:25Z (Premises row 15); if Cline refuses it on the
-daily limit, it goes to Muse through opencode (row 16) with the same §6 brief.
-**DECIDED:** §2. D1 to D9 are coding and presentation calls I took; D10 and D11 are the operator's
-choices, D11 on my recommendation.
+**NEXT:** Create both worktrees and dispatch Step B (§5 B) and the three §7a legs; log each dispatch
+here. Then wait for c5's deploy to finish, then Step A0, then Step C (recompute statuses from A0).
+If Cline refuses on the daily limit, the leg goes to Muse through opencode (row 16).
+**DECIDED:** §2. D1 to D9 and D13 are calls I took; D10 is the operator's; D11 is my recommendation
+the operator took; D12 is the operator's ruling of about 15:15Z.
 **OPEN:**
-- The page's design (§1) is text a human reads, so it goes back to the operator before Step B runs.
 - Journal stops of "about 12 points" cannot be re-derived: `booksmart_data.journal_positions` has no
   stop column. The page says "about 12" and cites the review (row 9).
 - A noise floor as the lower bound for a stop (ledger 8.55: GC median adverse excursion 6.3 points,
@@ -161,6 +157,13 @@ kind, used for the pill, the dot and the After cell. Light and dark themes.
 10. **D10. The operator asked for both extra parts in this artifact, and for my design suggestion.**
 11. **D11. Both risk rules apply, in order.** The stop rule decides whether to trade and the sizing
     rule sets the size. This was my recommendation and the operator took it.
+12. **D12. Container facts wait for c5's deploy (operator ruling 2026-09-14, about 15:15Z).** Step A0
+    runs only after that deploy, so the page describes what runs after it. The design in §1 is
+    approved as written.
+13. **D13. The research legs run on GLM, and I set every entry's status.** Weekly usage is 93% and
+    the deploy needs what is left, so Step A goes to `z-ai/glm-5.3-flash` through Cline, per §7a,
+    in a worktree of its own. The legs cannot know the deployed commit, so they write a placeholder
+    status and I recompute it in Step C from A0. Mine, not the operator's.
 
 ## 3. `data.json` schema
 
@@ -1019,6 +1022,33 @@ Pass this with `<AREA>`, `<AREA_LABEL>`, `<ITEMS>` and `<A0>` filled in.
 >
 > Before you finish, run `python -c "import json; json.load(open('tasks/signal-week-37/parts/<AREA>.json', encoding='utf-8'))"`
 > and fix any error. Reply with the number of entries, decisions and notes, and the notes themselves.
+
+## 7a. Research legs on GLM (D13)
+
+Worktree: `git worktree add --detach ..\bst-week37-research <sha of the commit adding this section>`.
+Dispatch one leg per area, from PowerShell, in the background:
+`cline -c "C:\Users\Tatenda Bwerinofa\Projects\bst-week37-research" -m z-ai/glm-5.3-flash --thinking
+xhigh --auto-approve true "<line>"`, where `<line>` is:
+
+`Read tasks/signal-week-37-artifact-2026-09-14.md sections 3, 7, 7a and 8, then do the section 7 task
+for AREA=<area> with the section 7a changes. Write only tasks/signal-week-37/parts/<area>.json.`
+
+Changes to the §7 prompt for these legs:
+
+1. Your working directory is the worktree, not the main tree. Read files there. Some `docs/` files
+   are not tracked and may be missing; if a file you need is missing, say so in `notes`.
+2. Do not run `git add`, `git commit`, `git stash`, `git checkout` or `git reset`. Write one file.
+3. `<ITEMS>` is your area's paragraph of §8.
+4. **Status.** You cannot see the running containers. For `new`, `changed` and `fixed`, write
+   `host_tool` if the change is a script run on the host, otherwise `not_deployed`. For each such
+   entry that is not `host_tool`, add one note: `status <id>: runs in the product containers`, or
+   `status <id>: behind flag <name>, default <value>`. For `decision` and `finding`, use the §7 rule.
+5. Every command must finish in under 30 seconds. `git log` over a path, `git show` of one commit and
+   one `Grep` are all fine; do not run the test suite.
+6. When done, run the §7 JSON check and reply as §7 says.
+
+The window end is 2026-09-14T23:59:59Z. Commits that land on `main` after the worktree's sha are
+mine to add in Step C: `git log --format='%h %cs %s' <worktree sha>..main` over the areas' paths.
 
 ## 8. Provisional inventory
 

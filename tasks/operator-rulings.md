@@ -6642,3 +6642,24 @@ What is ruled: weekly usage stands at 93%. c5, not 7b, runs the deploy, once its
 What I took under it, each a decision I recommended that the operator took in advance (D298), is in the destination's DECIDED (m): neither dead review leg is re-dispatched, the fix scope, the checks that stand in for a second review, and the deploy's order and preconditions.
 
 **Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (m) and NEXT (l).
+
+## 2026-09-14, the Week 37 Signal Desk design is approved, and container facts wait for c5's deploy
+
+Operator, verbatim, to this session (f0715996, row 75 of the usage close) at about 15:15Z, after it
+had parked at `c42e1466`:
+
+```text
+design approved but if you want to use the version in the containers for the artefact, i want you to wait until the deploy thats coming up in a bit
+```
+
+What is ruled: the §1 design of `tasks/signal-week-37-artifact-2026-09-14.md` is approved as written.
+Anything the page takes from the running containers (the deployed commit, the image date, the
+narrated-brief flag, and so every entry's live or not-deployed status) is read only after c5's
+deploy from main, not before.
+
+What I took under it, as recommendations the operator has not yet seen: at 93% weekly usage, and with
+the 15:00Z ruling to c5 asking that remaining agent work be mission critical and leave budget for the
+deploy, the three research legs move from Opus to GLM through Cline, and every entry's status is
+recomputed by me after the deploy rather than by the legs. These are mine (D298).
+
+**Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, STATUS, DECIDED D12 and D13, and §7a.
