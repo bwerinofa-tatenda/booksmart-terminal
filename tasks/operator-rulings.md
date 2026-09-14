@@ -6467,3 +6467,27 @@ What I record as mine, so it can be corrected:
 
 **Destination:** STATUS, DONE, NEXT and DECIDED in `tasks/signal-review-2026-09-13.md`; the stop
 notes at the head of `docs/signal-review/2026-09-13/per-signal-nq.md` and `per-signal-es.md`.
+
+## 2026-09-14, the break-accept fade's legs R2 and G2 go to Muse Spark 1.3 at max through Cline
+
+Operator, verbatim, answering my question about the GLM 5.3 Flash daily limit that blocked leg R2
+at 05:46Z (options offered: this session transcribes R2 and G2, wait for the reset at about 09:26Z,
+or a Fable leg):
+
+```text
+we can use muse spark 1.3 at max effort from cline
+```
+
+What is ruled: an exception to the GLM routing in AGENTS.md for legs R2 and G2 of
+`tasks/ba-fade-plan-2026-09-13.md`, with Muse Spark 1.3 at Cline's highest thinking level
+(`--thinking xhigh`) as the implementer. The brief and the verification are unchanged.
+
+Measured at 2026-09-14T05:58Z, before any leg was dispatched on it. Cline accepts
+`meta/muse-spark-1.3` and `meta/muse-spark-1.3-contributor`, and both refuse to run with
+`Insufficient balance. Your Cline Credits balance is $-0.21`. The control, `meta/no-such-model-9`,
+returns `model not found`, so the balance refusal is specific to the two Muse ids. Cline has no
+free Muse 1.3 variant: `meta/muse-spark-1.3-contributor-free` and `meta/muse-spark-1.3:free` both
+return `model not found`. So the ruling cannot run until the Cline credit balance is topped up, or
+the operator picks another route. That was put back to the operator the same turn.
+
+**Destination:** NEXT and DECIDED in `tasks/ba-fade-plan-2026-09-13.md` (branch `ba-fade-promoted`).
