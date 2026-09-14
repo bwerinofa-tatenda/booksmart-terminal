@@ -8,9 +8,9 @@ instruments.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Steps 1 to 4 are done on the branch. A copy fix for three page caveats
-that green made false is running (§5.5), then step 5.
-**LAST UPDATED:** 2026-09-14 06:40Z. Caveat leg dispatched.
+**STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch. Check 3's
+re-run and the step 5 phase review are running.
+**LAST UPDATED:** 2026-09-14 06:45Z. Suite and reviewer dispatched.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -31,21 +31,23 @@ that green made false is running (§5.5), then step 5.
   equivalent, re-derived. §5.3. Check 4 met.
 - Step 4, live run: predictions 1 and 2 met; prediction 3 is refuted as worded by its instrument,
   while a direct probe explains every false row. §5.4.
-**NEXT:** wait for the caveat leg, then re-run checks 1 to 3 and step 5.
-- **Leg running.** Muse Spark 1.3 through opencode again: GLM stays refused until about 09:26Z.
-  Command: `opencode run "<message>" --dir <worktree> -m opencode/muse-spark-1.3-contributor-free
-  --variant xhigh --agent build --auto -f <scratchpad>/leg-brief-caveats.md`, background task
-  `bnk3i2oo6`, launched 06:38Z.
-- **Brief:** exact find and replace text for the three sites in §5.5, file-scoped verification, and
-  a stop-on-mismatch rule. `<scratchpad>` is this session's
+- Caveat copy fix: `9b6c590a` on the branch (`fix(scoring): stop the weekly pages blaming the daily
+  break`), 3 files, 12 insertions and 13 deletions, exactly the §5.5 brief. Muse Spark 1.3 through
+  opencode, task `bnk3i2oo6`, because GLM stays refused until about 09:26Z. The leg's own runs:
+  signals tests 7 passed, capture and reversal tests 27 passed, ruff clean on the three files.
+**NEXT:** wait for both running jobs, then save the review (if the reviewer did not write it), log
+it, and fix any blocker on the branch.
+- **Check 3 re-run**, background task `b55rck1a2`: full suite then `ruff check --no-cache` in the
+  worktree at `9b6c590a`. Output `<scratchpad>/fullsuite-9b6c590a.txt`; the pytest and ruff exit
+  codes are in `<scratchpad>\..\tasks\b55rck1a2.output`. `<scratchpad>` is this session's
   `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`.
-  If it is lost, §5.5 regenerates it.
-- **Reading:** the leg works on `c7ad4ae6`. **Scope:** the three scripts, string literals only, one
-  commit `fix(scoring): stop the weekly pages blaming the daily break`.
-- **Liveness:** `git -C ..\booksmart-script-fixes log --oneline -2` shows a commit above `c7ad4ae6`
-  when it finished. The harness capture is `<scratchpad>\..\tasks\bnk3i2oo6.output`.
-- **After it:** full suite and ruff on the branch; then the `opus-phase-reviewer` leg over
-  `b06c1204..<caveat sha>`, report `docs/signal-review-script-fixes-phase-review.md`.
+- **Phase review**, `opus-phase-reviewer`, dispatched 06:45Z. **Reading:** `b06c1204..9b6c590a` on
+  the branch, against this plan as committed at `cb0d3d0b`. **Scope:** the seven areas in its
+  brief: the helper and the `hours` branch, the three scripts' call sites, the anti-goals, test
+  strength, M13, the prediction 3 finding, and whether the copy commit's sentences are true. It is
+  read-only, because the suite runs in the same worktree. **Report:**
+  `docs/signal-review-script-fixes-phase-review.md`, which it writes itself. **Liveness:**
+  `ls docs/signal-review-script-fixes-phase-review.md` in the main tree.
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
 - Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
