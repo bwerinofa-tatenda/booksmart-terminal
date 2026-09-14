@@ -12,6 +12,8 @@
 
 **NEXT**
 - Leg R2 is running in Cline, dispatched 2026-09-14T05:30Z with the R2 brief, from the commit that records the G1 line above. Its transcript is `cline_r2.log` in the session scratchpad. Scope: the seven test files named in §Leg R2 only. To see what it left behind: `git -C <worktree> status --porcelain` and the log's tail. Then check red against the §Leg R2 table (22 failures, each for its named reason, and nothing else fails), confirm the named guards pass, confirm no other file changed, and commit `test(episodes): pin the promoted break-accept fade` path-scoped.
+- Host hold from peer c5, received about 2026-09-14T05:40Z: no docker build and no full test suite for about 30 minutes while its GLM leg replays step 12 (host at 1403 MB available). c5 messages when it ends. File-scoped pytest runs are fine. So the full suite in check 2 waits for that message.
+- D484 probe at the R2 dispatch: Bash still did nothing (`probe_r2_7c1e.txt` never appeared); PowerShell read HEAD as `fc6ceb8f`.
 - D484 probe at the R1 dispatch: Bash accepted the command and did nothing (the probe file `probe_r1_q4k9.txt` never appeared, and `git rev-parse HEAD` printed nothing). PowerShell returned `87e7950a79d45dc185368ba965f5a42ea595bb8e`. So this session runs every gate through PowerShell.
 
 **DECIDED**
