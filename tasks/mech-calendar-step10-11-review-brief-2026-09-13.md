@@ -41,9 +41,9 @@ operator's order: *"actually back to the review, now on max effort you can relau
    `provider="mech"` now carries the directive; and the value gates `mech_produced` at `:1394`, the
    candidate and veto logic through `:1468`, the fallback check at `:2841` and the persisted producer
    at `:2862`. **Establish by a test or a driven run, not by reading alone,** whether any input
-   reachable in production gives a different producer, `mech_produced`, delivered text or persisted
+   reachable in production gives a different producer, `mech_produced`, delivered text, or persisted
    row at `0de67d95` than at `50253eaa` with the flag off. Enumerate every `BriefGenerationResult`
-   construction and every path that sets `directive` or `provider`, including fallback and repair.
+   construction and every path that sets `directive` or `provider`. Include the fallback and repair paths.
 2. **The rev89 fixes as live-path code.** `_Totals.add` in `options/expiration_ledger.py` ignores a
    midnight stamp, and `_calendar_facts` in `ai/mech_inputs.py` withholds the front facts when
    `front.as_of` falls on an earlier UTC date than the brief. Attack the date boundary: the CME Globex
@@ -52,7 +52,7 @@ operator's order: *"actually back to the review, now on max effort you can relau
    DST transitions, naive against aware timestamps, and whether a real settle can carry a midnight
    stamp. Give each finding the input that breaks it.
 3. **Wiring.** Does `narrative_enabled` reach every orchestrator that can take the `mech_override`
-   path, for every product and at every construction site? A site that drops it is a silent defect the
+   path? Check every product and every construction site. A site that drops it is a silent defect the
    day the operator turns the flag on.
 4. **`_narrate` failure handling,** around its `asyncio.timeout(_NARRATIVE_TIMEOUT_SECONDS)` block:
    cancellation (`CancelledError` is not an `Exception`), a timeout inside the provider fallback chain,
@@ -99,8 +99,8 @@ operator's order: *"actually back to the review, now on max effort you can relau
   read-back whose empty output is impossible, such as `git rev-parse HEAD`. Label every claim you
   could not execute as analytic, at the claim.
 - **Write the report incrementally** to `tasks/mech-calendar-step10-11-review-2026-09-13.md`: the
-  STATUS block first, then each finding the moment it is confirmed. State the cull as raw, verified
+  STATUS block first, then each finding the moment it is confirmed. State the cull as raw, verified,
   and refuted.
-- **Verdict:** ACCEPT, ACCEPT WITH FIXES or REJECT. Rank findings blocker, major, minor, each with
+- **Verdict:** ACCEPT, ACCEPT WITH FIXES, or REJECT. Rank findings blocker, major, minor, each with
   `file:line` at `0de67d95`, the input that breaks it, and the smallest fix. A pass means no blocker
   and no major.
