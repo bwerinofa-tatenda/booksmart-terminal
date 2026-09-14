@@ -6388,3 +6388,42 @@ suite, build, or deploy runs from this session.
 **Destination:** `AGENTS.md`, `.claude/agents/opus-planner.md` and
 `.claude/agents/fable-planner.md` at `007686bf`; DE-69 closed in `docs/work-inventory.md`; DONE
 and OPEN in `tasks/work-convergence-2026-09-12.md`.
+
+## 2026-09-14, the break-accept fade ships with a FADE header and a counted-for marker
+
+Operator, verbatim, two messages to booksmart-terminal-9d, the second recorded at 00:12Z on
+2026-09-14:
+
+```text
+whats this about: your input on the "(faded LONG)" wording and the "EPISODE BREAK ACCEPT" header., and what are your suggestions/recommendations
+```
+
+```text
+thanks for explaining, your recommendations makes sense. proceed to implement them
+```
+
+What the second answers: D565 held two trader-facing texts back for the operator. The answer to the
+first message gave options for each and a recommendation. Recorded as *operator went with a
+decision I recommended* (D298): both texts and the recommendation to ship are mine.
+
+What is ruled:
+
+- **The Telegram header.** A card whose confirming episode came from the other side reads
+  `EPISODE BREAK ACCEPT FADE`. The formatter decides it from the payload: `confirming_side` present
+  and different from `signal_type`. A card confirmed from its own side, and every stored payload
+  that carries no `confirming_side`, keeps today's header.
+- **The marker.** The ledger changelog and the emission's reasoning mark a faded contribution
+  `(LONG, counted for SHORT)`, replacing the drafted `(faded LONG)`.
+- **The fade ships**, labelled FADE, on the D565 design.
+- **The trader manual is not edited** until the forward check reads the fade on rows that resolved
+  after the deploy.
+
+What I record as mine, so it can be corrected: my answer also offered a market-state check before
+merge, because the manual teaches that fading an acceptance in a trending market loses
+(`docs/trader-manual/chapters/08-worked-scenarios.md:31-35`). The approval did not ask for it, so I
+read it as not required before landing. It goes into DE-70 with the forward check, which needs the
+same post-deploy rows.
+
+**Destination:** `tasks/ba-fade-plan-2026-09-13.md` (CONTRACT deliverable (d) and DECIDED, branch
+`ba-fade-promoted`); the D565 row and DE-70 in `docs/work-inventory.md`; STATUS in
+`tasks/episodes-followthrough-2026-09-12.md`.
