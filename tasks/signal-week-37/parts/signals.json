@@ -1,0 +1,284 @@
+{
+  "area": "signals",
+  "window": {
+    "from": "2026-09-07T00:00:00Z",
+    "to": "2026-09-14T23:59:59Z"
+  },
+  "entries": [
+    {
+      "id": "min-t1-floor-rejection",
+      "title": "Min-t1 floor re-tier re-plans the geometry; a ladder lifted off 1R is rejected",
+      "kind": "fixed",
+      "d_numbers": ["D548"],
+      "commits": [
+        {"sha": "a7225054", "date": "2026-09-10", "subject": "refactor(emission): carry min_t1_ticks on the inputs"},
+        {"sha": "4db1a4e6", "date": "2026-09-10", "subject": "refactor(emission): return the h4 reason instead of a bool"},
+        {"sha": "f0f24a5a", "date": "2026-09-10", "subject": "fix(emission): reject a ladder the min-t1 floor lifted off 1r"},
+        {"sha": "ca2d043d", "date": "2026-09-10", "subject": "fix(d548): decide the geometry the re-tier re-planned"},
+        {"sha": "302f3fd0", "date": "2026-09-10", "subject": "fix(d548): report an enforce tier the row never took"}
+      ],
+      "summary": "A bound min-t1 floor used to collapse a whole target ladder into a band about 1R wide while the signal still went out labelled mechanical. The re-tier now re-plans the geometry and the emission is refused.",
+      "before": "The ladder geometry was planned from the raw min_t1 input and only then re-tiered by the min-t1 floor. When the floor bound, every target relabelled `mechanical_nr` could sit inside one band roughly 1R from entry, and the signal still emitted.",
+      "after": "The floor is an input to the plan: the re-tier feeds min_t1_ticks back into the planner (`a7225054`), a ladder the floor lifted off 1R is rejected as a geometry failure (`f0f24a5a`), and the refusal is persisted as a signal attempt rather than emitting.",
+      "decision": null,
+      "why": "Operator ruling 2026-09-09 took option (b): reject the re-planned geometry instead of emitting a ladder whose whole target band sits about 1R from entry. The ruling is recorded at `docs/work-inventory.md:576` and implemented across the geometry commits; the series also carries the D558 divergence report.",
+      "status": "not_deployed",
+      "first_date": "2026-09-10",
+      "evidence": ["`docs/work-inventory.md:576`", "`tasks/d548-floor-rejection-2026-09-10.md`", "`src/booksmart/signals/emission.py`", "`src/booksmart/ai/orchestrator.py:1526`", "`config/profiles/gc.yaml:22`"]
+    },
+    {
+      "id": "rung-multiple-card",
+      "title": "Signal card shows the achieved R-multiple beside each target rung",
+      "kind": "new",
+      "d_numbers": ["D548"],
+      "commits": [
+        {"sha": "eccf763f", "date": "2026-09-10", "subject": "feat(d548): put the rung multiple on the signal card"}
+      ],
+      "summary": "The Telegram signal card used to name each target rung only. It now shows the R-multiple beside the rung name, so a reader sees the multiple each rung was planned at.",
+      "before": null,
+      "after": "Each target on the card carries its R-multiple next to the rung name, computed in the orchestrator and rendered by `telegram/formatters.py`, instead of a bare rung label.",
+      "decision": null,
+      "why": "D548's option (a) label: the rung multiple was always computed; only the card hid it, so a reader could not see that a far rung and a 1R rung are different commitments. It shipped in the same series as the floor rejection.",
+      "status": "not_deployed",
+      "first_date": "2026-09-10",
+      "evidence": ["`docs/work-inventory.md:576`", "`src/booksmart/telegram/formatters.py`", "`src/booksmart/ai/orchestrator.py`"]
+    },
+    {
+      "id": "first-loop-reemission",
+      "title": "First-loop re-emission after a directive flip is recorded and withheld from Telegram",
+      "kind": "new",
+      "d_numbers": ["D517", "D556"],
+      "commits": [
+        {"sha": "3d9511b7", "date": "2026-09-09", "subject": "refactor(signals): extract the live delivery leg"},
+        {"sha": "c0fbfcbd", "date": "2026-09-10", "subject": "feat(signals): classify a mech re-emission cohort"},
+        {"sha": "d2a8087b", "date": "2026-09-10", "subject": "feat(signals): withhold a first-loop re-emission"},
+        {"sha": "fe8f34a5", "date": "2026-09-10", "subject": "feat(signals): merge the o4 re-emission split branch"}
+      ],
+      "summary": "A mech signal produced in the first loop after a directive flip used to go straight to Telegram as a re-emission. It is now classified, persisted and shown on the dashboard, but withheld from the send.",
+      "before": null,
+      "after": "The cohort is classified by `signals/reemission.py`, persisted through a repository table, rendered on the WebSocket, and the live delivery leg skips the Telegram send for it. Before the split there was no such record; the repeat emission was indistinguishable from a first.",
+      "decision": null,
+      "why": "D517 ruled 2026-09-06 that the first emission after a flip records and does not send, because the repeat cohort has no measured edge; D556 carried the ruling into the live loop. Red tests landed first (`cb73ac38`, `1565b5be`), then the feature commits, merged by `fe8f34a5`.",
+      "status": "not_deployed",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:545`", "`docs/work-inventory.md:584`", "`src/booksmart/signals/reemission.py`", "`src/booksmart/signals/repository.py`", "`tasks/o4-reemission-split-plan.md`"]
+    },
+    {
+      "id": "ladder-closed-rehydrate",
+      "title": "A signal whose whole ladder is already hit is closed at the rehydration boundary",
+      "kind": "fixed",
+      "d_numbers": ["D525"],
+      "commits": [
+        {"sha": "be696087", "date": "2026-09-07", "subject": "fix(orchestrator): close complete ladders on rehydrate"}
+      ],
+      "summary": "A signal persisted with every target already hit used to stay ACTIVE through rehydration and could later publish a stop. Complete ladders are now closed at the rehydration boundary.",
+      "before": "After a restart the orchestrator rehydrated from persisted rows; a row whose whole ladder was already hit kept status ACTIVE and stayed eligible for a later stop publication, so the trader could read a completed winner as a stop-out.",
+      "after": "The rehydration leg closes an already-complete ladder instead of leaving it ACTIVE, so the dashboard and any later publication agree with the tape.",
+      "decision": null,
+      "why": "The build council adjudication of 2026-09-06 traced the phantom stop-out to the rehydration path rather than to the tape, and this closure is the only code half of the D525 row named by the artifact task.",
+      "status": "not_deployed",
+      "first_date": "2026-09-07",
+      "evidence": ["`docs/work-inventory.md:553`", "`src/booksmart/ai/orchestrator.py`"]
+    },
+    {
+      "id": "scorer-closed-exemption",
+      "title": "Weekly scorer exempts a CLOSED winner whose stop touch follows every target",
+      "kind": "fixed",
+      "d_numbers": ["D526"],
+      "commits": [
+        {"sha": "bbca18ed", "date": "2026-09-07", "subject": "fix(scorer): exempt a closed winner giving back"}
+      ],
+      "summary": "The weekly scorer reported a completed signal whose stop was touched after every target as two unexplained clash rows. `disagreements()` now exempts that shape as a winner giving level back.",
+      "before": "Section 4 of the weekly pages compared the tape's stop touch with the live record's without regard to the terminal CLOSED status, so a CLOSED winner whose stop came later produced both a stop disagreement and a status disagreement.",
+      "after": "The comparison is skipped only when the status is CLOSED, every rung is hit, and the stop stamp is strictly later than every target stamp; a stop before the last target is still a real clash.",
+      "decision": null,
+      "why": "D526: the clash rows were true tape-versus-record disagreements in form and false in meaning. The ordering conjunct is the whole content of the exemption, so a winner stopped early still reports.",
+      "status": "host_tool",
+      "first_date": "2026-09-07",
+      "evidence": ["`docs/work-inventory.md:554`", "`scripts/score_week_signals.py`"]
+    },
+    {
+      "id": "enforce-tier-divergence",
+      "title": "Enforce path reports a published tier the re-decision never took",
+      "kind": "new",
+      "d_numbers": ["D558"],
+      "commits": [
+        {"sha": "302f3fd0", "date": "2026-09-10", "subject": "fix(d548): report an enforce tier the row never took"},
+        {"sha": "a1f7d19e", "date": "2026-09-10", "subject": "test(d548): pin the unreported enforce tier divergence"},
+        {"sha": "e44df8ba", "date": "2026-09-10", "subject": "test(d548): arm the divergence report against two survivors"},
+        {"sha": "3d66b511", "date": "2026-09-10", "subject": "fix(d548): add a gate for the published-versus-recorded tier"}
+      ],
+      "summary": "In enforce mode, when the post-decision re-tier moved a signal to a tier other than the one published, nothing reported it. A divergence logger now fires on the published path.",
+      "before": null,
+      "after": "When `emission_decision.final_tier` differs from the published tier, a warning with the row and the net fires beside the two divergence loggers already in the function; a SQL forward gate and two survivor arms pin it.",
+      "decision": null,
+      "why": "D558: the re-decision can move the tier while only the published confidence reaches the ladder's cap. The report is observational and presumes no canonical tier; which tier wins stays open in the D558 row.",
+      "status": "not_deployed",
+      "first_date": "2026-09-10",
+      "evidence": ["`docs/work-inventory.md:586`", "`src/booksmart/ai/orchestrator.py:1681`", "`scripts/sql/d548_forward_gates.sql`"]
+    },
+    {
+      "id": "r-prior-on-slot",
+      "title": "Re-prioritise R on the emission slot; feasible, deferred",
+      "kind": "decision",
+      "d_numbers": ["D544"],
+      "commits": [],
+      "summary": "The operator ruled to re-prioritise R on the emission slot itself rather than from ATR alone, after the feasibility arm measured it; the row is queued and nothing in src moved.",
+      "before": null,
+      "after": null,
+      "decision": "Re-prioritise R on the emission slot rather than from ATR alone; queued behind the floor rejection, no code.",
+      "why": "Operator ruling 2026-09-09, on a recommendation of mine: the tape offered 2R in the hour after emission on 43 of 74 attempts, and stop_source is structure on 70 of 70, so the lag argument is refuted. Deferred with nothing in src touched.",
+      "status": "deferred",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:572`", "`tasks/d548-floor-rejection-2026-09-10.md`"]
+    },
+    {
+      "id": "silenced-signals-recorded",
+      "title": "If emission is ever gated to high-movement slots, silenced signals are recorded first",
+      "kind": "decision",
+      "d_numbers": ["D545"],
+      "commits": [],
+      "summary": "The operator ruled that any future movement gate on emission must be preceded by a backend record of the signals it silences, with their performance revisited before the gate becomes permanent.",
+      "before": null,
+      "after": null,
+      "decision": "If emission is ever gated to high-movement slots, silenced signals are recorded in the backend and their performance is revisited before the gate becomes permanent.",
+      "why": "The same ruling as D544: a gate destroys the counterfactual in one direction, so the record must precede the gate. Deferred alongside D544's item and nothing in src touched.",
+      "status": "deferred",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:573`"]
+    },
+    {
+      "id": "degenerate-stop-open",
+      "title": "Why did stop selection produce a degenerate R; opened as its own row",
+      "kind": "decision",
+      "d_numbers": ["D552"],
+      "commits": [],
+      "summary": "The operator ruled that the degenerate-stop question from the D548 cohort is asked as its own row rather than carried as a note on D548.",
+      "before": null,
+      "after": null,
+      "decision": "Opened as its own row rather than a note on D548: nothing in the system asks why stop selection produced a degenerate R.",
+      "why": "Operator ruling 2026-09-09; the question is about the D548 cohort's stop selection and stays open alongside the floor work rather than inside its contract.",
+      "status": "open",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:580`"]
+    },
+    {
+      "id": "snapshot-projection-open",
+      "title": "get_recent_snapshots projection drops six columns the insert writes",
+      "kind": "finding",
+      "d_numbers": ["D541"],
+      "commits": [],
+      "summary": "`get_recent_snapshots` returns a named projection that drops six columns the insert beside it writes, so the rehydration read and the write disagree about what a snapshot row holds.",
+      "before": null,
+      "after": null,
+      "decision": null,
+      "why": "Found during the build council and deliberately not fixed inside the mech-calendar plan, whose contract was closed; recorded as an open question, not a bug, pending the operator's call.",
+      "status": "open",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:569`", "`src/booksmart/ai/orchestrator.py`"]
+    },
+    {
+      "id": "oi-seed-staleness",
+      "title": "OI baseline seeds from the latest persisted snapshot whatever its age",
+      "kind": "fixed",
+      "d_numbers": ["D543"],
+      "commits": [
+        {"sha": "3dce5545", "date": "2026-09-09", "subject": "fix(options): seed OI whatever the snapshot's age"}
+      ],
+      "summary": "After any market closure longer than 24 hours, a fresh process refused to seed open interest and the baseline stayed dark for the whole session. The seed now runs off the latest persisted snapshot whatever its age.",
+      "before": "The OI baseline seeder required a fresh options snapshot; every long weekend left it unseeded, so coverage and the OI-derived inputs stayed dark until a new snapshot arrived.",
+      "after": "The seeder takes the latest persisted snapshot regardless of age and the log line carries that age, so the operator can see how stale the seed was.",
+      "decision": null,
+      "why": "Authorized by the gc-oi dark investigation of 2026-09-08: the staleness guard was the seeder's own invention rather than a correctness requirement, and the weekend gap is structural.",
+      "status": "not_deployed",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:571`", "`tasks/gc-oi-dark-2026-09-08.md`", "`src/booksmart/options/engine.py`"]
+    },
+    {
+      "id": "oi-coverage-null",
+      "title": "Unmeasured OI coverage is reported as None, not as a measured 0.0",
+      "kind": "fixed",
+      "d_numbers": [],
+      "commits": [
+        {"sha": "a5d0318a", "date": "2026-09-10", "subject": "fix(options): report unmeasured oi_coverage as None"}
+      ],
+      "summary": "When a chain had nothing to weight, `oi_coverage` was reported as 0.0, which reads as a measured outage. It is now None: the prompt renders n/a, the ledger logs not_measured, and a real outage still reads 0.0.",
+      "before": "An empty weight denominator (no quotes, no quote carrying OI or volume, or a non-positive spot) produced 0.0, the same value a real zero-coverage outage produces, and a zero-weight chain persisted open_interest_coverage_below_threshold_0.0000.",
+      "after": "The unmeasured case reports None; the hedging dict rounds only a measured value, the prompt renders n/a, the frontend type admits null, and the ledger maps None to open_interest_coverage_not_measured.",
+      "decision": null,
+      "why": "The commit carries the mutation pass: nine mutants on an isolated copy between two controls, all killed. The column was already nullable, so no migration, and the oi_coverage open item closes with it.",
+      "status": "not_deployed",
+      "first_date": "2026-09-10",
+      "evidence": ["`docs/work-inventory.md:571`", "`src/booksmart/options/engine.py`", "`src/booksmart/ai/prompt_builder.py:1781`"]
+    },
+    {
+      "id": "claude-provider-fix",
+      "title": "ClaudeProvider repaired onto the current API; retired model id pinned out",
+      "kind": "fixed",
+      "d_numbers": ["D528"],
+      "commits": [
+        {"sha": "97439e82", "date": "2026-09-07", "subject": "test(providers): pin the four ClaudeProvider defects, red"},
+        {"sha": "acd10eb2", "date": "2026-09-07", "subject": "fix(providers): bring ClaudeProvider onto the current API"},
+        {"sha": "14509d0d", "date": "2026-09-07", "subject": "test(providers): pin the retired sonnet-4 id out of src and scripts"},
+        {"sha": "91d59dea", "date": "2026-09-07", "subject": "fix(agents): repair the Claude subagent prompt surface"},
+        {"sha": "72f29ee8", "date": "2026-09-07", "subject": "fix(scripts): stop the audit probes using retired models"}
+      ],
+      "summary": "ClaudeProvider carried four defects, including a retired sonnet-4 model id, so a Claude call through the provider path failed. The provider is repaired and the retired id is pinned out of src and scripts.",
+      "before": "ClaudeProvider failed on its retired API shape and model id, and the Claude-surface audit found the five agent definitions' descriptions unparseable as YAML, so both the runtime provider and the agent prompt layer were broken.",
+      "after": "The provider is on the current API with the retired id pinned out of src and scripts; the audit probes stop using retired models; the five agent definitions parse again.",
+      "decision": null,
+      "why": "Red-first: `97439e82` pins the four defects before `acd10eb2` fixes them. The work came out of the prompt-audit fix task of 2026-09-07, whose log records both parts closed.",
+      "status": "not_deployed",
+      "first_date": "2026-09-07",
+      "evidence": ["`docs/work-inventory.md:556`", "`src/booksmart/ai/providers.py`", "`docs/prompt-audit-2026-09-07.md`"]
+    },
+    {
+      "id": "killzone-rename-queued",
+      "title": "killzones/ renamed market_sessions/; queued and not executed",
+      "kind": "decision",
+      "d_numbers": ["D547"],
+      "commits": [],
+      "summary": "The operator ruled to rename src/booksmart/killzones/ to market_sessions/, KillzoneScheduler to SessionScheduler and KILLZONE_SOURCE_TZ to SESSION_SOURCE_TZ; the rename is queued and nothing in src moved.",
+      "before": null,
+      "after": null,
+      "decision": "Rename src/booksmart/killzones/ to market_sessions/, KillzoneScheduler to SessionScheduler, and KILLZONE_SOURCE_TZ to SESSION_SOURCE_TZ; queued, not executed.",
+      "why": "Operator ruling 2026-09-09: the name imports an ICT doctrine the code does not implement and has cost two corrections already. A docstring note was rejected because the import line is what a reader sees first; no line of src is touched.",
+      "status": "deferred",
+      "first_date": "2026-09-09",
+      "evidence": ["`docs/work-inventory.md:575`", "`tasks/operator-rulings.md`"]
+    }
+  ],
+  "decisions": [
+    {"d_number": "D548", "date": "2026-09-09", "gist": "Option (b): when the min-t1 floor binds, reject the re-planned geometry instead of emitting; ship the rung multiple label alongside.", "entry_ids": ["min-t1-floor-rejection", "rung-multiple-card"]},
+    {"d_number": "D517", "date": "2026-09-06", "gist": "Adopt O4: the first mech emission after a directive flip records and does not send; the repeat cohort has no measured edge.", "entry_ids": ["first-loop-reemission"]},
+    {"d_number": "D556", "date": "2026-09-10", "gist": "Carry D517 into the live loop: classify the cohort, persist it, keep it on the dashboard, withhold the Telegram send.", "entry_ids": ["first-loop-reemission"]},
+    {"d_number": "D525", "date": "2026-09-06", "gist": "The phantom stop-out traced to rehydration; close an already-complete ladder at the boundary instead of leaving it ACTIVE.", "entry_ids": ["ladder-closed-rehydrate"]},
+    {"d_number": "D526", "date": "2026-09-07", "gist": "A CLOSED winner whose stop touch follows every target touch is a scorer exemption, not a tape-versus-record clash.", "entry_ids": ["scorer-closed-exemption"]},
+    {"d_number": "D558", "date": "2026-09-10", "gist": "Report the published-versus-re-decided tier divergence on the enforce path; presume no canonical tier, which stays open.", "entry_ids": ["enforce-tier-divergence"]},
+    {"d_number": "D543", "date": "2026-09-09", "gist": "Seed the OI baseline from the latest persisted snapshot whatever its age; the staleness guard was the weekend-dark cause.", "entry_ids": ["oi-seed-staleness"]},
+    {"d_number": "D528", "date": "2026-09-07", "gist": "Repair ClaudeProvider onto the current API, pin the retired sonnet-4 id out of src and scripts, and fix the five agent definitions.", "entry_ids": ["claude-provider-fix"]},
+    {"d_number": "D544", "date": "2026-09-09", "gist": "Re-prioritise R on the emission slot rather than from ATR alone; feasible per the measured tape arm, deferred.", "entry_ids": ["r-prior-on-slot"]},
+    {"d_number": "D545", "date": "2026-09-09", "gist": "If emission is gated to high-movement slots, record the silenced signals first and revisit before the gate is permanent.", "entry_ids": ["silenced-signals-recorded"]},
+    {"d_number": "D552", "date": "2026-09-09", "gist": "Ask as its own row why stop selection produced a degenerate R in the D548 cohort.", "entry_ids": ["degenerate-stop-open"]},
+    {"d_number": "D541", "date": "2026-09-09", "gist": "get_recent_snapshots' projection drops six columns the insert writes; open question, deliberately unfixed inside the mech-calendar contract.", "entry_ids": ["snapshot-projection-open"]},
+    {"d_number": "D547", "date": "2026-09-09", "gist": "Rename killzones/ to market_sessions/ and KillzoneScheduler to SessionScheduler; queued and not executed.", "entry_ids": ["killzone-rename-queued"]}
+  ],
+  "out_of_scope": [],
+  "notes": [
+    "status min-t1-floor-rejection: runs in the product containers",
+    "status rung-multiple-card: runs in the product containers",
+    "status first-loop-reemission: runs in the product containers",
+    "status ladder-closed-rehydrate: runs in the product containers",
+    "status enforce-tier-divergence: runs in the product containers",
+    "status oi-seed-staleness: runs in the product containers",
+    "status oi-coverage-null: runs in the product containers",
+    "status claude-provider-fix: runs in the product containers",
+    "The D548 series was deployed 2026-09-12T19:14Z by a peer session per the deploy record `6e0fa614` (image built 19:14:21Z, all six product services); status fields above still carry not_deployed per the artifact task's rule because the containers were not inspected from this session, and Step C recomputes from A0.",
+    "D517's decision date (2026-09-06) is before the window's start; the entry's first_date is its first in-window commit (`3d9511b7`, 2026-09-09).",
+    "Commits `142d3c50`, `465f70f0`, `3da49b45` (2026-09-13) touch the orchestrator's brief narration, the last one behind a flag; they belong to the briefs area and are left to that leg.",
+    "Commits `58f08f09`, `cc667a08`, `697c8477`, `a6d5cead` and their test commits (2026-09-10) build the per-expiration options ledger on `src/booksmart/options/engine.py`; the task does not assign them to signals, so they are left to their area's leg.",
+    "Commits `71212a7f`, `b65771ff`, `3aff7d72` (2026-09-14) touch `scripts/score_week_signals.py`; they are D567's schedule-aware completeness work, which the task assigns to the episodes area with the decide-whether rule.",
+    "`133bf0a3` (2026-09-07, docs(atr)) touches `src/booksmart/ai/orchestrator.py` and two test files at comment level, retiring two record claims; treated as non-behavioural and not made an entry.",
+    "The window sweep ran over `src/booksmart/signals/`, `src/booksmart/ai/orchestrator.py`, `src/booksmart/options/engine.py`, `scripts/score_week_signals.py` and `src/booksmart/telegram/formatters.py`; every in-window commit on those paths is either an entry above or named in a note."
+  ]
+}
