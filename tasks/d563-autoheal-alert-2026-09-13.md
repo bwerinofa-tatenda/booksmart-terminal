@@ -7,11 +7,12 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PLAN REVIEW RE-DISPATCHED 2026-09-14 00:06Z, NOT STARTED. Nothing under `scripts/`
+**STATUS:** PLAN REVIEW RE-DISPATCHED A THIRD TIME 2026-09-14 06:50Z. Nothing under `scripts/`
 has changed.
-**LAST UPDATED:** 2026-09-14 00:06:11Z. The 19:30Z review leg died on a session usage limit (429)
-and left only a 19-line skeleton with nothing investigated, so it is re-dispatched fresh with the
-same row rather than resumed.
+**LAST UPDATED:** 2026-09-14 06:50Z. The 00:06Z leg reached a recorded checkpoint 3 (verification
+measurements, draft findings F1 to F14, leaning REJECT on F1 and F2) and died before its final
+report. A fresh leg is dispatched with that checkpoint as leads to re-verify, not resumed. The
+19:30Z leg before it had died on a session usage limit (429) with a 19-line skeleton.
 **DONE:**
 - Operator go-ahead to draft this plan and measure its premises now, with the edit after the
   redeploy: `tasks/operator-rulings.md:6238`, "2026-09-13, three pieces of work start while the
@@ -24,14 +25,19 @@ same row rather than resumed.
   returns nothing, so every line anchor in §Premises and §2 still holds.
 - Drift check at 2026-09-14 00:06Z: `git log 920f5267..HEAD` over the same paths plus
   `run_hidden.vbs` and this file returns nothing.
+- Drift check at 2026-09-14 06:48Z: `git log 28b7f72d..HEAD` over the same paths plus
+  `scripts/docker_autoheal.Tests.ps1`, `scripts/autoheal_alert.ps1`,
+  `scripts/autoheal_alert.Tests.ps1` and `scripts/pg_backup.ps1` returns nothing.
 **NEXT:** the plan review is RUNNING. One `opus-reviewer` leg at max (Opus 5 only; the Codex leg is
-retired), re-dispatched 2026-09-14 00:06Z in the background from the session that wrote this plan.
+retired), dispatched 2026-09-14 06:50Z in the background from the session that wrote this plan.
 - Report: `docs/d563-autoheal-alert-plan-review.md`. The leg overwrites the dead leg's untracked
-  skeleton; this session adds the `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore`
-  and commits both.
-- Reads: this file at the commit that carries this STATUS (the `tasks(d563): re-dispatch the plan
-  review` commit), and the cited sources at that same commit. Every source is unchanged since
-  `920f5267`, where the first leg read it.
+  checkpoint, whose copy is `<scratchpad>/d563-review-checkpoint3.md` (this session's scratchpad,
+  `%LOCALAPPDATA%\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\1900b413-e464-400b-85b8-151c4e6399ec\scratchpad`).
+  This session adds the `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore` and
+  commits both.
+- Reads: this file at `cc8d81ac`, the HEAD when it was dispatched. Every cited source is unchanged
+  since `920f5267`, where the first leg read it. It was told to re-run whatever a blocker or major
+  from the checkpoint rests on, F1's Pester probe at minimum.
 - Scope: the whole plan (CONTRACT, Premises, §1 to §5) as a plan gate before implementation:
   premises re-measured, decisions attacked, test and mutant sufficiency, implementer ambiguity.
   Read-only; no send to Telegram, no `.env.prod` read, no edit to `scripts/`.
