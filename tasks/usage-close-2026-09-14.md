@@ -15,7 +15,11 @@ limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit 
   to c5 and 9d (7b's landing also touches `src/booksmart/research/episode_outcomes.py` and
   `tests/research/`, not only `scripts/`). All four replied.
 **NEXT:** 7b runs its column of the schedule below and re-reads this table at each checkpoint:
-10:45Z, 13:00Z and 14:00Z.
+10:45Z, 13:00Z and 14:00Z. Three background waiters in 7b's session wake it, and die with it:
+`be4ih10yt` at 11:38Z (prints any `Verdict:` line in the scoring review, for the 11:40Z word to
+9d), `btnas2o4x` at 12:58Z (prints main's commits since 10:00Z), and `b329mzsvy` at 14:02Z (runs
+the NQ directive query from `tasks/deploy-2026-09-12-live-gap.md` NEXT (a)). If 7b is gone, those
+three things are done by hand.
 **DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
 stay mine.
 **OPEN:** the operator decisions at the foot of this file.
