@@ -6,17 +6,28 @@ questions, group the failures by mechanism, and put improvement options in front
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1 is done: all three legs have
-returned and their reports are committed. Phase 2 assembly is RUNNING (§6): the EP leg is in and
-committed, the NQ and the ES and GC legs are still running. The two script fixes are this
-session's and are being planned.
-**LAST UPDATED:** 2026-09-14 00:19:10Z. EP leg returned, checked, corrected, and committed.
-Earlier: 00:11:05Z, phase 2 legs dispatched at `a2059a69`. The reference delta leg returned
+**STATUS:** STOPPED by operator ruling, 2026-09-14 (`tasks/operator-rulings.md`, "the 09-13 signal
+review stops"). Last week's signals ran on an image that carried only one of the 09-05 review's
+fixes, so diagnosing them is not worth the cost. Scoring, phase 1 and the EP table are committed.
+Phase 2 stopped part-way: NQ at 8 of 20 blocks, ES complete at 11, GC never written. No synthesis.
+C2, C4 and C5 are withdrawn, not failed. What remains open is the two script fixes, which next
+weekend's run needs.
+**LAST UPDATED:** 2026-09-14 05:44:24Z. Stopped; the checked per-signal pages committed with this
+line. Earlier: 00:19:10Z, EP leg returned, checked, corrected, and committed. 00:11:05Z, phase 2
+legs dispatched at `a2059a69`. The reference delta leg returned
 on 2026-09-13; its report was committed after a session limit that ran to 00:00Z (`128373c1`).
 The phase 1 dispatch stamp
 of 19:40Z was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so
 the legs went out at about 19:33Z.
 **DONE:**
+- Phase 2 NQ and ES legs (§6), stopped and committed with this line as partial records, each page
+  headed by a stop note. `per-signal-nq.md`: 8 of 20 blocks (490, 491, 492, 493, 500, 501, 507,
+  509). `per-signal-es.md`: all 11 ES blocks; the leg wrote no GC page. This session re-derived
+  every block from `scores.json`, `capture.json` and the dossier digests, and **the Sonnet legs had
+  errors in every block**: target R assumed 1/2/3 where the price gives otherwise (491, 493 and 507 among them),
+  `net` summed with P4 when it excludes P3 and P4, `complete` described as every horizon when it
+  is the 1440-minute window, and live stamps left out. All were corrected before commit. Both pages
+  pass `scripts/vale_changed.py`.
 - Phase 2 EP leg (§6): `docs/signal-review/2026-09-13/per-emission.md`, committed with this line.
   15 rows in `generated_at` order, the cohort copied from `scores.md` §3, counts, caveat 1. Checked
   against `scores.md` §3: race 60, race 240, level, and MFE and MAE in T3 units agree on all 15
@@ -52,14 +63,30 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** (a) The NQ leg and the ES and GC leg are RUNNING (the EP leg is in, DONE); §6 has their
-report paths, the commit they read (`a2059a69`), their scope, and `ls`. When each returns: check
-its blocks against its row count and the brief's caveats, and re-derive any computed column
-rather than trusting it (the EP leg got one wrong), commit its files path-scoped, and log it in
-DONE. When all three are in, dispatch
-the Opus synthesis leg (C4, C5). (b) Meanwhile, in a worktree, land the two script fixes in
-DECIDED: red test first, then Cline GLM, then this session's gates and mutation pass.
+**NEXT:** Plan the two script fixes (DECIDED) in `tasks/signal-review-script-fixes-2026-09-14.md`
+with a CONTRACT and Premises, allocate their `Dnnn` rows, then land them in worktree
+`../booksmart-script-fixes`: red test first, then Cline GLM, then this session's gates and
+mutation pass. Their trigger has fired: the image built 2026-09-13T19:19:38Z from `4063a247` is
+live. No leg is running for this review; the phase 2 legs in §6 are dead and are not re-dispatched.
 **DECIDED:**
+- **Stopped, by operator ruling (2026-09-14).** No NQ or GC re-dispatch, no synthesis. The measured
+  premise is in the ruling: of the 09-05 accepted fixes only F (D519, D525, D526) is an ancestor
+  of `a9698f44`; D556 and D548 reached only `4063a247`; O3 and O9 have no commit.
+- **Carried forward to the 2026-09-19/20 review**, as observations to test on the new image, not
+  findings:
+  1. Live STOP_HIT and TARGET_HIT stamps trail the tape minute by 5 to 42 minutes on most rows
+     checked: ES 496 +5, 495 +8, 523 T1 +24, 525 +32, 502 T1 +37; NQ 509 +9, 507 +11, 500 +20, 501
+     +42, +20 and +40.
+  2. 504: `signals.confidence` reads MEDIUM while the digest's `final_tier` reads LOW.
+  3. 507: the tape touches T3 at 14:11 and live records no TARGET_HIT[2] before its 14:29:00
+     STOP_HIT; `scores.md` §4 prints the reason as "unexplained".
+  4. Assembly: compute target R from the prices, `net` excludes P3 and P4 while
+     `counterfactual_net` includes them, and `complete` is the 1440-minute window. A Sonnet assembly
+     leg missed each of these on every block, so next weekend's assembly goes to a stronger model or
+     a script, not to Sonnet.
+  5. O3 and O9 are still unbuilt, so next weekend's week is only partly on fixed code.
+- **Proposed to the operator, not ruled:** a D506 amendment so that a review whose previous
+  accepted fixes have not deployed before the window opens scores the week and stops.
 - **Boundary: `generated_at > 2026-09-07T06:28:59Z`, the creation time of the image live for the
   whole population.** This is an assumption. The rule in D506 names the last deploy that shipped
   signal or brief changes, which is the `2026-09-12T19:14:21Z` image, and no signal has been

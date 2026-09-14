@@ -6427,3 +6427,43 @@ same post-deploy rows.
 **Destination:** `tasks/ba-fade-plan-2026-09-13.md` (CONTRACT deliverable (d) and DECIDED, branch
 `ba-fade-promoted`); the D565 row and DE-70 in `docs/work-inventory.md`; STATUS in
 `tasks/episodes-followthrough-2026-09-12.md`.
+
+## 2026-09-14, the 09-13 signal review stops: last week's signals ran without the 09-05 fixes
+
+Operator, verbatim, two messages to the session that owns `tasks/signal-review-2026-09-13.md`,
+the second mid-turn on 2026-09-14:
+
+```text
+status, what are you busy with now. it looks like you are analysing signals from a stale signal generation process, why?
+```
+
+```text
+to be clear the signals from last week were not honest because we failed to finish the implementation from last weekends signal review before that week started, so analysing them is rather pointless, i think
+```
+
+What is ruled: the phase 2 per-signal assembly and the Opus synthesis (C2 to C5) for the
+2026-09-13 review stop. No leg is re-dispatched. The pages already written and checked are
+committed as partial records, marked stopped.
+
+The premise, measured with `git merge-base --is-ancestor` on 2026-09-14. The week's image was built
+from `a9698f44`. Of the 09-05 review's accepted items, only class F's lifecycle fix (D519, extended
+by D525 and D526) is an ancestor of it (`4af71ce2`: exit 0). O4's re-emission hold (D556,
+`1e3bb2e2`) and the D548 target-ladder fix (`10e613a3`) are not (exit 1). Both are ancestors of
+`4063a247`, the tree the 2026-09-13T19:19:38Z image was built from. O3 (score collapse) and O9
+(construction gates) are adopted-not-built, with no commit
+(`docs/signal-review/2026-09-13/prior-findings.md`).
+
+What I record as mine, so it can be corrected:
+
+- **The same objection reaches next weekend's review in part.** O3 and O9 are still unbuilt, so
+  the week now running is on the D556 and D548 fixes but not on those two. The review of
+  2026-09-19/20 is the first on the fixed image, and it is not on a fully fixed one.
+- **A D506 amendment is proposed, not ruled.** If the previous review's accepted fixes have not
+  deployed before the window opens, the review scores the week and stops there. That is text a
+  human reads, so it waits for the operator.
+- **What carries forward** doesn't depend on which fixes were in the image, so it goes to next
+  weekend's review rather than being lost with the stopped work. It's listed in the task file's
+  DECIDED.
+
+**Destination:** STATUS, DONE, NEXT and DECIDED in `tasks/signal-review-2026-09-13.md`; the stop
+notes at the head of `docs/signal-review/2026-09-13/per-signal-nq.md` and `per-signal-es.md`.
