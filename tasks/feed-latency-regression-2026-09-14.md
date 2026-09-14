@@ -32,13 +32,27 @@ mitigation is the only thing holding the traffic down (it reverts it, see step 1
 
 ## STATUS
 
-- **STATUS:** investigation done, mitigation NOT yet applied, no code changed.
-- **LAST UPDATED:** 2026-09-14T16:05Z (Fable)
-- **DONE:** nothing committed except this file.
-- **NEXT:** step 1 below, from PowerShell:
-  `docker compose --env-file .env.prod -p booksmart exec -T booksmart python /tmp/cme_option_bbo_unsub.py 10 --apply`
-- **DECIDED (operator, 2026-09-14):** apply the mitigation now; code fix on GLM via Cline; ship on
-  the peer's c5 deploy; vendor thread is not worth reopening (their reply was a probing question).
+- **STATUS:** mitigation applied, fix on main, waiting for the one redeploy.
+- **LAST UPDATED:** 2026-09-14T16:25Z (Opus 5)
+- **DONE:**
+  - Step 1: 3,663 CME option symbols unsubscribed 16:08:56-16:09:03Z, bridge `known` = `count` on
+    all 8 batches. The c5 deploy had recreated the stack at 15:54Z, so the count is from the new
+    stack (3,127 was pre-recreate). Effect on NATS lags by the sender backlog (lag 959 s at 16:20Z).
+  - Step 2: red `0190e7e5`, green `63bfa5e1` (GLM leg in a worktree, cherry-picked). Red verified
+    (1 failed, 9 passed, first assert). Mutants: guard deleted, killed by the new test; guard
+    inverted, killed by the new test plus 4 band tests; chain loop skipped for trade-only, killed
+    by the new test's second assert plus the sprint 2049 test. Worktree gates: 8,194 passed,
+    1 skipped, ruff clean.
+  - Step 4: runbook and both scripts, `dda70267`.
+- **NEXT:** read `nats_rate_probe.py 12` after ~16:35Z to confirm CME option BBO is gone; then the
+  one redeploy once c5 reports done (7b, 75, 9d done; 9d's fade merge `0afe7886` ships too). After
+  it: step 3's four acceptance checks.
+- **DECIDED (operator, 2026-09-14):** apply the mitigation now; code fix on GLM via Cline; vendor
+  thread is not worth reopening (their reply was a probing question). The ride-c5 route died when
+  c5 deployed at 15:54Z without the fix; at ~16:10Z the operator ruled weekly usage at 99%,
+  mission-critical work only, every session told, and ONE redeploy once all live work is done.
+  Deliverable 3's "via the peer's c5 deploy" therefore reads "via that one redeploy"; the frozen
+  block is left as written.
 - **OPEN:** whether the GC band at 200 dollars is what the analytics need (operator item, not this
   task); lever 6 design.
 
