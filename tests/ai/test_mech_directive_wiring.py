@@ -24,7 +24,7 @@ import re
 from datetime import datetime, timezone
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from booksmart.ai import mech_dimensions, mech_inputs
 from booksmart.ai.mech_directive import PRIMARY_REGIMES
@@ -228,6 +228,17 @@ async def _mech_rows(bd):
         return (
             await db.execute(select(StagingMechDirectiveModel))
         ).scalars().all()
+
+
+async def _sql_null_envelope_count(bd) -> int:
+    async with bd.get_bd_session() as db:
+        return (
+            await db.execute(
+                select(func.count())
+                .select_from(StagingMechDirectiveModel)
+                .where(StagingMechDirectiveModel.narrative_envelope.is_(None))
+            )
+        ).scalar_one()
 
 
 async def _fusion_rows(bd):
@@ -1212,6 +1223,8 @@ async def test_a_cycle_with_the_narrative_off_leaves_the_envelope_null(_init_bd)
     _, row = await _envelope_row(_init_bd, provider, narrative_enabled=False)
 
     assert (provider.prompts, row.narrative_envelope) == ([], None)
+    sql_nulls = await _sql_null_envelope_count(_init_bd)
+    assert sql_nulls == 1, f"narrative_envelope IS NULL matched {sql_nulls} of 1 flag-off row"
 
 
 async def test_an_unparseable_reply_is_recorded_as_rejected(_init_bd):
