@@ -217,6 +217,49 @@ class TestTheReEntry:
         assert entry.outcome == NOT_ENTERED, "the stop bar armed its own fill"
 
 
+ES_DAY = datetime(2026, 9, 9, tzinfo=timezone.utc)
+ES_HALT_TAPE = [
+    Bar(at=ES_DAY + timedelta(hours=20, minutes=m), high=h, low=lo, close=c)
+    for m, h, lo, c in [
+        (10, 5000.5, 4999.5, 5000.0),
+        (11, 5001.0, 4995.0, 4996.0),
+        (12, 4996.0, 4989.0, 4990.0),
+        (13, 4992.0, 4986.0, 4988.0),
+        (14, 4993.0, 4987.0, 4989.0),
+        (30, 4998.0, 4990.0, 4997.0),
+        (31, 5002.0, 4997.0, 5001.0),
+        *[(m, 5003.0, 4999.0, 5001.0) for m in range(32, 60)],
+    ]
+]
+"""ES on 2026-09-09: stopped at 20:12Z, halted 20:15 to 20:30Z, back through
+the entry at 20:31Z, and no bar from the 21:00Z break."""
+
+
+class TestCompletenessReadsTheProductsHours:
+    """Windows across a scheduled closure count only the open minutes (D567)."""
+
+    def _measure(self):
+        row = _row(
+            instrument="ESZ6:CME",
+            generated_at=ES_DAY + timedelta(hours=20, minutes=10),
+            entry=5000.0,
+            stop=4990.0,
+            targets=(5010.0, 5020.0, 5030.0),
+        )
+        return S.measure(row, ES_HALT_TAPE, _stamps(ES_HALT_TAPE), 30)
+
+    def test_the_opposite_trades_window_across_the_halt_is_complete(self):
+        item = self._measure()
+        assert item.stop_at == ES_DAY + timedelta(hours=20, minutes=12)
+        opposite = {k: v.complete for k, v in item.hypotheticals.items() if k != S.RE_ENTRY}
+        assert opposite == dict.fromkeys(S.OPPOSITE_RULES, True), opposite
+
+    def test_the_re_entry_window_across_the_break_is_complete(self):
+        entry = self._measure().hypotheticals[S.RE_ENTRY]
+        assert entry.entered_at == ES_DAY + timedelta(hours=20, minutes=31)
+        assert entry.complete is True, "every open minute of (20:31Z, 21:01Z] holds a bar"
+
+
 class TestLoadRows:
     """The CSV the query hands back, turned into rows worth measuring."""
 
@@ -279,7 +322,7 @@ class TestThePage:
             _measure(_row(id=3, signal_code="GC-003"), TARGET_THEN_STOP),
             _measure(_row(id=4, signal_code="GC-004"), FLAT),
         ]
-        return S.render(items, "2026-09-01T21:15:03Z", HORIZON)
+        return S.render(items, "2026-09-01T21:15:03Z", HORIZON, run_date="2026-09-05")
 
     def test_the_two_populations_are_reported_apart(self):
         page = self._page()
@@ -320,6 +363,10 @@ class TestThePage:
         assert product["n"] == "3"
         assert side["n"] == "3"
 
+    def test_the_title_carries_the_run_date(self):
+        page = S.render([], "2026-09-07T06:28:59Z", HORIZON, run_date="2026-09-19")
+        assert page.splitlines()[0].endswith(", 2026-09-19"), page.splitlines()[0]
+
 
 def test_the_page_is_written_without_a_byte_order_mark(tmp_path, monkeypatch):
     """PowerShell's `>` adds one and the pre-commit encoding gate refuses it."""
@@ -335,3 +382,31 @@ def test_the_page_is_written_without_a_byte_order_mark(tmp_path, monkeypatch):
 
     assert out.read_bytes()[:3] != b"\xef\xbb\xbf"
     assert "GC-001" in out.read_text(encoding="utf-8")
+
+
+class _ClockAt2330Z(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        instant = datetime(2026, 9, 19, 23, 30, tzinfo=timezone.utc)
+        if tz is None:  # a local clock two hours ahead of UTC already reads the 20th
+            return instant.astimezone(timezone(timedelta(hours=2))).replace(tzinfo=None)
+        return instant.astimezone(tz)
+
+
+def test_main_titles_the_page_with_the_utc_run_date(tmp_path, monkeypatch):
+    out = tmp_path / "reversal.md"
+    monkeypatch.setattr(S, "datetime", _ClockAt2330Z)
+    monkeypatch.setattr(S, "load_rows", lambda since: [_row()])
+    monkeypatch.setattr(S, "load_bars", lambda rows, horizon: {"GCZ6": LOST_AT_ONCE})
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["score_week_reversal.py", "--out", str(out), "--horizon-minutes", "5"],
+    )
+    S.main()
+
+    first = out.read_text(encoding="utf-8").splitlines()[0]
+    assert first.endswith(", 2026-09-19"), (
+        f"main ran at 2026-09-19 23:30Z, so the title should carry that UTC date, "
+        f"but its first line is {first!r}"
+    )

@@ -74,6 +74,12 @@ from booksmart.core.market_holidays import (
 )
 from booksmart.core.market_hours import ET_TZ
 from booksmart.killzones.scheduler import KillzoneScheduler
+from booksmart.options.expiration_ledger import (
+    CHAIN_VOLUME_ZERO,
+    FRONT_VOLUME_ZERO,
+    GAMMA_MEDIAN_NOT_POSITIVE,
+    SETTLED,
+)
 from booksmart.signals.bias_tracker import current_price_from_context
 
 logger = logging.getLogger(__name__)
@@ -283,14 +289,29 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
         front = {"baseline_unavailable_reason": missing, "gamma_ratio_unavailable_reason": missing}
     front_reason = None if front_expiration else ledger_reason or "no_front_expiration"
     as_of = _as_datetime(front.get("as_of"))
+    largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
     if as_of is not None and as_of.astimezone(timezone.utc).date() != today:
-        # Polled on an earlier session date, so its front block and ratios have aged out.
+        # Polled on an earlier session date, so every block fact in it has aged out.
         front_expiration, front_root, front_reason = None, None, _FRONT_STALE
         front = {
             "baseline_unavailable_reason": _FRONT_STALE,
             "gamma_ratio_unavailable_reason": _FRONT_STALE,
         }
-    largest, largest_reason = (None, ledger_reason) if ledger_reason else _largest(ledger)
+        largest, largest_reason = None, _FRONT_STALE
+    settles_utc = _as_datetime(front.get("settles_utc"))
+    if settles_utc is None:
+        # No settle stamp (CBOE): an index option has settled by its ET date's cash close.
+        settled = bool(cash) and front_expiration == et.date() and et.time() >= cash[1]
+    else:
+        settled = now >= settles_utc
+    if settled and front.get("gamma_ratio_unavailable_reason") in (
+        None,
+        GAMMA_MEDIAN_NOT_POSITIVE,
+        CHAIN_VOLUME_ZERO,
+        FRONT_VOLUME_ZERO,
+    ):
+        # A settle at the read clock replaces the poll's ratio or a reason ranked below it.
+        front = {**front, "abs_gex_vol_ratio": None, "gamma_ratio_unavailable_reason": SETTLED}
 
     return CalendarFacts(
         product_id=getattr(product, "product_id", None),
@@ -306,7 +327,7 @@ def _calendar_facts(opt: dict, product: object, now: datetime) -> CalendarFacts:
         front_expiration=front_expiration,
         front_root=front_root,
         front_dte=(front_expiration - today).days if front_expiration else None,
-        front_settles_utc=_as_datetime(front.get("settles_utc")),
+        front_settles_utc=settles_utc,
         front_unavailable_reason=front_reason,
         front_volume_ratio=_as_float(front.get("volume_ratio")),
         front_rank=_as_int(front.get("rank")),

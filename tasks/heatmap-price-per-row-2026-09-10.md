@@ -16,8 +16,12 @@ deployed.~~ ✅ **DEPLOYED 2026-09-12 in `4bff57c6`** (image
 to `band_ticks` 8192 for NQ at 19:15:05Z and 2048 for ES at 19:15:06Z. That deploy
 was not this step's; it carried the whole of `main`. O-A's after half now needs
 open-market tape, not a deploy (O-A). Its probe is written and checked, and runs
-at tonight's 22:00Z reopen (NEXT).
-**LAST UPDATED** — 2026-09-13.
+at tonight's 22:00Z reopen (NEXT). ⛔ **It did not run on 2026-09-13**: the session
+that owned it sat on the account usage limit until 00:00Z on 09-14, past the
+21:50Z start. ~~tonight's 22:00Z reopen~~ **Next window: Monday 2026-09-14,
+started at 21:50Z for the 22:00Z daily reopen** (NEXT). A self-timed container
+already waits for it, so only the recording is left, from about 23:05Z (NEXT).
+**LAST UPDATED** — 2026-09-14 10:13:54Z (pasted), the self-timed probe container.
 **DECISION** — D557, and D560 for one flake found on the way.
 
 ## STATUS block
@@ -388,6 +392,41 @@ the suite-coverage diff at zero. Checked two ways on 2026-09-13:
 - dry run in `booksmart-booksmart-nq` at 14:36Z: it connected, read band 2048 and
   quanta 1 and 4 off the spec, and exited 1 on 0 MBP messages, as a closed
   market should
+
+⛔ **Missed on 2026-09-13, rescheduled to Monday 2026-09-14 at 21:50Z.** The
+session that owned the run was on the account usage limit until 00:00Z, and
+running it now, mid-session, would get no snapshot image and measure only a
+LOWER BOUND. The 21:50Z start exists so the 1,800 s seed wait spans a reopen,
+and a daily reopen works as well as Sunday's: the re-seed evidence in step 2 is
+from Thursday 2026-09-10 22:00Z, a daily reopen. c5 released its host hold by
+message shortly after 00:19Z on 09-14 (it named 00:3xZ, which is ahead of the
+clock at the time and is not quoted as a stamp), so no known hold blocks a
+`docker run` then; re-check `ListAgents` and any peer claim before starting. Step 1's "tonight's
+deploy" is done (`4063a247`, FREEZE OFF sent 2026-09-13 19:22Z), and the
+running `booksmart-booksmart-nq` image carries the quantum and D561.
+
+✅ **Steps 1 and 2 are DONE, and the run needs no session at 21:50Z.** Parked under the
+usage close-out (`tasks/usage-close-2026-09-14.md`), so it can't depend on a session still having
+usage tonight. 7b launched the container at 10:08:20Z on 2026-09-14 with a shell loop in front of
+the probe, so it sleeps in 30 s steps until 21:50:00Z (epoch 1789422600) and then runs the step 2
+command unchanged:
+
+```powershell
+$target = [DateTimeOffset]::Parse('2026-09-14T21:50:00Z').ToUnixTimeSeconds()
+$sh = 'while [ $(date +%s) -lt ' + $target + ' ]; do sleep 30; done; exec python /probe/heatmap-oa-paired-probe-2026-09-13.py NQU6 CME 3600 1800'
+docker run -d --name booksmart-probe-oa --network booksmart_default -v "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\tasks:/probe:ro" -e NATS_URL=nats://nats:4222 booksmart-booksmart-nq sh -c $sh
+```
+
+Checked after launch: status `running`, image `sha256:b4cc7480…`, the command as above,
+`/probe/heatmap-oa-paired-probe-2026-09-13.py` visible inside, and the container clock on UTC. The
+front symbol `NQU6` is step 1's reading on 2026-09-13 and was not re-read. The probe runs production's
+image: `docker inspect` gives `sha256:b4cc748050779b3f…` for both `booksmart-probe-oa` and
+`booksmart-booksmart-nq-1`, the latter created 2026-09-13T19:19:50Z by the `4063a247` deploy (the
+permission classifier refused the first attempt at this check and allowed the second). **What is
+left is steps 3 to 5**, from about 23:05Z, by any
+session, within 7 days, because `public.heatmap_columns` keeps 7 days and step 4's statement reads
+it. If the container is gone or exited before 21:50Z, the run did not happen; re-run step 2 at the
+next daily reopen.
 
 **Run it like this, from host PowerShell, and not before 21:50Z:**
 

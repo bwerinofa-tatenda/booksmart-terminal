@@ -1,0 +1,63 @@
+{
+  "intro": "Three steps, in order. Pick a busy slot, check your stop against the move that slot usually offers, and only then size the trade. A trade that fails step 2 never reaches step 3.",
+  "steps": [
+    {
+      "n": 1,
+      "name": "Pick a slot from your product's top 10",
+      "rule": "Open a trade only in one of the ten half hours ranked for the product you trade.",
+      "why": "Movement is concentrated. Gold's busiest slot, 13:30 UTC, offers a median 22.7 points in the next hour; its quietest comparable slot, 20:00 UTC, offers 6.7. Eleven of the 18 journal positions opened between 07:00 and 10:30 UTC, where no slot makes gold's top 10, and those eleven made one winner and lost $575.77 net. The clock tells you when there is something to trade, never which way.",
+      "formula": null,
+      "example": "Gold at 13:00 or 13:30 UTC (15:00 or 15:30 local) is in. Gold at 09:00 UTC is not."
+    },
+    {
+      "n": 2,
+      "name": "Check that the stop fits the slot",
+      "rule": "Your stop must be smaller than the slot's median move in the next hour. If it is not, skip the trade.",
+      "why": "When the stop is larger than the move a slot usually offers, a target at least as far away as the stop is usually out of reach within the hour, whichever way the trade goes. From 07:00 to 10:30 UTC gold's median move is about 9.9 points, and the journal's stops were about 12. At 13:30 UTC the same 12-point stop is about half the usual move.",
+      "formula": "take the trade only if stop < median move of the slot",
+      "example": "Gold at 13:30 UTC with a 12-point stop: 12 is 53% of 22.7, so it fits. Gold at 10:00 UTC with the same stop: 12 is more than 8.6, so skip it."
+    },
+    {
+      "n": 3,
+      "name": "Size with the smaller of two limits",
+      "rule": "Risk per trade, R, is the smaller of your MLL headroom divided by 30 and your equity divided by 500.",
+      "why": "Headroom divided by 30 means thirty full losses in a row to reach the maximum loss limit. Equity divided by 500 caps R at 0.200% of the account however far it grows. In a drawdown the headroom falls much faster than equity, so the first limit takes over and R shrinks. On a fresh 25,000 account with 1,500 of headroom, both give $50.00.",
+      "formula": "R = min(headroom ÷ 30, equity ÷ 500)",
+      "example": "Equity 24,400 and headroom 900: 900 ÷ 30 is $30.00 and 24,400 ÷ 500 is $48.80, so R is $30.00. Size the position so a stop-out loses no more than that."
+    }
+  ],
+  "limits": [
+    "Step 2 screens a trade out. It does not make a trade good: the slot table measures a move that was there, not a move anyone caught, and it gives no direction.",
+    "The calculator does not count contracts. It does not know your instrument's value per point, so it gives the dollar risk and leaves the position size to the platform.",
+    "The slot figures come from 1 June to 8 September 2026. The US-driven slots are likely to shift an hour later in UTC from 1 November 2026, and that has not been measured."
+  ],
+  "sources": [
+    {
+      "text": "Forty-Six Half Hours, the slot study",
+      "url": "https://claude.ai/code/artifact/e7a4b712-1c6b-4b47-8513-75a3ca03ae8a"
+    },
+    {
+      "text": "Market dynamics ledger, section 8.56: `docs/market-dynamics-ledger.md`",
+      "url": null
+    },
+    {
+      "text": "Risk manual claims register, the sizing rule: `docs/risk-manual/claims-register.md`",
+      "url": null
+    },
+    {
+      "text": "Trade journal review, 8 September 2026: `docs/trade-journal-review-2026-09-08.md`",
+      "url": null
+    },
+    {
+      "text": "Journal positions, 18 closed: `booksmart_data.journal_positions`",
+      "url": null
+    }
+  ],
+  "calculator_defaults": {
+    "product": "GC",
+    "slot_utc": "13:30",
+    "stop_pts": 12,
+    "equity": 25000,
+    "headroom": 1500
+  }
+}

@@ -999,6 +999,7 @@ async def save_staging_mech_directive(
     brain_malformed: bool | None = None,
     brain_text: str | None = None,
     inputs_json: str | None = None,
+    narrative_envelope: dict | None = None,
 ) -> int:
     """Persist one mech-vs-brain directive diff row; return the row id (-1 on error).
 
@@ -1007,7 +1008,8 @@ async def save_staging_mech_directive(
     diffed against (all None in ``mech`` mode, and on a mech_shadow reference
     failure). Match flags are computed here (None whenever the paired brain field
     is absent). ``inputs_json`` is the serialized ``SynthInputs`` snapshot, NULL on
-    any caller that has none. Best-effort — never raises.
+    any caller that has none. ``narrative_envelope`` is the narrative shadow record,
+    NULL when the narrative did not run. Best-effort — never raises.
     """
     if not bd_ready():
         bd_degraded("save_staging_mech_directive")
@@ -1048,6 +1050,7 @@ async def save_staging_mech_directive(
                 rules_fired=json.dumps(directive.rules_fired),
                 digest_text=directive.digest_text,
                 inputs_json=inputs_json,
+                narrative_envelope=narrative_envelope,
                 brain_regime=brain_regime,
                 brain_bias=brain_bias,
                 brain_conviction=brain_conviction,

@@ -323,6 +323,10 @@ class StagingMechDirectiveModel(Base):
     # JSON SynthInputs the directive was built from (D504 item 2). NULL on every
     # row written before migration 0044, which is why nothing may require it.
     inputs_json = Column(Text, nullable=True)
+    # Narrative shadow envelope (mech-calendar plan step 12). NULL on every row
+    # written before migration 0047 and on any cycle with the narrative off, which
+    # is why nothing may require it.
+    narrative_envelope = Column(JSONB(none_as_null=True), nullable=True)
     brain_regime = Column(Text, nullable=True)
     brain_bias = Column(Text, nullable=True)
     brain_conviction = Column(Text, nullable=True)

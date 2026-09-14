@@ -359,13 +359,13 @@ def test_a_midnight_stamped_expiry_is_not_a_settle_time() -> None:
 @pytest.mark.small
 @pytest.mark.parametrize(
     ("brief_at", "stale"),
-    [(_at(2026, 9, 10, 22), False), (_at(2026, 9, 11, 0, 30), True)],
+    [(_at(2026, 9, 10, 19, 45), False), (_at(2026, 9, 11, 0, 30), True)],
     ids=["same_session", "after_the_session_date_rolled"],
 )
 def test_a_front_context_from_an_earlier_session_date_is_withheld(
     brief_at: datetime, stale: bool
 ) -> None:
-    last_poll = _at(2026, 9, 10, 20, 25)
+    last_poll = _at(2026, 9, 10, 19, 25)
     ctx = _ledger_ctx(_MIDNIGHT_QUOTES, oi_coverage=0.9, now=last_poll)
     facts = _facts(ctx, NQ, brief_at)
     reason = "front_context_stale" if stale else None
@@ -374,3 +374,177 @@ def test_a_front_context_from_an_earlier_session_date_is_withheld(
     assert facts.baseline_unavailable_reason == reason
     assert facts.gamma_ratio_unavailable_reason == reason
     assert "(-" not in _expiry_line(ctx, NQ, brief_at)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("brief_at", "stale"),
+    [(_at(2026, 9, 23, 23, 45), False), (_at(2026, 9, 24, 0, 0), True)],
+    ids=["same_utc_date", "after_the_utc_date_rolled"],
+)
+def test_a_stale_ledger_withholds_its_largest_block_too(brief_at: datetime, stale: bool) -> None:
+    quotes = (
+        _quote(_at(2026, 9, 24, 17, 30), "OG", open_interest=900, volume=300),
+        _quote(_at(2026, 10, 27, 17, 30), "OG", open_interest=100, volume=50),
+    )
+    ctx = _ledger_ctx(quotes, oi_coverage=0.9, now=_at(2026, 9, 23, 23, 30))
+    inputs = _inputs(ctx, GC, brief_at)
+    facts = inputs.calendar_facts
+    got = (facts.largest is None, facts.largest_unavailable_reason)
+    expected = (stale, "front_context_stale" if stale else None)
+    assert got == expected, f"GC polled 23:30Z, read {brief_at.isoformat()}: {facts.largest}"
+    assert (facts.front_settles_utc is None) is stale, (
+        f"GC polled 23:30Z, read {brief_at.isoformat()}: settles {facts.front_settles_utc}"
+    )
+    params = mech_directive.SynthParams(tick_size=0.10, level_grid=2.0)
+    digest = mech_directive.synthesize_directive(inputs, params, None).digest_text
+    labels = [line.split(":", 1)[0] for line in digest.splitlines()]
+    assert ("BLOCK" in labels) is not stale, labels
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("brief_at", "gamma"),
+    [
+        (_at(2026, 9, 11, 17, 20), (2.5, None)),
+        (_OG2_SETTLES, (None, "settled")),
+        (_at(2026, 9, 11, 18), (None, "settled")),
+    ],
+    ids=["before_the_settle", "at_the_settle", "after_the_settle"],
+)
+def test_settled_is_decided_again_at_the_brief_clock(
+    brief_at: datetime, gamma: tuple[float | None, str | None]
+) -> None:
+    ctx = _ledger_ctx(_GC_QUOTES, oi_coverage=0.9, now=_at(2026, 9, 11, 17, 15))
+    facts = _facts(ctx, GC, brief_at)
+    got = (
+        facts.front_volume_ratio,
+        facts.front_abs_gex_vol_ratio,
+        facts.gamma_ratio_unavailable_reason,
+    )
+    assert got == (1.25, *gamma), f"GC front polled 17:15Z, read at {brief_at.isoformat()}"
+
+
+@pytest.mark.small
+def test_a_read_after_the_settle_keeps_a_reason_the_poll_already_gave() -> None:
+    polled_at = _at(2026, 9, 11, 17, 15)
+    ledger = build_expiration_ledger(_GC_QUOTES, evaluation_date=polled_at, oi_coverage=0.9)
+    front = derive_front_context(ledger, baseline=[], now=polled_at)
+    ctx = {"options": {"expiration_ledger": ledger_payload(front)}}
+    facts = _facts(ctx, GC, _at(2026, 9, 11, 18))
+    got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
+    assert got == (None, "baseline_sessions_below_floor_0"), "GC polled 17:15Z, read 18:00Z"
+
+
+_DARK_OG2 = dataclasses.replace(
+    _quote(_OG2_SETTLES, "OG2", open_interest=100, volume=0), gex_vol=0.0
+)
+_DARK_OG = dataclasses.replace(
+    _quote(_at(2026, 9, 24, 17, 30), "OG", open_interest=900, volume=0), gex_vol=0.0
+)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("quotes", "gex_norm", "poll_reason"),
+    [
+        (_GC_QUOTES, 0.0, "gamma_median_not_positive"),
+        ((_DARK_OG2, _GC_QUOTES[1]), 2.0, "front_volume_zero"),
+        ((_DARK_OG2, _DARK_OG), 2.0, "chain_volume_zero"),
+    ],
+    ids=["gamma_median_not_positive", "front_volume_zero", "chain_volume_zero"],
+)
+def test_a_read_after_the_settle_says_settled_over_a_reason_ranked_below_it(
+    quotes: tuple[LedgerQuote, ...], gex_norm: float, poll_reason: str
+) -> None:
+    polled_at = _at(2026, 9, 11, 17, 15)
+    ledger = build_expiration_ledger(quotes, evaluation_date=polled_at, oi_coverage=0.9)
+    baseline = [BaselineSession(date(2026, 8, day), 400, gex_norm) for day in range(1, 13)]
+    derived = derive_front_context(ledger, baseline=baseline, now=polled_at)
+    assert derived.front.gamma_ratio_unavailable_reason == poll_reason, "arrange"
+    ctx = {"options": {"expiration_ledger": ledger_payload(derived)}}
+    facts = _facts(ctx, GC, _at(2026, 9, 11, 18))
+    got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
+    assert got == (None, "settled"), f"GC polled 17:15Z with {poll_reason}, read 18:00Z"
+
+
+_EARLY_CLOSE_QUOTES = (_quote(_at(2026, 11, 27, 0), "NDXP", open_interest=0, volume=900),)
+_NO_CASH_SESSION = SimpleNamespace(
+    market_hours=dataclasses.replace(NQ.market_hours, cash_session=None),
+    calendar=NQ.calendar,
+)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("quotes", "polled_at", "brief_at", "product", "gamma"),
+    [
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 19, 30),
+            _at(2026, 9, 10, 19, 59),
+            NQ,
+            (2.5, None),
+            id="before_the_cash_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 19, 30),
+            _at(2026, 9, 10, 20),
+            NQ,
+            (None, "settled"),
+            id="at_the_cash_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 20, 25),
+            _at(2026, 9, 10, 22),
+            NQ,
+            (None, "settled"),
+            id="after_the_cash_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES[1:],
+            _at(2026, 9, 11, 0, 15),
+            _at(2026, 9, 11, 0, 30),
+            NQ,
+            (2.5, None),
+            id="next_utc_date_before_its_own_close",
+        ),
+        pytest.param(
+            _EARLY_CLOSE_QUOTES,
+            _at(2026, 11, 27, 21),
+            _at(2026, 11, 27, 23),
+            NQ,
+            (None, "settled"),
+            id="early_close_day_after_the_regular_close",
+        ),
+        pytest.param(
+            _MIDNIGHT_QUOTES,
+            _at(2026, 9, 10, 20, 25),
+            _at(2026, 9, 10, 22),
+            _NO_CASH_SESSION,
+            (2.5, None),
+            id="product_without_a_cash_session",
+        ),
+        pytest.param(
+            (_quote(_at(2026, 11, 12, 0), "NDXP", open_interest=0, volume=900),),
+            _at(2026, 11, 12, 19, 30),
+            _at(2026, 11, 12, 20, 30),
+            NQ,
+            (2.5, None),
+            id="standard_time_before_the_cash_close",
+        ),
+    ],
+)
+def test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close(
+    quotes: tuple[LedgerQuote, ...],
+    polled_at: datetime,
+    brief_at: datetime,
+    product: object,
+    gamma: tuple[float | None, str | None],
+) -> None:
+    ctx = _ledger_ctx(quotes, oi_coverage=0.9, now=polled_at)
+    facts = _facts(ctx, product, brief_at)
+    got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
+    assert got == gamma, f"front {facts.front_expiration} read at {brief_at.isoformat()}"

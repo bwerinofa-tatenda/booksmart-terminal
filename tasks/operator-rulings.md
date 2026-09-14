@@ -6346,3 +6346,408 @@ What is ruled:
 
 **Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (xxxvii) and NEXT; the briefs
 `tasks/mech-calendar-p2-fixes-brief-2026-09-13.md` and `tasks/mech-calendar-step12-brief-2026-09-13.md`.
+
+## 2026-09-14, the freeze doctrine names cherry-pick, rebase and revert, as I drafted it
+
+Operator, verbatim, two messages to booksmart-terminal-cc before the account usage limit reset at
+00:00Z on 2026-09-14, recorded at 00:03Z:
+
+```text
+yes - land it in all 3 files
+```
+
+```text
+also note that when you continue the market will be open
+```
+
+What the first answers: the close report of `tasks/work-convergence-2026-09-12.md` put finding R3
+of `docs/contract-freeze-round-2-review.md` (DE-69) to the operator, with one drafted sentence for
+`AGENTS.md`, the same change in both planners, and a recommendation to fix the wording now and
+leave the range audit to DE-66's trigger. Recorded as *operator went with a decision I
+recommended* (D298): the draft and the recommendation are mine.
+
+What is ruled:
+
+- **The wording.** The D564 bullet in `AGENTS.md` reads "The gate does not score a plan file that
+  is deleted or re-created, and git runs no pre-commit hook when it commits a merge on its own or a
+  cherry-pick, rebase or revert, so none of those is refused." The Contract line in
+  `.claude/agents/opus-planner.md` and `.claude/agents/fable-planner.md` ends "and git never
+  runs it when it commits a merge on its own or a cherry-pick, rebase or revert (D564)." Landed at
+  `007686bf`.
+- **No new mechanism.** A plan's close does not gain a `--range` audit now; DE-66 keeps its
+  triggers.
+
+What I record as mine: the drafted sentence understates the guard on one route. A conflicted
+cherry-pick finished with `git cherry-pick --continue` does run the hook and is refused (round 2,
+R3's table), so the text is wrong only in the safe direction.
+
+What the second changes for this work: nothing reaches the live stack. The three files are
+doctrine, none sits under `config/`, `skills/`, `frontend/dist` or a scheduled script, and no
+suite, build, or deploy runs from this session.
+
+**Destination:** `AGENTS.md`, `.claude/agents/opus-planner.md` and
+`.claude/agents/fable-planner.md` at `007686bf`; DE-69 closed in `docs/work-inventory.md`; DONE
+and OPEN in `tasks/work-convergence-2026-09-12.md`.
+
+## 2026-09-14, the break-accept fade ships with a FADE header and a counted-for marker
+
+Operator, verbatim, two messages to booksmart-terminal-9d, the second recorded at 00:12Z on
+2026-09-14:
+
+```text
+whats this about: your input on the "(faded LONG)" wording and the "EPISODE BREAK ACCEPT" header., and what are your suggestions/recommendations
+```
+
+```text
+thanks for explaining, your recommendations makes sense. proceed to implement them
+```
+
+What the second answers: D565 held two trader-facing texts back for the operator. The answer to the
+first message gave options for each and a recommendation. Recorded as *operator went with a
+decision I recommended* (D298): both texts and the recommendation to ship are mine.
+
+What is ruled:
+
+- **The Telegram header.** A card whose confirming episode came from the other side reads
+  `EPISODE BREAK ACCEPT FADE`. The formatter decides it from the payload: `confirming_side` present
+  and different from `signal_type`. A card confirmed from its own side, and every stored payload
+  that carries no `confirming_side`, keeps today's header.
+- **The marker.** The ledger changelog and the emission's reasoning mark a faded contribution
+  `(LONG, counted for SHORT)`, replacing the drafted `(faded LONG)`.
+- **The fade ships**, labelled FADE, on the D565 design.
+- **The trader manual is not edited** until the forward check reads the fade on rows that resolved
+  after the deploy.
+
+What I record as mine, so it can be corrected: my answer also offered a market-state check before
+merge, because the manual teaches that fading an acceptance in a trending market loses
+(`docs/trader-manual/chapters/08-worked-scenarios.md:31-35`). The approval did not ask for it, so I
+read it as not required before landing. It goes into DE-70 with the forward check, which needs the
+same post-deploy rows.
+
+**Destination:** `tasks/ba-fade-plan-2026-09-13.md` (CONTRACT deliverable (d) and DECIDED, branch
+`ba-fade-promoted`); the D565 row and DE-70 in `docs/work-inventory.md`; STATUS in
+`tasks/episodes-followthrough-2026-09-12.md`.
+
+## 2026-09-14, the 09-13 signal review stops: last week's signals ran without the 09-05 fixes
+
+Operator, verbatim, two messages to the session that owns `tasks/signal-review-2026-09-13.md`,
+the second mid-turn on 2026-09-14:
+
+```text
+status, what are you busy with now. it looks like you are analysing signals from a stale signal generation process, why?
+```
+
+```text
+to be clear the signals from last week were not honest because we failed to finish the implementation from last weekends signal review before that week started, so analysing them is rather pointless, i think
+```
+
+What is ruled: the phase 2 per-signal assembly and the Opus synthesis (C2 to C5) for the
+2026-09-13 review stop. No leg is re-dispatched. The pages already written and checked are
+committed as partial records, marked stopped.
+
+The premise, measured with `git merge-base --is-ancestor` on 2026-09-14. The week's image was built
+from `a9698f44`. Of the 09-05 review's accepted items, only class F's lifecycle fix (D519, extended
+by D525 and D526) is an ancestor of it (`4af71ce2`: exit 0). O4's re-emission hold (D556,
+`1e3bb2e2`) and the D548 target-ladder fix (`10e613a3`) are not (exit 1). Both are ancestors of
+`4063a247`, the tree the 2026-09-13T19:19:38Z image was built from. O3 (score collapse) and O9
+(construction gates) are adopted-not-built, with no commit
+(`docs/signal-review/2026-09-13/prior-findings.md`).
+
+What I record as mine, so it can be corrected:
+
+- **The same objection reaches next weekend's review in part.** O3 and O9 are still unbuilt, so
+  the week now running is on the D556 and D548 fixes but not on those two. The review of
+  2026-09-19/20 is the first on the fixed image, and it is not on a fully fixed one.
+- **A D506 amendment is proposed, not ruled.** If the previous review's accepted fixes have not
+  deployed before the window opens, the review scores the week and stops there. That is text a
+  human reads, so it waits for the operator.
+- **What carries forward** doesn't depend on which fixes were in the image, so it goes to next
+  weekend's review rather than being lost with the stopped work. It's listed in the task file's
+  DECIDED.
+
+**Destination:** STATUS, DONE, NEXT and DECIDED in `tasks/signal-review-2026-09-13.md`; the stop
+notes at the head of `docs/signal-review/2026-09-13/per-signal-nq.md` and `per-signal-es.md`.
+
+## 2026-09-14, the break-accept fade's legs R2 and G2 go to Muse Spark 1.3 at max through Cline
+
+Operator, verbatim, answering my question about the GLM 5.3 Flash daily limit that blocked leg R2
+at 05:46Z (options offered: this session transcribes R2 and G2, wait for the reset at about 09:26Z,
+or a Fable leg):
+
+```text
+we can use muse spark 1.3 at max effort from cline
+```
+
+What is ruled: an exception to the GLM routing in AGENTS.md for legs R2 and G2 of
+`tasks/ba-fade-plan-2026-09-13.md`, with Muse Spark 1.3 at Cline's highest thinking level
+(`--thinking xhigh`) as the implementer. The brief and the verification are unchanged.
+
+Measured at 2026-09-14T05:58Z, before any leg was dispatched on it. Cline accepts
+`meta/muse-spark-1.3` and `meta/muse-spark-1.3-contributor`, and both refuse to run with
+`Insufficient balance. Your Cline Credits balance is $-0.21`. The control, `meta/no-such-model-9`,
+returns `model not found`, so the balance refusal is specific to the two Muse ids. Cline has no
+free Muse 1.3 variant: `meta/muse-spark-1.3-contributor-free` and `meta/muse-spark-1.3:free` both
+return `model not found`. So the ruling cannot run until the Cline credit balance is topped up, or
+the operator picks another route. That was put back to the operator the same turn.
+
+**Destination:** NEXT and DECIDED in `tasks/ba-fade-plan-2026-09-13.md` (branch `ba-fade-promoted`).
+
+## 2026-09-14, Muse Spark 1.3 at max through Cline takes any leg that GLM's daily limit refuses
+
+Operator, verbatim, to booksmart-terminal-c5, after its step 12 GLM leg died on Cline's daily free
+limit at about 05:43Z:
+
+```text
+when the glm limit is reached we can switch to muse spark 1.3 at max effort from cline, which is a slightly weaker model so more handholding is needed
+```
+
+What is ruled: this is project-wide, so it is wider than the entry above, which covered legs R2 and
+G2 of the break-accept fade only. GLM 5.3 Flash through Cline stays the implementer. When Cline
+refuses a GLM leg with `Daily free model limit reached`, the leg goes to Muse Spark 1.3 through
+Cline at `--thinking xhigh`, Cline's highest level, instead of waiting for the reset. Review fixes
+are code and take the same route.
+
+What "more handholding" means as I apply it: a Muse brief goes back to the level the retired Muse
+route demanded, which the GLM bullet in `AGENTS.md` relaxed. The two 2026-09-08 entries in this file
+hold that shape: every decision taken, the exact text to find and its replacement, the red test and
+the assertion that must fail, each step's verification command, and the anti-goals, with nothing
+left for the model to infer. A GLM brief that the limit strands is rewritten to that level before it
+goes to Muse.
+
+Which id, a call I took: `meta/muse-spark-1.3`, not `meta/muse-spark-1.3-contributor`. `AGENTS.md`
+records that Muse's contributor tier lets Meta train on every prompt and completion, and both ids
+bill Cline credits here, so the contributor id buys nothing for that exposure.
+
+Measured at 2026-09-14T06:02:09Z: `cline -m meta/muse-spark-1.3 --thinking xhigh` exits 1 with
+`Insufficient balance. Your Cline Credits balance is $-0.21`, the same answer as the 05:58Z
+measurement in the entry above, which also found no free Muse 1.3 id on Cline. So the route is billed
+where GLM bills zero, and it can't run until the Cline credit balance is topped up. Put back to the
+operator the same turn.
+
+**Destination:** the implementation bullet in `AGENTS.md`; DECIDED (xlviii) in
+`tasks/mech-calendar-plan-2026-09-08.md`, which amends (xlvii)'s clause that review fixes wait for
+the GLM reset; the routing memory `no-fable-at-implementation.md`.
+
+## 2026-09-14, the GLM-limit fallback runs Muse through opencode, not Cline
+
+Operator, verbatim, to booksmart-terminal-c5, after being told Cline refuses Muse on a negative
+credit balance. The operator said the same answer had just gone to another session:
+
+```text
+noted, just answered in the other session we can use muse from opencode at max effort
+```
+
+What is ruled: the route in the entry above moves from Cline to opencode. The trigger (Cline refusing
+a GLM leg on its daily limit), the project-wide scope and the fuller brief are unchanged. Dispatch is
+`opencode run --dir <worktree> -m opencode/muse-spark-1.3-contributor-free --variant xhigh "<brief>"`.
+
+Measured 2026-09-14 on opencode 1.18.30. `opencode models` lists `opencode/muse-spark-1.3-contributor-free`
+at zero cost. Its variants in `opencode models opencode --verbose` are `minimal`, `low`, `medium`,
+`high` and `xhigh`, so max effort is `--variant xhigh`. A run with `--variant max` exited 0 and
+answered, with no warning, so a wrong variant name fails silently. The run from 06:13:25Z to 06:13:31Z
+returned `ready` under `build · muse-spark-1.3-contributor-free`, so the route works now. The
+contributor tier lets Meta train on every prompt, which the operator accepted on 2026-09-10; the
+`meta/muse-spark-1.3` id choice in the entry above applied to Cline only and lapses.
+
+**Destination:** the implementation bullet in `AGENTS.md`, rewritten to this route; DECIDED (xlix) in
+`tasks/mech-calendar-plan-2026-09-08.md`; the routing memory `no-fable-at-implementation.md`.
+
+## 2026-09-14, Week 37 Signal Desk: a week of changes, the best 10 slots and the risk rules
+
+Operator, verbatim, in four messages to this session:
+
+```text
+I want to get a clearer picture of what weve done over the past week that touches the signal generation and market briefs and episodes. can you create an artifact showing this? it must show what it was before and what we changed it to, it must also show if something is brand new, it must show decisions made and why,
+```
+
+```text
+plam for the artefact, glm will implement. keep in mind glm needs more handholding than opus
+```
+
+```text
+included in the article must also be the best 10 slots to trade for each asset and the risk management approach that we discussed here
+```
+
+```text
+1. I want both of those, open to design suggestions on how to include them both in this artefact, 2. yes use both
+```
+
+Between the third and fourth messages I asked which of two rules to use: rule 1, R = min(MLL
+headroom / 30, equity / 500), or rule 2, a stop smaller than the slot's median move. The operator
+answered "whats the difference?" and then "I feel like 2 is the way to go here 1, is mechanical - but
+1 is also locially sound. what do you suggest". I recommended using both, in order, and the operator
+went with that recommendation. It stays mine.
+
+What is ruled: one artifact carries three parts, the week's changes in signal generation, market
+briefs and episodes (each with before and after, brand-new marked, decision and why), the best 10
+half-hour slots per product from Forty-Six Half Hours, and the risk approach. Both rules apply, in
+order: rule 2 decides whether to take a trade and rule 1 sizes it. GLM implements the page tools from
+a plan written with more detail than an Opus brief. The page's design is text a human reads, so my
+design suggestion goes back to the operator rather than being taken as settled.
+
+**Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, DECIDED D10 and D11 and the design in
+§1.
+
+## 2026-09-14, the weekly usage limit is close: finish the important work before 90%, all sessions
+
+Operator, verbatim, to booksmart-terminal-7b at about 06:47Z, followed by a switch to max effort "for
+you to set up the above":
+
+```text
+lets finish off what important limit is almost done: share this with all the sessions. i dont want lingering work when my limit exhausts we are currently on 80% done, I want all work finished(all important work if we cant finish all of it) by the time we hit 90% weekly usage, which is gonig to be within our next 5 hour run, starting around 12pm, I want you to ensure that this will be the case
+```
+
+What is ruled: the weekly account usage stood at 80%. Every session finishes its important work, or
+parks the rest in a state a later session can resume, before usage reaches 90%. The operator expects
+90% inside the five-hour run that starts about 12:00 Harare time, which is 10:00Z, so 15:00Z is the
+outer bound and 90% may come sooner. 7b coordinates and shares it with every session.
+
+No session can read the usage figure, so what makes this hold is mine to set up, and I set it as
+recommendations. Triage replies come in by 10:45Z. Work is finished or parked by 13:00Z. Nothing
+new is dispatched after 14:00Z. One hard trigger overrides the clock: park everything the moment
+the operator reports 87%. Parking means a
+tracked checkpoint and a NEXT a cold reader can run, never a killed leg with nothing on disk. The
+deadlines and the triage are my recommendation and stay mine.
+
+**Destination:** `tasks/usage-close-2026-09-14.md`, which holds the deadlines, every session's
+triage, the host-suite slots and the decisions waiting on the operator.
+
+## 2026-09-14, check 5 of the scoring-script fixes is met by the containment probe
+
+Operator, verbatim, to booksmart-terminal-7b after 15:00Z:
+
+```text
+accept that check as meeting check 5. is the work here complete and can I close this session?
+```
+
+What is ruled: check 5 of `tasks/signal-review-script-fixes-2026-09-14.md` counts as met by the
+direct probe in its §5.4, although prediction 3 failed as worded. The prediction tested the flag
+against `scripts/tape_coverage.py`, which compares counts and can read 100.0% on a day missing an
+open minute, while the probe found a real missing open minute, or the tape's end, in every window
+the flag marks incomplete. The acceptance was my recommendation and stays mine (D298).
+
+**Destination:** D569 in `docs/work-inventory.md`; the `**AMENDED:** D569` line in that plan's
+CONTRACT, its STATUS (CLOSED) and §5.4; STATUS in `tasks/signal-review-2026-09-13.md` (CLOSED).
+
+## 2026-09-14, c5 deploys once its reviews are done, the fixes go back to GLM, and there is no second review
+
+Operator, verbatim, to booksmart-terminal-c5, typed while that session waited out the session limit (its two review legs had died on HTTP 429 at about 11:25Z; the session resumed at 15:00Z):
+
+```text
+this session has the largest work chunks still running, I want you to deploy once the agents are done: ensure the agents are doing mission critical work because weekly usage is now 93% and we need to have enough left over for the deployment. and ensure that the fixes are airtight once the reviews come back we wont have the budget for another review. and by the way when the reviews are done glm will be back so we can switch back to it from muse
+```
+
+What is ruled: weekly usage stands at 93%. c5, not 7b, runs the deploy, once its review work is done, and enough usage must be left for it. Whatever agent work remains must be mission critical. The fixes that come out of the two reviews must be right the first time, because there is no budget for a second review of them. GLM's daily limit has reset, so implementation goes back to GLM through Cline rather than Muse through opencode.
+
+What I took under it, each a decision I recommended that the operator took in advance (D298), is in the destination's DECIDED (m): neither dead review leg is re-dispatched, the fix scope, the checks that stand in for a second review, and the deploy's order and preconditions.
+
+**Destination:** `tasks/mech-calendar-plan-2026-09-08.md`, DECIDED (m) and NEXT (l).
+
+## 2026-09-14, the Week 37 Signal Desk design is approved, and container facts wait for c5's deploy
+
+Operator, verbatim, to this session (f0715996, row 75 of the usage close) at about 15:15Z, after it
+had parked at `c42e1466`:
+
+```text
+design approved but if you want to use the version in the containers for the artefact, i want you to wait until the deploy thats coming up in a bit
+```
+
+What is ruled: the §1 design of `tasks/signal-week-37-artifact-2026-09-14.md` is approved as written.
+Anything the page takes from the running containers (the deployed commit, the image date, the
+narrated-brief flag, and so every entry's live or not-deployed status) is read only after c5's
+deploy from main, not before.
+
+What I took under it, as recommendations the operator has not yet seen: at 93% weekly usage, and with
+the 15:00Z ruling to c5 asking that remaining agent work be mission critical and leave budget for the
+deploy, the three research legs move from Opus to GLM through Cline, and every entry's status is
+recomputed by me after the deploy rather than by the legs. These are mine (D298).
+
+**Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, STATUS, DECIDED D12 and D13, and §7a.
+
+## 2026-09-14, a failing Week 37 build goes to Muse Spark and resumes from what is on disk
+
+Operator, verbatim, to this session at about 15:47Z, after being told the page-tools leg had stalled
+on GLM:
+
+```text
+you can replace the failing builds with muse spark, they must pick up where the work left off
+```
+
+What is ruled: a Week 37 Signal Desk leg that fails may be replaced by Muse Spark 1.3 (through
+opencode at `--variant xhigh`, the fallback route of the 06:13Z ruling). The replacement must
+continue from the files the failed leg left in its worktree, not start over. Whether to swap is
+permitted rather than required ("you can"). The page-tools leg had already been re-dispatched on GLM
+with a split brief when this arrived, and had written nothing, so there was no work to resume. I kept
+it on GLM while it reads cleanly, and any leg that fails from here goes to Muse under this ruling.
+That call is mine (D298).
+
+**Destination:** `tasks/signal-week-37-artifact-2026-09-14.md`, DECIDED D14.
+
+## 2026-09-14, c5's calendar fact lines and narrative prompt are ratified, and the weekly caveat is reworded
+
+Operator, verbatim, to booksmart-terminal-7b, then the four answers the operator picked when 7b put
+the questions with the exact text and a recommendation each:
+
+```text
+continue with those 2 items up to me, also tell me what d563 is and whats atr item 12
+```
+
+```text
+"Keep the caveat about incomplete windows on the weekly scoring pages as shipped?"="Reword it"
+"Approve 75's design for the Week 37 Signal Desk page?"="Approve as written (Recommended)"
+"Ratify c5's calendar fact lines as they read live now?"="Ratify as live (Recommended)"
+"Ratify the narrative prompt (switched off in all three products)?"="Ratify now (Recommended)"
+```
+
+What is ruled:
+
+- **The step 9 fact lines** (`EXPIRY`, `BLOCK` and `GC FRIDAY` in `src/booksmart/ai/mech_directive.py`)
+  are ratified as they read live since the 2026-09-13 19:22:15Z deploy. This clears the ratification
+  gate c5's plan puts on any deploy.
+- **The narrative `SYSTEM_PROMPT`** in `src/booksmart/ai/narrative.py` is ratified as written.
+  `narrative_enabled` is false in all three product containers, so nothing reads it yet.
+- **The Week 37 design** answer repeats the 15:15Z ruling above and adds nothing to it.
+- **The weekly pages' caveat about incomplete windows** is reworded rather than kept. The operator
+  gave no text, so 7b put two drafts, and the operator picked the shorter one:
+
+```text
+"Which wording should replace the incomplete-window caveat on the three weekly pages? Braces are numbers the script fills in."="Short (Recommended)"
+```
+
+  The picked text, page by page. It keeps every claim of the shipped caveat and drops two
+  explanations. The reversal page's count reads "are incomplete" instead of "do not cover their full
+  horizon", the same count under a header that is also true of a window with no open minute.
+  - Signals: "A window is complete when no bar is missing from the minutes the market was scheduled
+    to be open. A window with no scheduled open minute at all is incomplete. {N} of the {M} target
+    races were decided by a touch, and a touch counts whether or not its window is complete."
+  - Capture: "The forward window is {horizon} minutes. It is complete when no bar is missing from
+    the minutes the market was scheduled to be open, and a window with no scheduled open minute at
+    all is incomplete. A verdict decided by a touch counts either way."
+  - Reversal: "{S} of the {P} hypothetical windows are incomplete: a bar is missing from a minute the
+    market was scheduled to be open, or the window has no scheduled open minute at all. No number
+    on this page changes because of it. A touch counts whatever the missing minutes hold, and a
+    window that touched nothing scores no R either way."
+
+Ratifying was my recommendation for both of c5's texts, and it stays mine (D298). c5 wrote both. The
+caveat drafts and the recommended pick are mine too.
+
+**Destination:** c5's `tasks/mech-calendar-plan-2026-09-08.md` STATUS, which c5 updates; whether the
+PROVISIONAL comments in both source files come out is c5's call. The caveat goes to
+`scripts/score_week_signals.py`, `scripts/score_week_capture.py` and `scripts/score_week_reversal.py`.
+Decisions 2, 4 and 5 in `tasks/usage-close-2026-09-14.md`.
+
+## 2026-09-14, D563's alerting plan is pinned until the operator brings it back
+
+Operator, verbatim, to booksmart-terminal-7b at about 15:35Z:
+
+```text
+lets put a pin in d563 we can come back to it another time, and for atr item 12 that seems like a small change - has it already been implemented?
+```
+
+What is ruled: the D563 alerting plan stays parked with no trigger. No session resumes its review
+because usage frees up; it resumes when the operator raises it again. The recovery half (whether a
+boot task may start Docker Desktop) stays the operator's and waits with it. The ATR half of the
+message is a question, not a ruling; 7b's answer and the correction it turned up are in the ATR file.
+
+**Destination:** STATUS in `tasks/d563-autoheal-alert-2026-09-13.md`; 7b's roster row in
+`tasks/usage-close-2026-09-14.md`.

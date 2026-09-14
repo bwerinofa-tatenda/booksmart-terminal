@@ -1,7 +1,8 @@
 # What the 2026-09-12 deploy left live
 
-STATUS: DEPLOYED `4063a247` AT 19:22:15Z, VERIFIED IN THE CONTAINERS; FREEZE OFF SENT. First ES/NQ directive after the 22:00Z reopen is still to check.
-LAST UPDATED: 2026-09-13 19:25Z (`[DateTime]::UtcNow`), the deploy and its post-deploy checks, below. The operator answered the gate question
+STATUS: CLOSED 2026-09-14. DEPLOYED `4063a247` AT 19:22:15Z, VERIFIED IN THE CONTAINERS; FREEZE OFF SENT. Post-reopen read: no `(-1 DTE)` front line in any directive; ES exercised both paths, and NQ's first directive after its Monday RTH options poll (14:00Z) reads `front block 2026-09-14 (0 DTE)`, NEXT (a).
+LAST UPDATED: 2026-09-14 15:07:27Z (DB `now()`), the NQ read in NEXT (a). Earlier: 00:17:08Z (`[DateTime]::UtcNow`), the post-reopen directive read, in the paragraph after the post-deploy table.
+Earlier: 2026-09-13 19:25Z, the deploy and its post-deploy checks, below. The operator answered the gate question
 through c5's session; the rest of the recheck still holds. Measured at 14:05Z: HEAD `780af280`;
 `git diff --name-only 46a975ec HEAD` over the Dockerfile-derived paths plus `tests config skills`
 returns 0 against 14 across all paths; 0 porcelain lines over the shipped paths, mounts, `frontend`,
@@ -112,6 +113,33 @@ OFF` sent to cc, 83, 9d and c5 at about 19:22Z.
 
 Still open from this deploy: the first ES and NQ directive after the 22:00Z reopen, read for no
 `(-1 DTE)` front line.
+✅ **Post-reopen read, 2026-09-14 at about 00:16Z, measured.** The `EXPIRY:` line of every
+`booksmart_data.staging_mech_directives` row created from 21:00Z, from `digest_text`, tallied by
+instrument and front-line shape. The line first appears at 22:00Z, so this deploy is its first
+exposure in production; no row before it carries `EXPIRY:`.
+
+| Instrument | Rows from 22:00Z to 00:00Z | Front lines |
+|---|---|---|
+| ES | 4 | 22:00Z twice `unknown (expiration_ledger_missing)`; 23:00Z `2026-09-14 (1 DTE) settlement time unknown`; 00:00Z `unknown (front_context_stale)` |
+| NQ | 4 | all four `unknown (expiration_ledger_missing)` |
+| GC (control) | 4 | 22:00Z twice `unknown (expiration_ledger_missing)`; 23:00Z `2026-09-14 (1 DTE) settles 17:30 UTC`; 00:00Z `unknown (front_context_stale)` |
+
+**No row carries `(-1 DTE)`.** ES exercised both halves of the fix: a fresh ledger rendered a
+non-negative DTE at 23:00Z, and at 00:00Z the ledger polled on the previous UTC date was withheld as
+`front_context_stale` (`mech_inputs.py:286-292`) instead of rendering the `-1 DTE` line it would have
+rendered before. Two readings of the rest, each with its healthy case stated:
+- **NQ's `expiration_ledger_missing` is the expected overnight value this week, not a fault.**
+  `booksmart_data.options_snapshots` since 2026-09-11 holds 6 NQ rows, the last at Friday 18:05Z, and
+  none carries a ledger. Across the whole table the first ledger is ES at 22:00:15Z Sunday (ES 4 rows
+  to 23:40Z, GC 5 from 22:02Z), so no NQ poll has run since ledgers started being stored. NQ's CBOE
+  poll runs in RTH only (`nq.py:87` `rth_only=True`), so its first ledger lands at the first Monday
+  poll, from about 13:15Z. The NQ half of this check can only be read after that.
+- **ES's `settlement time unknown` is c5's, not this note's.** It is the `settles_utc`-is-None branch
+  at `mech_directive.py:1154-1158`, which the mech-calendar step 10-11 review already names
+  (`tasks/mech-calendar-step10-11-review-2026-09-13.md:146`, `:158`, `:272`) and whose priority 2 fix
+  is c5's Cline leg in `wt-p2fix`. Recorded, not re-diagnosed.
+- The two rows per instrument at 22:00Z are pre-existing: the same query shape on 2026-09-09 returns
+  two ES and two NQ rows in the 22:00Z hour.
 Dispatch record: the deploy ran from `4063a247`, bare, `CADDY_DOMAIN` read from
 `booksmart-caddy-1` in the same PowerShell call, as this session's background task `bjze3c8eo`
 (output `<scratchpad>\..\tasks\bjze3c8eo.output`). DNS for the six build hosts was OK at 19:18:59Z.
@@ -139,11 +167,27 @@ would have shipped under this commit's tag.
 | Market | closed until the 22:00Z Sunday reopen, so this deploy costs no tape |
 DONE (2026-09-13): deploy `4063a247` at 19:22:15Z, verified (paragraph above); note commits `4063a247`
 (TREE CLEAN) and `d3e7d6dc` (dispatch).
-NEXT (current, 19:25Z): (a) Read the first ES directive and the first NQ directive after the 22:00Z
-reopen to confirm neither carries a `(-1 DTE)` front line; record it here and close this note. (b) The heatmap O-A paired probe, not
-before 21:50Z, per the NEXT of `tasks/heatmap-price-per-row-2026-09-10.md` (it runs on the
-`booksmart-booksmart-nq` image, which now carries `4063a247`). (c) Not this session's: the C3 fix
-(c5, red-first through Cline, then a max review and the next deploy).
+DONE (2026-09-14, 15:07:27Z by DB `now()`): (a) below, run as written by 7b. Three `NQU6:CME` rows
+from 13:00Z. 13:00Z: `EXPIRY: front block unknown (expiration_ledger_missing)`, written before the
+13:15Z poll could store a ledger. 14:00Z: `EXPIRY: front block 2026-09-14 (0 DTE) settlement time
+unknown`, then traded volume at 0.34 times its 20-session norm. 15:00Z: the same front block at 0 DTE,
+volume 1.12 times its norm. So the first row after a stored ledger shows a dated front block with a
+non-negative DTE, and "settlement time unknown" is the shape ES's 23:00Z row had. The note closes;
+(b) and (c) were never this note's.
+NEXT: none.
+NEXT (2026-09-14 00:19Z, done): (a) After NQ's first Monday RTH options poll (from about
+13:15Z), re-run the tally in the post-reopen paragraph above for `NQU6:CME` from 13:00Z:
+`select created_at, (regexp_match(digest_text, 'EXPIRY:[^\n]*'))[1] from booksmart_data.staging_mech_directives where instrument = 'NQU6:CME' and created_at >= '2026-09-14 13:00:00+00' order by created_at;`
+The first row after a stored NQ ledger must show a dated front block with a non-negative DTE; record
+it and close this note. The ES half is done. **Owner and time, 2026-09-14:** 7b reads it at about
+14:01Z, after the 14:00Z directive, the first written after the 13:15Z poll can store a ledger.
+It is a FINISH item under `tasks/usage-close-2026-09-14.md`; if 7b has no usage left, any session
+runs the query as written. (b) The heatmap O-A paired probe missed the Sunday
+window and moves to the Monday 22:00Z daily reopen, tracked in the NEXT of
+`tasks/heatmap-price-per-row-2026-09-10.md`, not here. (c) Not this session's: the C3 fix (c5,
+red-first through Cline, then a max review and the next deploy).
+NEXT (19:25Z, done): read the first ES and NQ directive after the 22:00Z reopen for a `(-1 DTE)`
+front line; ES done, NQ waits on (a).
 Everything from here to DECIDED is the earlier record, kept as written.
 DONE (earlier): deploy `4bff57c6`, image `2026-09-12T19:14:21Z`; D563 at `625076c0`; this note `d67fc1ed`;
 ruling `50253eaa`; c4 landed the branch, `origin/main` `2aee5024`; recheck below, all measured rows

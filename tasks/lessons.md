@@ -10176,6 +10176,23 @@ Related: [[feedback-answers-before-work]], [[two-sessions-one-working-tree]].
 
 Related: [[feedback-answers-before-work]], [[feedback-prefer-tables-for-reports]].
 
+## 2026-09-14, the table rule covers every status report, not only a reply to a status request
+
+- **What happened.** In session 3411b5a9 the operator asked "status, whats still open here?" and got
+  a table. The three progress updates I sent after it, while legs R1, G1 and R2 of the break-accept
+  fade ran, were prose. The operator: "you stopped giving me a table for my status request even when
+  i explicitly ask for one. why is that? are you ignoring instructions".
+- **Why it happened.** I read "a status reply is a table" as covering only a direct answer to a
+  status request. A progress update I send unprompted reports the same fields (leg, state, what
+  closes it), so to the operator it is a status report, and the prose made it look like the rule
+  had lapsed.
+- **The rule.** Any message that reports where the work stands is a table: the answer to a status
+  request, a progress update, a "what I'm doing" note, and the close of a turn. Prose carries only
+  the one-off verdict or correction next to it.
+- 🔑 **The tell.** A progress update written as sentences listing more than one leg or step.
+
+Related: [[feedback-prefer-tables-for-reports]], [[feedback-answers-before-work]].
+
 ## 2026-09-11, 41 rows read as 41 heals: a presence you haven't identified isn't a finding either
 
 - **What happened.** Working the daytime ATR nulls, I tested whether a reconnect heal blinds the ATR

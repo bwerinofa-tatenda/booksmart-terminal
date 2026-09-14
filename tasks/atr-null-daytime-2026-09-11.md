@@ -6,10 +6,40 @@ to rest on a premise I had not measured either. Read RETRACTED AND RE-ESTABLISHE
 before citing anything here.
 **LAST UPDATED:** 2026-09-11
 **DONE:** this file (diagnosis only; no code change, none is permitted yet).
-**NEXT:** nothing measurable is left on this question. The fix belongs to item 12
+**NEXT:** superseded in part by the 2026-09-14 correction below: item 12 is not shown to end the
+blackouts, and their fix waits on the operator. Nothing measurable is left on this question. The fix belongs to item 12
 (`_persist_closed` stamping `history` on bars the live path delivered) and is
 blocked on the `src/` hold. When that lifts, the red test is an ATR that survives
-a `seed_from_db_and_heal` call.
+a `seed_from_db_and_heal` call. ⏸️ **PARKED 2026-09-14** under the usage close-out
+(`tasks/usage-close-2026-09-14.md`). **Trigger:** the next weekend deploy window,
+after the 09-19/20 weekly review, because a mid-week deploy would split the week
+that review scores. Nothing was started, so there is nothing to resume but this.
+⛔ **CORRECTED 2026-09-14 15:41:21Z, by 7b: the trigger named below is wrong, so "Item 12 IS the fix"
+in DECIDED is withdrawn.** Checked because the operator asked whether item 12 was implemented. It is
+not: `git log` over `src/booksmart/feeds/bars/feed.py` ends at `463fdc23` (08-26), and
+`_persist_closed` still hands `upsert_many` one `source` for the whole batch (`:198-200`).
+- **Measured:** the coverage rows the Root cause table reads as reconnect heals (GC 09-09 05:15:59,
+  05:16:04, 10:33:17, 15:57:08) all carry `source='backfill'`. So does every one of the 19
+  `minute_bar` rows created in the window that opens 09-09 00:00Z and closes 09-10 03:00Z.
+- **Mechanism:** only the backfill orchestrator writes that row (`backfill/orchestrator.py:722-727`).
+  Nothing under `src/booksmart/feeds/` touches `data_coverage` (grep for `DataCoverage|data_coverage`
+  over `src/booksmart`), so a reconnect heal writes no coverage row, and the premise that "a heal's
+  history fetch writes its own `data_coverage` row" is false.
+- **Measured:** GC's `feed`/`reconnects` metric has no row on 09-09 before 05:17:52, and two gaps, one
+  opening 10:27:48 and closing 10:35:22, one opening 15:39:40 and closing 15:58:16. Each coverage row sits inside or at the end of
+  one.
+- **Inference, not verified:** those are process restarts, each followed by the startup recovery
+  backfill (`main.py`, `compute_gaps` then `fill` in startup recovery), which relabels the recent tape
+  `history` before the new process seeds its warm series. Container start times for 09-09 were not
+  recovered.
+- **What follows:** the relabel that emptied the ATR's live window is the backfill's designed one.
+  `tasks/bar-source-label-flip-2026-09-10.md` DECIDED that the backfill doesn't change, because
+  `source='history'` is research's verified marker. Carrying `Bar.source` per row in `_persist_closed`
+  is still a real and small fix, for the forged marker that file names. It is not shown to end the
+  3h45m blackouts. The blackout arithmetic in Root cause still holds, because it runs off each
+  coverage row's `end_ts`, whoever wrote it.
+- **Ending the blackouts is a decision about what the ATR may read after a relabel**, the #153
+  question, so it is the operator's. It isn't item 12's code change.
 **DECIDED:** the daytime group is NOT a separate group from the overnight one.
 They share one mechanism, the 15-bucket rebuild. The trigger is the bar heal, and
 the reason most reconnects are free is the `gap <= heal_gap_seconds` guard at
@@ -279,7 +309,8 @@ Red test: assert a pre-generation skip row persists a non-null `atr_reason`.
 - **The daytime and overnight groups are ONE mechanism, the 15-bucket rebuild.**
   That is settled and does not depend on the trigger. Item 7 needs no separate
   investigation from here; what is left is one question, not two.
-- **Item 12 IS the fix, and this file now funds it.** This bullet said the
+- ⛔ **WITHDRAWN 2026-09-14, see the correction in STATUS: the rows it counts are backfill runs, not
+  heals.** **Item 12 IS the fix, and this file now funds it.** This bullet said the
   opposite for one revision; the reversal is on the `minute_bar` coverage count,
   not on a re-reading of the same evidence. `_persist_closed(..., source=
   "history")` at `feed.py:334-336` is what strips the live label from bars the

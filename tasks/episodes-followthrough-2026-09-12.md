@@ -3,23 +3,20 @@
 ## STATUS
 
 - **STATUS**: all four delegated calls are taken (ruling 2026-09-12, "the four episode calls are
-  delegated to me"). 1 files BREAK_ACCEPT's PROMOTED rows on the opposite side, which is a ledger
-  code change and needs a plan; 2, 3, and 4 change nothing
-- **LAST UPDATED**: 2026-09-13
+  delegated to me"). 1 files BREAK_ACCEPT's PROMOTED rows on the opposite side (D565), a ledger
+  code change now in implementation on branch `ba-fade-promoted`; the operator approved its
+  trader-facing texts on 2026-09-14. 2, 3, and 4 change nothing
+- **LAST UPDATED**: 2026-09-14
 - **DONE**:
   - 8.60 census and outcome scoring, `e9e0d761`
   - `scripts/score_episode_followthrough.py` written and run at 15 and 60 min; ledger 8.61 appended,
     `e3a161b8`
   - `scripts/score_ledger_output.py` written and run, the five pre-registered regimes then eight;
-    OPEN 1 and 2 taken; ledger 8.62 appended and 8.61's population sentence corrected (sha on the
-    next update)
-- **NEXT**: write `tasks/ba-fade-plan-2026-09-13.md`, the plan for OPEN 1's code change, with a
-  Premises table over `src/booksmart/episodes/ledger.py` (`observe`, `_describe`,
-  `EvidenceContribution.side` and every reader of it), `EpisodesTemplate` and
-  `load_episodes_config`, the guard test for the template half, and the locked decisions the
-  ledger docstrings cite. The plan decides whether the fade is a `LedgerConfig` default or a
-  template key; a template key is a `config/` edit that must not reach the mount ahead of the
-  image. It carries the `src/` hold question as a premise (OPEN 1 below).
+    OPEN 1 and 2 taken; ledger 8.62 appended and 8.61's population sentence corrected, `a2d014e6`
+  - D565 and D566 recorded in `docs/work-inventory.md`, `c9ec70be`
+- **NEXT**: none in this file. D565 and D566 run from `tasks/ba-fade-plan-2026-09-13.md` in the
+  worktree `booksmart-ba-fade`, whose STATUS carries the next step. This file's next step is
+  DE-70's forward check, a week of resolved rows after the deploy that carries D565.
 - **DECIDED** (mine, on the measurement in 8.61):
   - OPEN 3: FLOW_ABSORPTION stays as it is. 23 rows precede quiet; a lead for the ledger, not a
     product surface.
@@ -66,15 +63,15 @@
     (-0.00 against -0.03). The side stays as the conviction ES emits on, not as a direction: under
     `ba_flip_promoted` its confirmed emits are d_mfe -0.11, d_mae +0.00 on 343 at 60 min. Its
     weight is step 4's question.
+  - The `src/` hold that blocked landing (the orphaned `bias-ledger-accumulator` hold in
+    `tasks/bar-source-label-flip-2026-09-10.md:243-245`) was released by operator ruling at
+    `50253eaa`.
+  - The operator took my recommendations on the two trader-facing texts on 2026-09-14 (D298): a
+    faded card's header reads `EPISODE BREAK ACCEPT FADE`, the marker reads
+    `(LONG, counted for SHORT)`, and the trader manual waits for the forward check.
 - **OPEN**:
-  1. `src/` hold. `tasks/bar-source-label-flip-2026-09-10.md:243-245` records an orphaned hold from
-     `bias-ledger-accumulator` with no release condition, and the mech-calendar branch is still held
-     behind it (`tasks/deploy-2026-09-12-live-gap.md:7-8`). Against it: peers landed 25 `src/`
-     commits on 09-10 and 09-11, a deploy ran from `main` on 09-12 (`4bff57c6`), and the protocol
-     it came from is a deploy-capture freeze (`tasks/todo.md:1615-1621`). Blocks landing the flip,
-     not planning it; the plan settles it with `ListAgents` and the register.
-  2. Whether the fade holds forward. It was chosen on the rows whose fade suggested it; re-run the
-     scorer with `--since` set to the deploy once a week of rows has resolved.
+  1. Whether the fade holds forward, and within market state. Both are DE-70 in
+     `docs/work-inventory.md`, with its decision rule.
 
 ## Premises
 

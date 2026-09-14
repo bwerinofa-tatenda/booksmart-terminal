@@ -7,8 +7,18 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 
 ## STATUS
 
-**STATUS:** PLAN REVIEW DISPATCHED 19:30Z, NOT STARTED. Nothing under `scripts/` has changed.
-**LAST UPDATED:** 2026-09-13 19:30Z. Plan review dispatched.
+**STATUS:** PINNED by the operator, 2026-09-14 about 15:35Z: "lets put a pin in d563 we can come back
+to it another time" (`tasks/operator-rulings.md`, "2026-09-14, D563's alerting plan is pinned until
+the operator brings it back"). No trigger: NEXT below runs only when the operator raises D563 again.
+Before that it was PARKED under the usage close-out. The plan review has no verdict after three
+legs. Nothing under `scripts/` has changed.
+**LAST UPDATED:** 2026-09-14 15:41:21Z, pasted from `Get-Date`: pinned. Earlier, 10:13:54Z: the third leg died and the plan is
+parked. Why parked rather than finished: checkpoint 3 leans REJECT on two blockers, so the cycle
+left (review, fixes, re-review, implementation, suite, landing) is about four to five hours, which
+does not fit before the close-out's 13:00Z stop. Earlier, 06:45:31Z: the third dispatch logged.
+The 00:06Z leg reached a recorded checkpoint 3 (verification measurements, draft findings F1 to
+F14, leaning REJECT on F1 and F2) and died before its final report. The 19:30Z leg before it had
+died on a session usage limit (429) with a 19-line skeleton.
 **DONE:**
 - Operator go-ahead to draft this plan and measure its premises now, with the edit after the
   redeploy: `tasks/operator-rulings.md:6238`, "2026-09-13, three pieces of work start while the
@@ -19,12 +29,32 @@ recovery half, whether anything may start Docker Desktop, is the operator's and 
 - Drift check at 19:28Z: `git log cef5bf6e..HEAD` over `scripts/docker_autoheal.ps1`, its tests,
   `scripts/market_window.ps1`, `config/profiles`, `docker-compose.yml`, `watchdog.py` and `bot.py`
   returns nothing, so every line anchor in §Premises and §2 still holds.
-**NEXT:** the plan review is RUNNING. One `opus-reviewer` leg at max (Opus 5 only; the Codex leg is
-retired), dispatched 19:30Z in the background from the session that wrote this plan.
-- Report: `docs/d563-autoheal-alert-plan-review.md`. The leg writes it; this session adds the
-  `!docs/d563-autoheal-alert-plan-review.md` line to `.gitignore` and commits both.
-- Reads: this file at the commit that carries this STATUS (the `tasks(d563): dispatch the plan
-  review` commit), and the cited sources at that same commit.
+- Drift check at 2026-09-14 00:06Z: `git log 920f5267..HEAD` over the same paths plus
+  `run_hidden.vbs` and this file returns nothing.
+- Third dispatch logged in `3aeabc67`, whose commit message is WRONG: it reads `docs(inventory):
+  record the reboot that left production down`, a stale message file reused by mistake. The commit
+  changes only this file's STATUS. It is pushed, so it stays rather than being force-rewritten.
+- Drift check just before the third dispatch (typed as 06:48Z, which ran fast): `git log 28b7f72d..HEAD` over the same paths plus
+  `scripts/docker_autoheal.Tests.ps1`, `scripts/autoheal_alert.ps1`,
+  `scripts/autoheal_alert.Tests.ps1` and `scripts/pg_backup.ps1` returns nothing.
+**NEXT:** when a session has usage for the whole cycle, dispatch a FRESH `opus-reviewer` leg at max
+with the scope below. Its leads are checkpoint 3, now tracked in
+`docs/d563-autoheal-alert-plan-review.md` (`63084198`), to re-verify rather than adopt; checkpoint
+3's line numbers are against `28b7f72d`. Re-run the drift check below first. Don't resume any of
+the three agent ids.
+- **Third leg, DEAD:** agent `a2009bb010cfbeb50`, dispatched 06:40:15Z, wrote a skeleton at
+  06:40:53Z and died on the session limit that reset at 10:00Z (HTTP 429, request
+  `req_011Cf2tajdnXq6KhEGVVDyCg`). Its record is the report's header. What follows is how it was
+  dispatched, kept as the template for the fresh leg.
+- Dispatched as: one `opus-reviewer` leg at max (Opus 5 only; the Codex leg is retired), in the
+  background from the session that wrote this plan.
+- Report: `docs/d563-autoheal-alert-plan-review.md`, tracked since `63084198`. A fresh leg writes
+  its own report there under the header that records all three legs, keeping checkpoint 3 below
+  it until its own findings supersede it. `.gitignore:225` (`!docs/*-review.md`) already
+  un-ignores it; the dispatching session commits it when the leg returns.
+- Reads: this file at the HEAD of its dispatch. The third leg read `cc8d81ac`, and every cited
+  source was unchanged since `920f5267`, where the first leg read it. Tell the fresh leg to re-run
+  whatever a blocker or major from the checkpoint rests on, F1's Pester probe at minimum.
 - Scope: the whole plan (CONTRACT, Premises, §1 to §5) as a plan gate before implementation:
   premises re-measured, decisions attacked, test and mutant sufficiency, implementer ambiguity.
   Read-only; no send to Telegram, no `.env.prod` read, no edit to `scripts/`.

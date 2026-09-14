@@ -74,7 +74,12 @@ Deliverables: 1 `46a975ec`, fixed by `850f3cd6`; 2 `30340d22`, extended by `e937
   suite, ruff and mutant checks are the Step E run above; no commit after `850f3cd6` touches the
   gate, the hook or the test file. `cf-verify-fix` and `<fx>` are removed, `contract-freeze-fix`
   is deleted, and no `<sp>\cf-*` path is left.
-**NEXT:** none. The push and the report to the operator follow this commit.
+- `75338533` the close, pushed.
+- `007686bf` the F5 wording, after the close, on the operator's approval of my draft (D298): the
+  D564 bullet and both planners now name cherry-pick, rebase, and revert beside the automatic
+  merge. From this commit on, the Step F checker prints `False` for `AGENTS.md` and both
+  planners, by design. DE-69 is closed; DE-66 keeps its triggers.
+**NEXT:** none.
 **DECIDED:**
 - The operator went with options 1 and 3 as I recommended them, on 2026-09-12 (D564, recorded
   per D298). Option 2 folds into option 1, with no backlog file. Option 4, the sweep, is not
@@ -119,13 +124,7 @@ Deliverables: 1 `46a975ec`, fixed by `850f3cd6`; 2 `30340d22`, extended by `e937
   `37d60bee` and `344e25b0`, with its report at `docs/contract-freeze-round-2-review.md`.
 - Round 2 found no blocker, so nothing more lands in this task. R1 and R2 are code and wait on
   their triggers; R3 is wording, so it goes to the operator.
-**OPEN:**
-- The F5 wording, for the operator (DE-69). The `AGENTS.md` bullet and both planners name a
-  deleted or re-created plan and an automatic merge as the routes the freeze doesn't refuse.
-  `git cherry-pick`, `git rebase` and `git revert` also land an edit to a frozen block with no
-  hook run. Whether the text names them, and whether a plan's close runs
-  `--range <dating-sha>..HEAD` (DE-66 option b, the only candidate that sees every route), is the
-  operator's call.
+**OPEN:** none. The F5 wording question is closed by `007686bf` (DE-69).
 
 ## CONTRACT
 
