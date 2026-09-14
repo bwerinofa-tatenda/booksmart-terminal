@@ -217,6 +217,49 @@ class TestTheReEntry:
         assert entry.outcome == NOT_ENTERED, "the stop bar armed its own fill"
 
 
+ES_DAY = datetime(2026, 9, 9, tzinfo=timezone.utc)
+ES_HALT_TAPE = [
+    Bar(at=ES_DAY + timedelta(hours=20, minutes=m), high=h, low=lo, close=c)
+    for m, h, lo, c in [
+        (10, 5000.5, 4999.5, 5000.0),
+        (11, 5001.0, 4995.0, 4996.0),
+        (12, 4996.0, 4989.0, 4990.0),
+        (13, 4992.0, 4986.0, 4988.0),
+        (14, 4993.0, 4987.0, 4989.0),
+        (30, 4998.0, 4990.0, 4997.0),
+        (31, 5002.0, 4997.0, 5001.0),
+        *[(m, 5003.0, 4999.0, 5001.0) for m in range(32, 60)],
+    ]
+]
+"""ES on 2026-09-09: stopped at 20:12Z, halted 20:15 to 20:30Z, back through
+the entry at 20:31Z, and no bar from the 21:00Z break."""
+
+
+class TestCompletenessReadsTheProductsHours:
+    """Windows across a scheduled closure count only the open minutes (D567)."""
+
+    def _measure(self):
+        row = _row(
+            instrument="ESZ6:CME",
+            generated_at=ES_DAY + timedelta(hours=20, minutes=10),
+            entry=5000.0,
+            stop=4990.0,
+            targets=(5010.0, 5020.0, 5030.0),
+        )
+        return S.measure(row, ES_HALT_TAPE, _stamps(ES_HALT_TAPE), 30)
+
+    def test_the_opposite_trades_window_across_the_halt_is_complete(self):
+        item = self._measure()
+        assert item.stop_at == ES_DAY + timedelta(hours=20, minutes=12)
+        opposite = {k: v.complete for k, v in item.hypotheticals.items() if k != S.RE_ENTRY}
+        assert opposite == dict.fromkeys(S.OPPOSITE_RULES, True), opposite
+
+    def test_the_re_entry_window_across_the_break_is_complete(self):
+        entry = self._measure().hypotheticals[S.RE_ENTRY]
+        assert entry.entered_at == ES_DAY + timedelta(hours=20, minutes=31)
+        assert entry.complete is True, "every open minute of (20:31Z, 21:01Z] holds a bar"
+
+
 class TestLoadRows:
     """The CSV the query hands back, turned into rows worth measuring."""
 
@@ -319,6 +362,10 @@ class TestThePage:
         side = _cells(_section(page, "Population B, per side"), "LONG", S.RE_ENTRY)
         assert product["n"] == "3"
         assert side["n"] == "3"
+
+    def test_the_title_carries_the_run_date(self):
+        page = S.render([], "2026-09-07T06:28:59Z", HORIZON, run_date="2026-09-19")
+        assert page.splitlines()[0].endswith(", 2026-09-19"), page.splitlines()[0]
 
 
 def test_the_page_is_written_without_a_byte_order_mark(tmp_path, monkeypatch):

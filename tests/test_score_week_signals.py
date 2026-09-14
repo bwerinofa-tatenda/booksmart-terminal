@@ -10,7 +10,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from booksmart.research.episode_outcomes import Bar
-from scripts.score_week_signals import Event, ScoredSignal, SignalRow, disagreements, score_all
+from scripts.score_week_signals import (
+    Event,
+    ScoredSignal,
+    SignalRow,
+    disagreements,
+    render,
+    score_all,
+)
 
 _AT = datetime(2026, 9, 2, 14, 0, 30, tzinfo=timezone.utc)
 _OPEN = _AT.replace(second=0)
@@ -135,3 +142,60 @@ def test_an_active_signal_that_touched_its_stop_still_clashes():
         f"nothing terminalised it and both whole-signal rows are owed, but "
         f"the fields are {fields}"
     )
+
+
+_HALT_AT = datetime(2026, 9, 9, 20, 0, 30, tzinfo=timezone.utc)
+_HALT_OPEN_MINUTES = [*range(15), *range(30, 60)]
+
+
+def _halt_tape() -> dict[str, list[Bar]]:
+    base = _HALT_AT.replace(second=0)
+    return {
+        "ESZ6": [
+            Bar(at=base + timedelta(minutes=m), high=5001.0, low=4999.0, close=5000.0)
+            for m in _HALT_OPEN_MINUTES
+        ]
+    }
+
+
+def _es_row(**kw) -> SignalRow:
+    base = {
+        "id": 9101,
+        "instrument": "ESZ6:CME",
+        "side": "LONG",
+        "signal_code": "090926LON1",
+        "tier": "LOW",
+        "generated_at": _HALT_AT,
+        "entry": 5000.0,
+        "stop": 4990.0,
+        "targets": (5010.0, 5020.0, 5030.0),
+        "target_hit": (False, False, False),
+        "status": None,
+        "level_price": None,
+    }
+    return SignalRow(**{**base, **kw})
+
+
+def test_a_constructed_window_across_the_halt_is_complete():
+    constructed, _ = score_all([_es_row()], _halt_tape(), [60])
+    assert constructed[0].complete[60] is True, (
+        "ES held a bar on every open minute of the hour across the 16:15 ET halt, "
+        f"but the 60-minute window read {constructed[0].complete}"
+    )
+
+
+def test_an_emission_race_across_the_halt_is_complete():
+    row = _es_row(
+        id=9102, signal_code="EP-1", side="SHORT", entry=None, stop=None,
+        targets=(), target_hit=(),
+    )
+    _, emissions = score_all([row], _halt_tape(), [60])
+    assert emissions[0].complete[60] is True, (
+        "ES held a bar on every open minute of the hour across the 16:15 ET halt, "
+        f"but the 60-minute race read {emissions[0].complete}"
+    )
+
+
+def test_the_title_carries_the_run_date():
+    page = render([], [], {}, [], [60], "2026-09-07T06:28:59Z", {}, run_date="2026-09-19")
+    assert page.splitlines()[0].endswith(", 2026-09-19"), page.splitlines()[0]
