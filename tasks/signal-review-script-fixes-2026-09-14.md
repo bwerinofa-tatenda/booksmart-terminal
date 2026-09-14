@@ -8,12 +8,12 @@ instruments.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Steps 1 to 4 and the caveat copy fix are done on the branch, and check 3
-holds on `9b6c590a`. The step 5 phase review returned **SHIP** with four minor findings, which go to
-the implementer in one batched brief before the landing. This is a FINISH item under the usage
-close-out (`tasks/usage-close-2026-09-14.md`): land on main by about 11:45Z.
-**LAST UPDATED:** 2026-09-14 10:24:22Z, pasted from `Get-Date`. The phase review's report saved.
-Earlier: 10:13:54Z, the dead first leg and the second dispatch; 06:45:31Z, check 3 re-run.
+**STATUS:** LANDING. Every branch commit is on local main, `61ecb9fb` to `3aff7d72`, and the phase
+review's minors are fixed and verified (§5.6). The full suite is running on main, and the push
+follows it. This is a FINISH item under the usage close-out (`tasks/usage-close-2026-09-14.md`).
+**LAST UPDATED:** 2026-09-14 10:42:32Z, pasted from `Get-Date`. The fix leg verified and the branch
+landed locally. Earlier: 10:24:22Z, the phase review's report saved; 10:13:54Z, the dead first leg
+and the second dispatch; 06:45:31Z, check 3 re-run.
 **DONE:**
 - Premises measured 2026-09-14 (§Premises); D567 and D568 allocated in `docs/work-inventory.md`
   in the commit that carries this plan (`b06c1204`).
@@ -51,34 +51,33 @@ Earlier: 10:13:54Z, the dead first leg and the second dispatch; 06:45:31Z, check
   F3, reversal `main`'s `run_date` is unpinned (mutant MA survived) and §5.1's reason for that is
   false; F4, DECIDED 5's lookup order is unpinned (mutant MB survived). C3 refuted; mutant MC killed.
   The four file-scoped test files pass at `9b6c590a` (9, 2, 25 and 7).
-**NEXT:** the fix leg is RUNNING. Cline with `-m z-ai/glm-5.3-flash --thinking xhigh`, background
-task `bsnjrf61l`, dispatched 10:32:54Z (its output file's creation time), working in the worktree
-on `9b6c590a`. **Brief:** `docs/fix-brief-2026-09-14-f1-f3-f4.md` inside the worktree, git-ignored,
-so it is not in any commit. **Scope:** a `main` run-date arm in each of the three test files (F3,
-widened from reversal alone because deliverable 3 names all three `main`s and the same arm drives
-each; the three were dry-run against the worktree at 10:31Z and all titled `2026-09-19`), F4's
-emission arm in `tests/test_score_week_signals.py`, and F1's replacement strings in the three
-scripts, in two branch commits: tests, then copy. The arms substitute a `datetime` subclass whose
-`now` honours `tz`, because freezegun 1.5.5 adds `tz_offset` to `now(timezone.utc)` too
-(`freezegun/api.py:404`) and so can't model a local clock ahead of UTC. **Log:**
-`<scratchpad>/cline_fix_leg.log`. **Liveness:** `git -C ..\booksmart-script-fixes log --oneline -3`
-and `git -C ..\booksmart-script-fixes status --short`. **If this session dies first:** check both;
-if the leg left a partial edit, re-dispatch the same brief on a clean tree, never resume. Then
-verify in this session: the three test files pass; mutants MA and MB
-(`<scratchpad>/leg2/mutants_leg2.py`) each fail a new arm, plus a literal-date mutant in capture's
-and signals' `main` and a local-clock mutant (`datetime.now()`), each restored byte-exact;
-`ruff check --no-cache` on the changed files. F2 and F3's plan text are mine, on main,
-below the CONTRACT block with the wrong sentences kept visible. Then land: check `.git` for an
-in-progress operation, apply every branch commit as path-scoped commits on main, push, run one full
-suite in the slot `tasks/usage-close-2026-09-14.md` gives, and ping 9d, whose landing imports
-`episode_outcomes.py`. Tell 9d by 11:40Z if the landing will miss 12:00Z.
+- Review fixes. The GLM leg (task `bsnjrf61l`, dispatched 10:32:54Z; §5.6 has its scope and the
+  freezegun reason) committed `7dc9d828` and `cba46ac4` on the branch by 10:37Z. This
+  session re-ran the four test files (47 passed) and ruff on the eight landing files, and all eight
+  mutants were killed by the arm each targets and restored (§5.6). F2 is corrected in §5.4 and F3 in §5.1.
+- Landed on local main, path-scoped, in branch order: `61ecb9fb` red, `71212a7f` green, `b65771ff`
+  copy, `8aef2cbf` tests, `3aff7d72` copy. The eight paths are identical to `cba46ac4`. 9d was told
+  at 10:37Z that the landing is on time. Not pushed yet.
+**NEXT:** the full suite is RUNNING on main at `3aff7d72`, as background task `b1fp1d3eo`, started
+10:41:08Z (the first line of its output file): `python -m pytest tests -q -p no:cacheprovider`, then
+`ruff check --no-cache src scripts tests`. **Output:** pytest goes to
+`<scratchpad>/suite_scoring_landing.txt`, which ends with a `pytest exit:` line and an `end` stamp;
+ruff goes to the task's own output file. **Liveness:** the pytest process list in
+`tasks/usage-close-2026-09-14.md`. c5 agreed at 10:38Z that this suite runs ahead of its 11:45Z
+slot, and was told at 10:41Z that it had started. **If this session dies first:** run both commands
+by hand on main, one suite at a time. On a pass: `git push origin main`; send 9d the pushed sha (9d
+now lands second, so it runs the combined suite); tell c5 the host is free; append the red and green
+shas to D567 and D568 in `docs/work-inventory.md`; point `tasks/signal-review-2026-09-13.md` NEXT
+at this plan's close; remove the worktree with `git worktree remove ..\booksmart-script-fixes`,
+whose git-ignored brief goes with it. Keep the branch, because §5 and the review cite its shas. The
+plan's close then waits on check 5 (OPEN).
 **DECIDED:** §2. Every call there is a coding decision and is mine.
 **OPEN:**
 - Check 5 is not met as worded on prediction 3 (§5.4). Whether the containment probe satisfies it
   changes what done means, so it takes a ruling and an `**AMENDED:**` line, not a call of mine. It
   goes to the operator at close.
 - The new caveat wording is text a human reads. It states the rule and nothing else; the operator
-  may reword it.
+  may reword it. Since `3aff7d72` it also says a window with no open minute is incomplete (F1).
 
 ## CONTRACT
 
@@ -428,8 +427,11 @@ and reverted from bytes held in memory.
 | M13 | reversal original window drops `hours=hours` | EQUIVALENT: `measure` reads only `stop_hit_at` and `targets[0]` from that score, and a touch returns before the flag is read (Premises row 12); an untouched stop returns early. Re-derive before recording. |
 | M14 | each title back to the literal `2026-09-05`, one script at a time | that script's `test_the_title_carries_the_run_date` |
 
-`main`'s `run_date` line is pinned by no arm, because `main` is the database door. Check 5's live
-run reads it.
+~~`main`'s `run_date` line is pinned by no arm, because `main` is the database door. Check 5's live
+run reads it.~~ **Corrected 2026-09-14, phase review F3:** the reason was false. `main` calls its
+loaders by module name, so a test can replace them, as reversal's byte-order-mark arm already did.
+Each script's `main` is now pinned by `test_main_titles_the_page_with_the_utc_run_date`, and §5.6
+records the mutants that arm kills.
 
 ### 5.2 Live run predictions
 
@@ -494,8 +496,12 @@ printed so. Output at `<scratchpad>/scores-fixed.md` and `scores-fixed.json`.
    240 where they were not before.
 
    The two ES days read 100.0% because `tape_coverage.py` compares a day's row count with the
-   schedule's open-minute count. On each of those days one open minute has no bar and one bar is
-   stamped in a closed minute, so the count nets to 100.0%. It measures a count, not containment,
+   schedule's open-minute count. ~~On each of those days one open minute has no bar and one bar is
+   stamped in a closed minute, so the count nets to 100.0%.~~ **Corrected 2026-09-14, phase review
+   F2:** on each of those days one open minute has no bar while the day's row count still equals the
+   schedule's open-minute count, so that day also holds a row that is not one of its open minutes: a
+   bar stamped in a closed minute, or one stamped off the minute. Which of the two is not measured,
+   and nothing here turns on it. `tape_coverage.py` measures a count, not containment,
    and the prediction named the wrong instrument. Every false row is a real missing open minute or
    the tape's end, which is what deliverable 1 asks the flag to report. Check 5 as worded is still
    not met on this prediction; STATUS OPEN.
@@ -512,3 +518,47 @@ The fix replaces each causal claim with the rule: a window is complete when ever
 product's schedule calls open holds a bar, so a scheduled closure never counts against it. The
 sentences that remain true stay: a touch decides a verdict whatever the flag says, and the counts.
 String literals only (DECIDED 11).
+
+**Corrected by the phase review's F1, §5.6:** "never counts against it" was false for a window
+lying wholly inside a closure, which has no open minute and reads incomplete.
+
+### 5.6 What the phase review's minors changed
+
+**The leg.** Cline with `-m z-ai/glm-5.3-flash --thinking xhigh`, task `bsnjrf61l`, dispatched
+10:32:54Z on `9b6c590a`, brief `docs/fix-brief-2026-09-14-f1-f3-f4.md` in the worktree. Two branch
+commits, with no deviation reported: `7dc9d828` (`test(scoring): pin the two guards the phase
+review found open`) and `cba46ac4` (`fix(scoring): say a window with no open minute is
+incomplete`). The leg's own runs: 26, 3 and 9 passed after the first commit, then 29 and 9 after
+the second, with ruff clean.
+
+**Scope.** F3 was widened from reversal alone to all three `main`s, because deliverable 3 names all
+three and the same arm drives each; the three arms were dry-run against the worktree at 10:31Z and
+all titled `2026-09-19`. The arms replace the script module's `datetime` with a subclass whose `now`
+honours `tz`. freezegun 1.5.5 adds `tz_offset` to `now(timezone.utc)` as well
+(`freezegun/api.py:404`), so it can't model a local clock ahead of UTC.
+
+**Re-run in this session at `cba46ac4`.** The four test files in deliverable 4: `47 passed in
+0.31s`. `ruff check --no-cache` over the eight landing files: exit 0, All checks passed.
+
+**Mutants**, by `<scratchpad>/leg2/mutants_fix.py`, each applied, run against the file holding its
+arm, and restored from bytes held in memory. All eight reported `applied=True restored=True`, and
+the worktree was clean at `cba46ac4` afterwards.
+
+| id | mutant | result | failing arm, and what it saw |
+| --- | --- | --- | --- |
+| MA-reversal, MA-capture, MA-signals | `main` passes the literal `"2026-09-05"` | killed | that script's `test_main_titles_the_page_with_the_utc_run_date` only; the title ends `2026-09-05` |
+| ML-reversal, ML-capture, ML-signals | `main` reads the local clock, `datetime.now()` | killed | the same arm only; the title ends `2026-09-20` |
+| MB | the emission's hours lookup moved above the `t3_distance` guard (DECIDED 5) | killed | `test_an_emission_on_an_unrecognised_product_reads_as_one` only, on `KeyError: No registered product root prefixes symbol 'CLZ6:NYMEX'`. A crash is the right kill here: raising out of `score_all` is the defect DECIDED 5 guards |
+| MC | capture `measure` takes GC's schedule whatever the row | killed | capture `test_a_window_across_the_halt_is_complete` only, as in the review |
+
+MA-reversal and MB are the two mutants that survived the review. ML is new: the review's clock
+could not tell a UTC date from a local one, and `_ClockAt2330Z` can.
+
+**F1** is fixed in `cba46ac4`; the wording stays open to the operator (STATUS OPEN). **F2** is
+corrected in §5.4 and **F3** in §5.1, both with the wrong sentence kept visible.
+
+**Landing on main**, each branch commit applied with `git checkout <sha> -- <its paths>` and
+`git commit --only -C <sha> -- <its paths>`, in branch order: `61ecb9fb` red, `71212a7f` green,
+`b65771ff` copy, `8aef2cbf` tests, `3aff7d72` copy. Before it `.git` held no operation state, main
+had no commit on the eight paths since `b06c1204`, and none of them was dirty. After it
+`git diff --quiet cba46ac4 HEAD` over the eight paths exited 0.

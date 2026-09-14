@@ -8,18 +8,23 @@ limit is close". 7b (booksmart-terminal-7b) coordinates; every session may edit 
 ## STATUS
 
 **STATUS:** RUNNING. Every reachable session has its triage in; the host-suite slots are below.
-**LAST UPDATED:** 2026-09-14 10:13:54Z, pasted from `Get-Date`.
+**LAST UPDATED:** 2026-09-14 10:42:32Z, pasted from `Get-Date`. 7b's scoring landing is on local
+main and its suite is running. Earlier: 10:13:54Z.
 **DONE:**
 - The ruling recorded, and this file created, in the commit that carries this block.
 - Messages to 75, c5, 9d and myspan-f1 between the 10:00Z reset and 10:12Z, with a scope correction
   to c5 and 9d (7b's landing also touches `src/booksmart/research/episode_outcomes.py` and
   `tests/research/`, not only `scripts/`). All four replied.
+- 7b: the scoring review returned SHIP, its minors are fixed and verified, and the branch is on
+  local main as `61ecb9fb` to `3aff7d72` (`tasks/signal-review-script-fixes-2026-09-14.md`). 9d was
+  told at 10:37Z that the landing is on time, so 9d lands second and runs the combined suite. c5
+  agreed at 10:38Z to 7b's suite running ahead of its 11:45Z slot; that suite started at 10:41:08Z.
 **NEXT:** 7b runs its column of the schedule below and re-reads this table at each checkpoint:
-10:45Z, 13:00Z and 14:00Z. Three background waiters in 7b's session wake it, and die with it:
-`be4ih10yt` at 11:38Z (prints any `Verdict:` line in the scoring review, for the 11:40Z word to
-9d), `btnas2o4x` at 12:58Z (prints main's commits since 10:00Z), and `b329mzsvy` at 14:02Z (runs
-the NQ directive query from `tasks/deploy-2026-09-12-live-gap.md` NEXT (a)). If 7b is gone, those
-three things are done by hand.
+10:45Z, 13:00Z and 14:00Z. Two background waiters in 7b's session wake it, and die with it:
+`btnas2o4x` at 12:58Z (prints main's commits since 10:00Z) and `b329mzsvy` at 14:02Z (runs the NQ
+directive query from `tasks/deploy-2026-09-12-live-gap.md` NEXT (a)). If 7b is gone, those two
+things are done by hand. A third, `be4ih10yt` at 11:38Z, was stopped at about 10:43Z because the
+word it was for reached 9d at 10:37Z.
 **DECIDED:** the deadlines, the slots and 7b's triage are my recommendations under the ruling, and
 stay mine.
 **OPEN:** the operator decisions at the foot of this file.
@@ -61,8 +66,8 @@ Get-CimInstance Win32_Process -Filter "name='python.exe'" | Where-Object { $_.Co
 
 | Planned start | Session | Tree |
 |---|---|---|
+| ~~When c5's ends~~ 10:41:08Z, moved ahead by agreement with c5 | 7b | main at `3aff7d72`, after the scoring landing |
 | About 11:45Z | c5 | Calendar p2 |
-| When c5's ends | 7b | main after the scoring landing |
 | When 7b's ends, about 12:00Z | 9d | main plus ba-fade |
 | About 12:40Z | c5 | Calendar step 12 |
 | Only if fixes land | 9d | Its second run |
@@ -89,10 +94,12 @@ and 7b lands on top of it.
    probe explains every false row. Accepting the probe as meeting check 5 changes what done means,
    so it needs a ruling and an `**AMENDED:**` line. I recommend accepting it. It blocks the plan's
    close, not the landing.
-2. **The weekly pages' caveat wording** (`9b6c590a`). It states the new rule and nothing else; the
-   operator may reword it. Not blocking.
+2. **The weekly pages' caveat wording** (`9b6c590a`, corrected by the review's F1 in `3aff7d72`).
+   It states the rule and nothing else; the operator may reword it. Not blocking.
 3. **A mid-week deploy of c5's landings.** It moves the D506 review boundary for the 09-19/20
-   review. No session deploys in this window without a ruling.
+   review. No session deploys in this window without a ruling. c5 reported, before 7b's 10:36Z ack, that
+   step 12 carries alembic migration 0047 (down_revision 0046), so the first `deploy.ps1` after
+   step 12 lands also applies that migration. c5 sends the step 12 landing sha when it lands.
 4. **75's Week 37 Signal Desk §1 design.** Gates 75's finish by 13:00Z.
 5. **c5's step 9 fact-line wording and narrative SYSTEM_PROMPT.** Not blocking.
 6. **Standing, not for this window:** the D506 amendment; O3 and O9 unbuilt; D563's open items
