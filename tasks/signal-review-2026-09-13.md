@@ -7,14 +7,24 @@ questions, group the failures by mechanism, and put improvement options in front
 ## STATUS
 
 **STATUS:** IN PROGRESS. Scoring is done and committed. Phase 1 is done: all three legs have
-returned and their reports are committed. Phase 2 assembly is RUNNING (three legs, §6). The two
-script fixes are this session's and are being planned.
-**LAST UPDATED:** 2026-09-14 00:11:05Z. Phase 2 legs dispatched. The reference delta leg returned
+returned and their reports are committed. Phase 2 assembly is RUNNING (§6): the EP leg is in and
+committed, the NQ and the ES and GC legs are still running. The two script fixes are this
+session's and are being planned.
+**LAST UPDATED:** 2026-09-14 00:19:10Z. EP leg returned, checked, corrected, and committed.
+Earlier: 00:11:05Z, phase 2 legs dispatched at `a2059a69`. The reference delta leg returned
 on 2026-09-13; its report was committed after a session limit that ran to 00:00Z (`128373c1`).
 The phase 1 dispatch stamp
 of 19:40Z was typed rather than pasted: the dossier leg ran 626 s and had returned by 19:43:38Z, so
 the legs went out at about 19:33Z.
 **DONE:**
+- Phase 2 EP leg (§6): `docs/signal-review/2026-09-13/per-emission.md`, committed with this line.
+  15 rows in `generated_at` order, the cohort copied from `scores.md` §3, counts, caveat 1. Checked
+  against `scores.md` §3: race 60, race 240, level, and MFE and MAE in T3 units agree on all 15
+  rows. Lag recomputed by this session from the dossiers (`confirming_at` to `generated_at`): all
+  15 agree. Burst re-derived from the seconds: all 15 agree. **One error, corrected before commit**
+  and noted on the page: `side first at 240` read `yes` on the four SHORT rows whose race went UP
+  (510, 511, 512, 524). Corrected, the total is 6 of 15, equal to the cohort's 40%; the leg's
+  version gave 10 of 15. The leg reported no missing source and no disagreement.
 - Reference delta leg (§6): `docs/signal-review/2026-09-13/pipeline-reference-delta.md`,
   `128373c1`. 96 cited facts from the 09-05 reference re-checked at `a9698f44`: unchanged 67,
   moved 27, changed 2, removed 0. The two changes are both lifecycle: `check_signal_levels` now
@@ -42,9 +52,11 @@ the legs went out at about 19:33Z.
   (`.gitignore:496`) and can be regenerated with the same commands.
 - Completeness probe (§7.1): `complete = no` on every constructed row comes from scheduled
   closures, not tape holes. It changes no constructed verdict this week and one EP race.
-**NEXT:** (a) The three phase 2 legs are RUNNING; §6 has their report paths, the commit they
-read, their scope, and `ls`. When each returns: check its blocks against its row count and the
-brief's caveats, commit its files path-scoped, and log it in DONE. When all three are in, dispatch
+**NEXT:** (a) The NQ leg and the ES and GC leg are RUNNING (the EP leg is in, DONE); §6 has their
+report paths, the commit they read (`a2059a69`), their scope, and `ls`. When each returns: check
+its blocks against its row count and the brief's caveats, and re-derive any computed column
+rather than trusting it (the EP leg got one wrong), commit its files path-scoped, and log it in
+DONE. When all three are in, dispatch
 the Opus synthesis leg (C4, C5). (b) Meanwhile, in a worktree, land the two script fixes in
 DECIDED: red test first, then Cline GLM, then this session's gates and mutation pass.
 **DECIDED:**
