@@ -70,6 +70,17 @@ def page_no_dark(data, page):
     return page.replace("@media (prefers-color-scheme: dark)", "")
 
 
+def slot_utc_primary(data, page):
+    page = page.replace(
+        'h("span", { class: "slot-main" }, `${r.local} local`)',
+        'h("span", { class: "slot-utc" }, `${r.utc} UTC`)', 1,
+    )
+    return page.replace(
+        'h("span", { class: "slot-alt" }, `${r.utc} UTC \u00b7 ${r.platform} MT5`)',
+        'h("span", { class: "slot-alt" }, `${r.local} local \u00b7 ${r.platform} MT5`)', 1,
+    )
+
+
 MUTANTS = (
     ("bad-sha", "data", bad_sha, "deadbeef is not a commit"),
     ("new-with-before", "data", new_with_before, "kind new needs before null and after set"),
@@ -80,6 +91,8 @@ MUTANTS = (
     ("page-fetch", "page", page_fetch, "page: must not use fetch("),
     ("page-no-dark", "page", page_no_dark,
      "page: missing theme selector @media (prefers-color-scheme: dark)"),
+    ("slot-utc-primary", "page", slot_utc_primary,
+     "page: slot table must lead with local time"),
 )
 
 

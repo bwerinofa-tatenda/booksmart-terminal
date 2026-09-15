@@ -52,6 +52,7 @@ BANNED_CALLS = (
 )
 FONT_HOSTS = ("https://fonts.googleapis.com", "https://fonts.gstatic.com")
 NUMBER = (int, float)
+SLOT_MAIN_LINE = 'h("span", { class: "slot-main" }, `${r.local} local`)'
 
 
 def git_commits(shas: set[str]) -> dict[str, tuple[str, str]]:
@@ -370,8 +371,8 @@ def check_slots(slots, problems: list[str]) -> None:
         if not _filled(product.get("name")):
             problems.append(_missing(f"slots.products[{position}]", "name"))
         rows = product.get("rows")
-        if not isinstance(rows, list) or len(rows) != 10:
-            problems.append(f"slots.products[{position}]: rows must be exactly ten")
+        if not isinstance(rows, list) or len(rows) != 15:
+            problems.append(f"slots.products[{position}]: rows must be exactly fifteen")
             continue
         previous = None
         for offset, row in enumerate(rows):
@@ -607,6 +608,8 @@ def check_page(page: str, data_path: str) -> list[str]:
             problems.append(f"page: placeholder left: {token}")
     if "\u2013" in page:
         problems.append("page: en dash (U+2013)")
+    if SLOT_MAIN_LINE not in page:
+        problems.append("page: slot table must lead with local time")
     problems.extend(_check_renderer(page))
     return problems
 
