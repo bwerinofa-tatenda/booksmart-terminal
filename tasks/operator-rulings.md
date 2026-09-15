@@ -6796,3 +6796,24 @@ wrote stands. D13's GLM routing and D14's Muse fallback are spent for this task.
 
 **Destination:** STATUS, DECIDED D15 and the `**AMENDED:** D571` line in the CONTRACT of
 `tasks/signal-week-37-artifact-2026-09-14.md`; D571 in `docs/work-inventory.md`.
+## 2026-09-15, the Week 37 Signal Desk resumes in a new session
+
+Operator, verbatim, to this session at about 04:10Z:
+
+```text
+"C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\tasks\signal-week-37-artifact-2026-09-14.md" there was a session from last night where you were busy with this, can you resume it
+```
+
+Then, when this session went to the plan file rather than to the previous session's record:
+
+```text
+check your transcripts from previous sessions
+```
+
+What is ruled: the artifact is picked up where the 2026-09-14 evening session stopped, under the
+D15 rule that the remaining work runs in-session. The transcript carries as much as the plan here,
+because the previous session's last state is not written in the plan: it verified `template.html`
+through section 6.2 part 4 and stopped while reading briefs 6 and 7. So what is left is section 6.2
+part 5's render functions, then `check.py` and `mutants.py`, then Step C.
+
+**Destination:** STATUS and NEXT in `tasks/signal-week-37-artifact-2026-09-14.md`.

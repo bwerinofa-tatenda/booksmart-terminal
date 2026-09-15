@@ -12,15 +12,23 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** RESUMED at 17:50Z on the operator's order to finish and to save the html to `docs/`
-(recorded in `tasks/operator-rulings.md`, entry of 2026-09-14). The two failed legs are not
+**STATUS:** RESUMED at 06:20Z on 2026-09-15, the second resume, on the operator's order ("resume
+it"), with the previous session's transcript read first. That session
+(`~/.cline/data/sessions/1789409004649_1j89n`, started 18:03Z, last write 19:24Z on 2026-09-14,
+model `cline-free/muse-spark-1.3-contributor`, 398 messages) stopped with the page tools half
+built. Its own last words, from the transcript: "main's template is verified through brief 4's end
+(`entryLink` is the last line) and is missing all of brief 5 (the 11 render functions + call
+block); `check.py` and `mutants.py` don't exist yet." Measured this session: `template.html` is 321
+lines and `entryLink` ends at line 319; neither `check.py` nor `mutants.py` exists. Its three
+commits stand: `035468e9` (resume log), `6967b402` (episodes part), `763c8834` (page tools copied).
+**STATUS (2026-09-14):** RESUMED at 17:50Z on the operator's order to finish and to save the html to
+`docs/` (recorded in `tasks/operator-rulings.md`, entry of 2026-09-14). The two failed legs are not
 re-dispatched: the operator ruled the remaining work runs in this session instead of through Cline
 or opencode (DECIDED D15). What the legs left stands: `parts/signals.json` (14 entries, 13
 decisions, 15 notes) and `parts/briefs.json` (9 entries, 4 decisions, 5 notes) are on `main`; the
-Step B worktree holds `build.py` (1,263 bytes) and a partial `template.html` (20,895 bytes) still
-to copy to `main` and finish; the episodes leg left nothing. The one live `cline.exe` was checked
-and is the two-day-old hub server, not a leg.
-**LAST UPDATED:** 2026-09-14 17:50Z.
+episodes leg left nothing. The one live `cline.exe` was checked and is the two-day-old hub server,
+not a leg.
+**LAST UPDATED:** 2026-09-15 06:20Z.
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -46,8 +54,9 @@ and is the two-day-old hub server, not a leg.
   five D567 commits are ancestors. D565, D566 and D567 rows were read whole from the inventory;
   `git show --stat` confirmed the file lists of 7770a8fc, 71212a7f and fc6ceb8f.
 **NEXT (resume, all in this session per D15):** 1. Step B: `build.py` and `template.html` are
-copied to `main`; verify the template against §6.2 parts 3 and 4, continue from part 5, write
-`check.py` (§6.3) and `mutants.py` (§6.4), run §6.5 from `main`. 2. Step C as §5 says: recompute
+copied to `main`, and parts 3 and 4 are verified against the briefs; what is left is part 5's
+render functions (items 1 to 11 plus the call block) appended after line 319 of `template.html`,
+`check.py` (§6.3) and `mutants.py` (§6.4), then §6.5 run from `main`. 2. Step C as §5 says: recompute
 signals and briefs statuses, `out_of_scope` from §8, merge `data.json`, run the four checks,
 publish the built page to `docs/week-37-signal-desk.html`, look once at desktop and about 400px,
 commit. 3. Remove both worktrees and the branch.
