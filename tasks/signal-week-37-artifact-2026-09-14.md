@@ -1,8 +1,8 @@
-# Week 37 Signal Desk: the week's signal, brief and episode changes, the best 10 slots, and the risk rules
+# Week 37 Signal Desk: the week's signal, brief and episode changes, the best 15 slots, and the risk rules
 
 One published page for the operator. Part one shows what changed from 2026-09-07 to 2026-09-14 in
 signal generation, market briefs and episodes: for each item, what it was before, what it is now,
-whether it is brand new, and the decision behind it and why. Part two is the best 10 half-hour slots
+whether it is brand new, and the decision behind it and why. Part two is the best 15 half-hour slots
 per product (GC, ES, NQ), copied from Forty-Six Half Hours. Part three is the risk approach: three
 steps in order, with a calculator that applies them to one trade.
 
@@ -12,7 +12,8 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** CLOSED at 05:53Z on 2026-09-15, third session on this task, all eight deliverables and
+**STATUS:** OPEN since the morning of 2026-09-15 for follow-up D572: fifteen slot rows per product with local time primary. What follows first is the close of the ten-slot page, kept as the record.
+**CLOSED** at 05:53Z on 2026-09-15, third session on this task, all eight deliverables and
 all five checks done. The check 5 visual glance completed the same day, about 07:42Z, and PASSED at
 both widths; the verdict is recorded in the NEXT block below. The three commits of the resumed sessions: `035468e9` (resume log),
 `6967b402` (episodes part), `763c8834` (page tools copied), `b54e3d94` (page tools finished:
@@ -24,7 +25,7 @@ deploy after its last commit or a mount-time activation, and the `flag_off`, `no
 `kind: new` briefs entries carried the leg's `before` text, which the §3 rule for `new` forbids
 (`before` null, the page renders "Did not exist before this week."). Each paragraph moved into that
 entry's `evidence` as "Before this week: ...", `before` nulled, rebuilt. No content lost.
-**LAST UPDATED:** 2026-09-15 07:42Z (visual-pass verdict).
+**LAST UPDATED:** 2026-09-15 (D572 follow-up opened; ruling recorded as `4b0ca2e2`).
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -53,7 +54,14 @@ entry's `evidence` as "Before this week: ...", `before` nulled, rebuilt. No cont
   decisions, 9 out-of-scope) merged from the parts with statuses recomputed from A0; the four §5
   checks green; `index.html` built and copied to `docs/week-37-signal-desk.html`; `.gitignore`
   gained `!docs/week-37-signal-desk.html`; worktrees and the branch removed. This commit.
-**NEXT:** none. All three items of the resume list are done. Step B finished in `b54e3d94`. Step C
+- D572 recorded in this session: the ruling entry in `tasks/operator-rulings.md` and the D572 row in
+  `docs/work-inventory.md`, committed path-scoped as `4b0ca2e2`.
+**NEXT (D572 follow-up):** red: tighten `check.py` (fifteen rows, the local-primary page rule) and
+`mutants.py` (ninth mutant), show both failing on the ten-slot tree, commit; green tools:
+`slot_rows.py` fifteen plus `template.html` local-primary, commit; green data: `parts/`,
+`data.json`, `sample-data.json`, `index.html`, `docs/week-37-signal-desk.html`, all gates green,
+commit; the visual glance at both widths, then close.
+**NEXT WAS:** none. All three items of the resume list are done. Step B finished in `b54e3d94`. Step C
 ran in this session: statuses recomputed, `data.json` merged (27 entries, 20 decisions, 9
 out-of-scope), the four checks green, `index.html` built (87,811 bytes) and copied to
 `docs/week-37-signal-desk.html`, hash-identical; worktrees `..\bst-week37-research` and
@@ -93,7 +101,8 @@ The dispatch record below is historical, from the parked state. The Muse fallbac
 needed while the work runs in-session (D15).
 **DECIDED:** §2. D1 to D9 and D13 are calls I took; D10 is the operator's; D11 is my recommendation
 the operator took; D12 and D14 are the operator's rulings of about 15:15Z and 15:47Z; D15 is the
-operator's instruction of about 17:30Z.
+operator's instruction of about 17:30Z. D16 is the operator's morning instruction of 2026-09-15
+(D572: fifteen slot rows, local time primary).
 **OPEN:**
 - Journal stops of "about 12 points" cannot be re-derived: `booksmart_data.journal_positions` has no
   stop column. The page says "about 12" and cites the review (row 9).
@@ -108,19 +117,21 @@ operator's instruction of about 17:30Z.
 `docs/week-37-signal-desk.html` rather than published to a URL, which carves the one `docs/`
 exception into the anti-goal below, and the remaining work runs in-session rather than through
 Cline or opencode (DECIDED D15).
+**AMENDED:** D572 operator instruction 2026-09-15, morning after the visual pass: the slot tables show fifteen rows per product, re-ranked from the unchanged Forty-Six Half Hours arrays, which amends the anti-goal on re-ranking for the 10-to-15 cut only; no figure is re-measured.
+**AMENDED:** D572 same instruction: each Slot cell leads with the local time, and `mutants.py` gains a ninth mutant for the new local-primary page rule, so check 3 reads 9 of 9.
 
 **Deliverables**
 
 1. A published artifact titled "Week 37 Signal Desk" with three parts under one nav: "What changed
-   this week", "Best 10 slots per product" and "Risk rules".
+   this week", "Best 15 slots per product" and "Risk rules".
 2. In part one, every entry is in exactly one area (signals, briefs, episodes) and shows its kind
    (new, changed, fixed, decision, finding), its status, what it was before and what it is now, or
    "Did not exist before this week." for a new item, the decision and why, and its commits and
    D numbers. Part one also lists the decisions behind the entries and what was left out and why.
-3. Part two shows each product's ten slots with UTC, local (UTC+2) and MT5 time, the median move in
-   the next hour, the multiple of the product's typical slot, and the share of 25bp days, taken
-   unchanged from Forty-Six Half Hours.
-4. Part three shows the three steps (pick a top-10 slot, the stop must be smaller than the slot's
+3. Part two shows each product's fifteen slots, each Slot cell leading with the local time and UTC
+   and MT5 time under it, the median move in the next hour, the multiple of the product's typical
+   slot, and the share of 25bp days, re-ranked from Forty-Six Half Hours without re-measuring it.
+4. Part three shows the three steps (pick a top-15 slot, the stop must be smaller than the slot's
    median move, R = min(headroom / 30, equity / 500)) and a "Check a trade" calculator that applies
    them and never shows a contract count.
 5. `tasks/signal-week-37/data.json` holds every word and number on the page.
@@ -134,7 +145,7 @@ Cline or opencode (DECIDED D15).
 1. `python tasks/signal-week-37/check.py tasks/signal-week-37/data.json
    tasks/signal-week-37/index.html` prints a line starting `check: ok,` and exits 0.
 2. `python tasks/signal-week-37/slot_rows.py check tasks/signal-week-37/data.json` exits 0.
-3. `python tasks/signal-week-37/mutants.py` prints `mutants: 8 of 8 killed` and exits 0.
+3. `python tasks/signal-week-37/mutants.py` prints `mutants: 9 of 9 killed` and exits 0.
 4. `python -m ruff check --no-cache tasks/signal-week-37` prints `All checks passed!`.
 5. The published page is looked at once, at desktop width and at about 400px, and gets at most one
    fix pass.
@@ -172,6 +183,13 @@ Cline or opencode (DECIDED D15).
 | 17 | Europe/Athens is UTC+3 on 2026-10-24 and UTC+2 from 2026-10-26; the NY 09:30 open is 13:30Z on 2026-10-30 and 14:30Z on 2026-11-02; Johannesburg is UTC+2 on all four dates | measured | zoneinfo one-liner over those four instants | 2026-09-14 |
 | 18 | So the page changes nothing a running container reads: every file it adds is under `tasks/` | mechanism | the CONTRACT anti-goals; the live paths are `config/`, `skills/`, `frontend/dist`, `scripts/docker_autoheal.ps1`, `deploy/Caddyfile` and `.env.prod` (`AGENTS.md`) | 2026-09-14 |
 | 19 | Node is on PATH, so `check.py` can run `node --check` | measured | `Get-Command node`: `C:\Program Files\nodejs\node.exe` | 2026-09-14 |
+| 20 | The operator's morning instruction orders a 10 to 15 extension with local time primary, and no study redo when the source is gone | observed | verbatim quote in the 2026-09-15 register entry; D572 | 2026-09-15 |
+| 21 | The study source is located: `slot_rows.py` carries all 46 slots with PTS, VS and HIT for three products, and the top-10 is a ranking cut | measured | `SLOTS` 46 entries and three 46-cell arrays at `tasks/signal-week-37/slot_rows.py:11-53`; the cut `ranked[:10]` at `:86` | 2026-09-15 |
+| 22 | The top-15 per product from those arrays: GC adds 02:30, 23:30, 05:30, 11:30, 00:00; ES adds 19:00, 12:00, 17:30, 12:30, 18:30; NQ adds 23:30, 19:00, 00:30, 12:30, 19:30 | measured | ranking one-liner over the `slot_rows` PTS arrays, run 2026-09-15 | 2026-09-15 |
+| 23 | No tie at any rank-15 cut | measured | ranks 14 to 17: GC 14.3, 14.1, 13.9, 13.7; ES 11.5, 11.0, 10.8, 10.5; NQ 78.5, 78.3, 77.3, 76.1 | 2026-09-15 |
+| 24 | The 12:00 to 15:00 UTC band is complete in every top-15, and no 07:00 to 10:30 UTC slot enters any top-15 | measured | same one-liner: share-band-complete True on all three; 07:00-10:30 hits none | 2026-09-15 |
+| 25 | `data.json` byte-serializes as `json.dumps(data, ensure_ascii=False, indent=2)` with no trailing newline | measured | round-trip diff: no interior difference, tail `}` with no newline | 2026-09-15 |
+| 26 | GC's Shanghai top-15 cluster is 00:00, 00:30, 01:00, 01:30 and 02:30 UTC | measured | same one-liner: shanghai-in-top15 lists those five | 2026-09-15 |
 
 ## 1. The design (for the operator)
 
@@ -186,14 +204,14 @@ side. A new item's Before reads "Did not exist before this week." A decision or 
 says so. Under that, **Decision** and **Why**, and a folded list of commits and sources. The part ends
 with a table of the decisions behind the entries and a short "Left out, and why" list.
 
-**Best 10 slots per product.** Three tables side by side, stacked on a phone. Each row: rank, the UTC
-time with local and MT5 time under it, the median move in the next hour with a bar scaled to that
+**Best 15 slots per product.** Three tables side by side, stacked on a phone. Each row: rank, the local
+time with UTC and MT5 time under it, the median move in the next hour with a bar scaled to that
 product's busiest slot, the multiple of a typical slot, and the share of 25bp days. A box above the
 tables names the shared window (12:00 to 15:00 UTC) and gold's second one (the Shanghai morning).
 Caveats under the tables, including the clock changes on 25 October and 1 November.
 
 **Risk rules.** Three numbered steps, because the order is the rule: 1, pick a slot from your
-product's top 10; 2, the stop must be smaller than that slot's median move, or skip; 3, size with
+product's top 15; 2, the stop must be smaller than that slot's median move, or skip; 3, size with
 R = min(headroom ÷ 30, equity ÷ 500). Each step has its reason and a worked example. Then a
 "Check a trade" form: product, slot (from the table), stop in points, equity and MLL headroom. It
 answers "Fits" or "Does not fit" against step 2, and only for a trade that fits, gives R and which
@@ -210,7 +228,7 @@ kind, used for the pill, the dot and the After cell. Light and dark themes.
 1. **D1. The page is data plus a template.** Every word and number lives in `data.json`; the
    template renders it with DOM calls. The checker can then verify the content (shas, D numbers,
    kind rules, word limits) without parsing HTML, and the research legs write JSON, not markup.
-2. **D2. Slot rows come from the published arrays, recomputed by `slot_rows.py`.** Hand-copying 30
+2. **D2. Slot rows come from the published arrays, recomputed by `slot_rows.py`.** Hand-copying 45
    rows is where a transposed digit hides; the script ranks, converts the clocks, and is checked
    against the ledger's 15 control cells (row 1).
 3. **D3. Rank by median points, not by the multiple.** The stop rule compares points to points, so
@@ -249,6 +267,9 @@ kind, used for the pill, the dot and the After cell. Light and dark themes.
     already wrote stands. D13's GLM routing and D14's Muse fallback are spent for this task. The
     session is also told to save the built html to `docs/`, which amends the CONTRACT anti-goal on
     `docs/` for the published page only (see the `**AMENDED:**` line there).
+16. **D16. Fifteen slots per product, local time primary (operator instruction 2026-09-15, D572).**
+    The slot tables are re-ranked from the unchanged study arrays in `slot_rows.py`; the study is
+    not redone. The CONTRACT carries the `**AMENDED:** D572` lines.
 
 ## 3. `data.json` schema
 
@@ -298,7 +319,7 @@ each D number has an inventory row and appears in no entry and no decision.
 
 **`slots`**: `lede`, `method`, `window` (non-empty strings); `source` `{text, url}` with an `https://`
 url; `caveats` non-empty list of strings; `products` exactly three, `GC`, `ES`, `NQ` in that order,
-each `{product, name, rows}` with exactly ten rows. Row: `rank` 1 to 10 in order; `utc` `HH:MM` with
+each `{product, name, rows}` with exactly fifteen rows. Row: `rank` 1 to 15 in order; `utc` `HH:MM` with
 minutes `00` or `30`, never `20:30`; `local` is `utc` plus 2 hours and `platform` plus 3 hours,
 modulo 24; `median_move_pts` a number above 0 and never above the previous row's; `multiple` above 0;
 `hit_25bp_pct` an integer from 0 to 100.
@@ -584,7 +605,7 @@ th { font: 600 0.75rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transf
 .product h3 { display: flex; gap: 0.5rem; align-items: baseline; }
 .product td, .product th { padding: 0.4rem; }
 .rank { font-family: var(--font-mono); color: var(--muted); width: 1.5rem; }
-.slot-utc { display: block; font-family: var(--font-mono); font-weight: 500; }
+.slot-main { display: block; font-family: var(--font-mono); font-weight: 500; }
 .slot-alt { display: block; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 .move { min-width: 7rem; }
 .bar { display: block; height: 0.4rem; width: var(--w); background: var(--accent); border-radius: 2px; margin-bottom: 0.25rem; }
@@ -637,7 +658,7 @@ th { font: 600 0.75rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transf
     </section>
     <section id="slots" class="part" aria-labelledby="slots-h">
       <p class="kicker">The clock</p>
-      <h2 id="slots-h">Best 10 slots per product</h2>
+      <h2 id="slots-h">Best 15 slots per product</h2>
       <p id="slots-lede" class="lede"></p>
       <p id="slots-method" class="method"></p>
       <div id="slots-window" class="callout"></div>
@@ -786,7 +807,7 @@ skeleton element named.
    `p.eyebrow` "BookSmart"; `h1` `{meta.title}`; `p.dateline` `{meta.dateline}`; `p.scope`
    inline(`{meta.scope_note}`); `nav.parts-nav` with `aria-label="Parts of this page"` holding three
    links: `a[href=#changes]` "What changed " + `span.count` `{entries.length}`; `a[href=#slots]`
-   "Best 10 slots " + `span.count` "3 products"; `a[href=#risk]` "Risk rules " + `span.count`
+   "Best 15 slots " + `span.count` "3 products"; `a[href=#risk]` "Risk rules " + `span.count`
    "3 steps". Also set `#changes-lede` to inline(`{meta.changes_lede}`).
 2. `renderStrip()` into `#strip`: one `div.day` per UTC date from the date part of
    `window_start_utc` to the date part of `window_end_utc`, inclusive. In each: `span.day-label`
@@ -838,7 +859,7 @@ skeleton element named.
    `h3` with `id="p-{product}"`, text `{name}` and `span.count` `{product}`; then `div.table-wrap`
    holding a `table` with a `thead` row of `th scope=col`: "#", "Slot", "Median move, next hour",
    "× typical", "25bp days"; and a `tbody` with one `tr` per row: `td.rank` `{rank}`; `td` holding
-   `span.slot-utc` "{utc} UTC" and `span.slot-alt` "{local} local · {platform} MT5"; `td.move`
+   `span.slot-main` "{local} local" and `span.slot-alt` "{utc} UTC · {platform} MT5"; `td.move`
    holding `span.bar` (set `style.setProperty("--w", (move / largest move of this product * 100) +
    "%")`) and `span.num` "{fmtPts(move)} pts"; `td.num` "{multiple.toFixed(2)}×"; `td.num`
    "{hit_25bp_pct}%". Into `#slots-caveats`, one `li` per caveat, inline. Into `#slots-source`:
@@ -1015,6 +1036,8 @@ Other rules use a short message of your own that names the field and what was ex
    20-second timeout, and on a non-zero exit report `page: renderer fails node --check: {first line
    of stderr}`. If node is missing, print `check: node not found, renderer syntax not checked` and
    carry on.
+10. The slot table leads with the local time: the page contains `h("span", { class: "slot-main" },
+    `${r.local} local`)`; else `page: slot table must lead with local time`.
 
 ### 6.4 `mutants.py`
 
@@ -1044,6 +1067,7 @@ fails for its own reason.
 | `slot-2030` | data | product `GC` row with `rank == 10`: `utc = "20:30"`, `local = "22:30"`, `platform = "23:30"` | `20:30 is excluded (CME break)` |
 | `page-fetch` | page | replace the first `</style>` with `</style>\n<script>fetch("x")</script>` | `page: must not use fetch(` |
 | `page-no-dark` | page | remove every `@media (prefers-color-scheme: dark)` | `page: missing theme selector @media (prefers-color-scheme: dark)` |
+| `slot-utc-primary` | page | restore the UTC-primary Slot line (`span.slot-utc`) | `page: slot table must lead with local time` |
 
 ### 6.5 Verification, in this order, from the worktree root
 
@@ -1053,7 +1077,7 @@ Each of these runs in a few seconds. Run them one at a time and read the output.
    prints `build: wrote ...`.
 2. `python tasks/signal-week-37/check.py tasks/signal-week-37/sample-data.json tasks/signal-week-37/sample.html`
    prints `check: ok, 5 entries, 3 decisions, page ok`.
-3. `python tasks/signal-week-37/mutants.py` prints `mutants: 8 of 8 killed`.
+3. `python tasks/signal-week-37/mutants.py` prints `mutants: 9 of 9 killed`.
 4. `python -m ruff check --no-cache tasks/signal-week-37` prints `All checks passed!`.
 5. `node --check` is already run by step 2. Do not open a browser.
 
