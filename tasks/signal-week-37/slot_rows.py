@@ -1,4 +1,4 @@
-"""Recompute each product's ten busiest half-hour slots from the Forty-Six Half Hours arrays."""
+"""Recompute each product's fifteen busiest half-hour slots from the Forty-Six Half Hours arrays."""
 
 import json
 import sys
@@ -83,7 +83,7 @@ def products() -> list[dict]:
         ranked = sorted((m for m in SLOTS if m != EXCLUDED_SLOT),
                         key=lambda m, c=code: -PTS[c][SLOTS.index(m)])
         rows = []
-        for rank, minute in enumerate(ranked[:10], start=1):
+        for rank, minute in enumerate(ranked[:15], start=1):
             i = SLOTS.index(minute)
             rows.append({
                 "rank": rank,
@@ -113,7 +113,7 @@ def main() -> int:
         print(f"slot_rows: {problem}")
     if problems:
         return 1
-    print("slot_rows: 30 rows match the study and the ledger 8.56 controls")
+    print("slot_rows: 45 rows match the study and the ledger 8.56 controls")
     return 0
 
 

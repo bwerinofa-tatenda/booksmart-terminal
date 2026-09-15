@@ -133,7 +133,7 @@ th { font: 600 0.75rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transf
 .product h3 { display: flex; gap: 0.5rem; align-items: baseline; }
 .product td, .product th { padding: 0.4rem; }
 .rank { font-family: var(--font-mono); color: var(--muted); width: 1.5rem; }
-.slot-utc { display: block; font-family: var(--font-mono); font-weight: 500; }
+.slot-main { display: block; font-family: var(--font-mono); font-weight: 500; }
 .slot-alt { display: block; font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 .move { min-width: 7rem; }
 .bar { display: block; height: 0.4rem; width: var(--w); background: var(--accent); border-radius: 2px; margin-bottom: 0.25rem; }
@@ -183,7 +183,7 @@ th { font: 600 0.75rem/1.2 var(--font-body); letter-spacing: 0.06em; text-transf
     </section>
     <section id="slots" class="part" aria-labelledby="slots-h">
       <p class="kicker">The clock</p>
-      <h2 id="slots-h">Best 10 slots per product</h2>
+      <h2 id="slots-h">Best 15 slots per product</h2>
       <p id="slots-lede" class="lede"></p>
       <p id="slots-method" class="method"></p>
       <div id="slots-window" class="callout"></div>
@@ -322,7 +322,7 @@ function entryLink(e) {
 function renderMasthead() {
   const nav = h("nav", { class: "parts-nav", "aria-label": "Parts of this page" },
     h("a", { href: "#changes" }, "What changed ", h("span", { class: "count" }, String(DATA.entries.length))),
-    h("a", { href: "#slots" }, "Best 10 slots ", h("span", { class: "count" }, "3 products")),
+    h("a", { href: "#slots" }, "Best 15 slots ", h("span", { class: "count" }, "3 products")),
     h("a", { href: "#risk" }, "Risk rules ", h("span", { class: "count" }, "3 steps")),
   );
   document.getElementById("masthead").replaceChildren(
@@ -472,8 +472,8 @@ function renderSlots() {
       tbody.append(h("tr", {},
         h("td", { class: "rank" }, String(r.rank)),
         h("td", {},
-          h("span", { class: "slot-utc" }, `${r.utc} UTC`),
-          h("span", { class: "slot-alt" }, `${r.local} local · ${r.platform} MT5`)),
+          h("span", { class: "slot-main" }, `${r.local} local`),
+          h("span", { class: "slot-alt" }, `${r.utc} UTC · ${r.platform} MT5`)),
         h("td", { class: "move" }, bar, h("span", { class: "num" }, `${fmtPts(r.median_move_pts)} pts`)),
         h("td", { class: "num" }, `${r.multiple.toFixed(2)}×`),
         h("td", { class: "num" }, `${r.hit_25bp_pct}%`)));
