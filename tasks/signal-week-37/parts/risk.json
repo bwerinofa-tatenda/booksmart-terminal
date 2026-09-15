@@ -3,9 +3,9 @@
   "steps": [
     {
       "n": 1,
-      "name": "Pick a slot from your product's top 10",
-      "rule": "Open a trade only in one of the ten half hours ranked for the product you trade.",
-      "why": "Movement is concentrated. Gold's busiest slot, 13:30 UTC, offers a median 22.7 points in the next hour; its quietest comparable slot, 20:00 UTC, offers 6.7. Eleven of the 18 journal positions opened between 07:00 and 10:30 UTC, where no slot makes gold's top 10, and those eleven made one winner and lost $575.77 net. The clock tells you when there is something to trade, never which way.",
+      "name": "Pick a slot from your product's top 15",
+      "rule": "Open a trade only in one of the fifteen half hours ranked for the product you trade.",
+      "why": "Movement is concentrated. Gold's busiest slot, 13:30 UTC, offers a median 22.7 points in the next hour; its quietest comparable slot, 20:00 UTC, offers 6.7. Eleven of the 18 journal positions opened between 07:00 and 10:30 UTC, where no slot makes gold's top 15, and those eleven made one winner and lost $575.77 net. The clock tells you when there is something to trade, never which way.",
       "formula": null,
       "example": "Gold at 13:00 or 13:30 UTC (15:00 or 15:30 local) is in. Gold at 09:00 UTC is not."
     },
