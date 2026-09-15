@@ -13,7 +13,8 @@ build, check, publish and commit (Step C).
 ## STATUS
 
 **STATUS:** CLOSED at 05:53Z on 2026-09-15, third session on this task, all eight deliverables and
-all five checks done. The three commits of the resumed sessions: `035468e9` (resume log),
+all five checks done. The check 5 visual glance completed the same day, about 07:42Z, and PASSED at
+both widths; the verdict is recorded in the NEXT block below. The three commits of the resumed sessions: `035468e9` (resume log),
 `6967b402` (episodes part), `763c8834` (page tools copied), `b54e3d94` (page tools finished:
 template parts 3 to 5 verified, `check.py` §6.3, `mutants.py` §6.4, the §6.5 run), `5e1c96eb`
 (second-resume log). The final state of this task is the merge, the four checks, the published page
@@ -23,7 +24,7 @@ deploy after its last commit or a mount-time activation, and the `flag_off`, `no
 `kind: new` briefs entries carried the leg's `before` text, which the §3 rule for `new` forbids
 (`before` null, the page renders "Did not exist before this week."). Each paragraph moved into that
 entry's `evidence` as "Before this week: ...", `before` nulled, rebuilt. No content lost.
-**LAST UPDATED:** 2026-09-15 05:53Z.
+**LAST UPDATED:** 2026-09-15 07:42Z (visual-pass verdict).
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -58,10 +59,19 @@ out-of-scope), the four checks green, `index.html` built (87,811 bytes) and copi
 `docs/week-37-signal-desk.html`, hash-identical; worktrees `..\bst-week37-research` and
 `..\bst-signal-week-37` removed with `--force` after listing their untracked files (all copies of
 tracked content or the `brief/` dispatch notes), branch `tasks/signal-week-37` deleted. The page
-look (check 5) ran at structure level in this session: three part headings, the "Check a trade"
-calculator, viewport and dark-mode rules present, zero external references, and every render pass
-grep-verified against `data.json`; no browser was available, so the visual glance at desktop and
-400px widths remains the operator's one look. The `.gitignore` exception
+look (check 5) ran at structure level in the 05:53Z session: three part headings, the "Check a
+trade" calculator, viewport and dark-mode rules present, zero external references, and every render
+pass grep-verified against `data.json`. **The visual glance ran 2026-09-15 about 07:42Z in headless
+Chrome and PASSED at both widths.** 29 captures over desktop 1366px and mobile 400px (full-page
+slices, section-anchor shots, page end), each verified non-blank by pixel analysis (SD 19.9 to
+41.0), judged from two contact sheets. Dark theme, card layout, headings, the slots table and the
+risk calculator render correctly; no blank regions, overlapping text, clipped columns or horizontal
+overflow; mobile stacks single-column with a clean page end (`ms_16`, `ms_17`). The one broken
+capture of the first pass, `d_decisions.png` (5.6 KB, near-uniform), was an anchor shot landing
+between sections; the `df_*` full-page slices show the decisions section renders fine. External
+reference is the font stylesheet only, part of the operator-approved design; the anti-goal bans
+external scripts, not stylesheets. Nothing to fix. No page commit: `index.html` and
+`docs/week-37-signal-desk.html` are unchanged since `a2667d6e`; this log line is the only change. The `.gitignore` exception
 `!docs/week-37-signal-desk.html` ships with this close.
 Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
