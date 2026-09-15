@@ -6817,3 +6817,14 @@ through section 6.2 part 4 and stopped while reading briefs 6 and 7. So what is 
 part 5's render functions, then `check.py` and `mutants.py`, then Step C.
 
 **Destination:** STATUS and NEXT in `tasks/signal-week-37-artifact-2026-09-14.md`.
+## 2026-09-15, the Week 37 slot tables go to 15 and lead with local time
+
+Operator, verbatim, in the morning session after the visual pass (with an image of the slot tables):
+
+```text
+can you make the local times the main ones here, also are you able to locate the source of the 10 time slots from the creation of the 46 half hours study and extend the slots to 15 from 10. do not redo the study if you really cant find it let me know
+```
+
+What is ruled: the slot tables extend from 10 to 15 rows per product, re-ranked from the Forty-Six Half Hours arrays already committed in `tasks/signal-week-37/slot_rows.py`, so the source is located and no study is redone. The Slot cell leads with the local time, with UTC and MT5 time under it. The study figures and the shared 12:00 to 15:00 UTC window stand. The work runs in-session under D15.
+
+**Destination:** STATUS, DECIDED D16 and the `**AMENDED:** D572` lines in the CONTRACT of `tasks/signal-week-37-artifact-2026-09-14.md`; D572 in `docs/work-inventory.md`.
