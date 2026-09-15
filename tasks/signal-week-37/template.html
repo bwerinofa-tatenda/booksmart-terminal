@@ -319,3 +319,246 @@ function entryLink(e) {
 }
 
 
+function renderMasthead() {
+  const nav = h("nav", { class: "parts-nav", "aria-label": "Parts of this page" },
+    h("a", { href: "#changes" }, "What changed ", h("span", { class: "count" }, String(DATA.entries.length))),
+    h("a", { href: "#slots" }, "Best 10 slots ", h("span", { class: "count" }, "3 products")),
+    h("a", { href: "#risk" }, "Risk rules ", h("span", { class: "count" }, "3 steps")),
+  );
+  document.getElementById("masthead").replaceChildren(
+    h("p", { class: "eyebrow" }, "BookSmart"),
+    h("h1", {}, DATA.meta.title),
+    h("p", { class: "dateline" }, DATA.meta.dateline),
+    h("p", { class: "scope" }, inline(DATA.meta.scope_note)),
+    nav,
+  );
+  document.getElementById("changes-lede").replaceChildren(...inline(DATA.meta.changes_lede));
+}
+
+function renderStrip() {
+  const start = DATA.meta.window_start_utc.slice(0, 10);
+  const end = DATA.meta.window_end_utc.slice(0, 10);
+  const days = [];
+  for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += 86400000) {
+    days.push(new Date(t).toISOString().slice(0, 10));
+  }
+  document.getElementById("strip").replaceChildren(...days.map((date) => {
+    const dots = h("div", { class: "day-dots" });
+    for (const e of DATA.entries) {
+      if (e.first_date !== date) continue;
+      const label = `${KIND_LABEL[e.kind]}: ${plain(e.title)}`;
+      dots.append(h("a", {
+        class: `k-${e.kind}`, href: `#entry-${e.id}`, title: label, "aria-label": label,
+        onclick: (ev) => { ev.preventDefault(); revealEntry(e.id); },
+      }));
+    }
+    for (const d of DATA.deploys) {
+      if (!d.utc.startsWith(date)) continue;
+      dots.append(h("span", { class: "deploy", title: `${d.commit} ${d.label}` }, `Deploy ${d.utc.slice(11, 16)}Z`));
+    }
+    const label = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return h("div", { class: "day" }, h("span", { class: "day-label" }, label), dots);
+  }));
+}
+
+function renderFilters() {
+  const kindCount = (kind) => DATA.entries.filter((e) => e.kind === kind).length;
+  const areas = h("div", { class: "filter-group", role: "group", "aria-label": "Area" },
+    h("span", { class: "filter-label" }, "Area"));
+  for (const key of ["all", ...Object.keys(AREA_CHIP)]) {
+    areas.append(h("button", {
+      class: "chip", type: "button", "data-filter-area": key,
+      onclick: () => { filterState.area = key; applyFilters(); },
+    }, key === "all" ? "All" : AREA_CHIP[key]));
+  }
+  const kinds = h("div", { class: "filter-group", role: "group", "aria-label": "Kind" },
+    h("span", { class: "filter-label" }, "Kind"));
+  for (const [kind, label] of Object.entries(KIND_LABEL)) {
+    const n = kindCount(kind);
+    kinds.append(h("button", {
+      class: `chip kind k-${kind}`, type: "button", "data-filter-kind": kind, disabled: n === 0,
+      onclick: () => {
+        if (filterState.kinds.has(kind)) filterState.kinds.delete(kind);
+        else filterState.kinds.add(kind);
+        applyFilters();
+      },
+    }, h("span", { class: "chip-dot" }), label, h("span", { class: "count" }, String(n))));
+  }
+  document.getElementById("filters").replaceChildren(areas, kinds);
+}
+
+function renderAreas() {
+  const host = document.getElementById("areas");
+  host.replaceChildren();
+  for (const key of Object.keys(AREA_LABEL)) {
+    const list = DATA.entries.filter((e) => e.area === key);
+    if (!list.length) continue;
+    list.sort((a, b) => a.first_date.localeCompare(b.first_date) || a.title.localeCompare(b.title));
+    host.append(h("section", { class: "area", id: `area-${key}`, "aria-labelledby": `area-${key}-h` },
+      h("h3", { id: `area-${key}-h` }, AREA_LABEL[key], h("span", { class: "count" }, String(list.length))),
+      ...list.map(renderEntry)));
+  }
+}
+
+function renderEntry(e) {
+  const meta = [e.first_date];
+  if (e.d_numbers.length) meta.push(e.d_numbers.join(", "));
+  if (e.commits.length) meta.push(e.commits.length === 1 ? "1 commit" : `${e.commits.length} commits`);
+  const body = [
+    h("header", { class: "entry-head" },
+      h("span", { class: "pill" }, KIND_LABEL[e.kind]),
+      h("h4", { class: "entry-title" }, inline(e.title)),
+      h("span", { class: `status s-${e.status}` }, h("span", { class: "status-dot" }), STATUS_LABEL[e.status])),
+    h("p", { class: "entry-meta" }, meta.join(" · ")),
+    h("p", { class: "entry-summary" }, inline(e.summary)),
+  ];
+  if (e.before === null && e.after === null) {
+    body.push(h("p", { class: "ba-none" }, `No code changed: this is a ${e.kind}.`));
+  } else {
+    const before = e.before === null
+      ? h("div", { class: "ba-cell ba-before ba-empty" }, h("h5", {}, "Before"), h("p", {}, "Did not exist before this week."))
+      : h("div", { class: "ba-cell ba-before" }, h("h5", {}, "Before"), h("p", {}, inline(e.before)));
+    body.push(h("div", { class: "ba" }, before,
+      h("div", { class: "ba-cell ba-after" }, h("h5", {}, "After"), h("p", {}, inline(e.after)))));
+  }
+  const facts = h("dl", { class: "why" });
+  if (e.decision !== null) facts.append(h("dt", {}, "Decision"), h("dd", {}, inline(e.decision)));
+  facts.append(h("dt", {}, "Why"), h("dd", {}, inline(e.why)));
+  body.push(facts);
+  if (e.commits.length || e.evidence.length) {
+    const list = h("ul", {});
+    for (const c of e.commits) list.append(h("li", {}, h("code", {}, c.sha), ` ${c.date} ${c.subject}`));
+    for (const s of e.evidence) list.append(h("li", {}, inline(s)));
+    body.push(h("details", { class: "sources" },
+      h("summary", {}, `Commits and sources (${e.commits.length + e.evidence.length})`), list));
+  }
+  return h("article", {
+    class: `entry k-${e.kind}`, id: `entry-${e.id}`, "data-area": e.area,
+    "data-touches": e.touches.join(" "), "data-kind": e.kind, tabindex: "-1",
+  }, body);
+}
+
+function renderDecisions() {
+  const rows = [...DATA.decisions].sort((a, b) => a.d.localeCompare(b.d)).map((d) => {
+    const refs = h("ul", {});
+    for (const id of d.entry_ids) {
+      const entry = DATA.entries.find((e) => e.id === id);
+      if (entry) refs.append(h("li", {}, entryLink(entry)));
+    }
+    return h("tr", {}, h("td", {}, d.d), h("td", {}, d.date), h("td", {}, inline(d.gist)), h("td", {}, refs));
+  });
+  document.querySelector("#decisions tbody").replaceChildren(...rows);
+}
+
+function renderLeftOut() {
+  document.getElementById("left-out").replaceChildren(...DATA.out_of_scope.map((item) => h("li", {},
+    h("strong", {}, inline(item.topic)), ": ", inline(item.reason), " ",
+    item.d_numbers.length ? h("span", { class: "count" }, `(${item.d_numbers.join(", ")})`) : null)));
+}
+
+function renderSlots() {
+  document.getElementById("slots-lede").replaceChildren(...inline(DATA.slots.lede));
+  document.getElementById("slots-method").replaceChildren(...inline(DATA.slots.method));
+  document.getElementById("slots-window").replaceChildren(
+    h("span", { class: "kicker" }, "Where the busy hours are"),
+    h("p", {}, inline(DATA.slots.window)),
+  );
+  document.getElementById("products").replaceChildren(...DATA.slots.products.map((p) => {
+    const largest = Math.max(...p.rows.map((r) => r.median_move_pts));
+    const tbody = h("tbody", {});
+    for (const r of p.rows) {
+      const bar = h("span", { class: "bar" });
+      bar.style.setProperty("--w", `${(r.median_move_pts / largest) * 100}%`);
+      tbody.append(h("tr", {},
+        h("td", { class: "rank" }, String(r.rank)),
+        h("td", {},
+          h("span", { class: "slot-utc" }, `${r.utc} UTC`),
+          h("span", { class: "slot-alt" }, `${r.local} local · ${r.platform} MT5`)),
+        h("td", { class: "move" }, bar, h("span", { class: "num" }, `${fmtPts(r.median_move_pts)} pts`)),
+        h("td", { class: "num" }, `${r.multiple.toFixed(2)}×`),
+        h("td", { class: "num" }, `${r.hit_25bp_pct}%`)));
+    }
+    return h("section", { class: "product", "aria-labelledby": `p-${p.product}` },
+      h("h3", { id: `p-${p.product}` }, p.name, h("span", { class: "count" }, p.product)),
+      h("div", { class: "table-wrap" }, h("table", {},
+        h("thead", {}, h("tr", {},
+          h("th", { scope: "col" }, "#"),
+          h("th", { scope: "col" }, "Slot"),
+          h("th", { scope: "col" }, "Median move, next hour"),
+          h("th", { scope: "col" }, "× typical"),
+          h("th", { scope: "col" }, "25bp days"))),
+        tbody)));
+  }));
+  document.getElementById("slots-caveats").replaceChildren(...DATA.slots.caveats.map((c) => h("li", {}, inline(c))));
+  document.getElementById("slots-source").replaceChildren("Source: ", h("a", { href: DATA.slots.source.url }, DATA.slots.source.text));
+}
+
+function renderRisk() {
+  document.getElementById("risk-intro").replaceChildren(...inline(DATA.risk.intro));
+  document.getElementById("steps").replaceChildren(...DATA.risk.steps.map((s) => {
+    const body = h("div", { class: "step-body" },
+      h("h3", {}, s.name),
+      h("p", { class: "step-rule" }, inline(s.rule)),
+      h("p", { class: "step-why" }, inline(s.why)));
+    if (s.formula !== null) body.append(h("pre", { class: "formula" }, s.formula));
+    if (s.example !== null) body.append(h("p", { class: "step-example" }, h("strong", {}, "Example. "), inline(s.example)));
+    return h("li", { class: "step" }, h("span", { class: "step-n", "aria-hidden": "true" }, String(s.n)), body);
+  }));
+  document.getElementById("risk-limits").replaceChildren(...DATA.risk.limits.map((l) => h("li", {}, inline(l))));
+  document.getElementById("risk-sources").replaceChildren(...DATA.risk.sources.map((s) => h("li", {},
+    s.url === null ? inline(s.text) : h("a", { href: s.url }, plain(s.text)))));
+}
+
+function setupCalculator() {
+  const product = document.getElementById("calc-product");
+  const slot = document.getElementById("calc-slot");
+  const stop = document.getElementById("calc-stop");
+  const equity = document.getElementById("calc-equity");
+  const headroom = document.getElementById("calc-headroom");
+  const out = document.getElementById("calc-out");
+  const d = DATA.risk.calculator_defaults;
+  for (const p of DATA.slots.products) product.append(h("option", { value: p.product }, `${p.name} (${p.product})`));
+  function fillSlots(keep) {
+    const rows = DATA.slots.products.find((p) => p.product === product.value).rows;
+    slot.replaceChildren(...rows.map((r) => h("option", { value: r.utc }, `${r.utc} UTC (${r.local} local), rank ${r.rank}`)));
+    slot.value = rows.some((r) => r.utc === keep) ? keep : rows[0].utc;
+  }
+  function update() {
+    const result = sizeTrade({
+      product: product.value, slotUtc: slot.value, stop: parseFloat(stop.value),
+      equity: parseFloat(equity.value), headroom: parseFloat(headroom.value),
+    });
+    out.dataset.state = result.state;
+    out.replaceChildren(...result.lines.map((line) => h("p", {}, line)));
+  }
+  product.value = d.product;
+  fillSlots(d.slot_utc);
+  stop.value = d.stop_pts;
+  equity.value = d.equity;
+  headroom.value = d.headroom;
+  product.addEventListener("change", () => { fillSlots(slot.value); update(); });
+  slot.addEventListener("change", update);
+  for (const field of [stop, equity, headroom]) field.addEventListener("input", update);
+  document.getElementById("calc").addEventListener("submit", (ev) => ev.preventDefault());
+  update();
+}
+
+function renderColophon() {
+  document.getElementById("colophon").replaceChildren(
+    h("p", {}, "Built from commit ", h("code", {}, DATA.meta.built_at_commit), ` at ${DATA.meta.generated_utc}.`),
+    h("p", {}, "Every commit and D number on this page resolved in the repository when the page was built."),
+    h("p", {}, "Slot figures: ", h("a", { href: DATA.slots.source.url }, DATA.slots.source.text), "."));
+}
+
+renderMasthead();
+renderStrip();
+renderFilters();
+renderAreas();
+renderDecisions();
+renderLeftOut();
+renderSlots();
+renderRisk();
+setupCalculator();
+renderColophon();
+applyFilters();
+</script>
