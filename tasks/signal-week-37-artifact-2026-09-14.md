@@ -12,7 +12,7 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** OPEN since the morning of 2026-09-15 for follow-up D572: fifteen slot rows per product with local time primary. What follows first is the close of the ten-slot page, kept as the record.
+**STATUS:** CLOSED 2026-09-15, D572 follow-up done: fifteen slot rows per product with local time primary, all five checks green, the visual glance passed at both widths with no fix. Commits: `4b0ca2e2` (D572 ruling), `9ba36605` (plan), `38509d61` (red gates), `9be95288` (green tools), `04581a58` (green data and page). What follows first is the close of the ten-slot page, kept as the record.
 **CLOSED** at 05:53Z on 2026-09-15, third session on this task, all eight deliverables and
 all five checks done. The check 5 visual glance completed the same day, about 07:42Z, and PASSED at
 both widths; the verdict is recorded in the NEXT block below. The three commits of the resumed sessions: `035468e9` (resume log),
@@ -25,7 +25,7 @@ deploy after its last commit or a mount-time activation, and the `flag_off`, `no
 `kind: new` briefs entries carried the leg's `before` text, which the §3 rule for `new` forbids
 (`before` null, the page renders "Did not exist before this week."). Each paragraph moved into that
 entry's `evidence` as "Before this week: ...", `before` nulled, rebuilt. No content lost.
-**LAST UPDATED:** 2026-09-15 (D572 follow-up opened; ruling recorded as `4b0ca2e2`).
+**LAST UPDATED:** 2026-09-15 (D572 follow-up closed; visual glance passed with no fix).
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -56,11 +56,10 @@ entry's `evidence` as "Before this week: ...", `before` nulled, rebuilt. No cont
   gained `!docs/week-37-signal-desk.html`; worktrees and the branch removed. This commit.
 - D572 recorded in this session: the ruling entry in `tasks/operator-rulings.md` and the D572 row in
   `docs/work-inventory.md`, committed path-scoped as `4b0ca2e2`.
-**NEXT (D572 follow-up):** red: tighten `check.py` (fifteen rows, the local-primary page rule) and
-`mutants.py` (ninth mutant), show both failing on the ten-slot tree, commit; green tools:
-`slot_rows.py` fifteen plus `template.html` local-primary, commit; green data: `parts/`,
-`data.json`, `sample-data.json`, `index.html`, `docs/week-37-signal-desk.html`, all gates green,
-commit; the visual glance at both widths, then close.
+- Follow-up closed in this session: the red, green-tools and green-data commits above, gates 1
+  to 4 green, check 5 passed at both widths with no fix, page republished to `docs/`.
+**NEXT:** none. The D572 sequence ran as written: red `38509d61`, green tools `9be95288`,
+green data `04581a58`, and the visual glance passed at both widths with no fix.
 **NEXT WAS:** none. All three items of the resume list are done. Step B finished in `b54e3d94`. Step C
 ran in this session: statuses recomputed, `data.json` merged (27 entries, 20 decisions, 9
 out-of-scope), the four checks green, `index.html` built (87,811 bytes) and copied to
