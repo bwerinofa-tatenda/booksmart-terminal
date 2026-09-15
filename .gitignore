@@ -473,6 +473,13 @@ docs/archive/*
 
 # D505 WP1 and WP2 implementation review (C1, C5, C6).
 !docs/cob-wp1-wp2-review.md
+# Break-accept fade (D565, D566). The close-out review, check 7 of its plan.
+!docs/ba-fade-review.md
+
+# Week 37 Signal Desk (D571). The one docs/ exception the task's AMENDED
+# CONTRACT grants: the published artifact itself.
+!docs/week-37-signal-desk.html
+
 
 # D77 FT-star removal package close (28047f0c). Redundant with the
 # `!docs/*-review.md` glob above and written out anyway, so the path is legible

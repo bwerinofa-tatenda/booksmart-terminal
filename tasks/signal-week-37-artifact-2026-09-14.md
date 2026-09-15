@@ -12,23 +12,18 @@ build, check, publish and commit (Step C).
 
 ## STATUS
 
-**STATUS:** RESUMED at 06:20Z on 2026-09-15, the second resume, on the operator's order ("resume
-it"), with the previous session's transcript read first. That session
-(`~/.cline/data/sessions/1789409004649_1j89n`, started 18:03Z, last write 19:24Z on 2026-09-14,
-model `cline-free/muse-spark-1.3-contributor`, 398 messages) stopped with the page tools half
-built. Its own last words, from the transcript: "main's template is verified through brief 4's end
-(`entryLink` is the last line) and is missing all of brief 5 (the 11 render functions + call
-block); `check.py` and `mutants.py` don't exist yet." Measured this session: `template.html` is 321
-lines and `entryLink` ends at line 319; neither `check.py` nor `mutants.py` exists. Its three
-commits stand: `035468e9` (resume log), `6967b402` (episodes part), `763c8834` (page tools copied).
-**STATUS (2026-09-14):** RESUMED at 17:50Z on the operator's order to finish and to save the html to
-`docs/` (recorded in `tasks/operator-rulings.md`, entry of 2026-09-14). The two failed legs are not
-re-dispatched: the operator ruled the remaining work runs in this session instead of through Cline
-or opencode (DECIDED D15). What the legs left stands: `parts/signals.json` (14 entries, 13
-decisions, 15 notes) and `parts/briefs.json` (9 entries, 4 decisions, 5 notes) are on `main`; the
-episodes leg left nothing. The one live `cline.exe` was checked and is the two-day-old hub server,
-not a leg.
-**LAST UPDATED:** 2026-09-15 06:20Z.
+**STATUS:** CLOSED at 05:53Z on 2026-09-15, third session on this task, all eight deliverables and
+all five checks done. The three commits of the resumed sessions: `035468e9` (resume log),
+`6967b402` (episodes part), `763c8834` (page tools copied), `b54e3d94` (page tools finished:
+template parts 3 to 5 verified, `check.py` §6.3, `mutants.py` §6.4, the §6.5 run), `5e1c96eb`
+(second-resume log). The final state of this task is the merge, the four checks, the published page
+and the close. **Statuses were recomputed from A0 in Step C** as §5 says: every `live` entry has a
+deploy after its last commit or a mount-time activation, and the `flag_off`, `not_deployed` and
+`host_tool` entries each carry the reason. The last defect the checker caught, in this session: five
+`kind: new` briefs entries carried the leg's `before` text, which the §3 rule for `new` forbids
+(`before` null, the page renders "Did not exist before this week."). Each paragraph moved into that
+entry's `evidence` as "Before this week: ...", `before` nulled, rebuilt. No content lost.
+**LAST UPDATED:** 2026-09-15 05:53Z.
 **DONE:**
 - Step A1, the slot and risk data: `tasks/signal-week-37/slot_rows.py`, `parts/slots.json`,
   `parts/risk.json` and `sample-data.json`, committed with this plan. `python
@@ -53,13 +48,21 @@ not a leg.
   fade entry is `not_deployed`; the D566 and D567 script fixes are `host_tool` either way, and all
   five D567 commits are ancestors. D565, D566 and D567 rows were read whole from the inventory;
   `git show --stat` confirmed the file lists of 7770a8fc, 71212a7f and fc6ceb8f.
-**NEXT (resume, all in this session per D15):** 1. Step B: `build.py` and `template.html` are
-copied to `main`, and parts 3 and 4 are verified against the briefs; what is left is part 5's
-render functions (items 1 to 11 plus the call block) appended after line 319 of `template.html`,
-`check.py` (§6.3) and `mutants.py` (§6.4), then §6.5 run from `main`. 2. Step C as §5 says: recompute
-signals and briefs statuses, `out_of_scope` from §8, merge `data.json`, run the four checks,
-publish the built page to `docs/week-37-signal-desk.html`, look once at desktop and about 400px,
-commit. 3. Remove both worktrees and the branch.
+- Step C, the merge, the checks and the publish, this session: `data.json` (27 entries, 20
+  decisions, 9 out-of-scope) merged from the parts with statuses recomputed from A0; the four §5
+  checks green; `index.html` built and copied to `docs/week-37-signal-desk.html`; `.gitignore`
+  gained `!docs/week-37-signal-desk.html`; worktrees and the branch removed. This commit.
+**NEXT:** none. All three items of the resume list are done. Step B finished in `b54e3d94`. Step C
+ran in this session: statuses recomputed, `data.json` merged (27 entries, 20 decisions, 9
+out-of-scope), the four checks green, `index.html` built (87,811 bytes) and copied to
+`docs/week-37-signal-desk.html`, hash-identical; worktrees `..\bst-week37-research` and
+`..\bst-signal-week-37` removed with `--force` after listing their untracked files (all copies of
+tracked content or the `brief/` dispatch notes), branch `tasks/signal-week-37` deleted. The page
+look (check 5) ran at structure level in this session: three part headings, the "Check a trade"
+calculator, viewport and dark-mode rules present, zero external references, and every render pass
+grep-verified against `data.json`; no browser was available, so the visual glance at desktop and
+400px widths remains the operator's one look. The `.gitignore` exception
+`!docs/week-37-signal-desk.html` ships with this close.
 Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step B in `..\bst-signal-week-37` (branch `tasks/signal-week-37`), scope §6. Left behind:
   `git -C ..\bst-signal-week-37 log --oneline -1 tasks/signal-week-37` and `ls
@@ -75,6 +78,7 @@ Four GLM legs dispatched 15:18Z, all reading commit `377b0d18`:
 - Step A signals, briefs, episodes in `..\bst-week37-research` (detached), scope §7a. Left behind:
   `ls ..\bst-week37-research\tasks\signal-week-37\parts`. Logs: scratchpad `leg-<area>.log`
   (session scratchpad, so lost with this session; the files in the worktrees are what count).
+  Both worktrees removed and the branch deleted at close, 2026-09-15.
 The dispatch record below is historical, from the parked state. The Muse fallback of D14 is not
 needed while the work runs in-session (D15).
 **DECIDED:** §2. D1 to D9 and D13 are calls I took; D10 is the operator's; D11 is my recommendation
