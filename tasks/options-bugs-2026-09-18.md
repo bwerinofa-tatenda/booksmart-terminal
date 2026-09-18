@@ -12,6 +12,23 @@
   and the package B plan. Then hand all plans to the operator and stop.
 - **Do not recreate or deploy any container until leg F1 has read the 13:30Z logs.** They are
   unrotated and a recreate destroys them.
+- **PACKAGE A PLAN IS PLAN-COMPLETE, 2026-09-18T20:40:16Z.** Leg 6 done (171k tokens): revision 3,
+  3,455 lines, committed with this edit together with `tasks/options-fixes-a-find-count.py`.
+  Close check run by this session and passed: both broken tests named (3 and 5 mentions), the
+  CONTRACT selection carries four test files, `stopped trading`, `right for any product` and
+  `calendar-generic` count 0, `business days later` appears twice and neither is in a REPLACE
+  block (`:198` disposition row, `:1024` correction prose), the `_run_pipeline_blocking` seam
+  test is in S5b and named in S6's mutation table, the instrument exits 0 with `rows=35`,
+  `not_resolved=0`, ruff clean. **The 32 in my close-check list was my arithmetic, not a miss by
+  the leg:** 31 plus one each for G4, G1, G8 and G10 is 35. Leg proofs pasted in the plan: end
+  state four-file selection `130 passed in 4.57s`; seam test red for its own reason
+  (`oi_shift_score=0.0` against `0.3799`); call-site mutant killed by it alone. `**FROZEN:**`
+  stays the placeholder until the operator has read the plan. **NEXT for package A: nothing,
+  until the operator reads it.** One thing for that read: G1's repair turned an exact assertion
+  on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
+  the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
+  anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
+- **NOW RUNNING:** leg F1 of `tasks/platform-freeze-2026-09-18.md` (freeze diagnosis).
 
 - **STATUS (the ruling above changes its NEXT: no GLM dispatch):** round-2 review returned FIX-FIRST (3 blockers, 3 majors, 4 minors); adjudicated,
   all ten accepted; final plan-fix leg dispatched; review rounds are spent, so this session

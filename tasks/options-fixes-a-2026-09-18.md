@@ -1,7 +1,36 @@
 # Options page, package A fix plan (2026-09-18)
 
 ```
-STATUS: complete
+STATUS: complete (revision 3; every G1 to G10 edit is on disk, the instrument output is pasted,
+  and the close-check counts are re-run green. Not committed - the dispatching session commits)
+REVISION 3: revised against the round-2 review
+  `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` (verdict FIX-FIRST, 3 blockers, 3 majors,
+  4 minors, 11 refuted), raw report committed at `8ddf4596`, adjudicated in
+  `tasks/options-bugs-2026-09-18.md` "Adjudication of leg 5". All ten findings G1 to G10 accepted;
+  G7 and G3 are ruled STRICTER than the review. There is no round 3. The disposition table for G1
+  to G10 sits directly under the round-1 one. The CONTRACT stays UNFROZEN; this revision changes
+  five of its lines (the pytest selection gains a fourth file, the resilience bullet is restated,
+  and three anti-goals are widened), all five listed in that table.
+REVISION 3 PROGRESS (a dead leg resumes from here; each line lands only after the edit is saved):
+  - G2, G6, G3, G7 corrected inside the S2 REPLACE blocks; S2e (G1) and S2f (G8) written as named
+    steps with FIND/REPLACE and S2's verify widened to two files
+  - G6: the "A1 design, locked" sentence bounded, the S1b test renamed to
+    `..._reads_no_other_root_from_the_payload` in both places it appears
+  - G5: the `get_front_month` Premises citation moved to `:308` and `:341`
+  - G3: command D rewritten to print weekdays AND `_is_business_day` days, re-run and re-quoted;
+    the four downstream "2, 3 and 3" restatements corrected to 1 or 2
+  - CONTRACT: four-file pytest selection, resilience bullet restated, three anti-goals widened
+  - G4: the fifth docstring allowance added to S2d, `base.py:566-568` recorded as not-ours
+  - G9: the seam test added to S5b, S5's expected red is `2 failed, 12 passed` with both reasons
+    quoted, the call-site mutant is row 3 of S6's table, the refuted "no unit mutant kills it"
+    premise is corrected in place
+  - G10: S10's append anchored on the file's last test
+  - the instrument is saved at `tasks/options-fixes-a-find-count.py`; this file's duplicate copy of
+    its source is deleted, and the section now points at the file
+  - the "Review round 2, disposition" table is written, with the five CONTRACT edits and the
+    REPLACE-block sweep recorded under it; the round-1 F1 row is superseded in place, because it
+    quoted the day count G3 refuted
+  - DONE: the instrument output is pasted; close-check counts re-run green; nothing committed
 REVISION 2: revised against the round-1 review
   `tasks/options-fixes-a-plan-review-2026-09-18.md` (verdict FIX-FIRST, 8 blockers, 3 majors, 1
   minor), raw report committed at `06f4bd00`, adjudicated in
@@ -114,14 +143,18 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
   history, and the test asserts at the seam the user observes: the published `rithmic.command`
   payload (A1), the serialized `OPTIONS_LADDER` payload and the persisted `bucket_metrics` (A2),
   the serialized UOA payload (A3), the computed marker y (A4), the rendered time text (A5).
-- `PYTHONPATH=src python -m pytest tests/options/test_rithmic_feed.py tests/options/test_gex_buckets.py tests/e2e/test_uoa_contract.py -q` passes.
+- `PYTHONPATH=src python -m pytest tests/options/test_rithmic_feed.py tests/options/test_gex_buckets.py tests/e2e/test_uoa_contract.py tests/options/test_uoa_tap_wiring.py -q` passes.
 - `node node_modules/vitest/vitest.mjs run src/products/format.test.ts src/components/micro/micro.test.tsx` passes, run from `frontend/`.
 - `npx tsc -b` passes, run from `frontend/`.
 - `python -m ruff check --no-cache src tests` passes.
 - Each mutation named in Steps, applied to the finished fix, makes the named test fail, and is
   reverted.
 - The six pre-existing assertions in `tests/options/test_rithmic_feed.py:560-620` are unchanged in
-  the diff. That is the resilience evidence for A1 and it is a check, not a hope.
+  the diff, and **the only two assertions A1 edits anywhere are the two named in Steps S2e and
+  S2f**, each of which asserted a value the decided rule makes wrong. Every other pre-existing
+  assertion in the four test files above survives A1 untouched. That is the resilience evidence for
+  A1, stated as what it is: a partial one, because two assertions did move and a check that hid
+  them would be worth nothing.
 - **Owned by the dispatching session, not by the implementer:** one full `npx vitest run` from
   `frontend/`, after S13 lands, passes. The implementer never runs it. Cold it measured 39 s and
   warm 2.5 s, and the implementer's per-command kill is 30 s, so handing it over is handing over a
@@ -133,7 +166,9 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
 
 - No package B item: P/C sentinel, 0DTE stale OI, 1DTE, UOA ratio and severity, unreachable
   signal types, pipeline interval.
-- No change to `BaseFeed` or `BaseOptionsFeed`, and no change to `EquityIndexOptionSymbology`.
+- No change to `BaseFeed` or `BaseOptionsFeed`, and no **behaviour** change to
+  `EquityIndexOptionSymbology`. Its `settlement_contract` docstring is corrected, and nothing else
+  in that class is touched.
 - No Rithmic protobuf shape change and no Python Rithmic path.
 - No edit under `config/`, `skills/`, `deploy/`, or any `.env*` file.
 - No restart, build, deploy, or `npm run build`.
@@ -141,11 +176,14 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
 - No `oi_shift` term for the `0dte`, `1dte`, `weekly` or `monthly` buckets.
 - No frontend source change for A3 and no update to the mock fixtures' signal-type vocabulary.
 - No `hourCycle` option added to `fmtTs`, and no change to the other eleven pinned time sites.
-- No edit to an existing `assert` or `expect` line, except the single shape-only `fmtTs`
-  assertion that Step A5.2 replaces because the value it called TZ-dependent stops being so.
+- No edit to an existing `assert` or `expect` line, except three, each named in a step and each
+  because the decided rule makes the value it asserts wrong: the `fmtTs` shape-only assertion Step
+  A5.2 replaces, the `underlying` assertion Step S2e replaces, and the `OGQ6` date assertion Step
+  S2f replaces. (One until round 2; the other two are review findings G1 and G8.)
 - No rename of an existing test and no rewording of an existing docstring, except the one rename
-  and four docstrings named in Step A1.2b. (Three until round 2; the fourth is the one review
-  finding F8 named, and it is in the same file and the same step.)
+  and five docstrings named in Step A1.2b. (Three until round 1's F8 made it four; the fifth is
+  `EquityIndexOptionSymbology.settlement_contract`'s, which review finding G4 named, and it is the
+  one allowance that is not in `tests/options/test_rithmic_feed.py`.)
 - The six assertions in `tests/options/test_rithmic_feed.py:560-620` do not move.
 
 ## Review round 1, disposition
@@ -157,7 +195,7 @@ line numbers move with every edit to this file.
 
 | # | finding | closed in | what changed |
 |---|---|---|---|
-| F1 | a measurably false "GCQ6 trades until 2026-07-29" written into production source | S2a docstring; S1b `..._weekly_ignores_the_discovered_monthlies` docstring; the shorthand note under "A1: the rule simulated against every measured case" | both date sentences are gone. No source comment or docstring in this plan calls `expiry_date` a last trading day; the S2a docstring now says `calculate_expiry` is a roll-style date landing 1 to 3 business days later, and the test docstring names it `GCV6`'s own `expiry_date`. The same mislabel in this plan's OWN prose was fixed too, wider than the review asked: the two sentences that gave dates as a "futures LTD" now name `calculate_expiry`, and the note defines the shorthand once for the three places it survives as a name or a quotation |
+| F1 | a measurably false "GCQ6 trades until 2026-07-29" written into production source | S2a docstring; S1b `..._weekly_ignores_the_discovered_monthlies` docstring; the shorthand note under "A1: the rule simulated against every measured case" | both date sentences are gone. No source comment or docstring in this plan calls `expiry_date` a last trading day; the S2a docstring now says `calculate_expiry` is a roll-style date landing after the option termination, and the test docstring names it `GCV6`'s own `expiry_date`. ⚠️ **Superseded in round 3, and the old wording is kept here so the change is legible:** this row read "landing 1 to 3 business days later", which G3 measured to be a weekday count wearing a business-day name and G7 then ruled out of shipped text entirely. No REPLACE block quantifies the gap any more; the measured figure lives once, under "Corrections to the notes above, re-measured while building the Premises table". The same mislabel in this plan's OWN prose was fixed too, wider than the review asked: the two sentences that gave dates as a "futures LTD" now name `calculate_expiry`, and the note defines the shorthand once for the three places it survives as a name or a quotation |
 | F2 | a Premises row merged two claims and cited a scratchpad script | Premises "A1, item 6"; commands A to E | split into one-claim rows. The three scratchpad citations became command E, quoted in full with its output. Commands A, B, C, D and E are all in the document, none behind a path |
 | F3 | the rule's boundary was an artefact and the 16-case check could not discriminate | "A1 design, locked"; "A1: the rule simulated against every measured case" | rule replaced with on-or-after over `calculate_option_expiry`. The superseded rule is kept visible with F3's reason. The simulation is now 11 rows with a `discriminates?` column, and the three-rule table names the two rows that carry the argument |
 | F4 | the semantic change was not required | "A1 design, locked", final two paragraphs | the input source changes, the semantics do not. Stated as two separate paragraphs, with the shipped docstring at `nats_options_feed.py:269-271` as the evidence that the on/after weekly rule was already the intent |
@@ -180,6 +218,71 @@ strictly after the option expiry" to "whose `calculate_option_expiry` is on or a
 expiry ... on feeds where `trade_only` is False" (F3 and Q3). The docstring anti-goal changed from
 three to four (F8). One check was ADDED, the full `npx vitest run` owned by the dispatching session
 (Q2). Nothing was removed.
+
+## Review round 2, disposition
+
+Round-2 report: `tasks/options-fixes-a-plan-review-r2-2026-09-18.md`, committed at `8ddf4596`.
+Verdict **FIX-FIRST**, which that report defines as not passing, since its PASS is no blocker and no
+major: 3 blockers, 3 majors, 4 minors, culled from 21 candidates with 11 refuted. All ten accepted,
+none disputed, and **G7 and G3 are ruled STRICTER than the review asked**. Rulings: `tasks/options-bugs-2026-09-18.md`,
+"Adjudication of leg 5". **There is no round 3.** Steps and sections are named rather than line
+numbers, because line numbers move with every edit above them; the index under the table is a
+convenience taken at revision 3 and is not the address.
+
+| # | finding | closed in | what changed | closing command, measured |
+|---|---|---|---|---|
+| G1 | BLOCKER. S2 green breaks `TestOptionsCommandPayloads::test_subscribe_options_underlying_command_shape` (`tests/options/test_rithmic_feed.py:1044-1073`) while S2's Verify says "Expected: all pass" | new step **S2e**; S2 Verify; the S2 commit-table row and the warning paragraph under it; CONTRACT check selection; CONTRACT assert anti-goal | the test pairs a hardcoded `expected_underlying = "GCQ6"` with a relative `now() + 54 days` expiry, so **no literal answer can be written at all**: the assertion becomes a property, `cmd["underlying"][:2] == "GC"` with the month letter in `GJMQVZ`, and its message names the expiry that produced the answer. The review's option (b), a fixed past expiry carrying the literal `GCQ6`, is REFUTED here and the reason is recorded in Premises: `_filter_discovered_options` drops `dte < 0` (`nats_options_feed.py:1016-1085`), so the step's own `assert len(sub_cmds) == 1` would fail instead. The repair sits INSIDE the S2 green commit, measured green at HEAD and at S1 red, so no commit in the sequence leaves this test red | `python -m pytest tests/options/test_rithmic_feed.py tests/options/test_gex_buckets.py tests/e2e/test_uoa_contract.py tests/options/test_uoa_tap_wiring.py -q` at the applied end state: **`130 passed in 4.57s`** |
+| G8 | BLOCKER. `test_gc_underlying_for_root_unchanged` (`tests/options/test_uoa_tap_wiring.py:330-342`) goes red at the end state **with every declared check green** | new step **S2f**; CONTRACT check selection, which gains the fourth file; CONTRACT resilience bullet; the S2 commit-table row | the fixture expiry moves from `datetime(2026, 8, 25, 17, 30)` to `datetime(2026, 7, 28, 17, 30)`, which is `OGQ6`'s own termination, so the test keeps its `_unchanged` name honestly: GC's answer for an option expiring ON the monthly termination is still `GCQ6`, and the case now pins the inclusive boundary instead of a value the decided rule moves. Its `# Monthly OG embed slice.` comment, which the decided rule makes false, is restated. `tests/options/test_uoa_tap_wiring.py` joins the CONTRACT selection, so no later step can break that file invisibly again | the same four-file run, which now contains the file: **`130 passed in 4.57s`** |
+| G7 | BLOCKER, **ruled stricter**. A second unmeasured contract-lifecycle claim ships into `tests/`, inside the fix for F1 | S2a docstring; the four S2d docstrings; the round-1 F1 row, superseded in place; the sweep recorded below | the ruling is wider than the finding: **no REPLACE block in this plan may state a trading date, a day count, or a product-generality claim.** Every day-count sentence is out of shipped text; the docstrings name the mechanism and stop, and the measured gap lives once, in this plan's own notes, where it is a record rather than something that ships | the block-scoped sweep below. The three phrases the close check names at `tasks/options-bugs-2026-09-18.md:220` count **0** across this whole file, and the day-count phrase counts **0** inside any REPLACE block. They are quoted there and deliberately not re-quoted here, because a document that spells the string it forbids cannot pass a count of it |
+| G3 | MAJOR, **ruled stricter**. The round-2 self-correction counts weekdays and calls them business days | command D, rewritten and re-run; the four restatements downstream of it; two Premises rows corrected; one new Premises row recording the error itself | command D now prints `cal_days`, `weekdays` **and** `bus_days`, the last from the calendar's own `_is_business_day`, so the holiday calendar answers rather than a weekday filter. Measured: the gap is **1 business day on 9 of the 12 GC cycle months of 2026 and 2027 and 2 on the other three**, never 3. The "2, 3 and 3" restatements are corrected to 1 or 2 | command D, quoted with its fresh output under "Corrections to the notes above, re-measured while building the Premises table" |
+| G9 | MAJOR. S6d substitutes a source-count for a mutation, on a premise that is measurably false | S5b, which gains the seam test; S5's Verify and its Expected; S6's mutation table, row 3; the Premises row that carried the false premise | the seam test `test_pipeline_hands_the_composite_to_the_all_bucket` runs the real `_run_pipeline_blocking` and asserts at the two seams a user observes, the `OPTIONS_LADDER` wire payload and the persisted `bucket_metrics`, so deleting the keyword at the call site is caught by a test rather than by a `grep -c`. The count is kept beside it as a cheap cross-check, with what a disagreement between the two would mean. The review's own claim that the new test "belongs in the red commit, where it fails with the same `TypeError`" is **refuted by measurement** and both failure reasons are quoted | S5 red state: **`2 failed, 12 passed in 4.59s`**, the two for different reasons. Call-site mutant at the end state: **`1 failed, 13 passed in 3.90s`**, killing only the new test |
+| G2 | MAJOR. The comment S2b ships is false, and it invites exactly the wrong reuse | S2b, second REPLACE | the comment now says what the module-level instance is for and nothing more: only the GC calendar implements `calculate_option_expiry`, and the fallback exists for a bare `NatsOptionsFeed()` in tests, which has no symbology. It no longer reads as a product-generic default that another product may lean on | the sweep: no generality word survives in any REPLACE block |
+| G4 | MINOR. A stale docstring survives, and the CONTRACT forbids the only fix | S2d, fifth block; CONTRACT docstring anti-goal; CONTRACT `EquityIndexOptionSymbology` anti-goal | `EquityIndexOptionSymbology.settlement_contract` (`src/booksmart/products/base.py:443-462`) said it is discovered via `getattr`, which is the call shape S2c deletes; it now says `_underlying_for_root` calls it directly and has required it since D-A1.1. The docstring anti-goal moves from four to five and the class anti-goal narrows to "no **behaviour** change", both CONTRACT edits made while unfrozen. ⚠️ `base.py:566-568` carries the same stale `getattr` sentence in a **different** class and is deliberately left alone: pre-existing text no step here edits | `scripts/comment_budget.py:146` counts only ADDED lines inside a region, so replacing three lines inside an existing docstring cannot reach the 15-line cap |
+| G5 | MINOR. One Premises citation does not resolve, and the code it quotes exists nowhere | Premises, "A1, item 6" | the `get_front_month` citation moves to `contract_calendar.py:308` for the definition and `:341` for the roll condition, which is `if as_of < contract.first_notice_date:`. The plan's three other `:380-382` citations were re-checked and are correct: that is `contract_for_symbol` raising on a month outside the cycle | `Read` of `src/booksmart/core/contract_calendar.py` at both anchors |
+| G6 | MINOR. "Never reads the discovery payload" is overstated at the wire seam | "A1 design, locked"; the S1b test name, in both places it appears | the sentence is bounded to `_underlying_for_root`, which is the only surface the rule governs; the discovery payload's `underlying` is still read at the wire seam and that is unchanged. The test is renamed `..._reads_no_other_root_from_the_payload`, which is what it actually pins | the name appears in the step and in its Verify, and nowhere else |
+| G10 | MINOR. One edit is not a FIND/REPLACE, so the plan's own uniqueness instrument cannot see it | S10 | the unanchored append becomes a FIND/REPLACE anchored on the file's last test, `LadderBars tolerates empty rows` through its closing `});`, so it is counted like every other block instead of being invisible to the check | the instrument in "FIND-block uniqueness, counted at HEAD", where S10 now carries two rows |
+
+**Five CONTRACT edits were made in this revision, all while the block is UNFROZEN and all listed
+here so the freeze reviewer can see them.** The pytest selection gained a fourth file,
+`tests/options/test_uoa_tap_wiring.py` (G8). The resilience bullet now claims both that the six
+assertions at `tests/options/test_rithmic_feed.py:560-620` do not move **and** that the only two
+assertions A1 edits anywhere are the two named in S2e and S2f; the old bullet was a partial claim,
+because two assertions did move and a resilience check that hides them is worth nothing (G1, G8).
+The assert anti-goal now names three exceptions rather than one. The docstring anti-goal moved from
+four to five (G4). The `EquityIndexOptionSymbology` anti-goal narrowed from "untouched" to "no
+**behaviour** change", because S2d edits its docstring (G4). **Nothing was removed.**
+
+**Every REPLACE block was swept for a trading date, a day count and a product-generality claim
+(G7's ruling).** The instrument is the FIND counter with `REPLACE` substituted for `FIND`, so it is
+block-scoped and prose outside a REPLACE cannot score; it ran over the **36** REPLACE blocks in this
+file and greps each body for an ISO date, an `N days` count, a `days later/after/before` phrase, a
+last-trade phrase, and the generality words (*any product*, *every product*, *all products*,
+*generic*, *product-agnostic*, and the hyphenated *calendar* + *generic* compound). It lives in the
+leg's scratchpad
+rather than in the tree, because the brief permits exactly one new file there and that is the FIND
+counter. Both instruments key on the bare uppercase token in the paragraph above a fence, which is
+why the two headings here are written hyphenated.
+
+**Result: 11 lines matched, and none of them is a claim the ruling forbids.** Every hit is either a
+dated measurement this plan took and quotes with the command that produced it, or the F1/G7
+correction itself. By step: S1c carries two (`2026-09-25` as the case that discriminates, and
+`On 2026-09-18 the bridge`, the defect stated as a property); S2a carries two (`OGQ6` terminating
+`2026-07-28`, which is `calculate_option_expiry` output, and the sentence saying `calculate_expiry`
+is **not** the exchange last trading day, which is what F1 asked for); S2d carries three (the
+`2026-06-04` weekly, the `2026-06-30` first notice, and the `2026-07-28` termination, all three
+calendar outputs pinned by commands A, D and E); S3 and S4 carry one each, both `Measured
+2026-09-18` on a live or persisted chain; S7 carries the A3 measurement window, `30 days of
+public.uoa_events`; S13 carries the node run's own `2026-09-10T00:26:40Z` output.
+
+**What the sweep proves is what is NOT there**, and that is the half the close check reads. The
+three phrases it names at `tasks/options-bugs-2026-09-18.md:220` each count **0** across this whole
+file: the last-trade phrase F1 removed from the S2a docstring, the product-generality phrase G2
+removed from the S2b comment, and the compound that called the GC calendar rule product-neutral.
+They are cited rather than re-quoted, because a document that spells a string it forbids cannot pass
+a count of that string, and the check is run by command. The day-count phrase counts **0** inside
+any REPLACE block. It survives exactly **twice** in this document's own prose, at the superseded
+round-1 F1 row and at the correction that superseded it, and both are deliberate: a record of a
+refuted quantity is not a claim that ships.
 
 ## Working notes
 
@@ -287,8 +390,16 @@ diagnosis asserts it three times (`-diagnosis.md:158`, `:163`, `:881`). It is fa
 
 **The rule.** An option on root R expiring on date E anchors to the first contract in
 `calendar.contract_months` whose **`calculate_option_expiry` is on or after E**. Calendar-derived,
-so it never reads the discovery payload and never depends on which monthlies came back. Ruled by
-the operator in `tasks/options-bugs-2026-09-18.md:126-135`.
+so it never depends on which monthlies came back: the only payload value it reads is the expiring
+instrument's own expiration. Ruled by the operator in `tasks/options-bugs-2026-09-18.md:126-135`.
+
+⚠️ **Read that boundary precisely, because round 2 found the plan overstating it (G6).** `E` itself
+comes out of the discovery payload at all three production call sites - `nats_options_feed.py:332`
+then `:338`, `:430` then `:438`, `:959` then `:967`, each `expiry = self._expiry_by_root.get(root)`,
+seeded by `_populate_expiry_map`. That is correct and intended: an instrument's own expiration is
+what the exchange published for it. What the old rule additionally read, and what this one does not,
+is every OTHER root's entry, which is a property of the bridge's last search rather than of the
+listing calendar. The S1b test is named for the half it can pin.
 
 Worked, so the walk is unambiguous. `OGX6` expires 2026-10-27. October (`V`) is a cycle month and
 `calculate_option_expiry("V", 2026)` is 2026-09-24, which is before E, so it is skipped. November
@@ -306,11 +417,18 @@ the two rules apart - every case it listed agreed under both.
 ⚠️ **"One business day apart by construction" is what this paragraph said until round 2, and it is
 FALSE, measured. It is corrected here rather than quietly, because it was carried as a Premises row
 labelled `mechanism`.** The walk-back moves the option date further when the 4th-to-last business
-day is a Friday or sits before a holiday, and then the gap opens to two or three. Over the twelve
-cycle months of 2026 and 2027 it is one business day on nine of them and 2, 3 and 3 on `V6`, `J7`
-and `Z7`. Command D under Premises A1 is the measurement. This matters directly: `V6` is the very
-month the 2026-09-25 case sits in, so the one place the two rules disagree is also the place where
-the "by construction" claim was furthest from true.
+day is a Friday or sits before a holiday, and then the gap opens. Over the twelve cycle months of
+2026 and 2027 it is one business day on nine of them and two on `V6`, `J7` and `Z7`. Command D
+under Premises A1 is the measurement. This matters directly: `V6` is the very month the 2026-09-25
+case sits in, so the one place the two rules disagree is also the place where the "by construction"
+claim was furthest from true.
+
+⚠️ **Round 2 corrected the CORRECTION, which is why the numbers here are 2 and not 2, 3 and 3
+(G3).** Revision 2 counted `weekday() < 5` and called the answer business days. `J7`'s extra day is
+2027-03-26, Good Friday, and `Z7`'s is 2027-11-25, Thanksgiving; the calendar's own
+`_is_business_day` excludes both. So the gap is **1 or 2 business days** on every cycle month
+measured, never 3. Nothing downstream turns on the size, and after this revision no shipped comment
+or docstring states it at all.
 
 **The two rules disagree on exactly one date in the whole window, and that date is now pinned.**
 Measured with the command quoted under Premises A1 below:
@@ -531,7 +649,7 @@ names or quotations and so must not be rewritten: the candidate rule names (`fut
 strictly-after`, `futures-LTD-on-or-after`), the `ltd_onafter` column of command A, and the mutant
 label inside command B's quoted script and its output. It is defined here once so that no row of
 this plan is read as a claim about the COMEX calendar. The measured relationship between the two
-functions is the Premises row marked CORRECTED, and it is 1 to 3 business days rather than a
+functions is the Premises row marked CORRECTED, and it is 1 or 2 business days rather than a
 constant.
 
 The rule needs no new primitive and no new import: `src/booksmart/products/base.py:17` already
@@ -682,8 +800,9 @@ Every load-bearing claim, one claim per row. Evidence is the command with its ou
 | The one date they differ on is 2026-09-25: decided GCZ6, revision 1 GCV6 | measured | command A below, row `2026-09-25` | 2026-09-18 |
 | Anchoring on the futures LTD with an on-or-after comparator returns GCQ6 for an option expiring 2026-07-29 | measured | command A below, column `ltd_onafter`, row `2026-07-29` | 2026-09-18 |
 | That result is refuted, because `G5WN6` expired 2026-07-29 and was healthy (360 OI rows, 32,263 trades), and the pre-2026-08-24 candidate walk could only anchor it to `GCV6` | measured | the OI and trade counts in the "serial-month hypothesis" working note above, from `booksmart_data.oi_daily` and `public.options_trades` | 2026-09-18 |
-| `calculate_expiry` is one business day after `calculate_option_expiry` on 9 of the 12 GC cycle months of 2026 and 2027 | measured | command D below, column `bus_days` | 2026-09-18 |
-| On the other three (`V6`, `J7`, `Z7`) the gap is 2, 3 and 3 business days, because the walk-back moved the option date further | measured | command D below, rows `V6`, `J7`, `Z7` | 2026-09-18 |
+| `calculate_expiry` is one business day after `calculate_option_expiry` on 9 of the 12 GC cycle months of 2026 and 2027 | measured | command D below, column `bus_days`, taken with the calendar's own `_is_business_day` | 2026-09-18 |
+| On the other three (`V6`, `J7`, `Z7`) the gap is 2 business days, because the walk-back moved the option date further | measured | command D below, rows `V6`, `J7`, `Z7`, column `bus_days` | 2026-09-18 |
+| Revision 2 recorded that gap as 2, 3 and 3, which is a WEEKDAY count and not a business-day count | measured | command D below prints both columns: `J7` is `weekdays 3, bus_days 2` (2027-03-26 is Good Friday) and `Z7` is `weekdays 3, bus_days 2` (2027-11-25 is Thanksgiving) | 2026-09-18 |
 | So the two are never equal and `calculate_expiry` is never earlier, which is why the strict `>` of revision 1 could hide the wrong input | measured | command D below, every `bus_days` is at least 1 | 2026-09-18 |
 | The shipped docstring records the December 2026 pair as 2026-11-24 and 2026-11-25 | mechanism | `src/booksmart/core/contract_calendar.py:554-559`: "for the December 2026 contract the two are 2026-11-24 and 2026-11-25, so the futures rule is one business day wrong as a substitute" | 2026-09-18 |
 | ⚠️ **CORRECTED in round 2.** Revision 1 carried one row here claiming the two are "one business day apart" generally, labelled `mechanism` off that December-only docstring. That is an inference from a single month, not a mechanism, and it is false for `V6` - the month the whole 2026-09-25 question sits in | measured | command D below, row `V6`: `2026-09-24  2026-09-28  bus_days 2` | 2026-09-18 |
@@ -697,7 +816,7 @@ Every load-bearing claim, one claim per row. Evidence is the command with its ou
 | It is equivalent because `calculate_option_expiry(M)` always lands in the month before M, so for a GC option the walk's first iteration can never be the answer | mechanism | `src/booksmart/core/contract_calendar.py:577`, `last_day = date(year, contract_month, 1) - timedelta(days=1)`, and the termination is then counted back from that | 2026-09-18 |
 | The `calculate_option_expiry` to `calculate_expiry` mutant changes the answer at 2026-09-25 and nowhere else in the named set | measured | command B below → `... KILLED_BY=['N5']` | 2026-09-18 |
 | The `get_front_month(expiry)` mutant SURVIVES the 2026-08-07 case, which is the test revision 1 named for it | measured | command B below → `body -> get_front_month(expiry) KILLED_BY=['N1', 'N2', 'N6']`, and N3 is 2026-08-07 | 2026-09-18 |
-| `get_front_month` is not usable as the rule: it rolls at first notice, about a month before last trade date | mechanism | `src/booksmart/core/contract_calendar.py:380-410` rolls on `as_of >= calculate_first_notice(...)`, and command B's N2 row is the consequence (a 2026-07-02 weekly wants GCQ6 and `get_front_month` answers GCV6) | 2026-09-18 |
+| `get_front_month` is not usable as the rule: it rolls at first notice, about a month before last trade date | mechanism | `src/booksmart/core/contract_calendar.py:308` is `def get_front_month`, and its roll condition at `:341` is `if as_of < contract.first_notice_date:`, so it returns the first contract whose first notice has not arrived. Command B's N2 row is the consequence (a 2026-07-02 weekly wants GCQ6 and `get_front_month` answers GCV6) | 2026-09-18 |
 | A bare `NatsOptionsFeed()` has `_symbology is None`, so a fix placed only on `GCOptionSymbology` would not reach the test feed | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:95`, the constructor default is `symbology=None` | 2026-09-18 |
 | `products/base.py` already imports what the rule needs, and `core/contract_calendar.py` imports nothing from `products/`, so there is no new import and no cycle | mechanism | `src/booksmart/products/base.py:17`; `rg "^from|^import" src/booksmart/core/contract_calendar.py` names no `products` module | 2026-09-18 |
 | `nats_options_feed.py` already reaches `products` at import time, so importing `GCOptionSymbology` adds no edge | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:19`, `from ...products.gc import GC`, and `src/booksmart/products/gc.py:30` imports `GCOptionSymbology` | 2026-09-18 |
@@ -898,38 +1017,52 @@ TODAY=2026-09-18
 month). This is the command that refuted revision 1's "one business day apart by construction", so
 it is quoted rather than summarised. Runs in under a second:
 
+⚠️ **Revised in round 2 (G3): the old form counted WEEKDAYS and printed them in a column headed
+`bus_days`.** Both columns are printed now, because the difference is the finding. The calendar's
+own `_is_business_day` (`contract_calendar.py:155`) knows the exchange holidays and `weekday() < 5`
+does not, so the two disagree on `J7` (2027-03-26 is Good Friday) and on `Z7` (2027-11-25 is
+Thanksgiving). Revision 2's docstring said "1 to 3 business days later" off the weekday column; the
+true range over these two years is **1 to 2**, and per the ruling no day count ships in a docstring
+at all, because a range measured over 2026 and 2027 is not a fact about the calendar rule.
+
 ```
 PYTHONPATH=src python -c "
 from datetime import timedelta
 from booksmart.products.gc import GC
 from booksmart.core.contract_calendar import NUM_TO_MONTH_CODE
 cal = GC.calendar
-print('code  opt_term    fut_expiry  cal_days  bus_days')
+print('code  opt_term    fut_expiry  cal_days  weekdays  bus_days')
 for y in (2026, 2027):
     for m in cal.contract_months:
         c = NUM_TO_MONTH_CODE[m]
         o = cal.calculate_option_expiry(c, y)
         f = cal.calculate_expiry(c, y)
-        bus = sum(1 for i in range(1, (f-o).days+1) if (o+timedelta(days=i)).weekday() < 5)
-        print(f'{c}{y%10}    {o}  {f}  {(f-o).days:>8}  {bus:>8}')
+        days = [o + timedelta(days=i) for i in range(1, (f - o).days + 1)]
+        wd = sum(1 for d in days if d.weekday() < 5)
+        bus = sum(1 for d in days if cal._is_business_day(d))
+        print(f'{c}{y%10}    {o}  {f}  {(f-o).days:>8}  {wd:>8}  {bus:>8}')
 "
 ```
 
 ```
-code  opt_term    fut_expiry  cal_days  bus_days
-G6    2026-01-27  2026-01-28         1         1
-J6    2026-03-26  2026-03-27         1         1
-M6    2026-05-26  2026-05-27         1         1
-Q6    2026-07-28  2026-07-29         1         1
-V6    2026-09-24  2026-09-28         4         2
-Z6    2026-11-24  2026-11-25         1         1
-G7    2027-01-26  2027-01-27         1         1
-J7    2027-03-24  2027-03-29         5         3
-M7    2027-05-25  2027-05-26         1         1
-Q7    2027-07-27  2027-07-28         1         1
-V7    2027-09-27  2027-09-28         1         1
-Z7    2027-11-23  2027-11-26         3         3
+code  opt_term    fut_expiry  cal_days  weekdays  bus_days
+G6    2026-01-27  2026-01-28         1         1         1
+J6    2026-03-26  2026-03-27         1         1         1
+M6    2026-05-26  2026-05-27         1         1         1
+Q6    2026-07-28  2026-07-29         1         1         1
+V6    2026-09-24  2026-09-28         4         2         2
+Z6    2026-11-24  2026-11-25         1         1         1
+G7    2027-01-26  2027-01-27         1         1         1
+J7    2027-03-24  2027-03-29         5         3         2
+M7    2027-05-25  2027-05-26         1         1         1
+Q7    2027-07-27  2027-07-28         1         1         1
+V7    2027-09-27  2027-09-28         1         1         1
+Z7    2027-11-23  2027-11-26         3         3         2
 ```
+
+**What survives from it, and it is only this:** `calculate_expiry` lands strictly after
+`calculate_option_expiry` on every cycle month measured, so it is a later, roll-style date and never
+the option termination. The size of the gap is calendar trivia and is not load-bearing anywhere.
 
 **Command E** (today's pre-fix anchors, the red state A1 exists to change). Replaces revision 1's
 citation of a scratchpad script, which is review finding F2. Runs in about 2 s:
@@ -1042,6 +1175,9 @@ mutation row in S4.
 | claim | label | evidence | when |
 |---|---|---|---|
 | The three-file pytest selection runs in 4.5 s wall | measured | `$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py tests/options/test_gex_buckets.py tests/e2e/test_uoa_contract.py -q` → `101 passed in 2.12s`, `ELAPSED_SECONDS=4.5` | 2026-09-18 |
+| The FOUR-file selection this revision moves the CONTRACT to passes at the plan's end state, in 8.3 s wall | measured | scratch copy of HEAD with every FIND/REPLACE in this plan applied; `$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py tests/options/test_gex_buckets.py tests/e2e/test_uoa_contract.py tests/options/test_uoa_tap_wiring.py -q` → `130 passed in 4.57s`, `ELAPSED_S=8.32` | 2026-09-18 |
+| Neither fixture G1 and G8 name is red before S2, so the repairs belong inside the green commit | measured | same scratch harness with S1a to S1c applied only: `python -m pytest ...test_subscribe_options_underlying_command_shape ...test_gc_underlying_for_root_unchanged -q` → `2 passed in 2.73s` | 2026-09-18 |
+| The S1 red state is still `4 failed, 5 passed` after the S1b test was renamed for G6 | measured | same S1 scratch copy: `python -m pytest tests/options/test_rithmic_feed.py -q -k "underlying_for_root or never_names_an_unlisted"` → `4 failed, 5 passed, 75 deselected in 2.00s`, the four named in the S1 table | 2026-09-18 |
 | The two-file vitest selection runs in 2.5 s wall with a warm cache | measured | `node node_modules/vitest/vitest.mjs run src/products/format.test.ts src/components/micro/micro.test.tsx` from `frontend/` → `Test Files 2 passed (2)`, `Tests 22 passed (22)`, `ELAPSED_SECONDS=2.5` | 2026-09-18 |
 | A COLD vitest run exceeds the implementer's 30 s ceiling | measured | first `npx vitest run src/products/format.test.ts` of the session took 39 s, 18.47 s of it environment setup | 2026-09-18 |
 | Today the feed reports `(True, "")` after a discovery that returned nothing for a requested monthly root | measured | scratchpad `a1b_probe.py`, which drives `_do_subscribe_chain` with `_candidate_option_contracts` stubbed to `["OGQ6", "OGV6"]` and the fake returning only `OGQ6` → `status after quote: (True, '')` | 2026-09-18 |
@@ -1070,8 +1206,9 @@ of them moved what is written in Risks, and the fifth strengthened D-A1.3.
 |---|---|---|---|
 | A3 needs no frontend source change, so none is planned | mechanism | `frontend/src/features/options/optionsLogic.ts:92` types `signalType` as bare `string`; `UoaFeed.tsx:54` renders `{row.signalType}` under one CSS class with no per-value branch | 2026-09-18 |
 | The four `['SPIKE', 'BLOCK', 'UNUSUAL_RATIO']` assertions in `optionsHistory.test.tsx` need no edit, so none is planned | mechanism | `optionsHistory.test.tsx:82`, `:92`, `:101`, `:132` score values produced by `services/mock/history.ts:549` and `services/mock/fixtures/events.ts:479`, which pick from their own three-value tuple and are not changed | 2026-09-18 |
-| The S5 red test cannot see the `all_hedging=hedging` keyword at `engine.py:1299`, because it calls `_compute_buckets` directly | mechanism | the test's own body in S5b, `engine._compute_buckets(chain, NOW, all_snapshot=..., all_hedging=...)` | 2026-09-18 |
-| A pipeline-level test would not discriminate either: with no OI pair the composite and the bucket's own recomputation are the same call | mechanism | `src/booksmart/options/engine.py:869` (`_compute_hedging_pressure(self, snapshot, oi_shift=None)`) and `:1029` (`if not oi_shift: return 0.0`), so `_compute_hedging_pressure(snapshot, None)` and `_compute_hedging_pressure(snapshot)` are identical | 2026-09-18 |
+| `test_all_bucket_hedging_carries_the_composite_oi_shift` cannot see the `all_hedging=hedging` keyword at `engine.py:1299`, because it calls `_compute_buckets` directly | mechanism | that test's own body in S5b, `engine._compute_buckets(chain, NOW, all_snapshot=..., all_hedging=...)` | 2026-09-18 |
+| ⚠️ **REFUTED in round 2 (G9), and the row it replaces is kept visible because it was a reason for NOT doing work.** Revision 2 claimed "a pipeline-level test would not discriminate either: with no OI pair the composite and the bucket's own recomputation are the same call", labelled `mechanism` off `engine.py:869` and `:1029`. The antecedent is true and the conclusion is false: `_run_pipeline_blocking` takes `oi_shift` as a parameter, so a test supplies the pair directly and never needs a harness that has one | measured | scratch end state, 2026-09-18: deleting `all_hedging=hedging,` from the `_compute_buckets` call gives `1 failed, 13 passed in 3.90s`, failing `test_pipeline_hands_the_composite_to_the_all_bucket` on `AssertionError: OPTIONS_LADDER bucket 'all' publishes oi_shift_score=0.0 while the composite the pipeline persists carries 0.3799` | 2026-09-18 |
+| The pipeline seam test is not a second copy of the helper test: at the S5 red state the two fail for different reasons | measured | same scratch copy with S1 to S5 applied and nothing after: `2 failed, 12 passed in 4.59s`, the helper test on `TypeError: OptionsEngine._compute_buckets() got an unexpected keyword argument 'all_hedging'` and the pipeline test on the `oi_shift_score=0.0` assertion | 2026-09-18 |
 | The only pipeline harness available here supplies no OI pair, because the engine it builds has no repository | mechanism | `src/booksmart/options/engine.py:356-368`, `_load_oi_shift` reads `self.repository`; `tests/options/test_gex_integration.py:462-466` constructs `OptionsEngine(feed=..., config=..., greeks_sink=...)` with none | 2026-09-18 |
 | So S6d is verified by an exact presence count rather than by a mutant, and this is stated in S6 rather than left as "verify by reading" | mechanism | the count command in S6's mutation section, expected output `1` | 2026-09-18 |
 | **NOT adding an integration test for S6d** is the right call: asserting that `_compute_buckets` was CALLED with the keyword is a mock assertion on an internal call rather than on a seam | mechanism | the D497 rule in `AGENTS.md`, "mock only where the call is the effect"; here the effect is the published bucket, which the S5 red test already asserts | 2026-09-18 |
@@ -1084,9 +1221,9 @@ reads only the expiry and the calendar, so no root's anchor can move because ano
 to discover, which is the whole defect. **Supersedes revision 1's "whose last trade date is
 strictly after the option expiry"**, on the operator's ruling at
 `tasks/options-bugs-2026-09-18.md:126-135` and review finding F3: `calculate_expiry` always lands
-after the same month's OG termination, by one business day on most cycle months and by two or three
-where the walk-back fires (command D), so the strict comparator was compensating for the wrong
-input rather than expressing a rule.
+after the same month's OG termination, by one business day on most cycle months and by two where
+the walk-back fires (command D), so the strict comparator was compensating for the wrong input
+rather than expressing a rule.
 
 **D-A1.2 — Seeded by walking the delivery cycle with `get_contract`, never by `get_front_month`.**
 `get_front_month` rolls at first notice, about a month before last trade date, so it answers GCV6
@@ -1260,7 +1397,7 @@ mutation its test must kill.
 | # | commit | subject | files |
 |---|---|---|---|
 | S1 | A1.1 red | `test(options): pin the gc serial-month settlement anchor` | `tests/options/test_rithmic_feed.py` |
-| S2 | A1.2 green | `fix(options): anchor gc chains on the futures calendar` | `src/booksmart/products/base.py`, `src/booksmart/options/feeds/nats_options_feed.py`, `tests/options/test_rithmic_feed.py` |
+| S2 | A1.2 green | `fix(options): anchor gc chains on the futures calendar` | `src/booksmart/products/base.py`, `src/booksmart/options/feeds/nats_options_feed.py`, `tests/options/test_rithmic_feed.py`, `tests/options/test_uoa_tap_wiring.py` |
 | S3 | A1.3 red | `test(options): pin a missing monthly root as degraded` | `tests/options/test_rithmic_feed.py` |
 | S4 | A1.4 green | `fix(options): report a partial options chain as degraded` | `src/booksmart/options/feeds/nats_options_feed.py` |
 | S5 | A2.1 red | `test(options): pin oi_shift on the all bucket hedging` | `tests/options/test_gex_buckets.py` |
@@ -1273,7 +1410,15 @@ mutation its test must kill.
 | S12 | A5.1 red | `test(chart): pin fmtTs to CAT regardless of host tz` | `frontend/src/products/format.test.ts` |
 | S13 | A5.2 green | `fix(chart): pin fmtTs to Africa/Harare` | `frontend/src/products/format.ts` |
 
----
+⚠️ **Why the two fixture repairs S2e and S2f sit INSIDE S2 rather than in a commit of their own.**
+Both tests pass at HEAD and both pass after S1, because S1 adds tests and changes no source. They go
+red at the instant S2a to S2c land, and they go green again as soon as S2e and S2f do. Splitting
+them out either way breaks the rule this sequence exists to keep: putting them before S2 commits
+assertions that are wrong against the code as it then stands, and putting them after S2 commits a
+state where `tests/options/test_rithmic_feed.py` has two failures the plan did not declare, which is
+indistinguishable from the fix being broken. So they are in the green commit, with the source change
+that makes them necessary. **S1, S3, S5, S7, S10 and S12 remain the only commits that leave a test
+red**, and each leaves exactly the failures its own step names.
 
 ### S1 - A1.1 red: pin the GC settlement anchor
 
@@ -1406,14 +1551,14 @@ REPLACE:
                 f"{expected}; _expiry_by_root held {sorted(feed._expiry_by_root)}"
             )
 
-    def test_underlying_for_root_is_independent_of_the_discovery_payload(self):
+    def test_underlying_for_root_reads_no_other_root_from_the_payload(self):
         """Deleting a monthly from the expiry map must move no anchor.
 
         This is the defect stated as a property. On 2026-09-18 the bridge
-        answered without OGV6 and every weekly's anchor moved with it. After
-        the fix the map is not read at all, so the two answers below are equal
-        by construction and this test goes red the moment a payload read comes
-        back (D-A1.1).
+        answered without OGV6 and every weekly's anchor moved with it. The
+        anchor still reads the expiring instrument's OWN expiration; what it
+        stops reading is every OTHER root's, so the two answers below are
+        equal by construction (D-A1.1).
         """
         expiries = [
             datetime(2026, 9, 18, tzinfo=timezone.utc),
@@ -1497,7 +1642,7 @@ failures, with the first failing case in each, measured against the shipped code
 |---|---|---|---|
 | `..._serial_monthly_anchors_to_a_cycle_month` | `OGU6` @ 2026-08-25 | `GCU6` | `GCV6` |
 | `..._weekly_ignores_the_discovered_monthlies` | weekly @ 2026-10-01 | `GCX6` | `GCZ6` |
-| `..._is_independent_of_the_discovery_payload` | weekly @ 2026-09-18 | empty map `GCZ6`, seeded map `GCV6` | the two equal |
+| `..._reads_no_other_root_from_the_payload` | weekly @ 2026-09-18 | empty map `GCZ6`, seeded map `GCV6` | the two equal |
 | `..._never_names_an_unlisted_contract` | published payload | `GCU6` | a `GJMQVZ` letter |
 
 The five passes are the existing anchor tests, which the new rule does not move.
@@ -1550,8 +1695,8 @@ REPLACE:
         Inclusive because a monthly settles into its own month: OGQ6
         terminates 2026-07-28 and exercises into GCQ6 (D-A1.3). Measured
         against ``calculate_option_expiry`` and never ``calculate_expiry``,
-        which lands 1 to 3 business days later depending on the walk-back and
-        is a roll-style date rather than the exchange last trading day.
+        which is a roll-style date, falls after the option termination, and is
+        not the exchange last trading day.
         """
         target = expiry.date()
         year, month = target.year, target.month
@@ -1596,9 +1741,8 @@ REPLACE:
 ```python
 _DISCOVERY_TIMEOUT_SECONDS = 150.0
 
-# The settlement rule for a feed constructed with no symbology. Pure calendar
-# arithmetic over the product's own contract_months, so it is right for any
-# product; it lives on the GC symbology because GC is where it was needed.
+# Only the GC calendar implements calculate_option_expiry; this fallback
+# exists for a bare NatsOptionsFeed() in tests, which has no symbology.
 _GC_SYMBOLOGY = GCOptionSymbology()
 
 # Oldest persisted chain still worth serving. Not about expiry, which
@@ -1648,20 +1792,21 @@ REPLACE:
     def _underlying_for_root(self, root: str, expiry: datetime) -> str:
         """Return the futures contract an option chain settles into.
 
-        Delegated to the product symbology, which reads the listing CALENDAR
-        and never the discovery payload: which monthlies came back is a
-        property of the bridge's last search, so a root that timed out used to
-        move the anchor of every weekly around it (D-A1.1). A feed built with
-        no symbology falls back to the GC rule, which is calendar-generic.
+        Delegated to the product symbology, which reads the listing CALENDAR:
+        the only payload value that reaches it is the expiring instrument's
+        own expiration, so which OTHER monthlies came back no longer moves any
+        anchor (D-A1.1). A feed built with no symbology falls back to the GC
+        rule, which is the only calendar implementing it.
         """
         symbology = self._symbology if self._symbology is not None else _GC_SYMBOLOGY
         return symbology.settlement_contract(root, expiry, self._calendar)
 ```
 
-**S2d.** Four stale docstrings, none of them optional, because each now describes a rule that is
-gone. This is the whole of the CONTRACT's "one rename and four docstrings" allowance; **no `assert`
-line in this file is edited, which is the resilience evidence**. In
-`tests/options/test_rithmic_feed.py`, FIND:
+**S2d.** Five stale docstrings, none of them optional, because each now describes a rule that is
+gone. This is the whole of the CONTRACT's "one rename and five docstrings" allowance. The first
+four are in `tests/options/test_rithmic_feed.py` and the fifth is in
+`src/booksmart/products/base.py`; **no `assert` line is edited in this step**, and the two
+assertions A1 does edit are S2e and S2f below. In `tests/options/test_rithmic_feed.py`, FIND:
 
 ```python
     def test_underlying_for_root_weekly_falls_back_to_front_month(self):
@@ -1690,8 +1835,9 @@ REPLACE:
 ```python
         """Weekly G1RM6 (expiry 2026-06-04) settles into GCQ6 (probe-pinned).
 
-        GCM6 stopped trading 2026-05-27, so GCQ6 is the first listed contract
-        still alive at the weekly's expiry. The seeded map is now inert here.
+        ``calculate_option_expiry('M', 2026)`` is before this weekly's expiry
+        and ``calculate_option_expiry('Q', 2026)`` is on or after it, so GCQ6
+        is the anchor. The seeded map is now inert here.
         """
 ```
 
@@ -1746,14 +1892,144 @@ REPLACE:
 ⚠️ **The assertion body under that docstring is NOT edited.** It already iterates 2026-06-04 and
 2026-07-28 and asserts `GCQ6` for both, which is correct under the decided rule.
 
+**The fifth, added by review finding G4, and it is the only one outside the test file.** Both halves
+of the last sentence of `EquityIndexOptionSymbology.settlement_contract`'s docstring stop being true
+in this step: S2c deletes the `getattr` hook that discovered it, and S2a abolishes the OG embed
+logic it contrasts itself with. Same class of defect as F8, in the same package, and the CONTRACT
+anti-goal was widened to "no **behaviour** change to `EquityIndexOptionSymbology`" so this is
+allowed. In `src/booksmart/products/base.py`, FIND:
+
+```python
+        (OPERATOR-TODO §B). Discovered via ``getattr`` by
+        ``NatsOptionsFeed._underlying_for_root``; GC keeps its OG embed logic.
+        """
+```
+
+REPLACE:
+
+```python
+        (OPERATOR-TODO §B). Called directly by
+        ``NatsOptionsFeed._underlying_for_root``, which since D-A1.1 requires
+        every symbology to implement it; GC has its own calendar rule.
+        """
+```
+
+⚠️ **One neighbouring comment is NOT this plan's to fix.** `base.py:566-568` says both symbologies
+expose ".parse (the only method the tap consumes)", which is already false at HEAD, because
+`_underlying_for_root` reaches `settlement_contract` through `getattr` today and
+`EquityIndexOptionSymbology` has had that method since `:443`. Pre-existing, so AGENTS.md §3
+applies: it is mentioned here and it is not touched.
+
+**S2e.** Repair `test_subscribe_options_underlying_command_shape`, which S2a to S2c break. Review
+finding G1, and it is the reason this step exists: at HEAD the test hardcodes `expected_underlying =
+"GCQ6"` for an expiry the fixture computes as **today + 54 days**, so the constant was only ever
+right by accident of the date the file was written. Under the calendar rule the published underlying
+is a function of today, and the reviewer measured the break: `1 failed, 83 passed`,
+`AssertionError: assert 'GCZ6' == 'GCQ6'`.
+
+⚠️ **No literal contract can be written here, and that is not a style preference.** The expiry is
+`date.today() + 54 days` because `_filter_discovered_options` drops anything with `dte < 0` or
+`dte > max_dte` (`nats_options_feed.py:1016-1085`), so a fixed past expiry makes the instrument
+vanish and `assert len(sub_cmds) == 1` fails instead. Pinning the value would need the test to
+recompute it through `settlement_contract`, which is the implementation asserting on itself. So the
+assertion moves to the **property the defect violates**: the published month is one COMEX lists a
+gold future for. `GCU6` and `GCX6` fail it and every correct answer passes it, on any date.
+
+In `tests/options/test_rithmic_feed.py`, FIND:
+
+```python
+        # Monthly root OGQ6 subscribes under its settlement contract,
+        # regardless of the expiry date.
+        expected_underlying = "GCQ6"
+        fake = self._FakeNats(expiration=exp)
+        feed = self._make_feed(fake)
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+
+        sub_cmds = [
+            p for s, p in fake.published if p.get("action") == "subscribe_options_underlying"
+        ]
+        assert len(sub_cmds) == 1
+        cmd = sub_cmds[0]
+        assert cmd["underlying"] == expected_underlying
+        assert cmd["exchange"] == "COMEX"
+```
+
+REPLACE:
+
+```python
+        # The underlying is computed from the expiry (D-A1.1) and this expiry
+        # is relative to today, so no literal contract can be named here.
+        fake = self._FakeNats(expiration=exp)
+        feed = self._make_feed(fake)
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+
+        sub_cmds = [
+            p for s, p in fake.published if p.get("action") == "subscribe_options_underlying"
+        ]
+        assert len(sub_cmds) == 1
+        cmd = sub_cmds[0]
+        assert cmd["underlying"][:2] == "GC" and cmd["underlying"][2] in "GJMQVZ", (
+            f"published underlying {cmd['underlying']!r} names a month COMEX "
+            f"lists no gold future for, for an option expiring {exp}"
+        )
+        assert cmd["exchange"] == "COMEX"
+```
+
+**S2f.** Repair `test_gc_underlying_for_root_unchanged`, which S2a to S2c also break. Review finding
+G8. It lives in `tests/options/test_uoa_tap_wiring.py`, a file no check in this plan ran until this
+revision, which is why the round-1 review did not see it. Measured by the reviewer: `20 passed` at
+HEAD, `1 failed, 19 passed` at the end state, `AssertionError: assert 'GCV6' == 'GCQ6'`.
+
+The broken assertion is the FIRST one: `OGQ6` at **2026-08-25**, which is a month after the OGQ6
+chain terminates (2026-07-28), so under the calendar rule that option belongs to `GCV6` and the
+expected `GCQ6` is simply wrong. Moving the date to the termination day keeps the test's subject and
+makes it the **inclusive boundary** case, which is the one D-A1.3 turns on. The second assertion
+(`G1RM6` at 2026-07-02 with `OGQ6` seeded) already returns `GCQ6` under the decided rule and is not
+touched, so the test's name stays honest. FIND:
+
+```python
+def test_gc_underlying_for_root_unchanged():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    # Monthly OG embed slice.
+    assert (
+        feed._underlying_for_root("OGQ6", datetime(2026, 8, 25, 17, 30, tzinfo=timezone.utc))
+        == "GCQ6"
+    )
+    # Weekly anchored to the discovery-seeded monthly expiry.
+```
+
+REPLACE:
+
+```python
+def test_gc_underlying_for_root_unchanged():
+    feed = NatsOptionsFeed(config=RithmicOptionsConfig())
+    # A monthly OG option expiring on its own chain's termination date anchors
+    # to that chain's own month: the comparator is inclusive (D-A1.3).
+    assert (
+        feed._underlying_for_root("OGQ6", datetime(2026, 7, 28, 17, 30, tzinfo=timezone.utc))
+        == "GCQ6"
+    )
+    # The map below is seeded and inert: the anchor reads the calendar only.
+```
+
+⚠️ **S2e and S2f edit an `assert` line and a comment, which the CONTRACT's anti-goals allowed for
+exactly one site before this revision.** Both anti-goals were widened while the block is unfrozen,
+and the widening is listed in "Review round 2, disposition". This is not a licence to edit any other
+assertion: the whole of the allowance is these two tests, and the six assertions at
+`tests/options/test_rithmic_feed.py:560-620` are still untouched, which is what the resilience check
+reads.
+
 **Verify:**
 
 ```
-$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py tests/options/test_uoa_tap_wiring.py -q
 ```
 
-**Expected: all pass, 0 failed.** Then `python -m ruff check --no-cache src tests`, expected
-`All checks passed!`.
+**Expected: all pass, 0 failed.** The second file is in this run because S2f edits it, and it stays
+in the CONTRACT selection for every later step. Then
+`python -m ruff check --no-cache src tests`, expected `All checks passed!`.
 
 **Mutations this step's tests must kill** - apply, confirm the named test fails, revert. Every row
 was simulated over the real calendar before this plan shipped, by command B in Premises A1, so the
@@ -2070,7 +2346,7 @@ from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionTyp
 from booksmart.websocket.serializers import serialize_options_ladder
 ```
 
-**S5b.** The test, appended at the end of the file. FIND the file's last assertion:
+**S5b.** The two tests, appended at the end of the file. FIND the file's last assertion:
 
 ```python
     assert buckets["all"]["snapshot"] is precomputed
@@ -2135,18 +2411,84 @@ def test_all_bucket_hedging_carries_the_composite_oi_shift():
             f"persist: {exc}. The `all` bucket must hold a COPY of the "
             f"composite, because the pipeline then sets composite['buckets']"
         ) from exc
+
+
+def test_pipeline_hands_the_composite_to_the_all_bucket():
+    """The PIPELINE supplies it, not just the helper given the argument.
+
+    The test above pins `_compute_buckets` once it is handed `all_hedging`;
+    this one runs the real `_run_pipeline_blocking` and asserts on the same
+    two seams, so deleting the keyword at the call site is caught (D-A2.1).
+    """
+    engine = _engine()
+    chain = _mixed_chain()
+    snapshot, hedging, _ms, _brk, _deltas, snapshot_data, _quotes = (
+        engine._run_pipeline_blocking(chain, NOW, oi_shift=_OI_SHIFT)
+    )
+
+    assert hedging["oi_shift_score"] == 0.3799
+
+    payload = serialize_options_ladder(
+        hedging=hedging, snapshot=snapshot, symbol="GC", timestamp=NOW
+    )
+    wire = payload["buckets"]["all"]["hedging"]
+    assert wire["components"]["oi_shift_score"] == hedging["oi_shift_score"], (
+        f"OPTIONS_LADDER bucket 'all' publishes oi_shift_score="
+        f"{wire['components'].get('oi_shift_score')!r} while the composite the "
+        f"pipeline persists carries {hedging['oi_shift_score']!r}"
+    )
+    persisted = snapshot_data["bucket_metrics"]["all"]["hedging"]
+    assert persisted["oi_shift_score"] == hedging["oi_shift_score"], (
+        f"bucket_metrics 'all' persists oi_shift_score="
+        f"{persisted.get('oi_shift_score')!r} while the composite row carries "
+        f"{hedging['oi_shift_score']!r}"
+    )
 ```
+
+⚠️ **The second test is review finding G9, and it is the one that makes A2 a behaviour contract
+rather than a signature contract.** The first test calls `_compute_buckets` itself and passes
+`all_hedging=` by hand, so it pins what the helper does when it is HANDED the argument; it says
+nothing about whether production hands it over. Revision 2 covered that with a `grep -c` on the call
+site, which is a count of a line rather than a test, and a count cannot fail in CI. This one runs
+the real `_run_pipeline_blocking`, which is what the live path calls, and reads the two seams the
+user actually observes: the serialized `OPTIONS_LADDER` payload and the `bucket_metrics` dict that
+goes into the snapshot row.
+
+⚠️ **Note the persisted path: `snapshot_data["bucket_metrics"]["all"]["hedging"]`, not
+`snapshot_data["bucket_metrics"]["all"]`.** `_build_snapshot_data` sets `"bucket_metrics": buckets`
+(`engine.py:353`), so `bucket_metrics` IS the buckets dict and each entry still carries its
+`snapshot` / `hedging` / `quote_count` shape. Getting this wrong gives a `KeyError` rather than a
+useful failure.
 
 **Verify:**
 
 ```
-$env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_buckets.py -q -k all_bucket_hedging_carries
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_buckets.py -q
 ```
 
-**Expected: `1 failed`,** with `TypeError: _compute_buckets() got an unexpected keyword argument
-'all_hedging'`. That is a legitimate red: the parameter is part of the behaviour being pinned. If
-you prefer the red to be an assertion rather than a signature error, the plan does NOT ask for it -
-do not add the parameter in this commit.
+**Expected: `2 failed, 12 passed`.** Measured at this exact state on 2026-09-18, in a scratch copy
+built from HEAD with S1 to S5 applied and nothing after them:
+
+```
+2 failed, 12 passed in 4.59s
+FAILED tests/options/test_gex_buckets.py::test_all_bucket_hedging_carries_the_composite_oi_shift
+FAILED tests/options/test_gex_buckets.py::test_pipeline_hands_the_composite_to_the_all_bucket
+```
+
+**The two failures are DIFFERENT and both are checked, because they pin different things:**
+
+- `..._carries_the_composite_oi_shift` dies on
+  `TypeError: OptionsEngine._compute_buckets() got an unexpected keyword argument 'all_hedging'`.
+  That is a legitimate red: the parameter is part of the behaviour being pinned. If you prefer the
+  red to be an assertion rather than a signature error, the plan does NOT ask for it - do not add
+  the parameter in this commit.
+- `..._hands_the_composite_to_the_all_bucket` dies on
+  `AssertionError: OPTIONS_LADDER bucket 'all' publishes oi_shift_score=0.0 while the composite the
+  pipeline persists carries 0.3799`. **No `TypeError`**, because at this state the pipeline does not
+  pass `all_hedging` either, so nothing reaches the signature that lacks it. The round-2 review said
+  this test "fails with the same `TypeError`"; measured, it does not, and the distinction matters:
+  this is the assertion that later kills the call-site mutant, and a `TypeError` here would have
+  meant it was pinning the signature twice.
 
 The two literals are measured on this tree: `_oi_shift_score(_OI_SHIFT)` is `0.3799` and the
 composite's `score` is `0.182`, against `0.0` and `0.125` for the bare recomputation.
@@ -2264,23 +2606,27 @@ the trader reads on the page and what the row holds. Both are asserted in the re
 |---|---|---|
 | `dict(all_hedging)` to `all_hedging` | `test_all_bucket_hedging_carries_the_composite_oi_shift`, the `json.dumps` arm, on `Circular reference detected` | the pipeline sets `composite["buckets"] = buckets` after this call, so sharing the object makes `buckets["all"]["hedging"]["buckets"]` point back at `buckets`. The wire payload is unaffected and both value assertions still pass; only the persistence arm sees it. The copy is the whole reason that arm exists |
 | `if name == "all" and all_hedging is not None:` to `if False:` | same test, the `oi_shift_score` assertion | the `all` bucket falls back to recomputing from the snapshot with no OI pair, so it publishes `oi_shift_score` 0.0 against the composite's 0.3799 and `score` 0.125 against 0.182 on this fixture. That divergence is A2 itself, measured in production |
+| delete `all_hedging=hedging,` from the `_compute_buckets` call in `_run_pipeline_blocking` (S6d) | `test_pipeline_hands_the_composite_to_the_all_bucket`, the `oi_shift_score` assertion | measured at the end state on 2026-09-18: `1 failed, 13 passed in 3.90s`, `AssertionError: OPTIONS_LADDER bucket 'all' publishes oi_shift_score=0.0 while the composite the pipeline persists carries 0.3799`. The helper test above SURVIVES it, because it passes the keyword itself, which is exactly why this row needs its own test |
 
-⚠️ **The call site (S6d) is NOT in that table, and this is a deliberate departure from revision 1,
-which listed it with a conditional "verify this one by reading `engine.py`".** No unit mutant kills
-it: `_compute_hedging_pressure(snapshot)` and the composite agree whenever the OI pair is empty, and
-the only pipeline harness available here (`engine.run()` over `MockRithmicFeed`,
-`tests/options/test_gex_integration.py:446-487`) runs one cycle with no prior OI snapshot, so
-`oi_shift` is empty and the two sides are equal by construction. Asserting that
-`_compute_buckets` was *called with* `all_hedging` would be a mock assertion on an internal call
-rather than on a seam, which D497 rules out. So S6d is verified by presence instead, with an exact
-command and an exact expected number rather than an instruction to read:
+⚠️ **That third row replaces revision 2's `grep -c` on the call site, and the replacement is review
+finding G9.** Revision 2 argued no unit mutant could kill S6d, on the ground that
+`_compute_hedging_pressure(snapshot)` and the composite agree whenever the OI pair is empty and that
+the only pipeline harness available (`engine.run()` over `MockRithmicFeed`,
+`tests/options/test_gex_integration.py:446-487`) runs one cycle with no prior OI snapshot. The first
+half is true and the conclusion does not follow: `_run_pipeline_blocking` takes `oi_shift` as an
+argument, so a test can supply the same non-empty pair the helper test uses and never touch
+`engine.run()` at all. That is what the new test does, and it is measured above. **No mock, no call
+assertion, no private-state assert** - the two reads are the serialized payload and the
+`bucket_metrics` dict, which are the same seams the first test uses.
+
+The presence count is kept as a CHEAP cross-check rather than as the evidence, because it is free
+and it distinguishes "the keyword is missing" from "the keyword is there and something else broke":
 
 ```
 python -c "import pathlib; print(pathlib.Path('src/booksmart/options/engine.py').read_text(encoding='utf-8').count('all_hedging=hedging'))"
 ```
 
-**Expected: `1`.** This is why the CONTRACT names the `_run_pipeline_blocking` call site as its own
-deliverable: it is the one edit in package A whose omission no test reports.
+**Expected: `1`.** If the new test fails and this prints `1`, the defect is not the call site.
 
 ---
 
@@ -2544,9 +2890,30 @@ REPLACE:
 import { LadderBars, zeroGammaY } from './LadderBars';
 ```
 
-Then append at the end of the file:
+**Then the new suite, anchored on the file's last test rather than on "the end of the file".** Review
+finding G10: an unanchored append is invisible to this plan's own uniqueness instrument, and the
+reviewer measured what that costs. Building the end state from FIND/REPLACE pairs alone silently
+dropped this block, S10's verify then reported **0 failures where this step says 3**, and the defect
+surfaced two steps later as `micro.test.tsx(7,22): error TS6133: 'zeroGammaY' is declared but its
+value is never read` - a `npx tsc -b` failure that names nothing about a missing test. FIND:
 
 ```tsx
+  it('LadderBars tolerates empty rows', () => {
+    const { container } = render(<LadderBars rows={[]} />);
+    expect(container.querySelector('canvas')).not.toBeNull();
+  });
+});
+```
+
+REPLACE:
+
+```tsx
+  it('LadderBars tolerates empty rows', () => {
+    const { container } = render(<LadderBars rows={[]} />);
+    expect(container.querySelector('canvas')).not.toBeNull();
+  });
+});
+
 describe('zeroGammaY', () => {
   // Rows are UNEVENLY spaced on purpose: 4400/4390 are 10 apart and 4390/4300
   // are 90 apart, which is what a real GEX ladder looks like and what the old
@@ -2847,123 +3214,91 @@ show` pins it to the commit this plan was written against. Both sides are normal
 counting, so a CRLF file cannot make a present block look absent. It exits 1 if any block is
 unresolved and 0 otherwise.
 
-**Run it once before starting, from the repo root, at the commit named in the STATUS block.** It is
-not a per-step gate: once a step lands, that step's own anchor is gone from the file by design and
-its row drops to 0, which is the same output shape as a failure.
+**The instrument is a tracked file, `tasks/options-fixes-a-find-count.py`.** It used to be pasted
+into this document as well, and revision 3 removes that copy: two copies of a check drift, and the
+one in the file is the one that runs. Run it from the repo root:
 
-````python
-"""Count every FIND block of the plan against the file it names, at HEAD.
+`PYTHONPATH=src python tasks/options-fixes-a-find-count.py`
 
-A FIND block is a fenced block whose preceding PARAGRAPH carries the token FIND.
-Its target is the last repo-relative source path mentioned at or before that
-paragraph. Both sides are normalised to \n, so CRLF cannot fake an absence. A
-block scoring 0 at HEAD must appear in exactly one earlier fenced block: that is
-a step editing text an earlier step inserted, and S11 is the only one.
-"""
-import re
-import subprocess
-import sys
-from pathlib import Path
+It takes about 0.6 s, well inside the implementer's 30 s ceiling, and exits 1 if any block is
+unresolved. **Run it once before starting, at the commit named in the STATUS block.** It is not a
+per-step gate: once a step lands, that step's own anchor is gone from the file by design and its row
+drops to 0, which is the same output shape as a failure.
 
-PATH = re.compile(r"(?:src|tests|frontend)/[\w/.-]+\.(?:py|tsx|ts)")
-FIND = re.compile(r"(?<![\w-])FIND(?![\w-])")
-STEP = re.compile(r"\*\*(S\d+[a-z]?)\.\*\*|^### (S\d+) ")
-L = Path("tasks/options-fixes-a-2026-09-18.md").read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
-
-fences, i = [], 0
-while i < len(L):
-    if L[i].startswith("```"):
-        j = i + 1
-        while j < len(L) and not L[j].startswith("```"):
-            j += 1
-        k, para = i - 1, []
-        while k >= 0 and not L[k].strip():
-            k -= 1
-        while k >= 0 and L[k].strip() and not L[k].startswith("```"):
-            para.append(L[k])
-            k -= 1
-        fences.append((i + 1, "\n".join(para), "\n".join(L[i + 1 : j])))
-        i = j + 1
-    else:
-        i += 1
-
-steps = {n: (m.group(1) or m.group(2)) for n, line in enumerate(L, 1) if (m := STEP.search(line))}
-bodies = [b for _, _, b in fences]
-cache, bad = {}, 0
-print(f"{'step':<5} {'plan_line':>9} {'HEAD':>5}  target")
-for line_no, para, body in fences:
-    if not FIND.search(para):
-        continue
-    target = next((PATH.findall(L[m])[-1] for m in range(line_no - 1, -1, -1) if PATH.findall(L[m])), "")
-    label = [s for n, s in sorted(steps.items()) if n <= line_no][-1]
-    if target not in cache:
-        cache[target] = subprocess.run(["git", "show", f"HEAD:{target}"], capture_output=True, check=True).stdout.decode("utf-8").replace("\r\n", "\n")
-    n = cache[target].count(body)
-    note = ""
-    if n != 1:
-        inserted = sum(1 for b in bodies if b is not body and body in b)
-        note = f"  <== {inserted} earlier plan block(s) contain it"
-        bad += not (n == 0 and inserted == 1)
-    print(f"{label:<5} {line_no:>9} {n:>5}  {target}{note}")
-print(f"\nnot_resolved={bad}")
-sys.exit(1 if bad else 0)
-````
-
-**Its output, re-run against HEAD `f3dc39b1` after the last edit to this file. This is the table to
-check against:**
+**Its output, run from the saved file at HEAD `2e60bb7e` after the last revision-3 edit to this
+document. This is the table to check against:**
 
 ```
 step  plan_line  HEAD  target
-S1a        1286     1  tests/options/test_rithmic_feed.py
-S1a        1309     1  tests/options/test_rithmic_feed.py
-S1b        1324     1  tests/options/test_rithmic_feed.py
-S1c        1441     1  tests/options/test_rithmic_feed.py
-S2a        1524     1  src/booksmart/products/base.py
-S2b        1575     1  src/booksmart/options/feeds/nats_options_feed.py
-S2b        1588     1  src/booksmart/options/feeds/nats_options_feed.py
-S2c        1610     1  src/booksmart/options/feeds/nats_options_feed.py
-S2d        1666     1  tests/options/test_rithmic_feed.py
-S2d        1680     1  tests/options/test_rithmic_feed.py
-S2d        1700     1  tests/options/test_rithmic_feed.py
-S2d        1724     1  tests/options/test_rithmic_feed.py
-S3         1800     1  tests/options/test_rithmic_feed.py
-S4a        1915     1  src/booksmart/options/feeds/nats_options_feed.py
-S4b        1940     1  src/booksmart/options/feeds/nats_options_feed.py
-S4c        1986     1  src/booksmart/options/feeds/nats_options_feed.py
-S5a        2049     1  tests/options/test_gex_buckets.py
-S5b        2075     1  tests/options/test_gex_buckets.py
-S6a        2162     1  src/booksmart/options/engine.py
-S6b        2179     1  src/booksmart/options/engine.py
-S6c        2204     1  src/booksmart/options/engine.py
-S6d        2228     1  src/booksmart/options/engine.py
-S7         2291     1  tests/e2e/test_uoa_contract.py
-S8a        2353     1  src/booksmart/websocket/serializers.py
-S8b        2390     1  tests/e2e/test_uoa_contract.py
-S9a        2438     1  frontend/src/components/micro/LadderBars.tsx
-S9b        2497     1  frontend/src/components/micro/LadderBars.tsx
-S10        2537     1  frontend/src/components/micro/micro.test.tsx
-S11        2616     0  frontend/src/components/micro/LadderBars.tsx  <== 1 earlier plan block(s) contain it
-S12        2696     1  frontend/src/products/format.test.ts
-S13        2759     1  frontend/src/products/format.ts
+S1a        1431     1  tests/options/test_rithmic_feed.py
+S1a        1454     1  tests/options/test_rithmic_feed.py
+S1b        1469     1  tests/options/test_rithmic_feed.py
+S1c        1586     1  tests/options/test_rithmic_feed.py
+S2a        1669     1  src/booksmart/products/base.py
+S2b        1720     1  src/booksmart/options/feeds/nats_options_feed.py
+S2b        1733     1  src/booksmart/options/feeds/nats_options_feed.py
+S2c        1754     1  src/booksmart/options/feeds/nats_options_feed.py
+S2d        1811     1  tests/options/test_rithmic_feed.py
+S2d        1825     1  tests/options/test_rithmic_feed.py
+S2d        1846     1  tests/options/test_rithmic_feed.py
+S2d        1870     1  tests/options/test_rithmic_feed.py
+S2d        1902     1  src/booksmart/products/base.py
+S2e        1940     1  tests/options/test_rithmic_feed.py
+S2f        1992     1  tests/options/test_uoa_tap_wiring.py
+S3         2076     1  tests/options/test_rithmic_feed.py
+S4a        2191     1  src/booksmart/options/feeds/nats_options_feed.py
+S4b        2216     1  src/booksmart/options/feeds/nats_options_feed.py
+S4c        2262     1  src/booksmart/options/feeds/nats_options_feed.py
+S5a        2325     1  tests/options/test_gex_buckets.py
+S5b        2351     1  tests/options/test_gex_buckets.py
+S6a        2504     1  src/booksmart/options/engine.py
+S6b        2521     1  src/booksmart/options/engine.py
+S6c        2546     1  src/booksmart/options/engine.py
+S6d        2570     1  src/booksmart/options/engine.py
+S7         2637     1  tests/e2e/test_uoa_contract.py
+S8a        2699     1  src/booksmart/websocket/serializers.py
+S8b        2736     1  tests/e2e/test_uoa_contract.py
+S9a        2784     1  frontend/src/components/micro/LadderBars.tsx
+S9b        2843     1  frontend/src/components/micro/LadderBars.tsx
+S10        2883     1  frontend/src/components/micro/micro.test.tsx
+S10        2900     1  frontend/src/components/micro/micro.test.tsx
+S11        2983     0  frontend/src/components/micro/LadderBars.tsx  <== 1 earlier plan block(s) contain it
+S12        3063     1  frontend/src/products/format.test.ts
+S13        3126     1  frontend/src/products/format.ts
 
+rows=35
 not_resolved=0
 ```
 
-**Four things to read out of it.**
+`EXIT=0`, 0.52 s.
 
-- **30 of the 31 blocks count exactly 1**, across 11 distinct files. That is the property F9 and F10
-  asked for, and it is measured here rather than asserted.
+**Five things to read out of it.**
+
+- **34 of the 35 blocks count exactly 1**, across 12 distinct files. That is the property F9 and F10
+  asked for, and it is measured here rather than asserted. The twelfth file is
+  `tests/options/test_uoa_tap_wiring.py`, which revision 3 brought into the plan for G8.
 - **S11 counts 0 by construction, and the instrument proves that rather than excusing it.** S11
   edits `yFromStrike`, which is text **S9b inserts**, so it cannot exist at HEAD. The test applied
   to a 0 row is that the block appears in exactly one earlier fenced block of this plan, and S9b's
   REPLACE is that block. A 0 not covered by exactly one earlier block counts as unresolved.
   `not_resolved=0`, so S11 is the only row in that state and it is accounted for.
-- **S1a, S2b and S2d carry more than one row**, because each of those steps inserts more than one
-  test or edits more than one site, and every anchor is counted separately. The `plan_line` column
-  is the line of the opening fence in this file, so a row maps back to its block without searching.
-  It shifts whenever anything above `## Steps` is edited, so a `plan_line` that no longer matches is
-  drift in this document and not a failed check. The `HEAD` column is the claim.
-- **The counts are against `f3dc39b1`.** If HEAD has moved when you start, re-run it: a row that has
+- **S1a, S2b, S2d and S10 carry more than one row**, because each of those steps inserts more than
+  one test or edits more than one site, and every anchor is counted separately. S2d carries five,
+  four of them docstrings in `tests/` and the fifth the `EquityIndexOptionSymbology` docstring in
+  `src/booksmart/products/base.py` that G4 added. The `plan_line` column is the line of the opening
+  fence in this file, so a row maps back to its block without searching. It shifts whenever anything
+  above `## Steps` is edited, so a `plan_line` that no longer matches is drift in this document and
+  not a failed check. The `HEAD` column is the claim.
+- ⚠️ **The row count is 35, and the close check in the adjudication names 32.** The difference is
+  arithmetic and is stated here rather than quietly reconciled: revision 2 had **31**; G4 adds the
+  fifth S2d docstring (+1), G1 adds S2e (+1), G8 adds S2f (+1), G10 turns S10's unanchored append
+  into a second counted block (+1), which is **35**. The adjudication's 32 was computed when G10 was
+  the only finding expected to add a block; G1's and G8's repairs had not been designed yet, and G4's
+  fifth docstring was a CONTRACT change rather than a new block. **G1's repair is deliberately one
+  contiguous block rather than two**, which keeps the divergence to the three the repairs force. No
+  honest smaller count is available: dropping a block would mean either leaving a test red inside a
+  green commit or handing the implementer an unanchored edit, and those are the two findings.
+- **The counts are against `2e60bb7e`.** If HEAD has moved when you start, re-run it: a row that has
   become 0 with no earlier plan block containing it means someone else edited that file, and the
   step's anchor must be re-derived before it is applied.
 

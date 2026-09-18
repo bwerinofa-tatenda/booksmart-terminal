@@ -2,9 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** reported; first evidence captured; diagnosis leg briefed and QUEUED behind the
-  options plan-fix leg (one leg at a time, ruling 2026-09-07); nothing changed in production
-- **LAST UPDATED:** 2026-09-18T20:10:55Z
+- **STATUS:** leg F1 (diagnosis) DISPATCHED, agent `general-purpose` on Opus, read-only,
+  reading the commit that carries this edit; nothing changed in production
+- **LAST UPDATED:** 2026-09-18T20:40:16Z
 - **DONE:** evidence capture `tasks/platform-freeze-2026-09-18-evidence-nyopen.log` (141 filtered
   lines, 13:15Z to 14:15Z, ES, NQ, GC and bridge containers), committed with this file.
 - **NEXT:** dispatch leg F1 (diagnosis, read-only, Opus) with "BRIEF (leg F1)" below, as soon as
