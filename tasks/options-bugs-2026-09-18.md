@@ -2,17 +2,19 @@
 
 ## STATUS
 
-- **STATUS:** diagnosis leg dispatched, nothing fixed yet
-- **LAST UPDATED:** 2026-09-18T15:28:50Z (`[DateTime]::UtcNow`, pasted)
-- **DONE:** nothing committed beyond this file
-- **NEXT:** leg 1 is RUNNING. Agent `general-purpose` on Opus, read-only diagnosis of all seven
-  items below, reading commit `5341dcb1`. Report path:
-  `tasks/options-bugs-2026-09-18-diagnosis.md`. Check whether it left anything:
-  `ls tasks/options-bugs-2026-09-18-diagnosis.md`. If the leg died, re-dispatch with the prompt
-  "Read tasks/options-bugs-2026-09-18.md, execute its BRIEF, and resume from the report's STATUS
-  block". When the report is complete: adjudicate it here on the main loop, then write the fix
-  plan (CONTRACT block, Premises table) and dispatch fixes to GLM 5.3 Flash via Cline per
-  `AGENTS.md`.
+- **STATUS:** diagnosed and adjudicated; package A plan leg dispatched; nothing fixed yet
+- **LAST UPDATED:** 2026-09-18, after the diagnosis hand-back (report STATUS stamp 15:59:27Z)
+- **DONE:** `4429b1e2` this file and the dispatch log. `186e10d2` the raw diagnosis report,
+  `tasks/options-bugs-2026-09-18-diagnosis.md`, 882 lines, leg 1 complete (141k tokens).
+  Evidence capture `tasks/options-bugs-2026-09-18-evidence-0639z.log` (158 filtered lines from the
+  bridge and GC containers, 06:30Z to 06:50Z), committed with this edit.
+- **NEXT:** leg 2 is RUNNING. Agent `opus-planner`, scope package A below (items 6, 4b, 1a, 5,
+  8b), reading the commit that carries this edit. Plan path:
+  `tasks/options-fixes-a-2026-09-18.md`. Check whether it left anything:
+  `ls tasks/options-fixes-a-2026-09-18.md`. If the leg died, re-dispatch `opus-planner` with
+  "Read tasks/options-bugs-2026-09-18.md, execute BRIEF leg 2, resume from the plan file's STATUS
+  block". After the plan: one `opus-phase-reviewer` plan review, then GLM 5.3 Flash via Cline per
+  `AGENTS.md`, one worktree. Package B waits on the operator decisions listed under Adjudication.
 - **DECIDED:** one leg at a time (ruling 2026-09-07). Fable session orchestrates only (ruling
   2026-09-04). Diagnosis on Opus, not Sonnet, because it is root-cause work. No fix is applied by
   the diagnosis leg. The operator works the platform's defects sequentially, and options is first.
@@ -51,6 +53,108 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
   PC TREND, OI SHIFT all `+0.00`.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
+
+## Adjudication of leg 1 (main loop, 2026-09-18)
+
+I read the whole report and re-read three load-bearing sites myself
+(`nats_options_feed.py:276-291`, `engine.py:1089-1122`, and the captured bridge log). Verdicts
+stand as the leg gave them, with one sharpening and one new hypothesis, both on item 6.
+
+| # | Verdict | Cause in one line | Products | Package |
+|---|---|---|---|---|
+| 6 | defect | GC weeklies anchor off whatever monthlies discovery returned; OGV6 was missing, so all eleven near weeklies subscribed under `GCX6` and prints and OI stopped at 06:35:14Z | GC | A |
+| 4b | defect, not reported | every bucket's hedging is computed without `oi_shift` (`engine.py:1120`) and those buckets are what the page shows; the 0.15-weighted OI SHIFT term is 0.0 on all 840 rows | all | A |
+| 1a | defect | `serializers.py:604` maps `SHORT_DATED_OTM` to `SPIKE`; 56% of GC events and every ES and NQ event is that hidden type | all | A |
+| 5 | defect, render only | `LadderBars.tsx:88-94` places the marker on a linear price axis over ordinal rows; same value as the header | all | A |
+| 8b | latent defect | `products/format.ts:61-64` `fmtTs` pins no time zone; every other stamp on the page pins one | all | A |
+| 8 | refuted | the clock is CAT by design (D20) and `· NY` is the killzone; my candidate was a misreading | - | - |
+| 2 | by design | `PIPELINE_INTERVAL_SEC = 30*60`; GC 30 min, ES 20 min, NQ RTH only; 44 distinct values in 44 GC snapshots | all | B, optional |
+| 4 | defect | `engine.py:598` returns 1.0 when call volume is 0; `pc_ratio = 1` iff call volume 0 on 840 rows; GC 193 of 382 | GC | B |
+| 7 | defect, design gap | GEX is computed on OI the expiration ledger already withholds as stale; a one-sided residue saturates to -1.00 | GC today, gap on all | B |
+| 3 | defect | calendar-day DTE `== 1` asks for a Saturday; 0 of 166 Friday snapshots carry `1dte` | all | B |
+| 1b, 1c, 1d | defects | `SKEW_SHIFT` is constructed nowhere and `ACCUMULATION` is unreachable; the ratio shown is session volume over OI beside a print size, and 0.0 when OI is 0; `SHORT_DATED_OTM` severity is two-valued on a $150k gate | all | B |
+
+**Item 6, sharpened (measured, evidence log line 8):** the bridge logged
+`rithmic.discovery_timeout` for `option_contract: OGV6` at `2026-09-18T06:38:52Z`, 30 s after its
+`symbol_search_request` at 06:38:22Z and about two minutes after the bridge cold start at
+06:36:33Z. ES and NQ discovery timed out in the same window and still published partial payloads.
+So the chain is: a cold-start discovery times out per root, the timed-out root is dropped from the
+payload without failing it, and the Python anchor then substitutes the next monthly silently. The
+fix has to cover both halves: the anchor must not depend on discovery completeness, and a
+timed-out root must be retried or made loud.
+
+**Item 6, new hypothesis, NOT measured:** `"GC" + root[2:]` may be wrong for serial months. By the
+CME listing rule as I remember it, a serial-month gold option (Nov, `OGX6`) exercises into the next
+cycle-month future (`GCZ6`), not into `GCX6`. The docstring's probe pinned only a cycle month
+(`OGQ6` to `GCQ6`). On 09-17 the feed held 18 subscriptions under `GCX6` beside 19 under `GCV6`;
+whether the `GCX6` ones delivered prints is one query (trades by expiry against subscribed
+underlying). The planner measures this before locking the anchor rule.
+
+**Decisions that come back to the operator (package B, plus one label in A):**
+
+1. Item 6 now: restart the GC service to re-run discovery, or wait for the next scheduled
+   discovery. Recommendation: restart; the bridge has been warm for nine hours, so the cold-start
+   timeout should not recur, and waiting leaves GC prints, P/C and UOA dark for the rest of RTH.
+2. Item 1a: the label for `SHORT_DATED_OTM`. Recommendation: `OTM`.
+3. Item 3: the operator's requirement already rules that 1DTE means the next trading-day expiry.
+   Open: do the UOA `0d/1d/7d` row labels and the `0 / ≤1 / ≤7 / >7` chips move to trading days
+   too. Recommendation: yes, one definition everywhere.
+4. Item 4: what P/C shows when call volume is zero. Recommendation: the dash used elsewhere, and
+   PC TREND marked unavailable instead of +0.00.
+5. Item 7: what 0DTE FOCUS shows when the OI is withheld as stale. Recommendation: fall back to
+   the volume basis, and show n/a with the reason only when volume is also zero.
+6. Item 1b: delete `SKEW_SHIFT` and `ACCUMULATION`, or build the IV-surface input. Recommendation:
+   delete now, log the build as a work-inventory row.
+7. Item 1d: a real severity ladder for `SHORT_DATED_OTM`, and on what axis. Recommendation:
+   premium relative to the product's own rolling premium distribution, the way `VOLUME_SPIKE`
+   already spreads over four levels.
+8. Item 2: keep 30 min and show the delta since the last snapshot, or shorten the interval.
+   Recommendation: keep it; the value is live, only sampled.
+
+## BRIEF (leg 2, plan, package A)
+
+Plan only, no source edits. Write the plan to `tasks/options-fixes-a-2026-09-18.md` with your
+standard STATUS block first and refresh it as you go. Inputs: this file's Adjudication section and
+the full report `tasks/options-bugs-2026-09-18-diagnosis.md` (items 6, 4 for the 4b sub-finding,
+1, 5 and 8). Run the D484 three-part toolset preflight before trusting Bash.
+
+**Scope, five deliverables, nothing else:**
+
+- **A1, item 6.** GC weekly anchoring must not depend on which monthlies the current discovery
+  payload happened to return, and a root whose discovery timed out must be retried or reported
+  loudly rather than dropped. Measure first: (i) the serial-month hypothesis above, with trades by
+  expiry against the underlying each was subscribed under on 09-16 and 09-17; (ii) where the
+  timeout lives (bridge `CommandListener`, 30 s) and whether the Python side can see that a
+  requested root is missing from the payload; (iii) whether a scheduled re-discovery exists and
+  when it runs, because the leg's "about 22:00Z" carries no command. Prefer a Python-side fix;
+  a bridge change is allowed if it is the right place, but no protobuf shape changes.
+- **A2, item 4b.** The `all` bucket's hedging that reaches `OPTIONS_LADDER` must carry the same
+  `oi_shift` term as the composite persisted to `public.hedging_pressure`. Decide between passing
+  `oi_shift` into `_compute_bucket...` for `all` and shipping the real composite; check every
+  reader of bucket hedging first (signals, specialists, Telegram, the top-bar hedging pressure).
+- **A3, item 1a.** `SHORT_DATED_OTM` gets its own wire value and frontend label. The label text is
+  one constant; use `OTM` as the working value, the operator may change it.
+- **A4, item 5.** The zero-gamma marker in `LadderBars.tsx` is placed on the rows' ordinal axis by
+  interpolating between the bracketing rows, clamped when out of range.
+- **A5, item 8b.** `fmtTs` pins `Africa/Harare`, with a `process.env.TZ` arm like
+  `SignalBoard.test.tsx:216-219`.
+
+**Plan requirements (`AGENTS.md` binds):** a `## CONTRACT` block (deliverables, checks that decide
+done, anti-goals) left unfrozen for the operator's session to freeze; a `## Premises` table, one
+claim per row, labelled, each with its command or `file:line` and date; red test committed before
+green for every deliverable, asserted at the seam the user observes (the published
+`rithmic.command` payload, the serialized `OPTIONS_LADDER` and UOA payloads, the computed marker y,
+the rendered time text); the mutation each test must kill. The implementer is GLM 5.3 Flash
+through Cline: every step carries the exact text to find and its replacement, and no command it
+runs may exceed 30 s, so file-scoped pytest and vitest only. The full suite, `npx tsc -b`, ruff
+with `--no-cache`, and any deploy stay with the dispatching session. No emoji in code, comment
+budget 3/15/50%, commit-message hook rules. State the deploy shape at the end: A1 and A2 need an
+image rebuild, A3 needs both image and frontend, A4 and A5 are frontend only, and the frontend
+ships only through `scripts/deploy.ps1`.
+
+**Anti-goals:** package B items (P/C sentinel, 0DTE stale OI, 1DTE, UOA ratio and severity,
+unreachable types, pipeline interval); any change to `BaseOptionsFeed`; any edit under `config/`
+or `skills/`; any restart or deploy.
 
 ## BRIEF (leg 1, diagnosis, read-only)
 
