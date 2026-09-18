@@ -2,7 +2,33 @@
 
 ## STATUS
 
-- **STATUS:** package A plan revised (leg 4 complete, 143k tokens, revision 2, 3,120 lines);
+- **STATUS:** all eight operator decisions ruled (the operator went with my recommendations,
+  `tasks/operator-rulings.md`, 2026-09-18); GC service restarted at 19:04:14Z under decision 1,
+  recovery check running; package A re-review (leg 5) still running; no code changed yet
+- **LAST UPDATED:** 2026-09-18T19:04:14Z
+- **DONE (this step):** baseline before the restart, measured 19:04:00Z: last GC row in
+  `public.options_trades` is `2026-09-18 06:35:14Z`, zero rows since. Pre-restart gate: no commit
+  and no file under `config/` or `skills/` is newer than the GC process start or the image
+  (`2026-09-14T16:34:44Z`), so the restart activates nothing. `docker compose -p booksmart
+  restart booksmart`, started `2026-09-18T19:04:14Z`. ES and NQ untouched.
+- **NEXT (two things in flight):** (a) a background waiter in this session reads the bridge log
+  for GC `subscribe_options_by_underlying` anchors and any `discovery_timeout` after 19:04Z. The
+  check that settles recovery, runnable cold: `select max(ts), count(*) from
+  public.options_trades where underlying like 'GC%' and ts > '2026-09-18 19:04:00+00';` A healthy
+  result is rows under `GCV6`. If `OGV6` times out again the anchors will read `GCX6` and the tape
+  stays dark: restart once more, then leave it for package A. (b) leg 5 as described in the block
+  below, unchanged.
+- **DECIDED:** decisions 1 to 8 as recommended under "Adjudication of leg 1". Package B scope is
+  now fixed: item 3 and the UOA `0d`/`1d` labels on trading days; P/C dash and PC TREND
+  unavailable on zero call volume; 0DTE volume-basis fallback, n/a with a reason; delete
+  `SKEW_SHIFT` and `ACCUMULATION` with a work-inventory row for the build; four-level
+  `SHORT_DATED_OTM` severity on the product's rolling premium distribution; net GEX delta since
+  the last snapshot, interval unchanged. Package B is planned after package A is dispatched, one
+  leg at a time.
+- **OPEN:** the 2026-09-25 weekly's true anchor, as below.
+
+- **STATUS (superseded by the block above, kept for the dispatch record):** package A plan revised
+  (leg 4 complete, 143k tokens, revision 2, 3,120 lines);
   round-2 re-review dispatched (the last review round); nothing fixed yet; eight operator
   decisions outstanding (Adjudication of leg 1)
 - **LAST UPDATED:** 2026-09-18T18:47:09Z

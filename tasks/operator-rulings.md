@@ -6828,3 +6828,30 @@ can you make the local times the main ones here, also are you able to locate the
 What is ruled: the slot tables extend from 10 to 15 rows per product, re-ranked from the Forty-Six Half Hours arrays already committed in `tasks/signal-week-37/slot_rows.py`, so the source is located and no study is redone. The Slot cell leads with the local time, with UTC and MT5 time under it. The study figures and the shared 12:00 to 15:00 UTC window stand. The work runs in-session under D15.
 
 **Destination:** STATUS, DECIDED D16 and the `**AMENDED:** D572` lines in the CONTRACT of `tasks/signal-week-37-artifact-2026-09-14.md`; D572 in `docs/work-inventory.md`.
+
+## 2026-09-18, the eight options-page decisions go the way I recommended
+
+Operator, verbatim, at about 19:00Z, answering the eight decisions listed under "Adjudication of
+leg 1" in `tasks/options-bugs-2026-09-18.md`:
+
+```text
+ill go with your recommendations for the 8 decisions
+```
+
+What is ruled: the operator went with eight decisions I recommended, so all eight stay mine and
+each was gated on what it takes effect on before it is applied.
+
+| # | Decision | Ruled | Takes effect on |
+|---|---|---|---|
+| 1 | GC options tape dark since 06:35Z | restart the GC service now | a process restart (re-runs discovery); no config or skills edit is pending behind it, measured 19:03Z |
+| 2 | label for `SHORT_DATED_OTM` | `OTM` | image rebuild (package A, step A3) |
+| 3 | UOA `0d`/`1d` labels and the DTE chips | count trading days, so Friday's 1DTE is Monday's expiry | image rebuild (package B) |
+| 4 | P/C when call volume is zero | a dash, and PC TREND marked unavailable | image rebuild plus frontend (package B) |
+| 5 | 0DTE panel when open interest is stale at expiry | fall back to the volume basis; n/a with a reason when volume is zero too | image rebuild plus frontend (package B) |
+| 6 | `SKEW_SHIFT` and `ACCUMULATION`, which nothing produces | delete now; building them is a `docs/work-inventory.md` row | image rebuild plus frontend (package B) |
+| 7 | `SHORT_DATED_OTM` severity, two-valued today | four levels on premium against the product's own rolling distribution | image rebuild (package B) |
+| 8 | net GEX cadence, 30 min GC and 20 min ES | keep the interval; show the change since the last snapshot | frontend, plus the serializer if the prior value is not already shipped (package B) |
+
+**Destination:** DECIDED and the package B scope in `tasks/options-bugs-2026-09-18.md`; decision 2
+is already step A3 of `tasks/options-fixes-a-2026-09-18.md`; the package B plan, when written,
+carries 3 to 8.
