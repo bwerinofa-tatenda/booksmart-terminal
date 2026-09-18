@@ -2,7 +2,30 @@
 
 ## STATUS
 
-- **STATUS:** diagnosed and adjudicated; package A plan leg dispatched; nothing fixed yet
+- **STATUS:** package A planned (leg 2 complete, 211k tokens); plan review leg dispatched; nothing
+  fixed yet; eight operator decisions outstanding (Adjudication section)
+- **DONE:** `4429b1e2`, `186e10d2`, `a5cfeb81` as listed below, plus the plan
+  `tasks/options-fixes-a-2026-09-18.md` (2,164 lines, 13 steps S1 to S13, CONTRACT unfrozen),
+  committed with this edit.
+- **NEXT:** leg 3 is RUNNING. Agent `opus-reviewer`, single leg at max (D252 shape, no second
+  model asked for), plan review of `tasks/options-fixes-a-2026-09-18.md` at the commit carrying
+  this edit, scope in "BRIEF (leg 3)" below. Report path:
+  `tasks/options-fixes-a-plan-review-2026-09-18.md` (under `tasks/` rather than `docs/`, so no
+  `.gitignore` edit is needed). Check:
+  `ls tasks/options-fixes-a-plan-review-2026-09-18.md`. After it: fold blockers and majors into
+  the plan (one fix brief to the planner, round 2 is the last round), freeze the CONTRACT, then
+  dispatch GLM. Before dispatch: frontend steps S9 to S13 need `node_modules`, so either run them
+  in the main checkout or `npm install` the worktree from this session, and warm vitest once
+  (`npx vitest run src/products/format.test.ts`, cold 39 s against Cline's 30 s kill).
+- **DECIDED:** as below, plus: A3 is image-only (the frontend renders `signalType` verbatim);
+  discovery-timeout handling is report-loudly, no retry, because the new anchor no longer reads
+  the discovery payload.
+- **OPEN:** the anchor rule for a weekly expiring between the monthly option expiry and the
+  calendar's futures date (the 2026-09-25 weekly): the plan's rule gives `GCV6`, the existing
+  docstring's CME listing rule gives `GCZ6`, and no tape exists to settle it. Handed to leg 3.
+
+- **STATUS (superseded by the block below it, kept for the dispatch record):** diagnosed and
+  adjudicated; package A plan leg dispatched; nothing fixed yet
 - **LAST UPDATED:** 2026-09-18, after the diagnosis hand-back (report STATUS stamp 15:59:27Z)
 - **DONE:** `4429b1e2` this file and the dispatch log. `186e10d2` the raw diagnosis report,
   `tasks/options-bugs-2026-09-18-diagnosis.md`, 882 lines, leg 1 complete (141k tokens).
@@ -155,6 +178,54 @@ ships only through `scripts/deploy.ps1`.
 **Anti-goals:** package B items (P/C sentinel, 0DTE stale OI, 1DTE, UOA ratio and severity,
 unreachable types, pipeline interval); any change to `BaseOptionsFeed`; any edit under `config/`
 or `skills/`; any restart or deploy.
+
+## BRIEF (leg 3, plan review, read-only)
+
+Adversarial review of the PLAN `tasks/options-fixes-a-2026-09-18.md` before any code exists.
+Findings only, no edits to the plan or to anything else. Write your report FIRST, with a STATUS
+block, to `tasks/options-fixes-a-plan-review-2026-09-18.md`, and append each finding the moment it
+is confirmed. Run the D484 three-part toolset preflight before trusting Bash. SELECT-only SQL, no
+restarts, never open or render `.env.prod`. Do not spawn subagents. State the review shape in the
+report: single leg, Opus at max, D252.
+
+Spend depth where the risk is: A1 first (live subscription path), then A2 (what the page shows
+against what the signal path uses), then the rest.
+
+1. **A1, the anchor rule, the one open premise.** The plan locks "first `contract_months` contract
+   whose calendar last-trade date is strictly after the option expiry" (its table near line 362).
+   The repo calendar's dates (GCV6 2026-09-28, GCZ6 2026-11-25) are about a month earlier than the
+   exchange's real last trading day, so they are roll-style dates, and the rule's behaviour hangs
+   on them. The existing docstring at `nats_options_feed.py:269-274` states a different rule: a
+   weekly settles into the underlying of the first monthly OG expiry on or after its own expiry.
+   The two rules disagree on exactly one live case, the weekly expiring 2026-09-25 (after OGV6's
+   09-24 expiry, before the calendar's 09-28): plan says `GCV6`, docstring rule says `GCZ6`. No
+   tape settles it, because that weekly was subscribed under `GCX6` and got nothing. Try to settle
+   it by measurement: the discovery payload on `rithmic.options.discovered.*` carries an
+   informational per-instrument `underlying` from Rithmic's reference data; the bridge's
+   `symbol_search` responses may log it; and past months have the same window (a weekly between a
+   monthly option expiry and the calendar date) if any exists in `public.options_trades` or
+   `booksmart_data.oi_daily` history. If it cannot be measured, say which rule is safer and why,
+   and whether the monthly OG expiry can be computed from the calendar so the docstring rule
+   survives without reading discovery.
+2. **A1, the rest.** Does the published `rithmic.command` red test (S1c) fail today for the stated
+   reason and would it catch a regression that returns quotes but no prints? Is "report loudly, no
+   retry" actually loud: who reads `current_options_status`, does a missing root reach monitoring
+   or Telegram, and what does the new branch do on the ES and NQ UOA taps built at
+   `options/feeds/factory.py:261`?
+3. **A2.** Every reader of bucket hedging: confirm nothing on the signal, specialist or Telegram
+   path changes value, and that `dict(all_hedging)` closes the `json.dumps` cycle the plan names.
+4. **All steps, implementer-facing.** The implementer is GLM 5.3 Flash via Cline with a 30 s kill
+   per command. For every step: does the find text match the file at HEAD byte for byte and
+   exactly once, is the verify command file-scoped and under 30 s, is red committed before green,
+   and does the named mutation kill the named test at the seam the user observes? Flag any step
+   that leaves the implementer a decision.
+5. **Premises table.** One claim per row, label honest, evidence a command or `file:line` and not
+   a citation to another document. A load-bearing claim missing from the table is a blocker.
+6. **Anti-goals and STOP conditions.** No `BaseOptionsFeed` change, no `config/` or `skills/`
+   edit, nothing from package B.
+
+Verdict vocabulary: PASS means no blocker and no major. State the cull (raw findings, verified,
+refuted). Final message: verdict, then blockers and majors one line each.
 
 ## BRIEF (leg 1, diagnosis, read-only)
 
