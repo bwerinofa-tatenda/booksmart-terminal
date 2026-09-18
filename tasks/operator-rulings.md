@@ -6855,3 +6855,21 @@ each was gated on what it takes effect on before it is applied.
 **Destination:** DECIDED and the package B scope in `tasks/options-bugs-2026-09-18.md`; decision 2
 is already step A3 of `tasks/options-fixes-a-2026-09-18.md`; the package B plan, when written,
 carries 3 to 8.
+
+## 2026-09-18, work stops after planning, and the New York open freeze joins the batch
+
+Operator, verbatim, at about 20:05Z:
+
+```text
+stop after planning before implementation. I want to read the plans. I want to fold another fix into this. when NY opens(15:30pm my time) the platform freezes, nq and es especially(gc has a serious lag and intermittent freezing) - it seems like its being overwhelmed. I want the root cause found and a fix planned, I couldnt reliably trade with the platform today - this is a major problem becuase I rely on this platform for trading
+```
+
+What is ruled, two things. First, no implementation leg is dispatched for any plan in this batch
+until the operator has read the plans: the options package A plan, the package B plan, and the
+freeze plan all stop at plan-complete and are handed over to be read. That replaces the NEXT
+that said to freeze the CONTRACT and dispatch GLM. Second, the freeze at the New York cash open
+(13:30Z) is added to the batch as a root-cause diagnosis followed by a fix plan, and the
+operator ranks it a major problem, because the platform is what they trade from.
+
+**Destination:** `tasks/platform-freeze-2026-09-18.md` (report, first evidence, diagnosis brief);
+STATUS and NEXT of `tasks/options-bugs-2026-09-18.md` for the stop-before-implementation half.

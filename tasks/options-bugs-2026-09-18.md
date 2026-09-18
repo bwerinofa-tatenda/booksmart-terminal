@@ -2,7 +2,18 @@
 
 ## STATUS
 
-- **STATUS:** round-2 review returned FIX-FIRST (3 blockers, 3 majors, 4 minors); adjudicated,
+- **OPERATOR RULING 2026-09-18, about 20:05Z, and it overrides every NEXT below:** work STOPS
+  after planning. No implementation leg (GLM, Cline, opencode) is dispatched for package A,
+  package B or the freeze plan until the operator has read the plans. The CONTRACT of a plan is
+  not dated `**FROZEN:**` before that read either, since the operator may change it. The order
+  of legs from here, one at a time: leg 6 (running) and its close check; then the freeze
+  diagnosis, leg F1 of `tasks/platform-freeze-2026-09-18.md`, which the operator ranks a major
+  problem; then the freeze fix plan; then the package B diagnosis question (the 173-row burst)
+  and the package B plan. Then hand all plans to the operator and stop.
+- **Do not recreate or deploy any container until leg F1 has read the 13:30Z logs.** They are
+  unrotated and a recreate destroys them.
+
+- **STATUS (the ruling above changes its NEXT: no GLM dispatch):** round-2 review returned FIX-FIRST (3 blockers, 3 majors, 4 minors); adjudicated,
   all ten accepted; final plan-fix leg dispatched; review rounds are spent, so this session
   closes the plan by command; GC tape live again since 19:10Z; no code changed yet
 - **LAST UPDATED:** 2026-09-18T20:00:49Z
