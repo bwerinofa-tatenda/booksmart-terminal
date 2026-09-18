@@ -1,7 +1,7 @@
 # DeepSeek V4.1 Flash vs Sonnet 5 on three mech signals that reached T3
 
-**STATUS:** IN PROGRESS
-**LAST UPDATED:** 2026-09-18, prompts built and controls passed, model calls next
+**STATUS:** DONE
+**LAST UPDATED:** 2026-09-18, all six calls scored, results below
 **DONE:**
 - Cases chosen from `booksmart_data.signal_events` (see DECIDED).
 - `llmcmp_probe.py` (scratchpad) gained `dsmax`, `ds_micro`, `t3score` and `replay`. Prompts built
@@ -9,10 +9,13 @@
   matches the mech's `decision_json.inputs`.
 - Controls passed: `t3score <case> mech` rebuilds the stored entry, stop and targets exactly on
   all three, and `replay <case> mech 480` reaches T3 with no stop on all three.
+- DeepSeek: `ds_micro <case> deepseek-flash 393216`, three calls, one at a time.
+- Sonnet: `claude -p --model claude-sonnet-5` with `CLAUDE_CODE_MAX_OUTPUT_TOKENS=128000` and
+  `alwaysThinkingEnabled: false`, three calls, one at a time; read back with `sn_t3.py`.
+- Scored with `t3score` and `replay` in the owning container. Results below.
 **NEXT:**
-- `ds_micro <case> deepseek-flash 393216` for t3gc, t3es, t3nqb, one at a time, in the product
-  container that owns the case. Then Sonnet through `claude -p` with
-  `CLAUDE_CODE_MAX_OUTPUT_TOKENS=128000`, one at a time.
+- Nothing for the comparison. The tracker defect in OPEN moved to
+  `tasks/tracker-intra-second-2026-09-18.md`.
 **DECIDED:**
 - The operator asked for "one signal that hit t3 for each of the assets". `target_index` is
   0-based (`telegram/formatters.py:633` renders `T{target_index + 1}`), so T3 is index 2.
@@ -38,9 +41,10 @@
 - Accuracy is scored three ways: direction against the mech, the geometry production would
   write from the model's own entry and tier, and a replay of that geometry over `minute_bars`.
 **OPEN:**
-- The live tracker checks only the first print of each exchange second
+- None for the comparison. The live tracker checks only the first print of each exchange second
   (`main.py:6551-6560`), so an intra-second stop touch is never seen and a recorded T3 can be a
-  stop-out. Seen on NQ 20870. Its prevalence across post-sprint signals is not measured yet.
+  stop-out (NQ 20870). This is the unbuilt second half of O2 (`prior-findings.md:22`); it is
+  measured and fixed in `tasks/tracker-intra-second-2026-09-18.md`.
 
 ## Premises
 
@@ -51,3 +55,70 @@
 | On the LLM path the model sets direction, tier and entry; stop and targets are mechanical | measured | `_parse_signal_response` calls `_extract_trade_plan` then `_apply_mechanical_geometry` (`orchestrator.py:3767-3777`) | 2026-09-18 |
 | Geometry uses ATR 8.6 on GC and none on ES and NQ | measured | `signal_attempts.atr_points` 8.6 (GC), NULL with `atr_reason` THIN (ES, NQ) | 2026-09-18 |
 | `minute_bars` covers the replay windows | measured | GC 431 rows, ES 347, NQ 347 over the two windows, 432 minutes in all | 2026-09-18 |
+| Both models ran with thinking off and hit no output cap | measured | DeepSeek `finish_reason=stop`, `reasoning_chars=0` on all 3; Sonnet 1 turn, `end_turn`, `thinking_tokens=0` on all 3 | 2026-09-18 |
+| DeepSeek's GC entry 4395.25 never traded after emission | measured | `minute_bars` GCZ6 04:30 to 04:42: lowest low 4396.1 | 2026-09-18 |
+
+## Results
+
+### Verdicts and scoring
+
+| Case | Mech | DeepSeek Flash | Sonnet 5 |
+|---|---|---|---|
+| GC 22191, LONG MEDIUM, directive MODERATE, 2 dims | T3 | **LONG MEDIUM**, entry 4395.25; production geometry stop 4388.8, targets 4401.7 / 4407.8 / 4413.8; replay **T3** (04:42, 05:07, 05:42), no stop | NO_SIGNAL `GATE_3+WAIT_OPTIONS_FADE`: haircut MODERATE to WEAK for the mean-reversion regime under the $4400 call wall |
+| ES 20862, SHORT LOW, directive WEAK, 1 dim | T3 | NO_SIGNAL `WAIT_CHOP+GATE_3` | NO_SIGNAL `GATE_3+WAIT_CHOP` |
+| NQ 20245, LONG LOW, directive WEAK, 1 dim | T3 | NO_SIGNAL `WAIT_BOOK_DEFENSE+WAIT_OPTIONS_FADE+GATE_3` | NO_SIGNAL `WAIT_BOOK_DEFENSE` |
+
+DeepSeek took 1 of the 3 winners and Sonnet took none. The one DeepSeek trade is the same
+direction and tier as the mech, and its geometry also reaches T3. Its entry zone sat 1.65 points
+below the market and never traded, so it wins only under the tracker's fill-at-emission
+convention or as a market order; at 4396.9 the same targets and stop still give T3.
+
+### Latency and cost
+
+| Case | DeepSeek latency | DeepSeek in / out tokens | Sonnet latency (API) | Sonnet out tokens | Sonnet cost |
+|---|---|---|---|---|---|
+| GC | 15.2 s | 30,851 / 3,303 | 62.6 s | 5,186 | $0.103 |
+| ES | 9.3 s | 30,657 / 1,660 | 40.5 s | 3,977 | $0.088 |
+| NQ | 17.3 s | 31,045 / 3,514 | 58.8 s | 4,838 | $0.099 |
+
+DeepSeek is 3.4 to 4.4 times faster on every case. At the off-peak rate the earlier report used
+($0.15/M in, $0.60/M out), each DeepSeek call costs at most $0.007 before cache discounts, about
+15 times cheaper than Sonnet through the CLI. Both models had warm prompt caches (DeepSeek about
+23K of 31K tokens, Sonnet about 36K), which flatters both latencies about equally.
+
+### Accuracy of the reasoning
+
+- Every number either model cited was checked against its prompt; none was invented.
+- The ES and NQ stand-asides follow the skill as written: GATE_3 refuses a WEAK macro directive
+  with one aligned dimension and no trigger anchor. The mech trades that same directive at LOW
+  tier. So on those two cases the gap is doctrine against the mech, not model error, and it cost
+  two T3 winners.
+- On ES both models read the tape as UNREWARDED(BUY), which the skill defines as weak or early
+  buy continuation (`skills/es/trader_expert.md:142-144`). Reading it against the short is
+  consistent with the skill.
+- On NQ, Sonnet saw the 29235.75 sell defense being absorbed (34 to 1); DeepSeek cited only the
+  defended level. Price then broke up through it. That is the one place Sonnet read the book
+  better, and it still stood aside.
+- On GC, Sonnet's haircut is a defensible regime read, but it removed the only trade either model
+  could have taken, and the call wall did not hold.
+- The stop and targets DeepSeek wrote in its visible answer (4391.50, 4407.8, ...) are discarded
+  by production, which always writes mechanical geometry. Only its direction, tier and entry
+  matter.
+
+### Verdict
+
+DeepSeek Flash is the better micro model on this sample: faster on every call, far cheaper, and
+the only one that took a winner. Neither model beats the mech here: the mech took all three
+winners, DeepSeek one, Sonnet none.
+
+### Limits
+
+- n = 3, all winners by selection. This measures how many winners each model gives up, not how
+  many losers it filters. The test that decides adoption needs losers in the sample.
+- ES and NQ are both WEAK directives at LOW tier, the case the skill's GATE_3 is written to
+  refuse, so two of the three cases test the skill more than the model.
+- The emission scorer and the deliverability gates downstream of the micro call were not
+  replayed.
+- The replay uses one-minute bars with the stop checked first; tick order inside a minute is not
+  modelled.
+- Sonnet ran through the CLI with its harness in context; production would call the API.

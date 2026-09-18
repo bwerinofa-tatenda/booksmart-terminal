@@ -38,7 +38,7 @@
 | Sonnet overran the 6,144 micro cap on GC and NQ | measured | session transcripts: first turn `stop_reason=max_tokens`, 6,144 output tokens, then a harness continuation turn | 2026-09-18 |
 | Production would parse the truncated text rather than fail | mechanism | `ClaudeProvider.generate` returns `_claude_text(message.content)` and never reads `stop_reason` (`providers.py:296-309`) | 2026-09-18 |
 | A stray `</analysis>` reaches the trader as literal text | mechanism | `_ANALYSIS_BLOCK_RE` needs an opening tag (`orchestrator.py:165-167`); the brief body line is `escape_html`'d (`formatters.py:1126`) | 2026-09-18 |
-| Both mech LONGs were winners | measured | `signal_events`: 140926NY11 and 180926ASIA3 both reach `target_index` 2 | 2026-09-18 |
+| Both mech LONGs were winners | measured | `signal_events`: 140926NY11 and 180926ASIA3 both reach `target_index` 2, which is T3 because the index is 0-based (`telegram/formatters.py:633`). This row and the verdicts table read T2 until 2026-09-18 | 2026-09-18 |
 | Sonnet 5 CLI pricing is $2/M input, $4/M 1h cache write, $10/M output | measured | solved from the three single-turn macro costs; reproduces ES macro to $0.000004 | 2026-09-18 |
 
 ## Results
@@ -47,12 +47,12 @@
 
 | Case | Mech | Mech outcome | DeepSeek micro | Sonnet micro | DeepSeek macro | Sonnet macro |
 |---|---|---|---|---|---|---|
-| GC 22212 | LONG MEDIUM | T2 hit | NO_SIGNAL `GATE_3+GATE_4` | NO_SIGNAL `GATE_4+WAIT_DIVERGENCE` | COILING NEUTRAL WAIT p0.45 | BALANCE NEUTRAL WAIT p0.50 |
+| GC 22212 | LONG MEDIUM | T3 hit | NO_SIGNAL `GATE_3+GATE_4` | NO_SIGNAL `GATE_4+WAIT_DIVERGENCE` | COILING NEUTRAL WAIT p0.45 | BALANCE NEUTRAL WAIT p0.50 |
 | ES 22395 | WAIT | none | NO_SIGNAL `WAIT_CHOP+GATE_3` | NO_SIGNAL `GATE_1+WAIT_CHOP` | BALANCE NEUTRAL WAIT p0.45 | COILING NEUTRAL WAIT p0.50 |
-| NQ 20906 | LONG LOW | T2 hit | NO_SIGNAL `GATE_3+WAIT_CHOP` | NO_SIGNAL `GATE_3+WAIT_DIVERGENCE` | BALANCE NEUTRAL WAIT p0.45 | BALANCE NEUTRAL WAIT p0.55 |
+| NQ 20906 | LONG LOW | T3 hit | NO_SIGNAL `GATE_3+WAIT_CHOP` | NO_SIGNAL `GATE_3+WAIT_DIVERGENCE` | BALANCE NEUTRAL WAIT p0.45 | BALANCE NEUTRAL WAIT p0.55 |
 
 The two models agree on every disposition. On the two cases where mech traded, both stood
-aside, and both mech trades reached T2. So on this sample neither model adds anything over mech,
+aside, and both mech trades reached T3. So on this sample neither model adds anything over mech,
 and both would have cost two winners. GC had the BOJ decision 49 minutes out, which makes
 standing aside a defensible risk call even though the trade won; NQ has no such excuse.
 
