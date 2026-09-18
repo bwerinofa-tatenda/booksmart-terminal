@@ -2,8 +2,17 @@
 
 ## STATUS
 
-- **STATUS:** leg F1 returned and is adjudicated below; **leg F2 (fix plan, `opus-planner`)
-  DISPATCHED**, reading the commit that carries this edit. **ES and NQ are STILL DARK** and stay
+- **STATUS (2026-09-18T21:57:52Z):** leg F2 RETURNED: plan
+  `tasks/platform-freeze-fix-plan-2026-09-18.md` (3,123 lines, 22 steps, phases A to D) and its
+  anchor instrument `tasks/platform-freeze-find-count.py` (`rows=43`, `not_resolved=0`, run by
+  this session; ruff clean), committed raw with this edit. **Leg F3 (plan review round 1,
+  `opus-reviewer`, single leg) DISPATCHED**, reading the commit that carries this edit; report
+  path `tasks/platform-freeze-fix-plan-review-2026-09-18.md`; check with `ls` of that path;
+  scope: the whole plan, with four named targets (the 2026-10-23 GC pin date, DP9's GC
+  exclusion, the refutation of F1's live-bars premise, phase A's "nothing is contaminated").
+  After it: adjudicate, ONE fix leg if needed, then package B.
+- **SUPERSEDED STATUS:** leg F1 returned and is adjudicated below; **leg F2 (fix plan,
+  `opus-planner`) DISPATCHED**, reading the commit that carries this edit. **ES and NQ are STILL DARK** and stay
   dark until the pin in the adjudication is applied; nothing changed in production. The market is
   closed until Sunday 2026-09-20 22:00Z.
 - **LAST UPDATED:** 2026-09-18T21:03:20Z
