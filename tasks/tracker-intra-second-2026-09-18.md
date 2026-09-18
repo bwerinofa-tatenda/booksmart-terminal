@@ -40,13 +40,20 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
 
 ## STATUS
 
-- **STATUS:** PLANNED. Nothing dispatched yet.
-- **LAST UPDATED:** 2026-09-18T20:55Z
+- **STATUS:** IMPLEMENTING. GLM leg dispatched.
+- **LAST UPDATED:** 2026-09-18T21:00Z
 - **DONE:**
   - Baseline at `386e0d20`: 8,229 passed, 1 skipped, 26 deselected in 268.56 s.
-- **NEXT:** commit this file, the sim and the D573 row path-scoped; then
-  `git worktree add ..\booksmart-terminal-wt-tracker -b tracker-intra-second` and dispatch the
-  implementer on the brief below.
+  - Plan, sim and D573 row: `436f27bb`.
+  - Worktree `..\booksmart-terminal-wt-tracker` on branch `tracker-intra-second` at `436f27bb`.
+- **NEXT:** the GLM leg is running on the Implementation brief below:
+  `cline -c ..\booksmart-terminal-wt-tracker -m z-ai/glm-5.3-flash --thinking xhigh
+  --auto-approve true`, base commit `436f27bb`, scope the three files the brief names. Its report
+  is its stdout, captured to the session scratchpad as `cline_tracker.out`, which dies with the
+  session; the commits are what survive. Check for what it left:
+  `git -C ..\booksmart-terminal-wt-tracker log --oneline 436f27bb..` (expect three commits) and
+  `git -C ..\booksmart-terminal-wt-tracker status --short`. Then verify per the CONTRACT checks
+  and run the mutation matrix.
 - **DECIDED:**
   - Check every print rather than gate on a new intra-second high or low. The gate was designed
     first and is also exact on the sample (0 of 125 differ), but it saves under half a percent of
