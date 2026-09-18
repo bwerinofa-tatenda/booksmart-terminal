@@ -2,20 +2,69 @@
 
 ```
 STATUS: complete
-LAST UPDATED: Risks / escalation is on disk, and it is the last section. The file now holds, in
-  order: CONTRACT (unfrozen), Working notes, Premises (six sub-tables plus two added while writing
-  Steps and Risks), Decisions (D-A1.1 to D-A5.3 plus D-A1.5 and D-A4.5), Steps S1 to S13, and
-  Risks / escalation. Nothing is outstanding.
+REVISION 2: revised against the round-1 review
+  `tasks/options-fixes-a-plan-review-2026-09-18.md` (verdict FIX-FIRST, 8 blockers, 3 majors, 1
+  minor), raw report committed at `06f4bd00`, adjudicated in
+  `tasks/options-bugs-2026-09-18.md` "Adjudication of leg 3". The disposition table for F1 to F12
+  and Q1 to Q4 sits directly under the CONTRACT block. The CONTRACT stays UNFROZEN; this revision
+  does not change its words.
+LAST UPDATED: on disk now - "A1 design, locked" rewritten on the decided rule; the stale `G5WN6`
+  working note corrected; the 11-row simulation table rewritten with a `discriminates?` column;
+  the A1 Premises table rewritten with commands A, B and C quoted in full plus the Q1 follow-up
+  and the Q3 rows; D-A1.1, D-A1.2 and D-A1.3 revised and D-A1.10 added; CONTRACT deliverable 1
+  reworded to the decided rule (the block is UNFROZEN, so this is allowed, and it is listed in the
+  disposition table); S1 and S2 rewritten (three red tests with measured first-failing cases, the
+  `settlement_contract` body on the decided rule, the fourth docstring F8 asked for, and the S2
+  mutation table with a "why it is not equivalent" column); S3 rewritten (relative-dated fixture
+  plus the second red test `test_trade_only_tap_never_reports_missing_roots`); S4a, S4b and S4c
+  rewritten (unique three-line FIND, the `not self._trade_only` scope, the inert-by-construction
+  note on the status branch, and a five-row mutation table with no conditional rows); S6, S8, S9,
+  S11, S12 and S13 rewritten (S8a re-anchored at column 0, S9 given one whole-block FIND instead of
+  the brace trick and its either-is-acceptable clause, S12 restoring the resolved zone, and every
+  mutation table carrying a "why it is not equivalent" column with no conditional rows); the
+  "Review round 1, disposition" table added directly under the CONTRACT; commands D and E added to
+  Premises A1, and the false "one business day apart by construction" claim corrected there with
+  its measurement; the "futures LTD" shorthand defined once and the two prose sentences that gave a
+  date under that label re-worded (F1, wider than the review asked); and, last, the "FIND-block
+  uniqueness, counted at HEAD" section S4a and S8a cite, with its instrument and 31-row output.
+ROUND-2 MEASUREMENTS ALREADY BANKED (do not re-derive these if this leg dies):
+  - Three-rule anchor table, 14 dates: decided and revision 1 disagree on **2026-09-25 only**
+    (GCZ6 vs GCV6). Futures-LTD-on-or-after additionally breaks 2026-07-29 (GCQ6, refuted by the
+    measured healthy `G5WN6`) and 2026-09-28. Command quoted in full under Premises A1.
+  - F5: the `>=` -> `>` mutant dies at 2026-07-28 (`OGQ6` -> `GCQ6`) and at 2026-09-24
+    (`OGV6` -> `GCV6`). Both are on-the-day cases.
+  - F6: the old row-4 mutant (`month + 1`) is still EQUIVALENT under the decided rule, because
+    `calculate_option_expiry(M)` always lands in month M-1, so the first iteration is unreachable
+    for GC. Replacement killable mutant: `calculate_option_expiry` -> `calculate_expiry` (the
+    futures LTD), killed by the 2026-09-25 case alone.
+  - F7: the front-month mutant SURVIVES `..._weekly_past_monthly_boundary` (the test revision 1
+    named) and kills `..._monthly_uses_settlement_contract` and
+    `..._weekly_back_half_of_monthly_window`.
+  - Q3 is MEASURED and the answer is bad: on the persisted 2026-09-18 chains,
+    `_candidate_option_contracts()` minus the returned roots is `['ESU6','ESV6']` on the ES tap
+    (0 of 2,160 instruments) and `['NQU6','NQV6']` on the NQ tap (0 of 826). GC's is `['OGV6']`,
+    which is the real defect. So the S4 warning and status branch MUST be scoped, and the scope is
+    `not self._trade_only`.
+REVISION 1 STATUS (kept, superseded by the lines above): complete. Risks / escalation was the last
+  section on disk. The file held, in order: CONTRACT (unfrozen), Working notes, Premises (six
+  sub-tables plus two added while writing Steps and Risks), Decisions (D-A1.1 to D-A5.3 plus
+  D-A1.5 and D-A4.5), Steps S1 to S13, and Risks / escalation.
 TOOLS: Bash and PowerShell both answered the D484 three-part probe at 2026-09-18 (side-effect
   file `probe-opusplan-k7m2q.txt` content read back; `git rev-parse HEAD` -> a5cfeb814c2c...;
   `wc -l AGENTS.md` -> 1054 in Bash, 1055 lines via PowerShell Get-Content). Container execs go
   through PowerShell per AGENTS.md. Re-probed PowerShell while writing Steps: `(Get-Content
-  <plan>).Count` -> 657 and `git rev-parse --short HEAD` -> a5cfeb81, both non-empty.
+  <plan>).Count` -> 657 and `git rev-parse --short HEAD` -> a5cfeb81, both non-empty. Re-probed
+  Bash at the close of revision 2 with the two impossible-empty checks: `git rev-parse HEAD` ->
+  f3dc39b1361914ef5eb54634d27d7604617721ca and `wc -l` on this file -> 3103, both non-empty, so the
+  counts quoted in "FIND-block uniqueness" were read from a live shell.
 DECIDED:
-  - A1 anchor rule: strictly-after, calendar-derived, implemented as
+  - A1 anchor rule, REVISED in round 2 and now the operator's ruling: **on-or-after over
+    `calculate_option_expiry`**, calendar-derived, implemented as
     `GCOptionSymbology.settlement_contract`, with `_underlying_for_root` collapsed to one
-    delegating body. Serial-month hypothesis CONFIRMED by open interest.
-  - A1 second half: report loudly, do NOT add a retry. Three reasons recorded below.
+    delegating body. Revision 1's strictly-after-futures-LTD rule is SUPERSEDED (F3). The
+    serial-month hypothesis is unaffected and stays CONFIRMED by open interest.
+  - A1 second half: report loudly, do NOT add a retry. Three reasons recorded below. Round 2 adds
+    D-A1.10: the report is scoped to `not self._trade_only` so it cannot fire on the ES/NQ taps.
   - A2: pass the already-computed composite into `_compute_buckets` as `all_hedging` and reuse a
     `dict()` copy of it for the `all` bucket. Reader census done; no signal path is affected.
   - A3: one-line map change to `"OTM"` in `_UOA_SIGNAL_TYPE_MAP`, which serves both the live and
@@ -43,10 +92,10 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
 
 1. **A1 (item 6) — GC option roots anchor to the calendar, and a missing monthly root is
    reported.** `_underlying_for_root` returns the first contract in the product calendar's
-   `contract_months` cycle whose last trade date is strictly after the option expiry, computed
-   from the calendar alone and never from `_expiry_by_root`. A chain subscribe whose requested
-   monthly roots are absent from the discovered expiry map logs a WARNING naming them and makes
-   `current_options_status` report degraded.
+   `contract_months` cycle whose `calculate_option_expiry` is on or after the option expiry,
+   computed from the calendar alone and never from `_expiry_by_root`. A chain subscribe whose
+   requested monthly roots are absent from the discovery payload logs a WARNING naming them and
+   makes `current_options_status` report degraded, on feeds where `trade_only` is False.
 2. **A2 (item 4b) — the `all` bucket's hedging carries the composite's `oi_shift`.** The hedging
    dict the `all` bucket publishes on `OPTIONS_LADDER`, persists in `bucket_metrics` and shows the
    specialists carries the same `oi_shift_score` as the composite persisted to
@@ -73,6 +122,12 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
   reverted.
 - The six pre-existing assertions in `tests/options/test_rithmic_feed.py:560-620` are unchanged in
   the diff. That is the resilience evidence for A1 and it is a check, not a hope.
+- **Owned by the dispatching session, not by the implementer:** one full `npx vitest run` from
+  `frontend/`, after S13 lands, passes. The implementer never runs it. Cold it measured 39 s and
+  warm 2.5 s, and the implementer's per-command kill is 30 s, so handing it over is handing over a
+  command that can only report a timeout. This is the check that closes the round-1 review's Q2:
+  `fmtTs` has nine consumers and the file-scoped runs in S13 reach two of them, so only a whole-suite
+  run can say whether pinning the zone moved a rendered string somewhere else.
 
 ### Anti-goals
 
@@ -89,8 +144,42 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
 - No edit to an existing `assert` or `expect` line, except the single shape-only `fmtTs`
   assertion that Step A5.2 replaces because the value it called TZ-dependent stops being so.
 - No rename of an existing test and no rewording of an existing docstring, except the one rename
-  and three docstrings named in Step A1.2b.
+  and four docstrings named in Step A1.2b. (Three until round 2; the fourth is the one review
+  finding F8 named, and it is in the same file and the same step.)
 - The six assertions in `tests/options/test_rithmic_feed.py:560-620` do not move.
+
+## Review round 1, disposition
+
+Round-1 report: `tasks/options-fixes-a-plan-review-2026-09-18.md`, committed at `06f4bd00`. Verdict
+FIX-FIRST, 8 blockers, 3 majors, 1 minor, all twelve accepted and none disputed. Rulings:
+`tasks/options-bugs-2026-09-18.md:105-140`. Sections are named rather than line numbers, because
+line numbers move with every edit to this file.
+
+| # | finding | closed in | what changed |
+|---|---|---|---|
+| F1 | a measurably false "GCQ6 trades until 2026-07-29" written into production source | S2a docstring; S1b `..._weekly_ignores_the_discovered_monthlies` docstring; the shorthand note under "A1: the rule simulated against every measured case" | both date sentences are gone. No source comment or docstring in this plan calls `expiry_date` a last trading day; the S2a docstring now says `calculate_expiry` is a roll-style date landing 1 to 3 business days later, and the test docstring names it `GCV6`'s own `expiry_date`. The same mislabel in this plan's OWN prose was fixed too, wider than the review asked: the two sentences that gave dates as a "futures LTD" now name `calculate_expiry`, and the note defines the shorthand once for the three places it survives as a name or a quotation |
+| F2 | a Premises row merged two claims and cited a scratchpad script | Premises "A1, item 6"; commands A to E | split into one-claim rows. The three scratchpad citations became command E, quoted in full with its output. Commands A, B, C, D and E are all in the document, none behind a path |
+| F3 | the rule's boundary was an artefact and the 16-case check could not discriminate | "A1 design, locked"; "A1: the rule simulated against every measured case" | rule replaced with on-or-after over `calculate_option_expiry`. The superseded rule is kept visible with F3's reason. The simulation is now 11 rows with a `discriminates?` column, and the three-rule table names the two rows that carry the argument |
+| F4 | the semantic change was not required | "A1 design, locked", final two paragraphs | the input source changes, the semantics do not. Stated as two separate paragraphs, with the shipped docstring at `nats_options_feed.py:269-271` as the evidence that the on/after weekly rule was already the intent |
+| F5 | `>` against `>=` was unpinned | S1b test 1; S2 mutation table row 1 | the boundary is an option expiring ON a monthly OG termination. Measured: the mutant dies at 2026-07-28 (`OGQ6`) and 2026-09-24 (`OGV6`), both already in the suite |
+| F6 | mutation row 4 was an equivalent mutant for GC | S2 mutation table, plus two Premises rows | the `month + 1` mutant is re-measured EQUIVALENT under the decided rule and REMOVED, with the mechanism recorded (`calculate_option_expiry(M)` always lands in month M-1). Replaced by `calculate_option_expiry` to `calculate_expiry`, measured `KILLED_BY=['N5']` |
+| F7 | mutation row 5 named the wrong test | S2 mutation table | measured: the `get_front_month` mutant SURVIVES `..._weekly_past_monthly_boundary`. The row now names `..._monthly_uses_settlement_contract` and `..._weekly_back_half_of_monthly_window` |
+| F8 | a stale docstring in a surviving anchor test | S2d, fourth docstring; CONTRACT anti-goal | the anti-goal moved from three docstrings to four, which is a CONTRACT edit made while the block is unfrozen |
+| F9 | the S4a FIND matched four sites and had no REPLACE | S4a; "FIND-block uniqueness, counted at HEAD" | a three-line FIND with an exact REPLACE, counted at 1 |
+| F10 | the S8a FIND matched zero sites at HEAD | S8a; "FIND-block uniqueness, counted at HEAD" | re-anchored at column 0, where the map actually sits (`serializers.py:599-606`), counted at 1 |
+| F11 | the S12 `finally` set `TZ` to the string `"undefined"` | S12 | captures and restores `Intl.DateTimeFormat().resolvedOptions().timeZone`. The defect is measured in the node run quoted in that step: restoring the old way leaves the worker in `Etc/Unknown` |
+| F12 | a Premises row named a field `_missing_monthly_roots` | Premises "A1, item 6"; S4a, S4b, S4c | one name everywhere, `_missing_roots`. `rg _missing_monthly_roots` over this file returns nothing |
+| Q1 | does the 2026-09-25 weekly really settle into `GCZ6`? | Premises "A1, item 6", the row labelled *not measured and it matters*; follow-up F-A1-Q1 | named follow-up owned by the dispatching session, window closes 2026-09-25, with the refuting query written out |
+| Q2 | does pinning the zone move a rendered string anywhere else? | CONTRACT, "Checks that decide done", last bullet | one full `npx vitest run` from `frontend/`, owned by the dispatching session, never handed to the implementer |
+| Q3 | is the missing-roots set normally empty on the ES and NQ UOA taps? | Premises "A1, item 6", four rows; D-A1.10; S4b; S4c | measured NON-empty on both, and it is the whole requested set. The warning and the status branch are scoped to `not self._trade_only`, with their own red test and their own mutation row |
+| Q4 | should the S3 fixture take a relative date? | S3 | yes, and it does |
+
+**Two CONTRACT edits were made in this revision, both while the block is UNFROZEN and both listed
+here so the freeze reviewer can see them.** Deliverable 1 changed from "whose last trade date is
+strictly after the option expiry" to "whose `calculate_option_expiry` is on or after the option
+expiry ... on feeds where `trade_only` is False" (F3 and Q3). The docstring anti-goal changed from
+three to four (F8). One check was ADDED, the full `npx vitest run` owned by the dispatching session
+(Q2). Nothing was removed.
 
 ## Working notes
 
@@ -158,10 +247,17 @@ the "far-dated chains are illiquid" confound that makes a trade count unreadable
   log sends `underlying=ESZ6` / `NQZ6` for **every** expiration from 20260918 to 20261002, that is
   always a cycle contract, via `EquityIndexOptionSymbology.settlement_contract`
   (`products/base.py:443-463`), and both products are healthy today.
-- RULED OUT: "a strictly-after rule is speculation". `G5WN6` expires 2026-07-29, exactly `GCQ6`'s
-  last trade date, and it was healthy (360 OI rows, 32,263 trades). Pre-2026-08-24 the candidate
-  walk could only emit cycle-month OG codes, so its anchor was `OGV6` -> `GCV6`, not `GCQ6`. A
-  strictly-after rule reproduces that; an on-or-after rule would have sent `GCQ6` and is refuted.
+- RULED OUT by measurement: **anchoring on the futures last trade date with an on-or-after
+  comparator.** `G5WN6` expires 2026-07-29, which is exactly `calculate_expiry("Q", 2026)`, and it
+  was healthy (360 OI rows, 32,263 trades). Pre-2026-08-24 the candidate walk could only emit
+  cycle-month OG codes, so its anchor was `OGV6` -> `GCV6`, not `GCQ6`. That rule returns `GCQ6`,
+  so it is refuted. The decided rule returns `GCV6` and survives.
+  ⚠️ **This bullet read "an on-or-after rule would have sent GCQ6 and is refuted" in revision 1,
+  full stop, and that phrasing is what let revision 1 lock the wrong comparator.** The refuted rule
+  is on-or-after over the FUTURES last trade date. The decided rule is on-or-after over the OPTION
+  termination date (`calculate_option_expiry("Q", 2026)` is 2026-07-28, one business day earlier),
+  so 2026-07-29 falls past it and the walk moves on to `GCV6`. Both dates and both anchors are in
+  the three-rule table under "A1 design, locked".
 
 ### A1: the "~22:00Z re-discovery self-heals it" premise is REFUTED
 
@@ -187,14 +283,87 @@ diagnosis asserts it three times (`-diagnosis.md:158`, `:163`, `:881`). It is fa
   move. The fix must not lean on a self-heal, and A1's second half is what makes the state
   visible.
 
-### A1 design, locked
+### A1 design, locked (REVISED in round 2 - read this, not the superseded rule below it)
 
-**The rule.** The settlement contract is the first contract in the product calendar's own
-`contract_months` cycle whose last trade date is **strictly after** the option's expiry date.
-Calendar-derived, so it never reads the discovery payload and never depends on which monthlies
-came back. Reproduces every healthy case measured (OGV6 -> GCV6, OGQ6 -> GCQ6, weeklies
-09-18..09-23 -> GCV6, G5WN6 -> GCV6) and corrects the broken ones (OGX6 -> GCZ6, and every weekly
-after 2026-09-24 -> GCZ6).
+**The rule.** An option on root R expiring on date E anchors to the first contract in
+`calendar.contract_months` whose **`calculate_option_expiry` is on or after E**. Calendar-derived,
+so it never reads the discovery payload and never depends on which monthlies came back. Ruled by
+the operator in `tasks/options-bugs-2026-09-18.md:126-135`.
+
+Worked, so the walk is unambiguous. `OGX6` expires 2026-10-27. October (`V`) is a cycle month and
+`calculate_option_expiry("V", 2026)` is 2026-09-24, which is before E, so it is skipped. November
+is not in `contract_months` at all, so it is skipped without a date being computed. December (`Z`)
+gives 2026-11-24, which is on or after E, so the anchor is `GCZ6`.
+
+**SUPERSEDED, revision 1: "first cycle contract whose FUTURES last trade date is strictly after
+E".** Kept visible rather than deleted, because a later reader who only sees the comparator will
+re-propose it. Review finding F3 is why it cannot stand: `calculate_expiry` (3rd-to-last business
+day of the prior month) and `calculate_option_expiry` (OG termination, 4th-to-last with a Friday
+and pre-holiday walk-back) sit **one business day apart on most cycle months**, so the strict `>`
+was a comparator compensating for the wrong input, and revision 1's 16-case table could not tell
+the two rules apart - every case it listed agreed under both.
+
+⚠️ **"One business day apart by construction" is what this paragraph said until round 2, and it is
+FALSE, measured. It is corrected here rather than quietly, because it was carried as a Premises row
+labelled `mechanism`.** The walk-back moves the option date further when the 4th-to-last business
+day is a Friday or sits before a holiday, and then the gap opens to two or three. Over the twelve
+cycle months of 2026 and 2027 it is one business day on nine of them and 2, 3 and 3 on `V6`, `J7`
+and `Z7`. Command D under Premises A1 is the measurement. This matters directly: `V6` is the very
+month the 2026-09-25 case sits in, so the one place the two rules disagree is also the place where
+the "by construction" claim was furthest from true.
+
+**The two rules disagree on exactly one date in the whole window, and that date is now pinned.**
+Measured with the command quoted under Premises A1 below:
+
+| option expiry | DECIDED (option-termination, on-or-after) | revision 1 (futures-LTD, strictly-after) | futures-LTD, on-or-after |
+|---|---|---|---|
+| 2026-06-04 | GCQ6 | GCQ6 | GCQ6 |
+| 2026-07-02 | GCQ6 | GCQ6 | GCQ6 |
+| 2026-07-28 (`OGQ6` termination) | GCQ6 | GCQ6 | GCQ6 |
+| **2026-07-29** (`G5WN6`) | **GCV6** | GCV6 | **GCQ6** |
+| 2026-08-07 | GCV6 | GCV6 | GCV6 |
+| 2026-08-25 | GCV6 | GCV6 | GCV6 |
+| 2026-09-18 | GCV6 | GCV6 | GCV6 |
+| 2026-09-23 | GCV6 | GCV6 | GCV6 |
+| 2026-09-24 (`OGV6` termination) | GCV6 | GCV6 | GCV6 |
+| **2026-09-25** (weekly) | **GCZ6** | **GCV6** | GCV6 |
+| 2026-09-28 | GCZ6 | GCZ6 | **GCV6** |
+| 2026-10-01 | GCZ6 | GCZ6 | GCZ6 |
+| 2026-10-02 | GCZ6 | GCZ6 | GCZ6 |
+| 2026-10-27 (`OGX6`) | GCZ6 | GCZ6 | GCZ6 |
+
+Two rows carry the whole argument and nothing else in the table does.
+
+- **2026-07-29 kills the third column by measurement.** `G5WN6` expired that day and was healthy:
+  360 OI rows and 32,263 trades, so its anchor was correct, and pre-2026-08-24 the candidate walk
+  could only emit cycle-month OG codes, which makes that anchor `GCV6`. The third rule returns
+  `GCQ6`. The decided rule returns `GCV6`. **This is what the old working note meant when it said
+  "an on-or-after rule is refuted": on-or-after applied to the FUTURES last trade date. It says
+  nothing about the decided rule, which is on-or-after applied to the OPTION termination date.**
+  The old note is corrected in place below.
+- **2026-09-25 is the only row where the decided rule and revision 1 differ**, and no measurement
+  exists for it. That is Q1: it is a Premises row labelled *not measured and it matters*, with a
+  named follow-up dated 2026-09-25.
+
+Reproduces every healthy case measured (OGV6 -> GCV6, OGQ6 -> GCQ6, weeklies 09-18..09-23 -> GCV6,
+G5WN6 -> GCV6) and corrects the broken ones (OGX6 -> GCZ6, and every weekly from 2026-09-25 on ->
+GCZ6).
+
+**What changes, split into the two claims it actually contains (F4).**
+
+1. **The input source changes, and that is the fix.** Today the weekly branch reads
+   `self._expiry_by_root`, the map seeded from the discovery payload
+   (`nats_options_feed.py:284-288`), and the monthly branch reads the root's own characters
+   (`"GC" + root[2:]`, `:283`). After the fix both read `calendar.calculate_option_expiry`. That
+   removes the payload dependency, which is the defect: a monthly root the bridge never answered
+   for silently moves every weekly's anchor.
+2. **The semantics do NOT change, and no contract is being redefined.** The shipped docstring
+   already states the rule as "the first monthly OG expiry **on/after** their own expiry (CME
+   listing rule)" (`nats_options_feed.py:269-271`). On-or-after is what is there now and what
+   ships. Revision 1 proposed changing it to strictly-after; that proposal is withdrawn. The
+   monthly branch's `"GC" + root[2:]` is not a semantic rule at all, it is a string slice, and it
+   is the thing that fabricates `GCX6` for a serial month the calendar refuses
+   (`core/contract_calendar.py:380-382`).
 
 **Where it goes.** `GCOptionSymbology.settlement_contract(root, expiry, calendar)` in
 `src/booksmart/products/base.py`, the same hook `EquityIndexOptionSymbology` already implements
@@ -342,44 +511,62 @@ can verify it file-scoped.
   is four files and five assertions for a dev-only chip, outside the brief's A3 wording. It goes
   to `docs/work-inventory.md` with a trigger instead.
 
-### A1 correction to a note above, and the rule simulated against every measured case
+### A1: the rule simulated against every measured case (REVISED in round 2)
 
-CORRECTION. The note under "the serial-month hypothesis is CONFIRMED" says the fix sends "every
-weekly after 2026-09-24 -> GCZ6". That is WRONG for 2026-09-25, which goes to **GCV6**, because
-`GCV6`'s last trade date is 2026-09-28 and the rule is strictly-after. The OG option termination
-(09-24) and the GC futures LTD (09-28) are four days apart and I collapsed them. The corrected
-table is below; the confirmation of the hypothesis itself is unaffected.
+⚠️ **This section carried a "CORRECTION" paragraph and an 11-row table in revision 1, both written
+against the superseded strictly-after futures-LTD rule, and review finding F3 is that the table
+could not discriminate: every row in it agreed under both candidate rules, so `ALL MATCH: True`
+measured nothing.** Both are replaced here. The one row that did discriminate, 2026-09-25, was in
+the old table with the answer `GCV6`; under the decided rule it is **`GCZ6`**. The old correction
+paragraph, which existed only to argue that 2026-09-25 goes to `GCV6`, is therefore wrong in its
+conclusion and is deleted rather than kept, because leaving a paragraph on disk that argues for the
+superseded answer is exactly what would get re-implemented. Its underlying observation survives and
+is worth keeping: **for GCV6 the OG option termination (2026-09-24) and `calculate_expiry`
+(2026-09-28) are four days apart, and collapsing them is the mistake this whole finding is about.**
+
+⚠️ **Wherever this plan says "futures LTD" it means the value `calculate_expiry` returns, which is a
+roll-style date and not the exchange last trading day.** That shorthand is revision 1's, and F1 is
+the same mislabel having reached production source. It survives here only in three places that are
+names or quotations and so must not be rewritten: the candidate rule names (`futures-LTD
+strictly-after`, `futures-LTD-on-or-after`), the `ltd_onafter` column of command A, and the mutant
+label inside command B's quoted script and its output. It is defined here once so that no row of
+this plan is read as a claim about the COMEX calendar. The measured relationship between the two
+functions is the Premises row marked CORRECTED, and it is 1 to 3 business days rather than a
+constant.
 
 The rule needs no new primitive and no new import: `src/booksmart/products/base.py:17` already
 imports `NUM_TO_MONTH_CODE` and `ContractCalendar`, and `core/contract_calendar.py` imports
 nothing from `products/`, so there is no cycle. ⚠️ **`get_front_month` is the WRONG seed and must
 not be used to walk from:** it liquidity-rolls at first notice, so `get_front_month(2026-07-02)` is
-`GCV6` while the correct anchor for a 2026-07-02 option is `GCQ6` (LTD 2026-07-29). Walk the
-delivery cycle with `get_contract(NUM_TO_MONTH_CODE[m], year)` instead.
+`GCV6` while the correct anchor for a 2026-07-02 option is `GCQ6`. Walk the delivery cycle with
+`get_contract(NUM_TO_MONTH_CODE[m], year)` instead.
 
-Simulated with `GCContractCalendar` on 2026-09-18 (`PYTHONPATH=src python -c ...`):
+**Every case, under the decided rule.** `today` is what `_underlying_for_root` answers at HEAD;
+`rule` is what it answers after S1/S2. Derived by command A in Premises A1, except the `today`
+column, which is the live probe recorded in the Premises rows above it.
 
-| case | expiry | today | rule | verdict |
-|---|---|---|---|---|
-| `OGQ6` (existing test, both arms) | 06-04, 07-28 | GCQ6 | GCQ6 | unchanged |
-| `G1RM6` (existing test) | 2026-06-04 | GCQ6 | GCQ6 | unchanged |
-| `G1RN6` (existing test) | 2026-07-02 | GCQ6 | GCQ6 | unchanged |
-| `G1MQ6` (existing test) | 2026-08-07 | GCV6 | GCV6 | unchanged |
-| `G1RM6`, no monthlies (existing test) | 2026-06-04 | GCQ6 | GCQ6 | unchanged |
-| `G5WN6` live, healthy | 2026-07-29 | GCV6 | GCV6 | unchanged |
-| weeklies live, healthy | 09-18..09-23 | GCV6 | GCV6 | unchanged |
-| `OGV6` live, healthy | 2026-09-24 | GCV6 | GCV6 | unchanged |
-| weekly, zero OI | 2026-09-25 | GCX6 | **GCV6** | FIXED |
-| weeklies, zero OI | 09-28..10-02 | GCX6 | **GCZ6** | FIXED |
-| `OGX6`, zero OI | 2026-10-27 | GCX6 | **GCZ6** | FIXED |
+| case | expiry | today | decided rule | verdict | discriminates? |
+|---|---|---|---|---|---|
+| `OGQ6` (existing test, both arms) | 06-04, 07-28 | GCQ6 | GCQ6 | unchanged | **yes**: the `>=` boundary (N1) |
+| `G1RM6` (existing test) | 2026-06-04 | GCQ6 | GCQ6 | unchanged | no |
+| `G1RN6` (existing test) | 2026-07-02 | GCQ6 | GCQ6 | unchanged | **yes**: kills the `get_front_month` mutant (N2) |
+| `G1MQ6` (existing test) | 2026-08-07 | GCV6 | GCV6 | unchanged | no, and revision 1 named it for a mutant it SURVIVES (F7) |
+| `G1RM6`, no monthlies (existing test) | 2026-06-04 | GCQ6 | GCQ6 | unchanged | **yes**: payload independence |
+| `G5WN6` live, healthy | 2026-07-29 | GCV6 | GCV6 | unchanged | **yes**: refutes futures-LTD-on-or-after |
+| weeklies live, healthy | 09-18..09-23 | GCV6 | GCV6 | unchanged | no |
+| `OGV6` live, healthy | 2026-09-24 | GCV6 | GCV6 | unchanged | **yes**: the `>=` boundary (N6) |
+| weekly, zero OI | **2026-09-25** | GCX6 | **GCZ6** | FIXED | **yes**: the only row separating the decided rule from revision 1 (N5) |
+| weeklies, zero OI | 09-28..10-02 | GCX6 | **GCZ6** | FIXED | no |
+| `OGX6`, zero OI | 2026-10-27 | GCX6 | **GCZ6** | FIXED | **yes**: the serial monthly (N4) |
 
 🔑 **All six existing assertions in `tests/options/test_rithmic_feed.py:560-620` still pass**, so
-the behaviour change is confined to serial-month roots and to weeklies past a futures LTD, which
-no existing test covers. That is the resilience axis satisfied: the rule is a restructuring for
-every case the suite already pins.
+the behaviour change is confined to serial-month roots and to weeklies past a monthly OG
+termination, which no existing test covers. That is the resilience axis satisfied: the rule is a
+restructuring for every case the suite already pins. It is a check in the CONTRACT, not a hope.
 
-GC cycle LTDs used, from the repo's own calendar: GCM6 2026-05-27, GCQ6 2026-07-29, GCV6
-2026-09-28, GCZ6 2026-11-25, GCG7 2027-01-27.
+GC cycle `calculate_expiry` dates used, from the repo's own calendar: GCM6 2026-05-27, GCQ6
+2026-07-29, GCV6 2026-09-28, GCZ6 2026-11-25, GCG7 2027-01-27. Roll-style dates, per the note
+above, and none of them is an exchange last trading day.
 
 ### A4 findings: the marker is 27 px out on the live ladder
 
@@ -485,20 +672,316 @@ Every load-bearing claim, one claim per row. Evidence is the command with its ou
 | GC open interest exists for option expiries 2026-09-15 to 2026-09-24 and for no expiry after 09-24 | measured | `psql -c "select expiration::date, count(*), sum(open_interest) from booksmart_data.oi_daily where underlying='GC' and observation_date >= current_date - 6 group by 1 order by 1;"` → 8 rows, 09-15 to 09-24, counts 96/68/100/73/118/85/83/456 | 2026-09-18 |
 | That absence is not a table-wide gap: ES carries 28-29 distinct expiries and NQ 27 on the same observation dates | measured | `psql -c "select observation_date, underlying, count(*), count(distinct expiration::date) from booksmart_data.oi_daily where observation_date >= current_date - 6 group by 1,2 order by 1,2;"` → ES 28/29/29/28, NQ 27/27/27/27, GC 7/6/5 | 2026-09-18 |
 | GC option trades over seven days come only from September (`U6`) weekly roots and `OGV6`; no `V6`-lettered weekly root and no `OGX6` appears | measured | `psql -c "select substring(symbol from '^[A-Z0-9]+') as root, count(*), max(ts) from public.options_trades where underlying='GC' and ts >= now() - interval '7 days' group by 1 order by 1;"` → G2MU6, G3MU6, G3RU6, G3TU6, G3WU6, G4TU6, G4WU6, OG2U6, OG3U6, OGV6 | 2026-09-18 |
-| Today `_underlying_for_root` answers `GCX6` for a weekly expiring 2026-10-01 when `_expiry_by_root` holds OGV6 (09-24) and OGX6 (10-27) | measured | scratchpad `a1_red_probe.py` on a bare `NatsOptionsFeed()` → `G1WV6 2026-10-01 seeded=True -> GCX6` | 2026-09-18 |
-| Today `_underlying_for_root` answers `GCX6` for root `OGX6` and `GCU6` for root `OGU6` | measured | same probe → `OGX6 2026-10-27 -> GCX6`, `OGU6 2026-08-25 -> GCU6` | 2026-09-18 |
-| Today `_underlying_for_root` answers `GCV6` for a weekly expiring 2026-09-18 and for `OGV6` at 2026-09-24, so the healthy half is healthy | measured | same probe → both `GCV6` | 2026-09-18 |
+| Today `_underlying_for_root` answers `GCX6` for a weekly expiring 2026-10-01 when `_expiry_by_root` holds OGV6 (09-24) and OGX6 (10-27) | measured | command E below → `G1WV6 (2026, 10, 1) -> GCX6` | 2026-09-18 |
+| Today `_underlying_for_root` answers `GCX6` for root `OGX6` | measured | command E below → `OGX6 (2026, 10, 27) -> GCX6` | 2026-09-18 |
+| Today `_underlying_for_root` answers `GCU6` for root `OGU6` | measured | command E below → `OGU6 (2026, 8, 25) -> GCU6` | 2026-09-18 |
+| Today `_underlying_for_root` answers `GCV6` for a weekly expiring 2026-09-18 and for `OGV6` at 2026-09-24, so the healthy half is healthy | measured | command E below → both `GCV6` | 2026-09-18 |
 | `GCU6` and `GCX6` name no contract: GC delivery months are Feb/Apr/Jun/Aug/Oct/Dec | mechanism | `src/booksmart/core/contract_calendar.py:498`, `GC_CONTRACT_MONTHS = (2, 4, 6, 8, 10, 12)` | 2026-09-18 |
-| The prescribed strictly-after cycle rule returns the right contract on all 16 measured cases, including all six assertions already in `tests/options/test_rithmic_feed.py:560-620` | measured | scratchpad `rule_sim2.py` → `ALL MATCH: True` over the 16-case table above | 2026-09-18 |
-| `get_front_month` is not usable as the seed: it rolls at first notice, a month before last trade date | measured | `rule_sim2.py` → `GCV6 LTD 2026-09-28 FND 2026-08-31`; `get_front_month(2026-07-02) -> GCV6` while GCQ6's LTD is 2026-07-29 | 2026-09-18 |
-| A bare `NatsOptionsFeed()` has `_symbology is None`, so a fix placed only on `GCOptionSymbology` would not reach the test feed | measured | `a1_red_probe.py` prints `symbology is None`; the default is `symbology=None` at `src/booksmart/options/feeds/nats_options_feed.py:95` | 2026-09-18 |
+| The decided rule returns GCQ6 at 2026-07-28, GCV6 at 2026-07-29 and 2026-09-24, and GCZ6 at 2026-09-25, 2026-09-28 and 2026-10-27 | measured | command A below, column `decided` | 2026-09-18 |
+| The decided rule and revision 1's futures-LTD strictly-after rule return the same contract on 13 of those 14 dates | measured | command A below, columns `decided` and `rev1_ltd_after` | 2026-09-18 |
+| The one date they differ on is 2026-09-25: decided GCZ6, revision 1 GCV6 | measured | command A below, row `2026-09-25` | 2026-09-18 |
+| Anchoring on the futures LTD with an on-or-after comparator returns GCQ6 for an option expiring 2026-07-29 | measured | command A below, column `ltd_onafter`, row `2026-07-29` | 2026-09-18 |
+| That result is refuted, because `G5WN6` expired 2026-07-29 and was healthy (360 OI rows, 32,263 trades), and the pre-2026-08-24 candidate walk could only anchor it to `GCV6` | measured | the OI and trade counts in the "serial-month hypothesis" working note above, from `booksmart_data.oi_daily` and `public.options_trades` | 2026-09-18 |
+| `calculate_expiry` is one business day after `calculate_option_expiry` on 9 of the 12 GC cycle months of 2026 and 2027 | measured | command D below, column `bus_days` | 2026-09-18 |
+| On the other three (`V6`, `J7`, `Z7`) the gap is 2, 3 and 3 business days, because the walk-back moved the option date further | measured | command D below, rows `V6`, `J7`, `Z7` | 2026-09-18 |
+| So the two are never equal and `calculate_expiry` is never earlier, which is why the strict `>` of revision 1 could hide the wrong input | measured | command D below, every `bus_days` is at least 1 | 2026-09-18 |
+| The shipped docstring records the December 2026 pair as 2026-11-24 and 2026-11-25 | mechanism | `src/booksmart/core/contract_calendar.py:554-559`: "for the December 2026 contract the two are 2026-11-24 and 2026-11-25, so the futures rule is one business day wrong as a substitute" | 2026-09-18 |
+| ⚠️ **CORRECTED in round 2.** Revision 1 carried one row here claiming the two are "one business day apart" generally, labelled `mechanism` off that December-only docstring. That is an inference from a single month, not a mechanism, and it is false for `V6` - the month the whole 2026-09-25 question sits in | measured | command D below, row `V6`: `2026-09-24  2026-09-28  bus_days 2` | 2026-09-18 |
+| The shipped docstring already states the weekly rule as the first monthly OG expiry ON/AFTER the option's own expiry, so the decided rule changes the input source and not the semantics | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:269-271` | 2026-09-18 |
+| Today's weekly branch reads the discovery payload rather than the calendar, which is the defect | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:284-288` iterates `self._expiry_by_root`, seeded from discovery at `:1294` and `:1300` | 2026-09-18 |
+| Today's monthly branch is a string slice, not a rule | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:283`, `return "GC" + root[2:]` | 2026-09-18 |
+| `calculate_option_expiry` reproduces both monthly chains the system has ingested | mechanism | `src/booksmart/core/contract_calendar.py:561-564` records OGQ6 2026-07-28 and OGV6 2026-09-24, the second having walked back off Friday 09-25 | 2026-09-18 |
+| **The 2026-09-25 weekly settles into GCZ6** | **not measured and it matters** | no instrument with expiry 2026-09-25 has an OI row or a trade (the OI census above stops at 09-24), so nothing on the tape distinguishes GCZ6 from GCV6 for it; follow-up named below this table | 2026-09-18 |
+| The `>=` to `>` mutant changes the answer at 2026-07-28 and at 2026-09-24, and at no other named case | measured | command B below → `comparator >= -> > KILLED_BY=['N1', 'N6']` | 2026-09-18 |
+| The `month + 1` mutant changes no answer at all under the decided rule, so it is EQUIVALENT and cannot be used | measured | command B below → `start at month + 1 KILLED_BY=NOTHING (EQUIVALENT)` | 2026-09-18 |
+| It is equivalent because `calculate_option_expiry(M)` always lands in the month before M, so for a GC option the walk's first iteration can never be the answer | mechanism | `src/booksmart/core/contract_calendar.py:577`, `last_day = date(year, contract_month, 1) - timedelta(days=1)`, and the termination is then counted back from that | 2026-09-18 |
+| The `calculate_option_expiry` to `calculate_expiry` mutant changes the answer at 2026-09-25 and nowhere else in the named set | measured | command B below → `... KILLED_BY=['N5']` | 2026-09-18 |
+| The `get_front_month(expiry)` mutant SURVIVES the 2026-08-07 case, which is the test revision 1 named for it | measured | command B below → `body -> get_front_month(expiry) KILLED_BY=['N1', 'N2', 'N6']`, and N3 is 2026-08-07 | 2026-09-18 |
+| `get_front_month` is not usable as the rule: it rolls at first notice, about a month before last trade date | mechanism | `src/booksmart/core/contract_calendar.py:380-410` rolls on `as_of >= calculate_first_notice(...)`, and command B's N2 row is the consequence (a 2026-07-02 weekly wants GCQ6 and `get_front_month` answers GCV6) | 2026-09-18 |
+| A bare `NatsOptionsFeed()` has `_symbology is None`, so a fix placed only on `GCOptionSymbology` would not reach the test feed | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:95`, the constructor default is `symbology=None` | 2026-09-18 |
 | `products/base.py` already imports what the rule needs, and `core/contract_calendar.py` imports nothing from `products/`, so there is no new import and no cycle | mechanism | `src/booksmart/products/base.py:17`; `rg "^from|^import" src/booksmart/core/contract_calendar.py` names no `products` module | 2026-09-18 |
 | `nats_options_feed.py` already reaches `products` at import time, so importing `GCOptionSymbology` adds no edge | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:19`, `from ...products.gc import GC`, and `src/booksmart/products/gc.py:30` imports `GCOptionSymbology` | 2026-09-18 |
 | Exactly two symbologies exist and both will carry `settlement_contract` after the change, so the `getattr` fallback at `:276` becomes dead | mechanism | `src/booksmart/products/base.py:199` and `:308`; the union at `:569` names only those two | 2026-09-18 |
 | Discovery's timeout path is not silent: it logs a WARNING, serves the cached chain and re-populates `_expiry_by_root` from it | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:1274-1295` | 2026-09-18 |
 | **NOT doing a retry** is safe because after A1a no anchor depends on what discovery returned, so a missing root costs that root's strikes and cannot mis-anchor another root | mechanism | the rule reads only `expiry` and `calendar.contract_months`; `_expiry_by_root` is not referenced by the new body | 2026-09-18 |
 | **NOT doing a retry** is also the smaller change because `_discovery_retry_loop` already exists and stands down by design once a chain came back | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:1381-1390` (`_chain_needs_retry`) and `:890-896` | 2026-09-18 |
-| **NOT resetting `_missing_monthly_roots` on disconnect** is safe because `current_options_status` returns on `not self._connected` before it could be read | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:508-509` | 2026-09-18 |
+| **NOT resetting `_missing_roots` on disconnect** is safe because `current_options_status` returns on `not self._connected` before it could be read | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:508-509` | 2026-09-18 |
+| On the ES UOA tap, `_candidate_option_contracts()` minus the roots in the discovery payload is `['ESU6', 'ESV6']`, that is the whole of the requested set | measured | command C below → `ES ... requested=['ESU6','ESV6'] ... MISSING=['ESU6','ESV6']`, `count[ESU6]=0`, `count[ESV6]=0` over 2,160 instruments | 2026-09-18 |
+| On the NQ UOA tap the same quantity is `['NQU6', 'NQV6']`, again the whole requested set | measured | command C below → `NQ ... MISSING=['NQU6','NQV6']`, both counts 0 over 826 instruments | 2026-09-18 |
+| On GC the same quantity is `['OGV6']`, which is the defect A1.4 exists to report | measured | command C below → `GC ... MISSING=['OGV6']`, `count[OGV6]=0`, `count[OGX6]=160` over 1,084 instruments | 2026-09-18 |
+| So an unscoped missing-roots warning and status branch would fire permanently on ES and NQ | measured | the three rows above: the ES and NQ sets are non-empty and contain every requested root, on the only chains either tap has persisted | 2026-09-18 |
+| `trade_only` is True on exactly the ES and NQ UOA taps and nowhere else | mechanism | `src/booksmart/options/feeds/factory.py:273` is the only `trade_only=True` in `src/`, inside `create_uoa_tap_feed`, and `src/booksmart/main.py:3033-3037` calls it only when the options arm is a `CboeIndexOptionsSpec` with a `uoa_source`, which is ES and NQ | 2026-09-18 |
+| `_trade_only` is already the predicate this codebase uses to mean "this feed is a tap, not the analytics chain" | mechanism | `src/booksmart/options/feeds/nats_options_feed.py:970` skips `_sync_symbol_subscriptions` on it, and `:201` names it "Trade-only tap (D236)" | 2026-09-18 |
+| **NOT diagnosing why the ES/NQ bridge reply carries no monthly-rooted instrument** is correct for this package, because A1's deliverable is GC's anchor and the missing-roots report, and the ES/NQ tap discovery is package B's subject | mechanism | the CONTRACT's anti-goals list "No package B item", and no deliverable names the ES or NQ tap | 2026-09-18 |
+
+**Command A** (the anchor derivation; re-derives the three-rule table under "A1 design, locked").
+Runs in about 2 s. Quoted in full so it needs no scratchpad file:
+
+```powershell
+$env:PYTHONPATH="src"; @'
+from datetime import date
+from booksmart.core.contract_calendar import NUM_TO_MONTH_CODE
+from booksmart.products.gc import GC
+
+cal = GC.calendar
+
+def walk(expiry, rule):
+    y, m = expiry.year, expiry.month
+    for _ in range(24):
+        code = NUM_TO_MONTH_CODE[m]
+        if m in cal.contract_months and rule(code, y, expiry):
+            return cal.get_contract(code, y).symbol
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+    return "?"
+
+decided = lambda c, y, e: cal.calculate_option_expiry(c, y) >= e
+superseded = lambda c, y, e: cal.calculate_expiry(c, y) > e
+naive = lambda c, y, e: cal.calculate_expiry(c, y) >= e
+
+rows = ["2026-06-04", "2026-07-02", "2026-07-28", "2026-07-29", "2026-08-07",
+        "2026-08-25", "2026-09-18", "2026-09-23", "2026-09-24", "2026-09-25",
+        "2026-09-28", "2026-10-01", "2026-10-02", "2026-10-27"]
+print("expiry      decided  rev1_ltd_after  ltd_onafter")
+for s in rows:
+    e = date.fromisoformat(s)
+    print(f"{s}  {walk(e, decided)}     {walk(e, superseded)}           {walk(e, naive)}")
+'@ | python -
+```
+
+Output on 2026-09-18 at `f3dc39b1`:
+
+```
+expiry      decided  rev1_ltd_after  ltd_onafter
+2026-06-04  GCQ6     GCQ6           GCQ6
+2026-07-02  GCQ6     GCQ6           GCQ6
+2026-07-28  GCQ6     GCQ6           GCQ6
+2026-07-29  GCV6     GCV6           GCQ6
+2026-08-07  GCV6     GCV6           GCV6
+2026-08-25  GCV6     GCV6           GCV6
+2026-09-18  GCV6     GCV6           GCV6
+2026-09-23  GCV6     GCV6           GCV6
+2026-09-24  GCV6     GCV6           GCV6
+2026-09-25  GCZ6     GCV6           GCV6
+2026-09-28  GCZ6     GCZ6           GCV6
+2026-10-01  GCZ6     GCZ6           GCZ6
+2026-10-02  GCZ6     GCZ6           GCZ6
+2026-10-27  GCZ6     GCZ6           GCZ6
+```
+
+**Command B** (mutant discrimination; it is what makes every A1 mutation row falsifiable before
+the code is written). Same preamble as command A, so only the differing half is repeated:
+
+```powershell
+$env:PYTHONPATH="src"; @'
+from datetime import date
+from booksmart.core.contract_calendar import NUM_TO_MONTH_CODE
+from booksmart.products.gc import GC
+
+cal = GC.calendar
+
+def walk(expiry, hit, start=0):
+    y, m = expiry.year, expiry.month
+    first = True
+    for _ in range(24):
+        code = NUM_TO_MONTH_CODE[m]
+        if not (first and start) and m in cal.contract_months and hit(code, y, expiry):
+            return cal.get_contract(code, y).symbol
+        first = False
+        m += 1
+        if m > 12:
+            m, y = 1, y + 1
+    return "?"
+
+BASE = lambda c, y, e: cal.calculate_option_expiry(c, y) >= e
+MUTANTS = {
+    "comparator >= -> >": (lambda c, y, e: cal.calculate_option_expiry(c, y) > e, 0),
+    "start at month + 1": (BASE, 1),
+    "calculate_option_expiry -> calculate_expiry (futures LTD)":
+        (lambda c, y, e: cal.calculate_expiry(c, y) >= e, 0),
+}
+
+CASES = {
+    "N1 monthly_uses_settlement_contract  OGQ6 @2026-07-28": "2026-07-28",
+    "N2 weekly_back_half_of_monthly_window @2026-07-02": "2026-07-02",
+    "N3 weekly_past_monthly_boundary      @2026-08-07": "2026-08-07",
+    "N4 serial monthly OGX6               @2026-10-27": "2026-10-27",
+    "N5 weekly one day past OGV6          @2026-09-25": "2026-09-25",
+    "N6 monthly boundary OGV6             @2026-09-24": "2026-09-24",
+}
+
+for name, (hit, start) in MUTANTS.items():
+    killed = []
+    for case, s in CASES.items():
+        e = date.fromisoformat(s)
+        if walk(e, hit, start) != walk(e, BASE):
+            killed.append(case.split()[0])
+    print(f"{name:58s} KILLED_BY={killed or 'NOTHING (EQUIVALENT)'}")
+
+fm = lambda e: cal.get_front_month(e).symbol
+killed = [c.split()[0] for c, s in CASES.items()
+          if fm(date.fromisoformat(s)) != walk(date.fromisoformat(s), BASE)]
+print(f"{'body -> get_front_month(expiry)':58s} KILLED_BY={killed}")
+'@ | python -
+```
+
+Output on 2026-09-18 at `f3dc39b1`:
+
+```
+comparator >= -> >                                         KILLED_BY=['N1', 'N6']
+start at month + 1                                         KILLED_BY=NOTHING (EQUIVALENT)
+calculate_option_expiry -> calculate_expiry (futures LTD)  KILLED_BY=['N5']
+body -> get_front_month(expiry)                            KILLED_BY=['N1', 'N2', 'N6']
+```
+
+**Command C** (Q3: the missing-roots set on each product's own persisted discovery payload). Reads
+three JSON files written by the running feeds at 06:38-06:39Z on 2026-09-18 and nothing live, so it
+is re-runnable and takes about 3 s:
+
+```powershell
+$env:PYTHONPATH="src"; @'
+import json
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+from booksmart.products.es import ES
+from booksmart.products.gc import GC
+from booksmart.products.nq import NQ
+
+def root_of(symbol):
+    return symbol.split(" ", 1)[0] if " " in symbol else symbol[:4]
+
+cases = [
+    ("GC", GC, Path(r"D:\booksmart-data\options_chains\GCZ6_COMEX.json")),
+    ("ES", ES, Path(r"D:\booksmart-data\es\options_chains\ESU6_CME.json")),
+    ("NQ", NQ, Path(r"D:\booksmart-data\nq\options_chains\NQU6_CME.json")),
+]
+print(f"TODAY={date.today()}")
+for name, spec, path in cases:
+    uoa = getattr(spec.options, "uoa_source", None) or spec.options
+    requested = uoa.symbology.candidate_monthly_contracts(spec.calendar, date.today())
+    instruments = json.loads(path.read_text(encoding="utf-8"))["instruments"]
+    roots = Counter(root_of(str(i.get("symbol", ""))) for i in instruments)
+    missing = [r for r in requested if r not in roots]
+    print(f"\n=== {name} instruments={len(instruments)} requested={requested}")
+    print(f"  top_roots={roots.most_common(6)}")
+    print(f"  MISSING={missing}")
+    for r in requested:
+        print(f"    count[{r}]={roots.get(r, 0)}")
+'@ | python -
+```
+
+Output on 2026-09-18 at `f3dc39b1`, abridged to the three `MISSING` lines and their counts:
+
+```
+TODAY=2026-09-18
+=== GC instruments=1084 requested=['OGV6', 'OGX6']
+  top_roots=[('OGX6', 160), ('OG3U6', 160), ('G3MU6', 160), ('G4TU6', 160), ('G4WU6', 160), ('0OGX6', 80)]
+  MISSING=['OGV6']
+    count[OGV6]=0
+    count[OGX6]=160
+=== ES instruments=2160 requested=['ESU6', 'ESV6']
+  top_roots=[('EW3U6', 240), ('EW4U6', 240), ('E3AU6', 240), ('E4BU6', 240), ('E4CU6', 240), ('E4DU6', 240)]
+  MISSING=['ESU6', 'ESV6']
+    count[ESU6]=0
+    count[ESV6]=0
+=== NQ instruments=826 requested=['NQU6', 'NQV6']
+  top_roots=[('QN3U6', 544), ('QN4U6', 186), ('QN1V6', 96)]
+  MISSING=['NQU6', 'NQV6']
+    count[NQU6]=0
+    count[NQV6]=0
+```
+
+**Command D** (the gap between the option termination and the calendar's futures date, per cycle
+month). This is the command that refuted revision 1's "one business day apart by construction", so
+it is quoted rather than summarised. Runs in under a second:
+
+```
+PYTHONPATH=src python -c "
+from datetime import timedelta
+from booksmart.products.gc import GC
+from booksmart.core.contract_calendar import NUM_TO_MONTH_CODE
+cal = GC.calendar
+print('code  opt_term    fut_expiry  cal_days  bus_days')
+for y in (2026, 2027):
+    for m in cal.contract_months:
+        c = NUM_TO_MONTH_CODE[m]
+        o = cal.calculate_option_expiry(c, y)
+        f = cal.calculate_expiry(c, y)
+        bus = sum(1 for i in range(1, (f-o).days+1) if (o+timedelta(days=i)).weekday() < 5)
+        print(f'{c}{y%10}    {o}  {f}  {(f-o).days:>8}  {bus:>8}')
+"
+```
+
+```
+code  opt_term    fut_expiry  cal_days  bus_days
+G6    2026-01-27  2026-01-28         1         1
+J6    2026-03-26  2026-03-27         1         1
+M6    2026-05-26  2026-05-27         1         1
+Q6    2026-07-28  2026-07-29         1         1
+V6    2026-09-24  2026-09-28         4         2
+Z6    2026-11-24  2026-11-25         1         1
+G7    2027-01-26  2027-01-27         1         1
+J7    2027-03-24  2027-03-29         5         3
+M7    2027-05-25  2027-05-26         1         1
+Q7    2027-07-27  2027-07-28         1         1
+V7    2027-09-27  2027-09-28         1         1
+Z7    2027-11-23  2027-11-26         3         3
+```
+
+**Command E** (today's pre-fix anchors, the red state A1 exists to change). Replaces revision 1's
+citation of a scratchpad script, which is review finding F2. Runs in about 2 s:
+
+```
+PYTHONPATH=src python -c "
+from datetime import datetime, timezone
+from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
+f = NatsOptionsFeed()
+f._expiry_by_root['OGV6'] = datetime(2026, 9, 24, tzinfo=timezone.utc)
+f._expiry_by_root['OGX6'] = datetime(2026, 10, 27, tzinfo=timezone.utc)
+for root, d in [('G1WV6', (2026, 10, 1)), ('OGX6', (2026, 10, 27)),
+                ('OGU6', (2026, 8, 25)), ('G1WV6', (2026, 9, 18)),
+                ('OGV6', (2026, 9, 24))]:
+    print(root, d, '->', f._underlying_for_root(root, datetime(*d, tzinfo=timezone.utc)))
+"
+```
+
+```
+G1WV6 (2026, 10, 1) -> GCX6
+OGX6 (2026, 10, 27) -> GCX6
+OGU6 (2026, 8, 25) -> GCU6
+G1WV6 (2026, 9, 18) -> GCV6
+OGV6 (2026, 9, 24) -> GCV6
+```
+
+`GCX6` and `GCU6` name no contract at all, which is the whole of A1: `contract_for_symbol` refuses
+a non-cycle month (`src/booksmart/core/contract_calendar.py:380-382`), so the subscription goes out
+on a symbol the bridge can match nothing against.
+
+**Follow-up F-A1-Q1, owner: the dispatching session, window closes 2026-09-25.** After A1 is live,
+watch the GC chain whose expiry is 2026-09-25 through one US session and record whether it takes a
+print in `public.options_trades` or an OI row in `booksmart_data.oi_daily`. A print or an OI row
+under `underlying='GC'` for that expiry confirms the chain is real and the anchor reaches it; a
+silent session says the anchor is pointing the subscription at a contract that chain never settles
+into, and the rule flips back to strictly-after for weeklies. The cost of being wrong is one chain
+with quotes and no prints for at most a week. Refuting query:
+
+```
+select expiration::date, count(*), max(observation_date)
+from booksmart_data.oi_daily
+where underlying = 'GC' and expiration::date = date '2026-09-25'
+group by 1;
+```
+
+**Consequence for S4, and it is a design change round 2 forces: the missing-roots warning and the
+degraded status branch are computed only when `not self._trade_only`.** Without that scope both
+fire on every ES and NQ discovery cycle forever, because neither tap's payload has ever carried a
+monthly-rooted instrument, so the branch would report both products degraded permanently and the
+warning would repeat on every re-discovery. The gate is one predicate, it is the flag this codebase
+already uses to mean "tap, not analytics chain", and it is pinned by its own test and its own
+mutation row in S4.
 
 ### A2, item 4b: the `all` bucket's `oi_shift`
 
@@ -587,21 +1070,40 @@ of them moved what is written in Risks, and the fifth strengthened D-A1.3.
 |---|---|---|---|
 | A3 needs no frontend source change, so none is planned | mechanism | `frontend/src/features/options/optionsLogic.ts:92` types `signalType` as bare `string`; `UoaFeed.tsx:54` renders `{row.signalType}` under one CSS class with no per-value branch | 2026-09-18 |
 | The four `['SPIKE', 'BLOCK', 'UNUSUAL_RATIO']` assertions in `optionsHistory.test.tsx` need no edit, so none is planned | mechanism | `optionsHistory.test.tsx:82`, `:92`, `:101`, `:132` score values produced by `services/mock/history.ts:549` and `services/mock/fixtures/events.ts:479`, which pick from their own three-value tuple and are not changed | 2026-09-18 |
-| No test can reach the `all_hedging=hedging` keyword at `engine.py:1299`, so S6 verifies it by reading rather than by a test | mechanism | the red test calls `_compute_buckets` directly, and `_run_pipeline_blocking` runs on a worker thread with a live repository; the only other instrument would be an integration test the CONTRACT does not ask for | 2026-09-18 |
+| The S5 red test cannot see the `all_hedging=hedging` keyword at `engine.py:1299`, because it calls `_compute_buckets` directly | mechanism | the test's own body in S5b, `engine._compute_buckets(chain, NOW, all_snapshot=..., all_hedging=...)` | 2026-09-18 |
+| A pipeline-level test would not discriminate either: with no OI pair the composite and the bucket's own recomputation are the same call | mechanism | `src/booksmart/options/engine.py:869` (`_compute_hedging_pressure(self, snapshot, oi_shift=None)`) and `:1029` (`if not oi_shift: return 0.0`), so `_compute_hedging_pressure(snapshot, None)` and `_compute_hedging_pressure(snapshot)` are identical | 2026-09-18 |
+| The only pipeline harness available here supplies no OI pair, because the engine it builds has no repository | mechanism | `src/booksmart/options/engine.py:356-368`, `_load_oi_shift` reads `self.repository`; `tests/options/test_gex_integration.py:462-466` constructs `OptionsEngine(feed=..., config=..., greeks_sink=...)` with none | 2026-09-18 |
+| So S6d is verified by an exact presence count rather than by a mutant, and this is stated in S6 rather than left as "verify by reading" | mechanism | the count command in S6's mutation section, expected output `1` | 2026-09-18 |
+| **NOT adding an integration test for S6d** is the right call: asserting that `_compute_buckets` was CALLED with the keyword is a mock assertion on an internal call rather than on a seam | mechanism | the D497 rule in `AGENTS.md`, "mock only where the call is the effect"; here the effect is the published bucket, which the S5 red test already asserts | 2026-09-18 |
 
 ## Decisions
 
-**D-A1.1 — The anchor is the first contract in the calendar's own `contract_months` cycle whose
-last trade date is strictly after the option expiry.** It reads only the expiry and the calendar,
-so no root's anchor can move because another root failed to discover, which is the whole defect.
+**D-A1.1 (REVISED round 2) — The anchor is the first contract in the calendar's own
+`contract_months` cycle whose `calculate_option_expiry` is ON OR AFTER the option expiry.** It
+reads only the expiry and the calendar, so no root's anchor can move because another root failed
+to discover, which is the whole defect. **Supersedes revision 1's "whose last trade date is
+strictly after the option expiry"**, on the operator's ruling at
+`tasks/options-bugs-2026-09-18.md:126-135` and review finding F3: `calculate_expiry` always lands
+after the same month's OG termination, by one business day on most cycle months and by two or three
+where the walk-back fires (command D), so the strict comparator was compensating for the wrong
+input rather than expressing a rule.
 
 **D-A1.2 — Seeded by walking the delivery cycle with `get_contract`, never by `get_front_month`.**
-`get_front_month` rolls at first notice, a month before last trade date, so it answers GCV6 for a
-2026-07-02 option whose real settlement is GCQ6 (LTD 2026-07-29).
+`get_front_month` rolls at first notice, about a month before last trade date, so it answers GCV6
+for a 2026-07-02 option whose real settlement is GCQ6. Unchanged by round 2.
 
-**D-A1.3 — Strictly after, not on-or-after.** An option expiring on the future's last trade date
-cannot settle into a contract that stops trading that day; `EquityIndexOptionSymbology` already
-draws the same line for its weeklies at `products/base.py:451-462`.
+**D-A1.3 (REVISED round 2) — On or after, not strictly after, and the comparator is not a free
+choice once the input is right.** An option terminating on the same day its own monthly OG chain
+terminates settles into that month: `OGQ6` terminates 2026-07-28 and settles into `GCQ6`, `OGV6`
+terminates 2026-09-24 and settles into `GCV6`. A strict `>` sends both to the NEXT cycle contract
+and breaks two assertions that already ship. **Supersedes revision 1's "Strictly after, not
+on-or-after"**, whose stated reason - that an option cannot settle into a contract that stops
+trading the same day - was an argument about the FUTURES last trade date and does not apply to a
+comparison against the OPTION termination date. ⚠️ **The revision-1 text also cited
+`EquityIndexOptionSymbology` at `products/base.py:451-462` as drawing the same line, and that
+citation argues the opposite once read whole**: `settlement_contract` there uses the INCLUSIVE form
+for monthly roots (`get_front_month(expiry - 1 day)`, whose docstring at `:446-449` says
+"inclusive `>=`") and the strict form only for weekly and daily roots against a FUTURES expiry.
 
 **D-A1.4 — It lives on `GCOptionSymbology.settlement_contract`, mirroring the equity one.** That
 keeps the product grammar in the product module and leaves `_underlying_for_root` as a two-line
@@ -621,6 +1123,19 @@ The resilience evidence is instead the CONTRACT check that the six existing asse
 longer mis-anchor anything, so the residue is one expiry's strikes; the timeout path already logs,
 serves a cached chain and re-seeds the expiry map, and `_discovery_retry_loop` already exists for
 the case where nothing came back at all.
+
+**D-A1.10 (NEW, round 2) — The missing-roots report is computed only when `not self._trade_only`,
+so it never fires on the ES or NQ UOA tap.** Measured: on the only discovery payloads either tap
+has persisted, every requested monthly root is absent - `['ESU6','ESV6']` of 2,160 instruments and
+`['NQU6','NQV6']` of 826 (command C in Premises A1). Unscoped, the warning would repeat on every
+re-discovery and the status branch would report both products degraded forever, which is a
+recurring false alarm rather than a signal. `_trade_only` is exactly the right predicate: it is set
+only by `create_uoa_tap_feed` (`factory.py:273`, the only `trade_only=True` in `src/`), it already
+means "tap, not analytics chain" at `nats_options_feed.py:970`, and the taps genuinely have no
+chain-completeness contract because nothing consumes their snapshots (D236). ⚠️ **Why the ES/NQ
+payload carries no monthly-rooted instrument is NOT diagnosed here and must not be diagnosed in
+this package**: it is the ES/NQ tap's discovery, the CONTRACT's anti-goals exclude package B items,
+and no deliverable names either tap. It goes to `docs/work-inventory.md` with a trigger.
 
 **D-A1.8 — The degraded branch goes LAST in `current_options_status`, immediately before
 `return True, ""`.** Every branch above it describes a worse state, and a partial chain must not
@@ -840,19 +1355,25 @@ REPLACE:
         contract that does not exist, and a template-105 subscription on one
         returns no trades and no open interest while the per-symbol quotes
         keep arriving (D-A1.1).
+
+        The last two cases pass before the fix as well as after. They are the
+        boundary: an option terminating on the same day as a cycle month's own
+        OG chain settles into that month, which is what makes the comparator
+        inclusive (D-A1.3).
         """
         feed = self._make_feed()
         cases = [
             ("OGU6", datetime(2026, 8, 25, tzinfo=timezone.utc), "GCV6"),
             ("OGX6", datetime(2026, 10, 27, tzinfo=timezone.utc), "GCZ6"),
+            ("OGQ6", datetime(2026, 7, 28, tzinfo=timezone.utc), "GCQ6"),
             ("OGV6", datetime(2026, 9, 24, tzinfo=timezone.utc), "GCV6"),
         ]
         for root, expiry, expected in cases:
             got = feed._underlying_for_root(root, expiry)
             assert got == expected, (
                 f"{root} expiring {expiry.date()} anchored to {got}, expected "
-                f"{expected}: the first listed GC contract whose last trading "
-                f"day is after the option's termination"
+                f"{expected}: the first listed GC contract whose own OG chain "
+                f"terminates on or after this option's expiry"
             )
 
     def test_underlying_for_root_weekly_ignores_the_discovered_monthlies(self):
@@ -863,13 +1384,19 @@ REPLACE:
         back. The old rule read the letter of the nearest monthly ON or AFTER
         the weekly, which made every weekly's anchor a function of the last
         search rather than of the listing calendar.
+
+        The 2026-09-25 case is the one date where anchoring on the monthly OG
+        termination and anchoring on the calendar's futures date disagree:
+        OGV6 terminates 09-24, so a 09-25 weekly is past the October chain and
+        belongs to December, while GCV6's own ``expiry_date`` is 09-28. It is
+        the case with no tape behind it and it is the one to watch (D-A1.1).
         """
         feed = self._make_feed()
         feed._expiry_by_root["OGV6"] = datetime(2026, 9, 24, tzinfo=timezone.utc)
         feed._expiry_by_root["OGX6"] = datetime(2026, 10, 27, tzinfo=timezone.utc)
         cases = [
             (datetime(2026, 10, 1, tzinfo=timezone.utc), "GCZ6"),
-            (datetime(2026, 9, 25, tzinfo=timezone.utc), "GCV6"),
+            (datetime(2026, 9, 25, tzinfo=timezone.utc), "GCZ6"),
             (datetime(2026, 9, 18, tzinfo=timezone.utc), "GCV6"),
         ]
         for expiry, expected in cases:
@@ -877,6 +1404,33 @@ REPLACE:
             assert got == expected, (
                 f"weekly expiring {expiry.date()} anchored to {got}, expected "
                 f"{expected}; _expiry_by_root held {sorted(feed._expiry_by_root)}"
+            )
+
+    def test_underlying_for_root_is_independent_of_the_discovery_payload(self):
+        """Deleting a monthly from the expiry map must move no anchor.
+
+        This is the defect stated as a property. On 2026-09-18 the bridge
+        answered without OGV6 and every weekly's anchor moved with it. After
+        the fix the map is not read at all, so the two answers below are equal
+        by construction and this test goes red the moment a payload read comes
+        back (D-A1.1).
+        """
+        expiries = [
+            datetime(2026, 9, 18, tzinfo=timezone.utc),
+            datetime(2026, 9, 25, tzinfo=timezone.utc),
+            datetime(2026, 10, 1, tzinfo=timezone.utc),
+        ]
+        empty = self._make_feed()
+        seeded = self._make_feed()
+        seeded._expiry_by_root["OGV6"] = datetime(2026, 9, 24, tzinfo=timezone.utc)
+        seeded._expiry_by_root["OGX6"] = datetime(2026, 10, 27, tzinfo=timezone.utc)
+        for expiry in expiries:
+            without = empty._underlying_for_root("G1WV6", expiry)
+            with_map = seeded._underlying_for_root("G1WV6", expiry)
+            assert without == with_map, (
+                f"weekly expiring {expiry.date()} anchored to {without} with an "
+                f"empty expiry map and {with_map} with OGV6 and OGX6 in it; the "
+                f"anchor must not depend on what discovery returned"
             )
 
     def test_filter_weekly_rejected_beyond_weekly_cap(self):
@@ -935,17 +1489,30 @@ REPLACE:
 $env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q -k "underlying_for_root or never_names_an_unlisted"
 ```
 
-**Expected: `3 failed, 5 passed`.** The three failures, and these are the assertions that must fail:
+**Expected: `4 failed, 5 passed`.** That selector matches exactly 5 tests at HEAD, measured
+(`... --collect-only` → `5/80 tests collected`), and S1 adds 4, so the run is 9 selected. The four
+failures, with the first failing case in each, measured against the shipped code on 2026-09-18:
 
 | test | first failing case | got today | expected |
 |---|---|---|---|
 | `..._serial_monthly_anchors_to_a_cycle_month` | `OGU6` @ 2026-08-25 | `GCU6` | `GCV6` |
 | `..._weekly_ignores_the_discovered_monthlies` | weekly @ 2026-10-01 | `GCX6` | `GCZ6` |
+| `..._is_independent_of_the_discovery_payload` | weekly @ 2026-09-18 | empty map `GCZ6`, seeded map `GCV6` | the two equal |
 | `..._never_names_an_unlisted_contract` | published payload | `GCU6` | a `GJMQVZ` letter |
 
-The five passes are the existing anchor tests, which the new rule does not move. Each new test also
-carries a case that passes today (`OGV6` @ 2026-09-24, and the weekly @ 2026-09-18): those are the
-positive controls, and a green run must keep them green.
+The five passes are the existing anchor tests, which the new rule does not move.
+
+**Positive controls, and they are load-bearing rather than decoration.** Three cases inside the new
+tests pass BEFORE the fix as well as after: `OGQ6` @ 2026-07-28 → `GCQ6`, `OGV6` @ 2026-09-24 →
+`GCV6`, and the weekly @ 2026-09-18 → `GCV6`. Measured today, all three already answer correctly.
+They are in the suite because they are the only cases that kill the comparator mutant in S2's
+mutation table: flip `>=` to `>` and the first two go to the next cycle contract. A green run must
+keep all three green, and if any of them is red at S1 the fix is not the problem, the harness is.
+
+⚠️ **The 2026-09-25 case inside `..._weekly_ignores_the_discovered_monthlies` fails today too**
+(`GCX6`, expected `GCZ6`), so it is not the first failure but it is the assertion that separates the
+decided rule from revision 1's. Do not weaken it to `GCV6`: that was revision 1's answer and it is
+superseded.
 
 ---
 
@@ -975,20 +1542,24 @@ REPLACE:
     def settlement_contract(self, root: str, expiry: datetime, calendar) -> str:
         """The GC futures contract an option chain exercises into.
 
-        The first contract in ``calendar.contract_months`` whose LAST TRADING
-        DAY is strictly after the option's termination. COMEX lists gold
-        options on the serial months too and no GCU6 or GCX6 exists to spell,
-        so the root's own letter cannot be read (D-A1.1). Last trading day and
-        not first notice: OGQ6 terminates 2026-07-28 and GCQ6 trades until
-        2026-07-29, while its first notice was 2026-06-30.
+        The first contract in ``calendar.contract_months`` whose own OG chain
+        terminates ON OR AFTER this option's expiry. COMEX lists gold options
+        on the serial months too and no GCU6 or GCX6 exists to spell, so the
+        root's own letter cannot be read (D-A1.1).
+
+        Inclusive because a monthly settles into its own month: OGQ6
+        terminates 2026-07-28 and exercises into GCQ6 (D-A1.3). Measured
+        against ``calculate_option_expiry`` and never ``calculate_expiry``,
+        which lands 1 to 3 business days later depending on the walk-back and
+        is a roll-style date rather than the exchange last trading day.
         """
         target = expiry.date()
         year, month = target.year, target.month
         for _ in range(24):
             if month in calendar.contract_months:
-                contract = calendar.get_contract(NUM_TO_MONTH_CODE[month], year)
-                if contract.expiry_date > target:
-                    return contract.symbol
+                code = NUM_TO_MONTH_CODE[month]
+                if calendar.calculate_option_expiry(code, year) >= target:
+                    return calendar.get_contract(code, year).symbol
             month += 1
             if month > 12:
                 month, year = 1, year + 1
@@ -1087,8 +1658,10 @@ REPLACE:
         return symbology.settlement_contract(root, expiry, self._calendar)
 ```
 
-**S2d.** Three stale references, none of them optional, because each now describes a rule that is
-gone. In `tests/options/test_rithmic_feed.py`, FIND:
+**S2d.** Four stale docstrings, none of them optional, because each now describes a rule that is
+gone. This is the whole of the CONTRACT's "one rename and four docstrings" allowance; **no `assert`
+line in this file is edited, which is the resilience evidence**. In
+`tests/options/test_rithmic_feed.py`, FIND:
 
 ```python
     def test_underlying_for_root_weekly_falls_back_to_front_month(self):
@@ -1138,11 +1711,40 @@ REPLACE:
 ```python
         """A July-2 weekly still anchors to GCQ6.
 
-        ``get_front_month`` would answer GCV6 here, because it rolls on FIRST
-        NOTICE (2026-06-30) and GCQ6 trades until 2026-07-29. Last trading day
-        is the right seed and this is the case that separates them.
+        ``get_front_month`` would answer GCV6 here, because it rolls on first
+        notice (2026-06-30) while the OGQ6 chain runs to 2026-07-28. This is
+        the case that separates the calendar walk from the front month.
         """
 ```
+
+**The fourth, added by review finding F8.** Its docstring says "date-independent", which stops
+being true the moment the anchor is computed from the expiry, and it also asserts a rule about the
+front-month calendar that D-A1.2 now records instead. FIND:
+
+```python
+        """A 4-char monthly root maps to its embedded settlement contract.
+
+        OGQ6 exercises into GCQ6 — date-independent. The real OGQ6 expiry
+        (2026-07-28) sits past GCQ6's 2026-06-30 first notice, so the
+        front-month calendar would wrongly answer GCV6; this is the regression
+        guard for the live monthly subscription (Phase-2 verified on GCQ6).
+        """
+```
+
+REPLACE:
+
+```python
+        """A monthly root settles into the contract its own chain terminates in.
+
+        OGQ6 exercises into GCQ6. Not date-independent any more: the anchor is
+        computed from the expiry, and both dates below are on or before OGQ6's
+        2026-07-28 termination, so both land on GCQ6. The second is the
+        inclusive boundary and it is what kills the strict-comparator mutant.
+        """
+```
+
+⚠️ **The assertion body under that docstring is NOT edited.** It already iterates 2026-06-04 and
+2026-07-28 and asserts `GCQ6` for both, which is correct under the decided rule.
 
 **Verify:**
 
@@ -1153,15 +1755,41 @@ $env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q
 **Expected: all pass, 0 failed.** Then `python -m ruff check --no-cache src tests`, expected
 `All checks passed!`.
 
-**Mutations this step's tests must kill** - apply, confirm the named test fails, revert:
+**Mutations this step's tests must kill** - apply, confirm the named test fails, revert. Every row
+was simulated over the real calendar before this plan shipped, by command B in Premises A1, so the
+"why it is not equivalent" column is measured rather than argued. The seam each one is aimed at is
+the value `_underlying_for_root` returns, which is what goes onto `rithmic.command`, not the line
+the test names.
 
-| mutation in `settlement_contract` | test that must fail |
-|---|---|
-| `contract.expiry_date > target` to `>=` | none directly; instead use the next row |
-| `contract.expiry_date > target` to `contract.first_notice_date > target` | `test_underlying_for_root_weekly_past_monthly_boundary` and `..._monthly_uses_settlement_contract` (GCQ6 first notice 2026-06-30 is before the 2026-07-28 expiry, so it answers GCV6) |
-| delete the `if month in calendar.contract_months:` guard | `..._serial_monthly_anchors_to_a_cycle_month` (OGU6 then answers `GCU6`) |
-| `year, month = target.year, target.month` to `target.year, target.month + 1` | `..._monthly_uses_settlement_contract` at expiry 2026-07-28 (skips August, answers GCV6) |
-| in `_underlying_for_root`, `_GC_SYMBOLOGY` to `self._calendar.get_front_month(expiry.date())` | `..._weekly_past_monthly_boundary` |
+| mutation in `settlement_contract` | test that must fail | why it is not equivalent |
+|---|---|---|
+| `>= target` to `> target` | `..._serial_monthly_anchors_to_a_cycle_month`, the `OGQ6` @ 2026-07-28 case, and independently `..._monthly_uses_settlement_contract` | command B: `KILLED_BY=['N1', 'N6']`. An option terminating ON a cycle month's OG termination moves to the NEXT cycle contract, so `OGQ6` answers `GCV6` and `OGV6` answers `GCZ6`. Two on-the-day cases, both in the suite |
+| `calendar.calculate_option_expiry(code, year)` to `calendar.calculate_expiry(code, year)` | `..._weekly_ignores_the_discovered_monthlies`, the 2026-09-25 case | command B: `KILLED_BY=['N5']`. `calculate_expiry("V", 2026)` is 2026-09-28, two business days after the OG termination (command D), so a weekly expiring 2026-09-25 falls inside GCV6's futures window and answers `GCV6` instead of `GCZ6`. This is the mutant that pins the input-source change, which is the whole of the fix (F4) |
+| delete the `if month in calendar.contract_months:` guard | `..._serial_monthly_anchors_to_a_cycle_month`, the `OGU6` @ 2026-08-25 case | without the guard the walk stops on September, a month GC does not deliver, and `get_contract` either raises or spells `GCU6`. Either way the test's expected `GCV6` is not what comes back |
+| `_underlying_for_root` body to `self._calendar.get_front_month(expiry.date()).symbol` | `..._weekly_back_half_of_monthly_window` (@ 2026-07-02) | command B: `KILLED_BY=['N1', 'N2', 'N6']`. `get_front_month` rolls at first notice, so a 2026-07-02 weekly answers `GCV6` against the expected `GCQ6` |
+
+⚠️ **Two mutants from revision 1 are REMOVED, and the reason is worth reading before adding either
+back.**
+
+- **`year, month = target.year, target.month + 1` (start the walk one month late) is an EQUIVALENT
+  MUTANT under the decided rule and must not be used.** Command B measures
+  `start at month + 1 KILLED_BY=NOTHING (EQUIVALENT)`. The mechanism:
+  `calculate_option_expiry(M)` always lands in the month BEFORE M
+  (`core/contract_calendar.py:577`), so for a GC option the walk's first iteration can never be
+  the answer and skipping it changes nothing. Revision 1 listed it as killed by
+  `..._monthly_uses_settlement_contract`, which was true only of the futures-LTD rule it was
+  written against (F6). An equivalent mutant is a prompt, not a pass: it was re-derived here and
+  replaced by the `calculate_option_expiry` to `calculate_expiry` row above, which is killable and
+  aims at the same property.
+- **The `first_notice_date` mutant is dropped** because the `get_front_month` row already covers
+  first-notice behaviour at the same seam, and it does so with a measured kill list.
+
+⚠️ **`..._weekly_past_monthly_boundary` (@ 2026-08-07) is NOT the test to name for the
+`get_front_month` mutant.** Command B shows that mutant SURVIVES it: the 2026-08-07 case answers
+`GCV6` under both the rule and the mutant. Revision 1 named exactly that test and nothing else,
+which is review finding F7, so the row above names `..._weekly_back_half_of_monthly_window`
+instead. If a mutation pass reports that row's mutant as surviving, the mutant was applied to the
+wrong site, not the test.
 
 ---
 
@@ -1187,7 +1815,8 @@ REPLACE:
         come back kept arriving. The hole is invisible by construction, since
         the missing symbols are absent rather than wrong (D-A1.4).
         """
-        fake = self._FakeNats(expiration="20261027", symbol="OGQ6 C2650")
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGQ6 C2650")
         feed = self._make_feed(fake)
         feed._subscribe_requested_underlying = "GC"
         feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
@@ -1207,22 +1836,73 @@ REPLACE:
         )
 
     @pytest.mark.asyncio
+    async def test_trade_only_tap_never_reports_missing_roots(self):
+        """A UOA tap is exempt: its payload never carries a monthly root.
+
+        Measured 2026-09-18 on the persisted ES and NQ chains: every requested
+        monthly root is absent from both, 0 of 2,160 and 0 of 826 instruments,
+        so an unscoped check reports both products degraded on every discovery
+        cycle forever. The tap has no chain-completeness contract because
+        nothing consumes its snapshots (D-A1.10, D236).
+        """
+        from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
+
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGQ6 C2650")
+        feed = NatsOptionsFeed(shared_nats_client=fake, trade_only=True)
+        feed._connected = True
+        feed._subscribe_requested_underlying = "GC"
+        feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+        feed._quotes["OGQ6 C2650"] = MagicMock()
+        feed._awaiting_first_quote = False
+
+        ok, reason = feed.current_options_status()
+        assert ok is True, (
+            f"trade-only tap reported degraded with reason={reason!r}; the ES "
+            f"and NQ taps never receive a monthly-rooted instrument, so this "
+            f"fires on every discovery cycle and reports nothing"
+        )
+        assert feed._missing_roots == [], (
+            f"trade-only tap computed _missing_roots={feed._missing_roots!r}; "
+            f"the field must stay empty on a tap so no warning is logged either"
+        )
+
+    @pytest.mark.asyncio
     async def test_disconnect_sends_unsubscribe_options_underlying(self):
 ```
+
+⚠️ **The second test needs `_missing_roots` to exist, so it fails at S3 with `AttributeError`
+rather than on its assertion.** That is expected and it is still a legitimate red: the attribute is
+created in S4a. Run the two selectors below and read both outcomes.
 
 **Verify:**
 
 ```
-$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q -k status_degrades_when_a_requested_root
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q -k "status_degrades_when_a_requested_root or trade_only_tap_never_reports"
 ```
 
-**Expected: `1 failed`,** on the first assertion, reading
-`status reported healthy with reason='' while discovery returned no OGV6 listing at all`. That
-`(True, "")` was measured on this tree today with exactly this setup; it is the defect.
+**Expected: `2 failed`.**
 
-The `_candidate_option_contracts` stub is load-bearing, not cosmetic: a feed built with no
-symbology takes the futures-chain fallback, which today returns `['OGZ6', 'OGG7']`, and the test
-needs a requested set it controls.
+| test | how it fails at S3 |
+|---|---|
+| `..._status_degrades_when_a_requested_root_returned_nothing` | first assertion: `status reported healthy with reason='' while discovery returned no OGV6 listing at all` |
+| `..._trade_only_tap_never_reports_missing_roots` | first assertion passes (nothing degrades a tap today, so `ok` is already True); second assertion raises `AttributeError: 'NatsOptionsFeed' object has no attribute '_missing_roots'` |
+
+That `(True, "")` on the first test was measured on this tree today with exactly this setup; it is
+the defect.
+
+Two things in the setup are load-bearing rather than cosmetic:
+
+- **The `_candidate_option_contracts` stub.** A feed built with no symbology takes the
+  futures-chain fallback, which today returns `['OGZ6', 'OGG7']`, and the test needs a requested
+  set it controls.
+- **The relative `exp`.** Review open question Q4: a literal `"20261027"` is 39 days out today and
+  inside the 75-day `max_days_to_expiry` cap, but the fixture would start being filtered out of
+  discovery some time in 2026-11 and the test would then fail for a calendar reason with nothing in
+  its message saying so. `+54 days` keeps it inside the cap on any run date, which is the same
+  reasoning D-A1.2 applies to S1c's payload assertion.
 
 ---
 
@@ -1233,17 +1913,27 @@ Two edits, both in `src/booksmart/options/feeds/nats_options_feed.py`.
 **S4a.** Initialise the field next to the other discovery counters. FIND:
 
 ```python
-        self._last_matched_count
+        self._last_discovered_count: int | None = None
+        self._last_matched_count: int | None = None
+        self._awaiting_first_quote = False
 ```
 
-and read the surrounding `__init__` line (it is at `:159`); insert directly after that line:
+REPLACE:
 
 ```python
+        self._last_discovered_count: int | None = None
+        self._last_matched_count: int | None = None
+        # Requested monthly roots the bridge answered for with nothing. Empty on
+        # a trade-only tap, which has no chain-completeness contract (D-A1.10).
         self._missing_roots: list[str] = []
+        self._awaiting_first_quote = False
 ```
 
-If the exact line reads `self._last_matched_count: int | None = None`, the replacement is that line
-followed by the new one. Keep the existing annotation untouched.
+⚠️ **Revision 1 gave the FIND as the bare fragment `self._last_matched_count`, told the implementer
+to "read the surrounding line", and offered no REPLACE. That fragment matches four sites in this
+file and the instruction was conditional, which is review finding F9.** The three-line block above
+matches exactly once (see "FIND-block uniqueness" below), and it is an exact replacement with
+nothing to decide.
 
 **S4b.** Compute it on every discovery. FIND:
 
@@ -1258,26 +1948,38 @@ REPLACE:
 ```python
             discovered = await self._discover_listed_options(contract, exchange, spot)
             self._last_discovered_count = len(discovered)
-            requested = self._candidate_option_contracts()
-            returned = {self._root_of(str(item.get("symbol", ""))) for item in discovered}
-            self._missing_roots = [root for root in requested if root not in returned]
-            if self._missing_roots and discovered:
-                # A root the bridge never answered for leaves a partial chain
-                # whose symbols are absent rather than wrong, so no downstream
-                # check can notice it (D-A1.4).
-                logger.warning(
-                    "Options discovery returned no listings for %s: asked %s, got %s",
-                    ", ".join(self._missing_roots),
-                    ", ".join(requested),
-                    ", ".join(sorted(returned)),
-                )
+            if not self._trade_only:
+                requested = self._candidate_option_contracts()
+                returned = {
+                    self._root_of(str(item.get("symbol", ""))) for item in discovered
+                }
+                self._missing_roots = [r for r in requested if r not in returned]
+                if self._missing_roots and discovered:
+                    # A root the bridge never answered for leaves a partial chain
+                    # whose symbols are absent rather than wrong, so no
+                    # downstream check can notice it (D-A1.4).
+                    logger.warning(
+                        "Options discovery returned no listings for %s: asked %s, got %s",
+                        ", ".join(self._missing_roots),
+                        ", ".join(requested),
+                        ", ".join(sorted(returned)),
+                    )
             if not discovered:
 ```
 
-Computed before the `if not discovered:` early return on purpose: every path that reaches discovery
-now writes the field, so there is no way to read a stale value from an earlier cycle. The
-`and discovered` keeps the fully-empty case on its existing dedicated warning rather than doubling
-up.
+Three things about this block are deliberate.
+
+- **Computed before the `if not discovered:` early return**, so every path that reaches discovery
+  writes the field and there is no way to read a stale value from an earlier cycle.
+- **`and discovered`** keeps the fully-empty case on its existing dedicated warning rather than
+  doubling up.
+- **`if not self._trade_only:`** is the Q3 scope (D-A1.10). Without it the ES and NQ UOA taps
+  compute a permanently non-empty set - measured `['ESU6','ESV6']` and `['NQU6','NQV6']`, every
+  requested root, on the only payloads either tap has persisted - so the warning would repeat on
+  every re-discovery and the status branch would report both products degraded forever. `discovered`
+  here is the RAW instrument list from `_discover_listed_options`, which returns `list[dict]`
+  (`nats_options_feed.py:1215-1220`), so `item.get("symbol", "")` is correct; it is not the filtered
+  `list[str]` that `_filter_discovered_options` returns.
 
 **S4c.** The status branch, last in the ladder. FIND:
 
@@ -1309,6 +2011,13 @@ REPLACE:
         return True, ""
 ```
 
+**The `trade_only` scope is in S4b and NOT repeated here, deliberately.** There is no
+`and not self._trade_only` on this branch. On a tap the field is never written, so it holds its
+constructor value `[]` and the branch is inert by construction; adding a second guard would be a
+second place for the two to disagree. The consequence to be aware of while reading S4's mutation
+table: a mutant that deletes `if not self._trade_only:` in S4b is caught HERE, at the status seam,
+because that is the only place the field is observable.
+
 **Verify:**
 
 ```
@@ -1317,14 +2026,17 @@ $env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q
 
 **Expected: all pass, 0 failed.** Then `python -m ruff check --no-cache src tests`.
 
-**Mutations to apply, confirm, revert:**
+**Mutations to apply, confirm, revert.** The seam is the `(ok, reason)` tuple
+`current_options_status` returns, which is what `_publish_status` sends to monitoring and the
+WebSocket, not the field itself.
 
-| mutation | test that must fail |
-|---|---|
-| `self._missing_roots = [...]` to `self._missing_roots = []` | `test_status_degrades_when_a_requested_root_returned_nothing`, first assertion |
-| delete the new `if self._missing_roots:` branch in `current_options_status` | same, first assertion |
-| drop `{', '.join(self._missing_roots)}` from the reason string | same, second assertion |
-| `if root not in returned` to `if root in returned` | same, first assertion (the list becomes `["OGQ6"]`, which is present, so `ok` stays False) - if it does NOT fail, the second assertion covers it, and that is the one to report |
+| mutation | test that must fail | why it is not equivalent |
+|---|---|---|
+| `self._missing_roots = [r for r in requested if r not in returned]` to `self._missing_roots = []` | `test_status_degrades_when_a_requested_root_returned_nothing`, first assertion | with the list empty the new status branch never fires, so the feed reports `(True, "")` on a chain that is missing `OGV6`, which is exactly today's defect |
+| delete the new `if self._missing_roots:` branch in `current_options_status` | same, first assertion | the field is still computed and still correct, but nothing reads it, so the degradation is invisible at the seam. This is the mutant that proves the test asserts through the status ladder rather than on the field |
+| drop `{', '.join(self._missing_roots)}` from the reason string | same, second assertion | `ok` is still False, so the first assertion survives; only the second one sees it. That split is the point: a degraded status that does not name the dark root leaves the monitoring line unactionable |
+| `if r not in returned` to `if r in returned` | same, **second** assertion | the list becomes `["OGQ6"]`, which is non-empty, so `ok` is still False and the FIRST assertion survives. The second fails on `"OGV6" not in reason`. Revision 1 named the first assertion here with a conditional escape hatch; the correct answer is the second and it is not conditional |
+| delete `if not self._trade_only:` (and de-indent the block) | `test_trade_only_tap_never_reports_missing_roots`, first assertion | the tap then computes `['OGQ6','OGV6']` minus what came back, reports degraded, and the ES and NQ products go permanently red (D-A1.10). Nothing else in the suite sees this, because every other test in the file builds a non-tap feed |
 
 ---
 
@@ -1544,13 +2256,31 @@ $env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_buckets.py tests/
 `_compute_buckets`; all of them omit the new keyword, so the original five-bucket path must be
 byte-identical for them. Then `python -m ruff check --no-cache src tests`.
 
-**Mutations to apply, confirm, revert:**
+**Mutations to apply, confirm, revert.** The seam is the `OPTIONS_LADDER` payload that
+`serialize_options_ladder` builds and the `bucket_metrics` blob that gets persisted, which is what
+the trader reads on the page and what the row holds. Both are asserted in the red test.
 
-| mutation | test that must fail |
-|---|---|
-| `dict(all_hedging)` to `all_hedging` | `test_all_bucket_hedging_carries_the_composite_oi_shift`, the `json.dumps` arm, on `Circular reference detected` |
-| `if name == "all" and all_hedging is not None:` to `if False:` | same test, the `oi_shift_score` assertion |
-| `all_hedging=hedging` at the call site to `all_hedging=None` | not covered by a unit test, because the red test calls `_compute_buckets` directly. Verify this one by reading `engine.py` after the edit and confirming the keyword is present; it is the one seam a unit test at this level cannot reach, and it is why the `_run_pipeline_blocking` call site is named explicitly in the CONTRACT |
+| mutation | test that must fail | why it is not equivalent |
+|---|---|---|
+| `dict(all_hedging)` to `all_hedging` | `test_all_bucket_hedging_carries_the_composite_oi_shift`, the `json.dumps` arm, on `Circular reference detected` | the pipeline sets `composite["buckets"] = buckets` after this call, so sharing the object makes `buckets["all"]["hedging"]["buckets"]` point back at `buckets`. The wire payload is unaffected and both value assertions still pass; only the persistence arm sees it. The copy is the whole reason that arm exists |
+| `if name == "all" and all_hedging is not None:` to `if False:` | same test, the `oi_shift_score` assertion | the `all` bucket falls back to recomputing from the snapshot with no OI pair, so it publishes `oi_shift_score` 0.0 against the composite's 0.3799 and `score` 0.125 against 0.182 on this fixture. That divergence is A2 itself, measured in production |
+
+⚠️ **The call site (S6d) is NOT in that table, and this is a deliberate departure from revision 1,
+which listed it with a conditional "verify this one by reading `engine.py`".** No unit mutant kills
+it: `_compute_hedging_pressure(snapshot)` and the composite agree whenever the OI pair is empty, and
+the only pipeline harness available here (`engine.run()` over `MockRithmicFeed`,
+`tests/options/test_gex_integration.py:446-487`) runs one cycle with no prior OI snapshot, so
+`oi_shift` is empty and the two sides are equal by construction. Asserting that
+`_compute_buckets` was *called with* `all_hedging` would be a mock assertion on an internal call
+rather than on a seam, which D497 rules out. So S6d is verified by presence instead, with an exact
+command and an exact expected number rather than an instruction to read:
+
+```
+python -c "import pathlib; print(pathlib.Path('src/booksmart/options/engine.py').read_text(encoding='utf-8').count('all_hedging=hedging'))"
+```
+
+**Expected: `1`.** This is why the CONTRACT names the `_run_pipeline_blocking` call site as its own
+deliverable: it is the one edit in package A whose omission no test reports.
 
 ---
 
@@ -1617,32 +2347,39 @@ same chip`.
 
 ### S8 - A3.2 green: give it the `OTM` value
 
-**S8a.** In `src/booksmart/websocket/serializers.py`, FIND:
+**S8a.** In `src/booksmart/websocket/serializers.py`, FIND (module level, column 0 - every line
+below starts at the left margin except the four dict entries, which are indented four spaces):
 
 ```python
-    # Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM | SKEW_SHIFT
-    # Frontend: BLOCK | SPIKE | UNUSUAL_RATIO | ACCUMULATION
-    _UOA_SIGNAL_TYPE_MAP: dict[str, str] = {
-        "VOLUME_SPIKE": "SPIKE",
-        "BLOCK_TRADE": "BLOCK",
-        "SHORT_DATED_OTM": "SPIKE",
-        "SKEW_SHIFT": "UNUSUAL_RATIO",
-    }
+# Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM | SKEW_SHIFT
+# Frontend: BLOCK | SPIKE | UNUSUAL_RATIO | ACCUMULATION
+_UOA_SIGNAL_TYPE_MAP: dict[str, str] = {
+    "VOLUME_SPIKE": "SPIKE",
+    "BLOCK_TRADE": "BLOCK",
+    "SHORT_DATED_OTM": "SPIKE",
+    "SKEW_SHIFT": "UNUSUAL_RATIO",
+}
 ```
 
-REPLACE (note the leading indentation of the real file; match whatever is there and change only
-the two comment lines and the one value):
+REPLACE:
 
 ```python
-    # Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM | SKEW_SHIFT
-    # Frontend: BLOCK | SPIKE | OTM | UNUSUAL_RATIO | ACCUMULATION
-    _UOA_SIGNAL_TYPE_MAP: dict[str, str] = {
-        "VOLUME_SPIKE": "SPIKE",
-        "BLOCK_TRADE": "BLOCK",
-        "SHORT_DATED_OTM": "OTM",
-        "SKEW_SHIFT": "UNUSUAL_RATIO",
-    }
+# Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM | SKEW_SHIFT
+# Frontend: BLOCK | SPIKE | OTM | UNUSUAL_RATIO | ACCUMULATION
+_UOA_SIGNAL_TYPE_MAP: dict[str, str] = {
+    "VOLUME_SPIKE": "SPIKE",
+    "BLOCK_TRADE": "BLOCK",
+    "SHORT_DATED_OTM": "OTM",
+    "SKEW_SHIFT": "UNUSUAL_RATIO",
+}
 ```
+
+⚠️ **Revision 1 wrote this block indented four spaces and told the implementer to "match whatever
+is there", which is review finding F10: the block matched ZERO sites at HEAD and the instruction was
+conditional.** The map is module level. It sits at `serializers.py:599-606`, immediately under the
+`# ── UOA Events ──` banner at `:596` and the one-line map comment at `:598`, which the FIND
+deliberately excludes because that line does not change. The block above matches exactly once (see
+"FIND-block uniqueness" below).
 
 This one map fixes both wire paths: `history_api.py:67` imports it and `:554` applies it to the
 history rows, so the live event and the replayed row agree without a second edit.
@@ -1677,13 +2414,15 @@ $env:PYTHONPATH="src"; python -m pytest tests/e2e/test_uoa_contract.py -q
 
 **Expected: `10 passed`.** Then `python -m ruff check --no-cache src tests`.
 
-**Mutations to apply, confirm, revert:**
+**Mutations to apply, confirm, revert.** The seam is the `signal_type` string on the wire, which is
+what the chip renders verbatim - the same value on the live path (`serialize_uoa_event`,
+`serializers.py:626-628`) and on the history path (`history_api.py:554`).
 
-| mutation | test that must fail |
-|---|---|
-| `"SHORT_DATED_OTM": "OTM"` back to `"SPIKE"` | `test_short_dated_otm_has_its_own_wire_value` |
-| `"SHORT_DATED_OTM": "OTM"` to `"SHORT_DATED_OTM": "OTMM"` | same |
-| delete the `SHORT_DATED_OTM` key entirely | `test_uoa_signal_type_mapping`'s second loop, plus the new test |
+| mutation | test that must fail | why it is not equivalent |
+|---|---|---|
+| `"SHORT_DATED_OTM": "OTM"` back to `"SPIKE"` | `test_short_dated_otm_has_its_own_wire_value` | this is the defect restored: 39.0% of what the SPIKE chip shows goes back to being a different finding wearing the same label |
+| `"SHORT_DATED_OTM": "OTM"` to `"OTMM"` | same test | the chip is the wire string, so a typo ships a nonsense label rather than falling back to anything. The mutant proves the assertion pins the exact value and not merely "something other than SPIKE" |
+| delete the `"SHORT_DATED_OTM"` key entirely | `test_short_dated_otm_has_its_own_wire_value`, AND `test_uoa_signal_type_mapping` | both lookups are `.get(value, value)`, so a missing key falls back to the raw backend name and the wire carries `"SHORT_DATED_OTM"`. That is outside `valid_frontend`, so the contract guard catches it too. Two independent tests fail, which is what makes this mutant worth keeping: it proves the new test and the pre-existing guard are not the same assertion twice |
 
 ---
 
@@ -1693,7 +2432,8 @@ $env:PYTHONPATH="src"; python -m pytest tests/e2e/test_uoa_contract.py -q
 change-detector evidence the resilience axis is looking for, and it is a finding rather than an
 obstacle. `micro.test.tsx:87-99` asserts only `canvas.width === 300`, so it should not move.
 
-In `frontend/src/components/micro/LadderBars.tsx`, FIND:
+**S9a.** In `frontend/src/components/micro/LadderBars.tsx`, FIND the whole zero-gamma block,
+`:87-110` at HEAD, from the comment through the two closing braces:
 
 ```tsx
   // zero-gamma dash-dot line at its interpolated strike position
@@ -1705,32 +2445,54 @@ In `frontend/src/components/micro/LadderBars.tsx`, FIND:
     const span = hi - lo || 1;
     const yz = ((hi - ann.zeroGamma) / span) * (H - rowH) + rowH / 2;
     if (yz >= 0 && yz <= H) {
+      ctx.save();
+      ctx.strokeStyle = t.inkMid;
+      ctx.setLineDash([2, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left, yz);
+      ctx.lineTo(right, yz);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = t.inkMid;
+      ctx.font = MONO;
+      ctx.textAlign = 'left';
+      ctx.fillText('ZERO-Γ', right + 6, yz + 3);
+    }
+  }
 ```
 
 REPLACE:
 
 ```tsx
-  // zero-gamma dash-dot line
+  // zero-gamma dash-dot line at its interpolated position
   const yz = zeroGammaY(sorted, ann.zeroGamma, H);
   if (yz !== null) {
-    {
-```
-
-Then FIND the two closing braces that used to close those two `if` blocks - the block ends:
-
-```tsx
-      ctx.fillText('ZERO-Γ', right + 6, yz + 3);
-    }
+    ctx.save();
+    ctx.strokeStyle = t.inkMid;
+    ctx.setLineDash([2, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left, yz);
+    ctx.lineTo(right, yz);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = t.inkMid;
+    ctx.font = MONO;
+    ctx.textAlign = 'left';
+    ctx.fillText('ZERO-Γ', right + 6, yz + 3);
   }
-}
 ```
 
-and leave it exactly as it is. The extra `{` opened above keeps the brace count identical, so the
-body needs no re-indentation. If that reads as a trick, the alternative is to delete the inner `{`
-and outdent the block by two spaces; either is acceptable, but do not change any statement inside
-it.
+Every drawing statement is byte-identical; only the two `if` conditions collapse into one and the
+body outdents by two spaces. `first`, `last`, `hi`, `lo` and `span` are orphaned by this change and
+go with it; `rowH` stays, because the row loop above still uses it.
 
-Then add the function above `function draw(` - FIND:
+⚠️ **Revision 1 gave this as a three-line FIND plus an extra `{` to keep the brace count, and then
+offered the outdent as an alternative with "either is acceptable". That is a conditional
+instruction.** The whole-block replacement above is exact and there is nothing to choose.
+
+**S9b.** Add the function above `function draw(` - FIND:
 
 ```tsx
 const MONO = '8.5px "JetBrains Mono Variable", ui-monospace, monospace';
@@ -1913,14 +2675,17 @@ npx vitest run src/components/micro/micro.test.tsx
 
 from `frontend/`. **Expected: all pass.**
 
-**Mutations to apply, confirm, revert:**
+**Mutations to apply, confirm, revert.** The seam is the y the marker is drawn at, and
+`zeroGammaY`'s return value IS that y: S9 made the call site `ctx.moveTo(left, yz)` with no
+arithmetic of its own, and the canvas is not readable under jsdom. That is why the function is
+exported rather than tested through `LadderBars`.
 
-| mutation | test that must fail |
-|---|---|
-| `centre(i) + t * rowH` to `centre(i)` | `places a price between two rows at the interpolated band centre` (200 becomes 150) |
-| `if (price >= sortedDescending[0].strike) return centre(0);` deleted | `clamps a price outside the ladder to the nearest end row` (falls through the loop to `centre(n - 1)`, so 50 becomes 250) |
-| `const t = ... (hi - price) / (hi - lo)` to `(price - lo) / (hi - lo)` | `places a price between two rows...` still returns 200 for the symmetric case, so use `returns the row centre for a price sitting exactly on a row` instead, which becomes 50 |
-| `n < 2` to `n < 1` | `returns null with fewer than two rows or no price` |
+| mutation | test that must fail | why it is not equivalent |
+|---|---|---|
+| `centre(i) + t * rowH` to `centre(i)` | `places a price between two rows at the interpolated band centre`: 200 becomes 150 | the marker snaps to the upper bracketing row instead of sitting between two rows, so it points at a strike the level is not at. A coarser form of the defect A4 exists to fix |
+| delete `if (price >= sortedDescending[0].strike) return centre(0);` | `clamps a price outside the ladder to the nearest end row`: 50 becomes 250 | a zero gamma ABOVE the whole ladder falls through the loop to the final `return centre(n - 1)` and renders at the BOTTOM of the module. That is a direction error rather than a precision error, which is the worst reading available on this chip |
+| `const t = (hi - price) / (hi - lo)` to `(price - lo) / (hi - lo)` | `returns the row centre for a price sitting exactly on a row`: 150 becomes 50 | the interpolation runs backwards. It is invisible on a price exactly halfway between two rows, where `t` is 0.5 either way, so `places a price between two rows...` still returns 200 and cannot catch it. The on-the-row case is what discriminates, and that is why the test exists |
+| `n < 2` to `n < 1` | `returns null with fewer than two rows or no price`: `null` becomes 150 | a one-row ladder has no interval to interpolate over, so the marker would be drawn at that row's centre and claim a precision the data cannot support. The guard is what keeps it off the canvas |
 
 ---
 
@@ -1939,17 +2704,38 @@ REPLACE:
 
 ```tsx
   it('renders CAT regardless of the host timezone', () => {
-    // Same arm as SignalBoard.test.tsx:216. 1_789_000_000 is 00:26:40Z, so a
-    // host in New York must still read the CAT 02:26:40 rather than 20:26:40.
-    const tz = process.env.TZ;
+    // Same arm as SignalBoard.test.tsx:216. 1_789_000_000 is
+    // 2026-09-10T00:26:40Z, so a host in New York must still read the CAT
+    // 02:26:40 rather than 20:26:40.
+    const hostZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     try {
       process.env.TZ = 'America/New_York';
       expect(fmtTs(1_789_000_000)).toBe('02:26:40');
     } finally {
-      process.env.TZ = tz;
+      process.env.TZ = hostZone;
     }
   });
 ```
+
+⚠️ **Revision 1 captured `const tz = process.env.TZ` and restored it, which is review finding F11:
+`TZ` is UNSET on this host, so the `finally` assigned the STRING `"undefined"` and every later test
+in the worker ran in `Etc/Unknown`.** Measured in node 25.4.0 from `frontend/`:
+
+```
+node -e "const d=new Date(1789000000*1000); const b=Intl.DateTimeFormat().resolvedOptions().timeZone; console.log(b, JSON.stringify(process.env.TZ)); process.env.TZ='America/New_York'; console.log('NY', JSON.stringify(d.toLocaleTimeString('en-GB',{hour12:false}))); process.env.TZ=undefined; console.log('restored-wrong', Intl.DateTimeFormat().resolvedOptions().timeZone, JSON.stringify(d.toLocaleTimeString('en-GB',{hour12:false}))); process.env.TZ=b; console.log('restored-right', Intl.DateTimeFormat().resolvedOptions().timeZone, JSON.stringify(d.toLocaleTimeString('en-GB',{hour12:false})));"
+```
+
+```
+Africa/Harare undefined
+NY "20:26:40"
+restored-wrong Etc/Unknown "00:26:40"
+restored-right Africa/Harare "02:26:40"
+```
+
+So `Intl.DateTimeFormat().resolvedOptions().timeZone` is the capture that round-trips, and it is what
+the block above uses. The failure the old form caused is silent and order-dependent: this file's own
+later assertions would have kept passing, while anything asserting a rendered local time in the same
+worker afterwards would read UTC.
 
 The shape assertion is replaced rather than joined: its own comment says the exact value is
 TZ-dependent, which stops being true, and keeping it would leave a test that passes under the
@@ -1961,7 +2747,8 @@ defect (D-A5.3).
 npx vitest run src/products/format.test.ts
 ```
 
-from `frontend/`. **Expected: `1 failed`,** reading `expected '20:26:40' to be '02:26:40'`.
+from `frontend/`. **Expected: `1 failed`,** reading `expected '20:26:40' to be '02:26:40'`. The
+`'20:26:40'` is measured, in the run above.
 
 ---
 
@@ -2008,13 +2795,182 @@ npx vitest run src/features/intel/SignalBoard.test.tsx src/features/options
 **Expected: all pass.** Those are the components with the most `fmtTs` call sites, and this is the
 cheapest check that pinning the zone did not move a rendered string a test already asserts.
 
-**Mutations to apply, confirm, revert:**
+**Mutations to apply, confirm, revert.** The seam is the string `fmtTs` returns, which is the
+timestamp the trader reads on the card; nine call sites render it unchanged.
 
-| mutation | test that must fail |
-|---|---|
-| delete `timeZone: 'Africa/Harare',` | `renders CAT regardless of the host timezone` (reads `20:26:40`) |
-| `'Africa/Harare'` to `'UTC'` | same (reads `00:26:40`) |
-| `'en-GB'` to `'en-US'` with `hour12: false` retained | same, on the hour-cycle rendering |
+| mutation | test that must fail | why it is not equivalent |
+|---|---|---|
+| delete `timeZone: 'Africa/Harare',` | `renders CAT regardless of the host timezone`, reading `20:26:40` | this is the defect: the time falls back to the host zone, so the same signal reads a different hour on every machine and nothing on the page says which |
+| `'Africa/Harare'` to `'UTC'` | same test, reading `00:26:40` | the render becomes stable across hosts and is still two hours off the desk clock. The mutant proves the assertion pins CAT specifically rather than "any fixed zone", which is the weaker property a careless fix would satisfy |
+| `'Africa/Harare'` to `'Africa/Cairo'` | same test, reading `03:26:40` | both are nominally UTC+2, but Egypt has observed DST since 2023 and 2026-09-10 is inside it. The mutant pins that the chosen zone has no DST, which is the reason Harare and not a neighbour |
+
+⚠️ **Two mutants that revision 1 listed or that look obvious are EQUIVALENT here, measured, so do
+not spend a pass on them.** `'en-GB'` to `'en-US'` with `hour12: false` retained renders
+`02:26:40` either way on this ICU, and `'Africa/Harare'` to `'Africa/Johannesburg'` renders
+`02:26:40` too, both zones being fixed UTC+2. Run from `frontend/`:
+
+```
+node -e "const d=new Date(1789000000*1000); const f=(l,tz)=>d.toLocaleTimeString(l,{hour12:false,timeZone:tz}); for (const [l,tz] of [['en-GB','Africa/Harare'],['en-US','Africa/Harare'],['en-GB','Africa/Johannesburg'],['en-GB','Africa/Cairo'],['en-GB','UTC'],['en-GB','America/New_York']]) console.log(l, tz, f(l,tz));"
+```
+
+```
+en-GB Africa/Harare 02:26:40
+en-US Africa/Harare 02:26:40
+en-GB Africa/Johannesburg 02:26:40
+en-GB Africa/Cairo 03:26:40
+en-GB UTC 00:26:40
+en-GB America/New_York 20:26:40
+```
+
+The locale is therefore NOT pinned by this test, and that is accepted rather than overlooked: the
+request is a timezone fix, `hour12: false` already renders midnight as `00:00:00` on this ICU
+(D-A5.2), and a test asserting the locale would be asserting a property nothing in the request
+turns on.
+
+---
+
+## FIND-block uniqueness, counted at HEAD
+
+Every step above hands the implementer a literal block to locate and a literal block to put in its
+place. Review findings F9 and F10 were the same defect on that contract, failing in opposite
+directions: S4a's anchor matched **four** sites in `nats_options_feed.py`, so "replace it" had no
+single meaning, and S8a's matched **none**, because it had been transcribed at an indentation the
+file does not have. Neither was visible from reading the plan. So every block in this plan is
+counted by one instrument, and the count is printed below.
+
+**What the instrument does, and why it reads `git show` rather than the working tree.** It walks
+this file for fenced blocks, keeps the ones whose preceding paragraph carries the token `FIND`,
+takes the target as the last repo-relative source path named at or before that paragraph, and
+counts the block's text in `git show HEAD:<path>`. Two sessions share this working tree, so a count
+taken against the checked-out file would silently fold in another session's uncommitted edit; `git
+show` pins it to the commit this plan was written against. Both sides are normalised to `\n` before
+counting, so a CRLF file cannot make a present block look absent. It exits 1 if any block is
+unresolved and 0 otherwise.
+
+**Run it once before starting, from the repo root, at the commit named in the STATUS block.** It is
+not a per-step gate: once a step lands, that step's own anchor is gone from the file by design and
+its row drops to 0, which is the same output shape as a failure.
+
+````python
+"""Count every FIND block of the plan against the file it names, at HEAD.
+
+A FIND block is a fenced block whose preceding PARAGRAPH carries the token FIND.
+Its target is the last repo-relative source path mentioned at or before that
+paragraph. Both sides are normalised to \n, so CRLF cannot fake an absence. A
+block scoring 0 at HEAD must appear in exactly one earlier fenced block: that is
+a step editing text an earlier step inserted, and S11 is the only one.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+PATH = re.compile(r"(?:src|tests|frontend)/[\w/.-]+\.(?:py|tsx|ts)")
+FIND = re.compile(r"(?<![\w-])FIND(?![\w-])")
+STEP = re.compile(r"\*\*(S\d+[a-z]?)\.\*\*|^### (S\d+) ")
+L = Path("tasks/options-fixes-a-2026-09-18.md").read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
+
+fences, i = [], 0
+while i < len(L):
+    if L[i].startswith("```"):
+        j = i + 1
+        while j < len(L) and not L[j].startswith("```"):
+            j += 1
+        k, para = i - 1, []
+        while k >= 0 and not L[k].strip():
+            k -= 1
+        while k >= 0 and L[k].strip() and not L[k].startswith("```"):
+            para.append(L[k])
+            k -= 1
+        fences.append((i + 1, "\n".join(para), "\n".join(L[i + 1 : j])))
+        i = j + 1
+    else:
+        i += 1
+
+steps = {n: (m.group(1) or m.group(2)) for n, line in enumerate(L, 1) if (m := STEP.search(line))}
+bodies = [b for _, _, b in fences]
+cache, bad = {}, 0
+print(f"{'step':<5} {'plan_line':>9} {'HEAD':>5}  target")
+for line_no, para, body in fences:
+    if not FIND.search(para):
+        continue
+    target = next((PATH.findall(L[m])[-1] for m in range(line_no - 1, -1, -1) if PATH.findall(L[m])), "")
+    label = [s for n, s in sorted(steps.items()) if n <= line_no][-1]
+    if target not in cache:
+        cache[target] = subprocess.run(["git", "show", f"HEAD:{target}"], capture_output=True, check=True).stdout.decode("utf-8").replace("\r\n", "\n")
+    n = cache[target].count(body)
+    note = ""
+    if n != 1:
+        inserted = sum(1 for b in bodies if b is not body and body in b)
+        note = f"  <== {inserted} earlier plan block(s) contain it"
+        bad += not (n == 0 and inserted == 1)
+    print(f"{label:<5} {line_no:>9} {n:>5}  {target}{note}")
+print(f"\nnot_resolved={bad}")
+sys.exit(1 if bad else 0)
+````
+
+**Its output, re-run against HEAD `f3dc39b1` after the last edit to this file. This is the table to
+check against:**
+
+```
+step  plan_line  HEAD  target
+S1a        1286     1  tests/options/test_rithmic_feed.py
+S1a        1309     1  tests/options/test_rithmic_feed.py
+S1b        1324     1  tests/options/test_rithmic_feed.py
+S1c        1441     1  tests/options/test_rithmic_feed.py
+S2a        1524     1  src/booksmart/products/base.py
+S2b        1575     1  src/booksmart/options/feeds/nats_options_feed.py
+S2b        1588     1  src/booksmart/options/feeds/nats_options_feed.py
+S2c        1610     1  src/booksmart/options/feeds/nats_options_feed.py
+S2d        1666     1  tests/options/test_rithmic_feed.py
+S2d        1680     1  tests/options/test_rithmic_feed.py
+S2d        1700     1  tests/options/test_rithmic_feed.py
+S2d        1724     1  tests/options/test_rithmic_feed.py
+S3         1800     1  tests/options/test_rithmic_feed.py
+S4a        1915     1  src/booksmart/options/feeds/nats_options_feed.py
+S4b        1940     1  src/booksmart/options/feeds/nats_options_feed.py
+S4c        1986     1  src/booksmart/options/feeds/nats_options_feed.py
+S5a        2049     1  tests/options/test_gex_buckets.py
+S5b        2075     1  tests/options/test_gex_buckets.py
+S6a        2162     1  src/booksmart/options/engine.py
+S6b        2179     1  src/booksmart/options/engine.py
+S6c        2204     1  src/booksmart/options/engine.py
+S6d        2228     1  src/booksmart/options/engine.py
+S7         2291     1  tests/e2e/test_uoa_contract.py
+S8a        2353     1  src/booksmart/websocket/serializers.py
+S8b        2390     1  tests/e2e/test_uoa_contract.py
+S9a        2438     1  frontend/src/components/micro/LadderBars.tsx
+S9b        2497     1  frontend/src/components/micro/LadderBars.tsx
+S10        2537     1  frontend/src/components/micro/micro.test.tsx
+S11        2616     0  frontend/src/components/micro/LadderBars.tsx  <== 1 earlier plan block(s) contain it
+S12        2696     1  frontend/src/products/format.test.ts
+S13        2759     1  frontend/src/products/format.ts
+
+not_resolved=0
+```
+
+**Four things to read out of it.**
+
+- **30 of the 31 blocks count exactly 1**, across 11 distinct files. That is the property F9 and F10
+  asked for, and it is measured here rather than asserted.
+- **S11 counts 0 by construction, and the instrument proves that rather than excusing it.** S11
+  edits `yFromStrike`, which is text **S9b inserts**, so it cannot exist at HEAD. The test applied
+  to a 0 row is that the block appears in exactly one earlier fenced block of this plan, and S9b's
+  REPLACE is that block. A 0 not covered by exactly one earlier block counts as unresolved.
+  `not_resolved=0`, so S11 is the only row in that state and it is accounted for.
+- **S1a, S2b and S2d carry more than one row**, because each of those steps inserts more than one
+  test or edits more than one site, and every anchor is counted separately. The `plan_line` column
+  is the line of the opening fence in this file, so a row maps back to its block without searching.
+  It shifts whenever anything above `## Steps` is edited, so a `plan_line` that no longer matches is
+  drift in this document and not a failed check. The `HEAD` column is the claim.
+- **The counts are against `f3dc39b1`.** If HEAD has moved when you start, re-run it: a row that has
+  become 0 with no earlier plan block containing it means someone else edited that file, and the
+  step's anchor must be re-derived before it is applied.
+
+⚠️ **One property of the instrument to know before editing this plan again: it keys on the bare
+uppercase token `FIND` in the paragraph immediately above a fence.** Writing that word in a one-line
+introduction above any other fenced block adds a phantom row that cannot resolve. The hyphenated
+form in this heading does not match, which is why the heading is written that way.
 
 ---
 

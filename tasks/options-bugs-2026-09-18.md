@@ -2,7 +2,29 @@
 
 ## STATUS
 
-- **STATUS:** package A plan failed its round-1 review (FIX-FIRST, 8 blockers, 3 majors, 1 minor);
+- **STATUS:** package A plan revised (leg 4 complete, 143k tokens, revision 2, 3,120 lines);
+  round-2 re-review dispatched (the last review round); nothing fixed yet; eight operator
+  decisions outstanding (Adjudication of leg 1)
+- **LAST UPDATED:** 2026-09-18T18:47:09Z
+- **DONE:** everything in the block below, plus `f3dc39b1` (adjudication of leg 3 and the leg 4
+  brief) and the revised plan, committed with this edit.
+- **NEXT:** leg 5 is RUNNING. Agent `opus-reviewer`, single leg at max (D252 shape), re-review of
+  `tasks/options-fixes-a-2026-09-18.md` at the commit carrying this edit, scope in "BRIEF (leg
+  5)" below. Report path: `tasks/options-fixes-a-plan-review-r2-2026-09-18.md`. Check:
+  `ls tasks/options-fixes-a-plan-review-r2-2026-09-18.md`. If the leg died, re-dispatch with
+  "Read tasks/options-bugs-2026-09-18.md, execute BRIEF leg 5". After it: commit the raw report.
+  On PASS (no blocker, no major): date the plan's `**FROZEN:**` line, prepare the worktree
+  (`node_modules`, warm vitest), dispatch GLM 5.3 Flash via Cline. A blocker still blocks: it goes
+  back to the planner as one fix brief with no third review, and this session checks the fix
+  itself. A non-blocking finding is a `docs/work-inventory.md` row with a trigger.
+- **DECIDED:** as below, plus two design changes leg 4 made on measurement, both accepted: the
+  missing-roots report is scoped to `not self._trade_only` (D-A1.10), because the ES and NQ UOA
+  taps at `options/feeds/factory.py:261` always miss their whole requested set; and S6's call-site
+  keyword mutant is checked by a count command, because no unit or pipeline test can kill it.
+- **OPEN:** unchanged from the block below.
+
+- **STATUS (superseded by the block above, kept for the dispatch record):** package A plan failed
+  its round-1 review (FIX-FIRST, 8 blockers, 3 majors, 1 minor);
   review adjudicated; plan revision leg dispatched (round 2, the last round); nothing fixed yet;
   eight operator decisions outstanding (Adjudication of leg 1)
 - **LAST UPDATED:** 2026-09-18T17:58:31Z
@@ -101,6 +123,36 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
   PC TREND, OI SHIFT all `+0.00`.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
+
+## BRIEF (leg 5, plan re-review, round 2, read-only)
+
+Round 2 of 2, and scoped to the DELTA. Read `tasks/options-fixes-a-plan-review-2026-09-18.md`
+(round 1, your predecessor's findings), "Adjudication of leg 3" below, then the plan
+`tasks/options-fixes-a-2026-09-18.md` starting from its "Review round 1, disposition" table.
+Write your report to `tasks/options-fixes-a-plan-review-r2-2026-09-18.md`. Edit nothing else.
+
+1. **Toolset preflight first (D484)**: unique side-effect file, CONTENT read back; a stdout
+   read-back whose empty output is impossible; PowerShell for everything if Bash fails.
+   `PYTHONPATH=src`. Never open `.env.prod` or `.env.staging`; never a bare
+   `docker compose config`. Read-only on the tree; scratch work in your scratchpad.
+2. **For each of F1 to F12 and Q1 to Q4: closed, or not?** Verify by command, not by reading the
+   disposition table's claim. Re-run the plan's FIND-count instrument yourself at current HEAD
+   (other sessions commit to this tree, so HEAD may have moved past `f3dc39b1`; if a count
+   changed, say which block and why).
+3. **Attack what is NEW in revision 2**, because nothing has reviewed it: the rewritten
+   `settlement_contract` rule and its red tests (does each test fail for its stated reason against
+   HEAD, and does each named mutant die by the named test); D-A1.10's `not self._trade_only` scope
+   (is `_trade_only` a real attribute with that meaning, and can the GC primary feed ever carry
+   it); the planner's claim that the ES and NQ taps miss their whole requested set; the
+   replacement S13 mutant (`Africa/Cairo`); S6's count-command substitute for a mutant; and the
+   planner's self-correction that the two calendar functions sit 2 to 3 business days apart.
+4. **Implementer fitness.** The implementer is GLM 5.3 Flash through Cline: every command under
+   30 s, every FIND unique with an exact REPLACE, no conditional instruction, red test committed
+   before green.
+5. **Verdict**: PASS (no blocker and no major), or FIX-FIRST. Severity per finding, `file:line`
+   against the plan, the command that established it, and the fix. Mark refuted candidates as
+   refuted with the command. This is the last review round, so say plainly which findings must be
+   fixed before dispatch and which can be a work-inventory row.
 
 ## Adjudication of leg 3 (main loop, 2026-09-18)
 
