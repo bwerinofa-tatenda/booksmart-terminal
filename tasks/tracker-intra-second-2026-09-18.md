@@ -40,8 +40,13 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
 
 ## STATUS
 
-- **STATUS:** IMPLEMENTING. GLM leg dispatched.
-- **LAST UPDATED:** 2026-09-18T21:00Z
+- **STATUS:** IMPLEMENTING. GLM leg running since 21:00:51Z (node PID 20424).
+- **LAST UPDATED:** 2026-09-18T21:01Z
+- **Launch note:** two launches failed before any session started, so the worktree was untouched
+  by them. `Start-Process -FilePath cline` answers "%1 is not a valid Win32 application" because
+  `cline` is an npm shim, and Git Bash does not have `%APPDATA%\npm` on its PATH (exit 127). What
+  works is PowerShell's call operator, `& cline ...`, with the double quotes stripped from the
+  brief first, because PowerShell 5.1 mangles embedded quotes in a native argument.
 - **DONE:**
   - Baseline at `386e0d20`: 8,229 passed, 1 skipped, 26 deselected in 268.56 s.
   - Plan, sim and D573 row: `436f27bb`.
