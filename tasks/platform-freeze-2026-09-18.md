@@ -2,7 +2,16 @@
 
 ## STATUS
 
-- **STATUS (2026-09-18T21:57:52Z):** leg F2 RETURNED: plan
+- **STATUS (2026-09-18T22:42:45Z):** leg F3 (review round 1) RETURNED **FIX-FIRST**: 2 blockers,
+  13 majors, 2 minors, 11 refuted; report
+  `tasks/platform-freeze-fix-plan-review-2026-09-18.md` (945 lines) committed raw with this
+  edit; adjudicated at the foot of this file, all 17 accepted, with rulings DF6 to DF10.
+  **Leg F4 (plan fix, `opus-planner`) DISPATCHED**, reading the commit that carries this edit;
+  it edits `tasks/platform-freeze-fix-plan-2026-09-18.md` and
+  `tasks/platform-freeze-find-count.py` only; check with
+  `git diff --stat -- tasks/platform-freeze-fix-plan-2026-09-18.md`; scope "BRIEF (leg F4)".
+  After it: review round 2 (the last), a final fix leg if needed, then package B.
+- **SUPERSEDED STATUS (2026-09-18T21:57:52Z):** leg F2 RETURNED: plan
   `tasks/platform-freeze-fix-plan-2026-09-18.md` (3,123 lines, 22 steps, phases A to D) and its
   anchor instrument `tasks/platform-freeze-find-count.py` (`rows=43`, `not_resolved=0`, run by
   this session; ruff clean), committed raw with this edit. **Leg F3 (plan review round 1,
@@ -235,3 +244,54 @@ Database `booksmart`; ask `information_schema` for a table's schema. Do not allo
 write `Dnnn (allocated at apply time)`. Update the plan's STATUS block as you go so a dead leg
 leaves a resumable file. Return a one-screen summary: phases, step count, the DF3
 recommendation with its measurement, and anything you could not settle.
+
+## Adjudication of leg F3, plan review round 1 (2026-09-18T22:42Z)
+
+Report: `tasks/platform-freeze-fix-plan-review-2026-09-18.md`, committed raw. Verdict FIX-FIRST,
+single leg. **All 17 findings are accepted.** The rulings below settle the ones that needed a
+decision; every other finding is fixed the way the report proposes.
+
+| Ruling | Settles | Decision (coding decisions, mine) |
+|---|---|---|
+| **DF6** | H3, H9, and C4 as a whole | **Step C4 is deleted from the plan, with its deliverable.** The review shows its branch is unreachable on every product (`_deadline_reached` dominates on ES and NQ; the override returns first on GC), so it is speculative code, and its degraded crossover ("the candidate printed at all") is the one path in the plan that could put a live product on a wrong contract. C3's tests are rewritten on index symbols (ESU6 to ESZ6); no test in this plan may assert a roll onto `GCV6`. The HISTORY_PLANT question stays in OPEN as a note, no longer a blocker: the calendar deadline fires a week before expiry, so the gate never needs an expired contract's bars. |
+| **DF7** | H1 | **The repo GC calendar is roll-style and the plan says so in `## Premises`**, two rows as the report words them, plus a third: for GCZ6 the repo `expiry_date` is 2026-11-25, exchange first notice is 2026-11-30 and exchange last trade is 2026-12-29 (label each; the exchange dates are mechanism, from the COMEX specification, not measured). **B6 keeps `expiry_date` as its anchor on all three products**, and the plan states in words what that date means per product: on ES and NQ it is the day trading ceases; on GC it is five days before first notice, which is when a served December contract has to be gone. A page on 2026-11-20 for a GC still serving GCZ6 is therefore the alert working, not crying wolf; the review's alternative (`first_notice_date`, 2026-10-30) is a month early against liquidity and is rejected. Not measured and it matters: the date gold's volume actually crosses from December to February. Every `2026-10-23` in the plan is rewritten as "the repo calendar's roll window for GCZ6 opens 2026-10-23; exchange first notice is 2026-11-30", and **the operator is never told to remove GC's pin**: GC's pin is re-cut to the next liquid month when B6 pages, and removing it without a replacement lands GCG7 after 2026-10-30 (H5). A durable GC roll (a liquid-month list, measured crossover timing) is an anti-goal of this plan and becomes a `docs/work-inventory.md` row with a trigger date of 2026-11-13, written at apply time. |
+| **DF8** | H13 | **The disagreement check runs ahead of the override return, as observability only**: it moves no contract and writes no state. A stale pin is exactly the case the alert exists for, and all three products are pinned through phases A and B. The gauge clears when the bridge and the served contract agree again (no latch). **Severity is WARNING, never CRITICAL**, because the bridge's front-month flag carries no liquidity gate (D9); the CRITICAL is B6's. |
+| **DF9** | H7 and open question 1 | The plan cannot settle how Cline's edit tool treats CRLF without a dispatch, and the operator ruled no implementer dispatch before their read. So it becomes **a gate at the top of the plan's implementation section**: before the first real leg, the dispatching session runs one throwaway Cline edit on a CRLF scratch file outside the tree and reads the bytes back. The instrument additionally reports, per FIND block, whether the target file is CRLF, so the exposure is visible. The same gate applies to package A; recorded here, not edited into that plan. |
+| **DF10** | open questions 2 and 3 | A deadline roll onto a contract that does not trade is caught by the existing `feed.last_tick_age_seconds` CRITICAL, which fired four times on NQ on 2026-09-18; the plan says so in one Premises row and adds nothing. **A contract check that throws must be visible**: `_collect_contract_metric` narrows its `except` and, on failure, fails loud on the monitoring topic. The planner picks the mechanism (a sentinel the `lt` rule catches, or a second gauge) and pins it with a red test. |
+
+Accepted without a ruling: H2 (both `-f` files in the recreate command), H4 (the instrument
+counts EARLIER fences only), H5, H6 (the `config/` and `skills/` ordering check in A3's Before
+list), H8, H10 (`contract_state.py` learns the `calendar_deadline` source), H11 (no implementer
+command over 30 s; the 37.2 s one becomes a grep), H12 (the alert is pinned by a test that fires
+it through the monitoring seam, not by the shape of `_THRESHOLDS`), H14 (the eight test files
+join the checks, split so each command stays under 30 s), H15, H16 (say it), H17 (no `&&`; one
+command per line, PowerShell 5.1). Open question 4 (the ESU6 and NQU6 consumer enumeration) is
+finished by leg F4, not carried.
+
+**Phase A stands on its own after H2 and H6**, and the review measured today's H6 exposure as
+nil. It still waits for the operator's read.
+
+## BRIEF (leg F4, plan fix, `opus-planner`)
+
+Read this file's two adjudication sections, then the review report whole, then fix the plan.
+You edit exactly two files: `tasks/platform-freeze-fix-plan-2026-09-18.md` and
+`tasks/platform-freeze-find-count.py` (docstring cap 15 lines, a block comment cap 3; the
+pre-commit gate refuses more). Everything in leg F2's brief still binds, including the undated
+`**FROZEN:** YYYY-MM-DD` literal and the read-only and secrets rules.
+
+1. Apply DF6 to DF10 and all 17 findings. Renumber deliverables and steps after C4 goes, and
+   keep the CONTRACT's checks in step with them; the CONTRACT is unfrozen, so edit it freely now.
+2. Add a `## Review round 1, disposition` table: one row per finding H1 to H17 and per open
+   question, with where in the plan it was fixed.
+3. Re-prove what you change. Every new or altered red test is run in a scratch worktree under
+   your scratch directory and its failure pasted; every altered FIND is re-counted; the fixed
+   instrument must print `not_resolved=0` and you must show it now FAILS on a planted FIND that
+   appears only in a later fence (H4's shape), then remove the plant.
+4. Finish open question 4: enumerate every consumer keyed on ESU6 or NQU6 (grep `src/`,
+   `config/`, `skills/`, `scripts/`, and the persisted tables) and say for each whether phase A
+   moves it, with the command.
+5. Keep the "Read this first" summary true to the plan after the edits, because the operator
+   reads that first.
+
+Return a one-screen summary: what changed per ruling, the new step and deliverable counts, the
+instrument's output, and anything you could not do.
