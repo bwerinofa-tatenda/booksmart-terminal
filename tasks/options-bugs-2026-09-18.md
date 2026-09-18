@@ -28,7 +28,10 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING:** leg F1 of `tasks/platform-freeze-2026-09-18.md` (freeze diagnosis).
+- **NOW RUNNING (2026-09-18T21:03:20Z):** leg F2 of `tasks/platform-freeze-2026-09-18.md`, the
+  freeze FIX PLAN (`opus-planner`), plan path `tasks/platform-freeze-fix-plan-2026-09-18.md`.
+  Leg F1 returned: ES and NQ died at 13:30Z on expired September contracts (ESU6, NQU6) with no
+  roll mechanism armed, and are still dark; adjudication in that file. Package B legs follow F2.
 
 - **STATUS (the ruling above changes its NEXT: no GLM dispatch):** round-2 review returned FIX-FIRST (3 blockers, 3 majors, 4 minors); adjudicated,
   all ten accepted; final plan-fix leg dispatched; review rounds are spent, so this session

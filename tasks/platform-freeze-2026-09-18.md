@@ -2,12 +2,22 @@
 
 ## STATUS
 
-- **STATUS:** leg F1 (diagnosis) DISPATCHED, agent `general-purpose` on Opus, read-only,
-  reading the commit that carries this edit; nothing changed in production
-- **LAST UPDATED:** 2026-09-18T20:40:16Z
-- **DONE:** evidence capture `tasks/platform-freeze-2026-09-18-evidence-nyopen.log` (141 filtered
-  lines, 13:15Z to 14:15Z, ES, NQ, GC and bridge containers), committed with this file.
-- **NEXT:** dispatch leg F1 (diagnosis, read-only, Opus) with "BRIEF (leg F1)" below, as soon as
+- **STATUS:** leg F1 returned and is adjudicated below; **leg F2 (fix plan, `opus-planner`)
+  DISPATCHED**, reading the commit that carries this edit. **ES and NQ are STILL DARK** and stay
+  dark until the pin in the adjudication is applied; nothing changed in production. The market is
+  closed until Sunday 2026-09-20 22:00Z.
+- **LAST UPDATED:** 2026-09-18T21:03:20Z
+- **DONE:** evidence capture `tasks/platform-freeze-2026-09-18-evidence-nyopen.log` (`c524b15b`);
+  leg F1 report `tasks/platform-freeze-2026-09-18-diagnosis.md`, committed raw with this edit;
+  full container logs archived OUTSIDE the repo at `D:\booksmart-data\log-archive\2026-09-18\`
+  (GC 14.6 MB, ES 18 MB, NQ 12.6 MB, bridge 9.8 MB, caddy; 09-14T16:35Z to 09-18T21:02Z), so a
+  recreate no longer destroys the evidence.
+- **NEXT (leg F2):** plan path `tasks/platform-freeze-fix-plan-2026-09-18.md`; check with
+  `ls tasks/platform-freeze-fix-plan-2026-09-18.md`; scope is "BRIEF (leg F2)" below. After it:
+  one review round (`opus-reviewer`), fold, then the package B legs of
+  `tasks/options-bugs-2026-09-18.md`, then hand every plan to the operator and STOP.
+  **No implementation leg and no FROZEN date before the operator's read.**
+- **SUPERSEDED NEXT:** dispatch leg F1 (diagnosis, read-only, Opus) with "BRIEF (leg F1)" below, as soon as
   leg 6 of `tasks/options-bugs-2026-09-18.md` hands back. Report path:
   `tasks/platform-freeze-2026-09-18-diagnosis.md`. Check: `ls` of that path. After it:
   adjudicate, then ONE planning leg for the fix. **The operator ruled that work stops after
@@ -16,7 +26,15 @@
   diagnosis and its own plan. Container logs are not rotated (`json-file`, no `max-size`), so the
   13:30Z evidence survives until a container is recreated: **do not recreate or deploy before
   the diagnosis leg has read what it needs.** A restart keeps the log; a recreate destroys it.
-- **OPEN:** everything about cause. The evidence below is observation, not diagnosis.
+- **OPEN:** the cause of GC's lag and intermittent freezing. It is the chronic WebSocket
+  reconnect and replay churn, whose closer is unmeasured and unmeasurable after the fact (no
+  close line on the server, caddy access log off, no client telemetry). Two questions asked of
+  the operator and unanswered: does the whole tab stop responding or only the data, and is the
+  browser on the Docker host. The ES and NQ cause is closed: see the adjudication.
+  ⚠️ The "First evidence" table below is kept as written and is WRONG as a signal: leg F1's
+  controls show the heartbeat slowness and the reconnect count are both background (09-16 had
+  48 reconnects against today's 57, and today's open had 1 `heartbeat_slow` against 21 to 24 on
+  the control days).
 
 ## The report, operator's words 2026-09-18
 
@@ -114,3 +132,97 @@ separates them; each root cause labelled measured, mechanism or observed; what c
 measured after the fact, with the exact instrument to have running for the next open
 (Monday 2026-09-21, 13:30Z); and candidate fixes with their tradeoffs and what each takes
 effect on. Candidate fixes only, not a plan. Return a one-screen summary.
+
+## Adjudication of leg F1 (2026-09-18T21:03Z)
+
+Report: `tasks/platform-freeze-2026-09-18-diagnosis.md` (336 lines, F1 to F16), committed raw.
+
+| # | Finding | Verdict | Basis |
+|---|---|---|---|
+| R1 | ES and NQ went dark at 13:30:00Z because ESU6 and NQU6 ceased trading (third Friday, 09:30 ET) and nothing could roll them: roll gate disarmed, no override, `_on_feed_front_month_change` observability-only since D9 | **ACCEPTED, re-measured by this session** | `docker inspect` env: GC `RITHMIC_CONTRACT_OVERRIDE=GCZ6:COMEX` and `ROLL_GATE_ENABLED=true`; ES and NQ `ROLL_GATE_ENABLED=false`, no override. `public.trades` from 13:30Z: ESU6 1 row (14:18:56Z), NQU6 1 row (14:19:16Z); on 09-17 the same 50 minutes hold 50 of 50 for all three instruments |
+| R2 | The bridge published ESZ6 and NQZ6 at 10:39:28Z and the products logged `push_disagrees_with_confirmed` at `info` and did nothing | accepted on the leg's pasted lines | not re-run |
+| R3 | `days_until_roll=84` is computed for the calendar's front month, never for the served contract | accepted, mechanism | `core/active_instrument.py` `_build_info`; the planner re-anchors it |
+| R4 | Refuted by control: backend overwhelmed (GC timer gaps max 61 s, same as controls); reconnect storm as today's cause (09-16 had 48 against 57); bridge heartbeat (1 slow against 21 to 24) | accepted | the leg's controls; not re-run |
+| R5 | GC's lag and intermittent freezing is the chronic reconnect and replay churn; who closes the sockets is unmeasurable after the fact | accepted as OPEN, not as a cause | no close line on the server; caddy access log off by design |
+| R6 | Host at 13:30Z: never sampled | OPEN | needs the Monday sampler |
+
+**What the operator experienced, reconciled.** ES and NQ were not slow, they were dead, and still
+are. GC's backend was healthy; its symptom is the churn in R5, which predates today.
+
+### Decisions taken (coding decisions, mine)
+
+- **DF1. Restore ES and NQ with the override pin GC already runs on**: `RITHMIC_CONTRACT_OVERRIDE`
+  `ESZ6:CME` and `NQZ6:CME` in the two compose service blocks, applied by a targeted recreate of
+  those two services only, never by `deploy.ps1` (which would also ship every unreleased commit).
+  This is a **recorded stopgap**, so it gets a `Dnnn` row at apply time with an owner and a
+  removal trigger: removed when DF3 ships, and re-cut or removed no later than 2026-12-11
+  whatever else happens. **Finished but unapplied**: it waits for the operator's read like every
+  other step. Takes effect on a container recreate. The market reopens Sunday 2026-09-20 22:00Z.
+- **DF2. Make expiry loud, on all three products.** Served-contract days-to-expiry in the boot
+  line and as a metric, a CRITICAL alert under a threshold, and `push_disagrees_with_confirmed`
+  promoted to an alert. GC is in scope on purpose: it is hand-pinned to GCZ6 and gold's liquidity
+  leaves December in late November, which is the same outage with a later date. D563 (the
+  alerting plan) stays pinned; these two alerts belong to this contract.
+- **DF3. A durable roll for every product, planned now.** The design is open until the planner
+  has MEASURED whether the volume-crossover gate can ever see a back month while the platform
+  subscribes to one contract at a time (leg F1's deadlock premise, labelled unverified there).
+  Options to weigh, with a recommendation: a calendar-rule roll for the index products, a
+  dual subscription through the roll window feeding the existing gate, or pin plus alert only.
+  The last one is a stopgap by this repo's own design rule and needs a reason that survives
+  the Premises table.
+- **DF4. GC churn: instrument first, no speculative fix.** Server-side close code and reason,
+  client-side close code plus a `longtask` observer, and the host sampler. A replay bound ships
+  only if the planner measures replay as an amplifier.
+- **DF5. Phases ship independently**, in this order: A restore (no code), B loud (DF2),
+  C durable roll (DF3), D churn instrument (DF4). A must not wait for B to D.
+
+## BRIEF (leg F2, fix plan, `opus-planner`)
+
+Read this file whole, then `tasks/platform-freeze-2026-09-18-diagnosis.md` whole. The
+adjudication above is binding: DF1 to DF5 are decided, and you plan them. Where a decision says
+the design is open (DF3) you measure first, then give options with a recommendation.
+
+**Write the plan to `tasks/platform-freeze-fix-plan-2026-09-18.md`.** Shape, all binding:
+`## CONTRACT` first (numbered deliverables, the checks that decide done, anti-goals) carrying the
+literal placeholder `**FROZEN:** YYYY-MM-DD`, which you do NOT date; a STATUS block; a
+`## Premises` table, one claim per row with its label (measured, mechanism, observed), the
+command or `file:line`, and the date run, reasons for NOT doing work included; then the steps.
+The implementer is GLM 5.3 Flash through Cline: every step carries the exact text to find and
+its replacement (each anchor verified to match exactly once at HEAD; reuse the approach of
+`tasks/options-fixes-a-find-count.py`), the red test and the assertion that must fail, committed
+before the green, the mutant applied at the seam the user observes, a file-scoped verification
+command that runs in **under 30 s**, and the anti-goals. Full suites, `npx tsc -b`, builds and
+every production action belong to the dispatching session and are written as such.
+
+**Phase A premises you must settle by measurement, not by reading:**
+
+1. What a contract switch through the override does to seeded state: the persisted `confirmed`
+   row, the history reseed, the volume profile, key levels, and `minute_bars`, where ESU6 and
+   ESZ6 differ by the basis (tens of points on ES, hundreds on NQ). Read the memory records
+   `contract-roll-contaminates-history-pools.md` and `gc-roll-premature-flag-fix-2026-07-23.md`
+   under `~/.claude/projects/C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal/memory/`
+   for how GC's repoint to GCZ6 went. If the switch leaves contaminated state, the plan says
+   how it is cleared and what the operator sees until it is.
+2. The exact recreate command, using the same compose files the running stack names in
+   `com.docker.compose.project.config_files`, scoped to `booksmart-es` and `booksmart-nq`.
+3. The ordering checks before that recreate: `.env.prod` last write against each of the two
+   containers' `Created` (names only, never values); `config/` and `skills/` payload mtimes
+   against the running image, since a recreate is a process start; image unchanged.
+4. The verification after it, and when it can first be seen: the bridge subscribes ESZ6 and
+   NQZ6, and `public.trades` gains rows for them from Sunday 2026-09-20 22:00Z.
+5. The options arms of ES and NQ are CBOE and should not care; confirm. Find every other
+   consumer keyed on the September symbols (the NQ options command carried `NQU6`).
+
+**Phase D includes an operator runbook for Monday 2026-09-21 13:30Z** (DevTools WS tab,
+Performance recording, the host sampler), because nothing in phase D can be live by then unless
+the operator approves implementation over the weekend. Say which steps could be.
+
+**Hard rules.** Read-only outside the plan file: no restart, recreate, deploy, config or source
+edit. D484 three-part tool preflight first; measure from PowerShell or Python
+`subprocess.run(capture_output=True, encoding="utf-8", errors="replace")`, never a Bash
+pipeline. Never open `.env.prod` or `.env.staging`, never a bare `docker compose config`, redact
+any environment dump to the keys you need. Container execs from PowerShell. `PYTHONPATH=src`.
+Database `booksmart`; ask `information_schema` for a table's schema. Do not allocate a `Dnnn`;
+write `Dnnn (allocated at apply time)`. Update the plan's STATUS block as you go so a dead leg
+leaves a resumable file. Return a one-screen summary: phases, step count, the DF3
+recommendation with its measurement, and anything you could not settle.
