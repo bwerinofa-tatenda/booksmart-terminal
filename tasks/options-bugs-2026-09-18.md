@@ -2,7 +2,32 @@
 
 ## STATUS
 
-- **STATUS:** package A planned (leg 2 complete, 211k tokens); plan review leg dispatched; nothing
+- **STATUS:** package A plan failed its round-1 review (FIX-FIRST, 8 blockers, 3 majors, 1 minor);
+  review adjudicated; plan revision leg dispatched (round 2, the last round); nothing fixed yet;
+  eight operator decisions outstanding (Adjudication of leg 1)
+- **LAST UPDATED:** 2026-09-18T17:58:31Z
+- **DONE:** `4429b1e2`, `186e10d2`, `a5cfeb81`, `8e1ef47e` (plan, leg 2) and `06f4bd00` (raw plan
+  review, leg 3, `tasks/options-fixes-a-plan-review-2026-09-18.md`, 602 lines).
+- **NEXT:** leg 4 is RUNNING. Agent `opus-planner`, revises
+  `tasks/options-fixes-a-2026-09-18.md` IN PLACE against the review, reading the commit that
+  carries this edit; scope in "BRIEF (leg 4)" below. Check whether it got anywhere:
+  `git log --oneline -3 -- tasks/options-fixes-a-2026-09-18.md` and the plan's own STATUS block
+  (a `REVISION 2` line). If the leg died, re-dispatch `opus-planner` with "Read
+  tasks/options-bugs-2026-09-18.md, execute BRIEF leg 4, resume from the plan file's STATUS
+  block". After it: commit the revised plan, then ONE re-review leg (`opus-reviewer`, single leg
+  at max, scoped to the delta: each of F1 to F12 closed, no new blocker), report path
+  `tasks/options-fixes-a-plan-review-r2-2026-09-18.md`. On PASS: freeze the CONTRACT, prepare the
+  worktree (`node_modules`, warm vitest), dispatch GLM 5.3 Flash via Cline. From round 3 a
+  non-blocking finding is a `docs/work-inventory.md` row, not a plan edit.
+- **DECIDED:** see "Adjudication of leg 3" below. The anchor rule is the documented CME listing
+  rule computed from the calendar (`calculate_option_expiry`), so the 2026-09-25 weekly anchors to
+  `GCZ6`; it ships labelled *not measured and it matters* with a dated watch.
+- **OPEN:** the true anchor of the 2026-09-25 weekly (settled only by watching that chain for
+  prints after A1 ships; the window closes on its own on 2026-09-25, and the next dates on which
+  the two rules disagree are in 2027). The eight operator decisions.
+
+- **STATUS (superseded by the block above, kept for the dispatch record):** package A planned
+  (leg 2 complete, 211k tokens); plan review leg dispatched; nothing
   fixed yet; eight operator decisions outstanding (Adjudication section)
 - **DONE:** `4429b1e2`, `186e10d2`, `a5cfeb81` as listed below, plus the plan
   `tasks/options-fixes-a-2026-09-18.md` (2,164 lines, 13 steps S1 to S13, CONTRACT unfrozen),
@@ -76,6 +101,90 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
   PC TREND, OI SHIFT all `+0.00`.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
+
+## Adjudication of leg 3 (main loop, 2026-09-18)
+
+Report: `tasks/options-fixes-a-plan-review-2026-09-18.md` at `06f4bd00`. Verdict FIX-FIRST. All
+twelve verified findings are accepted; none is disputed. The seven refutations (R1 to R7) stand
+as the reviewer wrote them.
+
+| Finding | Severity | Ruling |
+|---|---|---|
+| F1 false "GCQ6 trades until 2026-07-29" written into source | blocker | accept: `expiry_date` is a roll-style date, never call it a last trading day |
+| F2 Premises row merges two claims, cites a scratchpad script | blocker | accept: split the row, evidence is a command in the tree |
+| F3 rule boundary is an artefact; 16-case check cannot discriminate | blocker | accept, and it decides the rule (below) |
+| F4 semantic change was not required | major | accept: change the input source only |
+| F5 `>` vs `>=` unpinned | blocker | accept: pin the boundary with an on-the-day case |
+| F6 mutation row 4 is an equivalent mutant for GC | blocker | accept: replace it with a killable mutant |
+| F7 mutation row 5 names the wrong test | major | accept |
+| F8 stale docstring in a surviving anchor test | minor | accept, fold in (same file, same step) |
+| F9 S4a FIND matches 4 sites, no REPLACE block | blocker | accept: unique FIND and exact REPLACE |
+| F10 S8a FIND matches 0 times at HEAD | blocker | accept: re-anchor on module-level text |
+| F11 S12 `finally` sets `TZ` to the string `undefined` | blocker | accept: capture and restore the resolved zone |
+| F12 Premises row names `_missing_monthly_roots` | major | accept: one name, `_missing_roots` |
+
+**The anchor rule, decided (a coding decision, mine).** Keep the semantics the docstring at
+`nats_options_feed.py:269-274` already states and change only where the monthly expiries come
+from: an option on root R expiring on date E anchors to the first contract in
+`calendar.contract_months` whose `calculate_option_expiry` is **on or after** E. That one rule
+covers the weeklies and the serial monthlies (`OGX6` expiring 2026-10-27 anchors to `GCZ6`, and
+`OGV6` expiring 2026-09-24 anchors to `GCV6`), it never reads the discovery payload, and it is
+the instrument the repo has validated against two ingested monthly chains
+(`contract_calendar.py:561-564`). Consequence: the 2026-09-25 weekly anchors to `GCZ6`. That one
+case is *not measured and it matters*; the cost of being wrong is one chain with quotes and no
+prints for at most a week.
+
+**Open questions.** Q1 becomes a named follow-up in the plan with the date 2026-09-25. Q2 is a
+check this session owns after the S12 fix lands (one full `npx vitest run`). Q3 needs a premise
+row from the planner before S4 ships. Q4: the S3 fixture takes a relative date, by the plan's own
+D-A1.2 reasoning.
+
+## BRIEF (leg 4, plan revision, round 2)
+
+You are revising an existing plan, not writing a new one. Read, in this order:
+`tasks/options-fixes-a-plan-review-2026-09-18.md` (the review, whole),
+`tasks/options-fixes-a-2026-09-18.md` (the plan), and "Adjudication of leg 3" above. Edit the
+plan IN PLACE. Touch no source, test, config or migration file.
+
+1. **Toolset preflight first (D484).** A uniquely named side-effect file in your scratchpad,
+   checked by reading its CONTENT back; a stdout read-back whose empty output is impossible
+   (`git rev-parse HEAD`); if either fails in Bash, use PowerShell for everything. Container
+   execs from PowerShell only. `PYTHONPATH=src` on every Python command. Never open `.env.prod`
+   or `.env.staging`, and never run a bare `docker compose config`.
+2. **Close every finding F1 to F12** as ruled in the table above. For each, the fix the review
+   proposes is the default; depart from it only with a stated reason.
+3. **Rewrite A1 on the decided rule.** `settlement_contract` walks `calendar.contract_months` and
+   returns the first contract whose `calculate_option_expiry` is on or after the option's expiry.
+   Re-derive the plan's expiry-to-underlying table with a command kept in the tree or quoted in
+   full in the plan (not a scratchpad path), and include the rows 2026-07-29, 2026-09-24,
+   2026-09-25, 2026-09-28 and 2026-10-27. The red tests must pin: the boundary (an option
+   expiring ON a monthly option expiry anchors to that month, F5), the 2026-09-25 case
+   (`GCZ6`), a serial monthly (`OGX6` to `GCZ6`), and independence from the discovery payload
+   (a missing monthly root changes no anchor). State the input-source change and the absence of
+   a semantic change separately (F4). No sentence in any source comment or docstring may call
+   `expiry_date` a last trading day (F1).
+4. **Premises.** One claim per row, one label per row, evidence a command or `file:line`. Add the
+   row "the 2026-09-25 weekly settles into GCZ6" labelled *not measured and it matters*, and a
+   named follow-up: after A1 is live, watch that chain for a print or an OI row through one US
+   session; the window closes 2026-09-25. Add the Q3 row: measure whether
+   `_candidate_option_contracts()` minus the returned roots is normally empty on the ES and NQ
+   UOA taps built at `options/feeds/factory.py:261`. If it is not, scope the missing-roots
+   warning and status branch so they cannot fire as a recurring false alarm there, and say how.
+5. **Mutation table.** Every row names a mutant at the seam the user observes, the test that
+   must fail, and why that mutant is not equivalent (F6, F7).
+6. **Implementer-facing text.** Every FIND block must match exactly once at HEAD; prove it with a
+   count command per block and put the count in the plan (F9, F10). Every FIND has an exact
+   REPLACE. No conditional instructions. No command over 30 s. S3's fixture takes a relative
+   date (Q4). S12 restores the time zone it captured from
+   `Intl.DateTimeFormat().resolvedOptions().timeZone` (F11), and the plan lists one full
+   `npx vitest run` as a check owned by the dispatching session (Q2).
+7. **Leave the CONTRACT unfrozen.** Add a `REVISION 2` line to the plan's STATUS block naming
+   the review commit `06f4bd00`, and a short "Review round 1, disposition" table mapping each of
+   F1 to F12 and Q1 to Q4 to the plan lines that close it, so the re-review can check the delta
+   without re-reading 2,000 lines. Update that STATUS block as you go.
+
+Return: a one-screen summary (what changed per finding, anything you could not close and why).
+Do not commit; the dispatching session commits.
 
 ## Adjudication of leg 1 (main loop, 2026-09-18)
 
