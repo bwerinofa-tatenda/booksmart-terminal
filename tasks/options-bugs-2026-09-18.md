@@ -18,6 +18,20 @@
   result is rows under `GCV6`. If `OGV6` times out again the anchors will read `GCX6` and the tape
   stays dark: restart once more, then leave it for package A. (b) leg 5 as described in the block
   below, unchanged.
+- **RESTART RESULT, measured 19:05Z to 19:06Z:** bridge log after 19:04Z shows zero
+  `discovery_timeout` and GC `subscribe_options_by_underlying` anchors `GCV6` x5 and `GCX6` x7
+  (the `GCX6` seven are the serial-month defect package A fixes, expected). `public.options_trades`
+  gained 173 rows, 173 distinct symbols, all root `OGV6`, 18 distinct whole-second `ts` values
+  from 19:04:03Z to 19:04:34Z, volume sum 537. **Observed, not explained:** one row per symbol in
+  31 s, starting before the new process was up (19:04:14Z), reads as a subscription snapshot of
+  last trades and not as live flow. If so, snapshot rows are being persisted as prints with a
+  receive-time stamp, which would also feed the UOA detector. Not diagnosed; it goes into the
+  package B diagnosis brief as a question.
+- **LIVE FLOW CONFIRMED, measured 19:18:22Z:** 4 rows after 19:05:00Z, first 19:10:05.020397Z,
+  last 19:15:25.076856Z, roots `OGV6` x3 and the weekly `G4WU6` x1. Thin, at 15:10 ET on a
+  Friday, but the tape is no longer dark and a weekly prints again. These rows carry microsecond
+  stamps where the 173-row burst carried whole seconds, which is a second sign the burst came down
+  a different path. Item 6 is mitigated in production; the fix that stops it recurring is A1.
 - **DECIDED:** decisions 1 to 8 as recommended under "Adjudication of leg 1". Package B scope is
   now fixed: item 3 and the UOA `0d`/`1d` labels on trading days; P/C dash and PC TREND
   unavailable on zero call volume; 0DTE volume-basis fallback, n/a with a reason; delete
