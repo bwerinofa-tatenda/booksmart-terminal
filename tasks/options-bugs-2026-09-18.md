@@ -2,7 +2,26 @@
 
 ## STATUS
 
-- **STATUS:** all eight operator decisions ruled (the operator went with my recommendations,
+- **STATUS:** round-2 review returned FIX-FIRST (3 blockers, 3 majors, 4 minors); adjudicated,
+  all ten accepted; final plan-fix leg dispatched; review rounds are spent, so this session
+  closes the plan by command; GC tape live again since 19:10Z; no code changed yet
+- **LAST UPDATED:** 2026-09-18T20:00:49Z
+- **DONE:** everything in the blocks below, plus `bd44fec2` (recovery log) and `8ddf4596` (raw
+  round-2 review, leg 5, 120k tokens).
+- **NEXT:** leg 6 is RUNNING. Agent `opus-planner`, revises the plan IN PLACE against the
+  round-2 review, reading the commit that carries this edit; scope in "BRIEF (leg 6)" below.
+  Check whether it got anywhere: a `REVISION 3` line in the plan's STATUS block, and
+  `ls tasks/options-fixes-a-find-count.py`. If the leg died, re-dispatch `opus-planner` with
+  "Read tasks/options-bugs-2026-09-18.md, execute BRIEF leg 6, resume from the plan file's STATUS
+  block". After it: run the "Close check" list under "Adjudication of leg 5" from this session,
+  commit the plan, date `**FROZEN:**`, prepare the worktree (`node_modules`, warm vitest),
+  dispatch GLM 5.3 Flash via Cline. Then plan package B (scope in the block below), whose
+  diagnosis question list now includes the 173-row snapshot burst.
+- **DECIDED:** as below, plus the leg 5 rulings; G3 and G7 are ruled stricter than the review
+  (no day count and no trading-date sentence ships in any comment or docstring).
+- **OPEN:** unchanged.
+
+- **STATUS (superseded by the block above, kept for the dispatch record):** all eight operator decisions ruled (the operator went with my recommendations,
   `tasks/operator-rulings.md`, 2026-09-18); GC service restarted at 19:04:14Z under decision 1,
   recovery check running; package A re-review (leg 5) still running; no code changed yet
 - **LAST UPDATED:** 2026-09-18T19:04:14Z
@@ -163,6 +182,66 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
   PC TREND, OI SHIFT all `+0.00`.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
+
+## Adjudication of leg 5 (main loop, 2026-09-18)
+
+Report: `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` at `8ddf4596`, 587 lines. Verdict
+FIX-FIRST: 3 blockers, 3 majors, 4 minors, 11 refuted. This was round 2 of 2, so there is no
+round 3. All ten findings are accepted and all ten are fixed now, because the CONTRACT is still
+unfrozen and every fix is cheap; this session checks the fix itself against the list under
+"Close check" below.
+
+| Finding | Severity | Ruling |
+|---|---|---|
+| G1 `test_subscribe_options_underlying_command_shape` breaks under S2 | blocker | accept: named step, exact FIND/REPLACE, fixture made coherent; the expected value is never computed from `settlement_contract`, and the fixture must not rot with the wall clock |
+| G8 `test_gc_underlying_for_root_unchanged` breaks and no check runs its file | blocker | accept: named step, and `tests/options/test_uoa_tap_wiring.py` joins the CONTRACT check selection; restate the resilience evidence honestly |
+| G7 "GCM6 stopped trading 2026-05-27" ships into `tests/` | blocker | accept, and widened: no comment or docstring the plan ships states when any contract stopped or stops trading; state the calendar rule instead |
+| G9 S6's count command stands in for a killable mutant | major | accept: the seam test through `_run_pipeline_blocking` joins the S5 red commit and kills the call-site mutant |
+| G2 "right for any product" is false for the equity calendar | major | accept: the reviewer's one true line |
+| G3 weekdays labelled business days | major | accept, and stricter than the review: the shipped docstring carries NO day count (a count over 2025 to 2027 can go stale); it says the date is roll-style, falls after the option termination, and is never the exchange last trading day. The measured gap stays in Premises, taken with `_is_business_day` |
+| G4 stale `settlement_contract` docstring, anti-goal forbids the fix | minor | accept: fifth allowance, anti-goal reworded to "no behaviour change"; `base.py:566-568` is pre-existing and is NOT touched |
+| G5 wrong citation `contract_calendar.py:380-410` | minor | accept |
+| G6 "never reads the discovery payload" overstated | minor | accept: the reviewer's wording, and the test renamed to what it proves |
+| G10 S10's append has no FIND anchor | minor | accept: FIND/REPLACE form, the instrument covers 32 |
+
+**Close check (this session, after leg 6, no third review).** Each is one command against the
+plan file: both test names present; the CONTRACT check selection lists four test files;
+`stopped trading` counts 0; `right for any product` and `calendar-generic` count 0;
+`business days later` counts 0 inside any REPLACE block; the S5 red step carries the
+`_run_pipeline_blocking` seam test and the mutation table names it; the FIND instrument, saved
+by leg 6 as `tasks/options-fixes-a-find-count.py`, prints 32 rows with `not_resolved=0`.
+
+## BRIEF (leg 6, plan fix, final)
+
+Revise `tasks/options-fixes-a-2026-09-18.md` IN PLACE to close G1 to G10 from
+`tasks/options-fixes-a-plan-review-r2-2026-09-18.md`, as ruled in "Adjudication of leg 5" above.
+The reviewer's proposed fix is the default for each; the two places the ruling is stricter than
+the review (G7, G3) bind. There is no further review round, so the dispatching session will
+check your work by command against the "Close check" list: make every item on it true.
+
+1. D484 toolset preflight first. The round-2 reviewer lost subprocess stdout through a Bash
+   pipeline mid-run; drive measurements from Python `subprocess.run(capture_output=True,
+   encoding="utf-8", errors="replace")` or from PowerShell, never through `| grep | sed`.
+   `PYTHONPATH=src`. Never open `.env.prod` or `.env.staging`; never a bare
+   `docker compose config`. Touch nothing in the tree except the plan and the one helper file
+   named in item 5.
+2. G1 and G8 each become a NAMED step with an exact FIND (counted once at HEAD) and an exact
+   REPLACE, placed so that no commit in the sequence leaves either test red except the declared
+   red commits. Prove each by applying the end state in a scratch copy and running the four-file
+   selection; paste the summary line. Correct every "Expected: all pass" the change falsifies.
+3. G9: write the seam test, show it fail at the S5 red state for the stated reason and die on
+   the call-site mutant at the end state; paste both results.
+4. G2 to G7 and G10 as ruled. After the edits, grep the plan's REPLACE blocks for any sentence
+   that states a trading date, a day count, or a product-generality claim, and list what you
+   found and changed.
+5. Save the plan's FIND-count instrument as `tasks/options-fixes-a-find-count.py`, runnable as
+   `PYTHONPATH=src python tasks/options-fixes-a-find-count.py` in under 30 s, reading
+   `git show HEAD:<path>` as it does now, and paste its fresh output into the plan.
+6. Add a `REVISION 3` line to the plan's STATUS block naming the review commit `8ddf4596`, and a
+   "Review round 2, disposition" table (G1 to G10, plan lines, closing command). Leave
+   `**FROZEN:** YYYY-MM-DD` as the placeholder. Do not commit.
+
+Return a one-screen summary: per finding what changed, and anything you could not close.
 
 ## BRIEF (leg 5, plan re-review, round 2, read-only)
 
