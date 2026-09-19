@@ -2,7 +2,21 @@
 
 ## STATUS
 
-- **STATUS (2026-09-19T04:49:45Z):** **leg F4 DIED with the host session**, last write
+- **STATUS (2026-09-19T05:34:09Z):** leg F4b RETURNED, plan `STATUS: complete`: 3,911 lines, 14
+  deliverables, 21 steps (Gate 0, A1-A3, B1-B6, C1-C3, D1-D8), all 17 findings and DF6 to DF10
+  landed with a disposition table, open question 4 written as W19 (eight non-test ESU6/NQU6
+  mentions, all comment or mock; phase A constructs every consumer fresh). Verified by this
+  session: instrument `rows=42`, `not_resolved=0`, rc 0; ruff clean; `git worktree list` back to
+  12; `**FROZEN:** YYYY-MM-DD` undated at plan line 72. The leg found two defects round 1 missed
+  (a 64.2 s vitest command against the 30 s kill, now file-scoped; a phase C preamble still
+  promising GC the deleted arm) and re-measured that ES and NQ are STILL dark on ESU6/NQU6 with
+  `ROLL_GATE_ENABLED=false` and no pin. **Leg F5 (plan review round 2, THE LAST, `opus-reviewer`,
+  single leg) DISPATCHED**, reading the commit that carries this edit; scope: a delta review of
+  the round-1 fixes plus all new text (phase C, W19, the disposition table, Gate 0, B5, B6);
+  report path `tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md`; check with `ls` of that
+  path. After it: adjudicate, one final fix leg if needed, this session's close check, then
+  package B of `tasks/options-bugs-2026-09-18.md`. No implementation before the operator reads.
+- **SUPERSEDED STATUS (2026-09-19T04:49:45Z):** **leg F4 DIED with the host session**, last write
   2026-09-18T23:20:25Z, no hand-back. It left a resumable plan: its STATUS block at the top of
   `tasks/platform-freeze-fix-plan-2026-09-18.md` lists what landed (CONTRACT, Read this first,
   Premises, DP13 to DP16, Gate 0, steps A3, B4, B5, B6, the fixed instrument) and what did not
