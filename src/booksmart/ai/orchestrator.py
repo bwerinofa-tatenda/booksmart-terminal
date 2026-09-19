@@ -512,6 +512,8 @@ class AIOrchestrator:
             else None
         )
         self._dirty_placement_paths: set[str] = set()
+        # Exchange second of the last print check_signal_levels acted on.
+        self._last_print_second: int | None = None
         # Plan 2 §1.5: confirmed ALIGNED PRICE ONSET/REVERSAL events, noted by main's
         # single on_regime_transition handler, never a second EventBus subscription.
         # Pruned on both write and read.
@@ -4140,6 +4142,11 @@ class AIOrchestrator:
         """
         if not isinstance(last_price, (int, float)):
             return
+        if isinstance(exchange_timestamp, datetime):
+            second = int(exchange_timestamp.timestamp())
+            if second == self._last_print_second:
+                return
+            self._last_print_second = second
         now = datetime.now(timezone.utc)
         # Plan 4 §1.11: the observer samples at the exchange print time so replay
         # from raw trades reconstructs the identical once-per-second samples.

@@ -6399,7 +6399,6 @@ async def main() -> None:
 
         from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
 
-        last_signal_level_second: int | None = None
         large_trade_pipeline_stats = {
             "trades_skipped_market_gate": 0,
         }
@@ -6548,16 +6547,13 @@ async def main() -> None:
                         # was consumed from one that was cancelled.
                         heatmap.on_trade(event)
 
-                        # Cross active signals against the latest print for
-                        # TARGET_HIT / STOP_HIT, throttled to once per trade second.
-                        second = int(event.exchange_timestamp.timestamp())
-                        if second != last_signal_level_second:
-                            await orchestrator.check_signal_levels(
-                                active_instrument,
-                                event.price,
-                                event.exchange_timestamp,
-                            )
-                            last_signal_level_second = second
+                        # Cross active signals for TARGET_HIT / STOP_HIT; the
+                        # orchestrator decides which prints it acts on.
+                        await orchestrator.check_signal_levels(
+                            active_instrument,
+                            event.price,
+                            event.exchange_timestamp,
+                        )
 
                     elif isinstance(event, BBOEvent):
                         await event_bus.publish(event)
