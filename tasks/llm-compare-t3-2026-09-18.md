@@ -50,7 +50,7 @@
 
 | Claim | Label | Evidence | Date |
 |---|---|---|---|
-| All three signals reached T3 | measured | `signals.payload.targets`: T3 `hit_at` 05:39:32Z (GC), 18:05:52Z (ES), 19:22:26Z (NQ) | 2026-09-18 |
+| All three signals reached T3 | measured | `signals.payload.targets`: T3 `hit_at` 05:39:32Z (GC), 18:05:52Z (ES), 13:03:23Z (NQ). The NQ time read 19:22:26Z until 2026-09-19, which does not match NQ 20245's stored T3 (`29460.0@2026-09-11T13:03:23Z`) and was carried over from the dropped NQ 20870 pick | 2026-09-18 |
 | The mech reads only the directive, bias status, open position and context | measured | `orchestrator.py:3640-3732` | 2026-09-18 |
 | On the LLM path the model sets direction, tier and entry; stop and targets are mechanical | measured | `_parse_signal_response` calls `_extract_trade_plan` then `_apply_mechanical_geometry` (`orchestrator.py:3767-3777`) | 2026-09-18 |
 | Geometry uses ATR 8.6 on GC and none on ES and NQ | measured | `signal_attempts.atr_points` 8.6 (GC), NULL with `atr_reason` THIN (ES, NQ) | 2026-09-18 |
