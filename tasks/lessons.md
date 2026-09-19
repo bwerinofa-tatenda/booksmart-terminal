@@ -10215,3 +10215,20 @@ Record: `tasks/atr-null-daytime-2026-09-11.md`, "The error in the refutation".
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]].
 
+## 2026-09-19, the table rule lapsed again, across a compaction, one turn after a table
+
+- **What happened.** In session bd733bf2 the operator asked "status, give a table" and got one. The
+  next report, the close of the turn that adjudicated review round 2 of the freeze plan, was a
+  bulleted list. The operator: "thats not a table, thats a list - follow instructions". This is the
+  2026-09-14 lesson recurring five days on, with the rule already in memory and in this file.
+- **Why it happened.** The session had been compacted, and the summary carried the working rules as
+  bullets, so the bulleted shape was the nearest template when the turn closed. A bold lead-in per
+  bullet (`**Blocker:**`, `**Next:**`) is a table with its column lines taken out; it has the same
+  repeating fields and I did not see it as one.
+- **The rule.** Unchanged from 2026-09-14: any message that reports where the work stands is a
+  table. What is added is the check: before sending a turn's close, if two or more bullets open
+  with a bold label, the message is a table written wrong, so rewrite it as one.
+- 🔑 **The tell.** `- **Label:**` repeated down a reply.
+
+Related: [[feedback-prefer-tables-for-reports]].
+
