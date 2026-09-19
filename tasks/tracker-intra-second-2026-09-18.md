@@ -42,8 +42,15 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
 
 - **2026-09-19:** the operator approved the fix and named Union Alpha through opencode at `xhigh`
   as its implementer (`tasks/operator-rulings.md`, 2026-09-19). No such model is reachable from
-  opencode 1.18.31 or models.dev, so the leg waits on the exact model id.
-- **STATUS:** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
+  opencode 1.18.31 or models.dev; asked, the operator chose Muse Spark 1.3 on opencode.
+- **STATUS (2026-09-19):** IMPLEMENTING on `opencode/muse-spark-1.3-contributor-free` at
+  `--variant xhigh`, one FOREGROUND `opencode run --dir ..\booksmart-terminal-wt-tracker --auto`
+  per step (steps 1, 2, 3 in order), because the harness sweep culls tracked background tasks and
+  each step fits a 600 s foreground call. Base `436f27bb`. Per-step brief in the session
+  scratchpad as `muse_step<N>.txt`, output as `muse_step<N>.out`. Check what a run left:
+  `git -C ..\booksmart-terminal-wt-tracker log --oneline 436f27bb..` and `status --short`.
+  Host at 07:4xZ: 988 MB available, a peer session's opencode leg (PID 11828) running.
+- **STATUS (2026-09-18):** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
   21:01:30Z, about 40 s in, while it was still reading the plan. It made no commits and left the
   worktree clean (`log 436f27bb..` empty, `status --short` empty). The reaper's instruction is not
   to relaunch without the operator's word, so this waits on that. Host at 21:01:41Z: 3,897 MB
