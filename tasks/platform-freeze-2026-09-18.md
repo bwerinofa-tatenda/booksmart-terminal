@@ -2,7 +2,17 @@
 
 ## STATUS
 
-- **STATUS (2026-09-19T05:34:09Z):** leg F4b RETURNED, plan `STATUS: complete`: 3,911 lines, 14
+- **STATUS (2026-09-19T06:12:11Z):** leg F5 (review round 2, the last) RETURNED **FIX-FIRST**: 1
+  blocker (J5: phase A's final check reads the `source = 'live'` label, which a nightly heal
+  rewrites, so a healthy recreate reads as a failed one), 5 majors, 3 minors; 19 of 21
+  disposition rows hold; report `tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md` (641
+  lines) committed raw with this edit; adjudicated at the foot of this file, all nine accepted,
+  ruling DF11. **Leg F6 (final plan fix, `opus-planner`) DISPATCHED**, reading the commit that
+  carries this edit; edits the plan only; scope "BRIEF (leg F6)"; check with
+  `git diff --stat HEAD -- tasks/platform-freeze-fix-plan-2026-09-18.md`. Review rounds are
+  spent: after F6 this session closes the plan by command (instrument, ruff, FROZEN placeholder,
+  a read of each J fix), then package B of `tasks/options-bugs-2026-09-18.md`.
+- **SUPERSEDED STATUS (2026-09-19T05:34:09Z):** leg F4b RETURNED, plan `STATUS: complete`: 3,911 lines, 14
   deliverables, 21 steps (Gate 0, A1-A3, B1-B6, C1-C3, D1-D8), all 17 findings and DF6 to DF10
   landed with a disposition table, open question 4 written as W19 (eight non-test ESU6/NQU6
   mentions, all comment or mock; phase A constructs every consumer fresh). Verified by this
@@ -320,3 +330,38 @@ pre-commit gate refuses more). Everything in leg F2's brief still binds, includi
 
 Return a one-screen summary: what changed per ruling, the new step and deliverable counts, the
 instrument's output, and anything you could not do.
+
+## Adjudication of leg F5, plan review round 2 (the last), 2026-09-19
+
+Report: `tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md` (641 lines), committed raw with
+this section, reviewed at `86ccacb7`. Verdict FIX-FIRST: 1 blocker, 5 majors, 3 minors. 21
+disposition rows walked, 19 hold. Eight claimed test outcomes reproduced, phase A's production
+commands correct item by item except the final verification. **All nine findings accepted.**
+Review rounds are spent (D564), so after the fix leg this session closes the plan by command and
+no third review runs.
+
+| id | sev | ruling |
+|---|---|---|
+| J5 | blocker | Accepted as written. Phase A's final check reads row TIMING (`created_at - timestamp < interval '3 minutes'`), never `source = 'live'`, and says beside it what a healthy product returns. This is the 2026-09-06 "absence is not a finding" rule, and the reviewer's control (GC healthy, last `live` row 37 days old) is the proof. Every other place the plan reads `source = 'live'` as a health signal (`:661`, `:165`, W13) is reworded the same way; W13's counts stay as a record and gain one line saying what they measure. |
+| J1 | major | Accepted. B6's verify is split so no implementer-facing command exceeds 20 s measured, leaving headroom under the 30 s kill; the full `tests/test_monitoring.py` run moves to this session's gate list. Re-time every pytest line in B6, the phase B runbook and `:2891` and paste the timings. |
+| J2 | major | Accepted. The Q3 disposition row is rewritten to say what the plan does: DF10 is obeyed in full (narrowed except, second gauge, CRITICAL rule, two red arms). |
+| J3 | major | Accepted. B5's import becomes a FIND/REPLACE pair the instrument counts, and B5's red is re-proven to fail for the stated reason with the import in place. |
+| J6 | major | Accepted. "Read this first" says two `Dnnn` rows at apply time: the DF1 stopgap pin with its 2026-12-11 removal date, and DF7's gold durable-roll row with its 2026-11-13 trigger. |
+| J7 | major | Accepted, ruling **DF11**: deliverable 10 becomes "the WebSocket server logs every disconnect once, with close code, reason and connection duration, from the `finally` arm so a clean close is recorded too". `wasClean` stays with deliverable 11, which is where the browser can see it. "Frames sent" is dropped, not deferred: DF4's question is why the socket drops, and the replay size per reconnect is already in the logs (leg F1 measured a median of 1,386 frames from them). |
+| J4, J8, J9 | minor | Accepted as written: `:751` names deliverable 12, `:117-118` says six files, C3 cites identifiers rather than pre-phase-A line numbers. |
+
+Kept from the reviewer's "beyond the brief": the sequential applier result (`applied_bad=0`, all 42
+blocks arrive CRLF) and the gate scanner result (`gate_problems=0`) go into the plan's Anchor
+check as one paragraph each, citing the review report for the method. The instruments themselves
+stayed in the reviewer's scratchpad and are not rebuilt.
+
+## BRIEF (leg F6, final plan fix, `opus-planner`)
+
+Apply the nine rulings above to `tasks/platform-freeze-fix-plan-2026-09-18.md`. Edit that file
+and, only if a FIND is added or changed, nothing else except re-running
+`tasks/platform-freeze-find-count.py`. Append a `## Review round 2, disposition` table, one row
+per J-finding with the plan line that fixes it. Re-prove B5's red in a scratch worktree under
+your scratchpad and remove the worktree (`git worktree list` holds 12 entries and must end at
+12). Paste measured timings for every command J1 touches. Keep `**FROZEN:** YYYY-MM-DD` undated
+and keep the top STATUS block current after each ruling you land. Finish with the instrument's
+last two lines.
