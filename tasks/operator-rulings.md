@@ -6893,4 +6893,7 @@ display name, `https://models.dev/api.json` contains no "union" string, and
 `~/.config/opencode/opencode.jsonc` defines no custom provider. The model id went back to the
 operator.
 
+The answer, from a question I put with three options: "Muse Spark 1.3 on opencode". The fix ran
+on `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`.
+
 **Destination:** STATUS and DECIDED of `tasks/tracker-intra-second-2026-09-18.md`.
