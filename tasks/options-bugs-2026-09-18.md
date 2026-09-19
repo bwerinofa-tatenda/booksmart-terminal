@@ -28,9 +28,15 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING (2026-09-19T04:53:12Z):** leg F4b of `tasks/platform-freeze-2026-09-18.md`, which
-  finishes the freeze plan's round-1 fixes after leg F4 died with the host session (partial work
-  banked at `4e7e30df`). Then review round 2, the last. That file's STATUS is the live record.
+- **NOW RUNNING (2026-09-19T06:41:22Z):** **leg 7, the package B PLAN (`opus-planner`)
+  DISPATCHED**, reading the commit that carries this edit; plan path
+  `tasks/options-fixes-b-2026-09-19.md`, instrument `tasks/options-fixes-b-find-count.py`; scope
+  "BRIEF (leg 7, plan, package B)" below, which folds the 173-row burst question in as its
+  measure-first task rather than running a separate diagnosis leg (DECIDED, one leg fewer; the
+  planner has to trace that path to plan B4 and B5 anyway); check with `ls` of the plan path.
+  After it: one review leg (`opus-reviewer`, single), adjudication, a fix leg, a second and last
+  review only if the first returns a blocker. Then all three plans go to the operator and this
+  session STOPS. The freeze plan is CLOSED at `bc691800`, plan-complete, awaiting the operator.
   Leg F1 returned: ES and NQ died at 13:30Z on expired September contracts (ESU6, NQU6) with no
   roll mechanism armed, and are still dark; adjudication in that file. Package B legs follow F2.
 
@@ -215,7 +221,70 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
 
-## Adjudication of leg 5 (main loop, 2026-09-18)
+## BRIEF (leg 7, plan, package B, 2026-09-19)
+
+Plan only, no source edits. Write the plan to `tasks/options-fixes-b-2026-09-19.md`, STATUS block
+first and refreshed after every piece you land. Inputs: this file's "Adjudication of leg 1"
+(decisions 3 to 8, all ruled as recommended; the recommendations are the orchestrator's and the
+operator took them), the diagnosis `tasks/options-bugs-2026-09-18-diagnosis.md` (items 1, 2, 3,
+4 and 7), and package A's plan `tasks/options-fixes-a-2026-09-18.md`, which is plan-complete and
+NOT implemented: package B must apply cleanly on top of it, so every FIND is counted against
+HEAD and any file both packages touch is named with the order that works.
+
+**Measure first, one question, before any design:** the 173-row burst in the STATUS block above.
+On the GC restart of 2026-09-18 19:04Z, `public.options_trades` gained 173 rows, 173 distinct
+symbols, all root `OGV6`, 18 whole-second `ts` values in 31 s, where live prints carry
+microsecond stamps. Are subscription snapshots of last trades being persisted as prints, and do
+they reach the UOA detector, the P/C volume, or the tape the trader sees? Trace the path from
+the bridge's options message to the row and to the detector, with `file:line`, and run the
+control: what does a restart on ES or NQ (CBOE path) write? If it is a defect, its fix is a
+package B deliverable, with red test at the seam the trader observes; if it is by design, say
+what makes it safe and cite it. Either way the answer is a Premises row with its command.
+
+**Scope, fixed by the rulings, nothing else:**
+
+- **B1, item 3 and decision 3.** DTE counts trading days everywhere: on a Friday, 1 DTE is
+  Monday's expiry. One definition serves the DTE chips (`0 / <=1 / <=7 / >7`), the UOA row labels
+  (`0d`/`1d`/`7d`) and any backend bucketing that feeds them. Holidays come from the calendar the
+  repo already has (`products.MarketHoursSpec` or whatever the diagnosis names); do not add one.
+- **B2, item 4 and decision 4.** P/C shows the dash used elsewhere when call volume is zero, and
+  PC TREND reads unavailable instead of `+0.00`. The diagnosis's 4b sub-finding went to package
+  A; do not redo it.
+- **B3, item 7 and decision 5.** 0DTE FOCUS falls back to the volume basis when OI is withheld as
+  stale, and shows n/a with the reason only when volume is also zero.
+- **B4, item 1b and decision 6.** Delete `SKEW_SHIFT` and `ACCUMULATION` end to end (detector,
+  types, formatters, frontend filters, tests), and write the text of the `docs/work-inventory.md`
+  row that logs the IV-surface build, to be allocated at apply time. This deletes logic the
+  operator has ruled on, so the STOP condition is satisfied; enumerate every consumer first.
+- **B5, item 1d and decision 7.** `SHORT_DATED_OTM` severity becomes four levels on premium
+  relative to the product's own rolling premium distribution, the way `VOLUME_SPIKE` spreads
+  over four. Measure the live distribution per product before choosing cut points, and say what
+  the detector does before the distribution has enough rows.
+- **B6, item 2 and decision 8.** Net GEX keeps its 30-minute interval and shows the delta since
+  the previous snapshot beside the value.
+
+**Shape.** `## CONTRACT` first (numbered deliverables, the checks that decide done, anti-goals,
+the literal `**FROZEN:** YYYY-MM-DD` left undated), a short `## Read this first` for the
+operator in plain English, `## Premises` (one claim per row, label, command, date; a reason for
+NOT doing work is a row too), `## Decisions`, `## Steps` as red commit then green commit per
+deliverable with exact FIND/REPLACE text, a mutation table per guard aimed at the seam the
+trader observes, and an anchor instrument `tasks/options-fixes-b-find-count.py` modelled on
+`tasks/platform-freeze-find-count.py` (only earlier fences count; an eol column). Prove each red
+in a scratch worktree under your scratchpad and paste the failure; remove the worktree after
+(`git worktree list` holds 12 and must end at 12).
+
+**Carry these forward, each one was a finding against the last two plans:** the implementer is
+GLM 5.3 Flash through Cline with a 30,000 ms kill on any command, so every implementer-facing
+command is file-scoped, timed three times and under 20 s, and whole-suite runs belong to the
+dispatching session's gate list; PowerShell 5.1 syntax, no `&&`; most source files here are CRLF
+and the plan's FIND text arrives LF, so the plan opens with the same Gate 0 CRLF probe the
+freeze plan has; an import a test needs is a FIND/REPLACE pair, never prose; never read a
+`source` label or any absence as a health signal without stating what the healthy case returns;
+a docstring caps at 15 lines and a comment block at 3, no emoji in code; frontend checks are
+`npx tsc -b` and `npx vitest run <named files>`, never a bare `npm run build`.
+
+**Anti-goals:** anything in package A, anything in the freeze plan, a new holiday calendar, the
+IV-surface build, a shorter GEX interval, any change to `BaseOptionsFeed`.
 
 Report: `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` at `8ddf4596`, 587 lines. Verdict
 FIX-FIRST: 3 blockers, 3 majors, 4 minors, 11 refuted. This was round 2 of 2, so there is no
