@@ -2,7 +2,24 @@
 
 ## STATUS
 
-- **STATUS (2026-09-19T06:12:11Z):** leg F5 (review round 2, the last) RETURNED **FIX-FIRST**: 1
+- **STATUS (2026-09-19T06:40:29Z): PLAN COMPLETE, AWAITING THE OPERATOR'S READ.** Leg F6
+  returned with all nine round-2 rulings landed (plan 4,314 lines, `## Review round 2,
+  disposition` at its foot). Closed by command by this session, no third review (D564):
+  instrument `rows=43`, `not_resolved=0`, rc 0; ruff clean; `git worktree list` 12;
+  `**FROZEN:** YYYY-MM-DD` undated at plan line 130; J5's fix read in place (A3's final check
+  reads write timing with `GCZ6` as the concurrent control, healthy output `GCZ6 | 119 | 118 |
+  2026-09-18 20:59:00+00` pasted, the closed-market case stated); "Read this first" read whole
+  and true, naming both `Dnnn` rows. **NEXT: nothing in this file until the operator has read
+  the plan.** Then, in order: Gate 0 (the Cline CRLF probe), the operator dates `FROZEN`, GLM
+  legs per phase, this session's full gates (including the whole `tests/test_monitoring.py`,
+  which J1 moved off the implementer), per-phase review, the two `Dnnn` rows at apply time,
+  ledger and lessons entries, deploy. **Phase A alone can be live for Monday 13:30Z and needs
+  the operator's go-ahead before Sunday 2026-09-20 22:00Z.** Work continues in
+  `tasks/options-bugs-2026-09-18.md` (package B plan).
+  DECIDED: no new lessons row for leg F6's Bash stdout loss after a passing probe; it is the
+  third mode `AGENTS.md` already records, and that entry already says no probe answer holds for
+  the life of a session. The leg re-ran every Bash-sourced count in PowerShell.
+- **SUPERSEDED STATUS (2026-09-19T06:12:11Z):** leg F5 (review round 2, the last) RETURNED **FIX-FIRST**: 1
   blocker (J5: phase A's final check reads the `source = 'live'` label, which a nightly heal
   rewrites, so a healthy recreate reads as a failed one), 5 majors, 3 minors; 19 of 21
   disposition rows hold; report `tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md` (641

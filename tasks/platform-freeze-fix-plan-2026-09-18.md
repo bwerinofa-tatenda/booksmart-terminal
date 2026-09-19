@@ -1,7 +1,65 @@
 # Platform freeze 2026-09-18 - fix plan (leg F2)
 
 ```
-STATUS: complete
+STATUS: complete (leg F6, the final plan-fix leg; no review round follows, D564)
+LAST UPDATED: leg F6 has landed all nine round-2 rulings, the two kept "Anchor check" paragraphs
+  and the `## Review round 2, disposition` table, in this order.
+  (1) J5, the blocker: A3's final verification now reads row TIMING
+  (`created_at - timestamp < interval '3 minutes'`) with GCZ6 in the instrument list as the
+  concurrent control, and carries the measured healthy-GC output, the closed-market output, and the
+  `source='live'` counter-example that makes the old form wrong; W11 gained the decay warning and
+  its re-run; W13 gained the one line saying what its four counts measure; the Premises row split
+  into five rows, one claim each; "Read this first" now says `13:29Z` with no source filter; the
+  90-second history check no longer turns on the label. (2) J3: B5's import is a FIND/REPLACE pair,
+  the instrument reads rows=43 not_resolved=0, and B5's red was re-proven in a scratch worktree with
+  the pair applied -> `7 failed, 1 passed, 106 deselected in 7.38s`, the two DF8 arms failing on
+  `KeyError: 'contract.push_disagreement'` and not on NameError. (3) J1: B6's verify is three
+  commands, each timed three times, with the whole-file run moved to the dispatching session; the
+  Steps preamble and the phase D `tsc -b` claim both corrected and now carry the 1.9x host-load
+  spread. Then, in order: (4) J2, the Q3 disposition row, rewritten to say DF10 overruled it and
+  naming the four things the plan actually ships, every one of them re-checked against the plan's
+  own text by grep. (5) J6, the "Read this first" phase A row, which now names BOTH `Dnnn` rows and
+  both trigger dates. (6) J7/DF11, CONTRACT deliverable 10, which takes the ruling's wording, plus a
+  paragraph in the phase D preamble saying why `wasClean` cannot exist server-side (`websockets`
+  14.2 re-checked here) and why frames sent is dropped rather than deferred. (7) J4, deliverable 13
+  -> 12. (8) J8, the CONTRACT's six/seven file split, counted by the instrument itself. (9) J9, C3
+  step 2 by service name with the measured before/after line table, plus the stale compose comment
+  that A2 makes false, found while verifying it. Then (10) the two "Anchor check" paragraphs kept
+  from the reviewer's beyond-the-brief work, the sequential applier (`applied_bad=0`, every block
+  CRLF) and the gate scanner (`gate_problems=0`), each citing the round-2 report for the method
+  because the instruments themselves were NOT rebuilt; and (11) the `## Review round 2, disposition`
+  table at the end of the file, one row per J-finding with the command that shows it. "Read this
+  first" was re-read last, and its one stale sentence (the `source` filter) had already gone with
+  J5. Leg F4b's landed list, which this block replaces, is kept verbatim below this block.
+TOOLS: leg F6 ran the D484 three-part probe at 2026-09-19. Bash ALIVE at probe time: unique file
+  f6probe-9x4k2m.txt, content "probe-f6-9x4k2m-20260919" read back BY CONTENT, plus
+  `git rev-parse HEAD` -> f4b3c1c3ed09e7054803fb7144fd39aa9207a689 (impossible-empty stdout).
+  PowerShell ALIVE: unique file f6probe-ps-7q1v8z.txt read back by content, same HEAD, plus a
+  line count of this file, then 3,911. Every psql read, container exec, timing run and gate run
+  below went through PowerShell or a Python subprocess with encoding="utf-8".
+  ⚠️ BASH LOST STDOUT LATER IN THE SAME LEG, after passing the probe: a `grep -niF "frames sent"`
+  over this file returned EMPTY when the true answer was three hits, and the false zero was written
+  into the J7 disposition cell before PowerShell refuted it the same minute. That is the third mode
+  in AGENTS.md's blocked-probes entry, it is recorded in the note above the round-2 table, and it is
+  why "Bash passed the probe" is not a licence to read an empty return as a zero anywhere in this
+  plan. Worktrees: 12 at leg start, leg F6's own scratch worktree removed, 12 at leg end.
+DECIDED: DP1 to DP16 below are locked. DF1 to DF11 in tasks/platform-freeze-2026-09-18.md are
+  binding inputs and are not re-opened. The CONTRACT block is deliberately undated: the operator
+  dates it before the first implementation commit. Review is CLOSED on this plan at two rounds
+  (D564); from here a non-blocking finding is a docs/work-inventory.md row with a trigger.
+OPEN: nothing in this plan. What is open is OUTSIDE it, and all of it is already written down
+  below rather than being new here: Gate 0 must run against whichever tool is actually dispatched
+  before any step (Q1); the OPEN blocker on whether the browser main thread stalls on the replay
+  burst, which deliverable 12 measures and this plan deliberately does not bound; and the two
+  `Dnnn` rows phase A allocates at apply time. This plan is not applied. The operator decides.
+```
+
+**Leg F4b's status block, superseded by the one above.** It is kept verbatim rather than deleted,
+because it is the only record of the ORDER in which round 1's fixes landed, and a dropped record
+reads as work that was never done. Its `STATUS: complete` refers to leg F4b, not to this plan.
+
+```
+STATUS: complete (leg F4b, superseded)
 LAST UPDATED: leg F4b has landed, in this order: (1) this block, replacing leg F4's; (2) A1's
   10-line comment block cut to 3 and its expected red corrected to the measured
   "2 failed, 17 passed, 2 skipped"; (3) A2's expected green corrected to "21 passed"; (4) C1's
@@ -104,8 +162,8 @@ Deliverables, in the shipping order DF5 fixes. Each phase is independent: A must
 
 **Phase D - instrument the GC churn (DF4).**
 
-10. The WebSocket server logs every disconnect once, with close code, reason, `wasClean`, connection
-    duration, and frames sent.
+10. The WebSocket server logs every disconnect once, with close code, reason and connection
+    duration, from the `finally` arm so a clean close is recorded too.
 11. The browser worker reports the close code, reason and `wasClean` instead of discarding them.
 12. A `longtask` PerformanceObserver reports main-thread stalls.
 13. `scripts/ws_churn_sampler.ps1` samples the host while the dashboard is open.
@@ -114,7 +172,7 @@ Deliverables, in the shipping order DF5 fixes. Each phase is independent: A must
 **Checks that decide done.**
 
 - This one, which is the dispatching session's and not the implementer's, because it runs past
-  Cline's 30,000 ms ceiling. Thirteen files: the five the plan edits, and the eight that already
+  Cline's 30,000 ms ceiling. Thirteen files: the six the plan edits, and the seven that already
   assert on these surfaces and must not regress (H14).
 
   ```
@@ -156,16 +214,19 @@ The plan is four phases that ship separately. Nothing here is applied: the opera
 
 | phase | what it does | what it takes effect on | what the operator must do |
 |---|---|---|---|
-| **A** | Pins ES to `ESZ6:CME` and NQ to `NQZ6:CME` in `docker-compose.yml`, the same mechanism GC has run on since 2026-08-03. Adds a compose test. No source change. | A **targeted recreate of `booksmart-es` and `booksmart-nq` only**. A compose `environment:` value is read at container CREATE, so nothing happens until then, and a restart is not enough. | Decide whether to recreate over the weekend. Allocate one `Dnnn` for the stopgap at apply time. Nothing else. |
+| **A** | Pins ES to `ESZ6:CME` and NQ to `NQZ6:CME` in `docker-compose.yml`, the same mechanism GC has run on since 2026-08-03. Adds a compose test. No source change. | A **targeted recreate of `booksmart-es` and `booksmart-nq` only**. A compose `environment:` value is read at container CREATE, so nothing happens until then, and a restart is not enough. | Decide whether to recreate over the weekend. Allocate **two** `Dnnn` rows at apply time, both written out in A3's Record section: (1) the ES and NQ stopgap pin, whose removal trigger is phase C or **2026-12-11**, whichever comes first, and whose removal hazard is retiring the `public.active_contract` row first; (2) the DF7 row saying gold has no durable roll and that B6's CRITICAL is its only backstop, trigger date **2026-11-13**. The second is the one a reader of this table alone would otherwise skip, and it is the gap that caused this outage, transplanted onto GC with a date on it. Nothing else. |
 | **B** | Makes the served contract's expiry visible: in the boot line, as two metrics, as a CRITICAL page under five days, and as a WARNING when the bridge disagrees with what is confirmed. GC included. | A **rebuild and a full deploy**, because it is source. Nothing is live until then. | Approve the five-day threshold and the six-hour alert cooldown. Nothing else. |
 | **C** | Gives ES and NQ a roll that does not need a human: the calendar sets a deadline the volume gate cannot miss. Then the ES and NQ pins come off. GC is not in phase C and its pin stays. | A rebuild and a full deploy, then a second, separate operator action to arm the gate and remove those two pins. | One decision: the order of the ES and NQ pin removal, which has a landmine, written out in C3. GC's exclusion is already decided and measured (DP9). |
 | **D** | Measures the GC chart churn. Four instruments and a runbook. It fixes nothing on purpose. | Server and client instruments need a rebuild and a deploy; the sampler script and the runbook need neither. | Run the Monday runbook with the dashboard open, then read the numbers before anyone proposes a fix. |
 
 **What is actually broken, in one paragraph.** ES and NQ were serving `ESU6` and `NQU6`, which
-stopped trading at the third-Friday open on 2026-09-18, and the last live minute bar for either is
-`13:28Z`. Nothing could move them: the persisted `confirmed` contract outranks the calendar, the
-roll gate is disabled on both, the bridge's front-month push has been observability-only since D9,
-and no override was set. The calendar had been saying "roll" since 2026-09-11 and nobody asked it.
+stopped trading at the third-Friday open on 2026-09-18, and neither has written a minute bar of any
+kind since `13:29Z` that day, while GC kept writing to `20:59Z`. Both of those numbers are read off
+`max(timestamp)` with no `source` filter, because `source` is the writer that last touched the row
+and a heal rewrites it (W11, J5). Nothing could move them: the persisted `confirmed` contract
+outranks the calendar, the roll gate is disabled on both, the bridge's front-month push has been
+observability-only since D9, and no override was set. The calendar had been saying "roll" since
+2026-09-11 and nobody asked it.
 
 **The one number worth carrying out of the investigation.** The boot line has been reporting
 `days_until_roll=84` for a contract that expired that morning. It is not a rounding error: the field
@@ -418,6 +479,25 @@ switch does not contaminate a pool: the table is keyed by instrument and the new
 empty and is filled by the boot history replay. What the operator will see is discussed in the
 plan body once it is written.
 
+⚠️ **The first reading DECAYS and the second does not. Added 2026-09-19 (J5).** `source` is which
+writer last touched the row, and a nightly heal rewrites it, so the `max(timestamp)` of the `live`
+group is not the age of the live tape. Re-running the identical query today:
+
+```
+ESU6 live 20827 | 2026-07-19 22:00 -> 2026-08-19 20:30
+NQU6 live 18000 | 2026-07-19 22:00 -> 2026-09-07 06:29
+GCZ6 live 10220 | 2026-08-03 05:22 -> 2026-08-13 18:26
+```
+
+ESU6 lost exactly 224 `live` rows and NQU6 exactly 221, which are W13's counts for the outage
+morning below, so the heal relabelled the previous day's live rows to `history` inside one day.
+**GC is the control that settles it**: GC is up and wrote bars to `2026-09-18 20:59`, the final
+minute of Friday's session, and its newest `source='live'` row is 37 days old. The second reading,
+that no `ESZ6`/`NQZ6` row of any source exists, is a count over an instrument name and is
+unaffected; it was re-confirmed 2026-09-19. **Read the tape's age off row TIMING**
+(`created_at - timestamp < interval '3 minutes'`, the `scripts/tape_coverage.py:36` form), never
+off the label. A3's final verification uses that form.
+
 ### W12. GCZ6 is the worked precedent for a mid-life repoint (measured)
 
 Same table plus `created_at`: GCZ6's first history row was written `2026-08-03T23:40:14Z` and its
@@ -452,6 +532,13 @@ select instrument, source, min(created_at), max(created_at), count(*) from publi
  ESU6 | history | 00:01:00Z -> 06:39:20Z | 241      ESU6 | live | 06:42:00Z -> 13:30:00Z | 224
  NQU6 | history | 00:01:00Z -> 06:39:04Z | 221      NQU6 | live | 06:42:00Z -> 13:30:00Z | 221
 ```
+
+**What these four counts measure, said once (J5, 2026-09-19).** They are rows grouped by
+`created_at` WINDOW, and the `source` column here is only the name the group carried when the query
+ran on 2026-09-18. They are a record of that morning's boot sequence: what wrote, and when. They
+are **not** a health check and must not be re-used as one, because a heal has since relabelled the
+224 and the 221 to `history` (W11). The window itself is unaffected, which is why these counts
+stand where W11's `max(timestamp)` does not.
 
 ES and NQ started at `2026-09-18T06:37:37Z` (W8) and wrote history rows through `06:39Z`, then live
 rows from `06:42Z`. So a recreate runs a fresh history replay for whatever instrument is served,
@@ -652,13 +739,18 @@ serves ESZ6/NQZ6 back-month bars.
 
 One claim per row, one label per row. Where a row's evidence is a working note, that note holds the
 command and its output; the note is a transcript of a command run in this session, not a citation to
-somebody's conclusion. Every command was run from PowerShell on 2026-09-18.
+somebody's conclusion. Every command was run from PowerShell, on 2026-09-18 unless the row's `when`
+column says 2026-09-19, which is the date the round-2 fixes were measured.
 
 ### The outage and phase A
 
 | claim | label | evidence | when |
 |---|---|---|---|
-| ES and NQ have written no live minute bar since `2026-09-18T13:28Z` | measured | W11 query over `public.minute_bars` | 2026-09-18 |
+| ES and NQ have written no minute bar of ANY source since `2026-09-18T13:29Z` | measured | `select instrument, source, count(*), max(timestamp) ... where instrument in ('GCZ6','ESU6','NQU6') group by 1,2` -> `ESU6 history ... 2026-09-18 13:29:00+00`, `NQU6 history ... 13:29:00+00`, while `GCZ6 history ... 20:59:00+00`. Re-measured, unchanged | 2026-09-19 |
+| The 224 ES and 221 NQ bars written that morning were written in real time, not backfilled | measured | W13, `created_at` window `06:42:00Z -> 13:30:00Z` | 2026-09-18 |
+| `minute_bars.source` is rewritten after the fact, so it cannot date the live tape | measured | the identical W11 query one day apart: ESU6's `live` group fell 21051 -> 20827 (exactly W13's 224) and its `max(timestamp)` moved `2026-09-18 13:28` -> `2026-08-19 20:30`; NQU6 fell 18221 -> 18000 (exactly 221) | 2026-09-18 and 2026-09-19 |
+| A healthy product returns a stale answer to a `source='live'` filter, so an empty one is not evidence of a failed restore | measured | GC wrote bars through `2026-09-18 20:59:00+00` and 118 of its last 119 bars are within 3 min of their own minute, yet its newest `source='live'` row is `2026-08-13 18:26` | 2026-09-19 |
+| The rewrite is the nightly heal rather than the live writer | observed | held on the 3 instruments measured (ESU6, NQU6, GCZ6), each relabelled within one day; the scheduler entry was not found and is review open question 1 | 2026-09-19 |
 | `ESU6` and `NQU6` both expire `2026-09-18`, and their roll window opened `2026-09-11` | measured | W3 | 2026-09-18 |
 | Tier 1 (override) outranks tier 1b (confirmed), so a pin needs nothing cleared to take effect | mechanism | `src/booksmart/core/active_instrument.py:526-550` | 2026-09-18 |
 | `seed_active_contract` short-circuits on the override and neither reads nor writes `public.active_contract` | mechanism | `src/booksmart/core/contract_state.py:196-203` | 2026-09-18 |
@@ -748,7 +840,10 @@ Each of these carries a decision as hard as any claim that supports work, so eac
 ### OPEN, as blockers, scoped to the step each one blocks
 
 1. **Whether the browser's main thread actually stalls on the replay burst.** Blocks the replay
-   bound, which this plan deliberately does not contain. Deliverable 13 is the measurement.
+   bound, which this plan deliberately does not contain. **Deliverable 12** is the measurement: the
+   `longtask` PerformanceObserver, steps D5 and D6. (This read "Deliverable 13" until 2026-09-19,
+   which was the number in the round-1 plan, where the deleted C4's deliverable sat ahead of phase D
+   and shifted everything by one; 13 is the host sampler, D7. J4.)
 
 **A note that is no longer a blocker.** The round-1 plan blocked phase C on *"does HISTORY_PLANT
 still serve `ESU6` after expiry, and with what `rp_code`?"*, because deliverable 9 of that plan
@@ -860,6 +955,14 @@ The four below were taken in review round 1 and supersede nothing above; DF6 to 
 Every step is one commit. A step labelled **red** must be committed on its own and must FAIL for the
 stated reason before the next step is written. No command below runs longer than 30 s; anything that
 does is named as the dispatching session's job.
+
+⚠️ **That sentence was asserted rather than measured until 2026-09-19, and B6's verify broke it
+(J1).** It is now measured per command, and the measurement carries a warning: the same command
+timed on this host by two sessions one day apart differed by about **1.9x**, because one ran with
+the market open and one on a closed Saturday. So a command near the limit is not safe merely because
+one timing came in under it. The longest implementer command in this plan is `npx tsc -b` at
+**20.7 s** (phase D preamble); the longest pytest command is C2's three-file line at **6.4 to 9.1 s**
+here. Both leave enough headroom to survive that 1.9x. Anything that does not is split or moved.
 
 **In every pasted "Expected" block the COUNTS are the check and the trailing seconds are not.** They
 are real measured output, so they carry a wall time, and the same command re-run on this host moved
@@ -1233,18 +1336,87 @@ Then, at the timings measured in W13:
 docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select instrument, source, count(*), max(timestamp) from public.minute_bars where instrument in ('ESZ6','NQZ6') group by 1,2;"
 ```
 
-Expected: `history` rows for both within two minutes. **If the history rows never appear it is not a
-failed recreate** - it means HISTORY_PLANT does not serve the back month and the chart starts with
-no depth. The live tape is unaffected and the detectors run off it, so it is not a rollback trigger.
+Expected: rows for both within two minutes, where today there are none at all (re-confirmed
+2026-09-19: the same query over `ESZ6`/`NQZ6` returns `(0 rows)`). They will be labelled `history`,
+which is the boot replay's own writer name; the check is that rows APPEAR, not what they are called,
+because the label is rewritten later (W11). **If no rows ever appear it is not a failed recreate** -
+it means HISTORY_PLANT does not serve the back month and the chart starts with no depth. The live
+tape is unaffected and the detectors run off it, so it is not a rollback trigger.
 
 Live bars cannot appear before the market opens. The market is closed until **2026-09-20 22:00Z**,
 so a recreate run over the weekend is verified on the boot line and the history rows alone, and the
 live row check is deferred to Sunday evening:
 
 ```powershell
-# Sunday after 22:00Z, or Monday.
-docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select instrument, source, count(*), max(timestamp) from public.minute_bars where instrument in ('ESZ6','NQZ6') and source = 'live' group by 1,2;"
+# Sunday after 22:00Z, or Monday. `source` is WHICH WRITER LAST TOUCHED THE ROW and a nightly
+# heal rewrites it, so this reads the write TIMING instead, the same discriminator
+# scripts/tape_coverage.py:36 uses. GCZ6 is in the list as the CONCURRENT CONTROL, not as a
+# subject: it is the product that is already healthy.
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select instrument, count(*) as rows, count(*) filter (where created_at - timestamp < interval '3 minutes') as written_live, max(timestamp) as last_bar from public.minute_bars where instrument in ('ESZ6','NQZ6','GCZ6') and timestamp > now() - interval '2 hours' group by 1 order by 1;"
 ```
+
+**What a HEALTHY product returns for this query, so the operator can read the answer.** Every row
+covering a minute the market was open, with `written_live` close to `rows` and `last_bar` within a
+few minutes of now. Measured 2026-09-19 06:20Z against GC, which is up and was serving normally all
+Friday, over the last two hours of Friday's session (`timestamp > '2026-09-18 19:00:00+00'`, the
+same query with the window anchored on the last open session instead of on `now()`, because the
+market is shut while this plan is being read):
+
+```
+ instrument | rows | written_live |        last_bar
+------------+------+--------------+------------------------
+ GCZ6       |  119 |          118 | 2026-09-18 20:59:00+00
+(1 row)
+```
+
+119 bars, 118 of them written within three minutes of the minute they cover, last bar at the final
+minute of the session. **ESU6 and NQU6 return no row at all for that window**, which is the dark
+state phase A exists to end. That contrast is the check.
+
+**And this is why the `source = 'live'` form the plan carried here until 2026-09-19 was wrong
+(J5).** Run against the same healthy GC rows, the label says the opposite of the timing:
+
+```
+ instrument | source  | rows | written_live
+------------+---------+------+--------------
+ GCZ6       | history |  119 |          118
+(1 row)
+```
+
+All 119 of GC's real-time Friday bars now read `source='history'`. GC's newest row labelled
+`source='live'` is **2026-09-18 minus 37 days**, measured today:
+
+```
+ instrument | source  | count |        last_bar
+------------+---------+-------+------------------------
+ ESU6       | history | 97235 | 2026-09-18 13:29:00+00
+ ESU6       | live    | 20827 | 2026-08-19 20:30:00+00
+ GCZ6       | history | 36813 | 2026-09-18 20:59:00+00
+ GCZ6       | live    | 10220 | 2026-08-13 18:26:00+00
+ NQU6       | history | 98051 | 2026-09-18 13:29:00+00
+ NQU6       | live    | 18000 | 2026-09-07 06:29:00+00
+```
+
+So a `source = 'live'` filter over `ESZ6`/`NQZ6` returns **nothing** after a heal has run, on a
+restore that worked perfectly, and an empty result there is indistinguishable from "the recreate
+failed and ES and NQ are still dark". The failure direction is a rollback of a correct fix on the
+morning the operator needs to trade. This is the 2026-09-06 rule in `AGENTS.md`: the healthy case
+produces exactly the observation that reads as a fault, so an absence is not a finding.
+
+**The one way this check can still mislead, and its discriminator.** Run while the market is shut,
+it returns zero rows for all three instruments, including healthy GC. Measured 2026-09-19 06:15Z,
+a Saturday:
+
+```
+ instrument | rows | written_live | last_bar
+------------+------+--------------+----------
+(0 rows)
+```
+
+**GC's own row is the discriminator and costs nothing, because it is already in the query.** GC
+present and ES/NQ absent means the restore failed. All three absent means the market is shut and
+the check has not run yet; wait for the reopen at 2026-09-20 22:00Z and run it again. Do not read
+the second case as a rollback trigger.
 
 **Record.** Allocate TWO `Dnnn` rows in `docs/work-inventory.md` at the moment of applying, per
 D241: grep that file for the highest `**Dnnn**`, take the next two, and commit the append
@@ -1785,13 +1957,41 @@ REPLACE with:
     async def test_collect_cycle_exports_allocated_blocks(self):
 ```
 
-The test module needs these names in scope: `ActiveInstrumentProvider`, `patch`, `datetime`,
-`timezone` and `timedelta`. Add what is missing beside the existing imports rather than rewriting an
-existing import line:
+The arms above need `ActiveInstrumentProvider` in scope. `patch`, `datetime`, `timezone` and
+`timedelta` are already imported at `tests/test_monitoring.py:8` and `:10`, so **nothing else is
+missing** and no existing import line is rewritten. This is the second FIND/REPLACE pair of B5.
+
+FIND (exactly once at HEAD) in `tests/test_monitoring.py`:
 
 ```python
-from booksmart.core.active_instrument import ActiveInstrumentProvider
+import pytest
+from fakes.monitoring_db import monitoring_db
+from sqlalchemy.exc import PendingRollbackError
+
+from booksmart.monitoring.registry import MetricPoint, MetricsRegistry
 ```
+
+REPLACE with:
+
+```python
+import pytest
+from fakes.monitoring_db import monitoring_db
+from sqlalchemy.exc import PendingRollbackError
+
+from booksmart.core.active_instrument import ActiveInstrumentProvider
+from booksmart.monitoring.registry import MetricPoint, MetricsRegistry
+```
+
+**Why this is a FIND/REPLACE pair and not the prose instruction it was until 2026-09-19 (J3).**
+Three instruments were blind to the prose form and all three said the step was fine without it.
+The plan's own `tasks/platform-freeze-find-count.py` only counts a fence whose preceding paragraph
+carries the token FIND, so the import was outside `rows` and outside the CONTRACT's "every FIND
+block matches exactly once" check. The stated red count did not move either: without the import the
+two DF8 arms fail on `NameError` instead of `KeyError` and the summary line still reads
+`7 failed, 1 passed, 106 deselected`, so an implementer reading the summary first sees a match. It
+then surfaced one commit later at B6 as `NameError: name 'ActiveInstrumentProvider' is not defined`
+on exactly the two arms that pin DF8, which is the CONTRACT's own 13-file check failing at a green
+step. As a pair it is mechanical, the instrument counts it, and `ruff` would catch a stray import.
 
 Verify, and this is the RED state:
 
@@ -2086,22 +2286,57 @@ Publishing 0.0 is what makes the CRITICAL self-clearing.
 one alert mean two different things with two different operator actions, which is the reason DF10's
 mechanism is a second gauge at all (DP14).
 
-Verify:
+Verify. **Three commands, not one, and the split is load-bearing (J1).**
 
 ```
-PYTHONPATH=src python -m pytest tests/test_monitoring.py tests/test_active_instrument_routing.py tests/integration/test_monitoring_thresholds.py -q
+PYTHONPATH=src python -m pytest tests/test_monitoring.py -q -k "contract or disagreement or expiry_page or days_out"
+PYTHONPATH=src python -m pytest tests/test_active_instrument_routing.py tests/integration/test_monitoring_thresholds.py -q
 python -m ruff check --no-cache src/booksmart/monitoring/service.py src/booksmart/core/active_instrument.py
 ```
 
-Expected: all pass, `All checks passed!`. The whole-suite run belongs to the dispatching session,
-not to a 30 s implementer command.
+Expected: `8 passed, 106 deselected`, then `43 passed`, then `All checks passed!`. The first line is
+B5's own red command re-run green, so the eight arms B5 committed red are exactly the eight this
+proves green. **The whole-file `tests/test_monitoring.py` run and the whole suite both belong to the
+dispatching session**, and the whole-file run is already inside the CONTRACT's 13-file check, so
+moving it there costs nothing.
 
-**`tests/integration/test_monitoring_thresholds.py` is in that line because B6 adds two rules to the
+**Why one command became three, measured.** Until 2026-09-19 this was a single three-file line, and
+round 2 measured it at **30.9 s** on its first run, over Cline's 30,000 ms hard kill. Re-timed here
+on 2026-09-19, three runs each, in a scratch worktree with the whole of B1 to B6 applied:
+
+| command | run0 | run1 | run2 | result |
+|---|---|---|---|---|
+| the old single line, all three files | 17.0 s | 15.7 s | 16.0 s | `157 passed` |
+| the same line, as round 2 measured it | 30.9 s | 29.9 s | 21.9 s | `157 passed` |
+| **split 1**, `test_monitoring.py -k ...` | **5.5 s** | **5.4 s** | **5.4 s** | `8 passed, 106 deselected` |
+| **split 2**, routing + integration thresholds | **4.5 s** | **5.3 s** | **4.9 s** | `43 passed` |
+| the ruff line | 0.2 s | 0.2 s | 0.1 s | `All checks passed!` |
+| `test_monitoring.py` whole file, now the gate's | 14.4 s | 12.9 s | 14.3 s | `114 passed` |
+
+🔑 **The two measurement sets disagree by about 1.9x on the same command and the same host, and that
+spread is the reason for the split rather than an argument against it.** Round 2 ran while the
+market was open and this leg ran on a closed Saturday, so a single timing is not evidence that a
+command is safe; a command whose measured range is 15.7 s to 30.9 s straddles a hard kill. The
+splits are 5.5 s at their worst here, which stays inside 30 s even at twice the worst load
+measured. What the implementer would otherwise see is `Command failed: Command timed out after
+30000ms`, which says nothing about the code.
+
+⚠️ **One more measured cost the implementer pays once: the FIRST pytest invocation in a fresh
+worktree.** Split 1 took **16.2 s** as the first command run in this worktree and **5.4 s** warm,
+same command, same files. One observation, cause not established, so treat it as the budget for the
+first command of a leg and not as a property of any one command.
+
+**`tests/integration/test_monitoring_thresholds.py` is in split 2 because B6 adds two rules to the
 threshold set and that file is the only place the set is asserted as a whole (H14).** A rule added
 with a typo'd key, or a duplicate `name`, passes every test in `tests/test_monitoring.py` and fails
 there. It needs no running infrastructure despite its directory: measured 2026-09-19 at HEAD with
-nothing up, `12 passed in 1.80s`, 6.3 s wall including interpreter start, so it is inside the 30 s
-implementer budget with room.
+nothing up, `12 passed in 1.80s`, 6.3 s wall including interpreter start.
+
+⚠️ **What the split gives up, stated so nobody has to rediscover it.** Split 1 runs 8 of
+`tests/test_monitoring.py`'s 114 tests, so a B6 regression in the other 106 is invisible to the
+implementer and is caught by the dispatching session's 13-file check instead. That is the trade the
+30,000 ms kill forces. It is not a gap in coverage, only in WHO sees it and WHEN, and the
+dispatching session runs that check before the work is accepted.
 
 Mutations for B6:
 
@@ -2733,9 +2968,35 @@ and never with `-Force` (the house form bypasses the dirty-tree gate). The scrip
 from the freshly built image, then recreates; that ordering is the script's own and must not be taken
 apart. Nothing in B or C adds a migration.
 
-**2. Arm the gate on ES and NQ.** In `docker-compose.yml`, `ROLL_GATE_ENABLED: "false"` at `:138`
-(ES) and `:239` (NQ) becomes `"true"`. GC's is already `"true"` at `:72`. This is a compose value, so
-it takes effect on a container **recreate** and on nothing sooner.
+**2. Arm the gate on ES and NQ.** In `docker-compose.yml`, `ROLL_GATE_ENABLED: "false"` becomes
+`"true"` in the **`booksmart-es`** service block and in **`booksmart-nq`**. GC's is already `"true"`
+in `booksmart-gc`. This is a compose value, so it takes effect on a container **recreate** and on
+nothing sooner.
+
+⚠️ **Find those two by service name, not by line number, and the reason is this step's own
+ordering.** Both numbers MOVE when phase A lands, because A2 inserts ten lines into the ES block and
+eight into NQ's, and C3 runs after phase A. Measured 2026-09-19, the same file before and after A2
+is applied:
+
+| flag | before phase A | after phase A |
+|---|---|---|
+| GC (`booksmart-gc`) | `:72` | `:72` |
+| ES (`booksmart-es`) | `:138` | **`:148`** |
+| NQ (`booksmart-nq`) | `:239` | **`:257`** |
+
+This step used to give `:138` and `:239` bare (J9). At `:138` after phase A you land on a comment
+line inside the pin block A2 added; at `:239` you land well short of NQ's flag.
+
+⚠️ **And the comment directly above each of those two flags is FALSE for the whole window between
+phase A and this step.** At HEAD it reads "This product carries no `RITHMIC_CONTRACT_OVERRIDE`, so
+arming it here is what lets the gate move the contract it trades", and A2 gives the product exactly
+that override, 34 lines above on ES and 78 above on NQ. Measured in the worktree with A2 applied:
+`RITHMIC_CONTRACT_OVERRIDE: "ESZ6:CME"` at `:114` against the claim at `:146`, and `"NQZ6:CME"` at
+`:179` against `:255`. A2 does not touch that comment and should not, because rewriting it would add
+an anchor for no gain while the pin is the thing that makes it wrong. **Step 3 below is what makes
+it true again**, so correct the two comment blocks in the same edit that deletes the pins. Until
+then, a reader who trusts that sentence arms the gate and stops, which is precisely the combination
+step 3 exists to prevent.
 
 **3. Remove the phase A pins, in the same edit.** Delete the two `RITHMIC_CONTRACT_OVERRIDE` lines
 A2 added. This is not optional and it is not a later tidy-up: `run` returns None on
@@ -2867,6 +3128,21 @@ it: a burst that a browser absorbs in 40 ms is not a cause of anything, and the 
 settle it is D5. A bound shipped now would be a change whose effect nobody could measure, on a path
 that is the only reason a reconnecting client sees any history at all.
 
+**Two fields left the server-side deliverable on 2026-09-19, ruling DF11, and neither is deferred.**
+Deliverable 10 used to read "close code, reason, `wasClean`, connection duration, and frames sent"
+and D2 ships three of those five (J7).
+
+- **`wasClean` is a browser concept and cannot exist on the server.** It is `CloseEvent.wasClean`,
+  which is deliverable **11**'s subject, is in `protocol.ts`, and is asserted by D3's vitest arms.
+  Measured 2026-09-19: `websockets` is 14.2 and `'wasClean' in dir(WebSocketCommonProtocol)` is
+  `False`. An implementer taking the old deliverable literally would have invented one.
+- **Frames sent is real, and it is dropped rather than deferred**, because DF4's question is why the
+  socket drops and the replay size per reconnect is already known from the logs: W17 measures a
+  median of 1,386 frames, max 1,437, 112,486 over 97 reconnects. A second counter would re-derive a
+  number this plan already has. If it is ever wanted it is a new deliverable with its own step, and
+  that step has to read the counter **before** `_forget_client`, because D2 calls `_log_disconnect`
+  after it in the `finally` and the per-client state is already gone by then.
+
 **How every frontend command below is written, and why it is not the obvious form (H17).** Windows
 PowerShell 5.1 has no `&&`; it is a parser error, not a warning, so `cd frontend && npx vitest run`
 fails before it starts anything. Each verify line is therefore one self-contained PowerShell
@@ -2890,6 +3166,16 @@ about the code. **Every vitest line below therefore names its test files.** The 
 entirely jsdom environment setup per file, not the tests, which is why two files cost 6 s and eight
 cost 64 s. `npx tsc -b` at 20.7 s is the longest implementer command in this plan and it is inside
 budget by 9 s; if it ever stops being, it moves to the dispatching session like the whole-suite run.
+
+⚠️ **That sentence was FALSE until 2026-09-19 and J1 is what made it true.** B6's verify was a
+single three-file pytest line measured at **30.9 s**, longer than `tsc -b` and over the kill. It is
+now split into two commands of 5.5 s and 5.3 s at their worst, with the whole-file
+`tests/test_monitoring.py` run moved to the dispatching session; the timings are in B6. The longest
+pytest command that reaches the implementer is now C2's, at 6.4 to 9.1 s over three runs. Read
+`tsc -b`'s 9 s of headroom against the **1.9x** spread two sessions measured on this host for the
+same command one day apart: 20.7 s at that factor is 39 s, so `tsc -b` is the one implementer
+command in this plan that could still be killed on a loaded host. If it is, it moves; it does not
+get retried.
 Never `npm run build` on this tree: `frontend/dist` is bind-mounted into the running caddy container
 and served to the public edge on the next request.
 
@@ -3745,7 +4031,7 @@ Each of these ends the leg. Report and hand back; do not improvise around one.
 ## Anchor check
 
 Every FIND block above was counted against the file it names, at HEAD
-`4db12dfbc12e229171f32a2c614f22c9bdfc2efc`, by `tasks/platform-freeze-find-count.py`.
+`f4b3c1c3ed09e7054803fb7144fd39aa9207a689`, by `tasks/platform-freeze-find-count.py`.
 
 Run it from the repo root before the first edit and again after each step, and read the count, not
 the diff:
@@ -3787,65 +4073,72 @@ none, because it counted the plant's own fence and its REPLACE, both of which ar
 was removed immediately and the table below is the run after its removal, which is why the row count
 drops from 43 to 42.
 
-Output, run 2026-09-19 from PowerShell:
+Output, re-run 2026-09-19 from PowerShell after the round-2 fixes:
 
 ```
-step  plan_line  HEAD  target
-A1          957     1 CRLF  tests/test_compose_rollout_flags.py
-A1          982     1 CRLF  tests/test_compose_rollout_flags.py
-A2         1070     1 CRLF  docker-compose.yml
-A2         1098     1 CRLF  docker-compose.yml
-B1         1285     1 CRLF  tests/test_contract_calendar.py
-B1         1300     1 CRLF  tests/test_contract_calendar.py
-B2         1366     1 CRLF  src/booksmart/core/contract_calendar.py
-B3         1432     1 CRLF  tests/test_active_instrument_routing.py
-B4         1510     1 CRLF  src/booksmart/core/active_instrument.py
-B4         1538     1 CRLF  src/booksmart/core/active_instrument.py
-B4         1567     1 CRLF  src/booksmart/main.py
-B5         1629     1 CRLF  tests/test_monitoring.py
-B6         1836     1 CRLF  src/booksmart/core/active_instrument.py
-B6         1858     1 CRLF  src/booksmart/core/active_instrument.py
-B6         1920     1 CRLF  src/booksmart/monitoring/service.py
-B6         1998     1 CRLF  src/booksmart/monitoring/service.py
-B6         2018     1 CRLF  src/booksmart/monitoring/service.py
-B6         2035     1 CRLF  src/booksmart/monitoring/service.py
-C1         2168     1 CRLF  tests/test_roll_gate.py
-C1         2325     1 CRLF  tests/test_contract_state.py
-C2         2432     1   LF  src/booksmart/core/contract_state.py
-C2         2458     1   LF  src/booksmart/core/contract_state.py
-C2         2494     1 CRLF  src/booksmart/core/contract_calendar.py
-C2         2525     1 CRLF  src/booksmart/core/contract_calendar.py
-C2         2547     1   LF  src/booksmart/core/roll_gate.py
-C2         2562     1   LF  src/booksmart/core/roll_gate.py
-C2         2603     1   LF  src/booksmart/core/roll_gate.py
-C2         2617     1   LF  src/booksmart/core/roll_gate.py
-C2         2642     1   LF  src/booksmart/core/roll_gate.py
-D2         2984     1 CRLF  src/booksmart/websocket/server.py
-D2         3005     1 CRLF  src/booksmart/websocket/server.py
-D2         3045     1 CRLF  src/booksmart/websocket/server.py
-D3         3098     1 CRLF  frontend/src/services/ws/protocol.ts
-D3         3145     1 CRLF  frontend/src/services/ws/ConnectionManager.test.ts
-D3         3162     1 CRLF  frontend/src/services/ws/ConnectionManager.test.ts
-D4         3194     1 CRLF  frontend/src/services/ws/protocol.ts
-D4         3214     1 CRLF  frontend/src/services/ws/protocol.ts
-D4         3233     1 CRLF  frontend/src/services/ws/worker.ts
-D4         3247     1 CRLF  frontend/src/services/ws/worker.ts
-D4         3272     1 CRLF  frontend/src/services/ws/ConnectionManager.ts
-D6         3447     1 CRLF  frontend/src/main.tsx
-D6         3466     1 CRLF  frontend/src/main.tsx
+step  plan_line  HEAD  eol  target
+A1         1044     1 CRLF  tests/test_compose_rollout_flags.py
+A1         1069     1 CRLF  tests/test_compose_rollout_flags.py
+A2         1157     1 CRLF  docker-compose.yml
+A2         1185     1 CRLF  docker-compose.yml
+B1         1441     1 CRLF  tests/test_contract_calendar.py
+B1         1456     1 CRLF  tests/test_contract_calendar.py
+B2         1522     1 CRLF  src/booksmart/core/contract_calendar.py
+B3         1588     1 CRLF  tests/test_active_instrument_routing.py
+B4         1666     1 CRLF  src/booksmart/core/active_instrument.py
+B4         1694     1 CRLF  src/booksmart/core/active_instrument.py
+B4         1723     1 CRLF  src/booksmart/main.py
+B5         1785     1 CRLF  tests/test_monitoring.py
+B5         1950     1 CRLF  tests/test_monitoring.py
+B6         2020     1 CRLF  src/booksmart/core/active_instrument.py
+B6         2042     1 CRLF  src/booksmart/core/active_instrument.py
+B6         2104     1 CRLF  src/booksmart/monitoring/service.py
+B6         2182     1 CRLF  src/booksmart/monitoring/service.py
+B6         2202     1 CRLF  src/booksmart/monitoring/service.py
+B6         2219     1 CRLF  src/booksmart/monitoring/service.py
+C1         2387     1 CRLF  tests/test_roll_gate.py
+C1         2544     1 CRLF  tests/test_contract_state.py
+C2         2651     1   LF  src/booksmart/core/contract_state.py
+C2         2677     1   LF  src/booksmart/core/contract_state.py
+C2         2713     1 CRLF  src/booksmart/core/contract_calendar.py
+C2         2744     1 CRLF  src/booksmart/core/contract_calendar.py
+C2         2766     1   LF  src/booksmart/core/roll_gate.py
+C2         2781     1   LF  src/booksmart/core/roll_gate.py
+C2         2822     1   LF  src/booksmart/core/roll_gate.py
+C2         2836     1   LF  src/booksmart/core/roll_gate.py
+C2         2861     1   LF  src/booksmart/core/roll_gate.py
+D2         3254     1 CRLF  src/booksmart/websocket/server.py
+D2         3275     1 CRLF  src/booksmart/websocket/server.py
+D2         3315     1 CRLF  src/booksmart/websocket/server.py
+D3         3368     1 CRLF  frontend/src/services/ws/protocol.ts
+D3         3415     1 CRLF  frontend/src/services/ws/ConnectionManager.test.ts
+D3         3432     1 CRLF  frontend/src/services/ws/ConnectionManager.test.ts
+D4         3464     1 CRLF  frontend/src/services/ws/protocol.ts
+D4         3484     1 CRLF  frontend/src/services/ws/protocol.ts
+D4         3503     1 CRLF  frontend/src/services/ws/worker.ts
+D4         3517     1 CRLF  frontend/src/services/ws/worker.ts
+D4         3542     1 CRLF  frontend/src/services/ws/ConnectionManager.ts
+D6         3717     1 CRLF  frontend/src/main.tsx
+D6         3736     1 CRLF  frontend/src/main.tsx
 
-rows=42
+rows=43
 not_resolved=0
 ```
 
-**42 blocks and every one of them scores exactly 1 at HEAD.** `not_resolved=0`, exit 0. The count
-moved from the 43 a previous revision recorded because DF6 deleted C4's two blocks and C3's one,
-and C1 gained one for `tests/test_contract_state.py`.
+**43 blocks and every one of them scores exactly 1 at HEAD.** `not_resolved=0`, exit 0. The count
+went 43 -> 42 -> 43 and each move is accounted for: DF6 deleted C4's two blocks and C3's one while
+C1 gained one for `tests/test_contract_state.py` (round 1), and **J3 added B5's second pair at
+`:1950`, the `ActiveInstrumentProvider` import that was prose until 2026-09-19** (round 2). That
+last one is the whole point of the finding: as prose it was invisible to this instrument, so
+`rows=42` and `not_resolved=0` were both true and both said nothing about an edit the two DF8 arms
+could not run without.
 
-The HEAD above is two commits later than the one an earlier revision of this section named, and
-both are `tasks/`-only (`git diff --name-only 3b3ba402 HEAD` returns `tasks/operator-rulings.md`
-and `tasks/tracker-intra-second-2026-09-18.md`), so no target file moved under the instrument.
-Two sessions share this working tree, so check that for yourself rather than taking it from here.
+The HEAD above is `f4b3c1c3`, this leg's read commit, **nine** commits later than the `4db12dfb` an
+earlier revision of this section named. Measured 2026-09-19:
+`git rev-list --count 4db12dfb..f4b3c1c3` is `9`, and `git diff --name-only 4db12dfb..f4b3c1c3`
+returns eleven files, every one of them under `tasks/` or `docs/`, so **no target file moved under
+the instrument**. **Two sessions share this working tree, so check that for yourself rather than
+taking it from here**, and re-run the instrument at whatever HEAD you are actually applying against.
 
 The `eol` column is DF9's, and the two values it prints are the reason Gate 0 exists. Read it
 against Gate 0's warning: the five `LF` rows are LF **in this shared working tree** and are CRLF in
@@ -3859,6 +4152,60 @@ second file between its paragraph and its fence would be scored against the wron
 does, and the printed `target` column is what proves it, which is why the table is pasted whole
 rather than summarised. And the line numbers drift with any edit to the plan above them, so re-run it
 rather than reading these numbers.
+
+**The first of those three was closed by a stronger instrument in review round 2, and the result is
+recorded here rather than the instrument rebuilt.** The check above counts every FIND against
+**pristine HEAD**, but an implementer applies the steps **in order**, so a FIND that an earlier
+REPLACE in the same file had already broken would still print `1`. Three files carry FIND blocks
+from two different steps, which is why this was worth testing rather than reasoning about:
+`active_instrument.py` (B4 and B6), `contract_calendar.py` (B2 and C2) and `protocol.ts` (D3 and
+D4). Leg F5 paired each FIND fence with its REPLACE fence and applied all 42 in document order to a
+worktree at `86ccacb7`, re-reading the file from disk between blocks. Result: **`applied_bad=0`**,
+every block `ok`. **No FIND depends on an earlier REPLACE.** Method and the per-block output:
+`tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md:58-76`. ⚠️ **That run predates J3, so it
+covered 42 blocks and not the 43 above.** The block it did not see is B5's import pair, which
+targets `tests/test_monitoring.py`; B5's other pair is the only earlier block in that file, it
+inserts test methods around `test_collect_cycle_exports_allocated_blocks`, and it does not touch the
+import header, so the pair is independent of it. Confirmed by applying both in order in this leg's
+worktree: `applied=9, applied_bad=0` for B1 to B5, then `applied=6, applied_bad=0` for B6.
+
+**The same round scored both pre-commit gates per step, and that result is recorded here too.**
+`scripts/hooks/pre-commit` runs `scripts/comment_budget.py` and `scripts/test_hygiene.py`, and this
+plan measures them for A1 and reasons about them for C2 and nowhere else. Both expose pure functions
+over `(source, added_lines)`, so leg F5 applied each step in turn and scored the resulting diff with
+the real gates rather than by reading: **`gate_problems=0`** across every step. Two rows print a
+per-file share at or over the 50% cap (B2 at 50%, C2's calendar at 56%) and neither is refused,
+because `over_share` applies the 10-line floor to the NET first; aggregated per commit, which is how
+the gate actually scores, every step is under, with B4 at 27%, B6 at 25%, C1 at 37% and C2 at 27%.
+No comment block exceeds 3 added lines, no docstring exceeds 15, and `test_hygiene` returns nothing
+on any of the four test files. A2's nine-line YAML comment block is not scored at all, because
+`comment_budget.findings` scopes its diff to `*.py`. Method and the per-step table:
+`tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md:78-112`. ⚠️ Same caveat as above: this was
+scored before J3 and J1, so B5's `+147` line count now carries two more import lines and B6's verify
+is three commands rather than one. Neither moves a comment or a docstring, so neither moves a gate
+score; the B5 import REPLACE adds exactly **one** line and it is an `import`, which both gates score
+as zero. Re-checked 2026-09-19 with the real gates in this leg's worktree, A2 plus B1 to B6 staged:
+
+```
+ docker-compose.yml                      |  18 ++++
+ src/booksmart/core/active_instrument.py |  27 +++++-
+ src/booksmart/core/contract_calendar.py |  17 +++-
+ src/booksmart/main.py                   |   5 +-
+ src/booksmart/monitoring/service.py     |  78 ++++++++++++++++-
+ tests/test_active_instrument_routing.py |  38 ++++++++
+ tests/test_contract_calendar.py         |  39 ++++++++-
+ tests/test_monitoring.py                | 148 ++++++++++++++++++++++++++++++++
+ 8 files changed, 359 insertions(+), 11 deletions(-)
+
+python scripts/comment_budget.py   -> no output, rc=0
+python scripts/test_hygiene.py     -> no output, rc=0
+```
+
+`tests/test_monitoring.py` reads **148** added lines against the 147 leg F5 scored, which is the one
+import line and nothing else. ⚠️ **This is one aggregate diff, not the per-commit scoring the gate
+actually does**, so it is a check that J3 changed nothing rather than a re-run of leg F5's per-step
+table. The `--stat` line is pasted with it on purpose: both gates PASS with empty output, so the
+diff stat is what proves they had something to score.
 
 ## Review round 1, disposition
 
@@ -3896,7 +4243,7 @@ blocks.
 | H17 | minor | Six frontend commands use `&&`, which PowerShell 5.1 rejects | All six replaced with `Push-Location`/`Pop-Location` and one command per line; fences relabelled `powershell` |
 | Q1 | open question | Does Cline's edit tool normalise line endings before matching a FIND? | Unresolved by design and it is why Gate 0 exists: Gate 0 answers it empirically for whichever tool is actually dispatched, before any step runs. The dispatching session owns it |
 | Q2 | open question | The deadline roll commits without checking the candidate trades, so a bridge that cannot subscribe is invisible | Recorded as a risk rather than closed. B6's `contract.days_to_expiry` CRITICAL is the backstop one contract later, which is the reviewer's own framing, and a bar-presence check on the new contract is out of scope for this plan |
-| Q3 | open question | Is `_collect_contract_metric`'s `except Exception: return` the right disposition? | Left as the plan had it, quiet rather than loud. It is a design call the reviewer did not grade, and changing it would widen phase B past its contract |
+| Q3 | open question | Is `_collect_contract_metric`'s `except Exception: return` the right disposition? | **DF10 overruled it: a contract check that throws must be visible, and the plan obeys that in full.** `_collect_contract_metric` narrows its `except` to `(RuntimeError, AttributeError, KeyError, ValueError)` and publishes a SECOND gauge, `contract.metric_failed`, carrying a CRITICAL `_THRESHOLDS` rule, pinned by two red arms in B5 (`test_a_contract_check_that_throws_is_loud`, `test_a_failed_contract_check_pages_at_critical`). The choice of a second gauge over a sentinel value is DP14. ⚠️ This cell read "left as the plan had it, quiet rather than loud" until 2026-09-19 and that was false in three ways at once (J2): the plan is loud, the disposition was not the planner's to take, and the row credited a reviewer's ungraded question rather than the binding ruling that settled it. A reader trusting the old cell would have concluded DF10 was disobeyed and "fixed" the plan back to the form DF10 refused |
 | Q4 | open question | Target (d) unfinished: the consumers still keyed on ESU6/NQU6 were not enumerated | **W19**, written this leg. Eight non-test production hits, all comments, docstrings, provenance notes or mock data; `main.py:_on_instrument_change` is the single fan-out; the pin does not use it, because a recreate restarts the process and `commit_roll` fires no listener when `old is None` |
 
 **Two things this leg found that the review did not**, recorded here because they are the same class
@@ -3909,3 +4256,59 @@ of defect the review was looking for and both would have stopped an implementer.
 2. **The phase C preamble still promised GC the arm DF6 deleted**, three sections away from the
    deleted step, which is exactly how a contradiction survives a revision. Corrected, with what
    covers gold instead named in the same paragraph.
+
+## Review round 2, disposition
+
+One row per finding in `tasks/platform-freeze-fix-plan-review-r2-2026-09-18.md`, as adjudicated in
+the "Adjudication of leg F5, plan review round 2" table of `tasks/platform-freeze-2026-09-18.md`
+(J1 to J9, plus ruling DF11). **The grade column is the adjudication's, not the reviewer's**, and
+where the two differ the adjudication is what this leg applied.
+
+⚠️ **This is round 2, so review is CLOSED on this plan (D564).** From round three a non-blocking
+finding becomes a `docs/work-inventory.md` row with a trigger rather than a plan edit; a blocker
+still blocks. No further review leg is scheduled: the dispatching session closes the plan after
+this one, and there is no third pass in which a missed correction gets picked up.
+
+The last column is a command that shows the fix is on disk. Every one was run from the repo root on
+2026-09-19 against the working tree and returned the line numbers given beside it. **Line numbers
+move and the match string does not**, which is why the command is the citation and the number is
+only a convenience, the same rule the anchor table above runs on. Several of these patterns also
+match this table's own cell, since the cell quotes the string it is searching for; the line number
+given is the one that matters.
+
+⚠️ **Read the HITS, never the count, and this table caught a live example of why while it was being
+written.** The J7 row first said the negative check returned **0 hits**, on a Bash
+`grep -niF "frames sent"` that returned empty. Re-run in PowerShell the same minute, the true answer
+was **three**, all three of them the plan explaining that frames sent is dropped. Two separate
+failure modes met in that one cell: the Bash tool's silent stdout loss, which is the third mode in
+`AGENTS.md`'s blocked-probes entry and makes an empty return indistinguishable from a real zero, and
+the older error of reading a count as a verdict. A zero here would not have meant what it looked
+like even if it had been true, because the correct requirement is that **no step, test or mutation
+row promises frames sent**, not that the phrase is absent. Whoever re-runs these: use PowerShell,
+and open the hits.
+
+| # | grade | subject, in one line | where it is answered now | command that shows it |
+|---|---|---|---|---|
+| J5 | blocker | Phase A's final check reads `source = 'live'`, which a HEALTHY product returns zero of once the nightly heal has rewritten the label, so the runbook's success check fires on a working restore | A3's final check reads row TIMING: `count(*) filter (where created_at - timestamp < interval '3 minutes') as written_live`, the same discriminator `scripts/tape_coverage.py:36` uses, with a comment saying what `source` actually means. `GCZ6` rides in the same query as the **concurrent control**, so "restore failed" (GC present, ES and NQ absent) is distinguishable from "market shut" (all three absent). Both cases are pasted, measured, with the `source='live'` counter-example beside them. Ripples: W11 gained the decay warning and its re-run, W13 gained one line saying what its four counts measure and keeps them as a record, the Premises row split into five one-claim rows, and "Read this first" now says neither product has written a minute bar **of any kind** since `13:29Z` rather than no `live` bar | `Select-String -Path tasks\platform-freeze-fix-plan-2026-09-18.md -SimpleMatch -Pattern "written_live"` -> 5 hits, `:1339 :1343 :1350 :1364 :1395` |
+| J1 | major | B6's verify is one 30.9 s line, over Cline's 30,000 ms hard kill | Split into three commands, worst measured 5.5 s, 5.3 s and 0.2 s. The six-row timing table gives three runs of each, including the old single line and round 2's own numbers for it. The whole-file `tests/test_monitoring.py` run moved to the dispatching session's gate list, where the CONTRACT's 13-file check already covered it. `:861` and `:2891` checked for the same command; the Steps preamble and the phase D `tsc -b` claim both corrected to carry the **1.9x** spread two sessions measured on one host, which is why a single timing is not evidence of safety | `Select-String -Path tasks\platform-freeze-fix-plan-2026-09-18.md -SimpleMatch -Pattern "**split 1**"` -> `:2295` |
+| J2 | major | The Q3 disposition row says the plan left `_collect_contract_metric` quiet, which is the opposite of what the plan does and of what DF10 ruled | Q3's cell rewritten to name DF10 as the thing that settled it, the narrowed `except (RuntimeError, AttributeError, KeyError, ValueError)`, the second `contract.metric_failed` gauge, its CRITICAL rule, the two red arms in B5 and DP14 for the gauge-over-sentinel choice. The old sentence is kept visible in the same cell with what a reader trusting it would have done | `Select-String -Path tasks\platform-freeze-fix-plan-2026-09-18.md -SimpleMatch -Pattern "DF10 overruled it"` -> 2 hits, `:18` (STATUS) and `:4230` (the Q3 row) |
+| J3 | major | B5's import is prose the instrument cannot count, so the step's green depends on an edit nothing anchors | The import is a real FIND/REPLACE pair on lines 12-16 of `tests/test_monitoring.py`, with a paragraph saying why. The instrument's row count went **42 -> 43**, which is the pair being counted rather than asserted. B5's red was re-proven in a scratch worktree with the import in place: `7 failed, 1 passed, 106 deselected in 7.38s`, the two DF8 arms failing on `KeyError: 'contract.push_disagreement'` and not on `NameError`, so the red is still red for the stated reason. B6's green no longer depends on an unanchored edit | `PYTHONPATH=src python tasks/platform-freeze-find-count.py` -> `rows=43`, `not_resolved=0`; and `Select-String ... -SimpleMatch -Pattern "Why this is a FIND/REPLACE pair"` -> 1 hit, `:1969` |
+| J6 | major | The operator-facing table says one `Dnnn` row at apply time; the plan needs two, and the second is the one a reader of that table alone would skip | Phase A's "What the operator decides" cell names both: (1) the ES and NQ stopgap pin, removal trigger phase C or **2026-12-11**, removal hazard retiring the `public.active_contract` row first; (2) the DF7 row saying gold has no durable roll and B6's CRITICAL is its only backstop, trigger **2026-11-13**. Both are written out again in A3's Record section | `Select-String -Path tasks\platform-freeze-fix-plan-2026-09-18.md -SimpleMatch -Pattern "Allocate **two**"` -> `:202` |
+| J7 | major | Deliverable 10 promises "frames sent" and a `wasClean` the server protocol does not have | **DF11.** Deliverable 10 takes the ruling's wording verbatim: the server logs every disconnect once, with close code, reason and connection duration, **from the `finally` arm so a clean close is recorded too**. `wasClean` stays with deliverable 11, which is the browser, where it exists. "Frames sent" is dropped rather than deferred, and the phase D preamble says why in one paragraph. No step, test or mutation row still promises it | `Select-String ... -SimpleMatch -Pattern "so a clean close is recorded too"` -> 1 hit, `:151`. The negative is **not** a zero: `-Pattern "frames sent"` returns `:23`, `:3116` and `:3123`, and all three are the plan saying it is dropped (`:3116` quotes the old deliverable, `:3123` is the DF11 paragraph). Read the hits, do not count them |
+| J4 | minor | The OPEN blocker cites "Deliverable 13", a number that moved when DF6 deleted C4's deliverable | Corrected to **Deliverable 12**, with the old number and the reason it shifted kept in the same sentence so a reader of the round-1 plan is not left guessing. 13 is the host sampler, D7 | `Select-String ... -SimpleMatch -Pattern '(This read "Deliverable 13" until 2026-09-19'` -> 1 hit, `:828` |
+| J8 | minor | The 13-file check is described as thirteen files with no account of which are new | Reworded to "the six the plan edits, and the seven that already exist", so the count is derivable from the sentence rather than trusted | `Select-String ... -SimpleMatch -Pattern "the six the plan edits, and the seven"` -> 1 hit, `:160` |
+| J9 | minor | C3 step 2 cites pre-phase-A line numbers in `docker-compose.yml`, which phase A itself moves | Rewritten to find the two blocks **by service name**, with the measured before/after line table and a warning that the surrounding compose comment is falsified by A2, so an implementer matching on the comment rather than the service lands in the wrong block | `Select-String ... -SimpleMatch -Pattern "Find those two by service name, not by line number"` -> 1 hit, `:2960` |
+
+**Kept from the reviewer's "beyond the brief", as the adjudication directed.** Both results are one
+paragraph each in "Anchor check", citing the round-2 report for the method; **the instruments
+themselves were not rebuilt**, which is the adjudication's word and the reason these two paragraphs
+are a record rather than a measurement this leg made.
+
+- The sequential applier: `applied_bad=0`, every block arriving CRLF (`:4147`).
+- The gate scanner: `gate_problems=0` (`:4160`).
+
+⚠️ **One trap in running the commands above as a loop, found while running them: PowerShell variable
+names are case-INSENSITIVE, so `$P` and `$p` are the same variable.** A `foreach ($p in $pats)` over
+a path held in `$P` silently rebinds the path to the pattern, and `Select-String` then reports
+`Cannot find path ... because it does not exist` naming your search string, which reads as a broken
+pattern rather than a clobbered path. Use distinct names.
