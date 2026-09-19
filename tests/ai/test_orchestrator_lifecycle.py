@@ -15,6 +15,8 @@ schedules ``publish`` onto the running loop), so the helpers run it inside an
 async test and drain the loop with ``asyncio.sleep(0)``.
 """
 
+from __future__ import annotations
+
 import asyncio
 from datetime import datetime, timedelta, timezone
 
