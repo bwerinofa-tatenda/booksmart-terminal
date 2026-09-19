@@ -1418,6 +1418,22 @@ present and ES/NQ absent means the restore failed. All three absent means the ma
 the check has not run yet; wait for the reopen at 2026-09-20 22:00Z and run it again. Do not read
 the second case as a rollback trigger.
 
+**Phase A also restores the ES and NQ OPTIONS page, and that is a second check (added 2026-09-19
+by the orchestrating session, measured).** CBOE was never down. The CBOE chain is translated into
+futures points off a fresh futures price, so when the futures tape died the options pipeline
+stood down by design: the archived ES log carries `options.basis_stale: reason=futures_stale`
+and `Options pipeline skipped (degraded): spot_source=stale`, 17 times on ES and 18 on NQ between
+14:00Z and 20:00Z on 2026-09-18, and `booksmart_data.options_snapshots` holds its last ES row
+in the 14:00Z hour and its last NQ row in the 13:00Z hour that day while GC wrote two an hour to
+20:00Z. The Thursday control: ES wrote three an hour through the same afternoon. So after the
+recreate, inside CBOE hours (ES near 24x5, NQ 13:15Z to 20:30Z), this must show ES and NQ rows
+again; GC is in it as the concurrent control, and outside CBOE hours an ES or NQ absence is not a
+finding:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select symbol, count(*) as snaps, max(fetched_at) as last_snap, string_agg(distinct spot_source, ',') as spot_source from booksmart_data.options_snapshots where fetched_at > now() - interval '2 hours' group by 1 order by 1;"
+```
+
 **Record.** Allocate TWO `Dnnn` rows in `docs/work-inventory.md` at the moment of applying, per
 D241: grep that file for the highest `**Dnnn**`, take the next two, and commit the append
 path-scoped immediately.
