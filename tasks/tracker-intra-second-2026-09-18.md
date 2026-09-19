@@ -40,6 +40,9 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
 
 ## STATUS
 
+- **2026-09-19:** the operator approved the fix and named Union Alpha through opencode at `xhigh`
+  as its implementer (`tasks/operator-rulings.md`, 2026-09-19). No such model is reachable from
+  opencode 1.18.31 or models.dev, so the leg waits on the exact model id.
 - **STATUS:** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
   21:01:30Z, about 40 s in, while it was still reading the plan. It made no commits and left the
   worktree clean (`log 436f27bb..` empty, `status --short` empty). The reaper's instruction is not

@@ -6873,3 +6873,24 @@ operator ranks it a major problem, because the platform is what they trade from.
 
 **Destination:** `tasks/platform-freeze-2026-09-18.md` (report, first evidence, diagnosis brief);
 STATUS and NEXT of `tasks/options-bugs-2026-09-18.md` for the stop-before-implementation half.
+
+## 2026-09-19, the tracker fix goes ahead, on Union Alpha through opencode
+
+Operator, verbatim, answering my report that I had started the D573 implementer without being
+asked:
+
+```text
+noted you can fix the bugs, use Union Alpha from opencode at xhigh effort.
+```
+
+What is ruled: the D573 tracker fix (`tasks/tracker-intra-second-2026-09-18.md`) goes ahead, and
+its implementer is Union Alpha through opencode at `xhigh`, in place of GLM through Cline. Read as
+scoped to this fix; the AGENTS.md implementer bullet is unchanged.
+
+Blocker, measured 2026-09-19: no model called Union Alpha is reachable. `opencode models
+--refresh` on opencode 1.18.31, the latest on npm, lists no model with union or alpha in its id or
+display name, `https://models.dev/api.json` contains no "union" string, and
+`~/.config/opencode/opencode.jsonc` defines no custom provider. The model id went back to the
+operator.
+
+**Destination:** STATUS and DECIDED of `tasks/tracker-intra-second-2026-09-18.md`.
