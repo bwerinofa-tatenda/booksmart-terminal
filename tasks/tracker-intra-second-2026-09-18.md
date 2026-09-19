@@ -49,7 +49,9 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
   each step fits a 600 s foreground call. Base `436f27bb`. Per-step brief in the session
   scratchpad as `muse_step<N>.txt`, output as `muse_step<N>.out`. Check what a run left:
   `git -C ..\booksmart-terminal-wt-tracker log --oneline 436f27bb..` and `status --short`.
-  Host at 07:4xZ: 988 MB available, a peer session's opencode leg (PID 11828) running.
+  Host at about 05:25Z: 988 MB available, a peer session's opencode leg (PID 11828) running.
+  Step 1 done: `5ab953a5` (05:29:25Z to 05:33:08Z), exactly as written, 51 passed, ruff clean,
+  src only. Step 2 running.
 - **STATUS (2026-09-18):** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
   21:01:30Z, about 40 s in, while it was still reading the plan. It made no commits and left the
   worktree clean (`log 436f27bb..` empty, `status --short` empty). The reaper's instruction is not
