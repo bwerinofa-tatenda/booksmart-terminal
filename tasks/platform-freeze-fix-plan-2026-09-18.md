@@ -1,28 +1,43 @@
 # Platform freeze 2026-09-18 - fix plan (leg F2)
 
 ```
-STATUS: complete
-LAST UPDATED: every section is on disk. CONTRACT (15 deliverables, checks, anti-goals, undated
-  FROZEN line), "Read this first", Working notes W1-W18, Premises (five sub-tables including the
-  reasons for NOT doing work, plus two scoped OPEN blockers), Decisions DP1-DP12, Steps A1-A3,
-  B1-B6, C1-C5 and D1-D8 with their FIND/REPLACE blocks and mutation tables,
-  "## Risks / escalation", and "## Anchor check" carrying the instrument's pasted output. The
-  instrument itself is at tasks/platform-freeze-find-count.py and returns rows=43,
-  not_resolved=0, exit 0 against HEAD fcd7286c.
-TOOLS: PowerShell and Bash both answered the D484 three-part probe at 2026-09-18T21:1xZ.
-  PowerShell: unique file f2probe-ps.txt content "f2probe-467d2eb349c1" read back; git rev-parse
-  HEAD -> fcd7286c9f81c924f2bf6dfc73959e3f41256a22. Bash: unique file
-  f2probe-bash-unique-9k3m7q2x.txt content read back; same HEAD. All measurements below were
-  taken from PowerShell or from a local `python -c` under PYTHONPATH=src, per the brief.
-  PowerShell was re-probed at the close of the run and answered.
-DECIDED: DP1 to DP12 below are locked. DF1 to DF5 in tasks/platform-freeze-2026-09-18.md are
-  binding inputs and were not re-opened. The CONTRACT block is deliberately undated: the operator
-  dates it before the first implementation commit.
-OPEN: nothing in the plan. Two questions are recorded as blockers under Premises and neither
-  blocks writing the plan: whether HISTORY_PLANT still serves ESU6 after expiry and with what
-  rp_code (blocks nothing - C4 is written to be correct either way), and whether the replay burst
-  stalls the browser main thread (that is what phase D measures). Nothing is applied: the
-  operator decides what ships, per the ruling that work stops after planning.
+STATUS: in progress
+LAST UPDATED: the INSTRUMENT is fixed and proven; the PLAN below this block is still leg F2's text
+  as committed at 76730862. tasks/platform-freeze-find-count.py now filters "contained in an
+  earlier fence" by document POSITION (H4) and prints a per-FIND eol column (DF9). Proven both
+  ways against a planted FIND whose body appears only in a LATER fence: the pre-fix predicate
+  reported "1 earlier plan block(s) contain it" and exited 0 (false clean), the fixed one reports
+  0 and exits 1. Plant removed; the instrument is back to rows=43, not_resolved=0, exit 0.
+  Measurements banked: the GC/ES calendar probe, public.active_contract (unchanged), the ESU6/NQU6
+  consumer enumeration, the CRLF census (16 of 18 targets CRLF), the CRLF gate's pass/fail bytes.
+  LANDED in the plan: the CONTRACT (deliverables renumbered 1-14, C4 gone, three new anti-goals,
+  the 13-file check), "Read this first" (phase C row, the landmine, a new gold paragraph), W5 and
+  W7, seven new Premises rows in Phase B and two in Phase C, seven in "Reasons for NOT doing work",
+  the OPEN list (HISTORY_PLANT demoted to a note), DP9/DP10 reworded, DP13-DP16 added, and Gate 0.
+  LANDED in the Steps: A3 (the mount check, the two-file recreate, the second Dnnn row), B4 (H11's
+  43 ms grep), B5 (eight arms, red re-proven in a scratch worktree at 7 failed / 1 passed / 106
+  deselected in 0.68s), B6 (DF8's move above the override return, DF10's second gauge and narrowed
+  except, sustain 0, a 13-row mutation table).
+  NOT yet written: the phase C rewrite (DF6/DP15), the phase C runbook, phase D's H15 and H17, the
+  "Risks / escalation" recount, the "Anchor check" re-run, the disposition table, open question 4.
+TOOLS: leg F4 ran the D484 three-part probe at 2026-09-19. Bash ALIVE: unique file
+  probe-f4-9k3m.txt, content "probe-f4-9k3m-20260919-a7x2" read back by PowerShell, plus
+  `git rev-parse HEAD` -> 6a137f5ec241f0bdd634f8cd0865037017d335a6 (impossible-empty stdout).
+  PowerShell ALIVE: same HEAD, plus `git worktree list`. Every measurement in leg F4 is taken
+  from PowerShell or a local `python` under PYTHONPATH=src.
+  Leg F2's probe, for the record: PowerShell and Bash both answered at 2026-09-18T21:1xZ at HEAD
+  fcd7286c.
+DECIDED: DP1 to DP12 below are locked except where a leg F3 ruling supersedes one, and each
+  supersession is written into the decision it changes. DF1 to DF10 in
+  tasks/platform-freeze-2026-09-18.md are binding inputs and are not re-opened. The CONTRACT
+  block is deliberately undated: the operator dates it before the first implementation commit.
+OPEN: DF6 is the only ruling not yet applied. Next: rewrite phase C per DP15 - delete step C4,
+  renumber C5 to C3, fold the two rewritten index-symbol tests into C1's REPLACE, strip every
+  assertion that rolls onto GCV6, fix H8's red counts, fold H10's CONTRACT_SOURCE_DEADLINE arm
+  into C2 - then re-prove C1's red in the scratch worktree at
+  <scratchpad>/wt-f4b5 (detached at 6a137f5e; `git worktree list` must return to 12 entries when
+  leg F4 finishes). Then phase D (H15, H17), the "Risks / escalation" recount, the "Anchor check"
+  re-run, the "## Review round 1, disposition" table, and open question 4's answer.
 ```
 
 ## CONTRACT
@@ -56,28 +71,37 @@ Deliverables, in the shipping order DF5 fixes. Each phase is independent: A must
 **Phase C - a durable roll (DF3).**
 
 8. `RollGate` rolls on a calendar deadline as well as on a volume crossover, on the products whose
-   calendar months are all real roll targets.
-9. `RollGate` no longer stands down when the CONFIRMED contract's history replay is unusable.
-10. A runbook to arm the gate on ES and NQ, remove the phase A pins, and retire the stale
-    `public.active_contract` rows in the same window.
+   calendar months are all real roll targets. **GC is excluded** (DP9).
+9. A runbook to arm the gate on ES and NQ, remove the **ES and NQ** phase A pins, and retire the
+   stale `public.active_contract` rows in the same window. **GC's pin is not removed by this plan.**
 
 **Phase D - instrument the GC churn (DF4).**
 
-11. The WebSocket server logs every disconnect once, with close code, reason, `wasClean`, connection
+10. The WebSocket server logs every disconnect once, with close code, reason, `wasClean`, connection
     duration, and frames sent.
-12. The browser worker reports the close code, reason and `wasClean` instead of discarding them.
-13. A `longtask` PerformanceObserver reports main-thread stalls.
-14. `scripts/ws_churn_sampler.ps1` samples the host while the dashboard is open.
-15. A Monday 2026-09-21 runbook for the operator.
+11. The browser worker reports the close code, reason and `wasClean` instead of discarding them.
+12. A `longtask` PerformanceObserver reports main-thread stalls.
+13. `scripts/ws_churn_sampler.ps1` samples the host while the dashboard is open.
+14. A Monday 2026-09-21 runbook for the operator.
 
 **Checks that decide done.**
 
-- `PYTHONPATH=src python -m pytest tests/test_compose_rollout_flags.py tests/test_contract_calendar.py tests/test_active_instrument_routing.py tests/test_monitoring.py tests/test_roll_gate.py -q` passes, and each step's own named test passed red before it passed green.
+- This one, which is the dispatching session's and not the implementer's, because it runs past
+  Cline's 30,000 ms ceiling. Thirteen files: the five the plan edits, and the eight that already
+  assert on these surfaces and must not regress (H14).
+
+  ```
+  PYTHONPATH=src python -m pytest -q tests/test_compose_rollout_flags.py tests/test_contract_calendar.py tests/test_active_instrument_routing.py tests/test_monitoring.py tests/test_roll_gate.py tests/test_contract_state.py tests/test_monitoring_db_threshold.py tests/test_tape_persistence_guard.py tests/integration/test_monitoring_thresholds.py tests/integration/test_monitoring_feed_staleness.py tests/integration/test_monitoring_bridge_heartbeat_age.py tests/integration/test_monitoring_bridge_feed_age.py tests/integration/test_wp8_boot_smoke.py
+  ```
+
+  It passes, and each step's own named test passed red before it passed green.
 - `python -m ruff check --no-cache src scripts tests` is clean.
 - `cd frontend; npx tsc -b` is clean and `npx vitest run src/services/ws` passes.
 - Every FIND block in this plan matches its target exactly once at the commit it is applied to,
   proved by `python tasks/platform-freeze-find-count.py` printing `not_resolved=0`.
 - Every mutation listed in a step's mutation table is applied, kills the named test, and is reverted.
+- The Cline CRLF gate at the top of the Steps section was run and its bytes read back, before the
+  first implementation leg was dispatched (DF9).
 
 **Anti-goals.**
 
@@ -89,7 +113,15 @@ Deliverables, in the shipping order DF5 fixes. Each phase is independent: A must
 - No second Rithmic path in Python, and no change to `BaseFeed` or `BaseOptionsFeed`.
 - No replay bound, no backoff change and no reconnect-policy change in phase D. Phase D measures.
 - No test that goes red as a date passes. The expiry tripwire is the phase B alert, not the suite.
-- No `Dnnn` allocated by the implementer. The rows are allocated by whoever applies A1 and C10.
+- No `Dnnn` allocated by the implementer. The rows are allocated by whoever applies A3 and C3.
+- **No durable GC roll.** A liquid-month list for gold, and the measured date its volume actually
+  crosses from December to February, are out of scope. GC keeps its pin, re-cut by hand when B6
+  pages. Whoever applies phase A writes the `docs/work-inventory.md` row with a trigger date of
+  **2026-11-13** (DF7).
+- **No test in this plan asserts a roll onto `GCV6`**, or onto any gold month the repo calendar
+  names but liquidity does not (DF6). Phase C's roll tests are written on ES and NQ.
+- No tolerance of an unusable history replay anywhere in the roll gate. A gate that cannot read the
+  volume evidence stands down (DF6).
 
 ## Read this first
 
@@ -99,7 +131,7 @@ The plan is four phases that ship separately. Nothing here is applied: the opera
 |---|---|---|---|
 | **A** | Pins ES to `ESZ6:CME` and NQ to `NQZ6:CME` in `docker-compose.yml`, the same mechanism GC has run on since 2026-08-03. Adds a compose test. No source change. | A **targeted recreate of `booksmart-es` and `booksmart-nq` only**. A compose `environment:` value is read at container CREATE, so nothing happens until then, and a restart is not enough. | Decide whether to recreate over the weekend. Allocate one `Dnnn` for the stopgap at apply time. Nothing else. |
 | **B** | Makes the served contract's expiry visible: in the boot line, as two metrics, as a CRITICAL page under five days, and as a WARNING when the bridge disagrees with what is confirmed. GC included. | A **rebuild and a full deploy**, because it is source. Nothing is live until then. | Approve the five-day threshold and the six-hour alert cooldown. Nothing else. |
-| **C** | Gives ES and NQ a roll that does not need a human: the calendar sets a deadline the volume gate cannot miss, and the gate stops standing down when the expired contract's history has been deleted. Then the phase A pins come off. | A rebuild and a full deploy, then a second, separate operator action to arm the gate and remove the pins. | Two decisions, both named below: whether GC gets the calendar deadline (recommended: **no**, and why is measured), and the order of the pin removal, which has a landmine. |
+| **C** | Gives ES and NQ a roll that does not need a human: the calendar sets a deadline the volume gate cannot miss. Then the ES and NQ pins come off. GC is not in phase C and its pin stays. | A rebuild and a full deploy, then a second, separate operator action to arm the gate and remove those two pins. | One decision: the order of the ES and NQ pin removal, which has a landmine, written out in C3. GC's exclusion is already decided and measured (DP9). |
 | **D** | Measures the GC chart churn. Four instruments and a runbook. It fixes nothing on purpose. | Server and client instruments need a rebuild and a deploy; the sampler script and the runbook need neither. | Run the Monday runbook with the dashboard open, then read the numbers before anyone proposes a fix. |
 
 **What is actually broken, in one paragraph.** ES and NQ were serving `ESU6` and `NQU6`, which
@@ -121,10 +153,19 @@ empty start. Detectors that need a session of tape need a session of tape.
 
 **The landmine, stated once here because it is the thing most likely to repeat this outage.** The
 boot seed short-circuits on an override without reading or writing `public.active_contract`. That
-table still holds `ES -> ESU6:CME` and `NQ -> NQU6:CME`. While a pin is set those rows are inert.
-The moment a pin is removed they answer again, and they name the dead contract. **Removing a pin
-without first retiring that row re-creates the outage.** That is why it is step C10 and not a
-footnote.
+table still holds `ES -> ESU6:CME` and `NQ -> NQU6:CME` (re-measured 2026-09-19, unchanged). While
+a pin is set those rows are inert. The moment a pin is removed they answer again, and they name the
+dead contract. **Removing a pin without first retiring that row re-creates the outage.** That is why
+it is step C3 and not a footnote.
+
+**Gold is a separate case and the plan deliberately does not solve it.** GC's pin is `GCZ6:COMEX`.
+The repo's gold calendar is roll-style, so it moves a month before the exchange does, and the
+months it names are not all liquid: its next contract after `GCQ6` is `GCV6`, a month gold barely
+trades. That is why phase C excludes GC, why no test here rolls onto `GCV6`, and why the plan never
+tells the operator to remove GC's pin. What GC gets instead is phase B: when the served contract is
+within five days of the repo calendar's expiry date, monitoring pages, and a human re-cuts the pin
+to the next liquid month. For `GCZ6` that page is due about **2026-11-20**. A durable gold roll is
+an anti-goal here and becomes a `docs/work-inventory.md` row with a **2026-11-13** trigger.
 
 ## Working notes
 
@@ -202,13 +243,26 @@ Two things fall out. The fix is a **no-op for a healthy product**: GC reads 35 e
 GC is on the calendar's own front month. And the primitive needed is one method,
 `roll_start(contract)`, which both the DF2 metric and the DF3 calendar arm consume.
 
-### W5. GC's own pin expires 2026-10-23, not 2026-12-11 (measured)
+### W5. GC's pin is on a fuse, and the repo calendar is a month ahead of the exchange (measured)
 
 Same command as W4. DF1 sets the new ES and NQ pins' removal trigger at 2026-12-11, which is
-exactly `ESZ6`/`NQZ6`'s roll-window open and is correct for them. **GC's existing `GCZ6:COMEX`
-pin is on a five-week fuse**: GCZ6 first notice is 2026-10-30 and its roll window opens
-2026-10-23. DF2 already puts GC in scope; this is the date it is in scope for. Not a contradiction
-of DF1, an addition to it.
+exactly `ESZ6`/`NQZ6`'s roll-window open and is correct for them, because on a cash-settled index
+the repo calendar's expiry IS the exchange's last trading day.
+
+Gold is not that. **The repo's gold calendar is roll-style**: it is built to say "get out", not to
+say "the contract dies today". For `GCZ6` the repo calendar's roll window opens **2026-10-23** and
+its front month flips to `GCG7` on **2026-10-30**, while exchange first notice is **2026-11-30**
+and exchange last trade is **2026-12-29**. So the repo is about five weeks early by construction,
+and that is the intent, not a bug: a long gold future must be out before first notice or it is
+deliverable.
+
+Two consequences the plan is built on. The `days_to_expiry` alert in B6 is anchored on the repo
+`expiry_date`, which for `GCZ6` is **2026-11-25**, exactly **five days** before exchange first
+notice. So B6's `< 5` rule pages from about **2026-11-20**, which is the last sane week to be out
+of a December gold contract, and the page is the alert working rather than crying wolf. And the
+repo calendar's *next* contract is not always a liquid one - after `GCQ6` it names `GCV6`, an
+October gold month that barely trades - which is why phase C excludes GC and why no test in this
+plan asserts a roll onto `GCV6`.
 
 ### W6. DF3's deadlock premise is REFUTED: the roll gate never reads the live tape (mechanism)
 
@@ -235,8 +289,22 @@ Rithmic deletes expired contracts from HISTORY_PLANT: memory
 `rp_code=['7', 'reference data not available']` on 2026-08-05, with live `ESU6` returning 9,850
 bars through the identical path as the control. So once the exchange drops the expired month, the
 gate asks about a contract that no longer exists, gets `error`, and stands down **forever**. That
-is a real deadlock; it is just not the one leg F1 named. It also means arming the gate today is a
-race against Rithmic's deletion of ESU6.
+is a real deadlock; it is just not the one leg F1 named.
+
+**RESOLVED by the calendar deadline, and this is why the plan needs no tolerance for it (DF6).**
+The deadline arm C2 adds is evaluated *before* any fetch, and it fires from the served contract's
+own roll window, which opens a week before the contract stops trading: `ESU6`'s window opened
+2026-09-11 against a 2026-09-18 last trade. A gate that is running rolls at the window and never
+asks HISTORY_PLANT about a contract the exchange has dropped, so the deadlock is unreachable on a
+product whose gate is armed.
+
+It is reachable exactly once, on the contract that is *already* stranded when the gate is first
+armed, which is today's `ESU6`/`NQU6`. Phase A settles that case by pinning past it, and C3 arms
+the gate on a live contract. So the plan carries no code for it. The round-1 plan did - a
+"tolerate the confirmed leg's unusable replay" branch - and DF6 deleted it, because its degraded
+crossover could put a live product on a wrong contract and its branch is unreachable on all three
+products anyway. What survives is the opposite guarantee, pinned by a test: an unusable fetch on a
+contract that has *not* reached its deadline still stands the gate down.
 
 ### W8. Ordering checks for the phase A recreate (measured)
 
@@ -499,6 +567,11 @@ somebody's conclusion. Every command was run from PowerShell on 2026-09-18.
 | `days_until_roll` has exactly one production consumer, the boot line | measured | W15, `grep days_until_roll **/*.py`; `main.py:2480-2487` is the only non-test caller | 2026-09-18 |
 | `_build_info` already holds the SERVED contract object, so no new lookup is needed | mechanism | `active_instrument.py:646-674`, `_contract_from_symbol` at `:664` | 2026-09-18 |
 | `FuturesContract` carries `expiry_date` and `first_notice_date` | mechanism | `contract_calendar.py:41-51` | 2026-09-18 |
+| The repo's `GCContractCalendar` is ROLL-STYLE: for `GCZ6` it reports `first_notice_date` 2026-10-30, opens the roll window 2026-10-23, and flips its front month to `GCG7` on 2026-10-30 | measured | `$env:PYTHONPATH="src"; python -c "...GCContractCalendar(roll_days=5)..."` -> `GCZ6 2026-11-25 2026-10-30 2026-10-23 GCG7`, and `get_front_month(2026-10-23)`->`GCZ6`, `get_front_month(2026-10-30)`->`GCG7` | 2026-09-19 |
+| COMEX's own `GCZ6` dates are first notice **2026-11-30** and last trade **2026-12-29**, roughly five weeks later than the repo calendar's | mechanism | COMEX 100 oz Gold (GC) contract specification: first notice is the last business day of the month before the delivery month, last trade is the third-last business day OF the delivery month. Not measured from this tree; the repo holds no exchange calendar | 2026-09-19 |
+| The repo `GCZ6.expiry_date` is **2026-11-25** | measured | same probe, first column | 2026-09-19 |
+| 2026-11-25 is exactly **five days** before COMEX first notice, so B6's `days_to_expiry < 5` rule pages from about **2026-11-20** | measured | same probe: `(date(2026,11,30) - expiry).days` -> `5`; `expiry - 5 days` -> `2026-11-20` | 2026-09-19 |
+| On ES and NQ the repo `expiry_date` IS the exchange's last trading day, because both are cash-settled and the calendar sets first notice equal to expiry | mechanism | `contract_calendar.py:620-689`; probe returns `ESU6 2026-09-18 2026-09-18` and `ESZ6 2026-12-18 2026-12-18` | 2026-09-19 |
 | There is no global monitoring accessor, so a core module cannot push an alert | measured | W14, `grep get_monitoring_service src/` returns nothing | 2026-09-18 |
 | `get_active_instrument_provider` is already imported across module boundaries, so monitoring can PULL | mechanism | `monitoring/specialist_findings_digest.py:18` | 2026-09-18 |
 | A `contract.` gauge keeps evaluating when the market is closed; only `feed.`, `bridge.` and `options.` are filtered | mechanism | `monitoring/service.py:555-560` | 2026-09-18 |
@@ -519,6 +592,8 @@ somebody's conclusion. Every command was run from PowerShell on 2026-09-18.
 | The compose file records October as a minor month the platform must not roll into | mechanism | `docker-compose.yml:19-25` | 2026-09-18 |
 | The ES and NQ calendars answered `should_roll=True` from 2026-09-11 and flipped the front month to `ESZ6`/`NQZ6` on 2026-09-18 | measured | W3 | 2026-09-18 |
 | In the four archived days the bridge logged 990 non-zero `rp_code` lines and every one is `1029, update bit type already exists` on the OPTIONS subscription path, not the history path | measured | `Grep '"rp_code":"[^0]'` -> 990; sample line is `rithmic.options_underlying_subscription_error` | 2026-09-18 |
+| A roll onto a contract that does not trade is ALREADY caught, with no new code: `feed.last_tick_age_seconds > 120` is a CRITICAL rule with `sustain: 0`, so it pages within two minutes of an open market going silent | mechanism | `monitoring/service.py:187-196` (`"key": "feed.last_tick_age_seconds"`, `"op": "gt"`, `FEED_STALE_THRESHOLD_SECONDS` = 120 at `:58`, `"severity": "CRITICAL"`, `"sustain": 0`, template `FEED STALE: no market data for {value:.0f}s`) | 2026-09-19 |
+| That rule is suppressed while the market is closed, so it cannot fire on a weekend and cannot be read as a silent gate | mechanism | `monitoring/service.py:569` pops `feed.last_tick_age_seconds` from `_alert_state` on the closed branch | 2026-09-19 |
 
 ### Phase D
 
@@ -544,25 +619,29 @@ Each of these carries a decision as hard as any claim that supports work, so eac
 | No state needs clearing before phase A, because the override path never reads the persisted row | mechanism | `contract_state.py:196-203` | 2026-09-18 |
 | No basis reset step is needed for ES/NQ options, because the CBOE basis window is a per-process deque that a recreate starts empty | mechanism | `options/feeds/cboe_feed.py:117` (`deque(maxlen=5)`) | 2026-09-18 |
 | A date-sensitive expiry test is NOT added: a small test may not read the wall clock, and a suite that goes red on a Friday pages nobody, while deliverable 7 pages the operator | mechanism | `tests/conftest.py` size taxonomy (D497): small is "no wall clock"; `telegram/bot.py:679-686` is the path that reaches a human | 2026-09-18 |
-| The calendar deadline is NOT extended to GC in phase C: the GC calendar's month set includes October, and the tape shows October was deliberately skipped, so a deadline on GC would roll into the contract a recorded decision refused | measured + mechanism (two rows above: the `GCV6`-free tape, and `GC_CONTRACT_MONTHS` including 10) | see the two Phase C rows | 2026-09-18 |
+| The calendar deadline is NOT extended to GC in phase C, because the repo GC calendar's next contract after `GCQ6` is `GCV6` and a deadline arm would roll a live product into it | mechanism | `contract_calendar.py:498` (`GC_CONTRACT_MONTHS` includes 10); probe: `GCQ6 ... next GCV6` | 2026-09-19 |
+| The tape confirms October gold was never served, so that roll target is not merely thin here, it is unprecedented | measured | `select instrument, count(*), sum(volume) from public.minute_bars where instrument like 'GC%' group by 1` returns 3 rows, no `GCV6` | 2026-09-18 |
+| Step C4 of the round-1 plan ("tolerate the confirmed leg's unusable replay") is NOT built: its branch is unreachable on all three products, and its degraded crossover is the one path in the plan that could put a live product on a wrong contract | mechanism | on ES/NQ the C2 deadline arm returns before the fetch (`roll_gate.py:134-171` with the arm inserted ahead of `:160`); on GC `run` returns at `:134-135` on `provider.contract_override`, and GC is pinned in every phase | 2026-09-19 |
+| No durable GC roll is built: it needs a liquid-month list and a measured crossover date, neither of which exists here, and GC is pinned and alerted in the meantime | mechanism | the four GC calendar rows in Phase B; `docker-compose.yml:26` pins `GCZ6:COMEX` | 2026-09-19 |
+| **Not measured and it matters**: the date gold's volume actually crosses from December to February. Nothing in this plan establishes it, and it is the fact a durable GC roll would need | OPEN | no command run; the tape holds `GCZ6` only, so the crossover has not happened yet | 2026-09-19 |
+| No new alert is added for a deadline roll onto a dead contract, because the feed-stale CRITICAL already covers it | mechanism | the two feed-stale rows in the Phase C table | 2026-09-19 |
+| The disagreement gauge does NOT move a contract and does NOT write state: it is observability only, so a stale pin raises a WARNING and nothing re-resolves | mechanism | DP13 below; `active_instrument.py:600-618` keeps its two `return`s | 2026-09-19 |
 | The replay bound is NOT shipped: DF4 conditions it on replay being measured as an amplifier of the LAG, and what is measured is the burst's size and rate, never a main-thread stall | measured (the burst) + OPEN (the stall) | W17 measures 1,386 frames; nothing measures the browser | 2026-09-18 |
 | The reconnect backoff is NOT touched in phase D: 96 of 97 closes were clean, which means the client closed deliberately, and a backoff change would hide the cause before it is known | mechanism | W16, `websockets.__aiter__` only exits silently for 1000/1001/none | 2026-09-18 |
 | The bridge's front-month push is NOT re-armed: D9 made it observability-only because the Rithmic flag carries no liquidity gate, and this plan adds an alert on it instead | mechanism | `core/active_instrument.py:580-594` docstring | 2026-09-18 |
 
 ### OPEN, as blockers, scoped to the step each one blocks
 
-1. **Does HISTORY_PLANT still serve `ESU6` after expiry, and with what `rp_code`?** This is the
-   premise under deliverable 9. It cannot be settled from the archive: the four logged days contain
-   no history request for an expired contract, and the 990 non-zero codes are all an options
-   subscription warning (see the Phase C table). It cannot be settled by probing from here either -
-   `HISTORY_PLANT` allows one session per login, so a probe can evict the live one, and the brief
-   makes this run read-only. **Blocks: C-steps only. Does not block A, B or D.** The command that
-   settles it, for the operator, after phase A is live, from PowerShell:
-   `docker compose -p booksmart exec -T booksmart-es python /app/scripts/<history probe> --symbol ESU6 --exchange CME --kind daily`, read for the `rp_code` in the bridge log. If it answers `7`, the
-   gate stands down forever on an expired confirmed contract and deliverable 9 is required. If it
-   answers `0` with bars, deliverable 9 is a defence rather than a fix and may be dropped.
-2. **Whether the browser's main thread actually stalls on the replay burst.** Blocks the replay
-   bound, which this plan deliberately does not contain. Deliverable 15 is the measurement.
+1. **Whether the browser's main thread actually stalls on the replay burst.** Blocks the replay
+   bound, which this plan deliberately does not contain. Deliverable 13 is the measurement.
+
+**A note that is no longer a blocker.** The round-1 plan blocked phase C on *"does HISTORY_PLANT
+still serve `ESU6` after expiry, and with what `rp_code`?"*, because deliverable 9 of that plan
+depended on the answer. DF6 deleted that deliverable, and the question went with it: C2's deadline
+arm is evaluated **before** any fetch and fires a week before the contract stops trading, so an
+armed gate never asks HISTORY_PLANT about a month the exchange has dropped. The question is still
+interesting and still unanswerable from here - `HISTORY_PLANT` allows one session per login, so a
+probe can evict the live one - but nothing in this plan waits on it. W7 carries the reasoning.
 
 ## Decisions
 
@@ -598,12 +677,25 @@ Each line is a call taken here, with the reason. A resume does not re-open these
   operator to ignore the topic that deliverable 7 depends on.
 - **DP9. The durable roll is "calendar as deadline, volume as optimiser", on ES and NQ only.** The
   gate keeps rolling early when volume crosses; it additionally rolls no later than the served
-  contract's own `roll_start`. GC is excluded on measurement, not on caution: `GC_CONTRACT_MONTHS`
-  includes October and the tape has never served an October contract, so a deadline on GC would roll
-  into the month `docker-compose.yml:19-25` records as the wrong one. Fixing GC's month set is a
-  separate change with its own evidence, and it is named in Risks.
-- **DP10. Phase C removes the phase A pins in the SAME operator window as it arms the gate**, and
+  contract's own `roll_start`. GC is excluded on measurement, not on caution: the repo's gold
+  calendar is roll-style and its month set includes October, so its next contract after `GCQ6` is
+  `GCV6`, a month the tape has never served and `docker-compose.yml:19-25` records as the wrong one.
+  A deadline arm on GC would roll a live product into it. Gold needs a liquid-month list and a
+  measured crossover date before it can have a deadline; both are anti-goals here and both are named
+  in Risks and in the work-inventory row due 2026-11-13.
+  **One property of the deadline arm an operator would not expect, so it is stated here (H16): it
+  advances exactly ONE contract per run.** The candidate is
+  `get_next_contract(contract_for_symbol(confirmed))`, which is one step, so a product whose
+  confirmed row has been stale across more than one expiry serves a dead contract until it catches
+  up, one contract per cron tick. It does not double-roll: after the first roll the new contract's
+  own window has not opened, so `_deadline_reached` is False. It is a catch-up rate, not a
+  correctness defect, and the phase A pin is what covers the stranded case today.
+- **DP10. Phase C removes the ES and NQ pins in the SAME operator window as it arms the gate**, and
   retires the `public.active_contract` rows first. Any other order re-creates the outage (W2).
+  **GC's pin is not removed by this plan and no step tells the operator to remove it.** Removing it
+  without a replacement lands GC on `GCG7` the moment the repo calendar flips, 2026-10-30, with no
+  liquidity check in front of that choice. GC's pin is re-cut by hand to the next liquid month when
+  B6 pages, which for `GCZ6` is about 2026-11-20.
 - **DP11. Phase D ships instruments only.** Four of them, each answering a different question, and a
   runbook. No fix, no bound, no backoff change. DF4 says instrument first and the churn's cause is
   genuinely unknown: 96 of 97 closes were clean, which is what a tab reload looks like.
@@ -612,11 +704,89 @@ Each line is a call taken here, with the reason. A resume does not re-open these
   `(?:src|tests|frontend)/[\w/.-]+\.(?:py|tsx|ts)` and matches neither `docker-compose.yml` nor a
   `.ps1`, so every compose FIND block would resolve to the wrong target or to none.
 
+The four below were taken in review round 1 and supersede nothing above; DF6 to DF10 in
+`tasks/platform-freeze-2026-09-18.md` are the rulings they implement.
+
+- **DP13. The disagreement check runs AHEAD of the override return, and is observability only**
+  (DF8). `_on_feed_front_month_change` returns at `active_instrument.py:606` whenever an override is
+  set, which is every product in phases A and B, so a check placed after it can never fire. The
+  recording moves above that return. It moves no contract and writes no state: both `return`s stay
+  exactly where they are, and the only new effect is one attribute. **A stale pin is the case the
+  alert exists for**, so it must fire while a pin is set, which is the whole reason the order
+  matters. The gauge **clears when the bridge and the served contract agree again** - no latch - so
+  the operator sees a live disagreement, not a history of one. Severity stays WARNING (DP8): the
+  bridge's front-month flag carries no liquidity gate (D9), so it is not allowed to page. The
+  CRITICAL on this surface is B6's `days_to_expiry`.
+- **DP14. A contract check that throws becomes a SECOND GAUGE, `contract.metric_failed`, not a
+  sentinel value on an existing one** (DF10). A sentinel makes one alert mean two things whose
+  operator actions differ: `days_to_expiry = -999` would page "re-cut the pin" when what happened is
+  "the collector crashed". The second gauge is 1.0 on failure and **0.0 on success**, so it clears
+  by itself, and it carries CRITICAL with the same 6-hour cooldown as DP7, because a contract check
+  that is silently dead is how this outage stayed invisible for a month. `_collect_contract_metric`
+  narrows its `except Exception` to the two failures that are actually possible - the provider
+  accessor raising, and the contract lookup raising - and re-raises nothing.
+- **DP15. Phase C is three steps, not five** (DF6). The round-1 C4 is deleted with its deliverable.
+  Its red test, the round-1 C3, is **rewritten on index symbols and merged into C1**, because both
+  of C1's and C3's tests now pin exactly one production change, C2's deadline arm: the stranded-ES
+  test is red before C2 and green after, and the stand-down control is the guard that stops C4 from
+  being re-introduced. Red-before-green puts both in one red commit. Keeping C3 as its own step
+  after C2 would ship a test that is green on arrival, which is the shape red-before-green exists to
+  forbid; moving it before C2 would give one green step two red commits for no gain. The round-1 C5
+  runbook becomes C3. **There is no step C4 and no step C5 in this plan.**
+- **DP16. The implementer's Cline or opencode leg is gated on a CRLF probe before the first real
+  edit** (DF9). 16 of the 18 files this plan touches are CRLF on disk and `core.autocrlf` is `true`,
+  so an editor that normalises line endings rewrites a whole file for a one-line change and every
+  later FIND in that file stops matching. The gate is one throwaway edit on a scratch CRLF file
+  outside the tree, with the bytes read back, and it is at the top of the Steps section. The
+  instrument prints the per-file answer in its `eol` column so the exposure is visible per FIND.
+
 ## Steps
 
 Every step is one commit. A step labelled **red** must be committed on its own and must FAIL for the
 stated reason before the next step is written. No command below runs longer than 30 s; anything that
 does is named as the dispatching session's job.
+
+### Gate 0. The CRLF probe, before the first implementation leg is dispatched (DF9)
+
+**This is the dispatching session's job, not the implementer's, and no step below may start until
+it passes.** `git config core.autocrlf` is `true` on this host, so git stores LF and checks out
+CRLF, and **16 of the 18 files this plan touches are CRLF on disk**. The two that are not are
+`src/booksmart/core/contract_state.py` and `src/booksmart/core/roll_gate.py`. The instrument's `eol`
+column prints the answer for every FIND block, so the exposure is visible per target.
+
+The hazard is not cosmetic. An editor that writes LF into a CRLF file rewrites **every line**, so a
+one-line change lands as a whole-file diff, every later FIND block in that file stops matching, and
+the reviewer cannot see what actually changed. It is the same failure `sed -i` produces and it is
+silent.
+
+Run this, dispatching the implementer at the scratch file with the one-line brief in the comment:
+
+```powershell
+$g = Join-Path $env:TEMP "crlf-gate-$(Get-Random).txt"
+[IO.File]::WriteAllText($g, "alpha`r`nbeta`r`ngamma`r`n")
+# Dispatch ONE throwaway leg at $g with exactly this brief:
+#   In <$g>, replace the line "beta" with "BETA". Change nothing else.
+([BitConverter]::ToString([IO.File]::ReadAllBytes($g))) -replace '-',' '
+Remove-Item $g -Force
+```
+
+**PASS** is exactly this, measured 2026-09-19:
+
+```
+61 6C 70 68 61 0D 0A 42 45 54 41 0D 0A 67 61 6D 6D 61 0D 0A
+```
+
+**FAIL** is any `0A` with no `0D` in front of it. The whole-file-normalising failure looks like
+this, also measured:
+
+```
+61 6C 70 68 61 0A 42 45 54 41 0A 67 61 6D 6D 61 0A
+```
+
+On a FAIL, do not dispatch the leg. Either hand the CRLF files to a session that edits them with
+the `Edit` tool, or convert the target file to LF in its own committed prefactor first so the
+implementer's diff is readable. The same gate applies to package A; it is recorded here and is not
+edited into that plan.
 
 ### Phase A - restore ES and NQ
 
@@ -832,6 +1002,13 @@ Select-String -Path docker-compose.yml -Pattern 'RITHMIC_CONTRACT_OVERRIDE'
 
 # 3. The tree is clean apart from this change.
 git status --porcelain docker-compose.yml tests/test_compose_rollout_flags.py
+
+# 4. Nothing staged on the two live bind mounts (H6). Both are read once and CACHED, so a
+#    recreate is the moment any edit since the last process start takes effect.
+(Get-ChildItem -Recurse -File config, skills | Sort-Object LastWriteTimeUtc -Descending |
+  Select-Object -First 1).LastWriteTimeUtc.ToString('o')
+docker inspect booksmart-booksmart-es-1 booksmart-booksmart-nq-1 --format '{{.Name}} {{.State.StartedAt}}'
+git status --porcelain -- config skills
 ```
 
 Check 1 is the D340 discriminator: if the file's timestamp is EARLIER than both `Created` stamps,
@@ -839,11 +1016,33 @@ nothing in `.env.prod` is staged and the recreate detonates nothing from it. Mea
 2026-09-18 the file reads `2026-09-14T16:30:11Z` against containers created `2026-09-14T16:34:57Z`,
 so it passes; re-run it, because both sides move.
 
+Check 4 reads the other way round and is the one this repo has already been burned by. `./config`
+and `./skills` are bind-mounted into both services (`docker-compose.yml:146-149`; measured
+2026-09-19, `docker inspect` shows `...\skills -> /app/skills` and `...\config -> /app/config` on
+`booksmart-booksmart-es-1`). **If the newest payload under either directory is NEWER than
+`StartedAt`, or the porcelain is non-empty, stop.** An edit made since the last process start is
+inert in the running process and lands in full on the recreate, which is exactly the 2026-08-14
+incident: a `{{svi_gate}}` token the deployed image could not fill, and a deleted
+`config/templates/es-default.yaml`. A watchdog runs here, so the failure mode is a crash loop, and
+on the two services this runbook exists to restore that turns a restore into a longer outage.
+Measured 2026-09-19 it passes: newest payload `2026-09-05T23:37:23Z`
+(`config\profiles\es-draft.yaml`), `StartedAt` `2026-09-18T06:37:37Z` on both, porcelain empty.
+
 **Apply.**
 
 ```powershell
-docker compose --env-file .env.prod -p booksmart up -d --force-recreate --no-deps booksmart-es booksmart-nq
+docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml --env-file .env.prod -p booksmart up -d --force-recreate --no-deps booksmart-es booksmart-nq
 ```
+
+**Both `-f` files are load-bearing and dropping either is a config change, not a shorthand.** The
+running project was created from both: measured 2026-09-19,
+`docker inspect booksmart-booksmart-es-1 | ConvertFrom-Json` gives
+`.Config.Labels.'com.docker.compose.project.config_files'` =
+`...\docker-compose.yml,...\deploy\docker-compose.caddy.yml`. A bare `docker compose up -d` renders
+the project from `docker-compose.yml` alone, which is a different composition of the same project
+name, and `deploy/docker-compose.caddy.yml:29-33` is where `ports: !reset []` closes the nats and
+timescaledb host ports as a deliberate production security boundary (D323). Name both files on
+every compose command in this runbook.
 
 `--no-deps` is load-bearing: without it compose may touch `timescaledb`, `nats` and
 `rithmic-bridge`, which every other product is using. `--force-recreate` is what makes compose read
@@ -869,10 +1068,9 @@ Then, at the timings measured in W13:
 docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select instrument, source, count(*), max(timestamp) from public.minute_bars where instrument in ('ESZ6','NQZ6') group by 1,2;"
 ```
 
-Expected: `history` rows for both within two minutes. **If the history rows never appear, that is the
-open question in the Premises table, not a failed recreate** - it means HISTORY_PLANT does not serve
-the back month and the chart starts with no depth. The live tape is unaffected and the detectors run
-off it, so it is not a rollback trigger.
+Expected: `history` rows for both within two minutes. **If the history rows never appear it is not a
+failed recreate** - it means HISTORY_PLANT does not serve the back month and the chart starts with
+no depth. The live tape is unaffected and the detectors run off it, so it is not a rollback trigger.
 
 Live bars cannot appear before the market opens. The market is closed until **2026-09-20 22:00Z**,
 so a recreate run over the weekend is verified on the boot line and the history rows alone, and the
@@ -883,14 +1081,24 @@ live row check is deferred to Sunday evening:
 docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select instrument, source, count(*), max(timestamp) from public.minute_bars where instrument in ('ESZ6','NQZ6') and source = 'live' group by 1,2;"
 ```
 
-**Record.** Allocate ONE `Dnnn` in `docs/work-inventory.md` at the moment of applying, per D241:
-grep that file for the highest `**Dnnn**`, take the next, and commit the append path-scoped
-immediately. The row records a stopgap and needs all three of: the owner, the removal trigger
-(**phase C, or 2026-12-11, whichever is first**), and the removal hazard (retire the
-`public.active_contract` row first). GC's own pin is on a shorter fuse and belongs in the same row as
-a note: `GCZ6`'s roll window opens **2026-10-23**, not 2026-12-11.
+**Record.** Allocate TWO `Dnnn` rows in `docs/work-inventory.md` at the moment of applying, per
+D241: grep that file for the highest `**Dnnn**`, take the next two, and commit the append
+path-scoped immediately.
 
-**Rollback.** Revert the two compose keys and re-run the same `up -d --force-recreate --no-deps`.
+The first row records the ES and NQ stopgap and needs all three of: the owner, the removal trigger
+(**phase C, or 2026-12-11, whichever is first**), and the removal hazard (retire the
+`public.active_contract` row first).
+
+The second row is the one DF7 requires, and it is about **gold, which this plan does not fix**. It
+records that a durable GC roll is an anti-goal here and names what it would need: a liquid-month
+list for gold, and the measured date gold's volume crosses from December to February, neither of
+which exists today. Its trigger date is **2026-11-13**. The reason for that date: the repo
+calendar's roll window for `GCZ6` opens 2026-10-23 and its front month flips to `GCG7` on
+2026-10-30, while exchange first notice is 2026-11-30; B6's CRITICAL pages from about 2026-11-20,
+and 2026-11-13 leaves a week to act before it does. **Nothing in this runbook removes GC's pin.**
+
+**Rollback.** Revert the two compose keys and re-run the same `up -d --force-recreate --no-deps`
+with both `-f` files.
 Nothing persisted changes, because the override path never writes `public.active_contract`, so a
 rollback returns the products to exactly the dark state they are in now and loses nothing.
 
@@ -1225,16 +1433,21 @@ PYTHONPATH=src python -m pytest tests/test_active_instrument_routing.py tests/te
 python -m ruff check --no-cache src/booksmart/core/active_instrument.py src/booksmart/main.py
 ```
 
-Expected: all pass, `All checks passed!`. Then, because `ActiveInstrumentInfo` is constructed in
-more than one place if anybody has added one, prove it is not:
+Expected: all pass, `All checks passed!`. Then prove there is only one construction site for
+`ActiveInstrumentInfo`, because a second one would need the same new argument:
 
 ```
-PYTHONPATH=src python -m pytest tests -q -k "instrument or calendar or contract"
+git grep -n "ActiveInstrumentInfo(" -- src
 ```
 
-Expected: no `TypeError: __init__() missing 1 required positional argument: 'days_to_expiry'`
-anywhere. That error, if it appears, names the other construction site and it must be given the
-same expression.
+Expected: exactly **one** hit, the `return` inside `_build_info` at
+`src/booksmart/core/active_instrument.py:666`. If there is a second, it must be given the same
+expression for `days_to_expiry`.
+
+**H11: the command that used to sit here was `PYTHONPATH=src python -m pytest tests -q -k "instrument
+or calendar or contract"`, measured at 37,181 ms.** Cline kills any command at 30,000 ms, so the
+implementer would have got a timeout rather than a result, and the thing it was proving is a grep.
+Do not restore it.
 
 Mutations for B4:
 
@@ -1271,31 +1484,71 @@ REPLACE with:
         points = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
         assert "contract.days_to_expiry" in points
         assert "contract.push_disagreement" in points
+        # The positive control for the failure gauge below: on a good cycle it
+        # is present and zero, so a collector that dies cannot look like one
+        # that never ran.
+        assert points["contract.metric_failed"] == 0.0
 
     @pytest.mark.asyncio
-    async def test_a_contract_about_to_expire_pages_at_critical(self):
-        svc, bot, _ = self._make_service()
+    async def test_a_contract_four_days_from_expiry_pages_at_critical(self):
+        """Asserted through the bot, not through the shape of _THRESHOLDS.
 
-        rule = next(
-            r for r in monitoring_service._THRESHOLDS
-            if r["key"] == "contract.days_to_expiry"
+        A test that reads the rule table agrees with that table whatever it
+        says, which is the one thing an alert test must not do.
+        """
+        svc, bot, _ = self._make_service()
+        now = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
+
+        # Twice: the first violating cycle only starts the sustain clock.
+        await svc._evaluate_thresholds({"contract.days_to_expiry": 4.0}, now)
+        await svc._evaluate_thresholds({"contract.days_to_expiry": 4.0}, now)
+
+        bot.broadcast_monitoring.assert_called_once()
+        assert bot.broadcast_monitoring.call_args[1]["severity"] == "CRITICAL"
+
+    @pytest.mark.asyncio
+    async def test_five_days_out_is_not_a_page(self):
+        """The boundary. It is the only arm that pins the 5 rather than the
+        direction, and it passes before the fix as well as after."""
+        svc, bot, _ = self._make_service()
+        now = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
+
+        await svc._evaluate_thresholds({"contract.days_to_expiry": 5.0}, now)
+        await svc._evaluate_thresholds({"contract.days_to_expiry": 5.0}, now)
+
+        bot.broadcast_monitoring.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_the_expiry_page_does_not_repeat_every_ten_minutes(self):
+        """DP7's 21600 s cooldown, pinned by behaviour.
+
+        At the module default of 600 s this rule pages 144 times a day for the
+        five days before every expiry, and an alert at that rate gets muted.
+        """
+        svc, bot, _ = self._make_service()
+        now = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
+
+        await svc._evaluate_thresholds({"contract.days_to_expiry": 4.0}, now)
+        await svc._evaluate_thresholds({"contract.days_to_expiry": 4.0}, now)
+        await svc._evaluate_thresholds(
+            {"contract.days_to_expiry": 4.0}, now + timedelta(seconds=3600)
         )
 
-        assert rule["op"] == "lt"
-        assert rule["severity"] == "CRITICAL"
-        # Five business days is the calendar's own DEFAULT_ROLL_DAYS, so the page
-        # and the roll agree by construction rather than by a second number.
-        assert rule["value"] == 5
-        # 600s would page 144 times a day for the five days before every expiry.
-        assert rule["cooldown"] == 21600
-        assert bot is not None
+        bot.broadcast_monitoring.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_a_push_disagreement_is_visible_as_a_metric(self):
-        """The bridge said GCG7, the confirmed contract said GCZ6, and before
-        this the only trace was one INFO line nobody reads on a Friday."""
+    async def test_a_push_disagreement_is_visible_while_a_pin_is_set(self):
+        """The pin is the case this alert exists for (DF8).
+
+        The bridge said GCG7, the served contract said GCZ6, and the only trace
+        was one INFO line nobody reads on a Friday. All three products are
+        pinned through phases A and B, so a check that cannot fire under a pin
+        cannot fire at all.
+        """
         svc, _, registry = self._make_service()
-        provider = ActiveInstrumentProvider(roll_days=5)
+        provider = ActiveInstrumentProvider(
+            roll_days=5, contract_override="GCZ6:COMEX"
+        )
         provider.prime_initial_instrument("GCZ6:COMEX")
         # Private call in ARRANGE, never in an assert: this is the bridge push
         # arriving, and driving it through the real handler is what makes the
@@ -1312,48 +1565,102 @@ REPLACE with:
         assert points["contract.push_disagreement"] == 1.0
 
     @pytest.mark.asyncio
-    async def test_a_threshold_rule_may_set_its_own_cooldown(self):
-        """The mechanism the rule above needs, pinned separately from the rule.
+    async def test_the_disagreement_clears_when_the_bridge_agrees_again(self):
+        """No latch (DF8). A gauge that only ever goes up is a log line."""
+        svc, _, registry = self._make_service()
+        provider = ActiveInstrumentProvider(
+            roll_days=5, contract_override="GCZ6:COMEX"
+        )
+        provider.prime_initial_instrument("GCZ6:COMEX")
+        provider._on_feed_front_month_change("GC", "COMEX", "GCZ6", "GCG7")
+        provider._on_feed_front_month_change("GC", "COMEX", "GCG7", "GCZ6")
 
-        Without it `_evaluate_thresholds` uses the module default for every rule
-        and the expiry page is unusable, which is how a correct alert gets
-        deleted.
+        with self._patch_db(market_open=False), patch(
+            "booksmart.core.active_instrument.get_active_instrument_provider",
+            return_value=provider,
+        ):
+            await svc._collect_cycle()
+
+        points = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+        assert points["contract.push_disagreement"] == 0.0
+
+    @pytest.mark.asyncio
+    async def test_a_contract_check_that_throws_is_loud(self):
+        """DF10. The outage was a contract fact nobody could see; a collector
+        that dies quietly is the same failure one layer up."""
+        svc, _, registry = self._make_service()
+
+        with self._patch_db(market_open=False), patch(
+            "booksmart.core.active_instrument.get_active_instrument_provider",
+            side_effect=RuntimeError("provider gone"),
+        ):
+            await svc._collect_cycle()
+
+        points = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+        assert points["contract.metric_failed"] == 1.0
+        assert "contract.days_to_expiry" not in points
+
+    @pytest.mark.asyncio
+    async def test_a_failed_contract_check_pages_at_critical(self):
+        """Loud means it reaches the operator, not that it reaches a gauge.
+
+        The arm above pins the gauge. Without this one, DF10's "fail loud" is
+        satisfied by a number nobody is watching.
         """
         svc, bot, _ = self._make_service()
         now = datetime(2026, 9, 18, 12, 0, tzinfo=timezone.utc)
-        rule_key = "contract.days_to_expiry"
 
-        svc._alert_state[rule_key] = now - timedelta(seconds=600)
-        svc._alert_cooldown[rule_key] = now - timedelta(seconds=3600)
-        await svc._evaluate_thresholds({rule_key: 0.0}, now)
+        await svc._evaluate_thresholds({"contract.metric_failed": 1.0}, now)
+        await svc._evaluate_thresholds({"contract.metric_failed": 1.0}, now)
 
-        bot.broadcast_monitoring.assert_not_called()
+        bot.broadcast_monitoring.assert_called_once()
+        assert bot.broadcast_monitoring.call_args[1]["severity"] == "CRITICAL"
 
     @pytest.mark.asyncio
     async def test_collect_cycle_exports_allocated_blocks(self):
 ```
 
-The test module needs four names in scope: `monitoring_service`, `ActiveInstrumentProvider`,
-`patch`, and `datetime`/`timezone`/`timedelta`. Add what is missing beside the existing imports
-rather than rewriting an existing import line:
+The test module needs these names in scope: `ActiveInstrumentProvider`, `patch`, `datetime`,
+`timezone` and `timedelta`. Add what is missing beside the existing imports rather than rewriting an
+existing import line:
 
 ```python
 from booksmart.core.active_instrument import ActiveInstrumentProvider
-from booksmart.monitoring import service as monitoring_service
 ```
 
 Verify, and this is the RED state:
 
 ```
-PYTHONPATH=src python -m pytest tests/test_monitoring.py -q -k "contract or cooldown or disagreement"
+PYTHONPATH=src python -m pytest tests/test_monitoring.py -q -k "contract or disagreement or expiry_page or days_out"
 ```
 
-Expected: **4 failed**. On `assert "contract.days_to_expiry" in points`; on `StopIteration` from the
-`next(...)` because no such rule exists; on `KeyError: 'contract.push_disagreement'`; and on
-`bot.broadcast_monitoring.assert_not_called()`, because the 3600 s gap already exceeds the hardcoded
-600 s cooldown and the alert fires.
+Expected, measured in a scratch worktree on 2026-09-19 at `6a137f5e` with the block above pasted
+verbatim out of this plan:
 
-The function-local import inside `_collect_contract_metric` (B6) is what makes the third of those
+```
+FF.FFFFF                                                                 [100%]
+7 failed, 1 passed, 106 deselected in 0.68s
+```
+
+Which arm is which:
+
+- `test_collect_cycle_exports_the_served_contracts_expiry` fails on
+  `assert "contract.days_to_expiry" in points`.
+- `test_a_contract_four_days_from_expiry_pages_at_critical` fails on
+  `AssertionError: Expected 'broadcast_monitoring' to have been called once. Called 0 times.`
+  There is no `contract.days_to_expiry` rule at HEAD, so `_evaluate_thresholds` skips the key.
+- `test_the_expiry_page_does_not_repeat_every_ten_minutes` fails the same way, 0 calls.
+- `test_a_push_disagreement_is_visible_while_a_pin_is_set` fails on
+  `KeyError: 'contract.push_disagreement'`.
+- `test_the_disagreement_clears_when_the_bridge_agrees_again` fails on the same `KeyError`.
+- `test_a_contract_check_that_throws_is_loud` fails on `KeyError: 'contract.metric_failed'`.
+- `test_a_failed_contract_check_pages_at_critical` fails on
+  `AssertionError: Expected 'broadcast_monitoring' to have been called once. Called 0 times.`
+- `test_five_days_out_is_not_a_page` **passes**, and is expected to. It is the boundary control:
+  nothing pages at 5 before the fix and nothing pages at 5 after it, which is what makes it the
+  only arm that pins the number rather than the direction.
+
+The function-local import inside `_collect_contract_metric` (B6) is what makes the provider
 patchable at `booksmart.core.active_instrument.get_active_instrument_provider`. Keep it local; a
 module-level import would bind the name into `monitoring.service` and the patch above would miss.
 
@@ -1379,9 +1686,24 @@ REPLACE with:
         self.last_push_disagreement: tuple[str, str] | None = None
 ```
 
-FIND (exactly once at HEAD) in `src/booksmart/core/active_instrument.py`:
+FIND (exactly once at HEAD) in `src/booksmart/core/active_instrument.py`. This block is bigger than
+it needs to be for the one line that changes, and that is DF8: the recording has to move **above**
+the override return, so the FIND has to carry both returns.
 
 ```python
+        if self._override:
+            logger.info(
+                "active_instrument.push_ignored_override: %s/%s %s->%s "
+                "(override=%s)",
+                symbol, exchange, old, new, self._override,
+            )
+            return
+
+        new_instrument = f"{new}:{exchange}"
+        if self._last_instrument is not None and self._last_instrument != new_instrument:
+            # The one worth reading in a log: the bridge has moved on and the
+            # gate has not agreed. Either the crossover has not happened yet,
+            # or the gate is not running.
             logger.info(
                 "active_instrument.push_disagrees_with_confirmed: %s (bridge) "
                 "vs %s (confirmed)",
@@ -1393,7 +1715,29 @@ FIND (exactly once at HEAD) in `src/booksmart/core/active_instrument.py`:
 REPLACE with:
 
 ```python
-            self.last_push_disagreement = (new_instrument, self._last_instrument)
+        new_instrument = f"{new}:{exchange}"
+        disagrees = (
+            self._last_instrument is not None and self._last_instrument != new_instrument
+        )
+        # Recorded BEFORE the override return (DF8): a stale pin is exactly the
+        # case this exists for, and every product is pinned in phases A and B.
+        # No latch - it clears the moment the bridge agrees again.
+        self.last_push_disagreement = (
+            (new_instrument, self._last_instrument) if disagrees else None
+        )
+
+        if self._override:
+            logger.info(
+                "active_instrument.push_ignored_override: %s/%s %s->%s "
+                "(override=%s)",
+                symbol, exchange, old, new, self._override,
+            )
+            return
+
+        if disagrees:
+            # The one worth reading in a log: the bridge has moved on and the
+            # gate has not agreed. Either the crossover has not happened yet,
+            # or the gate is not running.
             logger.info(
                 "active_instrument.push_disagrees_with_confirmed: %s (bridge) "
                 "vs %s (confirmed)",
@@ -1401,6 +1745,10 @@ REPLACE with:
             )
             return
 ```
+
+Both `return`s stay exactly where they were, and `commit_roll` is still the only thing that moves a
+contract. All that moved is the bookkeeping. The pair-filter at `active_instrument.py:597` is still
+ahead of everything here, so a push for another product's symbol records nothing.
 
 FIND (exactly once at HEAD) in `src/booksmart/monitoring/service.py`:
 
@@ -1420,13 +1768,13 @@ REPLACE with:
 ```python
 _THRESHOLDS: list[dict] = [
     {
-        # Five business days is GCContractCalendar.DEFAULT_ROLL_DAYS, so the page
-        # and the roll window agree by construction. The cooldown is six hours
-        # rather than the module default: at 600s this pages 144 times a day for
-        # the five days before every expiry, and an alert at that rate is muted.
+        # 5 = GCContractCalendar.DEFAULT_ROLL_DAYS, so the page and the roll
+        # window agree by construction. 21600s not the module default 600s,
+        # which would page 144 times a day for the five days before an expiry.
         "key": "contract.days_to_expiry",
         "op": "lt",
         "value": 5,
+        "sustain": 0,
         "cooldown": 21600,
         "severity": "CRITICAL",
         "template": (
@@ -1437,6 +1785,23 @@ _THRESHOLDS: list[dict] = [
         ),
     },
     {
+        # sustain 0 (DF10): a check that raises is broken now, and it is the
+        # check the rule above depends on, so it cannot page quietly.
+        "key": "contract.metric_failed",
+        "op": "eq",
+        "value": 1,
+        "sustain": 0,
+        "cooldown": 21600,
+        "severity": "CRITICAL",
+        "template": (
+            "The contract expiry check is itself failing, so the CONTRACT "
+            "EXPIRING page cannot fire. The traceback is in the logs under "
+            "monitoring.contract_metric_failed."
+        ),
+    },
+    {
+        # The module's 120s sustain is kept here on purpose: the bridge
+        # disagreeing for one 30s cycle mid-roll is normal, four running is not.
         "key": "contract.push_disagreement",
         "op": "eq",
         "value": 1,
@@ -1456,6 +1821,12 @@ _THRESHOLDS: list[dict] = [
         "template": "Memory high: {value:.0f} MB",
     },
 ```
+
+Three rules, not two, and the sustain values differ on purpose. `"sustain": 0` is the house idiom
+for a fact that cannot flap: `service.py` already uses it seven times, at `:151`, `:166`, `:196`,
+`:230`, `:255`, `:268` and `:281`. A days-to-expiry count is a calendar subtraction, so waiting
+`_SUSTAINED_SECONDS` (120, `service.py:285`) for it to "hold" only delays the page by four cycles. A
+bridge disagreement genuinely can flap for a cycle, so that one keeps the default.
 
 FIND (exactly once at HEAD) in `src/booksmart/monitoring/service.py`:
 
@@ -1516,9 +1887,12 @@ REPLACE with:
         try:
             provider = get_active_instrument_provider()
             info = provider.get_info(as_of=now.date())
-        except Exception:
+        except (RuntimeError, AttributeError, KeyError, ValueError):
+            # DF10: a silent except here would hide the outage a second time.
             logger.warning("monitoring.contract_metric_failed", exc_info=True)
+            self._registry.set_gauge("contract.metric_failed", 1.0)
             return
+        self._registry.set_gauge("contract.metric_failed", 0.0)
         self._registry.set_gauge("contract.days_to_expiry", float(info.days_to_expiry))
         self._registry.set_gauge(
             "contract.push_disagreement",
@@ -1527,6 +1901,25 @@ REPLACE with:
 
     def _collect_recorder_metric(self) -> None:
 ```
+
+Three things about that `except`, each of which a round-2 reviewer will otherwise ask about.
+
+**The narrowing is safe because the caller already catches the rest.** `_collect_loop` wraps every
+`_collect_cycle()` in `except Exception: logger.exception("monitoring.cycle_error")`
+(`service.py:499-503`), so an exception type outside the four named here does not kill monitoring; it
+lands in a louder log than the one being replaced. The four are the realistic set: `RuntimeError`
+from an uninitialised singleton, `AttributeError` from a provider built by an older image,
+`KeyError`/`ValueError` from the symbol parse inside `_build_info`.
+
+**Setting `contract.metric_failed` to 0.0 on success is load-bearing, not symmetry.**
+`_evaluate_thresholds` skips an absent key with a bare `continue` at `service.py:1123-1125`, and
+`service.py:567` records that this deliberately does **not** clear the rule's sustain state. A gauge
+that is published only on failure therefore leaves its own alert state armed after the fault clears.
+Publishing 0.0 is what makes the CRITICAL self-clearing.
+
+**`contract.days_to_expiry` stays absent on failure.** Publishing a sentinel such as `-1` would make
+one alert mean two different things with two different operator actions, which is the reason DF10's
+mechanism is a second gauge at all (DP14).
 
 Verify:
 
@@ -1543,12 +1936,19 @@ Mutations for B6:
 | mutant | must fail |
 |---|---|
 | delete `self._collect_contract_metric(now)` from `_collect_cycle` | `test_collect_cycle_exports_the_served_contracts_expiry` |
-| `"cooldown": 21600` -> `"cooldown": 600` on the expiry rule | `test_a_contract_about_to_expire_pages_at_critical` |
-| `rule.get("cooldown", _COOLDOWN_SECONDS)` -> `_COOLDOWN_SECONDS` | `test_a_threshold_rule_may_set_its_own_cooldown` |
-| `"op": "lt"` -> `"op": "gt"` on the expiry rule | `test_a_contract_about_to_expire_pages_at_critical` |
+| `"value": 5` -> `"value": 4` on the expiry rule | `test_a_contract_four_days_from_expiry_pages_at_critical` (4.0 is no longer `< 4`) |
+| `"value": 5` -> `"value": 6` on the expiry rule | `test_five_days_out_is_not_a_page`. This is the arm that gives the boundary control a kill of its own, so it is not a test that can only ever pass. |
+| `"op": "lt"` -> `"op": "gt"` on the expiry rule | `test_a_contract_four_days_from_expiry_pages_at_critical` |
 | `"severity": "CRITICAL"` -> `"WARNING"` on the expiry rule | the same test; this is the mutant that matters, because a WARNING does not reach the `monitoring_critical` topic (`telegram/bot.py:685`) |
-| `1.0 if provider.last_push_disagreement is not None else 0.0` -> `0.0` | `test_a_push_disagreement_is_visible_as_a_metric`. Note that `test_collect_cycle_exports_the_served_contracts_expiry` SURVIVES this one by design, because the key exists either way - that is why the fourth arm exists, and reporting only the first test would have passed a blind gauge. |
-| delete `self.last_push_disagreement = (new_instrument, self._last_instrument)` from the handler | `test_a_push_disagreement_is_visible_as_a_metric` |
+| delete `"sustain": 0` from the expiry rule | `test_a_contract_four_days_from_expiry_pages_at_critical`. Both of its cycles carry the same `now`, so the module's 120 s default is never satisfied and the page never fires. |
+| `rule.get("cooldown", _COOLDOWN_SECONDS)` -> `_COOLDOWN_SECONDS` | `test_the_expiry_page_does_not_repeat_every_ten_minutes`. Its third cycle is `now + 3600 s`, which clears a 600 s cooldown and is inside a 21600 s one, so the per-rule lookup is the only thing keeping the call count at 1. |
+| move `self.last_push_disagreement = ...` back below the `if self._override:` return | `test_a_push_disagreement_is_visible_while_a_pin_is_set`. This is DF8 in one mutant: every product carries a pin through phases A and B, so a recording after that return can never fire. |
+| `(new_instrument, self._last_instrument) if disagrees else None` -> `... if disagrees else self.last_push_disagreement` | `test_the_disagreement_clears_when_the_bridge_agrees_again`. That is the latch DF8 refused, and nothing else in the suite sees it. |
+| `1.0 if provider.last_push_disagreement is not None else 0.0` -> `0.0` | `test_a_push_disagreement_is_visible_while_a_pin_is_set`. `test_collect_cycle_exports_the_served_contracts_expiry` SURVIVES this one by design, because the key is published either way - that is why the two disagreement arms exist, and reporting only the first test would have passed a blind gauge. |
+| `self._registry.set_gauge("contract.metric_failed", 1.0)` -> `0.0` | `test_a_contract_check_that_throws_is_loud` |
+| delete `self._registry.set_gauge("contract.metric_failed", 0.0)` from the success path | `test_collect_cycle_exports_the_served_contracts_expiry` |
+| delete the whole `contract.metric_failed` rule from `_THRESHOLDS` | `test_a_failed_contract_check_pages_at_critical` |
+| `except (RuntimeError, AttributeError, KeyError, ValueError)` -> `except (AttributeError, KeyError, ValueError)` | `test_a_contract_check_that_throws_is_loud`. The `RuntimeError` then escapes `_collect_cycle` and the test errors rather than asserting, which is a kill; it is what pins the narrowed tuple as a deliberate list rather than decoration. |
 
 ### Phase C - a durable roll for every product (DF3)
 
@@ -1625,12 +2025,20 @@ async def test_the_gate_reads_its_root_from_the_provider(root):
 
 SEP_ROLL_OPEN = date(2026, 9, 11)   # ESU6/NQU6 roll window opens
 SEP_STRANDED = date(2026, 9, 21)    # the Monday ES and NQ were dark
-GC_DEADLINE_DAY = date(2026, 10, 23)  # GCZ6's roll window opens
+# The REPO calendar's roll window for GCZ6 opens here. COMEX first notice for
+# GCZ6 is 2026-11-30, so this date is the repo's own opinion, about five weeks
+# early by construction, and it is what the gate reads.
+GC_DEADLINE_DAY = date(2026, 10, 23)
 
 
 def _at(day: date) -> datetime:
     """The gate's own cron hour on a named day."""
     return datetime(day.year, day.month, day.day, 21, 15, tzinfo=timezone.utc)
+
+
+def _dead_history(*symbols: str) -> _PerSymbolStatusFetcher:
+    """Every symbol answers ``error``: W7's shape once the plant drops a month."""
+    return _PerSymbolStatusFetcher({s: ({}, "error") for s in symbols})
 
 
 @pytest.mark.parametrize("day", [SEP_ROLL_OPEN, SEP_STRANDED])
@@ -1649,6 +2057,11 @@ async def test_an_index_contract_inside_its_own_roll_window_rolls_with_no_volume
     month has already moved to Z6 and is nowhere near ITS roll window, so it is the
     only date that can tell an anchor on the SERVED contract from an anchor on the
     front month - which is exactly the confusion that shipped the "84 days" field.
+
+    The fetcher answers ``error`` on every symbol, which is W7 on an index product:
+    once the plant drops the expired month there is no usable volume anywhere, so
+    the roll below is only reachable by not asking. That is stronger than an empty
+    fetcher, which a gate could still read as a usable zero.
     """
     provider = ActiveInstrumentProvider(root_symbol=root)
     served = provider.calendar.contract_for_symbol(f"{root}U6", as_of=day)
@@ -1656,7 +2069,7 @@ async def test_an_index_contract_inside_its_own_roll_window_rolls_with_no_volume
     assert provider.calendar.roll_start(served) <= day, (
         "premise: the served contract must already be inside its own roll window"
     )
-    fetcher = _FakeFetcher({})
+    fetcher = _dead_history(f"{root}U6", f"{root}Z6")
     store = _FakeStore()
 
     rolled = await RollGate(provider, store=store, fetcher=fetcher).run(_at(day))
@@ -1664,6 +2077,35 @@ async def test_an_index_contract_inside_its_own_roll_window_rolls_with_no_volume
     assert rolled == f"{root}Z6:{provider.exchange}"
     assert fetcher.calls == []
     assert store.saved == [(root, f"{root}Z6:{provider.exchange}", "calendar_deadline")]
+
+
+@pytest.mark.parametrize("root", ["ES", "NQ"])
+async def test_an_unusable_fetch_on_a_live_index_contract_still_stands_down(root):
+    """The control, and it is why the deadline is gated on the roll window.
+
+    Under-reporting volume on the confirmed contract rolls EARLY, which is the
+    failure the gate exists to prevent. A contract that is nowhere near its own roll
+    window and whose history came back unusable is still no answer, however
+    convenient an answer would be. ESZ6/NQZ6 on 09-21 is exactly that: it is the
+    contract the products roll ONTO, and its own window does not open until 12-11.
+    """
+    provider = ActiveInstrumentProvider(root_symbol=root)
+    served = provider.calendar.contract_for_symbol(f"{root}Z6", as_of=SEP_STRANDED)
+    provider.prime_initial_instrument(f"{served.symbol}:{provider.exchange}")
+    assert SEP_STRANDED < provider.calendar.roll_start(served), (
+        "premise: the served contract must be OUTSIDE its own roll window"
+    )
+    fetcher = _dead_history(f"{root}Z6", f"{root}H7")
+    store = _FakeStore()
+
+    result = await RollGate(provider, store=store, fetcher=fetcher).run(_at(SEP_STRANDED))
+
+    assert result is None
+    assert store.saved == []
+    assert fetcher.calls == [f"{root}Z6"], (
+        "and it must stand down BEFORE the second round trip, which is what makes "
+        "this cheap rather than merely correct"
+    )
 
 
 async def test_gold_does_not_roll_on_a_calendar_deadline():
@@ -1693,19 +2135,35 @@ async def test_gold_does_not_roll_on_a_calendar_deadline():
     assert store.saved == []
 ```
 
-Verify (this is the RED step, so it must FAIL):
+Verify (this is the RED step, so it must FAIL). **B2 has to be in before this runs**, because
+`roll_start` is the primitive B2 extracts; without it every arm errors on `AttributeError:
+'EquityIndexContractCalendar' object has no attribute 'roll_start'` and the run says nothing about
+the deadline.
 
 ```
-PYTHONPATH=src python -m pytest tests/test_roll_gate.py -q -k "calendar_deadline or its_own_roll_window"
+PYTHONPATH=src python -m pytest tests/test_roll_gate.py -q -k "deadline or roll_window or unusable_fetch"
 ```
 
-Expected: 5 failed (4 parametrisations plus the gold one). The index cases fail on
-`AttributeError: 'EquityIndexContractCalendar' object has no attribute 'roll_start'` if B2 was
-skipped, and on `assert None == 'ESZ6:CME'` if B2 is in. The gold case fails on
-`AttributeError` only if B2 was skipped, and otherwise **passes**, because a gate with no deadline
-arm at all trivially satisfies it. Say so in the commit: it is a guard against the fix, not a
-failing requirement, and it is the reason it is committed red alongside the others rather than
-later. Commit this alone.
+Expected, measured in a scratch worktree on 2026-09-19 at `6a137f5e` with B2 and this block applied
+from the text above:
+
+```
+4 failed, 3 passed, 34 deselected in 1.03s
+```
+
+The four failures are the four parametrisations of
+`test_an_index_contract_inside_its_own_roll_window_rolls_with_no_volume`, each on
+`assert None == 'ESZ6:CME'` or `assert None == 'NQZ6:CME'`, with
+`roll_gate.fetch_unusable symbol=ESU6 status=error` in the captured log above the assertion. That
+log line is W7 happening in the red run: the gate asks the plant about a month it has dropped, gets
+`error`, and stands down, which is exactly the state ES and NQ were in.
+
+The **three passes are expected and are guards rather than requirements**, so say so in the commit
+message. `test_an_unusable_fetch_on_a_live_index_contract_still_stands_down` (two arms) and
+`test_gold_does_not_roll_on_a_calendar_deadline` all pass before the fix, because a gate with no
+deadline arm at all trivially satisfies "did not roll". They are committed red alongside the others
+because they are the arms that stop C2 from over-applying, and a guard written after the fix is a
+guard written to agree with it. Commit this alone.
 
 #### C2 (green). One calendar fact, one source name, one branch
 
@@ -1931,9 +2389,18 @@ PYTHONPATH=src python -m pytest tests/test_roll_gate.py tests/test_contract_cale
 python -m ruff check --no-cache src/booksmart/core/roll_gate.py src/booksmart/core/contract_calendar.py src/booksmart/core/contract_state.py
 ```
 
-Expected: all pass, `All checks passed!`. The 20-odd pre-existing gate tests passing unchanged is the
-behaviour-preservation proof for the restructure: every one of them runs a product whose served
-contract is outside its own roll window, so all of them still take the `else` branch.
+Expected, measured in the same scratch worktree on 2026-09-19 with B2, C1 and C2 applied:
+
+```
+68 passed in 0.95s
+All checks passed!
+```
+
+That is C1's four failures turned green and every pre-existing test in both files still passing,
+which is the behaviour-preservation proof for the restructure: each of the older gate tests runs a
+product whose served contract is outside its own roll window, so all of them still take the `else`
+branch. It is also the measurement that closes W7 for ES and NQ: C1's fetcher answers `error` on
+every symbol, so a roll is only reachable by not fetching at all.
 
 Mutations for C2:
 
@@ -1943,190 +2410,17 @@ Mutations for C2:
 | delete the `ROLLS_ON_CALENDAR_DEADLINE = True` override on `EquityIndexContractCalendar` | `test_an_index_contract_inside_its_own_roll_window_rolls_with_no_volume` (all four) |
 | delete `if not calendar.ROLLS_ON_CALENDAR_DEADLINE: return False` | `test_gold_does_not_roll_on_a_calendar_deadline` |
 | `if today < roll_start` -> `if today <= roll_start` | the index test on the `SEP_ROLL_OPEN` arm only. That arm exists for this mutant: 09-11 is the boundary and no other date can see it. |
+| delete `if today < roll_start: return False` outright | `test_an_unusable_fetch_on_a_live_index_contract_still_stands_down`, both arms. The mutant above only shifts the boundary by a day; this one removes it, and the control is the only arm that sees a product 81 days OUTSIDE its window. |
 | `calendar.contract_for_symbol(confirmed_symbol, as_of=today)` -> `calendar.get_front_month(today)` | the index test on the `SEP_STRANDED` arm only. On 09-11 the front month IS ESU6 and the mutant still rolls; on 09-21 it is ESZ6, whose roll start is 2026-12-11, so the mutant stands down. |
 | `source = CONTRACT_SOURCE_DEADLINE` -> `CONTRACT_SOURCE_CROSSOVER` | the index test, on `store.saved` |
 | `source=source` -> `source=CONTRACT_SOURCE_CROSSOVER` in `_store.save` | the index test, on `store.saved` |
 | delete the `logger.info("roll_gate.deadline ...")` call | nothing. **Declared survivor**: report it. It is an operator-facing log line, not a seam, and the arm it belongs to is pinned by three assertions above it. |
 
-#### C3 (red). A gate that stands down forever on a contract the plant has deleted
+#### C3 (apply). The operator runbook - nothing below is run by the implementer
 
-FIND (exactly once AFTER C1) in `tests/test_roll_gate.py` - this is text C1 inserted, so the
-instrument scores it **0 at HEAD against 2 earlier plan blocks**: C1's REPLACE, which inserted it,
-and this step's own REPLACE, which re-states it before appending:
-
-```python
-    assert await RollGate(
-        provider, store=store, fetcher=fetcher
-    ).run(_at(GC_DEADLINE_DAY)) is None
-    assert fetcher.calls == ["GCZ6", "GCG7"]
-    assert store.saved == []
-```
-
-REPLACE with:
-
-```python
-    assert await RollGate(
-        provider, store=store, fetcher=fetcher
-    ).run(_at(GC_DEADLINE_DAY)) is None
-    assert fetcher.calls == ["GCZ6", "GCG7"]
-    assert store.saved == []
-
-
-# W7: Rithmic deletes expired contracts from HISTORY_PLANT, so the CONFIRMED leg's
-# fetch comes back unusable rather than empty and the gate stands down forever.
-
-GC_STRANDED_DAY = date(2026, 9, 18)
-
-
-def _two_settled_before(day: date) -> tuple[date, date]:
-    return day - timedelta(days=1), day - timedelta(days=2)
-
-
-async def test_an_expired_confirmed_contract_with_an_unusable_fetch_still_rolls():
-    """The deadlock W7 found, which is not the one leg F1 named.
-
-    ``_daily_volume`` returns None on any status outside complete/empty, and ``run``
-    bails on the confirmed leg's None before it ever asks about the candidate. Once
-    the exchange drops the expired month the answer is permanently ``error``, so the
-    product is stranded with no path out - and unlike the index products, gold has no
-    calendar deadline to walk around it.
-
-    The source stays ``volume_crossover`` on purpose. The tape WAS measured; it was
-    measured on the candidate, and the confirmed leg read as zero because it no longer
-    exists, which is exactly what ``crossover_confirmed``'s union of dates is for.
-    """
-    provider = _primed("GCQ6:COMEX")
-    calendar = provider.calendar
-    served = calendar.contract_for_symbol("GCQ6", as_of=GC_STRANDED_DAY)
-    assert served.expiry_date < GC_STRANDED_DAY, (
-        "premise: the confirmed contract must already have stopped trading"
-    )
-    candidate = calendar.get_next_contract(served).symbol
-    d1, d2 = _two_settled_before(GC_STRANDED_DAY)
-    fetcher = _PerSymbolStatusFetcher(
-        {"GCQ6": ({}, "error"), candidate: ({d1: 200, d2: 200}, "complete")}
-    )
-    store = _FakeStore()
-
-    rolled = await RollGate(
-        provider, store=store, fetcher=fetcher
-    ).run(_at(GC_STRANDED_DAY))
-
-    assert rolled == f"{candidate}:COMEX"
-    assert store.saved == [("GC", f"{candidate}:COMEX", "volume_crossover")]
-
-
-@pytest.mark.parametrize("on_its_last_trading_day", [False, True])
-async def test_an_unusable_fetch_on_a_live_contract_still_stands_down(on_its_last_trading_day):
-    """The control, and it is the whole reason the tolerance is gated on expiry.
-
-    Under-reporting volume on the confirmed contract rolls EARLY, which is the failure
-    the gate exists to prevent and which ``_daily_volume``'s own docstring is written
-    around. A contract that is still trading and whose fetch came back unusable is
-    still no answer, however convenient an answer would be.
-
-    The second arm runs on the contract's own last trading day, which is the only date
-    that can tell ``expiry_date < today`` from ``expiry_date <= today``. A contract
-    settling this afternoon is still a contract with a session to report.
-    """
-    provider = _primed("GCZ6:COMEX")
-    calendar = provider.calendar
-    served = calendar.contract_for_symbol("GCZ6", as_of=GC_STRANDED_DAY)
-    day = served.expiry_date if on_its_last_trading_day else GC_STRANDED_DAY
-    assert served.expiry_date >= day, "premise: the contract must still be trading"
-    candidate = calendar.get_next_contract(served).symbol
-    d1, d2 = _two_settled_before(day)
-    fetcher = _PerSymbolStatusFetcher(
-        {"GCZ6": ({}, "error"), candidate: ({d1: 200, d2: 200}, "complete")}
-    )
-    store = _FakeStore()
-
-    assert await RollGate(provider, store=store, fetcher=fetcher).run(_at(day)) is None
-    assert store.saved == []
-    assert fetcher.calls == ["GCZ6"], (
-        "and it must stand down BEFORE the second round trip, which is what makes "
-        "this cheap rather than merely correct"
-    )
-```
-
-Verify (RED):
-
-```
-PYTHONPATH=src python -m pytest tests/test_roll_gate.py -q -k "unusable_fetch"
-```
-
-Expected: 1 failed, 2 passed. `test_an_expired_confirmed_contract_with_an_unusable_fetch_still_rolls`
-fails on `assert None == 'GCV6:COMEX'`. The two control arms pass already, for the same reason the
-gold deadline test does: they guard the fix rather than demand it. Commit this alone.
-
-#### C4 (green). Two lines in the confirmed leg, and one helper
-
-FIND (exactly once AFTER C2, so **0 at HEAD against 1 earlier plan block**) in
-`src/booksmart/core/roll_gate.py`:
-
-```python
-            confirmed_volume = await self._daily_volume(confirmed_symbol, start, now)
-            if confirmed_volume is None:
-                return None
-```
-
-REPLACE with:
-
-```python
-            confirmed_volume = await self._daily_volume(confirmed_symbol, start, now)
-            if confirmed_volume is None:
-                # An unusable fetch on an ALREADY EXPIRED contract is a month the
-                # plant has deleted, not an untrustworthy answer. Zero is what
-                # crossover_confirmed's union of dates was built to accept.
-                if not self._has_expired(calendar, confirmed_symbol, today):
-                    return None
-                confirmed_volume = {}
-```
-
-FIND (exactly once AFTER C2, so **0 at HEAD against 2 earlier plan blocks** - C2's REPLACE inserted
-it and this step's own REPLACE re-states it) in `src/booksmart/core/roll_gate.py`:
-
-```python
-    def _deadline_reached(self, calendar, confirmed_symbol: str, today: date) -> bool:
-```
-
-REPLACE with:
-
-```python
-    def _has_expired(self, calendar, symbol: str, today: date) -> bool:
-        """Whether ``symbol``'s last trading day is already past."""
-        try:
-            served = calendar.contract_for_symbol(symbol, as_of=today)
-        except (ValueError, KeyError):
-            return False
-        return served.expiry_date < today
-
-    def _deadline_reached(self, calendar, confirmed_symbol: str, today: date) -> bool:
-```
-
-Verify:
-
-```
-PYTHONPATH=src python -m pytest tests/test_roll_gate.py -q
-python -m ruff check --no-cache src/booksmart/core/roll_gate.py
-```
-
-Expected: all pass, `All checks passed!`.
-
-Mutations for C4:
-
-| mutant | must fail |
-|---|---|
-| delete `if not self._has_expired(calendar, confirmed_symbol, today): return None` | `test_an_unusable_fetch_on_a_live_contract_still_stands_down`, both arms |
-| `served.expiry_date < today` -> `<= today` | the same test, `on_its_last_trading_day=True` arm only. That arm exists for this mutant. |
-| `confirmed_volume = {}` -> `confirmed_volume = {today: 0}` | nothing, because `crossover_confirmed` discards dates that are not strictly before today. **Declared survivor**: report it, and do not add an arm for it. Killing it would pin the shape of a value whose only consumer already documents that it ignores today. |
-| `except (ValueError, KeyError): return False` -> `return True` | nothing in this file. **Declared survivor**: an unparseable confirmed symbol cannot reach here, because `run` has already resolved the same symbol through `contract_for_symbol` at `:150-158` and returned None if it raised. Report it as unreachable-by-construction rather than untested. |
-
-#### C5 (apply). The operator runbook - nothing below is run by the implementer
-
-C5 is operator work, like A3. It is the step that makes the code in B and C live, removes the phase A
-stopgap, and hands the contract back to the gate. **Do it in this order.** Each item exists because
-the one before it would otherwise land on a product in the wrong state.
+C3 is operator work, like A3. It is the step that makes the code in B and C live, removes the phase A
+stopgap on ES and NQ, and hands those two contracts back to the gate. **Do it in this order.** Each
+item exists because the one before it would otherwise land on a product in the wrong state.
 
 **0. Preconditions.** B and C are committed, `PYTHONPATH=src python -m pytest tests -q` is green on
 the whole suite, and `python -m ruff check --no-cache src scripts tests` is clean. Both belong to the

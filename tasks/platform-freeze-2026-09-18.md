@@ -2,7 +2,18 @@
 
 ## STATUS
 
-- **STATUS (2026-09-18T22:42:45Z):** leg F3 (review round 1) RETURNED **FIX-FIRST**: 2 blockers,
+- **STATUS (2026-09-19T04:49:45Z):** **leg F4 DIED with the host session**, last write
+  2026-09-18T23:20:25Z, no hand-back. It left a resumable plan: its STATUS block at the top of
+  `tasks/platform-freeze-fix-plan-2026-09-18.md` lists what landed (CONTRACT, Read this first,
+  Premises, DP13 to DP16, Gate 0, steps A3, B4, B5, B6, the fixed instrument) and what did not
+  (the phase C rewrite for DF6, phase D's H15 and H17, the Risks recount, the Anchor check
+  re-run, the disposition table, open question 4's write-up). Its partial work is committed
+  with this edit so it survives. **Leg F4b (fresh `opus-planner`, not a resume) DISPATCHED**,
+  reading the commit that carries this edit, same two files, same brief, starting from that
+  STATUS block's OPEN line. A scratch worktree `wt-f4b5` (detached at `6a137f5e`) is left in
+  this session's scratchpad for it; `git worktree list` holds 13 entries now and must return
+  to 12. Check: `git diff --stat HEAD -- tasks/platform-freeze-fix-plan-2026-09-18.md`.
+- **SUPERSEDED STATUS (2026-09-18T22:42:45Z):** leg F3 (review round 1) RETURNED **FIX-FIRST**: 2 blockers,
   13 majors, 2 minors, 11 refuted; report
   `tasks/platform-freeze-fix-plan-review-2026-09-18.md` (945 lines) committed raw with this
   edit; adjudicated at the foot of this file, all 17 accepted, with rulings DF6 to DF10.

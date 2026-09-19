@@ -2,16 +2,16 @@
 
 Run from the repo root: python tasks/platform-freeze-find-count.py
 
-Sibling of ``tasks/options-fixes-a-find-count.py``, whose PATH pattern cannot
-see ``docker-compose.yml`` or ``scripts/*.ps1``. A FIND block is a fenced block
-whose preceding paragraph carries the token FIND; its target is the last
-repo-relative path at or before that paragraph. Both sides are normalised to
-\n. Exits 1 if any block is unresolved.
+A FIND block is a fenced block whose preceding paragraph carries the token
+FIND; its target is the last repo-relative path at or before that paragraph.
+Both sides are normalised to \n, so the count is blind to line endings; the
+eol column reports what the working-tree file actually holds, because an
+implementer editing a CRLF file has to match CRLF. Exits 1 if any block is
+unresolved.
 
-One behavioural difference: a block scoring 0 at HEAD must appear in AT LEAST
-one earlier fenced block (the sibling says exactly one), because this plan's
-append idiom re-states a FIND inside its own REPLACE, so the count is 2 by
-construction. A FIND that matches nothing anywhere still scores 0.
+A block scoring 0 at HEAD must appear in an EARLIER fenced block, earlier by
+position in the document, because this plan's append idiom re-states a FIND
+inside its own REPLACE. A later fence does not count and scores the row bad.
 """
 import re
 import subprocess
@@ -44,9 +44,8 @@ while i < len(L):
         i += 1
 
 steps = {n: m.group(1) for n, line in enumerate(L, 1) if (m := STEP.match(line))}
-bodies = [b for _, _, b in fences]
-cache, bad, rows = {}, 0, 0
-print(f"{'step':<5} {'plan_line':>9} {'HEAD':>5}  target")
+cache, eol, bad, rows = {}, {}, 0, 0
+print(f"{'step':<5} {'plan_line':>9} {'HEAD':>5} {'eol':>4}  target")
 for line_no, para, body in fences:
     if not FIND.search(para):
         continue
@@ -60,19 +59,23 @@ for line_no, para, body in fences:
         cache[target] = (
             r.stdout.decode("utf-8").replace("\r\n", "\n") if r.returncode == 0 else None
         )
-    blob = cache[target]
+        p = Path(target)
+        raw = p.read_bytes() if target and p.is_file() else b""
+        eol[target] = "CRLF" if b"\r\n" in raw else "LF" if raw else "-"
+    blob, e = cache[target], eol[target]
     if blob is None:
-        print(f"{label:<5} {line_no:>9} {'NOFILE':>5}  {target}  <== not at HEAD")
+        print(f"{label:<5} {line_no:>9} {'NOFILE':>5} {e:>4}  {target}  <== not at HEAD")
         bad += 1
         rows += 1
         continue
     n = blob.count(body)
     note = ""
     if n != 1:
-        inserted = sum(1 for b in bodies if b is not body and body in b)
+        earlier = [b for ln, _, b in fences if ln < line_no]
+        inserted = sum(1 for b in earlier if body in b)
         note = f"  <== {inserted} earlier plan block(s) contain it"
         bad += not (n == 0 and inserted >= 1)
     rows += 1
-    print(f"{label:<5} {line_no:>9} {n:>5}  {target}{note}")
+    print(f"{label:<5} {line_no:>9} {n:>5} {e:>4}  {target}{note}")
 print(f"\nrows={rows}\nnot_resolved={bad}")
 sys.exit(1 if bad else 0)
