@@ -51,7 +51,11 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
   `git -C ..\booksmart-terminal-wt-tracker log --oneline 436f27bb..` and `status --short`.
   Host at about 05:25Z: 988 MB available, a peer session's opencode leg (PID 11828) running.
   Step 1 done: `5ab953a5` (05:29:25Z to 05:33:08Z), exactly as written, 51 passed, ruff clean,
-  src only. Step 2 running.
+  src only. Step 2 done: `6799d848`, red verified here at 3 failed, 52 passed, each on
+  `published []`. It dropped `from __future__ import annotations` because the plan's import
+  block left it out, a plan defect. Step 3 done (05:36:01Z to 05:38:44Z): green `c5c32183`,
+  `orchestrator.py` only, diff matches the brief; `31f2ae84` restores the future import. Verified
+  here: 55 passed. NEXT: full suite and ruff in the worktree, then the mutation matrix.
 - **STATUS (2026-09-18):** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
   21:01:30Z, about 40 s in, while it was still reading the plan. It made no commits and left the
   worktree clean (`log 436f27bb..` empty, `status --short` empty). The reaper's instruction is not
