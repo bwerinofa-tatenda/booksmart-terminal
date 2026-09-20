@@ -79,15 +79,21 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
   X5) are in this file, `docs/work-inventory.md` and `tasks/placement-path-parse-plan.md`, which
   gains a done criterion that fails on the defective state. X1, a pre-existing roll-seam defect
   outside this contract, is **D574** with its trigger, and the freeze plan carries the correction
-  to its fan-out conclusion. NEXT: merge `tracker-intra-second` into main without rebasing so the
-  shas hold, push, and leave the worktree in place until the peer session's three untracked files
-  under it are gone.
+  to its fan-out conclusion. Merged into main as `6bab4e30`, no rebase, so all six shas hold, and
+  pushed (`4323f02e..6bab4e30`). Main's `src`, `tests`, `alembic` and `pyproject.toml` are
+  byte-identical to `2723cc1e`, so the branch's green run covers main: 8,233 passed, 1 skipped, 26
+  deselected in 275.06 s, ruff `--no-cache` clean. Prose gate `scripts/vale_changed.py` clean on
+  the four record files, one Oxford comma fixed. DONE, except that the worktree stays: it holds
+  three untracked files belonging to the peer session (`tasks/fetch_body_images.py`,
+  `tasks/fetch_es_daily_plans.py`, `tasks/sitemap.xml`), so `git worktree remove` refuses and
+  `--force` would destroy them. NEXT: nothing here. Not deployed, by the contract's anti-goals; the
+  fix reaches production on the next deploy, which will also carry peer commits.
 - **STATUS (2026-09-18):** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
   21:01:30Z, about 40 s in, while it was still reading the plan. It made no commits and left the
   worktree clean (`log 436f27bb..` empty, `status --short` empty). The reaper's instruction is not
   to relaunch without the operator's word, so this waits on that. Host at 21:01:41Z: 3,897 MB
   physical free of 16,075, with `vmmemWSL` holding 3,616 MB.
-- **LAST UPDATED:** 2026-09-19T05:52Z
+- **LAST UPDATED:** 2026-09-20T08:31Z
 - **Launch note:** two launches failed before any session started, so the worktree was untouched
   by them. `Start-Process -FilePath cline` answers "%1 is not a valid Win32 application" because
   `cline` is an npm shim, and Git Bash does not have `%APPDATA%\npm` on its PATH (exit 127). What
