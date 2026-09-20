@@ -747,11 +747,20 @@ async def test_path_sampler_takes_only_the_first_print_of_each_second():
     )
     orch._active_signals[sig["id"]] = sig
 
-    prints = ((0.0, 4450.50), (0.2, 4451.50), (0.4, 4448.00), (0.6, 4450.00), (1.0, 4450.20))
+    prints = (
+        (0.0, 4450.50), (0.2, 4451.50), (0.4, 4448.00), (0.6, 4450.00),
+        (1.0, 4450.20), (61.0, 4450.30),
+    )
     for seconds, price in prints:
         await orch.check_signal_levels("GCM6", price, _at(seconds))
     await _drain()
 
-    assert captured == []
-    samples = sig["placement_path"]["sample_count"]
-    assert samples == 2, f"five prints across two exchange seconds: path took {samples} samples"
+    assert captured == [], f"no print here crosses a level: published {captured}"
+    path = sig["placement_path"]
+    taken = (path["sample_count"], path["min_price"], path["max_price"], path["last_sample_price"])
+    assert taken == (3, 4450.20, 4450.50, 4450.30), (
+        f"first print of each exchange second (0.0 s, 1.0 s, 61.0 s): "
+        f"(count, min, max, last) was {taken}"
+    )
+    last_at = datetime.fromisoformat(path["last_sample_at"])
+    assert last_at == _at(61.0), f"last sample stamped {last_at}, not the 61.0 s print's time"
