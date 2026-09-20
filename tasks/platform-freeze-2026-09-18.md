@@ -2,7 +2,22 @@
 
 ## STATUS
 
-- **OPERATOR ANSWERS (2026-09-20T16:11:30Z), and one leg running.** (1) In a freeze only the
+- **LEG F7 DONE (2026-09-20), report `tasks/gold-roll-date-research-2026-09-20.md` committed raw
+  with this edit. NO PLAN CHANGE.** Finding: a first page about 2026-11-20 is inside the
+  supported window. Exchange first notice 2026-11-30 and last trade 2026-12-29 are **computed**
+  from the contract rule and match a secondary roll calendar; cmegroup.com timed out on every
+  fetch, so neither was read from CME. Broker guidance puts "be out" about 2026-11-25. The
+  repo's own analog, read by this session at `tasks/resume-state-2026-08-03.md:60-62`: at the
+  August-to-December roll the `GCQ6` tape was decay tape from Jul 29, two business days before
+  its Jul 31 first notice, and the clean slice ended Jul 28. By analogy `GCZ6` decays from about
+  2026-11-24 or 11-25 (Thanksgiving is 11-26), so the move belongs between the page and
+  2026-11-24, after checking `GCG7` volume against `GCZ6` on the day. DECIDED: B6's five-day
+  threshold stays. For the DF7 durable-roll row (trigger 2026-11-13): the leg found no recorded
+  reason why `GCContractCalendar.calculate_first_notice` (`core/contract_calendar.py:589-617`)
+  uses two months prior where the exchange uses one, so the plan's "early by intent" (W5) is a
+  characterisation, not a recorded decision; an armed GC roll gate on that formula would roll
+  about five weeks before the tape moves. GC is excluded from phase C, so nothing ships on it.
+- **SUPERSEDED: OPERATOR ANSWERS (2026-09-20T16:11:30Z), and one leg running.** (1) In a freeze only the
   data stops, the price chart stops updating, and the tab stays responsive. (2) The browser is on
   the same Windows host as Docker. Both feed phase D: a live tab with dead data points at the
   feed path rather than the renderer, and the dashboard competes with the containers for the
