@@ -6922,3 +6922,22 @@ research whether that date is right for moving GC off December gold.
 
 **Destination:** STATUS of `tasks/platform-freeze-2026-09-18.md`; the research report is
 `tasks/gold-roll-date-research-2026-09-20.md`.
+
+## 2026-09-21, the signal diagnosis narrows to the signals since the last major deploy
+
+Operator, verbatim, after I delivered a diagnosis over the 125 constructed signals since
+2026-09-01:
+
+```text
+I was actually considering the signals since the last major deployment about a week ago. lets not dismiss the work you've done now or the points you made but can we focus on the past week
+```
+
+What is ruled. The population for the diagnosis is the signals emitted by the currently running
+image, built 2026-09-14T16:34:44Z, so the window is `generated_at >= 2026-09-14T16:35:00Z`. The
+wider population was my choice, taken because week 38 alone is 38 rows; it stays as the comparison
+set and none of its findings is withdrawn. The earlier message of the same task set the aim (a win
+rate near 80%, no cut in the number of emissions) and the routing (Fable for reasoning only,
+cheaper models for measurement), and both still hold.
+
+**Destination:** DECIDED in `tasks/signal-diagnosis-2026-09-20.md`; the re-cut report is
+`docs/signal-review/2026-09-20/past-week.md`.

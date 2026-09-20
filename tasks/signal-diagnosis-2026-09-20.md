@@ -6,9 +6,17 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
 
 ## STATUS
 
-**STATUS:** diagnosis delivered. The work order in `docs/signal-review/2026-09-20/diagnosis.md`
-waits on the operator; no fix is started.
-**LAST UPDATED:** 2026-09-21. Both legs returned, and the synthesis is written.
+**STATUS:** re-scoped by the operator on 2026-09-21 to the signals since the last major deploy.
+Leg C is RUNNING. The full-population diagnosis below stands as context. No fix is started.
+**LAST UPDATED:** 2026-09-21. Leg C dispatched; nothing from it is on disk yet.
+**RUNNING:**
+- Leg C, past-week forensic, an Opus leg reading the tree at `70195977`. Report path:
+  `docs/signal-review/2026-09-20/past-week.md`; scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
+  Scope: constructed signals with `generated_at >= 2026-09-14T16:35:00Z` (expected n = 30, ids 549
+  to 590, 20 GC). Six items: what the deploy changed on the signal path, a per-signal table, loss
+  mechanisms counted with ids beside the same counts for winners, the five T1-then-stop GC shorts
+  and a breakeven-at-T1 measurement, the emission funnel per product per day, and EP emissions.
+  Whether it left anything: `ls docs/signal-review/2026-09-20/past-week.md`.
 **DONE:**
 - Both legs returned, no agent left running. Leg A: `edge-decomposition.md`. Leg B:
   `feature-attribution.md`. Synthesis: `diagnosis.md`, same directory. Scripts and raw tables in
@@ -27,9 +35,10 @@ waits on the operator; no fix is started.
   MFE over 1440 minutes is 5 to 7 R and median MAE is 7 to 9 R on every product.
 - Phase 2 premise. Image built 2026-09-14T16:34:44Z, containers created 16:34:57Z and restarted
   2026-09-19T05:08:48Z. So Monday 09-14 (20 of the week's 38) ran on the older image.
-**NEXT:** the operator picks from the five-item work order in `diagnosis.md`. My recommendation is
-item 1 first (an edge screen each dimension state must pass before it votes), planned before any
-code. Historical dispatch record follows; both legs read the tree at `16dd6680`.
+**NEXT:** when Leg C returns, write `docs/signal-review/2026-09-20/past-week-diagnosis.md`: the
+past-week verdict in a table with a delta column against the full-population findings, then the
+work order re-ranked for that window. The operator's pick from the work order still gates any fix.
+Historical dispatch record follows; Legs A and B read the tree at `16dd6680`.
 - Leg A, edge decomposition: `docs/signal-review/2026-09-20/edge-decomposition.md`. Scope: forward
   sign accuracy by horizon, random-walk expected hits against observed, stop distance in noise
   units, prior-trend alignment, what the tape did after each stop.
@@ -37,8 +46,11 @@ code. Historical dispatch record follows; both legs read the tree at `16dd6680`.
   the side comes from in code, which directive inputs each signal carried, hit rate by input value,
   and why ES and NQ emitted no constructed signal after Monday 09-14.
 **DECIDED:**
-- Population is every constructed signal from 2026-09-01, split at the 09-14T16:35Z deploy, because
-  week 38 alone is 38 rows.
+- Operator ruling 2026-09-21: the question is the signals since the last major deployment, about a
+  week back, and the full-population work is kept as context rather than discarded. The window is
+  `generated_at >= 2026-09-14T16:35:00Z`, the first minute after the 16:34:44Z image build.
+- Superseded by the line above as the headline population, kept as the comparison set: every
+  constructed signal from 2026-09-01, split at the 09-14T16:35Z deploy.
 - The null is a driftless random walk: a target at distance t with a stop at distance s is reached
   first with probability s / (s + t). A signal set has an edge only where it beats that.
 **OPEN:**
