@@ -1,0 +1,212 @@
+# Volume profile specialist upgrade from the practitioner corpus
+
+## STATUS
+
+- **STATUS:** Phase 0 (discovery) closing. Plan drafted and NOT approved. Nothing is implemented,
+  and nothing will be until the operator says go (ruling 2026-09-21).
+- **LAST UPDATED:** 2026-09-21, about 01:10 host clock (UTC+2).
+- **DONE:**
+  - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
+  - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, VP specialist session).
+  - Sonnet capture leg, 3 images: `D:\vpx-work\h2h\out-sonnet.md`, scored in section 4.
+- **NEXT:**
+  1. ⏳ **A GLM capture leg is RUNNING outside the tree.** Dispatched 2026-09-21 00:52:44 host
+     clock as `cline -c D:\vpx-work\h2h -m z-ai/glm-5.3-flash --thinking xhigh`. Scope: the same
+     three images and `extract-prompt-v2.md` that Sonnet got; it reads no repo file, so there is no
+     commit to pin. Report path: `D:\vpx-work\h2h\out-glm.md`. The one command that shows whether
+     it left anything: `Get-ChildItem D:\vpx-work\h2h\out-glm.md`. Its event log is
+     `D:\vpx-work\h2h\glm.jsonl`. If the file is absent and no `cline.exe` started at 00:52 is
+     alive, the leg died; re-run it one image per call, which took 70 s on 2026-09-21.
+  2. Score GLM against the ground truth in section 4 and fill in the GLM column.
+  3. Hand this plan to the operator. STOP there.
+- **DECIDED:** see section 2.
+- **OPEN:** see section 8. All five are the operator's.
+
+## CONTRACT
+
+Not frozen. It freezes when the operator approves the plan, and the `FROZEN` line goes in then.
+
+**Deliverables**
+
+1. The whole corpus captured as text, once: 902 post bodies, plus the annotations on 1,643 chart
+   images, in an untracked store under `docs/volumeprofiledocs/`.
+2. A deduplicated concept register: every distinct concept, rule and heuristic the author uses,
+   each stated once, with a count of how often it recurs and the dates of its clearest examples.
+3. A product-agnostic doctrine document written from the register, for GC, ES, and NQ.
+4. A gap analysis of that doctrine against what BookSmart computes and decides today.
+5. An upgrade design with options and tradeoffs, returned to the operator.
+
+**Checks that decide done**
+
+- Every post in `index.json` has a body file, or a recorded reason why not. Count matches 902.
+- Every image has a capture record, or a recorded reason why not. Count matches 1,643.
+- Every sentence of analysis prose is accounted for: mapped to a register entry, or listed as new,
+  or listed as instance narration. The accounting is mechanical, so a miss is visible.
+- The new-concept rate per month of corpus is reported, so "we have all of it" is a curve and not
+  a claim.
+- A 5% random sample of posts is read in full by the main thread and compared with the harvest.
+
+**Anti-goals**
+
+- No edit to `skills/`, `config/`, `src/` or `tests/` before the operator's go-ahead.
+- No ES price level is carried into the doctrine as knowledge. Levels are examples.
+- No verbatim corpus text in a tracked file beyond short quotations. The content is the author's.
+- No practitioner rule is labelled *measured*. It is *convention* until our own tape tests it.
+- No repo content, and nothing from `.env*`, goes to a third-party model. Legs on GLM or Muse run
+  from `D:\vpx-work`, outside the tree.
+
+## Premises
+
+| # | Claim | Label | Evidence | Date |
+|---|---|---|---|---|
+| 1 | The corpus is 902 posts and 1,643 PNG images with no text files | measured | `docs/volumeprofiledocs/README.md`; `index.json` record count | 2026-09-20 |
+| 2 | Every sampled post is public and its API body holds 645 to 871 words of real text | measured | `python D:\vpx-work\check_body.py`: 4 posts spread over 2023 to 2026, all HTTP 200, `audience: everyone` | 2026-09-21 |
+| 3 | The body text contains the image's prose panel word for word, plus material the image lacks (level ladders with reasons, VIX rules, roll practice, the no-chase rule) | observed | Read of `D:\vpx-work\body_2026-09-18.txt` beside `2026-09-18_..._img2.png`; two posts compared, not 902 | 2026-09-21 |
+| 4 | All 902 posts are public | **not measured** | 4 of 902 sampled. Phase 1 measures it; a paywalled post is recorded, not skipped silently | |
+| 5 | Kimi K3 is unavailable on both routes | measured | opencode Zen: `CreditsError: No payment method`. Cline: `Insufficient balance ... $-0.02` | 2026-09-21 |
+| 6 | GLM 5.3 Flash through Cline reads images and costs $0 | measured | One image, 70 s, 34,034 input tokens, `D:\vpx-work\probe\cline2.jsonl` | 2026-09-21 |
+| 7 | A single vision pass misreads small text. GLM: 5 defects on one image. Sonnet: a direction flip (OTFD read as OTFU), a wrong acronym, 12 wrong table cells | measured | Section 4, each defect checked against a 3x upscaled crop | 2026-09-21 |
+| 8 | The same small text is fully legible after a crop and 3x upscale | measured | `D:\vpx-work\h2h\crop_table.png`, `crop_fields.png`: all 48 table cells and the status block read with no doubt | 2026-09-21 |
+| 9 | Both models transcribe free-text callouts verbatim | observed | Sonnet 12 of 12 on three images; GLM 1 of 1 with one misspelling. Small sample | 2026-09-21 |
+| 10 | In production the VP dimension never reports a state. `classify_volume_profile` returns a DEFER on every path | measured | `src/booksmart/ai/mech_dimensions.py:953-983` | 2026-09-21 |
+| 11 | VP is not a votable dimension in fusion | mechanism | `src/booksmart/ai/specialists/fusion.py:31`, `:311-360`, read in part | 2026-09-21 |
+| 12 | The developing value area is off in production, so the prompt's primary source is all `None` | mechanism | `docs/mech-dimension-feasibility.md:296-337`, citing `indicators/volume_profile/config.py:22`. Not re-measured in a container this session | 2026-09-21 |
+| 13 | Findings in production are mechanical, so `skills/specialists/volume_profile.md` does not drive them | **not measured** | From memory (`provider='mech'` since 09-01) and ruling 2026-09-07. Whether any live path still loads the file is OPEN item 5 | |
+| 14 | A three-image Sonnet leg cost 169,084 subagent tokens | measured | Task usage line of the leg | 2026-09-21 |
+
+## 1. What the corpus is
+
+One author, one method (volume profile, market profile, delta), one instrument (ES), one post per
+trading day. The first post is dated 2023-01-19 and the last 2026-09-18. Each post has a prose plan and one to three charts:
+
+- **Context plan.** A multi-day TPO and volume profile chart. The prose panel on its left repeats
+  the post body. The chart carries the labels that matter: structure callouts (poor structure,
+  double distribution trend day, true gap filled), the level ladder, and the daily, weekly and
+  monthly auction status.
+- **Intraday review.** Price against the planned levels, often with a cumulative delta pane or a
+  VIX pane, and short callouts ("Aggressive sellers step in").
+- **Footprint.** Bid and ask cells with a delta summary table.
+
+The post body refers to its charts ("see Figure 1"), so the prose explains the pictures.
+
+## 2. DECIDED
+
+- **The prose comes from the post body, not from OCR.** Premises 2 and 3. It is exact, free, and
+  it holds more than the images do. This removes vision from the largest part of the job.
+- **Vision captures what only the image holds:** chart type, callouts, and what each callout
+  points at. It does not bulk-transcribe price scales or tables. Those numbers are instances, not
+  doctrine, and they are exactly where both models failed (premise 7).
+- **Small text that does matter is cropped and upscaled first** (premise 8). The status block on a
+  context plan is the known case. A deterministic crop costs nothing and removes the error.
+- **Repetition is removed mechanically before any model reads the text.** Exact paragraph hashes
+  drop boilerplate. Number-normalised sentence templates (digits replaced, then hashed) collapse
+  "Break and hold above N would target N / N / N" into one template with a count.
+- **The doctrine is product-agnostic** (ruling 2026-09-21). Anything tied to an ES-only
+  instrument gets a per-product treatment in the gap analysis.
+- **Third-party legs run from `D:\vpx-work`.** The corpus is public text; the repo is not.
+- **A practitioner rule enters as *convention*.** The gap analysis marks which rules our stored
+  tape can test.
+
+## 3. What "the VP specialist" is today
+
+This decides what an upgrade can mean, so it is stated before the pipeline.
+
+- `skills/specialists/volume_profile.md` is a 114-line prompt: map first, trigger second, three
+  states (CONTINUATION, REVERSAL, BALANCE) read off the developing value area.
+- In production the dimension is mechanical, and its classifier is a stub that always defers
+  (premise 10). It reports BALANCE, degraded, with no level, on every cycle.
+- VP does not vote (premise 11). Its levels still reach signal construction and the prompt
+  context through `VolumeProfileTracker.get_state`: POC, value area, HVN and LVN, prior day,
+  naked prior POCs.
+- So the corpus's vocabulary is mostly absent from the system, not merely from the prompt: one
+  time framing, N-day balance, day types, single prints, poor highs and lows, excess, spike base,
+  multi-day VPOCs, weekly pivots and extremes, overnight inventory, gap rules, target ladders.
+
+An upgrade that edits only the prompt would change a file that production findings do not read.
+That is OPEN item 1.
+
+## 4. The capture-model check (operator request, 2026-09-21)
+
+Three images, one prompt (`D:\vpx-work\h2h\extract-prompt-v2.md`), two blind legs. Ground truth is
+my own reading, with every disputed cell settled on a 3x upscaled crop.
+
+| Item | Truth | Sonnet 5 | GLM 5.3 Flash |
+|---|---|---|---|
+| Context plan: 11 structure callouts | verbatim | 11 of 11 | pending |
+| Context plan: status block | WEEKLY is **OTFD** | wrote **OTFU**, unflagged | pending |
+| Context plan: level names | DAILY **NVPOC** | wrote HVPOC, unflagged | pending |
+| Context plan: target colours | first three yellow, 7855 red | wrong, unflagged | pending |
+| Context plan: zone locations | POOR STRUCTURE near 7636 to 7668 | placed at 7690 to 7716 | pending |
+| Context plan: DT1, DT2 prices | 7690, 7669 | `[illegible]`, honest | pending |
+| Intraday: 8 level prices | see image | 8 of 8 | v1 prompt: 5 of 8 |
+| Intraday: 8 delta values | see image | 8 of 8 | v1 prompt: 8 of 8 |
+| Intraday: callout | "Aggressive sellers step in" | verbatim | v1: "sallers" |
+| Footprint: table, 48 cells | see crop | 36 right, 2 wrong unflagged, 10 wrong but flagged `[?]` | pending |
+| Invented terms | none allowed | none | v1: "fib" |
+| Wall time, 3 images | | 9 min | over 15 min, still running |
+| Cost | | 169K tokens of plan usage | $0, daily limit |
+
+**Reading.** Sonnet is reliable on words and unreliable on small numbers and small acronyms, and
+one of its errors flips a direction. It flags doubt honestly about half the time. The defects are
+a resolution problem: every one of them is plainly legible once cropped and upscaled. So the fix
+is in the pipeline, not in a bigger model, and the pipeline in section 5 avoids asking any model
+for small numbers at all.
+
+## 5. Pipeline
+
+| Phase | What | Who | Output |
+|---|---|---|---|
+| 1 | Fetch 902 post bodies from the public API. One request per second, resumable, idempotent. Keep figure positions as `[FIGURE n: file]` markers | script, no model | `docs/volumeprofiledocs/text/` (untracked) |
+| 2a | Layout census: image sizes and aspect clusters, a few samples per cluster viewed in the main thread | script, Fable | chart-type map, crop boxes per layout |
+| 2b | Image capture: chart type, callouts, what each points at, visual structure. Status block via crop | capture model (OPEN 2) | `docs/volumeprofiledocs/capture/` (untracked) |
+| 3a | Mechanical dedup: paragraph hashes, number-normalised sentence templates with counts | script | template table |
+| 3b | Codebook v1 from a stratified sample of about 40 posts, read in full | Fable, main thread | concept register v1 |
+| 3c | Harvest, one leg per month: each remaining sentence tagged with a register id, NEW (quoted with its date), or INSTANCE | cheap model | per-month tag files |
+| 3d | Adjudicate NEW after each year of corpus, grow the register, plot new concepts per month, audit 5% of posts in full | Fable, main thread | register v2+, saturation curve |
+| 4 | Doctrine document, product-agnostic. Each rule carries its count and its example dates | Fable, then the operator reads it | `docs/vp-doctrine-2026-09.md` (tracked) |
+| 5 | Gap analysis: doctrine against indicator, mech, construction and prompt layers, with data limits | Fable, code map by a subagent | `docs/vp-gap-analysis-2026-09.md` (tracked) |
+| 6 | Upgrade design: options and tradeoffs | Fable, returned to the operator | this file |
+| STOP | Go-ahead | operator | |
+
+Every leg's brief carries the two standing clauses: write the report as it goes with a STATUS
+block, and name the other legs' report paths while forbidding reading them. Dispatches are logged
+in NEXT in the turn they happen.
+
+**Why 3c tags every sentence.** A harvest leg that misses a new idea fails silently. If every
+sentence must land in one of three bins, a miss shows up as a sentence in the wrong bin, and the
+5% audit can find it.
+
+## 6. Known data limits the gap analysis must carry
+
+From memory and earlier diagnoses, not re-measured here: `public.trades` has permanent RTH holes;
+`minute_bars` pools history and live rows and holds one contract; a contract roll contaminates
+pooled history, and the author does not back-adjust either; the quarterly expiry froze ES and NQ
+on 2026-09-18.
+
+## 7. Risks
+
+- **Silent recall loss in the harvest.** Covered by sentence-level accounting and the 5% audit.
+- **Layout drift over 3.7 years.** Crop boxes are per layout cluster, from the census.
+- **GLM's daily limit.** It is account-wide and shared with implementation legs of other sessions.
+- **Plan usage.** A Sonnet leg re-sends about 30K tokens of project instructions per turn
+  (premise 14). Batching 12 to 15 images per leg amortises it; it does not remove it.
+- **A rule that reads well and tests badly.** Every rule is *convention* until measured.
+
+## 8. Open items, all for the operator
+
+1. **What is being upgraded?** (a) the prompt only, which production findings do not read;
+   (b) the mechanical VP classifier, which is a stub today; (c) new computed structure (one time
+   framing, balance, day type, single prints, multi-day VPOCs) feeding levels and targets;
+   (d) the narrative brief. My recommendation is to let the gap analysis rank them, and to expect
+   the answer to be b and c, with the prompt rewritten last from the same doctrine.
+2. **Capture model for phase 2b.** Decided after the GLM column is filled. My current lean is
+   GLM or Muse for the bulk, since callouts are the target and both models get words right, with
+   Sonnet as the second reader on a sample.
+3. **Image coverage.** Full pass over 1,643 images, or stop when the callout vocabulary
+   saturates. I recommend the full pass on a free model, with the saturation curve reported at
+   25% so you can stop it.
+4. **Weekly plans and the FAQ.** The daily posts lean on the Weekly Plan (weekly extremes,
+   auction status, balance ranges) and on the author's VIX instructions. Neither is in the folder.
+   I recommend fetching them as text under the same personal-study terms. About 190 posts.
+5. **Does any live path still load `skills/specialists/volume_profile.md`?** Not a question for
+   you; it is mine to measure in phase 5. Listed so premise 13 is not read as settled.

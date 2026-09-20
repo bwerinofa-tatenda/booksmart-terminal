@@ -6941,3 +6941,44 @@ cheaper models for measurement), and both still hold.
 
 **Destination:** DECIDED in `tasks/signal-diagnosis-2026-09-20.md`; the re-cut report is
 `docs/signal-review/2026-09-20/past-week.md`.
+
+## 2026-09-21, the volume profile specialist is reviewed against a practitioner corpus, and nothing is implemented without a go-ahead
+
+Operator, verbatim, three messages in one session. The first opens the task:
+
+```text
+we are going to review and upgrade our volume profile specialist. for this task we are going to use resources gathered from a seasoned proffessional and practitioner that uses volume, delta and market profile as the primary approach to his trading, your training dataset is here: "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\docs\volumeprofiledocs" this folder is massive and there is a lot to learn here I want to ensure we capture all of it(without repitition), you can use kimi k3 at the max available effort as the subagent for the simpler tasks - all complex reasoning is done by fable(at xhigh effort - current setting in the main thread) if kimi runs out of usage move to glm 5.3 from cline again if that runs out you can use muse from opencode again at the max available effort. the task may be large - be sure to be dilligent
+```
+
+The second arrived mid-turn:
+
+```text
+do not move onto implementation without my go-ahead
+```
+
+The third followed my recommendation to test Sonnet against GLM before choosing a capture model:
+
+```text
+ok do the check. note that although these pictures are ES, this will apply to all our products
+```
+
+What is ruled, four things.
+
+1. **The task.** Review and upgrade the volume profile specialist from the corpus at
+   `docs/volumeprofiledocs` (902 posts, 1,643 chart images). Capture all of it, with no repetition.
+2. **No implementation without the operator's go-ahead.** Discovery, corpus capture, synthesis, gap
+   analysis and the upgrade design may run. No edit to `skills/`, `config/`, `src/` or `tests/` for
+   this task until the operator says go.
+3. **The doctrine applies to every product.** The charts are ES, but what is extracted is auction
+   theory for GC, ES, and NQ alike. ES price levels are examples and not knowledge. Anything the
+   author ties to an ES-only instrument (the VIX confirmation levels) gets a per-product treatment
+   in the gap analysis rather than being carried over as written.
+4. **Routing for this task.** Simple legs go to Kimi K3 at its maximum effort, then GLM 5.3 through
+   Cline when Kimi runs out, then Muse through opencode at its maximum effort. Complex reasoning
+   stays on Fable at xhigh in the main thread. ⚠️ **Measured 2026-09-21: Kimi K3 is unavailable on
+   both routes before any work was sent to it.** opencode Zen answers `CreditsError: No payment
+   method`, and Cline answers `Insufficient balance. Your Cline Credits balance is $-0.02`. So the
+   chain starts at GLM. The operator also raised Sonnet as a cheaper capture model, which is why the
+   head-to-head in the plan exists.
+
+**Destination:** DECIDED in `tasks/vp-specialist-upgrade-2026-09-21.md`.
