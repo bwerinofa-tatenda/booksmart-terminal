@@ -28,7 +28,18 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING (2026-09-19T06:41:22Z):** **leg 7, the package B PLAN (`opus-planner`)
+- **NOW RUNNING (2026-09-20T08:13:56Z):** leg 7 DIED on the Opus weekly API limit (HTTP 429)
+  after writing the whole plan: `tasks/options-fixes-b-2026-09-19.md` (3,231 lines, 7
+  deliverables B1 to B7, steps S0 to S16) and `tasks/options-fixes-b-find-count.py`, both
+  committed raw with this edit. Verified by this session: `rows=87`, `not_resolved=0`, exit 0,
+  ruff clean, `git worktree list` 12, `**FROZEN:**` undated. The 173-row burst is ruled a DEFECT
+  by the leg (subscription snapshots of last trades persisted as prints) and became B7, which
+  touches the C# bridge. **Leg 8 (plan review, `opus-reviewer`, single leg) DISPATCHED**, reading
+  the commit that carries this edit; report path
+  `tasks/options-fixes-b-review-2026-09-20.md`; check with `ls` of that path. If it dies on the
+  same limit, the plan goes to the operator unreviewed and says so. After it: adjudication, one
+  fix leg, hand all three plans over, STOP.
+- **SUPERSEDED (2026-09-19T06:41:22Z):** **leg 7, the package B PLAN (`opus-planner`)
   DISPATCHED**, reading the commit that carries this edit; plan path
   `tasks/options-fixes-b-2026-09-19.md`, instrument `tasks/options-fixes-b-find-count.py`; scope
   "BRIEF (leg 7, plan, package B)" below, which folds the 173-row burst question in as its
