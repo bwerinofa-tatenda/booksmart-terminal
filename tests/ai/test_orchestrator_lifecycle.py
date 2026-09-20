@@ -18,6 +18,7 @@ async test and drain the loop with ``asyncio.sleep(0)``.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -25,6 +26,8 @@ from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
 from booksmart.core.types import SignalUpdated
+from booksmart.signals.construction import locked_construction_params
+from booksmart.signals.path_metrics import SignalPathSampler
 
 # Stubs (no AI round-trip is exercised here)
 
@@ -668,3 +671,96 @@ async def test_a_malformed_rung_costs_the_rung_and_not_the_signal(_init_bd):
     orch, _ = _make_orchestrator()
 
     assert await orch.rehydrate_active_signals() == 1
+
+
+# check_signal_levels: a level crossed inside one exchange second (D573)
+
+_T = datetime(2026, 9, 14, 18, 0, 27, 100_000, tzinfo=timezone.utc)
+
+
+def _at(seconds: float) -> datetime:
+    return _T + timedelta(seconds=seconds)
+
+
+async def test_long_stop_crossed_inside_a_second_publishes_stop_hit():
+    orch, captured = _make_orchestrator()
+    sig = _long_signal()
+    orch._active_signals[sig["id"]] = sig
+
+    await orch.check_signal_levels("GCM6", 4450.50, _at(0.0))
+    await orch.check_signal_levels("GCM6", 4446.90, _at(0.5))
+    await _drain()
+
+    published = [e.update_type for e in captured]
+    assert published == ["STOP_HIT"], (
+        f"LONG stop 4447.00, second print of the second at 4446.90: published {published}"
+    )
+    assert sig["status"] == "INVALIDATED"
+
+
+async def test_short_stop_crossed_inside_a_second_publishes_stop_hit():
+    orch, captured = _make_orchestrator()
+    sig = _short_signal()
+    orch._active_signals[sig["id"]] = sig
+
+    await orch.check_signal_levels("GCM6", 4449.50, _at(0.0))
+    await orch.check_signal_levels("GCM6", 4453.10, _at(0.5))
+    await _drain()
+
+    published = [e.update_type for e in captured]
+    assert published == ["STOP_HIT"], (
+        f"SHORT stop 4453.00, second print of the second at 4453.10: published {published}"
+    )
+    assert sig["status"] == "INVALIDATED"
+
+
+async def test_long_target_touched_inside_a_second_publishes_target_hit():
+    orch, captured = _make_orchestrator()
+    sig = _long_signal()
+    orch._active_signals[sig["id"]] = sig
+
+    await orch.check_signal_levels("GCM6", 4450.50, _at(0.0))
+    await orch.check_signal_levels("GCM6", 4453.00, _at(0.5))
+    await _drain()
+
+    hits = [(e.update_type, e.target_index) for e in captured]
+    assert hits == [("TARGET_HIT", 0)], (
+        f"LONG T1 4453.00, second print of the second at 4453.00: published {hits}"
+    )
+
+
+async def test_path_sampler_takes_only_the_first_print_of_each_second():
+    params = locked_construction_params("GC")
+    orch, captured = _make_orchestrator(
+        archetype_construction_mode="shadow", construction_params=params
+    )
+    sig = _long_signal()
+    sig["placement_path"] = SignalPathSampler(params.tick).initialize(
+        signal_type="LONG",
+        entry_price=4450.00,
+        entry_zone_low=4449.00,
+        entry_zone_high=4451.00,
+        emission_price=4450.00,
+        emitted_at=_at(-1.0),
+        stop=4447.00,
+        targets=[4453.00, 4456.00],
+    )
+    orch._active_signals[sig["id"]] = sig
+
+    prints = (
+        (0.0, 4450.50), (0.2, 4451.50), (0.4, 4448.00), (0.6, 4450.00),
+        (1.0, 4450.20), (61.0, 4450.30),
+    )
+    for seconds, price in prints:
+        await orch.check_signal_levels("GCM6", price, _at(seconds))
+    await _drain()
+
+    assert captured == [], f"no print here crosses a level: published {captured}"
+    path = sig["placement_path"]
+    taken = (path["sample_count"], path["min_price"], path["max_price"], path["last_sample_price"])
+    assert taken == (3, 4450.20, 4450.50, 4450.30), (
+        f"first print of each exchange second (0.0 s, 1.0 s, 61.0 s): "
+        f"(count, min, max, last) was {taken}"
+    )
+    last_at = datetime.fromisoformat(path["last_sample_at"])
+    assert last_at == _at(61.0), f"last sample stamped {last_at}, not the 61.0 s print's time"

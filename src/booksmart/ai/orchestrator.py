@@ -512,6 +512,8 @@ class AIOrchestrator:
             else None
         )
         self._dirty_placement_paths: set[str] = set()
+        # Exchange second of the last print, so the path is sampled once per second.
+        self._last_print_second: int | None = None
         # Plan 2 §1.5: confirmed ALIGNED PRICE ONSET/REVERSAL events, noted by main's
         # single on_regime_transition handler, never a second EventBus subscription.
         # Pruned on both write and read.
@@ -4125,7 +4127,7 @@ class AIOrchestrator:
     ) -> None:
         """Cross active signals against the latest trade price (spec 2.5).
 
-        Called synchronously from the hot feed loop on each throttled print, so it
+        Called synchronously from the hot feed loop on every trade print, so it
         must be cheap and MUST NOT raise. For every ACTIVE signal on
         ``instrument`` it publishes the first ``SignalUpdated`` event of each kind:
 
@@ -4140,6 +4142,13 @@ class AIOrchestrator:
         """
         if not isinstance(last_price, (int, float)):
             return
+        # Levels are crossed on every print; the path keeps the replay's
+        # first-print-of-each-second grid (D573).
+        sample_path = True
+        if isinstance(exchange_timestamp, datetime):
+            second = int(exchange_timestamp.timestamp())
+            sample_path = second != self._last_print_second
+            self._last_print_second = second
         now = datetime.now(timezone.utc)
         # Plan 4 §1.11: the observer samples at the exchange print time so replay
         # from raw trades reconstructs the identical once-per-second samples.
@@ -4158,7 +4167,7 @@ class AIOrchestrator:
                 # Plan 4 §1.11: sample the price path BEFORE the stop-first logic.
                 # Telemetry only, never changing status or events. Persists at once on
                 # activation, a target cross or a terminal; extrema are coalesced.
-                if self._path_sampler is not None:
+                if self._path_sampler is not None and sample_path:
                     await self._sample_placement_path(
                         signal, last_price, sample_ts, signal_type
                     )
