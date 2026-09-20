@@ -6897,3 +6897,28 @@ The answer, from a question I put with three options: "Muse Spark 1.3 on opencod
 on `opencode/muse-spark-1.3-contributor-free` at `--variant xhigh`.
 
 **Destination:** STATUS and DECIDED of `tasks/tracker-intra-second-2026-09-18.md`.
+
+## 2026-09-20, the freeze is data-only and the browser is on the Docker host
+
+Operator, verbatim, at about 16:05Z, answering three questions I put in the plan handover (does
+the whole tab stop or only the data; is the browser on the same machine as Docker; is about
+2026-11-20 right for the gold expiry page):
+
+```text
+1. only the data, price chart stops updating, 2. yes, 3. which expiry page? you can research this using a sonnet agent or something
+```
+
+What is answered, two facts. During a freeze the tab stays responsive and only the data stops:
+the price chart stops updating. And the browser runs on the same Windows host as the Docker
+stack. Both are inputs to phase D of the freeze plan, which instruments the GC lag that could
+not be measured after the fact: a live tab with dead data points at the feed path (WebSocket
+delivery, the product process, the bridge) rather than at the renderer, and a co-located browser
+means the dashboard competes with the containers for the same CPU and memory at the open.
+
+The third is a question back to me, and the question I asked was unclear. "The gold expiry page"
+is the CRITICAL Telegram alert that phase B of the freeze plan adds (B6, `days_to_expiry < 5`),
+which for the pinned `GCZ6` first fires about 2026-11-20. The operator authorised a Sonnet leg to
+research whether that date is right for moving GC off December gold.
+
+**Destination:** STATUS of `tasks/platform-freeze-2026-09-18.md`; the research report is
+`tasks/gold-roll-date-research-2026-09-20.md`.

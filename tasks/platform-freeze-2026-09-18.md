@@ -2,6 +2,19 @@
 
 ## STATUS
 
+- **OPERATOR ANSWERS (2026-09-20T16:11:30Z), and one leg running.** (1) In a freeze only the
+  data stops, the price chart stops updating, and the tab stays responsive. (2) The browser is on
+  the same Windows host as Docker. Both feed phase D: a live tab with dead data points at the
+  feed path rather than the renderer, and the dashboard competes with the containers for the
+  host's CPU and memory at the open. Verbatim in `tasks/operator-rulings.md`, last entry.
+  (3) The operator asked which "expiry page" I meant (phase B's CRITICAL Telegram alert, B6,
+  `days_to_expiry < 5`, first firing about 2026-11-20 for the pinned `GCZ6`) and authorised a
+  Sonnet research leg. **Leg F7 (research, `general-purpose` on Sonnet, read-only) DISPATCHED**
+  against `ebb9a079`; report path `tasks/gold-roll-date-research-2026-09-20.md`; scope: CME's
+  December 2026 gold dates, when volume and open interest historically cross from December to
+  February gold, what this repo recorded at the August-to-December roll in July, and whether a
+  page on 2026-11-20 leaves enough time; check with `ls` of the report path. Phase A still has
+  no go-ahead and the Sunday open is 22:00Z today.
 - **STATUS (2026-09-19T06:40:29Z): PLAN COMPLETE, AWAITING THE OPERATOR'S READ.** Leg F6
   returned with all nine round-2 rulings landed (plan 4,314 lines, `## Review round 2,
   disposition` at its foot). Closed by command by this session, no third review (D564):
