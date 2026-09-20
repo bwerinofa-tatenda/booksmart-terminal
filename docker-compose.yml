@@ -102,6 +102,10 @@ services:
       # Mech sprint D21: specialists retired. See the GC service above for the
       # full rationale and the rebuild + migration 0028 precondition.
       AI_SPECIALIST_ENABLED: "false"
+      # Contract pin 2026-09-21: ESU6 expired on the 09-18 open and the tape
+      # stopped at 13:29Z. ES has no armed roll gate, so nothing could move it
+      # and the product went dark for three days. Remove when the gate arms.
+      RITHMIC_CONTRACT_OVERRIDE: "ESZ6:CME"
       TELEGRAM_BOT_TOKEN: "${ES_TELEGRAM_BOT_TOKEN:?set ES_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -133,8 +137,8 @@ services:
       BOOK_RESEED_ENABLED: "false"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating
-      # it. This product carries no RITHMIC_CONTRACT_OVERRIDE, so arming it
-      # here is what lets the gate move the contract it trades.
+      # it. Inert since the 2026-09-21 pin above: the override wins the
+      # resolution chain, so arming this moves no contract until the pin goes.
       ROLL_GATE_ENABLED: "false"
     depends_on:
       timescaledb:
@@ -159,6 +163,10 @@ services:
       # Mech sprint D21: specialists retired. See the GC service above for the
       # full rationale and the rebuild + migration 0028 precondition.
       AI_SPECIALIST_ENABLED: "false"
+      # Contract pin 2026-09-21: NQU6 expired on the 09-18 open and the tape
+      # stopped at 13:29Z. NQ has no armed roll gate, so nothing could move it
+      # and the product went dark for three days. Remove when the gate arms.
+      RITHMIC_CONTRACT_OVERRIDE: "NQZ6:CME"
       TELEGRAM_BOT_TOKEN: "${NQ_TELEGRAM_BOT_TOKEN:?set NQ_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -234,8 +242,8 @@ services:
       BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating
-      # it. This product carries no RITHMIC_CONTRACT_OVERRIDE, so arming it
-      # here is what lets the gate move the contract it trades.
+      # it. Inert since the 2026-09-21 pin above: the override wins the
+      # resolution chain, so arming this moves no contract until the pin goes.
       ROLL_GATE_ENABLED: "false"
     depends_on:
       timescaledb:
