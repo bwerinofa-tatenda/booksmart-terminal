@@ -2,25 +2,20 @@
 
 ## STATUS
 
-- **STATUS:** Phase 0 (discovery) closing. Plan drafted and NOT approved. Nothing is implemented,
-  and nothing will be until the operator says go (ruling 2026-09-21).
-- **LAST UPDATED:** 2026-09-21, about 01:10 host clock (UTC+2).
+- **STATUS:** Phase 0 (discovery) CLOSED. Plan drafted and NOT approved. Nothing is implemented,
+  and nothing will be until the operator says go (ruling 2026-09-21). No agent or job is running.
+- **LAST UPDATED:** 2026-09-21, about 01:35 host clock (UTC+2).
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
-  - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, VP specialist session).
-  - Sonnet capture leg, 3 images: `D:\vpx-work\h2h\out-sonnet.md`, scored in section 4.
-- **NEXT:**
-  1. ⏳ **A GLM capture leg is RUNNING outside the tree.** Dispatched 2026-09-21 00:52:44 host
-     clock as `cline -c D:\vpx-work\h2h -m z-ai/glm-5.3-flash --thinking xhigh`. Scope: the same
-     three images and `extract-prompt-v2.md` that Sonnet got; it reads no repo file, so there is no
-     commit to pin. Report path: `D:\vpx-work\h2h\out-glm.md`. The one command that shows whether
-     it left anything: `Get-ChildItem D:\vpx-work\h2h\out-glm.md`. Its event log is
-     `D:\vpx-work\h2h\glm.jsonl`. If the file is absent and no `cline.exe` started at 00:52 is
-     alive, the leg died; re-run it one image per call, which took 70 s on 2026-09-21.
-  2. Score GLM against the ground truth in section 4 and fill in the GLM column.
-  3. Hand this plan to the operator. STOP there.
+  - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
+  - Plan opened, `0411b815`.
+  - Capture-model check: Sonnet, GLM and Muse scored against upscaled ground truth, section 4.
+    All outputs under `D:\vpx-work\h2h\`.
+- **NEXT:** the operator answers OPEN items 1 to 4. On approval, freeze the CONTRACT block, then
+  start phase 1 (`fetch_bodies.py`, to be written under `D:\vpx-work\`, output to
+  `docs/volumeprofiledocs/text/`). Phase 1 touches no code path and no container.
 - **DECIDED:** see section 2.
-- **OPEN:** see section 8. All five are the operator's.
+- **OPEN:** see section 8. Items 1 to 4 are the operator's.
 
 ## CONTRACT
 
@@ -67,7 +62,9 @@ Not frozen. It freezes when the operator approves the plan, and the `FROZEN` lin
 | 6 | GLM 5.3 Flash through Cline reads images and costs $0 | measured | One image, 70 s, 34,034 input tokens, `D:\vpx-work\probe\cline2.jsonl` | 2026-09-21 |
 | 7 | A single vision pass misreads small text. GLM: 5 defects on one image. Sonnet: a direction flip (OTFD read as OTFU), a wrong acronym, 12 wrong table cells | measured | Section 4, each defect checked against a 3x upscaled crop | 2026-09-21 |
 | 8 | The same small text is fully legible after a crop and 3x upscale | measured | `D:\vpx-work\h2h\crop_table.png`, `crop_fields.png`: all 48 table cells and the status block read with no doubt | 2026-09-21 |
-| 9 | Both models transcribe free-text callouts verbatim | observed | Sonnet 12 of 12 on three images; GLM 1 of 1 with one misspelling. Small sample | 2026-09-21 |
+| 9 | All three models transcribe free-text callouts verbatim | observed | 34 of 34 across Sonnet (3 images), GLM (2) and Muse (1). Small sample | 2026-09-21 |
+| 9a | GLM fabricates small numbers without flagging them and cannot finish the context plan layout | measured | Section 4: 29 of 48 table cells wrong with no `[?]`; no output in two attempts on the 434 KB image | 2026-09-21 |
+| 9b | Muse reads an image in 114 s at $0 and flags most of what it cannot read | measured | One image, `D:\vpx-work\h2h\out-muse-1.md`. Rate limits under parallel legs are **not measured** | 2026-09-21 |
 | 10 | In production the VP dimension never reports a state. `classify_volume_profile` returns a DEFER on every path | measured | `src/booksmart/ai/mech_dimensions.py:953-983` | 2026-09-21 |
 | 11 | VP is not a votable dimension in fusion | mechanism | `src/booksmart/ai/specialists/fusion.py:31`, `:311-360`, read in part | 2026-09-21 |
 | 12 | The developing value area is off in production, so the prompt's primary source is all `None` | mechanism | `docs/mech-dimension-feasibility.md:296-337`, citing `indicators/volume_profile/config.py:22`. Not re-measured in a container this session | 2026-09-21 |
@@ -130,27 +127,33 @@ That is OPEN item 1.
 Three images, one prompt (`D:\vpx-work\h2h\extract-prompt-v2.md`), two blind legs. Ground truth is
 my own reading, with every disputed cell settled on a 3x upscaled crop.
 
-| Item | Truth | Sonnet 5 | GLM 5.3 Flash |
-|---|---|---|---|
-| Context plan: 11 structure callouts | verbatim | 11 of 11 | pending |
-| Context plan: status block | WEEKLY is **OTFD** | wrote **OTFU**, unflagged | pending |
-| Context plan: level names | DAILY **NVPOC** | wrote HVPOC, unflagged | pending |
-| Context plan: target colours | first three yellow, 7855 red | wrong, unflagged | pending |
-| Context plan: zone locations | POOR STRUCTURE near 7636 to 7668 | placed at 7690 to 7716 | pending |
-| Context plan: DT1, DT2 prices | 7690, 7669 | `[illegible]`, honest | pending |
-| Intraday: 8 level prices | see image | 8 of 8 | v1 prompt: 5 of 8 |
-| Intraday: 8 delta values | see image | 8 of 8 | v1 prompt: 8 of 8 |
-| Intraday: callout | "Aggressive sellers step in" | verbatim | v1: "sallers" |
-| Footprint: table, 48 cells | see crop | 36 right, 2 wrong unflagged, 10 wrong but flagged `[?]` | pending |
-| Invented terms | none allowed | none | v1: "fib" |
-| Wall time, 3 images | | 9 min | over 15 min, still running |
-| Cost | | 169K tokens of plan usage | $0, daily limit |
+| Item | Truth | Sonnet 5 | GLM 5.3 Flash | Muse Spark 1.3 |
+|---|---|---|---|---|
+| Context plan: 11 structure callouts | verbatim | 11 of 11 | no output, twice | 11 of 11 |
+| Context plan: status block | WEEKLY is **OTFD**, low 7575, monthly ends 7542.75 | wrote **OTFU**, unflagged | no output | OTFD right; 7675 and 7642.75 wrong, unflagged |
+| Context plan: target ladder | 7 upside values | all 7 right | no output | 2 wrong, 1 dropped, unflagged |
+| Context plan: level names | DAILY **NVPOC** | wrote HVPOC, unflagged | no output | `[illegible]`, honest |
+| Context plan: zone and callout placement | POOR STRUCTURE near 7636 to 7668, on the 9-16 session | wrong price band | no output | wrong session |
+| Context plan: author's name | Smashelito | "Smashlito" | | right |
+| Intraday: 8 level prices | ONH 7689.25, VWAP 7672.32 | 8 of 8 | 6 of 8, unflagged; 7689.85 again, and the VWAP snapped onto the tick grid | not run |
+| Intraday: 8 delta values | see image | 8 of 8 | 8 of 8 | not run |
+| Intraday: callout | "Aggressive sellers step in" | verbatim | verbatim | not run |
+| Footprint: table, 48 cells | see crop | 36 right, 2 wrong unflagged, 10 wrong but flagged `[?]` | 19 right, **29 wrong, none flagged**, one row label invented | not run |
+| Footprint: invented levels | none | none | three (5215.00, 5194.50, 5193.50) | not run |
+| Wall time per image | | about 3 min in a 3-image leg | 146 to 244 s; the context plan timed out at 240 s | 114 s |
+| Cost | | 169K tokens of plan usage for 3 images | $0, daily limit | $0 |
 
-**Reading.** Sonnet is reliable on words and unreliable on small numbers and small acronyms, and
-one of its errors flips a direction. It flags doubt honestly about half the time. The defects are
-a resolution problem: every one of them is plainly legible once cropped and upscaled. So the fix
-is in the pipeline, not in a bigger model, and the pipeline in section 5 avoids asking any model
-for small numbers at all.
+GLM was first given all three images in one brief. It looped for 17 minutes, re-reading the first
+image, and wrote nothing, so it was killed and re-run one image per call. Logs:
+`D:\vpx-work\h2h\glm.jsonl`, `glm-1.jsonl` to `glm-3.jsonl`, `out-glm-2.md`, `out-glm-3.md`,
+`out-muse-1.md`.
+
+**Reading.** All three models get the words right: 34 of 34 callouts verbatim across the runs.
+All three misread small digits. What separates them is honesty. Sonnet and Muse mark doubt;
+GLM states wrong numbers with full confidence, and the tick-grid hint made it "correct" a true
+VWAP of 7672.32 to 7672.25. The defects are a resolution problem, since every disputed character
+is plainly legible once cropped and upscaled (premise 8). So the fix is in the pipeline and not in
+a bigger model, and the pipeline in section 5 asks no model for small numbers at all.
 
 ## 5. Pipeline
 
@@ -189,7 +192,11 @@ on 2026-09-18.
 - **Layout drift over 3.7 years.** Crop boxes are per layout cluster, from the census.
 - **GLM's daily limit.** It is account-wide and shared with implementation legs of other sessions.
 - **Plan usage.** A Sonnet leg re-sends about 30K tokens of project instructions per turn
-  (premise 14). Batching 12 to 15 images per leg amortises it; it does not remove it.
+  (premise 14). Batching 12 to 15 images per leg amortises it; it does not remove it. All 1,643
+  images at 12 per leg is about 137 legs. The cost of a leg at that batch size is not measured, so
+  phase 2b opens with a one-leg pilot that measures it before any bulk run.
+- **Muse under parallel load.** One image took 114 s, so a serial pass is about 52 hours. Whether
+  the free tier allows parallel legs is not measured; the same pilot measures it.
 - **A rule that reads well and tests badly.** Every rule is *convention* until measured.
 
 ## 8. Open items, all for the operator
@@ -199,9 +206,13 @@ on 2026-09-18.
    framing, balance, day type, single prints, multi-day VPOCs) feeding levels and targets;
    (d) the narrative brief. My recommendation is to let the gap analysis rank them, and to expect
    the answer to be b and c, with the prompt rewritten last from the same doctrine.
-2. **Capture model for phase 2b.** Decided after the GLM column is filled. My current lean is
-   GLM or Muse for the bulk, since callouts are the target and both models get words right, with
-   Sonnet as the second reader on a sample.
+2. **Capture model for phase 2b.** I recommend Muse for the bulk pass and Sonnet as the second
+   reader on a 10% sample plus every record Muse flags. Muse is free, got every callout verbatim,
+   spelled the author's name right where the other two did not, and marks what it cannot read.
+   **GLM is out for vision:** it states wrong numbers with no flag and could not finish the
+   context plan layout in two attempts. GLM stays available for the text harvest in phase 3c,
+   which gets its own pilot. Kimi is unavailable (premise 5). Sonnet alone for all 1,643 images
+   is the simpler route and costs plan usage; section 7 has the arithmetic.
 3. **Image coverage.** Full pass over 1,643 images, or stop when the callout vocabulary
    saturates. I recommend the full pass on a free model, with the saturation curve reported at
    25% so you can stop it.
