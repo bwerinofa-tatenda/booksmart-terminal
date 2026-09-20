@@ -6547,8 +6547,9 @@ async def main() -> None:
                         # was consumed from one that was cancelled.
                         heatmap.on_trade(event)
 
-                        # Cross active signals for TARGET_HIT / STOP_HIT; the
-                        # orchestrator decides which prints it acts on.
+                        # Cross active signals for TARGET_HIT / STOP_HIT on
+                        # every print; the orchestrator samples the placement
+                        # path once per exchange second.
                         await orchestrator.check_signal_levels(
                             active_instrument,
                             event.price,
