@@ -28,7 +28,22 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING (2026-09-20T08:42:23Z):** leg 8 DONE, verdict FIX-FIRST (K1 blocker, K2 to K4
+- **STOPPED, ALL THREE PLANS WITH THE OPERATOR (2026-09-20T10:16:18Z).** Leg 9 done (200k
+  tokens). Package B plan is plan-complete, review round 1 applied, committed with this edit:
+  4,666 lines, **8 deliverables** (B8 is the UOA ratio, item 1c), steps Gate 0, S0 to S18, 8
+  operator-facing choices in its "Read this first". Verified by this session: instrument
+  `rows=116`, `not_resolved=0`, exit 0; ruff clean; `**FROZEN:**` undated; `git worktree list`
+  7; K1, K3, K4 and B8 read in place. **B8 is new and unreviewed as a plan** (no round 2; it
+  rides the per-phase review), and it grew one Alembic migration, `0048`, a nullable
+  `session_volume` column on the compressed `public.uoa_events` hypertable; the plan's Risks
+  item 4 gives the dispatching session a `begin; alter ...; rollback;` probe to run before the
+  deploy that carries it, and an ERROR there is a hard stop. **NEXT: nothing until the operator
+  has read** `tasks/platform-freeze-fix-plan-2026-09-18.md`, `tasks/options-fixes-a-2026-09-18.md`
+  and `tasks/options-fixes-b-2026-09-19.md`. Then, per plan: Gate 0 (Cline CRLF probe), the
+  operator dates FROZEN, GLM legs, this session's gates, per-phase review, `Dnnn` rows, deploy.
+  The freeze plan's phase A (pin ES and NQ to Z6, targeted recreate) wants a go-ahead before
+  2026-09-20T22:00Z, the Sunday open.
+- **SUPERSEDED (2026-09-20T08:42:23Z):** leg 8 DONE, verdict FIX-FIRST (K1 blocker, K2 to K4
   majors, 8 minors); report `tasks/options-fixes-b-review-2026-09-20.md` committed raw with this
   edit; rulings in "Adjudication of leg 8" below. **Leg 9 (plan fix, `opus-planner`, fresh)
   DISPATCHED**, reading the commit that carries this edit; it edits

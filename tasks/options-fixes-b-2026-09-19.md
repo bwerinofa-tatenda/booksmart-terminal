@@ -2,39 +2,63 @@
 
 ## STATUS
 
-- **STATUS:** in progress
-- **LAST UPDATED:** every section of this plan is on disk: `## CONTRACT` (7 deliverables, 10
-  checks, 8 anti-goals, `**FROZEN:**` left undated), `## Read this first` (5 operator-facing
-  choices), `## The 173-row burst`, `## Premises` P1 to P51, `## Decisions` (D-B1a to D-B7f),
-  `## Steps` (conventions, Gate 0, S0, the seven red/green pairs S1 to S14, S15's 14-mutant table
-  and S16's close), `## Risks and escalation` and `## Working notes`.
-  `tasks/options-fixes-b-find-count.py` exists, is ruff clean, and Gate 0 quotes its measured
-  output: `rows=87`, `not_resolved=0`, exit 0. Gate 0's three warning notes (base-not-HEAD, the
-  two LF targets, S8o applying to three files) are backfilled and P51 carries the S8o count.
-- **TOOLS:** Bash and PowerShell both answered the D484 three-part probe at leg 7 start on
-  2026-09-19. Side-effect file `bashprobe-leg7-b9f2e.txt` read back by CONTENT
-  (`probe-leg7-b9f2e-20260919`, minted that turn); `git rev-parse HEAD` returned
-  `412d7e882c071c5110c9560e0613bea977f02f58` on both shells; `git worktree list` counted 12.
-  DB reads go through `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql`
-  from PowerShell and have all returned rows. Neither probe answer holds for the life of the run,
-  so PowerShell was re-probed after the S10 write with a fresh token
-  (`probe-leg7b-9x4rq-20260919` in `probe-leg7b-9x4rq.txt`, read back by content) alongside
-  `git rev-parse HEAD`. That re-probe returned `643c5ebca9483bbe33abfe24d4d8cbe1f8e6536a`:
-  `main` has moved two `tasks/`-only commits past the `412d7e88` this plan is written against, and
-  no file any FIND block names is touched by either. Keep reading and scoring against `412d7e88`.
+- **STATUS:** plan complete, review round 1 applied; implementation not started
+- **LAST UPDATED:** review round 1 applied in full, down to the disposition table. Counted on disk
+  now: `## CONTRACT` (**8 deliverables**, **11 checks**, **9 anti-goals**, `**FROZEN:**` left
+  undated), `## Read this first` (**8 operator-facing choices**), `## The 173-row burst`,
+  `## Premises` **P1 to P90**, `## Decisions` (D-B1a to D-B7f, then D-B8a to D-B8g), the steps
+  (which carry no `##` heading of their own: conventions, Gate 0, S0, the **eight** red/green
+  pairs **S1 to S16**, the mutation pass **S17** with 23 mutant rows, and the close **S18**),
+  `## Risks and escalation` (four high-risk surfaces, four exposures, five hard stops),
+  `## Working notes`, and `## Review round 1, disposition`, one row per K finding. **4,666 lines.**
+  `tasks/options-fixes-b-find-count.py` is unchanged by this leg, is ruff clean, and Gate 0
+  quotes its re-measured output: `rows=116`, `not_resolved=0`, exit 0. Gate 0's three warning
+  notes (base-not-HEAD, the two LF targets, S8o applying to three files) stand as written.
+- **TOOLS (leg 9, 2026-09-20):** Bash and PowerShell both answered the D484 three-part probe at
+  leg 9 start. Side-effect files read back by CONTENT against tokens minted that turn
+  (`psprobe-leg9-k7q2.txt` -> `probe-ps-leg9-20260920-k7q2`,
+  `bashprobe-leg9-m4x8.txt` -> `probe-bash-leg9-20260920-m4x8`); the impossible-empty read-back
+  `git rev-parse HEAD` returned `a696b6d88f5f2c4cd79763aab85aa350ea9e4345` on both shells;
+  `git worktree list` counted **7** (leg 8 pruned four dead entries; the brief records 7 as the
+  number to hold). Every count and measurement in this leg is taken in PowerShell, because Bash
+  has lost stdout on this host after passing its own probe. **Re-probed after a compaction**, the
+  same day: PowerShell wrote and read back `leg9-resume-069b1919a2` by CONTENT from a uniquely
+  named file, `git rev-parse HEAD` returned the same sha, and `git worktree list` still counted
+  **7**.
+  *Leg 7's entry, kept because it records what the FIND counts were taken against:* both shells
+  probed on 2026-09-19 at `412d7e88`; a mid-run re-probe returned `643c5ebc`, two `tasks/`-only
+  commits later, touching no file any FIND block names. Keep reading and scoring against
+  `412d7e88`.
 - **DECIDED:** the 173-row burst is a **defect**, and it is subscription snapshots of last trades
-  persisted as prints (P1 to P13); it becomes deliverable B7. The seven deliverables, the ten
-  checks and the eight anti-goals are in `## CONTRACT`. The five operator-facing choices are in
-  `## Read this first`.
-- **OPEN (rewritten 2026-09-20 by the orchestrating session; leg 7 died on an API weekly limit
-  with this line stale):** the instrument exists and was re-run by the orchestrating session at
-  `643c5ebc`: `rows=87`, `not_resolved=0`, exit 0, ruff clean, `git worktree list` 12. What the
-  leg did not leave evidence of is a final consistency pass, so the review leg checks the red
-  proofs and the STATUS against the body.
-  One question is open and is NOT a blocker: whether Rithmic populates `is_snapshot` on these
-  frames cannot be observed until the bridge forwards it, and B7 is written so that a flag that is
-  never true leaves behaviour unchanged.
-  Next action: one review leg (`opus-reviewer`, single), then adjudication and one fix leg.
+  persisted as prints (P1 to P13); it becomes deliverable B7. The deliverables, the checks and the
+  anti-goals are in `## CONTRACT`. The operator-facing choices are in `## Read this first`.
+  Review round 1 (`tasks/options-fixes-b-review-2026-09-20.md`, 1 blocker, 3 majors, 8 minors) was
+  adjudicated in `tasks/options-bugs-2026-09-18.md` "Adjudication of leg 8": K1 to K8 and K10 to
+  K12 accepted, K9 rejected. Those rulings are settled and are not re-argued here, and what each
+  one changed is the table in `## Review round 1, disposition`, which is where the per-finding
+  record moved when this block was rewritten. **K9's conditional fired**, so S13b's assert moved to
+  the public `fetch_chain` seam (P70 to P72). **K12 came back as deliverable B8**, whose red,
+  green, 27 FIND blocks and eight mutants were all applied and measured in a scratch copy of
+  `412d7e88` on 2026-09-20 rather than predicted.
+- **NEXT:** nothing in this file is left to write. The plan is ready to dispatch, and the
+  dispatching session owns the four things no step may run: the whole-suite
+  `PYTHONPATH=src python -m pytest tests -q`, `cd frontend; npx tsc -b` (C7), the dotnet SDK
+  container for B7's bridge edits, and the pre-deploy `ADD COLUMN` probe in
+  `## Risks and escalation` item 4. It also runs one warm-up `npx vitest run` before dispatching,
+  per `## Conventions`. The operator dates `**FROZEN:**` before the first implementation commit.
+- **OPEN:** four items, and none of them blocks writing the code.
+  (1) Whether Rithmic populates `is_snapshot` cannot be observed until the bridge forwards it. B7
+  is written so a flag that is never true leaves behaviour unchanged, and `## Risks and escalation`
+  carries both branches of the post-deploy counter read.
+  (2) Whether `ADD COLUMN` succeeds against the compressed `uoa_events` chunks **today**. P83 is a
+  precedent from `0015`, not a measurement of the current chunks; the probe, and the hard stop if
+  it errors, are in `## Risks and escalation` item 4.
+  (3) P68 and P69 expire on a rebuild. If `docker image inspect booksmart-booksmart --format
+  '{{.Created}}'` no longer returns `2026-09-14T16:34:44Z` when package B lands, re-run the
+  container-side read before the first `config/` or `skills/` edit.
+  (4) **B8 is new in this plan and no reviewer has read it.** Review stops at two rounds and this
+  was round 1, whose blocker the reviewer verified itself, so B8 is covered by the per-phase review
+  at implementation rather than by a round 2. The handover says so.
 
 ## CONTRACT
 
@@ -68,10 +92,19 @@
    updates the cached quote's `last` and is not written to `public.options_trades`, does not bump
    session volume, and is not handed to the UOA detector. A counter makes the flag's real
    population measurable after deploy.
+8. **B8 — the volume/OI ratio is absent, not `0.00`, when open interest is zero, and the row names
+   the volume it divides.** The three UOA detector sites that compute `vol_oi_ratio` emit `None`
+   instead of `0.0` when `open_interest` is 0; the serializer, the persisted row and the history
+   normalizer carry the null; and the feed renders the em dash it already uses for a missing ratio
+   (`UoaFeed.tsx:44`). The event gains `session_volume`, the number the ratio actually divides, on
+   the wire and in `public.uoa_events`, so a row reads `13 lot · 281/1 (281.0×)` instead of
+   implying that 13 over 1 is 281. One Alembic migration, `0048`, adds the one nullable column.
 
 ### Checks that decide done
 
-Each one is file-scoped and finishes well inside the implementer's 30 s command kill.
+Each one is file-scoped. Every Python check finishes well inside the implementer's 30 s command
+kill; **C6 does so only on a warm frontend cache**, which `## Conventions` makes the dispatching
+session's job, and **C7 is not the implementer's to run at all** (S18a, P60 to P63).
 
 | # | check | passing output |
 |---|---|---|
@@ -85,6 +118,7 @@ Each one is file-scoped and finishes well inside the implementer's 30 s command 
 | C8 | `PYTHONPATH=src python -m pytest tests/options/test_rithmic_feed.py tests/test_recorder_options_parse_gate.py -q` | no failures |
 | C9 | `python -m ruff check --no-cache src scripts tests` | `All checks passed!` |
 | C10 | `python tasks/options-fixes-b-find-count.py` | every FIND row `1`, every `eol` column as recorded |
+| C11 | `PYTHONPATH=src python -m pytest tests/options/test_uoa_ratio_undefined.py tests/test_migration_0048_schema.py tests/websocket/test_frontend_contract.py tests/websocket/test_history_api.py -q` | no failures |
 
 `PYTHONPATH=src python -m pytest tests -q` and a full `npx vitest run` belong to the session that
 dispatches the implementer, never to a step in this plan.
@@ -98,19 +132,26 @@ dispatches the implementer, never to a step in this plan.
 - Building the IV surface. B4 deletes the type and records the build as a row.
 - A shorter GEX pipeline interval. B6 keeps 30 minutes.
 - Any change to `BaseFeed` or `BaseOptionsFeed`.
-- Any Alembic migration. B7 skips a snapshot row rather than adding a column to store it.
+- Any Alembic migration **beyond B8's `0048`**, which adds one nullable `session_volume` column to
+  `public.uoa_events`. B7 still skips a snapshot row rather than adding a column to store it, and no
+  other deliverable here touches a schema. The carve-out is narrow on purpose: the number the ratio
+  divides is on no wire and in no column today (P77), and every alternative to storing it was
+  measured and rejected in D-B8c.
 - Any Rithmic path in Python. B7's only new wire field crosses the existing bridge.
 - Re-doing item 4b (the `oi_shift` term), which the adjudication put in package A.
 
 ## Read this first
 
-Seven fixes, and six of them are small. Read these before the steps.
+Eight fixes. B7 is the one that reaches the C# bridge and B8 is the one that adds a database
+column; the other six are small. Read these before the steps.
 
 **Package A must land first.** Two of B4's FIND blocks are text package A writes. Step S0 is a gate
 that refuses to start if it has not.
 
-**Five choices are mine, and they are about what you see on the page. Each is one word to
-overrule.** They are marked **operator-facing** in `## Decisions`.
+**Eight choices are mine, and they are about what you see on the page. Each is one word to
+overrule.** They are marked **operator-facing** in `## Decisions`. Three of the eight came out of
+the round 1 review: D-B5b/c because it reverses an axis you ratified, D-B1h because it moves NET
+GEX every Friday, and D-B8a because it changes the middle number of every UOA row.
 
 - **D-B2a.** When GC has puts trading and no calls, P/C reads `—` (the em dash the rest of the page
   uses for a missing number) and the PC TREND gauge is replaced by a text row reading `n/a`. The
@@ -125,6 +166,13 @@ overrule.** They are marked **operator-facing** in `## Decisions`.
   ES 200 / 1,500 / 7,500; NQ 150 / 1,800 / 6,000. Today 19,786 of 19,794 events over 30 days carry
   the same severity, so almost any spread is an improvement; these put roughly half of events at
   LOW, four in ten at MEDIUM, one in ten at HIGH and one in a hundred at EXTREME.
+- **D-B5b/c (operator-facing). The ladder is absolute dollars, not the ratio you ruled.** Your
+  ruling put severity on premium relative to each product's own rolling premium distribution.
+  Measuring that baseline refuted it: it is cold for 60% to 71% of short-dated symbol-days (P33),
+  so a ladder built on it would sit in its warm-up path most of the time, which is the two-level
+  defect B5 exists to fix. The ratio is kept as a one-tier conviction bump where the baseline is
+  warm, exactly as `check_block_trade` uses it. One word overrules this and B5 goes back to the
+  ratio.
 - **D-B6a.** NET GEX renders as the value with a delta beside it, `+1.2M  Δ +180k`, and the delta's
   tooltip names the previous snapshot's time. No delta chip renders until two snapshots exist.
   ⚠️ **One correction to that sketch, made when the step was written and flagged here because it is
@@ -136,6 +184,32 @@ overrule.** They are marked **operator-facing** in `## Decisions`.
 - **D-B4a.** `UNUSUAL_RATIO` goes with `SKEW_SHIFT`. It is `SKEW_SHIFT`'s frontend label and
   nothing else produces it, so keeping it would leave exactly the defect `ACCUMULATION` is being
   deleted for.
+- **D-B1h (operator-facing). NET GEX and the hedging gauges move on Fridays once DTE counts
+  sessions.** The GEX weight rule prefers volume over open interest at 1 DTE or less, and it reads
+  the same definition B1 changes, so from a Friday a Monday expiry stops being weighted by open
+  interest and starts being weighted by volume. That is what the ruling asks for, since a weekend
+  is not two days of decay, but it moves a number you trade on, on all three products, once a
+  week. One word keeps the weight rule on calendar days while the chips and row labels move.
+- **D-B8a (operator-facing). Every UOA row changes shape, and on ES and NQ every row loses its
+  ratio.** Today the row reads `{volume}/{open_interest} ({volume_oi_ratio}×)`, which reads as one
+  division and is not one: on a `BLOCK_TRADE` or a `SHORT_DATED_OTM` the first number is the single
+  print and the ratio divides the whole session's volume. A real row from `public.uoa_events`
+  measured today (P73) renders `13/1 (281.0×)`, because the print was 13 lots, open interest was 1,
+  and the session had done 281. After B8 it reads **`13 lot · 281/1 (281.0×)`**: print size on its
+  own, then the pair that actually divides. When open interest is 0 the ratio is not 0, it is
+  undefined, so the row reads **`20 lot · 20/0 (—)`** with the em dash the page already uses for a
+  missing number. On a `VOLUME_SPIKE` the print size *is* the session volume, so that row reads the
+  same number twice, `281 lot · 281/1 (281.0×)`; that is truthful rather than redundant, because
+  the event is about the session total.
+  **What you will see on the page.** Open interest is 0 on **100%** of ES and NQ events and on
+  **35.9%** of GC's over 14 days (P74), so ES and NQ show the dash on every row from the moment
+  this ships, and so do a third of GC's. That is not a regression: it is the `0.0×` those rows
+  already showed, stated honestly. Rows written before the deploy have no stored session volume and
+  cannot get one, so the middle number is a dash until the 365-day retention window turns the table
+  over (P78): a legacy row reads `13 lot · —/1 (281.0×)` where open interest was positive and
+  `20 lot · —/0 (—)` where it was 0. The zero-OI half is repaired on read, so the missing ratio is
+  the same dash on old and new rows from day one; only the session volume is unrecoverable. One
+  word overrules this and the row keeps its current three numbers.
 
 **One thing cannot be measured from here, and B7 turns on it.** Rithmic declares
 `is_snapshot` on the trade proto, and the bridge has never read it. Whether Rithmic actually sets
@@ -144,9 +218,13 @@ flag is never true the diff is inert and the system behaves exactly as it does t
 the query that settles it after deploy, and `## Risks and escalation` carries what to do if the
 counter reads zero.
 
-**B7 touches the C# bridge and the live options emission path.** It is sequenced last, committed on
-its own, and the `.NET` SDK is not installed on this host, so its build runs through the SDK
-container. See the Risks section before starting it.
+**B7 touches the C# bridge and the live options emission path.** It is the last of the seven
+original deliverables, committed on its own, and the `.NET` SDK is not installed on this host, so
+its build runs through the SDK container. See the Risks section before starting it. **B8, which
+review finding K12 added, is sequenced after it** and shares none of its surfaces: B8 is Python,
+SQL and TypeScript, it touches no `.cs` file, and it is placed last only because it arrived last.
+Neither ordering is load-bearing, since the two edit disjoint files; what is load-bearing is that
+each stays on its own commit.
 
 ## The 173-row burst (the brief's measure-first question)
 
@@ -232,7 +310,7 @@ One claim per row. A reason for NOT doing work is a row too.
 | P10 UOA events built from a zero-`usecs` frame are 28.8% of GC, 21.6% of ES and 36.9% of NQ over 30 days | measured | `psql -c "select underlying, count(*), count(*) filter (where source_trade_id like '%:0'), min(ts), max(ts) from public.uoa_events where ts >= now() - interval '30 days' group by 1"` -> GC 1087/3779, ES 9817/45549, NQ 2193/5938 | 2026-09-19 |
 | P11 The 19:04Z burst itself produced zero UOA events | measured | `psql -c "select ts, symbol, signal_type, severity, volume, open_interest, premium, source_trade_id from public.uoa_events where underlying='GC' and ts >= '2026-09-18 19:04:00+00' and ts < '2026-09-18 19:06:00+00'"` -> `(0 rows)` | 2026-09-19 |
 | P12 `NormalizedTick` is a positionally keyed MessagePack array and the repo already appends new keys at the top for exactly this reason | mechanism | `services/rithmic-bridge/src/Models/NormalizedTick.cs:109` `[Key(24)] OpenInterest`, `:125` `[Key(25)] ConnectionGeneration` with `:120-124` recording that a decoder predating the field ignores the extra element; `feeds/nats_feed.py:70-94` reads keys 0 to 23 positionally through the bounds-checked `_tick_getter` | 2026-09-19 |
-| P13 `public.options_trades` is described in the recorder as capture-only, but `backfill/seeder.py` also names it | mechanism | `recorder/capture.py:453-459` comment says "capture-only table, no analytics consumer"; Grep `options_trades` over `*.py` returns `src/booksmart/backfill/seeder.py` among 22 files | 2026-09-19 |
+| P13 Nothing in `src` READS `public.options_trades`; every mention writes it, sizes it, or sets its retention | measured | `Select-String -Pattern 'options_trades' -SimpleMatch` over every `.py` under `src` returns 12 lines in 9 files: `recorder/capture.py:333` writes the row, `recorder/batch_writer.py:90`, `:123` and `:136` register it for that write, `recorder/coverage.py:29` maps the same write key to a coverage type, `core/models.py:573` is the `__tablename__`, `monitoring/service.py:312` sizes it, `main.py:1201` with `config.py:476` and `:479` set retention, and two are comments. `Select-String -Pattern 'from\s+(public\.)?options_trades'` over the same set returns **0**. ⚠️ Corrected by review finding K5: the row read "`backfill/seeder.py` also names it", and `Select-String -Path src\booksmart\backfill\seeder.py -Pattern 'options_trade' -SimpleMatch` returns **0** | 2026-09-20 |
 | **B1** ||||
 | P14 Both DTE helpers are the same calendar-date diff, in two files | mechanism | `engine.py:1049-1059` `_bucket_dte` returns `(expiration.date() - ref.date()).days`; `uoa/detector.py:29-39` `calendar_dte` returns `(expiry.date() - ref.date()).days` and its docstring names the engine helper | 2026-09-19 |
 | P15 The engine's GEX weight rule reads the same `_bucket_dte`, so B1 moves the weight rule too | mechanism | `engine.py:512` `dte = self._bucket_dte(q.expiration, ref_now)`; `:548-551` branches on `dte <= self.DTE_VOLUME_PREFERRED_MAX`; `:79` `DTE_VOLUME_PREFERRED_MAX: int = 1` | 2026-09-19 |
@@ -279,6 +357,47 @@ One claim per row. A reason for NOT doing work is a row too.
 | P40 Package A's step text and its own prose disagree about `ACCUMULATION`, so B4's FIND must allow both | mechanism | `tasks/options-fixes-a-2026-09-18.md:620-621` decides `{"BLOCK", "SPIKE", "UNUSUAL_RATIO", "OTM"}` while its S8 REPLACE at `:2743` writes `{"BLOCK", "SPIKE", "OTM", "UNUSUAL_RATIO", "ACCUMULATION"}` | 2026-09-19 |
 | P41 Package A's S6 does not touch `_bucket_dte` or the bucket predicates, so B1 does not collide with it | mechanism | A's S6a-S6d target `_compute_buckets`' signature, the `all_snapshot` docstring paragraph (`engine.py:1083-1088`), the bucket assembly (`:1118-1122`) and the call site (`tasks/options-fixes-a-2026-09-18.md:2498-2589`); B1 targets `:1049-1059`, `:512` and `:548-551` | 2026-09-19 |
 | P42 B3 DOES collide with package A at the bucket assembly, so its FIND there is A's REPLACE text | mechanism | A's S6c FIND is today's `engine.py:1118-1122`; its REPLACE (`tasks/options-fixes-a-2026-09-18.md:2556-2566`) is the `if name == "all" and all_hedging is not None:` form, and that is the text B3 finds | 2026-09-19 |
+| **Review round 1, the leg 9 fixes** ||||
+| P52 Without S13c the S13 verify is a COLLECTION ERROR, not the failure S13 claims | measured | `git archive 412d7e88 src tests pyproject.toml` into a scratch dir, the three test-file edits applied and the constant withheld, then `$env:PYTHONPATH="src"; python -m pytest tests/test_recorder_options_parse_gate.py -q` -> `ImportError: cannot import name '_K_IS_SNAPSHOT' from 'booksmart.feeds.nats_feed'`, `1 error in 0.91s` | 2026-09-20 |
+| P53 With S13c applied first, the same three edits give exactly `1 failed, 3 passed` for the stated reason | measured | Same scratch copy, S13c to S13f applied in order (each search block matched exactly once), same command -> `assert [('options_tr...C2650', ...})] == []` at `test_recorder_options_parse_gate.py:120`, `1 failed, 3 passed in 2.23s` | 2026-09-20 |
+| P54 Every expiry in `tests/options/test_gex_weight_basis.py` is one of two constants, read against a Friday `NOW` | measured | `Select-String -Path tests\options\test_gex_weight_basis.py -Pattern 'datetime\('` -> `NOW = datetime(2026, 6, 5, 12, 0, ...)`, `EXP_DTE0 = datetime(2026, 6, 5, 18, 0, ...)`, `EXP_DTE20 = datetime(2026, 6, 25, 18, 0, ...)`; the same file holds 18 `_quote(` calls and the symbol census returns `EXP_DTE0 x5` plus `EXP_DTE20 x13` = 18; `date(2026,6,5).weekday()` = `4` | 2026-09-20 |
+| P55 Those two expiries read 0 and 14 trading days from that `NOW`, against 0 and 20 calendar days | measured | `python -c` walking day by day over the nine dates of `CME_HOLIDAYS_2026` (June holds none) -> `2026-06-25 from 2026-06-05 = 14`, `2026-06-08 from 2026-06-05 = 1`, `2026-06-05 from 2026-06-05 = 0` | 2026-09-20 |
+| P56 So no arm in that file can separate the two bases: 0 and 0 are both `dte <= 1`, and 14 and 20 are both `dte >= 2` | mechanism | The weight path holds exactly two DTE predicates, `engine.py:548` (`dte <= self.DTE_VOLUME_PREFERRED_MAX`, the constant `= 1` at `:79`) and the valve's `if dte >= 2:` at `:526`; both read the one `dte` assigned at `:512` | 2026-09-20 |
+| P57 S1b's arm is red at BASE for the reason S1b states | measured | Scratch copy of `git archive 412d7e88 src tests pyproject.toml`, S1b applied (anchor matched once), `$env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_weight_basis.py -q` -> `assert 8000000.0 == 4000000.0 +- 4` at `test_gex_weight_basis.py:144`, `1 failed, 8 passed in 3.34s` | 2026-09-20 |
+| P58 After B1's green the whole weight suite passes, the new arm included | measured | Same scratch copy with S2a, S2b and S2c applied, same command -> `9 passed in 1.56s` | 2026-09-20 |
+| P59 Reverting the GEX path's own DTE read to the calendar diff, with `_bucket_dte` left delegating, fails that arm and nothing else | measured | Same scratch copy, `engine.py:512` replaced by `dte = (q.expiration.date() - ref_now.date()).days` (1 occurrence), `$env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_weight_basis.py tests/options/test_gex_buckets.py -q` -> `FAILED tests/options/test_gex_weight_basis.py::test_friday_read_of_monday_expiry_prefers_volume`, `1 failed, 20 passed in 2.42s` | 2026-09-20 |
+| P60 C6 returns in 7.7 s on this host with the frontend caches as they stand, so it fits the 30 s kill with room | measured | `Measure-Command` around `npx vitest run` over C6's four files, run from `frontend/` -> `C6 elapsed = 7.7 s`, `Test Files 4 passed (4)`, `Tests 63 passed (63)`, vitest's own `Duration 4.77s`; `frontend/node_modules/.vite` was present beforehand, last written 2026-09-18T16:29:42Z | 2026-09-20 |
+| P61 `npx tsc -b` returns in 12.2 s at exit 0 against the incremental build info as it stands, and writes nothing tracked | measured | `Measure-Command` around `npx tsc -b` from `frontend/` -> `tsc -b elapsed = 12.2 s, exit=0`, no output; `git status --porcelain frontend` returned 0 lines both before and after; `tsconfig.app.json:3` and `tsconfig.node.json:3` put the build info under `./node_modules/.tmp/` and both set `"noEmit": true` | 2026-09-20 |
+| P62 On a cold tree C6 took 38.1 s, over the kill, and `npx tsc -b` 28.4 s | observed | Held on the 1 measured: `Measure-Command` runs recorded by the round 1 review leg on this host (`tasks/options-fixes-b-review-2026-09-20.md:140-148`), giving 38.1 s cold against 5.8 s warm for C6 and 28.4 s against 14.6 s for `tsc -b`. **This leg did not reproduce it**, because forcing the cold state means clearing `frontend/node_modules/.vite` in a working tree two sessions share, which this leg is not permitted to write to. The convention below is written so the figure does not have to be right | 2026-09-20 |
+| P63 Whatever costs the cold run, it is keyed on `frontend/node_modules/.vite`, and this project sets no override | mechanism | `frontend/node_modules/vite/dist/node/chunks/node.js:35681-35684` resolves `cacheDir` to `<pkgDir>/node_modules/.vite` unless `config.cacheDir` is set, and `frontend/vite.config.ts` mentions `cacheDir` zero times. What sits there now is vitest's `results.json`, not a dependency pre-bundle: the only entry is `.vite/vitest/da39a3ee…/results.json`, the hash being SHA-1 of the empty string | 2026-09-20 |
+| P64 `UOASnapshotAdapter`, and so its own DTE helper, is reachable from nothing in `src` | measured | `Select-String -Pattern 'UOASnapshotAdapter' -SimpleMatch` over every `.py` under `src` returns 4 lines and not one is a construction: `snapshot_adapter.py:52` defines the class, `engine.py:37` imports it for the annotation, `engine.py:94` is the `uoa_adapter: "UOASnapshotAdapter \| None" = None` default, and `main.py:2911` is a comment. The `uoa_adapter` census returns 8 lines with no keyword argument at any call site, both uses guarded by `if self.uoa_adapter` at `engine.py:284` and `:1471`, and `options/feeds/cboe_feed.py:10` states the feed is never handed one | 2026-09-20 |
+| P65 `public.options_trades` carries ES and NQ in volume, so B7 reaches all three products | measured | `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "select underlying, count(*), count(distinct symbol), min(ts), max(ts) from public.options_trades where ts >= now() - interval '7 days' group by 1"` -> ES 363379 rows / 5082 symbols, NQ 23605 / 1152, GC 15297 / 1172, all three running to `2026-09-18 20:59`, which is the Friday close ahead of this weekend. The ES roots are CME weeklies: `E3DU6` 69314, `E3BU6` 55935, `EW3U6` 53409, `ESU6` 28867 | 2026-09-20 |
+| P66 That happens because every product process taps one shared wildcard | mechanism | `recorder/capture.py:143` returns `"rithmic.options.trade.>"` when no exchange is pinned, and `:453-461` records that the tap "sees every product's prints" and drops what does not parse under this product's symbology | 2026-09-20 |
+| P67 S0's rewritten probes print `0` and `0` on the working tree today, so the gate is still red and package A has not landed | measured | `(Select-String -Path src/booksmart/options/engine.py -Pattern 'all_hedging is not None' -SimpleMatch \| Measure-Object).Count` -> `0`; the same over `src/booksmart/websocket/serializers.py` for `"SHORT_DATED_OTM": "OTM"` -> `0`; today's text is `serializers.py:604` `"SHORT_DATED_OTM": "SPIKE",`, which is what package A rewrites | 2026-09-20 |
+| P68 The image running today is `booksmart-booksmart` created `2026-09-14T16:34:44Z`, and the process that reads the two live mounts last started `2026-09-19T05:08:48Z` | measured | `docker image inspect booksmart-booksmart --format '{{.Created}}'` -> `2026-09-14T16:34:44.858863488Z`; `docker inspect booksmart-booksmart-1 --format '{{.Created}}\|{{.State.StartedAt}}'` -> `2026-09-14T16:34:57.204781014Z\|2026-09-19T05:08:48.198133737Z` | 2026-09-20 |
+| P69 That DEPLOYED image reads `uoa.short_dated` by explicit key, so the three new template keys are ignored by it rather than raising `TypeError` | measured | Read from INSIDE `booksmart-booksmart-1`, not from the repo: `docker compose --env-file .env.prod -p booksmart exec -T booksmart sh -c "grep -n '' /app/src/booksmart/options/uoa/calibration.py \| sed -n '85,96p'"` -> `88: sd = uoa.short_dated`, `89: if sd:`, `90: kwargs["short_dated"] = ShortDatedThresholds(`, `91: max_dte=int(sd["max_dte"]),`, `92: max_delta=float(sd["max_delta"]),`, `93: min_contracts=int(sd["min_contracts"]),`, `94: )`. Explicit indexing, not `ShortDatedThresholds(**sd)` | 2026-09-20 |
+| P70 A cached option quote IS reachable through a public seam, so S13b's volume claim does not need a private assert | mechanism | `options/feeds/nats_options_feed.py:773-787` `fetch_chain` returns `_build_snapshot(underlying)` and guards on two instance flags only: `:775` `if not self._connected` and `:779` `if not self._streaming` (which otherwise subscribes and sleeps 0.5 s). `:1879-1886` builds the snapshot from `quotes=list(self._quotes.values())`, and `options/types.py:29,36,39` give `OptionQuote` its `symbol`, `volume` and `last`. Both flags are set in `__init__` at `:149-150`, so a test arranges them directly, which is the shape `tests/options/test_rithmic_feed.py:338-343` `_make_connected_feed` already uses | 2026-09-20 |
+| P71 S13's first verify is `2 failed, 81 passed`, and the seam assert fails on the volume line | measured | Scratch copy of `412d7e88` with S13a and the reworked S13b applied, each block matching once: `$env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q` -> `2 failed, 81 passed in 1.30s`, failing on `assert captured == []` and on `assert quote.volume == 100` / `AssertionError: assert 130 == 100` at `test_rithmic_feed.py:790` | 2026-09-20 |
+| P72 The same seam assert passes once the B7 branch lands, so the arm is sensitive and not merely red | measured | Same copy, then S14c to S14g applied: `python -m pytest tests/options/test_rithmic_feed.py -q` -> `83 passed in 0.88s`. Adding S13c to S13f and S14h to S14j: the two-file C8 command -> `87 passed in 1.55s`, and `tests/test_recorder.py tests/test_recorder_contract_scope.py tests/options/test_uoa_live_path.py` -> `71 passed in 4.87s` | 2026-09-20 |
+| **Deliverable B8, the ratio that is not a ratio** ||||
+| P73 A real stored row reproduces the operator's example exactly: print 13, open interest 1, ratio 281 | measured | `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -A -F '\|' -c "select underlying, signal_type, volume, open_interest, volume_oi_ratio, (volume_oi_ratio*open_interest)::numeric(12,1) implied_session from public.uoa_events where ts > now() - interval '14 days' and open_interest > 0 order by volume_oi_ratio desc limit 3;"` -> `GC\|SHORT_DATED_OTM\|13\|1\|281.0000\|281.0`, then `GC\|SHORT_DATED_OTM\|17\|1\|267.0000\|267.0` and `GC\|BLOCK_TRADE\|15\|1\|240.0000\|240.0` | 2026-09-20 |
+| P74 Open interest is 0 on 100.0% of ES and NQ UOA events and 35.9% of GC's over 14 days | measured | Same exec, `select underlying, count(*) n, count(*) filter (where coalesce(open_interest,0)=0) oi_zero, count(*) filter (where coalesce(volume_oi_ratio,0)=0) ratio_zero from public.uoa_events where ts > now() - interval '14 days' group by underlying order by underlying;` -> `ES\|23591\|23591\|23591`, `GC\|1082\|388\|388`, `NQ\|2968\|2968\|2968`. So 26,947 of 27,641 events, 97.5% | 2026-09-20 |
+| P75 A stored ratio of zero and a zero open interest are the same population, exactly, in all three products | measured | The `oi_zero` and `ratio_zero` columns of the query in P74 are equal on every row: 23591/23591, 388/388, 2968/2968 | 2026-09-20 |
+| P76 That is because the three detector sites write the literal `0.0` when open interest is not positive, so a stored zero is an undefined division and never a measured ratio of zero | mechanism | `uoa/detector.py:395-397` `state.session_volume / state.open_interest if state.open_interest > 0 else 0.0`; `:475-479` and `:543-547` both initialise `vol_oi_ratio = 0.0` and only assign inside `if state.open_interest > 0:` | 2026-09-20 |
+| P77 Where open interest IS positive the three rendered numbers still do not divide: 527 of GC's 694 such events disagree | measured | Same exec, `select count(*) oi_pos, count(*) filter (where abs(volume_oi_ratio - volume::numeric/open_interest) > 0.01) disagree from public.uoa_events where ts > now() - interval '14 days' and underlying='GC' and open_interest > 0;` -> `694\|527` | 2026-09-20 |
+| P78 Every UOA event stored in the last 14 days carries a `source_trade_id`, in all nine product x signal-type groups | measured | Same exec, `select underlying, signal_type, count(*) n, count(*) filter (where source_trade_id is null) no_trade_id from public.uoa_events where ts > now() - interval '14 days' group by underlying, signal_type order by 1,2;` -> nine rows, `no_trade_id` = `0` on every one; ES 715/11625/11251, GC 246/627/209, NQ 69/767/2132 | 2026-09-20 |
+| P79 So every stored event came through the three trade-path sites and none through the snapshot adapter, which is why B8 fixing three sites covers the whole population | mechanism | `source_trade_id` is assigned in exactly one place, `uoa/detector.py:346-347`, inside `process_trade`'s loop over the three `check_*` results; `uoa/snapshot_adapter.py:259-277` constructs its `UOAEvent` with no `source_trade_id` argument, so an adapter-made event would store NULL. P64 already records that nothing constructs the adapter | 2026-09-20 |
+| P80 The number the ratio divides is on no wire and in no column today | mechanism | `websocket/serializers.py:661-663` sends `volume`, `open_interest` and `volume_oi_ratio` and nothing else of the kind; `core/models.py:656-677` `UOAEventModel` declares 18 columns and no session volume; `websocket/history_api.py:555-557` normalizes the same three names | 2026-09-20 |
+| P81 The page already renders the em dash for a null ratio, so B8 adds no new sentinel and no new render path | mechanism | `frontend/src/features/options/UoaFeed.tsx:44` `const ratio = row.volumeOiRatio === null ? EMDASH : ...`; `optionsLogic.ts:95` types `volumeOiRatio: number \| null` and `:118` parses it with `finiteNumber`, which returns null for a missing or non-finite value | 2026-09-20 |
+| P82 `public.uoa_events` is a compressed hypertable of 153,430 rows on TimescaleDB 2.26.1, with 13 of its 15 chunks compressed | measured | Same exec, `select extversion from pg_extension where extname='timescaledb';` -> `2.26.1`; `select count(*) total, count(*) filter (where is_compressed) compressed from timescaledb_information.chunks where hypertable_name='uoa_events';` -> `15\|13`; `select count(*) from public.uoa_events;` -> `153430`; `timescaledb_information.hypertables` gives `public\|uoa_events\|t` | 2026-09-20 |
+| P83 A nullable column has been added to this exact table before, after compression was enabled on it, in the form `0048` copies | mechanism | `alembic/versions/0013_data_repository.py:377` `_enable_compression("uoa_events", "underlying", "7 days")`; `alembic/versions/0015_coverage_natural_key_uoa_identity.py:61` `op.add_column("uoa_events", sa.Column("source_trade_id", sa.Text(), nullable=True))`, with no `schema=` kwarg because the model resolves to the default schema | 2026-09-20 |
+| P84 `UOAEventModel.__table__.schema` is `None` and the table lives in `public`, so `0048` passes no `schema=` kwarg | measured | `$env:PYTHONPATH="src"; python -c "from booksmart.core.models import UOAEventModel as M; print('tablename=', M.__tablename__, 'schema=', repr(M.__table__.schema))"` -> `tablename= uoa_events schema= None`; the catalog read in P82 returns `public\|uoa_events` | 2026-09-20 |
+| P85 Retention on `uoa_events` is 365 days, so a row written before B8 ages out rather than needing a backfill | mechanism | `alembic/versions/0013_data_repository.py:378` `_add_retention("uoa_events", "365 days")` | 2026-09-20 |
+| P86 The alembic head is `0047` in the tree and in the running database, so `0048` is the next number | measured | `alembic/versions/0047_narrative_shadow_envelope.py:22-23` `revision = "0047"`, `down_revision = "0046"`, and no `0048_*` file exists; same exec, `select version_num from public.alembic_version;` -> `0047` | 2026-09-20 |
+| P87 Making `volume_oi_ratio` nullable breaks no existing test, because every test writes a non-zero value and only two assert on it | measured | `Grep 'volume_oi_ratio' over tests/` returns 40 lines; 26 are `volume_oi_ratio=<non-zero>` constructor arguments, the only serialized-value assertions are `tests/e2e/test_uoa_contract.py:63` `== 0.5` and `:300` `== 0.33`, and the remaining hits are the config key `volume_oi_ratio_threshold`, the two wire-name lists and a specialist forbidden-word list | 2026-09-20 |
+| P88 Adding a column to `uoa_events` does not break the model-column test, which checks a subset | mechanism | `tests/test_migration_0013.py:96-99` `actual = set(model.__table__.columns.keys()); missing = cols - actual; assert not missing`, so an extra column is invisible to it; the `uoa_events` spec is at `:57-60` | 2026-09-20 |
+| P89 A stored zero-OI row cannot have its session volume reconstructed, which is why D-B8c stores it rather than deriving it | mechanism | The only relation between the stored columns is `session_volume = volume_oi_ratio * open_interest` (`detector.py:395-397`), and where `open_interest` is 0 both factors are 0, so the product is 0 for every possible session volume. P74 puts that population at 97.5% of 14 days of events | 2026-09-20 |
+| P90 A failed `0048` stops the deploy with production untouched, because the migration gate runs before `up -d` and from a one-shot container | mechanism | `scripts/deploy.ps1:572-573` runs `docker compose ... run --rm --no-deps booksmart alembic upgrade head`, `:574-578` exits 1 on a non-zero code printing "The live app is UNTOUCHED (still on the previous image)", and `up -d` is at `:585`, after that gate. AGENTS.md cites this block as `:477-559`, which has drifted; anchor on the `Migration gate:` string | 2026-09-20 |
 
 ## Decisions
 
@@ -304,6 +423,12 @@ sees; everything else is a coding decision taken here.
 - **D-B1d. `calendar_dte` is deleted and `uoa/detector.py` imports `trading_dte`.** Keeping the old
   name would leave a function whose name says calendar and whose body counts trading days.
   *Rejected:* an alias, which is the accumulation the design principles forbid.
+  **`snapshot_adapter._calculate_dte` is knowingly left in place**, added by K7. It is a third
+  semantics and it will disagree with `trading_dte` if that path is ever revived, but it is
+  reachable from nothing today (P64), so changing it is a behaviour change to dead code with no
+  test that can observe it, and deleting it is deleting implemented logic that is not this
+  package's. This is a decision NOT to do work: its evidence is P64, and its trigger is the
+  `docs/work-inventory.md` row in `## Risks and escalation`.
 - **D-B1e. No frontend change.** The chips and the row labels render the wire `dte` and never
   recompute it (P16), so the one backend definition moves all three surfaces, which is exactly what
   the ruling asks for. This is a decision NOT to do work: its evidence is P16.
@@ -316,6 +441,17 @@ sees; everything else is a coding decision taken here.
   correctly objecting to a deliberate behaviour change (P19). D497 asks that this be separated
   explicitly, and it is separated here: the prefactor rule does not apply, because nothing is being
   restructured behaviour-preservingly.
+- **D-B1h (operator-facing). The GEX weight basis moves with the definition, and that is
+  intended.** The weight rule is `dte <= 1 -> prefer volume` (`engine.py:512`, `:548-551`) and it
+  reads the same `_bucket_dte` (P15). So from Friday, a Monday expiry counts as 1 trading day
+  rather than 3 calendar days and its quotes become volume-preferred. NET GEX and the hedging
+  gauges will move on Fridays on all three products. This is the ruling's intent, a weekend is not
+  two days of decay, but it is a visible change to a number you trade on, so it is yours to
+  overrule. Added by review finding K4, which also found that nothing pinned it: all 18 quotes in
+  `tests/options/test_gex_weight_basis.py` use a Friday `NOW` with either a same-day or a
+  twenty-calendar-day expiry (P54), and 0 and 14 sessions sit on the same side of the file's only
+  threshold as 0 and 20 calendar days (P55, P56), so not one existing arm can tell the two bases
+  apart. S1b adds the arm that can, and S17's M5b is its mutant.
 
 ### B2, P/C when there are no calls
 
@@ -380,12 +516,18 @@ sees; everything else is a coding decision taken here.
   1,500 / 7,500; NQ 150 / 1,800 / 6,000, drawn from each product's own measured p50 / p90 / p99
   (P32). Below the lowest cut point is LOW. Nothing is suppressed: the detector's gate stays DTE,
   delta and contract count, so the four levels only spread events that already fire.
-- **D-B5b. The ratio to the rolling premium baseline is NOT the primary axis.** It is cold for 60%
+- **D-B5b (operator-facing). The ratio to the rolling premium baseline is NOT the primary axis.**
+  It is cold for 60%
   to 71% of short-dated symbol-days (P33), so a ladder built on it would fall through to its
   warm-up behaviour most of the time, and the warm-up behaviour is today's two-level defect. This
   is the D480 shape caught before it shipped: the assumption that the baseline is usually available
   was the load-bearing claim, and measuring it refuted it.
-- **D-B5c. The rolling baseline is kept as a one-tier conviction bump, exactly as
+  ⚠️ **This overrules the axis the operator ratified** (decision 7 of the adjudication of leg 1),
+  so it is the operator's call and not the planner's, and it is surfaced as the D-B5b/c bullet in
+  `## Read this first`. Marked operator-facing by review finding K3: the reasoning is sound and the
+  measurement reproduced, but the product of the decision is the severity word the trader reads on
+  every short-dated alert.
+- **D-B5c (operator-facing). The rolling baseline is kept as a one-tier conviction bump, exactly as
   `check_block_trade` uses it.** That honours the ruling's "relative to the product's own rolling
   premium distribution" where the data supports it, costs four lines, mirrors a sibling function
   line for line (P34, P37), and is inert when the baseline is cold. Warm-up behaviour is therefore
@@ -434,7 +576,8 @@ sees; everything else is a coding decision taken here.
   resubscribe.
 - **D-B7d. A snapshot row is skipped, not stored with a flag.** *Rejected:* an `is_snapshot` column
   on `public.options_trades`, which is an Alembic migration on a live hypertable, is an anti-goal
-  here, and would store rows the recorder's own comment says nothing consumes (P13).
+  here, and the column would be written and never read: no code in `src` selects from that table,
+  measured rather than taken from the recorder's own comment (P13, corrected by K5).
 - **D-B7e. The change is inert if the vendor never sets the flag.** Every new branch is behind
   `if is_snapshot:`, and the bridge writes `false` when the field is absent, so the worst case is
   the behaviour that ships today. That is what makes B7 safe to sequence last rather than gate on
@@ -444,7 +587,58 @@ sees; everything else is a coding decision taken here.
   Rithmic populates the flag. The escalation if it reads zero is in `## Risks and escalation`; the
   heuristic fallback is named there and is deliberately NOT built now.
 
-## Steps
+### B8, the ratio that is not a ratio
+
+- **D-B8a (operator-facing). The row reads `13 lot · 281/1 (281.0×)`, and `20 lot · 20/0 (—)` when
+  open interest is zero.** The full statement of what changes on the page, including what ES and NQ
+  look like afterwards, is in `## Read this first`. It is the operator's own ruling on adjudication
+  item 1c and is not re-argued here.
+- **D-B8b. `None` is the absent ratio, not `0.0` and not `-1`.** `volume_oi_ratio` becomes
+  `float | None` on `UOAEvent`, the serializer passes the null through instead of calling `round`
+  on it, and the page renders the em dash it already has for exactly this case (P81). That is the
+  same sentinel shape as B2 one surface over, which is the point: two different absences on one
+  page should not read as two different things. The OI conviction bump at `detector.py:401` grows
+  an `is not None` guard, which preserves today's behaviour exactly, because `0.0 > 2.0` was
+  already false.
+- **D-B8c. `session_volume` is STORED, in one new nullable column, rather than derived.** The number
+  the ratio divides is on no wire and in no column (P80), and it cannot be recovered from a stored
+  row where open interest is 0, which is 97.5% of them (P89, P74). So the alternatives are not
+  cheaper versions of this, they are all lossy. *Rejected, each with the reason:*
+  - **Send it live only and leave history without it.** The UOA feed's seed alone is 250 rows
+    (`UoaFeed.tsx:13`), so the rows a trader actually looks at are overwhelmingly history rows, and
+    they would dash the middle number indefinitely rather than for one retention window.
+  - **Reconstruct it in the history normalizer as `ratio * open_interest`.** Impossible for the
+    zero-OI population (P89), and lossy above it, because the stored ratio is `Numeric(12, 4)`.
+  - **Reuse the existing `volume` column by redefining it as session volume.** That is a column
+    changing meaning mid-history with nothing in the row to say which era it belongs to, which is
+    the exact defect recorded for `liquidity_dynamics.sample_count`. Refused.
+  - **`UPDATE` the stored rows to repair them.** An irreversible rewrite of 153,430 production rows
+    (P82) to answer a rendering question, and it cannot produce the missing number anyway (P89).
+- **D-B8d. The read side repairs the legacy zero-OI ratio, and that branch has a removal trigger.**
+  `normalize_uoa_history` returns `None` for the ratio when the stored `open_interest` is 0 or
+  NULL, so from the day B8 ships every zero-OI row reads the same dash whether it was written
+  before or after. Without it the same fact renders two ways side by side in one feed for up to a
+  year (P85). It is a stopgap, so it is recorded as one rather than left to look permanent:
+  **owner** is whoever closes B8, **trigger** is
+  `select count(*) from public.uoa_events where open_interest = 0 and volume_oi_ratio is not null`
+  returning 0, and the `docs/work-inventory.md` row carrying both goes in with this package's close.
+- **D-B8e. `session_volume` is appended to the `UOAEvent` dataclass with a default of `None`,
+  never inserted.** `UOAEvent` is a `slots=True` dataclass with 26 construction sites under `tests`
+  alone (P87); appending a defaulted field cannot shift a positional argument, while
+  inserting one silently can. The `float | None` widening of `volume_oi_ratio` is in place, because
+  it changes no field's position.
+- **D-B8f. The migration follows `0047`'s form, not `0045`'s.** `op.add_column` with the schema
+  handled the way the model resolves it (P84), because that is the head's own shape and it has a
+  small, DB-free test template in `tests/test_migration_0047_schema.py` that pins the table name,
+  the schema, the nullability and the revision chain. *Rejected:* `0045`'s raw
+  `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, whose idempotence buys nothing for a column no other
+  path creates.
+- **D-B8g. The three detector sites are the whole population, so the snapshot adapter is left
+  alone.** Every stored event in 14 days carries a `source_trade_id` (P78), which only the trade
+  path sets (P79), and nothing constructs the adapter (P64). `snapshot_adapter.py:245` keeps its
+  `else 0.0` and joins `:321` as a dormant second definition in the same unreachable file, under
+  the `uoa_adapter` trigger K7 already put in `## Risks and escalation`. Fixing it would mean
+  testing a path no product runs.
 
 **Conventions, and they bind every step below.**
 
@@ -457,10 +651,21 @@ sees; everything else is a coding decision taken here.
   once package A has landed.
 - **Line endings.** The source files here are CRLF and this plan is LF. Gate 0's `eol` column names
   what each target actually holds. Match the file, never the plan.
-- **Command budget.** Every command below is file-scoped and returns in well under 20 s, because
-  the implementer's harness kills a command at 30,000 ms. The whole-suite
+- **Command budget.** Every Python command below is file-scoped and returns in well under 20 s,
+  because the implementer's harness kills a command at 30,000 ms. The whole-suite
   `PYTHONPATH=src python -m pytest tests -q`, a project-wide `npx tsc -b`, the dotnet SDK container
   and any deploy belong to the dispatching session, not to a step.
+- **The first frontend command of a session is the expensive one, and it belongs to the
+  dispatching session.** Before dispatching, that session runs
+  `cd frontend; npx vitest run src/features/options/optionsLogic.test.ts` once. Warm, C6's four
+  files return in 7.7 s and `npx tsc -b` in 12.2 s (P60, P61), both well inside the kill; cold,
+  C6 has been measured at 38.1 s, which is over it (P62). **So if a frontend command here comes
+  back as `Command failed: Command timed out after 30000ms`, read it as a cold start and not as a
+  failing check**: report it and stop, rather than re-running it or treating the deliverable as
+  broken. The cost is keyed on `frontend/node_modules/.vite` (P63). Whichever frontend command
+  runs first pays it, so it lands either on the first frontend verify in the steps or, for an
+  implementer who leaves the frontend until last, on C6 itself while the contract is being
+  checked, which is the worst place for it.
 - **PowerShell 5.1** has no `&&` and no `||`. Chain with `;` and `if ($?) { }`. Set the path once
   per shell with `$env:PYTHONPATH="src"`.
 - Frontend commands run from `frontend/`. **Never `npm run build`**: it writes straight into the
@@ -479,13 +684,16 @@ python tasks/options-fixes-b-find-count.py
 Expected last two lines:
 
 ```
-rows=87
+rows=116
 not_resolved=0
 ```
 
-and exit 0. That is the output measured on 2026-09-19. Every row's `base` column reads `1`, except
-three rows (S6d, S8f, S8g) which read `A:1` because their text is package A's REPLACE text and
-lives in package A's plan rather than at the base commit.
+and exit 0. That is the output measured on 2026-09-20, after review round 1. **It read `rows=87` on
+2026-09-19 and both numbers are correct for the plan as it stood.** Of the 29 new blocks, **27 are
+B8's** S15 and S16 (counted off the instrument's own rows: 27 carry an `S15`/`S16` label and 89 do
+not), and the other two came from K1's rewrite of the history steps. Every row's `base`
+column reads `1`, except three rows (S6d, S8f, S8g) which read `A:1` because their text is package
+A's REPLACE text and lives in package A's plan rather than at the base commit.
 
 ⚠️ **The counts are taken at `412d7e88`, not at HEAD**, because that is the revision every FIND
 block was read against. `main` had already moved two `tasks/`-only commits past it when this plan
@@ -512,13 +720,21 @@ which is the only form that survives the shell: `es=1 gc=1 nq=1` at `412d7e88` (
 Package B applies on top of package A. Three of its search blocks are package A's REPLACE text.
 
 ```powershell
-Select-String -Path src/booksmart/options/engine.py -Pattern 'all_hedging is not None' -SimpleMatch
-Select-String -Path src/booksmart/websocket/serializers.py -Pattern '"SHORT_DATED_OTM": "OTM"' -SimpleMatch
+(Select-String -Path src/booksmart/options/engine.py -Pattern 'all_hedging is not None' -SimpleMatch | Measure-Object).Count
+(Select-String -Path src/booksmart/websocket/serializers.py -Pattern '"SHORT_DATED_OTM": "OTM"' -SimpleMatch | Measure-Object).Count
 ```
 
-**Expected:** one hit from each. Two hits total.
+**Expected: `1` from each.** A blank line from either is a dead shell, not a missing package A.
+Re-run it in the other shell before concluding anything.
 
-If either returns nothing, package A is not in the tree. **STOP and report it.** Do not implement
+⚠️ **The count is what makes this gate readable, and it was added by review finding K10.** The
+bare `Select-String` these two lines replace printed the matching line on success and **nothing**
+on failure, which is the worst shape a check can have on this host: a shell that accepts a command
+and executes nothing returns exactly what "package A has not landed" returns, and `Select-String`
+exits 0 either way, so there is no exit code to read. `Measure-Object` has to print a number, so
+an empty answer can only mean the shell.
+
+If either prints `0`, package A is not in the tree. **STOP and report it.** Do not implement
 package A yourself, and do not rewrite package B's FIND blocks to match the pre-A text: the two
 plans have a frozen contract each and reconciling them is the dispatching session's call.
 
@@ -526,14 +742,23 @@ plans have a frozen contract each and reconciling them is the dispatching sessio
 
 ### B1 - DTE counts trading days
 
-Four call sites compute a days-to-expiry today and three of them must change. The fourth,
+Five call sites compute a days-to-expiry today and three of them must change. The fourth,
 `engine.py:814` (`days = max((q.expiration.date() - now.date()).days, 0)`), feeds the
 Black-Scholes time-to-expiry in years and **stays calendar**, because option decay is calendar
 time. Touching it is an anti-goal (AG3).
 
+⚠️ **The fifth is dormant and stays dormant: `options/uoa/snapshot_adapter.py:321`**, added to
+this census by review finding K7. `_calculate_dte` there is a third semantics again, `max(0,
+(expiry - now).days)`, which floors a timedelta rather than subtracting dates and clamps a past
+expiry to 0, and it feeds `dte=` on the events that adapter builds (`:238`). It is unreachable
+today: `UOASnapshotAdapter` is constructed nowhere in `src`, `OptionsEngine.uoa_adapter` defaults
+to `None` (`engine.py:94`, `:110`) and nothing passes it, both consumers are behind
+`if self.uoa_adapter` (`:284`, `:1471`), and `main.py:2910-2911` records the live path as
+superseding it (P64). Leave it alone here and see D-B1d.
+
 #### S1 - B1 red: pin the trading-day count on the three seams that display it
 
-Create `tests/options/test_trading_dte.py`:
+**S1a.** Create `tests/options/test_trading_dte.py`:
 
 ```python
 """DTE is a session count, not a calendar diff, on every seam that displays it.
@@ -579,6 +804,53 @@ def test_history_strike_dte_counts_sessions() -> None:
     assert HistoryApi._strike_dte("2026-06-08T18:00:00+00:00", FRI) == 1
 ```
 
+**S1b.** B1 also moves the GEX weight basis (D-B1h), and no arm in the weight suite spans a
+weekend, so add the one that does. In `tests/options/test_gex_weight_basis.py`, FIND:
+
+```python
+    expected = strike_gex(GAMMA, 200, SPOT, multiplier=100, is_call=True)
+    assert expected == pytest.approx(8_000_000.0)
+    assert snap["total_gex"] == pytest.approx(expected)
+    assert snap["gex_basis"] == "oi"
+```
+
+REPLACE:
+
+```python
+    expected = strike_gex(GAMMA, 200, SPOT, multiplier=100, is_call=True)
+    assert expected == pytest.approx(8_000_000.0)
+    assert snap["total_gex"] == pytest.approx(expected)
+    assert snap["gex_basis"] == "oi"
+
+
+def test_friday_read_of_monday_expiry_prefers_volume():
+    """A Monday expiry read on Friday is 1 session, so volume is the weight (B1).
+
+    NOW is Friday 2026-06-05 and the expiry is Monday 2026-06-08: three calendar
+    days, one session. OI=200/vol=100 therefore weights by volume (100), giving
+    strike_gex(0.01, 100, 2000) == 4_000_000. Under the calendar diff the same
+    quote reads DTE3, takes the OI-strict branch at weight 200, and doubles to
+    8_000_000. This is the only arm in the file that spans a weekend.
+    """
+    exp_mon = datetime(2026, 6, 8, 18, 0, tzinfo=timezone.utc)
+    snap = _engine()._calculate_from_chain(
+        _chain([_quote(2000.0, exp_mon, OptionType.CALL, open_interest=200, volume=100)]),
+        now=NOW,
+    )
+    expected = strike_gex(GAMMA, 100, SPOT, multiplier=100, is_call=True)
+    assert expected == pytest.approx(4_000_000.0)
+    assert snap["total_gex"] == pytest.approx(expected)
+```
+
+⚠️ **The anchor is the only four-line assert group in that file carrying `GAMMA, 200` and
+`8_000_000.0`, so it matches once; Gate 0 proves it.** `datetime` and `timezone` are already
+imported at `tests/options/test_gex_weight_basis.py:29`, so this needs no import edit, and the
+expiry is a local rather than a module constant so no other arm's reading changes.
+
+⚠️ **`gex_basis` is deliberately not asserted here.** It reads `"oi"` on both bases - one
+DTE>=2 quote with OI leaves the valve unfired, and one DTE<=1 quote leaves it vacuous - so it
+cannot separate them. `total_gex` is the seam the trader observes and it is what moves.
+
 **Verify:**
 
 ```powershell
@@ -589,7 +861,23 @@ $env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py -q
 `assert -4 == -2` and `assert 3 == 1`. `test_expiry_day_stays_zero_all_day` passes today and must
 keep passing: it is the invariant the calendar diff already gets right.
 
-**Commit the test alone:** `test(options): pin trading-day dte on the three seams`
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_weight_basis.py -q
+```
+
+**Expected: `1 failed, 8 passed`.** Measured on 2026-09-20 in a scratch copy of `412d7e88` with
+S1b applied, the anchor matching exactly once (P57):
+
+```
+E       assert 8000000.0 == 4000000.0 +- 4
+E         Obtained: 8000000.0
+E         Expected: 4000000.0 +- 4
+tests\options\test_gex_weight_basis.py:144: AssertionError
+FAILED tests/options/test_gex_weight_basis.py::test_friday_read_of_monday_expiry_prefers_volume
+1 failed, 8 passed in 3.34s
+```
+
+**Commit the tests alone:** `test(options): pin trading-day dte on the three seams`
 
 #### S2 - B1 green: one helper, three delegations
 
@@ -829,6 +1117,27 @@ REPLACE:
 # ── _bucket_dte (trading-day semantics, injected now) ───────────────────────
 ```
 
+**S2l.** The weight suite's header comment states the old semantics and one of its two readings
+changes. In `tests/options/test_gex_weight_basis.py`, FIND:
+
+```python
+# Fixed reference instant. DTE is a calendar-date diff, so expirations on 2026-06-05
+# read DTE0 and expirations on 2026-06-25 read DTE20 regardless of intraday time.
+```
+
+REPLACE:
+
+```python
+# Fixed reference instant, a Friday. DTE counts sessions, so 2026-06-05 reads DTE0,
+# 2026-06-08 reads DTE1 and 2026-06-25 reads DTE14 regardless of intraday time.
+```
+
+⚠️ **Leave the constant named `EXP_DTE20`.** It reads 14 sessions after this change, measured
+(P55), but the name is used by thirteen quotes in the file and the only threshold the file tests
+is DTE<=1 against DTE>=2, which 14 and 20 are on the same side of (P56). Renaming it edits every
+one of those arms to change no behaviour, which is a change detector's worth of churn for a
+label; the comment two lines above it now carries the true reading.
+
 **Verify:**
 
 ```powershell
@@ -838,7 +1147,9 @@ $env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py tests/
 **Expected: all pass, 0 failed.** The three pre-existing `_bucket_dte` tests in
 `test_gex_buckets.py` stay green because `NOW` is a Thursday and their expiries are the same
 Thursday, the Friday and the Wednesday before, all of which have the same session count and
-calendar count (P43).
+calendar count (P43). The eight pre-existing arms in `test_gex_weight_basis.py` stay green for
+the reason S2l gives, and S1b's ninth arm turns green here: measured on its own,
+`9 passed in 1.56s` (P58).
 
 ```powershell
 python -m ruff check --no-cache src/booksmart/options/trading_dte.py src/booksmart/options/engine.py src/booksmart/options/uoa/detector.py src/booksmart/websocket/history_api.py tests/options/test_trading_dte.py
@@ -2333,7 +2644,7 @@ after the test that does not use it.** Do not move the existing tests to accommo
 
 ⚠️ **The second arm passes today, vacuously, because nothing renders a delta at all.** That is
 expected and it is not a reason to drop it: it is the only guard on D-B6c, it becomes load-bearing
-the moment S12 lands, and S15 carries the mutant that proves it (`netGexPrev` falling back to the
+the moment S12 lands, and S17 carries the mutant that proves it (`netGexPrev` falling back to the
 newest row makes it render `Δ +0` and the arm fails).
 
 ⚠️ **Why the reply is a function of `params` and not the fixed object the file's other tests use.**
@@ -2559,6 +2870,14 @@ two added fields broke none of its fixtures.
 ⚠️ **Read `## Risks and escalation` before starting this step.** B7 is the only deliverable that
 leaves Python and the frontend, and the C# half cannot be compiled or tested on this host.
 
+⚠️ **B7 is not GC-only, and the rest of this plan reads as though it were.** Added by review
+finding K11. Each product process taps the shared `rithmic.options.trade.>` wildcard, so
+`public.options_trades` carries all three: over the seven days to the Friday close, ES wrote
+363,379 rows across 5,082 symbols and NQ 23,605 across 1,152, against GC's 15,297 (P65, P66).
+Those are CME option roots on the Rithmic tap, not the CBOE chains that drive ES and NQ options
+analytics, so S13 and S14 stop ES and NQ snapshot rows too. The consequence is tape-only, because
+nothing reads that table (P13), but ES is 90% of the rows the change touches.
+
 Three claims, and the third is the one that stops an over-eager fix:
 
 1. a flagged frame is not delivered as a print (no callback, no stored row);
@@ -2629,16 +2948,18 @@ REPLACE:
     async def test_snapshot_frame_moves_last_and_not_volume(self):
         """The price is real information; the size and the session volume are not."""
         feed = self._make_feed()
+        feed._connected = True  # arrange: fetch_chain returns None when disconnected
+        feed._streaming = True  # arrange: and subscribes, then sleeps, when not streaming
         await feed._on_option_trade(
             _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 100, 8: 0}))
         )
         await feed._on_option_trade(
             _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.9, 6: 30, 8: 0, 26: True}))
         )
-        # hygiene: a single cached quote has no public accessor - fetch_chain needs a
-        # live connection - and the volume half of D-B7b is what B3's basis reads.
-        assert feed._quotes["OGQ6 C2650"].volume == 100
-        assert feed._quotes["OGQ6 C2650"].last == 12.9
+        chain = await feed.fetch_chain("GC")
+        quote = next(q for q in chain.quotes if q.symbol == "OGQ6 C2650")
+        assert quote.volume == 100
+        assert quote.last == 12.9
 
     @pytest.mark.asyncio
     async def test_snapshot_frame_still_clears_the_first_quote_gate(self):
@@ -2655,13 +2976,52 @@ REPLACE:
 
 ⚠️ **The third test passes today and must still pass after S14.** It is the guard against the
 shortcut fix, which is to return early on the flag before the gate block; nothing else catches
-that, and S15 carries its mutant.
+that, and S17 carries its mutant.
 
-⚠️ **The `# hygiene:` line is required, not optional.** `scripts/test_hygiene.py` refuses an added
-`assert` that reads another object's private attribute, and the reason on the line is what the gate
-accepts. Do not delete it to make the gate quiet, and do not reach into `_quotes` anywhere else.
+⚠️ **The third test reads the quote back through `fetch_chain`, and that is deliberate.** Review
+finding K9. It carried `assert feed._quotes["OGQ6 C2650"].volume == 100` plus a `# hygiene:` pragma,
+on the stated reason that a single cached quote has no public accessor. That reason was wrong:
+`fetch_chain` returns the snapshot built from exactly those cached quotes and guards on two instance
+flags and nothing else (P70), so the two assignments above are an ARRANGE, which is permitted, and
+the claim is asserted at the seam the engine reads. **Do not "simplify" it back to `feed._quotes`**:
+that is an assert on private state, `scripts/test_hygiene.py` refuses it on an added line, and a
+pragma bought to quiet the gate buys a test that breaks when the cache is restructured.
 
-**S13c.** In `tests/test_recorder_options_parse_gate.py`, FIND:
+⚠️ **Both arrange lines are load-bearing and neither is cosmetic.** Without `_connected`,
+`fetch_chain` returns `None` and the test dies on `NoneType has no attribute quotes`; without
+`_streaming` it calls `subscribe_chain` and then sleeps 0.5 s, which is a real wall-clock wait in a
+test declared small. The three tests that were already in this class keep their `_quotes` asserts,
+because the gate scores added lines only and rewriting them is not this package's work.
+
+**S13c.** In `src/booksmart/feeds/nats_feed.py`, the key table has to name the flag before the
+helper below can use the symbol. FIND:
+
+```python
+_K_MBP_UPDATE_TYPE = 23
+```
+
+REPLACE:
+
+```python
+_K_MBP_UPDATE_TYPE = 23
+# 24 (open interest) and 25 (connection generation) are read by other modules; 26 is
+# the vendor snapshot flag, appended as the highest key so a shorter tick decodes.
+_K_IS_SNAPSHOT = 26
+```
+
+⚠️ **This line was S14c until review finding K1, and the order is the whole point.** S13e imports
+`_K_IS_SNAPSHOT`, so with the constant still in the next commit the verify below is a collection
+error (`ImportError: cannot import name '_K_IS_SNAPSHOT' from 'booksmart.feeds.nats_feed'`) and
+not the failure this step claims. The conventions above tell you to STOP on a different failure,
+which would cost the deliverable. Measured both ways in a scratch copy of `412d7e88` on
+2026-09-20 (P52, P53).
+
+⚠️ **One source line in a red commit is deliberate and red-before-green survives it.** A
+module-level integer that nothing reads changes no behaviour, so the red commit still contains
+only tests plus an inert constant, and the green commit still contains every branch that turns
+the tests green.
+
+**S13d.** In `tests/test_recorder_options_parse_gate.py`, FIND:
 
 ```python
 def _option_trade_tick(symbol: str, exchange: str = "COMEX") -> bytes:
@@ -2699,7 +3059,7 @@ def _option_snapshot_tick(symbol: str, exchange: str = "COMEX") -> bytes:
     return msgpack.packb(tick, use_bin_type=True)
 ```
 
-**S13d.** In `tests/test_recorder_options_parse_gate.py`, the new helper needs the key. FIND:
+**S13e.** In `tests/test_recorder_options_parse_gate.py`, the new helper needs the key. FIND:
 
 ```python
 from booksmart.feeds.nats_feed import (
@@ -2726,7 +3086,7 @@ from booksmart.feeds.nats_feed import (
 )
 ```
 
-**S13e.** In `tests/test_recorder_options_parse_gate.py`, FIND:
+**S13f.** In `tests/test_recorder_options_parse_gate.py`, FIND:
 
 ```python
     rows = [r for r in rec._batch_writer.rows if r[0] == "options_trades"]
@@ -2769,9 +3129,22 @@ is inert when the vendor never sets the field, so do not migrate them to the new
 $env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py -q
 ```
 
-**Expected: `2 failed`**, both new:
-`test_snapshot_frame_is_not_delivered_as_a_print` on `assert [OptionTrade(...)] == []`, and
-`test_snapshot_frame_moves_last_and_not_volume` on `assert 130 == 100`.
+**Expected: `2 failed, 81 passed`**, both failures new. Measured on 2026-09-20 in a scratch copy of
+`412d7e88` with S13a and S13b applied, each search block matching exactly once (P71):
+
+```
+>       assert captured == []
+E       AssertionError: assert [OptionTrade(...ltiplier=100)] == []
+E         Left contains one more item: OptionTrade(timestamp=..., symbol='OGQ6 C26..., source_trade_id='OGQ6 C2650:0:0', contract_multiplier=100)
+tests\options\test_rithmic_feed.py:773: AssertionError
+>       assert quote.volume == 100
+E       AssertionError: assert 130 == 100
+E        +  where 130 = OptionQuote(symbol='OGQ6 C2650', ..., last=12.9, ...).volume
+tests\options\test_rithmic_feed.py:790: AssertionError
+2 failed, 81 passed in 1.30s
+```
+
+130 is 100 plus the snapshot's own size of 30, which is the double count B7 exists to stop.
 `test_snapshot_frame_still_clears_the_first_quote_gate` passes, and so does everything that was
 already there. If the first failure is instead
 `AttributeError: 'NatsOptionsFeed' object has no attribute 'snapshot_frames_skipped'`, the callback
@@ -2781,15 +3154,29 @@ assertion above it has been dropped: put it back, because the counter is the wea
 $env:PYTHONPATH="src"; python -m pytest tests/test_recorder_options_parse_gate.py -q
 ```
 
-**Expected: `1 failed, 3 passed`.** The failure is
-`assert [('options_trades', {...})] == []` in `test_a_snapshot_frame_is_not_stored_as_a_print`.
+**Expected: `1 failed, 3 passed`.** Measured on 2026-09-20 in a scratch copy of `412d7e88` with
+S13c to S13f applied in that order, each search block matching exactly once:
+
+```
+>       assert [r for r in writer.rows if r[0] == "options_trades"] == []
+E       AssertionError: assert [('options_tr...C2650', ...})] == []
+E         Left contains one more item: ('options_trades', {'aggressor': 0, 'exchange': 'COMEX', 'price': 5.0, 'symbol': 'OGQ6 C2650', ...})
+tests\test_recorder_options_parse_gate.py:120: AssertionError
+FAILED tests/test_recorder_options_parse_gate.py::test_a_snapshot_frame_is_not_stored_as_a_print
+1 failed, 3 passed in 2.23s
+```
+
+⚠️ **If you instead see `ImportError: cannot import name '_K_IS_SNAPSHOT'` and `1 error`, S13c was
+skipped.** Apply it and re-run; do not carry on into S14.
 
 **Commit:** `test(options): pin snapshot frames as not prints`
 
 #### S14 - B7 green: carry the flag, then act on it
 
-The order matters: the bridge writes the field, both Python key tables name it, then the two
-consumers branch on it. Nothing between those points changes behaviour on its own.
+The order matters: the bridge writes the field, the options feed's own key table names it, then the
+two consumers branch on it. Nothing between those points changes behaviour on its own.
+`src/booksmart/feeds/nats_feed.py`'s key table already names it, because S13c put it there so the
+red step's import resolves (K1).
 
 **S14a.** In `services/rithmic-bridge/src/Models/NormalizedTick.cs`, FIND:
 
@@ -2851,22 +3238,7 @@ container build is a dispatching-session command, far past the 30 s budget.
 only after the rebuild, and a 25-element tick decodes to `False` on the Python side, so the two
 halves may be deployed in either order.
 
-**S14c.** In `src/booksmart/feeds/nats_feed.py`, FIND:
-
-```python
-_K_MBP_UPDATE_TYPE = 23
-```
-
-REPLACE:
-
-```python
-_K_MBP_UPDATE_TYPE = 23
-# 24 (open interest) and 25 (connection generation) are read by other modules; 26 is
-# the vendor snapshot flag, appended as the highest key so a shorter tick decodes.
-_K_IS_SNAPSHOT = 26
-```
-
-**S14d.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
+**S14c.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
 
 ```python
 _K_OPEN_INTEREST = 24
@@ -2883,7 +3255,7 @@ _K_IS_SNAPSHOT = 26
 `nats_feed` while the options feed keeps its own list. Do not consolidate them here; that is a
 refactor of a module B7 otherwise does not touch.
 
-**S14e.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
+**S14d.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
 
 ```python
         self._update_queue: asyncio.Queue[OptionsChainSnapshot] = asyncio.Queue(maxsize=100)
@@ -2898,7 +3270,7 @@ REPLACE:
         self._snapshot_frames_skipped = 0
 ```
 
-**S14f.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
+**S14e.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
 
 ```python
             # Rebuild the cached quote preserving bid/ask, updating last/volume.
@@ -2927,7 +3299,7 @@ REPLACE:
 ⚠️ **`volume` is the field B3's 0DTE basis reads**, so this branch is the one that decides whether
 a resubscribe inflates the number the trader is shown. Do not fold it into the expression.
 
-**S14g.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
+**S14f.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
 
 ```python
         except Exception as e:
@@ -2967,7 +3339,7 @@ and would also defeat the gate-clearing test.
 ⚠️ **The log is rate-limited on purpose.** One burst measured 569 rows in a single minute (P4); a
 line per frame is what turns a fix into an incident of its own.
 
-**S14h.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
+**S14g.** In `src/booksmart/options/feeds/nats_options_feed.py`, FIND:
 
 ```python
     @property
@@ -2990,7 +3362,7 @@ REPLACE:
         return self._snapshot_frames_skipped
 ```
 
-**S14i.** In `src/booksmart/recorder/capture.py`, FIND:
+**S14h.** In `src/booksmart/recorder/capture.py`, FIND:
 
 ```python
     _K_EXCHANGE,
@@ -3009,7 +3381,7 @@ REPLACE:
 `from ..feeds.nats_feed import (` at `capture.py:15`, sorted, and ruff's `I001` fails the
 pre-commit hook on it. `_K_IS_SNAPSHOT` sorts after `_K_EXCHANGE` and before `_K_MBP_ASK_PRICES`.
 
-**S14j.** In `src/booksmart/recorder/capture.py`, FIND:
+**S14i.** In `src/booksmart/recorder/capture.py`, FIND:
 
 ```python
         if self._parse_symbol(symbol) is None:
@@ -3034,7 +3406,7 @@ REPLACE:
 sees every product's prints, so counting before the gate would count other products' snapshots and
 the number would not answer the question it exists to answer.
 
-**S14k.** In `src/booksmart/recorder/capture.py`, FIND:
+**S14j.** In `src/booksmart/recorder/capture.py`, FIND:
 
 ```python
         self.started_at: datetime | None = None
@@ -3058,13 +3430,16 @@ on this class; an underscore here would put the test on the wrong side of the hy
 $env:PYTHONPATH="src"; python -m pytest tests/options/test_rithmic_feed.py tests/test_recorder_options_parse_gate.py -q
 ```
 
-**Expected: all pass.**
+**Expected: `87 passed`.** Measured on 2026-09-20 with S13a to S13f and S14c to S14j applied to a
+scratch copy of `412d7e88`: `87 passed in 1.55s` (P72). The C# half is not on that path, so this
+command is green before the bridge is rebuilt; what it proves is the Python side of the flag.
 
 ```powershell
 $env:PYTHONPATH="src"; python -m pytest tests/test_recorder.py tests/test_recorder_contract_scope.py tests/options/test_uoa_live_path.py -q
 ```
 
-**Expected: all pass.** Those three are the blast radius of the row builder and the trade handler.
+**Expected: `71 passed`**, measured the same way (P72). Those three are the blast radius of the row
+builder and the trade handler.
 
 ```powershell
 python -m ruff check --no-cache src/booksmart/recorder/capture.py src/booksmart/feeds/nats_feed.py src/booksmart/options/feeds/nats_options_feed.py tests/test_recorder_options_parse_gate.py tests/options/test_rithmic_feed.py
@@ -3074,7 +3449,917 @@ python -m ruff check --no-cache src/booksmart/recorder/capture.py src/booksmart/
 
 **Commit:** `fix(options): stop storing vendor snapshots as option prints`
 
-#### S15 - the mutation pass
+#### S15 - B8 red: pin the undefined ratio and the numbers that must divide
+
+Eight arms, six of them red. Six assert on every seam a null has to survive - each of the three
+detector sites that computes the ratio, the serialized wire payload, and the history row read back
+out of Postgres - and two are controls that must be green on both sides of S16. A ninth arm sits in
+the frontend suite, on the rendered row, which is the seam the trader actually observes.
+
+**S15a.** Create `tests/options/test_uoa_ratio_undefined.py`:
+
+```python
+"""B8: a volume/OI ratio with no open interest is absent, not 0.0.
+
+Open interest is 0 on every ES and NQ UOA event and on a third of GC's, where
+volume / 0 is undefined and the row renders it as (0.0x). The row also shows one
+print's size beside a ratio that divides the whole session's volume, so its three
+numbers do not divide. Both are pinned here, on each of the three signal types
+that compute the ratio.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from booksmart.core.models import UOAEventModel
+from booksmart.options.uoa import OptionSide, OptionTrade, UOADetector, UOAEvent, UOASignalType
+from booksmart.websocket.history_api import normalize_uoa_history
+from booksmart.websocket.serializers import serialize_uoa_event
+
+_TS = datetime(2026, 7, 29, 13, 30, tzinfo=timezone.utc)
+
+
+def _print(seq: int, size: int, price: float, days: int, delta: float) -> OptionTrade:
+    return OptionTrade(
+        timestamp=_TS,
+        symbol="OGJ6C2800",
+        underlying="GC",
+        strike=2800.0,
+        expiry=_TS + timedelta(days=days),
+        option_type=OptionSide.CALL,
+        price=price,
+        size=size,
+        exchange="COMEX",
+        delta=delta,
+        bid=price - 0.1,
+        ask=price + 0.1,
+        source_trade_id=f"OGJ6C2800:1785327430:{seq}",
+    )
+
+
+def _block_print(seq: int) -> OptionTrade:
+    """One print that trips BLOCK_TRADE and nothing else.
+
+    750,000 of premium (150.00 x 50 x 100) clears the block floor, the expiry is
+    a year out so short-dated OTM cannot fire, and no ADV is seeded so the volume
+    spike stays silent unless a test asks for one.
+    """
+    return _print(seq, size=50, price=150.0, days=365, delta=0.45)
+
+
+def _short_dated_print(seq: int) -> OptionTrade:
+    """Tomorrow's expiry, well out of the money, too small to be a block."""
+    return _print(seq, size=30, price=0.60, days=1, delta=0.10)
+
+
+def _one_event(detector: UOADetector, seq: int) -> UOAEvent:
+    events = detector.process_trade(_block_print(seq))
+    assert [e.signal_type for e in events] == [UOASignalType.BLOCK_TRADE]
+    return events[0]
+
+
+def test_a_zero_oi_event_reports_no_ratio():
+    """Undefined is not zero, and the page already has an em dash for undefined."""
+    event = _one_event(UOADetector(), seq=1)
+    assert event.open_interest == 0
+    assert event.volume_oi_ratio is None
+
+
+def test_a_zero_oi_event_carries_the_volume_the_ratio_divides():
+    """The row shows this print's size; the ratio divides the session's volume."""
+    detector = UOADetector()
+    _one_event(detector, seq=1)
+    event = _one_event(detector, seq=2)
+    assert event.volume == 50
+    assert event.session_volume == 100
+
+
+def test_a_volume_spike_with_no_open_interest_reports_no_ratio():
+    """Site two of three, and the one signal where volume already IS the session's."""
+    detector = UOADetector()
+    detector.set_adv("OGJ6C2800", 10.0)
+    events = detector.process_trade(_block_print(seq=1))
+    spike = next(e for e in events if e.signal_type is UOASignalType.VOLUME_SPIKE)
+    assert spike.volume_oi_ratio is None
+    assert spike.volume == 50
+    assert spike.session_volume == 50
+
+
+def test_a_short_dated_otm_with_no_open_interest_reports_no_ratio():
+    """Site three of three; the print is 30 and the session behind it is 60."""
+    detector = UOADetector()
+    for seq in (1, 2):
+        detector.process_trade(_short_dated_print(seq))
+    event = detector.check_short_dated_otm(_short_dated_print(3))
+    assert event is not None
+    assert event.signal_type is UOASignalType.SHORT_DATED_OTM
+    assert event.volume_oi_ratio is None
+    assert event.volume == 30
+    assert event.session_volume == 60
+
+
+def test_the_wire_sends_null_rather_than_rounding_it():
+    """round(None, 2) raises, so the serializer has to branch rather than coerce."""
+    detector = UOADetector()
+    _one_event(detector, seq=1)
+    wire = serialize_uoa_event(_one_event(detector, seq=2))
+    assert wire["volume_oi_ratio"] is None
+    assert wire["volume"] == 50
+    assert wire["session_volume"] == 100
+
+
+def test_open_interest_is_still_divided_when_there_is_some():
+    """The control: 100 of session volume over 10 of OI is 10, not 5 and not a dash."""
+    detector = UOADetector()
+    detector.update_open_interest({"OGJ6C2800": 10})
+    _one_event(detector, seq=1)
+    event = _one_event(detector, seq=2)
+    assert event.open_interest == 10
+    assert event.volume_oi_ratio == 10.0
+    assert serialize_uoa_event(event)["volume_oi_ratio"] == 10.0
+
+
+def _legacy_row(open_interest: int, ratio: float) -> UOAEventModel:
+    return UOAEventModel(
+        ts=_TS,
+        symbol="OGJ6C2800",
+        underlying="GC",
+        strike=2800.0,
+        expiry=_TS,
+        option_type="CALL",
+        signal_type="BLOCK_TRADE",
+        severity="HIGH",
+        volume=13,
+        open_interest=open_interest,
+        volume_oi_ratio=ratio,
+        volume_vs_adv=0.0,
+        delta=0.5,
+        premium=1000.0,
+        trade_side="BUY",
+        dte=7,
+        moneyness="OTM",
+        event_seq=0,
+    )
+
+
+def test_history_reads_a_stored_zero_oi_ratio_as_absent():
+    """D-B8d: a row written before this fix carries a 0 that means undefined."""
+    out = normalize_uoa_history(_legacy_row(open_interest=0, ratio=0.0))
+    assert out["volume_oi_ratio"] is None
+    assert out["session_volume"] is None
+
+
+def test_history_leaves_a_real_ratio_alone():
+    """The control on the read side."""
+    out = normalize_uoa_history(_legacy_row(open_interest=10, ratio=5.0))
+    assert out["volume_oi_ratio"] == 5.0
+```
+
+⚠️ **`test_a_zero_oi_event_carries_the_volume_the_ratio_divides` fires the detector twice on
+purpose, and the second event is the one it reads.** One print makes `volume` and `session_volume`
+the same number, which would pass against a `session_volume` that was wired to `trade.size` by
+mistake. Two prints of 50 separate them: the print is 50 and the session is 100, and only the
+second value can come from the state. `test_the_wire_sends_null_rather_than_rounding_it` does the
+same for the same reason, and the short-dated arm does it with two prints of 30 against a session
+of 60.
+
+⚠️ **The volume-spike arm is the exception and asserts the same number twice, 50 and 50.** On a
+VOLUME_SPIKE the event's `volume` already IS the session's volume (`detector.py:419`), so there is
+nothing to separate; what the arm pins is that the spike's ratio is null like the other two. It
+reaches the spike through `process_trade` with an ADV seeded, which emits a BLOCK_TRADE and a
+VOLUME_SPIKE together, and picks the spike out of the returned list. A direct
+`check_volume_spike(...)` call after `process_trade` returns `None`, because the spike latches per
+symbol; do not rewrite the arm that way.
+
+⚠️ **`_legacy_row` builds the ORM object directly and never touches a database.** `UOAEventModel` is
+a declarative model, so constructing one is pure Python; `normalize_uoa_history` takes that object
+and returns a dict. This arm is therefore small by the `tests/conftest.py` taxonomy, no fixture and
+no `bd_session`.
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_uoa_ratio_undefined.py -q
+```
+
+**Expected: `6 failed, 2 passed`.** Measured against a clean `412d7e88` extract on 2026-09-20, which
+returned `6 failed, 2 passed in 1.31s`. The six failures, in file order:
+
+| test | failure |
+|---|---|
+| `test_a_zero_oi_event_reports_no_ratio` | `AssertionError: assert 0.0 is None` |
+| `test_a_zero_oi_event_carries_the_volume_the_ratio_divides` | `AttributeError: 'UOAEvent' object has no attribute 'session_volume'` |
+| `test_a_volume_spike_with_no_open_interest_reports_no_ratio` | `AssertionError: assert 0.0 is None` |
+| `test_a_short_dated_otm_with_no_open_interest_reports_no_ratio` | `AssertionError: assert 0.0 is None` |
+| `test_the_wire_sends_null_rather_than_rounding_it` | `AssertionError: assert 0.0 is None` |
+| `test_history_reads_a_stored_zero_oi_ratio_as_absent` | `AssertionError: assert 0.0 is None` |
+
+The two that pass are the controls and they must stay green through S16. If either of them fails
+here, the tree has moved: STOP and say so. In particular
+`test_open_interest_is_still_divided_when_there_is_some` passing at red is what proves the ratio
+already divides SESSION volume rather than the print, so S16 is changing the zero case and nothing
+else.
+
+**S15b.** The frontend arm. In `frontend/src/features/options/OptionsModules.test.tsx`, FIND:
+
+```tsx
+  it('a severity chip filters the feed', () => {
+```
+
+REPLACE:
+
+```tsx
+  it('a row divides the numbers it shows, and dashes the ratio with no OI (B8)', () => {
+    const b8: UoaRow[] = [
+      { id: 'c', ts: 1_780_000_200, severity: 'HIGH', strikeDisplay: '2700', optionType: 'CALL', dte: 4, signalType: 'BLOCK', volume: 13, sessionVolume: 281, openInterest: 1, volumeOiRatio: 281, premium: 50_000, bias: 'BULLISH', moneyness: 'OTM' },
+      { id: 'd', ts: 1_780_000_300, severity: 'LOW', strikeDisplay: '2750', optionType: 'PUT', dte: 4, signalType: 'BLOCK', volume: 20, sessionVolume: 20, openInterest: 0, volumeOiRatio: null, premium: 40_000, bias: 'BEARISH', moneyness: 'OTM' },
+    ];
+    const { container } = inRouter(<UoaFeed rows={b8} emptyTitle="none" />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('13 lot · 281/1 (281.0×)');
+    expect(text).toContain('20 lot · 20/0 (—)');
+  });
+
+  it('a severity chip filters the feed', () => {
+```
+
+⚠️ **`sessionVolume` is not on `UoaRow` yet, so TypeScript flags both literals at red, and vitest
+runs them anyway.** vitest transforms through esbuild, which strips types without checking them, so
+the arm executes and fails on the assertion rather than on the type. **Do not run `npx tsc -b`
+between S15 and S16**; it is C7 and it belongs after the green, where it is the check that proves no
+`UoaRow` literal was missed.
+
+⚠️ **The three characters in those assertions are U+00B7 MIDDLE DOT, U+00D7 MULTIPLICATION SIGN and
+U+2014 EM DASH.** `·`, `×`, `—`. Copy them; a hyphen or an `x` produces a failure that looks like
+the feature is broken when the test is.
+
+**Verify:**
+
+```powershell
+cd frontend; npx vitest run src/features/options/OptionsModules.test.tsx
+```
+
+**Expected: `Tests  1 failed | 25 passed (26)`.** Measured on 2026-09-20 in an isolated copy of the
+working tree, which is byte-identical to `412d7e88` for every frontend file this plan touches. The
+failure reads
+`AssertionError: expected 'SEVHIGHLOWDTE0≤1≤7>7MNYOTM22:30:00HIG…' to contain '13 lot · 281/1 (281.0×)'`,
+because the row renders `13/1 (281.0×)` today. If the *second* assertion is what fails instead, the
+ratio is already null and only the format is wrong; read the file before going on.
+
+**Commit the tests alone:** `test(options): pin the undefined vol/oi ratio and its parts`
+
+#### S16 - B8 green: null the undefined ratio and carry the volume it divides
+
+Thirteen Python edits, two new files, two contract edits and eight frontend edits. Every one of the
+thirteen Python FIND blocks was applied to a clean `412d7e88` extract on 2026-09-20 and each matched
+exactly once; so did all eleven frontend and contract edits.
+
+**S16a.** In `src/booksmart/options/uoa/types.py`, widen the field. FIND:
+
+```python
+    volume: int
+    open_interest: int
+    volume_oi_ratio: float
+```
+
+REPLACE:
+
+```python
+    volume: int
+    open_interest: int
+    # None where open_interest is 0: volume over 0 is undefined, not zero (B8).
+    volume_oi_ratio: float | None
+```
+
+**S16b.** Still in `src/booksmart/options/uoa/types.py`, append the new field at the END of
+`UOAEvent`, after the last defaulted one (D-B8e). FIND:
+
+```python
+    source_trade_id: str | None = None
+    event_seq: int = 0
+```
+
+REPLACE:
+
+```python
+    source_trade_id: str | None = None
+    event_seq: int = 0
+    # The volume volume_oi_ratio divides. On a block or short-dated event
+    # `volume` is one print's size instead, so the two differ (B8).
+    session_volume: int | None = None
+```
+
+**S16c.** In `src/booksmart/options/uoa/detector.py`, the VOLUME_SPIKE site. FIND:
+
+```python
+        vol_oi_ratio = (
+            state.session_volume / state.open_interest if state.open_interest > 0 else 0.0
+        )
+```
+
+REPLACE:
+
+```python
+        vol_oi_ratio: float | None = (
+            state.session_volume / state.open_interest if state.open_interest > 0 else None
+        )
+```
+
+**S16d.** Still in `src/booksmart/options/uoa/detector.py`, the comparison four lines below it, which
+would raise `TypeError: '>' not supported between instances of 'NoneType' and 'float'` the moment
+S16c lands. FIND:
+
+```python
+        if vol_oi_ratio > self._config.volume_oi_ratio_threshold:
+```
+
+REPLACE:
+
+```python
+        if vol_oi_ratio is not None and vol_oi_ratio > self._config.volume_oi_ratio_threshold:
+```
+
+⚠️ **This is the one edit in B8 that changes a conviction tier rather than a displayed number, and
+it changes nothing today.** The branch bumps severity when the ratio clears
+`volume_oi_ratio_threshold`. With no open interest the old code compared `0.0 > 2.0`, which was
+already `False`, so `None` taking the same path preserves the behaviour exactly. `calibration.py:37`
+records that the threshold is unused for a related reason. M15 is the mutant that pins it.
+
+**S16e.** Still in `src/booksmart/options/uoa/detector.py`, the VOLUME_SPIKE constructor. FIND:
+
+```python
+            volume=state.session_volume,
+            open_interest=state.open_interest,
+```
+
+REPLACE:
+
+```python
+            volume=state.session_volume,
+            session_volume=state.session_volume,
+            open_interest=state.open_interest,
+```
+
+⚠️ **Reading the same number twice is correct here and is not a copy-paste slip.** On a VOLUME_SPIKE
+the event's `volume` IS the session's volume, so the row renders `281 lot · 281/1 (281.0×)`. On the
+other two signal types `volume` is one print and the two differ. D-B8a.
+
+**S16f.** Still in `src/booksmart/options/uoa/detector.py`, the BLOCK_TRADE site. There are two
+textually identical blocks; this FIND takes the first by extending forward to the `return`, which
+the other block does not have immediately after it. FIND:
+
+```python
+        vol_oi_ratio = 0.0
+        volume_vs_adv = 0.0
+        if state:
+            if state.open_interest > 0:
+                vol_oi_ratio = state.session_volume / state.open_interest
+            if state.adv > 0:
+                volume_vs_adv = state.session_volume / state.adv
+
+        return UOAEvent(
+```
+
+REPLACE:
+
+```python
+        vol_oi_ratio: float | None = None
+        volume_vs_adv = 0.0
+        if state:
+            if state.open_interest > 0:
+                vol_oi_ratio = state.session_volume / state.open_interest
+            if state.adv > 0:
+                volume_vs_adv = state.session_volume / state.adv
+
+        return UOAEvent(
+```
+
+⚠️ **`volume_vs_adv` keeps its `0.0` and that is deliberate.** B8 is about a ratio whose denominator
+is zero. `volume_vs_adv` guards on `state.adv > 0` for a different reason - no ADV has been fetched
+yet - and changing it would widen this deliverable past what K12 asked for. It is outside the
+contract; if it deserves the same treatment it is a `docs/work-inventory.md` row.
+
+**S16g.** Still in `src/booksmart/options/uoa/detector.py`, the BLOCK_TRADE constructor. FIND:
+
+```python
+            signal_type=UOASignalType.BLOCK_TRADE,
+            volume=trade.size,
+```
+
+REPLACE:
+
+```python
+            signal_type=UOASignalType.BLOCK_TRADE,
+            volume=trade.size,
+            session_volume=state.session_volume if state else None,
+```
+
+**S16h.** Still in `src/booksmart/options/uoa/detector.py`, the SHORT_DATED_OTM site, which is the
+second of the two identical blocks. This FIND anchors backward on the `state` lookup instead, which
+is unique because the other occurrence is followed by a `dte = ...` line. FIND:
+
+```python
+        state = self._symbol_states.get(trade.symbol)
+
+        vol_oi_ratio = 0.0
+```
+
+REPLACE:
+
+```python
+        state = self._symbol_states.get(trade.symbol)
+
+        vol_oi_ratio: float | None = None
+```
+
+⚠️ **Apply S16f before S16h, or read the anchor carefully.** They are two ways of disambiguating the
+same pair of blocks. Once S16f has run, the first block no longer contains `vol_oi_ratio = 0.0` at
+all, so S16h's FIND is unique twice over; the backward anchor is what makes it unique even if the
+order slips. Applied in this order on 2026-09-20, both matched exactly once.
+
+**S16i.** Still in `src/booksmart/options/uoa/detector.py`, the SHORT_DATED_OTM constructor. FIND:
+
+```python
+            signal_type=UOASignalType.SHORT_DATED_OTM,
+            volume=trade.size,
+```
+
+REPLACE:
+
+```python
+            signal_type=UOASignalType.SHORT_DATED_OTM,
+            volume=trade.size,
+            session_volume=state.session_volume if state else None,
+```
+
+**S16j.** In `src/booksmart/websocket/serializers.py`, the wire. FIND:
+
+```python
+        "volume": event.volume,
+        "open_interest": event.open_interest,
+        "volume_oi_ratio": round(event.volume_oi_ratio, 2),
+```
+
+REPLACE:
+
+```python
+        "volume": event.volume,
+        "session_volume": event.session_volume,
+        "open_interest": event.open_interest,
+        "volume_oi_ratio": (
+            None if event.volume_oi_ratio is None else round(event.volume_oi_ratio, 2)
+        ),
+```
+
+⚠️ **`round(None, 2)` raises `TypeError`, so this branch is not optional and not cosmetic.** It is
+the same shape B2 uses for its absent p/c ratio, which is the point of D-B8b: one sentinel for
+absent across the options payload.
+
+**S16k.** In `src/booksmart/core/models.py`, the persisted column. FIND:
+
+```python
+    volume = Column(Integer)
+    open_interest = Column(Integer)
+    volume_oi_ratio = Column(Numeric(12, 4))
+```
+
+REPLACE:
+
+```python
+    volume = Column(Integer)
+    session_volume = Column(Integer)
+    open_interest = Column(Integer)
+    volume_oi_ratio = Column(Numeric(12, 4))
+```
+
+⚠️ **There is a second `session_volume` column in this file and it is a different table.**
+`UOAAdvStateModel` (`uoa_adv_state`) declares `session_volume = Column(BigInteger)`, which is the
+end-of-day roll-up the ADV fetcher writes and `backfill/seeder.py` and `recorder/batch_writer.py`
+read. B8 touches none of them. The FIND above is anchored on `volume_oi_ratio`, which only
+`UOAEventModel` has.
+
+**S16l.** Still in `src/booksmart/core/models.py`, the row dict that writes it. FIND:
+
+```python
+        "volume": event.volume,
+        "open_interest": event.open_interest,
+        "volume_oi_ratio": event.volume_oi_ratio,
+```
+
+REPLACE:
+
+```python
+        "volume": event.volume,
+        "session_volume": event.session_volume,
+        "open_interest": event.open_interest,
+        "volume_oi_ratio": event.volume_oi_ratio,
+```
+
+**S16m.** Create `alembic/versions/0048_uoa_events_session_volume.py`:
+
+```python
+"""Add uoa_events.session_volume, the volume volume_oi_ratio divides.
+
+B8 of ``tasks/options-fixes-b-2026-09-19.md``, which holds why the row's three
+numbers did not divide and why the ratio is null rather than 0 with no OI.
+
+Nullable is not optional and no row can be backfilled: the only relation to the
+stored columns is ``session_volume = volume_oi_ratio * open_interest``, and both
+factors are 0 on the rows with no open interest, which is most of them. Safe to
+apply ahead of the image that writes it, since an added nullable column is
+invisible to code that never names it. ``uoa_events`` is in the default schema,
+so there is no ``schema=`` kwarg here; 0015 added source_trade_id the same way.
+
+Revision ID: 0048
+Revises: 0047
+Create Date: 2026-09-20
+"""
+
+from typing import Sequence, Union
+
+import sqlalchemy as sa
+
+from alembic import op
+
+revision: str = "0048"
+down_revision: Union[str, None] = "0047"
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+
+def upgrade() -> None:
+    op.add_column("uoa_events", sa.Column("session_volume", sa.Integer(), nullable=True))
+
+
+def downgrade() -> None:
+    op.drop_column("uoa_events", "session_volume")
+```
+
+⚠️ **Confirm `0047` is still the head before you write `down_revision`.** Run
+`python -c "import pathlib;print(sorted(p.name for p in pathlib.Path('alembic/versions').glob('00*.py'))[-3:])"`.
+If a migration numbered above 0047 exists, this file chains onto that one instead and is renumbered
+to match, and S16n's two assertions change with it. Package A adds no migration (P83), but a third
+party might.
+
+**S16n.** Create `tests/test_migration_0048_schema.py`:
+
+```python
+"""Migration 0048 must add its column where uoa_events actually lives.
+
+The same guard as 0046's and 0047's, repeated rather than shared because the
+defect is per-migration. The assertions read the model rather than the literal,
+and they check the table name and the ``schema=`` kwarg apart, because a
+``"booksmart_data.<table>"`` name with no kwarg survives a kwarg-only check and
+fails at deploy, as 0030 did. This table resolves to the default schema, so what
+the pair has to agree on here is that neither of them names one.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from unittest.mock import patch
+
+import sqlalchemy as sa
+
+from booksmart.core.models import UOAEventModel
+
+_MIGRATION = (
+    Path(__file__).resolve().parents[1]
+    / "alembic"
+    / "versions"
+    / "0048_uoa_events_session_volume.py"
+)
+
+_COLUMNS = {"session_volume"}
+
+
+def _load_migration():
+    spec = importlib.util.spec_from_file_location("migration_0048", _MIGRATION)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_upgrade_adds_the_column_where_the_model_resolves():
+    module = _load_migration()
+    with patch.object(module.op, "add_column") as add_column:
+        module.upgrade()
+
+    assert len(add_column.call_args_list) == len(_COLUMNS)
+    added = set()
+    for call in add_column.call_args_list:
+        assert call.args[0] == UOAEventModel.__tablename__
+        assert call.kwargs.get("schema") == UOAEventModel.__table__.schema
+        added.add(call.args[1].name)
+    assert added == _COLUMNS
+
+
+def test_downgrade_drops_the_column_from_the_same_schema():
+    module = _load_migration()
+    with patch.object(module.op, "drop_column") as drop_column:
+        module.downgrade()
+
+    assert len(drop_column.call_args_list) == len(_COLUMNS)
+    dropped = set()
+    for call in drop_column.call_args_list:
+        assert call.args[0] == UOAEventModel.__tablename__
+        assert call.kwargs.get("schema") == UOAEventModel.__table__.schema
+        dropped.add(call.args[1])
+    assert dropped == _COLUMNS
+
+
+def test_the_model_declares_the_column():
+    assert _COLUMNS <= set(UOAEventModel.__table__.columns.keys())
+
+
+def test_the_column_is_a_nullable_integer_in_both_places():
+    """Nullable because no row written before this migration can be backfilled."""
+    module = _load_migration()
+    with patch.object(module.op, "add_column") as add_column:
+        module.upgrade()
+    column = add_column.call_args_list[0].args[1]
+    assert column.nullable
+    assert isinstance(column.type, sa.Integer)
+
+    model_column = UOAEventModel.__table__.columns["session_volume"]
+    assert model_column.nullable
+    assert isinstance(model_column.type, sa.Integer)
+
+
+def test_it_chains_onto_the_current_head():
+    module = _load_migration()
+    # Alembic keys a migration on this variable, not on the filename.
+    assert module.revision == "0048"
+    assert module.down_revision == "0047"
+```
+
+**S16o.** In `src/booksmart/websocket/history_api.py`, the read side, including D-B8d's repair of the
+legacy rows. FIND:
+
+```python
+        "volume": row.volume,
+        "open_interest": row.open_interest,
+        "volume_oi_ratio": round(_f(row.volume_oi_ratio) or 0.0, 2),
+```
+
+REPLACE:
+
+```python
+        "volume": row.volume,
+        "session_volume": _i(row.session_volume),
+        "open_interest": row.open_interest,
+        # A row written before B8 stores 0 where open interest was 0, which meant
+        # undefined rather than zero; read it back as absent (D-B8d).
+        "volume_oi_ratio": (
+            None
+            if not row.open_interest or row.volume_oi_ratio is None
+            else round(_f(row.volume_oi_ratio), 2)
+        ),
+```
+
+⚠️ **`not row.open_interest` catches 0 and NULL in one test, which is what the stored population
+needs.** P75 measured the zero-ratio rows and the zero-OI rows as exactly the same set in all three
+products, so this branch repairs every one of them and touches nothing else. It has a removal
+trigger in `## Risks and escalation`, per D-B8d.
+
+**S16p.** In `frontend/contract/ws_contract.json`, the live event's key list. FIND:
+
+```json
+    "UOA": ["event_id", "timestamp", "symbol", "underlying", "strike", "strike_display", "expiry", "option_type", "signal_type", "volume", "open_interest",
+```
+
+REPLACE:
+
+```json
+    "UOA": ["event_id", "timestamp", "symbol", "underlying", "strike", "strike_display", "expiry", "option_type", "signal_type", "volume", "session_volume", "open_interest",
+```
+
+**S16q.** Still in `frontend/contract/ws_contract.json`, the history domain's key list, which is the
+same 21 keys under a lowercase name. FIND:
+
+```json
+    "uoa": ["event_id", "timestamp", "symbol", "underlying", "strike", "strike_display", "expiry", "option_type", "signal_type", "volume", "open_interest",
+```
+
+REPLACE:
+
+```json
+    "uoa": ["event_id", "timestamp", "symbol", "underlying", "strike", "strike_display", "expiry", "option_type", "signal_type", "volume", "session_volume", "open_interest",
+```
+
+⚠️ **Both FIND blocks stop mid-array on purpose.** The two lines are identical apart from the key,
+so the quoted key has to be inside the FIND, and the rest of each line is left alone rather than
+retyped. Do not reformat either line; `tests/websocket/test_frontend_contract.py` reads this file
+and `tests/websocket/test_history_api.py` reads it too.
+
+**S16r.** In `frontend/src/types/events.ts`, the wire type. FIND:
+
+```ts
+  volume: number;
+  open_interest: number;
+  volume_oi_ratio: number;
+```
+
+REPLACE:
+
+```ts
+  volume: number;
+  session_volume: number | null;
+  open_interest: number;
+  volume_oi_ratio: number | null;
+```
+
+**S16s.** In `frontend/src/features/options/optionsLogic.ts`, the row shape. FIND:
+
+```ts
+  volume: number | null;
+  openInterest: number | null;
+```
+
+REPLACE:
+
+```ts
+  volume: number | null;
+  sessionVolume: number | null;
+  openInterest: number | null;
+```
+
+**S16t.** Still in `frontend/src/features/options/optionsLogic.ts`, the parser. FIND:
+
+```ts
+    volume: finiteNumber(ev.volume),
+    openInterest: finiteNumber(ev.open_interest),
+```
+
+REPLACE:
+
+```ts
+    volume: finiteNumber(ev.volume),
+    sessionVolume: finiteNumber(ev.session_volume),
+    openInterest: finiteNumber(ev.open_interest),
+```
+
+⚠️ **Nothing changes for the null ratio on this side, and that is the measured reason D-B8b picked
+`None`.** `volumeOiRatio` is already `number | null`, `finiteNumber` already returns null for a null,
+and `UoaFeed.tsx:44` already renders the em dash for it. The wire type at S16r is the only
+frontend file that had the ratio as non-nullable.
+
+**S16u.** In `frontend/src/features/options/UoaFeed.tsx`, the rendered row. FIND:
+
+```tsx
+        {fmtCompact(row.volume)}/{fmtCompact(row.openInterest)} ({ratio})
+```
+
+REPLACE:
+
+```tsx
+        {fmtCompact(row.volume)} lot · {fmtCompact(row.sessionVolume)}/{fmtCompact(row.openInterest)} ({ratio})
+```
+
+⚠️ **Keep it on one line and do not let a formatter reflow it.** JSX collapses whitespace that
+contains a newline, so splitting between two expressions silently deletes the space around the
+middle dot and the assertion in S15b fails on a string that looks identical in the editor. The
+separator is U+00B7. `fmtCompact(null)` already returns the em dash (`format.ts:40`), so a legacy
+row with no stored session volume renders `13 lot · —/1 (281.0×)` with no extra branch.
+
+**S16v.** Still in `frontend/src/features/options/UoaFeed.tsx`, the header comment that documents the
+row, which is the file's own contract and is now wrong. FIND:
+
+```tsx
+ * signal_type · "{volume}/{open_interest} ({volume_oi_ratio}×)" · premium compact ·
+```
+
+REPLACE:
+
+```tsx
+ * signal_type · "{volume} lot · {session_volume}/{open_interest} ({volume_oi_ratio}×)" ·
+ * premium compact ·
+```
+
+**S16w.** In `frontend/src/features/options/OptionsModules.test.tsx`, three `UoaRow` literals that no
+longer satisfy the interface. Three separate FINDs. FIND:
+
+```tsx
+signalType: 'SPIKE', volume: 4000, openInterest: 12_000,
+```
+
+REPLACE:
+
+```tsx
+signalType: 'SPIKE', volume: 4000, sessionVolume: 4000, openInterest: 12_000,
+```
+
+FIND:
+
+```tsx
+signalType: 'BLOCK', volume: 800, openInterest: 5000,
+```
+
+REPLACE:
+
+```tsx
+signalType: 'BLOCK', volume: 800, sessionVolume: 800, openInterest: 5000,
+```
+
+FIND:
+
+```tsx
+      volume: 100,
+      openInterest: 1000,
+```
+
+REPLACE:
+
+```tsx
+      volume: 100,
+      sessionVolume: 100,
+      openInterest: 1000,
+```
+
+**S16x.** In `frontend/src/features/options/optionsLogic.test.ts`, the fourth literal. FIND:
+
+```ts
+      dte: 3, signalType: 'SPIKE', volume: 1, openInterest: 1, volumeOiRatio: 1,
+```
+
+REPLACE:
+
+```ts
+      dte: 3, signalType: 'SPIKE', volume: 1, sessionVolume: 1, openInterest: 1,
+      volumeOiRatio: 1,
+```
+
+**S16y.** The two mock generators, so the mock dashboard and the contract test see the new key. In
+`frontend/src/services/mock/fixtures/events.ts`, FIND:
+
+```ts
+    volume: randInt(rng, 200, 8000),
+    open_interest: randInt(rng, 100, 20000),
+```
+
+REPLACE:
+
+```ts
+    volume: randInt(rng, 200, 8000),
+    session_volume: randInt(rng, 200, 8000),
+    open_interest: randInt(rng, 100, 20000),
+```
+
+And in `frontend/src/services/mock/history.ts`, which is the same block at a deeper indent. FIND:
+
+```ts
+      volume: randInt(rng, 200, 8000),
+      open_interest: randInt(rng, 100, 20000),
+```
+
+REPLACE:
+
+```ts
+      volume: randInt(rng, 200, 8000),
+      session_volume: randInt(rng, 200, 8000),
+      open_interest: randInt(rng, 100, 20000),
+```
+
+⚠️ **An independent draw is the right call here and is not laziness.** These generators already draw
+`volume_oi_ratio` independently of `volume` and `open_interest`, so their rows have never divided;
+making `session_volume` cohere with the others would mean rewriting three fields to fix a mock
+nobody reads as data. If that is worth doing it is a `docs/work-inventory.md` row, not this
+deliverable.
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_uoa_ratio_undefined.py tests/test_migration_0048_schema.py tests/websocket/test_frontend_contract.py tests/websocket/test_history_api.py tests/options/test_uoa_detector.py -q
+```
+
+**Expected: `172 passed`.** Measured on 2026-09-20 at `172 passed in 3.95s` against the green tree.
+`tests/options/test_uoa_detector.py` is in the list as the regression check: it is the existing
+suite over the three sites S16c to S16i rewrite, and it passes unchanged.
+
+```powershell
+python -m ruff check --no-cache src/booksmart/options/uoa/types.py src/booksmart/options/uoa/detector.py src/booksmart/websocket/serializers.py src/booksmart/websocket/history_api.py src/booksmart/core/models.py alembic/versions/0048_uoa_events_session_volume.py tests/test_migration_0048_schema.py tests/options/test_uoa_ratio_undefined.py
+```
+
+**Expected: `All checks passed!`** Measured, same tree, same day.
+
+```powershell
+cd frontend; npx vitest run src/features/options/OptionsModules.test.tsx src/features/options/optionsLogic.test.ts src/features/options/optionsHistory.test.tsx src/types/guards.test.ts
+```
+
+**Expected: `Tests  83 passed (83)`.** Measured on 2026-09-20 in the isolated copy.
+
+⚠️ **`npx tsc -b` is C7 and it is the check that proves this edit list is complete, but it is NOT
+yours to run.** It took 11.1 s cold in the isolated copy on 2026-09-20 and exited 0, and the control
+proves it is a real instrument: removing `sessionVolume` from the one literal in S16x alone returns
+`error TS2741: Property 'sessionVolume' is missing ... but required in type 'UoaRow'` and exit 2. It
+straddles the 30 s harness kill once the rest of this plan's frontend edits have invalidated the
+build info (P61, P62), so report that you did not run it.
+
+**Commit:** `fix(options): report an undefined vol/oi ratio as absent`
+
+#### S17 - the mutation pass
 
 One mutant per guard, and each one is aimed at the seam the trader observes rather than at the line
 the test names. Apply the edit, run the command, confirm **that** test is what fails, revert with
@@ -3090,6 +4375,7 @@ added in front of another can revive a mutant that was killed earlier.
 | M3 | `src/booksmart/options/engine.py` | `pc_ratio = ... else 1.0` again in `_calculate_from_chain` | `tests/options/test_pc_ratio_unavailable.py` |
 | M4 | `frontend/src/types/guards.ts` | put `pc_ratio === null` back into the reject condition | `src/types/guards.test.ts` bucket arm |
 | M5 | `src/booksmart/options/engine.py` | at DTE<=1, `weight = volume if volume > 0 else oi` again | `tests/options/test_gex_weight_basis.py` expiry arm |
+| M5b | `src/booksmart/options/engine.py` | at `:512`, read the DTE inline again: `dte = (q.expiration.date() - ref_now.date()).days`, leaving `_bucket_dte` delegating to `trading_dte` | `tests/options/test_gex_weight_basis.py::test_friday_read_of_monday_expiry_prefers_volume`, and only that arm |
 | M6 | `src/booksmart/options/engine.py` | make the unavailable-reason helper return `None` always | `tests/options/test_zero_dte_unavailable.py` |
 | M7 | `src/booksmart/options/uoa/types.py` | add `SKEW_SHIFT = "SKEW_SHIFT"` back to the enum | `tests/options/test_uoa_vocabulary.py` |
 | M8 | `src/booksmart/options/uoa/detector.py` | in the severity ladder, return `Severity.MEDIUM` for every premium | `tests/options/test_short_dated_severity.py`, three of four arms |
@@ -3099,6 +4385,32 @@ added in front of another can revive a mutant that was killed earlier.
 | M12 | `src/booksmart/options/feeds/nats_options_feed.py` | in the `is_snapshot` branch, accumulate volume as the normal path does | `tests/options/test_rithmic_feed.py::test_snapshot_frame_moves_last_and_not_volume` |
 | M13 | `src/booksmart/options/feeds/nats_options_feed.py` | move `if is_snapshot: return` to just after `is_snapshot` is read, inside the `try` | `tests/options/test_rithmic_feed.py::test_snapshot_frame_still_clears_the_first_quote_gate` |
 | M14 | `src/booksmart/recorder/capture.py` | drop the `return None` and keep only the counter | `tests/test_recorder_options_parse_gate.py::test_a_snapshot_frame_is_not_stored_as_a_print` |
+| M15 | `src/booksmart/options/uoa/detector.py` | at the VOLUME_SPIKE site, `else None` back to `else 0.0` | `test_uoa_ratio_undefined.py::test_a_volume_spike_with_no_open_interest_reports_no_ratio`, and only that arm |
+| M16 | `src/booksmart/options/uoa/detector.py` | drop `vol_oi_ratio is not None and` from the threshold comparison | **ten tests**, the B8 spike arm plus nine in `test_uoa_detector.py`, all on `TypeError: '>' not supported between instances of 'NoneType' and 'float'` |
+| M17 | `src/booksmart/options/uoa/detector.py` | at the BLOCK_TRADE site, `vol_oi_ratio: float \| None = None` back to `= 0.0` | `test_uoa_ratio_undefined.py`, the `reports_no_ratio` and `wire_sends_null` arms |
+| M18 | `src/booksmart/options/uoa/detector.py` | at the SHORT_DATED_OTM site, the same `= None` back to `= 0.0` | `test_uoa_ratio_undefined.py::test_a_short_dated_otm_with_no_open_interest_reports_no_ratio`, and only that arm |
+| M19 | `src/booksmart/options/uoa/detector.py` | in the BLOCK_TRADE constructor, `session_volume=trade.size` instead of reading the state | `test_uoa_ratio_undefined.py`, the `carries_the_volume` and `wire_sends_null` arms |
+| M20 | `src/booksmart/websocket/serializers.py` | collapse the branch to `round(event.volume_oi_ratio or 0.0, 2)` | `test_uoa_ratio_undefined.py::test_the_wire_sends_null_rather_than_rounding_it` |
+| M21 | `src/booksmart/websocket/history_api.py` | drop `not row.open_interest or` from the read-side repair | `test_uoa_ratio_undefined.py::test_history_reads_a_stored_zero_oi_ratio_as_absent` |
+| M22 | `frontend/src/features/options/UoaFeed.tsx` | put the row span back to `{fmtCompact(row.volume)}/{fmtCompact(row.openInterest)} ({ratio})` | `src/features/options/OptionsModules.test.tsx` B8 arm, and only that arm |
+
+⚠️ **M15 to M22 were applied and run on 2026-09-20, and all eight were killed**, against a clean
+`412d7e88` extract carrying S16's edits and against an isolated copy of the frontend. The "must
+fail" column above is what each one actually produced, not a prediction. Re-running them is still
+the implementer's job, because the tree they land on is not the tree they were measured on: package
+A lands first, and S1 to S14 land before S16.
+
+⚠️ **M16 is the interesting one and its breadth is the finding, not a defect in the mutant.** The
+`is not None` guard added in S16d looks like defensive noise, and removing it fails **nine tests
+that have nothing to do with B8**, because every volume-spike test in `test_uoa_detector.py` runs
+with no open interest and therefore with a null ratio. That is the proof the guard is load-bearing:
+without it, S16c alone would break the existing suite. If M16 kills only the B8 arm on your tree,
+something has seeded open interest into those tests and you should read why before going on.
+
+⚠️ **M20 uses `or 0.0` rather than dropping the branch outright, because dropping it raises.**
+`round(None, 2)` is a `TypeError`, which fails the arm for the wrong reason: a crash proves the
+branch exists, not that the value reaches the wire as null. `or 0.0` is the plausible wrong fix a
+reviewer would wave through, so it is the mutant worth killing.
 
 **Commands.** Each is file-scoped and returns in seconds:
 
@@ -3107,40 +4419,63 @@ $env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py tests/
 ```
 
 ```powershell
-cd frontend; npx vitest run src/types/guards.test.ts src/features/options/OptionsPage.test.tsx
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_uoa_ratio_undefined.py tests/options/test_uoa_detector.py tests/websocket/test_history_api.py tests/websocket/test_frontend_contract.py -q
+```
+
+```powershell
+cd frontend; npx vitest run src/types/guards.test.ts src/features/options/OptionsPage.test.tsx src/features/options/OptionsModules.test.tsx
 ```
 
 ⚠️ **M11 and M13 are the two that matter most, because each kills a test that was green before its
 deliverable landed.** If either mutant survives, the corresponding arm is vacuous and the guard it
 claims to be is not there. Say so in the report rather than moving on.
 
+⚠️ **M5b is a separate row from M5 on purpose, and it mutates the call site rather than the
+helper.** M5 restores the OI borrow at DTE<=1, which D-B3d leaves alone, so it does not touch
+S1b's arm; and mutating `trading_dte` or `_bucket_dte` itself is M1's kill, which would be shared
+with the helper's own suite and would prove nothing about the weight basis. M5b reverts only the
+DTE the GEX path reads, which is the seam D-B1h is about, so the failure set names exactly what
+S1b added. Run M5b on its own two files rather than on the combined command below, because the
+count is the evidence:
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_gex_weight_basis.py tests/options/test_gex_buckets.py -q
+```
+
+**Expected: `1 failed, 20 passed`**, the failure being that one arm (P59). The other twenty arms
+reading the same `dte` stay green, which is what makes the kill specific.
+
 ⚠️ **A surviving mutant is not automatically a missing test.** Prove the mutant actually ran
 before concluding anything: a CRLF/LF mismatch in the edit, or an unsaved file, produces the same
 green. Re-run the single test with `-q -x` after re-reading the mutated line.
 
 **Commit:** nothing. The mutation pass changes no tracked file; its output goes in the report and
-in S16's commit body.
+in S18's commit body.
 
-#### S16 - close
+#### S18 - close
 
-**S16a.** Run the ten checks in `## CONTRACT` exactly as written and paste each one's last line.
-C1 to C5, C8 and C9 are Python; C6 and C7 are the frontend; C10 is the instrument.
+**S18a.** Run the eleven checks in `## CONTRACT` exactly as written and paste each one's last line.
+C1 to C5, C8, C9 and C11 are Python; C6 and C7 are the frontend; C10 is the instrument.
 
-⚠️ **C7 (`npx tsc -b`) and the whole-suite `pytest tests -q` are NOT yours to run.** They are past
-the 30 s harness kill. Report that you did not run them and the dispatching session will.
+⚠️ **C7 (`npx tsc -b`) and the whole-suite `pytest tests -q` are NOT yours to run.** The suite is
+far past the 30 s harness kill, and `tsc -b` straddles it: 12.2 s against build info that is
+already up to date, 28.4 s cold (P61, P62), and this plan's frontend edits invalidate that build
+info, so what you would actually pay is nearer the second number than the first. Report that you
+did not run them and the dispatching session will.
 
-**S16b.** Update this file's STATUS block: `DONE` carries each commit's sha, `NEXT` is empty, and
+**S18b.** Update this file's STATUS block: `DONE` carries each commit's sha, `NEXT` is empty, and
 `OPEN` names anything a check left red.
 
-**S16c.** Report, in this order: the per-deliverable red-then-green commit pair, the mutation table
-with the killed/survived column filled in, the ten checks' output, and anything you could not run.
+**S18c.** Report, in this order: the per-deliverable red-then-green commit pair, the mutation table
+with the killed/survived column filled in, the eleven checks' output, and anything you could not
+run.
 
 ⚠️ **Do not deploy, restart or recreate anything, and do not run `scripts/deploy.ps1`.** The
 ordering B7 needs is in `## Risks and escalation` and belongs to the dispatching session.
 
 ## Risks and escalation
 
-⚠️ **This plan touches a high-risk surface, and three of them.**
+⚠️ **This plan touches a high-risk surface, and four of them.**
 
 1. **The live trading and emission path.** B7 changes what the options feed treats as a print. That
    feed drives the UOA detector, the 0DTE volume basis B3 introduces, and `public.options_trades`.
@@ -3159,17 +4494,64 @@ ordering B7 needs is in `## Risks and escalation` and belongs to the dispatching
    containers, so the edit is inside them the instant the tool returns, with no build and no
    restart in front of it, and both payloads are read once and cached, so a running process keeps
    the old text while the next process start gets the new one.
+4. **A schema migration against a compressed hypertable.** Added by review finding K12, which
+   brought B8 in. S16m writes `alembic/versions/0048_uoa_events_session_volume.py`, an
+   `op.add_column` on `public.uoa_events`, and that table is a TimescaleDB hypertable of 153,430
+   rows with 13 of its 15 chunks compressed (P82). The column is nullable with no default and no
+   backfill, which is the cheapest shape a hypertable accepts, and the same table took a nullable
+   column in that same shape **after** compression was enabled on it, in `0015` (P83). Retention
+   ages the un-backfillable rows out in 365 days (P85), so nothing rewrites history.
 
-**Deploy ordering, and it is safe in both directions by construction.** The template edits add a
-new `uoa.short_dated` block that an older image ignores, because `products/templates.py:160` types
-`short_dated` as an opaque `dict[str, float] | None` (P36); the newer image reads the new keys
-through `.get(...)` with the dataclass default, so it works against a template that has not been
-edited yet. The `skills/` edits add and remove no `{{token}}` (P50). The bridge and the Python
-consumers are independent for the same reason: a 25-element tick decodes the flag as `False`.
+   ⚠️ **What P83 does not establish, and it is the one claim to carry into the deploy: that
+   `ADD COLUMN` succeeds against these chunks TODAY.** P83 is a precedent from a migration that ran
+   against a smaller, differently compressed table on an older Timescale, so it is evidence that
+   the shape is right and not evidence about the current chunks. The instrument is a DDL probe, and
+   it takes production locks, so it is **not** the implementer's to run and no step in this plan
+   runs it. **The dispatching session runs it once, against the live database, before the deploy
+   that carries `0048`:**
+
+   ```powershell
+   docker compose --env-file .env.prod -p booksmart exec -T timescaledb `
+     psql -U booksmart -d booksmart -c `
+     "begin; alter table public.uoa_events add column probe_0048 integer; rollback;"
+   ```
+
+   `ALTER TABLE ... ROLLBACK` is transactional in Postgres, so a success leaves nothing behind and
+   a failure is the answer. **`ERROR` on that line is a hard stop**: it goes back to the operator,
+   because the fallback is decompress-and-recompress on a live table and that is an operator
+   decision, not a coding one. If the probe is skipped and `0048` fails at deploy time, the damage
+   is still bounded: the migration gate runs from a one-shot container **before** `up -d`, so a
+   failed migration aborts the deploy with the live app on the previous image and untouched (P90).
+
+**Deploy ordering, and it is safe in both directions, measured rather than argued.** The template
+edits add a new `uoa.short_dated` block that an older image ignores, because
+`products/templates.py:160` types `short_dated` as an opaque `dict[str, float] | None` (P36); the
+newer image reads the new keys through `.get(...)` with the dataclass default, so it works against
+a template that has not been edited yet. The `skills/` edits add and remove no `{{token}}` (P50).
+The bridge and the Python consumers are independent for the same reason: a 25-element tick decodes
+the flag as `False`.
+
+⚠️ **That argument was made from the repo, and the repo is ahead of the image, which is the one
+case where reading the repo is not the instrument.** Review finding K6 ran the missing check on
+2026-09-20. Inside the container that is running now, `calibration.py:88-94` indexes `sd["max_dte"]`,
+`sd["max_delta"]` and `sd["min_contracts"]` by name rather than splatting the dict, so three extra
+keys in a template are ignored by the deployed image instead of raising the
+`TypeError: unexpected keyword argument` that is the failure shape of the 2026-08-14 incident
+(P69). The image is `2026-09-14T16:34:44Z` and the process reading the mounts last started
+`2026-09-19T05:08:48Z` (P68). **If `docker image inspect booksmart-booksmart --format
+'{{.Created}}'` no longer returns that timestamp when B lands, re-run the container-side read in
+P69 before the first `config/` or `skills/` edit.** A rebuild is exactly what would invalidate it,
+and the row is dated so a stale answer is visible rather than silent.
 
 **The open question, and what to do when it is answered.** Nothing on this host can observe whether
 Rithmic sets `is_snapshot` on these frames, because the bridge has never read the field (P6). After
 the bridge image ships, `snapshot_frames_skipped` and `snapshot_rows_skipped` answer it.
+
+⚠️ **Read both counters PER PRODUCT, not once.** Added by review finding K11. The three product
+processes each run their own feed and recorder against the shared wildcard, ES carrying 90% of the
+rows (P65, P66), and they resubscribe on independent schedules. A zero on GC while ES is counting
+means GC has not restarted yet, which is not the same answer as the vendor not setting the flag,
+and one aggregate number cannot separate them.
 
 - **Counter above zero:** B7 works. Confirm with the burst query in P19 over a window containing a
   resubscribe, and close the item.
@@ -3181,18 +4563,33 @@ the bridge image ships, `snapshot_frames_skipped` and `snapshot_rows_skipped` an
   prints, which is the failure this deliverable exists to prevent. That is a ruling, not a coding
   decision.
 
-**Two exposures this package does not close, each a `docs/work-inventory.md` row rather than a
-step.**
+**Four exposures this package does not close, each a `docs/work-inventory.md` row rather than a
+step.** Write all four rows in the same commit as this plan's close, per the rule that a record
+cited but never written is the cheapest way to delete the knowledge.
 
 - **`CME_HOLIDAYS_2026` is concrete 2026 dates only (P18).** From 2027-01-01 a holiday inside a DTE
   span counts as a trading day, so a count is overstated by at most one per holiday crossed. The
   trigger is the date, not a symptom, and B1 makes the table load-bearing for a number the trader
   reads.
+- **A third DTE semantics survives in dead code (K7, P64).**
+  `options/uoa/snapshot_adapter.py:321` floors a timedelta and clamps at 0, which agrees with
+  neither the calendar diff nor `trading_dte`. Nothing constructs `UOASnapshotAdapter` today, so it
+  is unreachable and B1 leaves it. **Trigger: anything that passes a `uoa_adapter` to
+  `OptionsEngine`.** The moment that path is revived, UOA event `dte` values start disagreeing with
+  every other surface, and the disagreement is a plausible-looking number rather than a crash.
 - **B1 and B5 interact.** Trading-day counting narrows the `SHORT_DATED_OTM` window across a
   weekend: a Monday expiry seen on a Friday is 1, not 3. The cut points in D-B5a were measured on
   the calendar-counted population, so the mix shifts after B1 lands. The direction is fewer and more
   concentrated events, not different money, so the cut points stand; re-measure the distribution
   after 30 days and adjust in a separate change.
+- **B8 leaves a repair branch on the read side, and it is a recorded stopgap (D-B8d).**
+  `normalize_uoa_history` reads a stored `volume_oi_ratio` of 0 on a zero-OI row back as `None`, so
+  rows written before B8 render the same dash as rows written after. **Owner:** whoever closes B8.
+  **Trigger:**
+  `select count(*) from public.uoa_events where open_interest = 0 and volume_oi_ratio is not null`
+  returning 0, which retention reaches within 365 days of the deploy (P85). At that point delete the
+  branch and the arm that pins it (`test_history_reads_a_stored_zero_oi_ratio_as_absent`). The row
+  carries both, so the branch cannot quietly become permanent.
 
 **Hard stops. Any of these pauses the work and goes back to the operator.**
 
@@ -3231,3 +4628,39 @@ path-scoped with `git commit --only -- <paths>` and never `git stash`. And once 
   hold 48.1% of GC's `options_trades` rows, 45.6% of NQ's and 20.6% of ES's over 14 days
   (54, 77 and 89 such minutes). Measured 2026-09-19. Treat the definition as a screen, not as the
   discriminator; the discriminator is the whole-second stamp.
+
+## Review round 1, disposition
+
+Report: `tasks/options-fixes-b-review-2026-09-20.md`, reviewing this plan at `7f52d156`. Verdict
+FIX-FIRST, 1 blocker, 3 majors, 8 minors. The rulings are in `tasks/options-bugs-2026-09-18.md`,
+"Adjudication of leg 8, package B plan review", and they are settled: this table records what was
+applied, not whether to apply it. **Line numbers were re-derived after this leg's last content
+edit**, so they are right for the file as it stands and wrong the moment anything above them
+changes; anchor on the step, decision or premise identifier, which does not move.
+
+**Review stops at two rounds (D564), and this was round 1.** K1's fix was verified by the reviewer
+in its own report, so the close here is by command rather than by a second round. **B8 is new and
+unreviewed as a plan**, which the handover says out loud; it is covered by the per-phase review at
+implementation.
+
+| id | severity | ruling | applied | where it landed |
+|---|---|---|---|---|
+| K1 | blocker | ACCEPT | yes | `_K_IS_SNAPSHOT = 26` moved into B7's red as **S13c** (`:2996`), old S13c/d/e renumbered S13d/e/f (`:3024`, `:3062`, `:3089`), **S14c deleted** and S14d-k renumbered S14c-j; the ordering note at `:3012` and the S14 pointer at `:3179` say why. Both directions re-proved in a scratch copy: P52 (collection error without it) and P53 (`1 failed, 3 passed` with it) at `:361-362` |
+| K2 | major | ACCEPT | yes | CONTRACT budget sentence corrected; `## Conventions` gains the first-frontend-command bullet (`:658-668`); S18a's C7 note corrected; P60 to P63 at `:369-372` carry the warm timings measured here (C6 7.7 s, `tsc -b` 12.2 s), the cold pair as an **observed** row naming what this leg did not reproduce, and the `.vite` cache directory the cost is keyed on |
+| K3 | major | ACCEPT | yes | The reviewer's sixth bullet is in `## Read this first` at `:169` verbatim in substance; **D-B5b** (`:519`) and **D-B5c** (`:530`) both marked operator-facing. The cut points stand, as ruled |
+| K4 | major | ACCEPT | yes | **D-B1h** added operator-facing (`:444`) and surfaced in `## Read this first` (`:187`); S1b's Friday-`NOW`/Monday-expiry arm at `:807`; S2l corrects the weight suite's header comment (`:1120`); **M5b** in the mutation table (`:4378`); P54 to P59 at `:363-368` carry the census, the red, the green and the mutant kill |
+| K5 | minor | ACCEPT | yes | **P13** (`:313`) is now a census of what reads `public.options_trades`, measured, replacing the path that did not exist; **D-B7d** (`:577`) cites it instead of the recorder's own comment |
+| K6 | minor | ACCEPT, note only | yes | The deploy-ordering paragraph in `## Risks and escalation` (`:4535`) carries the reviewer's container-side read plus the trigger that retires it; **P68** and **P69** at `:377-378` |
+| K7 | minor | ACCEPT, note only | yes | `snapshot_adapter.py:321` named in B1's census (`:426`, `:751`) as a dormant fourth DTE definition, **not changed**; it is the `uoa_adapter` exposure row in `## Risks and escalation` (`:4574`); **P64** at `:373` |
+| K8 | minor | ACCEPT | yes | Folded into K2 by the ruling, and applied with it |
+| K9 | minor | REJECT, one conditional | **conditional fired** | The ruling rejected the finding *unless* the leg found an assert on private state, and it is one. `fetch_chain` is a public seam reachable with two arrange assignments (**P70**, `:379`), so **S13b** (`:2910`) now reads the quote back through it. Red and green both measured, **P71** and **P72** (`:380-381`), and S13's and S14's verifies carry the numbers instead of predictions. The note at `:2982` records that the pragma went with it |
+| K10 | minor | ACCEPT | yes | **S0** (`:718`) leads with probes that COUNT matches rather than printing them, so a dead shell is legible as `0` instead of as silence; the reason is spelled out at `:730` and **P67** (`:376`) records that both probes read `0` on the working tree today, which is the gate still correctly red |
+| K11 | minor | ACCEPT | yes | B7's preamble at `:2874` and the Risks counter note at `:4550` both say B7 is not GC-only and that the post-deploy counters are read **per product**; **P65** and **P66** at `:374-375` carry the measured per-product row counts and the shared-wildcard mechanism |
+| K12 | minor | ACCEPT, the adjudicator's own omission | yes, as **B8** | New deliverable 8 and check C11 in `## CONTRACT`, the migration anti-goal amended, **D-B8a** in `## Read this first` (`:193`), premises P73 to P90 (`:383-400`), decisions D-B8a to D-B8g (`:592-641`), steps **S15** red (`:3452`) and **S16** green (`:3712`), mutants **M15 to M22** (`:4388-4395`), the fourth high-risk surface (`:4497`) and D-B8d's removal trigger in the exposure list |
+
+⚠️ **The two findings this table does not close on the reviewer's word, so they are visible rather
+than buried.** K6's premise expires: it is a read of the image created `2026-09-14T16:34:44Z`, and a
+rebuild before package B lands invalidates it, which is why P69 is dated and `## Risks and
+escalation` carries the re-measure trigger. And K12's B8 carries one claim this leg could not
+measure, `ADD COLUMN` succeeding against the compressed `uoa_events` chunks today; it is written up
+as a pre-deploy probe owned by the dispatching session, in `## Risks and escalation` item 4.
