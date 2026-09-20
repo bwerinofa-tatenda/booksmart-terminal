@@ -10232,3 +10232,40 @@ Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-in
 
 Related: [[feedback-prefer-tables-for-reports]].
 
+## 2026-09-21, a market closure reported as an undiagnosed defect, and nothing in the record said so
+
+- **What happened.** Auditing the heatmap's grey columns in session 2bc8950e, I measured the stored
+  frames by tier and found a flat ~10% `FLAG_NO_MID` band at every one of the five tiers. I reported
+  it to the operator as a **second, independent cause** of their complaint, and went further: I said
+  it was "a new finding, not in any record" and "undiagnosed", on the grounds that the HC1b plan
+  attributes the residue to `FLAG_UNCONFIRMED` and O11/D534 measured `FLAG_UNCONFIRMED` on NQ. Both
+  of those statements about the record were true. The finding was still wrong. The operator asked
+  "whats this about?", I ran the distribution by hour to answer them, and the band was 0.0% from 00Z
+  to 20Z and 98.2/100/100% at 21Z, 22Z and 23Z. **2026-09-18 was a Friday and that is the weekend
+  close.** Over open hours the figure is 0.1%. There was no floor and no second cause.
+- **Why it happened, and it is not that the rule was unknown.** AGENTS.md carries *an absence is not
+  a finding, and the healthy case produces EXACTLY the observation that was read as a fault*, with
+  two worked examples, one of which is literally "zero bars in the last six hours, where it was
+  Sunday". `CLAUDE.md` carries the instrument-independent form. I had read both files in the same
+  session. What defeated them was the **shape of the number**: a flat 10% across five tiers reads as
+  systematic, and systematic reads as mechanical, so it felt like a property of the pipeline rather
+  than of the calendar. A clean, stable, cross-tier-consistent statistic is more persuasive than a
+  ragged one and carries no more truth.
+- 🔑 **The second error compounded the first, and it is the one worth naming.** I did not merely
+  report the band; I asserted **its absence from the record** as corroboration. That is backwards.
+  A finding missing from a well-kept record is weak evidence that the finding is *wrong*, because
+  this repo's registers are dense and several sessions have swept this exact surface. I used the
+  silence of the record as support when it was the cheapest available refutation.
+- **The rule.** Before reporting any absence, emptiness, zero, or all-of-one-value as a defect, run
+  the distribution over **time** first, not over the dimension the symptom presented in. I measured
+  by tier because the complaint was about zoom; the discriminator was the hour of day, and it cost
+  one `group by`. Tier was the symptom's axis and told me nothing about cause.
+- 🔑 **The tell, and it generalises past this case.** A statistic that is *flat across the axis you
+  sliced* is evidence that your axis is not the causal one. Flatness means the thing does not vary
+  with what you varied, which is a prompt to slice differently, not a finding about the pipeline.
+- ⚠️ **And check the calendar before the code.** Day of week and session hours are one query, they
+  are free, and here they were the whole answer.
+
+Related: [[feedback-no-claim-without-a-command]], [[before-after-needs-a-concurrent-control]],
+[[minute-bars-pools-history-and-live]].
+
