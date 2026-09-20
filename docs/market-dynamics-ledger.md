@@ -7792,3 +7792,30 @@ here supports that reading at 15 to 240 minutes.
 order-flow information usually lives; whether the alignment spread holds forward, since it is one
 month of one regime and the signals cluster in runs; and the post-09-14 era, which sits at the null
 rather than below it on 30 signals.
+
+## 8.64 Index-futures volume leaves the expiring contract on the Monday of expiry week, four days before it expires, and a volume-clocked reading stalls on what is left
+
+*measured*, 2026-09-21, daily sums of `public.minute_bars.volume` by UTC date. The September index
+contracts expired on Friday 09-18 at 13:30Z. ESU6 traded 1.26M to 1.51M contracts a day on the four
+days 09-08 through 09-11, then 713,835 on Monday 09-14, 256,465 on Tuesday, 159,515, 100,069, and 7,074 on expiry
+day. NQU6 traded 470K to 543K, then 295,768, 90,745, 85,254, 30,671 and 2,783. So the expiring
+contract kept about half its volume on the Monday of expiry week, 18% on the Tuesday and 7% on the
+Thursday. The control is GCZ6 over the same days, which is not expiring: 116K to 178K the week
+before and 123K to 227K in expiry week. The table holds no `ESZ6` or `NQZ6` bar, so where the volume
+went is inferred and not measured.
+
+*measured*, same day, `staging_specialist_findings` and `signal_attempts` since 09-14T16:35Z. SVI was
+degraded with reason `stale_clock` on 78 of 102 ES panels and 81 of 102 NQ panels against 14 of 103
+on GC, and ES and NQ together recorded 927 `MECH_WAIT` refusals, no `GATED` row, and no signal after
+Monday evening. Figures from `docs/signal-review/2026-09-20/past-week.md`.
+
+*mechanism*: SVI buckets are a fixed volume, so its clock runs at the speed of the tape. On a
+contract that has lost four fifths of its volume a bucket takes five times as long to fill, the
+stall check in `_svi_stale_class` trips, and a directive that needs SVI to name a continuation waits.
+A reading on a volume clock therefore goes quiet on the old contract before a time-clocked reading
+does, and it goes quiet without reporting a fault, because every component is working as built.
+
+*not measured and it matters*: the day the December contract's volume passed September's, since no
+December bar is stored; whether the 10 ES and NQ signals of Monday 09-14, whose stops were 0.02 to
+0.26 of one hour's noise, were that tight because of the thinning book or for another reason; and
+whether the quarterly pattern is the same in December, March, and June.

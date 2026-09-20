@@ -6,18 +6,23 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
 
 ## STATUS
 
-**STATUS:** re-scoped by the operator on 2026-09-21 to the signals since the last major deploy.
-Leg C is RUNNING. The full-population diagnosis below stands as context. No fix is started.
-**LAST UPDATED:** 2026-09-21. Leg C dispatched; nothing from it is on disk yet.
-**RUNNING:**
-- Leg C, past-week forensic, an Opus leg reading the tree at `70195977`. Report path:
-  `docs/signal-review/2026-09-20/past-week.md`; scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
-  Scope: constructed signals with `generated_at >= 2026-09-14T16:35:00Z` (expected n = 30, ids 549
-  to 590, 20 GC). Six items: what the deploy changed on the signal path, a per-signal table, loss
-  mechanisms counted with ids beside the same counts for winners, the five T1-then-stop GC shorts
-  and a breakeven-at-T1 measurement, the emission funnel per product per day, and EP emissions.
-  Whether it left anything: `ls docs/signal-review/2026-09-20/past-week.md`.
+**STATUS:** past-week diagnosis DELIVERED 2026-09-21. No agent is running. No fix is started; the
+operator's pick from the work order gates one.
+**LAST UPDATED:** 2026-09-21, after the past-week synthesis.
 **DONE:**
+- Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
+  `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
+  Synthesis: `past-week-diagnosis.md`, same directory. Verdict: the side is still a coin (13 of 30
+  T1-first, 50% at a 1-sigma stop), plus two faults of the week's own. ES and NQ ran on the expiring
+  U6 contract while its volume left (ledger 8.64), which stalled SVI and produced 927 `MECH_WAIT`.
+  Plans are too small: median life 8 minutes. Eight of 17 losses are two runs where SVI and
+  liquidity agreed and price went the other way throughout (NQ 554-557, GC 577-580).
+- Leg C corrections: the previous image was `4063a247`, not `a9698f44` as the brief said. Its "no
+  macro calendar" is a false negative; `news/calendar.py` and `booksmart_data.news_items` exist.
+- Found outside the signal path and recorded as D575, not fixed: every stored calendar time is late
+  by the New York offset. No rule or gate reads the calendar; the directive's CAUTION text does.
+- ES and NQ are dark since 09-18T13:29Z. Owner: `tasks/platform-freeze-2026-09-18.md` phase A,
+  which waits on the operator's go-ahead. Surfaced in the reply, not acted on here.
 - Both legs returned, no agent left running. Leg A: `edge-decomposition.md`. Leg B:
   `feature-attribution.md`. Synthesis: `diagnosis.md`, same directory. Scripts and raw tables in
   `tasks/signal-diagnosis-2026-09-20/`. Ledger entry 8.63.
@@ -35,10 +40,11 @@ Leg C is RUNNING. The full-population diagnosis below stands as context. No fix 
   MFE over 1440 minutes is 5 to 7 R and median MAE is 7 to 9 R on every product.
 - Phase 2 premise. Image built 2026-09-14T16:34:44Z, containers created 16:34:57Z and restarted
   2026-09-19T05:08:48Z. So Monday 09-14 (20 of the week's 38) ran on the older image.
-**NEXT:** when Leg C returns, write `docs/signal-review/2026-09-20/past-week-diagnosis.md`: the
-past-week verdict in a table with a delta column against the full-population findings, then the
-work order re-ranked for that window. The operator's pick from the work order still gates any fix.
-Historical dispatch record follows; Legs A and B read the tree at `16dd6680`.
+**NEXT:** wait for the operator's pick from the work order in `past-week-diagnosis.md`. Item 1 is
+the platform-freeze phase A go-ahead and belongs to that task. Items 2 and 3 (test a continuation
+call against price; a floor on plan size in noise units) each start as a design question for the
+operator, then a plan with a `## CONTRACT` block, then a GLM leg. Nothing else is owed here.
+Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Leg C at `70195977`.
 - Leg A, edge decomposition: `docs/signal-review/2026-09-20/edge-decomposition.md`. Scope: forward
   sign accuracy by horizon, random-walk expected hits against observed, stop distance in noise
   units, prior-trend alignment, what the tape did after each stop.
@@ -75,3 +81,11 @@ Historical dispatch record follows; Legs A and B read the tree at `16dd6680`.
 | 125 constructed signals since 09-01, 74 stop first | measured | `scripts/score_week_signals.py --since 2026-09-01T00:00:00Z` | 2026-09-20 |
 | Running image built 2026-09-14T16:34:44Z | measured | `docker image inspect booksmart-booksmart --format '{{.Created}}'` | 2026-09-20 |
 | Week 38: 10 of 38 net winners, SHORT 26 trades -$120.93 | measured | `tasks/signal-week-38-replay/README.md` | 2026-09-19 |
+| 30 constructed signals since 09-14T16:35Z; 13 reach T1 before the stop | measured | `tasks/signal-diagnosis-2026-09-20/pastweek_forensic.py`, table in `past-week.md` | 2026-09-21 |
+| ESU6 daily volume fell from 1.46M on 09-11 to 256K on 09-15; NQU6 from 494K to 91K; GCZ6 held | measured | `select (timestamp at time zone 'UTC')::date, sum(volume) filter (...) from public.minute_bars` grouped by day, 09-07 to 09-18 | 2026-09-21 |
+| No `ESZ6` or `NQZ6` bar is stored | measured | same query, `z6_bars` = 0 on all 11 days | 2026-09-21 |
+| The volume collapse is why SVI read `stale_clock` on ES and NQ | mechanism | `ai/mech_dimensions.py` `_svi_stale_class`; 78/102 and 81/102 against 14/103 on GC | 2026-09-21 |
+| The 09-16 rate decision printed at 18:00Z, not the stored 22:00Z | measured | GCZ6 minute bars 17:58Z to 18:04Z: 2,517 and 2,548 lots at 18:00Z and 18:01Z, 4404.2 to 4356.3 | 2026-09-21 |
+| The calendar XML is UTC and the JSON is Eastern with a written offset | measured | XML `12:30pm` for US jobless claims; JSON `2026-09-22T10:00:00-04:00` for the Richmond index | 2026-09-21 |
+| No rule, gate, or score reads the calendar | measured | `rg calendar_next src/booksmart`: `mech_directive.py:1119-1129` (text) and `narrative.py:48-50` only | 2026-09-21 |
+| Absorption explains the two losing runs | observed | two episodes, in-sample; a hypothesis for work-order item 2, not a finding | 2026-09-21 |
