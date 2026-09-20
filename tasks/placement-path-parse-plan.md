@@ -21,6 +21,7 @@ Revision 1, 2026-09-07. Tree read at `55619e94` on `main`. The brief file said `
 3. `$env:PYTHONPATH="src"; python -m pytest tests -q` green, `python -m ruff check --no-cache src scripts tests` clean, `python scripts/vale_changed.py` clean, all run from PowerShell with output shown.
 4. A `Dnnn` row exists in `docs/work-inventory.md` for the call, carrying the rejected options in section 3.
 5. After the deploy, the first constructed LONG or SHORT row with `generated_at` later than the deploy carries `payload ? 'placement_path'` = true, and inside its 60-minute horizon the stored path leaves `PENDING_ENTRY` (state `ACTIVE` or `TERMINAL`). Query in Step 6.
+6. No stopped-out or closed signal is left with a live path. Expect 0 from `select count(*) from booksmart_data.signals where payload->>'status' in ('INVALIDATED','CLOSED') and payload ? 'placement_path' and payload->'placement_path'->>'state' <> 'TERMINAL'`. **This criterion exists because D573 activates a defect here**, and criterion 5 passes on the defective state: since D573 the tracker crosses stops and targets on every print while the sampler still takes the first print of each second, so production can stop or close a signal on a print the sampler never sees, after which the status gate stops the path being fed at all. This plan is what makes that reachable on every mech signal. Fix, root cause and the O1 test to land with it: `docs/tracker-intra-second-review.md` F1, and `tasks/tracker-intra-second-2026-09-18.md`.
 
 ## 2. Premises
 

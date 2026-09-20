@@ -64,12 +64,24 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
   `tracker-intra-second`, scope the CONTRACT and the three touched files. Report path
   `docs/tracker-intra-second-review.md`; check with `ls docs/tracker-intra-second-review.md`.
   DISPATCHED at about 05:53Z as a background Agent leg (`opus-reviewer`, single leg, Codex not
-  run: no access). It writes the report as it goes and is read-only on the worktree. Once it
-  returns: add `!docs/tracker-intra-second-review.md` to `.gitignore` (commit only that hunk,
-  since a peer's `.gitignore` edit is uncommitted), commit the report, act on its findings (two
-  rounds at most, and any fix goes to Muse as one batched brief), then merge
-  `tracker-intra-second` into main without rebasing so the shas hold, push, and remove the
-  worktree.
+  run: no access).
+- **STATUS (2026-09-20):** REVIEWED, round 1 of at most two, and no round 2 is planned: the
+  verdict is APPROVE WITH FIXES with no blocker, and every fix it asked for is applied. The leg
+  itself died on the account's weekly Opus limit after writing the whole report, so only the flip
+  of its own STATUS line to complete is missing from
+  `docs/tracker-intra-second-review.md`, saved at `08599df2`. It wrote 10 findings, verified 8 and
+  refuted 2. `.gitignore:225` already un-ignores `docs/*-review.md`, so the planned `.gitignore`
+  edit was unnecessary. Its two code fixes went to Muse as one brief: `ea1122ac` (F3, the sampler
+  guard) and `2723cc1e` (F4, the call-site comment). F3 matters: the old guard asserted a count
+  and nothing about which prints were sampled, so three second-key mutants passed it. Re-run after
+  the fix, M1 to M6 still behave as the matrix says and the new guard also kills a minute-blind
+  key, a `round()` key and a wall-clock sample time. The record fixes (F1's premise split, X2, X3,
+  X5) are in this file, `docs/work-inventory.md` and `tasks/placement-path-parse-plan.md`, which
+  gains a done criterion that fails on the defective state. X1, a pre-existing roll-seam defect
+  outside this contract, is **D574** with its trigger, and the freeze plan carries the correction
+  to its fan-out conclusion. NEXT: merge `tracker-intra-second` into main without rebasing so the
+  shas hold, push, and leave the worktree in place until the peer session's three untracked files
+  under it are gone.
 - **STATUS (2026-09-18):** PAUSED. The GLM leg was stopped by Claude Code's memory-pressure reaper at about
   21:01:30Z, about 40 s in, while it was still reading the plan. It made no commits and left the
   worktree clean (`log 436f27bb..` empty, `status --short` empty). The reaper's instruction is not
@@ -118,26 +130,36 @@ status on a full ladder; no pruning of `_active_signals`; no rewrite of any stor
 | At the caller `exchange_timestamp` is always a `datetime` | mechanism | `TradeEvent.exchange_timestamp: datetime` (`core/types.py:141`); `main.py:6553` already dereferences it unguarded | 2026-09-18 |
 | At the caller `price` is always numeric, so a gate placed after the type check sees every print | mechanism | `TradeEvent.price: float` (`core/types.py:142`) | 2026-09-18 |
 | The replay mirrors the path grid as the first print of each exchange second | mechanism | `replay_signal_construction.py:777-790` `_downsample_per_second` | 2026-09-18 |
-| The placement path is never attached to a mech signal, so its sampling is inert on the live path today | mechanism | `orchestrator.py:4262-4264` returns when the entry-zone bounds are None; `tests/ai/test_mech_candidate.py:719-733` pins that a mech candidate has none | 2026-09-18 |
+| A mech candidate carries no entry-zone bounds, so no path is attached on that route | mechanism | `orchestrator.py:4262-4264` returns when the entry-zone bounds are None; `tests/ai/test_mech_candidate.py:719-733` pins that a mech candidate has none | 2026-09-18 |
+| 0 of the 102 signal rows of the 14 days to 2026-09-19 carry `placement_path`, so the defect below is inert today | measured | `select count(*) filter (where payload ? 'placement_path'), count(*) from booksmart_data.signals where generated_at >= now() - interval '14 days'` | 2026-09-19 |
+| The LLM-micro fallback can still attach a path to a live signal, so "inert" is a population fact and not a guarantee | mechanism | `orchestrator.py:1398-1452` falls back when the directive's producer is not `mech`, `:228-250` parses the Entry Zone line, `:1813-1815` attaches the path; 27 LLM rows carried paths 2026-07-20 to 2026-08-04 (`tasks/placement-path-parse-plan.md` P17, P18) | 2026-09-19 |
 | **Reason not to gate:** one call costs 0.55 µs with no signal, 2.13 µs with one ACTIVE, 11.74 µs with five, and 10.62 µs with one ACTIVE plus 100 finished | measured | `bench_levels.py` (scratchpad), 200,000 calls per row on this host, a print that hits nothing | 2026-09-18 |
 | **Reason not to gate:** in NQ's busiest second of 2026-09-14 RTH (405 prints) a new-extreme gate still admits 266 | measured | SQL window over `public.trades` NQU6 13:30-20:00Z; top five seconds admit 266/405, 225/369, 82/330, 177/309, 163/292 | 2026-09-18 |
-| **Reason not to gate (inference):** checking every print at that peak costs at most 405 x 10.62 µs = 4.3 ms per second, under 0.5% of a core, and the gate would save about a third of that | mechanism | arithmetic on the two rows above | 2026-09-18 |
+| **Reason not to gate (inference):** at the measured worst row, checking every print at that peak costs 405 x 11.74 µs = 4.8 ms per second, under 0.5% of a core, and the gate would save about a third of that | mechanism | arithmetic on the two rows above | 2026-09-18 |
+| **Reason not to gate (inference):** five ACTIVE together with finished signals was never measured; extrapolating the bench rows linearly gives about 20 µs a call, about 8 ms per second at 405 prints, under 1% of a core | mechanism | linear extrapolation of the bench row above; review X5 re-ran the bench on the green tree at 9.22 and 11.39 µs with five ACTIVE | 2026-09-19 |
 | No directional signal from the last 14 days is ACTIVE now | measured | `booksmart_data.signals`, last 14 days by `payload->>'status'`: 0 ACTIVE | 2026-09-18 |
 | `_active_signals` is never pruned, so finished signals are skipped on every call for the life of the process | measured | Grep `_active_signals` in `orchestrator.py`: only assignments and reads, no `pop`, `del` or `clear` | 2026-09-18 |
 
 ## What changes, and what it leaves
 
 After the fix a stop or target touched at any print is seen at that print. The path sampler still
-takes the first print of each second, so the replay stays an exact mirror.
+takes the first print of each second, so the replay applies the same grid rule. It is not an exact
+mirror, for three pre-existing reasons the review sets out (X3): prints sharing a `ts` have no
+defined order in the replay's query, the live path cannot sample the rest of its own emission
+second while the replay's window starts at the emission time, and `public.trades` has permanent
+holes inside RTH.
 
 Two consequences, recorded rather than fixed because both sit outside this contract:
 
 - A production STOP_HIT or CLOSE can now land on a print the sampler does not see, which leaves
-  that signal's `placement_path` non-terminal. It is inert today because no mech signal carries a
-  path (Premises). It is the same class as the existing CLOSED-while-PENDING case and the
-  confirm-INVALIDATED case (`orchestrator.py:3605`). Trigger to revisit: anything that attaches
-  `placement_path` to a live signal again. The model to adopt then is the replay's, which treats
-  the path as independent of production STOP and CLOSE events.
+  that signal's `placement_path` non-terminal. It is inert today because no live signal carries a
+  path (Premises, measured 2026-09-19). It is the same class as the existing CLOSED-while-PENDING
+  case and the confirm-INVALIDATED case (`orchestrator.py:3605`). Trigger to revisit: any live
+  signal carrying `placement_path`, which `tasks/placement-path-parse-plan.md` is written to
+  produce on every mech signal, and which the LLM-micro fallback can produce today with no plan at
+  all. The model to adopt then is the replay's, which treats the path as independent of production
+  STOP and CLOSE events; land it with the O1 test the review quotes
+  (`docs/tracker-intra-second-review.md`, F3).
 - `main.py`'s feed loop has no test, so restoring a throttle there is a mutant nothing kills
   (M5 below). The change there is a deletion.
 

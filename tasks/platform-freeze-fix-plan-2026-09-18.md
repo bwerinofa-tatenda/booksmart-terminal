@@ -735,6 +735,17 @@ and cleared (phase C), and that no code path carries the old symbol forward. The
 measured is unchanged from W13 and stated there as a risk rather than a premise: whether HISTORY_PLANT
 serves ESZ6/NQZ6 back-month bars.
 
+⚠️ **Correction, 2026-09-19: "no code path carries the old symbol forward" does NOT hold for the
+signal tracker, which this inventory omits. D574.** `_active_signals` is keyed by signal and
+carries each signal's own instrument label, and the feed loop passes `active_instrument`, which
+`_on_instrument_change` sets only after it has already subscribed the new contract's subjects. So
+inside a live roll a new-contract print is crossed against old-contract signals, which the calendar
+spread alone can turn into a TARGET_HIT or STOP_HIT that never happened; afterwards those signals
+fail the instrument check on every print and never get an outcome. It is unreachable until phase C
+arms `ROLL_GATE_ENABLED`, which is why it is recorded here rather than fixed. **The trigger is
+phase C, before the first live roll with any signal open**, and the fix is in D574's row
+(`docs/work-inventory.md`); the full mechanism is `docs/tracker-intra-second-review.md`, X1.
+
 ## Premises
 
 One claim per row, one label per row. Where a row's evidence is a working note, that note holds the
