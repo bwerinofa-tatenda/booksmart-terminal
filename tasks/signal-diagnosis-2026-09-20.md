@@ -6,9 +6,19 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
 
 ## STATUS
 
-**STATUS:** measuring. Two Opus legs dispatched, reports pending.
-**LAST UPDATED:** 2026-09-20 (session start).
+**STATUS:** diagnosis delivered. The work order in `docs/signal-review/2026-09-20/diagnosis.md`
+waits on the operator; no fix is started.
+**LAST UPDATED:** 2026-09-21. Both legs returned, and the synthesis is written.
 **DONE:**
+- Both legs returned, no agent left running. Leg A: `edge-decomposition.md`. Leg B:
+  `feature-attribution.md`. Synthesis: `diagnosis.md`, same directory. Scripts and raw tables in
+  `tasks/signal-diagnosis-2026-09-20/`. Ledger entry 8.63.
+- Hypotheses: H1 confirmed and sharpened (no component beats a coin, the panel's side is 46.6%).
+  H2 confirmed for NQ (fires against the prior hour on 64%; against-the-move tercile 29% T1-first).
+  H3 ruled out as the driver (the adverse mirror beats the come-back 70% to 54%). H4 ruled out. H5
+  ruled out as staleness, but 20 of 125 signals were born decided, which is a construction defect.
+- Prior claim refuted for this window: the directive's inputs are not LLM output. 5,388 of 5,388
+  findings since 09-01 are `provider='mech'` and `AI_SPECIALIST_ENABLED=false` on all three.
 - Phase 0 record search. Prior classes that bear on this: 09-05 diagnosis classes D (the score
   restates the directive), G (the plan lives inside one hour of noise) and H (shorts lose in an up
   week); week-38 replay, 26.3% win rate, 23 of 38 stopped before T1, SHORT -$120.93 on 26 trades.
@@ -17,8 +27,9 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
   MFE over 1440 minutes is 5 to 7 R and median MAE is 7 to 9 R on every product.
 - Phase 2 premise. Image built 2026-09-14T16:34:44Z, containers created 16:34:57Z and restarted
   2026-09-19T05:08:48Z. So Monday 09-14 (20 of the week's 38) ran on the older image.
-**NEXT:** read the two leg reports when they land. `ls docs/signal-review/2026-09-20/` shows
-whether either leg left anything. Both legs read the tree at `16dd6680`.
+**NEXT:** the operator picks from the five-item work order in `diagnosis.md`. My recommendation is
+item 1 first (an edge screen each dimension state must pass before it votes), planned before any
+code. Historical dispatch record follows; both legs read the tree at `16dd6680`.
 - Leg A, edge decomposition: `docs/signal-review/2026-09-20/edge-decomposition.md`. Scope: forward
   sign accuracy by horizon, random-walk expected hits against observed, stop distance in noise
   units, prior-trend alignment, what the tape did after each stop.

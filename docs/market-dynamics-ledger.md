@@ -7762,3 +7762,33 @@ whose fade suggested it, three of the eight regimes were added after the first f
 after the change ships. The emit counts ignore the per-session cap, so what reaches a trader is not
 measured. LOADING_AGGRESSIVE's weight once the flip is in is step 4 of
 `tasks/episodes-followthrough-2026-09-12.md`.
+
+## 8.63 No mechanical dimension's bias predicts direction at one or four hours, and a signal that fades the last hour loses to one that goes with it
+
+*measured*, 2026-09-20, `tasks/signal-diagnosis-2026-09-20/component_accuracy.py` and
+`decompose.py`; reports in `docs/signal-review/2026-09-20/`. Every directional bias a mechanical
+dimension expressed in the 09-01 through 09-18 window, one per component per product per 30 minutes, against the
+sign of the close-to-close move: liquidity 50.2% at 60 minutes (n=239), cumulative delta 51.9%
+(n=79), options 46.2% (n=210), svi 44.0% (n=150). The fusion panel's dominant side is 46.6% (n=367)
+and the emitted side 44.1% (n=136), 40.9% at 240 minutes. Aggregating the parts recovers nothing.
+
+*measured*, same run, the 125 constructed signals. T1 before the stop by tercile of the signal's
+alignment with the prior 60-minute move, in units of one hour's noise: against the move 29% (n=41,
+z -2.63 against its own random-walk null), middle 39% (n=41), with the move 53% (n=43). NQ fired
+against the move on 64% of its 59 signals and is the worst cohort on every measure; GC fired with
+it on 64% of 42 and is the only product at its null. This agrees with 8.62, where what the bias
+ledger emits fades at one hour.
+
+*measured*, same run. After a stop, the tape reaches the level the same distance further against
+the signal more often than it returns to T1: 70% against 54% within 240 minutes, 82% against 73%
+within 1440 (n=74). So a stopped signal here was more often wrong than early. The median stop is
+0.49 of one hour's noise (sigma of 1-minute changes over the prior 240 minutes, times root 60).
+
+*mechanism*: the dimension states describe the present condition of the tape (pressure, resting
+liquidity, positioning) and the pipeline reads each as a forecast of the next hour. Nothing measured
+here supports that reading at 15 to 240 minutes.
+
+*not measured and it matters*: whether any state predicts at horizons under 15 minutes, where
+order-flow information usually lives; whether the alignment spread holds forward, since it is one
+month of one regime and the signals cluster in runs; and the post-09-14 era, which sits at the null
+rather than below it on 30 signals.
