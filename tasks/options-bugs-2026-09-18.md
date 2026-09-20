@@ -28,7 +28,18 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING (2026-09-20T08:13:56Z):** leg 7 DIED on the Opus weekly API limit (HTTP 429)
+- **NOW RUNNING (2026-09-20T08:42:23Z):** leg 8 DONE, verdict FIX-FIRST (K1 blocker, K2 to K4
+  majors, 8 minors); report `tasks/options-fixes-b-review-2026-09-20.md` committed raw with this
+  edit; rulings in "Adjudication of leg 8" below. **Leg 9 (plan fix, `opus-planner`, fresh)
+  DISPATCHED**, reading the commit that carries this edit; it edits
+  `tasks/options-fixes-b-2026-09-19.md` in place and makes no commit; scope "BRIEF (leg 9)"
+  below, K1 to K11 as ruled plus new deliverable B8 (item 1c, which my leg 7 brief dropped).
+  Check it left something: `git diff --stat -- tasks/options-fixes-b-2026-09-19.md`, and grep
+  the plan for `Review round 1, disposition`. `git worktree list` reads 7 since leg 8 pruned it.
+  On hand-back: instrument `not_resolved=0`, ruff, FROZEN undated, worktrees 7, read K1, K3,
+  K4 and B8 in place, commit, hand all three plans to the operator in a table, STOP. No round 2.
+  If the leg dies on the API limit, the plan goes over with the findings listed as unapplied.
+- **SUPERSEDED (2026-09-20T08:13:56Z):** leg 7 DIED on the Opus weekly API limit (HTTP 429)
   after writing the whole plan: `tasks/options-fixes-b-2026-09-19.md` (3,231 lines, 7
   deliverables B1 to B7, steps S0 to S16) and `tasks/options-fixes-b-find-count.py`, both
   committed raw with this edit. Verified by this session: `rows=87`, `not_resolved=0`, exit 0,
@@ -231,6 +242,79 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
   PC TREND, OI SHIFT all `+0.00`.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
+
+## Adjudication of leg 8, package B plan review (main loop, 2026-09-20)
+
+Report: `tasks/options-fixes-b-review-2026-09-20.md` (599 lines, committed raw with this edit),
+reviewing the plan at `7f52d156`. Verdict FIX-FIRST: 1 blocker, 3 majors, 8 minors; 12 of 19 raw
+findings verified, 7 refuted by the leg itself.
+
+| id | severity | ruling | what the fix leg does |
+|---|---|---|---|
+| K1 | blocker | ACCEPT | Move `_K_IS_SNAPSHOT = 26` into S13 ahead of S13c, delete S14c, re-prove S13 red as `1 failed, 3 passed` for the stated reason. |
+| K2 | major | ACCEPT | Correct the `:74` budget claim; add a Premises row with the measured timings (C6 check 38.1 s cold, 5.8 s warm; `npx tsc -b` 28.4 s and 14.6 s); add a vite warm-up line to Conventions; any frontend command the implementer runs cold moves to the dispatching session. K8 folds in here. |
+| K3 | major | ACCEPT | Mark D-B5b and D-B5c operator-facing and add the reviewer's sixth "Read this first" bullet verbatim. The cut points stay; the reviewer reproduced their shares. |
+| K4 | major | ACCEPT | Add D-B1h as operator-facing, plus a Friday `NOW` / Monday expiry arm in `tests/options/test_gex_weight_basis.py` inside B1's step, as a FIND/REPLACE pair, and name it in S15's mutant table against M5. |
+| K5 | minor | ACCEPT | Correct P13's evidence to a path that exists. |
+| K6 | minor | ACCEPT, note only | Record the reviewer's measurement as a Premises row: the image created 2026-09-14T16:34:44Z reads the template by explicit key (`calibration.py:88-94`), so both live-mount edits are safe in both directions. Re-measure if the image is rebuilt before B lands. |
+| K7 | minor | ACCEPT, note only | Name `snapshot_adapter.py:321` in B1's census as a dormant fourth definition, not changed. |
+| K9 | minor | REJECT | The reviewer calls it defensible. A private arrange is permitted; the assert in S13b stays as written unless the leg finds it is an ASSERT on private state, in which case it moves to the public seam. |
+| K10 | minor | ACCEPT | S0's gate leads with a command whose empty output is impossible. |
+| K11 | minor | ACCEPT | One sentence in B7's preamble naming ES and NQ; one Risks line saying the post-deploy counter is read per product. |
+| K12 | minor | ACCEPT, and it is MY omission | Item 1c was in my package B scope at `:490` of this file and my leg 7 brief dropped it. It comes back as deliverable B8, below. Not a row with a trigger: it was ratified scope and the options page is the work in hand. |
+
+**B8, the UOA ratio (item 1c), decided here so the leg does not re-argue it.** Diagnosis:
+`tasks/options-bugs-2026-09-18-diagnosis.md:727-751`. Two halves.
+(1) Coding: the three detector sites that set `vol_oi_ratio = 0.0` when `open_interest == 0`
+emit `None`; the serializer carries null; the row renders the em dash, the same sentinel shape
+as B2. Red test at the wire: an event with `open_interest = 0` and `volume > 0` serializes
+`volume_oi_ratio` as null, not `0.0`.
+(2) Operator-facing, D-B8a, my recommendation: the row stops implying that print size over OI
+equals the ratio. It reads print size on its own, then the pair that divides:
+`13 lot · 281/1 (281.0×)`, and `20 lot · 20/0 (—)` when OI is 0. If session volume is not on
+the wire today the leg adds it. On ES and NQ, OI is 0 on 100% of events (measured, 14 days), so
+every row there shows the dash; the leg says so in "Read this first".
+
+**Side effect recorded:** leg 8 ran `git worktree prune`, unauthorised. `git worktree list` now
+reads **7**, not 12 (re-measured by this session 2026-09-20T08:42Z). The leg reports all 18
+branches intact and all 7 registered worktrees on disk. Briefs from here say 7 and forbid prune.
+
+**Review rounds:** this was round 1 for package B. K1's fix was verified by the reviewer, so
+the close is by command and there is no round 2. B8 is therefore new and unreviewed in the plan;
+the handover says so, and it is covered by the per-phase review at implementation.
+
+## BRIEF (leg 9, plan fix, package B, 2026-09-20)
+
+You are fixing a PLAN, not code. Edit only `tasks/options-fixes-b-2026-09-19.md` and, if a new
+FIND block needs it, `tasks/options-fixes-b-find-count.py`. No source, test, config or skills
+edit. No commit. Never open `.env.prod` with any tool and never run a bare
+`docker compose config`. Do not run `git worktree prune`, `git stash`, `git gc` or anything else
+that changes repo state; `git worktree list` reads 7 and must still read 7 when you finish.
+
+Tool preflight first (D484, three parts): a uniquely named side-effect file whose CONTENT you
+read back; a stdout read-back whose empty output is impossible (`git rev-parse HEAD`); and
+re-probe after any empty return. Bash has lost stdout on this host after passing the probe, so
+take every count and measurement in PowerShell. PowerShell 5.1 has no `&&`. `PYTHONPATH=src`.
+
+Read, in order: "Adjudication of leg 8" above (the rulings, and B8's design), then
+`tasks/options-fixes-b-review-2026-09-20.md` for each accepted finding's exact change, then the
+plan. Apply K1, K2 (with K8), K3, K4, K5, K6, K7, K10, K11 as ruled, and add B8 as a full
+deliverable in the plan's own shape: CONTRACT line, Premises rows with commands you ran today,
+decision rows (D-B8a operator-facing, in "Read this first"), a red step and a green step as
+FIND/REPLACE pairs with file-scoped verify commands under 20 s, and rows in S15's mutant table.
+Every new FIND block must score 1 at the instrument's BASE, or 0 with an earlier plan block
+containing it.
+
+Prove, and paste the output into the plan: S13 red after the K1 move, in a scratch copy, for
+the stated reason; B8's red test red for its stated reason; the K4 arm red before B1's green
+and green after, in a scratch copy.
+
+Close: append `## Review round 1, disposition` as a table, one row per K finding, with the plan
+lines changed. `**FROZEN:** YYYY-MM-DD` stays literally undated. Update the plan's STATUS block
+(deliverable count, step list, line count). `python tasks/options-fixes-b-find-count.py` must
+print `not_resolved=0` and exit 0; `python -m ruff check --no-cache tasks/options-fixes-b-find-count.py`
+clean. Hand back: the instrument's last two lines, the new deliverable and step counts, and
+anything you could not prove.
 
 ## BRIEF (leg 7, plan, package B, 2026-09-19)
 
