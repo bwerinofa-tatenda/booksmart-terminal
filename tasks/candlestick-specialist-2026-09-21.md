@@ -33,13 +33,21 @@ Anti-goals.
 
 ## STATUS
 
-**STATUS:** gap analysis written; research leg running.
-**LAST UPDATED:** 2026-09-21, after the dispatch.
+**STATUS:** all three deliverables written; the research leg has returned and no agent is running.
+The question list in section 3 waits on the operator.
+**LAST UPDATED:** 2026-09-21, after the synthesis.
 **DONE:**
 - Ruling recorded in `tasks/operator-rulings.md` (2026-09-21, "a candlestick specialist").
 - Gap analysis, section 1 below, 18 gaps.
 - Tape depth measured (Premises).
-**NEXT:** a research leg is RUNNING in the background (Opus, general-purpose, web research only).
+- Dispatch record `e880e712`; operator answers `f0369e4c`.
+- Research report returned: `docs/candlestick/research-2026-09-21.md`, un-ignored together with the
+  operator's note. Sections 2 and 3 written from it.
+**NEXT:** the operator answers the ten questions in section 3. Then the sprint plan is written in a
+new file under `tasks/`, with its own `## CONTRACT` and Premises, by the planner the operator picks
+(question 10). This file closes on its CONTRACT at that point.
+Historical dispatch record, kept so the report's origin is legible: the leg ran in the background
+(Opus, general-purpose, web research only) and has finished.
 - Report path: `docs/candlestick/research-2026-09-21.md`.
 - Commit it reads: none. It reads only the operator's note under `docs/candlestick/`, which is
   ignored by git, and the web.
@@ -48,8 +56,7 @@ Anti-goals.
   levels, trend and location conditioning, TA-Lib and Nison numeric definitions) and free daily
   data sources. It writes only its report.
 - Did it leave anything behind: `ls docs/candlestick/research-2026-09-21.md`.
-- When it returns: fill the "research says" column in section 1, write section 3, add the
-  `!docs/candlestick/...` lines to `.gitignore`, commit, push, reply.
+- On its return the research went into section 2 rather than a column in section 1.
 **DECIDED:**
 - The research leg is literature only. Testing the note's claims on the tape is the sprint's first
   step, not part of this deliverable.
@@ -125,8 +132,48 @@ our own tape. **X** outside data, because our tape is too short. **O** only the 
 
 ## 2. What the research says
 
-Pending. The leg's report is `docs/candlestick/research-2026-09-21.md`.
+The leg's report is `docs/candlestick/research-2026-09-21.md` (Opus, 25 sources, each marked
+verified or not). Most sources are marked **not verified**: the leg saw an index summary or an
+abstract, not the paper. The rows below say which. No peer-reviewed candlestick study exists on
+GC, ES, or NQ, so every direction below is a hypothesis for our own screen, not a result.
+
+| Gaps | What the research gives | Source status | Effect on the note |
+| --- | --- | --- | --- |
+| G1, G2 | TA-Lib's candle settings: 11 numeric thresholds, all relative to a trailing average (long body = longer than the mean body of the prior 10 candles; doji = body under 10% of the mean range; long shadow = longer than the candle's own body). They transfer across products and timeframes | verified (TA-Lib API page) | Fills the definitions. The operator's percentages give the shape; the trailing average supplies the one thing a percentage cannot, which is whether the whole candle is large or small |
+| G2, G16 | Close location (close minus low, over the range) is a documented daily effect in equity indices and it is **mean reversion**: a close near the low precedes a better next day (EWJ 60.6% positive after a weak close against 51.4% after a strong one) | two of three sources verified; equities only, with no test on gold or on any future | Opposite to the note's "strong close continues" on the index products. Untested on gold. Confirms G16: direction is measured per product |
+| G3 | In the one direct test, the trend definition did not change the result; the exit rule did | not verified | Keep the trend measure simple. It also joins the week's finding that the plans are too small |
+| G4 | Levels that dealers publish, and round numbers, do predict intraday reversals (Osler). Nothing tests the prior day's high, low, close, or midpoint. Nearness to a 52-week high forecast continuation, not exhaustion | not verified | "Key levels" is a fair idea with no tested list. Test ours against random control levels |
+| G6 | GC has three defensible daily closes: the 17:00 ET trade-date close, the 13:30 ET settlement, and the cash close. UTC midnight matches none. 4-hour candles usually anchor to the session open, giving five 4-hour candles and one 3-hour candle | session hours verified; the settlement window not verified | "Closed in control" is undefined until the boundary is named. Our tape can build all three and measure the difference |
+| G7 | A higher-timeframe state does condition lower-timeframe outcomes (first half hour predicts the last; in gold the predictive half hour is not always the first). Overnight and intraday returns carry opposite signs, so a pooled daily candle can average a signal away | not verified | Supports reading several timeframes. Adds a reading the note lacks: the day's segments (Asia, London, New York) beside the pooled daily candle |
+| G11 | Named patterns alone do not pay after costs in most studies. The one study on a product we trade (Micro Nasdaq, 5-minute, 947 days, a preprint) found no signal family that passed | the Nasdaq preprint verified; the rest not | The note's per-candle verdicts have no published support. This matches the operator's own answer: the candle describes, it does not predict |
+| G12, G13 | Price change is linear in order-flow imbalance with a slope that falls as the book deepens (Cont and others). So heavy flow with little movement is first a reading of a deep book, and only then of an absorbing participant. Wyckoff and VSA "effort against result" has no published test | not verified | Supports the join, and sharpens it: the join needs book depth as a third input, which we store |
+| Small candles (G1, G13) | A narrow range predicts a wider range next, not a direction (Crabel's NR4 and NR7) | not verified, practitioner | The note reads a small candle as exhaustion twice. The supported reading is "expansion is due", which bears on plan size, not on side |
+| Wicks | The one direct test (Bulkowski, small and self-described as flawed) found tall wicks followed by moves opposite to doctrine | verified, weak | Nothing measured supports the wick reading alone. It goes through the join and the screen like the rest |
+| G17 | Free daily data exists (Yahoo, Stooq) but no free source says which session its daily bar covers | not verified | Outside data needs a check against our own tape on the overlap before it is trusted |
 
 ## 3. Synthesis and the question list
 
-Pending.
+**Closed by research:** G1 and G2 (definitions), the convention half of G6, and the form of G12 to
+G14 (the join takes candle, flow, and depth). **Needs our own measurement:** G5, G7, G9, G11, G14,
+G16, and the effect size in G6. **Needs outside data or the provider:** G17. **Needs the operator:**
+the list below. The operator's 2026-09-21 answers already closed the doctrinal part of G10.
+
+The research and the operator's answer 3 agree with each other. The research says a candle alone
+predicts little, and the operator says a candle only reports how price moved. So the specialist
+describes the price response, the order flow supplies the pressure, and the screen tests the
+joined state.
+
+Question list for the operator, each with my recommendation so the answer can be one word.
+
+| # | Question | Recommendation |
+| --- | --- | --- |
+| 1 | Which daily candle do you read: the exchange day (18:00 to 17:00 New York) or the cash session only? | The exchange day as the main candle, plus the cash-session candle on ES and NQ. Build both from our tape and measure how often they disagree |
+| 2 | Where do the 4-hour, 1-hour, and 30-minute candles anchor? | The session open at 18:00 New York, the usual convention |
+| 3 | Your percentages describe a candle's shape. May the specialist also compare the candle's size with recent candles? | Yes: range against the mean of the prior 10 candles of the same timeframe, and for intraday candles against the same time of day |
+| 4 | "Within the context of the trend": what do you look at, and how far back? | If you have no fixed rule: the net move over the last few candles of the same timeframe in noise units, plus the candle one timeframe up. The research says to keep this simple |
+| 5 | Which levels are "key levels"? | The prior candle's high, low, close, and midpoint at each timeframe; the prior day's high and low; the value-area levels; a flag for an N-day extreme. Each tested against random control levels |
+| 6 | Do you read the candle that is still forming, or only closed candles? | Both, closed candles first and the forming candle as the sprint's second layer |
+| 7 | When timeframes disagree, which do you follow? | No rule up front. Record each timeframe and let the screen show which combination carries an edge. The default hypothesis: the higher timeframe is context, the lower is timing |
+| 8 | Does the specialist vote on side like the other six, or does it confirm or deny the flow's call? | Confirm or deny. It fits your answer 3 and it targets the 8 of 17 losses where flow agreed with itself against price. A state changes a call only after it passes the screen |
+| 9 | May a state's direction be whatever the tape measures per product, even where it reverses the note (a strong daily close on ES and NQ)? | Yes |
+| 10 | Daily history: try the data provider first and fall back to a free vendor checked against our tape on the overlap? And the plan goes to `opus-planner`? | Yes to both |

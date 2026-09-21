@@ -528,3 +528,7 @@ docs/signal-review/**/*.json
 # live. Answers the operator question of 2026-09-20.
 !docs/narrative-brief-evaluation-2026-09-20.md
 !docs/session-audit-2026-09-21.md
+
+# Candlestick specialist: the operator's source note with its chart, and the
+# research leg's report (tasks/candlestick-specialist-2026-09-21.md).
+!docs/candlestick/
