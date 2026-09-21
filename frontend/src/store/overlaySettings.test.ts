@@ -4,6 +4,7 @@ import {
   migrateOverlaySettings,
   OVERLAY_DEFAULTS,
   OVERLAY_DEFAULTS_REV,
+  OVERLAY_SCHEMA_REV,
   OVERLAY_STORE_VERSION,
   useOverlaySettingsStore,
   withOverlayDefaults,
@@ -32,6 +33,20 @@ describe('overlaySettings defaults', () => {
     expect(s.largeTradesGear.sizeMode).toBe('relative'); // D10 default
     expect(s.stackPullGear).toEqual({ lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 });
     expect(s.gexGear).toEqual({ dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true });
+  });
+
+  it('defaults the volume bars ON, because shipping the requested feature invisible is shipping nothing', () => {
+    // Same reasoning as `vpProfileBand`. It costs no subscription — the volume is
+    // already on every bar the chart holds — so the only argument for OFF would be
+    // occlusion, and the band is a slice of the plot drawn translucent.
+    const s = useOverlaySettingsStore.getState().get('gc');
+    expect(s.vol).toBe(true);
+    expect(s.volumeGear).toEqual({ colorMode: 'delta' });
+  });
+
+  it('allowlists the colour mode, so a junk server blob cannot reach the draw pass', () => {
+    expect(withOverlayDefaults({ volumeGear: { colorMode: 'rainbow' as never } }).volumeGear.colorMode).toBe('delta');
+    expect(withOverlayDefaults({ volumeGear: { colorMode: 'return' } }).volumeGear.colorMode).toBe('return');
   });
 });
 
@@ -266,7 +281,28 @@ describe('overlaySettings persistence reachability (D461)', () => {
 
   it('moves the store version with every defaults bump, or the re-base is unreachable', () => {
     // Derived rather than hand-kept: one counter cannot drift from itself.
-    expect(OVERLAY_STORE_VERSION).toBe(OVERLAY_DEFAULTS_REV);
+    expect(OVERLAY_STORE_VERSION).toBe(OVERLAY_DEFAULTS_REV + OVERLAY_SCHEMA_REV);
+  });
+
+  /**
+   * The mirror of D461, and the arm that tells the two reasons to bump apart. A new
+   * FIELD needs the migration to run, because zustand's merge is shallow and a stored
+   * `byProduct` replaces the default one whole, so a field absent from the blob
+   * rehydrates `undefined` rather than its default. A new field must NOT re-base,
+   * though, and re-basing is what bumping `OVERLAY_DEFAULTS_REV` does. Seeded at
+   * version 3 with `cob` opted out and no `vol` at all: it fails on the build that
+   * bumps nothing (`vol` undefined) AND on the build that bumps the defaults rev
+   * (`cob` forced back on), which is the whole reason the two counters had to split.
+   */
+  it('delivers a newly added field to a blob that predates it, without re-basing', async () => {
+    // `vol: undefined` rather than a delete: `seed` stringifies, and JSON drops an
+    // undefined value, so the key is genuinely absent from the stored blob. Spelling
+    // it out keeps the omission visible — a `vol` that survived here would make the
+    // first assertion pass for the wrong reason.
+    seed(3, { ...OVERLAY_DEFAULTS, cob: false, defaultsRev: 3, vol: undefined });
+    const gc = await rehydrate();
+    expect(gc.vol).toBe(OVERLAY_DEFAULTS.vol);
+    expect(gc.cob).toBe(false); // an opt-out at the current defaultsRev survives
   });
 });
 

@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe('OverlayPopover', () => {
-  it('renders the seven master rows (mockup #ovPop labels)', () => {
+  it('renders the eight master rows (mockup #ovPop labels, then volume)', () => {
     render(<OverlayPopover product="gc" />);
     for (const label of [
       'Key Levels',
@@ -24,6 +24,9 @@ describe('OverlayPopover', () => {
       'GEX walls + zero-gamma',
       'Session shading',
       'Event + signal pins',
+      // Appended rather than slotted in: the seven above are the mockup's own
+      // order, verbatim, and volume has no place in it.
+      'Volume bars',
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
@@ -76,6 +79,14 @@ describe('OverlayPopover', () => {
     fireEvent.click(screen.getByRole('button', { name: 'STACK / PULL settings' }));
     const input = screen.getByLabelText('Min size', { selector: 'input' }) as HTMLInputElement;
     expect(input.value).toBe('0');
+  });
+
+  it('the volume colour mode persists to its gear slice', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: 'VOLUME BARS settings' }));
+    expect(useOverlaySettingsStore.getState().get('gc').volumeGear.colorMode).toBe('delta');
+    fireEvent.click(screen.getByRole('button', { name: 'RETURN' }));
+    expect(useOverlaySettingsStore.getState().get('gc').volumeGear.colorMode).toBe('return');
   });
 
   it('the VP lookback select persists to the keyLevels gear slice (FIX 4)', () => {
