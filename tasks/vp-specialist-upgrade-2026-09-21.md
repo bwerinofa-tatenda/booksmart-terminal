@@ -32,7 +32,15 @@
   - Callout saturation curve reported at 353 captures, 21% of the images (section 12). The
     callouts add almost nothing the text does not already carry. One register candidate came
     out of it: graded responses.
-- **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
+- **RUNNING: one read-only agent. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
+  - Phase 5 groundwork, dispatched 2026-09-21: an `Explore` agent maps where volume profile
+    data is produced and where it is consumed (specialist prompt, mech dimension, fusion,
+    directive, briefs, signals, Telegram, frontend), with `file:line` anchors. It reads the tree
+    at `9ef274c9`, so resolve its citations with `git show 9ef274c9:<path>`. It cannot write
+    files. Its report goes to `tasks/vp-code-map-2026-09-21.md`, written by the main thread when
+    it returns. `ls tasks/vp-code-map-2026-09-21.md` shows whether that happened; if the file is
+    absent, the report was lost and the agent is re-dispatched. It makes no edit, so it is inside
+    the implementation hold.
   - ⚠️ **This block said "Muse throttles above 12 concurrent legs, measured 2026-09-21", and that
     was WRONG. It was mine, it was committed in `0990f31e`, and it was labelled *measured* when it
     was an inference from one coincidence.** What was observed: the refusals began at 09:54Z while
