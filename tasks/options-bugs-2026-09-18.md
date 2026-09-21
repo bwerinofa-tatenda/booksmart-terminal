@@ -28,7 +28,19 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING (2026-09-21): leg 10 DONE** (census, partial by design, committed raw with this
+- **STOPPED, WITH THE OPERATOR (2026-09-21): leg 11 DONE.** Plan
+  `tasks/range-presets-market-time-2026-09-21.md` (1,396 lines, RP1 to RP4, steps Gate 0 and S1 to
+  S8) and instrument `tasks/range-presets-find-count.py` committed with this edit. Verified by
+  command: instrument `rows=23 not_resolved=0` exit 0, ruff clean, FROZEN undated at line 36,
+  worktrees 7. The package B pointer line (the plan's S8 file 2) is ALREADY ADDED with this commit
+  so the operator finds the plan while reading B; S8 then only adds the work-inventory row and
+  closes. No review leg: one-seam frontend change plus an optional HELLO field, off the emission
+  path. OPEN for the operator: D-RP1, D-RP2, D-RP3, and the DST straddle (a preset whose span
+  crosses 2026-11-01 carries the elapsed offset, so the start lands an hour off the ET wall
+  clock; leg 11 escalated the choice). Not proven by the leg: 2027 holiday behaviour (reasoned),
+  whole-suite vitest and a cold `npx tsc -b` (this session's gates). NEXT: nothing runs until the
+  operator has read the four plans; phase A still needs "go".
+- **SUPERSEDED: NOW RUNNING (2026-09-21): leg 10 DONE** (census, partial by design, committed raw with this
   edit; rulings in "Adjudication of leg 10" below: all nine date-range pickers are the one
   component `RangePicker.tsx`, presets become trading days, own plan file). **Leg 11 (plan,
   `opus-planner`, fresh) DISPATCHED** against the commit that carries this edit; plan path

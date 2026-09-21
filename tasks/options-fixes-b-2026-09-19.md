@@ -148,6 +148,8 @@ column; the other six are small. Read these before the steps.
 **Package A must land first.** Two of B4's FIND blocks are text package A writes. Step S0 is a gate
 that refuses to start if it has not.
 
+The closed-time range-preset work is a separate plan: `tasks/range-presets-market-time-2026-09-21.md`. It shares no file with this package.
+
 **Eight choices are mine, and they are about what you see on the page. Each is one word to
 overrule.** They are marked **operator-facing** in `## Decisions`. Three of the eight came out of
 the round 1 review: D-B5b/c because it reverses an axis you ratified, D-B1h because it moves NET
