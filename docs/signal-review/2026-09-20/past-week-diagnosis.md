@@ -113,11 +113,17 @@ T1-first rows, including 7 of the 8 that went on to T2. It costs more than it sa
 | 1 | Repoint ES and NQ to December (platform-freeze phase A) | platform | Two of three products emit nothing until it runs | operator go-ahead, already pending |
 | 2 | Test a continuation call against price before it is sent (absorption check on SVI and liquidity) | analysis | 8 of 17 losses; it is also the month's one credible lead, since the only input that compares flow to price response (`cumulative_delta`, UNREWARDED) was the only one with a spread | design, then a plan |
 | 3 | A floor on plan size in noise units, and re-anchor a plan whose entry the tape has already left | construction | Median life of 8 minutes; 3 born decided; ES and NQ stops at a tenth of an hour's noise | design, then a plan |
-| 4 | Un-blind the panel: `volume_profile` never votes, delta rarely does | analysis | The side is set by two or three votes | plan |
-| 5 | Edge screen per dimension state (the month's item 1) | analysis | Still the only route past the coin; needs the month's data, not this week's | plan |
+| 4 | Un-blind the panel: `volume_profile` never votes, delta rarely does, and SVI goes `stale_clock` without reporting a fault | analysis | The side is set by two or three votes. Item 1 removes this week's cause of the SVI stall, not the condition: GC still stalled on 14 of 103 panels, and the next expiry repeats it | plan |
+| 5 | Edge screen per dimension state (the month's item 1) | analysis | Still the root-cause item and the only route past the coin; it is last here only because this week adds no evidence for it. It needs the month's data | plan |
 
 Items 2 and 3 do not lower the number of emissions. Item 2 changes which way a call is read; item 3
 changes how a plan is drawn.
+
+Against the month's order in `diagnosis.md`: its item 1 is item 5 here, its item 3 is item 4, and
+its items 4 and 5 (born decided, stop selection) are item 3. Its item 2, alignment with the prior
+hour's move as an input, is not dropped: it did not replicate in this window (10 of 17 losers and 7
+of 13 winners were against the move), so it rides with item 2 as a second price-response input and
+is tested forward beside it.
 
 ## The 80% target, on this window
 
