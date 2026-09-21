@@ -34,8 +34,9 @@ Anti-goals.
 ## STATUS
 
 **STATUS:** CLOSED on its CONTRACT. All three deliverables are written, the operator accepted the
-answers, and the sprint plan is being written by a planner leg that is RUNNING (see NEXT).
-**LAST UPDATED:** 2026-09-21, at the dispatch of the planner.
+answers, and the sprint plan is WRITTEN and committed: `tasks/candlestick-specialist-plan.md`, 3,340
+lines, `STATUS: complete`. No agent is running. The plan's own STATUS block is the live log from here.
+**LAST UPDATED:** 2026-09-21, at the return of the second planner leg.
 **DONE:**
 - Ruling recorded in `tasks/operator-rulings.md` (2026-09-21, "a candlestick specialist").
 - Gap analysis, section 1 below, 18 gaps.
@@ -61,9 +62,17 @@ background on 2026-09-21 to write the sprint plan. No plan reviewer follows it, 
   N1 to N29. Missing: Package B (B1 to B8), the session and records steps, Risks, and the OPEN
   list. The partial plan is committed with this line. A FRESH leg was dispatched to continue from
   the file, not a resume of the dead one, which would replay its whole context.
-- When it returns: read the plan, date its `**FROZEN:**` line, commit it, and report to the
-  operator. The two recommendations the operator did not rule on (one size number, a cap on joined
-  states) are in the plan marked for them to strike.
+- 2026-09-21: the second leg RETURNED with the plan complete. It corrected five things in the first
+  leg's half, each marked in the plan (the decision count, an incomplete pin census, a
+  `docker inspect` command that fails from PowerShell 5.1, a red-state count, an unreproducible
+  baseline). I read the Decisions and the vocabulary and checked that `fusion._DIM_OF_KEY` holds
+  three keys and no `volume_profile`, which is the footing the plan gives `candles`.
+- The `**FROZEN:**` line stays UNDATED, which reverses what this bullet said before. The plan's
+  vocabulary (V1 to V7) is text a human reads, and its two strike items (R-A, R-B) change the
+  deliverables, so both are the operator's to settle before the block freezes.
+- The single next action: the operator approves or edits V1 to V7 and rules on R-A and R-B. Then I
+  date the freeze line and run the plan's step S0 (worktree `Projects\booksmart-candles`, branch
+  `candles-specialist`). No implementation dispatch before that.
 Earlier dispatch record, kept so the report's origin is legible: the leg ran in the background
 (Opus, general-purpose, web research only) and has finished.
 - Report path: `docs/candlestick/research-2026-09-21.md`.
