@@ -7819,3 +7819,37 @@ does, and it goes quiet without reporting a fault, because every component is wo
 December bar is stored; whether the 10 ES and NQ signals of Monday 09-14, whose stops were 0.02 to
 0.26 of one hour's noise, were that tight because of the thinning book or for another reason; and
 whether the quarterly pattern is the same in December, March, and June.
+
+## 8.65 The minute bar's `bid_volume` is BUY-aggressor volume, which is the opposite of what that name means in most order-flow vocabulary
+
+*measured*, 2026-09-21, against `public.delta_metrics`, which BookSmart's own delta tracker writes.
+That tracker classifies each print off `trade.side == Side.BUY` as it arrives on the tape and stores
+`buy_volume - sell_volume`, so it is an independent instrument and not a statistic derived from the
+columns under test. Over 1,258 five-minute windows on five contracts, each window's `buy_volume` was
+compared against `sum(bid_volume)` and against `sum(ask_volume)` from `public.minute_bars` over the
+same five minutes. Reading `bid_volume` as buy: GCZ6 correlation +0.9844 over 278 windows, mean
+absolute error 10.6 lots; ESU6 +0.9234 over 421 windows, 17.9 lots; ESZ6 +0.9996 over 94, 7.4; NQU6
++0.9829 over 364, 8.3; NQZ6 +0.9972 over 101, 4.2. Reading it as sell gives each correlation negated
+and mean absolute errors of 56.1, 80.0, 144.2, 43.8 and 66.2 lots. Sign agreement on the four index
+contracts runs 396/421, 88/94, 345/364 and 100/101. The ES and NQ figures are split across two
+contracts because the September ones expired mid-window, and `minute_bars` is keyed
+`(timestamp, instrument)` with no duplicate minutes in the sample, so nothing is double counted.
+
+*mechanism*: the residual under the correct reading is structural rather than slack in the result.
+The tracker's 5m figure is a rolling window emitted on every tick, so its edges don't fall on minute
+boundaries, and about 12.9 contracts per window are classified as neither side. That unclassified
+remainder is `volume - bid_volume - ask_volume` and it matches the `no_aggressor_volume` field the
+Rithmic time bar carries beside the other two.
+
+*convention*: the name is the whole trap. In most order-flow vocabulary "bid volume" means volume
+that traded at the bid, which is the SELL aggressor. Here it means the opposite, so delta off a
+stored bar is `bid_volume - ask_volume`. Anyone reasoning from the name alone gets the sign backwards
+and gets it backwards silently, because a delta of the wrong sign is still a plausible number. Three
+sites in the frontend already read it correctly, at `ChartController.ts:640-641`,
+`vpProfile.ts:155-157` and `useStructureLive.ts:308`; the one site that read it by the name is D578.
+The Python serializers pass both columns through verbatim, so the frontend field carries exactly what
+the table holds.
+
+*not measured and it matters*: whether the label is applied by Rithmic, by the C# bridge, or by the
+ingest path, so whether a bridge or protobuf revision could silently swap it; and what the
+unclassified volume consists of, since `no_aggressor_volume` reaches the store but nothing reads it.
