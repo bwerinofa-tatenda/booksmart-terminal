@@ -55,7 +55,12 @@ Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Le
 - Operator ruling 2026-09-21: the question is the signals since the last major deployment, about a
   week back, and the full-population work is kept as context rather than discarded. The window is
   `generated_at >= 2026-09-14T16:35:00Z`, the first minute after the 16:34:44Z image build.
-- Superseded by the line above as the headline population, kept as the comparison set: every
+- Operator ruling 2026-09-21, second: the month-wide findings and its four defects stay live inputs
+  beside the week's. Any plan from the work order reads both `diagnosis.md` and
+  `past-week-diagnosis.md`. Where they differ: the week's side is at the coin where the month's is
+  below it, and the prior-hour spread (29/39/53%) did not replicate at 30 rows, so it is a forward
+  test and not yet an input. Everything else in the month's table the week repeats.
+- Superseded by the first ruling above as the headline population, kept as the comparison set: every
   constructed signal from 2026-09-01, split at the 09-14T16:35Z deploy.
 - The null is a driftless random walk: a target at distance t with a stop at distance s is reached
   first with probability s / (s + t). A signal set has an edge only where it beats that.

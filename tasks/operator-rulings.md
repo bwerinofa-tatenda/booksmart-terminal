@@ -6942,6 +6942,24 @@ cheaper models for measurement), and both still hold.
 **Destination:** DECIDED in `tasks/signal-diagnosis-2026-09-20.md`; the re-cut report is
 `docs/signal-review/2026-09-20/past-week.md`.
 
+**Extended the same day, two follow-ups after the past-week verdict.** The operator pasted the
+month-wide work order and asked whether the week's order carries all of it, then pasted the
+month-wide findings table and its four defects and said, verbatim:
+
+```text
+I want you to also keep awareness of these things raised in the last response from thelarger study of signals
+```
+
+What is ruled. The month-wide findings stay live inputs to whatever is planned next, beside the
+week's: no component beats a coin, the panel's side is 46.6%, nothing downstream discriminates,
+the emitted side is below chance, "right call, stop too tight" is ruled out, re-emission and stale
+entries are ruled out, and the four defects (fading the last hour, the blind panel, born-decided
+signals, the tightest-stop selection). A plan drawn from the week's work order reads both sets.
+
+**Destination:** DECIDED in `tasks/signal-diagnosis-2026-09-20.md`; the mapping of the month's
+order onto the week's is in `docs/signal-review/2026-09-20/past-week-diagnosis.md`, "Work order for
+this window".
+
 ## 2026-09-21, the volume profile specialist is reviewed against a practitioner corpus, and nothing is implemented without a go-ahead
 
 Operator, verbatim, three messages in one session. The first opens the task:
