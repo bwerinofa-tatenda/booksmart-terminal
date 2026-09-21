@@ -5,7 +5,7 @@
 - **STATUS:** Research phases 1 and 2b RUNNING, approved by the operator 2026-09-21. The
   implementation hold is unchanged: no edit to `skills/`, `config/`, `src/` or `tests/` until the
   operator says go. VIX is deferred with a trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-21, at the phase 3b close.
+- **LAST UPDATED:** 2026-09-21. Section 12 is new: the callout saturation curve plus the Muse refusals.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -29,32 +29,48 @@
     unread posts with the most residual sentences, `D:\vpx-work\sample\picked2.txt`). The second
     read was aimed at where a missed concept is most likely. It found no new concept and nine
     nuances to fold into existing statements in register v2 (section 11).
-- **RUNNING (one background job; the harvest is PAUSED, and both resume by rerunning the command):**
-  - **Muse throttles above 12 concurrent legs, measured 2026-09-21.** The harvest's 3 legs on top
-    of the capture's 12 made 15. The opencode log then shows 26 `Rate limit exceeded` errors from
-    09:54Z to 09:58Z, and no capture finished for 8 minutes. A throttled leg does not exit; it
-    retries in silence, so `capture_run.py`'s stop-on-refusal never fires. The harvest was stopped
-    at 3 of 15 batches (01, 02, 04 valid) to return to 12. Rerun it only while the capture is not
-    running, or lower the capture's width first. The total across all Muse jobs stays at 12.
-  - Phase 3c harvest, PAUSED: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
+  - Callout saturation curve reported at 353 captures, 21% of the images (section 12). The
+    callouts add almost nothing the text does not already carry. One register candidate came
+    out of it: graded responses.
+- **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
+  - ⚠️ **This block said "Muse throttles above 12 concurrent legs, measured 2026-09-21", and that
+    was WRONG. It was mine, it was committed in `0990f31e`, and it was labelled *measured* when it
+    was an inference from one coincidence.** What was observed: the refusals began at 09:54Z while
+    15 legs were running. What refutes the width reading: with every job stopped, one request on
+    its own was refused at 10:10Z and again at 10:30Z. So Muse is refusing on something
+    other than width. A used-up allowance is the likely cause (*mechanism*, not measured). Its
+    size, its unit and its reset time are all unknown. About 353 captures, 3 harvest batches and
+    the earlier probes had been served when it began. Section 12.
+  - Capture block 1 stopped at 353 of 399. The harvest stopped at 3 of 15 batches (01, 02, and 04
+    are valid). The last 13 rows of `D:\vpx-work\capture_log.jsonl` are 9 `timeout`, 3
+    `throttled` and 1 `database is locked`. None is a bad image, and a rerun retries them all.
+  - Both runners now stop themselves when refused, through `D:\vpx-work\muse_guard.py`. A refused
+    leg never exits and prints nothing; the refusal goes only to opencode's own log. The guard
+    reads that log and stops the run once a refusal is followed by no success for a grace period
+    (240 s for the capture, 600 s for the harvest). Tested against the live refusal: one leg, stopped
+    at 62 s on a 40 s grace, leg killed, no process left behind. Not tested: the branch that clears
+    the alarm when a leg succeeds after a refusal, because nothing succeeds while Muse refuses.
+    A false stop costs one rerun.
+  - To test whether Muse is serving again, without starting a job:
+    `python D:\vpx-work\capture_run.py 1 1 40`. It captures one image, or stops in about a minute.
+  - Phase 3c harvest, STOPPED: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
     batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`. The brief and the
     codebook sit in the same directory. Outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log `D:\vpx-work\harvest\harvest_log.jsonl`.
     A batch is accepted only when its line numbers equal the input's; a rejected reply is kept as
     `in_NN.raw.txt`. To see how far it got: `ls D:\vpx-work\harvest\muse`. One GLM test batch
     (`D:\vpx-work\harvest\out_01.tsv`, through Cline) is an agreement check and nothing more; the
     operator asked for Muse as the bulk model.
-  - Phase 2b block 1: `python D:\vpx-work\capture_run.py 399` (Muse, 12 wide, stride order so the
-    first 411 images span all years). Output `docs/volumeprofiledocs/capture/`, log
-    `D:\vpx-work\capture_log.jsonl`. Smoke run was 12 of 12. It stops itself on a refusal.
-    At the phase 3b close the log read 232 ok and 1 failure (an empty reply, not a refusal; a
-    rerun retries it).
-- **NEXT:** phase 3c. Harvest `D:\vpx-work\unmatched.tsv` (2,191 sentences) with a cheap model run
-  from `D:\vpx-work`: each sentence gets a register id, or NEW, or INSTANCE. The G1 census is
-  DONE (`D:\vpx-work\pivot_census.py`, result in the register: the three static profile levels
-  supply 10.1% of 734 typed pivots). Still to do: adjudicate the harvest's NEW and NUANCE rows
-  into register v2. When capture block 1 exits, report the callout saturation curve. Then finish
-  the harvest alone (12 batches, `python D:\vpx-work\harvest_run.py 6`), and only after it exits
-  rerun `python D:\vpx-work\capture_run.py 1643` for the rest.
+  - Phase 2b, STOPPED at 353 of 1,643: `python D:\vpx-work\capture_run.py <max_images> [width]`
+    (Muse, 12 wide by default, stride order so any prefix spans all years). Output
+    `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
+    got: `ls docs/volumeprofiledocs/capture | wc -l`.
+- **NEXT:** test Muse with `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
+  harvest FIRST and alone: `python D:\vpx-work\harvest_run.py 3` (12 batches left). The harvest
+  is small and it is what unblocks register v2, so it goes ahead of the images. Then adjudicate
+  its NEW and NUANCE rows, the nine nuances of section 11 and the graded-response candidate of
+  section 12 into register v2, written once. The rest of the capture
+  (`python D:\vpx-work\capture_run.py 1643`) runs after the harvest and gates nothing before
+  phase 4; section 12 says why. Log each dispatch here in the turn it is made.
 - **DECIDED:** see section 2.
 - **OPEN:** none for the operator. Section 8 item 5 is mine, for phase 5.
 
@@ -381,3 +397,73 @@ The main finding for phase 5 is in the register's last section. The method is a 
 each timeframe, rank the references that earlier sessions left, choose one pivot, test acceptance
 against rejection, then apply the conditional rules. The static profile levels that our VP
 dimension carries today are one input to the second step.
+
+## 12. Phase 2b at 21%: the callout saturation curve, and the Muse refusals (2026-09-21)
+
+**The curve.** `D:\vpx-work\callout_saturation.py` reads every finished capture and takes the
+label text of each callout, with prices replaced by `N` and chart furniture dropped. 353 captures
+hold 6,416 callouts and 1,433 distinct phrases. They are 209 context plans, 89 intraday reviews,
+48 footprint charts, and 7 others. A register pattern already covers 62.3% of the callouts. The
+order is shuffled 25 times and averaged, so the curve does not depend on the capture order.
+
+| images | distinct phrases | added | distinct words | added | callouts in the slice that are unseen and uncovered |
+|---|---|---|---|---|---|
+| 50 | 343 | 343 | 465 | 465 | 13.6% |
+| 100 | 572 | 228 | 635 | 170 | 8.8% |
+| 150 | 772 | 201 | 769 | 134 | 7.8% |
+| 200 | 953 | 180 | 866 | 97 | 7.3% |
+| 250 | 1,122 | 170 | 953 | 87 | 6.7% |
+| 300 | 1,280 | 158 | 1,033 | 80 | 6.2% |
+| 350 | 1,425 | 145 | 1,092 | 59 | 5.7% |
+
+The last column is the one to read, because it is held out: of the callouts in each new slice,
+the share whose phrase was never seen before and matches no register row. It is 5.7% and still
+falling. The phrase count keeps climbing, but that is wording and misread digits, not method.
+I read all 162 uncovered phrases that occur in two or more images, and a seeded draw of 45 of
+the 348 that occur once. They are date labels, axis and highlight descriptions, contract codes,
+and short forms of rows the register has (`upper dist`, `poor`, `prior ATH`, `APBL`, `ON mid`,
+`IB ext`, `p shape profile`). That is a reading of labels, so its label is *observed*.
+
+**One candidate came out of it: graded responses.** The callouts `STRONGEST RESPONSE` and
+`WEAKEST RESPONSE` led to a grep of the text, and 60 posts use the device. For a given event
+the practitioner ranks the reactions open to one side from strongest to weakest, and the one
+that happens measures that side. Filling a gap "isn't the strongest response from buyers"; the
+weakest response to a breakout "would be acceptance below today's low". No v1 row states it. It
+sits next to H2 (what each side allowed). Footprint imbalance labels (19 captures, 19 posts) are
+the other item to place in v2, beside the harvest's own "imbalance levels" row.
+
+**What the curve changes.** The register does not need the other 1,290 images. They still buy
+two things: the pivot type for the 272 posts that do not state it in text, and the level
+structure that the doctrine's examples use. The operator took my recommendation of a full pass
+with this curve as its checkpoint, so the full pass stands and the recommendation is still
+mine. It stops gating: the harvest goes first, register v2 and phase 4 do not wait for it, and
+the pivot census is rerun when it closes.
+
+**The Muse refusals.** Times are UTC, from opencode's log.
+
+| time | what ran | result |
+|---|---|---|
+| 09:54 to 09:58 | 12 capture legs and 3 harvest legs | 26 `Rate limit exceeded`; no capture finished again |
+| 10:07 to 10:09 | the capture alone, 12 fresh legs after the 900 s timeouts | 8 more, each leg refused at once |
+| 10:10 | one request, every job stopped | 1 refusal; no reply inside the 90 s cap |
+| 10:13 | two legs | 2 refusals |
+| 10:20 | two legs | 2 refusals |
+| 10:22 | two legs | 1 refusal; the other leg died in 1 s on `database is locked` |
+| 10:30 | one leg | 1 refusal |
+
+The counts are per minute from `Select-String 'Rate limit exceeded'` over the log, 41 lines for
+the day. The first draft of this table had two stamps typed from memory, and both were wrong.
+
+| claim | label | evidence |
+|---|---|---|
+| Muse refuses a single request with nothing else running | measured | the rows at 10:10 and 10:30 |
+| The cause is width above 12 | REFUTED | same rows. I committed this as *measured* in `0990f31e` |
+| The cause is a used-up allowance | mechanism | fits every row; the size, the unit and the reset are not measured |
+| A refused leg never exits and prints nothing | measured | 9 legs ran to the 900 s timeout with empty output |
+| Two opencode processes started in the same second can fail on `database is locked` | observed | one leg, 10:22. `muse_guard.run` now spaces launches by 1.5 s |
+
+The 90 s figure in the first probe is the cap I set, not a reply time. That probe's exit code
+was `tail`'s and says nothing; the duration, the empty reply and the log line are the evidence.
+
+Muse through opencode is also this repo's fallback implementer when Cline refuses a GLM leg
+(`AGENTS.md`). While this lasts, that fallback hangs in silence in the same way for any session.
