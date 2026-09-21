@@ -390,7 +390,9 @@ export function useStructureLive(
             // minutes an outage or a cold start left us blind to. A minute we were
             // live for keeps its own sum, so the worst case is under-counting the
             // sub-minute slice of a reconnect, never inventing volume.
-            const barDelta = b.askVolume - b.bidVolume;
+            // `bidVolume` is the BUY aggressor, not the conventional at-the-bid
+            // sell, so buy − sell is bid − ask and matches the TRADE stream (D578).
+            const barDelta = b.bidVolume - b.askVolume;
             const cur = buf.get(b.time);
             if (cur === undefined) {
               buf.set(b.time, { hi: b.high, lo: b.low, delta: barDelta, liveDelta: false });
