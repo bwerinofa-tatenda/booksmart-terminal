@@ -7133,3 +7133,35 @@ a specialist. It does not change the 2026-09-21 rulings above it in the signal-d
 
 **Destination:** `tasks/candlestick-specialist-2026-09-21.md` (STATUS, the gap analysis, and the
 research dispatch).
+
+**Extended the same day: the operator answered the six gap groups.** Verbatim:
+
+> ok, give me the question list when the research is back. also just to answer some of your
+> questions now: 1. definitions: use percentages, so what percent of the full candle is the body?
+> what percent are the wicks/shadows? whats the location of the body in relation to the full
+> candle, 2. Timeframes: yes its for daily but the concepts and principles apply to the other
+> timeframes, 3. its hard to determine bullish pressure from a candle alone, that was my wording
+> not really quantifyable from the resource I gave, thats where our orderflow system can fill in.
+> the candlesticks can only tell us how the price moved in the timeframe covered, 4. yes - i agree,
+> 5. agreed, 6. 185 daily candles should be enough, if its not we can fetch more from our data
+> provider. im realizing this is going to need its whole own sprint, what was your planned output
+> from this task, im thinking we need to create a full detailed plan, what do you think - answer
+> before planning
+
+What is ruled.
+
+1. **Definitions are percentages of the full candle:** the body's share of the range, each wick's
+   share, and where the body sits inside the range.
+2. **The note's principles apply to all four timeframes,** not to the daily alone.
+3. **A candle describes how price moved in its window and nothing more.** "Bullish pressure" was
+   the operator's wording and is not read from the candle; pressure is the order-flow system's
+   job. This is the doctrinal line of the specialist: the candle is the price-response half, the
+   flow is the pressure half.
+4. **The order-flow join and the exceptions list are agreed** as the gap analysis stated them.
+5. **Daily history: 185 candles are taken as enough, and more is fetched from the data provider if
+   they are not.** Whether the provider can serve it is a premise for the plan to measure, since
+   the record says expired contracts are deleted from the history plant.
+6. **The work is its own sprint, and the operator leans to a full detailed plan.** They asked for
+   my view before any planning starts; the view is in the reply of this turn and in DECIDED.
+
+**Destination:** DECIDED in `tasks/candlestick-specialist-2026-09-21.md`.

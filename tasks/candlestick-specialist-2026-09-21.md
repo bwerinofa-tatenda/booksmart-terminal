@@ -55,8 +55,21 @@ Anti-goals.
   step, not part of this deliverable.
 - The specialist is a mechanical dimension, not an LLM prompt: every finding since 09-01 is
   `provider='mech'` and `AI_SPECIALIST_ENABLED=false` on all three products.
+- Operator answers, 2026-09-21 (verbatim in `tasks/operator-rulings.md`). G1 and G2: definitions are
+  percentages of the full candle (body share, each wick's share, where the body sits). G5: the
+  note's principles apply to all four timeframes. G10: a candle only describes how price moved in
+  its window; "pressure" is not read from it and comes from the order flow, so the specialist's
+  own output is a description and the prediction belongs to the joined state. G12 to G15 agreed as
+  written. G17: 185 daily candles are taken as enough, with more fetched from the provider if not.
+- The work is its own sprint. My recommendation, given on request: a full plan, written after the
+  research returns and the question list is answered, measurement-first (describe, join, screen,
+  then wire). This task stays a gap analysis and closes on its CONTRACT; the plan is a new file.
 **OPEN:**
 - The operator's answers to the question list (section 3, written after the research returns).
+- Whether the history plant can serve more daily bars. The record says expired contracts are
+  deleted from it, so depth may stop at each contract's life. A premise for the plan to measure.
+- Power at 185 daily candles: about 30 per state over six states puts one standard error near 9
+  points, so only an edge of 18 points or more would show. Goes to the operator with the plan.
 
 ## Premises
 
