@@ -7024,3 +7024,24 @@ a part of the implementation later" therefore lands on F8b rather than on a flag
 
 **Destination:** premises 12 and 12a to 12d, and section 3, of
 `tasks/vp-specialist-upgrade-2026-09-21.md`.
+
+## 2026-09-21, every time filter in the project excludes closed-market time
+
+Operator, verbatim, at about 08:35Z, in the options-page session:
+
+```text
+I want to add something to the options plan that affects all filters in the project: I previously mentioned that 1DTE filter on friday must look at monday options, this means that we dont consider the weekend as a part of the filter becuase the market will be closed at that time. I want this logic to apply to all filters in the project, exclude times when the market will be closed. use a token efficient approach as always
+```
+
+What is ruled: the trading-day rule behind package B's B1 (a Friday's 1DTE reads Monday's
+expiry, because the weekend is not market time) is a project-wide rule and not an options-page
+one. Any filter that measures a span of time counts only time the market is open. My reading of
+"filters", stated so it can be corrected: every window the platform measures in calendar time
+and then uses to select, bucket or age market data, which covers DTE buckets, lookback windows,
+rolling baselines and "last N hours or days" selectors. Whether a staleness alarm or an alert
+cooldown belongs in that set is decided after the census, row by row, and the decisions come
+back to the operator in the plan's "Read this first".
+
+**Destination:** STATUS of `tasks/options-bugs-2026-09-18.md` (census leg 10, then the plan
+leg); census report `tasks/closed-market-filter-census-2026-09-21.md`; the deliverable lands in
+`tasks/options-fixes-b-2026-09-19.md` or in its own package, decided after the census.

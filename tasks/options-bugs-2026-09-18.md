@@ -28,7 +28,20 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **STOPPED, ALL THREE PLANS WITH THE OPERATOR (2026-09-20T10:16:18Z).** Leg 9 done (200k
+- **NOW RUNNING (2026-09-21T08:39:04Z): NEW SCOPE, operator ruling 2026-09-21** (verbatim in
+  `tasks/operator-rulings.md`, last entry): B1's trading-day rule becomes project-wide, so every
+  time filter excludes closed-market time. Planning only; the stop-before-implementation ruling
+  above still holds. **Leg 10 (census, `general-purpose` on Sonnet, read-only) DISPATCHED**
+  against the commit that carries this edit; report path
+  `tasks/closed-market-filter-census-2026-09-21.md`; scope: every place in `src/` and
+  `frontend/src/` that measures a calendar-time span and uses it to select, bucket or age market
+  data, with file:line, the unit, the consumer, and whether a weekend or holiday sits inside the
+  window in practice; it also reports the primitives that already exist
+  (`products.MarketHoursSpec`, B1's planned `options/trading_dte.py`). Check with `ls` of the
+  report path. After it: I rule row by row which filters change (design, mine), then ONE
+  `opus-planner` leg writes the deliverable, into package B if it is small and options-side, or
+  as its own package if the census is wide. Then back to the operator, STOP.
+- **SUPERSEDED: STOPPED, ALL THREE PLANS WITH THE OPERATOR (2026-09-20T10:16:18Z).** Leg 9 done (200k
   tokens). Package B plan is plan-complete, review round 1 applied, committed with this edit:
   4,666 lines, **8 deliverables** (B8 is the UOA ratio, item 1c), steps Gate 0, S0 to S18, 8
   operator-facing choices in its "Read this first". Verified by this session: instrument
