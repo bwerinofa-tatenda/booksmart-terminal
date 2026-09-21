@@ -16,9 +16,17 @@
     section 3 corrected, and `docs/mech-dimension-feasibility.md` section 5 marked stale.
   - Muse parallel throughput measured: 6 legs in 223 s, 12 legs in 239 s, no refusals. Section 7.
   - Ruling of 2026-09-21 on misreadings folded into OPEN item 2 and phase 2b.
-- **NEXT:** the operator answers OPEN items 1 to 4. On approval, freeze the CONTRACT block, then
-  start phase 1 (`fetch_bodies.py`, to be written under `D:\vpx-work\`, output to
-  `docs/volumeprofiledocs/text/`). Phase 1 touches no code path and no container.
+  - OPEN items 1 to 4 answered by the operator, 2026-09-21. Section 8.
+- **RUNNING (two background jobs, both resumable by rerunning the same command):**
+  - Phase 1: `python D:\vpx-work\fetch_bodies.py`. Archive has 1,271 posts (900 daily plus 371
+    weekly plans, FAQ and earlier posts). Output `docs/volumeprofiledocs/text/`, log
+    `D:\vpx-work\fetch_log.jsonl`. Left anything behind: `ls docs/volumeprofiledocs/text | wc -l`.
+  - Phase 2b block 1: `python D:\vpx-work\capture_run.py 399` (Muse, 12 wide, stride order so the
+    first 411 images span all years). Output `docs/volumeprofiledocs/capture/`, log
+    `D:\vpx-work\capture_log.jsonl`. Smoke run was 12 of 12. It stops itself on a refusal.
+- **NEXT:** when phase 1 exits, count VIX usage over the bodies for section 9, then freeze the
+  CONTRACT with the measured counts. When block 1 exits, report the callout saturation curve,
+  then rerun `capture_run.py 1643` for the rest.
 - **DECIDED:** see section 2.
 - **OPEN:** see section 8. Items 1 to 4 are the operator's.
 
@@ -222,7 +230,12 @@ on 2026-09-18.
   about 200 images and stops on the first refusal rather than assuming none exists.
 - **A rule that reads well and tests badly.** Every rule is *convention* until measured.
 
-## 8. Open items, all for the operator
+## 8. Open items
+
+**ANSWERED 2026-09-21, all four.** Item 1: the gap analysis ranks them, and the operator widened
+its scope to the weaknesses of the whole current approach (specialists, briefs, signals, anything
+touched) that this work could resolve. Items 2, 3, and 4: my recommendations, which the operator
+took. The text below is kept as the record of what was asked.
 
 1. **What is being upgraded?** (a) the prompt only, which production findings do not read;
    (b) the mechanical VP classifier, which is a stub today; (c) new computed structure (one time
