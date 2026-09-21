@@ -28,7 +28,17 @@
   on the subscribe command's underlying into a property (GC prefix, cycle month letter), because
   the fixture's expiry is relative to the wall clock and no literal answer exists; the exact
   anchors are pinned by S1's tests and by `test_gc_underlying_for_root_unchanged`.
-- **NOW RUNNING (2026-09-21T08:39:04Z): NEW SCOPE, operator ruling 2026-09-21** (verbatim in
+- **NOW RUNNING (2026-09-21): leg 10 DONE** (census, partial by design, committed raw with this
+  edit; rulings in "Adjudication of leg 10" below: all nine date-range pickers are the one
+  component `RangePicker.tsx`, presets become trading days, own plan file). **Leg 11 (plan,
+  `opus-planner`, fresh) DISPATCHED** against the commit that carries this edit; plan path
+  `tasks/range-presets-market-time-2026-09-21.md`, instrument
+  `tasks/range-presets-find-count.py`; scope "BRIEF (leg 11)" below; check with `ls` of the plan
+  path. On hand-back: run the instrument (`not_resolved=0`), ruff on it, FROZEN undated,
+  worktrees 7, read "Read this first" whole, add the one pointer line to package B's "Read this
+  first", commit, hand to the operator in a table, STOP. No review leg unless the plan touches
+  the backend emission path; it is a one-seam frontend change.
+- **SUPERSEDED (2026-09-21T08:39:04Z): NEW SCOPE, operator ruling 2026-09-21** (verbatim in
   `tasks/operator-rulings.md`, last entry): B1's trading-day rule becomes project-wide, so every
   time filter excludes closed-market time. Planning only; the stop-before-implementation ruling
   above still holds. **Leg 10 (census, `general-purpose` on Sonnet, read-only) DISPATCHED**
@@ -275,6 +285,70 @@ Applies to all three products (GC, ES, NQ); the screenshot was GC.
   PC TREND, OI SHIFT all `+0.00`.
 - Hedging composite (ALL DTE): GEX REGIME +0.42, WALL GRAVITY -0.14, ZERO GAMMA +0.38,
   PC TREND +0.00, OI SHIFT +0.00.
+
+## Adjudication of leg 10, the date-range census (main loop, 2026-09-21)
+
+Report: `tasks/closed-market-filter-census-2026-09-21.md`, `STATUS: partial`, committed raw with
+this edit. Sections 1 (primitives) and 2a (date-range selectors) are complete, and they are the
+two the clarified ruling needs. Not covered: AI/briefs, config durations, monitoring, telegram;
+none holds a date-range selector, so nothing is re-dispatched for them.
+
+**The finding that sizes the work: one seam.** All nine date-range pickers (R1 to R9: EVENTS,
+INTEL signals, INTEL specialists, SVI detail, Delta detail, regime ribbon, UOA detail, Hedging
+detail, Level Reactions detail) are the one component `frontend/src/components/RangePicker.tsx`.
+A preset is `start = subDays(end, days)` with 1D/3D/1W/1M/3M as 1/3/7/30/90 calendar days, sent
+as epoch `since`/`before` to `get_history` (`websocket/history_api.py`), which compares plainly.
+Chart has no range selector (bar count pager). R10 and R11 are the DTE tabs, which is B1.
+
+**Rulings (design, mine; the first is operator-facing in the plan).**
+
+| # | Ruling |
+|---|---|
+| 1 | A preset counts TRADING DAYS: 1D = 1, 3D = 3, 1W = 5, 1M = 21, 3M = 63. Weekends and exchange holidays are skipped when walking back, the same rule B1 uses for DTE. |
+| 2 | `end` inside a closed period (weekend, holiday) clamps to the last close, so on a Saturday 1D is Friday's whole session. `end` inside an open session keeps its offset into the trading day: Monday 08:00Z, 1D, starts Friday 08:00Z. The one-hour daily break is ignored; it is not a closed day. |
+| 3 | Custom from/to stays exactly what the operator picked. Closed time inside it is simply empty. |
+| 4 | One calendar. The truth is the backend's per-product `MarketHoursSpec` and its holiday table. No hand-typed second holiday list in the frontend; how the frontend gets it (a field on an existing frame, a resolve action, or the backend resolving the preset) is the planner's coding call, smallest change wins. |
+| 5 | `get_history`'s comparison does not change. Rows do not exist in closed time, so only the bound moves. |
+| 6 | Its own plan file, not B9: it touches every section, depends on neither options package, and editing the 4,666-line package B plan costs a 200k-token leg. Package B's "Read this first" gets one pointer line. |
+| 7 | `CME_HOLIDAYS_2026` covers 2026 only. Out of this contract; the plan records it as a `docs/work-inventory.md` row with trigger 2026-12-01. |
+| 8 | Measure first: is `options/uoa/snapshot_adapter.py` imported by any running path? Review K7 called its `_calculate_dte` dormant, the census could not confirm it. If live, that is a B1 gap and goes in the hand-back, not in this plan. |
+
+## BRIEF (leg 11, plan, market-time range presets, 2026-09-21)
+
+Write a PLAN, no code. Create `tasks/range-presets-market-time-2026-09-21.md` and its anchor
+instrument `tasks/range-presets-find-count.py` (copy `tasks/options-fixes-b-find-count.py`, set
+`BASE` to the commit you start from and `PLAN` to the new file, drop the AFTER-A arm; keep the
+docstring at 15 lines or fewer). Edit nothing else. No commit. Never open `.env.prod`, never run
+a bare `docker compose config`, never run a bare `npm run build` in `frontend/`. No
+`git worktree prune`, `git stash` or `git gc`; `git worktree list` reads 7 and must still.
+
+Tool preflight first (D484, three parts): a uniquely named side-effect file whose CONTENT you
+read back, a stdout read-back whose empty output is impossible (`git rev-parse HEAD`), re-probe
+after any empty return. Take every measurement in PowerShell (no `&&`); `PYTHONPATH=src`.
+
+Read, in order: "Adjudication of leg 10" above (the eight rulings are decided, do not re-argue
+them), then Sections 1 and 2a of `tasks/closed-market-filter-census-2026-09-21.md`, then
+`frontend/src/components/RangePicker.tsx`, `frontend/src/products/tradingDay.ts`,
+`src/booksmart/products/base.py` (`MarketHoursSpec`), `src/booksmart/killzones/scheduler.py`
+(`recent_trading_dates`). For the plan SHAPE, read only the first 230 lines of
+`tasks/options-fixes-b-2026-09-19.md`: STATUS block, `## CONTRACT` with the literal
+`**FROZEN:** YYYY-MM-DD` left undated, `## Read this first` with the operator-facing choices,
+`## Premises` (claim, label measured/mechanism/observed, the command or file:line, date; one
+claim per row), `## Decisions`, steps as red then green commits with FIND/REPLACE pairs, a
+mutation table, `## Risks and escalation`.
+
+Implementer constraints the plan must honour: GLM 5.3 Flash through Cline, every command it
+runs under 20 s and file-scoped (`npx vitest run <file>`, `python -m pytest <file> -q`); the
+whole suite, `npx tsc -b` cold, and any deploy belong to the dispatching session. Imports and
+edits as exact FIND/REPLACE pairs. Tests assert through the seam (the `since`/`before` that
+leaves `rangeBounds`, or the request a picker sends), never on private state, no sleeps, and
+the clock is injected, never the wall clock. Required arms: Monday 08:00Z 1D starts Friday
+08:00Z; Saturday noon 1D is Friday's whole session; a holiday inside 3D is skipped (use a date
+in the 2026 table); 1W across a no-holiday week equals seven calendar days; custom from/to is
+untouched; LIVE mode is untouched. Comment budget: blocks of 3 lines, docstrings of 15.
+
+Hand back: the design chosen for ruling 4 and why, the deliverable and step list, the
+instrument's last two lines, the answer to ruling 8's measurement, and what you could not prove.
 
 ## Adjudication of leg 8, package B plan review (main loop, 2026-09-20)
 
