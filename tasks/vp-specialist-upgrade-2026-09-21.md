@@ -25,6 +25,10 @@
   - VIX deferred with a trigger, D577, `dbf4678d`. CONTRACT frozen 2026-09-21.
   - Phase 3b CLOSED: concept register v1, `tasks/vp-concept-register-2026-09-21.md`. 72 concepts
     in 8 families, residual 2,191 sentences (5.0%). Section 11.
+  - Contract check 5 met: 65 posts read in full by the main thread (53 stratified, then the 12
+    unread posts with the most residual sentences, `D:\vpx-work\sample\picked2.txt`). The second
+    read was aimed at where a missed concept is most likely. It found no new concept and nine
+    nuances to fold into existing statements in register v2 (section 11).
 - **RUNNING (two background jobs, each resumable by rerunning the same command):**
   - Phase 3c harvest: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
     batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`. The brief and the
@@ -347,6 +351,24 @@ no upward drift), which agrees with the vocabulary curve.
 It does not prove the sentence carries nothing else. The harvest, the 11 further full reads, and
 the image callouts from phase 2b are the three tests of that, and the register stays v1 until
 they are done.
+
+**Second full read, 12 posts, chosen by residual count.** No new concept. Nine nuances, each
+to be folded into an existing row in v2:
+
+| row | nuance the statement lacks |
+|---|---|
+| F10 | Positions are flattened before a major release, because a reaction in thin liquidity can run past every target |
+| F2, H2 | Weak longs, not strong sellers, are the likely cause of a liquidation break that stops at an obvious visual reference. The same holds when it fills poor structure only in part while weakness is confirmed |
+| F3, H4 | Resting liquidity is not support on its own. The reaction decides, and the pullback after the first bounce is where it shows |
+| A2 | When short-term value sits above price, the absence of initiating sellers is enough to bring in responsive buyers |
+| C1, C5 | A break against the broader tone fails more often. Inside a balance the first guideline is to fade the extremes |
+| D (high volume node) | Directional moves often start from a node where short-term and medium-term value coincide |
+| B1, B2 | A month that closes against the run puts the monthly bar back in balance until the range breaks. The author says others count it differently |
+| D8 | Several daily closes or daily lows clustered at one price mark a short-term reference (4 posts) |
+| H5, G3 | No interest in longs is not a reason to look for shorts |
+
+The early posts also give the chart legend that phase 2b needs: yellow levels are the intraday
+targets, and white levels are references outside them.
 
 The main finding for phase 5 is in the register's last section. The method is a procedure: state
 each timeframe, rank the references that earlier sessions left, choose one pivot, test acceptance
