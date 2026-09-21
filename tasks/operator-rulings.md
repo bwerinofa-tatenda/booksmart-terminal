@@ -7042,6 +7042,44 @@ rolling baselines and "last N hours or days" selectors. Whether a staleness alar
 cooldown belongs in that set is decided after the census, row by row, and the decisions come
 back to the operator in the plan's "Read this first".
 
+**Clarified by the operator the same morning, at about 08:50Z, and it replaces my reading above:**
+
+```text
+by filters I meant anywhere where a date range is selected. a filter exists in all sections, even in intel with the signals etc
+```
+
+So "filters" means the dashboard's date-range selectors, in every section including INTEL and
+its signals list, and the backend code that turns a selection into a time bound. A selected
+range counts market-open time only: a range chosen on a Monday does not spend itself on the
+weekend. My wider reading (baselines, staleness alarms, cooldowns) is withdrawn as the target;
+the census still lists those sites, as information, and none of them changes without a separate
+ruling.
+
 **Destination:** STATUS of `tasks/options-bugs-2026-09-18.md` (census leg 10, then the plan
 leg); census report `tasks/closed-market-filter-census-2026-09-21.md`; the deliverable lands in
 `tasks/options-fixes-b-2026-09-19.md` or in its own package, decided after the census.
+
+## 2026-09-21, the VP plan's four open items are answered and the gap analysis is widened
+
+The operator's words, verbatim:
+
+> 1. let the gap analysis rank them, the gap analysis must also evaluate weaknesses of the current
+> approach(all of it from specialists to briefs to signals and anything else touched) that could be
+> resolved with the work we are trying to do. 2. ok, 3. ill go with your recommendation, 4. ill go
+> with your recommendation.
+
+1. **Item 1: the gap analysis ranks what gets upgraded, and its scope is widened by the operator's
+   own instruction.** It must evaluate the weaknesses of the current approach end to end
+   (specialists, briefs, signals, and anything else the work touches) that this work could
+   resolve. It is no longer a corpus-against-VP-specialist comparison only.
+2. **Items 2, 3 and 4 are decisions I recommended and the operator took**, recorded that way per
+   D298: Muse for the bulk image pass with a resolution pass after it; the full 1,643-image pass
+   with the saturation curve reported at 25%; the Weekly Plans and the FAQ fetched as text.
+3. **VIX.** The operator's position: *"I beleive we dont need it, if vix is a measure of risk and
+   we have options that we are using for market risk assessment we dont need it ... thats going to
+   require an extra sprint or extra work for a payoff that seems minimal. look into this."* The
+   evaluation is section 9 of the plan; the decision stays the operator's.
+4. **Token efficiency.** *"remember to use a token efficient approach fable is expensive."* Bulk
+   work goes to scripts and free models; the main thread reads indexes and samples, not records.
+
+**Destination:** CONTRACT, sections 8 and 9 of `tasks/vp-specialist-upgrade-2026-09-21.md`.

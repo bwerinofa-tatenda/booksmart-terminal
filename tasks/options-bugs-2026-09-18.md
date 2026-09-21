@@ -38,7 +38,12 @@
   data, with file:line, the unit, the consumer, and whether a weekend or holiday sits inside the
   window in practice; it also reports the primitives that already exist
   (`products.MarketHoursSpec`, B1's planned `options/trading_dte.py`). Check with `ls` of the
-  report path. After it: I rule row by row which filters change (design, mine), then ONE
+  report path. **SCOPE DELTA sent to the running leg (about 08:50Z), after the operator
+  clarified:** "filters" means the dashboard's date-range selectors in every section, INTEL and
+  its signals included, plus the backend code that turns a selection into a time bound. The leg
+  now does that FIRST, as "Section 2a, date-range selectors" (rows R1..., with the shared
+  component or backend seam named), and the wider census after it as information only. The
+  delta went by message, the brief in the dispatch was not edited. After it: I rule row by row which filters change (design, mine), then ONE
   `opus-planner` leg writes the deliverable, into package B if it is small and options-side, or
   as its own package if the census is wide. Then back to the operator, STOP.
 - **SUPERSEDED: STOPPED, ALL THREE PLANS WITH THE OPERATOR (2026-09-20T10:16:18Z).** Leg 9 done (200k
