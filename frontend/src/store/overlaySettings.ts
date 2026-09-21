@@ -28,6 +28,11 @@ export type VpLookback = 'SESSION' | '30M' | '1H' | '4H' | '8H' | '24H' | '72H' 
  *  liquidity lifespans). Default `structural_liq` (operator 2026-07-20 "switch it on"). */
 export type HistoryMode = 'off' | 'structural' | 'structural_liq';
 
+/** What fills a volume bar (operator 2026-09-21). `delta` is `bidVolume -
+ *  askVolume`, which on this wire is BUY minus SELL (D578); `return` repeats the
+ *  candle's own `close >= open`. */
+export type VolumeColorMode = 'delta' | 'return';
+
 export interface KeyLevelsGear {
   showStructural: boolean;
   /** volume-profile lookback (POC/VAH/VAL source window). */
@@ -87,6 +92,9 @@ export interface SessionsGear {
   LONDON: boolean;
   NEW_YORK: boolean;
 }
+export interface VolumeGear {
+  colorMode: VolumeColorMode;
+}
 export interface PinsGear {
   absorption: boolean;
   sweeps: boolean;
@@ -111,6 +119,7 @@ export interface ProductOverlaySettings {
   gex: boolean;
   sess: boolean;
   pins: boolean;
+  vol: boolean;
   /** re-base marker: bumped when the default-on set changes so stale persisted
    *  cob/lqm can be forced to the new defaults (operator order 2026-07-18). */
   defaultsRev: number;
@@ -122,6 +131,7 @@ export interface ProductOverlaySettings {
   gexGear: GexGear;
   sessionsGear: SessionsGear;
   pinsGear: PinsGear;
+  volumeGear: VolumeGear;
 }
 
 /** The gear-object keys (used by the popover's typed `setGear`). */
@@ -132,7 +142,8 @@ export type GearKey =
   | 'stackPullGear'
   | 'gexGear'
   | 'sessionsGear'
-  | 'pinsGear';
+  | 'pinsGear'
+  | 'volumeGear';
 
 /** Current default-on set revision (bumped 2026-08-28: cob default ON, D459). */
 export const OVERLAY_DEFAULTS_REV = 3;
@@ -140,10 +151,18 @@ export const OVERLAY_DEFAULTS_REV = 3;
 /** Revision that re-based `lqm`; a later bump must not disturb a stored one. */
 const LQM_REBASE_REV = 2;
 
-/** persist store version. Derived, because zustand runs `migrate` only on a version
- *  mismatch, so a defaults bump that leaves this behind never reaches a stored blob
- *  and re-bases nothing (D461). One counter cannot drift from itself. */
-export const OVERLAY_STORE_VERSION = OVERLAY_DEFAULTS_REV;
+/** Bumped when a FIELD is added to `ProductOverlaySettings` (1: `vol` + `volumeGear`,
+ *  2026-09-21). Separate from `OVERLAY_DEFAULTS_REV` because the two bumps do
+ *  different work: this one only has to make `migrate` run, while that one also
+ *  re-bases `cob`/`lqm` and would undo an opt-out nobody asked to undo. */
+export const OVERLAY_SCHEMA_REV = 1;
+
+/** persist store version. Derived from both counters, because zustand runs `migrate`
+ *  only on a version mismatch: a defaults bump that leaves this behind re-bases
+ *  nothing (D461), and a new field that leaves it behind rehydrates as `undefined`,
+ *  since the merge is shallow and a stored `byProduct` replaces the default one
+ *  whole. A sum moves on either, and neither counter can drift from itself. */
+export const OVERLAY_STORE_VERSION = OVERLAY_DEFAULTS_REV + OVERLAY_SCHEMA_REV;
 
 export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   kl: true,
@@ -153,6 +172,11 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   gex: true,
   sess: true,
   pins: false,
+  // ON, on the `vpProfileBand` precedent: it is the requested feature, and shipping
+  // it off ships it invisible. It subscribes nothing — the volume is already on
+  // every bar the chart holds — so occlusion is the only cost, and the band is a
+  // slice of the plot drawn translucent.
+  vol: true,
   defaultsRev: OVERLAY_DEFAULTS_REV,
   keyLevelsGear: { showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelResting: true, labelNaked: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
@@ -161,12 +185,16 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
   pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'relative' },
+  // DELTA rather than RETURN: the candle body already says what the return was, so
+  // that mode is the redundant one and this is the mode that adds information.
+  volumeGear: { colorMode: 'delta' },
 };
 
 const SIZE_MODES: readonly SizeMode[] = ['relative', 'static'];
 const GEX_DTES: readonly GexDte[] = ['follow', 'all', '0dte', '1dte', 'weekly', 'monthly'];
 const VP_LOOKBACKS: readonly VpLookback[] = ['SESSION', '30M', '1H', '4H', '8H', '24H', '72H', 'VISIBLE'];
 const HISTORY_MODES: readonly HistoryMode[] = ['off', 'structural', 'structural_liq'];
+const VOLUME_COLOR_MODES: readonly VolumeColorMode[] = ['delta', 'return'];
 
 function bool(v: unknown, fallback: boolean): boolean {
   return typeof v === 'boolean' ? v : fallback;
@@ -209,6 +237,7 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
   const sp = { ...d.stackPullGear, ...partial.stackPullGear };
   const gx = { ...d.gexGear, ...partial.gexGear };
   const pn = { ...d.pinsGear, ...partial.pinsGear };
+  const vg = { ...d.volumeGear, ...partial.volumeGear };
   return {
     kl: bool(p.kl, d.kl),
     // An outdated `defaultsRev` ignores the stored value. lqm has its own floor,
@@ -219,6 +248,11 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
     gex: bool(p.gex, d.gex),
     sess: bool(p.sess, d.sess),
     pins: bool(p.pins, d.pins),
+    // Deliberately outside the `defaultsRev` re-base above, which exists to strip the
+    // retired everything-on cob/lqm state. `OVERLAY_SCHEMA_REV` is what makes this
+    // reach a stored blob at all; sweeping it into the re-base as well would tie a
+    // field addition to an opt-out reset.
+    vol: bool(p.vol, d.vol),
     defaultsRev: OVERLAY_DEFAULTS_REV,
     keyLevelsGear: {
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
@@ -281,6 +315,9 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       bias: bool(pn.bias, d.pinsGear.bias),
       news: bool(pn.news, d.pinsGear.news),
       sizeMode: enumOf(pn.sizeMode, SIZE_MODES, d.pinsGear.sizeMode),
+    },
+    volumeGear: {
+      colorMode: enumOf(vg.colorMode, VOLUME_COLOR_MODES, d.volumeGear.colorMode),
     },
   };
 }

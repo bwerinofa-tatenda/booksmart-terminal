@@ -63,6 +63,7 @@ import { partitionMarks, tapeMark } from './overlays/tradeMarks';
 import { toEpochSeconds } from './aggregate';
 import { makePinsOverlay } from './overlays/pins';
 import { makeRollMarkerOverlay } from './overlays/rollMarker';
+import { makeVolumeBarsOverlay } from './overlays/volumeBars';
 import { toSessionEnabledMap } from './overlays/sessions';
 import { roundToTick } from './overlays/format';
 import { applyOverlayHistory, OVERLAY_DOMAINS, type HydrateSession } from './overlays/hydrate';
@@ -419,18 +420,26 @@ export function useOverlayData(
       news: dataRef.current.news,
       gear: settingsRef.current.pinsGear,
     }));
-    // D13's roll marker goes FIRST so it draws under the prints and the pins: it
+    // The volume band goes under everything: it is a backdrop along the bottom of
+    // the pane, and any mark that lands in those pixels has to stay readable over
+    // it. It needs no data plumbing of its own -- the volume is already on the
+    // bars the draw context hands it, so the gear is its only input.
+    const un0 = controller.registerOverlay(
+      makeVolumeBarsOverlay(() => settingsRef.current.volumeGear),
+    );
+    // D13's roll marker goes next so it draws under the prints and the pins: it
     // is background context explaining a discontinuity, not a mark competing
     // with them for the same pixel.
-    const un0 = controller.registerOverlay(
+    const un1 = controller.registerOverlay(
       makeRollMarkerOverlay(() => controller.getRollEpoch()),
     );
-    const un1 = controller.registerOverlay(makeLargeTradesOverlay(ltState));
-    const un2 = controller.registerOverlay(pinsOverlay);
+    const un2 = controller.registerOverlay(makeLargeTradesOverlay(ltState));
+    const un3 = controller.registerOverlay(pinsOverlay);
     return () => {
       un0();
       un1();
       un2();
+      un3();
     };
   }, [controller]);
 
@@ -930,6 +939,7 @@ export function useOverlayData(
       sess: settings.sess,
       pins: settings.pins,
       lqm: settings.lqm,
+      vol: settings.vol,
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
     const { vp, fellBack, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);

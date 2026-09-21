@@ -154,7 +154,7 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     // alone leaves the pre-store paint disagreeing with the configured chart.
     const d = OVERLAY_DEFAULTS;
     expect(defaultOverlayFlags()).toEqual({
-      kl: d.kl, cob: d.cob, lt: d.lt, gex: d.gex, sess: d.sess, pins: d.pins, lqm: d.lqm,
+      kl: d.kl, cob: d.cob, lt: d.lt, gex: d.gex, sess: d.sess, pins: d.pins, lqm: d.lqm, vol: d.vol,
     });
   });
 
@@ -171,6 +171,17 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     const fresh = withOverlayDefaults({ defaultsRev: OVERLAY_DEFAULTS_REV, cob: false, lqm: true });
     expect(fresh.cob).toBe(false);
     expect(fresh.lqm).toBe(true);
+  });
+
+  it('is NOT swept into the re-base: a stored vol of false outlives a defaults bump', () => {
+    // Same rule as vpProfileBand and the label toggles, and it needs its own arm
+    // because vol is a MASTER toggle sitting in the same literal as cob and lqm,
+    // where sweeping it in is one word. The band is default-ON, so honoring the
+    // stored value and re-basing it give different answers; swept in, a trader who
+    // turned the band off gets it back at the next bump.
+    const stale = withOverlayDefaults({ vol: false, cob: false } as never); // no defaultsRev
+    expect(stale.vol).toBe(false);
+    expect(stale.cob).toBe(true); // the re-base still fires on the flag it owns
   });
 
   it('fills bias with false on a gear that predates it, without touching the stored cob', () => {

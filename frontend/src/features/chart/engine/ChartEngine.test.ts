@@ -722,6 +722,7 @@ describe('ChartEngine — gutter culling + candles-fit', () => {
     sess: false,
     pins: false,
     lqm: false,
+    vol: false,
     ...over,
   });
   const emptyLevels = (kl: LevelsData['kl']): LevelsData => ({ kl, gex: [], zg: null, cob: [], lqm: [], lts: [] });

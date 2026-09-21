@@ -20,6 +20,7 @@ import {
   type OverlaySettingsState,
   type ProductOverlaySettings,
   type SizeMode,
+  type VolumeColorMode,
   type VpLookback,
   type HistoryMode,
 } from '../../store/overlaySettings';
@@ -29,7 +30,7 @@ import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
 
 type Floors = Readonly<Partial<Record<FloorKey, number>>> | undefined;
 
-type MasterKey = 'kl' | 'cob' | 'lt' | 'lqm' | 'gex' | 'sess' | 'pins';
+type MasterKey = 'kl' | 'cob' | 'lt' | 'lqm' | 'gex' | 'sess' | 'pins' | 'vol';
 
 interface RowDef {
   key: MasterKey;
@@ -38,7 +39,9 @@ interface RowDef {
   title: string;
 }
 
-/** Mockup `#ovPop` rows — order + labels verbatim. */
+/** Mockup `#ovPop` rows — order + labels verbatim, then volume appended: the mockup
+ *  has no slot for it, and appending is the only way to add one without re-ordering
+ *  the seven it does specify. */
 const ROWS: readonly RowDef[] = [
   { key: 'kl', gear: 'keyLevelsGear', label: 'Key Levels', title: 'KEY LEVELS' },
   { key: 'cob', gear: 'cobGear', label: 'Resting orders', title: 'RESTING ORDERS' },
@@ -47,6 +50,12 @@ const ROWS: readonly RowDef[] = [
   { key: 'gex', gear: 'gexGear', label: 'GEX walls + zero-gamma', title: 'GEX WALLS' },
   { key: 'sess', gear: 'sessionsGear', label: 'Session shading', title: 'SESSION SHADING' },
   { key: 'pins', gear: 'pinsGear', label: 'Event + signal pins', title: 'EVENT + SIGNAL PINS' },
+  { key: 'vol', gear: 'volumeGear', label: 'Volume bars', title: 'VOLUME BARS' },
+];
+
+const VOLUME_COLOR_OPTIONS: readonly SegOption<VolumeColorMode>[] = [
+  { value: 'delta', label: 'DELTA', title: 'Buy minus sell volume on the bar' },
+  { value: 'return', label: 'RETURN', title: 'The bar’s own close against its open' },
 ];
 
 const SIZE_MODE_OPTIONS: readonly SegOption<SizeMode>[] = [
@@ -394,6 +403,20 @@ function renderGear(
             options={SIZE_MODE_OPTIONS}
             value={s.pinsGear.sizeMode}
             onChange={(v) => setGear(product, 'pinsGear', { sizeMode: v })}
+          />
+        </>
+      );
+    case 'volumeGear':
+      return (
+        <>
+          {/* DELTA is the mode that adds something: the candle body above the bar
+              already says what the return was. */}
+          <GearLabel>FILL COLOUR</GearLabel>
+          <Seg
+            ariaLabel="Volume bar colour mode"
+            options={VOLUME_COLOR_OPTIONS}
+            value={s.volumeGear.colorMode}
+            onChange={(v) => setGear(product, 'volumeGear', { colorMode: v })}
           />
         </>
       );

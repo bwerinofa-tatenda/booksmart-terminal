@@ -851,11 +851,11 @@ describe('overlay hydrate — roll marker wiring (D13)', () => {
       { wrapper: wrapper(ds) },
     );
 
-    // FIRST, because registration order is z-order and the engine draws the array
-    // front to back: the marker is background context and must sit under the prints
-    // and pins rather than over them.
+    // Registration order is z-order and the engine draws the array front to back: the
+    // marker is background context and must sit under the prints and pins rather than
+    // over them. Index 1 rather than 0 since the volume band went in under it.
     const spy = textSpy();
-    registered[0].draw(markerDc(spy.ctx));
+    registered[1].draw(markerDc(spy.ctx));
 
     expect(spy.texts).toContain('ROLL');
   });
@@ -874,7 +874,7 @@ describe('overlay hydrate — roll marker wiring (D13)', () => {
     renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
 
     const spy = textSpy();
-    registered[0].draw(markerDc(spy.ctx));
+    registered[1].draw(markerDc(spy.ctx));
 
     expect(spy.texts).toEqual([]);
   });
@@ -957,11 +957,74 @@ describe('overlay z-order — large trades under the pins', () => {
     const ctx = stackDc(spy.ctx);
     for (const o of registered) o.draw(ctx);
 
-    // Three registrations, not four: the roll marker, the prints, the pins. A fourth
-    // means the two-layer split came back.
-    expect(registered).toHaveLength(3);
+    // Four registrations: the volume band, the roll marker, the prints, the pins. A
+    // fifth means the two-layer split came back.
+    expect(registered).toHaveLength(4);
     // Both marks drew, and the bubble went down first — later registration paints on top.
     expect(spy.shapes).toEqual(['arc', 'rect']);
+  });
+
+  it('registers the volume band FIRST, so it sits under every mark', async () => {
+    // The band is a backdrop with no data of its own, so it goes in ahead of everything
+    // that has to stay readable through it. Nothing else here can catch a move: every
+    // other arm leaves `ov.vol` off, so a band registered last would draw over the
+    // candles and still pass all of them.
+    const { ds } = makeDataSource();
+    const controller = makeController();
+    const registered: { draw: (dc: DrawContext) => void }[] = [];
+    const realRegister = controller.registerOverlay.bind(controller);
+    controller.registerOverlay = (o) => {
+      registered.push(o);
+      return realRegister(o);
+    };
+
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    // Only the volume master is on, so the index that fills a rect IS the band.
+    const filled: number[] = [];
+    registered.forEach((o, i) => {
+      const dc = stackDc({
+        save() {}, restore() {}, beginPath() {}, closePath() {}, clip() {}, fill() {},
+        moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {}, fillText() {},
+        arc() {}, rect() {},
+        fillRect() { filled.push(i); },
+        measureText: (t: string) => ({ width: t.length * 5 }),
+        fillStyle: '', strokeStyle: '', lineWidth: 0, font: '', textAlign: '', globalAlpha: 1,
+      } as unknown as CanvasRenderingContext2D);
+      o.draw({ ...dc, ov: { vol: true } } as unknown as DrawContext);
+    });
+
+    expect(new Set(filled)).toEqual(new Set([0]));
+  });
+
+  it('carries the stored volume master through to the engine flags', async () => {
+    // The overlay's own guard reads `dc.ov.vol`, so this one line of the settings
+    // effect is the whole of the toggle: pin it to a literal and the master goes dead
+    // with every other arm on the feature still green. Asserted as a FOLLOW in both
+    // directions rather than against the default, so it says nothing about which way
+    // the toggle ships.
+    const { ds } = makeDataSource();
+    const controller = makeController();
+    const pushed: boolean[] = [];
+    const realSet = controller.setOverlayFlags.bind(controller);
+    controller.setOverlayFlags = (f) => {
+      pushed.push(f.vol);
+      return realSet(f);
+    };
+
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    act(() => {
+      useOverlaySettingsStore.getState().set('gc', { vol: false });
+    });
+    await waitFor(() => expect(pushed.at(-1)).toBe(false));
+
+    act(() => {
+      useOverlaySettingsStore.getState().set('gc', { vol: true });
+    });
+    await waitFor(() => expect(pushed.at(-1)).toBe(true));
+
+    useOverlaySettingsStore.getState().set('gc', { vol: OVERLAY_DEFAULTS.vol });
   });
 });
 
