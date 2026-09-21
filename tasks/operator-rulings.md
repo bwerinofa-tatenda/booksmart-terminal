@@ -7230,3 +7230,29 @@ number, and a cap on the joined states) were not addressed and stay open. My ans
 questions I had left out are in section 5 of the task file.
 
 **Destination:** DECIDED and section 5 in `tasks/candlestick-specialist-2026-09-21.md`.
+
+**Extended a fourth time the same day: answers accepted, planner dispatched.** Verbatim:
+
+> I accept your answers, dispatch the planner. I doubt a plan reviewer is necessary the whole
+> reason we are using fable is becuase its strong, it shouldnt be making errors during planning. I
+> am going to use a weaker model to implement this so anywhere were there are algorithms or wording
+> I want it to be in the plan verbatim. implementation should be so straight forward that the
+> reviews done during implementation will come back clean, remember as much as the specialists are
+> now mech they are capable of being done by AI i want that capability to be availbable with this
+> new specialist as well. proceed
+
+What is ruled.
+
+1. **My five answers in section 5 are accepted.** That settles the day anchor as the 18:00 New
+   York open. They remain recommendations of mine that the operator took.
+2. **The planner is dispatched, and no plan reviewer follows it.** The operator's ground: Fable is
+   used because it is strong, so it should not be making errors while planning.
+3. **Every algorithm and every piece of wording goes into the plan verbatim,** because a weaker
+   model implements it. The bar is that the reviews run during implementation come back clean.
+4. **The specialist must also be runnable by a model.** The existing specialists are mechanical
+   today but each can be done by AI, and the new one carries the same capability.
+5. Not addressed and carried into the plan as my recommendations, marked for the operator to
+   strike: one size number, and a cap on the number of joined states the screen tests.
+
+**Destination:** STATUS and DECIDED in `tasks/candlestick-specialist-2026-09-21.md`, and the brief
+of the planner leg, whose plan lands at `tasks/candlestick-specialist-plan.md`.

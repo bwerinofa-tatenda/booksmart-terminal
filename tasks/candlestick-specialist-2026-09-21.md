@@ -33,10 +33,9 @@ Anti-goals.
 
 ## STATUS
 
-**STATUS:** all three deliverables written and the operator has answered the question list. No
-agent is running and no plan is started: the operator asked for my thoughts on the answers first.
-**LAST UPDATED:** 2026-09-21, after the operator confirmed mechanical and section 5 was written.
-Three pushbacks still wait on the operator: the day anchor, one size number, and the state cap.
+**STATUS:** CLOSED on its CONTRACT. All three deliverables are written, the operator accepted the
+answers, and the sprint plan is being written by a planner leg that is RUNNING (see NEXT).
+**LAST UPDATED:** 2026-09-21, at the dispatch of the planner.
 **DONE:**
 - Ruling recorded in `tasks/operator-rulings.md` (2026-09-21, "a candlestick specialist").
 - Gap analysis, section 1 below, 18 gaps.
@@ -46,12 +45,20 @@ Three pushbacks still wait on the operator: the day anchor, one size number, and
   operator's note. Sections 2 and 3 written from it.
 - The operator's answers to the ten questions, recorded in `tasks/operator-rulings.md` and in
   DECIDED below. Section 4 inventories what the project already has.
-**NEXT:** the operator responds to my thoughts on their answers (the reply of 2026-09-21; the open
-points are in OPEN below). Then the sprint plan is written in a new file under `tasks/`, with its
-own `## CONTRACT` and Premises, by `fable-planner` at xhigh, which is the operator's pick. The
-planner's brief is an index: this file, section 4's file references, the research report's summary
-table, and the month and week signal findings. This file closes on its CONTRACT at that point.
-Historical dispatch record, kept so the report's origin is legible: the leg ran in the background
+**NEXT:** a `fable-planner` leg (Fable 5.1 at xhigh, the operator's pick) was dispatched in the
+background on 2026-09-21 to write the sprint plan. No plan reviewer follows it, by operator ruling.
+- Plan path: `tasks/candlestick-specialist-plan.md`. The leg creates it in its first minute with a
+  STATUS block, so a partial run still leaves a file.
+- Commit it reads: the commit that records this dispatch, whose parent is `1160600c`.
+- Scope: a full implementation plan for the candlestick specialist, measurement-first (describe,
+  join, screen, wire survivors), with every algorithm and every piece of wording verbatim for a GLM
+  5.3 Flash implementer, every implementer command under 30 s, and a model-run path beside the
+  mechanical one on the same footing as the six existing specialists. It writes only the plan.
+- Did it leave anything behind: `ls tasks/candlestick-specialist-plan.md`.
+- When it returns: read the plan, date its `**FROZEN:**` line, commit it, and report to the
+  operator. The two recommendations the operator did not rule on (one size number, a cap on joined
+  states) are in the plan marked for them to strike.
+Earlier dispatch record, kept so the report's origin is legible: the leg ran in the background
 (Opus, general-purpose, web research only) and has finished.
 - Report path: `docs/candlestick/research-2026-09-21.md`.
 - Commit it reads: none. It reads only the operator's note under `docs/candlestick/`, which is
@@ -86,8 +93,13 @@ Historical dispatch record, kept so the report's origin is legible: the leg ran 
   provider first, and the planner is Fable at xhigh so that a weaker model can implement the plan.
 - The percentages were one approach and not a ruling. Everything the operator suggests in
   discovery is open to pushback.
+- Operator ruling at the dispatch, 2026-09-21: my five answers in section 5 are accepted, which
+  settles the day anchor as the 18:00 New York open. No plan reviewer. Every algorithm and every
+  piece of wording is verbatim in the plan. The specialist is also runnable by a model, on the
+  same footing as the six existing specialists, which are mechanical today and each can be done
+  by AI.
 **OPEN:**
-- The day boundary. The operator's 00:00 to 23:00 local candle is the exchange day while the US is
+- CLOSED 2026-09-21 by the ruling above. The day boundary. The operator's 00:00 to 23:00 local candle is the exchange day while the US is
   on daylight time, and one hour off it after 2026-11-01, until March (measured 2026-09-21: 18:00 New
   York is 00:00 local in September and 01:00 local in December). My recommendation is to anchor on
   the 18:00 New York open through `_trading_date_window_utc`, which is what the operator's clock
