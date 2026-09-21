@@ -10269,3 +10269,33 @@ Related: [[feedback-prefer-tables-for-reports]].
 Related: [[feedback-no-claim-without-a-command]], [[before-after-needs-a-concurrent-control]],
 [[minute-bars-pools-history-and-live]].
 
+## 2026-09-21, a discovery question asked the operator what the repo already answers
+
+- **What happened.** Closing the candlestick gap analysis, I put ten questions to the operator.
+  Question 5 asked "which levels are key levels?" and offered a list of my own. The operator's
+  answer: *"I believe key levels are already captured in the project - like any other discovery
+  task you must always include your knowledge of whats already in the project, it makes our work
+  more effective."* They were right, and the inventory took six greps. The project has one
+  key-level pipeline with three level types and twenty source tags, including the prior day's
+  high and low, session highs and lows, and daily, weekly and monthly extremes rolled up from
+  `minute_bars` (`indicators/liquidity/historical_levels.py`).
+- **It was not only question 5.** Questions 1 and 2 asked where the daily and intraday candles
+  anchor, as if the project had no day boundary. `_trading_date_window_utc` already defines the
+  trading day as 18:00 to 17:00 New York, DST-aware, and `killzones/scheduler.py` already holds
+  the session groups on the operator's own UTC+2 clock. Three of ten questions had an answer in
+  the code, and the operator spent a turn supplying what a grep would have.
+- **Why it happened.** The gap analysis measured the operator's NOTE against the research. It
+  never measured the note against the REPO, except for one grep that asked whether a candle reader
+  exists. That grep returned zero and I read the zero as "nothing relevant exists", when it meant
+  only that nothing is named `candle`. The neighbouring concepts, levels and day boundaries, are
+  named differently and were never searched.
+- **The rule.** Before a question goes to the operator in discovery, grep the repo for the
+  question's SUBJECT under the names the code would use, and put what exists into the question.
+  The question then asks only about the delta: "the project already treats these as key levels;
+  the candle sprint would add these two; agreed?" A question that carries no repo knowledge is
+  asking the operator to do the search.
+- 🔑 **The tell.** A question whose recommendation is a list I composed from general knowledge.
+  If the list did not come from a file, the file was not read.
+
+Related: [[feedback-use-the-existing-instrument]], [[discovery-questions-carry-repo-knowledge]].
+

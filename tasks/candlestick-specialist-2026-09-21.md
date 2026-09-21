@@ -33,9 +33,9 @@ Anti-goals.
 
 ## STATUS
 
-**STATUS:** all three deliverables written; the research leg has returned and no agent is running.
-The question list in section 3 waits on the operator.
-**LAST UPDATED:** 2026-09-21, after the synthesis.
+**STATUS:** all three deliverables written and the operator has answered the question list. No
+agent is running and no plan is started: the operator asked for my thoughts on the answers first.
+**LAST UPDATED:** 2026-09-21, after the operator's answers to the ten questions.
 **DONE:**
 - Ruling recorded in `tasks/operator-rulings.md` (2026-09-21, "a candlestick specialist").
 - Gap analysis, section 1 below, 18 gaps.
@@ -43,9 +43,13 @@ The question list in section 3 waits on the operator.
 - Dispatch record `e880e712`; operator answers `f0369e4c`.
 - Research report returned: `docs/candlestick/research-2026-09-21.md`, un-ignored together with the
   operator's note. Sections 2 and 3 written from it.
-**NEXT:** the operator answers the ten questions in section 3. Then the sprint plan is written in a
-new file under `tasks/`, with its own `## CONTRACT` and Premises, by the planner the operator picks
-(question 10). This file closes on its CONTRACT at that point.
+- The operator's answers to the ten questions, recorded in `tasks/operator-rulings.md` and in
+  DECIDED below. Section 4 inventories what the project already has.
+**NEXT:** the operator responds to my thoughts on their answers (the reply of 2026-09-21; the open
+points are in OPEN below). Then the sprint plan is written in a new file under `tasks/`, with its
+own `## CONTRACT` and Premises, by `fable-planner` at xhigh, which is the operator's pick. The
+planner's brief is an index: this file, section 4's file references, the research report's summary
+table, and the month and week signal findings. This file closes on its CONTRACT at that point.
 Historical dispatch record, kept so the report's origin is legible: the leg ran in the background
 (Opus, general-purpose, web research only) and has finished.
 - Report path: `docs/candlestick/research-2026-09-21.md`.
@@ -71,8 +75,31 @@ Historical dispatch record, kept so the report's origin is legible: the leg ran 
 - The work is its own sprint. My recommendation, given on request: a full plan, written after the
   research returns and the question list is answered, measurement-first (describe, join, screen,
   then wire). This task stays a gap analysis and closes on its CONTRACT; the plan is a new file.
+- Operator answers to the ten questions, 2026-09-21 (verbatim in `tasks/operator-rulings.md`).
+  Q1 and Q2: the daily candle runs 00:00 to 23:00 operator time and the 4-hour and 1-hour candles
+  start at 00:00 operator time. Q3: normalising size by time of day is overkill. Q4: what matters
+  in the note is the framing of its readings. Q5: key levels are already in the project (section
+  4). Q6: closed candles only. Q7: timeframes disagreeing is information, and the specialist is
+  expected to produce readings such as a correction inside a continuation. Q8: the specialist
+  confirms, denies, or provides information. Q9: direction is screened per product. Q10: the data
+  provider first, and the planner is Fable at xhigh so that a weaker model can implement the plan.
+- The percentages were one approach and not a ruling. Everything the operator suggests in
+  discovery is open to pushback.
 **OPEN:**
-- The operator's answers to the question list (section 3, written after the research returns).
+- The day boundary. The operator's 00:00 to 23:00 local candle is the exchange day while the US is
+  on daylight time, and one hour off it after 2026-11-01, until March (measured 2026-09-21: 18:00 New
+  York is 00:00 local in September and 01:00 local in December). My recommendation is to anchor on
+  the 18:00 New York open through `_trading_date_window_utc`, which is what the operator's clock
+  shows for eight months and what the published `dhi` and `dlo` levels already use.
+- Whether one size number stays (range against the prior 10 candles of the same timeframe). The
+  note's own "small candle" and "massive" are size words, and a percentage of the candle's own
+  range cannot express them.
+- Mechanical or model-written. Answer 7 expects insight-like readings; DECIDED above says a
+  mechanical dimension. My recommendation is a mechanical state vocabulary that names the
+  relations (a correction inside a continuation is a state), with the wording the operator's.
+- How many joined states the screen may test. Disagreement as information multiplies the states,
+  and the month's screen already showed the cost: 23 of about 610 tests crossed two standard errors
+  against about 28 expected by chance.
 - Whether the history plant can serve more daily bars. The record says expired contracts are
   deleted from it, so depth may stop at each contract's life. A premise for the plan to measure.
 - Power at 185 daily candles: about 30 per state over six states puts one standard error near 9
@@ -177,3 +204,31 @@ Question list for the operator, each with my recommendation so the answer can be
 | 8 | Does the specialist vote on side like the other six, or does it confirm or deny the flow's call? | Confirm or deny. It fits your answer 3 and it targets the 8 of 17 losses where flow agreed with itself against price. A state changes a call only after it passes the screen |
 | 9 | May a state's direction be whatever the tape measures per product, even where it reverses the note (a strong daily close on ES and NQ)? | Yes |
 | 10 | Daily history: try the data provider first and fall back to a free vendor checked against our tape on the overlap? And the plan goes to `opus-planner`? | Yes to both |
+
+## 4. What the project already has
+
+Written 2026-09-21 after the operator corrected question 5: a discovery question carries what the
+project already holds. Questions 1, 2, and 5 were asked as if nothing existed. All three already
+have an answer in the code, read the same day.
+
+| Subject | What exists | Where |
+| --- | --- | --- |
+| Key levels | One pipeline with three level types: `resting` (book liquidity), `structure` (a reference price with no resting size), and `confluence` (both) | `indicators/liquidity/clustering.py`, `_structure_dict` |
+| Level sources, volume profile | `poc`, `vah`, `val`, `hvn`, `naked_poc`, `prior_poc`, `prior_vah`, `prior_val`, `prior_high`, `prior_low`, `session_high`, `session_low` | `telegram/formatters.py`, `_KEY_LEVEL_SRC_CODES`; `indicators/volume_profile/tracker.py`, `set_prior_day` |
+| Level sources, historical extremes | Four families rolled up from `minute_bars`: session group (`sghi`, `sglo`, for ASIA, LON, and NY), daily (`dhi`, `dlo`), weekly (`whi`, `wlo`), monthly (`mhi`, `mlo`) | `indicators/liquidity/historical_levels.py`, `HILO_FAMILIES` |
+| The daily window | 18:00 New York on the prior calendar day to 17:00 New York, DST-aware, read off the product's market hours | `historical_levels.py`, `_trading_date_window_utc` |
+| Trading dates | Weekends and CME holidays skipped; Sunday evening belongs to Monday | `killzones/scheduler.py`, `recent_trading_dates` |
+| Session groups on the operator's clock | ASIA 00:00 to 04:40, LON 06:30 to 11:30, NY 13:00 to 21:40, held in a UTC+2 source schedule | `killzones/scheduler.py`, `_SESSION_GROUP_SPANS` |
+| Reactions at a level | A level-reaction event and a level-resolution episode detector | `core/types.py`, `LevelReactionEvent`; `episodes/detectors/level_resolution.py` |
+| Minute bars in memory | A `BarSeries` on the live tape, with no database read on the emission path | `feeds/bars/series.py`; wired in `main.py` |
+
+What follows for the sprint.
+
+- **Question 5 needs no operator answer.** The specialist reads location from the existing level
+  pipeline. The only level types it lacks are the prior candle's own high, low, close, and midpoint
+  at 30 minutes, 1 hour, and 4 hours, and a flag for an all-time or N-day extreme.
+- **The daily candle should reuse `_trading_date_window_utc`.** Its high and low are then the
+  `dhi` and `dlo` levels the project already publishes, by construction. A second day boundary
+  would give a daily candle whose extremes disagree with the published daily levels.
+- **No candle reader exists.** `candle` matches nothing in `src/booksmart`. The roll-up above
+  takes a maximum and a minimum only, so open, close, and the per-candle delta are new work.

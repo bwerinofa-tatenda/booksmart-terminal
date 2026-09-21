@@ -7170,3 +7170,50 @@ What is ruled.
    my view before any planning starts; the view is in the reply of this turn and in DECIDED.
 
 **Destination:** DECIDED in `tasks/candlestick-specialist-2026-09-21.md`.
+
+**Extended again the same day: the operator answered the ten questions.** Verbatim:
+
+> 1. daily candle is 00:00 - 23:00 my time, 2. first 4H and 1hr candle start at 00:00 my time, 3.
+> sounds like overkill, imo: the smaller timeframes are captured in the bigger timeframes, and btw
+> the percentages were just an approach to answer your question on definitions, and like any of the
+> things I suggest in this discovery stage you are welcome to push back or suggest a different
+> appraoch, 4. yes, and whats important from that resource is the framing of the readings of the
+> candles(my opinion), 5. I believe key levels are already captured in the project - like any other
+> discovery task you must always include your knowledge of whats already in the project, it makes
+> our work more effective, 6. only closed candles, 7. timeframes disagreeing is also information,
+> if we have a strong bullish 4H but the 30 minute is bearish we could be correcting for a
+> continuation, the specialist will be able to come up with insights like this the way that we
+> want to implement it, 8. confirm, deny or provides information, for example if flow is strongly
+> bearish but the candles are strongly bullish theres information there, 9. yes, 10. yes to 1 and
+> for 2, im thinking we plan using fable at xhigh: its important that the planner is dilligent
+> enough to allow a weaker model to implement. im curious why the questions you ask always appear
+> as rounded numbers usually 10, i hope you are not suppressing some questions, not a command I
+> was wondering why. I want your thoughts on these answers before you plan
+
+What is ruled.
+
+1. **The daily candle runs 00:00 to 23:00 operator time** (UTC+2, no daylight saving). Measured
+   the same turn: that is the CME exchange day, 18:00 to 17:00 New York, for as long as the US is
+   on daylight time, and it is one hour off it after 2026-11-01, until March.
+2. **The first 4-hour and 1-hour candles start at 00:00 operator time.**
+3. **Normalising candle size by time of day is judged overkill,** since the smaller timeframes are
+   captured in the bigger ones. **The percentages were one approach, not a ruling, and everything
+   suggested in discovery is open to pushback or a different approach.**
+4. **What matters in the operator's note is the framing of its readings.**
+5. **Key levels are already captured in the project,** and this is a correction as well as an
+   answer: a discovery question carries what the project already has. Recorded in
+   `tasks/lessons.md`.
+6. **Closed candles only.**
+7. **Timeframes disagreeing is information, not noise.** A strong bullish 4-hour with a bearish
+   30-minute can be a correction inside a continuation, and the specialist is expected to produce
+   readings of that kind.
+8. **The specialist's role is to confirm, deny, or provide information.** Flow strongly bearish
+   while the candles are strongly bullish is itself a reading.
+9. **Direction is screened per product.**
+10. **More daily history comes from the data provider first. The planner is Fable at xhigh,** on
+    the ground that the plan must be diligent enough for a weaker model to implement.
+11. **The operator asked for my thoughts on these answers before any plan is started.** Not a
+    command, but also asked: why the question lists arrive as round numbers. Answered in the reply.
+
+**Destination:** DECIDED, OPEN and section 4 in `tasks/candlestick-specialist-2026-09-21.md`; the
+correction in `tasks/lessons.md`.
