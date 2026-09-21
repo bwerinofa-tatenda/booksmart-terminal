@@ -18,36 +18,42 @@
   - Muse parallel throughput measured: 6 legs in 223 s, 12 legs in 239 s, no refusals. Section 7.
   - Ruling of 2026-09-21 on misreadings folded into OPEN item 2 and phase 2b.
   - OPEN items 1 to 4 answered by the operator, 2026-09-21. Section 8.
-- **RUNNING (two background jobs, both resumable by rerunning the same command):**
-  - Phase 1: `python D:\vpx-work\fetch_bodies.py`. Archive has 1,271 posts (900 daily plus 371
-    weekly plans, FAQ and earlier posts). Output `docs/volumeprofiledocs/text/`, log
-    `D:\vpx-work\fetch_log.jsonl`. Left anything behind: `ls docs/volumeprofiledocs/text | wc -l`.
+  - Phase 1 CLOSED: 1,271 of 1,271 bodies in `docs/volumeprofiledocs/text/`, 0 errors, all
+    public. The 371 extra posts are weekly plans, recaps and pre-2023 plans; the FAQ is not
+    fetchable (section 9).
+  - Phase 3a CLOSED: 43,759 sentences to 21,150 templates, `D:\vpx-work\templates.tsv`. Section 10.
+  - VIX deferred with a trigger, D577, `dbf4678d`. CONTRACT frozen 2026-09-21.
+- **RUNNING (one background job, resumable by rerunning the same command):**
   - Phase 2b block 1: `python D:\vpx-work\capture_run.py 399` (Muse, 12 wide, stride order so the
     first 411 images span all years). Output `docs/volumeprofiledocs/capture/`, log
     `D:\vpx-work\capture_log.jsonl`. Smoke run was 12 of 12. It stops itself on a refusal.
-- **NEXT:** when phase 1 exits, count VIX usage over the bodies for section 9, then freeze the
-  CONTRACT with the measured counts. When block 1 exits, report the callout saturation curve,
-  then rerun `capture_run.py 1643` for the rest.
+- **NEXT:** phase 3b, the codebook: read the top 1,000 rows of `D:\vpx-work\templates.tsv` in the
+  main thread, in batches, and write concept register v1. When capture block 1 exits, report the
+  callout saturation curve, then rerun `python D:\vpx-work\capture_run.py 1643` for the rest.
 - **DECIDED:** see section 2.
-- **OPEN:** see section 8. Items 1 to 4 are the operator's.
+- **OPEN:** none for the operator. Section 8 item 5 is mine, for phase 5.
 
 ## CONTRACT
 
-Not frozen. It freezes when the operator approves the plan, and the `FROZEN` line goes in then.
+**FROZEN:** 2026-09-21. The operator answered the four open items that day; counts below are measured.
 
 **Deliverables**
 
-1. The whole corpus captured as text, once: 902 post bodies, plus the annotations on 1,643 chart
-   images, in an untracked store under `docs/volumeprofiledocs/`.
+1. The whole corpus captured as text, once: 1,271 post bodies (900 daily plans, plus 371 weekly
+   plans, recaps, and pre-2023 plans), plus the annotations on 1,643 chart images, in an untracked
+   store under `docs/volumeprofiledocs/`.
 2. A deduplicated concept register: every distinct concept, rule and heuristic the author uses,
    each stated once, with a count of how often it recurs and the dates of its clearest examples.
 3. A product-agnostic doctrine document written from the register, for GC, ES, and NQ.
-4. A gap analysis of that doctrine against what BookSmart computes and decides today.
+4. A gap analysis of that doctrine against what BookSmart computes and decides today. By the
+   operator's instruction it also evaluates the weaknesses of the whole current approach
+   (specialists, briefs, signals, and anything else this work touches) that the work could
+   resolve, and it ranks what gets upgraded.
 5. An upgrade design with options and tradeoffs, returned to the operator.
 
 **Checks that decide done**
 
-- Every post in `index.json` has a body file, or a recorded reason why not. Count matches 902.
+- Every post in the archive has a body file, or a recorded reason why not. Count matches 1,271.
 - Every image has a capture record, or a recorded reason why not. Count matches 1,643.
 - Every sentence of analysis prose is accounted for: mapped to a register entry, or listed as new,
   or listed as instance narration. The accounting is mechanical, so a miss is visible.
@@ -71,7 +77,7 @@ Not frozen. It freezes when the operator approves the plan, and the `FROZEN` lin
 | 1 | The corpus is 902 posts and 1,643 PNG images with no text files | measured | `docs/volumeprofiledocs/README.md`; `index.json` record count | 2026-09-20 |
 | 2 | Every sampled post is public and its API body holds 645 to 871 words of real text | measured | `python D:\vpx-work\check_body.py`: 4 posts spread over 2023 to 2026, all HTTP 200, `audience: everyone` | 2026-09-21 |
 | 3 | The body text contains the image's prose panel word for word, plus material the image lacks (level ladders with reasons, VIX rules, roll practice, the no-chase rule) | observed | Read of `D:\vpx-work\body_2026-09-18.txt` beside `2026-09-18_..._img2.png`; two posts compared, not 902 | 2026-09-21 |
-| 4 | All 902 posts are public | **not measured** | 4 of 902 sampled. Phase 1 measures it; a paywalled post is recorded, not skipped silently | |
+| 4 | All 1,271 archive posts are public, and all were fetched | measured | `D:\vpx-work\fetch_log.jsonl`: 1,271 rows, 0 errors, every `audience` is `everyone`. The README's 902 is wrong; `index.json` holds 900 distinct slugs | 2026-09-21 |
 | 5 | Kimi K3 is unavailable on both routes | measured | opencode Zen: `CreditsError: No payment method`. Cline: `Insufficient balance ... $-0.02` | 2026-09-21 |
 | 6 | GLM 5.3 Flash through Cline reads images and costs $0 | measured | One image, 70 s, 34,034 input tokens, `D:\vpx-work\probe\cline2.jsonl` | 2026-09-21 |
 | 7 | A single vision pass misreads small text. GLM: 5 defects on one image. Sonnet: a direction flip (OTFD read as OTFU), a wrong acronym, 12 wrong table cells | measured | Section 4, each defect checked against a 3x upscaled crop | 2026-09-21 |
@@ -283,3 +289,14 @@ template with a count, not as 3,600 sentences.
 | VIX appears in 398 of the first 398 bodies, as four recurring sentence templates | measured | template count over `docs/volumeprofiledocs/text/`, numbers normalised to N | 2026-09-21 |
 | No code path reads VIX today | measured | `rg -i vix src/` returns nothing | 2026-09-21 |
 | No post body states how the two daily VIX levels are derived | observed | 407 distinct templates scanned by count; the FAQ is not yet fetched, and is the D577 reopen trigger | 2026-09-21 |
+| The two daily VIX levels are support and resistance the author marks on the VIX chart itself | observed | 991 VIX templates in `D:\vpx-work\templates.tsv`; the recaps say "VIX hitting resistance at N" and "VIX opening below its support level at N". None states a derivation | 2026-09-21 |
+| The FAQ cannot be fetched | measured | `smashelito.com` is a 2.5 KB landing page with no VIX mention, and `/faq` answers 404. So D577's FAQ trigger is closed; its gap-analysis trigger stands | 2026-09-21 |
+
+## 10. Phase 3a result: the mechanical dedup (2026-09-21)
+
+`python D:\vpx-work\dedup.py`, output `D:\vpx-work\templates.tsv`. 43,759 sentences reduce to
+21,150 number-normalised templates. The top 10 templates cover 17.3% of all sentences, the top 50
+cover 38.6%, and the top 1,000 cover 53.1%. 19,756 templates occur once (45.1% of sentences), and
+those are mostly session narration. So the codebook in phase 3b is written against the top 1,000
+templates, which a main-thread read can cover, and the phase 3c harvest is sized at about 20,000
+single sentences for the cheap model.
