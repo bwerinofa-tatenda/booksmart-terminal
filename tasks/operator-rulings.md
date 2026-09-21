@@ -7101,3 +7101,35 @@ The operator's words, verbatim:
    work goes to scripts and free models; the main thread reads indexes and samples, not records.
 
 **Destination:** CONTRACT, sections 8 and 9 of `tasks/vp-specialist-upgrade-2026-09-21.md`.
+
+## 2026-09-21, a candlestick specialist: gap analysis first, then a sprint
+
+Given in the signal-diagnosis session, after the past-week verdict. The operator's words, verbatim:
+
+> I noticed something missing that usually forms a part of my analysis when im discretionary, this
+> may require a little bit of research and will need a sprint. its a new specialist focused on
+> candlesticks, earlier in your response you mentioned that signals wouldve done better if they
+> followed previous hours candle direction, i think its bigger than that and deserved more
+> attention: candlesticks hold more information than that and when combined with the orderflow
+> approach we already have they can be powerful. so not only the previous hour but the previous
+> 30m, 1h, 4h and daily candle hold important information. here is a document I wrote sometime ago
+> but its still relevant now, some notes need expansion but the general ideas are sound, do a gap
+> analysis and check what can be filled in with research. use a token efficient approach as always
+> since you are on fable
+
+What is ruled.
+
+1. **A new specialist that reads candles is wanted, and it gets its own sprint.** Its timeframes
+   are the previous 30-minute, 1-hour, 4-hour, and daily candle, read together with the order-flow
+   dimensions that already exist.
+2. **The operator's source is `docs/candlestick/` (the "Daily Candle Analysis" note and its
+   chart).** Its general ideas are taken as sound; its notes are to be expanded.
+3. **The first deliverable is a gap analysis of that note, plus a check of which gaps research can
+   fill.** No specialist is designed or built before it.
+4. **Token efficiency again:** the research goes to a cheaper model; Fable reasons.
+
+This widens the month's work-order item 2 (alignment with the prior hour's move) from one input to
+a specialist. It does not change the 2026-09-21 rulings above it in the signal-diagnosis entry.
+
+**Destination:** `tasks/candlestick-specialist-2026-09-21.md` (STATUS, the gap analysis, and the
+research dispatch).
