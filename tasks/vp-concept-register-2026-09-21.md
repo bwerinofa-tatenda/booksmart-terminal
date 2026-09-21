@@ -232,3 +232,28 @@ works on our tape.
   The captures also carry the pivot type for the 272 posts that do not state it in text.
 - Rows G8 (volatility index) and G9 (cross-index) are ES-specific as written. D577 defers G8.
   Whether G9 has a GC analogue is a phase 5 question.
+
+### Provisional adjudication for v2 (harvest at 3 of 15 batches)
+
+The harvest has labelled 450 of the 2,191 residual sentences: 195 are instances of a rule with
+no rule stated, 179 carry an existing id, 56 are frame text, and 28 need a decision (20 NEW and
+8 NUANCE). `D:\vpx-work\harvest\adjudicate.tsv` holds the 28 with their sentences. Nothing below
+is in the tables yet. Version 2 is written once, when the other 12 batches are in, and these
+calls are provisional until then.
+
+| proposed | statement | evidence so far |
+|---|---|---|
+| C10, new row | A balance that holds without breaking is more likely to fill its poor structure than to break out | 2 harvest rows (2023-06). Sits with the second-read nuance that the first guideline inside a balance is to fade the extremes |
+| G10, new row | The target expectation is set by context. A slow grind or a counter-trend trade gets modest targets, and a favourable context is the case for leaving runners | 3 harvest rows (2023-02, 2023-03, 2023-06) |
+| H6, new row | Graded responses. For one event, rank the reactions open to one side from strongest to weakest. The one that happens measures that side | 60 posts, found through the image callouts. Next to H2 |
+| H7, new row | Footprint imbalance levels are intraday references, read by how price reacts on the return | 1 harvest row, 19 posts, 19 of 353 captures |
+| Family `I`, new | Practice and discipline: preserve capital first; adapt, because the fade that worked for two days fails on the third; there is always another session; review the mistake and do not dwell on it | 12 harvest rows. No market input, so no rule can be built on them. They are for the manuals and for the tone of a brief |
+| H5, fold | No interest in longs is not a reason to look for shorts. Standing aside misses some rallies and avoids more trouble | 3 harvest rows. The second full read found the same point on its own |
+| D8, fold | Several daily lows close together mark resting liquidity below, which makes the area weak and not supportive | 1 harvest row. The second full read found the same cluster on its own |
+| F7, fold | Do not short in the hole, even when sellers hold the gap. A lack of confirmation warns of a reversal as well | 2 harvest rows |
+| G6, fold | No single input decides. A level, or a correlation, is one piece of information | 2 harvest rows |
+| B1, fold | When the context favours one side, the easier trade is the pullback with that side | 1 harvest row |
+
+The H5 point and the D8 point were each reached twice, by routes that did not share a reader:
+once in the main thread's second read, and once in the Muse harvest. That is the best evidence
+so far that the harvest labels can be trusted for v2.
