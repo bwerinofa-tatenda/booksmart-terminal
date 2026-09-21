@@ -76,6 +76,19 @@ describe('aggregateBars', () => {
     expect(agg.map((b) => b.time)).toEqual([0, 300, 600]);
   });
 
+  it('30M buckets on the half hour, whatever minute the buffer starts on', () => {
+    // 1800 divides 3600 and epoch 0 is midnight UTC, so the boundary is absolute.
+    // Seeded at :10 so a bucket phased off the FIRST bar would stamp 600, not 0.
+    const raw = [
+      minute(600, 10, 11, 9, 10, 3), // 00:10
+      minute(1740, 10, 15, 10, 14, 4), // 00:29, same bucket
+      minute(1800, 14, 14, 8, 9, 5), // 00:30, next bucket
+    ];
+    const agg = aggregateBars(raw, TF_SECONDS['30M']);
+    expect(agg.map((b) => b.time)).toEqual([0, 1800]);
+    expect(agg[0]).toMatchObject({ open: 10, high: 15, low: 9, close: 14, volume: 7 });
+  });
+
   it('1M is identity over the raw 1-min buffer (one bucket per minute bar)', () => {
     const raw = [
       minute(0, 10, 11, 9, 10, 3),

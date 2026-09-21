@@ -8,7 +8,7 @@ describe('withChartDefaults — timeframe coercion (persist restore)', () => {
   });
 
   it('restores every valid timeframe including 1M and 1D', () => {
-    for (const tf of ['1M', '5M', '15M', '1H', '4H', '1D'] as const) {
+    for (const tf of ['1M', '5M', '15M', '30M', '1H', '4H', '1D'] as const) {
       expect(withChartDefaults({ timeframe: tf }).timeframe).toBe(tf);
     }
   });
