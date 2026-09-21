@@ -6,7 +6,7 @@
   on the Muse refusals. Phase 6 is next. The implementation hold is unchanged: no edit to
   `skills/`, `config/`, `src/` or `tests/` until the operator says go. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-21, after the gap analysis draft.
+- **LAST UPDATED:** 2026-09-21, after the two replay checks.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -54,6 +54,11 @@
     gap analysis section 6), and premise 13 moved to measured. The analysis ranks fourteen
     candidates, R1 to R14, and names two replay checks that decide whether R6 and R7 keep their
     rank. It reads both signal diagnoses, per the ruling of 2026-09-21.
+  - Phase 6 part 1 done: both replay checks ran (section 13), and the gap analysis carries the
+    results in its summary, its W2 row, and its section 8. The order R1, R2, R6, R7, R3, R4, R8
+    stands. R1's daily state shows a spread on the against side only (8 of 33 against 43 of 92),
+    and it was against all three of the month's loss runs from the first signal. R6's value
+    migration does not answer W2 (1 of 8). R7's price response is a partial answer (5 of 8).
 - **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
   Muse was still refusing at 10:38Z, at 12:22Z, and at 12:34Z (one guarded probe each time,
   stopped at 62 s). The refusals began at 09:54Z, so this has lasted more than two hours, which fits a
@@ -89,11 +94,10 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** phase 6, which does not need Muse: the upgrade design, written as a new section of
-  this file, with options and tradeoffs for the candidates the gap analysis ranks 1 to 7. It
-  opens with the two replay checks named in the gap analysis section 8 (the week's two loss
-  runs against R6 and R7, and R1's daily state against the month's 125 signals), because both
-  can move the ranking. Then STOP for the operator's go-ahead. In parallel, test Muse now and then with
+- **NEXT:** phase 6 part 2, which does not need Muse: the upgrade design, written as section 14
+  of this file, with options and tradeoffs for the candidates the gap analysis ranks 1 to 7
+  (R1, R2, R6, R7, R3, R4, R8). It builds on section 13. Then STOP for the operator's go-ahead.
+  In parallel, test Muse now and then with
   `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
   harvest FIRST and alone: `python D:\vpx-work\harvest_run.py 3` (12 batches left). The harvest
   is small and it is what unblocks register v2, so it goes ahead of the images. Then adjudicate
@@ -497,3 +501,120 @@ was `tail`'s and says nothing; the duration, the empty reply and the log line ar
 
 Muse through opencode is also this repo's fallback implementer when Cline refuses a GLM leg
 (`AGENTS.md`). While this lasts, that fallback hangs in silence in the same way for any session.
+
+## 13. Phase 6, part 1: the two replay checks (2026-09-21)
+
+The gap analysis section 8 named two checks to run before the design, because either could move
+the ranking. Both ran on stored data and read nothing live. The scripts and their input are in
+`D:\vpx-work\replay\`: `replay_runs.sql`, `r1_state.py`, and `bars.csv` (97,301 minute bars for
+GCZ6, ESU6, and NQU6, 2026-08-17 to 2026-09-20, made by `bars.sql`). Outcomes come from
+`docs/signal-review/2026-09-20/scores.json`, which holds the month's 125 constructed signals and
+the verdict the signal review gave each one. In the database, `signal_events.signal_id` joins to
+`signals.signal_code` and not to `signals.id`.
+
+### Check 1: the week's two loss runs against R6 and R7
+
+For each of the eight signals: the change in close over the prior 30 and 60 minutes, the bar
+delta (ask volume minus bid volume) over the same windows, and a value shift, which is the
+volume-weighted typical price of the last 60 minutes minus the same figure for the 60 minutes
+before. The prior day's value area is the latest snapshot row before the signal's date.
+
+| id | side | time (UTC) | price | ret30 | ret60 | delta30 | delta60 | value shift | prior value area |
+|---|---|---|---|---|---|---|---|---|---|
+| 554 | NQ long | 09-14 18:10 | 29283.00 | 1.25 | 33.25 | -346 | -941 | 54.55 | 29300 to 29500 |
+| 555 | NQ long | 09-14 18:30 | 29265.25 | -19.00 | -18.25 | -146 | -576 | 36.90 | same |
+| 556 | NQ long | 09-14 18:50 | 29267.25 | -5.25 | -19.25 | -103 | -361 | 12.75 | same |
+| 557 | NQ long | 09-14 19:10 | 29235.50 | -42.00 | -47.50 | 291 | -75 | -14.58 | same |
+| 577 | GC short | 09-16 14:10 | 4376.40 | -9.70 | -15.10 | 682 | 572 | -0.76 | 4315 to 4340 |
+| 578 | GC short | 09-16 14:20 | 4374.60 | -10.30 | -16.10 | 796 | 914 | -8.39 | same |
+| 579 | GC short | 09-16 14:40 | 4383.60 | 7.20 | -2.50 | 151 | 833 | -14.53 | same |
+| 580 | GC short | 09-16 14:50 | 4395.30 | 20.70 | 10.40 | -412 | 384 | -12.95 | same |
+
+All eight were stopped. What the table says, each line *measured* on these eight rows:
+
+- **Value shift (R6's migration half) contradicts the call once in eight.** It turns against the
+  NQ longs only at the fourth signal, and it never turns against the GC shorts. As a test of a
+  continuation call it fails here.
+- **The price response contradicts the call five times in eight, and never at the first signal
+  of a run.** The 30-minute return is against the side at 555, 556, 557, 579, and 580. At 554,
+  577, and 578 price was still moving with the call.
+- **Bar delta adds nothing to the price response on these rows.** At the first signal of each
+  run the delta reading agrees with the losing call: sellers were aggressive and price rose on
+  NQ, and buyers were aggressive and price fell on GC, which effort against result counts for
+  the call. After that, the rows it flags are the rows the 30-minute return already flags.
+- **Location was against both runs from the first signal.** All four NQ longs were below the
+  prior day's value area low. All four GC shorts were 35 to 55 points above the prior day's
+  value area high. Two episodes is an anecdote, so this goes to check 2, which has the numbers.
+- *Observed*, not investigated: the 60-minute bar delta was negative at all four NQ longs, while
+  the panel's flow dimensions voted long. The week's diagnosis records SVI on a stale clock on
+  the dying U6 contract, which may be the whole of it.
+
+### Check 2: R1's daily state against the month's 125 signals
+
+The definition was fixed before the outcomes were joined, and it is the only one that was run.
+A CME day is the date of the bar's time plus two hours, in UTC. Let D-1 and D-2 be the last two
+completed days with bars. The state is **up** when the low of D-1 is above the low of D-2 and
+today's low so far has not broken the low of D-1. It is **down** in the mirror case on highs.
+Both or neither is **balance**. A signal is *with* the state, *against* it, or *neutral*. The
+outcome is the review's 60-minute verdict, the one behind its 51 of 125.
+
+| daily state | n | T1 first | rate |
+|---|---|---|---|
+| with | 41 | 17 | 41.5% |
+| neutral | 51 | 26 | 51.0% |
+| against | 33 | 8 | 24.2% |
+| all | 125 | 51 | 40.8% |
+
+| by product | with | neutral | against |
+|---|---|---|---|
+| GC | 9 of 15 | 11 of 16 | 1 of 11 |
+| ES | 3 of 8 | 7 of 12 | 1 of 4 |
+| NQ | 5 of 18 | 8 of 23 | 6 of 18 |
+
+| horizon | with | neutral | against |
+|---|---|---|---|
+| 60 min | 41.5% | 51.0% | 24.2% |
+| 240 min | 24.4% | 35.3% | 24.2% |
+| 1,440 min | 22.0% | 25.5% | 18.2% |
+
+The prior 60-minute return, scored the same way, for comparison: with 28 of 58 (48.3%), against
+23 of 67 (34.3%). The two are partly independent. Against both: 3 of 16. Neutral state with a
+favourable prior hour: 14 of 22. Those cells are small.
+
+What it says:
+
+- **There is a spread, and all of it is on the against side** (*measured*, in sample). Trading
+  with the daily state is no better than the base rate. Trading against it is 24.2% where the
+  rest is 43 of 92, 46.7%.
+- **Both loss runs of check 1 are in the against bucket from their first signal.** GC was in an
+  up state on 09-16 and the four signals were shorts. NQ was in a down state on 09-14 and the
+  four were longs. So is the third run of the month, eight NQ longs on 09-10, all stopped. R1
+  is the only candidate tested that flags the first signal of a run.
+- **The 33 signals are 11 product-days, and that is the honest sample size.** Seven of the 11
+  lose, three win (NQ shorts on 09-04, NQ longs on 09-11, one ES short on 09-14), and one
+  splits. 09-10 counts three times, once for each product. On product-days the direction holds
+  and the evidence is thin.
+- **It is a GC result more than an NQ one.** GC against is 1 of 11. NQ shows no spread by signal
+  (5 of 18 with, 6 of 18 against).
+- **The spread fades with the horizon.** By 1,440 minutes every bucket is between 18% and 26%.
+  That fits the review's finding that the plans are too small to survive (W5): the state says
+  which way the next hour leans, and the stop is inside the noise either way.
+- **It removes a loss source; it does not make an edge.** Without the against bucket the month
+  is 46.7%, which is still under a coin.
+- Limits: in sample, one month, and one definition. Labor Day (09-07) counts as a day. ES and NQ
+  were on the U6 contract to its last week.
+
+### What the two checks change
+
+| item | before | after |
+|---|---|---|
+| W2's answer | R6 and R7, *not measured* | R1 first (it flags all three counter-state runs at the first signal), then R7 as a partial answer (5 of 8, never the first). R6's migration half does not answer it (1 of 8) |
+| R1's role | context, or an input to the directive if it shows a spread | an input, as a counter-state test. Not a booster: with-state signals are at the base rate |
+| R6's rank | 3, partly on W2 | 3, and it now rests on W1 plus W8 |
+| R7's rank | 4 | 4. On these rows a bare price response does the same work as delta, so its first version is the price response at a reference, and delta has to earn its place in the screen |
+| The order | R1, R2, R6, R7, R3, R4, R8 | unchanged |
+
+The gap analysis section 8 set the rule for each check in advance. R1 shows a spread, so it
+becomes a directive input candidate. R7 contradicts the call before the second signal on NQ and
+not on GC, so W2 stays partly answered by it and its rank holds. Both results need the
+out-of-sample screen that section 8 already asks for before anything is wired in.

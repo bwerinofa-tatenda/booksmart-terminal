@@ -39,8 +39,9 @@ It changes no code, prompt, or config, and it designs nothing. The design is the
    the week's 17 losses are two runs where the flow dimensions agreed and price went the other
    way for the whole run, and nothing tests a continuation call against price. The doctrine's
    acceptance test does exactly that, through value that follows price (A4) and effort against
-   result (A9, F3, H4). Whether it would have caught those runs is *not measured*, and section 8
-   says how to measure it before anything is built on it.
+   result (A9, F3, H4). The replay in section 8 measured it: value that follows price contradicts
+   the call on 1 of the 8 signals, and the price response on 5 of 8 but never on the first signal
+   of a run. The daily state (R1) was against all 8 from the first signal.
 6. **Most of what is missing can be computed, and screened, from data already stored.** ES and NQ
    have about 185 days of one-minute bars, and GC has bars since 2026-03-04 across three contracts
    (*measured*, section 6). So a new input can be scored against the forward tape on history before it reaches
@@ -106,7 +107,7 @@ what this work does **not** fix, so that no row is read as a promise.
 | # | Layer | Weakness | Evidence | Answered by | Limit |
 | --- | --- | --- | --- | --- | --- |
 | W1 | Mech dimension | The profile dimension never reports a state, so the panel runs on three of six dimensions | 892 of 892 and 307 of 307 degraded (*measured*) | R6 | The profile is a map and not a vote by design (A4), so a state informs the directive and does not add a fourth vote |
-| W2 | Fusion and directive | A continuation call is never tested against price. Flow one way with price the other way is read as continuation and sent again until the flow changes | 8 of 17 losses in the week are two such runs (*measured*) | R6, R7 | Whether either test flags those two runs is *not measured*. Section 8 |
+| W2 | Fusion and directive | A continuation call is never tested against price. Flow one way with price the other way is read as continuation and sent again until the flow changes | 8 of 17 losses in the week are two such runs (*measured*) | R1, then R7 | Replayed, section 8 (*measured*, in sample). R1's daily state was against both runs from the first signal. R7's price response flags 5 of the 8 signals and never the first of a run. R6's value migration flags 1 of 8, so it does not answer this row |
 | W3 | Fusion and directive | The decision has no higher-timeframe context. The one variable with a measured spread is not an input | T1-first 29%, 39%, and 53% by tercile of the prior hour's move, in sample. NQ fired against the move on 64% of signals. The spread did not replicate in the week (*measured*) | R1 | R1 is the doctrine's version of the idea on daily bars, not the same variable. It needs its own screen |
 | W4 | Signals, the side | The output is a side. The method's output is a line with two branches | 125 of 125 signals copy the panel's side (*measured*) | R8 | A change of form. It is not evidence of edge |
 | W5 | Construction | Plans are too small to trade. The stop is the tightest any candidate offers, and targets are not set from structure | Median life 8 minutes. Median stop 0.49 of one hour's noise. ES and NQ stops at a tenth of it (*measured*) | R3, R8 | Stop width neither creates nor destroys edge: T1-first is a coin at one, two, and three sigma (*measured*). This makes a plan tradeable. It does not make it right |
@@ -177,7 +178,7 @@ The criteria, in the order they were applied:
 | --- | --- | --- |
 | 1 | R1: timeframe state | The cheapest item, screenable on six months of bars, with no dependency. It answers the one weakness that has a measured spread (W3). Every later rule in the doctrine is read against it |
 | 2 | R2: the session model | It computes little on its own, but twelve register rows (the doctrine's section 8) and three other candidates (R4, R9, R10) wait on it. The overnight extremes (748 posts) and the initial balance come out of it directly. Its GC study is the one open measurement that blocks product-agnostic work |
-| 3 | R6: the acceptance rule | It ends the dimension's permanent DEFER (W1), its input is already live, and value that follows price is a direct test of a continuation call (W2). It carries the corpus's most used concept outside the daily frame |
+| 3 | R6: the acceptance rule | It ends the dimension's permanent DEFER (W1), its input is already live, and it is where thresholds for each product get set (W8). It carries the corpus's most used concept outside the daily frame. The replay below took W2 out of this rationale |
 | 4 | R7: order flow at a reference | The week's diagnosis names this as its most credible lead (its item 2). The monitor, the absorption rows, and the reaction rows already exist, so this is a join and a test more than a build |
 | 5 | R3: the reference store | Demands 1 and 2. It makes R6 and R7 worth more with each type it gains, and R8 cannot exist without it. It ranks below them only because both run on existing levels first |
 | 6 | R4: the period profile | The largest family in the register, and the source of the spike base and the distribution edge, which are 23.6% of typed pivots between them. It is the largest build and it needs R2 and R3 |
@@ -206,6 +207,22 @@ Two checks are specific enough to name now, and both belong at the start of the 
 - Score R1's daily state against T1-first on the month's 125 signals, beside the prior-hour
   tercile it stands in for. If it shows no spread, R1 stays as context for the brief and does not
   become an input to the directive.
+
+**Both checks ran on 2026-09-21, and the order above stands.** The tables and the method are in
+`tasks/vp-specialist-upgrade-2026-09-21.md` section 13. All of it is *measured*, in sample.
+
+- **The loss runs.** Value migration over a 60-minute window contradicts the call on 1 of the 8
+  signals. The 30-minute price response contradicts it on 5 of 8, and never on the first signal
+  of a run. Bar delta flags nothing that the price response does not. So R7 keeps its rank as a
+  partial answer to W2, its first version is the price response at a reference, and R6 keeps
+  rank 3 on W1 and W8 alone.
+- **The daily state.** Signals against the state reach T1 first on 8 of 33 (24.2%). The rest do
+  on 43 of 92 (46.7%). Signals with the state are at the base rate (17 of 41), so the state works as a
+  counter-state test and not as a booster. It was against both loss runs, and against a third
+  run of eight NQ longs on 09-10, from the first signal. The 33 signals are 11 product-days, of
+  which seven lose. The spread is a GC result more than an NQ one, and it fades by the
+  1,440-minute horizon. R1 becomes a candidate input to the directive, and it still owes the
+  out-of-sample screen.
 
 ## 9. Cross-market confirmation: G9, and where the VIX role goes
 
