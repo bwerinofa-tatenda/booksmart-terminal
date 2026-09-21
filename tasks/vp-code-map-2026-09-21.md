@@ -3,9 +3,9 @@
 This is the report of a read-only `Explore` agent, dispatched 2026-09-21 for phase 5 of
 `tasks/vp-specialist-upgrade-2026-09-21.md`. It read the tree at `9ef274c9`, so resolve a citation
 with `git show 9ef274c9:<path>` and not by opening the working copy. The main thread wrote this
-file from the agent's hand-back, with the wording unchanged apart from style-gate fixes. The main
-thread has not yet opened the cited lines. Each claim below is a hypothesis until the gap analysis
-confirms it against the file.
+file from the agent's hand-back, with the wording unchanged apart from style-gate fixes. Each
+claim below is a hypothesis unless the last section, "Verified by the main thread", lists it as
+opened in the source.
 
 All paths are relative to the repo root.
 
@@ -214,3 +214,44 @@ a grep is a zero for that spelling only.
   VP data.
 - `get_summary` over `src/`: 5 hits, none in `src/booksmart/indicators/volume_profile/`. The
   tracker's public accessor is `get_state`.
+
+## Verified by the main thread, 2026-09-21
+
+The agent's claims above were hypotheses. These are the ones the gap analysis rests on, each
+opened in the source by the main thread. "Confirmed" means the cited lines say what the map says.
+
+| Claim | Where it was checked | Result |
+| --- | --- | --- |
+| `classify_volume_profile` returns a DEFER on every path | `src/booksmart/ai/mech_dimensions.py:944-983` | Confirmed. Two returns, `developing_va_disabled` and `developing_va_unimplemented`; the docstring names F8b as the unbuilt rule |
+| The specialist prompt is loaded only on the LLM specialist path | `load_specialist_prompt` call sites, `ai/specialists/runtime.py:426` and `:617`; the gate at `ai/orchestrator.py:2649-2678` | Confirmed |
+| That path is off in production | `docker inspect`, filtered to the three flag names, on all three product containers | Confirmed. `AI_SPECIALIST_ENABLED=false`, `AI_MECH_CANDIDATE_ENABLED=true`, `AI_MECH_DIMENSIONS_ENABLED=true` on GC, ES, and NQ |
+| The mech directive reads three numbers from the profile | the `mech_inputs` key map | Confirmed. `vah`, `val`, and `poc`; `value_reject_active` is a constant `False` |
+| The profile does not vote in fusion | the fusion leg list | Confirmed |
+| The brief narrative sees three numbers from the profile | `src/booksmart/ai/narrative.py:1-60`, `_SNAPSHOT_VALUES` | Confirmed, and one addition: the same tuple carries `trend_1h`, `trend_30m`, and a `calendar_facts` block with a `session` and a `cash_close_et`, so a session notion already reaches the brief |
+| One profile for each CME daily session, and nothing longer | the reset at `src/booksmart/main.py:4620` | Confirmed |
+| The WebSocket serializer drops the developing fields, LVNs, naked POCs, coverage, and excursion fields | `src/booksmart/websocket/serializers.py:748` | Confirmed |
+| The absences | the greps above, rerun in content mode | Confirmed. One false hit explained: `day_type` matches `holiday_type` in `orchestrator.py` and `context_engine.py`, and neither is day-type logic |
+
+Two facts the map did not carry, measured the same day:
+
+- `volume_profile_snapshots` stores the whole per-bin histogram. `src/booksmart/core/models.py:438-450`:
+  primary key `(date, instrument)`, and `price_buckets` is JSONB. So a profile over several days
+  can be built from stored rows, without replaying trades.
+- How deep the stored data is, from one query over `public.volume_profile_snapshots` and
+  `public.minute_bars`, grouped by `instrument`:
+
+| Table | Instrument | First day | Last day | Days |
+| --- | --- | --- | --- | --- |
+| `volume_profile_snapshots` | GCQ6 | 2026-06-05 | 2026-08-03 | 26 |
+| `volume_profile_snapshots` | GCZ6 | 2026-08-04 | 2026-09-18 | 32 |
+| `volume_profile_snapshots` | ESU6 | 2026-07-20 | 2026-09-18 | 43 |
+| `volume_profile_snapshots` | NQU6 | 2026-07-20 | 2026-09-18 | 42 |
+| `volume_profile_snapshots` | ESZ6, NQZ6 | none | none | 0 |
+| `minute_bars` | GCM6, GCQ6, GCZ6 | 2026-03-04 | 2026-09-21 | 78, 130, and 44 |
+| `minute_bars` | ESU6 | 2026-02-12 | 2026-09-18 | 185 |
+| `minute_bars` | NQU6 | 2026-02-13 | 2026-09-18 | 183 |
+| `minute_bars` | ESZ6, NQZ6 | 2026-09-17 | 2026-09-21 | 4 each |
+
+Both tables key on the contract, not on the product. ES and NQ were moved to the December
+contract on 2026-09-21, so each starts with no stored profile and four days of bars. Anything
+longer than one session has to decide how it joins contracts across a roll.

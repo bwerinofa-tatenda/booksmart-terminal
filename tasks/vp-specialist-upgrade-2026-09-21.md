@@ -2,10 +2,11 @@
 
 ## STATUS
 
-- **STATUS:** Research phases 1 and 2b RUNNING, approved by the operator 2026-09-21. The
-  implementation hold is unchanged: no edit to `skills/`, `config/`, `src/` or `tests/` until the
-  operator says go. VIX is deferred with a trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-21. Section 12 is new: the callout saturation curve plus the Muse refusals.
+- **STATUS:** Phases 1, 3a, and 3b CLOSED. Phases 4 and 5 at draft 1. Phases 2b and 3c STOPPED
+  on the Muse refusals. Phase 6 is next. The implementation hold is unchanged: no edit to
+  `skills/`, `config/`, `src/` or `tests/` until the operator says go. VIX is deferred with a
+  trigger (D577, section 9).
+- **LAST UPDATED:** 2026-09-21, after the gap analysis draft.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -47,9 +48,15 @@
     the harvest is what register v2 waits for. Rows that rest on the provisional calls say so,
     and its section 10 lists what the rest of the harvest can still change. It is text the
     operator reads, so it is a draft until the operator has read it.
+  - Phase 5 draft 1 written: `docs/vp-gap-analysis-2026-09.md`, tracked through a `!docs/` line.
+    Before it, the code map's load-bearing claims were opened in the source and listed in that
+    file's last section, the stored depth of four tables was measured (the same section, and the
+    gap analysis section 6), and premise 13 moved to measured. The analysis ranks fourteen
+    candidates, R1 to R14, and names two replay checks that decide whether R6 and R7 keep their
+    rank. It reads both signal diagnoses, per the ruling of 2026-09-21.
 - **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
-  Muse was still refusing at 10:38Z and again at 12:22Z (one guarded probe each time, stopped
-  at 62 s). The refusals began at 09:54Z, so this has lasted more than two hours, which fits a
+  Muse was still refusing at 10:38Z, at 12:22Z, and at 12:34Z (one guarded probe each time,
+  stopped at 62 s). The refusals began at 09:54Z, so this has lasted more than two hours, which fits a
   daily allowance better than an hourly one (*mechanism*, not measured).
   - ⚠️ **This block said "Muse throttles above 12 concurrent legs, measured 2026-09-21", and that
     was WRONG. It was mine, it was committed in `0990f31e`, and it was labelled *measured* when it
@@ -82,11 +89,11 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** phase 5, which does not need Muse. First open the lines the code map cites for its
-  load-bearing claims and mark each one confirmed or wrong in `tasks/vp-code-map-2026-09-21.md`.
-  Then write `docs/vp-gap-analysis-2026-09.md`: section 9 of the doctrine against the code map,
-  plus the weaknesses of the current approach across specialists, briefs, and signals that this
-  work could resolve, ranked. In parallel, test Muse now and then with
+- **NEXT:** phase 6, which does not need Muse: the upgrade design, written as a new section of
+  this file, with options and tradeoffs for the candidates the gap analysis ranks 1 to 7. It
+  opens with the two replay checks named in the gap analysis section 8 (the week's two loss
+  runs against R6 and R7, and R1's daily state against the month's 125 signals), because both
+  can move the ranking. Then STOP for the operator's go-ahead. In parallel, test Muse now and then with
   `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
   harvest FIRST and alone: `python D:\vpx-work\harvest_run.py 3` (12 batches left). The harvest
   is small and it is what unblocks register v2, so it goes ahead of the images. Then adjudicate
@@ -95,7 +102,7 @@
   (`python D:\vpx-work\capture_run.py 1643`) runs after the harvest and gates nothing before
   phase 4; section 12 says why. Log each dispatch here in the turn it is made.
 - **DECIDED:** see section 2.
-- **OPEN:** none for the operator. Section 8 item 5 is mine, for phase 5.
+- **OPEN:** none for the operator. Section 8 item 5 is closed by premise 13.
 
 ## CONTRACT
 
@@ -156,7 +163,7 @@
 | 12b | `docs/mech-dimension-feasibility.md:296-337` is stale. It says VP is "NOT COMPUTABLE as configured" on the strength of `developing_va_enabled: bool = False`, which stopped being true a month before that section was read here | observed | Read against `config.py:46` | 2026-09-21 |
 | 12c | The developing levels are not inert. Construction registers `developing_poc` / `vah` / `val` as level candidates and `_recipe_stops` reads `required_stop` off every candidate, so the window moves the stop a trader acts on | mechanism | D339 blast-radius note, `indicators/volume_profile/construction.py` | 2026-09-21 |
 | 12d | How often the developing levels win candidate selection, and therefore the size of that stop change, is unknown | **not measured** | D339 records it as not measured and it has not been measured since | |
-| 13 | Findings in production are mechanical, so `skills/specialists/volume_profile.md` does not drive them | **not measured** | From memory (`provider='mech'` since 09-01) and ruling 2026-09-07. Whether any live path still loads the file is OPEN item 5 | |
+| 13 | Findings in production are mechanical, so `skills/specialists/volume_profile.md` does not drive them | measured | `docker inspect`, filtered to the flag names: `AI_SPECIALIST_ENABLED=false` on all three product containers. `load_specialist_prompt` is called only at `ai/specialists/runtime.py:426` and `:617`, behind the gate at `ai/orchestrator.py:2649-2678`. This closes OPEN item 5 | 2026-09-21 |
 | 14 | A three-image Sonnet leg cost 169,084 subagent tokens | measured | Task usage line of the leg | 2026-09-21 |
 
 ## 1. What the corpus is
