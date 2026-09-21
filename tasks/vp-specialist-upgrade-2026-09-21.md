@@ -2,9 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** Phase 0 (discovery) CLOSED. Plan drafted and NOT approved. Nothing is implemented,
-  and nothing will be until the operator says go (ruling 2026-09-21). No agent or job is running.
-- **LAST UPDATED:** 2026-09-21, after the operator's five questions.
+- **STATUS:** Research phases 1 and 2b RUNNING, approved by the operator 2026-09-21. The
+  implementation hold is unchanged: no edit to `skills/`, `config/`, `src/` or `tests/` until the
+  operator says go. VIX is deferred with a trigger (D577, section 9).
+- **LAST UPDATED:** 2026-09-21, after the operator answered the four open items.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -265,3 +266,20 @@ took. The text below is kept as the record of what was asked.
    I recommend fetching them as text under the same personal-study terms. About 190 posts.
 5. **Does any live path still load `skills/specialists/volume_profile.md`?** Not a question for
    you; it is mine to measure in phase 5. Listed so premise 13 is not read as settled.
+
+## 9. VIX (operator question, 2026-09-21): deferred with a trigger, D577
+
+The evaluation and its evidence are the D577 row in `docs/work-inventory.md`. In short: the
+corpus uses VIX in every post, but as a cross-market confirmation of a level break and never as a
+risk measure; BookSmart's order-flow dimensions already fill that role from the traded
+instrument's own tape; the author's two daily VIX levels are hand-picked with no stated rule;
+and the instrument is not product-agnostic. No feed is built. The concept (confirmation, and
+non-cooperation as a fade setup) stays in the doctrine as *convention*, and the gap analysis maps
+it onto the existing dimensions. The harvest treats the four VIX boilerplate sentences as one
+template with a count, not as 3,600 sentences.
+
+| Premise | Label | Evidence | Date |
+|---|---|---|---|
+| VIX appears in 398 of the first 398 bodies, as four recurring sentence templates | measured | template count over `docs/volumeprofiledocs/text/`, numbers normalised to N | 2026-09-21 |
+| No code path reads VIX today | measured | `rg -i vix src/` returns nothing | 2026-09-21 |
+| No post body states how the two daily VIX levels are derived | observed | 407 distinct templates scanned by count; the FAQ is not yet fetched, and is the D577 reopen trigger | 2026-09-21 |
