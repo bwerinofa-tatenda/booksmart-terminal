@@ -35,7 +35,8 @@ Anti-goals.
 
 **STATUS:** all three deliverables written and the operator has answered the question list. No
 agent is running and no plan is started: the operator asked for my thoughts on the answers first.
-**LAST UPDATED:** 2026-09-21, after the operator's answers to the ten questions.
+**LAST UPDATED:** 2026-09-21, after the operator confirmed mechanical and section 5 was written.
+Three pushbacks still wait on the operator: the day anchor, one size number, and the state cap.
 **DONE:**
 - Ruling recorded in `tasks/operator-rulings.md` (2026-09-21, "a candlestick specialist").
 - Gap analysis, section 1 below, 18 gaps.
@@ -94,9 +95,9 @@ Historical dispatch record, kept so the report's origin is legible: the leg ran 
 - Whether one size number stays (range against the prior 10 candles of the same timeframe). The
   note's own "small candle" and "massive" are size words, and a percentage of the candle's own
   range cannot express them.
-- Mechanical or model-written. Answer 7 expects insight-like readings; DECIDED above says a
-  mechanical dimension. My recommendation is a mechanical state vocabulary that names the
-  relations (a correction inside a continuation is a state), with the wording the operator's.
+- CLOSED 2026-09-21: mechanical or model-written. The operator took my recommendation: a mechanical
+  state vocabulary that names the relations (a correction inside a continuation is a state), with
+  the wording the operator's to approve.
 - How many joined states the screen may test. Disagreement as information multiplies the states,
   and the month's screen already showed the cost: 23 of about 610 tests crossed two standard errors
   against about 28 expected by chance.
@@ -232,3 +233,17 @@ What follows for the sprint.
   would give a daily candle whose extremes disagree with the published daily levels.
 - **No candle reader exists.** `candle` matches nothing in `src/booksmart`. The roll-up above
   takes a maximum and a minimum only, so open, close, and the per-candle delta are new work.
+
+## 5. The questions I left out of the list, and my answers
+
+The contract capped the list at ten, and the cap was mine. Five questions were left out because I
+had decided them or judged them measurable. The operator asked for the answers on 2026-09-21.
+They are my recommendations and inputs to the plan, not rulings.
+
+| # | Question | My answer | What the plan must check |
+| --- | --- | --- | --- |
+| A | How long does a reading stay valid? | Until the next candle of the same timeframe closes. "Closed candles only" makes this the natural life: the last closed 30-minute candle is current for 30 minutes and is then replaced | Whether the edge decays inside that life. Split each state's outcomes by the first and second half of the window. If the second half is at the coin, the reading expires at the halfway mark |
+| B | What is the exact join rule? | A lookup table, not a formula. One cell per timeframe, candle state, and flow state, screened per product for the rate of reaching T1 first. Flow state is the candle's own delta, which is `bid_volume` minus `ask_volume` because `bid_volume` is the buy aggressor here (D578, ledger 8.65). Depth enters as the candle's range divided by its absolute delta, which is the slope Cont and others describe, read off `minute_bars` with no book history | Whether a stored depth series exists to check that proxy. `liquidity_dynamics` holds stacking and pulling events at a price, not depth at the touch, so it is not one |
+| C | Mechanical or model-written? | Mechanical. Closed by the operator the same day | None |
+| D | Read the Asia, London, and New York parts of the day separately? | Describe, do not screen, in the first round. For each daily candle record which session group made the high, which made the low, and each group's net move. The groups already exist on the operator's clock in `_SESSION_GROUP_SPANS`. Screening them would triple the daily states on 185 candles, and the source for the effect is equities only and unverified | Nothing in round one. It becomes a screen only if the daily states survive and the state budget has room |
+| E | Which clock anchors the day when US daylight time ends? | The 18:00 New York open, through `_trading_date_window_utc`. Still open with the operator, in OPEN above | None |

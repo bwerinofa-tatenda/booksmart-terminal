@@ -7217,3 +7217,16 @@ What is ruled.
 
 **Destination:** DECIDED, OPEN and section 4 in `tasks/candlestick-specialist-2026-09-21.md`; the
 correction in `tasks/lessons.md`.
+
+**Extended a third time the same day: mechanical is confirmed.** Verbatim:
+
+> open question: that approach sounds solid, and for the 5 questions you ommitted what were your
+> answers to them?
+
+What is ruled. **The specialist stays a mechanical dimension that names cross-timeframe relations
+as states, and the operator approves the wording of those states.** This is a recommendation of
+mine that the operator took. The three pushbacks of the same reply (the day anchor, one size
+number, and a cap on the joined states) were not addressed and stay open. My answers to the five
+questions I had left out are in section 5 of the task file.
+
+**Destination:** DECIDED and section 5 in `tasks/candlestick-specialist-2026-09-21.md`.
