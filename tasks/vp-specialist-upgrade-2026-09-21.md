@@ -29,8 +29,14 @@
     unread posts with the most residual sentences, `D:\vpx-work\sample\picked2.txt`). The second
     read was aimed at where a missed concept is most likely. It found no new concept and nine
     nuances to fold into existing statements in register v2 (section 11).
-- **RUNNING (two background jobs, each resumable by rerunning the same command):**
-  - Phase 3c harvest: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
+- **RUNNING (one background job; the harvest is PAUSED, and both resume by rerunning the command):**
+  - **Muse throttles above 12 concurrent legs, measured 2026-09-21.** The harvest's 3 legs on top
+    of the capture's 12 made 15. The opencode log then shows 26 `Rate limit exceeded` errors from
+    09:54Z to 09:58Z, and no capture finished for 8 minutes. A throttled leg does not exit; it
+    retries in silence, so `capture_run.py`'s stop-on-refusal never fires. The harvest was stopped
+    at 3 of 15 batches (01, 02, 04 valid) to return to 12. Rerun it only while the capture is not
+    running, or lower the capture's width first. The total across all Muse jobs stays at 12.
+  - Phase 3c harvest, PAUSED: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
     batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`. The brief and the
     codebook sit in the same directory. Outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log `D:\vpx-work\harvest\harvest_log.jsonl`.
     A batch is accepted only when its line numbers equal the input's; a rejected reply is kept as
@@ -46,7 +52,8 @@
   from `D:\vpx-work`: each sentence gets a register id, or NEW, or INSTANCE. The G1 census is
   DONE (`D:\vpx-work\pivot_census.py`, result in the register: the three static profile levels
   supply 10.1% of 734 typed pivots). Still to do: adjudicate the harvest's NEW and NUANCE rows
-  into register v2, and read 11 more posts in full to reach the contract's 64. When capture block 1 exits, report the callout saturation curve, then
+  into register v2. When capture block 1 exits, report the callout saturation curve. Then finish
+  the harvest alone (12 batches, `python D:\vpx-work\harvest_run.py 6`), and only after it exits
   rerun `python D:\vpx-work\capture_run.py 1643` for the rest.
 - **DECIDED:** see section 2.
 - **OPEN:** none for the operator. Section 8 item 5 is mine, for phase 5.
