@@ -42,8 +42,15 @@
     `AI_SPECIALIST_ENABLED` is false; and no structure from the register's families D and E
     (single prints, poor or excess extremes, spike base, gaps, initial balance, overnight
     range, composites) exists under any name the agent searched.
+  - Phase 4 draft 1 written: `docs/vp-doctrine-2026-09.md`, tracked through a `!docs/` line.
+    It is built on register v1 plus the provisional calls, because Muse is still refusing and
+    the harvest is what register v2 waits for. Rows that rest on the provisional calls say so,
+    and its section 10 lists what the rest of the harvest can still change. It is text the
+    operator reads, so it is a draft until the operator has read it.
 - **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
-  Muse was still refusing at 10:38Z (one guarded probe, stopped at 62 s).
+  Muse was still refusing at 10:38Z and again at 12:22Z (one guarded probe each time, stopped
+  at 62 s). The refusals began at 09:54Z, so this has lasted more than two hours, which fits a
+  daily allowance better than an hourly one (*mechanism*, not measured).
   - ⚠️ **This block said "Muse throttles above 12 concurrent legs, measured 2026-09-21", and that
     was WRONG. It was mine, it was committed in `0990f31e`, and it was labelled *measured* when it
     was an inference from one coincidence.** What was observed: the refusals began at 09:54Z while
@@ -75,7 +82,12 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** test Muse with `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
+- **NEXT:** phase 5, which does not need Muse. First open the lines the code map cites for its
+  load-bearing claims and mark each one confirmed or wrong in `tasks/vp-code-map-2026-09-21.md`.
+  Then write `docs/vp-gap-analysis-2026-09.md`: section 9 of the doctrine against the code map,
+  plus the weaknesses of the current approach across specialists, briefs, and signals that this
+  work could resolve, ranked. In parallel, test Muse now and then with
+  `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
   harvest FIRST and alone: `python D:\vpx-work\harvest_run.py 3` (12 batches left). The harvest
   is small and it is what unblocks register v2, so it goes ahead of the images. Then adjudicate
   its NEW and NUANCE rows, the nine nuances of section 11 and the graded-response candidate of

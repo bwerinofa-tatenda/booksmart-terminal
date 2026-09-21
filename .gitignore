@@ -532,3 +532,8 @@ docs/signal-review/**/*.json
 # Candlestick specialist: the operator's source note with its chart, and the
 # research leg's report (tasks/candlestick-specialist-2026-09-21.md).
 !docs/candlestick/
+
+# Volume profile specialist upgrade (tasks/vp-specialist-upgrade-2026-09-21.md):
+# the doctrine and the gap analysis. The corpus itself stays untracked.
+!docs/vp-doctrine-2026-09.md
+!docs/vp-gap-analysis-2026-09.md
