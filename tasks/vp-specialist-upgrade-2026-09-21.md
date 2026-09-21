@@ -25,7 +25,14 @@
   - VIX deferred with a trigger, D577, `dbf4678d`. CONTRACT frozen 2026-09-21.
   - Phase 3b CLOSED: concept register v1, `tasks/vp-concept-register-2026-09-21.md`. 72 concepts
     in 8 families, residual 2,191 sentences (5.0%). Section 11.
-- **RUNNING (one background job, resumable by rerunning the same command):**
+- **RUNNING (two background jobs, each resumable by rerunning the same command):**
+  - Phase 3c harvest: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
+    batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`, brief and codebook beside
+    them, outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log `D:\vpx-work\harvest\harvest_log.jsonl`.
+    A batch is accepted only when its line numbers equal the input's; a rejected reply is kept as
+    `in_NN.raw.txt`. To see how far it got: `ls D:\vpx-work\harvest\muse`. One GLM test batch
+    (`D:\vpx-work\harvest\out_01.tsv`, through Cline) is an agreement check and nothing more; the
+    operator asked for Muse as the bulk model.
   - Phase 2b block 1: `python D:\vpx-work\capture_run.py 399` (Muse, 12 wide, stride order so the
     first 411 images span all years). Output `docs/volumeprofiledocs/capture/`, log
     `D:\vpx-work\capture_log.jsonl`. Smoke run was 12 of 12. It stops itself on a refusal.

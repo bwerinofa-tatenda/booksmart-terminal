@@ -7099,8 +7099,13 @@ The operator's words, verbatim:
    evaluation is section 9 of the plan; the decision stays the operator's.
 4. **Token efficiency.** *"remember to use a token efficient approach fable is expensive."* Bulk
    work goes to scripts and free models; the main thread reads indexes and samples, not records.
+5. **Muse is the bulk model.** *"also I hope you are using muse"*, sent during phase 3c. The image
+   capture was on Muse already. The sentence harvest had started one test batch on GLM through
+   Cline; it moved to Muse through opencode the same turn. The one GLM batch is kept only as an
+   agreement check on the labels.
 
-**Destination:** CONTRACT, sections 8 and 9 of `tasks/vp-specialist-upgrade-2026-09-21.md`.
+**Destination:** CONTRACT, sections 8 and 9 of `tasks/vp-specialist-upgrade-2026-09-21.md`; item 5
+is in that plan's STATUS block under RUNNING.
 
 ## 2026-09-21, a candlestick specialist: gap analysis first, then a sprint
 
