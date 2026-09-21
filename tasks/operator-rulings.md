@@ -6982,3 +6982,45 @@ What is ruled, four things.
    head-to-head in the plan exists.
 
 **Destination:** DECIDED in `tasks/vp-specialist-upgrade-2026-09-21.md`.
+
+## 2026-09-21, a cheap bulk vision pass is acceptable because a stronger model resolves it afterwards
+
+The operator's words, verbatim, item 4 of a five-part message:
+
+> misreadings are fine as long as we can resolve it using the stronger model once the images are
+> read
+
+This reverses the direction the capture-model head-to-head was heading in. That check had scored
+three models on accuracy and was about to recommend the most accurate affordable one. The ruling
+says accuracy at capture time is not the property to optimise, because the pass is not the last
+reader. Four things follow.
+
+1. **The bulk pass goes to the cheapest capable model**, which is Muse, free, and measured the same
+   day at twelve concurrent legs in 239 s with no refusal.
+2. **The ruling does not cover an unflagged error, and that is the whole of why GLM stays out of
+   vision.** A misreading can be resolved later only if something says where it is. Muse and Sonnet
+   mark doubt with `[?]` and `[illegible]`; GLM states wrong numbers flat, so its output offers a
+   resolution pass nothing to aim at. This is a distinction the ruling's wording does not draw, and
+   it is recorded here as my reading of it rather than as the operator's instruction.
+3. **The stronger model reads a crop, never the same blur.** The defect measured on 2026-09-21 was
+   resolution, not model capability: a 3x upscaled crop made every disputed character legible to
+   every leg. A stronger model given the same full-size image produces a confident wrong answer
+   instead of a flag, which is worse than what it replaces.
+4. **A number is taken from the post's body text before it is taken from any image.** All four
+   sampled posts are public and carry the chart's prose panel word for word, so the cheapest
+   resolution is not a model at all.
+
+**Destination:** OPEN item 2 and phases 2b and 2c of
+`tasks/vp-specialist-upgrade-2026-09-21.md`.
+
+## 2026-09-21, the developing value area question, answered against the code
+
+The operator asked *"why is developing VA disabled?(answer this now but we will work on this as a
+part of the implementation later)"*. Recorded because the premise is false and the correction is
+load-bearing for the upgrade: it is **not** disabled. `developing_va_enabled` is `True` in the
+dataclass and `true` in all three templates, turned on by D339 (F8a) on 2026-08-21, reversing
+T16/D202. What is missing is the rule that reads it, F8b. The operator's "we will work on this as
+a part of the implementation later" therefore lands on F8b rather than on a flag.
+
+**Destination:** premises 12 and 12a to 12d, and section 3, of
+`tasks/vp-specialist-upgrade-2026-09-21.md`.

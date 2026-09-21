@@ -4,13 +4,18 @@
 
 - **STATUS:** Phase 0 (discovery) CLOSED. Plan drafted and NOT approved. Nothing is implemented,
   and nothing will be until the operator says go (ruling 2026-09-21). No agent or job is running.
-- **LAST UPDATED:** 2026-09-21, about 01:35 host clock (UTC+2).
+- **LAST UPDATED:** 2026-09-21, after the operator's five questions.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
   - Plan opened, `0411b815`.
   - Capture-model check: Sonnet, GLM and Muse scored against upscaled ground truth, section 4.
     All outputs under `D:\vpx-work\h2h\`.
+  - Three-model scoring folded in, `30f71105`.
+  - Premise 12 REFUTED. The developing value area is on, not off; premises 12, 12a to 12d and
+    section 3 corrected, and `docs/mech-dimension-feasibility.md` section 5 marked stale.
+  - Muse parallel throughput measured: 6 legs in 223 s, 12 legs in 239 s, no refusals. Section 7.
+  - Ruling of 2026-09-21 on misreadings folded into OPEN item 2 and phase 2b.
 - **NEXT:** the operator answers OPEN items 1 to 4. On approval, freeze the CONTRACT block, then
   start phase 1 (`fetch_bodies.py`, to be written under `D:\vpx-work\`, output to
   `docs/volumeprofiledocs/text/`). Phase 1 touches no code path and no container.
@@ -67,7 +72,11 @@ Not frozen. It freezes when the operator approves the plan, and the `FROZEN` lin
 | 9b | Muse reads an image in 114 s at $0 and flags most of what it cannot read | measured | One image, `D:\vpx-work\h2h\out-muse-1.md`. Rate limits under parallel legs are **not measured** | 2026-09-21 |
 | 10 | In production the VP dimension never reports a state. `classify_volume_profile` returns a DEFER on every path | measured | `src/booksmart/ai/mech_dimensions.py:953-983` | 2026-09-21 |
 | 11 | VP is not a votable dimension in fusion | mechanism | `src/booksmart/ai/specialists/fusion.py:31`, `:311-360`, read in part | 2026-09-21 |
-| 12 | The developing value area is off in production, so the prompt's primary source is all `None` | mechanism | `docs/mech-dimension-feasibility.md:296-337`, citing `indicators/volume_profile/config.py:22`. Not re-measured in a container this session | 2026-09-21 |
+| 12 | ~~The developing value area is off in production, so the prompt's primary source is all `None`~~ **REFUTED 2026-09-21.** The developing value area is ON, on all three products, since 2026-08-21 | measured | `developing_va_enabled: bool = True` at `indicators/volume_profile/config.py:46`; `developing_va_enabled: true` at `config/templates/gc-default.yaml:66`, `es-draft.yaml:83`, `nq-draft.yaml:83`. D339 (F8a) reversed T16/D202 | 2026-09-21 |
+| 12a | `classify_volume_profile` still defers on every path, and with the window on the reason is `developing_va_unimplemented` rather than `developing_va_disabled` | mechanism | `ai/mech_dimensions.py:953-983`. D339: "the window is on, the classifier still DEFERs, and only the `failure_class` moves." The rule is F8b, unbuilt | 2026-09-21 |
+| 12b | `docs/mech-dimension-feasibility.md:296-337` is stale. It says VP is "NOT COMPUTABLE as configured" on the strength of `developing_va_enabled: bool = False`, which stopped being true a month before that section was read here | observed | Read against `config.py:46` | 2026-09-21 |
+| 12c | The developing levels are not inert. Construction registers `developing_poc` / `vah` / `val` as level candidates and `_recipe_stops` reads `required_stop` off every candidate, so the window moves the stop a trader acts on | mechanism | D339 blast-radius note, `indicators/volume_profile/construction.py` | 2026-09-21 |
+| 12d | How often the developing levels win candidate selection, and therefore the size of that stop change, is unknown | **not measured** | D339 records it as not measured and it has not been measured since | |
 | 13 | Findings in production are mechanical, so `skills/specialists/volume_profile.md` does not drive them | **not measured** | From memory (`provider='mech'` since 09-01) and ruling 2026-09-07. Whether any live path still loads the file is OPEN item 5 | |
 | 14 | A three-image Sonnet leg cost 169,084 subagent tokens | measured | Task usage line of the leg | 2026-09-21 |
 
@@ -112,6 +121,13 @@ This decides what an upgrade can mean, so it is stated before the pipeline.
   states (CONTINUATION, REVERSAL, BALANCE) read off the developing value area.
 - In production the dimension is mechanical, and its classifier is a stub that always defers
   (premise 10). It reports BALANCE, degraded, with no level, on every cycle.
+- **The input is present. The rule is not.** The developing value area was switched on for all
+  three products on 2026-08-21 (D339, reversing T16/D202), so `developing_value_area_low`,
+  `developing_value_area_high` and `developing_poc` are computed and reach the prompt context and
+  signal construction. The classifier defers anyway, because no rule was ever written to read
+  them: F8b. So the deferral is a missing 20-line function, not a missing feed, and the corpus is
+  the material that function has been waiting for. This corrects an earlier reading of
+  `docs/mech-dimension-feasibility.md`, which is stale on this point (premises 12, 12a, 12b).
 - VP does not vote (premise 11). Its levels still reach signal construction and the prompt
   context through `VolumeProfileTracker.get_state`: POC, value area, HVN and LVN, prior day,
   naked prior POCs.
@@ -161,7 +177,8 @@ a bigger model, and the pipeline in section 5 asks no model for small numbers at
 |---|---|---|---|
 | 1 | Fetch 902 post bodies from the public API. One request per second, resumable, idempotent. Keep figure positions as `[FIGURE n: file]` markers | script, no model | `docs/volumeprofiledocs/text/` (untracked) |
 | 2a | Layout census: image sizes and aspect clusters, a few samples per cluster viewed in the main thread | script, Fable | chart-type map, crop boxes per layout |
-| 2b | Image capture: chart type, callouts, what each points at, visual structure. Status block via crop | capture model (OPEN 2) | `docs/volumeprofiledocs/capture/` (untracked) |
+| 2b | Image capture: chart type, callouts, what each points at, visual structure. Status block via crop. Twelve legs wide, in blocks of about 200, stopping on the first refusal | Muse (OPEN 2) | `docs/volumeprofiledocs/capture/` (untracked) |
+| 2c | Resolution pass over every `[?]` and `[illegible]` the capture left, under the ruling of 2026-09-21. A number is settled from the post's own body text first, then from a 3x upscaled crop, and only a crop goes to a stronger model | script, then Sonnet on crops | resolved capture, dispute log |
 | 3a | Mechanical dedup: paragraph hashes, number-normalised sentence templates with counts | script | template table |
 | 3b | Codebook v1 from a stratified sample of about 40 posts, read in full | Fable, main thread | concept register v1 |
 | 3c | Harvest, one leg per month: each remaining sentence tagged with a register id, NEW (quoted with its date), or INSTANCE | cheap model | per-month tag files |
@@ -195,8 +212,14 @@ on 2026-09-18.
   (premise 14). Batching 12 to 15 images per leg amortises it; it does not remove it. All 1,643
   images at 12 per leg is about 137 legs. The cost of a leg at that batch size is not measured, so
   phase 2b opens with a one-leg pilot that measures it before any bulk run.
-- **Muse under parallel load.** One image took 114 s, so a serial pass is about 52 hours. Whether
-  the free tier allows parallel legs is not measured; the same pilot measures it.
+- **Muse under parallel load. Measured 2026-09-21, and it removes this risk for a burst while
+  leaving one open.** Six concurrent legs finished in 223 s, six outputs of six. Twelve concurrent
+  legs finished in 239 s, twelve of twelve, with no rate-limit, quota, or credit error on any leg
+  and no drop in record quality. So the wall clock is set by how many processes this host runs,
+  not by the serial 114 s: at twelve wide the amortised cost is about 20 s an image and 1,643
+  images is roughly **9 hours**, against 52 hours serial. What is still unmeasured is a
+  **sustained daily cap**, which a 12-leg burst cannot see; phase 2b therefore runs in blocks of
+  about 200 images and stops on the first refusal rather than assuming none exists.
 - **A rule that reads well and tests badly.** Every rule is *convention* until measured.
 
 ## 8. Open items, all for the operator
@@ -206,13 +229,21 @@ on 2026-09-18.
    framing, balance, day type, single prints, multi-day VPOCs) feeding levels and targets;
    (d) the narrative brief. My recommendation is to let the gap analysis rank them, and to expect
    the answer to be b and c, with the prompt rewritten last from the same doctrine.
-2. **Capture model for phase 2b.** I recommend Muse for the bulk pass and Sonnet as the second
-   reader on a 10% sample plus every record Muse flags. Muse is free, got every callout verbatim,
-   spelled the author's name right where the other two did not, and marks what it cannot read.
-   **GLM is out for vision:** it states wrong numbers with no flag and could not finish the
-   context plan layout in two attempts. GLM stays available for the text harvest in phase 3c,
-   which gets its own pilot. Kimi is unavailable (premise 5). Sonnet alone for all 1,643 images
-   is the simpler route and costs plan usage; section 7 has the arithmetic.
+2. **Capture model for phase 2b. Narrowed by the ruling of 2026-09-21** (*"misreadings are fine as
+   long as we can resolve it using the stronger model once the images are read"*), which sanctions
+   a cheap bulk pass with a stronger second reader, so the question is no longer which single
+   model is most accurate. **Muse for the bulk pass, and it is now the recommendation rather than
+   one of two.** It is free, got every callout verbatim, spelled the author's name right where the
+   other two did not, marks what it cannot read, and runs twelve wide with no refusal (section 7).
+   Resolution happens after the pass, not during it: every `[?]` and `[illegible]` is a queued
+   crop, and a number is taken from the post's own text or from a 3x upscaled crop rather than
+   from a second opinion on the same unreadable pixels, because the defect is resolution and a
+   stronger model reading the same blur produces a confident wrong answer instead of a flag.
+   **GLM stays out for vision under the ruling as well, and this is the one place the ruling does
+   not reach:** it states wrong numbers with *no* flag, so its errors are not locatable afterwards
+   and a resolution pass has nothing to aim at. It remains available for the text harvest in phase
+   3c. Kimi is unavailable (premise 5). Sonnet's role shrinks to the disputed records plus a 5%
+   blind audit, which is what makes the plan-usage arithmetic in section 7 stop mattering.
 3. **Image coverage.** Full pass over 1,643 images, or stop when the callout vocabulary
    saturates. I recommend the full pass on a free model, with the saturation curve reported at
    25% so you can stop it.
