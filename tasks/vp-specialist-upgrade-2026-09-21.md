@@ -5,7 +5,7 @@
 - **STATUS:** Research phases 1 and 2b RUNNING, approved by the operator 2026-09-21. The
   implementation hold is unchanged: no edit to `skills/`, `config/`, `src/` or `tests/` until the
   operator says go. VIX is deferred with a trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-21, after the operator answered the four open items.
+- **LAST UPDATED:** 2026-09-21, at the phase 3b close.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -23,13 +23,19 @@
     fetchable (section 9).
   - Phase 3a CLOSED: 43,759 sentences to 21,150 templates, `D:\vpx-work\templates.tsv`. Section 10.
   - VIX deferred with a trigger, D577, `dbf4678d`. CONTRACT frozen 2026-09-21.
+  - Phase 3b CLOSED: concept register v1, `tasks/vp-concept-register-2026-09-21.md`. 72 concepts
+    in 8 families, residual 2,191 sentences (5.0%). Section 11.
 - **RUNNING (one background job, resumable by rerunning the same command):**
   - Phase 2b block 1: `python D:\vpx-work\capture_run.py 399` (Muse, 12 wide, stride order so the
     first 411 images span all years). Output `docs/volumeprofiledocs/capture/`, log
     `D:\vpx-work\capture_log.jsonl`. Smoke run was 12 of 12. It stops itself on a refusal.
-- **NEXT:** phase 3b, the codebook: read the top 1,000 rows of `D:\vpx-work\templates.tsv` in the
-  main thread, in batches, and write concept register v1. When capture block 1 exits, report the
-  callout saturation curve, then rerun `python D:\vpx-work\capture_run.py 1643` for the rest.
+    At the phase 3b close the log read 232 ok and 1 failure (an empty reply, not a refusal; a
+    rerun retries it).
+- **NEXT:** phase 3c. Harvest `D:\vpx-work\unmatched.tsv` (2,191 sentences) with a cheap model run
+  from `D:\vpx-work`: each sentence gets a register id, or NEW, or INSTANCE. Then the G1 census
+  (which reference type the pivot is taken from, by count), and 11 more posts read in full to
+  reach the contract's 64. When capture block 1 exits, report the callout saturation curve, then
+  rerun `python D:\vpx-work\capture_run.py 1643` for the rest.
 - **DECIDED:** see section 2.
 - **OPEN:** none for the operator. Section 8 item 5 is mine, for phase 5.
 
@@ -300,3 +306,41 @@ cover 38.6%, and the top 1,000 cover 53.1%. 19,756 templates occur once (45.1% o
 those are mostly session narration. So the codebook in phase 3b is written against the top 1,000
 templates, which a main-thread read can cover, and the phase 3c harvest is sized at about 20,000
 single sentences for the cheap model.
+
+## 11. Phase 3b result: concept register v1 (2026-09-21)
+
+The register is `tasks/vp-concept-register-2026-09-21.md`. The route changed from the one section
+10 planned, because reading 1,000 templates costs more main-thread tokens than it needs to and
+sees only the repeated half of the corpus. What ran instead, all scripts under `D:\vpx-work`:
+
+1. `terms.py` mined the vocabulary outside the boilerplate: 4,254 terms found in 8 or more posts.
+   New terms by first-seen half-year run 1,002, 1,540, 666, 461, 244, 184, 106, 46, 5 from 2022H2
+   to 2026H2. The vocabulary has stopped growing.
+2. `sample.py` drew a stratified sample of 53 posts (seed 21, 19,204 words with boilerplate
+   removed). The main thread read all 53 in full. They count toward contract check 5, which needs
+   64.
+3. `register_spec.py` holds the 72 concepts, each with a product-agnostic statement and a match
+   pattern. `register_count.py` counts them over all 1,271 posts, and `register_render.py` writes
+   the tables.
+
+| class | sentences | share |
+|---|---|---|
+| Boilerplate that states a register concept | 14,725 | 33.7% |
+| Boilerplate that states none | 4,861 | 11.1% |
+| Other prose that matches at least one concept | 20,447 | 46.7% |
+| Other navigation, titles, contract notices | 1,535 | 3.5% |
+| Residual | 2,191 | 5.0% |
+
+So the phase 3c harvest input is 2,191 sentences and not the 20,000 that section 10 sized. The
+residual share of non-boilerplate prose is flat across the nine half-years (7.2% to 13.6%, with
+no upward drift), which agrees with the vocabulary curve.
+
+**What this does not show.** A pattern match says a sentence uses a known concept's vocabulary.
+It does not prove the sentence carries nothing else. The harvest, the 11 further full reads, and
+the image callouts from phase 2b are the three tests of that, and the register stays v1 until
+they are done.
+
+The main finding for phase 5 is in the register's last section. The method is a procedure: state
+each timeframe, rank the references that earlier sessions left, choose one pivot, test acceptance
+against rejection, then apply the conditional rules. The static profile levels that our VP
+dimension carries today are one input to the second step.
