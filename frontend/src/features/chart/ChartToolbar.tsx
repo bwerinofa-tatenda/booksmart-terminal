@@ -27,6 +27,7 @@ const TF_OPTIONS: readonly SegOption<ChartTf>[] = [
   { value: '1M', label: '1M' },
   { value: '5M', label: '5M' },
   { value: '15M', label: '15M' },
+  { value: '30M', label: '30M' },
   { value: '1H', label: '1H' },
   { value: '4H', label: '4H' },
   { value: '1D', label: '1D' },

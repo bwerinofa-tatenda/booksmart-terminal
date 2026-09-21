@@ -8,7 +8,7 @@ import { PRODUCTS, type ProductId } from '../products/registry';
  * (store name `bs.chartSettings.v1`). P3 introduces the slice + the Settings-page
  * editors; P4's chart toolbar reads/writes the SAME slice (do not fork it).
  */
-export type ChartTf = '1M' | '5M' | '15M' | '1H' | '4H' | '1D';
+export type ChartTf = '1M' | '5M' | '15M' | '30M' | '1H' | '4H' | '1D';
 export type ChartType = 'candles' | 'line';
 export type CursorMode = 'cross' | 'pointer';
 export type WheelMode = 'zoom' | 'pan';
@@ -36,7 +36,7 @@ export const CHART_DEFAULTS: ProductChartSettings = {
 };
 const DEFAULTS = CHART_DEFAULTS;
 
-const CHART_TFS: readonly ChartTf[] = ['1M', '5M', '15M', '1H', '4H', '1D'];
+const CHART_TFS: readonly ChartTf[] = ['1M', '5M', '15M', '30M', '1H', '4H', '1D'];
 const CHART_TYPES: readonly ChartType[] = ['candles', 'line'];
 const CURSOR_MODES: readonly CursorMode[] = ['cross', 'pointer'];
 const WHEEL_MODES: readonly WheelMode[] = ['zoom', 'pan'];

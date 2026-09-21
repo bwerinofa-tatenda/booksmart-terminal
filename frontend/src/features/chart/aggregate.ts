@@ -19,6 +19,7 @@ export const TF_SECONDS: Record<ChartTf, number> = {
   '1M': 60,
   '5M': 300,
   '15M': 900,
+  '30M': 1800,
   '1H': 3600,
   '4H': 14_400,
   '1D': 86_400,
