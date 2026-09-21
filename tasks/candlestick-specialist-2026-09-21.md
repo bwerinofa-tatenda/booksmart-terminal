@@ -55,6 +55,12 @@ background on 2026-09-21 to write the sprint plan. No plan reviewer follows it, 
   5.3 Flash implementer, every implementer command under 30 s, and a model-run path beside the
   mechanical one on the same footing as the six existing specialists. It writes only the plan.
 - Did it leave anything behind: `ls tasks/candlestick-specialist-plan.md`.
+- 2026-09-21: the first leg DIED on a session rate limit with the plan at 1,738 lines and
+  `STATUS: in progress`. On disk: CONTRACT, Premises P1 to P38, Decisions CS1 to CS24, the
+  operator-editable vocabulary V1 to V7, the strike section, all of Package A, and Working notes
+  N1 to N29. Missing: Package B (B1 to B8), the session and records steps, Risks, and the OPEN
+  list. The partial plan is committed with this line. A FRESH leg was dispatched to continue from
+  the file, not a resume of the dead one, which would replay its whole context.
 - When it returns: read the plan, date its `**FROZEN:**` line, commit it, and report to the
   operator. The two recommendations the operator did not rule on (one size number, a cap on joined
   states) are in the plan marked for them to strike.
