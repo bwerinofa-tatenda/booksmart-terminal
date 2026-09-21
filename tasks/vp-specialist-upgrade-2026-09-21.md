@@ -2,11 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** Phases 1, 3a, and 3b CLOSED. Phases 4 and 5 at draft 1. Phases 2b and 3c STOPPED
-  on the Muse refusals. Phase 6 is next. The implementation hold is unchanged: no edit to
+- **STATUS:** Phases 1, 3a, and 3b CLOSED. Phases 4, 5, and 6 at draft 1. Phases 2b and 3c
+  STOPPED on the Muse refusals. **WAITING on the operator's go-ahead** (section 14.10). The
+  implementation hold is unchanged: no edit to
   `skills/`, `config/`, `src/` or `tests/` until the operator says go. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-21, after the two replay checks.
+- **LAST UPDATED:** 2026-09-21, after the upgrade design draft.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -59,9 +60,15 @@
     stands. R1's daily state shows a spread on the against side only (8 of 33 against 43 of 92),
     and it was against all three of the month's loss runs from the first signal. R6's value
     migration does not answer W2 (1 of 8). R7's price response is a partial answer (5 of 8).
+    Committed as `b477d881`.
+  - Phase 6 part 2 done: the upgrade design, draft 1, is section 14. Options and tradeoffs for
+    R1, R2, R6, R7, R3, R4, and R8, a screen for each, the order of work in six layers, and the
+    six things that come back to the operator (section 14.10). Premises 15 to 19 back it. One
+    new measurement shapes R2: ES does 80.6% of its volume in the New York cash hours and GC
+    42.3%, so GC has no single regular session (premise 17).
 - **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
-  Muse was still refusing at 10:38Z, at 12:22Z, and at 12:34Z (one guarded probe each time,
-  stopped at 62 s). The refusals began at 09:54Z, so this has lasted more than two hours, which fits a
+  Muse was still refusing at 10:38Z, at 12:22Z, at 12:34Z, and at 12:54Z (one guarded probe each
+  time, stopped at 62 s). The refusals began at 09:54Z, so this has lasted three hours, which fits a
   daily allowance better than an hourly one (*mechanism*, not measured).
   - ⚠️ **This block said "Muse throttles above 12 concurrent legs, measured 2026-09-21", and that
     was WRONG. It was mine, it was committed in `0990f31e`, and it was labelled *measured* when it
@@ -94,10 +101,9 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** phase 6 part 2, which does not need Muse: the upgrade design, written as section 14
-  of this file, with options and tradeoffs for the candidates the gap analysis ranks 1 to 7
-  (R1, R2, R6, R7, R3, R4, R8). It builds on section 13. Then STOP for the operator's go-ahead.
-  In parallel, test Muse now and then with
+- **NEXT:** the operator's answers to section 14.10. No layer of section 14.9 starts before
+  them, layer 0 included. What does not wait for the operator is the corpus work, which waits
+  for Muse. Test Muse now and then with
   `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
   harvest FIRST and alone: `python D:\vpx-work\harvest_run.py 3` (12 batches left). The harvest
   is small and it is what unblocks register v2, so it goes ahead of the images. Then adjudicate
@@ -106,7 +112,8 @@
   (`python D:\vpx-work\capture_run.py 1643`) runs after the harvest and gates nothing before
   phase 4; section 12 says why. Log each dispatch here in the turn it is made.
 - **DECIDED:** see section 2.
-- **OPEN:** none for the operator. Section 8 item 5 is closed by premise 13.
+- **OPEN:** the six items of section 14.10, all for the operator. Section 8 item 5 is closed by
+  premise 13.
 
 ## CONTRACT
 
@@ -169,6 +176,11 @@
 | 12d | How often the developing levels win candidate selection, and therefore the size of that stop change, is unknown | **not measured** | D339 records it as not measured and it has not been measured since | |
 | 13 | Findings in production are mechanical, so `skills/specialists/volume_profile.md` does not drive them | measured | `docker inspect`, filtered to the flag names: `AI_SPECIALIST_ENABLED=false` on all three product containers. `load_specialist_prompt` is called only at `ai/specialists/runtime.py:426` and `:617`, behind the gate at `ai/orchestrator.py:2649-2678`. This closes OPEN item 5 | 2026-09-21 |
 | 14 | A three-image Sonnet leg cost 169,084 subagent tokens | measured | Task usage line of the leg | 2026-09-21 |
+| 15 | Daily, weekly, and monthly highs and lows are already rolled up from stored minute bars, so R1 has a provider to build on | mechanism | `indicators/liquidity/historical_levels.py:1-18`, `:43-53`, read. Whether it keeps two completed days was not checked | 2026-09-21 |
+| 16 | Every product's `cash_session` is the NYSE session, 09:30 to 16:00 New York time, GC included. It feeds the calendar facts, so it is not a regular-session definition | measured | `grep cash_session src/booksmart`: `products/gc.py:63`, `es.py:80`, `nq.py:78`, `ai/mech_inputs.py:272` | 2026-09-21 |
+| 17 | ES trades 80.6% of its volume between 09:30 and 16:00 New York time. GC trades 42.3% there, 46.3% between 08:20 and 13:30, 25.2% between 18:00 and 03:00, and 18.0% between 03:00 and 08:20 | measured | One query on `public.minute_bars`, GCZ6 and ESU6, 2026-08-03 to 2026-09-11 | 2026-09-21 |
+| 18 | A profile state that stops deferring adds no vote to fusion | mechanism | `ai/specialists/fusion.py:28-46`: `_FLOW_LEGS` is `svi` and `cumulative_delta`, and the comment at `:31` excludes `volume_profile` by decision A4. Whether any gate counts degraded dimensions was not checked | 2026-09-21 |
+| 19 | The daily state separates the month's signals on the against side only, and it was against all three loss runs from the first signal | measured | Section 13, in sample, 11 product-days | 2026-09-21 |
 
 ## 1. What the corpus is
 
@@ -618,3 +630,232 @@ The gap analysis section 8 set the rule for each check in advance. R1 shows a sp
 becomes a directive input candidate. R7 contradicts the call before the second signal on NQ and
 not on GC, so W2 stays partly answered by it and its rank holds. Both results need the
 out-of-sample screen that section 8 already asks for before anything is wired in.
+
+## 14. Phase 6, part 2: the upgrade design (draft 1, for the operator)
+
+This is deliverable 5: options and tradeoffs for the seven candidates the gap analysis ranks
+first. Every recommendation here is mine. Nothing in it is built, and nothing gets built before
+the operator's go-ahead. Candidates R9 to R14 keep the one-line treatment the gap analysis
+section 8 gives them, because each follows from something below.
+
+### 14.1 Rules that hold for every candidate
+
+1. **Screen first, then wire.** A new input is computed over the stored bars and scored against
+   the forward tape before it touches a live signal. A candidate that shows no spread out of
+   sample is kept as context for the brief or dropped. There is no shadow period; the stored
+   history is the test set, and the weekly signal review is the forward check.
+2. **The profile stays a map and not a vote.** Decision A4 took it out of fusion, and premise 18
+   says ending the DEFER adds no vote. Nothing below reverses that.
+3. **A new concern gets its own module.** The tracker keeps building the profile. Timeframe
+   state, the session model, the reference store, and the period profile are separate modules
+   that read bars, trades, or the tracker's output.
+4. **Product-agnostic by construction.** A distance is in ticks or in a multiple of the
+   product's own range. A threshold is a template key with a dataclass default. No price from
+   the corpus is carried.
+5. **A reference outlives a contract.** Both profile tables key on the contract today, so
+   memory resets at each roll (W9). Anything new keys on the product and records the contract,
+   and a level made on the old contract is moved by the spread at the last common minute.
+6. **Nothing here depends on the specialist prompt.** That path is off in production
+   (premise 13), so R13 stays last.
+7. **Deploy order.** A template key lands after the image that reads it, or behind a dataclass
+   default, because `config/` is a live mount. A new table is a migration and an image rebuild,
+   so it is planned and not discovered.
+
+### 14.2 R1: timeframe state
+
+What it is: for each of the daily, weekly, and monthly frames, one of up, down, or balance, the
+price that would end that state, and for balance the range and its age (register rows B1 to
+B7). Premise 15 says the highs and lows it needs are already rolled up from stored bars.
+
+| Option | What gets built | For | Against |
+|---|---|---|---|
+| 1 | The daily state only, as section 13 defined it | Smallest. It is the exact thing that was measured | The doctrine reads the day against the week and the month. A later weekly state means a second pass through the same code |
+| 2 | Daily, weekly, and monthly state, each with its ending price | One module, one pass, and the brief gets the higher-timeframe sentence it lacks (W3, W10) | Weekly and monthly states need a roll-adjusted daily series (rule 5). That is a small derivation, and it is new |
+| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 9.1% of typed pivots, and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
+
+How the state is used is a separate choice:
+
+| Use | What it changes | For | Against |
+|---|---|---|---|
+| Context only | The brief and the directive digest name the state. No signal changes | No risk to live signals. It answers W10 at once | It leaves the measured loss source in place |
+| A counter-state test | A signal against the daily state is withheld, or sent one tier lower, or needs R7's confirmation | It is the only thing tested that flags the first signal of a loss run. It makes the system less active, never more | The evidence is 11 product-days in sample, and NQ shows no spread by signal. With-state signals are no better than the base rate, so this removes losses and adds no winners |
+
+**Recommendation.** Build option 2 now and leave balance detection (option 3) to arrive with
+R3, where the balance edges become references. Use it as context from the first day. Make it a
+counter-state test only after the screen below passes, and then as a tier penalty first,
+because a veto on thin evidence throws away the signals that would have tested it.
+
+**The screen.** It cannot use signals, because only one month of them exists. At every
+10-minute mark of the stored bars (about 185 days for ES and NQ, and GC since March), place one
+notional long and one notional short with the month's median stop and first target for that
+product, and score T1-first for the side with the state and the side against it. If against is
+not worse than with out of sample, the state stays context. The weekly review then carries the
+same split on real signals as they accumulate.
+
+### 14.3 R2: the session model
+
+What it is: a regular session and an overnight session for each product, and from them the
+overnight high, low, and midpoint, the initial balance, the lettered 30-minute periods, the
+open and the gap, and a profile of the regular session alone (W7).
+
+Premise 17 is the fact that shapes it. ES does 80.6% of its volume in the New York cash hours,
+so one regular session describes it. GC does not have one: no window holds a clear majority,
+and a quarter of its volume is in Asian hours. Premise 16 says `cash_session` cannot be reused,
+because for GC it means the NYSE close and not a gold session.
+
+| Option | What gets built | For | Against |
+|---|---|---|---|
+| 1 | One `regular_session` window for each product in the product spec. ES and NQ 09:30 to 16:00 New York time, GC 08:20 to 13:30 | It matches the doctrine's words exactly, so every rule in its section 8 maps across. Small | For GC it calls 54% of the volume "overnight". Rules about the overnight range may not carry over to gold |
+| 2 | The three session groups BookSmart already has (Asia, London, New York) for every product, with the New York group as the regular session | It reuses `killzones/scheduler.py` and the session-group highs and lows. It describes GC honestly | Three sessions are not the doctrine's two. Each rule then needs a decision about which pair of sessions it compares |
+| 3 | Option 1 for ES and NQ now. For GC, a study on stored bars picks between options 1 and 2 before anything is built | The measurement decides where the premise is weak | GC waits for the study. The study is short, because it runs on bars we hold |
+
+For the regular-session profile there are two routes. A second tracker instance fed the same
+trades and reset at the session open is exact and reuses tested code. It costs memory for one
+more profile for each product, and a `session` column on the snapshot table, which is a
+migration. Rebuilding the profile from minute bars needs no migration and spreads each bar's
+volume across its range, which is approximate. **I recommend the second tracker.**
+
+**Recommendation.** Option 3. The GC study asks one question: which window's opening range and
+overnight extremes behave as the doctrine says they do, which is a test early in the session
+that either holds or breaks with follow-through? The control is a matched random window.
+
+### 14.4 R6: the acceptance rule, which is F8b
+
+What it is: for a reference and a probe beyond it, one of testing, accepted (30-minute closes
+beyond it with volume built beyond it), rejected (back inside within a set number of periods),
+or reclaimed (accepted, then negated). This is the rule `classify_volume_profile` defers for.
+
+| Option | What gets built | For | Against |
+|---|---|---|---|
+| 1 | The rule on the value areas we already hold: today's developing value against the prior day's value area | It ends the permanent DEFER (W1) with inputs that are live today. Small | It reads one reference pair. The corpus applies the test to every reference |
+| 2 | The rule as a function of any reference, first fed the prior day's levels, then R3's store as it fills | Written once. R7 and R8 reuse it | Slightly more design up front. Its value grows only as R3 grows |
+
+Thresholds are the second choice. The two defaults today (2 closes, 150 contracts) are stated
+priors, the same for three products (W8). The count of closes is the doctrine's convention and
+can stay. The volume floor should be a share of the product's own median 30-minute volume for
+that time of day, measured from stored bars, and set as a template key.
+
+Section 13 took one thing out of this candidate. Value that follows price does not test a
+continuation call (1 of 8), so migration ships as a described field and not as a test.
+
+**Recommendation.** Option 2, fed the prior day's levels first. Thresholds measured for each
+product before the rule is switched on. The state goes to the directive digest, the brief, and
+later R8. It does not vote (rule 2).
+
+**The screen.** On stored bars: after an acceptance beyond the prior day's value area edge,
+does price continue more often than after a rejection, against the unconditional rate for the
+same product and hour? The 30-minute closes need no session model for ES and NQ, because 09:30
+sits on a half hour.
+
+### 14.5 R7: order flow at a reference
+
+What it is: effort against result. Aggression into a level that fails to move price counts for
+the other side (rows A9, F3, H4, and H7, and G8's role).
+
+| Option | What gets built | For | Against |
+|---|---|---|---|
+| 1 | A price-response test on repeat calls. Before a second signal on the same side, price must not have moved against that side since the first | Section 13 measured it: 5 of the 8 loss-run signals. Small. It makes the system less active | It reads no reference, so it is a run breaker and not the doctrine's concept. It never stops the first loss of a run |
+| 2 | The read at a reference. Join the level reaction rows and the absorption events to the nearest structural reference, and classify the response | It is the concept the corpus uses. The monitor, 10,320 reaction rows, and 1,943 absorption rows exist already | On the eight replayed rows, delta added nothing that price did not already show. It may fail its screen |
+| 3 | Both | Option 1 answers the measured loss now, and option 2 is tested on its merits | Option 1 overlaps the week's work order (its item 2), so another session may build it too |
+
+**Recommendation.** Option 3, in that order. Option 1 is small enough to be its own change, and
+whoever takes it should check the signal review's work order first so that it is built once.
+Option 2 starts as an offline screen on the rows we hold and gets built only if the screen
+shows a spread. The monitor tracks up to eight levels a side, so feeding it R3's references is
+a change of input and not of design.
+
+**The screen for option 2.** For each stored absorption or reaction event within a set
+distance of a prior-day value area edge or a prior-day extreme: does the next hour go with the
+absorbing side more often than the product's base rate, against the same events away from any
+reference?
+
+### 14.6 R3: the reference store
+
+What it is: every level a session leaves behind, with its origin type, the session that made
+it, a zone width, and a lifecycle of untested, tested, filled, or negated (demands 1 and 2).
+
+| Option | What gets built | For | Against |
+|---|---|---|---|
+| 1 | A registry in memory, rebuilt at start by replaying stored bars | No migration. Quick to change while the types are still moving | The lifecycle is recomputed at every restart and cannot be audited. Research gets no table to screen (W13) |
+| 2 | A persisted table keyed on the product: type, price or zone, origin session, contract, status, status time, and touches | It survives restarts and rolls (rule 5). Every later screen reads it. The lifecycle is a record | A migration and an image rebuild. The schema has to be right about zones and rolls the first time |
+| 3 | More source tags on the existing key levels | Cheapest. Tags for some types exist already | Clustering merges nearby levels, and the digest and the brief flatten tags to prices. It keeps demand 2 half met |
+
+**Recommendation.** Option 2, opening with the types we already compute: the prior day's high,
+low, value area, and point of control, the untouched prior points of control, the week and
+month extremes, and the session-group extremes. R1's balance edges and R4's types are added as
+they arrive. A backfill from stored bars fills it for the screens on the first day.
+
+### 14.7 R4: the 30-minute period profile
+
+What it is: the market profile view. Thirty-minute periods against price rows, and from them
+single prints, poor and excess extremes, separate distributions, the profile's shape, the spike
+base, and the day type (rows D5 to D12). It is the largest family in the register, and the
+spike base and the distribution edge are 23.6% of typed pivots.
+
+| Option | What gets built | For | Against |
+|---|---|---|---|
+| 1 | Built from minute bars alone | One code path for history and for live, so every structure can be screened on 185 days at once | The volume at each price is approximate. The period structure itself (which periods touched which rows) is exact |
+| 2 | Built from trades | Exact volume at each price in each period | `public.trades` has permanent holes in the regular session, so history cannot be rebuilt from it |
+| 3 | Periods from bars, with the live tracker's histogram supplying volume for the current day | Exact where it can be and robust elsewhere | Two sources for one structure. A level could differ between the live day and its own backfill |
+
+**Recommendation.** Option 1. The structures the corpus leans on are period structures, which
+bars give exactly, and one code path keeps the screen and the live system identical. Each
+structure needs a stated definition with its parameters in ticks (the tail length for excess,
+the minimum run for single prints), set from the doctrine's conventions and then screened. It
+needs R2 for the period clock and R3 to hold what it finds.
+
+**The screen.** For each structure type: when price returns to it, does it respond more often
+than at a matched random level at the same distance and age? A type that does not beat its
+control is not stored as a reference.
+
+### 14.8 R8: the pivot and the ladder
+
+What it is: one line chosen from the ranked references, two or three rungs each way, and a
+statement with two branches (rows G1, G2, G3, G5, H3, C4, and G10). It is the corpus's most
+used concept and the answer to the form of the output (W4, W5, W10).
+
+| Option | What changes | For | Against |
+|---|---|---|---|
+| 1 | The brief only. It states the pivot, the rungs, and what each side needs next | No signal changes. It gives the reader the method's actual output | The wording is text the operator reads, so it comes back to the operator. It fixes no loss |
+| 2 | Option 1, plus signal geometry: targets at rungs, and the stop beyond the reference that defines the branch | It answers W5 with structure in place of the tightest candidate | It touches construction, where every candidate's stop is read, so it moves live stops. Stop width alone made no edge in the month's data |
+| 3 | Option 2, plus the side made conditional on the pivot: longs above it and shorts below | It is the method's own decision rule | It changes the decision itself. It needs the strongest screen of anything here |
+
+The pivot is chosen by rule and not by a model: the origin type's rank from the pivot census,
+then untested before tested, then distance from price.
+
+**Recommendation.** Option 1 when R3 holds enough types to make the ladder more than three
+numbers, then option 2 after its screen. Option 3 only if the screen for it shows a spread.
+
+### 14.9 The order of work, in layers that each work end to end
+
+| Layer | Contents | Touches live signals | Needs |
+|---|---|---|---|
+| 0 | Research only: the R1 screen, the R7 option 2 screen, the GC session study, and the R6 volume floors | No | Nothing. It reads stored data |
+| 1 | R1 as context. R2 for ES and NQ, and for GC by the study's result | No | Layer 0 for GC. One migration for the session profile |
+| 2 | R6 on the prior day's levels. R3's table with today's types and its backfill | No. The dimension reports a state and does not vote | One migration |
+| 3 | R7 option 1. R1 as a tier penalty, if its screen passed. R7 option 2, if its screen passed | Yes, and only toward fewer signals | Layers 0 to 2 |
+| 4 | R4, each structure behind its own screen | No | R2 and R3 |
+| 5 | R8 option 1, then option 2 | Option 2 does | R3 and R4, and the operator's wording |
+
+Layer 0 changes no file under `skills/`, `config/`, `src/`, or `tests/`. It is still outside
+this plan's frozen contract, so it waits for the same go-ahead as the rest.
+
+### 14.10 What comes back to the operator
+
+1. The go-ahead, and how far down the layers it reaches.
+2. R1's use: context only, or a counter-state test once its screen has passed.
+3. GC's regular session, after the study.
+4. R7 option 1: whether it belongs to this work or to the signal review's work order.
+5. R8's wording in the brief, and whether the chart shows the ladder (R14).
+6. The two drafts that are text the operator reads: `docs/vp-doctrine-2026-09.md` and
+   `docs/vp-gap-analysis-2026-09.md`.
+
+### 14.11 What this design does not claim
+
+- That any of it has an edge. Every rule is *convention* until its screen runs, and the month's
+  diagnosis found nothing that beats a coin. The design is built so that a rule which fails its
+  screen costs a script and not a deploy.
+- Anything about cost in days.
+- That it is final. Register v2 waits on the harvest, and the provisional rows touch R4 and R8.
+- Whether any gate downstream counts degraded dimensions (premise 18). The implementation plan
+  for R6 has to check that before the state is switched on.
