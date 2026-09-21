@@ -288,8 +288,8 @@ describe('useStructureLive — session-range bar seed', () => {
       const ds = createFakeDataSource();
       ds.setReply('get_bars', {
         bars: [
-          volBar(DAY_START, 100, 90, 100, 400), // blind minute → +300 from the seed
-          volBar(DAY_START + 60, 100, 90, 0, 900), // a minute we were live for
+          volBar(DAY_START, 100, 90, 400, 100), // blind minute → +300 from the seed
+          volBar(DAY_START + 60, 100, 90, 900, 0), // a minute we were live for
         ],
       });
       const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
@@ -300,6 +300,24 @@ describe('useStructureLive — session-range bar seed', () => {
 
       // 300 (seeded gap) + 50 (live), NOT 300 + 900 (overwritten) or 300 + 950 (added).
       expect(result.current.sessions.find((s) => s.name === 'SYDNEY')?.delta).toBe(350);
+    });
+
+    it('the seed signs delta the way the live tape does — a buy-heavy bar reads positive', async () => {
+      // `bidVolume` is the BUY aggressor here, not the conventional at-the-bid sell
+      // (D578). Two writers fill this one field, so the seed must carry the same sign
+      // as a live BUY or a session flips per minute on which one covered it.
+      const ds = createFakeDataSource();
+      ds.setReply('get_bars', { bars: [volBar(DAY_START, 100, 90, 400, 100)] });
+      const { result } = renderHook(() => useStructureLive('gc', SESSIONS, false), { wrapper: wrapper(ds) });
+      await flush();
+
+      const sydney = () => result.current.sessions.find((s) => s.name === 'SYDNEY');
+      expect(sydney()?.delta).toBe(300); // buy − sell, per sessionRanges.ts
+
+      // A live BUY must ADD to that, not cancel it — the agreement is the assertion.
+      act(() => ds.emit('gc', 'TRADE', trade(DAY_START + 70, 300, 'BUY', 's1')));
+      await flush();
+      expect(sydney()?.delta).toBe(600);
     });
 
     it('a PRICE_TICK-only session has extremes but no delta', async () => {
