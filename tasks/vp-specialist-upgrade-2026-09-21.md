@@ -27,8 +27,8 @@
     in 8 families, residual 2,191 sentences (5.0%). Section 11.
 - **RUNNING (two background jobs, each resumable by rerunning the same command):**
   - Phase 3c harvest: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
-    batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`, brief and codebook beside
-    them, outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log `D:\vpx-work\harvest\harvest_log.jsonl`.
+    batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`. The brief and the
+    codebook sit in the same directory. Outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log `D:\vpx-work\harvest\harvest_log.jsonl`.
     A batch is accepted only when its line numbers equal the input's; a rejected reply is kept as
     `in_NN.raw.txt`. To see how far it got: `ls D:\vpx-work\harvest\muse`. One GLM test batch
     (`D:\vpx-work\harvest\out_01.tsv`, through Cline) is an agreement check and nothing more; the
@@ -39,9 +39,10 @@
     At the phase 3b close the log read 232 ok and 1 failure (an empty reply, not a refusal; a
     rerun retries it).
 - **NEXT:** phase 3c. Harvest `D:\vpx-work\unmatched.tsv` (2,191 sentences) with a cheap model run
-  from `D:\vpx-work`: each sentence gets a register id, or NEW, or INSTANCE. Then the G1 census
-  (which reference type the pivot is taken from, by count), and 11 more posts read in full to
-  reach the contract's 64. When capture block 1 exits, report the callout saturation curve, then
+  from `D:\vpx-work`: each sentence gets a register id, or NEW, or INSTANCE. The G1 census is
+  DONE (`D:\vpx-work\pivot_census.py`, result in the register: the three static profile levels
+  supply 10.1% of 734 typed pivots). Still to do: adjudicate the harvest's NEW and NUANCE rows
+  into register v2, and read 11 more posts in full to reach the contract's 64. When capture block 1 exits, report the callout saturation curve, then
   rerun `python D:\vpx-work\capture_run.py 1643` for the rest.
 - **DECIDED:** see section 2.
 - **OPEN:** none for the operator. Section 8 item 5 is mine, for phase 5.

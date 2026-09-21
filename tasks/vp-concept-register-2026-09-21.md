@@ -191,11 +191,44 @@ Read together, the rows are one procedure and not a list of indicators:
 The static profile levels (VPOC and the value area) are one input to step 2. Most of the method's
 weight is in the structure left behind by prior sessions and in the acceptance test.
 
+## Where the pivot comes from (G1 census)
+
+`D:\vpx-work\pivot_census.py` reads the first sentence in each post that gives the pivot a type.
+734 posts type it in text. 272 posts have no pivot sentence (mostly early posts whose plan is in
+the chart image), 89 give a price with no type, and 176 only narrate what happened at the level.
+When a description names two types, the first row below that matches wins, so a spike base that
+is also a prior low counts as a spike base.
+
+| reference type the pivot is taken from | posts | share of 734 |
+|---|---|---|
+| Prior day or week high, low, close, or settlement | 156 | 21.3% |
+| Spike base | 98 | 13.4% |
+| Edge of a distribution | 75 | 10.2% |
+| Edge of a balance | 67 | 9.1% |
+| Afternoon pullback low or rally high | 52 | 7.1% |
+| Value area high or low | 47 | 6.4% |
+| Low volume node | 41 | 5.6% |
+| Higher-timeframe or other named level | 40 | 5.4% |
+| Initial balance or a single period's extreme | 40 | 5.4% |
+| High volume node or VPOC | 27 | 3.7% |
+| Single prints | 20 | 2.7% |
+| All-time high | 18 | 2.5% |
+| Gap | 16 | 2.2% |
+| Weekly, monthly, or yearly extreme | 13 | 1.8% |
+| Where change took place (origin of a break) | 11 | 1.5% |
+| Opening level, excess, VWAP | 13 | 1.8% |
+
+The three static profile levels (VPOC, value area high, value area low) supply 10.1% of the
+pivots. Structure from the prior session supplies most of the rest: its extremes, its spike base,
+the edges of its distributions and balances, and its afternoon correction. Low volume nodes grew
+from 5 posts in 2025 to 21 in 2026, and value area edges from 10 to 19. This is a count of what
+one practitioner chooses, so its label is *convention*. It says nothing yet about which type
+works on our tape.
+
 ## Open, for v2
 
 - Phase 3c harvest of the 2,191 residual sentences, tagged to an id, or NEW, or INSTANCE.
 - Phase 2b image callouts may add chart-only concepts; the saturation curve is reported at 25%.
-- G1 needs a census of which reference type the pivot is taken from, by count. It is the most
-  direct statement of how the author ranks references.
+  The captures also carry the pivot type for the 272 posts that do not state it in text.
 - Rows G8 (volatility index) and G9 (cross-index) are ES-specific as written. D577 defers G8.
   Whether G9 has a GC analogue is a phase 5 question.
