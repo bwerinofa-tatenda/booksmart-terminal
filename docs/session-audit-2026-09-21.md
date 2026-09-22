@@ -2,7 +2,7 @@
 
 ```
 STATUS: investigation complete; two fixes shipped, the rest is unapplied and the operator decides
-LAST UPDATED: 2026-09-22, after the cross-product tape-stall detector was built
+LAST UPDATED: 2026-09-22, after the pipeline-wiring question was measured
 DONE:
   - Item 1 (signal time window) answered: no such gate exists. Measurement below.
   - Item 2 (heatmap grey) answered: one cause during trading hours, FLAG_DIVERGED. Measurement below.
@@ -14,6 +14,9 @@ DONE:
     of them a standing operator ruling. Measurement below.
   - Item 6 (cross-product tape-stall) BUILT 2026-09-22 on the operator's greenlight. Red ec59e844,
     green below it. 11 of 12 mutants killed, the survivor equivalent by construction. D580.
+  - Item 7 added 2026-09-22 after the operator corrected the framing: both state systems were
+    wanted as inputs to the SIGNAL and BRIEF pipelines, not as UI. Both are wired into all five
+    prompt builders. Two narrowings and one cleared false alarm, measured below.
 NEXT: nothing is running and nothing is dispatched. The open items are decisions, listed at the end.
   The item 6 detector is committed and inert until the next Docker image build deploys it.
 DECIDED:
@@ -24,7 +27,7 @@ DECIDED:
     unfiltered queries, not the bar-freshness proxy. Corrected in place below and in D580.
   - Nothing in items 4 and 5 is filed as a defect. Each is either a written spec or a ruling, so
     each is a product decision and goes back to the operator rather than being fixed here.
-OPEN: the six decisions at the end of this file. None of them is blocked on further measurement.
+OPEN: the seven decisions at the end of this file. None of them is blocked on further measurement.
 ```
 
 **What this file is.** The operator asked on 2026-09-21 whether anything from the session had been
@@ -352,6 +355,59 @@ is what arms it.
 
 ---
 
+## Item 7. Are both state systems wired into the signal and brief pipelines?
+
+**Added 2026-09-22 after the operator corrected the framing of items 4 and 5: both were wanted as
+inputs to the signal and brief pipelines rather than as UI surfaces. Measured against that question
+instead, and the answer is yes for both, with two narrowings and one thing that looked wrong and is
+not.**
+
+Every prompt this system builds passes through one function, `_format_context_sections`
+(`src/booksmart/ai/prompt_builder.py:1018`), called by all five builders: `build_signal_prompt`
+(`:394`), `build_brief_prompt` (`:504`), `build_daily_brief_prompt` (`:599`),
+`build_weekly_brief_prompt` (`:658`) and `build_confirmation_prompt` (`:715`). So a state that
+reaches that function reaches signals and every brief, and one that does not reaches none of them.
+
+| state system | into all five prompts | into the mechanical vote |
+|---|---|---|
+| Hedging direction, 5 values | ✅ verbatim, `prompt_builder.py:1819` | ⚠️ collapsed to 3, `mech_dimensions.py:673-678` |
+| F16 marker state, 5 values | ✅ per entry, `prompt_builder.py:1560-1585` | ✅ gates two consumers |
+
+**Narrowing 1, the vote sees three values where the prompt sees five.** `_HEDGING_BIAS` maps
+STRONG_BULLISH and BULLISH both to LONG, STRONG_BEARISH and BEARISH both to SHORT. The model reading
+the prompt sees "Direction: **STRONG_BULLISH**"; the deterministic options vote cannot tell it from
+BULLISH. This is a second collapse, independent of the wire collapse in item 4 and in a different
+file, so deleting the two serializer maps would not touch it.
+
+**Narrowing 2, NQ's options dimension is dark most of the day, by design.** 📏 Measured over
+`booksmart_data.staging_specialist_findings` since 2026-09-21 00:00Z, which is after the ES/NQ
+blackout, so the blackout is not in the sample:
+
+| product | inside 14-20Z healthy/degraded | outside healthy/degraded |
+|---|---|---|
+| ES | 7 / 0 | 21 / 3 |
+| GC | 7 / 0 | 22 / 2 |
+| NQ | 7 / 0 | **0 / 24** |
+
+NQ is perfectly healthy inside the window and completely degraded outside it, failing
+`hedging_data_stale` and `no_own_input`. That is the documented `rth_only=True` at
+`src/booksmart/products/nq.py:86`: NDX options trade RTH only, so `is_poll_window_open`
+(`options/feeds/cboe_feed.py:183-190`) is shut 09:15-16:30 ET and nothing feeds the dimension. It is
+the T20 trap in AGENTS.md rather than a new fault, and the liquidity dimension is 6% degraded on all
+three products in the same window, so nothing else is starved.
+
+✅ **Checked and cleared: ABSORPTION_WALL fired 0 times in 7 days, and that is healthy.** The other
+liquidity states are busy in the same window - BREAKOUT 192, TWO_SIDED 130, CONTINUATION 4 - so a
+flat zero looked like a dead branch. The control says otherwise: `public.absorption_events` holds 96
+HELD and 9 REJECTED events over those 7 days across 5 contracts, about 3 a day per contract spread
+over many price zones, while `_absorption_wall` requires two or more HELD entries **at the same
+`level_price_zone`** inside one context window. The state is rare because the doctrine it encodes is
+repetition at one level, not absorption anywhere. No key mismatch either: `level_outcome`
+(`indicators/liquidity/heatmap.py:665-669`) is computed from book depth as UNKNOWN / BROKEN / HELD
+and is not the `absorption_events.outcome` column.
+
+---
+
 ## Open decisions
 
 None of these needs further measurement. Each is the operator's.
@@ -365,9 +421,13 @@ None of these needs further measurement. Each is the operator's.
    the December expiry.
 4. **The five remaining inert flags** (items 2 to 6 above). Each is a rollout decision rather than
    engineering work, and each currently sits in a state no decision chose.
-5. **The direction collapse** (item 4). Keep the written spec, or delete the two maps and let the
-   strip say STRONG_BULLISH. The frontend needs no change either way. This is wording a trader
-   reads, so it is not mine to take.
+5. **The direction collapse**, which is two independent decisions in two places. On the **wire**
+   (item 4): keep the written spec, or delete the two serializer maps and let the strip say
+   STRONG_BULLISH; the frontend needs no change either way. In the **vote** (item 7): `_HEDGING_BIAS`
+   maps both bullish values to LONG and both bearish to SHORT, and the options STATE enum is
+   `{CONTINUATION, REVERSAL, BALANCE}`, so no field of the Finding carries the strength. Either the
+   vote should read strength, or the LLM prompt is deliberately the only place it lives. Both are
+   wording or behaviour a trader reads, so neither is mine to take.
 6. **A UI surface for the five-state marker** (item 5a), which the 2026-08-22 ruling reserved to
    the operator in as many words. The data is already on the wire and in history.
 7. **What consumes the state-transition event** (item 5b), or whether it should be withdrawn. It is
