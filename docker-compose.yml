@@ -24,6 +24,9 @@ services:
       # lands (docs/gc-roll-volume-crossover-plan-2026-07-23.md). GC-ONLY (would
       # crash ES/NQ profile).
       RITHMIC_CONTRACT_OVERRIDE: "GCZ6:COMEX"
+      # D590: link-headroom stopgap, default 200. Delete this line and recreate
+      # to restore. GC's options feed reads RITHMIC_* env, never the template.
+      RITHMIC_STRIKE_BAND_DOLLARS: "120"
       TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""

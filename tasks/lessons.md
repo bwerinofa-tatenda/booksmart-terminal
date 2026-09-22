@@ -10489,3 +10489,28 @@ exists. The hold goes in STATUS, below the block.
   rather than from a command.
 
 Related: [[check-the-model-line-before-claiming-it]].
+
+
+---
+
+## 2026-09-22: a config value I "verified" was one the process never reads
+
+- **What happened.** Asked to narrow GC's option band to $120, I edited `options_policy` in
+  `config/templates/gc-default.yaml` and verified it by resolving `load_template("gc-default")` into
+  `create_uoa_tap_feed` and reading 120.0 back. That tap is built only for the CBOE arm, which is ES
+  and NQ. GC's feed is built from `RithmicOptionsConfig` (`options/feeds/factory.py:118`), which
+  reads `RITHMIC_STRIKE_BAND_DOLLARS` from the environment, so the edit was inert and D590 was
+  recorded as done on a false verification.
+- **Why.** The verification was mine and I chose its route, so it confirmed the path I had in mind.
+  That is the "resolved off the production path" anti-pattern in `pin-the-defect`, applied to a
+  config value rather than to a test.
+- **The rule.** Read a value from inside the running process, or through the exact call that process
+  makes, and name the call site that builds the consumer before choosing where to edit. A template
+  key that exists is not a template key that is read.
+- **Two follow-ons from the same fix.** First, a stop or a recreate does not release option
+  subscriptions on the bridge (D592), so narrowing a band needs an explicit unsubscribe after the
+  recreate. Otherwise the wire still carries the old band, and any measurement of the change is void.
+  Second, a hand-written recreate for `booksmart` must name both compose files. The caddy overlay
+  sets `WS_HOST=0.0.0.0`, and my first runbook command omitted it; it was caught by comparing
+  against the live container's `com.docker.compose.project.config_files` label before anyone ran it.
+- **The tell.** A verification that passes on the first try through a path I picked myself.

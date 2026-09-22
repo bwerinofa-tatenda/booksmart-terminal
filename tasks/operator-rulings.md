@@ -7713,3 +7713,29 @@ is cheaper than the vision model. if it performs just as well we can use it inst
 
 **Destination:** STATUS of `tasks/vp-specialist-upgrade-2026-09-21.md`, and section 19.7 there for
 item 2.
+
+## 2026-09-22, feed lag: reversible fixes only, GC's band to $120, and three items ruled
+
+Four messages in one session, registered together at 21:20Z. ⚠️ **The first two were acted on at
+the time and not registered until now**, which is the "short item in a long session" loss this file
+exists to stop. Both had reached their destination documents, so nothing was lost, but the index
+carried neither until this entry.
+
+1. *"it seems like network speed is contributing to the lag, in that case i want the fixes here to
+   be reversable so when we have better network we can get back to normal settings, try lowering
+   strike band to $120"*. **Every lag fix in this work must revert without a code change**, and GC's
+   band goes to 120. The value is the operator's; I chose the shape, and the first shape was wrong.
+   The template edit was inert for GC, and the band now ships as a compose env line.
+2. *"remember the lag is the smallest on GC and worse with the other products"*. An observation, not
+   a ruling, and it is load-bearing: any cause named for the lag has to explain the ordering, and link
+   saturation alone cannot, because the link is shared.
+3. *"1. go, 3 and 4: ill go with your recommendations"*. **Item 1 is a go**: finish D590 and clear the
+   old band off the bridge. **Items 3 and 4 are recommendations of mine that the operator took**
+   (D298): `synchronous_commit` stays `on` (D593), and BBO size-only rows are sampled to one per second
+   (D594). **Taking a recommendation is not a go for code**, so D594 is a plan and stops there, and so
+   does D592, which I found while doing item 1.
+
+**Destination:** D590 to D594 in `docs/work-inventory.md`; DECIDED and findings 3 and 6 in
+`tasks/feed-lag-2026-09-22.md`; `tasks/plan-shutdown-feed-order-2026-09-22.md` and
+`tasks/plan-bbo-sampling-2026-09-22.md`; the GC service's `environment:` block in
+`docker-compose.yml`.

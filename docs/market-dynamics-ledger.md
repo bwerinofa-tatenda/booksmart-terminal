@@ -1307,6 +1307,49 @@ The size figures are also weaker than the level counts: §1.19 has already found
 from updates alone shows about a third of the resting depth near price, and a snapshot image is a
 different instrument again.
 
+## 1.25 On the S&P, 97 of every 100 top-of-book updates change only the size, while gold changes price on about one in three
+
+**Manual:** trader. **Evidence:** *measured*. **Source:** two queries over `public.bbo_quotes` for
+the front months `GCZ6`, `ESZ6` and `NQZ6` on 2026-09-22, run from `timescaledb` with `psql`. The
+price-change share compares each row with the previous row for its instrument (`lag()` over
+`partition by instrument order by ts`) between 14:00Z and 14:10Z, and counts a row as a price change
+when its bid or its ask differs. The rates are a per-second `count(*)` between 13:00Z and 16:00Z.
+Recorded for D594 in `tasks/plan-bbo-sampling-2026-09-22.md`. **Date:** 2026-09-22.
+
+**The measurement.** In the ten minutes from 14:00Z, the share of top-of-book updates that moved the
+bid or the ask price was:
+
+| front month | rows | price changed | size only |
+|---|---|---|---|
+| GCZ6 | 43,731 | 32.3% | 67.7% |
+| NQZ6 | 300,842 | 25.0% | 75.0% |
+| ESZ6 | 134,569 | 3.4% | 96.6% |
+
+Over the three hours from 13:00Z, the rows per second were:
+
+| front month | mean | p95 | max |
+|---|---|---|---|
+| NQZ6 | 351 | 674 | 2,712 |
+| ESZ6 | 200 | 449 | 5,132 |
+| GCZ6 | 64 | 158 | 2,187 |
+
+**What a trader takes from it.** The S&P's touch price almost never moves between one update and
+the next, and what does move is the size queued at the same two prices. That fits 1.10 and 1.16 (*mechanism*): the
+S&P rests far more size at the touch than the other two, so a price change needs that queue to be
+worked through, while the queue itself changes all the time. On the S&P, reading the touch means
+reading its size, and a quote screen that seems busy is mostly re-sizing a price that has not
+changed. Gold is the opposite case, with the fewest updates and the largest share that change price,
+which fits its one-contract touch in 1.11 (*mechanism*, not tested here). The S&P's busiest second,
+at 5,132 rows, is the highest of the three and 26 times its own mean. Gold's peak is 34 times its
+mean and the Nasdaq's 8, so gold and the S&P quote in sharp bursts while the Nasdaq runs steadier.
+
+*Not measured and it matters:* the share is one ten-minute window in US cash on one day, so it is a
+single sample and not a distribution, and it has not been checked overnight, at the open, or around a
+release. The rows are as stored, and the recorder keeps only the last quote when two share a
+timestamp and an instrument (`recorder/batch_writer.py`, `_write_insert`), so these counts are a
+lower bound on what the exchange sent. The price-change share counts a side going to zero as a
+change, which matters only at the daily break.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
