@@ -5,9 +5,10 @@
 - **STATUS:** Merged at `d138f098`, all five contract checks met. **The close council then returned
   BLOCK**, on two findings that are defects in the EVIDENCE rather than in the shipped code:
   the before-state the decision was measured against is not what production runs (C1), and a
-  scorer test went vacuous under the new default (C3). C3, C4, C5, C6 and C7 are mine and are being
-  fixed. **C1 and Q1 are the operator's and the deploy is held until they answer.** See NEXT.
-- **LAST UPDATED:** 2026-09-22, working the council's findings.
+  scorer test went vacuous under the new default (C3). **C3, C4, C6 and C7 are applied; C5 is
+  deferred with a trigger because it is outside the frozen contract.** **C1 and Q1 are the
+  operator's and the deploy is held until they answer.** The round is D589. See NEXT.
+- **LAST UPDATED:** 2026-09-22, council findings applied and recorded.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -135,7 +136,24 @@
     actually ran. 🔑 **And the 4-failure main baseline is gone: main is now at the same 8262 as the
     branch**, so the other session's in-flight `tests/ai/` edits have been resolved. Their test ids
     are already counted in both figures, which is why the two numbers match.
-- **NEXT:** nothing but the close review above, then the operator report.
+- **NEXT:** the operator answers C1 and Q1, below under COUNCIL. Nothing else is mine to do on this
+  task, and the deploy does not happen until they have.
+  - The council returned and its report is tracked at `docs/ba-vote-off-review-2026-09-22.md`,
+    committed `d6fbd158`. Verdict **BLOCK**, both legs independently, no substantive disagreement.
+    The raw codex transcript is on disk at
+    `docs/ba-vote-off-review-2026-09-22-codex-leg-transcript.txt` and is deliberately untracked,
+    D588; `check_encoding` refuses it and the codex leg is quoted verbatim inside the report.
+  - Applied: C7 `d6fbd158`, C4 `648bba23`, C3 red `86b5e269` then green `50a3efb3`, C6 `2e4f7ff0`.
+  - Deferred with a trigger, not dropped: **C5**. It is outside this contract, whose anti-goal
+    releases exactly the one line of `scripts/score_ledger_output.py` that D585 names. The edit was
+    written, then reverted for that reason; **D589** carries it with its trigger, which is the next
+    edit to that file for any reason or R6 (D582) landing, whichever comes first. The text to apply
+    is in this session's reverted diff and under C5 in the report.
+  - Held for the operator: **C1** and **Q1**.
+  - **The whole round is recorded as D589** in `docs/work-inventory.md`: the two blockers with
+    C1's three options, the four applied fixes with their measurements, and C5's deferral. It
+    carries the calls taken on the operator's behalf, and it is the row a cold reader should open
+    first, because this file is the workflow and that row is the decision.
 
   🚦 **AND A CLOSE REVIEW IS DISPATCHED AND RUNNING, which is the one piece of state a resume
   cannot rebuild, so it is recorded here with the four facts.** `opus-reviewer`, Opus 5 at max.
@@ -172,7 +190,40 @@
   2026-08-25 --horizons 15,60` from the main tree against the four baseline numbers above.
   That order was followed and check 5 passed on it.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
-- **OPEN:** nothing blocking, and one handoff that is finished but unapplied.
+- **OPEN:** ⛔ **TWO BLOCKERS, BOTH THE OPERATOR'S, AND THE DEPLOY IS HELD ON THEM.**
+
+  **C1. The change was sized against a before-state production does not run, and at the gate it ADDS
+  signals.** Re-measured here over 5,035 episodes since 08-25, driving `replay_regime` directly with
+  each config rather than reading a regime name: the scorer's `shipped` is 560 gate emits with the
+  fade OFF, production today is **595** with the fade ON, and after the rebuild it is **324**. The
+  sets are not nested: 294 shared, 301 stop firing, **30 start firing that do not fire today**,
+  because freeing gate slots under a per-session cap lets other signals take the budget. So the
+  standing flag on anything that makes the system more active is tripped, and the plan's premise
+  that it was not is refuted in place above.
+  🔑 **The council took this further than I have replicated, and the difference is the whole
+  decision.** Applying the real 3-per-session budget it reports 146 delivered today against 60
+  after, a net **+31 delivered** (ES 25, NQ 4, GC 2), and the 60-minute with-side statistic changing
+  SIGN at the delivered level: **+0.21 T3 (z +1.4, n=138) today against -0.58 (z -1.7, n=50)
+  after**, with the 25 scoreable added signals the worst in the set at -1.18 (z -2.5). **Those
+  delivered figures are the council's and I have confirmed only the gate level.** Labelled that way
+  on purpose: the gate result alone is enough to hold the deploy, the delivered result is what would
+  argue for not moving at all, and the two carry different evidence.
+  ⚖️ **The options, and this is the operator's call because its product is what reaches a trader.**
+  (a) **Do nothing**, and let BREAK_ACCEPT keep voting, on the ground that delivered follow-through
+  is positive today. Neither the plan nor either leg proposed this before the measurement existed.
+  (b) **Ship it anyway**, accepting the +30 gate emits as the cost of removing a subjective input.
+  (c) **The narrower guard**: keep INVALIDATED as a veto, suppress only PROMOTED filing, and
+  re-measure. This is the codex leg's remedy and the plan REJECTED it as unmeasured behaviour;
+  that rejection was correct against the evidence then available and is now the live option.
+  ⚠️ **Whichever is chosen, the code as merged is correct and its tests pass.** Nothing here is a
+  defect in the implementation.
+
+  **Q1. Does D581 mean to reverse the 2026-09-12 gate result?** `tasks/operator-rulings.md:6033-6059`
+  delegated the call and fixed the rule as most with-side excursion, under which `ba_flip_promoted`
+  wins and `ba_off` loses. D581 picks the loser of that ruled comparison. Nothing in the plan, the
+  D-rows or the register records whether the comparison was put in front of the operator. C1 turns
+  on the answer and it is not a coding decision.
+
   ⏰ **THE GUARD IS NOT IN PRODUCTION AND WILL NOT BE UNTIL SOMEBODY REBUILDS.** It is an `src/`
   change, so it reaches the running containers only through `scripts/deploy.ps1`, and this task's
   anti-goals forbid a deploy from this session. Measured 2026-09-22 against the deployed images,
@@ -187,9 +238,17 @@
   rather than to assume: `foreach ($img in @('booksmart-booksmart','booksmart-booksmart-es',
   'booksmart-booksmart-nq')) { docker run --rm --entrypoint python $img -c "..." }`. Nothing else is needed for the deploy: the default is `False` in code and no
   product template sets the key, so `config/` is untouched and there is no live-bind-mount
-  ordering hazard, no schema, and no migration. The expected effect is the `ba_off` column above,
-  which is FEWER emits (324 against 560), so it does not trip the standing flag on anything that
-  makes the system more active. ⚠️ **D582's pointer into sections 14.4 and 15.4 of
+  ordering hazard, no schema, and no migration. ⛔ **REFUTED 2026-09-22 by the close council's C1 and
+  re-measured here. The sentence that stood here read "The expected effect is the `ba_off` column
+  above, which is FEWER emits (324 against 560), so it does not trip the standing flag on anything
+  that makes the system more active." Both halves are wrong and the second one inverts.** 560 is the
+  scorer's `shipped` regime, which runs the fade OFF; production runs it ON, so the before-state is
+  **595**, not 560. And "fewer" is a NET. Measured over 5,035 episodes since 08-25, comparing
+  fade-on-filing-on against fade-on-filing-off at the gate: 294 emits are shared, 301 stop firing
+  and **30 start firing that do not fire today**. Freeing gate slots under a per-session cap lets
+  other signals occupy the budget, so the change is not monotone and `ba_off` is not a subset of
+  what ships. **The standing flag IS tripped**, and the deploy is held on it. ⚠️ **D582's pointer
+  into sections 14.4 and 15.4 of
   `tasks/vp-specialist-upgrade-2026-09-21.md` is NOT this task's**: that file has uncommitted
   edits from another session, and whoever owns it adds the pointer.
 
@@ -281,9 +340,22 @@
    is.** The replay's `ba_off` regime drops the event before the ledger sees it, which is the same
    semantics, and ledger 8.62 and 8.67's `ba_off` numbers are the entire evidence base for the
    operator's ruling. A narrower guard that kept the veto while removing the vote would ship
-   behaviour **nobody has measured** and would fail contract check 5 by construction. The arm also
-   emits fewer, 324 against 560, so it does not trip the standing flag on anything that makes the
-   system more active.
+   behaviour **nobody has measured** and would fail contract check 5 by construction. ⛔ **The last
+   sentence here read "The arm also emits fewer, 324 against 560, so it does not trip the standing
+   flag on anything that makes the system more active", and it is REFUTED; see the correction at the
+   deploy bullet above.** The before-state is 595, not 560, and the change adds 30 gate emits while
+   removing 301, so the flag is tripped.
+
+   ⛔ **"The same semantics" is refuted too, as a MECHANISM, by the council's C2 and re-measured
+   here.** It is an observation that held on this window and it is not an identity. `ba_off` drops
+   the event, so the scorer evaluates the event's own side; the guard silences inside
+   `_signed_weight`, so `filing_side` still runs and with the fade on routes to the opposite case.
+   Over 5,034 episodes the two agree on the emit set exactly, 324 either way with the side included,
+   and disagree on `conviction_met` 544 against 519 and on 875 anchor keys each way. The field that
+   agrees is the field the ruling was read off, which is why this looked like an identity. Contract
+   check 5 is unaffected, because it compares the scorer against itself; what is affected is any
+   reading of `ba_off` as a forecast of production. Recorded in `docs/market-dynamics-ledger.md`
+   section 8.67.
 
    🔑 **It is still doctrine the operator was never told about, so it belongs in the report rather
    than only here.** The ruling was taken on "BREAK_ACCEPT stops contributing a side to the bias
