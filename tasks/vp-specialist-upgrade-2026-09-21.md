@@ -14,14 +14,14 @@
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T15:01:51Z. The capture was restarted on the operator's instruction to
-  expedite it, with the admission latency of the section 19 gate tuned and nothing else changed.
-  **Capture PID 22424, supervisor PID 6584, 867 images left.** The admission threshold is untouched,
-  so the host protection is the same; what changed is `POLL_S` 20 to 5 and `ADMIT_S` 15 to 10 in
-  `D:\vpx-work\capture_run.py`, and the supervisor's relaunch width 8 to 12. Premises 49 to 49e.
-  The model route is unchanged: `deepseek-v4.1-flash` was scored against the vision model on the
-  operator's instruction and REJECTED, because it ties on every scoreable digit and invents the rows
-  it cannot read, differently on each of three runs of one image (section 19.7, premises 48 to 48g).
+- **LAST UPDATED:** 2026-09-22T16:27:46Z. ⛔ **The capture is STOPPED at 909 of 1,643 and both
+  opencode routes are quota-dead.** `opencode-go` answers `AI_APICallError: Go usage limit exceeded`
+  on the vision model AND on `deepseek-v4.1-flash`, so **the limit is provider-wide rather than
+  per-model**; `opencode/muse-spark-1.3-contributor-free` answers `Rate limit exceeded`. Section 21,
+  premises 50 to 50d. **No runner is alive. The supervisor is PID 20356** and will relaunch on its
+  backoff, which is how the run resumes when a quota resets. 733 images left.
+  The operator closed Chrome as section 20 asked, and it worked exactly as measured: legs went from
+  2 to 10. That gain is intact and is waiting on a working route, not on memory.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -418,6 +418,12 @@
 | 49c | `ADMIT_S` caps the run independently of memory, because admission is serialised | mechanism | `gate()` holds the `launch` lock across the wait and the sleep, so the run admits at most one leg per `ADMIT_S`. At 15 s that is 240/hr, below the rate the memory allows once Chrome is closed | 2026-09-22 |
 | 49d | Batching several images per leg was rejected, because there is almost no fixed cost to amortise | measured | 107 successful vision legs: minimum 11 s, median 53 s, mean 55 s, maximum 168 s. An 11 s leg bounds process startup, so leg time is inference and scales with images. It also risks silent mis-attribution of one image's reading to another's filename | 2026-09-22 |
 | 49e | Chrome is the only reclaimable block large enough to matter, and it is the operator's to release | measured | Working set by process group: vmmemWSL 3,354 MB (Docker, production, market open), chrome 1,868 MB over 22 processes, claude 1,906 MB over 6, svchost 808 MB, steam plus OneDrive 216 MB | 2026-09-22 |
+| 49f | Freeing Chrome did raise concurrency as predicted | measured | `Get-Process chrome` returned 0 processes and `Get-Process opencode` returned 10 legs at 421 to 515 MB, against the 2 legs running before | 2026-09-22 |
+| 50 | The `opencode-go` subscription quota is exhausted | measured | `opencode.log`: `level=ERROR providerID=opencode-go modelID=deepseek-v4-flash-vision-exp error.error="AI_APICallError: Go usage limit exceeded"`, 69 such lines | 2026-09-22 |
+| 50a | That quota is provider-wide, not per-model | measured | A probe of the other Go model returned the same error: `providerID=opencode-go modelID=deepseek-v4.1-flash ... "Go usage limit exceeded"` at 16:25:16Z. So switching models inside `opencode-go` is not a route | 2026-09-22 |
+| 50b | The Zen route is refusing too, so opencode has no working route | measured | A probe returned `providerID=opencode modelID=muse-spark-1.3-contributor-free ... "AI_APICallError: Rate limit exceeded"` at 16:23:33Z | 2026-09-22 |
+| 50c | `muse_guard` was blind to this and the run hung instead of stopping | measured | Its detector required `"Rate limit exceeded"` AND `"muse-spark"` on one line. Over the live 60,535-line log the old detector counts 96 and the new one 165; the 69 `Go usage limit` refusals were invisible. The last 12 capture rows are all `"err": "timeout"` at `"s": 902` | 2026-09-22 |
+| 50d | The cost of that blindness was the whole gain from freeing Chrome | observed | Zero images were written in the 40 minutes before the stop, while 10 legs each burned toward a 900 s cap. A wider run on a dead route fails faster, not better | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1920,3 +1926,75 @@ was still holding an opencode slot and was stopped in the same pass.
 
 The one lever with real payoff is still sitting with the operator, and it is one click: **close
 Chrome.**
+
+## 21. The capture stopped on a provider quota, and the guard did not see it (2026-09-22)
+
+The operator closed Chrome. Section 20's prediction held: legs went from 2 to 10 (premise 49f). The
+run then produced **nothing for 40 minutes**, and the reason was not memory.
+
+### 21.1 Root cause
+
+Every leg was hanging to its 900 s cap. The last twelve rows of `D:\vpx-work\capture_log.jsonl` are
+identical in shape:
+
+```
+{"file": "...", "ok": false, "s": 902, "model": "opencode-go/deepseek-v4-flash-vision-exp",
+ "err": "timeout"}
+```
+
+`opencode.log` carries the cause, which never reaches the leg's own output:
+
+```
+level=ERROR providerID=opencode-go modelID=deepseek-v4-flash-vision-exp
+error.error="AI_APICallError: Go usage limit exceeded"
+```
+
+**The Go subscription's quota is exhausted, and it is provider-wide.** A probe of the other Go model
+returned the same error, so `deepseek-v4.1-flash` is not an escape route (premise 50a). That is worth
+noting, because it was the obvious fallback and section 19.7 had already rejected it on quality. The
+Zen route is refusing separately with `Rate limit exceeded` (premise 50b), so opencode has no working
+route at all right now.
+
+### 21.2 The defect this exposed, which is the part worth keeping
+
+`muse_guard` exists precisely so a refused run stops instead of hanging, because a refused opencode
+leg never exits and prints nothing. It did not fire. Its detector required **two** substrings on one
+line, `"Rate limit exceeded"` and `"muse-spark"`, so it could only ever see a refusal from one
+provider. Measured over the live 60,535-line log: the old detector counts **96**, the new
+route-agnostic one counts **165**, and the 69 `Go usage limit` lines sitting in the same file were
+invisible to it (premise 50c).
+
+🔑 **The general form: a guard written against one provider's wording is a guard against one
+provider.** The refusal wording is the provider's to change and not something this file should have
+to know, so the detector now matches any `level=ERROR` line carrying a limit or credit phrase. The
+baseline-snapshot design is unchanged and is what makes a broader match safe: `start_watch` records
+the count at launch and fires only on an increase, so the 165 historical lines are a baseline rather
+than a stop signal.
+
+⚠️ **And the interaction with section 20 is the uncomfortable half: widening the run made the
+failure more expensive, not less.** Two legs burning 900 s on a dead route wastes 30 minutes of leg
+time; ten legs waste two and a half hours of it. Capacity multiplies whatever the run is doing,
+including nothing. The guard is what makes added width safe, which is an argument for fixing it
+before widening rather than after.
+
+### 21.3 State, and what resumes it
+
+909 of 1,643 captured, 733 left. No runner is alive. The supervisor was restarted as **PID 20356**
+and polls every 300 s, so the run resumes on its own when a quota resets, and a relaunch onto a
+still-dead route now costs about four minutes of grace rather than twelve legs at 900 s.
+
+The routes, and none of them is free of a decision:
+
+| route | state | what it needs |
+|---|---|---|
+| `opencode-go/deepseek-v4-flash-vision-exp` | quota exhausted | a reset, or more Go quota |
+| `opencode-go/deepseek-v4.1-flash` | same quota, and rejected in 19.7 | not a route |
+| `opencode/muse-spark-1.3-contributor-free` | rate limited | a reset |
+| Cline with a free model | unverified | it is an implementer route here, and no listed model is known to read images. A new capture model needs the section 19.7 repeat-run test before it touches 733 images |
+
+**What is not in doubt is that this is optional work.** Section 18 measured the novelty rate of the
+captures at 4.0% against register v2, and section 18.3 refuted the reason the capture was being run
+at all. The restart was the operator's call for completeness of the record, and it remains a
+reasonable one; but at 909 images it has already bought most of what it can buy, and waiting for a
+free quota costs nothing while a new unvalidated vision model costs a fabrication risk across 733
+images that nobody will check by hand.
