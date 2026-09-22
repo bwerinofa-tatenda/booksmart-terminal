@@ -24,7 +24,33 @@
   - **The command that shows whether it left anything behind:**
     `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" status --porcelain`.
   After it returns: verify the red against the Expected red table, commit the red alone, then
-  dispatch leg G1.
+  dispatch leg G1, whose brief is already written at
+  `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote/BRIEF-G1.md`.
+
+  **Also running, and it is the before-side of contract check 5.** A baseline replay on the
+  UNCHANGED tree, so the parity check is a before-and-after over the same data rather than a
+  comparison against ledger 8.62's ten-day-old rows:
+  `PYTHONPATH=src python scripts/score_ledger_output.py --since 2026-08-25 --horizons 15,60`,
+  from the main tree at `0af69252`, output at
+  `<scratchpad>/parity-before.txt` with stderr beside it. The green-tree run must return the same
+  `shipped` and `ba_off` lines. Nothing else in the plan depends on it, so a lost baseline costs
+  one re-run and no work.
+
+  **Done, exit 0.** The four numbers the green tree must reproduce, and they are the whole of
+  check 5:
+
+  | regime | anchors | conviction met | emit | 60 min, with-side, all emits |
+  |---|---|---|---|---|
+  | `shipped` | 4971 | 848 | 560 | -0.42 T3 (z -5.8) on 506 scored |
+  | `ba_off` | 4971 | 544 | 324 | -0.30 T3 (z -3.0) on 288 scored |
+
+  Two things fall out of it for free. **The 8.62 finding replicates on a wider window**: that
+  section read `shipped` -0.41 (z -5.1) and `ba_off` -0.28 (z -2.7) on 2026-09-12, against -0.42
+  and -0.30 here over ten more days, so premises 1 to 3 are not resting on one run. And **M7 stops
+  being an argument and becomes a number**: without D585's line the green tree's `shipped` row
+  reads `emit 324` and `-0.30`, which is `ba_off`'s row exactly, so the mutant is checked by
+  running the script rather than by reasoning about it. `ba_flip` at 4969 anchors against 4971 is
+  the cadence difference premise 10 predicts, measured here rather than asserted.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
 - **OPEN:** nothing blocking. D582's pointer into the VP plan is not this task's.
 
