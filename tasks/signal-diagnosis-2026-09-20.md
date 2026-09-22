@@ -89,7 +89,27 @@ operator's pick from the work order gates one.
   `fusion.py:87-88`, so ABSORBING firing once in 426 is downstream of that. The repoint cut
   `stale_clock` from 76% and 79% on the U6 contracts to 38% on ES, 13% on NQ and 10% on GC. What is
   left is an ES residual, and its cause is measured before anything is changed.
-**NEXT:** item 1 is CLOSED and item 2 is PLANNED. The plan is `tasks/divergence-gate-2026-09-22.md`,
+- **2026-09-22, item 5 premise check.** Item 5 is the month's item 1: "no input is screened for edge
+  before it votes", repaired by scoring each dimension state against the forward tape, letting a
+  state vote only while it shows an edge, and taking its sign from the measurement
+  (`diagnosis.md:50-53`). Three things measured before any design question. (i) The population is
+  there: non-degraded `staging_specialist_findings` by state gives `cumulative_delta` BALANCED 1869
+  / DIVERGENT 463 / TRENDING 269 / UNREWARDED 179, `liquidity` BREAKOUT 1140 / TWO_SIDED 966 /
+  CONTINUATION 300 / ABSORPTION_WALL 57, `options` BALANCE 1395 / CONTINUATION 406 / REVERSAL 85,
+  `svi` NEUTRAL 1105 / DRIFT_SHORT 235 / CHOPPY 227 / DRIFT_LONG 188, `large_trades` TWO_SIDED 1766
+  / NEUTRAL 867 / ABSORBED 134, `volume_profile` BALANCE 601 / CONTINUATION 88 / REVERSAL 47. That
+  is 10 to 15 times the 125 emitted signals `feature-attribution.md` section 3 had, which is why
+  that section found nothing and this can. (ii) Section 4's "no component beats a coin" does NOT
+  refute item 5: it scored each component's directional votes POOLED, not split by state, and a
+  pooled 0.500 is exactly what two states at 0.60 and 0.40 produce. (iii) The screen mechanism
+  already exists in the shape item 5 needs: D581 and D582 gate `file_break_accept` per product on an
+  offline screen, set as a template value (`episodes/ledger.py:97-99`), and `vote_weight` is already
+  rendered per votable dimension (`ai/specialists/fusion.py:449-456`).
+**NEXT:** item 1 is CLOSED, item 2 is PLANNED AND HELD by operator instruction 2026-09-22, and item
+5 is picked. Four design questions are with the operator, put up 2026-09-22: whether to build the
+screen, the re-sign, or a vote weight; the unit and the significance bar for the measurement; where
+the screen lives; and which outcome defines edge. No work starts until those are answered. The plan
+is `tasks/divergence-gate-2026-09-22.md`,
 covering item 2 and item 4's delta and SVI halves as one piece of work. Its contract is written and
 deliberately not frozen: it freezes on the operator's go, because the scope is still theirs to
 change. Nothing is implemented, no worktree is cut and no agent is running. Item 3 (a floor on plan
