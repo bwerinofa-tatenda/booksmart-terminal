@@ -125,8 +125,27 @@
   `<scratchpad>/../tasks/brdkk5xjk.output`. It is a merge sanity check rather than a contract
   check, which the branch run already met, and it is read against the same 4-failure main baseline
   above, since the other session's `tests/ai/` work is present on main and was absent from the
-  branch. Then `python -m ruff check --no-cache src scripts tests` on main, and the operator
-  report. Superseded, kept because the reasoning is the record:
+  branch. `python -m ruff check --no-cache src scripts tests` on merged main at `ce11bef1` is
+  already done, `All checks passed!`, exit 0.
+
+  🚦 **AND A CLOSE REVIEW IS DISPATCHED AND RUNNING, which is the one piece of state a resume
+  cannot rebuild, so it is recorded here with the four facts.** `opus-reviewer`, Opus 5 at max.
+  - **Report path:** `docs/ba-vote-off-review-2026-09-22.md`. It does not exist yet.
+  - **The commits it is reading:** base `c6b91cb8`, merge `d138f098`, main `ce11bef1`, and the
+    five task commits `bf91242f`, `68a5717b`, `76bbc7f6`, `64e04ded`, `74bc6e3f`. Any line number
+    in a finding resolves with `git show <sha>:<path>`, not against the working copy.
+  - **Scope:** the eight changed files, read-only, findings not edits. Six named attack surfaces,
+    the veto first, then M4's equivalence, the changelog-seam test's resilience under D497's
+    second axis, the three fade-fixture repairs, D585's scorer line, and whatever the mutation
+    matrix structurally could not see.
+  - **The command that shows whether it got far enough to leave anything behind:**
+    `ls docs/ba-vote-off-review-2026-09-22.md`.
+  - ⚠️ **ONE LEG, NOT A COUNCIL, and that is a known reduction rather than an oversight.**
+    `opus-reviewer` is defined as a two-model council; the Codex leg is gone since 2026-09-12, and
+    the standing routing memory requires asking the operator before any `fable-*` leg. So the
+    second leg is not run, and the blindness property a council buys is not bought here.
+
+  Then the operator report. Superseded, kept because the reasoning is the record:
   ⚠️ **contract check 5 has to move AFTER the merge, and the plan's committed order is impossible
   as written.** `scripts/replay_ledger.py:41` passes a relative `.env.prod` to `docker compose`
   with `cwd=ROOT` pinned at `:74` to the script's own repo root, and there is no override flag.
