@@ -10471,3 +10471,21 @@ One residue that cannot be undone and should not be: the frozen contract stays
 frozen. `scripts/contract_freeze.py` refuses any edit to the block, and unfreezing
 it to express a hold would defeat the gate for precisely the reason the gate
 exists. The hold goes in STATUS, below the block.
+
+
+---
+
+## 2026-09-22: the model list in my context is not a census
+
+- **What happened.** Asked to use Opus 5.5, I replied that no Opus 5.5 exists, citing the family my
+  environment block lists as the most recent models. The operator switched to it with `/model` on
+  the next turn.
+- **Why.** I read an enumeration as a closed set. The block lists what was current when it was
+  written and cannot name a model released after, so its silence is a zero from an instrument that
+  cannot see the thing, the same class as a graph zero or an empty query.
+- **The rule.** For a model I do not recognise, say it is not in my list and that `/model` shows
+  what is available. The only fact I had was that I cannot switch my own model.
+- **The tell.** A "does not exist" about something outside the repo, sourced from my own context
+  rather than from a command.
+
+Related: [[check-the-model-line-before-claiming-it]].
