@@ -6,16 +6,19 @@
   screens ran, and three of the four send their candidate back** (section 15). Concept register v2
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
   draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
-  for host memory pressure, and it is RUNNING again from 628 on the operator's instruction of
-  2026-09-22, under the memory gate of section 19. PID 14056.** Muse serves again through
-  opencode, and it stays the capture model: section 19 measures the two alternatives the operator
-  named and both are unavailable. Synthesis, the final writeup, and the implementation plan are **reserved
+  for host memory pressure and throttled at 664 when Muse's quota ran out, and it is RUNNING on
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 20808,
+  supervisor PID 6584.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
+  every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
+  between runs of the same image (section 19.7). Synthesis, the final writeup, and the implementation plan are **reserved
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22 14:12Z. Muse throttled the capture at 664 images. The route moved to
-  `opencode-go/deepseek-v4-flash-vision-exp`, which premise 43 had written off after testing only
-  the Zen namespace (section 19.6). Capture PID 20808, supervisor PID 6584, 978 images left.
+- **LAST UPDATED:** 2026-09-22T14:47:52Z. `deepseek-v4.1-flash` scored against the vision model on the
+  operator's instruction and REJECTED: it ties on every scoreable digit and invents the rows it
+  cannot read, differently on each of three runs of one image (section 19.7, premises 48 to 48g).
+  The route is unchanged. Capture PID 20808, supervisor PID 6584, 906 images left, 138 per hour
+  measured with no probes competing for memory.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -382,6 +385,15 @@
 | 45a | It fabricates numbers and does not flag them | measured | Against `D:\vpx-work\h2h\out-sonnet.md` on the footprint image: the whole `Delta \| Day` row dropped, all 8 `Max Delta \| Bar` values and 4 of 8 `Min Delta \| Bar` values disagreeing, "SMASHLET" for "SMASHLITO", and no `[?]` anywhere in it | 2026-09-22 |
 | 45b | So Muse stays the capture model and mixing in a second one would damage the corpus | mechanism | Premise 45a. The `[?]` convention is what keeps a misreading recoverable under the ruling of 2026-09-21, and a model that returns wrong digits unmarked defeats it | 2026-09-22 |
 | 45c | It was adequate on the clean chart, which is why one image would have passed it | measured | On the intraday review it matched Sonnet on all 8 level labels and used `[?]` correctly, with one schema error: level names copied into `KEY_FIELDS` where Sonnet wrote NONE | 2026-09-22 |
+| 48 | `opencode-go/deepseek-v4.1-flash` is reachable only once the workspace allows Global regions | measured | A probe returned "This Go model requires Global regions. Select Global in your workspace's Privacy settings to use it." The operator changed the setting and the same probe then returned a record | 2026-09-22 |
+| 48a | It ties the vision model on every digit that can be scored | measured | Same two images, same prompt, against `out-sonnet.md`. Level labels 6 of 8 exact for both. Each misses ONH and the VWAP. Delta row 5 of 8 exact for both | 2026-09-22 |
+| 48b | It is two to three times faster | measured | 30, 35, and 39 s against the vision model's 116, 56, and 43 s | 2026-09-22 |
+| 48c | Its non-delta table rows are fabricated rather than misread | measured | Three runs of the identical image and prompt. `Total Volume` returned `158,172,311,417,274,202,205,358`, then `1162,1641,2406,2121,1221,1332,1413,1100`, then `74,176,215,175,26,74,87,124`. `Max Delta` drifts the same way, while the first six `Delta` cells are stable across all three runs | 2026-09-22 |
+| 48d | It also invents rows and levels the image does not carry | measured | A `Cumulative / Bar` row in run 1, `Finish Bar: 0,0,21,0,0,0,0,0` in run 2, a level `5203.15[?]` off the 0.25 grid that it flags and prints anyway, and a 22-entry time axis containing `360m` | 2026-09-22 |
+| 48e | The vision model declines what it cannot read, over the same three runs | measured | Runs 2 and 3 print the row labels and no digits. Run 3's sub-pane labels `169,295,304,177,206,183,265` and its reading of the 304 bar at 4:51:05 as a delta of -304 both agree with `out-sonnet.md`. One fabrication in three runs, `VP AT 5207.75` and `IB AT 5192.75` in run 2 | 2026-09-22 |
+| 48f | So the vision model stays, and the speed does not enter into it | mechanism | Premises 48c and 48e. A `[?]` costs a Phase 2c pass and stays recoverable; a fabricated row cannot be told from a reading and is not recoverable. The corpus is 1,643 images that nobody will check by hand | 2026-09-22 |
+| 48g | A single-run comparison could not have separated the two models | mechanism | On one run they tie on every scoreable digit and v4.1 returns strictly more rows, which reads as the better model. Repeating an identical input is what exposes the extra rows as noise | 2026-09-22 |
+| 48h | My own probe legs were starving the capture while this ran | measured | Images finished per hour: 37.5 over the last 120 minutes, 73 over the last 60, 138 over the last 30 with the probes stopped. A probe is an `opencode` leg and competes for the memory that `gate()` admits on | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1745,3 +1757,53 @@ defect against an unbounded wait.
 writes the model into every `capture_log.jsonl` row. The first 664 records are Muse and carry no
 such field, which is itself the marker; everything after is deepseek. Phase 2c reads that field to
 know which records to weight.
+
+### 19.7 v4.1-flash ties on every digit and fabricates the rest, so the vision model stays
+
+The operator asked for `opencode-go/deepseek-v4.1-flash` to be scored against the vision model, and
+changed the workspace to Global regions to unblock it (premise 48). The instruction was conditional:
+switch if it is better, because quality is what matters here. It is not better.
+
+**On a single run it looks better, which is the trap.** The two tie on every digit that can be
+scored: 6 of 8 level labels and 5 of 8 delta cells each. Both miss ONH and the VWAP on the clean
+chart. v4.1 is two to three times faster, and it returns six full table rows where the vision model
+returns three and declines the rest. More rows at the same accuracy and twice the speed is what a
+one-image comparison reports.
+
+**Repeating an identical input is what separates them.** Three runs of the same image and the same
+prompt:
+
+| row | v4.1 run 1 | v4.1 run 2 | v4.1 run 3 | `out-sonnet.md` |
+|---|---|---|---|---|
+| Delta | 33,169,296,-304,-177,-206,143,235 | 33,169,296,-304,-177,-206,413,205 | 33,169,296,304,177,296,113,266 | 33,166,296,-304,-177,-206,121,285 |
+| Total Volume | 158,172,311,417,274,202,205,358 | 1162,1641,2406,2121,1221,1332,1413,1100 | 74,176,215,175,26,74,87,124 | 3145,1234,3458,2742,2165,784,6011,4847 |
+| Max Delta | 6,9,26,14,0,10,10,10 | 138,172,311,-376,-493,-203,206,385 | 5,10,9,9,2,0,13,2 | 148,172,311,176,7,-9,206,335 |
+
+The first six `Delta` cells are stable across all three runs, and every other row is different every
+time. That is the signature of a model reading one row and generating the others: a real reading
+repeats, an invented one drifts. It also produced a `Cumulative / Bar` row, a
+`Finish Bar: 0,0,21,0,0,0,0,0`, a level `5203.15[?]` that is off the 0.25 grid and that it flags as
+suspect and prints anyway, and a 22-entry time axis containing `360m`.
+
+The vision model over the same three runs printed the row labels and no digits twice, and the digits
+it did give agree with the ground truth, including the 304 bar at 4:51:05 reading as a delta of -304.
+It fabricated once, `VP AT 5207.75` and `IB AT 5192.75`.
+
+**So the decision turns on what each model does when it cannot read a cell, not on what it does when
+it can.** A `[?]` is a known unknown that Phase 2c resolves. A fabricated footprint row is
+indistinguishable from a reading, survives into the doctrine, and there is no later pass that finds
+it. Over 1,643 images that nobody will check by hand, the model that declines is worth more than the
+model that is faster. This does not contradict the ruling of 2026-09-21 that misreadings are
+acceptable: a misreading is recoverable and a silent invention is not.
+
+⚠️ **The method generalises past this comparison and is cheap: score a vision model by running one
+image twice.** Digit-level accuracy against a transcription could not separate these two at all,
+and the faster one would have won.
+
+**One measurement that came out of running the probes at all (premise 48h):** a probe leg is an
+`opencode` leg and competes for the memory the capture's `gate()` admits on, so this comparison was
+throttling the run it was meant to serve. Images finished per hour read 37.5 over the two hours the
+probes ran, 73 over the last hour, and 138 over the half hour after they stopped. The capture is
+already parallel with a ceiling of 8, but the ceiling never binds: at 442 MB per leg and 1,500 MB
+required to admit one, free memory sets an effective concurrency near 2. Run nothing else through
+`opencode` while a capture is live.
