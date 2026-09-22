@@ -85,6 +85,15 @@ Earlier dispatch record, kept so the report's origin is legible: the leg ran in 
 - Did it leave anything behind: `ls docs/candlestick/research-2026-09-21.md`.
 - On its return the research went into section 2 rather than a column in section 1.
 **DECIDED:**
+- 2026-09-22, operator, on the finished plan: the specialist VOTES in fusion and CAN DENY a signal
+  (a long on a strong bearish lower-timeframe candle is not emitted; 15 minutes and below). Both
+  reverse the plan's information-only design and go into its revision 2. The remaining decisions
+  are delegated to my recommendation on the premise "most effective without unnecessary
+  complexity". Verbatim in `tasks/operator-rulings.md`.
+- Measured 2026-09-22 for the smallest-timeframe question: minutes from `signals.generated_at` to
+  the first `signal_events` row (joined on `signal_code = signal_id`, events since 09-01, n=134):
+  p25 1, median 7, p75 21, p90 50. GC alone (n=42): 2, 8, 15, 43. A signal's outcome usually lands
+  inside one 15-minute candle, so a 30-minute candle is stale against the signal's own life.
 - The research leg is literature only. Testing the note's claims on the tape is the sprint's first
   step, not part of this deliverable.
 - The specialist is a mechanical dimension, not an LLM prompt: every finding since 09-01 is

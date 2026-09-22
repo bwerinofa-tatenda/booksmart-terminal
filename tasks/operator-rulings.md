@@ -7256,3 +7256,33 @@ What is ruled.
 
 **Destination:** STATUS and DECIDED in `tasks/candlestick-specialist-2026-09-21.md`, and the brief
 of the planner leg, whose plan lands at `tasks/candlestick-specialist-plan.md`.
+
+**Extended 2026-09-22: the specialist votes and can deny, and the rest is delegated.** Given in
+reply to the finished plan (`bee44ca5`), which had made the specialist information-only. Verbatim:
+
+> 1. yes it does vote, 2. yes it can, a long signal on a strong bearish candle should not be
+> emitted for the lower timeframes that is: so 15 minutes and below(if we are looking at that
+> scale) - perhaps 15 minutes should be our smallest timeframe - what do you think? I'll go with
+> your recommendations on the decisions - however your premise for the recommendations should be:
+> whatever decisions is the most effective without adding unnecessary complexity
+
+And in the same turn: "use a token efficient approach as always".
+
+What is ruled.
+
+1. **The candles specialist VOTES in fusion.** This reverses the plan's CS2 and its first anti-goal.
+2. **The candles specialist can DENY a signal.** The rule the operator gave: a long signal on a
+   strong bearish candle is not emitted, at the lower timeframes, meaning 15 minutes and below. The
+   mirror (a short on a strong bullish candle) follows. A deny lowers the number of emissions by
+   construction, so the standing constraint "do not lower emissions" is qualified by this ruling
+   for exactly the signals the deny catches, and the plan reports that count before the deploy.
+3. **Whether 15 minutes becomes the smallest timeframe is a question to me**, answered in the
+   reply of 2026-09-22 with a measurement of the signal horizon.
+4. **Every other open decision is delegated to my recommendation**, on the premise the operator
+   set: the most effective choice without unnecessary complexity. That covers V1 to V7, R-A, R-B,
+   O1, O3 and O4, and the shape of the vote and the deny. They remain recommendations of mine that
+   the operator took.
+5. **Token efficiency stands** for every leg this sprint dispatches.
+
+**Destination:** the plan's revision 2 at `tasks/candlestick-specialist-plan.md` (CONTRACT
+deliverables and anti-goals, Decisions), and DECIDED in `tasks/candlestick-specialist-2026-09-21.md`.
