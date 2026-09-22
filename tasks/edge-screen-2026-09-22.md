@@ -14,6 +14,8 @@ Sources: `docs/signal-review/2026-09-20/past-week-diagnosis.md:109-126` for the 
 
 ## CONTRACT
 
+**FROZEN:** 2026-09-22
+
 **Deliverables**
 
 1. `scripts/score_dimension_states.py`, read-only, scoring every non-degraded row of
@@ -99,10 +101,10 @@ the operator deleted on 2026-09-22. If that row is wrong, this decision is wrong
 
 ## STATUS
 
-**STATUS:** PLANNED. Nothing is implemented, no worktree is cut and no agent is running. The
-contract is **not frozen**: it freezes on the operator's go, because they have not yet seen the
-`vote_weight` correction that shaped it.
-**LAST UPDATED:** 2026-09-22, at writing.
+**STATUS:** IN PROGRESS. The operator gave the go on 2026-09-22 ("continue with the recommended
+order"), and the contract is frozen with that date. The `vote_weight` correction touches only
+round two, so it does not bear on the measurement this contract covers.
+**LAST UPDATED:** 2026-09-22, at the go.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -111,9 +113,10 @@ contract is **not frozen**: it freezes on the operator's go, because they have n
 - The ruling recorded in `tasks/operator-rulings.md`.
 - The `vote_weight` correction. It was found while writing this plan and is folded into the
   premises.
-**NEXT:** await the operator's go. On the go: freeze the contract with the date, then step 1. The
-first question to settle on their return is whether the correction changes their answer, since the
-clamp they ratified is more expensive than it looked.
+**NEXT:** step 1, the prefactor, dispatched to GLM 5.3 Flash in the worktree
+`C:\Users\Tatenda Bwerinofa\Projects\booksmart-edge` on branch `edge-screen`. Cold reader: the
+dispatch record, the commit the implementer reads, the scope and the check are all in the DISPATCH
+block below, written in the turn the dispatch happens.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
