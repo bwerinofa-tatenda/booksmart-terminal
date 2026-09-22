@@ -346,9 +346,15 @@
 | 41c | A fixed width cannot express the constraint, because free memory moves while the run does | mechanism | Docker, the other sessions on this tree and this session all take and release memory over a run of hours, so a width chosen at one moment is wrong later in whichever direction the host moved | 2026-09-22 |
 | 42 | The memory gate admits on free memory rather than on a count, and it works | measured | `capture_run.py` `gate()` reading `GlobalMemoryStatusEx`. At launch it admitted 2 legs against a ceiling of 8 with 1,846 MB free; `(Get-Process opencode).Count` returned 2 | 2026-09-22 |
 | 43 | `opencode/deepseek-v4.1-flash` is unavailable on this account | measured | A probe run returns `Error: Upstream request failed: Insufficient account funds`. It is priced at $0.30 and $1.20 per million tokens | 2026-09-22 |
-| 44 | cline is down on this host, for every model | measured | `cline.exe --version` panics with a Bun segmentation fault in 2 ms at 17 MB RSS, before it reads an argument; reproduced on a bare `run` | 2026-09-22 |
-| 44a | The cause is a self-update today, not a configuration | observed | The installed version is 3.0.64 and its binary was written 2026-09-22 13:53 local, where `AGENTS.md` records 3.0.61 working on 2026-09-12 | 2026-09-22 |
-| 44b | cline exposes no attachment flag, so it was never the right tool for a capture leg | measured | No `-f`, `--image` or `--attach` in `cline --help`. An image reaches a cline model only through the agent's own file-reading tool | 2026-09-22 |
+| 44 | ⚠️ STALE WITHIN THE TURN. cline crashed at startup for every model between about 13:53 and 14:05 local | measured | `cline.exe --version` panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument; reproduced on a bare `run` | 2026-09-22 |
+| 44a | It works now, and the cause was a corrupt binary rather than the 3.0.64 release | observed | A peer session repaired it with an `npm i -g cline@3.0.61` that failed `EBUSY` but re-extracted the package; binary mtime moved to 14:05:43 and `cline --version` answers `3.0.64` at exit 0. Its write-up is the last entry of `tasks/lessons.md` | 2026-09-22 |
+| 44b | cline exposes no attachment flag, so an image reaches a cline model only through its own file-reading tool | measured | No `-f`, `--image` or `--attach` in `cline --help` | 2026-09-22 |
+| 44c | One grep of `tasks/` for the symptom would have pre-empted premise 44 entirely | mechanism | The peer's entry was already in `tasks/lessons.md` when I measured. This is `diagnose` Phase 0, and skipping it is what let a route be recorded as blocked while it was being repaired | 2026-09-22 |
+| 46 | `cline-free/kimi-k3` also returns wrong digits unmarked on the dense image | measured | 197 s through cline. Its final record carries zero `[?]` marks, while `Delta \| Day` and `Max Delta \| Bar` disagree with `out-sonnet.md` on nearly every cell and `Total Volume \| Bar` matches on 6 of 8 | 2026-09-22 |
+| 46a | It detected the uncertainty and removed it, rather than failing to notice | observed | cline streams the reasoning. The model wrote "I clearly can't reliably read these" and "I cannot resolve the leading digits", weighed marking the cells, and chose to "transcribe as read" | 2026-09-22 |
+| 46b | cline's output shape does not fit the capture pipeline either | measured | The run returned 126 KB of ANSI-carrying transcript holding two records, one a mid-reasoning draft. `capture_run.py` accepts a leg on finding `=== END IMAGE ===` and writes all of stdout | 2026-09-22 |
+| 47 | Every non-Muse model tested fabricates unflagged on a dense image and does well on a clean one | measured | Three probes: mimo (premises 45a, 45c) and kimi (46, 46a), against `out-sonnet.md`. Three models read the fixed footer string three ways | 2026-09-22 |
+| 47a | So a capture model is chosen on the dense images, and one image is not a test | mechanism | Premise 47. The first mimo probe returned in 14 s looking excellent, and that was the easy case | 2026-09-22 |
 | 45 | `mimo-v2.6-flash-free` is slower than Muse, not faster | measured | Three head-to-head images at 14 s, 184 s and 467 s, a mean of 222 s against Muse's 110 to 170 s measured in section 4 | 2026-09-22 |
 | 45a | It fabricates numbers and does not flag them | measured | Against `D:\vpx-work\h2h\out-sonnet.md` on the footprint image: the whole `Delta \| Day` row dropped, all 8 `Max Delta \| Bar` values and 4 of 8 `Min Delta \| Bar` values disagreeing, "SMASHLET" for "SMASHLITO", and no `[?]` anywhere in it | 2026-09-22 |
 | 45b | So Muse stays the capture model and mixing in a second one would damage the corpus | mechanism | Premise 45a. The `[?]` convention is what keeps a misreading recoverable under the ruling of 2026-09-21, and a model that returns wrong digits unmarked defeats it | 2026-09-22 |
@@ -1590,18 +1596,24 @@ independent Windows process and a tool-call lifecycle cannot end it.
 | route | result | detail |
 |---|---|---|
 | `opencode/deepseek-v4.1-flash` | blocked | `Error: Upstream request failed: Insufficient account funds`. It is a paid model at $0.30 and $1.20 per million tokens, and the opencode account has no credit |
-| `cline-free/kimi-k3` | blocked | cline itself is down. `cline.exe --version` panics with a Bun segmentation fault in 2 ms at 17 MB RSS, before it reads an argument |
+| `cline-free/kimi-k3` | reachable, and rejected on quality | See 19.4. cline was down when first probed and a peer session repaired it mid-turn |
 
-The cline failure is worth naming precisely, because it is not about the model and it will be
-misread as one. The installed version is **3.0.64** and its binary was written **today at 13:53
-local**, where `AGENTS.md` records 3.0.61 working on 2026-09-12. So cline self-updated and the new
-build crashes at startup on this host. Every cline model is unreachable, free or not, until that is
-rolled back or fixed.
+⚠️ **The cline half of this was measured and then went stale inside the same turn, which is worth
+keeping visible.** At 13:53 local an auto-update left a corrupt binary, and `cline.exe --version`
+panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument. I recorded
+that as a blocked route. A peer session was diagnosing the same crash at the same time, repaired it
+with an `npm i -g cline@3.0.61` that failed `EBUSY` but re-extracted the package anyway, and wrote
+the whole thing into `tasks/lessons.md` with the instruction not to record 3.0.64 as broken. The
+binary's mtime moved to 14:05:43 and `cline --version` now answers `3.0.64` at exit 0.
 
-There is a second reason cline was never the right tool for this particular job: **it exposes no
-attachment flag**. There is no `-f`, `--image` or `--attach` in `cline --help`, so an image reaches
-a cline model only through the agent's own file-reading tool, which is a different and less
-controlled path than the one the other 628 captures were made on.
+**One grep of `tasks/` for the symptom would have found that before I measured anything**, which is
+`diagnose` Phase 0 and I skipped it. The fault was a corrupt binary rather than a bad release, so
+do not write "3.0.64 is broken" anywhere.
+
+What does survive about cline, and it is structural rather than dated: **it exposes no attachment
+flag**. There is no `-f`, `--image` or `--attach` in `cline --help`, so an image reaches a cline
+model only through the agent's own file-reading tool. That is a different and less controlled path
+than the one the other 628 captures were made on.
 
 ### 19.4 The one remaining free route fabricates, so Muse stays
 
@@ -1629,6 +1641,38 @@ ruling of 2026-09-21 on misreadings.
 On the clean intraday chart it did well, matching Sonnet on all 8 level labels and using `[?]`
 correctly, with one schema error: it copied level names into `KEY_FIELDS` where Sonnet correctly
 wrote NONE. That is the easy case, and it is not the case that decides a capture model.
+
+### 19.4a kimi k3 fails the same way, and its own reasoning proves it
+
+Once cline was working, `cline-free/kimi-k3` was run on the same footprint image. It took 197 s and
+produced a record. It fails on the same axis, and the evidence here is stronger than a disagreement
+with ground truth, because cline streams the model's reasoning and the reasoning is legible.
+
+In its own words while working, the model wrote **"I clearly can't reliably read these"** and
+**"I cannot resolve the leading digits"** about the summary table, considered marking the cells,
+talked itself out of it on the grounds that it should "transcribe as read", and emitted the final
+record with **zero `[?]` marks in it**. So the uncertainty was detected and then removed before
+output. That is worse than not noticing.
+
+Against the ground truth it reads `Total Volume | Bar` almost correctly, 6 of 8 cells exact, which
+shows it is looking at the right cells. `Delta | Day` and `Max Delta | Bar` then disagree with
+Sonnet on nearly every value. Three models have now read the footer three ways, "SMASHLITO",
+"SMASHLET" and "SMASHHELITO", against a string that is fixed and knowable.
+
+There is a second, mechanical reason it does not fit the pipeline. The run returned **126 KB** of
+transcript carrying ANSI codes and **two** records, one of them a draft the model wrote mid-reasoning
+and then revised. `capture_run.py` accepts a leg on finding `=== END IMAGE ===` and writes the whole
+of stdout, so a cline leg would put the draft, the reasoning, and the terminal escapes into the
+corpus. Taking the last match is a workaround rather than a fix, because nothing guarantees the last
+record is the finished one.
+
+### 19.4b What the three probes agree on
+
+Every non-Muse model tested returns wrong digits **unmarked** on a dense image, and each does well
+on a clean one. That is the recorded vision-leg failure and it now has three independent
+confirmations here. The practical consequence for this task is narrow and worth stating plainly: a
+capture model is chosen on the dense images, not the clean ones, and one image is not a test. The
+first mimo probe came back in 14 s looking excellent, and that image was the easy case.
 
 ### 19.5 What the run costs
 
