@@ -7691,3 +7691,25 @@ operator reads them once, in context, at the same time as the steps they gate.
 item 3. Item 2's contract freezes on this go, since the go closes the planning phase it was waiting
 on. The 80% section in `docs/signal-review/2026-09-20/past-week-diagnosis.md` keeps its numbers
 and is not edited, since the pin changes what happens next rather than what was measured.
+
+## 2026-09-22, the VP synthesis runs on Opus 5.5 in the main thread, and the capture keeps the vision model
+
+Their words, in three messages: *"use opus 5.5"*, then *"wait no, i meant in the main thread the
+background processes will continue to use the deepseek vision model"*, then, after switching the
+session model, *"I switched to opus 5.5 continue with the work, by the way the deepseek flash v4.1
+is cheaper than the vision model. if it performs just as well we can use it instead"*.
+
+1. **The synthesis, the final writeup and the implementation plan run now, on Opus 5.5 in the main
+   thread, in place of Fable.** This is my reading of "continue with the work" and I record it as a
+   reading: the only work the VP plan had left was the part the ruling of 2026-09-22 reserved for a
+   model switch, and the operator made a model switch and said continue. **The standing default is
+   untouched**: the implementation plan ends the work, and no code, worktree, dispatch, or plan
+   reviewer follows without a separate go in words.
+2. **The capture stays on `opencode-go/deepseek-v4-flash-vision-exp`.** The operator's switch to
+   `deepseek-v4.1-flash` was conditional on it performing as well, and section 19.7 of the VP plan
+   measured the same day that it does not: it ties on every scoreable digit and fabricates whole
+   footprint rows that change between runs of one image. The cheaper price is weighed and does not
+   move that, because a silent invention is unrecoverable and a `[?]` is not.
+
+**Destination:** STATUS of `tasks/vp-specialist-upgrade-2026-09-21.md`, and section 19.7 there for
+item 2.

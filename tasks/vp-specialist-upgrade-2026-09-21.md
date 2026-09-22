@@ -10,10 +10,12 @@
   `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 2784,
   supervisor PID 20356.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
-  between runs of the same image (section 19.7). Synthesis, the final writeup, and the implementation plan are **reserved
-  for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
-  unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
-  (D577, section 9).
+  between runs of the same image (section 19.7). **Synthesis, the final writeup, and the
+  implementation plan are STARTED, on Opus 5.5 in the main thread**, by the ruling of 2026-09-22
+  (third entry of that day in `tasks/operator-rulings.md`), which replaces the earlier reservation
+  for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
+  `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
+  trigger (D577, section 9).
 - **LAST UPDATED:** 2026-09-22T19:52:15Z. ✅ **The Go quota has RESET and the capture is RUNNING
   again: PID 2784, 733 to do, supervisor PID 20356.** The operator reported the reset, and a
   single-leg probe on `opencode-go/deepseek-v4-flash-vision-exp` confirmed it before any relaunch:
@@ -279,8 +281,13 @@
   - **The G1 pivot census stays as it is**, 734 posts described, 176 unclassified, and 361 in a
     blind spot the text does not fill. That is now a stated limit rather than an open item.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
-  **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
-  ruling of 2026-09-22. Log each dispatch here in the turn it is made.
+  **Synthesis, NOW, on Opus 5.5 in the main thread.** In order, each committed before the next:
+  (1) `docs/vp-doctrine-2026-09.md` rewritten as the final doctrine from register v2 and sections
+  15 to 18; (2) `docs/vp-gap-analysis-2026-09.md` finalised with the layer 0 results; (3) the
+  upgrade design, section 14 revised by sections 15 to 17, as its own final section; (4) the
+  implementation plan as a new file under `tasks/` carrying CONTRACT, Premises, and STATUS.
+  **Then STOP.** No worktree, no brief, no implementer, no plan reviewer. Log each dispatch here in
+  the turn it is made.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
@@ -1844,6 +1851,14 @@ acceptable: a misreading is recoverable and a silent invention is not.
 ⚠️ **The method generalises past this comparison and is cheap: score a vision model by running one
 image twice.** Digit-level accuracy against a transcription could not separate these two at all,
 and the faster one would have won.
+
+**The price was weighed afterwards and does not move this, 2026-09-22.** The operator noted that
+v4.1-flash is cheaper than the vision model and offered it on the condition that it performs as
+well. This section is the measurement that answers the condition: it ties where a cell is legible
+and invents where one is not, so it does not perform as well on the property this corpus needs. A
+cheaper model that has to be checked image by image costs more than the one it replaces, because
+the check is the expensive part. The ruling is the third of 2026-09-22 in
+`tasks/operator-rulings.md`.
 
 **One measurement that came out of running the probes at all (premise 48h):** a probe leg is an
 `opencode` leg and competes for the memory the capture's `gate()` admits on, so this comparison was
