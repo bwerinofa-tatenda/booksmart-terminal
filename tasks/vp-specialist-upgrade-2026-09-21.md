@@ -16,7 +16,13 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T19:52:15Z. ✅ **The Go quota has RESET and the capture is RUNNING
+- **LAST UPDATED:** 2026-09-22T20:37:07Z. ✅ **Synthesis step (1) is DONE: the final doctrine,
+  `docs/vp-doctrine-2026-09.md`, is committed together with this line.** Writing it against the
+  sources found two defects of mine, both now fixed and recorded: the G1 census over-counted
+  balance edges and prior-day extremes (premises 52 and 52a), and premise 18 missed three places
+  the directive reads a profile state, which puts F8b under the more-active flag (premises 18a to
+  18f). The capture is at 1,127 of 1,643, runner PID 2784 alive with 6 legs.
+  Previous update, 19:52:15Z: ✅ **The Go quota has RESET and the capture is RUNNING
   again: PID 2784, 733 to do, supervisor PID 20356.** The operator reported the reset, and a
   single-leg probe on `opencode-go/deepseek-v4-flash-vision-exp` confirmed it before any relaunch:
   49 s, 2,347 characters, `=== END IMAGE ===` present. The runner was started by hand rather than
@@ -228,6 +234,10 @@
     gate of section 19). Output `docs/volumeprofiledocs/capture/`, log
     `D:\vpx-work\capture_log.jsonl`. To see how far it got:
     `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`.
+  - Synthesis step (1): the final doctrine, `docs/vp-doctrine-2026-09.md`, from register v2 and
+    sections 15 to 18. Committed with this line; `git log -1 --format=%h -- docs/vp-doctrine-2026-09.md`
+    gives the sha. The register's G1 census table is corrected in the same commit (premise 52), and
+    the census script fix is in `D:\vpx-work\pivot_census.py`, outside the repo.
 - **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
   as a conclusion of section 18.** The instruction was "I want all of the images captured if
@@ -282,8 +292,9 @@
     blind spot the text does not fill. That is now a stated limit rather than an open item.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
   **Synthesis, NOW, on Opus 5.5 in the main thread.** In order, each committed before the next:
-  (1) `docs/vp-doctrine-2026-09.md` rewritten as the final doctrine from register v2 and sections
-  15 to 18; (2) `docs/vp-gap-analysis-2026-09.md` finalised with the layer 0 results; (3) the
+  (1) DONE, see DONE; (2) NEXT EDIT: `docs/vp-gap-analysis-2026-09.md` finalised with the layer 0
+  results, sections 16 and 17, premises 18a to 18f, and the doctrine's new section numbers (the
+  six demands are now section 11, GC, ES, and NQ section 9); (3) the
   upgrade design, section 14 revised by sections 15 to 17, as its own final section; (4) the
   implementation plan as a new file under `tasks/` carrying CONTRACT, Premises, and STATUS.
   **Then STOP.** No worktree, no brief, no implementer, no plan reviewer. Log each dispatch here in
@@ -362,6 +373,12 @@
 | 16 | Every product's `cash_session` is the NYSE session, 09:30 to 16:00 New York time, GC included. It feeds the calendar facts, so it is not a regular-session definition | measured | `grep cash_session src/booksmart`: `products/gc.py:63`, `es.py:80`, `nq.py:78`, `ai/mech_inputs.py:272` | 2026-09-21 |
 | 17 | ES trades 80.6% of its volume between 09:30 and 16:00 New York time. GC trades 42.3% there, 46.3% between 08:20 and 13:30, 25.2% between 18:00 and 03:00, and 18.0% between 03:00 and 08:20 | measured | One query on `public.minute_bars`, GCZ6 and ESU6, 2026-08-03 to 2026-09-11 | 2026-09-21 |
 | 18 | A profile state that stops deferring adds no vote to fusion | mechanism | `ai/specialists/fusion.py:28-46`: `_FLOW_LEGS` is `svi` and `cumulative_delta`, and the comment at `:31` excludes `volume_profile` by decision A4. Whether any gate counts degraded dimensions was not checked | 2026-09-21 |
+| 18a | ⚠️ Premise 18 is true and incomplete: fusion is the only place a profile state adds no weight. `mech_directive` reads the profile finding through `_fstate` and `_flevel`, which return `None` only while the finding is degraded | mechanism | `ai/mech_directive.py:390-399`, read at `3adafdfc` | 2026-09-22 |
+| 18b | A profile CONTINUATION suppresses the WAIT-class rule R8, the overextension from value | mechanism | `mech_directive.py:640-649`: R8 requires `_fstate(vp) != "CONTINUATION"`, and the comment at `:651` calls that escape dead (D332) because the state never arrives. Read at `3adafdfc` | 2026-09-22 |
+| 18c | A profile level enters the invalidation of a REVERSAL_TOP or REVERSAL_BOTTOM directive | mechanism | `vp_level=_flevel(vp)` at `mech_directive.py:777`, used by `_select_invalidation` at `:955-973`, where the level beyond price becomes the `PRICE_CLOSE` trigger. Read at `3adafdfc` | 2026-09-22 |
+| 18d | A non-degraded profile finding enters the directive's KEY EVIDENCE and KEY LEVELS sections | mechanism | The loops at `mech_directive.py:1081-1113` skip only degraded findings, and `_EVIDENCE_SENTENCE` already carries `volume_profile` sentences for CONTINUATION, REVERSAL, and BALANCE at `:103-112`. Read at `3adafdfc` | 2026-09-22 |
+| 18e | The `specialist.degraded` gauge drops by one on every cycle | mechanism | `degraded_count` at `ai/orchestrator.py:2680` and `:3002` counts degraded findings and is set as the gauge at `:2733` and `:3064`. Read at `3adafdfc` | 2026-09-22 |
+| 18f | So F8b makes the system more active, and carries the standing flag on that class of change | mechanism | Premise 18b: a state that did nothing lifts a WAIT. Premises 18c and 18d change what a trader reads and where an invalidation sits. How often a CONTINUATION would coincide with an R8 excursion is **not measured** | 2026-09-22 |
 | 19 | The daily state separates the month's signals on the against side only, and it was against all three loss runs from the first signal | measured | Section 13, in sample, 11 product-days | 2026-09-21 |
 | 20 | The screen A null is exactly 0.500 by construction | mechanism | The median stop equals the median first target for all three products (GC 6.1, ES 5.375, NQ 20), and both sides are placed at every mark, so the buckets are mirror images | 2026-09-22 |
 | 21 | The daily state does not separate outcomes out of sample. Over four variants the holdout products disagree in sign and no product is more than 2.5 points from that null | measured | `D:\vpx-work\screens\screen_a.py` over 465,075 stored bars; section 15.1. Holdout n is 9,412, 5,872, and 6,493 trades per side | 2026-09-22 |
@@ -446,6 +463,8 @@
 | 51 | The Go quota reset, and the route was confirmed before the relaunch rather than after it | measured | One direct leg on `opencode-go/deepseek-v4-flash-vision-exp`: 49 s, 2,347 characters, `=== END IMAGE ===` present. Run at 19:51Z, after the operator reported the reset | 2026-09-22 |
 | 51a | Memory, not the route, is what now bounds the run | measured | 1,059 MB free against the `LEG_MB + RESERVE_MB` gate of 1,500 MB at 19:53Z, with 2 legs admitted at launch and none since. Chrome holds about 1,186 MB across 3 processes | 2026-09-22 |
 | 51b | Starting the runner by hand beat waiting for the supervisor | mechanism | `capture_supervisor.ps1` polls at 300 s and backs off through `@(2700, 3600, 5400, 7200, 10800, 14400)`, so the next automatic attempt was up to 4 hours away. It re-tests `Test-Running` after the backoff, so a manual start inside the window cannot create a second runner | 2026-09-22 |
+| 52 | The first G1 census over-counted balance edges and prior-day extremes through two classifier precedence defects | measured | `python D:\vpx-work\pivot_census.py` before and after the fix, both over 734 described posts. Before: prior day 156 (21.3%), balance edge 67 (9.1%), initial balance 40 (5.4%). After: 144 (19.6%), 38 (5.2%), 69 (9.4%), and excess or a poor extreme 16 (2.2%). The 29 moved rows are "initial balance" matched by `balance`, the 12 are "poor high" or "poor low" matched by the prior-day row's bare `high\|low` | 2026-09-22 |
+| 52a | So balance edges are a minor pivot source, and section 14.2's "9.1% of typed pivots" is stale | mechanism | Premise 52. The register table and the doctrine carry the corrected figures; section 14.2 is corrected in place | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -948,7 +967,7 @@ B7). Premise 15 says the highs and lows it needs are already rolled up from stor
 |---|---|---|---|
 | 1 | The daily state only, as section 13 defined it | Smallest. It is the exact thing that was measured | The doctrine reads the day against the week and the month. A later weekly state means a second pass through the same code |
 | 2 | Daily, weekly, and monthly state, each with its ending price | One module, one pass, and the brief gets the higher-timeframe sentence it lacks (W3, W10) | Weekly and monthly states need a roll-adjusted daily series (rule 5). That is a small derivation, and it is new |
-| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 9.1% of typed pivots, and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
+| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 5.2% of typed pivots (9.1% before the census correction, premise 52), and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
 
 How the state is used is a separate choice:
 

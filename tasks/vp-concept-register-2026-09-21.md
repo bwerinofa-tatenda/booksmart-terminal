@@ -220,31 +220,42 @@ weight is in the structure left behind by prior sessions and in the acceptance t
 `D:\vpx-work\pivot_census.py` reads the first sentence in each post that gives the pivot a type.
 734 posts type it in text. 272 posts have no pivot sentence (mostly early posts whose plan is in
 the chart image), 89 give a price with no type, and 176 only narrate what happened at the level.
-When a description names two types, the first row below that matches wins, so a spike base that
-is also a prior low counts as a spike base.
+When a description names two types, the first type in the script's `TYPES` list that matches
+wins, so a spike base that is also a prior low counts as a spike base. The table below is sorted
+by count, which is not that order.
+
+⚠️ **Corrected 2026-09-22: the first version of this table carried two precedence defects in the
+script, found while checking the doctrine against it.** `balance` matched every "initial balance",
+so 29 initial balance pivots were counted as balance edges; and the prior-day row's bare
+`high|low` sat ahead of `poor (high|low)`, so 12 poor or excess extremes were counted as prior-day
+extremes. The fix is a lookbehind on `balance` and moving the excess row ahead of the prior-day
+row. Nothing else moved, and the total is still 734. Before, for the record: prior day 156
+(21.3%), balance edge 67 (9.1%), initial balance 40 (5.4%), excess 4 inside a merged row of 13.
 
 | reference type the pivot is taken from | posts | share of 734 |
 |---|---|---|
-| Prior day or week high, low, close, or settlement | 156 | 21.3% |
+| Prior day or week high, low, close, or settlement | 144 | 19.6% |
 | Spike base | 98 | 13.4% |
 | Edge of a distribution | 75 | 10.2% |
-| Edge of a balance | 67 | 9.1% |
+| Initial balance or a single period's extreme | 69 | 9.4% |
 | Afternoon pullback low or rally high | 52 | 7.1% |
 | Value area high or low | 47 | 6.4% |
 | Low volume node | 41 | 5.6% |
 | Higher-timeframe or other named level | 40 | 5.4% |
-| Initial balance or a single period's extreme | 40 | 5.4% |
+| Edge of a balance | 38 | 5.2% |
 | High volume node or VPOC | 27 | 3.7% |
 | Single prints | 20 | 2.7% |
 | All-time high | 18 | 2.5% |
+| Excess or a poor extreme | 16 | 2.2% |
 | Gap | 16 | 2.2% |
 | Weekly, monthly, or yearly extreme | 13 | 1.8% |
 | Where change took place (origin of a break) | 11 | 1.5% |
-| Opening level, excess, VWAP | 13 | 1.8% |
+| Opening level | 7 | 1.0% |
+| VWAP | 2 | 0.3% |
 
 The three static profile levels (VPOC, value area high, value area low) supply 10.1% of the
-pivots. Structure from the prior session supplies most of the rest: its extremes, its spike base,
-the edges of its distributions and balances, and its afternoon correction. Low volume nodes grew
+pivots. Session structure supplies most of the rest: prior extremes, spike bases, distribution
+edges, the initial balance and period extremes, and the afternoon correction. Low volume nodes grew
 from 5 posts in 2025 to 21 in 2026, and value area edges from 10 to 19. This is a count of what
 one practitioner chooses, so its label is *convention*. It says nothing yet about which type
 works on our tape.
