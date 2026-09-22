@@ -7915,13 +7915,37 @@ the two regimes is what the ruling turns on, and it is 0.13 T3 on the old window
 new one. Both z scores grew with the sample, which is what a stable effect does as n rises. So the
 decision to stop BREAK_ACCEPT voting does not rest on where 8.62's window happened to stop.
 
-*mechanism*: `ba_off` evaluates the same 4,971 anchors as `shipped` by construction, and `ba_flip`
+*mechanism*, and ⚠️ **it holds only inside this section's regimes, which all run the fade OFF; see
+the correction two paragraphs down before carrying it anywhere else**: `ba_off` evaluates the same
+4,971 anchors as `shipped` by construction, and `ba_flip`
 evaluates 4,969. `score_ledger_output.py:128` reads `side = event.side if seen is None else
 ledger.filing_side(seen)`, so a dropped event still evaluates the side it would have filed on, which
 is what keeps the anchor cadence identical under `ba_off`. A flipped event is not dropped, so it
 evaluates the other side instead, and a cycle whose two events collapse onto one side after the flip
 produces one anchor where the shipped stream produced two. The docstring at `:112` states the first
 half of this as the intended behaviour.
+
+⚠️ *measured*, **2026-09-22, correcting the scope of the paragraph above.** Raised as C6 by the close
+council on D581 and re-measured here rather than taken on its report. The sentence "a dropped event
+still evaluates the side it would have filed on" is an identity between `ba_off` and the config that
+ships, and it is true for every regime this section scores, because all of them force
+`fade_promoted_break_accept=False`. It is **false for production**, which runs the fade ON. With the
+fade on, a PROMOTED BREAK_ACCEPT is not dropped, so `filing_side` runs and returns the **opposite**
+case, while a dropped event evaluates its own side. So `ba_off` is not a model of the post-D581
+routing, however closely its emit counts match.
+
+Replaying both over the same 5,034 episodes since 08-25, `ba_off` against a regime built with the
+fade on and filing off: both produce 5,022 anchors, `conviction_met` differs **544 against 519**,
+and **875 anchor keys are present in one and absent in the other, each way**. The emit set is
+**identical**, 324 either way, side included. 🔑 **The one field that agrees is the one the decision
+was read off, and that is what got the generalisation believed.** The 875 disagreeing keys are all
+non-emitting by construction: a silenced BREAK_ACCEPT files nothing, so the faded-side anchor it
+creates carries no new conviction, and `ba_off`'s own-side anchor carries none either. Two ways of
+producing nothing, on different sides. The safe reading is the narrow one: `ba_off` reproduces the
+shipped stream's anchor CADENCE under a fade-off definition, and nothing here licenses reading it as
+what production will do. The council measured 873 keys and the same 544 against 519 over 5,023
+episodes ten minutes earlier; the difference is 11 episodes of live tape, which is this section's
+own +36-per-4h49m cadence.
 
 *measured*, 2026-09-22, and it upgrades the paragraph above from a reading of `:128` to an
 observation: the same command was re-run 4 h 49 m later from the merged tree, as the after-side of
