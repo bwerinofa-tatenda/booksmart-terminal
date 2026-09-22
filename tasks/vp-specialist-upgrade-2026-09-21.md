@@ -13,7 +13,9 @@
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22 12:12Z, at the restart of the capture run.
+- **LAST UPDATED:** 2026-09-22 12:27Z. The cline attribution now names its session and commit, and
+  the premise 44a mtime is corrected. Capture at 640 of 1,643 at that check, PID 14056 alive, 3
+  legs, 1,299 MB free.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -347,9 +349,10 @@
 | 42 | The memory gate admits on free memory rather than on a count, and it works | measured | `capture_run.py` `gate()` reading `GlobalMemoryStatusEx`. At launch it admitted 2 legs against a ceiling of 8 with 1,846 MB free; `(Get-Process opencode).Count` returned 2 | 2026-09-22 |
 | 43 | `opencode/deepseek-v4.1-flash` is unavailable on this account | measured | A probe run returns `Error: Upstream request failed: Insufficient account funds`. It is priced at $0.30 and $1.20 per million tokens | 2026-09-22 |
 | 44 | ⚠️ STALE WITHIN THE TURN. cline crashed at startup for every model between about 13:53 and 14:05 local | measured | `cline.exe --version` panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument; reproduced on a bare `run` | 2026-09-22 |
-| 44a | It works now, and the cause was a corrupt binary rather than the 3.0.64 release | observed | A peer session repaired it with an `npm i -g cline@3.0.61` that failed `EBUSY` but re-extracted the package; binary mtime moved to 14:05:43 and `cline --version` answers `3.0.64` at exit 0. Its write-up is the last entry of `tasks/lessons.md` | 2026-09-22 |
-| 44b | cline exposes no attachment flag, so an image reaches a cline model only through its own file-reading tool | measured | No `-f`, `--image` or `--attach` in `cline --help` | 2026-09-22 |
-| 44c | One grep of `tasks/` for the symptom would have pre-empted premise 44 entirely | mechanism | The peer's entry was already in `tasks/lessons.md` when I measured. This is `diagnose` Phase 0, and skipping it is what let a route be recorded as blocked while it was being repaired | 2026-09-22 |
+| 44a | cline runs again | measured | `cline --version` answers `3.0.64` at exit 0. All three `%APPDATA%\npm` shims carry mtime `2026-09-22T14:05:45` local and the package directory `14:05:29`. ⚠️ This row read `14:05:43` until it was re-probed and no file carries that stamp; it was transcribed rather than pasted | 2026-09-22 |
+| 44a2 | The cause was a corrupt install rather than the 3.0.64 release | observed | `booksmart-terminal-fd`'s diagnosis, recorded at `23237e57` (`2026-09-22T14:07:22+02:00`): an `npm i -g cline@3.0.61` that failed `EBUSY` re-extracted the package anyway. I did not measure the corruption myself, only the crash before it and the working binary after, so this is their finding confirmed at the endpoints and not independently derived | 2026-09-22 |
+| 44b | cline exposes no attachment flag, so an image reaches a cline model only through its own file-reading tool | measured | No `-f`, `--image` or `--attach` in `cline --help`. Re-measured independently by `booksmart-terminal-fd` at `e2f99029`, which rules out `--file` and `--images` as well. Our help-text byte counts differ (3,767 against 3,834) on `Out-String` trailing-newline handling rather than on different text, so neither figure is cited as the size | 2026-09-22 |
+| 44c | One grep of `tasks/` for the symptom would have pre-empted premise 44 entirely | mechanism | `booksmart-terminal-fd`'s entry was already in `tasks/lessons.md` when I measured. This is `diagnose` Phase 0, and skipping it is what let a route be recorded as blocked while it was being repaired | 2026-09-22 |
 | 46 | `cline-free/kimi-k3` also returns wrong digits unmarked on the dense image | measured | 197 s through cline. Its final record carries zero `[?]` marks, while `Delta \| Day` and `Max Delta \| Bar` disagree with `out-sonnet.md` on nearly every cell and `Total Volume \| Bar` matches on 6 of 8 | 2026-09-22 |
 | 46a | It detected the uncertainty and removed it, rather than failing to notice | observed | cline streams the reasoning. The model wrote "I clearly can't reliably read these" and "I cannot resolve the leading digits", weighed marking the cells, and chose to "transcribe as read" | 2026-09-22 |
 | 46b | cline's output shape does not fit the capture pipeline either | measured | The run returned 126 KB of ANSI-carrying transcript holding two records, one a mid-reasoning draft. `capture_run.py` accepts a leg on finding `=== END IMAGE ===` and writes all of stdout | 2026-09-22 |
@@ -1596,15 +1599,24 @@ independent Windows process and a tool-call lifecycle cannot end it.
 | route | result | detail |
 |---|---|---|
 | `opencode/deepseek-v4.1-flash` | blocked | `Error: Upstream request failed: Insufficient account funds`. It is a paid model at $0.30 and $1.20 per million tokens, and the opencode account has no credit |
-| `cline-free/kimi-k3` | reachable, and rejected on quality | See 19.4. cline was down when first probed and a peer session repaired it mid-turn |
+| `cline-free/kimi-k3` | reachable, and rejected on quality | See 19.4. cline was down when first probed and `booksmart-terminal-fd` repaired it mid-turn, recorded at `23237e57` |
 
 ⚠️ **The cline half of this was measured and then went stale inside the same turn, which is worth
 keeping visible.** At 13:53 local an auto-update left a corrupt binary, and `cline.exe --version`
 panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument. I recorded
-that as a blocked route. A peer session was diagnosing the same crash at the same time, repaired it
-with an `npm i -g cline@3.0.61` that failed `EBUSY` but re-extracted the package anyway, and wrote
-the whole thing into `tasks/lessons.md` with the instruction not to record 3.0.64 as broken. The
-binary's mtime moved to 14:05:43 and `cline --version` now answers `3.0.64` at exit 0.
+that as a blocked route. `booksmart-terminal-fd` was diagnosing the same crash at the same time,
+repaired it with an `npm i -g cline@3.0.61` that failed `EBUSY` but re-extracted the package anyway,
+and wrote the whole thing into `tasks/lessons.md` with the instruction not to record 3.0.64 as
+broken. That write-up is `23237e57`, committed `2026-09-22T14:07:22+02:00`. All three `cline` shims
+in `%APPDATA%\npm` now carry an mtime of `2026-09-22T14:05:45` local and the package directory
+`14:05:29`, so the repair landed 97 s before it was recorded, and `cline --version` answers `3.0.64`
+at exit 0. Confirmed back to that session, since one observation from its author plus one from an
+unrelated session is a measurement and the first alone is not.
+
+⚠️ **This paragraph read `14:05:43` until it was re-probed, and no file on disk carries that stamp.**
+It was transcribed rather than pasted, which is the failure the paste-the-stamp rule exists to stop,
+and it reached a premise row before it was caught. The three shims and the package directory are the
+four mtimes that exist here; none is 14:05:43.
 
 **One grep of `tasks/` for the symptom would have found that before I measured anything**, which is
 `diagnose` Phase 0 and I skipped it. The fault was a corrupt binary rather than a bad release, so
