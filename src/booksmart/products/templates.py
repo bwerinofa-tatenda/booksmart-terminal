@@ -254,6 +254,7 @@ class EpisodesTemplate:
     emission_enabled: bool | None = None
     log_enabled: bool | None = None
     fade_promoted_break_accept: bool | None = None
+    file_break_accept: bool | None = None
 
 
 @dataclass(frozen=True)

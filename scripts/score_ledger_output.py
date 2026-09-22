@@ -90,11 +90,14 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
 
 
 def shipped_configs() -> dict[str, LedgerConfig]:
-    # Fade off: each regime keeps the definition it was scored under, and
-    # ba_flip_promoted stands for the live fade (D565).
+    # Fade off and filing on: each regime keeps the definition it was scored
+    # under, ba_flip_promoted stands for the live fade (D565), and ba_off stays
+    # the only arm that removes the type (D585).
     return {
         product: replace(
-            load_episodes_config(load_template(path)), fade_promoted_break_accept=False
+            load_episodes_config(load_template(path)),
+            fade_promoted_break_accept=False,
+            file_break_accept=True,
         )
         for product, path in template_path_by_product().items()
     }

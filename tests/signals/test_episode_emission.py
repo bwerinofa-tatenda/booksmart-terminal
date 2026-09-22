@@ -20,7 +20,7 @@ from structlog.testing import capture_logs
 
 from booksmart.core.event_bus import EventBus
 from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
-from booksmart.episodes.ledger import BiasLedger, EpisodeArmed
+from booksmart.episodes.ledger import BiasLedger, EpisodeArmed, LedgerConfig
 from booksmart.signals.episode_emission import (
     EpisodeEmission,
     EpisodeEmissionService,
@@ -1008,7 +1008,9 @@ def test_the_score_still_reaches_the_row_it_no_longer_reaches_in_prose():
 
 
 def _faded_emission():
-    ledger = BiasLedger("GCZ6")
+    # Files BREAK_ACCEPT, off by default since D581. The fade is the subject
+    # here: the LONG promotion below has to reach the SHORT case to confirm it.
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=True))
     for _ in range(6):
         ledger.observe(_event("SHORT", resolved_at=T0))
     later = T0 + timedelta(seconds=60)

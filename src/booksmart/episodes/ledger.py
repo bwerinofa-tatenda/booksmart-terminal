@@ -94,6 +94,10 @@ class LedgerConfig:
     # A PROMOTED BREAK_ACCEPT files against the opposite case (D565).
     fade_promoted_break_accept: bool = True
 
+    # BREAK_ACCEPT files nothing while this is off (D581): no conviction and no
+    # confirmation. R6 turns it back on per product if its screen passes (D582).
+    file_break_accept: bool = False
+
     def __post_init__(self) -> None:
         """Refuse a prior outside its range, at construction.
 
@@ -134,7 +138,12 @@ class LedgerConfig:
                 f"breaker spelled where the breaker is not: the gate arms, logs "
                 f"that it armed, and delivers nothing)"
             )
-        for field_name in ("emission_enabled", "log_enabled", "fade_promoted_break_accept"):
+        for field_name in (
+            "emission_enabled",
+            "log_enabled",
+            "fade_promoted_break_accept",
+            "file_break_accept",
+        ):
             flag = getattr(self, field_name)
             if not isinstance(flag, bool):
                 raise ValueError(
@@ -539,6 +548,8 @@ class BiasLedger:
         episode log supports and P5 will use - and says nothing about
         direction, so it must not move a case.
         """
+        if event.episode_type == "BREAK_ACCEPT" and not self.config.file_break_accept:
+            return None
         if event.verdict is EpisodeVerdict.EXPIRED:
             return None
         base = self.config.weight_for(event.episode_type)
