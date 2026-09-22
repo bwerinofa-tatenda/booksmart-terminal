@@ -8,13 +8,13 @@ LAST UPDATED: 2026-09-22, session. Revision 2 rewrote the CONTRACT and the anti-
 LAST UPDATED: 2026-09-22, session, final residue pass. Deleted the last of the screen: the two ctx fixtures survivor keys, the six scenario readings survivor clause, both commit messages, the `candles_correction` answer key (now SHORT, because the last closed 30m candle in that tape leans down), B8 item 4 V4 wording check, the S1, S3, R1 and R2 references to `tasks/candle-screen-results.md`, the R1 decision row, the risk table, the untouched-surfaces list and the ruled-out list. Two dead mutants replaced: M1 mutated `_DIM_OF_KEY` and M4 the survivor set, and PC2 now performs M1 for real. Deleted `test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged` and its three helpers and three imports from step B2, so that step writes 36 tests rather than 31.
 TOOLS: PowerShell runs and returns stdout. Bash ran the record commits this turn and its stdout came back. Re-probe after any empty return.
 DECIDED: CS1-CS35. The three operator rulings of 2026-09-22 are recorded in `tasks/operator-rulings.md` and their DECIDED bullets in `tasks/candlestick-specialist-2026-09-21.md`. They are inherited and not reopened.
-NEXT (session, 2026-09-22): report to the operator the V6, V7 and V8 lines revision 2 reworded, because that is prose the operator owns. Their wording answer and the R-A ruling are the only things between here and step S0. Date the CONTRACT's FROZEN line then, and commit this file path-scoped.
+NEXT (session, 2026-09-22): the CONTRACT is FROZEN as of today, so scripts/contract_freeze.py now refuses any commit that changes its words. The reworded V6, V7 and V8 prose went to the operator in the reply of 2026-09-22. R-A stays unruled, so size_ratio ships and S3 re-checks that before the merge. Next command is step S0, from the main tree: git worktree add "C:/Users/Tatenda Bwerinofa/Projects/booksmart-candles" -b candles-specialist
 OPEN: the `## Open items` section, O2 and O5 to O8. O1, O3 and O4 are closed by the rulings. This plan has had no reviewer, and no IMPLEMENTER step has been run, so every red-state count is a prediction (P51, R8).
 ```
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-22
 
 Deliverables:
 
@@ -3061,6 +3061,8 @@ Second planner leg, 2026-09-21 (tree at `5bc30bba`). Nothing above is deleted; w
 - N37. The first leg's `docker inspect` command in A8 item 3 fails from PowerShell 5.1 (inner double quotes are stripped). Marked in place with the form that ran; the first leg's text is left standing above the correction.
 - N38. No model read a brief on the signal path in the last seven days: 1,826 attempts, all `mech-directive-v1` (P75). `signal_attempts.context_payload` averages 127,239 bytes (P76). `build_signal_prompt(context, macro_brief, ...)` at `ai/prompt_builder.py:358-368` is the path by which the `[CANDLES]` line would reach a model if one were switched on. O2.
 - N39. Records: highest `Dnnn` is D579 and rows run newest first; highest ledger section is 8.65; all three record files are tracked (P66, P67). Merge precedent is a `--no-ff` commit with a written subject (P70).
+
+- N40. NOT this session, and reported rather than measured here. On 2026-09-22 the operator ruled AI_NARRATIVE_ENABLED off (D587, booksmart-terminal-a4), which needed a container recreate because the key is in `.env.prod` and `env_file` is read at CREATE. That session then read `ai/orchestrator.py` at HEAD and reports that the switch cannot move anything this plan touches: the content is assembled at `:2244` as `digest_text + directive_block` BEFORE the narrative gate at `:2274`; on the accepted path `:2428` appends the same `MechDirective.directive_block` verbatim; `:2441` carries `parsed_brief` through unchanged. So the narrative layer only ever replaced the PROSE half, and both halves of this plan read the machine side (the vote off the fused dimensions, H12 off `emission.py`). Their stated caveat: they did not diff a pre-switch and a post-switch `directive_block` byte for byte, because all twelve narratives they recovered were REJECTED, so production served the mech block throughout either way. P47 is unaffected and O2 is unaffected. Confirm at the file before acting on it.
 
 Ruled out:
 
