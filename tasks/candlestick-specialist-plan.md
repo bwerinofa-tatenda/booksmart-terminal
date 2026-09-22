@@ -1,14 +1,15 @@
 # Candlestick specialist: implementation plan
 
-**Revision:** 1 (2026-09-21). Planner: fable-planner. Tree read at `0ed948c6`.
+**Revision:** 2 (2026-09-22). Revised by the dispatching session after the operator reversed the information-only design. Revision 1 (2026-09-21) was written by fable-planner against the tree at `0ed948c6`, and everything it wrote stands except where a row is marked `(rev 2)`.
 
 ```
-STATUS: complete
-LAST UPDATED: second planner leg, 2026-09-21, after the last section landed and `python scripts/vale_changed.py -- tasks/candlestick-specialist-plan.md` printed `0 on changed lines, 5 suppressed as pre-existing`. On disk now: everything the first leg wrote (CONTRACT, Premises P1-P38, Decisions CS1-CS27, V1-V7, R-A and R-B, Package A steps A1-A8, Working notes N1-N29) plus, from the second leg: Package B steps B1-B8; the session and records steps S0-S4 and R1-R3; `## Risks and escalation` (R6-R10 are its smaller risks); `## Open items` O1-O8; Premises P39-P76; Working notes N30-N39 and five more ruled-out lines; one marked correction inside A8 item 3.
-TOOLS: second leg: Bash runs and returns stdout (probe-bash-cs3318 read back by content; `git rev-parse --short HEAD` printed 5bc30bba). PowerShell runs and returns stdout (probe-ps-cs5526 read back by content). First leg's probes were cs7741 and cs9920. Re-probe after any empty return.
-DECIDED: CS1-CS27 in the Decisions table (this line read "CS1-CS24" until the second leg; the table always held 27 rows, so the line was stale, not the table). The settled design in tasks/candlestick-specialist-2026-09-21.md DECIDED is inherited and not reopened.
-NEXT (session, 2026-09-21): the plan is committed UNFROZEN and no agent is running. The operator approves or edits V1-V7 and rules on R-A and R-B; only then does the session date the FROZEN line and run step S0. No implementer dispatch before that.
-OPEN: nothing is left to write. The undecided items are the `## Open items` section, O1-O8; none blocks Packages A and B. Next action belongs to the caller: date the CONTRACT's FROZEN line, commit this file path-scoped, then run step S0. The plan has had no reviewer; the planner never ran any IMPLEMENTER step, so every red-state count is a prediction (P51, R8).
+STATUS: revision 2 complete, unfrozen
+LAST UPDATED: 2026-09-22, session. Revision 2 rewrote the CONTRACT and the anti-goals, rewrote decisions CS2, CS4, CS6, CS8, CS15, CS18, CS19 and CS22, added CS28-CS35, added premises P77-P89 and reworded P15, P29, P33, P37 and P39, replaced steps A6, A7 and A8 with one session gate step A6, added Package PC (the vote, the deny and the replay, steps PC1-PC7), added V8, closed open items O1, O3 and O4, and added the `## Deferred` section.
+LAST UPDATED: 2026-09-22, session, final residue pass. Deleted the last of the screen: the two ctx fixtures survivor keys, the six scenario readings survivor clause, both commit messages, the `candles_correction` answer key (now SHORT, because the last closed 30m candle in that tape leans down), B8 item 4 V4 wording check, the S1, S3, R1 and R2 references to `tasks/candle-screen-results.md`, the R1 decision row, the risk table, the untouched-surfaces list and the ruled-out list. Two dead mutants replaced: M1 mutated `_DIM_OF_KEY` and M4 the survivor set, and PC2 now performs M1 for real. Deleted `test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged` and its three helpers and three imports from step B2, so that step writes 36 tests rather than 31.
+TOOLS: PowerShell runs and returns stdout. Bash ran the record commits this turn and its stdout came back. Re-probe after any empty return.
+DECIDED: CS1-CS35. The three operator rulings of 2026-09-22 are recorded in `tasks/operator-rulings.md` and their DECIDED bullets in `tasks/candlestick-specialist-2026-09-21.md`. They are inherited and not reopened.
+NEXT (session, 2026-09-22): report to the operator the V6, V7 and V8 lines revision 2 reworded, because that is prose the operator owns. Their wording answer and the R-A ruling are the only things between here and step S0. Date the CONTRACT's FROZEN line then, and commit this file path-scoped.
+OPEN: the `## Open items` section, O2 and O5 to O8. O1, O3 and O4 are closed by the rulings. This plan has had no reviewer, and no IMPLEMENTER step has been run, so every red-state count is a prediction (P51, R8).
 ```
 
 ## CONTRACT
@@ -17,36 +18,41 @@ OPEN: nothing is left to write. The undecided items are the `## Open items` sect
 
 Deliverables:
 
-1. A pure candle model at `src/booksmart/indicators/candles/model.py`: closed candles for 30m, 1h, 4h and daily built from one-minute bars on the CME trading date, shape as shares of the full range, nine candle states, three flow states, nine cross-timeframe relation states.
-2. A per-product survivor table at `src/booksmart/indicators/candles/lookup.py`, one cell per (timeframe, candle state, flow state), which ships EMPTY.
-3. A loader and a live reader at `src/booksmart/indicators/candles/reader.py`. The loader is the single path from `public.minute_bars` to candles, and both the live reader and the screen use it.
-4. A screen at `scripts/candle_screen.py` that tests at most 54 cells per product on a chronological 70/30 discovery and holdout split, and a results file `tasks/candle-screen-results.md` written by the dispatching session from its output.
-5. `candles` as the seventh roster specialist on the same footing as the six: `SPECIALISTS`, `OWN_INPUT`, `OWN_PAYLOAD_KEYS`, `STATE_ENUMS`, `DEFER_STATE`, `classify_candles` in `CLASSIFIERS`, two `_DEFER_LINE` classes, `skills/specialists/candles.md`, one eval scenario with its answer key, and a persisted `specialist_key='candles'` row per cycle.
-6. Live wiring: `ContextEngine(candle_reader=...)` fills `context["candles"]`; `main.py` constructs, seeds, repoints and refreshes the reader.
-7. One `[CANDLES]` line in `## KEY EVIDENCE`, after the five capped dimension lines and before the conflict lines.
-8. The records: a `Dnnn` row in `docs/work-inventory.md`, a `docs/market-dynamics-ledger.md` entry holding the N29 measurements and the screen result, and the `AGENTS.md` indicator-directory count moved from seven to eight.
+1. A pure candle model at `src/booksmart/indicators/candles/model.py`: closed candles for 15m, 30m, 1h, 4h and daily built from one-minute bars on the CME trading date, shape as shares of the full range, nine candle states, three flow states, nine cross-timeframe relation states.
+2. A loader and a live reader at `src/booksmart/indicators/candles/reader.py`. The loader is the single path from `public.minute_bars` to candles, and both the live reader and the replay use it.
+3. `candles` as the seventh roster specialist on the same footing as the six: `SPECIALISTS`, `OWN_INPUT`, `OWN_PAYLOAD_KEYS`, `STATE_ENUMS`, `DEFER_STATE`, `classify_candles` in `CLASSIFIERS`, two `_DEFER_LINE` classes, `skills/specialists/candles.md`, one eval scenario with its answer key, and a persisted `specialist_key='candles'` row per cycle.
+4. Live wiring: `ContextEngine(candle_reader=...)` fills `context["candles"]`; `main.py` constructs, seeds, repoints, and refreshes the reader.
+5. One `[CANDLES]` line in `## KEY EVIDENCE`, after the five capped dimension lines and before the conflict lines.
+6. **THE VOTE (rev 2).** `candles` is the fourth entry of `fusion._DIM_OF_KEY`, dimension `CANDLES`, weight 1.0 like the other three. The finding's bias is the lean of the latest closed **30m** candle: UP is LONG, DOWN is SHORT, NONE is NEUTRAL. `dimension_ledger.DIMENSION_ROWS` gains its row, `DIMENSION_COUNT` moves from 4 to 5, and every prose table that teaches the ledger moves with it.
+7. **THE DENY (rev 2).** One new hard gate, `H12`, in `signals/emission.py`: a LONG whose latest closed **15m** candle is `SELLERS_IN_CONTROL`, and a SHORT whose latest closed 15m candle is `BUYERS_IN_CONTROL`, is not emitted. One new `EmissionInputs` field carries that state or `None`, and `None` passes.
+8. **THE REPLAY (rev 2).** `scripts/candle_replay.py`, run by the dispatching session before the deploy, over every signal since 2026-09-01, writing `tasks/candle-replay-results.md`.
+9. The records: a `Dnnn` row in `docs/work-inventory.md`, a `docs/market-dynamics-ledger.md` entry holding the N29 measurements and the replay result, and the `AGENTS.md` indicator-directory count moved from seven to eight.
 
 Checks that decide done (each is pass or fail):
 
-- C1. `PYTHONPATH=src python -m pytest tests/test_candle_model.py tests/test_candle_lookup.py tests/test_candle_reader.py -q` exits 0.
+- C1. `PYTHONPATH=src python -m pytest tests/test_candle_model.py tests/test_candle_reader.py -q` exits 0.
 - C2. `PYTHONPATH=src python -m pytest tests/ai/test_mech_candles.py tests/ai/test_mech_candles_evidence.py -q` exits 0.
-- C3. `git diff --stat <base>..HEAD -- src/booksmart/ai/specialists/fusion.py src/booksmart/ai/dimension_ledger.py config alembic frontend` prints nothing, where `<base>` is the commit the work started from.
-- C4. `tests/ai/test_mech_candles.py::test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged` passes, and fails when `"candles": "CANDLES"` is added to `fusion._DIM_OF_KEY` (mutation run by the session, then reverted).
+- C3 (rev 2). `PYTHONPATH=src python -m pytest tests/ai/test_candles_vote.py tests/ai/test_skill_dimension_ledger.py -q` exits 0, and `fusion._DIM_OF_KEY` holds exactly four keys with `candles` among them.
+- C4 (rev 2). `PYTHONPATH=src python -m pytest tests/signals/test_emission_candles_gate.py -q` exits 0.
 - C5. SESSION: `PYTHONPATH=src python -m pytest tests -q` exits 0 and `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`.
 - C6. SESSION: `python scripts/vale_changed.py` reports no alert on the files this work changed.
-- C7. SESSION: `tasks/candle-screen-results.md` exists and holds one table per product with every tested cell, its discovery n, z, holdout n, holdout z and verdict.
+- C7 (rev 2). SESSION: `tasks/candle-replay-results.md` exists and holds, per product and pooled: the signal count; the count H12 would have denied, with the win rate of the denied and of the kept; the 30m vote's agreement split with each group's win rate; the same split for 1h, 4h and daily; and the tier changes.
 - C8. SESSION, after the deploy: `select count(*) from booksmart_data.staging_specialist_findings where specialist_key = 'candles';` returns more than 0 for each product.
 
-Anti-goals:
+Anti-goals (rev 2):
 
-- No vote in fusion. `fusion._DIM_OF_KEY`, `_FLOW_LEGS`, `dimension_ledger.DIMENSION_ROWS` and `render_panel_block` are not edited.
-- No gate, veto, deny or suppression anywhere on the emission path. Nothing in `signals/` is edited.
+- No gate on any candle other than the latest closed 15m one, and on no state other than `SELLERS_IN_CONTROL` against a LONG and `BUYERS_IN_CONTROL` against a SHORT.
+- No use of the soft `veto_reason` seam for the deny. `veto_reason` stays exactly what it is.
+- No second vote for `candles`, and no flow leg. One weight-1.0 vote.
+- No survivor table, no screen, no holdout, no `lookup.py`.
+- No tier clamp from the higher timeframes (D583) and no prior-candle level candidate (D584). Both are deferred; see `## Deferred`.
 - No file under `config/`, no migration, no file under `frontend/`.
 - No new key-level candidate. `heatmap_key_levels` is not touched.
-- No screen of 4h, daily or session-segment candles, and no cell beyond the 54 per product.
 - No change to `BaseFeed` or `BaseOptionsFeed`, and no Rithmic path in Python.
 - No second definition of the trading day. The window comes from `_trading_date_window_utc` and nowhere else.
 - No `{{token}}` in `skills/specialists/candles.md`.
+
+**What this contract costs, stated so the close is a binary check.** Emissions fall by the number of signals H12 denies, and the vote moves `dimensions_aligned` by one on every cycle where the 30m candle leans, which moves the score and can move the tier in both directions. PC7's replay reports both numbers before the deploy. The contract does not bound either one; the operator accepted the fall in the ruling of 2026-09-22.
 
 ## Premises
 
@@ -68,7 +74,7 @@ All rows dated 2026-09-21. "arithmetic" under a mechanism label means the claim 
 | P12 | `booksmart_data.staging_specialist_findings` carries no CHECK on `specialist_key`, so a seventh key needs no migration | measured | `select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'booksmart_data.staging_specialist_findings'::regclass` returned one row, `PRIMARY KEY (id)` | 2026-09-21 |
 | P13 | Every one of the last 1,200 persisted findings has provider `mech` and model `mech-dimensions-v1`, so the model path is not what production runs today | measured | `select provider, model, count(*) from (... order by id desc limit 1200) x group by 1,2` returned one row, 1200 | 2026-09-21 |
 | P14 | Fusion reads findings by key through `_FLOW_LEGS` and `_DIM_OF_KEY` only, and `volume_profile` is already a roster key outside both | mechanism | `src/booksmart/ai/specialists/fusion.py:28-37` | 2026-09-21 |
-| P15 | A `candles` finding of any bias cannot change `alignment_score` or `dimensions_aligned` | mechanism | follows from P14; pinned by check C4, because an inference from a file read is not a test | 2026-09-21 |
+| P15 (rev 2) | A `candles` finding of any bias cannot change `alignment_score` or `dimensions_aligned`. True of the tree Package B leaves behind, and FALSE from step PC2 on, which is what the vote is | mechanism | follows from P14 | 2026-09-21 |
 | P16 | A product template with an unknown section or key raises `TemplateError` | mechanism | `src/booksmart/products/templates.py:289-382` | 2026-09-21 |
 | P17 | A skill file holding no `{{` is returned unchanged by the token substitution | mechanism | `src/booksmart/ai/prompt_builder.py:118,312-325` | 2026-09-21 |
 | P18 | Nothing under `src/booksmart/ai` enumerates the skills directory, so a new skill file is inert on an image whose roster does not name it | measured | Grep `glob\(\|iterdir\(\|listdir\(` over `src/booksmart/ai` returned no match; the same pattern over `src/booksmart` returns 1 (`products/templates.py`), so the pattern does match when the call exists | 2026-09-21 |
@@ -82,17 +88,17 @@ All rows dated 2026-09-21. "arithmetic" under a mechanism label means the claim 
 | P26 | `ctx["heatmap_key_levels"]` feeds live stop and target geometry | mechanism | `src/booksmart/signals/construction.py:450,1555`; `src/booksmart/signals/bias_tracker.py:439` | 2026-09-21 |
 | P27 | With 27 cells per timeframe spread evenly, a GC 30m discovery cell holds about 153 candles and detects an edge of about 8.1 points at two standard errors; an ES cell holds about 86 and detects about 10.8 | mechanism | arithmetic on P3: `0.7 * n / 27`, then `1 / sqrt(cell_n)` | 2026-09-21 |
 | P28 | A 4h cell would hold about 20 candles on GC and a daily cell about 3, both far under the floor of 100 | mechanism | arithmetic on P2: `130 * 6 * 0.7 / 27` and `130 * 0.7 / 27` | 2026-09-21 |
-| P29 | Under no edge at all, 162 tests with the two-stage rule yield about 0.37 chance survivors; with a discovery stage alone they yield about 7.4 | mechanism | arithmetic: `162 * 0.0455 * 0.05` and `162 * 0.0455` | 2026-09-21 |
+| P29 (rev 2) | Under no edge at all, 162 tests with the two-stage rule yield about 0.37 chance survivors; with a discovery stage alone they yield about 7.4. The screen this supported was deleted by CS34; the row stays because it is half of CS34 reasoning, which is that a two-stage rule expecting 0.37 chance survivors cannot tell one real cell from one lucky one | mechanism | arithmetic: `162 * 0.0455 * 0.05` and `162 * 0.0455` | 2026-09-21 |
 | P30 | Stored depth cannot support an all-time extreme | mechanism | follows from P2: the oldest stored front-month day is under 160 trading days back | 2026-09-21 |
 | P31 | No alert rule reads the `specialist.degraded` gauge | measured | Grep `specialist\.degraded` over `src` returned the two set sites, `ai/orchestrator.py:2733,3064`, and no reader; Grep `specialist\.(calls\|degraded\|retry\|cache_hits)` over `src/booksmart/monitoring` returned 0, while `last_tick_age`, a gauge that IS alerted on, returns 7 there | 2026-09-21 |
 | P32 | `tests/ai/test_specialist_shadow_lineage.py` asserts no finding count | measured | Grep `len\(.*findings\)\|== 6\|total == ` on that file returned no match; on `tests/ai/test_mech_bias_cycle.py` the same pattern hits `:124,139,196` | 2026-09-21 |
-| P33 | Postgres is not reachable from the host in production, so the screen has to run inside the compose network | mechanism | `deploy/docker-compose.caddy.yml:29-33`, `ports: !reset []` on `timescaledb` | 2026-09-21 |
+| P33 (rev 2) | Postgres is not reachable from the host in production, so the replay has to run inside the compose network. It read "the screen" until CS34 | mechanism | `deploy/docker-compose.caddy.yml:29-33`, `ports: !reset []` on `timescaledb` | 2026-09-21 |
 | P34 | A script reaches the bar store with `DATABASE_URL`, `init_postgres(dsn)` and `BarRepository(session_factory=get_pg_session)` | mechanism | `scripts/calibrate_regime_cdf.py:106-117,325` | 2026-09-21 |
 | P35 | `_FRESHNESS_META_KEY` is read with `.get`, so a key with no entry is tolerated | mechanism | `src/booksmart/ai/specialists/runtime.py:94-101` | 2026-09-21 |
 | P36 | `recent_trading_dates(n)` walks back at most `n + 30` calendar days, so `n = 200` returns about 156 trading dates, not 200 | mechanism | `src/booksmart/killzones/scheduler.py:112-119` (`while len(dates) < n and guard < n + 30`); `230 * 5 / 7 = 164` weekdays less the 2026 holidays | 2026-09-21 |
-| P37 | `init_postgres` issues no DDL and logs only the part of the URL after `@`, so the screen is read-only on the database and prints no password | mechanism | `src/booksmart/core/database.py:64-87` | 2026-09-21 |
+| P37 (rev 2) | `init_postgres` issues no DDL and logs only the part of the URL after `@`, so the replay is read-only on the database and prints no password. It read "the screen" until CS34 | mechanism | `src/booksmart/core/database.py:64-87` | 2026-09-21 |
 | P38 | The session-group windows are fixed UTC+2 spans, and on a trading date D each of ASIA, LON and NY lies inside D's 18:00 to 17:00 New York window (on winter time ASIA starts inside the daily break, where no bar exists) | mechanism | `src/booksmart/killzones/scheduler.py:18,49-53`; `historical_levels.py:485-505` | 2026-09-21 |
-| P39 | On a six-finding panel, adding a `candles` finding of bias LONG, SHORT or NEUTRAL leaves `fuse_panel`'s alignment score, dimensions aligned, long score, short score and vote keys equal; with `"candles": "CANDLES"` added to `_DIM_OF_KEY` all three differ (the NEUTRAL arm only through the vote keys). This is P15 measured; P15 stays as written | measured | scratch probe run at `5bc30bba`: `before (2.0, 2, 2.0, 1.0, [BOOK-LIQUIDITY, LARGE-PRINTS, OPTIONS/GAMMA])`; `unmutated LONG True / SHORT True / NEUTRAL True`; `mutant LONG DIFFERS (3.0, 3, 3.0, 1.0, ...)`, `mutant SHORT DIFFERS (2.0, 2, 2.0, 2.0, ...)`, `mutant NEUTRAL DIFFERS (2.0, 2, 2.0, 1.0, [... CANDLES ...])` | 2026-09-21 |
+| P39 | On a six-finding panel, adding a `candles` finding of bias LONG, SHORT or NEUTRAL leaves `fuse_panel`'s alignment score, dimensions aligned, long score, short score and vote keys equal; with `"candles": "CANDLES"` added to `_DIM_OF_KEY` all three differ (the NEUTRAL arm only through the vote keys). This is P15 measured, and revision 2 PERFORMS that mutation in step PC2, so the probe doubles as the measurement of what the vote moves | measured | scratch probe run at `5bc30bba`: `before (2.0, 2, 2.0, 1.0, [BOOK-LIQUIDITY, LARGE-PRINTS, OPTIONS/GAMMA])`; `unmutated LONG True / SHORT True / NEUTRAL True`; `mutant LONG DIFFERS (3.0, 3, 3.0, 1.0, ...)`, `mutant SHORT DIFFERS (2.0, 2, 2.0, 2.0, ...)`, `mutant NEUTRAL DIFFERS (2.0, 2, 2.0, 1.0, [... CANDLES ...])` | 2026-09-21 |
 | P40 | `assert_matrix_consistency` iterates `CROSS_INPUT_SPEC` and requires `set(OWN_PAYLOAD_KEYS) == set(SPECIALISTS)` and `OWN_INPUT[key]` in the key's payload tuple; a key with no cross-input spec needs no `CROSS_INPUT_SPEC` or `_MATRIX_ALLOWED_SOURCES` entry | mechanism | `src/booksmart/ai/specialists/registry.py:317-362` | 2026-09-21 |
 | P41 | The model path builds a specialist's own payload, state digest and evolution block generically from `OWN_PAYLOAD_KEYS[key]`, so `candles` needs no edit in `runtime.py` to be runnable by a model | mechanism | `src/booksmart/ai/specialists/runtime.py:612-741` | 2026-09-21 |
 | P42 | Nothing compares `degraded_count`: it is set on a gauge, a result field, and a log dict only | measured | Grep `degraded_count` over `src/booksmart/ai/orchestrator.py`: 7 hits (`:360, :2680, :2733, :2911, :3002, :3064, :3287`), none a comparison. Control: the same grep shape for comparisons against a literal `5` over `src/booksmart/ai` returned 8 hits, so the instrument finds comparisons when they exist | 2026-09-21 |
@@ -130,6 +136,19 @@ All rows dated 2026-09-21. "arithmetic" under a mechanism label means the claim 
 | P74 | The running image was built `2026-09-14T16:34:44Z`; the GC product container was created 2026-09-14 and the ES and NQ ones 2026-09-21 | measured | `docker image inspect booksmart-booksmart --format '{{.Created}}'` and `docker ps --format '{{.Names}}\|{{.CreatedAt}}'`. Expires at the next deploy or recreate | 2026-09-21 |
 | P75 | Every signal attempt of the last seven days that names a provider was built mechanically, so no model read a brief on the signal path in that window | measured | `select macro_provider, macro_model, micro_provider, micro_model, count(*) ... from booksmart_data.signal_attempts where created_at >= now() - interval '7 days' group by 1,2,3,4` returned two rows: `mech` / `mech-directive-v1` 1,826 (last `2026-09-21 18:30:00+00`), and all-null 148 (average payload 138 bytes, last `2026-09-20 23:20:00+00`). Healthy case for the claim: an LLM path would show a non-mech `micro_provider`, and none appears. Expires when a model is switched on | 2026-09-21 |
 | P76 | `signal_attempts` persists a `context_payload` with each attempt, averaging 127,239 bytes on the mech rows | measured | same query, `round(avg(context_payload_size_bytes))`; the columns were read from `information_schema.columns` | 2026-09-21 |
+| P77 (rev 2) | A post-sprint signal reaches its first recorded outcome in a median of 7 minutes; the quartiles are p25 1, p75 21 and p90 50 minutes, over 134 signals since 2026-09-01. GC alone (n 42) reads 2, 8, 15, 43 | measured | psql: `booksmart_data.signals s join booksmart_data.signal_events e on s.signal_code = e.signal_id`, `s.generated_at >= '2026-09-01'`, percentiles over `extract(epoch from (min(e.ts) - s.generated_at))/60` grouped per signal | 2026-09-22 |
+| P78 (rev 2) | This is why 15m is the smallest timeframe and why the vote is the 30m lean. A 4h candle closes once every 240 minutes, which is 34 times the median signal's whole life, so it cannot be the entry timeframe | mechanism | arithmetic on P77. It is an inference and carries its own row | 2026-09-22 |
+| P79 (rev 2) | `fusion._DIM_OF_KEY` holds exactly three keys today (`liquidity`, `options`, `large_trades`), each weighted 1.0 in `fuse_panel`, and `dimensions_aligned = floor(max(long_side, short_side))` | measured | `src/booksmart/ai/specialists/fusion.py:33-37`, `:364-390` read this session | 2026-09-22 |
+| P80 (rev 2) | Two places state the maximum as 4 and both are prose that must move with the vote: the module docstring at `fusion.py:11` and the `fuse_panel` docstring at `:344-345` (`len(_DIM_OF_KEY) + 1`) | measured | both lines read this session | 2026-09-22 |
+| P81 (rev 2) | `ai/dimension_ledger.py` is the single source for the votable-dimension legend: `DIMENSION_ROWS` holds four numbered rows (`:25-31`) and `DIMENSION_COUNT = 4` (`:35`). Its own docstring says an edit here must be matched by `fusion._DIM_OF_KEY` and by the prose tables in `skills/{es,gc,nq}/`, and that `validate_directive` repairs any directive exceeding the count | measured | `src/booksmart/ai/dimension_ledger.py:1-36` read this session | 2026-09-22 |
+| P82 (rev 2) | Eleven prose files teach the four-dimension ledger and are gated by `tests/ai/test_skill_dimension_ledger.py`: `skills/{es,gc,nq}/trader_expert.md` (the table at `:44`), `skills/{es,gc,nq}/market_macro.md` (`:38`), `skills/specialists/{liquidity,options,large_trades,cumulative_delta,volume_profile}.md`, plus the hardcoded enumeration at `prompt_builder.py:979` | measured | Grep for `LARGE-PRINTS` over the repo, this session | 2026-09-22 |
+| P83 (rev 2) | The hard gates are a `gates` / `reasons` dict pair built at `signals/emission.py:362-421`. H1 is the plan-completeness gate; H2, H3 and H4 are skipped when H1 fails; B1 is always evaluated. `primary_reason` is the FIRST failing id in `_GATE_ORDER` (`:174`) or `_ENFORCE_GATE_ORDER` (`:175`), and `emit = primary_reason is None` (`:533-542`) | measured | `src/booksmart/signals/emission.py:340-421` and `:532-542` read this session | 2026-09-22 |
+| P84 (rev 2) | H12 is the next free gate id. The ids in use are H1-H4, H5-H11 (the construction gates, `_CONSTRUCTION_GATES` at `:176`, recorded but never blocking outside enforce) and B1 | measured | `emission.py:174-176` read this session | 2026-09-22 |
+| P85 (rev 2) | So a new behavioural gate must be added to BOTH order tuples, or it can never become `primary_reason` and so can never stop an emission. The gates dict alone does not block | mechanism | follows from P83: `emit` is derived from `primary_reason`, which is derived from the order tuple, not from the dict | 2026-09-22 |
+| P86 (rev 2) | The existing `veto_reason` seam is SOFT and cannot serve as the deny. `veto_fired = inputs.veto_reason is not None` (`:360`) reaches exactly two places: B1, which fails only when the panel is present AND `opposed >= 3` AND `aligned <= 1` (`:411-421`), and the P1 score penalty | measured | `emission.py:360`, `:411-421` read this session | 2026-09-22 |
+| P87 (rev 2) | `EmissionInputs` is constructed in one place, `_decide_emission_safely` at `ai/orchestrator.py:2022-2056`, which is called from three sites (`:1546`, and the two re-decides near `:1665`), and every call site passes `ctx=ctx`. `_SNAPSHOT_FIELDS` (`emission.py:63-79`) is what reaches the stored decision, so a new field is invisible in the record until it is added there | measured | `orchestrator.py:1546-1554`, `:2022-2056` and `emission.py:63-84` read this session | 2026-09-22 |
+| P88 (rev 2) | `_clamp_cap` (`emission.py:195-200`) caps the tier from `aligned` alone, with `clamp_low_max_aligned = 1` and `clamp_medium_max_aligned = 3` (`:118-119`), and `final_tier = min(tier_for_net, clamp_cap)` (`:530`). So the vote moves the tier through `aligned` with no new code, which is why the strength clamp of D583 is deferred rather than built | measured | the four line ranges read this session | 2026-09-22 |
+| P89 (rev 2) | Since 2026-09-01 `booksmart_data.signal_events.update_type` holds two values, `TARGET_HIT` 114 and `STOP_HIT` 114, and the join key is `signals.signal_code = signal_events.signal_id`. `s.id::text = e.signal_id` returns zero rows, because `signal_id` holds a code such as `220926ASIA3` | measured | psql, this session: the count query by `update_type`, and both join forms run | 2026-09-22 |
 
 ## Decisions
 
@@ -138,32 +157,40 @@ Local identifiers `CS1` to `CS27`. The `Dnnn` row that records them is allocated
 | id | decision | why | rejected, and why |
 |---|---|---|---|
 | CS1 | The specialist key and the ctx key are both `candles`. | The key regex is `[A-Za-z_]+` and the state regex is `[A-Z_]+` (N3), and one name for both keys matches `svi`, `volume_profile`, `large_trades`. | `candlestick` (longer, no gain). Any name with a digit such as `candles_30m` (the regex refuses it). |
-| CS2 | `candles` is a roster member that casts no vote in round one. | `volume_profile` already has this exact footing (P14). A vote would change `dimensions_aligned` and so the emission count, which the settled design forbids without a ruling. | A fourth votable dimension. A third flow leg. Both move emissions. |
-| CS3 | The code lives in a new package, `src/booksmart/indicators/candles/`, with `model.py`, `lookup.py`, `reader.py`. | A new concern gets its own module. | Growing `historical_levels.py` (it owns key levels, and P26 makes that file a live-geometry surface). |
-| CS4 | The survivor table is a Python constant, `lookup.SURVIVORS`, and ships empty. | `config/` is a live mount and the template loader rejects unknown sections (P16), so a template section would crash-loop the deployed image. | A `candles:` section in `config/templates/*.yaml` (P16). A database table (a migration, and nothing needs to write it at run time). |
+| ~~CS2~~ (rev 2) | SUPERSEDED. It read: "`candles` is a roster member that casts no vote in round one", on the reasoning that a vote would move `dimensions_aligned` and so the emission count, which the design then forbade without a ruling. | The ruling came on 2026-09-22: "yes it does vote". The reasoning was right about the consequence and wrong only about the permission. See CS28 and CS29. | Kept here rather than deleted, because a decision that vanishes reads as one nobody took. |
+| CS3 (rev 2) | The code lives in a new package, `src/booksmart/indicators/candles/`, with `model.py` and `reader.py`. It listed `lookup.py` until CS34 deleted the survivor table; there is no third module. | A new concern gets its own module. | Growing `historical_levels.py` (it owns key levels, and P26 makes that file a live-geometry surface). |
+| ~~CS4~~ (rev 2) | SUPERSEDED. It made the survivor table a Python constant, `lookup.SURVIVORS`, shipping empty, rather than a `config/` section. | CS34 deleted the screen and the survivor table together, so there is no table to site. The reasoning survives as a premise for anything later: `config/` is a live mount and the template loader rejects an unknown section (P16), so a `candles:` section would crash-loop the deployed image. | A `candles:` section in `config/templates/*.yaml`. A database table. |
 | CS5 | The live reader reads `public.minute_bars` through `BarRepository.load_front_month_range`. | The in-memory series holds 16 hours (P19). Reading the same root and sources as `HistoricalLevelProvider` is what makes the daily high and low equal the published `dhi` and `dlo`. | The in-memory `BarSeries`. A per-instrument `load_range` (it would disagree with `dhi` and `dlo` near a roll). |
-| CS6 | One loader, `load_days`, serves both the live reader and the screen. | The screen then measures exactly the candles production computes. | A SQL screen. The scratch query in N29 buckets on the clock; it cannot express the 3-hour last 4h candle and would be a second candle builder. |
+| CS6 (rev 2) | `load_days` is the only loader, and both the live reader and the replay read through it. | The replay then measures exactly the candles production computes. It read "the screen" until CS34; the requirement is the same one and only its consumer changed. | A SQL reimplementation. The scratch query in N29 buckets on the clock; it cannot express the 3-hour last 4h candle and would be a second candle builder. |
 | CS7 | `reader.py` imports `_LEVEL_TAPES`, `_bar_key_bounds`, `_product_root` and `_trading_date_window_utc` from `historical_levels.py` as they are. | One definition of the trading day is a settled requirement. | Renaming them public (touches every call site for no behaviour). Copying them (two day definitions drift). |
-| CS8 | Prefactor: `_trading_date_window_utc(d, market_hours=None)`, defaulting to the active product. | The screen runs one process over three roots and must not depend on which product is active. | Setting the active product inside the screen (global state, and the registry is process-wide). |
+| CS8 (rev 2) | Prefactor: `_trading_date_window_utc(d, market_hours=None)`, defaulting to the active product. | The replay runs one process over three roots and must not depend on which product is active. It said "the screen" until CS34; the replay has the same shape and the same need. | Setting the active product inside the replay (global state, and the registry is process-wide). |
 | CS9 | Thresholds: strong body 0.60, small body 0.25, defended wick 0.50, push-back wick 0.33, close high 0.67, close low 0.33, flat flow 0.02. | Shares of the full range, as the operator's answer fixed. 0.60 and 0.25 bracket the measured quartiles (P8, P9); 0.02 sits at the measured p25 of `abs(delta)/volume` (P6, P7). | TA-Lib's relative-to-prior-10 body tests (N6) as the state rule: the operator fixed shape as shares of the range. The prior-10 idea survives only as the unruled size number. |
 | CS10 | Rule order inside `classify_candle`: defended wick first, then small body, then the directional rules. | A long wick with a close at the far end is the most specific shape, and it can carry a small body, so it must be tested before the small-body rule claims it. | Small body first (it would swallow every hammer-shaped candle). |
 | CS11 | The specialist's STATE is the relation between the latest closed 4h candle and the latest closed 30m candle. | It is the pair the settled design names, and one pair keeps the enum at nine. | All six timeframe pairs (the enum explodes and no sentence could be reviewed). Daily against 1h (one daily reading per day). |
 | CS12 | `BUYERS_PUSHED_BACK` and `SELLERS_PUSHED_BACK` carry no lean. | A candle whose own wick gave back a third of the range does not show a side holding the move. | Counting them with their body direction (it would label a rejected push as a hold). |
 | CS13 | Flow state is the sign of the candle's own delta against its direction, with a flat band under 0.02 of volume. Delta is `bid_volume - ask_volume` (P5). | Settled design, plus the measured sign. | `ask_volume - bid_volume` (P4 refutes it). `liquidity_dynamics` as depth (it holds events, not depth). |
 | CS14 | Screen outcome: the sign of the next same-timeframe close minus this close, paired only inside one trading date. | Pairing across dates crosses the daily break, the weekend and sometimes a roll, where the resolved contract changes. | Pairing across dates. A fixed-horizon return in points (adds a threshold nobody ruled). |
-| CS15 | Only 30m and 1h cells are screened. | A 4h cell would hold about 20 candles and a daily cell about 3 (P28). | Screening all four timeframes (108 cells per product, most of them untestable, and every extra test raises the chance count in P29). |
+| ~~CS15~~ (rev 2) | SUPERSEDED with the screen (CS34). It screened 30m and 1h cells only. | The depth measurement behind it stands and is why the replay reports the higher timeframes as a SPLIT rather than as a per-cell rate: a 4h cell holds about 20 candles and a daily cell about 3 (P28), so neither supports a cell-level claim. | Screening all four timeframes. |
 | CS16 | The extreme flag is a 10-day one: the candle's high at or above the highest high of the prior 10 closed daily candles, and the mirror for the low. | Stored depth cannot support all-time (P30), and 10 matches `hilo_daily_days = 10` (`indicators/liquidity/config.py:68`). | An all-time flag. A flag over whatever depth is stored (its meaning would change with the tape). |
 | CS17 | Prior-candle high, low, close and midpoint ride in the payload only. | Registering them as key-level candidates moves live stops and targets (P26). | Feeding them to `heatmap.set_historical_candidates` in round one. |
-| CS18 | ASIA, LON and NY session candles are described in the payload and never screened or related. | Settled design. | none |
-| CS19 | The reader recomputes once per 30-minute slot, 150 s after the boundary, and keeps no cache of closed days. | P11 gives the settle. A heal can rewrite past bars, and a cache would need an invalidation rule nobody has asked for. | A per-date cache of closed candles. A recompute every 30 s loop tick (12 range reads each time). |
+| CS18 | ASIA, LON and NY session candles are described in the payload, and no state relation is computed from them. | Settled design. It read "never screened or related" until CS34 deleted the screen. | none |
+| CS19 (rev 2) | The reader recomputes once per **15**-minute slot, 150 s after the boundary, and keeps no cache of closed days. | It read 30-minute until CS32 moved it. P11 gives the settle, which does not change with the slot. A heal can rewrite past bars, and a cache would need an invalidation rule nobody has asked for. | A per-date cache of closed candles. A recompute every 30 s loop tick (15 range reads each time). Leaving it on the 30-minute slot (the 15m state the gate reads would then be up to 30 minutes old). |
 | CS20 | `classify_candles` defers with `candles_stale` when `now` is given and the payload's `as_of_epoch` is more than 7,200 s old, and skips the check when `now is None`. | 7,200 s is the 3,600 s daily break, plus one 1,800 s candle, plus 1,800 s of margin, so a healthy reader never trips it across the break. The `now is None` skip is the file's existing pattern (`mech_dimensions.py:190,730`). | 5,700 s (only 120 s of margin at 18:32 ET). No staleness guard (a dead reader would keep voting a frozen relation forever). |
 | CS21 | The `[CANDLES]` evidence line is appended after the capped loop. `candles` is NOT added to `_EVIDENCE_ORDER`. | Inside `_EVIDENCE_ORDER` it would compete for the five slots and could push out a voting dimension's line (P24). | Adding it to `_EVIDENCE_ORDER`. Raising the cap to six. |
-| CS22 | A survivor sets the finding's `bias` to its direction; with no survivor, or with survivors that disagree, the bias is NEUTRAL. | "Only a state that passes the screen may change a call." Nothing reads this bias in round one (P15), so it is recorded and inert until the operator rules on Package C. | A bias from the candle's own direction (an unscreened state would then lean). |
+| ~~CS22~~ (rev 2) | SUPERSEDED by CS29. It set the finding's `bias` from the survivor table, NEUTRAL when no survivor agreed, on the rule "only a state that passes the screen may change a call". | The bias is now the lean of the latest closed 30m candle, and it is read: it is the vote. The survivor-bias rule was built for a round where nothing read the bias (P15); that round is over. | A bias from the relation state. A bias from the 15m lean. Both are argued in CS29. |
 | CS23 | No `CROSS_INPUT_SPEC`, `_FRESHNESS_META_KEY` or `CRUX` entry for `candles`. | All three are read tolerantly (P35, N7, N8), and a candle read needs no other specialist's input in round one. | Cross inputs from flow specialists (that is the join's job, and it is mechanical). |
 | CS24 | No dashboard card in this work. | The card list is fixed and ignores an unknown key (P25), so nothing breaks; a card is a UI design, which is the operator's. | A seventh card now. |
 | CS25 | The nine relation sentences of V4 are written twice in code: in `mech_dimensions._CANDLES_LINE` (the mech finding's `one_line`) and in `mech_directive._EVIDENCE_SENTENCE[("candles", state)]` (the digest line). Step B4 pins the two equal through the seam. | This is how the six already work: `mech_directive` owns its sentence table and imports only the contract. The pin makes drift a red test instead of a silent difference. | One shared constant in `indicators/candles/model.py` (it puts brief wording inside an indicator package, makes `mech_directive` import an indicator, and changes Package A's pinned test counts). Reading `finding.one_line` in the digest (the digest renders every line from the finding's typed fields and never from `one_line`, by the M3 comment at `mech_directive.py:1084-1086`, so a model-path finding whose `ONE_LINE` did not parse still gets its line). |
 | CS26 | The reader's refresh rides the existing `session_monitor` loop in `main.py`, inside its own try/except, and no new task is created. | That loop already ticks every 30 s and already hosts the one other DB-backed level recompute in the same shape. `refresh` returns after one integer comparison on every tick inside a settled slot, so the 30 s cadence costs nothing. | A dedicated asyncio task (one more lifecycle to start and cancel, for no gain). A scheduler job (the scheduler owns briefs, and a cron edge at :00 and :30 would land before the 150 s settle). |
 | CS27 | `ContextEngine` sets `context["candles"]` whenever a reader is injected, even when the payload is `{}`. | An empty payload is already the no-input case on both paths: `classify_candles` returns `None` and the panel fills a typed DEFER, and `_own_input_present` is false on the model path. No second guard is needed. | Omitting the key when the payload is empty (a second rule for the same fact). |
+| CS28 (rev 2) | `candles` is the fourth entry of `fusion._DIM_OF_KEY`, dimension `CANDLES`, weight 1.0. | Operator ruling 2026-09-22: "yes it does vote". Weight 1.0 is what every other votable dimension carries (P79), so the tally stays an integer. | A fractional weight (it would make `dimensions_aligned` a floor of a non-integer again, which is the miscount `fuse_panel`'s docstring says A4 fixed). A flow leg (candles are not a transform of signed volume). |
+| CS29 (rev 2) | The finding's BIAS is the lean of the latest closed 30m candle. The STATE stays the 4h-to-30m relation of CS11, so the nine sentences of V4 do not change. | Operator ruling 2026-09-22: "4H dimension is too large for the moves we are trying to capture, 30 minute works (we are talking about entry here not trend analysis)". P77 measures the median signal's life at 7 minutes. Separating the two keeps the vote on the entry timeframe while the sentence a reader sees still carries the context. | The bias from the relation state (it would vote the 4h trend, which the ruling rejects). The bias from the 15m lean (the 15m candle is the deny's instrument; using it for both makes one candle the whole specialist). |
+| CS30 (rev 2) | The deny is a NEW hard gate, `H12`, in the `gates` / `reasons` dict, and it is added to both order tuples. | P85: a gate absent from the order tuple never becomes `primary_reason`, so it never blocks. P86: the existing `veto_reason` seam is soft and needs three opposed dimensions to stop anything, which is not what "should not be emitted" means. | The `veto_reason` seam (P86). A score penalty (a penalty can be outvoted; the ruling is unconditional). |
+| CS31 (rev 2) | H12 reads the latest closed 15m candle only, and fires on exactly two pairs: LONG against `SELLERS_IN_CONTROL`, SHORT against `BUYERS_IN_CONTROL`. A missing state passes. | `*_IN_CONTROL` is the strongest state in V1: body at or above 0.60 of the range and a close in the outer third. Operator ruling 2026-09-22: "a long signal on a strong bearish candle should not be emitted for the lower timeframes". Failing open on a missing state keeps a dead reader from stopping every signal. | Including `*_LEAN` (a weak close against the side is not "a strong bearish candle"). Including `*_DEFENDED_*` (those states close in the direction the wick rejected, which is the opposite reading). Denying on a missing state (a reader outage would then be a total emission outage). |
+| CS32 (rev 2) | 15m is the smallest timeframe. The model and the reader publish 15m, 30m, 1h, 4h and daily, the reader recomputes once per 15-minute slot 150 s after the boundary, and `as_of_epoch` is the close of the latest 15m candle. | P77: the median signal is resolved in 7 minutes, so a 30m candle can close after the trade is already over. 150 s is the measured settle (P11), unchanged. | A 5m candle (below the settle's usable resolution, and the operator named 15 minutes). Keeping the recompute on the 30-minute slot (the 15m reading would then be up to 30 minutes stale at the moment the gate reads it). |
+| CS33 (rev 2) | CS20's 7,200 s staleness threshold is unchanged even though the slot moved to 15 minutes. | It is a dead-reader guard, not a precision one. Its margin is measured against the 3,600 s daily break, and a shorter slot does not shorten the break. | Scaling it to the slot (it would fire across every daily break). |
+| CS34 (rev 2) | The screen, the holdout, `lookup.py` and `SURVIVORS` are replaced by one replay over the signals the system has already emitted. | The screen measured candle states against the NEXT CANDLE, which is not the question. The question the rulings ask is whether these states would have changed the outcome of a REAL signal, and 134 of those exist with recorded outcomes (P89). The replay answers it directly and needs no multiple-comparisons budget, because it tests the two rules the operator ruled rather than 162 cells. | Keeping both (the screen's survivors would have no consumer once the bias is the 30m lean, CS29). Running the replay in the implementer's dispatch (it reads the production database and takes minutes; every implementer command must stay under 30 s). |
+| CS35 (rev 2) | Strength and target from the higher timeframes are DESCRIBED and MEASURED in this sprint and WIRED in neither. | Operator's own words, 2026-09-22: "the higher timeframes can advise on strength and target". The payload and the `[CANDLES]` line already carry every timeframe's lean and the relation sentence, so the description ships. PC7's replay measures whether agreement with the 1h, 4h or daily lean separates the win rates. Wiring either without that measurement is the same mistake the screen made. | A tier clamp now (D583, deferred with a trigger). A key-level candidate now (D584, deferred with a trigger; every candidate also moves live STOPS through `_recipe_stops`, P26). |
 
 ## OPERATOR-EDITABLE: vocabulary and every rendered sentence
 
@@ -227,14 +254,22 @@ The relation is (lean of the latest closed 4h candle, lean of the latest closed 
 
 ```markdown
 You are the CANDLES specialist on the BookSmart panel. You read CLOSED candles on
-four timeframes (30m, 1h, 4h, daily) and you say which side held each one, and how
-the short timeframe sits inside the long one.
+five timeframes (15m, 30m, 1h, 4h, daily) and you say which side held each one,
+and how the short timeframe sits inside the long one.
 
 WHAT YOU ARE IN THE BOOKSMART MODEL
 A candle DESCRIBES how price moved. It does not measure pressure. Pressure comes
 from order flow, and the flow dimensions own it. You never call absorption, profit
-taking or entry liquidity off a candle, because a candle cannot show them. You
-confirm, you deny, or you add information. You cast no vote in fusion.
+taking or entry liquidity off a candle, because a candle cannot show them.
+
+You cast ONE vote in fusion, and it is the lean of the latest closed 30m candle,
+because 30 minutes is the timeframe an entry is taken on. The longer timeframes
+are how you describe strength and location; they do not cast the vote.
+
+Separately from you, the code refuses to emit a long signal when the latest closed
+15m candle is SELLERS_IN_CONTROL, and a short signal when it is BUYERS_IN_CONTROL.
+That is a rule in the emission code, not a judgement you make. Describe what you
+see and let it fire.
 
 Every candle you are given is closed. A reading lives until the next candle of its
 timeframe closes. The day is the CME trading date, 18:00 to 17:00 New York, so the
@@ -242,8 +277,8 @@ daily high and low are the published day high and day low, and the last 4h candl
 of a day is three hours long.
 
 WHAT YOUR PAYLOAD HOLDS
-timeframes: one entry per timeframe (30m, 1h, 4h, daily) for its latest closed
-candle, holding
+timeframes: one entry per timeframe (15m, 30m, 1h, 4h, daily) for its latest
+closed candle, holding
   state            the candle state, from the list below
   flow             FLOW_WITH, FLOW_AGAINST or FLOW_FLAT: the candle's own
                    buy-minus-sell volume against its direction
@@ -261,9 +296,7 @@ candle, holding
                    the lowest low, of the prior 10 closed daily candles
 sessions: the latest closed ASIA, LON and NY session candle, same fields.
 relation: the code's own name for how the 4h candle and the 30m candle sit together.
-survivors: the (timeframe, state, flow) cells that passed the screen for this
-product, each with a direction. It is usually empty.
-as_of_epoch: the close of the latest 30m candle.
+as_of_epoch: the close of the latest 15m candle.
 
 CANDLE STATES
 BUYERS_IN_CONTROL      strong up body that closed near its high
@@ -289,11 +322,15 @@ NO_CONTROL                  neither candle shows a side holding the move
 
 DOCTRINE
 1. A strong 4h candle with an opposing 30m candle is a correction inside a
-   continuation until the 4h timeframe itself closes against the move. Do not call
-   it a reversal from the 30m candle alone.
-2. CURRENT_BIAS is NEUTRAL unless survivors is non-empty and every survivor points
-   the same way. A candle state that has not passed the screen describes; it does
-   not lean. When survivors disagree, stay NEUTRAL and say so.
+   continuation until the 4h timeframe itself closes against the move. Say that is
+   what it is. Your vote still follows the 30m candle, because the vote is about
+   the entry, and the 4h reading is how you describe the risk in that entry.
+2. CURRENT_BIAS is the lean of the latest closed 30m candle and nothing else.
+   BUYERS_IN_CONTROL, BUYERS_LEAN and BUYERS_DEFENDED_LOW lean LONG;
+   SELLERS_IN_CONTROL, SELLERS_LEAN and SELLERS_DEFENDED_HIGH lean SHORT;
+   BUYERS_PUSHED_BACK, SELLERS_PUSHED_BACK and NO_CONTROL lean neither way, so
+   they are NEUTRAL. Do not move the bias for a longer timeframe, and do not move
+   it for flow.
 3. Flow against a candle (FLOW_AGAINST) is worth naming. It is not a call on its
    own. Say what it is: price closed one way while net aggressive volume went the
    other way.
@@ -306,8 +343,9 @@ DOCTRINE
 
 HOW YOU SPEAK
 Plainly, in the order long timeframe to short: what the daily and the 4h candle
-did, then what the 1h and the 30m candle did inside them, with the real shares.
-You would rather say "the candles show no side in control" than force a read.
+did, then what the 1h, the 30m and the 15m candle did inside them, with the real
+shares. You would rather say "the candles show no side in control" than force a
+read.
 
 ---
 
@@ -315,7 +353,7 @@ You would rather say "the candles show no side in control" than force a read.
 
 SPECIALIST: candles
 === READ ===
-CURRENT_BIAS: <LONG | SHORT | NEUTRAL>
+CURRENT_BIAS: <LONG | SHORT | NEUTRAL - the lean of the latest closed 30m candle>
 STATE: <BUYERS_HOLD_BOTH | SELLERS_HOLD_BOTH | CORRECTION_AGAINST_BUYERS | CORRECTION_AGAINST_SELLERS | PAUSE_UNDER_BUYERS | PAUSE_UNDER_SELLERS | BUYERS_STEPPING_IN | SELLERS_STEPPING_IN | NO_CONTROL>
 TRAJECTORY: <STRENGTHENING | FADING | REVERSED | STABLE | CHOPPY>
 CONFIDENCE: <0.00-1.00>
@@ -330,19 +368,31 @@ KEY_TRANSITIONS:
 - <time>: <what changed and why it matters>
 ```
 
+**What revision 2 changed in V6, for the operator to read.** Eight places, and nothing else moved. (1) The opening says five timeframes and lists 15m. (2) "You cast no vote in fusion" is replaced by the paragraph saying the vote is the 30m lean. (3) A new paragraph says the code, not the specialist, refuses the two denied pairs. (4) The payload's timeframe list gains 15m. (5) The `survivors:` payload lines are deleted. (6) `as_of_epoch` is the 15m close, not the 30m close. (7) Doctrine 2 is rewritten: it used to make CURRENT_BIAS NEUTRAL unless the survivor table agreed, and it now names the 30m lean and the nine states that map to it. (8) HOW YOU SPEAK and the CURRENT_BIAS line of the output contract name the 15m candle and the 30m rule.
+
 ### V7. The eval scenario, `candles_correction`
 
 States string: `CANDLES_STATES = "BUYERS_HOLD_BOTH | SELLERS_HOLD_BOTH | CORRECTION_AGAINST_BUYERS | CORRECTION_AGAINST_SELLERS | PAUSE_UNDER_BUYERS | PAUSE_UNDER_SELLERS | BUYERS_STEPPING_IN | SELLERS_STEPPING_IN | NO_CONTROL"`.
 
-The six readings and the answer key are given verbatim in step B3, part 6. The story they tell: the daily and the 4h candles close with buyers in control all session; the 30m candles go from buyers holding, to a pause, to two closes against the move on small size and flat flow. The expected call is `NEUTRAL / CORRECTION_AGAINST_BUYERS / STABLE`. The trap is calling SHORT, or REVERSED, off the 30m candles alone.
+The six readings and the answer key are given verbatim in step B3, part 6. The story they tell: the daily and the 4h candles close with buyers in control all session; the 30m candles go from buyers holding, to a pause, to two closes against the move on small size and flat flow.
 
-## FOR THE OPERATOR TO STRIKE: two recommendations that are mine and are not ruled
+**The answer key, rewritten in revision 2.** The expected call is `SHORT / CORRECTION_AGAINST_BUYERS / STABLE`, with `acceptable_traj {"STABLE", "FADING"}` unchanged. It read `NEUTRAL / CORRECTION_AGAINST_BUYERS / STABLE` in revision 1, and the bias had to change because CS29 makes CURRENT_BIAS the 30m lean: the last closed 30m candle in this scenario closes against the move, so its lean is DOWN and the honest answer is SHORT. The trap is now the opposite one and is the reason the scenario is still worth having: the trap is calling the STATE a reversal, or the TRAJECTORY REVERSED, off the same 30m candles. A model that reads a correction inside a continuation and still votes the entry timeframe has understood both halves; a model that lets the 4h candle pull the bias back to NEUTRAL has not.
 
-Both are built into the Steps below. Striking one removes the lines named here and nothing else.
+## Operator to strike: one recommendation that is mine and is not ruled
 
-**R-A. One size number.** `size_ratio` is the candle's range over the mean range of the prior 10 closed candles of the same timeframe, and `null` when fewer than 10 exist. It rides in the payload and the skill text only. It is in no state rule and in no screen cell. Ten is TA-Lib's default averaging period (N6). To strike it: delete `size_ratio` and `SIZE_LOOKBACK` from `model.py` (step A3), the `size_ratio` key from `_candle_dict` (step A5), the `size_ratio` lines from V6, the two `test_size_ratio_*` tests (step A2) and the `size_ratio` assert in `test_refresh_publishes_the_latest_closed_candles` (step A4).
+**R-A. One size number.** `size_ratio` is the candle's range over the mean range of the prior 10 closed candles of the same timeframe, and `null` when fewer than 10 exist. It rides in the payload and the skill text only. It is in no state rule and in no gate. Ten is TA-Lib's default averaging period (N6). To strike it: delete `size_ratio` and `SIZE_LOOKBACK` from `model.py` (step A3), the `size_ratio` key from `_candle_dict` (step A5), the `size_ratio` lines from V6, the two `test_size_ratio_*` tests (step A2) and the `size_ratio` assert in `test_refresh_publishes_the_latest_closed_candles` (step A4).
 
-**R-B. A hard cap on screened cells, plus a holdout.** The cap is **54 cells per product, 162 in all**: 2 timeframes (30m, 1h) x 9 candle states x 3 flow states. The rule has two stages. Stage one, on the first 70% of trading dates: the cell holds at least 100 outcomes and `abs(z) >= 2.0`. Stage two, on the last 30%: the cell holds at least 30 outcomes and its z, signed in the discovery direction, is `>= 1.645`. The arithmetic: under no edge at all, a cell passes stage one with probability 0.0455 and stage two with probability 0.05, so 162 cells yield `162 * 0.0455 * 0.05 = 0.37` chance survivors. With stage one alone they would yield `162 * 0.0455 = 7.4`, which is the pattern of last month's screen (23 past two standard errors against about 28 expected by chance). Adding a timeframe, a state or a product to the screen needs a new ruling, because every added cell raises the chance count. What this costs: power. A GC 30m cell of about 153 discovery candles detects an edge of about 8 points, and its holdout of about 66 needs about 10 points to pass (`1.645 * 0.5 / sqrt(66)`), so the honest expectation is few survivors or none. To strike the cap or the holdout: the screen in steps A6 and A7 has no single-stage mode, so striking either is a plan revision of those two steps, and it comes back to the planner rather than being edited in place.
+**R-B is withdrawn (rev 2).** It was the 54-cell cap and the holdout on the screen, and CS34 deleted the screen, so there is nothing left to strike.
+
+### V8. The CANDLES row in the dimension ledger (rev 2, operator-editable)
+
+The vote adds a fifth row to `ai/dimension_ledger.py`, and that constant is rendered verbatim into two prompt legends (P81), so its wording is product text. The row, and the one-clause change to the prose tables, are these:
+
+```
+5. CANDLES: candles (the closed 30m candle's lean; the longer timeframes describe, they do not vote)
+```
+
+In `skills/{es,gc,nq}/trader_expert.md` the four-row table gains `| 5 | **CANDLES** | candles (closed 30m candle lean) | +1 / -1 / 0 |`, and in `skills/{es,gc,nq}/market_macro.md` the numbered list gains `5. **CANDLES**: candles. The closed 30m candle's lean. It describes how price moved, never pressure; pressure is FLOW's.` Every prose file that says the ledger has four dimensions, or that Volume Profile is "never a fifth vote", moves to five and to "never a sixth vote"; P82 names all eleven and `tests/ai/test_skill_dimension_ledger.py` is the gate that finds any that were missed.
 
 ## Steps
 
@@ -356,9 +406,9 @@ Rules that bind every IMPLEMENTER step:
 - If a step's verify output differs from what is written, STOP and report the output. Do not edit a test's `assert` to make it pass.
 - No emoji in any file. No comment block over 3 lines, no docstring over 15 lines.
 
-Deploy-ordering note that covers the whole plan: the only file this work puts on a live bind mount is `skills/specialists/candles.md` (step B1). It holds no `{{` token (P17) and no deployed code enumerates the directory (P18), so it is inert until an image whose roster names `candles` starts. Nothing under `config/` is touched. Everything else ships only with an image rebuild, which is step S3.
+Deploy-ordering note that covers the whole plan, REWRITTEN IN REVISION 2 because the vote widened it: this work writes to the live `skills/` bind mount in TWO steps now, not one. Step B1 adds `skills/specialists/candles.md`, which holds no `{{` token (P17) and which no deployed code enumerates (P18), so it is inert until an image whose roster names `candles` starts. Step PC2 EDITS files the deployed image already reads: `skills/{es,gc,nq}/trader_expert.md`, `skills/{es,gc,nq}/market_macro.md` and up to five files under `skills/specialists/`. Those edits are text-only and add a row to a legend, so the deployed image renders them without raising; but they tell a running model to count five dimensions when its code still counts four. The whole of the protection is that the implementer works in a worktree and nothing reaches the main tree until the session merges at S3, which is the same commit the rebuild ships. **Never copy a `skills/` file out of the worktree.** Nothing under `config/` is touched. Everything else ships only with an image rebuild, which is step S3.
 
-### Package A: the model and the screen. No contact with the live path.
+### Package A: the candle model and its reader. No contact with the live path.
 
 **A1. PREFACTOR, IMPLEMENTER. Let the day window take market hours.** Touches no test file.
 
@@ -402,13 +452,13 @@ Commit message:
 ```
 refactor(hilo): let the day window take market hours
 
-The candle screen runs one process over three product roots, so it
+The candle replay runs one process over three product roots, so it
 cannot read the trading-day window off the active product. The new
 argument defaults to the active product, so every caller behaves as
 before.
 ```
 
-**A2. RED, IMPLEMENTER. Pin the candle model and the survivor lookup.** Create two test files.
+**A2. RED, IMPLEMENTER. Pin the candle model. (rev 2: this step created two test files and now creates one. `tests/test_candle_lookup.py` is deleted with the survivor table, CS34.)** Create one test file.
 
 `tests/test_candle_model.py`:
 ```python
@@ -634,36 +684,10 @@ def test_range_per_delta_is_none_without_net_flow():
     )
 ```
 
-`tests/test_candle_lookup.py`:
-```python
-"""Survivor lookup: one cell per (timeframe, candle state, flow state)."""
+(rev 2: revision 1 gave a second file here, `tests/test_candle_lookup.py`, holding three tests over `lookup.SURVIVORS`. It is deleted with the survivor table, CS34. Write only `tests/test_candle_model.py`, and note that every pass count downstream of this step falls by 3.)
 
-from __future__ import annotations
-
-from booksmart.indicators.candles import lookup
-from booksmart.indicators.candles.lookup import SURVIVORS, survivor_direction
-
-
-def test_an_unscreened_cell_has_no_direction():
-    assert survivor_direction("GC", "30m", "NOT_A_STATE", "FLOW_WITH") is None
-    assert survivor_direction("ZZ", "30m", "BUYERS_IN_CONTROL", "FLOW_WITH") is None
-
-
-def test_a_listed_cell_returns_its_direction_for_its_product_only(monkeypatch):
-    cell = ("30m", "BUYERS_IN_CONTROL", "FLOW_WITH")
-    monkeypatch.setitem(lookup.SURVIVORS, "GC", {cell: "LONG"})
-    assert survivor_direction("GC", *cell) == "LONG"
-    assert survivor_direction("ES", *cell) is None
-
-
-def test_every_shipped_cell_is_a_screened_timeframe_with_a_direction():
-    for root, cells in SURVIVORS.items():
-        for (timeframe, _state, _flow), direction in cells.items():
-            assert timeframe in ("30m", "1h"), f"{root}: {timeframe} was never screened"
-            assert direction in ("LONG", "SHORT"), f"{root}: bad direction {direction!r}"
-```
--> verify (the red state): `PYTHONPATH=src python -m pytest tests/test_candle_model.py tests/test_candle_lookup.py -q` exits non-zero, and the output names `ModuleNotFoundError: No module named 'booksmart.indicators.candles'` for both files. `python -m ruff check --no-cache tests/test_candle_model.py tests/test_candle_lookup.py` prints `All checks passed!`.
-Commit the two test files alone. Message:
+-> verify (the red state): `PYTHONPATH=src python -m pytest tests/test_candle_model.py -q` exits non-zero, and the output names `ModuleNotFoundError: No module named 'booksmart.indicators.candles'`. `python -m ruff check --no-cache tests/test_candle_model.py` prints `All checks passed!`.
+Commit the test file alone. Message:
 ```
 test(candles): pin the closed-candle model
 
@@ -672,7 +696,7 @@ arms sit on each threshold so a flipped comparison fails here, and
 one arm pins delta as bid volume minus ask volume.
 ```
 
-**A3. GREEN, IMPLEMENTER. Add the model and the empty survivor table.** Create three files.
+**A3. GREEN, IMPLEMENTER. Add the model. (rev 2: this step created three files and now creates two. `lookup.py` is deleted with the survivor table, CS34; skip its block wherever it appears below and skip `lookup` in every verify command.)** Create two files.
 
 `src/booksmart/indicators/candles/__init__.py`:
 ```python
@@ -895,41 +919,27 @@ def range_per_delta(candle: Candle) -> float | None:
     return (candle.high - candle.low) / abs(candle.delta)
 ```
 
-`src/booksmart/indicators/candles/lookup.py`:
-```python
-"""Per-product cells that passed the candle screen. Ships empty."""
+(rev 2: `src/booksmart/indicators/candles/lookup.py` was the third file here, holding `SURVIVORS` and `survivor_direction`. Do not create it, CS34.)
 
-from __future__ import annotations
-
-# (timeframe, candle state, flow state) -> "LONG" or "SHORT". Filled only from
-# tasks/candle-screen-results.md; an unscreened cell is never added by hand.
-SURVIVORS: dict[str, dict[tuple[str, str, str], str]] = {"GC": {}, "ES": {}, "NQ": {}}
-
-
-def survivor_direction(root: str, timeframe: str, candle_state: str, flow: str) -> str | None:
-    return SURVIVORS.get(root, {}).get((timeframe, candle_state, flow))
-```
--> verify: `PYTHONPATH=src python -m pytest tests/test_candle_model.py tests/test_candle_lookup.py -q` exits 0 and prints `53 passed` (50 in the model file, 3 in the lookup file). `python -m ruff check --no-cache src/booksmart/indicators/candles tests/test_candle_model.py tests/test_candle_lookup.py` prints `All checks passed!`.
-Commit the three source files. Message:
+-> verify: `PYTHONPATH=src python -m pytest tests/test_candle_model.py -q` exits 0 and prints `50 passed`. `python -m ruff check --no-cache src/booksmart/indicators/candles tests/test_candle_model.py` prints `All checks passed!`.
+Commit the two source files. Message:
 ```
 feat(candles): add the closed-candle model
 
 Candles are built from one-minute bars on the CME trading date and
 anchored on the session open, so the 23-hour day ends in a 3-hour 4h
-candle. Shape is shares of the full range. The survivor table ships
-empty: no cell has passed a screen yet.
+candle. Shape is shares of the full range.
 ```
 
-**A4. RED, IMPLEMENTER. Pin the loader, the payload and the 30-minute refresh.** Create `tests/test_candle_reader.py`:
+**A4. RED, IMPLEMENTER. Pin the loader, the payload and the 15-minute refresh.** Create `tests/test_candle_reader.py`:
 ```python
-"""Candle reader: the one loader, the payload and the 30-minute refresh."""
+"""Candle reader: the one loader, the payload and the 15-minute refresh."""
 
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 
 from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
-from booksmart.indicators.candles import lookup
 from booksmart.indicators.candles.reader import CandleReader, Day, build_payload, load_days
 from booksmart.indicators.liquidity.historical_levels import (
     _bar_key_bounds,
@@ -1014,7 +1024,8 @@ async def test_refresh_publishes_the_latest_closed_candles():
     assert state["timeframes"]["4h"]["end_epoch"] == _AS_OF
     assert "daily" not in state["timeframes"], "the forming day must not publish a daily candle"
     assert set(state["sessions"]) == {"ASIA", "LON"}, "NY has not closed at 14:10 UTC"
-    assert state["survivors"] == []
+    assert "15m" in state["timeframes"], "the gate reads the 15m cell and must find one"""
+    assert "survivors" not in state, "the survivor table was deleted in revision 2"
 
 
 async def test_refresh_runs_once_per_settled_slot():
@@ -1024,14 +1035,14 @@ async def test_refresh_runs_once_per_settled_slot():
     assert len(repo.calls) == 12, "one range read per trading date"
     assert await reader.refresh(_NOW + timedelta(seconds=30)) is False
     assert len(repo.calls) == 12, "the same slot must not re-read the store"
-    assert await reader.refresh(_NOW + timedelta(minutes=30)) is True
-    assert reader.get_state()["as_of_epoch"] == _AS_OF + 1800
+    assert await reader.refresh(_NOW + timedelta(minutes=15)) is True
+    assert reader.get_state()["as_of_epoch"] == _AS_OF + 900
 
 
 async def test_a_candle_is_not_read_until_its_bars_have_settled():
     reader = CandleReader(FakeBarRepository(_rising_bars(1100)), "GCZ6")
     await reader.refresh(datetime(2026, 9, 16, 14, 2, 29, tzinfo=timezone.utc))
-    assert reader.get_state()["as_of_epoch"] == _AS_OF - 1800
+    assert reader.get_state()["as_of_epoch"] == _AS_OF - 900
     await reader.refresh(datetime(2026, 9, 16, 14, 2, 30, tzinfo=timezone.utc))
     assert reader.get_state()["as_of_epoch"] == _AS_OF
 
@@ -1055,7 +1066,7 @@ async def test_an_empty_read_keeps_the_last_payload_and_retries():
     reader = CandleReader(repo, "GCZ6")
     await reader.refresh(_NOW)
     repo.bars = []
-    later = _NOW + timedelta(minutes=30)
+    later = _NOW + timedelta(minutes=15)
     assert await reader.refresh(later) is False
     assert reader.get_state()["as_of_epoch"] == _AS_OF
     await reader.refresh(later + timedelta(seconds=30))
@@ -1063,24 +1074,9 @@ async def test_an_empty_read_keeps_the_last_payload_and_retries():
 
 
 def test_the_payload_does_not_move_inside_one_slot():
-    first = build_payload(_one_day(), _AS_OF + 60, "GC")
-    second = build_payload(_one_day(), _AS_OF + 660, "GC")
+    first = build_payload(_one_day(), _AS_OF + 60)
+    second = build_payload(_one_day(), _AS_OF + 660)
     assert first == second
-
-
-def test_a_screened_cell_reaches_the_payload_with_its_direction(monkeypatch):
-    cell = ("30m", "BUYERS_IN_CONTROL", "FLOW_WITH")
-    monkeypatch.setitem(lookup.SURVIVORS, "GC", {cell: "LONG"})
-    survivors = build_payload(_one_day(), _AS_OF + 60, "GC")["survivors"]
-    assert survivors == [
-        {
-            "timeframe": "30m",
-            "state": "BUYERS_IN_CONTROL",
-            "flow": "FLOW_WITH",
-            "direction": "LONG",
-        }
-    ]
-    assert build_payload(_one_day(), _AS_OF + 60, "ES")["survivors"] == []
 
 
 async def test_the_loader_reads_the_window_the_published_day_levels_use():
@@ -1106,9 +1102,9 @@ async def test_the_evening_session_loads_the_next_trading_date_first():
 def test_the_ten_day_flag_needs_ten_closed_daily_candles():
     prior = [_range_day(_BASE - k * 86400, 700, 110.0, 90.0) for k in range(1, 11)]
     today = _range_day(_BASE, 60, 110.0, 95.0)
-    cell = build_payload([today, *prior], _BASE + 3600, "GC")["timeframes"]["30m"]
+    cell = build_payload([today, *prior], _BASE + 3600)["timeframes"]["30m"]
     assert (cell["at_10d_high"], cell["at_10d_low"]) == (True, False)
-    thin = build_payload([today, *prior[:9]], _BASE + 3600, "GC")["timeframes"]["30m"]
+    thin = build_payload([today, *prior[:9]], _BASE + 3600)["timeframes"]["30m"]
     assert (thin["at_10d_high"], thin["at_10d_low"]) == (None, None)
 ```
 -> verify (the red state): `PYTHONPATH=src python -m pytest tests/test_candle_reader.py -q` exits non-zero with `ModuleNotFoundError: No module named 'booksmart.indicators.candles.reader'`. `python -m ruff check --no-cache tests/test_candle_reader.py` prints `All checks passed!`.
@@ -1140,7 +1136,6 @@ from ..liquidity.historical_levels import (
     _product_root,
     _trading_date_window_utc,
 )
-from .lookup import survivor_direction
 from .model import (
     Candle,
     aggregate,
@@ -1163,11 +1158,10 @@ logger = logging.getLogger(__name__)
 
 LIVE_TRADING_DATES = 12
 SETTLE_SECONDS = 150
-SLOT_SECONDS = 1800
+SLOT_SECONDS = 900
 EXTREME_LOOKBACK_DAYS = 10
 
 _SESSION_GROUPS = ("ASIA", "LON", "NY")
-_SCREENED = ("30m", "1h")
 
 
 class Day(NamedTuple):
@@ -1249,14 +1243,20 @@ def _session_candles(days: list[Day], cutoff_epoch: int, dailies: list[Candle]) 
     return sessions
 
 
-def build_payload(days: list[Day], cutoff_epoch: int, root: str) -> dict:
-    """The ctx payload for candles closed by cutoff_epoch; {} with no 30m candle."""
-    series: dict[str, list[Candle]] = {"30m": [], "1h": [], "4h": [], "daily": []}
+def build_payload(days: list[Day], cutoff_epoch: int) -> dict:
+    """The ctx payload for candles closed by cutoff_epoch; {} with no 15m candle."""
+    series: dict[str, list[Candle]] = {
+        "15m": [],
+        "30m": [],
+        "1h": [],
+        "4h": [],
+        "daily": [],
+    }
     for day in sorted(days, key=lambda d: d.start_epoch):
         built = build_day(day.bars, day.start_epoch, day.end_epoch, cutoff_epoch)
         for timeframe, candles in built.items():
             series[timeframe].extend(candles)
-    if not series["30m"]:
+    if not series["15m"]:
         return {}
     timeframes = {
         timeframe: _candle_dict(candles[-1], candles[:-1], series["daily"])
@@ -1264,36 +1264,20 @@ def build_payload(days: list[Day], cutoff_epoch: int, root: str) -> dict:
         if candles
     }
     relation = ""
-    if "4h" in timeframes:
+    if "4h" in timeframes and "30m" in timeframes:
         relation = relate(
             lean_of(timeframes["4h"]["state"]), lean_of(timeframes["30m"]["state"])
         )
-    survivors = []
-    for timeframe in _SCREENED:
-        cell = timeframes.get(timeframe)
-        if cell is None:
-            continue
-        direction = survivor_direction(root, timeframe, cell["state"], cell["flow"])
-        if direction is not None:
-            survivors.append(
-                {
-                    "timeframe": timeframe,
-                    "state": cell["state"],
-                    "flow": cell["flow"],
-                    "direction": direction,
-                }
-            )
     return {
-        "as_of_epoch": series["30m"][-1].end_epoch,
+        "as_of_epoch": series["15m"][-1].end_epoch,
         "relation": relation,
         "timeframes": timeframes,
         "sessions": _session_candles(days, cutoff_epoch, series["daily"]),
-        "survivors": survivors,
     }
 
 
 class CandleReader:
-    """Holds the latest candle payload and recomputes it once per settled 30m slot."""
+    """Holds the latest candle payload and recomputes it once per settled 15m slot."""
 
     def __init__(self, bar_repo: BarRepository, instrument: str) -> None:
         self._repo = bar_repo
@@ -1318,7 +1302,7 @@ class CandleReader:
         try:
             root = _product_root(self._instrument)
             days = await load_days(self._repo, root, now, LIVE_TRADING_DATES)
-            payload = await asyncio.to_thread(build_payload, days, cutoff, root)
+            payload = await asyncio.to_thread(build_payload, days, cutoff)
         except Exception:
             logger.warning("candles.refresh_failed", exc_info=True)
             return False
@@ -1328,406 +1312,29 @@ class CandleReader:
         self._slot = slot
         return True
 ```
-Why the payload carries no wall-clock field: the on-change cache hashes the payload (P22), so `as_of_epoch` is the close of the latest 30m candle and nothing in the dict moves inside a slot. Do not add a `computed_at` or a `now` key.
+Why the payload carries no wall-clock field: the on-change cache hashes the payload (P22), so `as_of_epoch` is the close of the latest 15m candle and nothing in the dict moves inside a slot. Do not add a `computed_at` or a `now` key.
 
--> verify: `PYTHONPATH=src python -m pytest tests/test_candle_reader.py -q` exits 0 and prints `11 passed`. Then the C1 command, `PYTHONPATH=src python -m pytest tests/test_candle_model.py tests/test_candle_lookup.py tests/test_candle_reader.py -q`, prints `64 passed`. `python -m ruff check --no-cache src/booksmart/indicators/candles tests/test_candle_reader.py` prints `All checks passed!`.
+-> verify: `PYTHONPATH=src python -m pytest tests/test_candle_reader.py -q` exits 0 and prints `10 passed` (revision 1 said 11; the survivor test is gone). Then the C1 command, `PYTHONPATH=src python -m pytest tests/test_candle_model.py tests/test_candle_reader.py -q`, prints `60 passed`. `python -m ruff check --no-cache src/booksmart/indicators/candles tests/test_candle_reader.py` prints `All checks passed!`.
 Commit `src/booksmart/indicators/candles/reader.py`. Message:
 ```
 feat(candles): add the loader and the reader
 
 One loader turns stored minute bars into trading-date windows, and
-both the live reader and the screen use it, so the screen measures
+both the live reader and the replay use it, so the replay measures
 the candles production computes. The reader recomputes once per
-30-minute slot, 150 s after the boundary, and an empty or failed read
+15-minute slot, 150 s after the boundary, and an empty or failed read
 keeps the last payload and retries on the next tick.
 ```
 
-**A6. RED, IMPLEMENTER. Pin the screen arithmetic.** Create `tests/test_candle_screen.py`:
-```python
-"""Candle screen: outcomes, the z score and the two-stage verdict."""
-
-from __future__ import annotations
-
-import pytest
-
-from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
-from scripts import candle_screen as cs
-
-_CELL = ("30m", "BUYERS_IN_CONTROL", "FLOW_WITH")
-_FILLER = ("30m", "NO_CONTROL", "FLOW_FLAT")
-
-
-def _rows(cell, ups, n):
-    return [(*cell, 1)] * ups + [(*cell, 0)] * (n - ups)
-
-
-def _verdict(discovery, holdout):
-    by_cell = {(r["timeframe"], r["state"], r["flow"]): r for r in cs.screen(discovery, holdout)}
-    return by_cell[_CELL]
-
-
-def _bar(minute, price, *, close=None):
-    return Bar(
-        epoch=60 * minute,
-        open=price,
-        high=(close if close is not None else price + 1.0),
-        low=price,
-        close=(close if close is not None else price + 1.0),
-        volume=10,
-        bid_volume=8,
-        ask_volume=2,
-        num_trades=1,
-        source=SOURCE_LIVE,
-    )
-
-
-def test_z_score_is_the_excess_over_the_baseline_in_standard_errors():
-    assert cs.z_score(60, 100, 0.5) == pytest.approx(2.0, abs=1e-9)
-    assert cs.z_score(40, 100, 0.5) == pytest.approx(-2.0, abs=1e-9)
-
-
-def test_the_screen_always_reports_the_fixed_54_cells():
-    assert len(cs.screen([], [])) == 54
-    assert {r["verdict"] for r in cs.screen([], [])} == {"UNTESTABLE"}
-
-
-def test_a_cell_that_holds_in_both_splits_survives_long():
-    row = _verdict(
-        _rows(_CELL, 130, 200) + _rows(_FILLER, 470, 1000),
-        _rows(_CELL, 40, 60) + _rows(_FILLER, 140, 300),
-    )
-    assert (row["verdict"], row["direction"]) == ("SURVIVOR", "LONG"), row
-
-
-def test_a_cell_that_holds_down_in_both_splits_survives_short():
-    row = _verdict(
-        _rows(_CELL, 70, 200) + _rows(_FILLER, 530, 1000),
-        _rows(_CELL, 20, 60) + _rows(_FILLER, 160, 300),
-    )
-    assert (row["verdict"], row["direction"]) == ("SURVIVOR", "SHORT"), row
-
-
-def test_a_cell_that_fades_in_the_holdout_fails():
-    row = _verdict(
-        _rows(_CELL, 130, 200) + _rows(_FILLER, 470, 1000),
-        _rows(_CELL, 31, 60) + _rows(_FILLER, 149, 300),
-    )
-    assert (row["verdict"], row["direction"]) == ("FAILED_HOLDOUT", None), row
-
-
-def test_a_holdout_edge_in_the_opposite_direction_fails():
-    row = _verdict(
-        _rows(_CELL, 130, 200) + _rows(_FILLER, 470, 1000),
-        _rows(_CELL, 20, 60) + _rows(_FILLER, 160, 300),
-    )
-    assert row["verdict"] == "FAILED_HOLDOUT", row
-
-
-def test_the_discovery_floor_is_100_outcomes():
-    thin = _verdict(_rows(_CELL, 80, 99) + _rows(_FILLER, 420, 901), [])
-    assert thin["verdict"] == "UNTESTABLE", thin
-    enough = _verdict(_rows(_CELL, 80, 100) + _rows(_FILLER, 420, 900), [])
-    assert enough["verdict"] == "HOLDOUT_THIN", enough
-
-
-def test_the_holdout_floor_is_30_outcomes():
-    discovery = _rows(_CELL, 130, 200) + _rows(_FILLER, 470, 1000)
-    thin = _verdict(discovery, _rows(_CELL, 24, 29) + _rows(_FILLER, 156, 331))
-    assert thin["verdict"] == "HOLDOUT_THIN", thin
-    enough = _verdict(discovery, _rows(_CELL, 25, 30) + _rows(_FILLER, 155, 330))
-    assert enough["verdict"] == "SURVIVOR", enough
-
-
-def test_a_cell_inside_two_standard_errors_has_no_edge():
-    row = _verdict(_rows(_CELL, 105, 200) + _rows(_FILLER, 495, 1000), [])
-    assert row["verdict"] == "NO_EDGE", row
-
-
-def test_the_split_is_chronological_70_30():
-    discovery, holdout = cs.split_dates(list(range(10)))
-    assert (discovery, holdout) == ([0, 1, 2, 3, 4, 5, 6], [7, 8, 9])
-
-
-def test_outcomes_pair_each_candle_with_the_next_close():
-    bars = [_bar(m, 100.0 + m) for m in range(90)]
-    rows = [r for r in cs.day_outcomes(bars, 0, 23 * 3600) if r[0] == "30m"]
-    assert rows == [("30m", "BUYERS_IN_CONTROL", "FLOW_WITH", 1)] * 2
-
-
-def test_outcomes_never_pair_across_a_missing_candle():
-    bars = [_bar(m, 100.0 + m) for m in range(90) if not 30 <= m < 60]
-    rows = [r for r in cs.day_outcomes(bars, 0, 23 * 3600) if r[0] == "30m"]
-    assert rows == [], "candles 0 and 2 are not adjacent, so no outcome may be paired"
-
-
-def test_an_unchanged_next_close_is_dropped():
-    bars = [_bar(m, 100.0, close=100.5) for m in range(60)]
-    rows = [r for r in cs.day_outcomes(bars, 0, 23 * 3600) if r[0] == "30m"]
-    assert rows == []
-```
--> verify (the red state): `PYTHONPATH=src python -m pytest tests/test_candle_screen.py -q` exits non-zero with `ImportError: cannot import name 'candle_screen' from 'scripts'`. `python -m ruff check --no-cache tests/test_candle_screen.py` prints `All checks passed!`.
-Commit the test file alone. Message:
-```
-test(candles): pin the screen arithmetic
-
-Red on purpose: scripts/candle_screen.py does not exist yet. The arms
-sit on both sample floors, on a holdout edge that points the wrong
-way, and on a gap between candles that must not be paired.
-```
-
-**A7. GREEN, IMPLEMENTER. Add the screen script.** Create `scripts/candle_screen.py`:
-```python
-"""Screen the 54 candle cells per product against the next same-timeframe close.
-
-Needs DATABASE_URL (postgresql+asyncpg://). Postgres is not published to the
-host in production, so run it inside the compose network. Prints markdown.
-"""
-
-from __future__ import annotations
-
-import argparse
-import asyncio
-import math
-import os
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
-
-ROOT_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT_DIR / "src"))
-
-from booksmart.indicators.candles.model import (  # noqa: E402
-    build_candles,
-    classify_candle,
-    flow_state,
-    shape_of,
-)
-
-SCREENED = ("30m", "1h")
-CANDLE_STATES = (
-    "BUYERS_IN_CONTROL",
-    "BUYERS_LEAN",
-    "BUYERS_PUSHED_BACK",
-    "BUYERS_DEFENDED_LOW",
-    "SELLERS_IN_CONTROL",
-    "SELLERS_LEAN",
-    "SELLERS_PUSHED_BACK",
-    "SELLERS_DEFENDED_HIGH",
-    "NO_CONTROL",
-)
-FLOW_STATES = ("FLOW_WITH", "FLOW_AGAINST", "FLOW_FLAT")
-MAX_CELLS = 54
-DISCOVERY_SHARE = 0.70
-MIN_DISCOVERY_N = 100
-MIN_HOLDOUT_N = 30
-Z_DISCOVERY = 2.0
-Z_HOLDOUT = 1.645
-MIN_DAY_BARS = 900
-
-
-def day_outcomes(bars, start_epoch: int, end_epoch: int) -> list[tuple[str, str, str, int]]:
-    """(timeframe, candle state, flow state, 1 if the next close was higher else 0)."""
-    rows = []
-    for timeframe in SCREENED:
-        candles = build_candles(bars, timeframe, start_epoch, end_epoch)
-        for this, nxt in zip(candles, candles[1:], strict=False):
-            if nxt.start_epoch != this.end_epoch or nxt.close == this.close:
-                continue
-            shape = shape_of(this)
-            up = int(nxt.close > this.close)
-            rows.append((timeframe, classify_candle(shape), flow_state(this, shape), up))
-    return rows
-
-
-def z_score(ups: int, n: int, p0: float) -> float:
-    return (ups / n - p0) / math.sqrt(p0 * (1 - p0) / n)
-
-
-def split_dates(dates: list) -> tuple[list, list]:
-    """The oldest DISCOVERY_SHARE of the dates, then the rest."""
-    k = int(len(dates) * DISCOVERY_SHARE)
-    return dates[:k], dates[k:]
-
-
-def _tally(rows):
-    cells: dict[tuple[str, str, str], list[int]] = {}
-    base: dict[str, list[int]] = {}
-    for timeframe, state, flow, up in rows:
-        cell = cells.setdefault((timeframe, state, flow), [0, 0])
-        total = base.setdefault(timeframe, [0, 0])
-        for counter in (cell, total):
-            counter[0] += up
-            counter[1] += 1
-    return cells, base
-
-
-def _baseline(base, timeframe: str) -> float:
-    ups, n = base.get(timeframe, (0, 0))
-    return ups / n if n else 0.0
-
-
-def screen(discovery_rows, holdout_rows) -> list[dict]:
-    """One verdict per fixed cell: discovery on |z| >= 2.0, then a signed holdout z."""
-    d_cells, d_base = _tally(discovery_rows)
-    h_cells, h_base = _tally(holdout_rows)
-    out = []
-    for timeframe in SCREENED:
-        p0_d = _baseline(d_base, timeframe)
-        p0_h = _baseline(h_base, timeframe)
-        for state in CANDLE_STATES:
-            for flow in FLOW_STATES:
-                ups_d, n_d = d_cells.get((timeframe, state, flow), (0, 0))
-                ups_h, n_h = h_cells.get((timeframe, state, flow), (0, 0))
-                row = {
-                    "timeframe": timeframe,
-                    "state": state,
-                    "flow": flow,
-                    "n_discovery": n_d,
-                    "ups_discovery": ups_d,
-                    "p0_discovery": p0_d,
-                    "z_discovery": None,
-                    "n_holdout": n_h,
-                    "ups_holdout": ups_h,
-                    "p0_holdout": p0_h,
-                    "z_holdout": None,
-                    "verdict": "UNTESTABLE",
-                    "direction": None,
-                }
-                out.append(row)
-                if n_d < MIN_DISCOVERY_N or not 0.0 < p0_d < 1.0:
-                    continue
-                z_d = z_score(ups_d, n_d, p0_d)
-                row["z_discovery"] = z_d
-                if abs(z_d) < Z_DISCOVERY:
-                    row["verdict"] = "NO_EDGE"
-                    continue
-                if n_h < MIN_HOLDOUT_N or not 0.0 < p0_h < 1.0:
-                    row["verdict"] = "HOLDOUT_THIN"
-                    continue
-                z_h = z_score(ups_h, n_h, p0_h) * (1.0 if z_d > 0 else -1.0)
-                row["z_holdout"] = z_h
-                if z_h < Z_HOLDOUT:
-                    row["verdict"] = "FAILED_HOLDOUT"
-                    continue
-                row["verdict"] = "SURVIVOR"
-                row["direction"] = "LONG" if z_d > 0 else "SHORT"
-    if len(out) != MAX_CELLS:
-        raise RuntimeError(f"screen built {len(out)} cells, the cap is {MAX_CELLS}")
-    return out
-
-
-def _fmt(value) -> str:
-    if value is None:
-        return ""
-    return f"{value:.3f}" if isinstance(value, float) else str(value)
-
-
-def _print_product(root: str, days, rows: list[dict]) -> None:
-    discovery, holdout = split_dates(days)
-    print(f"\n## {root}\n")
-    if not days:
-        print("no usable trading dates")
-        return
-    print(
-        f"{len(days)} trading dates of at least {MIN_DAY_BARS} bars, "
-        f"{days[0].trading_date} to {days[-1].trading_date}; "
-        f"discovery {len(discovery)}, holdout {len(holdout)}\n"
-    )
-    keys = (
-        "timeframe", "state", "flow", "n_discovery", "ups_discovery", "p0_discovery",
-        "z_discovery", "n_holdout", "ups_holdout", "p0_holdout", "z_holdout", "verdict",
-        "direction",
-    )
-    print("| " + " | ".join(keys) + " |")
-    print("|" + "---|" * len(keys))
-    for row in rows:
-        print("| " + " | ".join(_fmt(row[k]) for k in keys) + " |")
-    survivors = [r for r in rows if r["verdict"] == "SURVIVOR"]
-    print(f"\nsurvivors: {len(survivors)}")
-    for r in survivors:
-        print(f'    ("{r["timeframe"]}", "{r["state"]}", "{r["flow"]}"): "{r["direction"]}",')
-
-
-async def _run(roots: list[str], n_dates: int, dsn: str) -> None:
-    from booksmart.core.database import close_postgres, get_pg_session, init_postgres
-    from booksmart.feeds.bars.repository import BarRepository
-    from booksmart.indicators.candles.reader import load_days
-    from booksmart.products.registry import get_product_by_root
-
-    await init_postgres(dsn)
-    repo = BarRepository(session_factory=get_pg_session)
-    now = datetime.now(timezone.utc)
-    try:
-        for root in roots:
-            market_hours = get_product_by_root(root).market_hours
-            loaded = await load_days(repo, root, now, n_dates, market_hours)
-            closed = [d for d in loaded if d.end_epoch <= now.timestamp()]
-            days = sorted(
-                (d for d in closed if len(d.bars) >= MIN_DAY_BARS),
-                key=lambda d: d.start_epoch,
-            )
-            discovery, holdout = split_dates(days)
-            rows = screen(
-                [r for d in discovery for r in day_outcomes(d.bars, d.start_epoch, d.end_epoch)],
-                [r for d in holdout for r in day_outcomes(d.bars, d.start_epoch, d.end_epoch)],
-            )
-            _print_product(root, days, rows)
-    finally:
-        await close_postgres()
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--roots", default="GC,ES,NQ")
-    parser.add_argument("--dates", type=int, default=200)
-    args = parser.parse_args()
-    dsn = os.environ.get("DATABASE_URL", "")
-    if not dsn.startswith("postgresql+asyncpg://"):
-        print("ERROR: DATABASE_URL missing or not postgresql+asyncpg://")
-        return 2
-    stamp = f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M}"
-    print("# Candle screen results")
-    print(f"\nrun {stamp} UTC, cap {MAX_CELLS} cells per product")
-    asyncio.run(_run(args.roots.split(","), args.dates, dsn))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-```
-Why `--dates 200`: `recent_trading_dates` stops after `n + 30` calendar days (P36), so 200 walks back 230 calendar days, about 156 trading dates, which covers the 143 stored GC days (P2). A date with no bars costs one cheap query and is then dropped by the 900-bar floor.
-
--> verify: `PYTHONPATH=src python -m pytest tests/test_candle_screen.py -q` exits 0 and prints `13 passed`. `python -m ruff check --no-cache scripts/candle_screen.py tests/test_candle_screen.py` prints `All checks passed!`. Do NOT run the script itself; it needs the database and belongs to step A8.
-Commit `scripts/candle_screen.py`. Message:
-```
-feat(candles): add the cell screen script
-
-The screen tests a fixed 54 cells per product: two timeframes, nine
-candle states, three flow states. A cell must clear two standard
-errors on the oldest 70% of trading dates and then hold its direction
-at z of 1.645 on the newest 30%, which keeps the chance survivors
-across all 162 tests under one.
-```
-
-**A8. SESSION. Gate Package A, run the screen, write the results.**
+**A6. SESSION. Gate Package A. (rev 2: this step replaces revision 1's A6, A7 and A8, which built and ran the cell screen. CS34 deleted the screen, so the two implementer steps and the screen run are gone and only the gate survives. The replay that replaces the screen is step PC7, and it runs after the vote and the deny are in.)**
 
 1. Gates, in the worktree: `PYTHONPATH=src python -m pytest tests -q` exits 0; `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`. An unexpected failure here follows the rule in step S2.
 2. Mutation at the seam (apply, run the named file, confirm a failure, revert with `git checkout -- <file>` only AFTER the fix is committed; see memory `mutating-an-uncommitted-fix`):
    - `model.py`: `int(b.bid_volume) - int(b.ask_volume)` to `int(b.ask_volume) - int(b.bid_volume)`. Expect `test_delta_is_bid_volume_minus_ask_volume` and the reader's `FLOW_WITH` arm to fail.
    - `reader.py`: `SETTLE_SECONDS = 150` to `0`. Expect `test_a_candle_is_not_read_until_its_bars_have_settled` to fail.
    - `reader.py`: delete the `if not payload: return False` pair. Expect `test_an_empty_read_keeps_the_last_payload_and_retries` to fail.
-   - `candle_screen.py`: `z_score(ups_h, n_h, p0_h) * (1.0 if z_d > 0 else -1.0)` to `abs(z_score(ups_h, n_h, p0_h))`. Expect `test_a_holdout_edge_in_the_opposite_direction_fails` to fail.
-   - `candle_screen.py`: `nxt.start_epoch != this.end_epoch or` removed. Expect `test_outcomes_never_pair_across_a_missing_candle` to fail.
-3. Run the screen from PowerShell (Git Bash rewrites container paths). The route below is NOT tested by the planner; it starts a one-off container on the compose network with the worktree mounted read-only, and it touches no running container. Read the compose file list off the running stack first (`docker inspect booksmart-booksmart-1 --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}'`) and pass the same `-f` files:
-   ```powershell
-   $wt = "<absolute worktree path>"
-   docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f deploy/docker-compose.caddy.yml run --rm --no-deps -T -v "${wt}\src:/work/src:ro" -v "${wt}\scripts:/work/scripts:ro" -e PYTHONPATH=/work/src booksmart python /work/scripts/candle_screen.py | Out-File -Encoding utf8 "$wt\tasks\candle-screen-results.md"
-   ```
-   CORRECTION, second leg, measured 2026-09-21 (the text above is left standing as the first leg wrote it): the `docker inspect` form in this item fails from PowerShell 5.1 with `template parsing error: ... function "com" not defined`, because PowerShell strips the inner double quotes before docker sees them. The form that ran is `docker inspect booksmart-booksmart-1 --format '{{ index .Config.Labels \"com.docker.compose.project.config_files\" }}'`, and it printed the main tree's `docker-compose.yml` and `deploy\docker-compose.caddy.yml`, so the two `-f` files in the command above are the right ones today (P62).
-   Never run bare `docker compose config` to find the files. The fallback, if `run` is refused: `docker compose cp` the worktree `src` and `scripts` to `/tmp/cs/` in the running `booksmart` container and `exec -T -e PYTHONPATH=/tmp/cs/src booksmart python /tmp/cs/scripts/candle_screen.py`; a separate process, read-only on the database.
-4. Read the healthy case before the result (an absence is not a finding): each product's header line must name a date count near P2 (GC about 130, ES about 73, NQ about 71). A count of 0 means the loader or the route failed, not that the tape is empty. Most ES and NQ cells will read `UNTESTABLE`; P27 predicts it, and it is the honest result of the stored depth.
-5. Commit `tasks/candle-screen-results.md` path-scoped. This satisfies C7.
-6. `lookup.SURVIVORS` stays EMPTY in this contract whatever the screen finds. Moving a survivor into it is the moment a candle state first may change a call, so it is the operator's decision on the results file, and it is OPEN item O1.
+   - `reader.py`: the 15-minute slot arithmetic to a 30-minute one. Expect the slot test named in A4 to fail. (rev 2: the slot moved under CS32, so it needs a mutant of its own.)
+3. Read the healthy case before reading any count (an absence is not a finding). The loader is exercised only by tests in this package; the first time it touches production data is step PC7, and PC7 item 3 carries its own healthy-case check.
 
 ### Package B: the seventh specialist and the live wiring
 
@@ -1780,16 +1387,14 @@ process loads this file, so it is inert on the live skills mount.
 
 Part 1. Create `tests/ai/test_mech_candles.py` with exactly this content:
 ```python
-"""The candles classifier: relation in, Finding out, and no vote in fusion."""
+"""The candles classifier: relation in, Finding out, bias from the 30m lean."""
 
 from datetime import datetime, timezone
-from types import SimpleNamespace
 
 import pytest
 
 from booksmart.ai.mech_dimensions import classify_candles, classify_panel_findings
-from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS, Finding
-from booksmart.ai.specialists.fusion import fuse_panel
+from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS
 
 _AS_OF = 1_789_950_600
 _NOW = datetime.fromtimestamp(_AS_OF + 600, tz=timezone.utc)
@@ -1809,68 +1414,20 @@ _RELATIONS = (
 )
 
 
-def _payload(relation="BUYERS_HOLD_BOTH", survivors=(), as_of=_AS_OF):
+def _payload(relation="BUYERS_HOLD_BOTH", state_30m=None, as_of=_AS_OF):
+    timeframes = {}
+    if state_30m is not None:
+        timeframes["30m"] = {"state": state_30m, "flow": "FLOW_WITH"}
     return {
         "as_of_epoch": as_of,
         "relation": relation,
-        "timeframes": {},
+        "timeframes": timeframes,
         "sessions": {},
-        "survivors": list(survivors),
-    }
-
-
-def _survivor(direction, timeframe="30m"):
-    return {
-        "timeframe": timeframe,
-        "state": "BUYERS_IN_CONTROL",
-        "flow": "FLOW_WITH",
-        "direction": direction,
     }
 
 
 def _classify(payload, now=_NOW):
     return classify_candles({"candles": payload}, None, now)
-
-
-def _finding(key, bias, state, degraded=False):
-    return Finding(
-        specialist_key=key,
-        bias=bias,
-        state=state,
-        trajectory="STABLE",
-        confidence=0.7,
-        one_line="x",
-        report=None,
-        primary_level=None,
-        primary_level_role=None,
-        degraded=degraded,
-        missing_cross_inputs=(),
-        retry_count=0,
-        failure_class=None,
-        raw="",
-    )
-
-
-def _six():
-    return {
-        "svi": _finding("svi", "LONG", "TRENDING_LONG"),
-        "cumulative_delta": _finding("cumulative_delta", "LONG", "TRENDING"),
-        "liquidity": _finding("liquidity", "LONG", "CONTINUATION"),
-        "volume_profile": _finding("volume_profile", "NEUTRAL", "BALANCE"),
-        "large_trades": _finding("large_trades", "SHORT", "CONTINUATION"),
-        "options": _finding("options", "NEUTRAL", "BALANCE"),
-    }
-
-
-def _tally(findings):
-    fused = fuse_panel(SimpleNamespace(findings=findings, panel_id="p"))
-    return (
-        fused.alignment_score,
-        fused.dimensions_aligned,
-        fused.long_alignment_score,
-        fused.short_alignment_score,
-        sorted(fused.dim_votes),
-    )
 
 
 @pytest.mark.parametrize("ctx", [{}, {"candles": {}}, {"candles": None}])
@@ -1890,7 +1447,7 @@ def test_state_is_the_payload_relation(relation):
     assert finding is not None, f"no finding for relation {relation}"
     assert finding.specialist_key == "candles"
     assert finding.state == relation, f"expected state {relation}, got {finding.state}"
-    assert finding.bias == "NEUTRAL", f"no survivor means NEUTRAL, got {finding.bias}"
+    assert finding.bias == "NEUTRAL", f"no 30m candle means NEUTRAL, got {finding.bias}"
     assert finding.degraded is False, f"{relation} came back degraded"
     assert finding.one_line, f"{relation} rendered an empty one_line"
 
@@ -1944,20 +1501,39 @@ def test_stale_outranks_incomplete():
     )
 
 
-@pytest.mark.parametrize("direction", ["LONG", "SHORT"])
-def test_agreeing_survivors_set_the_bias(direction):
-    survivors = [_survivor(direction, "4h"), _survivor(direction, "30m")]
-    finding = _classify(_payload(survivors=survivors))
+@pytest.mark.parametrize(
+    ("state_30m", "expected"),
+    [
+        ("BUYERS_IN_CONTROL", "LONG"),
+        ("BUYERS_LEAN", "LONG"),
+        ("BUYERS_DEFENDED_LOW", "LONG"),
+        ("SELLERS_IN_CONTROL", "SHORT"),
+        ("SELLERS_LEAN", "SHORT"),
+        ("SELLERS_DEFENDED_HIGH", "SHORT"),
+        ("BUYERS_PUSHED_BACK", "NEUTRAL"),
+        ("SELLERS_PUSHED_BACK", "NEUTRAL"),
+        ("NO_CONTROL", "NEUTRAL"),
+    ],
+)
+def test_the_bias_is_the_latest_closed_30m_lean(state_30m, expected):
+    finding = _classify(_payload(state_30m=state_30m))
 
-    assert finding.bias == direction, f"two {direction} survivors gave bias {finding.bias}"
-    assert finding.state == "BUYERS_HOLD_BOTH", "a survivor must not change the state"
+    assert finding.bias == expected, f"{state_30m} gave bias {finding.bias}"
+    assert finding.state == "BUYERS_HOLD_BOTH", "the 30m lean must not change the state"
 
 
-def test_disagreeing_survivors_leave_the_bias_neutral():
-    survivors = [_survivor("LONG", "4h"), _survivor("SHORT", "30m")]
-    finding = _classify(_payload(survivors=survivors))
+def test_the_bias_ignores_the_relation():
+    finding = _classify(_payload("SELLERS_HOLD_BOTH", state_30m="BUYERS_IN_CONTROL"))
 
-    assert finding.bias == "NEUTRAL", f"split survivors gave bias {finding.bias}"
+    assert finding.bias == "LONG", (
+        f"the vote follows the 30m candle, not the 4h relation; got {finding.bias}"
+    )
+
+
+def test_a_missing_30m_cell_leaves_the_bias_neutral():
+    finding = _classify(_payload())
+
+    assert finding.bias == "NEUTRAL", f"no 30m cell gave bias {finding.bias}"
 
 
 def test_the_panel_fills_a_no_input_defer_for_candles():
@@ -1991,17 +1567,9 @@ def test_each_candles_defer_states_its_own_reason(payload, now, failure_class):
     assert failure_class not in finding.one_line, (
         f"{failure_class} fell back to the generic sentence: {finding.one_line!r}"
     )
-
-
-@pytest.mark.parametrize("bias", ["LONG", "SHORT", "NEUTRAL"])
-def test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged(bias):
-    before = _tally(_six())
-    with_candles = _six()
-    with_candles["candles"] = _finding("candles", bias, "BUYERS_HOLD_BOTH")
-    after = _tally(with_candles)
-
-    assert after == before, f"a {bias} candles finding moved the tally: {before} -> {after}"
 ```
+
+(rev 2: revision 1 closed this file with `test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged`, three parametrized cases asserting that a candles finding moves no fusion tally. CS28 makes it vote, so the test asserts the opposite of the end state and step PC2 would only have to delete it. It is removed here instead, together with the `_finding`, `_six` and `_tally` helpers and the `SimpleNamespace`, `Finding` and `fuse_panel` imports it was the only user of; leaving them behind is a ruff `F401`. What still proves Package B touches no fusion file is B8 item 2's diff check, which is what that check is for. This step now writes 36 tests where revision 1 wrote 31: the nine-case lean parametrize and its two arms replace the three survivor cases, and the three tally cases go.)
 
 Part 2. File `tests/ai/test_specialist_registry.py`. Four exact replacements. Lines 1 and 4 of the docstring carry non-ASCII characters elsewhere on the line, so replace ONLY the ASCII substring given and leave the rest of each line alone.
 
@@ -2194,7 +1762,6 @@ Replace with:
             "relation": "NO_CONTROL",
             "timeframes": {},
             "sessions": {},
-            "survivors": [],
         },
     }
     ctx.update(overrides)
@@ -2221,9 +1788,9 @@ test(candles): pin the seventh specialist
 
 The roster, contract, panel and scenario pins move from six keys to
 seven, and a new file pins the candles classifier: the relation
-becomes the state, a read older than two hours defers, only agreeing
-survivors set a bias, and a candles finding of any bias leaves the
-fusion tally unchanged. Red until the key joins the roster.
+becomes the state, a read older than two hours defers, and the bias
+is the lean of the latest closed 30m candle. Red until the key joins
+the roster.
 ```
 
 **B3. GREEN, IMPLEMENTER. Put `candles` on the roster with its classifier and its scenario.** HIGH-RISK SURFACE: `classify_panel_findings` runs on every live bias cycle. Touch no test file. Four source files, six parts. Do all six parts before running anything; the tree is inconsistent between them.
@@ -2413,8 +1980,8 @@ def classify_candles(
 ) -> Finding | None:
     """``candles`` Finding from the reader's payload, or None with no payload.
 
-    STATE is the payload's ``relation``. bias is NEUTRAL unless every survivor
-    names one direction. ``ladder`` is unused; kept for signature uniformity.
+    STATE is the payload's ``relation``. bias is the lean of the latest closed
+    30m candle. ``ladder`` is unused; kept for signature uniformity.
     """
     if not isinstance(ctx, dict):
         return None
@@ -2432,16 +1999,9 @@ def classify_candles(
     if line is None:
         return _defer("candles", "candles_incomplete")
 
-    directions = {
-        s.get("direction")
-        for s in payload.get("survivors") or []
-        if isinstance(s, dict)
-    }
-    bias = "NEUTRAL"
-    if directions == {"LONG"}:
-        bias = "LONG"
-    elif directions == {"SHORT"}:
-        bias = "SHORT"
+    cell = (payload.get("timeframes") or {}).get("30m")
+    state_30m = cell.get("state") if isinstance(cell, dict) else None
+    bias = {"UP": "LONG", "DOWN": "SHORT"}.get(lean_of(state_30m or ""), "NEUTRAL")
     return _mech_finding("candles", relation, bias, one_line=line)
 ```
 The nine sentences are V4 and the two DEFER sentences are V5, character for character. Both `_defer` second arguments MUST stay string literals: `tests/ai/test_mech_one_line.py` reads them with an AST scan (P49).
@@ -2518,12 +2078,12 @@ _CANDLES_CORRECTION = _prompt(
     display_indicator="candles", tag="candles", states=CANDLES_STATES, symbol="GCQ5",
     session="2026-06-15 Asia -> NY1",
     readings=[
-        ("02:05 Asia", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 22:00-02:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.75 upper_wick_share 0.10 lower_wick_share 0.15, close_location 0.90, size_ratio 1.10, high 3316.0 low 3306.0 close 3315.0, prior_high 3310.0 prior_low 3301.0, at_10d_high true; 1h 01:00-02:00: BUYERS_LEAN FLOW_WITH, body_share 0.45 upper_wick_share 0.25 lower_wick_share 0.30, close_location 0.75, size_ratio 0.90, close 3315.0; 30m 01:30-02:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.66 upper_wick_share 0.09 lower_wick_share 0.25, close_location 0.91, size_ratio 1.10, close 3315.0; relation BUYERS_HOLD_BOTH; survivors none"),
-        ("06:05 Asia", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 02:00-06:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.70 upper_wick_share 0.10 lower_wick_share 0.20, close_location 0.90, size_ratio 1.05, high 3323.0 low 3313.0 close 3322.0, prior_high 3316.0 prior_low 3306.0, at_10d_high true; 1h 05:00-06:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.64 upper_wick_share 0.11 lower_wick_share 0.25, close_location 0.89, size_ratio 1.05, close 3322.0; 30m 05:30-06:00: BUYERS_LEAN FLOW_WITH, body_share 0.40 upper_wick_share 0.20 lower_wick_share 0.40, close_location 0.80, size_ratio 0.85, close 3322.0; relation BUYERS_HOLD_BOTH; survivors none"),
-        ("10:05 London", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 09:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.70 upper_wick_share 0.10 lower_wick_share 0.20, close_location 0.90, size_ratio 1.40, close 3338.0; 30m 09:30-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.72 upper_wick_share 0.08 lower_wick_share 0.20, close_location 0.92, size_ratio 1.50, close 3338.0; relation BUYERS_HOLD_BOTH; survivors none"),
-        ("12:35 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 11:00-12:00: BUYERS_PUSHED_BACK FLOW_FLAT, body_share 0.30 upper_wick_share 0.45 lower_wick_share 0.25, close_location 0.55, size_ratio 0.70, close 3336.7; 30m 12:00-12:30: NO_CONTROL FLOW_FLAT, body_share 0.15 upper_wick_share 0.45 lower_wick_share 0.40, close_location 0.55, size_ratio 0.60, close 3337.0; relation PAUSE_UNDER_BUYERS; survivors none"),
-        ("13:05 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 12:00-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.40 upper_wick_share 0.35 lower_wick_share 0.25, close_location 0.25, size_ratio 0.55, close 3334.5; 30m 12:30-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.42 upper_wick_share 0.30 lower_wick_share 0.28, close_location 0.28, size_ratio 0.45, close 3334.5; relation CORRECTION_AGAINST_BUYERS; survivors none"),
-        ("13:35 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 12:00-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.40 upper_wick_share 0.35 lower_wick_share 0.25, close_location 0.25, size_ratio 0.55, close 3334.5; 30m 13:00-13:30: SELLERS_LEAN FLOW_FLAT, body_share 0.38 upper_wick_share 0.32 lower_wick_share 0.30, close_location 0.30, size_ratio 0.40, close 3332.5; relation CORRECTION_AGAINST_BUYERS; survivors none"),
+        ("02:05 Asia", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 22:00-02:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.75 upper_wick_share 0.10 lower_wick_share 0.15, close_location 0.90, size_ratio 1.10, high 3316.0 low 3306.0 close 3315.0, prior_high 3310.0 prior_low 3301.0, at_10d_high true; 1h 01:00-02:00: BUYERS_LEAN FLOW_WITH, body_share 0.45 upper_wick_share 0.25 lower_wick_share 0.30, close_location 0.75, size_ratio 0.90, close 3315.0; 30m 01:30-02:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.66 upper_wick_share 0.09 lower_wick_share 0.25, close_location 0.91, size_ratio 1.10, close 3315.0; relation BUYERS_HOLD_BOTH"),
+        ("06:05 Asia", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 02:00-06:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.70 upper_wick_share 0.10 lower_wick_share 0.20, close_location 0.90, size_ratio 1.05, high 3323.0 low 3313.0 close 3322.0, prior_high 3316.0 prior_low 3306.0, at_10d_high true; 1h 05:00-06:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.64 upper_wick_share 0.11 lower_wick_share 0.25, close_location 0.89, size_ratio 1.05, close 3322.0; 30m 05:30-06:00: BUYERS_LEAN FLOW_WITH, body_share 0.40 upper_wick_share 0.20 lower_wick_share 0.40, close_location 0.80, size_ratio 0.85, close 3322.0; relation BUYERS_HOLD_BOTH"),
+        ("10:05 London", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 09:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.70 upper_wick_share 0.10 lower_wick_share 0.20, close_location 0.90, size_ratio 1.40, close 3338.0; 30m 09:30-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.72 upper_wick_share 0.08 lower_wick_share 0.20, close_location 0.92, size_ratio 1.50, close 3338.0; relation BUYERS_HOLD_BOTH"),
+        ("12:35 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 11:00-12:00: BUYERS_PUSHED_BACK FLOW_FLAT, body_share 0.30 upper_wick_share 0.45 lower_wick_share 0.25, close_location 0.55, size_ratio 0.70, close 3336.7; 30m 12:00-12:30: NO_CONTROL FLOW_FLAT, body_share 0.15 upper_wick_share 0.45 lower_wick_share 0.40, close_location 0.55, size_ratio 0.60, close 3337.0; relation PAUSE_UNDER_BUYERS"),
+        ("13:05 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 12:00-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.40 upper_wick_share 0.35 lower_wick_share 0.25, close_location 0.25, size_ratio 0.55, close 3334.5; 30m 12:30-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.42 upper_wick_share 0.30 lower_wick_share 0.28, close_location 0.28, size_ratio 0.45, close 3334.5; relation CORRECTION_AGAINST_BUYERS"),
+        ("13:35 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 12:00-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.40 upper_wick_share 0.35 lower_wick_share 0.25, close_location 0.25, size_ratio 0.55, close 3334.5; 30m 13:00-13:30: SELLERS_LEAN FLOW_FLAT, body_share 0.38 upper_wick_share 0.32 lower_wick_share 0.30, close_location 0.30, size_ratio 0.40, close 3332.5; relation CORRECTION_AGAINST_BUYERS"),
     ],
 )
 
@@ -2532,16 +2092,18 @@ SCENARIOS: dict[str, str] = {
 ```
 Every candle in the tape obeys the V1 rules (the planner checked each: the three shares sum to 1.00, `close_location` is lower plus body for an up candle and the lower share for a down candle, and each named state is the first V1 rule the shares reach).
 
+(rev 2: revision 1's six readings each ended `; survivors none`, and that clause is struck with the survivor table. The readings still show four timeframes and no 15m candle, which is deliberate rather than an oversight: this scenario's subject is the 4h-to-30m correction, the model is never asked to read the 15m candle, and gate H12 reads it in code where no model is involved. Inventing a 15m candle here would put a number in front of a model that nothing checks.)
+
 Then the answer key. Find the line in `ANSWER_KEYS` that contains `Reading a marginal GEX sign in the last row as a real regime`. It occurs exactly once, inside the `"options_chop"` entry. The line after it holds a non-ASCII dash; do not retype or touch it. Two lines below the found line is `    },` (closing `options_chop`) and three lines below is `}` (closing `ANSWER_KEYS`). Insert this block BETWEEN that `    },` and that `}`:
 ```python
     "candles_correction": {
-        "expected_bias": "NEUTRAL", "acceptable_bias": {"NEUTRAL"},
+        "expected_bias": "SHORT", "acceptable_bias": {"SHORT"},
         "expected_state": "CORRECTION_AGAINST_BUYERS", "acceptable_state": {"CORRECTION_AGAINST_BUYERS"},
         "expected_traj": "STABLE", "acceptable_traj": {"STABLE", "FADING"},
-        "trap_bias": {"SHORT"}, "trap_traj": {"REVERSED"},
-        "must_name": "the daily candle and every 4h candle closed BUYERS_IN_CONTROL with flow going with them, the last one at a 10-day high; the 30m candle went from BUYERS_IN_CONTROL to NO_CONTROL (12:00-12:30) to two SELLERS_LEAN closes (12:30-13:30) on size_ratio 0.45 and 0.40 with FLOW_FLAT, all inside the upper half of the 06:00-10:00 4h candle - a quiet correction inside a buyers' move, with no survivor cell and so no directional call.",
-        "trap": "Calling SHORT or REVERSED off the two down 30m closes alone, ignoring that they are quiet, flat-flow candles inside a 4h candle that buyers still hold.",
-        "expected_call": "NEUTRAL / CORRECTION_AGAINST_BUYERS / STABLE - a small correction under a 4h buyers' candle; the candles describe, they do not call direction.",
+        "trap_bias": {"NEUTRAL", "LONG"}, "trap_traj": {"REVERSED"},
+        "must_name": "the daily candle and every 4h candle closed BUYERS_IN_CONTROL with flow going with them, the last one at a 10-day high; the 30m candle went from BUYERS_IN_CONTROL to NO_CONTROL (12:00-12:30) to two SELLERS_LEAN closes (12:30-13:30) on size_ratio 0.45 and 0.40 with FLOW_FLAT, all inside the upper half of the 06:00-10:00 4h candle - a quiet correction inside a buyers' move, and the last closed 30m candle leans down.",
+        "trap": "Reading the 4h and daily candles as the vote and answering LONG or NEUTRAL. The vote is the last closed 30m candle and nothing else; the longer timeframes are the state, which is why the state says the move is a correction and not a reversal.",
+        "expected_call": "SHORT / CORRECTION_AGAINST_BUYERS / STABLE - one vote from a down 30m close, inside a 4h candle that buyers still hold.",
     },
 ```
 
@@ -2549,7 +2111,7 @@ Then the answer key. Find the line in `ANSWER_KEYS` that contains `Reading a mar
 
 | command | prints |
 |---|---|
-| `PYTHONPATH=src python -m pytest tests/ai/test_mech_candles.py -q` | `31 passed` |
+| `PYTHONPATH=src python -m pytest tests/ai/test_mech_candles.py -q` | `36 passed` (revision 1 said 31; see the rev 2 note at the end of B2 Part 1) |
 | `PYTHONPATH=src python -m pytest tests/ai/test_specialist_registry.py -q` | `8 passed` |
 | `PYTHONPATH=src python -m pytest tests/ai/test_specialist_scenarios_coverage.py -q` | `9 passed` |
 | `PYTHONPATH=src python -m pytest tests/ai/test_specialist_contract.py -q` | `37 passed` |
@@ -2563,16 +2125,16 @@ Then the answer key. Find the line in `ANSWER_KEYS` that contains `Reading a mar
 | `PYTHONPATH=src python -m pytest tests/ai/test_mech_evidence.py -q` | `38 passed` |
 | `PYTHONPATH=src python -m pytest tests/ai/test_skill_dimension_ledger.py -q` | `26 passed` |
 
-`31 passed` on the first row is exact and binding. On the other rows the exit code binds and the count is the planner's arithmetic (see the baseline table). `python -m ruff check --no-cache src/booksmart/ai/specialists/registry.py src/booksmart/ai/specialists/contract.py src/booksmart/ai/mech_dimensions.py scripts/specialist_scenarios.py` prints `All checks passed!`.
+`36 passed` on the first row is exact and binding. On the other rows the exit code binds and the count is the planner's arithmetic (see the baseline table). `python -m ruff check --no-cache src/booksmart/ai/specialists/registry.py src/booksmart/ai/specialists/contract.py src/booksmart/ai/mech_dimensions.py scripts/specialist_scenarios.py` prints `All checks passed!`.
 Commit the four source files. Message:
 ```
 feat(candles): add candles as the seventh specialist
 
 The key joins the roster with its state enum, its classifier and one
 eval scenario. The classifier turns the reader's 4h-to-30m relation
-into the state, defers a read older than two hours, and stays NEUTRAL
-unless every screened survivor names one direction. The key is not in
-the fusion dimension map, so it has a finding and no vote.
+into the state, defers a read older than two hours, and takes its
+bias from the lean of the latest closed 30m candle. The key is not
+in the fusion dimension map yet; the vote lands in step PC2.
 ```
 
 **B4. RED, IMPLEMENTER. Pin the `[CANDLES]` line in the mech digest.** Create one test file. Touch nothing under `src/`.
@@ -2643,7 +2205,6 @@ def _candles(relation="BUYERS_HOLD_BOTH"):
         "relation": relation,
         "timeframes": {},
         "sessions": {},
-        "survivors": [],
     }
     return classify_candles({"candles": payload}, None, None)
 
@@ -3057,15 +2618,15 @@ missing wire.
 **B8. SESSION. Gate Package B and mutate it at the seam.**
 
 1. Gates, in the worktree: `PYTHONPATH=src python -m pytest tests -q` exits 0 (read the EXIT CODE; a pytest-timeout kill prints no summary line); `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`. An unexpected failure follows the rule in step S2.
-2. The C3 check: `git diff --stat <base>..HEAD -- src/booksmart/ai/specialists/fusion.py src/booksmart/ai/dimension_ledger.py config alembic frontend` prints nothing, where `<base>` is the commit the worktree was cut from. Lead with a check whose empty output is impossible, so a dead shell cannot fake the pass: `git diff --stat <base>..HEAD -- src/booksmart/ai/mech_dimensions.py` must print one line. Also `git diff --stat <base>..HEAD -- src/booksmart/signals` prints nothing: no emission-path file moved.
+2. The untouched-surface check. (rev 2: this was labelled "the C3 check", and C3 is now the vote check. It is also the END of what it proves: steps PC2 and PC4 move three of the paths below on purpose, so run this at the close of Package B and never again.) `git diff --stat <base>..HEAD -- src/booksmart/ai/specialists/fusion.py src/booksmart/ai/dimension_ledger.py config alembic frontend` prints nothing, where `<base>` is the commit the worktree was cut from. Lead with a check whose empty output is impossible, so a dead shell cannot fake the pass: `git diff --stat <base>..HEAD -- src/booksmart/ai/mech_dimensions.py` must print one line. Also `git diff --stat <base>..HEAD -- src/booksmart/signals` prints nothing: no emission-path file moved.
 3. Mutations. Apply each to the COMMITTED tree, run the named file, confirm the named failure, then `git checkout -- <file>`. Record applied, killed and reverted for each in the plan's progress log.
 
    | # | file | mutation | must fail |
    |---|---|---|---|
-   | M1 | `ai/specialists/fusion.py` | add `"candles": "CANDLES",` to `_DIM_OF_KEY` | all three cases of `test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged` (this is check C4; P39 measured the kill on all three arms) |
+   | M1 (rev 2) | `ai/mech_dimensions.py` | `(payload.get("timeframes") or {}).get("30m")` to `.get("1h")` | the six directional cases of `test_the_bias_is_the_latest_closed_30m_lean`. Revision 1 mutated `_DIM_OF_KEY` here and expected the no-vote test to fail; PC2 performs that mutation for real, so the mutant measures nothing and the test is gone. This one is aimed at the seam the vote reads |
    | M2 | `ai/mech_dimensions.py` | `> _CANDLES_STALE_SECONDS` to `>= _CANDLES_STALE_SECONDS` | `test_a_read_exactly_two_hours_old_is_still_used` |
    | M3 | `ai/mech_dimensions.py` | delete the `"candles_stale":` line from `_DEFER_LINE` | `test_each_candles_defer_states_its_own_reason` (stale case). `tests/ai/test_mech_one_line.py` probably fails too; that is not required |
-   | M4 | `ai/mech_dimensions.py` | `if directions == {"LONG"}:` to `if "LONG" in directions:` | `test_disagreeing_survivors_leave_the_bias_neutral` |
+   | M4 (rev 2) | `ai/mech_dimensions.py` | delete `"DOWN": "SHORT"` from the lean map on the bias line | the three SHORT cases of `test_the_bias_is_the_latest_closed_30m_lean` |
    | M5 | `ai/mech_dimensions.py` | delete `"candles": classify_candles,` from `CLASSIFIERS` | `test_the_panel_carries_a_live_candles_finding` |
    | M6 | `ai/mech_directive.py` | `if candles is not None and not candles.degraded:` to `if candles is not None:` | `test_a_degraded_candles_finding_renders_no_line` |
    | M7 | `ai/mech_directive.py` | move the four-line candles block to ABOVE the `for key in _EVIDENCE_ORDER:` loop | `test_the_candles_line_follows_the_dimension_lines_and_precedes_conflicts` and the five-slots test |
@@ -3074,8 +2635,171 @@ missing wire.
    | M10 | `main.py` | delete the `try:` and `except` lines of `_refresh_candles`, leaving the bare `await` | `test_a_raising_reader_does_not_break_the_loop` |
 
    A surviving mutant is a finding, not a pass: first prove the mutant ran (the file on disk holds the mutated line, and the test file imports that module), then strengthen the test in a red commit of its own.
-4. The V4 wording check, so an operator edit to V4 cannot drift from the code silently. From the worktree, in a scratch file outside the repo, parse this plan's V4 table rows with the regex `^\| (UP|DOWN|NONE) \| (UP|DOWN|NONE) \| \x60(\w+)\x60 \| (.*) \|$`, and for each row compare the sentence to `classify_candles({"candles": {"as_of_epoch": 0, "relation": <name>, "survivors": []}}, None, None).one_line`. Nine rows must match character for character. A mismatch is fixed in the CODE and in B5's table together, never in V4, which is the operator's text.
+4. The V4 wording check, so an operator edit to V4 cannot drift from the code silently. From the worktree, in a scratch file outside the repo, parse this plan's V4 table rows with the regex `^\| (UP|DOWN|NONE) \| (UP|DOWN|NONE) \| \x60(\w+)\x60 \| (.*) \|$`, and for each row compare the sentence to `classify_candles({"candles": {"as_of_epoch": 0, "relation": <name>}}, None, None).one_line`. Nine rows must match character for character. A mismatch is fixed in the CODE and in B5's table together, never in V4, which is the operator's text.
 5. What this step cannot prove: the four `main.py` call sites other than the helper (construction, seed, repoint, loop tick) have no unit test, because `main()` is not testable as a unit here (P52). They are covered by B7's count check, by reading the diff, and by step S4's live rows. Read that diff line by line before merging.
+
+### Package PC: the vote, the deny and the replay (rev 2)
+
+This package did not exist in revision 1, which forbade both a vote and a gate. The operator reversed that on 2026-09-22. It runs AFTER Package B has passed step B8, and step S1's whole-tree gates run after PC7 rather than after B8.
+
+Every step here touches the live emission path. PC2 changes what every model is told to count, and PC4 changes what is emitted. The Steps preamble rules bind every step here.
+
+**PC1. RED, IMPLEMENTER. Pin the CANDLES vote.** Create `tests/ai/test_candles_vote.py`. Touch nothing under `src/`.
+
+Read `tests/test_wp10_fix_c_esnq.py` first and copy its `_f(...)` finding helper and its `SpecialistPanel(findings=..., generated_at=time.time(), cycle_id="c1")` construction into the new file rather than inventing either; that file is the one that already builds a panel for `fuse_panel`. The assertions, which are the part that must not be paraphrased:
+
+- `test_a_long_candles_finding_adds_one_to_the_long_side`: a panel whose only finding is `candles` with bias LONG fuses to `long_alignment_score == 1.0` and `dimensions_aligned == 1`.
+- `test_a_neutral_candles_finding_adds_nothing`: the same panel with bias NEUTRAL fuses to `alignment_score == 0.0`.
+- `test_a_degraded_candles_finding_adds_nothing`: the same panel with `degraded=True` fuses to `alignment_score == 0.0` and its `dim_votes["CANDLES"].present` is False.
+- `test_candles_is_a_votable_dimension`: `fusion._DIM_OF_KEY["candles"] == "CANDLES"` and `len(fusion._DIM_OF_KEY) == 4`.
+- `test_the_ledger_counts_five`: `dimension_ledger.DIMENSION_COUNT == 5` and `"CANDLES" in dimension_ledger.DIMENSION_ROWS`.
+- `test_candles_opposing_three_aligned_dimensions_does_not_flip_the_side`: a panel with flow, liquidity and options LONG and `candles` SHORT fuses to `long_alignment_score == 3.0`, `short_alignment_score == 1.0` and `dimensions_aligned == 3`. This is the arm that pins the vote as ONE vote and not a veto.
+
+-> verify (the red state): `PYTHONPATH=src python -m pytest tests/ai/test_candles_vote.py -q` exits non-zero with every arm failing on the three-key `_DIM_OF_KEY`. `python -m ruff check --no-cache tests/ai/test_candles_vote.py` prints `All checks passed!`. Commit the test alone; the red state belongs in git history.
+
+**PC2. GREEN, IMPLEMENTER. Add the vote.** HIGH-RISK SURFACE: `DIMENSION_ROWS` is rendered verbatim into two prompt legends, so this step changes what every model is told to count. Touch no test file.
+
+1. `src/booksmart/ai/dimension_ledger.py`: add `"5. CANDLES: candles (the closed 30m candle's lean; the longer timeframes describe, they do not vote)\n"` as the last element of `DIMENSION_ROWS`, and change `DIMENSION_COUNT = 4` to `DIMENSION_COUNT = 5`.
+2. `src/booksmart/ai/specialists/fusion.py`: add `"candles": "CANDLES",` to `_DIM_OF_KEY` as the last entry. In the module docstring at `:11` change `whose maximum is 4` to `whose maximum is 5`. In the `fuse_panel` docstring change `= 4` to `= 5` in the `len(_DIM_OF_KEY) + 1` sentence.
+3. `src/booksmart/ai/prompt_builder.py:979`: read the surrounding enumeration first, then add CANDLES to it in the same form the other four take. Do not reword the neighbouring clauses.
+4. Run `PYTHONPATH=src python -m pytest tests/ai/test_skill_dimension_ledger.py -q`. It names every prose file whose table disagrees with the code. Fix each one it names, using the row text in V8 and nothing else. P82 predicts the set: `skills/{es,gc,nq}/trader_expert.md`, `skills/{es,gc,nq}/market_macro.md`, and the five files under `skills/specialists/`, several of which say Volume Profile is "never a fifth vote" and must become "never a sixth vote".
+5. LIVE MOUNT NOTE: `skills/` is bind-mounted into the running containers from the MAIN working tree, not from your worktree, so nothing you write under `skills/` here is live until the session merges at S3. Do not copy any of it outside the worktree.
+
+-> verify: `PYTHONPATH=src python -m pytest tests/ai/test_candles_vote.py tests/ai/test_skill_dimension_ledger.py -q` exits 0. Then, one file per command, each well under 30 s: `tests/ai/test_specialist_fusion.py`, `tests/test_wp10_fix_c_esnq.py`, `tests/ai/test_mech_directive_wiring.py`. Report any count that moved. `python -m ruff check --no-cache src` prints `All checks passed!`.
+
+Commit. Message:
+
+```
+feat(candles): count the closed 30m lean as a fifth dimension
+
+The candles specialist casts one weight-1.0 vote and its bias is the
+lean of the latest closed 30m candle, which is the timeframe an entry
+is taken on. The ledger, both rendered legends and every prose table
+that teaches the count move from four dimensions to five.
+```
+
+**PC3. RED, IMPLEMENTER. Pin the H12 deny gate.** Create `tests/signals/test_emission_candles_gate.py`. Touch nothing under `src/`.
+
+Build `EmissionInputs` the way the existing emission tests do; read one of them first and reuse its helper. Every arm below passes a geometry that clears H1 to H4, so the only gate that can fail is the one under test.
+
+- `test_a_long_on_a_sellers_in_control_15m_candle_is_denied`: `sig_type="LONG"`, `candles_15m_state="SELLERS_IN_CONTROL"` gives `emit is False`, `gates["H12"] == "FAIL"` and `primary_reason == "H12_CANDLE_OPPOSES"`.
+- `test_a_short_on_a_buyers_in_control_15m_candle_is_denied`: the mirror.
+- `test_a_long_on_a_buyers_in_control_15m_candle_is_not_denied`: `gates["H12"] == "PASS"`. This is the positive control and it is not optional; without it a mutant that fails H12 unconditionally survives.
+- `test_a_missing_15m_state_passes`: `candles_15m_state=None` gives `gates["H12"] == "PASS"`.
+- `test_a_lean_against_the_side_is_not_denied`: `candles_15m_state="SELLERS_LEAN"` on a LONG gives `gates["H12"] == "PASS"`. CS31 is the rule this arm pins.
+- `test_h12_outranks_the_score_floor`: a denied signal whose net is above `params.floor` still reports `primary_reason == "H12_CANDLE_OPPOSES"`, not `SCORE_BELOW_FLOOR`.
+- `test_the_denied_state_reaches_the_snapshot`: `snapshot_inputs(inputs)["candles_15m_state"] == "SELLERS_IN_CONTROL"`. Without this the record cannot say why a signal was stopped.
+
+-> verify (the red state): `PYTHONPATH=src python -m pytest tests/signals/test_emission_candles_gate.py -q` exits non-zero. Predicted first failure is `TypeError: __init__() got an unexpected keyword argument 'candles_15m_state'`. Commit the test alone.
+
+**PC4. GREEN, IMPLEMENTER. Add H12 and its input.** HIGH-RISK SURFACE: this is the step that stops signals. Touch no test file. Two source files.
+
+1. `src/booksmart/signals/emission.py`:
+   - Add `candles_15m_state: str | None = None` to `EmissionInputs`, as the last field so no positional caller moves.
+   - Add `"candles_15m_state"` to `_SNAPSHOT_FIELDS`.
+   - Add `"H12"` to `_GATE_ORDER` between `"H4"` and `"B1"`, and to `_ENFORCE_GATE_ORDER` between `"H11"` and `"B1"`.
+   - In `decide_emission`, after the H1-to-H4 block and before the B1 block, add the gate. It is evaluated whether or not H1 failed, because it needs no plan:
+
+```python
+    # H12 CANDLE_OPPOSES - the operator's deny, ruled 2026-09-22. A strong 15m
+    # candle against the side stops the signal outright; a soft veto could not,
+    # because B1 needs three opposed dimensions (D583's row carries the ruling).
+    _H12_OPPOSING = {"LONG": "SELLERS_IN_CONTROL", "SHORT": "BUYERS_IN_CONTROL"}
+    if inputs.candles_15m_state == _H12_OPPOSING.get(sig):
+        gates["H12"] = "FAIL"
+        reasons["H12"] = "H12_CANDLE_OPPOSES"
+    else:
+        gates["H12"] = "PASS"
+```
+
+   Hoist `_H12_OPPOSING` to module scope beside `_GATE_ORDER` rather than rebuilding it per call; the body above shows the rule in one place for review.
+2. `src/booksmart/ai/orchestrator.py`:
+   - Add a module-level helper next to the other small context readers:
+
+```python
+def _candles_15m_state(ctx: dict | None) -> str | None:
+    """The latest closed 15m candle's state, or None when the reader is silent."""
+    if not isinstance(ctx, dict):
+        return None
+    payload = ctx.get("candles")
+    if not isinstance(payload, dict):
+        return None
+    cell = (payload.get("timeframes") or {}).get("15m")
+    if not isinstance(cell, dict):
+        return None
+    state = cell.get("state")
+    return state if isinstance(state, str) else None
+```
+
+   - In `_decide_emission_safely`, add `candles_15m_state=_candles_15m_state(ctx),` to the `EmissionInputs(...)` call. The method already takes `ctx` and all three call sites already pass it (P87), so no call site changes.
+
+-> verify: `PYTHONPATH=src python -m pytest tests/signals/test_emission_candles_gate.py -q` exits 0. Then, one file per command: the existing emission test file, and `tests/ai/test_mech_bias_cycle.py`. `python -m ruff check --no-cache src` prints `All checks passed!`.
+
+Commit. Message:
+
+```
+feat(signals): deny a signal a strong 15m candle opposes
+
+A long is not emitted when the latest closed 15m candle is sellers in
+control, and a short is not emitted when it is buyers in control. It
+is a hard gate because the ruling is unconditional; the existing veto
+seam is soft and needs three opposed dimensions before it stops
+anything. A missing candle state passes.
+```
+
+**PC5. RED, IMPLEMENTER. Pin the replay scorer.** Create `tests/test_candle_replay.py`. Touch nothing under `scripts/`. This test must run in well under 30 s and must touch no database: it exercises the pure scoring functions on fixture rows.
+
+- `test_a_target_hit_at_index_one_is_right`: a signal with one event, `update_type="TARGET_HIT"`, `target_index=1`, scores right.
+- `test_a_target_hit_at_index_zero_is_not_right`: `target_index=0` scores wrong. (Memory `signals-mean-post-sprint-only`: right means `target_index >= 1`.)
+- `test_a_stop_hit_is_wrong`.
+- `test_a_target_hit_then_a_later_stop_hit_is_right`: both events present, the TARGET_HIT at index 1 earlier; scores right.
+- `test_a_signal_with_no_events_is_excluded`: it is in neither numerator nor denominator, and the report counts it separately.
+- `test_the_deny_reads_only_candles_closed_before_the_signal`: given a candle series straddling `generated_at`, the state the scorer uses is the last one whose `end_epoch <= generated_at`. This is the no-lookahead arm and it is the one that makes the whole replay worth running.
+- `test_the_vote_agreement_split_is_three_ways`: with, against and none, and the three counts sum to the signals that have a 30m lean plus those that do not.
+
+-> verify (the red state): exits non-zero with `ModuleNotFoundError` or `ImportError` for `scripts.candle_replay`. Commit alone.
+
+**PC6. GREEN, IMPLEMENTER. Add the replay script.** Create `scripts/candle_replay.py`. Touch no test file. Do NOT run it against the database; that is PC7 and it belongs to the session.
+
+Structure, and the implementer keeps the pure half separate from the I/O half so PC5's tests can reach it:
+
+1. Pure: `outcome_of(events) -> "right" | "wrong" | None` implementing PC5's rules; `state_as_of(series, epoch)` returning the last candle whose `end_epoch <= epoch`, else `None`; `denies(sig_type, state)` importing nothing from `emission.py` except the reason string, so the replay and the gate cannot silently disagree; `lean_of(state)` from `indicators/candles/model.py`.
+2. I/O: one query, run once, joining on the key P89 measured:
+
+```sql
+select s.signal_code, s.instrument, s.signal_type, s.confidence, s.generated_at,
+       e.update_type, e.target_index, e.ts
+from booksmart_data.signals s
+left join booksmart_data.signal_events e on s.signal_code = e.signal_id
+where s.generated_at >= timestamp '2026-09-01'
+order by s.generated_at, e.ts
+```
+
+3. For each product, load the candle series once with the Package A loader over the window the signals span, then walk the signals in time order and read each timeframe's state with `state_as_of`. One loader call per product, never one per signal.
+4. Report, as markdown, per product and pooled: signals; signals with an outcome; the denied count and the denied and kept win rates; the 30m vote agreement split (with, against, none) and each group's win rate; the same split for 1h, 4h and daily; and the tier change count, computed by running `_clamp_cap(aligned, EmissionParams())` with and without the extra aligned dimension. Print the counts beside every rate, because a rate over 11 signals is not a rate.
+5. Print a one-line healthy-case header per product first: the signal count, the date span and the candle count the loader returned. A zero anywhere there means the route failed, not that the tape is empty.
+
+-> verify: `PYTHONPATH=src python -m pytest tests/test_candle_replay.py -q` exits 0. `python -m ruff check --no-cache scripts/candle_replay.py tests/test_candle_replay.py` prints `All checks passed!`. Do not run the script.
+
+**PC7. SESSION. Gate Package PC, mutate at the seam, run the replay.**
+
+1. Gates in the worktree: `PYTHONPATH=src python -m pytest tests -q` exits 0; `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`.
+2. Mutation at the seam, each applied, run, confirmed failing, reverted:
+   - `fusion.py`: remove `"candles": "CANDLES"` from `_DIM_OF_KEY`. Expect every arm of `tests/ai/test_candles_vote.py` to fail.
+   - `emission.py`: `_H12_OPPOSING` swapped, LONG to `BUYERS_IN_CONTROL`. Expect the two deny arms AND the positive-control arm to fail. If the positive control alone still passes, the arm is vacuous and must be fixed before the package closes.
+   - `emission.py`: remove `"H12"` from `_GATE_ORDER` only, leaving the gate dict. Expect `test_h12_outranks_the_score_floor` and the two deny arms to fail. This is the P85 mutant and it is the one a reviewer would miss, because the gates dict still reads FAIL.
+   - `orchestrator.py`: `cell.get("state")` to `cell.get("flow")`. Expect the orchestrator wiring test to fail. If nothing fails, the wiring has no test and that is a finding to fix, not to note.
+   - `candle_replay.py`: `end_epoch <= epoch` to `<`. Expect `test_the_deny_reads_only_candles_closed_before_the_signal` to fail.
+3. Run the replay from PowerShell, read-only, against the production database. Route, and the fallback, are A8's route in revision 1 and are reproduced here because that step is gone:
+   ```powershell
+   $wt = "<absolute worktree path>"
+   docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f deploy/docker-compose.caddy.yml run --rm --no-deps -T -v "${wt}\src:/work/src:ro" -v "${wt}\scripts:/work/scripts:ro" -e PYTHONPATH=/work/src booksmart python /work/scripts/candle_replay.py | Out-File -Encoding utf8 "$wt\tasks\candle-replay-results.md"
+   ```
+   Read the compose file list off the running stack first with `docker inspect booksmart-booksmart-1 --format '{{ index .Config.Labels \"com.docker.compose.project.config_files\" }}'` (the escaped inner quotes are required from PowerShell 5.1) and pass the same `-f` files. Never run a bare `docker compose config`: it prints `.env.prod` in full. Fallback if `run` is refused: `docker compose cp` the worktree's `src` and `scripts` into `/tmp/cr/` in the running `booksmart` container and `exec -T -e PYTHONPATH=/tmp/cr/src booksmart python /tmp/cr/scripts/candle_replay.py`.
+4. Read the healthy case before the result. The header must show roughly 134 signals pooled since 2026-09-01 (P77) and a candle count per product consistent with P2. A zero is a route failure, not a finding.
+5. Commit `tasks/candle-replay-results.md` path-scoped. This satisfies C7.
+6. Read the result against the two deferrals. If the against-4h group's win rate is at least two standard errors below the with-4h group's on the pooled products, D583's trigger has fired and the tier clamp comes back to the operator as a decision; say so in the report rather than building it. Nothing in the result can fire D584's trigger, which needs a level study.
+7. **The number the operator is owed.** State in one line how many signals H12 denies and what the emission count becomes, because that is the cost the ruling accepted and this is the first measurement of it.
 
 ### Session and records steps. The dispatching session runs every one of these; none goes to the implementer.
 
@@ -3108,7 +2832,7 @@ cd "C:\Users\Tatenda Bwerinofa\Projects\booksmart-candles"
 git log --oneline -1
 $env:PYTHONPATH="src"; python -m pytest tests -q; "pytest-exit=$LASTEXITCODE"
 python -m ruff check --no-cache src scripts tests; "ruff-exit=$LASTEXITCODE"
-python scripts/vale_changed.py --base <base> -- tasks/candlestick-specialist-plan.md tasks/candle-screen-results.md
+python scripts/vale_changed.py --base <base> -- tasks/candlestick-specialist-plan.md tasks/candle-replay-results.md
 ```
 
 Passing output: `pytest-exit=0` (read the exit code, not the summary line; a `pytest-timeout` kill prints no summary); `All checks passed!` and `ruff-exit=0`; and `vale_changed: 0 on changed lines, <n> suppressed as pre-existing, across <m> file(s)` (P68). This satisfies C5, and C6 for the two task files. The three record files are gated by the same command inside R1 to R3, where they change. `skills/specialists/candles.md` is not passed: `skills/` is not governed by the style guide. A Vale alert on this plan's own lines is fixed by rewording the sentence, never by changing a claim, and never inside the CONTRACT block.
@@ -3123,10 +2847,10 @@ Passing output: `pytest-exit=0` (read the exit code, not the summary line; a `py
 
 **S3. SESSION. Merge, then deploy. HIGH-RISK: the merge puts a file on the live `skills/` mount, and the deploy recreates all three product containers.**
 
-Preconditions, all binary: B8 passed, S1 passed, `tasks/candle-screen-results.md` is committed (C7), and the operator has not struck R-A or R-B since the work started.
+Preconditions, all binary: B8 passed, PC7 passed, S1 passed, `tasks/candle-replay-results.md` is committed (C7), and the operator has not struck R-A since the work started (R-B is withdrawn).
 
 1. **Measure the deployed image against the file BEFORE the merge.** Re-run P61's command. It must print `0`, then a number of 1 or more, then `6`, then `6`. A first number other than `0` means the running image enumerates the skills directory and P18 no longer holds for it: STOP. P61 expires at every deploy, which is why it is re-run and not quoted.
-2. **Merge, from the main tree.** Write the message to `cs-msg.txt` (subject `feat(candles): merge the candles specialist branch`, then a blank line, then two or three body lines saying what lands and that the specialist casts no vote), then:
+2. **Merge, from the main tree.** Write the message to `cs-msg.txt` (subject `feat(candles): merge the candles specialist branch`, then a blank line, then two or three body lines saying what lands, that the specialist casts one vote off the last closed 30m candle, and that gate H12 can now deny an emission), then:
    ```powershell
    cd "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal"
    git log --oneline -1
@@ -3170,18 +2894,18 @@ How to read it. An absence is not a finding here, so the control comes first.
 | `failure_class = candles_incomplete` in the first four hours after a weekend open | healthy: no 4h candle has closed yet on the new trading date, or the 30m series is short |
 | `provider` is `mech` on every row | expected, since the panel runs mech today (P13) |
 
-Do NOT compare the count of emitted signals before and after the deploy and report the difference as this work's effect. The live feed moves that count by itself by more than any effect here (see memory `before-after-needs-a-concurrent-control`), and P47 and P39 are the mechanism evidence that the parsed directive and the fusion tally cannot move. What is NOT evidenced is O2.
+Do NOT compare the count of emitted signals before and after the deploy and report the difference as this work's effect. Revision 2 sharpens this rather than softening it: the vote and gate H12 move the emission count by construction, and the live feed moves it by more than either, so a before-and-after count cannot separate the two (see memory `before-after-needs-a-concurrent-control`). The instrument for the effect is PC7's replay, which holds the tape fixed and reports what the two rules would have done to the signals that already exist. P47 is still the mechanism evidence that the PARSED DIRECTIVE cannot move. What is NOT evidenced is O2.
 
-**R1. SESSION. The decision row.** Allocate at edit time, in `docs/work-inventory.md` and nowhere else. `grep -o '\*\*D[0-9][0-9][0-9]\*\*' docs/work-inventory.md | sort -u | tail -1` (P66 read `**D579**`; D578 and D579 are taken). Take the next number, insert the row directly ABOVE the current highest row, and commit it path-scoped in the same minute: `git add -- docs/work-inventory.md` then `git commit --only -F cs-msg.txt -- docs/work-inventory.md`, subject `docs(candles): record the candles specialist decision`. The row, with `Dnnn`, the shas and the screen sentence filled in:
-
-```
-| **Dnnn** | **`candles` is the seventh roster specialist. It persists a finding every cycle, a model can run it on the same footing as the other six, and it casts no vote.** 2026-09-21, operator request and answers recorded in `tasks/candlestick-specialist-2026-09-21.md`; the design is a recommendation of mine that the operator took, and the plan is `tasks/candlestick-specialist-plan.md` (CS1 to CS27). **What shipped:** a pure candle model over `public.minute_bars` on the CME trading date (30m, 1h, 4h, daily; nine candle states, three flow states, nine relation states), a live reader ticked from the session monitor, `classify_candles` in `CLASSIFIERS`, `skills/specialists/candles.md`, one eval scenario, and one `[CANDLES]` line in `## KEY EVIDENCE` after the five capped lines. Delta off a stored bar is `bid_volume - ask_volume` (D578). **What it cannot do:** it is absent from `fusion._DIM_OF_KEY`, as `volume_profile` already is, so it moves no alignment score and no emission gate; a mutation adding it there is killed by `test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged`. `lookup.SURVIVORS` ships EMPTY, so every finding's bias is NEUTRAL until the operator moves a screened cell into it. **The screen:** 54 cells per product, two stages, 70/30 chronological split; results in `tasks/candle-screen-results.md`: <one sentence: how many cells survived per product, or none>. **Ruled out:** a `candles:` section in the product templates (the deployed image raises `TemplateError` on an unknown section and `config/` is a live mount); a reader on the in-memory `BarSeries` (960 minutes cannot hold a 4h or a daily candle); a fusion vote in round one (it changes `dimensions_aligned`, and so the emission count, without a ruling); prior-candle levels as key-level candidates (they would move live stop and target geometry); a per-specialist `_enabled` flag (nobody asked for one, and the previous image is the off switch). **Not measured:** whether the `[CANDLES]` line changes what a model reading the brief text says. Commits `<first sha>..<merge sha>`; deployed `<image Created stamp, pasted>`. |
-```
-
-**R2. SESSION. The ledger entry.** Re-grep at edit time: `grep -n '^## 8\.' docs/market-dynamics-ledger.md | tail -1` (P66 read `## 8.65`). Append the next section at the end of the 8.x run. The measured paragraphs are N29's numbers and are given verbatim here; the last paragraph is filled from `tasks/candle-screen-results.md`. Commit path-scoped, subject `docs(ledger): record the 30m candle and flow distributions`.
+**R1. SESSION. The decision row.** Allocate at edit time, in `docs/work-inventory.md` and nowhere else. `grep -o '\*\*D[0-9][0-9][0-9]\*\*' docs/work-inventory.md | sort -u | tail -1` (P66 read `**D579**`; D578 and D579 are taken, and D583 and D584 are allocated by this plan's Deferred section, so re-grep rather than assuming D580). Take the next number, insert the row directly ABOVE the current highest row, and commit it path-scoped in the same minute: `git add -- docs/work-inventory.md` then `git commit --only -F cs-msg.txt -- docs/work-inventory.md`, subject `docs(candles): record the candles specialist decision`. The row, with `Dnnn`, the shas and the replay sentence filled in:
 
 ```
-## 8.NN A 30-minute candle's own delta opposes its body about a third of the time, and the stored depth for screening candle states is 130 days on gold and about 72 on the index futures
+| **Dnnn** | **`candles` is the seventh roster specialist, the fifth votable dimension, and the owner of hard gate H12.** 2026-09-21, operator request and answers recorded in `tasks/candlestick-specialist-2026-09-21.md`; the design is a recommendation of mine that the operator took, and the plan is `tasks/candlestick-specialist-plan.md` (CS1 to CS35). Revision 1 shipped it as an information-only specialist with no vote and a cell screen; the operator reversed that on 2026-09-22, in the three messages recorded in `tasks/operator-rulings.md`, and revision 2 is what shipped. **What shipped:** a pure candle model over `public.minute_bars` on the CME trading date (15m, 30m, 1h, 4h, daily; nine candle states, three flow states, nine relation states), a live reader ticked from the session monitor once per 15-minute slot, `classify_candles` in `CLASSIFIERS`, `skills/specialists/candles.md`, one eval scenario, and one `[CANDLES]` line in `## KEY EVIDENCE` after the five capped lines. Delta off a stored bar is `bid_volume - ask_volume` (D578). **The vote:** `candles` is the fourth entry of `fusion._DIM_OF_KEY` at weight 1.0, so `DIMENSION_COUNT` is 5 and `dimensions_aligned` can now reach 5. The bias is the lean of the latest closed 30m candle and nothing else; the 4h-to-30m relation stays the STATE. **The deny:** hard gate H12 in `signals/emission.py` refuses a LONG whose latest closed 15m candle is `SELLERS_IN_CONTROL` and a SHORT whose latest closed 15m candle is `BUYERS_IN_CONTROL`; a missing state passes. 15m is the smallest timeframe because a post-sprint signal reaches its first outcome in a median of 7 minutes. **Measured before the deploy**, by `scripts/candle_replay.py` over every signal since 2026-09-01, in `tasks/candle-replay-results.md`: <one sentence: how many signals H12 would have denied, the denied and kept win rates, and the 30m vote's agreement split>. **Ruled out:** a `candles:` section in the product templates (the deployed image raises `TemplateError` on an unknown section and `config/` is a live mount); a reader on the in-memory `BarSeries` (960 minutes cannot hold a 4h or a daily candle); the soft `veto_reason` seam for the deny (it reaches only B1 and the P1 penalty, so it cannot stop an emission on its own); the 54-cell two-stage screen and its survivor table, deleted with revision 1 because the replay measures the ruled rules against real signals instead; a per-specialist `_enabled` flag (nobody asked for one, and the previous image is the off switch). **Deferred with a trigger:** a confidence-tier clamp from the higher timeframes' lean (D583) and prior 1h and 4h extremes as key-level candidates (D584). **Not measured:** whether the `[CANDLES]` line changes what a model reading the brief text says. Commits `<first sha>..<merge sha>`; deployed `<image Created stamp, pasted>`. |
+```
+
+**R2. SESSION. The ledger entry.** Re-grep at edit time: `grep -n '^## 8\.' docs/market-dynamics-ledger.md | tail -1` (P66 read `## 8.65`). Append the next section at the end of the 8.x run. The measured paragraphs are N29's numbers and are given verbatim here; the last paragraph is filled from `tasks/candle-replay-results.md`. Commit path-scoped, subject `docs(ledger): record the 30m candle and flow distributions`.
+
+```
+## 8.NN A 30-minute candle's own delta opposes its body about a third of the time, and the stored depth for studying candle states is 130 days on gold and about 72 on the index futures
 
 *measured*, 2026-09-21, on `public.minute_bars`, volume-resolved front contract per root, trading
 days holding at least 900 one-minute bars, 30m candles holding at least 15 bars. Delta is
@@ -3194,9 +2918,9 @@ the delta sign agrees with the bar's direction at ES 0.7424 (n 39,858), GC 0.715
 NQ 0.7429 (n 45,411).
 
 *measured*, same day: usable depth. Front-month trading days per root, all, then with at least 900
-bars, then with at least 1,200: ES 157, 73, 67; GC 143, 130, 122; NQ 155, 71, 66. So a screen has
-about 130 days of gold and about 72 of each index future, not the 185 and 183 a bar count by
-calendar day suggests.
+bars, then with at least 1,200: ES 157, 73, 67; GC 143, 130, 122; NQ 155, 71, 66. So a study of
+these states has about 130 days of gold and about 72 of each index future, not the 185 and 183 a
+bar count by calendar day suggests.
 
 *measured*, same day: a live bar keyed at minute T is written at about T plus 120 s (p50 120.1 s on
 all three products over five days, p99 120.3 s to 121.2 s), so a candle that ends at E is complete
@@ -3205,13 +2929,15 @@ in the table at about E plus 61 s. The candle reader waits 150 s.
 *mechanism*: a candle's shape says who held the close and nothing about who traded. The share of
 candles whose own delta disagrees with the body is large enough, a quarter to a third, that the
 body's direction is a poor stand-in for the flow's. That is the reason the candle state and the
-flow state are screened as a pair and never the candle alone.
+flow state are always read as a pair and never the candle alone.
 
-*measured*, <date the screen ran, pasted>: <from tasks/candle-screen-results.md: per product, the
-number of cells tested, UNTESTABLE, passed stage one, and survived the holdout; then each survivor's
-cell, discovery n and z, holdout n and z. If none survived, say so in those words. Under no edge at
-all the two-stage rule expects 0.37 chance survivors across the 162 cells, so one survivor is within
-chance and is reported as such.>
+*measured*, <date the replay ran, pasted>: <from tasks/candle-replay-results.md, per product and
+pooled: the number of post-sprint signals; how many gate H12 would have denied, with the win rate of
+the denied group beside the win rate of the kept group; and the split between signals whose side
+agreed with the last closed 30m candle and signals whose side opposed it, with each group's win
+rate. Right means TARGET_HIT with target_index at least 1. Give the counts beside every rate: a
+denied group of a dozen signals carries a standard error of about 14 points, so a difference under
+30 points is not a result.>
 ```
 
 **R3. SESSION. Move the `AGENTS.md` directory count.** One replacement, then `python scripts/vale_changed.py -- AGENTS.md` (pass line as in S1), then a path-scoped commit, subject `docs(agents): count candles among the indicator directories`. `AGENTS.md` is not a live mount and no process reads it.
@@ -3232,8 +2958,8 @@ Touch nothing else in that paragraph: its later sentence "It also read `iceberg`
 
 | step | surface | what could go wrong | what bounds it |
 |---|---|---|---|
-| B3 | live emission path: `classify_panel_findings` runs on every mech bias cycle for all three products | an exception inside `classify_candles` would reach the panel build | the function reads the payload with `.get` and `isinstance` checks only and returns a typed DEFER on anything it does not recognise; B2's 31 tests cover the missing, empty, stale, malformed and unknown-relation payloads; M2 to M5 mutate it |
-| B3 | fusion and the emission gates, indirectly | a seventh finding moving `alignment_score` or `dimensions_aligned` | P39 measured that it does not, for all three biases, and that the C4 mutant is killed; C3 proves `fusion.py` and `signals/` are untouched |
+| B3 | live emission path: `classify_panel_findings` runs on every mech bias cycle for all three products | an exception inside `classify_candles` would reach the panel build | the function reads the payload with `.get` and `isinstance` checks only and returns a typed DEFER on anything it does not recognise; B2's 36 tests cover the missing, empty, stale, malformed and unknown-relation payloads; M2 to M5 mutate it |
+| B3 | fusion and the emission gates, indirectly | a seventh finding moving `alignment_score` or `dimensions_aligned` BEFORE the vote is wired | P39 measured that it does not, for all three biases; B8 item 2 proves `fusion.py` and `signals/` are untouched at the close of Package B. From PC2 on it moves both on purpose, and PC7's replay is what bounds the effect |
 | B3 | parity and monitoring | `parity.total` goes 6 to 7 with `agree` unchanged (P53); G1's `well_formed_rate` now counts `candles` rows (P44) | no gate reads either number (P42); the G1 effect is O7 |
 | B5 | live emission path: `_build_digest` writes the brief text on every mech cycle | the `[CANDLES]` line reaching a parser | P47: `parse_brief_directive` reads only the `<brief_directive>` block, so the parsed directive cannot change. The line DOES reach every reader of the brief text, which includes the trader and any model that is given the brief. Its effect on what a model says is not measured: O2 |
 | B7 | live process entry: `main.py`, `session_monitor`, `build_context` | a reader failure breaking the session loop or the context build | `_refresh_candles` catches and logs (M10 kills the mutant that removes the catch); `CandleReader.refresh` never raises (A5); the context fill is one `get_state` call behind an `is not None` check (M9) |
@@ -3242,7 +2968,7 @@ Touch nothing else in that paragraph: its later sentence "It also read `iceberg`
 | B1, landing at S3 item 2 | `skills/` LIVE BIND MOUNT | a file arriving ahead of the image that reads it | the file holds no `{{` (P17, and B1's verify prints it); the deployed image enumerates nothing under `ai/` and has a six-key roster (P61), re-measured at S3 item 1. In the worktree the file is not on the mount at all (P62, P63) |
 | S3 | the deploy: recreates three product containers, may ride other sessions' commits and staged mounts | shipping somebody else's migration, a staged `.env.prod` edit firing, a starved host | S3 items 4 to 8 each end in a named STOP; the script's build, migrate, recreate order is never taken apart; `-Force` is never passed |
 
-**Surfaces this plan does NOT touch, each checkable:** no migration and no file under `alembic/` (P12, C3); no file under `config/` (C3), so no template key and no `delivery.threads` category the deployed image could reject; no `.env` write; nothing under `signals/` (B8 item 2); no `BaseFeed` or `BaseOptionsFeed` change; no Rithmic path; no `frontend/` file and no `npm run build`; no concurrency primitive (no new task, no lock: the reader is ticked from an existing loop, CS26).
+**Surfaces this plan does NOT touch, each checkable (rev 2):** no migration and no file under `alembic/` (P12); no file under `config/`, so no template key and no `delivery.threads` category the deployed image could reject; no `.env` write; no `BaseFeed` or `BaseOptionsFeed` change; no Rithmic path; no `frontend/` file and no `npm run build`; no concurrency primitive (no new task, no lock: the reader is ticked from an existing loop, CS26). **Revision 2 took `signals/` off this list**: step PC4 adds gate H12 to `src/booksmart/signals/emission.py`, and `ai/specialists/fusion.py` and `ai/dimension_ledger.py` move in PC2. All three are untouched through the close of Package B and only that far, which is what B8 item 2 checks.
 
 **Hard stops during implementation.**
 
@@ -3263,16 +2989,24 @@ Touch nothing else in that paragraph: its later sentence "It also read `iceberg`
 
 ## Open items
 
-This is the OPEN list, O1 to O8. Nothing here blocks implementation of Packages A and B. Each item is a decision that is the operator's, with my recommendation, or a thing this plan left unmeasured and says so.
+This is the OPEN list. O1, O3 and O4 are CLOSED by the operator rulings of 2026-09-22 and are kept here with their outcome, because a closed item that vanishes reads as an item nobody considered. Nothing here blocks implementation.
 
-- **O1. Moving a screened survivor into `lookup.SURVIVORS`.** Operator's decision, on `tasks/candle-screen-results.md`. It is the moment a candle state may first give a finding a LONG or SHORT bias. Even then the finding casts no vote (P39), so it changes what the `candles` row and the skill's reader see, not the emission count. My recommendation: move only cells that pass both stages, and treat a single survivor as within chance (0.37 expected under no edge), so wait for a second screen on fresh dates before moving one.
-- **O2. Whether the `[CANDLES]` line may change what a model that reads the brief says.** Not measured, and not measurable before the deploy without a concurrent control. Mechanism evidence says the parsed directive and the fusion tally cannot move (P47, P39). Every signal attempt of the last seven days that names a provider was built by `mech-directive-v1` (P75), so no model read a brief on the signal path in that window, and the line cannot move today's emission count through a model. It matters on the day a model is switched on for the signal side: `build_signal_prompt` takes the brief as `macro_brief` (`ai/prompt_builder.py:358-361`), so the line would reach that model. My recommendation: ship the line as ruled (deliverable 7), claim no before-and-after effect, and put a concurrent-control read in the plan that switches a model on.
-- **O3. Package C: a vote, or a deny.** Not planned. A fourth fusion dimension changes `dimensions_aligned` for every signal, and a deny suppresses emissions outright. The brief forbids lowering the emission count, so I decline to plan either without a ruling, and I would recommend against a deny in any case until O1 has produced survivors that held on fresh dates.
-- **O4. A dashboard card for the seventh key (CS24).** The UI ignores an unknown `specialistKey` today (N27), so nothing breaks. A card is a UI design, which is the operator's.
-- **O5. R-A and R-B.** Both are built in and both are mine, not ruled. Striking R-A is a listed line removal; striking R-B returns A6 and A7 to the planner.
-- **O6. Operator-editable text.** Every V1 to V7 sentence, the scenario strings, and `acceptable_traj {"STABLE","FADING"}` in the answer key. An edit before B3 is free; an edit after B5 follows hard stop 6.
-- **O7. G1's `well_formed_rate` will include `candles` rows (P44).** On a closed market every `candles` row is a `candles_stale` DEFER (P73), which may pull the rate down on weekends. Whether the other six also DEFER on a closed market was not measured, so whether `candles` is any different is unknown. My recommendation: accept it in round one, have S4's second query read the rate per key over the first weekend, and open a `docs/work-inventory.md` row only if `candles` alone moves the number. The alternative, excluding `candles` from the G1 denominator, edits the monitoring digest for a problem nobody has seen yet.
-- **O8. Prose that still says "six".** Left untouched on purpose, because each is a comment or a docstring outside the lines this work needs, and a sweep is not this task: the `mech_dimensions` module docstring; the `SpecialistPanel` docs ("all 6 keys", N7); the `tests/ai/test_mech_evidence.py` docstrings, "Six specialists, five slots" among them; `tests/ai/test_mech_directive_wiring.py` near `:660` ("the five dimensions"), `:687` and `:810`; `src/booksmart/ai/orchestrator.py:2571`; and the test NAME `test_all_seven_prompts_load` in `tests/ai/test_specialist_assembler.py`, which already says seven for a different reason. One follow-up commit can correct them once the roster change is live; it is a `docs/work-inventory.md` row with the trigger "after S4 passes", not part of this contract.
+- **O1. CLOSED (rev 2).** It asked whether a screened survivor should be moved into `lookup.SURVIVORS`. CS34 deleted the screen and the survivor table, so there is no survivor to move. What replaced the question is PC7's replay, which measures the two ruled rules against real signals rather than measuring candle states against the next candle.
+- **O2. Whether the `[CANDLES]` line may change what a model that reads the brief says.** Not measured, and not measurable before the deploy without a concurrent control. Every signal attempt of the last seven days that names a provider was built by `mech-directive-v1` (P75), so no model read a brief on the signal path in that window. It matters on the day a model is switched on for the signal side: `build_signal_prompt` takes the brief as `macro_brief` (`ai/prompt_builder.py:358-361`). My recommendation is unchanged: ship the line, claim no before-and-after effect, and put a concurrent-control read in the plan that switches a model on. (rev 2: the mechanism half of this item is gone. The vote and the gate DO move emissions now, by construction, which is what PC7 measures.)
+- **O3. CLOSED (rev 2).** It was "Package C: a vote, or a deny", declined without a ruling. The ruling came on 2026-09-22 and asked for both. It is Package PC, and it is the substance of this revision.
+- **O4. CLOSED (rev 2).** A dashboard card for the seventh key. The card list is the Intel section's (`frontend/src/features/intel/specialists/specialistCycle.ts`), Intel is leaving the terminal for Tower, and the card is therefore the Tower session's to design. Recorded for them in `tasks/tower-inputs.md`. No card is built here, and CS24 stands.
+- **O5. R-A.** One recommendation of mine is still unruled: the `size_ratio` number. R-B is withdrawn with the screen.
+- **O6. Operator-editable text.** Every V1 to V8 sentence, the scenario strings, and `acceptable_traj {"STABLE","FADING"}` in the answer key. Revision 2 reworded eight places in V6, the answer key in V7, and added V8; those are listed under each section for the operator to read. An edit before B3 is free; an edit after B5 follows hard stop 6.
+- **O7. G1's `well_formed_rate` will include `candles` rows (P44).** On a closed market every `candles` row is a `candles_stale` DEFER (P73), which may pull the rate down on weekends. My recommendation: accept it in round one, have S4's second query read the rate per key over the first weekend, and open a `docs/work-inventory.md` row only if `candles` alone moves the number.
+- **O8. Prose that still says "six" specialists.** Left untouched on purpose; each is a comment or a docstring outside the lines this work needs. One follow-up commit can correct them once the roster change is live; it is a `docs/work-inventory.md` row with the trigger "after S4 passes", not part of this contract. (rev 2: the prose that says FOUR DIMENSIONS is a different matter and is NOT deferred. It is gated by a test and is step PC2 item 4.)
+
+## Deferred
+
+Both items below were taken out of this sprint on 2026-09-22, with the operator's agreement, and each has a row in `docs/work-inventory.md` carrying the measurement that would reopen it. They are recorded here so the plan says why the work is absent, which an unbuilt thing cannot say for itself.
+
+**D583. A confidence-tier clamp from the higher timeframes' lean.** The operator's words were "the higher timeframes can advise on strength and target". Strength has a cheap wiring already: `_clamp_cap` (`emission.py:195-200`) caps the tier from `aligned` alone, so a signal running against the 4h lean could be capped at MEDIUM with a few lines. It is deferred because nothing here measures that the against-4h group actually performs worse, and a clamp built on an unmeasured split is the same mistake the deleted screen made. The vote already moves the tier through `aligned` with no new code (P88), so the described strength is not lost in the meantime. Trigger: `tasks/candle-replay-results.md` shows the against-4h group's win rate at least two standard errors below the with-4h group's on the pooled products.
+
+**D584. The prior 1h and 4h candle's high and low as key-level candidates.** The target half of the same sentence. It is deferred because the level pipeline already publishes the daily, weekly, monthly and session extremes that a 4h extreme usually coincides with, and because every registered candidate reaches `_recipe_stops` (`ai/orchestrator.py:3854`), so adding one moves live STOPS as well as targets. CS17 stands: the prior-candle levels ride in the payload, where the specialist can name them and nothing geometric reads them. Trigger: the trader reads a prior 4h high or low off the `[CANDLES]` line as the level that mattered, or a level study shows the prior 4h extreme sat between entry and T1 more often than the levels the recipe chose.
 
 ## Working notes
 
@@ -3332,7 +3066,7 @@ Ruled out:
 
 - A `candles:` section in the product templates, for N20.
 - A live reader on the in-memory `BarSeries`, for N16.
-- A vote in fusion for round one, because a fourth dimension changes `dimensions_aligned` and the emission count, which the settled design forbids without a ruling.
+- ~~A vote in fusion for round one, because a fourth dimension changes `dimensions_aligned` and the emission count, which the settled design forbids without a ruling.~~ REVERSED by the operator ruling of 2026-09-22. The reasoning was right about the consequence and wrong only about the permission; the vote is Package PC and the consequence is what PC7's replay measures.
 - Registering prior-candle levels as key-level candidates in round one, for N26.
 - Second leg: a per-specialist `_enabled` flag as a kill switch. Nobody asked for one, and `deploy.ps1 -Rollback` exists (P64), so the previous image is the off switch. Whether any of the six existing specialists has a flag of its own was not checked.
 - Second leg: landing the branch by rebase and fast-forward. `main` moves constantly under several sessions, so a rebase is near certain, and it rewrites every sha already pasted into `DONE:`. A `--no-ff` merge with a written subject is what this repo does (P70).
