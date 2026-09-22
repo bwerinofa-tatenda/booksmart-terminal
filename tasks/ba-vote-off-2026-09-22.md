@@ -2,9 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** Merged to main at `d138f098`. Contract checks 1 to 4 are met and shown. Check 5 is
-  running from the main tree; see NEXT.
-- **LAST UPDATED:** 2026-09-22, after the merge.
+- **STATUS:** Merged at `d138f098`, all five contract checks met. **The close council then returned
+  BLOCK**, on two findings that are defects in the EVIDENCE rather than in the shipped code:
+  the before-state the decision was measured against is not what production runs (C1), and a
+  scorer test went vacuous under the new default (C3). C3, C4, C5, C6 and C7 are mine and are being
+  fixed. **C1 and Q1 are the operator's and the deploy is held until they answer.** See NEXT.
+- **LAST UPDATED:** 2026-09-22, working the council's findings.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
