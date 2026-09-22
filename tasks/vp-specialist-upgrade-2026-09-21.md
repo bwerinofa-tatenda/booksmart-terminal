@@ -13,9 +13,9 @@
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22 12:27Z. The cline attribution now names its session and commit, and
-  the premise 44a mtime is corrected. Capture at 640 of 1,643 at that check, PID 14056 alive, 3
-  legs, 1,299 MB free.
+- **LAST UPDATED:** 2026-09-22 14:12Z. Muse throttled the capture at 664 images. The route moved to
+  `opencode-go/deepseek-v4-flash-vision-exp`, which premise 43 had written off after testing only
+  the Zen namespace (section 19.6). Capture PID 20808, supervisor PID 6584, 978 images left.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -220,15 +220,24 @@
     `D:\vpx-work\capture_stdout.txt`. The commit it runs against is `319193a4`.
     **To see how far it got:** `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
     against 1,643, and `Get-Process -Id 14056` to see whether it is still alive.
-  - **Supervisor dispatch, 2026-09-22 12:42Z.** PID 6384, detached from this session and hidden,
-    running `powershell -File D:\vpx-work\capture_supervisor.ps1`. Scope: relaunch `capture_run.py` when
-    no such process exists and images remain, after a 45-minute backoff, capped at 12 relaunches.
-    It exists because `capture_run.py` stops itself on a Muse refusal and nothing restarted it, so
-    an overnight throttle would have cost the rest of the night; the run is resumable and skips what
-    exists, so a relaunch costs only the backoff. Log `D:\vpx-work\supervisor_log.txt`.
-    **To see whether it left anything behind:** `Get-Content D:\vpx-work\supervisor_log.txt`, and
-    `Get-Process -Id 6384` for liveness. Kill it with `Stop-Process -Id 6384` once the capture is
-    complete, or it will sit idle until the corpus finishes.
+  - ⚠️ **The 12:12Z dispatch above is DEAD.** Muse throttled it at 664 images (section 19.6). Both
+    processes below supersede it.
+  - **Capture re-dispatch on the deepseek route, 2026-09-22 14:10Z.** PID 20808,
+    `python D:\vpx-work\capture_run.py 1643 8` with `CAP_MODEL` set to
+    `opencode-go/deepseek-v4-flash-vision-exp`, working directory `D:\vpx-work`, `todo=979`,
+    detached and hidden. Output `docs/volumeprofiledocs/capture/`; run log
+    `D:\vpx-work\capture_log.jsonl`, whose rows now carry the model; stdout
+    `D:\vpx-work\capture_stdout_ds.txt`. Scope: every uncaptured image. The commit it runs against
+    is `77a54c7f`.
+  - **Supervisor dispatch, 2026-09-22 14:10Z.** PID 6584, detached and hidden, running
+    `powershell -File D:\vpx-work\capture_supervisor.ps1`. Scope: relaunch `capture_run.py` when no
+    such process exists and images remain, on a lengthening backoff of 45, 60, 90, 120, 180 then
+    240 minutes, capped at 20 relaunches, carrying `CAP_MODEL` so a relaunch cannot silently revert
+    to Muse. It exists because `capture_run.py` stops itself on a refusal and nothing restarted it.
+    Log `D:\vpx-work\supervisor_log.txt`.
+    **To see whether either left anything behind:** `Get-Content D:\vpx-work\supervisor_log.txt`,
+    the `.md` count against 1,643, and `Get-Process -Id 20808, 6584` for liveness. Kill the
+    supervisor with `Stop-Process -Id 6584` once the corpus is complete, or it sits idle.
   - **The 8 is a ceiling, not a width.** Section 19 replaced the fixed width with a memory gate, so
     the true concurrency is whatever the host has room for, and it was 2 at launch. Freeing memory
     speeds the run up on its own, with no restart.
@@ -356,7 +365,9 @@
 | 41b | So the run was killed for host memory and not for anything to do with the model | mechanism | Premises 41 and 41a. Muse was not refusing and no leg was failing, and a memory ceiling is indifferent to which model runs under it | 2026-09-22 |
 | 41c | A fixed width cannot express the constraint, because free memory moves while the run does | mechanism | Docker, the other sessions on this tree and this session all take and release memory over a run of hours, so a width chosen at one moment is wrong later in whichever direction the host moved | 2026-09-22 |
 | 42 | The memory gate admits on free memory rather than on a count, and it works | measured | `capture_run.py` `gate()` reading `GlobalMemoryStatusEx`. At launch it admitted 2 legs against a ceiling of 8 with 1,846 MB free; `(Get-Process opencode).Count` returned 2 | 2026-09-22 |
-| 43 | `opencode/deepseek-v4.1-flash` is unavailable on this account | measured | A probe run returns `Error: Upstream request failed: Insufficient account funds`. It is priced at $0.30 and $1.20 per million tokens | 2026-09-22 |
+| 43 | ⚠️ TRUE BUT MIS-SCOPED, see 43a. `opencode/deepseek-v4.1-flash` is unavailable on this account | measured | A probe run returns `Error: Upstream request failed: Insufficient account funds`. It is priced at $0.30 and $1.20 per million tokens | 2026-09-22 |
+| 43a | deepseek IS available, through a different provider namespace | measured | `opencode models` lists four providers: `anthropic`, `deepseek`, `opencode` (Zen), `opencode-go`. `opencode auth list` holds a credential for each of Zen, Go, and DeepSeek. `opencode-go/deepseek-v4-flash-vision-exp` returned a valid record in 56 s where the `opencode/` id of the same model returned insufficient funds | 2026-09-22 |
+| 43b | Premise 43 tested one namespace of three and its conclusion was generalised to the route | mechanism | I probed only the `opencode/` id, which is Zen, and wrote the route off in section 19.3. The operator's question about their Go subscription is what exposed it. A namespace is part of a model's address, so an unavailability finding has to name which address was tested before it can bound a route | 2026-09-22 |
 | 44 | ⚠️ STALE WITHIN THE TURN. cline crashed at startup for every model between about 13:53 and 14:05 local | measured | `cline.exe --version` panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument; reproduced on a bare `run` | 2026-09-22 |
 | 44a | cline runs again | measured | `cline --version` answers `3.0.64` at exit 0. All three `%APPDATA%\npm` shims carry mtime `2026-09-22T14:05:45` local and the package directory `14:05:29`. ⚠️ This row read `14:05:43` until it was re-probed and no file carries that stamp; it was transcribed rather than pasted | 2026-09-22 |
 | 44a2 | The cause was a corrupt install rather than the 3.0.64 release | observed | `booksmart-terminal-fd`'s diagnosis, recorded at `23237e57` (`2026-09-22T14:07:22+02:00`): an `npm i -g cline@3.0.61` that failed `EBUSY` re-extracted the package anyway. I did not measure the corruption myself, only the crash before it and the working binary after, so this is their finding confirmed at the endpoints and not independently derived | 2026-09-22 |
@@ -1607,7 +1618,7 @@ independent Windows process and a tool-call lifecycle cannot end it.
 
 | route | result | detail |
 |---|---|---|
-| `opencode/deepseek-v4.1-flash` | blocked | `Error: Upstream request failed: Insufficient account funds`. It is a paid model at $0.30 and $1.20 per million tokens, and the opencode account has no credit |
+| `opencode/deepseek-v4.1-flash` | ⚠️ blocked, but see 19.6 | `Error: Upstream request failed: Insufficient account funds`. It is a paid model at $0.30 and $1.20 per million tokens, and the opencode Zen account has no credit. This is the Zen namespace only, and the conclusion drawn from it was wrong |
 | `cline-free/kimi-k3` | reachable, and rejected on quality | See 19.4. cline was down when first probed and `booksmart-terminal-fd` repaired it mid-turn, recorded at `23237e57` |
 
 ⚠️ **The cline half of this was measured and then went stale inside the same turn, which is worth
@@ -1701,3 +1712,36 @@ first mimo probe came back in 14 s looking excellent, and that image was the eas
 rather than by anything in this plan. At the 2 legs free at launch it is roughly 21 hours; at 3 it
 is about 14; at 6 it is about 7. The run is resumable and skips what is already captured, so an
 interruption costs only the legs in flight.
+
+### 19.6 The route moved to deepseek, and 19.3 was wrong about why it could not
+
+Muse throttled the run at 664 images. Refusals landed at 12:46Z to 12:49Z and killed it, and a
+relaunch 49 minutes later drew fresh refusals at 13:38Z and captured nothing, so the quota window
+is longer than the backoff that was built for it.
+
+⚠️ **The deepseek route was never blocked. Premise 43 tested one namespace of three.** The operator
+asked whether deepseek through opencode had been tried, and said they hold an opencode Go
+subscription. `opencode models` lists four providers, `anthropic`, `deepseek`, `opencode` and
+`opencode-go`, and `opencode auth list` holds a credential for Zen, for Go, and for DeepSeek
+separately. The insufficient-funds error belongs to the Zen namespace alone.
+`opencode-go/deepseek-v4-flash-vision-exp` answers in 43 to 116 s.
+
+**Scored on the same three images as every other candidate**, against `out-sonnet.md`:
+
+| image | against ground truth | `[?]` | s |
+|---|---|---|---|
+| clean levels | 6 of 8 labels exact. ONH reads 7690.00-7690.25 against 7689.25, VWAP 7672.50 against 7672.32, and the sub-pane values are substantially wrong | 0 | 116 |
+| dense footprint | 5 of 8 delta cells exact. It named the three rows it could not read and gave them no values rather than inventing them | 1 | 56 |
+| third | not scored against a transcribed table | 17 | 43 |
+
+So it fabricates unflagged digits, like mimo and kimi, and its flagging is inconsistent rather than
+absent. **It is chosen anyway, and the reason is a ruling rather than a score:** the operator ruled
+on 2026-09-21 that misreadings are acceptable because the stronger model resolves them in Phase 2c.
+Digit accuracy was never this phase's bar; coverage is. Muse is unavailable for an unknown window
+and deepseek is available now at roughly twice the speed, so the trade is a known, already-accepted
+defect against an unbounded wait.
+
+**Provenance is now recorded per image**, because the corpus is mixed from here. `capture_run.py`
+writes the model into every `capture_log.jsonl` row. The first 664 records are Muse and carry no
+such field, which is itself the marker; everything after is deepseek. Phase 2c reads that field to
+know which records to weight.
