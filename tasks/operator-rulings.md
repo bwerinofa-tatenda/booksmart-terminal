@@ -7272,7 +7272,7 @@ What is ruled.
 
 1. **The candles specialist VOTES in fusion.** This reverses the plan's CS2 and its first anti-goal.
 2. **The candles specialist can DENY a signal.** The rule the operator gave: a long signal on a
-   strong bearish candle is not emitted, at the lower timeframes, meaning 15 minutes and below. The
+   strong bearish candle is not emitted, at the lower timeframes (15 minutes and below). The
    mirror (a short on a strong bullish candle) follows. A deny lowers the number of emissions by
    construction, so the standing constraint "do not lower emissions" is qualified by this ruling
    for exactly the signals the deny catches, and the plan reports that count before the deploy.
@@ -7286,6 +7286,40 @@ What is ruled.
 
 **Destination:** the plan's revision 2 at `tasks/candlestick-specialist-plan.md` (CONTRACT
 deliverables and anti-goals, Decisions), and DECIDED in `tasks/candlestick-specialist-2026-09-21.md`.
+
+**Extended the same day: the vote is on the entry timeframe, and the card is Intel's.** Given
+against my table of recommendations (vote, deny, screen, emissions, size number, wording, dashboard
+card), and the 15-minute answer. Verbatim:
+
+> no, 4H dimension is too large for the moves we are trying to capture, 30 minute works(we are
+> talking about entry here not trend analysis), 1 hour is slightly large but could work: the
+> higher timeframes can advise on strength and target(what do you think about this idea from the
+> whole sentence) 2. yes, 3. yes, 4. ok, 5. sure, yes, 6. which dashboard is this, we are
+> planning to take intel section out of booksmart terminal so if this is ui for the intel section
+> we must make a note of it in the project somewhere so that the session thats planning booksmart
+> tower is aware of this
+
+What is ruled.
+
+1. **The vote's direction is the 30-minute candle's lean, not the 4-hour's.** The vote is about
+   entry, not trend analysis. One hour is "slightly large but could work"; 30 minutes is the pick.
+   The higher timeframes (1h, 4h, daily) may advise on STRENGTH and on TARGET; the operator asked
+   for my view of that idea, answered in the reply of 2026-09-22 and recorded in the plan's
+   revision 2 as recommendations of mine.
+2. **The deny is accepted as recommended:** one hard gate in `signals/emission.py` on the latest
+   closed 15-minute candle, `SELLERS_IN_CONTROL` against a LONG and `BUYERS_IN_CONTROL` against a
+   SHORT.
+3. **The screen and the survivor table are dropped** for one replay script over the post-sprint
+   signals, which reports the denied count, the win rates, and the tier changes before the deploy.
+4. **The emission count falling by the denied signals is accepted.**
+5. **The size number stays, and the wording V1 to V7 stands** with 30m kept as the vote's candle
+   and 15m added for the deny.
+6. **The dashboard card is the Intel section's**, which is leaving the terminal for Tower. The
+   card is not built in this sprint, and the fact that Tower inherits a seventh specialist is
+   written where the Tower session can read it.
+
+**Destination:** ruling 6 at `tasks/tower-inputs.md` (new, tracked); rulings 1 to 5 in the plan's
+revision 2 and in DECIDED of `tasks/candlestick-specialist-2026-09-21.md`.
 
 ## 2026-09-22, the VP research steps are approved, Fable writes the synthesis, and the bulk model is Muse at max effort
 

@@ -90,6 +90,11 @@ Earlier dispatch record, kept so the report's origin is legible: the leg ran in 
   reverse the plan's information-only design and go into its revision 2. The remaining decisions
   are delegated to my recommendation on the premise "most effective without unnecessary
   complexity". Verbatim in `tasks/operator-rulings.md`.
+- 2026-09-22, second message: the vote's direction is the 30-minute candle's lean (entry, not
+  trend); the higher timeframes advise on strength and target, my view asked. Deny, replay in place
+  of the screen, the emission drop, the size number and the wording all accepted as recommended.
+  The dashboard card is the Intel section's, which moves to Tower: noted for that session in
+  `tasks/tower-inputs.md`.
 - Measured 2026-09-22 for the smallest-timeframe question: minutes from `signals.generated_at` to
   the first `signal_events` row (joined on `signal_code = signal_id`, events since 09-01, n=134):
   p25 1, median 7, p75 21, p90 50. GC alone (n=42): 2, 8, 15, 43. A signal's outcome usually lands
