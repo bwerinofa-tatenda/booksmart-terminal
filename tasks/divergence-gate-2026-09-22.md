@@ -12,6 +12,8 @@ for the measurement that gates all of it.
 
 ## CONTRACT
 
+**FROZEN:** 2026-09-22
+
 **Deliverables**
 
 1. `classify_cumulative_delta` stops reading its verdicts out of a rendered prompt line. It calls
@@ -69,22 +71,45 @@ for the measurement that gates all of it.
 | The replay disagrees with the control on 2 of 31 panels, so its counts carry about 6.5% error | measured | same script, fourth result set | 2026-09-22 |
 | `window_fill_pct` is persisted nowhere, so the replay assumes it passes and its counts are upper bounds | observed | column absent from `public.delta_metrics`; `axis_r_verdict` gates on it at `reward.py:104-106` | 2026-09-22 |
 | Zero of the window's 18 DIVERGENT panels reached `flow_agreement = COHERENT` | measured | `staging_mech_directives`, delta state crossed with `flow_agreement`, 426 panels | 2026-09-22 |
-| `CONTINUATION_UP` requires `flow_agreement == "COHERENT"`, so a DIVERGENT leg removes the panel from that branch before R3 is read | mechanism | `ai/mech_directive.py:885-893`; `fusion.py:76-78` and `:107-111` | 2026-09-22 |
-| Therefore relaxing R3 alone would still lose 14 to 21 of the 31 continuations | mechanism | the two rows above taken together; not separately measured | 2026-09-22 |
+| `CONTINUATION_UP` requires `flow_agreement == "COHERENT"` and reads `not r3_raw` only after it, in the same conjunction | mechanism | `ai/mech_directive.py:885-893` | 2026-09-22 |
+| A `cumulative_delta` DIVERGENT finding always carries bias NEUTRAL | mechanism | `ai/mech_dimensions.py:351-358`, the third positional argument | 2026-09-22 |
+| `_counter_state_blocks` returns True for a counter-state leg whose bias sign is 0, and DIVERGENT is `cumulative_delta`'s counter-state | mechanism | `ai/specialists/fusion.py:75-78`, `:107-111` | 2026-09-22 |
+| Therefore a DIVERGENT delta leg removes the panel from the continuation branch before R3 is read | mechanism | the three rows above taken together; not separately measured | 2026-09-22 |
+| Therefore relaxing R3 alone would still lose 14 to 21 of the 31 continuations | mechanism | the row above and the 18-panel row; not separately measured | 2026-09-22 |
 | A conviction downgrade already exists as a rule modifier and R3 can copy its shape | mechanism | the R5 and R7 maps at `ai/mech_directive.py:741-754` | 2026-09-22 |
 | SVI is degraded on 212 of 426 panels: `stale_clock` 198, `warmup` 14 | measured | `staging_mech_directives`, `findings.svi.failure_class` | 2026-09-22 |
 | The repoint cut `stale_clock` from 76% and 79% on the U6 contracts to 38% on ES, 13% on NQ, 10% on GC | measured | same query split by instrument and by 2026-09-21 | 2026-09-22 |
 | ABSORBING fired on 1 of 426 panels | measured | same query | 2026-09-22 |
+| Calling `axis_r_verdict` directly keeps the product-scoped floors, because it reads `REWARD_DELTA_FLOOR` at call time and `configure_reward_floors` rebinds that dict per product | mechanism | `indicators/delta/reward.py:13-18` and `:100`; the same reasoning at `ai/mech_dimensions.py:238` | 2026-09-22 |
+| The four test files the steps verify against are `tests/indicators/test_delta_reward.py`, `tests/ai/test_mech_dimensions_cumulative_delta.py`, `tests/ai/test_mech_inputs.py` and `tests/ai/test_mech_directive.py` | measured | `Get-ChildItem -Recurse tests -Filter *.py` matched against the names the steps used | 2026-09-22 |
+| All four are green at HEAD and the slowest takes 16.4 s of wall clock, inside Cline's 30 s kill | measured | each run as `PYTHONPATH=src python -m pytest <file> -q`, timed: 6.4 s, 12.7 s, 15.0 s, 16.4 s | 2026-09-22 |
+| R5's shape is three sites: the directive text, the conviction map, and a `p -= 0.05` it shares with R7 | mechanism | `ai/mech_directive.py:684-685`, `:741-747`, `:763-764` | 2026-09-22 |
+| A new `SynthInputs` field takes four edits, not one | mechanism | the precedent's four sites: `ai/mech_directive.py:322`; `ai/mech_inputs.py:105`, `:446-448`, `:529` | 2026-09-22 |
+| `mech_directive.py` carries no plan-width parameter, so a wider plan is the downstream consequence of a lower conviction tier rather than a value this change sets | observed | every `conviction` hit in the file is the map, `base_p` at `:757`, the label at `:1066` and the guard at `:1070`; no width term among them | 2026-09-22 |
 
 Two claims deliberately absent, because neither is measurable before the change ships. Whether the
 divergence read improves the win rate, and whether the emission count holds. Both are in the
 checks above as forward tests, and the second one is the go or no-go.
 
+⚠️ **The readiness pass of 2026-09-22 checked every anchor above against the code rather than
+accepting it, added the last six rows, and split the old fusion row into the four rows at 74 to 77.
+Three of its findings are corrections, and each one would have cost the implementer a step.** The
+`fusion.py` anchor named a path that does not exist: the file is `ai/specialists/fusion.py` and the
+constant opens at `:75`. All four test files the steps named were absent from the tree, so every
+step's verification command would have failed at collection before running anything. And the
+`SynthInputs` precedent is four sites rather than the one the step cited, so an implementer
+following it literally would have hit a `TypeError` on the constructor.
+
+Everything else held. The anchors at `mech_dimensions.py:246-256` and `:278-290`,
+`prompt_builder.py:2016-2045`, `reward.py:78-83` and `:104-106`, `mech_directive.py:885-893` and
+`:741-754`, and `mech_inputs.py:529` are all exact.
+
 ## STATUS
 
-**STATUS:** PLANNED. Nothing is implemented and no agent is running. The contract is not frozen and
-does not freeze until the operator gives the go, because the scope is still theirs to change.
-**LAST UPDATED:** 2026-09-22, after the replay.
+**STATUS:** READY. The contract is frozen at 2026-09-22 and the plan is implementation-ready.
+Nothing is implemented, no worktree is cut and no agent is running. The operator asked for the plan
+to be made ready and to pause there, so the go covers readiness only and not implementation.
+**LAST UPDATED:** 2026-09-22, after the readiness pass.
 **DONE:**
 - Ruling recorded, `tasks/operator-rulings.md`, commit `c2ea7f57`.
 - Replay written and run: `tasks/signal-diagnosis-2026-09-20/divergence_replay.sql`, report at
@@ -96,8 +121,16 @@ does not freeze until the operator gives the go, because the scope is still thei
   week of forward data exists.
 - The fusion collapse was found while checking the premise, and it changes the shape of the fix.
   Deliverable 4 exists because of it.
-**NEXT:** await the operator's go. On the go: freeze the contract with today's date, then step 1
-below. Nothing is dispatched and no worktree is cut.
+- Readiness pass, 2026-09-22, by the second session on this tree. Every anchor in the Premises
+  table and the Steps was checked against the code rather than accepted. Three were wrong and are
+  corrected: the `fusion.py` path, all four test-file paths, and the one-site reading of the
+  `SynthInputs` precedent. The contract is frozen unchanged; everything learned sits below it.
+**NEXT:** await the operator's go **to implement**, which has not been given. On that go, and not
+before: cut a worktree, then step 1 below, dispatching to `z-ai/glm-5.3-flash` at `--thinking
+xhigh` through Cline with `-m` named on every call. Nothing is dispatched now, no worktree is cut,
+and no report path exists yet. The one command that shows whether anything was started anyway is
+`git worktree list` plus `git log --oneline -3 -- src/booksmart/indicators/delta/reward.py`; both
+should show nothing newer than `bb43882d`.
 **DECIDED:**
 - The five decisions of 2026-09-22, recorded in full in `tasks/operator-rulings.md`. In short: a
   below-floor timeframe may say DIVERGENT and nothing else; a fired divergence keeps the emission
@@ -106,6 +139,21 @@ below. Nothing is dispatched and no worktree is cut.
 - 1h is in, see DONE.
 - The new divergence gets its own input rather than a new state, so B1's calibration is untouched.
   `SynthInputs.svi_pressure_price_divergence` is the existing precedent for exactly this shape.
+- **Deliverable 3's window restriction applies to the NEW below-floor divergence only. The existing
+  above-floor DIVERGENT state keeps reading every timeframe it reads today.** Both readings fit the
+  contract's words, they produce different shipped behaviour, and an implementer would otherwise
+  pick one by coin flip. Narrowing the state path would silently remove DIVERGENT findings that
+  4h and 8h raise today, which changes which panels B1 collapses; anti-goal 3 forbids changing what
+  DIVERGENT means as a state, and deliverable 4 says the state keeps exactly today's behaviour.
+  The `cumulative_delta.md:84-86` prohibition that justifies excluding 4h and 8h is about reading a
+  post-boundary gap as a divergence, which is the new read's job and not the state's. Coding
+  decision, taken in the readiness pass.
+- **The new conviction modifier copies two of R5's three sites and not the third.** It appends its
+  own `fired` line and it applies the same one-tier downgrade map, but it does **not** join the
+  `p -= 0.05` at `:763-764`. Deliverable 5 names two effects, a conviction step and a wider plan;
+  primary_p is a calibrated number and moving it is a third effect nobody asked for. Coding
+  decision, taken in the readiness pass, and the cheapest one to reverse if the operator wants R5's
+  shape copied whole.
 **OPEN:**
 - Whether 80% is reachable at the current ladder at all. Unchanged, and it belongs to the work
   order rather than to this plan.
@@ -117,42 +165,116 @@ Each step names its verification. No command handed to an implementer runs longe
 because Cline kills one that does. The whole-suite run and the lint belong to the dispatching
 session.
 
-1. **Prefactor.** Move the divergence predicate into `indicators/delta/reward.py` as
-   `divergent_timeframes(timeframes, windows)`, returning the sorted names whose `axis_r_verdict`
-   is DIVERGENT over `windows`. `reward.py` is where a doctrine classifier over the delta payload
-   belongs, by its own module docstring, and it is already outside the AI layer so `mech_inputs`
-   can import it without reaching into the dimension classifier. Behaviour preserving: the function
-   is new and nothing calls it yet. Touch no test file.
-   Verify: `PYTHONPATH=src python -m pytest tests/test_reward.py -q`, and `git diff --stat` shows
-   no file under `tests/` changed.
-2. **Red.** A test that a below-floor timeframe with opposing delta and returns is reported by
-   `divergent_timeframes`, and that a below-floor timeframe is never reported as REWARDED or
-   TRENDING by `classify_cumulative_delta`. Commit the failing test alone, with its output showing
-   why it fails.
-3. **Green.** `classify_cumulative_delta` calls `axis_r_verdict` directly instead of
-   `_reward_verdicts`. Above-floor verdicts drive `state` and `bias` exactly as they do now.
-   Below-floor verdicts are read for divergence only. `_reward_verdicts` and `_REWARD_VERDICT_RE`
-   are deleted in this commit, since nothing else uses them: replace, do not accumulate.
-   Verify: `PYTHONPATH=src python -m pytest tests/test_mech_dimensions.py -q`.
-4. **Red, then green, for the new input.** `SynthInputs` gains `delta_price_divergence: bool`,
-   built in `ai/mech_inputs.py` from `ctx['delta']['timeframes']` over the five short windows, in
-   the same place `svi_pressure_price_divergence` is built at `:529`. The leg's `state` does not
-   change, so `_COUNTER_STATES` sees exactly what it sees today.
-   Verify: `PYTHONPATH=src python -m pytest tests/test_mech_inputs.py -q`.
+Every path below was checked against the tree on 2026-09-22 and the four test paths are measured,
+not guessed. Each verification command is prefixed `PYTHONPATH=src` because the editable install
+resolves `booksmart` to the sibling repo; in PowerShell that is `$env:PYTHONPATH="src"` first.
+Timings at HEAD: reward 6.4 s, cumulative_delta 12.7 s, mech_inputs 15.0 s, mech_directive 16.4 s.
+
+1. **Prefactor.** Add to `src/booksmart/indicators/delta/reward.py`, below `axis_r_verdict`:
+
+   ```python
+   def divergent_timeframes(timeframes: dict, windows: tuple[str, ...]) -> list[str]:
+       """Sorted names in ``windows`` whose delta and price disagree.
+
+       Reads the verdict rather than the floor: a below-floor row is a small
+       reading, not a false one (see ``AxisR``), so it can carry a divergence.
+       """
+       out = []
+       for name in windows:
+           tf = timeframes.get(name)
+           if not isinstance(tf, dict):
+               continue
+           v = axis_r_verdict(name, tf)
+           if v is not None and v.verdict == "DIVERGENT":
+               out.append(name)
+       return sorted(out)
+   ```
+
+   It must call `axis_r_verdict`, never import `REWARD_DELTA_FLOOR` itself: `configure_reward_floors`
+   rebinds that dict per product, and a copy taken at import time freezes gold's defaults into
+   whichever product loads next. `reward.py:13-18` says so in its own words.
+   `reward.py` is where a doctrine classifier over the delta payload belongs, by its own module
+   docstring, and it is already outside the AI layer, so `mech_inputs` can import it without
+   reaching into the dimension classifier. Behaviour preserving: the function is new and nothing
+   calls it yet. Touch no test file.
+   Verify: `PYTHONPATH=src python -m pytest tests/indicators/test_delta_reward.py -q`, and
+   `git diff --stat` shows no file under `tests/` changed.
+2. **Red.** In `tests/indicators/test_delta_reward.py`, a test that a timeframe whose `abs(delta)`
+   is under `REWARD_DELTA_FLOOR[name]` and whose `returns_points` has the opposite sign is returned
+   by `divergent_timeframes`. In `tests/ai/test_mech_dimensions_cumulative_delta.py`, a test that a
+   payload whose only above-floor row is below-floor after the change never yields `state ==
+   "TRENDING"` and never yields a non-NEUTRAL bias.
+   The assertion that must fail before step 3: `assert finding.state != "TRENDING"` on a payload
+   built of below-floor rows. Commit the failing tests alone, with the pytest output showing that
+   each fails for its stated reason and not on an import or a fixture.
+3. **Green.** In `src/booksmart/ai/mech_dimensions.py`, replace the single line
+
+   ```python
+       verdicts = _reward_verdicts(timeframes)
+   ```
+
+   with a direct read that is exactly equivalent to what the renderer produced:
+
+   ```python
+       verdicts = {
+           name: v.verdict
+           for name, tf in timeframes.items()
+           if isinstance(tf, dict)
+           and (v := axis_r_verdict(name, tf)) is not None
+           and not v.below_floor
+           and v.verdict != "FLAT"
+       }
+   ```
+
+   Those four conditions are the renderer's own, at `ai/prompt_builder.py:2033-2038`, in that
+   order. Nothing else in `classify_cumulative_delta` moves: above-floor verdicts drive `state` and
+   `bias` exactly as they do now, and the below-floor divergence reaches the directive through step
+   4's input rather than through this function. `_reward_verdicts` and `_REWARD_VERDICT_RE` are
+   deleted in the same commit, since nothing else uses them; confirm with
+   `grep -rn "_reward_verdicts\|_REWARD_VERDICT_RE" src tests` returning only the deletions.
+   Verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_dimensions_cumulative_delta.py -q`.
+4. **Red, then green, for the new input.** `SynthInputs` gains `delta_price_divergence: bool =
+   False`. The precedent `svi_pressure_price_divergence` is **four** sites and all four are
+   needed, or the constructor raises `TypeError`:
+   - `src/booksmart/ai/mech_directive.py:322`, the field declaration, next to the precedent.
+   - `src/booksmart/ai/mech_inputs.py:105`, the provenance map, as
+     `"delta_price_divergence": "ctx['delta']['timeframes']"`.
+   - `src/booksmart/ai/mech_inputs.py:446-448`, the computation, next to the `svi_div` block:
+     `delta_div = bool(divergent_timeframes(_section(ctx, "delta").get("timeframes") or {},
+     ("5m", "10m", "15m", "30m", "1h")))`.
+   - `src/booksmart/ai/mech_inputs.py:529`, the kwarg at the construction site.
+
+   The leg's `state` does not change, so `_COUNTER_STATES` sees exactly what it sees today.
+   Red first: an arm asserting `inputs.delta_price_divergence is True` on a ctx whose only
+   divergent row is below its floor.
+   Verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_inputs.py -q`.
 5. **Red, then green, for the conviction modifier.** `mech_directive` reads the new input. It does
    **not** join `r3_raw`, because `r3_raw` blocks the continuation and the ruling forbids that.
-   It is a conviction modifier shaped on R5 at `:741-747`: STRONG to MODERATE, MODERATE to WEAK,
-   WEAK and WAIT unchanged, and the plan widens by the same rule R5 widens it. The directive's text
-   says which timeframes disagreed.
-   Verify: `PYTHONPATH=src python -m pytest tests/test_mech_directive.py -q`, including an arm that
-   a continuation with the new divergence set still returns `CONTINUATION_UP`.
+   It copies two of R5's three sites and not the third, per DECIDED above: a `fired.append(...)`
+   line beside `:684-685` naming which timeframes disagreed, and the same one-tier downgrade map as
+   `:741-747`: STRONG to MODERATE and MODERATE to WEAK; WEAK and WAIT unchanged. It does **not** join
+   the `p -= 0.05` at `:763-764`. There is no plan-width value to set: a wider plan follows from
+   the lower conviction tier, so do not add one.
+   The assertion that must fail: a continuation panel with `delta_price_divergence=True` still
+   returns `CONTINUATION_UP` **and** its conviction is one tier below the same panel with the flag
+   off. Both arms in the same test, because the first alone passes vacuously if the modifier is
+   never wired.
+   Verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q`.
 6. **The SVI residual, measurement first.** Why `ESZ6:CME` still reports `stale_clock` on 15 of 39
    panels after the repoint. `diagnose` binds: phase 0 is a grep for `stale_clock` across `tasks/`
    and `docs/`, phase 1 is one command with its output pasted, and the control is why NQ at 13% and
    GC at 10% do not have the same cause. No change is made until that returns. If the residual is
    a property of ES's volume rather than a defect, that is the finding and it is recorded rather
    than fixed.
-7. **Close.** Full suite, lint, both shown. Re-run the replay SQL and record the new counts beside
-   the old ones in `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`. Open a
-   `docs/work-inventory.md` row for the forward test of the emission count, with its trigger set at
-   one week after the deploy.
+7. **Close.** Mutation first, by the dispatching session, on each guard steps 2 to 5 added, applied
+   at the seam the caller observes and not at the line the test names: invert the `not v.below_floor`
+   filter of step 3, drop `"1h"` from step 4's window tuple, and delete the downgrade map of step 5.
+   Each mutant is applied, confirmed to kill its test, and reverted. Then the full suite
+   (`PYTHONPATH=src python -m pytest tests -q`) and the lint
+   (`python -m ruff check --no-cache src scripts tests`), both shown. Re-run the replay SQL and
+   record the new counts beside the old ones in
+   `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`. Allocate the next `Dnnn` from
+   `docs/work-inventory.md` for the two coding decisions in DECIDED above, and open a row there for
+   the forward test of the emission count, with its trigger set at one week after the deploy.
+   `src/` needs a rebuild, so none of this is live until `scripts/deploy.ps1` runs; say so in the
+   close rather than reporting the change as shipped.
