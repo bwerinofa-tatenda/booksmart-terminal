@@ -122,6 +122,13 @@
     where a scenario is wrong (116 posts), and **D15**, that resting book liquidity does not by
     itself establish a level though it can confirm one (10 posts). The register's own
     "How version 2 was decided" section records the rest.
+  - **Section 18 written: the 628 captures already on disk were read, which needs no restart.** The
+    saturation curve is redone against register v2 and the novelty rate falls to 4.0%, with one
+    repeating uncovered phrase added by the last 50 images. The four chart terms that looked like
+    gaps were each run against all 88 regexes and all four are already stated, so the captures
+    surface no missing concept. One error of mine is recorded in 18.2 rather than dropped: I read
+    the acronym `APBL` missing from a regex as the concept missing from the register, and F1 is that
+    row and claims 171 of 172 sentences. Premises 36 to 38a.
 - **RUNNING: nothing. Phase 2b was KILLED BY THE HARNESS, and its restart waits on the operator.**
   It was dispatched 2026-09-22 as background `bbtlmnvx9`, `python D:\vpx-work\capture_run.py 1643`
   with the working directory `D:\vpx-work`. The harness stopped it because the host was running low
@@ -192,10 +199,11 @@
   **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
   ruling of 2026-09-22. Log each dispatch here in the turn it is made.
   - What the captures are still owed for, so the cost of not restarting is legible: the G1 pivot
-    census over 272 posts, and the callout saturation curve, which at 353 captures said the callouts
-    add almost nothing the text does not already carry (section 12). Nothing in register v2, the
-    doctrine draft, or the gap analysis waits on them; they are a confirmation pass, not a
-    dependency.
+    census over 272 posts, and the level structure the doctrine's examples use. **Section 18 settles
+    the rest of it against the 628 already captured**: the callout novelty rate is down to 4.0% and
+    the last 50 images added one repeating uncovered phrase, so a register row is not what the
+    remaining 1,015 would buy. Nothing in register v2, the doctrine draft, or the gap analysis waits
+    on them.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
@@ -297,6 +305,11 @@
 | 34 | The practitioner calls acceptance or rejection within roughly 5 to 10 minutes of a break | convention | Two narration sentences among the 15 of premise 33, dated 2024-06-03 and 2025-03-31. Two sentences are a scale and not a measurement | 2026-09-22 |
 | 34a | So the 1,800 s deadline is an order of magnitude longer than the window the doctrine judges in | mechanism | Premise 34 against premise 27. It does not change premise 29's conclusion, because an inert parameter is dropped from the fit list whether or not it is also wrong | 2026-09-22 |
 | 35 | Counting a straddling minute's inside volume is a defect against the doctrine, not a tuning choice | mechanism | Premise 32 puts the quantity at the new prices. Premise 30 shows the code counts contracts printed back inside the value area, so the two disagree on what is measured; section 17.1 | 2026-09-22 |
+| 36 | The callout novelty rate keeps falling as the capture grows, and is 4.0% in the last slice | measured | `python D:\vpx-work\callout_saturation.py 50` over 628 captures: the held-out share of each slice's callouts that are both unseen and uncovered runs 14.1% down to 4.0%, and the repeating uncovered phrases added per 50 images fall to 1; section 18 | 2026-09-22 |
+| 36a | So the remaining 1,015 images are unlikely to add a concept register v2 lacks | mechanism | Premise 36 is a falling curve over a shuffled order, which bounds the rate and not the content. A concept can still be rare, so this is an expectation and not a proof | 2026-09-22 |
+| 37 | Every chart term the capture surfaced as uncovered is already stated by a register v2 row | measured | `python D:\vpx-work\afternoon_pullback.py "<term>"` runs each term's sentences against all 88 v2 regexes: afternoon pullback 172 of 172 claimed and 171 by F1, breakout singles 50 of 50 by D5, battleground 16 of 19, island reversal 3 of 4; section 18 | 2026-09-22 |
+| 38 | F1's regex does not match the acronym `APBL`, which the charts use as a label | measured | `Select-String -Path D:\vpx-work\register_spec.py -Pattern APBL` returns nothing, while the acronym is in 5 posts and 4 captures; section 18 | 2026-09-22 |
+| 38a | That costs the sentence census nothing and would cost a capture census something | mechanism | The acronym's sentences are claimed by F1 through the spelled-out phrase beside them, so the text count does not move. A pass counting over callout labels has no such phrase to fall back on | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -561,6 +574,10 @@ against rejection, then apply the conditional rules. The static profile levels t
 dimension carries today are one input to the second step.
 
 ## 12. Phase 2b at 21%: the callout saturation curve, and the Muse refusals (2026-09-21)
+
+> **Superseded in part by section 18**, which redoes this curve at 628 captures against register
+> v2. The numbers here are the record of what was true at 353 and are not corrections of each
+> other. The reading did not change: the callouts add almost nothing the text does not carry.
 
 **The curve.** `D:\vpx-work\callout_saturation.py` reads every finished capture and takes the
 label text of each callout, with prices replaced by `N` and chart furniture dropped. 353 captures
@@ -1352,3 +1369,83 @@ an order of magnitude longer than the window the doctrine judges in. Since it is
 from the DE-7 fit list stays the right call, and **shortening it is a separate decision with its
 own evidence**, not a consequence of this. Two narration sentences are a scale, not a measurement,
 and they are labelled *convention* like every other corpus row.
+
+## 18. The capture at 628: the curve redone, and what the extra images bought (2026-09-22)
+
+The harness killed the capture at 628 of 1,643, so the question the restart turns on is what the
+remaining 1,015 images would add. 275 captures landed after section 12 was written, and rereading
+them needs no model and no restart, so this is that reading. **Section 12 stands as the record of
+what was true at 353; where the two differ, this section is the later number.**
+
+### 18.1 The curve at 628
+
+`python D:\vpx-work\callout_saturation.py 50`. Two things changed at once and both help: the
+capture is 1.8 times larger, and the register it is scored against is v2 rather than v1, so
+coverage and novelty are measured against 88 rows instead of 72. 628 captures hold 11,537 callouts
+and 2,208 distinct phrases, across 387 context plans, 145 intraday reviews, 82 footprint charts,
+and 14 others. A register pattern covers 61.6% of the callouts, against v1's 62.3% at 353, so
+coverage did not rise with the register's growth.
+
+| images | distinct phrases | added | repeating uncovered phrases | added | callouts in the slice that are unseen and uncovered |
+|---|---|---|---|---|---|
+| 50 | 361 | 361 | 90 | 90 | 14.1% |
+| 150 | 797 | 199 | 166 | 33 | 7.8% |
+| 300 | 1,316 | 165 | 226 | 15 | 6.2% |
+| 350 | 1,465 | 149 | 237 | 11 | 5.5% |
+| 450 | 1,745 | 139 | 251 | 7 | 5.1% |
+| 550 | 2,017 | 134 | 260 | 3 | 4.7% |
+| 600 | 2,137 | 121 | 261 | 1 | 4.0% |
+
+**The middle pair of columns is new and is the one that answers the restart question.** Distinct
+phrases keep climbing at about 130 per 50 images, which section 12 already read as wording and
+misread digits rather than method. The phrases that both repeat and match no register row are the
+ones that could be a missed concept, and they stop: 237 at 350, 261 at 600, and the last slice of
+50 images added **one**. The held-out novelty rate falls with them, 5.5% to 4.0%.
+
+### 18.2 The four terms that looked like gaps, and the one error of mine in checking them
+
+I read the 261 repeating uncovered phrases. Nearly all are date-axis labels, highlight colours,
+contract codes, footprint field names, and one-word short forms of rows the register has. Four
+carried enough meaning to be worth testing: the afternoon pullback, `battleground`, `island
+reversal`, and `breakout singles`. `D:\vpx-work\afternoon_pullback.py <term>` runs every sentence
+naming a term against all 88 v2 regexes, which is the same instrument the register is built on.
+
+| term | sentences | posts | claimed by a v2 row | the row that claims most |
+|---|---|---|---|---|
+| afternoon pullback, `APBL` | 172 | 121 | 172 (100%) | F1, afternoon pullback low and rally high, 171 |
+| breakout singles | 50 | 45 | 50 (100%) | D5, single prints, 46 |
+| battleground | 19 | 12 | 16 (84%) | D6, distributions and trend days, 5 |
+| island reversal | 4 | 4 | 3 (75%) | E1 true gap; C2 look above and fail |
+
+**So the captures surfaced no concept register v2 lacks.** `battleground` is the author's word for a
+contested area and is an instance of the balance and distribution rows; `island reversal` is 4
+sentences over four years and the register states its parts.
+
+⚠️ **One error of mine, recorded because the rule it breaks is written down.** I grepped
+`register_spec.py` for `APBL`, got nothing, counted 120 posts using the spelled-out phrase, and
+wrote that this was a concept-sized gap the residual method could not see. It is not. **F1 is
+exactly that row** and claims 171 of the 172 sentences. What I had was the absence of an acronym
+from a regex, and I read it as the absence of a concept from the register, which is the error
+`AGENTS.md` states as *an absence is not a finding*: the healthy case produces exactly the
+observation I read as a fault, because a register row is named for the phrase and not the acronym.
+The command that refutes it is the one in the table above and it took a minute to run.
+
+What survives from it is smaller and real: **F1's regex does not match `APBL`**, and the charts use
+the acronym as a label. It costs the sentence census nothing, because those sentences carry the
+spelled-out phrase too. It would cost a census taken over callout labels, which has no phrase to
+fall back on. That is a one-word regex widening for whoever builds a register v3, not a reason to
+rebuild v2 for a change of about one sentence in 43,759.
+
+### 18.3 What this means for the restart
+
+The restart is the operator's call and nothing here presumes it. What the evidence changes is the
+price of either answer:
+
+- **What the remaining 1,015 images are unlikely to buy: a register row.** Premise 36 measures the
+  rate and premise 36a marks the limit of that inference, which is that a rate says nothing about a
+  rare concept's content.
+- **What they still buy, unchanged from section 12:** the pivot type for the 272 posts that do not
+  state it in text, which is G1's census, and the level structure the doctrine's examples use.
+- **What is not waiting on them:** register v2, the doctrine draft, and the gap analysis. The
+  capture was a confirmation pass on the register from the day the curve was first read, and it has
+  now confirmed it twice at two sizes.
