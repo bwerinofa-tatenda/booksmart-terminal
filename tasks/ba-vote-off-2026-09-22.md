@@ -120,13 +120,19 @@
     `la_half` are unchanged. ⚠️ **A raw `diff` of the two files is the wrong instrument and was
     tried first**: the priors line prints a timestamp and now prints `file_break_accept`, so it
     differs by construction. Check 5 is the four numbers.
-- **NEXT:** the post-merge full suite is running here, not in a leg: `PYTHONPATH=src python -m
-  pytest tests -q` on main at `d138f098`, background id `brdkk5xjk`, output at
-  `<scratchpad>/../tasks/brdkk5xjk.output`. It is a merge sanity check rather than a contract
-  check, which the branch run already met, and it is read against the same 4-failure main baseline
-  above, since the other session's `tests/ai/` work is present on main and was absent from the
-  branch. `python -m ruff check --no-cache src scripts tests` on merged main at `ce11bef1` is
-  already done, `All checks passed!`, exit 0.
+  - **The post-merge gates on main, both green.** `PYTHONPATH=src python -m pytest tests -q` gives
+    **8262 passed, 1 skipped, 26 deselected in 264.58 s, zero failures**, and
+    `python -m ruff check --no-cache src scripts tests` returns `All checks passed!`, exit 0. The
+    merge is a sanity check rather than a contract check, which the branch run already met.
+    ⚠️ **It started from `7ea0e6ed`, not from `d138f098`, because the other session committed twice
+    between the merge and the launch.** Both are `tasks/candlestick-specialist-plan.md` only, and
+    `7ea0e6ed` contains `d138f098`, so the run tested the merged source. That was checked rather
+    than assumed, with `git merge-base --is-ancestor` and a `--stat` of both commits; on a working
+    tree two sessions share, the HEAD a background job captured is the only record of what it
+    actually ran. 🔑 **And the 4-failure main baseline is gone: main is now at the same 8262 as the
+    branch**, so the other session's in-flight `tests/ai/` edits have been resolved. Their test ids
+    are already counted in both figures, which is why the two numbers match.
+- **NEXT:** nothing but the close review above, then the operator report.
 
   🚦 **AND A CLOSE REVIEW IS DISPATCHED AND RUNNING, which is the one piece of state a resume
   cannot rebuild, so it is recorded here with the four facts.** `opus-reviewer`, Opus 5 at max.
