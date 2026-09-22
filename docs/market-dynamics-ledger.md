@@ -7923,6 +7923,17 @@ evaluates the other side instead, and a cycle whose two events collapse onto one
 produces one anchor where the shipped stream produced two. The docstring at `:112` states the first
 half of this as the intended behaviour.
 
+*measured*, 2026-09-22, and it upgrades the paragraph above from a reading of `:128` to an
+observation: the same command was re-run 4 h 49 m later from the merged tree, as the after-side of
+D581's parity check. The scorer read **4983 episodes before and 5019 after**, and **all eight arms
+gained exactly 36 anchors** (`shipped` 4971 to 5007, `ba_flip` 4969 to 5005). So the anchor cadence
+is identical across regimes in the increment as well as in the level, which is what the mechanism
+predicts and what makes a before-and-after over a growing window readable at all. `shipped` and
+`ba_off` held **every** scored figure to the digit across those five hours, conviction met, emits and
+the whole 60-minute row. 🔑 **The only arms that moved an emit count are the three `ba_flip*` ones**,
+so the fade is what kept the new rows below threshold on the shipped definition. Read that last
+clause as one afternoon and 36 episodes, not as a finding.
+
 *mechanism*, and this one is arithmetic on rounded figures rather than a second measurement: the 53
 additional scored emits run at about -0.51 T3, from `(506 * -0.42 - 453 * -0.41) / 53`, which the
 rounding in those four figures bounds to [-0.60, -0.41]. The days after the regimes were chosen
