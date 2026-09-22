@@ -220,6 +220,15 @@
     `D:\vpx-work\capture_stdout.txt`. The commit it runs against is `319193a4`.
     **To see how far it got:** `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
     against 1,643, and `Get-Process -Id 14056` to see whether it is still alive.
+  - **Supervisor dispatch, 2026-09-22 12:42Z.** PID 6384, detached from this session and hidden,
+    running `powershell -File D:\vpx-work\capture_supervisor.ps1`. Scope: relaunch `capture_run.py` when
+    no such process exists and images remain, after a 45-minute backoff, capped at 12 relaunches.
+    It exists because `capture_run.py` stops itself on a Muse refusal and nothing restarted it, so
+    an overnight throttle would have cost the rest of the night; the run is resumable and skips what
+    exists, so a relaunch costs only the backoff. Log `D:\vpx-work\supervisor_log.txt`.
+    **To see whether it left anything behind:** `Get-Content D:\vpx-work\supervisor_log.txt`, and
+    `Get-Process -Id 6384` for liveness. Kill it with `Stop-Process -Id 6384` once the capture is
+    complete, or it will sit idle until the corpus finishes.
   - **The 8 is a ceiling, not a width.** Section 19 replaced the fixed width with a memory gate, so
     the true concurrency is whatever the host has room for, and it was 2 at launch. Freeing memory
     speeds the run up on its own, with no restart.
