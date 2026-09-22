@@ -7,6 +7,19 @@ informative or more actionable than the mech brief?
 less informative. Measurements below; every figure is from the live production database and the
 running containers, not from a plan.
 
+⚠️ **Scope correction, 2026-09-22, and it narrows that answer rather than reversing it.** This
+document measures the 84 ACCEPTED envelopes. `narrative_validator.validate` runs `regime_mismatch`
+and `lean_contradicts_bias` LAST, so an accepted narrative cannot disagree with the mech: the
+accepted population is filtered to agreement by construction, which §6 states for the "was it more
+right" question and which applies to the headline verdict as well. **So what is measured here is
+closer to "prose that agrees with the mech adds little" than to "the narrative layer is worse than
+the mech".** The briefs the operator read and found useful were rejected on `numeral` (D586), which
+fires ahead of both of those checks, so they were never tested for disagreement at all. The verdict
+stands for what it covers and is not evidence about the rejected 76%. Before the swap is judged
+again, re-run this evaluation on an unfiltered population. D586 is applied as of 2026-09-22, so a
+re-enabled layer would produce one; the flag stays off until the signal itself has a measured edge
+(`tasks/operator-rulings.md`, 2026-09-22).
+
 ---
 
 ## 1. The window and the instrument

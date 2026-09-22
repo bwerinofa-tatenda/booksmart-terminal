@@ -1,8 +1,12 @@
 # D586: the numeral gate counts the digits in the placeholder name
 
-**Status: finished but UNAPPLIED.** Root cause measured, fix written, and red test written and shown
-red. Not applied, because applying it takes narrative acceptance from 20.7% to at most 89.4% and
-the product of that decision is text a trader reads. One word from the operator lands it.
+**Status: APPLIED 2026-09-22.** Red `5be4eff2`, green `bb43882d`, both mutants below applied and
+killed, `8265 passed, 1 skipped, 26 deselected` and ruff clean uncached. The operator took my
+recommendation to land it with `AI_NARRATIVE_ENABLED` left off (`tasks/operator-rulings.md`,
+2026-09-22, D298: the recommendation stays mine). **It changes nothing in production**: the layer is
+off, so `_narrate` is never reached, and this is a `src/` change that reaches no container until the
+next image build. The blast-radius section below was written against the flag being ON and is
+superseded; see its own note.
 
 ## Root cause
 
@@ -100,11 +104,22 @@ def test_a_typed_digit_beside_a_bound_token_is_still_rejected():
     assert (verdict.accepted, verdict.reason) == (False, "numeral"), verdict
 ```
 
-**Red confirmed 2026-09-22** on the working tree, run from the scratchpad against `PYTHONPATH=src`:
-`2 failed`, each on `where False = Verdict(accepted=False, reason='numeral').accepted`. The second
-test passes on both trees; it is the guard that keeps the fix from being a deletion of the gate, and
-it is the mutant to apply when this lands (drop `PLACEHOLDER.sub("", ...)` back to `prose` and the
-first test fails; replace the check with `False` and the second fails).
+**Red confirmed 2026-09-22**, at `5be4eff2`: `1 failed, 21 passed`, on
+`where False = Verdict(accepted=False, reason='numeral').accepted`. ⚠️ **This paragraph said
+`2 failed` and that was wrong, corrected on the run that landed it.** The second test cannot fail on
+the unfixed tree, because the unfixed gate rejects every digit and that is exactly what it asserts;
+the next sentence of this paragraph already said so, so the file contradicted itself. It is a guard
+against the fix becoming a deletion of the gate, and it goes red only under the second mutant.
+
+**Both mutants applied and killed 2026-09-22.** Drop `PLACEHOLDER.sub("", ...)` back to `prose`:
+`1 failed`, `test_digit_in_a_bound_placeholder_name_is_not_a_model_numeral`. Replace the check with
+`False`: `6 failed`, the new guard among them with the four non-ASCII arms and the typed-numeral
+test. Each reverted with `git checkout --` against the committed fix, never against an uncommitted
+one.
+
+**`BOUND` at `:13` was widened as this section asked**, with `trend_30m` rather than a second value,
+so the shared fixture carries a digit-bearing NAME and the rest of the file stops being blind. The
+two tests still bind their own arrange, which is where the reader needs it.
 
 **Green confirmed the same day without editing the tracked file**, by compiling the module from a
 patched string and calling `validate` out of that namespace. Three arms, all as stated above:
@@ -121,11 +136,21 @@ a number disguised as a token        : Verdict(accepted=False, reason='unknown_p
 migration, no config, no `.env`. It ships on a rebuild and deploy like any `src/` change; it is not
 on either live bind mount.
 
-**What it changes in production:** roughly four times as many Telegram briefs become the model's
-paragraph instead of the mech's sectioned digest. `docs/narrative-brief-evaluation-2026-09-20.md`
-measured that swap as a net loss on all three of informative, actionable and useful, so **landing
-this fix alone makes the product worse, not better.** It is worth applying only together with that
-document's recommendation 2, narrative first and mech sections kept underneath, or after its
-recommendation 1 has been declined.
+⚠️ **SUPERSEDED 2026-09-22, and the precondition is what moved rather than the reasoning.** This
+paragraph read: roughly four times as many Telegram briefs become the model's paragraph instead of
+the mech's sectioned digest, `docs/narrative-brief-evaluation-2026-09-20.md` measured that swap as a
+net loss on all three of informative, actionable and useful, so landing this fix alone makes the
+product worse. That was correct with the flag ON. D587 turned it off, so `_narrate` is unreachable
+and acceptance is not 89.4% but zero attempts. **Every sentence of it comes back the moment the flag
+does**, together with the correction below, so read it as the condition on re-enabling rather than
+as history.
+
+🔑 **And the verdict it cites is narrower than it was stated.** That document measured the 84
+ACCEPTED envelopes, and `validate` runs `regime_mismatch` and `lean_contradicts_bias` last, so an
+accepted narrative cannot disagree with the mech. The accepted population is filtered to agreement
+by construction, which makes the finding closer to *prose that agrees with the mech adds little*
+than to *the narrative layer is worse*. The twelve briefs the operator read useful were rejected on
+`numeral`, which fires before both of those checks, so they were never tested for disagreement at
+all. Re-run that evaluation against an unfiltered population before the swap is judged again.
 
 **Reverting** is a revert of the green commit.
