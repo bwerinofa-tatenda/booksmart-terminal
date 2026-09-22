@@ -2,8 +2,8 @@
 
 ## STATUS
 
-- **STATUS:** Leg R1 dispatched. No source edit exists yet.
-- **LAST UPDATED:** 2026-09-22, at the R1 dispatch.
+- **STATUS:** Red committed alone. Leg G1 dispatched. No source edit exists yet.
+- **LAST UPDATED:** 2026-09-22, at the G1 dispatch.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -11,46 +11,55 @@
   - Worktree `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote` created on branch
     `ba-vote-off` at `c6b91cb8`. Baseline there is 113 passed in 2.35 s over the two test files,
     7 s wall, so the implementer's verification command fits Cline's 30 s kill.
-- **NEXT:** leg R1 is running. It is GLM 5.3 Flash through Cline at xhigh, dispatched as
+  - D585 allocated and recorded, `05f0f72c`; the contract amended to release one line of
+    `scripts/score_ledger_output.py`, `0af69252`.
+  - **Leg R1 returned, exit 0, and its red was verified here rather than taken on report.**
+    `PYTHONPATH=src python -m pytest tests/episodes/test_ledger.py
+    tests/episodes/test_ledger_config.py -q` gives **17 failed, 109 passed in 3.21 s**. All ten
+    rows of the Expected red table matched, including the two controls passing. The arithmetic
+    closes: 113 baseline plus 13 new ids is 126, and 126 minus 17 is 109. The diff was read before
+    committing and every edit to an existing test is a constructor call, so nothing under D497
+    counts as change-detector evidence. Ruff clean on both files with `--no-cache`.
+  - **The red commit, alone: `bf91242f`.** Contract check 1 is met for the red half.
+  - **The baseline replay, the before-side of contract check 5.** Run on the UNCHANGED tree so the
+    parity check is a before-and-after over the same data rather than a comparison against ledger
+    8.62's ten-day-old rows: `PYTHONPATH=src python scripts/score_ledger_output.py --since
+    2026-08-25 --horizons 15,60`, from the main tree at `0af69252`, output at
+    `<scratchpad>/parity-before.txt` with stderr beside it. Exit 0. The four numbers the green
+    tree must reproduce, and they are the whole of check 5:
+
+    | regime | anchors | conviction met | emit | 60 min, with-side, all emits |
+    |---|---|---|---|---|
+    | `shipped` | 4971 | 848 | 560 | -0.42 T3 (z -5.8) on 506 scored |
+    | `ba_off` | 4971 | 544 | 324 | -0.30 T3 (z -3.0) on 288 scored |
+
+    Two things fall out of it for free. **The 8.62 finding replicates on a wider window**: that
+    section read `shipped` -0.41 (z -5.1) and `ba_off` -0.28 (z -2.7) on 2026-09-12, against
+    -0.42 and -0.30 here over ten more days, so premises 1 to 3 are not resting on one run. And
+    **M7 stops being an argument and becomes a number**: without D585's line the green tree's
+    `shipped` row reads `emit 324` and `-0.30`, which is `ba_off`'s row exactly, so the mutant is
+    checked by running the script rather than by reasoning about it. `ba_flip` at 4969 anchors
+    against 4971 is the cadence difference premise 10 predicts, measured here rather than
+    asserted.
+- **NEXT:** leg G1 is running. It is GLM 5.3 Flash through Cline at xhigh, dispatched as
   `cline -c "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" -m z-ai/glm-5.3-flash
-  --thinking xhigh --auto-approve true "Read BRIEF-R1.md ..."`. The four facts a resume cannot
+  --thinking xhigh --auto-approve true "Read BRIEF-G1.md ..."`. The four facts a resume cannot
   re-derive:
-  - **Brief and report path:** `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote/BRIEF-R1.md`.
+  - **Brief and report path:** `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote/BRIEF-G1.md`.
     The leg returns its report to the dispatcher's context, not to a file.
-  - **Commit it is reading:** `c6b91cb8`, checked out in that worktree. Any line number it cites
-    resolves with `git show c6b91cb8:<path>`, not against this tree.
-  - **Scope it was given:** `tests/episodes/test_ledger.py` and
-    `tests/episodes/test_ledger_config.py` only, tests only, no `git`, no source edit.
+  - **Commit it is reading:** `bf91242f`, the red, checked out in that worktree. Any line number
+    it cites resolves with `git show bf91242f:<path>`, not against this tree, and the two test
+    files have moved since `c6b91cb8`.
+  - **Scope it was given:** `src/booksmart/episodes/ledger.py`,
+    `src/booksmart/products/templates.py` and `scripts/score_ledger_output.py`, five edits, source
+    only, no test file, no `git`.
   - **The command that shows whether it left anything behind:**
     `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" status --porcelain`.
-  After it returns: verify the red against the Expected red table, commit the red alone, then
-  dispatch leg G1, whose brief is already written at
-  `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote/BRIEF-G1.md`.
-
-  **Also running, and it is the before-side of contract check 5.** A baseline replay on the
-  UNCHANGED tree, so the parity check is a before-and-after over the same data rather than a
-  comparison against ledger 8.62's ten-day-old rows:
-  `PYTHONPATH=src python scripts/score_ledger_output.py --since 2026-08-25 --horizons 15,60`,
-  from the main tree at `0af69252`, output at
-  `<scratchpad>/parity-before.txt` with stderr beside it. The green-tree run must return the same
-  `shipped` and `ba_off` lines. Nothing else in the plan depends on it, so a lost baseline costs
-  one re-run and no work.
-
-  **Done, exit 0.** The four numbers the green tree must reproduce, and they are the whole of
-  check 5:
-
-  | regime | anchors | conviction met | emit | 60 min, with-side, all emits |
-  |---|---|---|---|---|
-  | `shipped` | 4971 | 848 | 560 | -0.42 T3 (z -5.8) on 506 scored |
-  | `ba_off` | 4971 | 544 | 324 | -0.30 T3 (z -3.0) on 288 scored |
-
-  Two things fall out of it for free. **The 8.62 finding replicates on a wider window**: that
-  section read `shipped` -0.41 (z -5.1) and `ba_off` -0.28 (z -2.7) on 2026-09-12, against -0.42
-  and -0.30 here over ten more days, so premises 1 to 3 are not resting on one run. And **M7 stops
-  being an argument and becomes a number**: without D585's line the green tree's `shipped` row
-  reads `emit 324` and `-0.30`, which is `ba_off`'s row exactly, so the mutant is checked by
-  running the script rather than by reasoning about it. `ba_flip` at 4969 anchors against 4971 is
-  the cadence difference premise 10 predicts, measured here rather than asserted.
+  After it returns, and every one of these is the dispatcher's, not the leg's, because each runs
+  past Cline's 30 s kill: read the source diff before trusting the report, run the full suite
+  `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts
+  tests`, work the seven-mutant table, re-run the replay against the baseline above for check 5,
+  then delete `BRIEF-R1.md` and `BRIEF-G1.md` from the worktree and merge `ba-vote-off` to main.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
 - **OPEN:** nothing blocking. D582's pointer into the VP plan is not this task's.
 
