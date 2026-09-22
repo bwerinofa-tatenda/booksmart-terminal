@@ -166,11 +166,17 @@
 - **OPEN:** nothing blocking, and one handoff that is finished but unapplied.
   ⏰ **THE GUARD IS NOT IN PRODUCTION AND WILL NOT BE UNTIL SOMEBODY REBUILDS.** It is an `src/`
   change, so it reaches the running containers only through `scripts/deploy.ps1`, and this task's
-  anti-goals forbid a deploy from this session. Measured 2026-09-22 against the deployed image,
-  which another session rebuilt at 11:36:47Z: `docker run --rm --entrypoint python
-  booksmart-booksmart` reports `has file_break_accept: False`, `fade_promoted_break_accept: True`,
-  `weight_break_accept: 0.1`. **So BREAK_ACCEPT is voting right now, under D565's fade, on all
-  three products.** Nothing else is needed for the deploy: the default is `False` in code and no
+  anti-goals forbid a deploy from this session. Measured 2026-09-22 against the deployed images,
+  which another session rebuilt at 11:36:47Z: each reports `guard=False fade=True w=0.1`. **So
+  BREAK_ACCEPT is voting right now, under D565's fade, on all three products.**
+  ⚠️ **PROBE ALL THREE IMAGES, NOT ONE.** ES and NQ do not run `booksmart-booksmart`; they run
+  `booksmart-booksmart-es` and `booksmart-booksmart-nq`, which is visible in
+  `docker ps --format '{{.Names}}|{{.Image}}'` and invisible from the container names alone. The
+  first pass of this probe named only `booksmart-booksmart` and therefore measured GC while the
+  sentence it supported claimed all three. All three were then probed and all three agree, and
+  they share one creation stamp because one build tags all three, but that is a fact to measure
+  rather than to assume: `foreach ($img in @('booksmart-booksmart','booksmart-booksmart-es',
+  'booksmart-booksmart-nq')) { docker run --rm --entrypoint python $img -c "..." }`. Nothing else is needed for the deploy: the default is `False` in code and no
   product template sets the key, so `config/` is untouched and there is no live-bind-mount
   ordering hazard, no schema, and no migration. The expected effect is the `ba_off` column above,
   which is FEWER emits (324 against 560), so it does not trip the standing flag on anything that
