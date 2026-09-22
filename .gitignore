@@ -542,9 +542,11 @@ tasks/p99-move-briefs-2026-09-22/envelope_census.json
 !docs/candlestick/
 
 # Volume profile specialist upgrade (tasks/vp-specialist-upgrade-2026-09-21.md):
-# the doctrine and the gap analysis. The corpus itself stays untracked.
+# the doctrine, the gap analysis, and the upgrade design. The corpus itself
+# stays untracked.
 !docs/vp-doctrine-2026-09.md
 !docs/vp-gap-analysis-2026-09.md
+!docs/vp-upgrade-design-2026-09.md
 
 # BREAK_ACCEPT vote-off (tasks/ba-vote-off-2026-09-22.md): the close council.
 # Its codex leg is quoted verbatim inside the report, so the raw 14,475-line

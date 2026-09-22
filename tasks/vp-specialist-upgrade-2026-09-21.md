@@ -16,7 +16,17 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T20:44:25Z. ✅ **Synthesis step (2) is DONE: the final gap analysis,
+- **LAST UPDATED:** 2026-09-22T21:15:00Z. ✅ **Synthesis step (3) is DONE: the upgrade design,
+  `docs/vp-upgrade-design-2026-09.md`, is committed together with this line, and section 14 is
+  marked superseded by it.** Researching it found that the shipped acceptance rule judges the
+  current session's own value area and never the prior day's (premises 56 to 56c), so D582's
+  screen and section 14.4's option 1 describe a rule that doesn't exist; both now carry a pointer.
+  It also measured the replay window (premises 53 to 53c and 59) and bounded F8b's exposure at 15
+  R8 WAITs (premise 58). The gap analysis's section 2 acceptance row is corrected in the same
+  commit. ⚠️ **The capture STOPPED itself at 20:48Z on the Go quota again**: 1,171 of 1,643, 472
+  left, every last row `throttled`. Runner PID 2784 is gone; supervisor PID 20356 is alive and
+  backing off 5,400 s from 20:52:47Z, so its next relaunch is about 22:22Z.
+  Previous update, 20:44:25Z: ✅ **Synthesis step (2) is DONE: the final gap analysis,
   `docs/vp-gap-analysis-2026-09.md`, is committed together with this line.** Its final order is R6,
   R7 option 1, R3, R4, R1 as context, R8, R10, R9, R5, R14, R12, R13, R11. R2 and R7 option 2 are
   not built. Draft 1's order is kept beside it. It adds W14 (inside volume counted), W15 (the
@@ -250,8 +260,10 @@
     (premise 52), and the census script fix is in `D:\vpx-work\pivot_census.py`, outside the repo.
   - Synthesis step (2): the final gap analysis, `docs/vp-gap-analysis-2026-09.md`, from draft 1,
     sections 15 to 17, and premises 18a to 18f, plus the doctrine's section 9 cross-market row.
-    Committed with this line; `git log -1 --format=%h -- docs/vp-gap-analysis-2026-09.md` gives the
-    sha.
+    `f93db8b7`, corrected in `5561a616`.
+  - Synthesis step (3): the upgrade design, `docs/vp-upgrade-design-2026-09.md`, premises 53 to 59,
+    and the D582 pointers in sections 14.4 and 15.4. Committed with this line;
+    `git log -1 --format=%h -- docs/vp-upgrade-design-2026-09.md` gives the sha.
 - **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
   as a conclusion of section 18.** The instruction was "I want all of the images captured if
@@ -306,11 +318,10 @@
     blind spot the text does not fill. That is now a stated limit rather than an open item.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
   **Synthesis, NOW, on Opus 5.5 in the main thread.** In order, each committed before the next:
-  (1) and (2) DONE, see DONE; (3) NEXT EDIT: the upgrade design, section 14 revised by sections
-  15 to 17 and ordered by the gap analysis's section 8, written as
-  `docs/vp-upgrade-design-2026-09.md` with its `!docs/` line in `.gitignore`, and section 14
-  marked superseded by it; (4) the
-  implementation plan as a new file under `tasks/` carrying CONTRACT, Premises, and STATUS.
+  (1), (2), and (3) DONE, see DONE; (4) NEXT EDIT: the implementation plan,
+  `tasks/vp-upgrade-implementation-2026-09-22.md`, carrying an unfrozen CONTRACT, Premises
+  re-measured at HEAD, and STATUS, with its steps drawn from the design's section 10 layers and
+  written to the GLM brief standard.
   **Then STOP.** No worktree, no brief, no implementer, no plan reviewer. Log each dispatch here in
   the turn it is made.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
@@ -318,9 +329,12 @@
   diagnosis (section 15).
 - **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
   how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
-  (R8's wording and whether the chart shows the ladder), and item 6 (the two drafts). **Items 2
-  and 3 are closed by layer 0**, which answered R1's use and GC's regular session with a
-  measurement rather than a preference. Section 8 item 5 is closed by premise 13.
+  (R8's wording and whether the chart shows the ladder), and item 6 (the texts, now three with the
+  design). **Items 2 and 3 are closed by layer 0**, which answered R1's use and GC's regular
+  session with a measurement rather than a preference. Section 8 item 5 is closed by premise 13.
+  Two more come from the design's section 9: **D582's delete branch** (a failed prior-day screen
+  retires that reference kind, and the shipped instance's fate stays with D589's C1 and Q1), and
+  **F8b as its own go**. Any step that needs a deploy is also held by D589's C1 and Q1.
 
 ## CONTRACT
 
@@ -479,6 +493,21 @@
 | 51b | Starting the runner by hand beat waiting for the supervisor | mechanism | `capture_supervisor.ps1` polls at 300 s and backs off through `@(2700, 3600, 5400, 7200, 10800, 14400)`, so the next automatic attempt was up to 4 hours away. It re-tests `Test-Running` after the backoff, so a manual start inside the window cannot create a second runner | 2026-09-22 |
 | 52 | The first G1 census over-counted balance edges and prior-day extremes through two classifier precedence defects | measured | `python D:\vpx-work\pivot_census.py` before and after the fix, both over 734 described posts. Before: prior day 156 (21.3%), balance edge 67 (9.1%), initial balance 40 (5.4%). After: 144 (19.6%), 38 (5.2%), 69 (9.4%), and excess or a poor extreme 16 (2.2%). The 29 moved rows are "initial balance" matched by `balance`, the 12 are "poor high" or "poor low" matched by the prior-day row's bare `high\|low` | 2026-09-22 |
 | 52a | So balance edges are a minor pivot source, and section 14.2's "9.1% of typed pivots" is stale | mechanism | Premise 52. The register table and the doctrine carry the corrected figures; section 14.2 is corrected in place | 2026-09-22 |
+| 53 | Stored trades hold 95 to 96% of the bars' volume in September and far less before it | measured | One query summing `public.trades` volume against `public.minute_bars` volume by product and month. ES: June 0.0%, July 27.2%, August 72.1%, September 95.9%. GC: 50.6%, 66.8%, 81.3%, 96.4%. NQ: 0.0%, 31.6%, 72.8%, 95.1% | 2026-09-22 |
+| 53a | About a quarter of ES and NQ stored volume in September, and an eighth of GC's, is synthetic `backfill_vp` rows | measured | The same query split by `source`. ES live 11,302,804 and `backfill_vp` 4,022,266 (26.2%); GC 2,026,490 and 317,006 (13.5%); NQ 4,242,614 and 1,468,692 (25.7%). Live rows alone are 70.8%, 83.4%, and 70.6% of bar volume | 2026-09-22 |
+| 53b | Since 2026-09-01, trade rows cover 98.2% of bar minutes on each product, and no `backfill_vp` row sits off a minute start | measured | Distinct trade minutes against bar minutes: ES 18,887 of 19,241, GC 19,109 of 19,466, NQ 18,788 of 19,142 | 2026-09-22 |
+| 53c | So a one-minute rule replays exactly from September, and approximately from bars before it | mechanism | `backfill/orchestrator.py:1192-1207` writes one row per price per minute per side, keyed `vp:{minute_epoch}:{price}:B\|S`, so volume at each price in each minute is kept. The minute close is in `minute_bars`. Sub-minute order and the aggressor are lost on backfill minutes (D310) | 2026-09-22 |
+| 54 | The profile's acceptance numbers aren't template keys, so all three products run 2 closes and 150 contracts | mechanism | `VolumeProfileTemplate` at `products/templates.py:141-153` has no acceptance key; the defaults are at `indicators/volume_profile/config.py:33-34` | 2026-09-22 |
+| 54a | The 1,250 and 450 in the ES and NQ templates belong to the level-reaction monitor | mechanism | `config/templates/es-draft.yaml:70-71` and `nq-draft.yaml:70-71`, inside the heatmap block | 2026-09-22 |
+| 55 | The level-reaction monitor counts only volume printed beyond the level, inside a band, with its own floor for each product | mechanism | `indicators/liquidity/level_reaction.py:827-828` and `_within_acceptance_band` at `:944-953`; floors tested at `:725`, `:756`, and `:776`. ES 1,250 contracts and 10 ticks, NQ 450 and 75, GC the defaults 150 and 30 at `indicators/liquidity/config.py:49-51`, since `gc-default.yaml` sets neither | 2026-09-22 |
+| 56 | The profile's acceptance rule judges the current session's own value area, never the prior day's | mechanism | The one construction site in `src/`, `indicators/volume_profile/tracker.py:91-92`, passes `value_area=self._settled_value_area`, computed over today's bins at `:319-329`. The prior day is stored in `_prior_day` at `:261-278` and never passed to the acceptance tracker | 2026-09-22 |
+| 56a | "Today" is the CME session since the 22:00 UTC reset, overnight included | mechanism | `reset_session` at `tracker.py:224-243` clears the bins and resets the acceptance tracker together | 2026-09-22 |
+| 56b | So D582's screen, and section 14.4's option 1, describe a prior-day rule that doesn't exist in code | mechanism | Premise 56, read against D582's text at `docs/work-inventory.md:609` and section 14.4 | 2026-09-22 |
+| 56c | So the stored `BREAK_ACCEPT` episodes, and the scores D589 reports for its promoted filings, are excursions from the current session's value area | mechanism | Premise 56. The episode is published by that same tracker at `indicators/volume_profile/acceptance.py:209` | 2026-09-22 |
+| 57 | After a restart, the live profile is rebuilt by replaying stored trades of both sources from the session's open | mechanism | `backfill/seeder.py:38` sets `_TRADE_SOURCES = ("live", "backfill_vp")`; `:321-322` feeds `volume_profile.on_trade` every replayed trade at or after `session_open` from `:274`. `seed_bar` has no caller in `src/` (grep; `episodes/runner.py:23-25` records the same) | 2026-09-22 |
+| 58 | R8's WAIT fired on 15 of 1,045 stored directive cycles since 2026-09-01 | measured | `booksmart_data.staging_mech_directives` since 2026-09-01, counting `rules_fired` entries with the strings of `mech_directive.py:696` and `:699`. ES 348 rows, 2 WAIT, 10 suspended; GC 349, 0, 13; NQ 348, 13, 7 | 2026-09-22 |
+| 58a | So 15 cycles is the most that a profile CONTINUATION could have lifted from WAIT in that window | mechanism | Premise 58 with 18b. Whether a CONTINUATION would have coincided with any of them is not measured | 2026-09-22 |
+| 59 | The stored ES and NQ tape followed the September contracts to 2026-09-18 while their volume collapsed, and holds December since the evening of 09-17 | measured | `public.minute_bars` by `instrument` since 2026-09-01: ESU6 ends 09-18 13:29Z and ESZ6 begins 09-17 23:26Z, the same for NQ. ESU6 daily volume 1,461,014 on 09-11, then 713,835, 256,465, 159,515, and 100,069 on 09-14 to 09-17. NQU6 493,545 on 09-11, then 295,768, 90,745, 85,254, and 30,671 | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -943,6 +972,10 @@ out-of-sample screen that section 8 already asks for before anything is wired in
 
 ## 14. Phase 6, part 2: the upgrade design (draft 1, for the operator)
 
+⛔ **SUPERSEDED on 2026-09-22 by `docs/vp-upgrade-design-2026-09.md`**, which revises this draft
+by sections 15 to 17 and premises 53 to 59. This section stays as written, as the record of draft
+1, and is not the design.
+
 This is deliverable 5: options and tradeoffs for the seven candidates the gap analysis ranks
 first. Every recommendation here is mine. Nothing in it is built, and nothing gets built before
 the operator's go-ahead. Candidates R9 to R14 keep the one-line treatment the gap analysis
@@ -1030,6 +1063,11 @@ overnight extremes behave as the doctrine says they do, which is a test early in
 that either holds or breaks with follow-through? The control is a matched random window.
 
 ### 14.4 R6: the acceptance rule, which is F8b
+
+➡️ **D582 points here and at section 15.4 for the screen that gates break-and-accept.** Premise
+56b applies to both: the shipped rule judges the current session's own value area, not the prior
+day's, so option 1 below misdescribes it. The screen as it will run is section 4.5 of
+`docs/vp-upgrade-design-2026-09.md`.
 
 What it is: for a reference and a probe beyond it, one of testing, accepted (30-minute closes
 beyond it with volume built beyond it), rejected (back inside within a set number of periods),
@@ -1293,6 +1331,10 @@ end, which is the other half of what R2 covered; and a window can matter for rea
 cannot see, such as which references the session leaves behind.
 
 ### 15.4 Screen D: the acceptance floor binds, and it is one number for three products
+
+➡️ **D582 points here and at section 14.4.** The replay this screen calls for is section 4.5 of
+`docs/vp-upgrade-design-2026-09.md`, and premise 56b corrects which value area the floor is tested
+against.
 
 The first pass at this screen compared the shipped floor of 150 against total volume in 30-minute
 blocks and read it as inert. **That comparison was wrong and is recorded here rather than
