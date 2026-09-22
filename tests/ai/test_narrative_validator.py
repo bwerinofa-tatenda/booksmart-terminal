@@ -10,7 +10,9 @@ from booksmart.signals.bias_tracker import parse_brief_directive
 
 pytestmark = pytest.mark.small
 
-BOUND = {"front_dte": "3", "front_root": "OG2"}
+# trend_30m carries a digit in its NAME, which nine of the real bound names do and neither
+# of the other two here does. Without one the whole file is blind to D586.
+BOUND = {"front_dte": "3", "front_root": "OG2", "trend_30m": "BALANCED"}
 
 INJECTED_BLOCK = (
     "Flow is loading.\n"
@@ -140,4 +142,19 @@ def test_prose_carrying_a_directive_tag_is_rejected(tag):
 )
 def test_non_ascii_numerals_are_rejected(numeral):
     verdict = validate(_result(f"The delay is {numeral} minutes."), _directive(), BOUND)
+    assert (verdict.accepted, verdict.reason) == (False, "numeral"), verdict
+
+
+def test_digit_in_a_bound_placeholder_name_is_not_a_model_numeral():
+    """A token the prompt told the model to use must not trip the gate on its own name."""
+    bound = dict(BOUND, alt2_activation="VALUE_ACCEPT:BELOW@VAL", trend_30m="BALANCED")
+    prose = "Stand aside until [[alt2_activation]] fires, with the tape [[trend_30m]]."
+    verdict = validate(_result(prose), _directive(), bound)
+    assert verdict.accepted, verdict
+
+
+def test_a_typed_digit_beside_a_bound_token_is_still_rejected():
+    """Stripping the tokens must not stop the gate seeing a digit the model wrote."""
+    bound = dict(BOUND, alt2_activation="VALUE_ACCEPT:BELOW@VAL")
+    verdict = validate(_result("Wait 20 minutes for [[alt2_activation]]."), _directive(), bound)
     assert (verdict.accepted, verdict.reason) == (False, "numeral"), verdict
