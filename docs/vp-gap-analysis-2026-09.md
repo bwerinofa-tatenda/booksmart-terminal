@@ -176,10 +176,10 @@ The criteria, in the order they were applied:
 
 | Rank | Candidate | Why it ranks here |
 | --- | --- | --- |
-| 1 | R1: timeframe state | The cheapest item, screenable on six months of bars, with no dependency. It answers the one weakness that has a measured spread (W3). Every later rule in the doctrine is read against it |
-| 2 | R2: the session model | It computes little on its own, but twelve register rows (the doctrine's section 8) and three other candidates (R4, R9, R10) wait on it. The overnight extremes (748 posts) and the initial balance come out of it directly. Its GC study is the one open measurement that blocks product-agnostic work |
-| 3 | R6: the acceptance rule | It ends the dimension's permanent DEFER (W1), its input is already live, and it is where thresholds for each product get set (W8). It carries the corpus's most used concept outside the daily frame. The replay below took W2 out of this rationale |
-| 4 | R7: order flow at a reference | The week's diagnosis names this as its most credible lead (its item 2). The monitor, the absorption rows, and the reaction rows already exist, so this is a join and a test more than a build |
+| 1 | R1: timeframe state | ~~The cheapest item, screenable on six months of bars, with no dependency. It answers the one weakness that has a measured spread (W3)~~ **Its screen failed on 2026-09-22.** The state shows no out-of-sample spread on any product at any of four variants. By the rule two blocks below, R1 stays as context for the brief and does not become an input to the directive. Every later rule in the doctrine is still read against it, which is why it stays in the work at all |
+| 2 | R2: the session model | ~~Its GC study is the one open measurement that blocks product-agnostic work~~ **The study ran on 2026-09-22 and no window earned its own session.** GC's 08:20 pit open produces an opening range that behaves worse than an ordinary gold half hour, so GC keeps the shared NYSE session and R2 is not built as a session model. What survives is the part the study could not see: twelve register rows (the doctrine's section 8) and three candidates (R4, R9, R10) still need a profile boundary, and that is now an R4 question |
+| 3 | R6: the acceptance rule | It ends the dimension's permanent DEFER (W1), its input is already live, and it is where thresholds for each product get set (W8). It carries the corpus's most used concept outside the daily frame. The replay below took W2 out of this rationale. **Its screen passed on 2026-09-22 and corrected its own diagnosis**: the shared floor of 150 is not inert, it sits inside the dense part of the distribution it gates, and it is 63% of a typical gold acceptance against 32% of an ES one. On the criteria at the head of this section it is now the first-ranked candidate |
+| 4 | R7: order flow at a reference | The week's diagnosis names this as its most credible lead (its item 2). The monitor, the absorption rows, and the reaction rows already exist, so this is a join and a test more than a build. **Option 2 failed its screen on 2026-09-22**: whether an absorption event sits near a prior-day reference does not change what follows it, consistently across products. Option 1, the price response at a reference, is untouched by that screen and keeps the partial answer the replay gave it |
 | 5 | R3: the reference store | Demands 1 and 2. It makes R6 and R7 worth more with each type it gains, and R8 cannot exist without it. It ranks below them only because both run on existing levels first |
 | 6 | R4: the period profile | The largest family in the register, and the source of the spike base and the distribution edge, which are 23.6% of typed pivots between them. It is the largest build and it needs R2 and R3 |
 | 7 | R8: the pivot and the ladder | The corpus's most used concept (1,167 posts) and the answer to the output's form (W4, W5, W10). It ranks here by dependency and not by value: a ladder built from three numbers would be the present system with a new label |
@@ -223,6 +223,30 @@ Two checks are specific enough to name now, and both belong at the start of the 
   which seven lose. The spread is a GC result more than an NQ one, and it fades by the
   1,440-minute horizon. R1 becomes a candidate input to the directive, and it still owes the
   out-of-sample screen.
+
+**The four offline screens ran on 2026-09-22, and three of the four send their candidate back.**
+The method, the tables, and the sample sizes are in `tasks/vp-specialist-upgrade-2026-09-21.md`
+section 15. All of it is *measured*, out of sample except where a row says otherwise.
+
+| Screen | Candidate | Result |
+| --- | --- | --- |
+| A | R1, the daily state | **Failed.** Over four variants the holdout products disagree in sign and none is more than 2.5 points from a null of 0.500, on 9,412, 5,872, and 6,493 trades per side. The September spread is in sample, and it is absent on GC, the product the in-sample observation came from |
+| B | R7 option 2, absorption at a reference | **Failed.** GC, which carries more than half the 1,988 events, shows no near-against-away difference at the wider band; NQ moves the wrong way; ES alone moves as predicted, over two bands holding 26 events and 47 |
+| C | R2, the session model | **Failed to justify a change.** Against a midday control of comparable activity the NYSE open leads by 5.2, 5.8, and 7.7 points and no product reaches two standard errors. GC's pit open sits *below* its own midday control |
+| D | R6, the acceptance floor | **Passed, with its diagnosis corrected.** Over 1,510 stored break-accept episodes the floor binds rather than being inert, and one number is a different rule on each product |
+
+**What this changes in the table above.** R6 moves to the head of it on the criteria already
+stated, because it is the only candidate whose weakness is now measured rather than assumed. R1
+falls out of the directive path and keeps only its brief-context role. R2 is not built. R7 keeps
+option 1 and loses option 2. The remaining ten rows are untouched, and the full re-ranking is left
+to the synthesis rather than done here, because the four results change dependencies that ranks 5
+to 14 were ordered by.
+
+**One correction of mine belongs in this record.** The first pass at screen D compared the floor
+against total volume in 30-minute blocks and read it as inert. That comparison was wrong:
+`acceptance_min_volume` counts contracts traded beyond the level inside a bounded window, not total
+volume in a period. The corrected screen reversed the conclusion, which is the reason the wrong
+version is named here instead of being dropped.
 
 ## 9. Cross-market confirmation: G9, and where the VIX role goes
 

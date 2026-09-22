@@ -2,12 +2,13 @@
 
 ## STATUS
 
-- **STATUS:** Phases 1, 3a, and 3b CLOSED. Phases 4, 5, and 6 at draft 1. Phases 2b and 3c
-  STOPPED on the Muse refusals. **WAITING on the operator's go-ahead** (section 14.10). The
-  implementation hold is unchanged: no edit to
-  `skills/`, `config/`, `src/` or `tests/` until the operator says go. VIX is deferred with a
-  trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-21, after the upgrade design draft.
+- **STATUS:** Phases 1, 3a, and 3b CLOSED. **Layer 0 of section 14.9 is CLOSED: all four screens
+  ran, and three of the four send their candidate back** (section 15). Phases 4, 5, and 6 at draft
+  1. Phase 3c running again, phase 2b still to restart. Muse serves again through opencode.
+  Synthesis, the final writeup, and the implementation plan are **reserved for Fable** by the
+  ruling of 2026-09-22 and are not started here. The implementation hold is unchanged: no edit to
+  `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger (D577, section 9).
+- **LAST UPDATED:** 2026-09-22, after layer 0 closed and the harvest rerun was dispatched.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -66,7 +67,30 @@
     six things that come back to the operator (section 14.10). Premises 15 to 19 back it. One
     new measurement shapes R2: ES does 80.6% of its volume in the New York cash hours and GC
     42.3%, so GC has no single regular session (premise 17).
-- **RUNNING: nothing. Both Muse jobs are STOPPED, and both resume by rerunning the command.**
+  - Ruling of 2026-09-22 recorded in `tasks/operator-rulings.md`, `db7ba53f`: run the research
+    steps, stop before synthesis, the final writeup, and the implementation plan.
+  - **Layer 0 CLOSED, section 15.** Four screens in `D:\vpx-work\screens\`, over an export of
+    465,075 stored bars plus `public.absorption_events`, `public.volume_profile_snapshots`, and
+    `public.pattern_episodes`. R1 fails out of sample and becomes context. R7 option 2 fails.
+    R2 fails to justify a change, and GC keeps the shared NYSE session. R6 passes with its
+    diagnosis corrected: the floor binds rather than being inert, and one number is 63% of a
+    typical gold acceptance against 32% of an ES one. Premises 20 to 25 back it.
+  - One error of mine is recorded in section 15.4 rather than dropped: the first pass at screen D
+    compared the floor against total block volume, which is not the quantity the rule reads.
+- **RUNNING: the phase 3c harvest rerun, dispatched 2026-09-22 as background `bw0c0ycpk`,**
+  `python D:\vpx-work\harvest_run.py 3` with the working directory `D:\vpx-work`. Scope: the four
+  batches that came back empty (09, 10, 11, and 13); the other 11 are already valid and the runner
+  skips them. Outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log
+  `D:\vpx-work\harvest\harvest_log.jsonl`. To see whether it left anything behind:
+  `ls D:\vpx-work\harvest\muse`. The four failures logged `got: 0` with only the opencode banner as
+  the error, which is the same transient empty reply batches 03 and 05 gave before succeeding on a
+  retry, so this is a rerun and not a diagnosis.
+- **Muse serves again through opencode, measured 2026-09-22 at 06:19:38Z**, which supports the
+  reading below that the limit is a daily allowance. Cline refuses it on a credit balance of
+  $-0.02, so the route is
+  opencode at `--variant xhigh`, exactly as `AGENTS.md` prescribes. Restoring Cline credit is an
+  operator action and nothing here waits on it.
+- **The history of the refusals, kept because its correction matters:**
   Muse was still refusing at 10:38Z, at 12:22Z, at 12:34Z, and at 12:54Z (one guarded probe each
   time, stopped at 62 s). The refusals began at 09:54Z, so this has lasted three hours, which fits a
   daily allowance better than an hourly one (*mechanism*, not measured).
@@ -90,7 +114,7 @@
     A false stop costs one rerun.
   - To test whether Muse is serving again, without starting a job:
     `python D:\vpx-work\capture_run.py 1 1 40`. It captures one image, or stops in about a minute.
-  - Phase 3c harvest, STOPPED: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
+  - Phase 3c harvest, RUNNING again as `bw0c0ycpk`: `python D:\vpx-work\harvest_run.py 3` (Muse through opencode, 3 wide, 15
     batches of 150 sentences). Inputs `D:\vpx-work\harvest\in_NN.tsv`. The brief and the
     codebook sit in the same directory. Outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log `D:\vpx-work\harvest\harvest_log.jsonl`.
     A batch is accepted only when its line numbers equal the input's; a rejected reply is kept as
@@ -101,19 +125,26 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** the operator's answers to section 14.10. No layer of section 14.9 starts before
-  them, layer 0 included. What does not wait for the operator is the corpus work, which waits
-  for Muse. Test Muse now and then with
-  `python D:\vpx-work\capture_run.py 1 1 40`. When it serves, run the
-  harvest FIRST and alone: `python D:\vpx-work\harvest_run.py 3` (12 batches left). The harvest
-  is small and it is what unblocks register v2, so it goes ahead of the images. Then adjudicate
-  its NEW and NUANCE rows, the nine nuances of section 11 and the graded-response candidate of
-  section 12 into register v2, written once. The rest of the capture
-  (`python D:\vpx-work\capture_run.py 1643`) runs after the harvest and gates nothing before
-  phase 4; section 12 says why. Log each dispatch here in the turn it is made.
-- **DECIDED:** see section 2.
-- **OPEN:** the six items of section 14.10, all for the operator. Section 8 item 5 is closed by
-  premise 13.
+- **NEXT:** when `bw0c0ycpk` finishes, run `ls D:\vpx-work\harvest\muse` and rerun the same
+  command for any batch of the 15 still missing; an empty reply costs one rerun and nothing else.
+  Then phase 3d, in this order: `python D:\vpx-work\harvest_sheet.py` to build the sheet;
+  adjudicate its NEW and NUANCE rows; fold in the nine nuances of section 11, the provisional calls
+  C10, G10, H6, H7, family I, and the graded-response candidate of section 12; edit
+  `D:\vpx-work\register_spec.py`; rerun `register_count.py`, `register_render.py`, and
+  `register_assemble.py`; Vale to 0; commit register v2 once. Record the GLM and Muse agreement on
+  batch 01 (80% by class, 75% exact) in that commit. Then phase 2b, the rest of the capture,
+  `python D:\vpx-work\capture_run.py 1643`, about 1,289 images left. Then phase 2c, the resolution
+  pass over the `[?]` and `[illegible]` marks. Then rerun the pivot census.
+  **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
+  ruling of 2026-09-22. Log each dispatch here in the turn it is made.
+- **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
+  directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
+  diagnosis (section 15).
+- **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
+  how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
+  (R8's wording and whether the chart shows the ladder), and item 6 (the two drafts). **Items 2
+  and 3 are closed by layer 0**, which answered R1's use and GC's regular session with a
+  measurement rather than a preference. Section 8 item 5 is closed by premise 13.
 
 ## CONTRACT
 
@@ -181,6 +212,17 @@
 | 17 | ES trades 80.6% of its volume between 09:30 and 16:00 New York time. GC trades 42.3% there, 46.3% between 08:20 and 13:30, 25.2% between 18:00 and 03:00, and 18.0% between 03:00 and 08:20 | measured | One query on `public.minute_bars`, GCZ6 and ESU6, 2026-08-03 to 2026-09-11 | 2026-09-21 |
 | 18 | A profile state that stops deferring adds no vote to fusion | mechanism | `ai/specialists/fusion.py:28-46`: `_FLOW_LEGS` is `svi` and `cumulative_delta`, and the comment at `:31` excludes `volume_profile` by decision A4. Whether any gate counts degraded dimensions was not checked | 2026-09-21 |
 | 19 | The daily state separates the month's signals on the against side only, and it was against all three loss runs from the first signal | measured | Section 13, in sample, 11 product-days | 2026-09-21 |
+| 20 | The screen A null is exactly 0.500 by construction | mechanism | The median stop equals the median first target for all three products (GC 6.1, ES 5.375, NQ 20), and both sides are placed at every mark, so the buckets are mirror images | 2026-09-22 |
+| 21 | The daily state does not separate outcomes out of sample. Over four variants the holdout products disagree in sign and no product is more than 2.5 points from that null | measured | `D:\vpx-work\screens\screen_a.py` over 465,075 stored bars; section 15.1. Holdout n is 9,412, 5,872, and 6,493 trades per side | 2026-09-22 |
+| 21a | That holds on complete coverage alone, so it is not an artifact of the backfill era | measured | Same screen restricted to 2026-07-01 onward: GC .505, ES .497, NQ .490 with the state, on 3,390, 3,309, and 3,865 per side | 2026-09-22 |
+| 22 | Whether an absorption event sits near a prior-day reference does not change what follows it, consistently across products | measured | `screen_b.py`, 1,988 events, two bands; section 15.2. GC is flat at the wider band, NQ moves the wrong way, ES alone moves as predicted on 26 and 47 events | 2026-09-22 |
+| 22a | An absorption event pays a little better than the symmetric null, pooling to .523 over 1,692 decided trades | measured | Same screen. Under two standard errors once same-hour overlap is allowed for, and it is a claim about absorption rather than about the profile | 2026-09-22 |
+| 23 | No candidate session window's opening range beats a midday control of comparable activity by more than 8 points on any product | measured | `screen_c.py`; section 15.3. NYSE leads its midday control by 5.2 on GC, 5.8 on ES, and 7.7 on NQ, none reaching two standard errors | 2026-09-22 |
+| 23a | GC's 08:20 pit open sits below GC's own midday control, .708 against .758 | measured | Same screen, over 130 scored days against 124 for the control. So the window holding 46.3% of gold's volume produces an ordinary opening range | 2026-09-22 |
+| 24 | The acceptance floor of 150 sits inside the dense part of the distribution it gates | measured | 1,510 `BREAK_ACCEPT` episodes dated 2026-08-25 onward, 979 carrying an observed payload. Promoted p10 is 161 to 172; invalidated medians are 98 to 126 | 2026-09-22 |
+| 24a | One floor means different strictness per product: the median promoted acceptance volume is GC 239, NQ 417, ES 463, and the p90 is 709, 2,962, and 6,415 | measured | Same query; section 15.4 | 2026-09-22 |
+| 24b | That distribution cannot say what the floor should be, because the floor causes the verdict | mechanism | `indicators/volume_profile/acceptance.py:164` returns before emitting when the volume outside is under the floor, so no promoted episode can fall below it | 2026-09-22 |
+| 25 | Minute-bar coverage for ES and NQ is incomplete before 2026-07 | measured | Thin-block census: ES has 878 of 887 thirty-minute blocks under 150 contracts in April and 0 of 947 in July; NQ follows the same curve | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -859,3 +901,185 @@ this plan's frozen contract, so it waits for the same go-ahead as the rest.
 - That it is final. Register v2 waits on the harvest, and the provisional rows touch R4 and R8.
 - Whether any gate downstream counts degraded dimensions (premise 18). The implementation plan
   for R6 has to check that before the state is switched on.
+
+## 15. Phase 6, part 3: the four layer 0 screens (2026-09-22)
+
+Layer 0 of section 14.9 is research only. It reads stored data and changes no file under `skills/`,
+`config/`, `src/`, or `tests/`. All four screens have now run. The scripts are in
+`D:\vpx-work\screens\`, outside the repo, and they read one export of 465,075 stored minute bars
+covering 2026-02-12 to 2026-09-22, plus three tables from production.
+
+**Three of the four screens send their candidate back.** That is the outcome layer 0 was built to
+produce cheaply, and it is worth more than a pass would have been: R1, R2, and R7 option 2 were
+each ranked on an in-sample observation, and each one stops here for the cost of a script rather
+than a deploy.
+
+| Screen | Candidate | Result | What it does to section 14 |
+|---|---|---|---|
+| A | R1, the timeframe state | **Fails.** No out-of-sample spread | R1 becomes context for the brief. It leaves layer 3 |
+| B | R7 option 2, order flow at a reference | **Fails.** Absorption is weakly positive on its own; the reference adds nothing consistent | R7 option 2 leaves layer 3. Option 1 is untouched |
+| C | R2, the session model | **Fails to justify a change.** No window beats a same-activity control | The shared NYSE `cash_session` stands. GC gets no pit session |
+| D | R6, the acceptance rule | **Passes, with the diagnosis corrected.** The floor binds, and its strictness is product-dependent | R6 stays, and it is now the strongest candidate in the plan |
+
+### 15.1 Screen A: the daily state does not replicate
+
+At every ten-minute mark the screen places one notional long and one notional short with the
+month's median stop and median first target for that product, then scores which barrier is reached
+first. The split at 2026-09-01 separates the holdout from the month the 125 live signals came from.
+
+**The null is exactly 0.500 by construction.** The median stop and the median first target came out
+equal for all three products (GC 6.1 and 6.1, ES 5.375 and 5.375, NQ 20 and 20), so the barrier is
+symmetric, and placing both sides at every mark makes the with-state and against-state buckets
+mirror images. Any departure from 0.500 is therefore the state doing work, and nothing else.
+
+Rates are the share of trades whose first target is reached before the stop.
+
+| Variant | GC with / against | ES with / against | NQ with / against |
+|---|---|---|---|
+| Holdout, 60 minutes, all hours | .501 / .499 | .497 / .503 | .497 / .503 |
+| Holdout, 240 minutes | .503 / .497 | .496 / .504 | .500 / .500 |
+| Holdout, 60 minutes, busiest window | .475 / .525 | .508 / .492 | .511 / .489 |
+| Holdout, 60 minutes, complete-coverage era only | .505 / .495 | .497 / .503 | .490 / .510 |
+| September, 60 minutes, all hours | .500 / .500 | .525 / .475 | .589 / .411 |
+| September, 240 minutes | .505 / .495 | .543 / .457 | .595 / .405 |
+| September, 60 minutes, busiest window | .495 / .505 | .565 / .435 | .603 / .397 |
+
+Holdout sample sizes at 60 minutes are 9,412 trades per side for GC, 5,872 for ES, and 6,493 for
+NQ, so a real effect of the size September shows would be far outside the noise. The
+complete-coverage row answers the data limit in section 15.5 by running the same screen over July
+and August alone, on 3,390, 3,309, and 3,865 trades per side: the holdout stays flat, and NQ, the
+product with the largest September spread, inverts to .490 with the state.
+
+Three things settle it. On the holdout the three products disagree in sign, and no product's
+with-state rate is more than 2.5 points from the null. The September spread appears on ES and NQ
+only, and September is the period the in-sample observation came from, so it is not independent
+evidence. And GC, which is flat at .500 in September on every variant, is exactly the product where
+the in-sample split was strongest at one winner in eleven against-state signals. A state that
+carried directional information would not be silent on the product that produced the observation.
+
+The gap analysis fixed the rule in advance, in its section 8: if the screen shows no spread, R1
+stays as context for the brief and does not become an input to the directive. That is what happens.
+The eight-signal loss-run reading in section 13 stands as a description of those eight signals, and
+it stops being a reason to promote R1.
+
+### 15.2 Screen B: the reference adds nothing to order flow
+
+For every stored absorption event with a known absorbing side, the screen places one notional trade
+in the direction that side implies, with the same symmetric barrier, and splits the events by
+whether the event price sits near a prior-day reference. Near means inside a fraction of the
+product's own stop distance, and the references are the prior day's value area edges, its point of
+control, and its session extremes, taken from `public.volume_profile_snapshots`. The away bucket is
+the control: both buckets are absorption events on the same tape, so a spread between them is the
+reference doing work rather than absorption doing work.
+
+| Product | All events | Near, 0.25 stop | Away | Near, 0.5 stop | Away |
+|---|---|---|---|---|---|
+| GC | .530 (951) | .568 (74) | .527 (877) | .527 (146) | .530 (805) |
+| ES | .525 (417) | .731 (26) | .512 (391) | .681 (47) | .505 (370) |
+| NQ | .500 (324) | .389 (18) | .507 (306) | .419 (31) | .509 (293) |
+
+ES moves in the direction the doctrine predicts in both bands, and it is the only one that does.
+GC, which carries more than half the events, shows no difference at all at the wider band, and NQ
+moves the wrong way. With three products and two bands there are six looks, so one of them landing
+two standard errors from its control in the right direction is what chance produces. The near
+buckets are also small: 74, 26, and 18 events at the tight band.
+
+What the screen does establish is weaker and separate: an absorption event pays a little better
+than the symmetric null on GC and ES and not on NQ, pooling to .523 over 1,692 decided trades,
+which is under two standard errors once the overlap between events in the same hour is allowed for.
+That is a statement about absorption, which already ships, and not about the profile.
+
+### 15.3 Screen C: no window earns its own session
+
+A session is worth naming only if its own opening range does something a random window's range does
+not. For each candidate the screen takes the first 30 minutes as an opening range, then asks how
+often a break of that range runs a further stop distance before price returns through the far side.
+Two controls: one 30-minute range starting at a random minute of the same day, and one starting at
+a random minute between 10:30 and 15:00 New York time, so the second comparison holds activity
+roughly fixed instead of comparing the open against the overnight tape.
+
+| Window | GC | ES | NQ |
+|---|---|---|---|
+| Asia, 18:00 | .667 (132) | .583 (72) | .702 (84) |
+| London, 03:00 | .649 (131) | .618 (76) | .823 (79) |
+| Gold pit, 08:20 | .708 (130) | .719 (89) | .768 (82) |
+| NYSE, 09:30 | .810 (126) | .790 (105) | .917 (108) |
+| Random control | .699 (136) | .650 (103) | .804 (112) |
+| Midday control | .758 (124) | .732 (82) | .840 (75) |
+
+Against the random control every daytime window looks special, and that is an activity effect
+rather than a session effect: the control is drawn from the whole day, most of which is quiet.
+Against the midday control the NYSE open keeps a lead of 5.2 points on GC, 5.8 on ES, and 7.7 on
+NQ. All three agree in direction and size, which is worth something, but no single product reaches
+two standard errors, and pooled the three reach about 2.1.
+
+The result that matters for R2 is the gold row. **GC's 08:20 pit open sits below GC's own midday
+control**, .708 against .758, so the window holding 46.3% of gold's volume (premise 17) produces an
+opening range that behaves like any other half hour. Volume concentration and opening-range
+behaviour are not the same property, and the plan was about to treat them as one.
+
+So R2 does not get built. The shared NYSE `cash_session` at premise 16 is as good as anything
+measured here, and GC keeps it. Two limits on that conclusion, stated rather than buried: the screen
+tests opening-range extension only, so it says nothing about where a daily profile should start and
+end, which is the other half of what R2 covered; and a window can matter for reasons this screen
+cannot see, such as which references the session leaves behind.
+
+### 15.4 Screen D: the acceptance floor binds, and it is one number for three products
+
+The first pass at this screen compared the shipped floor of 150 against total volume in 30-minute
+blocks and read it as inert. **That comparison was wrong and is recorded here rather than
+dropped**, because the error is the kind the premises table exists to catch: `acceptance_min_volume`
+counts contracts traded *beyond the level* inside a bounded window (`acceptance.py:164`), not total
+volume in a period, so a block total is not the quantity the rule reads.
+
+The right quantity is stored. `public.pattern_episodes` carries 1,510 `BREAK_ACCEPT` rows dated
+2026-08-25 onward, each with the floor in force under `priors` and the volume actually seen beyond
+the level under `observed`. 979 of the 1,510, about 65%, carry an observed payload.
+
+| Product | Verdict | n with payload | p10 | median | p90 | under 150 |
+|---|---|---|---|---|---|---|
+| GC | PROMOTED | 215 | 161 | 239 | 709 | 0 |
+| GC | INVALIDATED | 169 | 28 | 98 | 305 | 126 |
+| ES | PROMOTED | 161 | 172 | 463 | 6,415 | 0 |
+| ES | INVALIDATED | 131 | 14 | 126 | 2,357 | 73 |
+| NQ | PROMOTED | 165 | 166 | 417 | 2,962 | 0 |
+| NQ | INVALIDATED | 138 | 16 | 115 | 1,124 | 86 |
+
+Read the zero column carefully: **no promoted episode is under 150 because the floor causes the
+verdict**, so that cell is a tautology and not a finding. What the distribution does say is two
+things the floor was not set against.
+
+The floor sits inside the dense part of the distribution rather than in its tail. Promoted
+episodes reach the tenth percentile at 161, 166, and 172, which is a hair above the floor, and
+invalidated episodes have their median at 98 to 126, which is a hair below it. A threshold placed
+between the two medians of a single distribution is binding on a large share of decisions, so
+moving it moves real outcomes in both directions.
+
+And the same number means something different on each product. The median promoted acceptance
+volume is 239 on GC, 417 on NQ, and 463 on ES, and the ninetieth percentile is 709, 2,962, and
+6,415. So 150 is 63% of a typical gold acceptance and 32% of a typical ES one, and at the ninetieth
+percentile the products are nine times apart. `indicators/volume_profile/config.py:32-33` already
+anticipates this, in its note that the two acceptance numbers diverge once either is fitted, and
+`core/types.py:560-562` records that the shipped numbers are stated priors rather than measurements
+and that DE-7 is the item that fits them.
+
+This does not say what the floor should be. A distribution shaped by the threshold cannot answer
+that, and the honest next step is a replay that re-scores the same episodes under candidate floors.
+It does say that R6 is the one candidate of the four whose problem is measured rather than assumed.
+
+### 15.5 A data limit the screens turned up
+
+Minute-bar coverage for ES and NQ is incomplete before 2026-07. Counting 30-minute blocks holding
+under 150 contracts, ES has 71 of 71 in February, 878 of 887 in April, 193 of 1,002 in June, and 0
+of 947 in July. NQ follows the same curve. GC has 400 of 880 in March and is clean afterwards apart
+from 53 blocks in July.
+
+Two consequences. Any statistic taken from stored bars across the whole window mixes a backfill era
+with a live one, which is what made the first pass at screen D read a coverage artifact as a market
+fact. And screens A and C run over that mixed period, which weakens them in the direction of
+finding nothing. That is the safe direction for three screens that found nothing, but it is not a
+reason to leave the question open, so screen A was re-run over July and August alone and its row is
+in the section 15.1 table. The holdout stays flat on clean coverage, so the mixed period is not
+what produced the result. Screen C is not re-run for the same reason its finding is negative: it
+scores one opening range per window per day, so two months would leave about 40 days per cell,
+which is too few to overturn anything.
