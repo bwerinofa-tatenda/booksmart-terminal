@@ -11,7 +11,7 @@ planned, and every plan written is frozen. Nothing is implemented, no worktree i
 and no source or test commit exists. ONE agent is running: an `opus-planner` leg on item 3, logged
 in NEXT below. Implementation is held by the standing ruling of 2026-09-22 and needs an explicit go
 in words.
-**LAST UPDATED:** 2026-09-22, after item 4's plan was written and frozen.
+**LAST UPDATED:** 2026-09-22, after the first item 3 planner leg died and a second was dispatched.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -165,10 +165,17 @@ in words.
 work-order item is now closed or planned. The one thing still moving is a planner leg, logged here
 because a running agent is the one kind of state a resume cannot rebuild from disk.
 
-- **Dispatched 2026-09-22:** `opus-planner`, agentId `a6a6e79a0938ddae0`, for work-order item 3.
-- **Report path:** `tasks/plan-geometry-2026-09-22.md`. Untracked at dispatch.
-- **The commit it is reading:** `d5e80e7e`. Its `file:line` citations resolve against that revision,
-  so read one with `git show d5e80e7e:<path>` and not by opening the working copy, which has moved.
+- **Dispatched 2026-09-22, second leg:** `opus-planner`, agentId `a6262a65411a0007f`, for
+  work-order item 3. It replaces the first leg, `a6a6e79a0938ddae0`, which died at 20:12:26Z one
+  message after "Writing the plan": its transcript did not move for 12 minutes and `ListAgents` no
+  longer listed it. The death took the whole plan, because it was held for one Write at the end;
+  only 52 lines of working notes (W1-W5) survived. The second leg is told to verify those notes as
+  hypotheses, to write the plan incrementally, and to measure `atr_points` NULLs on the ES/NQ rows
+  against the prediction of a nightly gap in `tasks/step2-d377-d378-2026-08-24.md`.
+- **Report path:** `tasks/plan-geometry-2026-09-22.md`. Untracked at dispatch, and holding the
+  first leg's notes, which the second leg overwrites.
+- **The commit it is reading:** `13f2a8e7`. Its `file:line` citations resolve against that revision,
+  so read one with `git show 13f2a8e7:<path>` and not by opening the working copy, which has moved.
 - **Scope given:** plan only, no implementation, no worktree, and that one file is the only file it
   may create. Item 3's design round happens inside the plan, which is what the work order's "design,
   then a plan" asks for (`past-week-diagnosis.md:115`). Four design questions were handed to it: the
