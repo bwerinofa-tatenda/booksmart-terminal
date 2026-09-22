@@ -20,8 +20,12 @@
   `docs/vp-gap-analysis-2026-09.md`, is committed together with this line.** Its final order is R6,
   R7 option 1, R3, R4, R1 as context, R8, R10, R9, R5, R14, R12, R13, R11. R2 and R7 option 2 are
   not built. Draft 1's order is kept beside it. It adds W14 (inside volume counted), W15 (the
-  inert deadline), and W16 (the directive sites F8b wakes), and gives G8's role to R7 option 1.
-  The doctrine's section 9 cross-market row is aligned to that in the same commit. The capture is
+  inert deadline), and W16 (the directive sites F8b wakes). ⚠️ **As first committed in
+  `f93db8b7` it called R7 option 1 "the price response at a reference" and gave it G8's role.
+  Both were wrong, corrected in the follow-up commit:** section 13's 30-minute price response reads
+  no reference, and section 14.5 already defines option 1 as a repeat-call run breaker. G8's role
+  of confirming a level break now rests on R6, the instrument's own acceptance beyond the level.
+  The doctrine's section 9 row and its section 10.2 limit are corrected the same way. The capture is
   at 1,155 of 1,643. Runner PID 2784 is alive, and so is supervisor PID 20356.
   Previous update, 20:37:07Z: ✅ **Synthesis step (1) is DONE: the final doctrine,
   `docs/vp-doctrine-2026-09.md`, is committed together with this line.** Writing it against the

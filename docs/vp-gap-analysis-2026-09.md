@@ -62,13 +62,15 @@ one, so what moved is visible.
    contracts printed back inside the value area, which the doctrine doesn't count as acceptance.
    And the 1,800 s deadline decided 2 of 1,510 episodes (*measured* and *mechanism*, plan sections
    15.4, 16, and 17).
-8. **The loss runs are answered in part, and only by the untested half of effort against result.**
+8. **The loss runs are answered in part, and only by a test that reads no reference.**
    Eight of the week's 17 losses are two runs where the flow dimensions agreed and price went the
    other way for the whole run. In a replay, the 30-minute price response contradicted the call on
    5 of the 8 signals, though never on the first signal of a run, and value migration did on 1 of
    8 (*measured*, in sample, plan section 13). The daily state was against all 8 from the first
    signal, but its screen failed out of sample, so that stays a description of eight signals. The
-   price response (R7 option 1) hasn't been screened out of sample.
+   price response becomes R7 option 1, a test on repeat calls, and it hasn't been screened out of
+   sample. The doctrine's own version, effort against result at a reference, hasn't been measured
+   at all.
 9. **Most of what is missing can be computed, and screened, from data already stored.** ES and NQ
    have about 185 days of one-minute bars, complete since 2026-07, and GC has bars since 2026-03-04
    across three contracts (*measured*, section 6). So a new input can be scored against the
@@ -138,7 +140,7 @@ what this work does **not** fix, so that no row is read as a promise.
 | # | Layer | Weakness | Evidence | Answered by | Limit |
 | --- | --- | --- | --- | --- | --- |
 | W1 | Mech dimension | The profile dimension never reports a state, so the panel runs on three of six dimensions | 892 of 892 and 307 of 307 degraded (*measured*). The inputs are live on 96.0% of cycles, so it is a missing rule and not a missing feed (*measured*, plan premise 26) | R6 | The profile is a map and not a vote by design (A4). A state still changes the directive, which is W16 |
-| W2 | Fusion and directive | A continuation call is never tested against price. Flow one way with price the other way is read as continuation and sent again until the flow changes | 8 of 17 losses in the week are two such runs (*measured*) | R7 option 1, in part | Replayed in sample on the eight signals (plan section 13). The price response flags 5 of 8 and never the first of a run, and it is unscreened out of sample. Value migration flags 1 of 8. The daily state was against all 8, but its screen failed (plan section 15.1), so it doesn't answer this row. Absorption near a prior-day reference failed its screen too (section 15.2) |
+| W2 | Fusion and directive | A continuation call is never tested against price. Flow one way with price the other way is read as continuation and sent again until the flow changes | 8 of 17 losses in the week are two such runs (*measured*) | R7 option 1, in part | Replayed in sample on the eight signals (plan section 13). The 30-minute price response flags 5 of 8 and never the first of a run, and it is unscreened out of sample. It reads no reference, so it's a run breaker and not the doctrine's effort against result. Value migration flags 1 of 8. The daily state was against all 8, but its screen failed (plan section 15.1), so it doesn't answer this row. Absorption near a prior-day reference failed its screen too (section 15.2) |
 | W3 | Fusion and directive | The decision has no higher-timeframe context. The one variable with a measured spread is not an input | T1-first 29%, 39%, and 53% by tercile of the prior hour's move, in sample. NQ fired against the move on 64% of signals. The spread did not replicate in the week (*measured*) | Not answered by this work | R1 was the doctrine's version of the idea on daily bars, and its screen found no directional information out of sample. The row goes back to the signal review |
 | W4 | Signals, the side | The output is a side. The method's output is a line with two branches | 125 of 125 signals copy the panel's side (*measured*) | R8 | A change of form. It is not evidence of edge |
 | W5 | Construction | Plans are too small to trade. The stop is the tightest any candidate offers, and targets aren't set from structure | Median life 8 minutes. Median stop 0.49 of one hour's noise. ES and NQ stops at a tenth of it (*measured*) | R3, R8 | Stop width neither creates nor destroys edge: T1-first is a coin at one, two, and three sigma (*measured*). This makes a plan tradeable. It doesn't make it right |
@@ -198,8 +200,8 @@ same query). That settles the cross-market question in section 9.
 | R3 | A reference store: each level with its origin type, the session that made it, and a lifecycle of untested, tested, filled, or negated | Demands 1 and 2, D3, D10, E3, F11, H2 | W5, W9, W13 | Nothing to start: it opens with the types we already compute | Yes | M |
 | R4 | A 30-minute period profile: single prints, poor and excess extremes, separate distributions, profile shape, the spike base, the initial balance, and from those the day type. It also decides where each product's daily profile starts and ends | D5 to D12, and the session-dependent rows in the doctrine's section 9 | Demand 1, demand 5, W7 | R3, and a profile boundary for GC | Yes from bars, with the volume half approximate | L |
 | R5 | Multi-day composites: 5-day and 20-day points of control, the weekly profile, and a profile over the current balance | D2, D13, D14, C8, C9 | W9 | R3, a roll join rule | 26 to 43 days, so not the 90-day one | M |
-| R6 | The acceptance test as a rule. A price test so the count holds only volume beyond the edge; both gates fitted together per product on replayed episodes, with the deadline left out of the fit and its docstring corrected; then F8b: closes and volume beyond a reference, reclaim as negation, and value that follows price or is left behind, gated because a state reaches the directive | A3, A4, A10, G7 | W1, W8, W14, W15, W16 | Runs on prior-day references at once, and on R3's as they arrive | Yes | M |
-| R7 | Effort against result at a reference. **Option 1**: the price response to order flow at the level, and a continuation call tested against it. ~~**Option 2**: absorption counted by its proximity to a reference~~, **not built** (screen B) | A9, F3, H4, H7, and G8's role (section 9) | W2 in part, demand 4 | The level reaction monitor exists. Option 1 needs its out-of-sample screen, then R3's references | Yes | M |
+| R6 | The acceptance test as a rule. A price test so the count holds only volume beyond the edge; both gates fitted together per product on replayed episodes, with the deadline left out of the fit and its docstring corrected; then F8b: closes and volume beyond a reference, reclaim as negation, and value that follows price or is left behind, gated because a state reaches the directive | A3, A4, A10, G7, and G8's role (section 9) | W1, W8, W14, W15, W16 | Runs on prior-day references at once, and on R3's as they arrive | Yes | M |
+| R7 | Effort against result. **Option 1**: a test on repeat calls. Before a second signal on the same side, the 30-minute price response must not be against that side. It reads no reference, so it's a run breaker rather than the doctrine's concept, and it makes the system less active. ~~**Option 2**: order flow read at a reference, first as absorption counted by its proximity to one~~, **not built** (screen B) | A9, F3, H4, H7 | W2 in part | Option 1 needs its out-of-sample screen and nothing else. A version at a reference would need R3, and a new screen, because the tested version failed | Yes | S |
 | R8 | The pivot and the ladder: one line chosen from ranked references, two or three rungs each way, zones with a width, and a two-sided statement. One half feeds signal geometry and the other feeds the brief | G1, G2, G3, G5, G10, G11, H3, C4, F12 | W4, W5, and W10; demands 3 and 6 | R3, R4 for the full set of types, R1 for context | Yes | L |
 | R9 | Gap, open, and overnight inventory rules | E1 to E5 | Demand 5 | A session anchor, the shared New York session by default | Yes | M |
 | R10 | Session VWAP and the afternoon correction level | F1, F9 | The afternoon correction is 7.1% of typed pivots | A session anchor, as for R9 | Yes | S |
@@ -221,8 +223,8 @@ The criteria, in the order they were applied:
 | Rank | Candidate | Draft 1 | Why it ranks here |
 | --- | --- | --- | --- |
 | 1 | R6: the acceptance rule | 3 | The one candidate whose problem is measured (W1, W8, W14, W15), and its input is already live. Inside it the order is fixed by what each step reads: the price test first, because both numbers are fitted to the quantity it corrects; then the joint fit of the two gates for each product on replayed episodes; then F8b, gated for W16 |
-| 2 | R7 option 1: the price response at a reference | 4 | The only candidate with a measured answer to the loss runs (W2), in sample on eight signals. The monitor and the absorption and reaction rows exist, and prior-day references are enough to screen it. It owes the out-of-sample screen before it gates anything |
-| 3 | R3: the reference store | 5 | Demands 1 and 2. It makes R6 and R7 worth more with each type it gains, and R8 can't exist without it |
+| 2 | R7 option 1: the repeat-call price test | 4 | The only candidate with a measured answer to the loss runs (W2), in sample on eight signals. It needs no new data and no reference, and it only ever withholds a signal. It owes the out-of-sample screen before it gates anything. It overlaps the week's work order (its item 2) and reads nothing from the profile, so whether it belongs to this work or to the signal review is the operator's call |
+| 3 | R3: the reference store | 5 | Demands 1 and 2. It makes R6 worth more with each type it gains, and R8 can't exist without it |
 | 4 | R4: the period profile | 6 | The source of spike bases and distribution edges, 23.6% of typed pivots between them, and of the initial balance and period extremes, 9.4% more. It inherits the question screen C couldn't answer, where each product's daily profile starts and ends. The largest build, and it needs R3 |
 | 5 | R1: timeframe state, as context | 1 | Its screen failed, so it isn't an input to the directive. It stays because the doctrine reads every later rule against it, R8's two-sided statement names it, and it's the smallest build here |
 | 6 | R8: the pivot and the ladder | 7 | The corpus's most used concept (1,167 posts) and the answer to the output's form (W4, W5, W10). It ranks here by dependency and not by value: a ladder built from three numbers would be the present system with a new label |
@@ -235,7 +237,7 @@ The criteria, in the order they were applied:
 | 13 | R11: the range model | 14 | A build with no published method behind it and no measured weakness in front of it. Defer it, and reopen it if R8's final rungs prove to have no bound |
 | Not built | R2, and R7 option 2 | 2, and half of 4 | Each failed its screen (section 8.1) |
 
-**Read as the plan's open item 1:** (b) the mechanical classifier is ranks 1 and 2. (c) new
+**Read as the plan's open item 1:** (b) the mechanical path is ranks 1 and 2. (c) new
 computed structure is ranks 3, 4, 5, 7, 8, and 9. (d) the brief is half of rank 6, with rank 5 as
 its context. (a) the prompt is rank 12.
 
@@ -290,10 +292,11 @@ area are counted too. That finding is W14. Full record: sections 16.4 and 17.1 o
   and NQ feature, and the doctrine's product-agnostic core doesn't depend on it.
 - **G8 (965 posts)** is the volatility index, deferred by D577. Its role in the corpus is
   confirmation of a level break, and non-cooperation as a fade setup. On our platform that role
-  goes to the traded instrument's own response at the level, which is R7 option 1: whether price
-  answers the order flow at the reference or fails to. Screen B tested the other half, absorption
-  counted by proximity to a prior-day reference, and it found nothing consistent. So the role now
-  rests on an unscreened candidate, and it closes D577's gap-analysis trigger on that footing
+  goes to the traded instrument's own acceptance beyond the level, which is R6: time and volume
+  beyond a reference confirm the break, and a quick return inside doubts it (A3, G7, A10). The
+  other substitute draft 1 named, order flow read at the reference, failed screen B as absorption
+  counted by proximity to a prior-day reference. So the role rests on R6, whose rule is convention
+  and whose numbers are still to be fitted. That closes D577's gap-analysis trigger on this footing
   without reopening the row. No feed is needed.
 
 ## 10. What this analysis can't say
@@ -304,8 +307,8 @@ area are counted too. That finding is W14. Full record: sections 16.4 and 17.1 o
   carry over to gold. Screen C answered the opening range only.
 - What the two acceptance numbers should be for each product. That needs the count corrected and
   a replay of stored episodes under candidate pairs.
-- Whether the price response at a reference holds out of sample. The eight-signal replay is all
-  there is.
+- Whether the repeat-call price test holds out of sample. The eight-signal replay is all there is,
+  and no version of effort against result that reads a reference has been measured.
 - How often a profile CONTINUATION would coincide with an R8 excursion, and so how much more
   active F8b makes the directive (plan premise 18f, *not measured*).
 - How often the developing levels win candidate selection in construction, and so how much they

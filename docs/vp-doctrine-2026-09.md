@@ -333,7 +333,7 @@ product before any rule that uses it can be built.
 | Bin size | D4, D5, D8 | Already per product in our config. Single prints and poor extremes need a bin that is fine enough to show them |
 | Contract roll | B7, D2, D3, D13 | ES and NQ roll quarterly, GC on its own active-month cycle. Every multi-day composite and every bar count crosses rolls |
 | Acceptance numbers | A3, A10, G7 | The corpus states none (section 5), and on our tape one shared volume floor is 63% of a typical gold acceptance and 32% of an ES one (section 10.4). Each product needs its own pair of numbers, fitted together |
-| Cross-market confirmation | G8, G9 | G8 is the volatility index, deferred by D577. The gap analysis gives its confirming role to the traded instrument's own price response to order flow at the level (F3, A9, H4) on every product, which isn't screened yet. G9 works for ES and NQ against each other. No market related to gold is subscribed on this platform (gap analysis, section 6), so G9 doesn't apply to GC |
+| Cross-market confirmation | G8, G9 | G8 is the volatility index, deferred by D577. The gap analysis gives its confirming role to the traded instrument's own acceptance beyond the level (A3, G7, A10) on every product, whose numbers are still to be fitted (section 10.4). G9 works for ES and NQ against each other. No market related to gold is subscribed on this platform (gap analysis, section 6), so G9 doesn't apply to GC |
 | Model-derived extremes | G4 | The practitioner's model is unpublished, so this is a build and not a port |
 
 ## 10. What our own tape has said so far
@@ -379,10 +379,11 @@ hour are allowed for (*measured*, plan section 15.2).
 
 Two limits. Only prior-day references were tested, and the doctrine's set is far larger: spike
 bases, distribution edges, balance edges, and the rest of section 3. And the other half of effort
-against result, the price response at a reference, wasn't screened. In a replay of the week's two
-loss runs, a 30-minute price response contradicted the continuation call on 5 of the 8 signals,
-though never on the first signal of a run, while value migration over 60 minutes (A4) did on 1 of
-8 (*measured*, in sample, eight signals, plan section 13).
+against result, the price response at a reference, wasn't screened. The nearest measurement reads
+no reference: in a replay of the week's two loss runs, the 30-minute price response contradicted
+the continuation call on 5 of the 8 signals, though never on the first signal of a run, while
+value migration over 60 minutes (A4) did on 1 of 8 (*measured*, in sample, eight signals, plan
+section 13).
 
 ### 10.3 No session window earns its own opening range (E7, F5)
 
