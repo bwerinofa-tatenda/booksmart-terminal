@@ -16,7 +16,14 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T20:37:07Z. ✅ **Synthesis step (1) is DONE: the final doctrine,
+- **LAST UPDATED:** 2026-09-22T20:44:25Z. ✅ **Synthesis step (2) is DONE: the final gap analysis,
+  `docs/vp-gap-analysis-2026-09.md`, is committed together with this line.** Its final order is R6,
+  R7 option 1, R3, R4, R1 as context, R8, R10, R9, R5, R14, R12, R13, R11. R2 and R7 option 2 are
+  not built. Draft 1's order is kept beside it. It adds W14 (inside volume counted), W15 (the
+  inert deadline), and W16 (the directive sites F8b wakes), and gives G8's role to R7 option 1.
+  The doctrine's section 9 cross-market row is aligned to that in the same commit. The capture is
+  at 1,155 of 1,643. Runner PID 2784 is alive, and so is supervisor PID 20356.
+  Previous update, 20:37:07Z: ✅ **Synthesis step (1) is DONE: the final doctrine,
   `docs/vp-doctrine-2026-09.md`, is committed together with this line.** Writing it against the
   sources found two defects of mine, both now fixed and recorded: the G1 census over-counted
   balance edges and prior-day extremes (premises 52 and 52a), and premise 18 missed three places
@@ -235,9 +242,12 @@
     `D:\vpx-work\capture_log.jsonl`. To see how far it got:
     `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`.
   - Synthesis step (1): the final doctrine, `docs/vp-doctrine-2026-09.md`, from register v2 and
-    sections 15 to 18. Committed with this line; `git log -1 --format=%h -- docs/vp-doctrine-2026-09.md`
-    gives the sha. The register's G1 census table is corrected in the same commit (premise 52), and
-    the census script fix is in `D:\vpx-work\pivot_census.py`, outside the repo.
+    sections 15 to 18. `31cfe99b`. The register's G1 census table is corrected in the same commit
+    (premise 52), and the census script fix is in `D:\vpx-work\pivot_census.py`, outside the repo.
+  - Synthesis step (2): the final gap analysis, `docs/vp-gap-analysis-2026-09.md`, from draft 1,
+    sections 15 to 17, and premises 18a to 18f, plus the doctrine's section 9 cross-market row.
+    Committed with this line; `git log -1 --format=%h -- docs/vp-gap-analysis-2026-09.md` gives the
+    sha.
 - **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
   as a conclusion of section 18.** The instruction was "I want all of the images captured if
@@ -292,10 +302,10 @@
     blind spot the text does not fill. That is now a stated limit rather than an open item.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
   **Synthesis, NOW, on Opus 5.5 in the main thread.** In order, each committed before the next:
-  (1) DONE, see DONE; (2) NEXT EDIT: `docs/vp-gap-analysis-2026-09.md` finalised with the layer 0
-  results, sections 16 and 17, premises 18a to 18f, and the doctrine's new section numbers (the
-  six demands are now section 11, GC, ES, and NQ section 9); (3) the
-  upgrade design, section 14 revised by sections 15 to 17, as its own final section; (4) the
+  (1) and (2) DONE, see DONE; (3) NEXT EDIT: the upgrade design, section 14 revised by sections
+  15 to 17 and ordered by the gap analysis's section 8, written as
+  `docs/vp-upgrade-design-2026-09.md` with its `!docs/` line in `.gitignore`, and section 14
+  marked superseded by it; (4) the
   implementation plan as a new file under `tasks/` carrying CONTRACT, Premises, and STATUS.
   **Then STOP.** No worktree, no brief, no implementer, no plan reviewer. Log each dispatch here in
   the turn it is made.

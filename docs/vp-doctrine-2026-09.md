@@ -333,7 +333,7 @@ product before any rule that uses it can be built.
 | Bin size | D4, D5, D8 | Already per product in our config. Single prints and poor extremes need a bin that is fine enough to show them |
 | Contract roll | B7, D2, D3, D13 | ES and NQ roll quarterly, GC on its own active-month cycle. Every multi-day composite and every bar count crosses rolls |
 | Acceptance numbers | A3, A10, G7 | The corpus states none (section 5), and on our tape one shared volume floor is 63% of a typical gold acceptance and 32% of an ES one (section 10.4). Each product needs its own pair of numbers, fitted together |
-| Cross-market confirmation | G8, G9 | G8 is the volatility index, deferred by D577. The gap analysis gives its confirming role to the traded instrument's own order flow at the level (F3, A9, H4) on every product. G9 works for ES and NQ against each other. No market related to gold is subscribed on this platform (gap analysis, section 6), so G9 doesn't apply to GC |
+| Cross-market confirmation | G8, G9 | G8 is the volatility index, deferred by D577. The gap analysis gives its confirming role to the traded instrument's own price response to order flow at the level (F3, A9, H4) on every product, which isn't screened yet. G9 works for ES and NQ against each other. No market related to gold is subscribed on this platform (gap analysis, section 6), so G9 doesn't apply to GC |
 | Model-derived extremes | G4 | The practitioner's model is unpublished, so this is a build and not a port |
 
 ## 10. What our own tape has said so far
