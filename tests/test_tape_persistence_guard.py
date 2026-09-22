@@ -422,3 +422,173 @@ async def test_a_stalled_tape_pages_the_operator() -> None:
     service._bot.broadcast_monitoring.assert_called_once()
     text = service._bot.broadcast_monitoring.call_args[0][0].text
     assert "tape" in text.lower()
+
+
+# The 2026-09-18 blackout ran three days unalerted: both queries behind the
+# detector above are unfiltered by instrument, so one live product masks two
+# dark ones. The 30-day calibration behind 45 minutes is in D580.
+
+
+def test_one_dark_product_against_a_live_peer_is_flagged() -> None:
+    """The 2026-09-18 blackout, at 45 minutes instead of never."""
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=82 * 3600, peer_tape_ages_seconds=[2.0, 3.0]
+        )
+        is True
+    )
+
+
+def test_the_measured_healthy_divergence_is_not_flagged() -> None:
+    """15 minutes is a real reading, not a hypothetical.
+
+    The 14-minute ES run recurs every weekday at 20:16Z, where the ES and GC
+    daily breaks do not line up. A detector firing there would fire daily and be
+    muted inside a week, which is how the 2026-08-19 guard was nearly lost.
+    """
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    for healthy in (14 * 60, 15 * 60):
+        assert (
+            tape_is_dark_against_peers(
+                own_tape_age_seconds=healthy, peer_tape_ages_seconds=[2.0]
+            )
+            is False
+        )
+
+
+def test_the_boundary_is_the_threshold_and_not_a_minute_either_side() -> None:
+    """Exactly at the threshold is healthy; one second past it is not."""
+    from booksmart.monitoring.service import (
+        DARK_AGAINST_PEER_THRESHOLD_SECONDS as limit,
+    )
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=limit, peer_tape_ages_seconds=[2.0]
+        )
+        is False
+    )
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=limit + 1, peer_tape_ages_seconds=[2.0]
+        )
+        is True
+    )
+
+
+def test_a_shut_market_is_not_flagged_however_long_it_lasts() -> None:
+    """Every product goes quiet together, so no peer can vouch for the session.
+
+    This is the market-open proxy, and it is a better one than the bar
+    freshness the older detector uses: a bar can be written by a history
+    replay hours after the fact, a peer's live print cannot.
+    """
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=82 * 3600,
+            peer_tape_ages_seconds=[82 * 3600, 82 * 3600],
+        )
+        is False
+    )
+
+
+def test_the_measured_global_hole_is_not_flagged() -> None:
+    """The 61-minute hole that calibrates the older detector, re-read here.
+
+    Measured 2026-08-20: the longest run of open minutes with no live row was
+    61 minutes, inside RTH where `public.trades` has known permanent holes. It
+    is a hole in the whole table, so every product is equally dark in it, and
+    what clears it here is the peer term rather than the threshold. That is the
+    arm to keep: it fails if the peer condition is ever dropped.
+    """
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=61 * 60, peer_tape_ages_seconds=[61 * 60, 61 * 60]
+        )
+        is False
+    )
+
+
+def test_a_stale_peer_is_not_proof_the_market_is_open() -> None:
+    """A peer counts only while its own tape is current."""
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=82 * 3600, peer_tape_ages_seconds=[30 * 60]
+        )
+        is False
+    )
+
+
+def test_a_missing_own_reading_does_not_flag() -> None:
+    """Absence of evidence, the same rule the older detector follows."""
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=None, peer_tape_ages_seconds=[2.0]
+        )
+        is False
+    )
+
+
+def test_a_lone_product_cannot_be_compared() -> None:
+    """No peers is not the same as peers that are dark, but it alerts on neither.
+
+    A single-product deployment, and every unit test that does not register a
+    provider, land here. The comparison has nothing to read, so it declines.
+    """
+    from booksmart.monitoring.service import tape_is_dark_against_peers
+
+    assert (
+        tape_is_dark_against_peers(
+            own_tape_age_seconds=82 * 3600, peer_tape_ages_seconds=[]
+        )
+        is False
+    )
+
+
+def test_the_threshold_clears_the_measured_divergence_with_room() -> None:
+    """Pins the calibration, so a later edit cannot quietly narrow it.
+
+    Three times the 15-minute healthy ceiling. Without this arm a tightening to
+    "twenty minutes, surely that is safe" reintroduces the daily 20:16Z false
+    positive and nothing would fail.
+    """
+    from booksmart.monitoring.service import DARK_AGAINST_PEER_THRESHOLD_SECONDS
+
+    assert DARK_AGAINST_PEER_THRESHOLD_SECONDS >= 3 * 15 * 60
+
+
+def test_the_peer_comparison_is_wired_into_the_collector() -> None:
+    """A guard nothing calls is the shape of the defect this file opens on."""
+    from booksmart.monitoring.service import MonitoringService
+
+    src = " ".join(inspect.getsource(MonitoringService._collect_tape_freshness).split())
+
+    assert "tape_is_dark_against_peers(" in src, "the comparison is never called"
+
+
+async def test_a_dark_product_pages_the_operator() -> None:
+    """Driven through `_evaluate_thresholds`: a rule in a list is not a rule
+    that fires."""
+    service, _ = _service(batch_writer=None)
+    now = datetime.now(timezone.utc)
+
+    await service._evaluate_thresholds({"db.tape_dark_against_peers": 1.0}, now)
+    await service._evaluate_thresholds(
+        {"db.tape_dark_against_peers": 1.0}, now + timedelta(seconds=200)
+    )
+
+    service._bot.broadcast_monitoring.assert_called_once()
+    text = service._bot.broadcast_monitoring.call_args[0][0].text
+    assert "tape" in text.lower()
