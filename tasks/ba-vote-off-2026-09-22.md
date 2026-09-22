@@ -178,6 +178,27 @@
 4. **The default is off in code and set in no template**, so nothing reaches the `config/` bind
    mount and there is no read-once-and-cached hazard.
 5. **D565 is conditioned, not superseded.** The fade still applies whenever filing is on.
+6. ⚠️ **The VETO goes with the vote, and that was not foreseen when this plan was written.**
+   Found as five unexpected failures in `tests/episodes/test_episode_runner.py`, a file neither leg
+   was scoped to, and root-caused before any theory: `observe` returns early on a `None` weight at
+   `ledger.py:359-360`, so no negative contribution ever reaches the case, and
+   `_fresh_confirmation` reads that same case for its contradiction test at `:507-509`. **So
+   turning filing off also removes BREAK_ACCEPT's ability to BLOCK an emission**, not only its
+   ability to support one. Both directions are now pinned, by
+   `test_an_invalidated_break_accept_no_longer_vetoes_by_default` and
+   `test_an_invalidated_break_accept_still_vetoes_when_filing_is_on`.
+
+   **Judged in scope, and the reasoning has to survive because the alternative looks safer than it
+   is.** The replay's `ba_off` regime drops the event before the ledger sees it, which is the same
+   semantics, and ledger 8.62 and 8.67's `ba_off` numbers are the entire evidence base for the
+   operator's ruling. A narrower guard that kept the veto while removing the vote would ship
+   behaviour **nobody has measured** and would fail contract check 5 by construction. The arm also
+   emits fewer, 324 against 560, so it does not trip the standing flag on anything that makes the
+   system more active.
+
+   🔑 **It is still doctrine the operator was never told about, so it belongs in the report rather
+   than only here.** The ruling was taken on "BREAK_ACCEPT stops contributing a side to the bias
+   ledger"; losing a brake is not what that sentence describes.
 
 ## Leg R1, red, tests only
 
