@@ -116,8 +116,15 @@ def test_replay_agrees_with_a_hand_driven_ledger(events):
 
 
 def test_replay_conviction_matches_hand_computed_decay(events):
-    """The arithmetic itself, independent of any driver, so this is not a mirror."""
-    got = {(a.instrument, a.side, a.at): a.conviction for a in R.replay(events)}
+    """The arithmetic itself, independent of any driver, so this is not a mirror.
+
+    Files BREAK_ACCEPT, which the shipped default no longer does (D581), because
+    the SHORT figure below is the D565 fade: a LONG promotion carrying its weight
+    to the opposite case. Left on the default this pins 0.05 and stops covering
+    the fade at all.
+    """
+    config = LedgerConfig(file_break_accept=True)
+    got = {(a.instrument, a.side, a.at): a.conviction for a in R.replay(events, config)}
 
     assert got[(GC, "LONG", T0)] == pytest.approx(0.08)
     assert got[(GC, "SHORT", T0)] == pytest.approx(0.15)
