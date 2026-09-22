@@ -16,7 +16,15 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T21:15:00Z. ✅ **Synthesis step (3) is DONE: the upgrade design,
+- **LAST UPDATED:** 2026-09-22T22:48:43Z. ✅ **Synthesis step (4) is DONE: the implementation
+  plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, is committed together with this line, and
+  the research work STOPS here until the operator's go.** Re-measuring the anchors for it found
+  that the live daily reset runs at 17:00 New York, which is 21:00 UTC in summer and not the fixed
+  22:00 UTC premise 56a stated, so the design's section 4.1 wording and premise 56a are corrected
+  in the same commit. ⚠️ **The capture is still stopped at
+  1,171 of 1,643**: the supervisor's relaunch at 22:22:48Z was throttled at once, and supervisor PID
+  20356 is backing off 7,200 s from 22:32:48Z, so its next relaunch is about 00:33Z on 09-23.
+  Previous update, 21:15:00Z: ✅ **Synthesis step (3) is DONE: the upgrade design,
   `docs/vp-upgrade-design-2026-09.md`, is committed together with this line, and section 14 is
   marked superseded by it.** Researching it found that the shipped acceptance rule judges the
   current session's own value area and never the prior day's (premises 56 to 56c), so D582's
@@ -262,8 +270,10 @@
     sections 15 to 17, and premises 18a to 18f, plus the doctrine's section 9 cross-market row.
     `f93db8b7`, corrected in `5561a616`.
   - Synthesis step (3): the upgrade design, `docs/vp-upgrade-design-2026-09.md`, premises 53 to 59,
-    and the D582 pointers in sections 14.4 and 15.4. Committed with this line;
-    `git log -1 --format=%h -- docs/vp-upgrade-design-2026-09.md` gives the sha.
+    and the D582 pointers in sections 14.4 and 15.4. `ccc2cf13`.
+  - Synthesis step (4): the implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`,
+    with the corrected premise 56a. Committed with this line;
+    `git log -1 --format=%h -- tasks/vp-upgrade-implementation-2026-09-22.md` gives the sha.
 - **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
   as a conclusion of section 18.** The instruction was "I want all of the images captured if
@@ -317,13 +327,13 @@
   - **The G1 pivot census stays as it is**, 734 posts described, 176 unclassified, and 361 in a
     blind spot the text does not fill. That is now a stated limit rather than an open item.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
-  **Synthesis, NOW, on Opus 5.5 in the main thread.** In order, each committed before the next:
-  (1), (2), and (3) DONE, see DONE; (4) NEXT EDIT: the implementation plan,
-  `tasks/vp-upgrade-implementation-2026-09-22.md`, carrying an unfrozen CONTRACT, Premises
-  re-measured at HEAD, and STATUS, with its steps drawn from the design's section 10 layers and
-  written to the GLM brief standard.
-  **Then STOP.** No worktree, no brief, no implementer, no plan reviewer. Log each dispatch here in
-  the turn it is made.
+  **Synthesis is DONE, all four steps, see DONE. STOP: the work waits on the operator's go, in
+  words.** No worktree, no brief, no implementer, and no plan reviewer until then. What a go starts
+  is the implementation plan's own NEXT field (freeze its CONTRACT, cut the worktree, dispatch leg
+  L1), and that plan's STATUS is where each dispatch gets logged from then on.
+  **Capture, still open:** once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
+  reaches 1,643, rerun section 18's saturation check, decide phase 2c from its answer, and stop the
+  supervisor with `Stop-Process -Id 20356`.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
@@ -501,7 +511,7 @@
 | 54a | The 1,250 and 450 in the ES and NQ templates belong to the level-reaction monitor | mechanism | `config/templates/es-draft.yaml:70-71` and `nq-draft.yaml:70-71`, inside the heatmap block | 2026-09-22 |
 | 55 | The level-reaction monitor counts only volume printed beyond the level, inside a band, with its own floor for each product | mechanism | `indicators/liquidity/level_reaction.py:827-828` and `_within_acceptance_band` at `:944-953`; floors tested at `:725`, `:756`, and `:776`. ES 1,250 contracts and 10 ticks, NQ 450 and 75, GC the defaults 150 and 30 at `indicators/liquidity/config.py:49-51`, since `gc-default.yaml` sets neither | 2026-09-22 |
 | 56 | The profile's acceptance rule judges the current session's own value area, never the prior day's | mechanism | The one construction site in `src/`, `indicators/volume_profile/tracker.py:91-92`, passes `value_area=self._settled_value_area`, computed over today's bins at `:319-329`. The prior day is stored in `_prior_day` at `:261-278` and never passed to the acceptance tracker | 2026-09-22 |
-| 56a | "Today" is the CME session since the 22:00 UTC reset, overnight included | mechanism | `reset_session` at `tracker.py:224-243` clears the bins and resets the acceptance tracker together | 2026-09-22 |
+| 56a | "Today" is the CME session since the daily reset at 17:00 New York time, which is 21:00 UTC in summer and 22:00 in winter, overnight included | mechanism | `reset_delta_session` is scheduled at both hours (`main.py:4643-4644`) and acts only when the hour matches daylight saving (`:4594-4597`), then calls `volume_profile.reset_session()` at `:4620`. That clears the bins and resets the acceptance tracker together (`tracker.py:224-243`). The comment at `tracker.py:226` says "22:00 UTC", which is the winter hour only | 2026-09-22 |
 | 56b | So D582's screen, and section 14.4's option 1, describe a prior-day rule that doesn't exist in code | mechanism | Premise 56, read against D582's text at `docs/work-inventory.md:609` and section 14.4 | 2026-09-22 |
 | 56c | So the stored `BREAK_ACCEPT` episodes, and the scores D589 reports for its promoted filings, are excursions from the current session's value area | mechanism | Premise 56. The episode is published by that same tracker at `indicators/volume_profile/acceptance.py:209` | 2026-09-22 |
 | 57 | After a restart, the live profile is rebuilt by replaying stored trades of both sources from the session's open | mechanism | `backfill/seeder.py:38` sets `_TRADE_SOURCES = ("live", "backfill_vp")`; `:321-322` feeds `volume_profile.on_trade` every replayed trade at or after `session_open` from `:274`. `seed_bar` has no caller in `src/` (grep; `episodes/runner.py:23-25` records the same) | 2026-09-22 |

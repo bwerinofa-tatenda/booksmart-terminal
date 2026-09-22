@@ -93,7 +93,8 @@ All *mechanism*, read in the code, except where marked.
   beyond the value area high or low starts or extends a run. The edge is anchored at the run's
   first close, because the value area moves minute to minute.
 - **The value area is the current session's own**, computed over the tracker's bins since the
-  22:00 UTC reset, overnight included (`tracker.py:91-92`, `_settled_value_area` at `:319-329`).
+  daily reset at 17:00 New York time, overnight included (`tracker.py:91-92`,
+  `_settled_value_area` at `:319-329`; the reset is `main.py:4595` and `:4620`).
   The prior day's value area is held in `_prior_day` (`:261-278`) and reaches `get_state` only.
   There is one construction site in `src/` (premise 56).
 - Two gates decide acceptance: 2 closes and 150 contracts, the same on GC, ES, and NQ. Neither is
