@@ -104,7 +104,7 @@ the operator deleted on 2026-09-22. If that row is wrong, this decision is wrong
 **STATUS:** IN PROGRESS. The operator gave the go on 2026-09-22 ("continue with the recommended
 order"), and the contract is frozen with that date. The `vote_weight` correction touches only
 round two, so it does not bear on the measurement this contract covers.
-**LAST UPDATED:** 2026-09-22, at the go.
+**LAST UPDATED:** 2026-09-22, at the step 1 dispatch.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -113,10 +113,40 @@ round two, so it does not bear on the measurement this contract covers.
 - The ruling recorded in `tasks/operator-rulings.md`.
 - The `vote_weight` correction. It was found while writing this plan and is folded into the
   premises.
-**NEXT:** step 1, the prefactor, dispatched to GLM 5.3 Flash in the worktree
-`C:\Users\Tatenda Bwerinofa\Projects\booksmart-edge` on branch `edge-screen`. Cold reader: the
-dispatch record, the commit the implementer reads, the scope and the check are all in the DISPATCH
-block below, written in the turn the dispatch happens.
+- Worktree cut at `d6a38737`: `C:\Users\Tatenda Bwerinofa\Projects\booksmart-edge`, branch
+  `edge-screen`.
+- Step 1's verification command was wrong and is corrected below. Measured 2026-09-22:
+  `PYTHONPATH=src python -m pytest tests -q -k followthrough` takes **51.85 s**, which Cline kills
+  at 30 s, and its 25 selected tests live in seven files none of which import
+  `scripts/score_episode_followthrough.py`. That module has **no tests at all**. The step therefore
+  gained a characterisation test, 1a, before the prefactor, 1b. This is a Steps edit, not a
+  contract edit: the frozen block's words are untouched.
+
+**DISPATCH, 2026-09-22.** Steps 1a and 1b, to GLM 5.3 Flash at `--thinking xhigh` through Cline.
+- **Report path:** `<scratchpad>/step1-glm.log`, background id `bkmhtl3lc`. The brief is
+  `<scratchpad>/step1-brief.md`, copied into the worktree as the untracked `BRIEF-step1.md`.
+- **The brief goes in as a FILE, not as the prompt argument.** The first attempt, id `bimw2x2r6`,
+  exited 1 on `Prompt text must be passed as a single quoted argument`. PowerShell had split the
+  multi-line string across arguments and stripped its inner quotes, so `$env:PYTHONPATH="src"`
+  reached the log as `$env:PYTHONPATH=src`. Bash single-quoting fails on the same brief because it
+  carries apostrophes, and `cline --help` on 3.0.64 offers no prompt-file flag: the prompt is
+  positional. So the brief is copied into the worktree and the prompt is one short line pointing at
+  it. Do the same for any brief past a couple of lines.
+- **Commit the implementer reads:** `d6a38737`. Any line number it cites resolves against that
+  revision with `git show d6a38737:<path>`, not against the working copy.
+- **Scope:** create `tests/test_episode_scoring.py` with four arms over synthetic bars and commit it
+  alone, then extract `score_one` out of `score_all` in
+  `scripts/score_episode_followthrough.py` and commit that alone, touching no test file. The exact
+  before and after text is in the brief. Explicitly out of scope: `score_anchors` in
+  `scripts/score_ledger_output.py`, any rename of `Scored.episode`, any change to `score_all`'s
+  signature or its `PROMOTED` filter.
+- **Did it leave anything behind:**
+  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" log --oneline d6a38737..HEAD`
+  Two commits expected, the test first. Zero means the leg did nothing.
+
+**NEXT:** read the dispatch log when it returns. Confirm two commits in that order, confirm
+`git -C <worktree> diff --stat d6a38737..HEAD -- tests/` shows only the new file and nothing edited,
+then step 2.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
@@ -134,14 +164,31 @@ Each step names its verification. No command handed to an implementer runs longe
 because Cline kills one that does. The whole-suite run, the lint, and the database run belong to
 the dispatching session.
 
-1. **Prefactor.** In `scripts/score_episode_followthrough.py`, extract the body of `score_all`'s
+1a. **Characterisation test, because the prefactor has no instrument without one.** Measured
+   2026-09-22: no test file imports `scripts/score_episode_followthrough.py`, and the
+   `-k followthrough` filter this step used to name matches seven unrelated files and none of that
+   module. So the prefactor below would have had nothing proving it behaviour-preserving, which is
+   the one property a prefactor exists to demonstrate. Create `tests/test_episode_scoring.py`
+   pinning `score_all` over synthetic bars: `Bar` is `(at, high, low, close)` and `Episode` carries
+   `verdict` and `resolved_at`, both importable with no database. Arms: a PROMOTED episode with a
+   complete forward window is scored, a non-PROMOTED one is dropped, an episode whose instrument has
+   no bar series is dropped, and an episode too near the end of the series for a complete window is
+   dropped. Assert on the returned `Scored` rows, never on a private attribute. This test passes on
+   arrival. It is an instrument, not a defect pin, and it is also the fixture base step 2 reuses.
+   Verify: `PYTHONPATH=src python -m pytest tests/test_episode_scoring.py -q`. Commit alone.
+1b. **Prefactor.** In `scripts/score_episode_followthrough.py`, extract the body of `score_all`'s
    loop into `score_one(subject, bars, stamps, control, horizon, neighbourhood) -> Scored | None`.
    `score_all` keeps its `PROMOTED` filter, builds `control` and `stamps` as it does now, and calls
    `score_one` per episode. `score_one` reads only `.instrument`, `.side` and `.resolved_at` on its
    subject, so anything with those three fields can be scored. Do not rename `Scored.episode`.
    Behaviour preserving: the same episodes go in and the same `Scored` rows come out.
-   Verify: `PYTHONPATH=src python -m pytest tests -q -k followthrough`, and `git diff --stat` shows
-   no file under `tests/` changed. Commit alone.
+   Verify: `PYTHONPATH=src python -m pytest tests/test_episode_scoring.py -q` passes with that file
+   unedited, and `git diff --stat` shows no file under `tests/` changed. An edit forced to an
+   assertion there is a change detector and is reported rather than made. Commit alone.
+   Not in scope: `score_anchors` at `scripts/score_ledger_output.py:152-185` is a near-copy of the
+   same loop, differing in that it scores `anchor.at` and builds a synthetic `Episode` to reach
+   `local_mean`. It is pre-existing duplication, it is not mine, and collapsing it into `score_one`
+   is a separate change. Mentioned, not touched.
 2. **Red, the adapter.** Create `tests/test_dimension_states.py`. Three arms, all on fixtures, no
    database. That the adapter maps a `GCZ6:COMEX` finding to the `GCZ6` bar series. That a
    NEUTRAL-bias finding yields no side and is excluded from the directional table. That the
