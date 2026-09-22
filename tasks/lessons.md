@@ -10299,3 +10299,26 @@ Related: [[feedback-no-claim-without-a-command]], [[before-after-needs-a-concurr
 
 Related: [[feedback-use-the-existing-instrument]], [[discovery-questions-carry-repo-knowledge]].
 
+## 2026-09-22, a plan revision was briefed like a fresh plan, and the leg re-measured the world
+
+- **What happened.** The operator reversed the candlestick plan's information-only design, and I
+  dispatched a `fable-planner` leg to write revision 2 in place. Twelve minutes in the operator
+  asked *"editing the plan shouldnt be a large task why is this taking so long"*. Measured at that
+  moment: 32 `Read`, 29 `Grep`, 16 shell calls, and zero edits to the plan (`git diff --stat` on it
+  was empty). The leg had spent the whole twelve minutes on the reading half.
+- **Why.** The brief told the leg to add Premises rows "each verified by a command YOU run" for
+  the fusion table, the emission gates, the soft veto seam, `_clamp_cap`, the join key and the
+  events census, and to rewrite eight areas of a 3,340-line file. Every one of those premises had
+  been measured in this session, with its command and its line numbers, an hour before. The brief
+  handed over the QUESTIONS instead of the ANSWERS, so the leg paid for the measurement a second
+  time, and it paid for reading the whole plan in chunks to find the eight areas.
+- **The rule.** A revision brief carries the verified premises as finished rows (claim, label,
+  command, output, date) and names the sections to change by line range, so the leg's first tool
+  call can be an `Edit`. Verification-by-command is for a premise nobody has measured; a premise
+  the caller measured this session is handed over, and the leg cites it. The fresh-plan shape
+  (verify, then write) is the right shape only when there is no plan yet.
+- 🔑 **The tell.** A brief that says "verify" about a number the caller already has in context.
+  If the caller could paste the row, the leg should not be asked to derive it.
+
+Related: [[brief-legs-with-the-index-not-the-record]], [[feedback-log-progress-for-resume]].
+
