@@ -7404,3 +7404,35 @@ What is ruled.
 `tasks/vp-specialist-upgrade-2026-09-21.md` for item 3. ⚠️ That VP plan has uncommitted edits from
 another session, so the pointer into it is NOT written by this session; it is item 3's open half
 and whoever owns that file adds it.
+
+---
+
+## 2026-09-22 - turn the narrative brief layer off
+
+**The words.** *"this actually seems useful i dont know why its being rejected, but switch it off
+for now"*, on reading the twelve narrative texts that the p99-move study had recovered from the
+rejected envelopes.
+
+**Context.** The narrative layer went live 2026-09-14T16:34Z and had delivered on 84 of 405
+attempts, 20.7%. The same turn established why the other 308 failed, and it was not the model:
+`narrative_validator.py:35` scans the raw prose before the placeholder loop, so the digit inside a
+bound token's own NAME fails the numeral check, and 278 of the 279 `numeral` rejections carry no
+numeral at all once the tokens are stripped (D586).
+
+**What it means, and the "for now" is doing real work in it.** This is recommendation 1 of
+`docs/narrative-brief-evaluation-2026-09-20.md` taken, but taken on a different reason than the one
+the document offered. That document argued for off on availability plus content loss; the operator
+is turning it off while calling the output useful and while the availability figure is known to be
+a validator bug rather than a property of the layer. So this is a PAUSE with the defect
+unrepaired, not a verdict that the layer is bad, and D586's fix stays written and unapplied rather
+than being closed as moot.
+
+**Actioned the same turn.** `.env.prod:219` `AI_NARRATIVE_ENABLED` true to false, one key, byte
+targeted, nothing else in the file moved; the three product containers recreated at
+2026-09-22T11:42:2xZ so they would read it, since `env_file` is read at container CREATE.
+Verified at the seam rather than at the flag: the first directive from each product after the
+recreate (ids 3236 NQ, 3237 GC, 3238 ES) has `narrative_envelope is null`.
+
+**Destination:** D587 in `docs/work-inventory.md`, which carries the change, the verification and
+how to turn it back on; recommendation 1 of `docs/narrative-brief-evaluation-2026-09-20.md`, marked
+as taken with this reason; D586 in the same register stays open as the unapplied fix.
