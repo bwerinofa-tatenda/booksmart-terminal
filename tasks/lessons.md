@@ -10412,3 +10412,20 @@ The standing habit this argues for: **probe `cline --version` before the first
 dispatch of a session**, the same way D484's preflight probes Bash. An implementer
 that cannot start is indistinguishable from a brief that cannot be parsed, and only
 the probe separates them.
+
+Confirmed independently by the `booksmart-terminal-fc` session, which held its own
+window on the broken state from about 13:53 to 14:05 local and watched it clear
+without touching anything. Its re-probe read `version=3.0.64 exit=0` against a
+`cline.ps1` mtime of 14:05:45, which is 97 s before the commit that recorded this.
+It also narrowed the panic to 2 ms at 17.58 MB RSS, **before any argument was
+read**, which is why the flags on the call were never a candidate and why the
+cheapest possible call reproduces it. That is the strongest argument for the habit
+above: the probe is not a proxy for the failure, it is the failure.
+
+One difference between the two implementer routes, measured here on 3.0.64 and
+worth knowing before a brief names a fallback: **cline has no attachment flag.**
+`cline --help` is about 3.8 KB and carries no `-f`, `--file`, `--attach` or
+`--image`, so an image reaches a cline model only through the agent's own
+file-reading tool. opencode takes `-f <path>` per attachment directly, and has its
+own trap there, which is that a trailing message after `-f` gets eaten. A vision
+leg is therefore not portable between the two routes by changing the binary name.
