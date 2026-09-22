@@ -11,7 +11,7 @@ planned, and every plan written is frozen. Nothing is implemented, no worktree i
 and no source or test commit exists. ONE agent is running: an `opus-planner` leg on item 3, logged
 in NEXT below. Implementation is held by the standing ruling of 2026-09-22 and needs an explicit go
 in words.
-**LAST UPDATED:** 2026-09-22, after the first item 3 planner leg died and a second was dispatched.
+**LAST UPDATED:** 2026-09-22, after the item 3 planner leg returned and was resumed for corrections.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -165,6 +165,18 @@ in words.
 work-order item is now closed or planned. The one thing still moving is a planner leg, logged here
 because a running agent is the one kind of state a resume cannot rebuild from disk.
 
+- **Resumed 2026-09-22 for a correction round, same leg.** It returned a 1,117-line plan, and my
+  pre-freeze check found four defects in it, all measured. (1) Deliverable 3's re-anchor is a
+  no-op: all 141 month-to-date geometry signals are `mech-directive-v1`, whose entry is set at
+  `orchestrator.py:3726` from the same `current_price_from_context(ctx)` the re-anchor re-reads.
+  (2) M7's reference bar closes about 59 s after emission. Against the last COMPLETED bar only 11
+  plans were born decided (3 past stop, 8 past T1), not 20. (3) All 15 stale-entry rows had the
+  bridge's `feed_age_seconds` at 145 to 2,483 s, against 11 s or less on the six tiny-stop rows, so
+  born-decided is feed lag and belongs to `tasks/feed-lag-2026-09-22.md`; no in-process price is
+  fresher. (4) The CONTRACT names a mutation "Step 13" that is Step 9, and the `min_size`
+  candidate sits on H4's float boundary (`emission.py:225`, no epsilon). The leg was told to drop
+  deliverable 3, fix the rest, and freeze the CONTRACT without committing. Reading commit is now
+  `ccc2cf13`; report path and check command unchanged. The original dispatch record follows.
 - **Dispatched 2026-09-22, second leg:** `opus-planner`, agentId `a6262a65411a0007f`, for
   work-order item 3. It replaces the first leg, `a6a6e79a0938ddae0`, which died at 20:12:26Z one
   message after "Writing the plan": its transcript did not move for 12 minutes and `ListAgents` no
