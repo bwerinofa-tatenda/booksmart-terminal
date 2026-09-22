@@ -2,13 +2,15 @@
 
 ## STATUS
 
-- **STATUS:** Phases 1, 3a, and 3b CLOSED. **Layer 0 of section 14.9 is CLOSED: all four screens
-  ran, and three of the four send their candidate back** (section 15). Phases 4, 5, and 6 at draft
-  1. Phase 3c running again, phase 2b still to restart. Muse serves again through opencode.
-  Synthesis, the final writeup, and the implementation plan are **reserved for Fable** by the
-  ruling of 2026-09-22 and are not started here. The implementation hold is unchanged: no edit to
-  `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-22, after layer 0 closed and the harvest rerun was dispatched.
+- **STATUS:** Phases 1, 3a, 3b, 3c, and 3d CLOSED. **Layer 0 of section 14.9 is CLOSED: all four
+  screens ran, and three of the four send their candidate back** (section 15). Concept register v2
+  is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
+  draft 1. Phase 2b, the image capture, is the last research step still to restart. Muse serves
+  again through opencode. Synthesis, the final writeup, and the implementation plan are **reserved
+  for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
+  unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
+  (D577, section 9).
+- **LAST UPDATED:** 2026-09-22, after register v2 was assembled and committed.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -77,14 +79,33 @@
     typical gold acceptance against 32% of an ES one. Premises 20 to 25 back it.
   - One error of mine is recorded in section 15.4 rather than dropped: the first pass at screen D
     compared the floor against total block volume, which is not the quantity the rule reads.
-- **RUNNING: the phase 3c harvest rerun, dispatched 2026-09-22 as background `bw0c0ycpk`,**
-  `python D:\vpx-work\harvest_run.py 3` with the working directory `D:\vpx-work`. Scope: the four
-  batches that came back empty (09, 10, 11, and 13); the other 11 are already valid and the runner
-  skips them. Outputs `D:\vpx-work\harvest\muse\out_NN.tsv`, log
-  `D:\vpx-work\harvest\harvest_log.jsonl`. To see whether it left anything behind:
-  `ls D:\vpx-work\harvest\muse`. The four failures logged `got: 0` with only the opencode banner as
-  the error, which is the same transient empty reply batches 03 and 05 gave before succeeding on a
-  retry, so this is a rerun and not a diagnosis.
+  - **Section 16 written: the acceptance rule read in the code.** Five results, two of which move
+    R6. The dimension's inputs are live on 96.0% of cycles, so F8b is a rule to write and not a
+    feed to build (16.1, and it answers the operator's question of 2026-09-21). The close-count
+    gate rejects 153 runs to the volume floor's 86, so the floor is the lesser half of the rule
+    (16.2). The 1,800 s deadline resolves 2 episodes of 1,510 and should leave the DE-7 fit list
+    rather than be fitted (16.3). `volume_outside` counts whole accepting minutes rather than
+    volume beyond the edge, which is a doctrine question before it is a fit (16.4). Section 15.4's
+    sample is 979 episodes over 16 days, not 1,510 over a month (16.5). Premises 26 to 31.
+  - Two corrections to my own earlier text, both in place rather than dropped: section 15.4's
+    "contracts traded beyond the level" is refuted by 16.4, and its stated sample is corrected by
+    16.5.
+  - **Phase 3c CLOSED**, 15 of 15 batches, 2,191 rows, matching the register's residual exactly.
+    Batches 10 and 13 failed twice at full width and were halved by `D:\vpx-work\split_batches.py`;
+    all four halves returned clean and `D:\vpx-work\merge_halves.py` put them back as `out_10.tsv`
+    and `out_13.tsv` with the ids validated against the held inputs. The labels: INSTANCE 945,
+    ID 824, FRAME 221, NEW 166, NUANCE 35. So 80.7% of the v1 residual was the register already
+    speaking in words its regexes missed, which is the saturation evidence.
+  - **Phase 3d CLOSED: concept register v2**, `tasks/vp-concept-register-2026-09-21.md`. The 201
+    NEW and NUANCE rows were adjudicated into 16 new rows, 26 folds, and one rejection; family `I`
+    (practice and discipline) is new. 88 concepts in 9 families, residual 2,014 (4.6%).
+    `D:\vpx-work\register_v2_patch.py` holds the exact fold text and anchors each one on the tail
+    of an existing statement, so a fold matching other than exactly once aborts the run. Two of the
+    16 new rows carry the most weight for this task: **G11**, that a level's first job is to say
+    where a scenario is wrong (116 posts), and **D15**, that resting book liquidity does not by
+    itself establish a level though it can confirm one (10 posts). The register's own
+    "How version 2 was decided" section records the rest.
+- **RUNNING: nothing.** The phase 3c harvest finished and its halves are merged.
 - **Muse serves again through opencode, measured 2026-09-22 at 06:19:38Z**, which supports the
   reading below that the limit is a daily allowance. Cline refuses it on a credit balance of
   $-0.02, so the route is
@@ -125,16 +146,13 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** when `bw0c0ycpk` finishes, run `ls D:\vpx-work\harvest\muse` and rerun the same
-  command for any batch of the 15 still missing; an empty reply costs one rerun and nothing else.
-  Then phase 3d, in this order: `python D:\vpx-work\harvest_sheet.py` to build the sheet;
-  adjudicate its NEW and NUANCE rows; fold in the nine nuances of section 11, the provisional calls
-  C10, G10, H6, H7, family I, and the graded-response candidate of section 12; edit
-  `D:\vpx-work\register_spec.py`; rerun `register_count.py`, `register_render.py`, and
-  `register_assemble.py`; Vale to 0; commit register v2 once. Record the GLM and Muse agreement on
-  batch 01 (80% by class, 75% exact) in that commit. Then phase 2b, the rest of the capture,
-  `python D:\vpx-work\capture_run.py 1643`, about 1,289 images left. Then phase 2c, the resolution
-  pass over the `[?]` and `[illegible]` marks. Then rerun the pivot census.
+- **NEXT:** phase 2b, the rest of the image capture, `python D:\vpx-work\capture_run.py 1643` with
+  the working directory `D:\vpx-work`, about 1,289 images left. Then phase 2c, the resolution pass
+  over the `[?]` and `[illegible]` marks, which the ruling of 2026-09-21 says a stronger model
+  settles. Then rerun `python D:\vpx-work\pivot_census.py`, because the captures carry the pivot
+  type for the 272 posts that do not state it in text, and fold the result into the register's G1
+  census. If the capture adds a chart-only concept, that is a register v3 and the same three-script
+  path rebuilds it.
   **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
   ruling of 2026-09-22. Log each dispatch here in the turn it is made.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
@@ -223,6 +241,15 @@
 | 24a | One floor means different strictness per product: the median promoted acceptance volume is GC 239, NQ 417, ES 463, and the p90 is 709, 2,962, and 6,415 | measured | Same query; section 15.4 | 2026-09-22 |
 | 24b | That distribution cannot say what the floor should be, because the floor causes the verdict | mechanism | `indicators/volume_profile/acceptance.py:164` returns before emitting when the volume outside is under the floor, so no promoted episode can fall below it | 2026-09-22 |
 | 25 | Minute-bar coverage for ES and NQ is incomplete before 2026-07 | measured | Thin-block census: ES has 878 of 887 thirty-minute blocks under 150 contracts in April and 0 of 947 in July; NQ follows the same curve | 2026-09-22 |
+| 26 | The volume profile dimension's inputs reach the classifier on 96.0% of cycles, so its DEFER reports a missing rule and not a missing feed | measured | `booksmart_data.staging_specialist_findings`, 30 days: 1,408 of 1,466 rows are `developing_va_unimplemented`, evenly split across the three products; section 16.1 | 2026-09-22 |
+| 26a | The remaining 4% is the session warm-up rather than an outage | measured | 36 of the 58 `developing_va_disabled` rows fall in the 18:00 New York hour, the CME session open, against `developing_min_coverage_minutes = 30` | 2026-09-22 |
+| 27 | Both acceptance gates and the deadline are one number shared by all three products | measured | Every stored `BREAK_ACCEPT` row carries priors `acceptance_min_volume` 150, `acceptance_min_closes` 2, and `acceptance_deadline_s` 1800, with no per-product variation | 2026-09-22 |
+| 28 | The close-count gate rejects more runs than the volume floor does | measured | Of 438 invalidated episodes carrying a payload, 153 (34.9%) cleared 150 contracts and failed on closes alone, against 86 (19.6%) that cleared two closes and failed on volume alone; 199 were short of both; section 16.2 | 2026-09-22 |
+| 28a | So refitting the volume floor alone can reach at most a fifth of the rejections | mechanism | A run failing on closes alone is unaffected by any value of `acceptance_min_volume`, since `acceptance.py:162` returns before the volume test | 2026-09-22 |
+| 29 | The 1,800 s deadline is not a live parameter | measured | 2 EXPIRED verdicts among 1,510 episodes (0.13%), both on 2026-09-18. The median episode resolves in 60 s under every other verdict; section 16.3 | 2026-09-22 |
+| 30 | `volume_outside` counts every contract printed in a minute that closed beyond the edge, not only the contracts printed beyond it | mechanism | `acceptance.py:89` sums `trade.volume` with no price test, and `:153` adds that whole-minute total to the run; section 16.4 | 2026-09-22 |
+| 30a | The resulting error is one-directional and largest on wide-range minutes | mechanism | A straddling minute contributes its inside volume as well, so the measured quantity is at or above the intended one, and the gap grows with the minute's range | 2026-09-22 |
+| 31 | The episodes carrying an observed payload start on 2026-09-02, so section 15.4 measured 979 episodes over 16 trading days | measured | Payload-free rows end 2026-09-04 and payload-bearing rows begin 2026-09-02, a three-product rolling deploy rather than a mechanism; section 16.5 | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1029,12 +1056,20 @@ cannot see, such as which references the session leaves behind.
 The first pass at this screen compared the shipped floor of 150 against total volume in 30-minute
 blocks and read it as inert. **That comparison was wrong and is recorded here rather than
 dropped**, because the error is the kind the premises table exists to catch: `acceptance_min_volume`
-counts contracts traded *beyond the level* inside a bounded window (`acceptance.py:164`), not total
+counts contracts inside a bounded window anchored on the level (`acceptance.py:164`), not total
 volume in a period, so a block total is not the quantity the rule reads.
 
-The right quantity is stored. `public.pattern_episodes` carries 1,510 `BREAK_ACCEPT` rows dated
-2026-08-25 onward, each with the floor in force under `priors` and the volume actually seen beyond
-the level under `observed`. 979 of the 1,510, about 65%, carry an observed payload.
+⚠️ **This paragraph said that quantity is "contracts traded beyond the level", and section 16.4
+refutes it: the rule sums every contract printed in a minute that CLOSED beyond the edge, including
+the contracts printed back inside it.** The correction does not disturb the table below, which
+compares stored `observed` values against the stored floor and so reads whatever the rule reads.
+It does change what a refit would be fitting, and that is section 16.4's subject.
+
+The right quantity is stored. `public.pattern_episodes` carries 1,510 `BREAK_ACCEPT` rows, of which
+**979 carry an observed payload and those begin on 2026-09-02**, so the table below is 16 trading
+days rather than the month the row count suggests. The payload-free rows are an earlier deploy era,
+not a mechanism; section 16.5. Each row holds the floor in force under `priors` and what the run
+reached under `observed`.
 
 | Product | Verdict | n with payload | p10 | median | p90 | under 150 |
 |---|---|---|---|---|---|---|
@@ -1083,3 +1118,121 @@ in the section 15.1 table. The holdout stays flat on clean coverage, so the mixe
 what produced the result. Screen C is not re-run for the same reason its finding is negative: it
 scores one opening range per window per day, so two months would leave about 40 days per cell,
 which is too few to overturn anything.
+
+## 16. Phase 6, part 4: reading the acceptance rule in the code (2026-09-22)
+
+Section 15.4 closed with an open question rather than an answer: the floor binds, but the stored
+distribution cannot say what it should be, because the floor causes the verdict. The honest next
+step named there was a replay. Before writing a replay, I read the rule, and the reading changed
+what a replay would have to be for. Five results follow, and two of them move R6.
+
+The trigger for reading at all was an arithmetic contradiction in the stored rows. The deadline is
+1,800 s, yet the median episode resolves in 60 s, and the median promoted episode shows two closes
+inside that same 60 s. Two closes one minute apart is impossible if the duration is measured from
+the first of them. It is not: `opened_at` is stamped at the first close outside and the acceptance
+at the second, one minute later, so 60 s is one minute bar and the rows are consistent. The
+contradiction was mine, and chasing it is what produced the rest of this section.
+
+### 16.1 The dimension's inputs are live. Only the rule is missing
+
+This is the precise answer to the operator's question of 2026-09-21, "why is developing VA
+disabled?", and the short answer is that it is not.
+
+`classify_volume_profile` has two DEFER reasons, not one
+(`ai/mech_dimensions.py:979-983`). `developing_va_disabled` fires when all three developing fields
+are absent. `developing_va_unimplemented` fires when the window is live and no rule reads it, and
+the code says so in a comment: "say THAT, rather than blaming a flag that is evidently on."
+
+Over 30 days of `booksmart_data.staging_specialist_findings`:
+
+| product | `developing_va_unimplemented` | `developing_va_disabled` |
+|---|---|---|
+| GC | 472 | 17 |
+| ES | 468 | 20 |
+| NQ | 468 | 21 |
+| all | 1,408 (96.0%) | 58 (4.0%) |
+
+36 of the 58 disabled rows fall in the 18:00 New York hour, which is the CME session open, against
+`developing_min_coverage_minutes = 30`. So the 4% is the warm-up after the session resets, by
+design, and not an outage.
+
+What this settles for the implementation plan: the feed, the tracker, and the context key all work.
+`developing_va_enabled` defaults to `True` (`volume_profile/config.py:46`), F8a turned it on in all
+three shipped templates by operator ruling, and construction already registers
+`developing_poc`/`vah`/`val` as level candidates whose `required_stop` moves a stop a trader acts
+on. The whole of the missing work is rule F8b inside one function. That is a much smaller change
+than the phrase "the profile does not vote" suggests, and it should be said plainly in the plan,
+because a reader of section 3 could reasonably budget for building a feed.
+
+### 16.2 The close-count gate rejects more runs than the volume floor
+
+Splitting the 438 invalidated episodes that carry a payload by which gate they failed:
+
+| product | failed on volume alone | failed on closes alone | short of both |
+|---|---|---|---|
+| GC | 33 | 43 | 93 |
+| ES | 28 | 58 | 45 |
+| NQ | 25 | 52 | 61 |
+| all | 86 (19.6%) | 153 (34.9%) | 199 (45.4%) |
+
+No invalidated episode met both gates, which is the tautology check passing: an episode meeting
+both is promoted by construction, so a non-zero count there would have meant the query was wrong.
+
+The consequence for R6 is direct. R6 was ranked as "one volume number for three products", and
+section 15.4 confirmed that number binds. This says it is the *less* binding of the two gates. A
+run that failed on closes alone is untouched by any value of `acceptance_min_volume`, because
+`acceptance.py:162` tests the close count and returns before the volume test is reached. So a refit
+that moves only the floor can reach at most a fifth of the rejections, and `acceptance_min_closes`
+is the parameter with the larger share. It is also one number for three products, and it has never
+been fitted either.
+
+The median invalidated run holds one close. That is the shape behind the table: most rejections are
+a single minute closing outside and the next minute closing back inside. Whether two is the right
+bar for that is a doctrine question the corpus can speak to, which makes it a better fit for this
+task than the volume floor was.
+
+### 16.3 The deadline is not a live parameter
+
+`acceptance_deadline_s` is 1,800 and it is carried on every row for DE-7 to fit. It resolves 2
+episodes of 1,510, both on 2026-09-18. Every other episode is ended by the market, either by price
+closing back inside or by the run meeting both gates.
+
+Its own docstring (`episodes/detectors/break_accept.py:54-63`) is candid that thirty minutes is a
+stated guess, and it justifies the length against "the acceptance prior needs (three to five
+closes)". The shipped `acceptance_min_closes` is 2, so the docstring and the config disagree. That
+is a small thing to correct, but it is the second place in this file where a number's stated
+rationale outran the number actually shipped.
+
+The recommendation is to drop the deadline from the DE-7 fit list rather than fit it. Fitting a
+parameter that fires twice a month across three products spends the fit's evidence on the one
+quantity whose value almost never matters.
+
+### 16.4 `volume_outside` is not volume outside
+
+`acceptance.py:89` accumulates `self._minute_volume += max(0, int(trade.volume))` for every trade in
+the minute, with no price test. `:153` then adds that whole-minute total to the run whenever the
+minute *closed* beyond the edge. So the quantity gated by `acceptance_min_volume` is the volume
+printed during accepting minutes, not the volume printed beyond the edge.
+
+The two differ exactly on the straddling minute, which is the minute the rule exists to judge. The
+error is one-directional, because a straddling minute contributes its inside volume as well, so the
+measured value is at or above the intended one and acceptance is easier to reach than the prior
+reads. It grows with the minute's range, so it is largest on the volatile minutes.
+
+The field name, the event field, the config comment, and the tracker docstring all read as the
+other thing, which is why this survived review. Whether the practitioner's notion of acceptance is
+volume beyond the level or volume during acceptance is a doctrine question, and it belongs in the
+doctrine before it belongs in a fit: fitting the floor without settling it fits a number to a
+quantity nobody has decided on. Register family C is where the corpus speaks to it.
+
+### 16.5 What era section 15.4 actually measured
+
+531 of the 1,510 episodes carry no observed pair. They are not a mechanism. Payload-free rows run
+2026-08-25 to 2026-09-04 and payload-bearing rows begin 2026-09-02, which is the overlap a rolling
+deploy across three products makes as each restarts in its own time. `_expire` sets no observed
+pair, which is why both EXPIRED rows sit on the payload-free side.
+
+So section 15.4's numbers are 979 episodes over 16 trading days, 2026-09-02 onward, and the premise
+table now says so. That window is the post-sprint era the signal work already treats as the only
+comparable one, so it needs no separate caveat, but "1,510 episodes dated 2026-08-25 onward" as
+that section first put it overstated the sample by half.
