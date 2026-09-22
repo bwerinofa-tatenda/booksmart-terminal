@@ -105,7 +105,15 @@
     where a scenario is wrong (116 posts), and **D15**, that resting book liquidity does not by
     itself establish a level though it can confirm one (10 posts). The register's own
     "How version 2 was decided" section records the rest.
-- **RUNNING: nothing.** The phase 3c harvest finished and its halves are merged.
+- **RUNNING: phase 2b, the image capture, dispatched 2026-09-22 as background `bbtlmnvx9`,**
+  `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`. Scope: the
+  remaining images of the 1,643, about 1,289 of them, resuming after the 353 already captured. It
+  reads no repo revision; its input is `docs/volumeprofiledocs/` and its output is
+  `D:\vpx-work\captures\`. To see whether it left anything behind:
+  `ls D:\vpx-work\captures | Measure-Object`. The runner skips a capture whose output file is
+  already valid, so an interrupted run is resumed by reissuing the same command.
+  - Misreadings are expected and are not a failure of this pass. The ruling of 2026-09-21 says a
+    stronger model resolves the `[?]` and `[illegible]` marks afterwards, which is phase 2c.
 - **Muse serves again through opencode, measured 2026-09-22 at 06:19:38Z**, which supports the
   reading below that the limit is a daily allowance. Cline refuses it on a credit balance of
   $-0.02, so the route is
