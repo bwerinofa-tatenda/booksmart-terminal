@@ -7853,3 +7853,44 @@ the table holds.
 *not measured and it matters*: whether the label is applied by Rithmic, by the C# bridge, or by the
 ingest path, so whether a bridge or protobuf revision could silently swap it; and what the
 unclassified volume consists of, since `no_aggressor_volume` reaches the store but nothing reads it.
+
+## 8.66 Acceptance is time AND volume, one quantity with two components, and the practitioner never quantifies it
+
+Source: the volume profile corpus of 1,271 daily and weekly plans, 2022-09 to 2026-09, measured
+2026-09-22 by `D:\vpx-work\acceptance_doctrine.py` and `acceptance_doctrine2.py`. Recorded here
+because it decides how our own acceptance rule should be shaped, and because the manuals will need
+the same distinction. Full record: sections 16 and 17 of
+`tasks/vp-specialist-upgrade-2026-09-21.md`, and concept register v2.
+
+*convention*: the practitioner tests acceptance with time and volume together, as a single idea.
+Of 8,843 sentences stating an acceptance test, 1,186 name time and only 178 name volume, which
+reads at first as time beating volume seven to one. It is the wrong read. Nearly every volume
+sentence is the phrase "time and volume", which appears as one idiom in 32 sentences across 29
+posts and is how he defines established value outright: "note where we have established value,
+meaning where we have spent the most time and volume" (2022-11-27). A break is accepted when both
+have been spent at the new prices, and a rule that carries only one of them is testing half of it.
+
+*convention*: the quantity is spent AT the new prices, not merely during the period in which price
+closed there. That distinction is what our own `acceptance_min_volume` gets wrong: it sums every
+contract printed in a minute that closed beyond the edge, so contracts printed back inside the value
+area count toward acceptance of prices they never traded at.
+
+*measured*: he states no threshold. 15 of 3,022 acceptance sentences carry a number at all, which is
+0.5%, and reading all 15 shows the numbers are balance widths ("the prior 5 day balance area"), the
+initial balance definition ("the first 60 minutes of RTH"), or narration of what happened. So four
+years of daily plans supply no prior for how many closes or how many contracts make acceptance. That
+is a real result and not a gap in the reading: the judgement is made against the particular
+structure, and the threshold is not the kind of thing he carries.
+
+*convention*: the call is made fast. The two narration sentences among those 15 put it within
+roughly 5 to 10 minutes of the break: "after spending less than 5 minutes trading below the 5253
+level, with the H-period forming an outside bar, the afternoon session completely retraced the
+morning weakness" (2024-06-03), and "sellers failed to establish acceptance below
+5550, as buyers reclaimed the level 10 minutes after the break" (2025-03-31). Two sentences are a
+scale and not a measurement, so this is the weakest claim here. It matters because our own
+`ACCEPTANCE_DEADLINE_S` is 1,800 s, which is an order of magnitude longer than that window.
+
+*not measured and it matters*: whether any of this transfers to gold. Every sentence above is ES.
+Gold has no single regular session, doing 42.3% of its volume in the New York cash hours against
+ES's 80.6%, so "the first 60 minutes of RTH" and the pace that 5 to 10 minutes implies are both
+anchored to a session structure GC does not share.
