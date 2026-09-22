@@ -2,18 +2,24 @@
 
 ```
 STATUS: investigation complete; one fix shipped, the rest is unapplied and the operator decides
-LAST UPDATED: 2026-09-21, after D576 shipped as f2cdba07 and ES/NQ came back live
+LAST UPDATED: 2026-09-22, after items 4 and 5 (the two state systems) were measured
 DONE:
   - Item 1 (signal time window) answered: no such gate exists. Measurement below.
   - Item 2 (heatmap grey) answered: one cause during trading hours, FLAG_DIVERGED. Measurement below.
   - Item 3 (sweep) answered: six inert features, one mis-binned item corrected by the operator.
   - ES/NQ three-day blackout diagnosed and ENDED. D576, commit f2cdba07, verified live.
+  - Item 4 (hedging direction states) answered 2026-09-22: produced and persisted, collapsed
+    five-to-three at BOTH serializers to a written spec. Measurement below.
+  - Item 5 (magnets and liquidity state events) answered 2026-09-22: two different answers, one
+    of them a standing operator ruling. Measurement below.
 NEXT: nothing is running and nothing is dispatched. The open items are decisions, listed at the end.
 DECIDED:
   - The ES/NQ pin is a stopgap with a removal trigger, not a repair (D576).
   - The heatmap NO_MID reading was MINE and was wrong; the control refuted it. Recorded in
     tasks/lessons.md, 2026-09-21, and corrected in full below rather than quietly.
-OPEN: the four decisions at the end of this file. None of them is blocked on further measurement.
+  - Nothing in items 4 and 5 is filed as a defect. Each is either a written spec or a ruling, so
+    each is a product decision and goes back to the operator rather than being fixed here.
+OPEN: the six decisions at the end of this file. None of them is blocked on further measurement.
 ```
 
 **What this file is.** The operator asked on 2026-09-21 whether anything from the session had been
@@ -163,6 +169,7 @@ designed; the follow-through is what is missing.
 | 4 | Resting-orders column | `src/booksmart/indicators/liquidity/cob.py:66` | Size floor lifted, `block_window_dollars` window not, so the column still clips |
 | 5 | Option strike-band trim | — | Python half undeployed |
 | 6 | NQ options poll | — | About 5 rows/day against about 21 expected |
+| 7 | Liquidity state transitions | `src/booksmart/indicators/liquidity/dynamics.py:556` | Published on the bus, no serializer, no table, no subscriber. Added 2026-09-22, see item 5b |
 
 ### ✅ One item the operator corrected, and the correction stands
 
@@ -203,6 +210,130 @@ publications and zombie signals that never receive an outcome. D574's own trigge
 
 ---
 
+## Item 4. The direction states, "strong bullish" and the rest
+
+**Computed, persisted, and then collapsed from five values to three at the wire. Both the live path
+and the history path do it, deliberately, to a specification written in the backend-frontend
+connection plan. The dashboard is incapable of showing "STRONG_BULLISH" because it is never sent
+one.**
+
+The producer is `HedgingDirection` (`src/booksmart/core/types.py:60-65`), five members:
+STRONG_BULLISH, BULLISH, NEUTRAL, BEARISH, STRONG_BEARISH.
+
+📏 **Measured**, `public.hedging_pressure`, all rows, by product:
+
+| product | NEUTRAL | BULLISH | BEARISH | STRONG_BULLISH | STRONG_BEARISH |
+|---|---|---|---|---|---|
+| GC | 1,183 | 561 | 372 | 18 | 73 |
+| ES | 1,296 | 297 | 405 | 11 | 61 |
+| NQ | 312 | 65 | 73 | 3 | 5 |
+
+So the strong states are real, rare, and stored. Newest strong reading: GC STRONG_BULLISH
+2026-09-10, ES STRONG_BULLISH 2026-09-03, NQ STRONG_BULLISH 2026-09-21.
+
+**Where they are lost, and it is two places doing the same thing on purpose:**
+
+- `src/booksmart/websocket/serializers.py:353-362`, `_map_hedging_direction`, maps
+  `STRONG_BULLISH → "BULLISH"` and `STRONG_BEARISH → "BEARISH"` before the live publish.
+- `src/booksmart/websocket/history_api.py:446-449`, `_HEDGING_DIRECTION_HISTORY_MAP`, repeats
+  exactly that mapping so a history replay agrees with the live stream.
+
+🔑 **Phase 0 found the origin, and it changes this from a defect to a decision.**
+`docs/archive/backend-frontend-connection-plan.md:176` specifies it in as many words:
+
+> "`HedgingPressureUpdate.direction`: map `STRONG_BULLISH` → `BULLISH`, `STRONG_BEARISH` → `BEARISH`"
+
+The code implements its spec. Nothing drifted.
+
+✅ **The frontend is already built for the five-state vocabulary, which is what makes reversing this
+cheap.** `frontend/src/shell/HedgingStrip.tsx:218` renders the direction string verbatim into a
+badge, and `dirVariant` (`:55-59`) colours by `dir.includes('BULL')` / `includes('BEAR')`, so
+`STRONG_BULLISH` already resolves to the bull variant with no frontend change at all. Deleting the
+two Python maps is the whole of it. The one thing to check by eye is badge width, since
+`STRONG_BEARISH` is five characters longer than anything the strip has rendered so far.
+
+---
+
+## Item 5. The resting-liquidity states, "magnets" and the transitions
+
+**Two separate things behind one question, with two different answers. The five-state marker is
+live and deliberately unlabelled on screen by the operator's own ruling. The state-transition event
+is live and consumed by nothing at all.**
+
+### 5a. The five-state marker: shipping, and ruled not to have a UI surface
+
+F16's five states are MAGNET_TARGET, DEFENDED_LEVEL, INTEREST_FADING, PULL_UNFILLED and ABSORPTION,
+produced in `src/booksmart/indicators/liquidity/dynamics.py`.
+
+📏 **Measured**, `public.liquidity_dynamics`, rows in the 24 hours to 2026-09-22 06:00Z:
+
+| product | DEFENDED_LEVEL | ABSORPTION | PULL_UNFILLED | MAGNET_TARGET | INTEREST_FADING |
+|---|---|---|---|---|---|
+| GC | 417 | 249 | 226 | 199 | 206 |
+| NQ | 254 | 52 | 220 | 105 | 93 |
+| ES | 115 | 115 | 24 | 19 | 17 |
+
+2,311 rows in 24 hours, all five states on all three products. The producer is healthy.
+
+**It reaches the browser, too.** `serializers.py:292` puts `marker_state` on the live wire,
+`history_api.py:387` serves it from history, and `frontend/src/types/events.ts:208` types it.
+
+**What the browser does with it: nothing.** `frontend/src/features/orderflow/tapeEvent.ts:182`
+reads `raw.implication` only, collapses it to a `bull` / `bear` / `neut` badge colour, and sets
+`badgeLabel: eventType`. So a tape row says STACKING in green; it never says MAGNET_TARGET.
+Outside mocks and tests, `marker_state` is referenced by no frontend code.
+
+🔑 **That is the operator's own ruling of 2026-08-22, not a gap.** `tasks/operator-rulings.md:1223`
+records the §7.2 go-ahead and its scope boundary as:
+
+> "colour by `implication`, contract/types gain `marker_state`/`distance_ticks`, NO new UI surface
+> without the operator"
+
+Executed the same day in `e2711f69` and `384e3761`, with decision rows D369 and D370. The state name
+is on the wire precisely so a surface can be added later without a backend change. Adding that
+surface is the decision the ruling reserved.
+
+### 5b. The state-transition event: published into a void
+
+`LiquidityStateTransitionEvent` (`core/types.py:635-644`) fires when a level's marker state
+*changes* - DEFENDED_LEVEL to ABSORPTION is a defence that started getting eaten, MAGNET_TARGET to
+DEFENDED_LEVEL is a far target that price walked up to and found defended. It is published with
+`event_bus.publish_sync` at `indicators/liquidity/dynamics.py:556`.
+
+📏 **Measured** by grep over the whole repo, excluding `graphify-out/`: the type name appears in
+**five files**. Its definition, its producer, one test, and two documents. Within `src/` it is
+**two** files, the definition and the producer.
+
+There is no serializer for it, no registration in `websocket/server.py`, no database table, no
+frontend type, and no subscriber anywhere in `src/`. It is computed correctly, tested with five
+arms and six mutants (`4c5a7098` red, `16af2a36` green, per
+`tasks/signal-redesign-implementation-plan-2026-08-22.md:293-327`), published many times a day, and
+received by nobody.
+
+⚠️ **This is the one item of the two that no ruling covers.** The plan that built it calls it "P1
+item 1, FIRST HALF"; the second half turned out to be an unrelated feature, so the consumer this
+producer was built for never arrived. It belongs on the inert list as **item 7**.
+
+---
+
+## Item 6, raised here rather than found: the tape-stall alarm cannot see one dark product
+
+Carried over from the ES/NQ blackout below, because it is the reason nobody was told.
+
+`src/booksmart/monitoring/service.py:83-87`, `tape_is_stalled`, returns True only when **bars are
+fresh and the tape is stale**. Bar freshness is standing in for "the market is open", so when a
+product loses bars and tape together the function returns False and the alarm sleeps. That is the
+correct reading for a closed market and the wrong one for a dead product, and the two are
+indistinguishable from inside one product.
+
+🔑 **The discriminator is free and unused: the other two products.** The three share one spine, so
+at any instant they are open or shut together. One product dark while two carry tape is a fault and
+cannot be a closure; all three dark at once is a closure. Nothing in the monitoring path currently
+compares products, which is why three days of ES and NQ silence produced no page while GC published
+bars the whole time.
+
+---
+
 ## Open decisions
 
 None of these needs further measurement. Each is the operator's.
@@ -216,3 +347,10 @@ None of these needs further measurement. Each is the operator's.
    the December expiry.
 4. **The five remaining inert flags** (items 2 to 6 above). Each is a rollout decision rather than
    engineering work, and each currently sits in a state no decision chose.
+5. **The direction collapse** (item 4). Keep the written spec, or delete the two maps and let the
+   strip say STRONG_BULLISH. The frontend needs no change either way. This is wording a trader
+   reads, so it is not mine to take.
+6. **A UI surface for the five-state marker** (item 5a), which the 2026-08-22 ruling reserved to
+   the operator in as many words. The data is already on the wire and in history.
+7. **What consumes the state-transition event** (item 5b), or whether it should be withdrawn. It is
+   the only item in this audit that no prior decision covers.
