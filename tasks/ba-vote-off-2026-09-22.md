@@ -8,7 +8,11 @@
   scorer test went vacuous under the new default (C3). **C3, C4, C6 and C7 are applied; C5 is
   deferred with a trigger because it is outside the frozen contract.** **C1 and Q1 are the
   operator's and the deploy is held until they answer.** The round is D589. See NEXT.
-- **LAST UPDATED:** 2026-09-22, council findings applied and recorded.
+  🔴 **Then the options were scored, and my recommendation is (a), do not ship this.** The 301 gate
+  emits D581 removes are the only group that beats its control (+0.30 T3, z +3.2); the 294 that
+  survive score -0.32. That reverses the recommendation the operator took at the top of this task,
+  and the reversal is mine. Measurement and its limits under OPEN.
+- **LAST UPDATED:** 2026-09-22, options scored on the real configs, recommendation reversed.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -218,11 +222,58 @@
   ⚠️ **Whichever is chosen, the code as merged is correct and its tests pass.** Nothing here is a
   defect in the implementation.
 
+  🔴 **ANSWERED 2026-09-22, 15:47Z, when the operator asked for a recommendation: the three options
+  were scored on the real configs and (b) removes the only group in the ledger that works. My
+  recommendation is (a), and it REVERSES the recommendation the operator took at the top of this
+  task.** Same instrument as contract check 5, same window, 5,051 episodes and 5,039 anchors,
+  driving `replay_regime` with each `LedgerConfig` rather than reading a regime name. Probes at
+  `<scratchpad>/c1_score.py`, `c1_delta.py` and `c1_split.py`.
+
+  | arm | gate emits | GC / ES / NQ | 60 min with-side, all emits |
+  |---|---|---|---|
+  | (a) production today, fade ON filing ON | 595 | 49 / 459 / 87 | **-0.01 T3 (z -0.1)** on 530 |
+  | (b) D581 as merged, fade ON filing OFF | 324 | 3 / 311 / 10 | **-0.30 T3 (z -3.0)** on 288 |
+  | (c) narrow guard, PROMOTED never files | 275 | - | -0.28 T3 (z -2.6) on 243 |
+  | ref, the plan's before-state, fade OFF | 560 | - | -0.42 T3 (z -5.8) on 506 |
+
+  🔑 **The decomposition is the finding, and it is exact, because a shared emit is the same instant
+  and the same side in both arms and therefore scores identically.** Of (a)'s 595: the **294 that
+  survive score -0.32 (z -3.0)**, the **301 that D581 removes score +0.30 (z +3.2) on 270**, and the
+  **30 it adds score -0.12 (z -0.4) on 28**, all of them LOADING_AGGRESSIVE. So the rebuild deletes
+  the good group, keeps the bad one, and the aggregate move from -0.01 to -0.30 is entirely that.
+  The removed group is **not only BREAK_ACCEPT**: 132 are BREAK_ACCEPT-confirmed (+0.41, z +3.4) and
+  **127 are LOADING_AGGRESSIVE** (+0.20, z +1.5), which is the faded BREAK_ACCEPT acting as a
+  conviction multiplier that carries other episodes over the threshold. Every product points the
+  same way on it - GC +0.29 (z +1.0, n=44), ES +0.38 (z +3.1, n=153), NQ +0.14 (z +1.0, n=73) - so
+  the sign is consistent and the significance is ES's. ⚠️ **GC's gate output falls 49 to 3 and NQ's
+  87 to 10**, which is not a trim, it is those two products going quiet.
+  🔑 **(c) is a strict SUBSET of (a)**: 275 shared, 320 removed, **0 added**. It does not trip the
+  activity flag at all, and it still scores -0.28. It buys nothing, so it is rejected here.
+  ⏰ **AND "do nothing" IS AN ACTION, not inaction.** `ledger.py:99` is
+  `file_break_accept: bool = False` on main and no template sets the key, so the dataclass default
+  governs; the running images have **no such field at all**, measured directly rather than taken
+  from the council (`docker exec <c> python -c "...fields(LedgerConfig)..."` returns
+  `[('fade_promoted_break_accept', True), ('weight_break_accept', 0.1)]` on all three). A deploy
+  already happened today at 11:41:37Z. **So the next deploy from main for any unrelated reason
+  ships (b) with nobody deciding it.** Holding (a) means flipping that default back to `True` in the
+  same commit as inverting the shipped-default arm added by C4, keeping the flag so R6 (D582) can
+  still turn filing off per product.
+  ⚠️ **Three limits, stated rather than buried.** This is the gate, and the 3-per-session cap is
+  downstream, where only the council has measured. It is one instrument over one four-week window.
+  And it sits awkwardly beside the standing finding that the signal SIDE has no edge; that statistic
+  is delivered direction and this one is excursion against a local control at the gate, so they are
+  not the same claim, but they are not comfortable together either.
+
   **Q1. Does D581 mean to reverse the 2026-09-12 gate result?** `tasks/operator-rulings.md:6033-6059`
   delegated the call and fixed the rule as most with-side excursion, under which `ba_flip_promoted`
   wins and `ba_off` loses. D581 picks the loser of that ruled comparison. Nothing in the plan, the
   D-rows or the register records whether the comparison was put in front of the operator. C1 turns
   on the answer and it is not a coding decision.
+  🔑 **The measurement above answers the factual half, and it agrees with the ruling.** The ruled
+  rule picks `ba_flip_promoted`, which is the D565 fade, which is what all three images run; scored
+  on the real config that arm is -0.01 (z -0.1) against `ba_off`'s -0.30 (z -3.0). So the ruling and
+  the tape say the same thing and D581 contradicts both. What is left for the operator is narrower
+  than it was: whether they want the type gone for a reason the follow-through does not capture.
 
   ⏰ **THE GUARD IS NOT IN PRODUCTION AND WILL NOT BE UNTIL SOMEBODY REBUILDS.** It is an `src/`
   change, so it reaches the running containers only through `scripts/deploy.ps1`, and this task's

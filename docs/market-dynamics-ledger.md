@@ -7972,3 +7972,42 @@ substitutes for it. The scorer takes `--since` and has no `--until` (`scripts/sc
 so a window starting after 09-12 cannot be asked for without adding the flag, which is why the
 decomposition here is arithmetic over two runs instead of a third run. The test that settles it is
 this scorer over rows resolved after D581 ships, against a tree where BREAK_ACCEPT no longer files.
+
+## 8.68 The faded break-and-accept is the only confirmation in the ledger that beats its control, and most of what it contributes is carried on OTHER episodes
+
+*measured*, 2026-09-22, over 5,051 episodes resolved since 2026-08-25, giving 5,039 anchors. The
+three candidate configurations were driven through `replay_regime` as real `LedgerConfig` objects
+rather than selected by a regime name, which is the correction 8.67 records: the scorer's `shipped`
+regime forces the D565 fade off and is not a state any image runs. At the gate, with the 60-minute
+with-side statistic against the same plus or minus 60-minute local control:
+
+| configuration | gate emits | GC / ES / NQ | with-side, all emits |
+|---|---|---|---|
+| fade ON, BREAK_ACCEPT files (what runs today) | 595 | 49 / 459 / 87 | -0.01 T3 (z -0.1) on 530 |
+| fade ON, BREAK_ACCEPT files nothing | 324 | 3 / 311 / 10 | -0.30 T3 (z -3.0) on 288 |
+| fade ON, only PROMOTED silenced | 275 | - | -0.28 T3 (z -2.6) on 243 |
+
+*measured*, and it is the part worth carrying. A gate emit at the same instant on the same side
+scores identically in both arms, so the difference between those two rows decomposes exactly.
+**The 294 emits common to both score -0.32 T3 (z -3.0). The 301 that only the filing arm produces
+score +0.30 (z +3.2) on 270. The 30 that appear only when BREAK_ACCEPT stops filing score -0.12
+(z -0.4) on 28, and every one of them is LOADING_AGGRESSIVE.** So the ledger's aggregate is flat
+today because one group is carrying it, and that group is the one a removal takes out.
+
+*measured*: **the carried group is mostly not BREAK_ACCEPT's own rows.** Of those 301, 132 are
+BREAK_ACCEPT-confirmed at +0.41 T3 (z +3.4) and **127 are LOADING_AGGRESSIVE** at +0.20 (z +1.5),
+and the remaining rows are FLOW_ABSORPTION or STOP_RUN_RECLAIM. The direction is the same on all three products,
+GC +0.29 (z +1.0, n=44), ES +0.38 (z +3.1, n=153) and NQ +0.14 (z +1.0, n=73), so only ES reaches
+significance on its own while none of the three points the other way.
+
+*mechanism*: a faded PROMOTED break files 0.1 of conviction on the side opposite the break. That is
+large against thresholds of 0.32 to 0.40, so it is often the increment that lifts a
+LOADING_AGGRESSIVE or FLOW_ABSORPTION confirmation over the line. Read the episode as a conviction
+multiplier on other evidence rather than as a signal generator: its own 132 rows are the best group
+in the measurement, and the 127 it lifts are better than the 294 that never needed it.
+
+*not measured and it matters*: all of the above is the gate, and the three-per-session cap sits
+downstream, so none of it states what a trader receives. It is one instrument over one four-week
+window. And it sits awkwardly beside the standing result that the signal side has no edge, which is
+measured on delivered direction rather than on excursion against a local control; the two are not
+the same claim and no run has yet put them in the same frame.
