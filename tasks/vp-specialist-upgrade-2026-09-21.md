@@ -5,12 +5,14 @@
 - **STATUS:** Phases 1, 3a, 3b, 3c, and 3d CLOSED. **Layer 0 of section 14.9 is CLOSED: all four
   screens ran, and three of the four send their candidate back** (section 15). Concept register v2
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
-  draft 1. Phase 2b, the image capture, is the last research step still to restart. Muse serves
-  again through opencode. Synthesis, the final writeup, and the implementation plan are **reserved
+  draft 1. **Phase 2b, the image capture, is the last research step, and it is stopped at 628 of
+  1,643 because the harness killed it for host memory pressure. Its restart is the operator's call,
+  so the research half of this task is at a halt and not at a pause.** Muse serves again through
+  opencode. Synthesis, the final writeup, and the implementation plan are **reserved
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22, after register v2 was assembled and committed.
+- **LAST UPDATED:** 2026-09-22, after the harness killed the capture run.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -120,13 +122,23 @@
     where a scenario is wrong (116 posts), and **D15**, that resting book liquidity does not by
     itself establish a level though it can confirm one (10 posts). The register's own
     "How version 2 was decided" section records the rest.
-- **RUNNING: phase 2b, the image capture, dispatched 2026-09-22 as background `bbtlmnvx9`,**
-  `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`. Scope: the
-  remaining images of the 1,643, about 1,289 of them, resuming after the 353 already captured. It
-  reads no repo revision; its input is `docs/volumeprofiledocs/` and its output is
-  `D:\vpx-work\captures\`. To see whether it left anything behind:
-  `ls D:\vpx-work\captures | Measure-Object`. The runner skips a capture whose output file is
-  already valid, so an interrupted run is resumed by reissuing the same command.
+- **RUNNING: nothing. Phase 2b was KILLED BY THE HARNESS, and its restart waits on the operator.**
+  It was dispatched 2026-09-22 as background `bbtlmnvx9`, `python D:\vpx-work\capture_run.py 1643`
+  with the working directory `D:\vpx-work`. The harness stopped it because the host was running low
+  on memory, and its notice says not to start it again unattended, because memory may still be
+  short. So this is an operator call, not mine, and nothing else here waits on it.
+  - **Where it got to: 628 captures of 1,643**, last written 2026-09-22 09:45:01 on the host clock,
+    which is UTC+2, so 07:45:01Z (*measured*,
+    `(Get-ChildItem docs/volumeprofiledocs/capture -Filter *.md | Measure-Object).Count`, 2026-09-22).
+    No capture process is alive (*measured*, `Get-Process python`, same date). That is 275 more than
+    the 353 this block reported while the run was live, so do not carry the old figure.
+  - **Resuming needs no new state.** Reissue the same command; the runner skips any image whose
+    output file already exists and is valid, so the next run starts at the 1,015 that are missing.
+    The last three log rows are refusals of the same shape as the earlier ones, not bad images.
+  - ⚠️ **The `ls` this block gave for it was WRONG and answered 0**, which reads as a run that left
+    nothing behind. It named `D:\vpx-work\captures`, a directory that does not exist. The output
+    path is `docs/volumeprofiledocs/capture/`, set by `OUT = CORPUS / "capture"` in
+    `D:\vpx-work\capture_run.py`, and the log is `D:\vpx-work\capture_log.jsonl`.
   - Misreadings are expected and are not a failure of this pass. The ruling of 2026-09-21 says a
     stronger model resolves the `[?]` and `[illegible]` marks afterwards, which is phase 2c.
 - **Muse serves again through opencode, measured 2026-09-22 at 06:19:38Z**, which supports the
@@ -165,19 +177,25 @@
     `in_NN.raw.txt`. To see how far it got: `ls D:\vpx-work\harvest\muse`. One GLM test batch
     (`D:\vpx-work\harvest\out_01.tsv`, through Cline) is an agreement check and nothing more; the
     operator asked for Muse as the bulk model.
-  - Phase 2b, STOPPED at 353 of 1,643: `python D:\vpx-work\capture_run.py <max_images> [width]`
+  - Phase 2b, STOPPED at 628 of 1,643: `python D:\vpx-work\capture_run.py <max_images> [width]`
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT:** phase 2b, the rest of the image capture, `python D:\vpx-work\capture_run.py 1643` with
-  the working directory `D:\vpx-work`, about 1,289 images left. Then phase 2c, the resolution pass
-  over the `[?]` and `[illegible]` marks, which the ruling of 2026-09-21 says a stronger model
-  settles. Then rerun `python D:\vpx-work\pivot_census.py`, because the captures carry the pivot
-  type for the 272 posts that do not state it in text, and fold the result into the register's G1
-  census. If the capture adds a chart-only concept, that is a register v3 and the same three-script
-  path rebuilds it.
+- **NEXT: the operator's word on whether to restart the capture. Every remaining research step is
+  behind it, so there is no step here that can be taken instead.** When it is restarted, the command
+  is `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`, 1,015 images
+  left. Then phase 2c, the resolution pass over the `[?]` and `[illegible]` marks, which the ruling
+  of 2026-09-21 says a stronger model settles. Then rerun `python D:\vpx-work\pivot_census.py`,
+  because the captures carry the pivot type for the 272 posts that do not state it in text, and fold
+  the result into the register's G1 census. If the capture adds a chart-only concept, that is a
+  register v3 and the same three-script path rebuilds it.
   **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
   ruling of 2026-09-22. Log each dispatch here in the turn it is made.
+  - What the captures are still owed for, so the cost of not restarting is legible: the G1 pivot
+    census over 272 posts, and the callout saturation curve, which at 353 captures said the callouts
+    add almost nothing the text does not already carry (section 12). Nothing in register v2, the
+    doctrine draft, or the gap analysis waits on them; they are a confirmation pass, not a
+    dependency.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
