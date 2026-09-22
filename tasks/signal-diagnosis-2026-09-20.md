@@ -128,12 +128,25 @@ operator's pick from the work order gates one.
   section 4's "no component beats a coin" is scored at the wrong horizon and is reopened, not
   merely re-read. Revised to 15 and 60 minutes, which is also what `scripts/score_ledger_output.py`
   already takes (`--horizons 15,60`).
+- **2026-09-22, the `vote_weight` premise was wrong and the correction is in the plan.** Premise
+  check finding (iii) said the screen mechanism already exists in the shape item 5 needs, citing
+  `vote_weight` rendered per votable dimension. It is not a settable mechanism. Since A4 every
+  votable dimension carries a literal `weight = 1.0` (`ai/specialists/fusion.py:368`), the rendered
+  attribute is that constant, and `fuse_shared_level` was demoted to an observable (`:311-314`).
+  Four things vote, not six: the collapsed flow duo plus liquidity, options, and large_trades
+  (`:28`, `:33-37`), and `volume_profile` is not votable at all (`:30-32`). So a clamp is new code
+  in the fusion hot path rather than a value to set, and a per-state lookup there is the
+  survivor-table shape the operator deleted on 2026-09-22. The clamp is therefore deferred to what
+  the measurement returns. Finding (iii) above stands only for D581 and D582; the `vote_weight`
+  half of it is withdrawn.
 **NEXT:** item 1 is CLOSED, item 2 is PLANNED AND HELD by operator instruction 2026-09-22, and item
-5 is picked. One decision is with the operator, put up 2026-09-22 and revised the same day against
-the candlestick rulings: whether item 5 runs as a replay first (score every dimension state at 15
-and 60 minutes over the full non-degraded history, describe, then clamp only what the split earns)
-or as the screen the work order described. The rest is delegated on the operator's standing premise.
-No work starts until that is answered. The plan
+5 is PLANNED. The operator took the redone recommendations on 2026-09-22 and ruled that the work
+stops when the plan is written, so nothing is implemented, no worktree is cut and no agent is
+running. Item 5's plan is `tasks/edge-screen-2026-09-22.md`: round one is a measurement only,
+scoring every non-degraded dimension state against the forward tape at 15 and 60 minutes, with no
+code in the signal path. Its contract is deliberately unfrozen, because the operator has not yet
+seen the `vote_weight` correction recorded above, which makes the clamp they ratified more
+expensive than it looked. That is the first thing to settle on their return. Item 2's plan
 is `tasks/divergence-gate-2026-09-22.md`,
 covering item 2 and item 4's delta and SVI halves as one piece of work. Its contract is written and
 deliberately not frozen: it freezes on the operator's go, because the scope is still theirs to

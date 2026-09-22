@@ -7482,3 +7482,43 @@ caveat instead of assuming the 0.5 gate passed.
 **Destination:** `tasks/signal-diagnosis-2026-09-20.md` DONE and NEXT for the premise correction and
 the measurement plan; the plan file that follows carries the five decisions in its `## CONTRACT`
 block and its `## Premises` table.
+
+## 2026-09-22, item 5 runs as a measurement, and its recommendations were redone first
+
+Two messages. The first asked for the item 5 recommendations to be reconsidered against decisions
+already taken in the candlestick sprint: "re-do the recommendations considering decisions made
+before when we were doing the candlestick specialist work". The second took the result: "ill go
+with your recommendations, whats after this? I want you to stop after the plan is written".
+
+Three of my four recommendations did not survive the candlestick rulings, and the revision is
+recorded in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22. In short: a binary clamp
+rather than a graded weight, because ruling 4 of 2026-09-22 already accepted an emission fall and
+a weight scale is calibration nobody has; no multiple-comparison ceremony, because CS34 of the
+candle plan rejects that shape on its own terms; no lookup table, because ruling 3 deleted one;
+and scoring at 15 and 60 minutes rather than 60 and 240, because a signal's outcome lands at a
+median of 7 minutes.
+
+What is ruled.
+
+1. **Item 5 runs as a measurement first.** Score every non-degraded dimension state against the
+   forward tape at 15 and 60 minutes over the full history, describe the result, and clamp only
+   what the split earns. This is the candlestick sprint's own arc applied here, and it puts no
+   code in the signal path in round one.
+2. **The remaining decisions are delegated to my recommendation**, on the operator's standing
+   premise of 2026-09-22: the most effective choice without unnecessary complexity. They remain
+   recommendations of mine that the operator took.
+3. **The work stops when the plan is written.** No implementation, no worktree, no dispatch, and
+   no plan reviewer, because a review is work after the plan.
+
+**A correction found while writing the plan, and it changes what round two can be.** My revised Q1
+called for `vote_weight` in {0, 1} on the grounds that the mechanism already exists. It does not.
+Since A4 every votable dimension carries a literal weight of 1.0 (`ai/specialists/fusion.py:368`),
+the rendered `vote_weight` attribute is that constant, and `fuse_shared_level` was demoted to an
+observable. Only four things vote: the collapsed flow duo, plus liquidity, options and
+large_trades. `volume_profile` is not votable at all. So a clamp is new code in the fusion hot
+path, and a per-state lookup there is the survivor-table shape ruling 3 deleted. The clamp is
+therefore deferred to what the measurement returns, with its trigger, rather than planned now.
+The operator has not seen this correction yet, so the plan's contract is written and left unfrozen.
+
+**Destination:** `tasks/edge-screen-2026-09-22.md` (the plan, CONTRACT unfrozen, Premises, STATUS);
+DECIDED and NEXT in `tasks/signal-diagnosis-2026-09-20.md`.
