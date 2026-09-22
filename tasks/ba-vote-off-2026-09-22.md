@@ -1,0 +1,159 @@
+# BREAK_ACCEPT stops voting in the bias ledger
+
+## STATUS
+
+- **STATUS:** Plan written, CONTRACT frozen. Implementation not started.
+- **LAST UPDATED:** 2026-09-22, after the ruling and the two decision rows landed.
+- **DONE:**
+  - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
+  - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
+- **NEXT:** dispatch leg R1 (red, tests only) to GLM 5.3 Flash through Cline at xhigh, from a
+  worktree, with the brief below. Nothing is running yet.
+- **DECIDED:** see the DECIDED section. A resume does not re-argue them.
+- **OPEN:** nothing blocking. D582's pointer into the VP plan is not this task's.
+
+## CONTRACT
+
+**FROZEN:** 2026-09-22.
+
+**Deliverables**
+
+1. `LedgerConfig.file_break_accept`, a bool defaulting to `False`, validated as a bool alongside
+   the other three flags.
+2. `EpisodesTemplate.file_break_accept: bool | None = None`, so a product can turn filing back on
+   without a code change when R6 (D582) earns it.
+3. A guard in `BiasLedger._signed_weight` that returns `None` for every BREAK_ACCEPT verdict while
+   the flag is off, so the type contributes neither conviction nor confirmation.
+4. Guard tests, red before green, plus the arrange edits the D565 block needs.
+
+**Checks that decide done**
+
+1. The red commit stands alone and its named tests fail for the reasons the Expected red table
+   gives.
+2. `PYTHONPATH=src python -m pytest tests/episodes -q` passes on the green commit.
+3. Full suite and `python -m ruff check --no-cache src scripts tests`, both run by the dispatcher,
+   output shown.
+4. Six mutants applied and killed by the named tests, M3 among them.
+5. Replay parity: `scripts/score_ledger_output.py` on the green tree, shipped regime, reproduces
+   the `ba_off` arm of ledger 8.62 (300 emits of 507 conviction met, with-side -0.28 at 60 min)
+   within the drift the episode table has grown since 2026-09-12. Run by the dispatcher.
+
+**Anti-goals**
+
+- No edit to `config/templates/*.yaml`. The default is off in code, so the live bind mount is not
+  touched and nothing goes live ahead of its image.
+- No change to the detector, to the `public.pattern_episodes` write path, to the orderflow tape, or
+  to `telegram/formatters.py`. The state stays; only the vote goes.
+- No removal of `fade_promoted_break_accept`, its `filing_side` branch, or its tests. D565 is
+  conditioned, not superseded, and DE-70 keeps its instrument.
+- No edit to `scripts/score_ledger_output.py`, `replay_ledger.py` or `replay_episode_dedup.py`.
+  They are the measuring instruments and must not move with the thing they measure.
+- No deploy from this session.
+
+## Premises
+
+| # | Claim | Label | Evidence | Date |
+|---|---|---|---|---|
+| 1 | BREAK_ACCEPT is a uniform fade at 60 min, `d_mfe` -0.21 and `d_mae` +0.20 on 586 rows, the sign holding on every product, regime and session with 20 rows | measured | `docs/market-dynamics-ledger.md` section 8.61, from `scripts/score_episode_followthrough.py --horizons 15,60` | 2026-09-12 |
+| 2 | Not filing the type leaves 300 emits of 507 conviction met, and those still fade at -0.28 (z -2.7) at 60 min | measured | Same ledger, section 8.62, the `ba_off` regime | 2026-09-12 |
+| 3 | So this change does not fix the ledger's fade; it removes one contributor to it | mechanism | Premise 2's remaining fade is measured on exactly the emits that survive `ba_off` | 2026-09-22 |
+| 4 | D565's fade is live on all three products today | measured | `docker compose exec` into `booksmart-booksmart-1` returns `fade_promoted_break_accept` True; `emission_enabled: true` in all three `config/templates/*.yaml`; image created `2026-09-14T16:34:44Z` against D565's landing commit `0afe7886` at `2026-09-14T16:12:12Z` | 2026-09-22 |
+| 5 | A zero weight does NOT reproduce the `ba_off` arm: `_signed_weight` returns `base`, not `None`, so the contribution is still filed and can still be the fresh confirmation an emit requires | mechanism | `src/booksmart/episodes/ledger.py:544-547`, `:349-365`, `:442-458`; the scorer's arm is `_drop("BREAK_ACCEPT")` at `scripts/score_ledger_output.py:82` | 2026-09-22 |
+| 6 | A zero weight is not even reachable: `LedgerConfig.__post_init__` raises on any non-positive weight | measured | `src/booksmart/episodes/ledger.py:152-159`, whose message already names this exact failure mode | 2026-09-22 |
+| 7 | A new field on `LedgerConfig` plus a matching one on `EpisodesTemplate` is threaded automatically; `config.py` needs no edit | mechanism | `load_episodes_config` iterates `defaults.__dataclass_fields__`, `src/booksmart/config.py:714-721` | 2026-09-22 |
+| 8 | Seven existing tests in the D565 block construct a default `BiasLedger` and will need `LedgerConfig(file_break_accept=True)` | measured | `tests/episodes/test_ledger.py:924-1005` | 2026-09-22 |
+| 9 | That arrange edit is not change-detector evidence | mechanism | Operator ruling of 2026-09-02 (D497): an ARRANGE edit is explicitly not evidence; only an ASSERT edit is | 2026-09-02 |
+
+## DECIDED
+
+1. **A template key, not a deletion.** R6 (D582) is a live candidate to re-fit the acceptance
+   threshold and re-enable the type per product. A key R6 can turn back on is smaller than deleting
+   the filing path and re-adding it.
+2. **The guard sits in `_signed_weight`, not in `observe`.** That function is already documented as
+   "the signed contribution, or None for an episode that files nothing", and returning `None` there
+   reuses the path EXPIRED already takes, which covers conviction and confirmation in one place.
+3. **All verdicts, not only PROMOTED.** The measured `ba_off` arm drops every row of the type, so
+   INVALIDATED stops filing too. The guard therefore runs before the EXPIRED check.
+4. **The default is off in code and set in no template**, so nothing reaches the `config/` bind
+   mount and there is no read-once-and-cached hazard.
+5. **D565 is conditioned, not superseded.** The fade still applies whenever filing is on.
+
+## Leg R1, red, tests only
+
+New in `tests/episodes/test_ledger.py`, after the D565 block:
+
+- `test_break_accept_files_nothing_by_default`: observe a PROMOTED BREAK_ACCEPT on LONG; both
+  `score("LONG", T0)` and `score("SHORT", T0)` are `0.0`.
+- `test_break_accept_cannot_confirm_an_emission_by_default`: `_stack(ledger, 6, side="SHORT")`,
+  then a PROMOTED BREAK_ACCEPT on LONG 60 s later; `emission_check("SHORT", later, enabled=True)`
+  has `emit` false. This is the arm that kills M3 and it is the reason the test exists.
+- `test_an_invalidated_break_accept_files_nothing_by_default`.
+- `test_no_other_episode_type_is_silenced`, parametrized over the other five types; each still
+  scores its own weight on its own side. A control: it passes in red as well as green.
+- `test_filing_switched_on_restores_the_faded_break`: with
+  `LedgerConfig(file_break_accept=True)` the break files 0.10 on the opposite case, which is D565
+  unchanged.
+
+New in `tests/episodes/test_ledger_config.py`, after the fade tests:
+
+- `test_break_accept_filing_defaults_off`.
+- `test_the_template_can_turn_break_accept_filing_on`, through
+  `load_episodes_config(load_template(path))`, the path production takes.
+- `test_a_template_that_omits_the_key_keeps_filing_off`, same path. This is the D565 F1 lesson.
+- `test_file_break_accept_must_be_a_bool`, a quoted YAML `"false"` raising `ValueError`.
+
+Arrange edits, seven tests at `tests/episodes/test_ledger.py:924-1005`: every
+`BiasLedger("GCZ6")` in the D565 block becomes
+`BiasLedger("GCZ6", LedgerConfig(file_break_accept=True))`, except
+`test_the_fade_switched_off_files_on_the_episodes_own_side`, which becomes
+`LedgerConfig(fade_promoted_break_accept=False, file_break_accept=True)`, and
+`test_no_other_promoted_episode_is_faded`, which is untouched because it names no BREAK_ACCEPT.
+
+**Expected red**
+
+| Test | Fails with |
+|---|---|
+| `test_break_accept_files_nothing_by_default` | `score("SHORT")` is 0.10, not 0.0 |
+| `test_break_accept_cannot_confirm_an_emission_by_default` | `decision.emit` is True |
+| `test_an_invalidated_break_accept_files_nothing_by_default` | `score("LONG")` is -0.05, not 0.0 |
+| `test_no_other_episode_type_is_silenced` | passes; it is the control |
+| `test_filing_switched_on_restores_the_faded_break` | `TypeError`, unexpected keyword `file_break_accept` |
+| the four config tests | `TypeError` or `AttributeError` naming `file_break_accept` |
+| the seven arrange edits | `TypeError`, unexpected keyword `file_break_accept` |
+
+## Leg G1, green, source only
+
+1. `src/booksmart/episodes/ledger.py`, in `LedgerConfig`, immediately after
+   `fade_promoted_break_accept: bool = True`, a three-line comment and the field:
+   `file_break_accept: bool = False`. The comment says that BREAK_ACCEPT files nothing while this
+   is off (D581), neither conviction nor confirmation, and that R6 turns it back on per product if
+   its screen passes (D582).
+2. Same file, line 137: the tuple becomes
+   `("emission_enabled", "log_enabled", "fade_promoted_break_accept", "file_break_accept")`.
+3. Same file, in `_signed_weight`, as the first statement of the body, before the EXPIRED check:
+   `if event.episode_type == "BREAK_ACCEPT" and not self.config.file_break_accept: return None`,
+   written over two lines.
+4. `src/booksmart/products/templates.py`, in `EpisodesTemplate`, after
+   `fade_promoted_break_accept: bool | None = None`, add
+   `file_break_accept: bool | None = None`.
+
+Nothing else. `config.py` is untouched, by premise 7.
+
+**Verification the implementer runs**, each well under 30 s:
+`PYTHONPATH=src python -m pytest tests/episodes/test_ledger.py tests/episodes/test_ledger_config.py -q`,
+then `python -m ruff check --no-cache src/booksmart/episodes/ledger.py src/booksmart/products/templates.py`.
+
+## Mutants, applied by the dispatcher on the green commit
+
+| # | Mutant | Killed by |
+|---|---|---|
+| M1 | the guard deleted | the three default tests |
+| M2 | the default flipped to `True` | the default tests and the config default test |
+| M3 | the guard returns `0.0` instead of `None` | only `test_break_accept_cannot_confirm_an_emission_by_default`; every conviction assertion still passes, which is premise 5 in test form |
+| M4 | the guard moved below the EXPIRED check | nothing: equivalent, and recorded as such rather than waved off |
+| M5 | `file_break_accept` dropped from the bool tuple | `test_file_break_accept_must_be_a_bool` |
+| M6 | the guard's type string changed to `LOADING_AGGRESSIVE` | `test_no_other_episode_type_is_silenced` |
+
+M3 is the mutant this plan exists to kill. A guard that files a zero-weight contribution reads as
+correct on every conviction assertion and still lets a type with no measured direction unlock an
+emission.
