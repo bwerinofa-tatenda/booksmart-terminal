@@ -32,6 +32,8 @@
 
 **FROZEN:** 2026-09-22.
 
+**AMENDED:** D585 the change silently re-points the replay instrument, so anti-goal 4 and check 5 both move. `score_ledger_output.shipped_configs` sets `fade_promoted_break_accept=False` and nothing else, so on the green tree the new default would reach every regime and five of the eight would stop filing the type they exist to vary, with `shipped` becoming byte-identical to `ba_off`. The anti-goal as written froze the instrument's TEXT while letting its MEANING move, which is the opposite of what it was for.
+
 **Deliverables**
 
 1. `LedgerConfig.file_break_accept`, a bool defaulting to `False`, validated as a bool alongside
@@ -50,9 +52,11 @@
 3. Full suite and `python -m ruff check --no-cache src scripts tests`, both run by the dispatcher,
    output shown.
 4. Six mutants applied and killed by the named tests, M3 among them.
-5. Replay parity: `scripts/score_ledger_output.py` on the green tree, shipped regime, reproduces
-   the `ba_off` arm of ledger 8.62 (300 emits of 507 conviction met, with-side -0.28 at 60 min)
-   within the drift the episode table has grown since 2026-09-12. Run by the dispatcher.
+5. Replay parity, run by the dispatcher on the green tree with D585's one-line fix in place: the
+   `shipped` regime still reproduces ledger 8.62's `shipped` row and `ba_off` still reproduces its
+   `ba_off` row (300 emits of 507 conviction met, with-side -0.28 at 60 min), within the drift the
+   episode table has grown since 2026-09-12. This checks that the INSTRUMENT did not move. What
+   proves the product change is deliverable 4's tests, not this.
 
 **Anti-goals**
 
@@ -62,8 +66,9 @@
   to `telegram/formatters.py`. The state stays; only the vote goes.
 - No removal of `fade_promoted_break_accept`, its `filing_side` branch, or its tests. D565 is
   conditioned, not superseded, and DE-70 keeps its instrument.
-- No edit to `scripts/score_ledger_output.py`, `replay_ledger.py` or `replay_episode_dedup.py`.
-  They are the measuring instruments and must not move with the thing they measure.
+- No edit to `scripts/replay_ledger.py` or `scripts/replay_episode_dedup.py`. They are measuring
+  instruments and must not move with the thing they measure. `scripts/score_ledger_output.py`
+  takes the single line D585 names, and takes it for that same reason.
 - No deploy from this session.
 
 ## Premises
@@ -80,6 +85,9 @@
 | 8 | EIGHT existing tests in the D565 block need `LedgerConfig(file_break_accept=True)`, and a ninth, `test_no_other_promoted_episode_is_faded`, must not be touched | measured | `tests/episodes/test_ledger.py:920-1007`, read whole | 2026-09-22 |
 | 8a | One of those eight, `test_a_fade_does_not_coerce_an_unknown_side_into_a_case`, would stop raising rather than merely change its score, because `observe` calls `_signed_weight` before it resolves the side | mechanism | `src/booksmart/episodes/ledger.py:349-354`, the early return at `:350-351` preceding `_case` at `:354` | 2026-09-22 |
 | 9 | That arrange edit is not change-detector evidence | mechanism | Operator ruling of 2026-09-02 (D497): an ARRANGE edit is explicitly not evidence; only an ASSERT edit is | 2026-09-02 |
+| 10 | `shipped_configs` sets one field, so the new default would reach every replay regime and five of the eight would stop filing the type they exist to vary | mechanism | `scripts/score_ledger_output.py:95-99` is the `replace(...)`; `:122` passes it to `BiasLedger`; `grep -rn "fade_promoted_break_accept\|file_break_accept" config/templates/` returns nothing | 2026-09-22 |
+| 10a | An existing test already fails on that, so the suite catches it even if leg G1 omits the fix | measured | `tests/scripts/test_score_ledger_output.py:54-59` asserts `anchor.conviction == weight_for("BREAK_ACCEPT")` under the `shipped` regime, which is zero once nothing is filed | 2026-09-22 |
+| 10b | The suite catching it is NOT a reason to skip D585, because the failure names the wrong subject | mechanism | That test's message reads as the ledger dropping a contribution, so the cheap repair is to edit the test, which locks the instrument into the collapsed meaning | 2026-09-22 |
 
 ## DECIDED
 
@@ -165,6 +173,11 @@ is therefore the control on the guard's type string.
    `fade_promoted_break_accept: bool | None = None`, add
    `file_break_accept: bool | None = None`.
 
+5. `scripts/score_ledger_output.py`, in `shipped_configs`, the `replace(...)` call gains
+   `file_break_accept=True` beside the `fade_promoted_break_accept=False` already there, so every
+   regime keeps the definition it was scored under. D585, and the amendment above is why this one
+   instrument moves.
+
 Nothing else. `config.py` is untouched, by premise 7.
 
 **Verification the implementer runs**, each well under 30 s:
@@ -181,6 +194,7 @@ then `python -m ruff check --no-cache src/booksmart/episodes/ledger.py src/books
 | M4 | the guard moved below the EXPIRED check | nothing: equivalent, and recorded as such rather than waved off |
 | M5 | `file_break_accept` dropped from the bool tuple | `test_a_flag_value_that_is_not_a_bool_is_refused[file_break_accept]` |
 | M6 | the guard's type string changed to `LOADING_AGGRESSIVE` | `test_no_other_episode_type_is_silenced` |
+| M7 | D585's `file_break_accept=True` deleted from `shipped_configs` | `tests/scripts/test_score_ledger_output.py::test_the_shipped_regime_files_a_promoted_break_accept_on_its_own_side`, which exists already and needs no new arm |
 
 M3 is the mutant this plan exists to kill. A guard that files a zero-weight contribution reads as
 correct on every conviction assertion and still lets a type with no measured direction unlock an
