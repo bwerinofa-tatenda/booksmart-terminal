@@ -105,10 +105,35 @@ operator's pick from the work order gates one.
   already exists in the shape item 5 needs: D581 and D582 gate `file_break_accept` per product on an
   offline screen, set as a template value (`episodes/ledger.py:97-99`), and `vote_weight` is already
   rendered per votable dimension (`ai/specialists/fusion.py:449-456`).
+- **2026-09-22, the item 5 recommendations redone against the candlestick sprint.** The operator
+  asked for them to be reconsidered in the light of decisions already taken there, and three of my
+  four did not survive. What binds: the screen and the survivor table were **dropped** for one
+  replay over post-sprint signals (ruling 3 of 2026-09-22); an emission fall is **accepted** where
+  the mechanism is a direct price contradiction, with the count reported before the deploy (ruling
+  4); the specialist **votes and denies** rather than describing (rulings 1 and 2); the vote sits on
+  the **entry** timeframe, because a signal's outcome lands at a median of 7 minutes from
+  `generated_at`, p75 21, p90 50, n=134 (measurement of 2026-09-22, section above at line 114); and
+  every recommendation is made on the premise the operator set, "the most effective without adding
+  unnecessary complexity". Consequences, one per question. **Q1:** the vote-weight recommendation
+  rested on protecting the emission count, which is the argument ruling 4 overruled, and a weight
+  scale is calibration nobody has evidence for. Revised to `vote_weight` in {0, 1}: the existing
+  mechanism, one threshold, no scale to invent. **Q2:** CS34 of the candle plan rejects a
+  multiple-comparison correction on its own terms, since a rule admitting 0.37 chance survivors
+  cannot tell one real cell from one lucky one (premise P29 there). Item 5 has far more rows per
+  cell, so the arithmetic differs, but the verdict structure to copy is the sprint's: measure and
+  describe, let a replay decide, clamp only if the split earns it. **Q3:** 15 states by 3 products
+  is a survivor table by another name, which is what ruling 3 deleted. Revised to the replay
+  instrument, no lookup file. **Q4:** this is the one a measurement settles rather than a
+  preference. Scoring at 60 and 240 minutes reads a window the signal does not live to see, so
+  section 4's "no component beats a coin" is scored at the wrong horizon and is reopened, not
+  merely re-read. Revised to 15 and 60 minutes, which is also what `scripts/score_ledger_output.py`
+  already takes (`--horizons 15,60`).
 **NEXT:** item 1 is CLOSED, item 2 is PLANNED AND HELD by operator instruction 2026-09-22, and item
-5 is picked. Four design questions are with the operator, put up 2026-09-22: whether to build the
-screen, the re-sign, or a vote weight; the unit and the significance bar for the measurement; where
-the screen lives; and which outcome defines edge. No work starts until those are answered. The plan
+5 is picked. One decision is with the operator, put up 2026-09-22 and revised the same day against
+the candlestick rulings: whether item 5 runs as a replay first (score every dimension state at 15
+and 60 minutes over the full non-degraded history, describe, then clamp only what the split earns)
+or as the screen the work order described. The rest is delegated on the operator's standing premise.
+No work starts until that is answered. The plan
 is `tasks/divergence-gate-2026-09-22.md`,
 covering item 2 and item 4's delta and SVI halves as one piece of work. Its contract is written and
 deliberately not frozen: it freezes on the operator's go, because the scope is still theirs to
