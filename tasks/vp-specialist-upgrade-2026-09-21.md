@@ -98,6 +98,13 @@
     15 is a rule), so it cannot improve on either shipped value and the fit must come from our own
     tape. It does give a scale: a call is made within roughly 5 to 10 minutes of a break, which is
     an independent cross-check on 16.3. Premises 32 to 35.
+  - Three records updated so the finding does not live only here. `docs/vp-gap-analysis-2026-09.md`
+    carried the same false claim about what `acceptance_min_volume` counts and is corrected,
+    `c7c70bf9`. `docs/vp-doctrine-2026-09.md` said it was waiting on a harvest that has closed and
+    now names the eleven v2 rows it does not carry, `88e90677`. The acceptance doctrine is ledger
+    entry 8.66, `514ab064`, whose last paragraph is the one the manuals need: every sentence of it
+    is ES, and GC has no single regular session, so neither the session anchor nor the pace
+    transfers without measurement.
   - **Phase 3c CLOSED**, 15 of 15 batches, 2,191 rows, matching the register's residual exactly.
     Batches 10 and 13 failed twice at full width and were halved by `D:\vpx-work\split_batches.py`;
     all four halves returned clean and `D:\vpx-work\merge_halves.py` put them back as `out_10.tsv`
