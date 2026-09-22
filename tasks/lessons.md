@@ -10322,3 +10322,32 @@ Related: [[feedback-use-the-existing-instrument]], [[discovery-questions-carry-r
 
 Related: [[brief-legs-with-the-index-not-the-record]], [[feedback-log-progress-for-resume]].
 
+
+---
+
+## 2026-09-22: a reason string names the CHECK that fired, not the CAUSE
+
+- **What happened.** I reported that the narrative brief layer's dominant failure was "the model
+  will not stop typing numbers", on a group-by that returned `numeral` for 213 of 231 rejections,
+  and wrote it into `docs/narrative-brief-evaluation-2026-09-20.md` twice, once as a headline and
+  once as a recommendation that the prompt needed a pass. The operator then asked to see what the
+  blocked narratives actually said. Reading them refuted it in one command: 278 of the week's 279
+  `numeral` rejections contain no numeric character at all. The gate scans the raw prose before it
+  has removed the `[[token]]` names, and nine of the names the prompt hands the model carry a digit
+  (`alt2_activation`, `trend_30m`, `alt1_p` and six more). D586.
+- **Why.** `numeral` is the name of the check. I read it as the name of the cause, and the two
+  happen to be one word apart, so nothing about it looked like an inference. The whole population
+  was one `SELECT` away and I ran a `count(*)` over it instead of looking at a single row of the
+  thing being counted.
+- **The rule.** Before attributing a failure to a reason string, open one of the records that
+  carries it and confirm the record shows what the string implies. A `GROUP BY reason` is a census
+  of labels, not of causes. The check is free whenever the payload is stored beside the label, and
+  here it was: `narrative_envelope` keeps the prose on every rejection.
+- **The second half, which is the expensive one.** The wrong cause pointed the fix at the model.
+  Everything downstream followed it: a prompt-tuning recommendation that would have changed nothing,
+  and an availability number read as evidence about the model's discipline when it was evidence
+  about a validator bug. A misread label does not stay a labelling error; it picks the next task.
+- **The tell.** A failure attributed to an actor whose output you have stored and have not opened.
+
+Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
+[[deploy-verify-the-premise-not-just-the-code]].
