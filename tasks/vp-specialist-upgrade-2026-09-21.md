@@ -7,21 +7,32 @@
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
   draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
   for host memory pressure and throttled at 664 when Muse's quota ran out, and it is RUNNING on
-  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 22424,
-  supervisor PID 6584.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 2784,
+  supervisor PID 20356.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
   between runs of the same image (section 19.7). Synthesis, the final writeup, and the implementation plan are **reserved
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T16:27:46Z. ⛔ **The capture is STOPPED at 909 of 1,643 and both
-  opencode routes are quota-dead.** `opencode-go` answers `AI_APICallError: Go usage limit exceeded`
-  on the vision model AND on `deepseek-v4.1-flash`, so **the limit is provider-wide rather than
-  per-model**; `opencode/muse-spark-1.3-contributor-free` answers `Rate limit exceeded`. Section 21,
-  premises 50 to 50d. **No runner is alive. The supervisor is PID 20356** and will relaunch on its
-  backoff, which is how the run resumes when a quota resets. 733 images left.
-  The operator closed Chrome as section 20 asked, and it worked exactly as measured: legs went from
-  2 to 10. That gain is intact and is waiting on a working route, not on memory.
+- **LAST UPDATED:** 2026-09-22T19:52:15Z. ✅ **The Go quota has RESET and the capture is RUNNING
+  again: PID 2784, 733 to do, supervisor PID 20356.** The operator reported the reset, and a
+  single-leg probe on `opencode-go/deepseek-v4-flash-vision-exp` confirmed it before any relaunch:
+  49 s, 2,347 characters, `=== END IMAGE ===` present. The runner was started by hand rather than
+  left to the supervisor, whose backoff ladder reaches 4 hours.
+  ⚠️ **MEMORY IS THE BINDING CONSTRAINT AGAIN, not the route.** 1,059 MB free against the 1,500 MB
+  the gate needs, so only the 2 legs admitted at launch are running and nothing more will admit
+  until memory frees. Chrome is back at about 1,186 MB across 3 processes, which is the same lever
+  section 20 measured. Premise 51.
+  ✅ **The guard fix of section 21 is VALIDATED IN THE WILD.** While the route was dead the
+  supervisor relaunched once at 18:32:15Z, and the run stopped itself in 241 to 257 s: 19 legs
+  logged `throttled` against the 35 `timeout` rows, and every one of those 35 predates the fix.
+  The same failure that cost 40 minutes now costs 4.
+  History: the capture was stopped at 909 of 1,643 from 16:27Z to 19:52Z with both opencode routes
+  quota-dead, `opencode-go` answering `Go usage limit exceeded` on the vision model AND on
+  `deepseek-v4.1-flash` (the limit is provider-wide rather than per-model) and
+  `opencode/muse-spark-1.3-contributor-free` answering `Rate limit exceeded`. Section 21, premises
+  50 to 50d. Closing Chrome that morning worked exactly as section 20 measured, taking legs from
+  2 to 10.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -424,6 +435,10 @@
 | 50b | The Zen route is refusing too, so opencode has no working route | measured | A probe returned `providerID=opencode modelID=muse-spark-1.3-contributor-free ... "AI_APICallError: Rate limit exceeded"` at 16:23:33Z | 2026-09-22 |
 | 50c | `muse_guard` was blind to this and the run hung instead of stopping | measured | Its detector required `"Rate limit exceeded"` AND `"muse-spark"` on one line. Over the live 60,535-line log the old detector counts 96 and the new one 165; the 69 `Go usage limit` refusals were invisible. The last 12 capture rows are all `"err": "timeout"` at `"s": 902` | 2026-09-22 |
 | 50d | The cost of that blindness was the whole gain from freeing Chrome | observed | Zero images were written in the 40 minutes before the stop, while 10 legs each burned toward a 900 s cap. A wider run on a dead route fails faster, not better | 2026-09-22 |
+| 50e | The fixed guard works in the wild, unprompted | measured | The supervisor relaunched at 18:32:15Z onto the still-dead route and the run stopped itself at 241 to 257 s. `capture_log.jsonl` holds 19 `throttled` rows against 35 `timeout` rows, and every `timeout` predates the fix | 2026-09-22 |
+| 51 | The Go quota reset, and the route was confirmed before the relaunch rather than after it | measured | One direct leg on `opencode-go/deepseek-v4-flash-vision-exp`: 49 s, 2,347 characters, `=== END IMAGE ===` present. Run at 19:51Z, after the operator reported the reset | 2026-09-22 |
+| 51a | Memory, not the route, is what now bounds the run | measured | 1,059 MB free against the `LEG_MB + RESERVE_MB` gate of 1,500 MB at 19:53Z, with 2 legs admitted at launch and none since. Chrome holds about 1,186 MB across 3 processes | 2026-09-22 |
+| 51b | Starting the runner by hand beat waiting for the supervisor | mechanism | `capture_supervisor.ps1` polls at 300 s and backs off through `@(2700, 3600, 5400, 7200, 10800, 14400)`, so the next automatic attempt was up to 4 hours away. It re-tests `Test-Running` after the backoff, so a manual start inside the window cannot create a second runner | 2026-09-22 |
 
 ## 1. What the corpus is
 
