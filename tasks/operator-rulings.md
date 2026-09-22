@@ -7286,3 +7286,35 @@ What is ruled.
 
 **Destination:** the plan's revision 2 at `tasks/candlestick-specialist-plan.md` (CONTRACT
 deliverables and anti-goals, Decisions), and DECIDED in `tasks/candlestick-specialist-2026-09-21.md`.
+
+## 2026-09-22, the VP research steps are approved, Fable writes the synthesis, and the bulk model is Muse at max effort
+
+> go, continue with all the steps and stop before synthesis and the final writeup and
+> implementation plan. I want to switch to fable for that. use muse from cline at the max effort
+
+Given in reply to the six decisions of section 14.10 in `tasks/vp-specialist-upgrade-2026-09-21.md`
+and the recommendations I made against them.
+
+What is ruled.
+
+1. **The remaining research steps are approved and run now.** That is the whole of layer 0 in the
+   design's section 14.9 (the daily state screen, the order-flow-at-a-reference screen, the GC
+   session study, and the per-product volume floors), plus the corpus work that Muse had blocked:
+   the 12 harvest batches, concept register v2, the rest of the image capture, the resolution pass
+   over unreadable captures, and the rerun of the pivot census.
+2. **The stop is before synthesis.** No final writeup and no implementation plan from me. Layers 1
+   to 5 of section 14.9 are not started, and the anti-goal holds: no edit to `skills/`, `config/`,
+   `src/` or `tests/`.
+3. **Fable writes the synthesis, the final writeup, and the implementation plan.** This is a
+   deliberate model switch by the operator for the work whose product is text a human reads.
+4. **The bulk model is Muse Spark 1.3 at maximum reasoning effort.** The operator named Cline as
+   the route. ⚠️ **Measured in the same turn, 2026-09-22 06:15Z: Cline refuses Muse with
+   `Insufficient balance. Your Cline Credits balance is $-0.02`**, which is the same refusal
+   `AGENTS.md` records for 2026-09-14 and the reason that file already routes Muse through
+   opencode. GLM 5.3 Flash stays free on Cline; Muse is a paid model there. So Muse runs through
+   opencode at `--variant xhigh`, its ceiling, which is the same model at the same effort by a
+   different route. Restoring Cline credit is an operator action and nothing here waits on it.
+
+**Destination:** STATUS, the premises table, and section 15 of
+`tasks/vp-specialist-upgrade-2026-09-21.md`. The routing measurement also belongs in `AGENTS.md`'s
+implementation-routing bullet, which already carries the 2026-09-14 refusal.
