@@ -34,9 +34,25 @@ paired and complete: rejections and provider failures are in the denominator, as
 
 Rejection reasons: `numeral` 213, `unparseable_reply` 17, `unknown_placeholder:lean` 1.
 
-**213 of 231 rejections are the model writing a digit**, which `narrative_validator.validate` check 2
-forbids outright (`any(ch.isnumeric() for ch in prose)`). The layer's single dominant failure is that
-the model will not stop typing numbers, four days in.
+⚠️ **The sentence that stood here was WRONG, and it was wrong in the direction that blames the model
+for a defect in the gate. Corrected 2026-09-22, recorded as D586.** It read: *"213 of 231 rejections
+are the model writing a digit, which `narrative_validator.validate` check 2 forbids outright
+(`any(ch.isnumeric() for ch in prose)`). The layer's single dominant failure is that the model will
+not stop typing numbers, four days in."* The first clause names the right check and the wrong cause,
+and nothing in the reason string separates the two, which is why it read as settled.
+
+🔑 **The model is not typing numbers. The gate is counting the digits inside the placeholder NAME.**
+Check 2 runs on the raw prose at `narrative_validator.py:35`, before the placeholder loop at `:37`
+has looked at anything, so `[[alt2_activation]]` fails on its own `2`. Nine of the bound names
+`narrative.py` hands the model carry a digit: `alt1_bias`, `alt1_p`, `alt1_activation`,
+`alt2_bias`, `alt2_p`, `alt2_activation`, `trend_1h`, `trend_30m`, `vol_30m`. Those are the tokens
+for the alternative scenarios and the trend labels, so a narrative that mentions either fails by
+construction however obediently it is written.
+
+**Re-measured over the full week to 2026-09-22, 405 envelopes: 278 of the 279 `numeral` rejections
+carry no numeric character at all once the placeholder tokens are removed.** One is a real typed
+digit. So 90.3% of every rejection, and 68.6% of every attempt, is this defect and not the model.
+The availability figure in the table above is real, but its cause is not the model's discipline.
 
 One asymmetry worth keeping: acceptance is much higher on the directives that actually have a call.
 
@@ -159,8 +175,14 @@ The product of this decision is text a human reads, so it comes back rather than
 3. **Two validator checks would close most of section 4**, and they are cheap: reject any prose that
    places a bound level in a target or causal role the directive did not assign, and reject any
    prose that names `call_wall` or `put_wall` as a target. Neither is a substitute for 2.
-4. The `numeral` rejection rate is a prompt problem, not a validator problem. Worth one pass at the
-   system prompt if the layer survives 1.
+4. ⚠️ **INVERTED, corrected 2026-09-22, D586.** This read *"The `numeral` rejection rate is a prompt
+   problem, not a validator problem. Worth one pass at the system prompt if the layer survives 1."*
+   It is a validator problem and the prompt is innocent: check 2 counts the digits in the placeholder
+   name. The one-line fix is in D586, written and red-tested and deliberately **not applied**,
+   because applying it takes acceptance from 20.7% to at most 89.4% and the product of that decision
+   is text a trader reads. It is only worth applying **if** recommendation 1 is declined, and
+   recommendation 2 is the safe shape for it: additive, so the fix restores a paragraph rather than
+   swapping the whole brief four times as often.
 
 **Not recommended:** scoring the envelope's 30 and 60 minute target as a narrative evaluation. See
 section 6; it measures the mech.
@@ -174,6 +196,9 @@ section 6; it measures the mech.
 | `AI_NARRATIVE_ENABLED=true` in all three product containers, created 2026-09-14T16:34:57Z | measured | `docker inspect <c> --format '{{range .Config.Env}}...'` filtered to `AI_NARRATIVE`, and `{{.Created}}` | 2026-09-20 |
 | 307 attempts: 63 accepted, 231 rejected, 13 provider failures | measured | `select narrative_envelope->>'status', count(*) ... where generated_at >= '2026-09-14'` | 2026-09-20 |
 | 213 of 231 rejections are `numeral` | measured | same table, grouped on `narrative_envelope->>'reason'` | 2026-09-20 |
+| ⚠️ The `numeral` reason does not mean the model typed a digit | measured | 278 of the week's 279 `numeral` rejections have no `isnumeric()` character once `[[...]]` tokens are stripped; `tasks/p99-move-briefs-2026-09-22/census.py` over all 405 envelopes. D586 | 2026-09-22 |
+| Check 2 reads the placeholder name | mechanism | `narrative_validator.py:35` runs on raw `prose`, ahead of the placeholder loop at `:37`; nine bound names in `narrative.py:42-44,76-81` carry a digit | 2026-09-22 |
+| At most 362 of 405 would be accepted with the gate fixed | measured, upper bound | replayed the delimiter, numeral, placeholder and regime checks over every stored envelope; `lean` is not stored, so `lean_contradicts_bias` is unreplayable and can only lower this | 2026-09-22 |
 | Accepted briefs average 345 chars and carry 0 KEY LEVELS, 0 ALTERNATIVE, 0 KEY EVIDENCE; mech briefs average 1018 and carry all three | measured | join `staging_mech_directives` to `market_briefs` on instrument within 20 s, `like` tests per section | 2026-09-20 |
 | Directional directives accept at 59.1%, neutral at 17.5% | measured | same table grouped on `bias` and status | 2026-09-20 |
 | The narrative replaces `digest_text` only, and the `<brief_directive>` block is appended then stripped before storage | mechanism | `orchestrator.py` `_narrate`, `content = narrative.substitute(...) + "\n\n" + directive.directive_block`; `market_briefs` id 169027 holds prose and no block | 2026-09-20 |

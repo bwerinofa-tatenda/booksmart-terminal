@@ -76,6 +76,16 @@ week's twelve largest moves as it said into every other hour of the week.
 84 of 402 attempts, 20.9%, so 2 of 12 is the base rate again rather than a failure specific to
 volatile hours. What the other 10 wrote is preserved in the envelope, so it is below as well.
 
+⚠️ **Rejected does not mean it was never written, and on all ten here the rejection reason is
+wrong. Added 2026-09-22, recorded as D586.** The envelope keeps the prose on every one of them, so
+every narrative in section 3 is the model's own text, generated and then thrown away at the gate.
+The reason string on all ten is `numeral`, which reads as the model having typed a digit. None of
+them did. `narrative_validator.py:35` scans the raw prose before the placeholder loop at `:37`, so
+the `2` inside `[[alt2_activation]]` is what fails, and nine of the bound names the prompt hands
+the model carry a digit. Over the full week 278 of 279 `numeral` rejections are this and one is a
+real typed digit. **Read every "rejected (`numeral`)" line below as "the narrator used the token it
+was told to use".**
+
 ## 3. Every one of them, in full
 
 ### 1. GC +0.66% starting 2026-09-16 02:06Z

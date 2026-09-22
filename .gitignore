@@ -531,6 +531,10 @@ docs/signal-review/**/*.json
 # What every brief said into the week's 99th-percentile moves, all three
 # products. Answers the operator question of 2026-09-22.
 !docs/narrative-p99-moves-2026-09-22.md
+
+# D586's raw export. The .sql beside it regenerates it in one command, so the
+# reproducible pair is tracked and the half-megabyte of model prose is not.
+tasks/p99-move-briefs-2026-09-22/envelope_census.json
 !docs/session-audit-2026-09-21.md
 
 # Candlestick specialist: the operator's source note with its chart, and the
