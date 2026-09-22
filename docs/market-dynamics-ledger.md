@@ -7894,3 +7894,46 @@ scale and not a measurement, so this is the weakest claim here. It matters becau
 Gold has no single regular session, doing 42.3% of its volume in the New York cash hours against
 ES's 80.6%, so "the first 60 minutes of RTH" and the pace that 5 to 10 minutes implies are both
 anchored to a session structure GC does not share.
+
+## 8.67 The one-hour fade that killed the break-and-accept vote is not an artifact of where its window ended
+
+*measured*, 2026-09-22, `PYTHONPATH=src python scripts/score_ledger_output.py --since 2026-08-25
+--horizons 15,60`, from `0af69252` on the unchanged tree. Same instrument, same start date, and the
+same regime definitions as 8.62, run ten days later so the window ends 09-22 rather than 09-12. It
+was run as the before-side of a parity check for D581 and not as a study, which is why only the two
+regimes the ruling turns on are recorded here.
+
+| regime | window | emits (conviction met) | 60 min, with-side, all emits |
+|---|---|---|---|
+| `shipped` | 08-25 to 09-12 (8.62) | 496 (754) | -0.41 (z -5.1, 453) |
+| `shipped` | 08-25 to 09-22 | 560 (848) | -0.42 (z -5.8, 506) |
+| `ba_off` | 08-25 to 09-12 (8.62) | 300 (507) | -0.28 (z -2.7, 273) |
+| `ba_off` | 08-25 to 09-22 | 324 (544) | -0.30 (z -3.0, 288) |
+
+**Ten more days of tape moved both statistics by 0.02 T3 and moved neither sign.** The gap between
+the two regimes is what the ruling turns on, and it is 0.13 T3 on the old window against 0.12 on the
+new one. Both z scores grew with the sample, which is what a stable effect does as n rises. So the
+decision to stop BREAK_ACCEPT voting does not rest on where 8.62's window happened to stop.
+
+*mechanism*: `ba_off` evaluates the same 4,971 anchors as `shipped` by construction, and `ba_flip`
+evaluates 4,969. `score_ledger_output.py:128` reads `side = event.side if seen is None else
+ledger.filing_side(seen)`, so a dropped event still evaluates the side it would have filed on, which
+is what keeps the anchor cadence identical under `ba_off`. A flipped event is not dropped, so it
+evaluates the other side instead, and a cycle whose two events collapse onto one side after the flip
+produces one anchor where the shipped stream produced two. The docstring at `:112` states the first
+half of this as the intended behaviour.
+
+*mechanism*, and this one is arithmetic on rounded figures rather than a second measurement: the 53
+additional scored emits run at about -0.51 T3, from `(506 * -0.42 - 453 * -0.41) / 53`, which the
+rounding in those four figures bounds to [-0.60, -0.41]. The days after the regimes were chosen
+therefore carry the fade at least as hard as the days that chose them. Two things stop this being
+the forward test 8.62 asks for, and both matter. The window still CONTAINS the original, so this is
+a stability check on the end date rather than an out-of-sample run. And the 53 are not all new tape:
+both runs leave emits unscored at 60 min, 43 in 8.62 and 54 here, so an unknown part of the
+difference is old emits that became scorable rather than emits from the new days.
+
+*not measured and it matters*: the clean forward test 8.62 named is still not run, and nothing above
+substitutes for it. The scorer takes `--since` and has no `--until` (`scripts/score_ledger_output.py:196`),
+so a window starting after 09-12 cannot be asked for without adding the flag, which is why the
+decomposition here is arithmetic over two runs instead of a third run. The test that settles it is
+this scorer over rows resolved after D581 ships, against a tree where BREAK_ACCEPT no longer files.
