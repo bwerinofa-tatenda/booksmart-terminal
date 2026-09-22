@@ -129,6 +129,12 @@
     surface no missing concept. One error of mine is recorded in 18.2 rather than dropped: I read
     the acronym `APBL` missing from a regex as the concept missing from the register, and F1 is that
     row and claims 171 of 172 sentences. Premises 36 to 38a.
+  - **Section 18.3 refutes a claim of my own that had been in NEXT since section 12**: that the
+    captures carry the pivot type for the 272 posts whose text does not state it. The chart labels
+    the pivot with a price, 431 of 496 captures have no second label at that price, and only 91 of
+    the 361 blind-spot posts have a capture at all. It is a reason for doing work and it was never
+    evidenced. Premises 39 to 40a. **That leaves the capture with one weak justification and my
+    recommendation is not to restart it.**
 - **RUNNING: nothing. Phase 2b was KILLED BY THE HARNESS, and its restart waits on the operator.**
   It was dispatched 2026-09-22 as background `bbtlmnvx9`, `python D:\vpx-work\capture_run.py 1643`
   with the working directory `D:\vpx-work`. The harness stopped it because the host was running low
@@ -188,22 +194,26 @@
     (Muse, 12 wide by default, stride order so any prefix spans all years). Output
     `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
     got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT: the operator's word on whether to restart the capture. Every remaining research step is
-  behind it, so there is no step here that can be taken instead.** When it is restarted, the command
-  is `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`, 1,015 images
-  left. Then phase 2c, the resolution pass over the `[?]` and `[illegible]` marks, which the ruling
-  of 2026-09-21 says a stronger model settles. Then rerun `python D:\vpx-work\pivot_census.py`,
-  because the captures carry the pivot type for the 272 posts that do not state it in text, and fold
-  the result into the register's G1 census. If the capture adds a chart-only concept, that is a
-  register v3 and the same three-script path rebuilds it.
+- **NEXT: the operator's word on whether to restart the capture, and my recommendation is not to.**
+  Section 18 tests both reasons this plan gave for finishing it, against the 628 images already on
+  disk, and neither survives. The callout novelty rate is down to 4.0% with one repeating uncovered
+  phrase added by the last 50 images, so a register row is not what the other 1,015 would buy. And
+  **the pivot census reason is refuted outright** (18.3): the chart labels the pivot with a price
+  rather than with the reference it is taken from, 431 of 496 captures have no second label at that
+  price, so the type cannot be recovered from a chart however sharp it is. That claim was mine and
+  it sat in this field untested for two days.
+  - If the operator wants it finished anyway, the command is
+    `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`, 1,015 images
+    left, and the runner skips what is already captured. **Wait for that word**: the harness stopped
+    it for host memory and said not to restart it unattended.
+  - **Phase 2c follows the same answer.** Its purpose was to make the captures usable, and 3,786 of
+    7,684 level label lines still carry an illegible mark, but premise 40 shows legibility is not
+    what blocked the census. It is worth running only for the doctrine's examples.
+  - **The G1 pivot census stays as it is**, 734 posts described, 176 unclassified, and 361 in a
+    blind spot the text does not fill. That is now a stated limit rather than an open item.
+  - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
   **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
   ruling of 2026-09-22. Log each dispatch here in the turn it is made.
-  - What the captures are still owed for, so the cost of not restarting is legible: the G1 pivot
-    census over 272 posts, and the level structure the doctrine's examples use. **Section 18 settles
-    the rest of it against the 628 already captured**: the callout novelty rate is down to 4.0% and
-    the last 50 images added one repeating uncovered phrase, so a register row is not what the
-    remaining 1,015 would buy. Nothing in register v2, the doctrine draft, or the gap analysis waits
-    on them.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
@@ -310,6 +320,11 @@
 | 37 | Every chart term the capture surfaced as uncovered is already stated by a register v2 row | measured | `python D:\vpx-work\afternoon_pullback.py "<term>"` runs each term's sentences against all 88 v2 regexes: afternoon pullback 172 of 172 claimed and 171 by F1, breakout singles 50 of 50 by D5, battleground 16 of 19, island reversal 3 of 4; section 18 | 2026-09-22 |
 | 38 | F1's regex does not match the acronym `APBL`, which the charts use as a label | measured | `Select-String -Path D:\vpx-work\register_spec.py -Pattern APBL` returns nothing, while the acronym is in 5 posts and 4 captures; section 18 | 2026-09-22 |
 | 38a | That costs the sentence census nothing and would cost a capture census something | mechanism | The acronym's sentences are claimed by F1 through the spelled-out phrase beside them, so the text count does not move. A pass counting over callout labels has no such phrase to fall back on | 2026-09-22 |
+| 39 | The chart labels the pivot with a price and not with the reference it is taken from | measured | `python D:\vpx-work\pivot_from_chart.py` over 1,807 Smashlevel lines in 484 dated captures: 13.9% carry a type word anywhere in the line, and reading them shows most are co-occurrence in a structure sentence; section 18.3 | 2026-09-22 |
+| 39a | Nor is the type recoverable by matching the pivot's price to another label on the same chart | measured | `python D:\vpx-work\pivot_inferable.py`: of 496 captures giving the Smashlevel a legible price, 431 have no other level label at that price; section 18.3 | 2026-09-22 |
+| 39b | So the claim in this plan's NEXT that the captures carry the pivot type for the 272 posts is REFUTED, and it was mine and never evidenced | mechanism | Premises 39 and 39a. It is a reason for doing work, which `AGENTS.md` holds to a fix's evidence bar | 2026-09-22 |
+| 40 | Phase 2c cannot rescue it, because legibility is not what is missing | mechanism | The pivot's own price is legible in 496 of 503 captures (premise 39a). What is absent is a second label at that price, and a sharper capture does not create one | 2026-09-22 |
+| 40a | Only 91 of the 361 posts in the census's blind spot have a capture at 628 | measured | `python D:\vpx-work\pivot_gap.py`, joining on the date because the image slug and the post slug differ: 49 of the 272 with no pivot sentence and 42 of the 89 naming a level without describing it | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1436,16 +1451,59 @@ spelled-out phrase too. It would cost a census taken over callout labels, which 
 fall back on. That is a one-word regex widening for whoever builds a register v3, not a reason to
 rebuild v2 for a change of about one sentence in 43,759.
 
-### 18.3 What this means for the restart
+### 18.3 The pivot census was the capture's other justification, and it does not hold
 
-The restart is the operator's call and nothing here presumes it. What the evidence changes is the
-price of either answer:
+⚠️ **This section refutes a claim of mine that has been in this plan's NEXT since section 12, and
+that nobody, me included, ever tested: that the captures carry the pivot type for the 272 posts
+whose text does not state it.** It is a reason for doing work, which `AGENTS.md` holds to a fix's
+evidence bar, and it had none. Three measurements, each cheap, each available at any point in the
+last two days.
 
-- **What the remaining 1,015 images are unlikely to buy: a register row.** Premise 36 measures the
-  rate and premise 36a marks the limit of that inference, which is that a rate says nothing about a
-  rare concept's content.
-- **What they still buy, unchanged from section 12:** the pivot type for the 272 posts that do not
-  state it in text, which is G1's census, and the level structure the doctrine's examples use.
-- **What is not waiting on them:** register v2, the doctrine draft, and the gap analysis. The
-  capture was a confirmation pass on the register from the day the curve was first read, and it has
-  now confirmed it twice at two sizes.
+**First, the overlap.** `python D:\vpx-work\pivot_gap.py`. The census's blind spot is 361 posts:
+272 with no pivot sentence at all, and 89 naming a level without describing it. Of those, **91 have
+a capture** on the date: 49 from the first group and 42 from the second. The other 270 have none, so
+the captures could not reach them even in principle at 628.
+
+**Second, what the label says.** `python D:\vpx-work\pivot_from_chart.py` over all 1,807 capture
+lines naming the Smashlevel, across 484 dated captures. 13.9% contain a reference-type word
+anywhere in the line, and reading them shows most of those are a long structure sentence that
+happens to mention the Smashlevel and, separately, some other level such as a gap. **The label
+itself is a price.** `SMASHLEVEL: 4175`, `SHORT-TERM SMASHLEVEL AT 4043.75 TO 4018.00`. It says where the
+level is, and the census needs what it is taken from.
+
+**Third, whether the type is inferable anyway.** This is the version of the claim that could still
+have been true: the chart names the other levels and gives their prices, so matching the
+Smashlevel's price against them recovers the type without any label stating it.
+`python D:\vpx-work\pivot_inferable.py` tests it over every capture. 503 captures label the
+Smashlevel, 496 legibly. **431 of the 496, or 87%, have no other level label at that price.** Of the
+65 that do, the examples are mostly a bare price label matching itself, a price-scale artifact, or a
+`BREAK AND HOLD BELOW` line, which is a plan instruction and not a reference type. Two of the ten
+read are informative, `MINI-BALANCE AT 3920-3935` and `Prev. Week VAH`.
+
+**And phase 2c does not rescue it.** 3,786 of the 7,684 level label lines carry an `[illegible]` or
+`[?]` mark, so resolving them is real work; but the refutation is not about legibility. The
+Smashlevel's own price is already legible in 496 of 503 captures. What is missing is a second label
+at the same price, and a sharper capture does not create one.
+
+**So the pivot type is in the practitioner's text or nowhere.** The 272 posts are posts where he
+did not say it, and the chart does not say it either.
+
+### 18.4 What this means for the restart
+
+The restart is the operator's call and nothing here presumes it. What the evidence changes is what
+either answer costs:
+
+- **A register row is not what the remaining 1,015 images would buy.** Premise 36 measures the rate
+  and premise 36a marks the limit of that inference, which is that a rate says nothing about a rare
+  concept's content.
+- **The G1 pivot census is not what they would buy either**, which is 18.3 and is new. That was the
+  strongest of the two reasons and it is the one that fails.
+- **What is left is the weakest of the three:** the level structure that the doctrine's examples
+  use. The doctrine is a draft waiting on the operator, and its examples can be drawn from the 628
+  captures already held, which span 2023 to 2026.
+- **What is not waiting on them:** register v2, the doctrine draft, and the gap analysis.
+
+**My recommendation, and it stays mine whoever takes it: do not restart the capture.** Both of its
+stated justifications are now measured and neither survives, the host memory pressure that killed it
+is a real cost, and the 628 already captured are enough for the one use that remains. If the
+operator would rather it finish, nothing here is harmed by that and the command is in NEXT.
