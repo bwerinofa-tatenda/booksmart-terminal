@@ -40,10 +40,42 @@ operator's pick from the work order gates one.
   MFE over 1440 minutes is 5 to 7 R and median MAE is 7 to 9 R on every product.
 - Phase 2 premise. Image built 2026-09-14T16:34:44Z, containers created 16:34:57Z and restarted
   2026-09-19T05:08:48Z. So Monday 09-14 (20 of the week's 38) ran on the older image.
-**NEXT:** wait for the operator's pick from the work order in `past-week-diagnosis.md`. Item 1 is
-the platform-freeze phase A go-ahead and belongs to that task. Items 2 and 3 (test a continuation
-call against price; a floor on plan size in noise units) each start as a design question for the
-operator, then a plan with a `## CONTRACT` block, then a GLM leg. Nothing else is owed here.
+- **2026-09-22: work-order item 1 is CLOSED and item 2's premise is CORRECTED.** Item 1: ES and NQ
+  are on Z6 and emitting again. Measured, `booksmart_data.signals`: `ESZ6:CME` 14 rows since 09-19,
+  last `2026-09-22T10:04:39Z`; `NQZ6:CME` 11, last `10:20:00Z`; `GCZ6:COMEX` last `03:45:01Z`.
+  Item 2 was written as "add a price-response check". **One already exists and already gates the
+  continuation call.** `CONTINUATION_UP` requires `not r3_raw` (`ai/mech_directive.py:885-893`),
+  and `r3_raw` is SVI pressure-price divergence or svi `ABSORBING` or delta `DIVERGENT` (`:579-583`).
+  It is silent by construction: the `cumulative_delta` classifier reads the verdicts by parsing
+  `PromptBuilder._format_reward_check`'s rendered line (`ai/mech_dimensions.py:246-256`), that
+  renderer drops every timeframe whose `abs(delta)` is below its floor (`ai/prompt_builder.py:2037`),
+  and the floor is the p95 of `abs(net delta)` (`indicators/delta/reward.py:79-83`). So a
+  prompt-budget filter became the classifier's truth filter, and when no verdict survives the
+  dimension returns `BALANCED` with bias `NEUTRAL` (`mech_dimensions.py:340-347`).
+  Measured over the window, 426 panels: `cumulative_delta` BALANCED 369 (87%), UNREWARDED 28,
+  DIVERGENT 18, TRENDING 11; `svi` NEUTRAL 316 (74%), ABSORBING 1. Regimes BALANCE 367, COILING 24,
+  CONTINUATION_UP 17, CONTINUATION_DOWN 14, REVERSAL_TOP 4. R3 fired on 22 of 426, all on BALANCE
+  (18) or REVERSAL_TOP (4), and on **zero** continuations, which the gate's own shape forces.
+  This makes item 2 and item 4's delta half one defect, not two.
+- **The panel does not persist its own inputs, so the counterfactual needs the tape.**
+  `staging_specialist_findings.raw` is the JSON literal `null` on all 426 `cumulative_delta` rows
+  in the window, and `staging_mech_directives.inputs_json` carries the collapsed `findings` and the
+  panel-level values but no per-timeframe delta. `public.delta_metrics` does carry it
+  (`timestamp, instrument, timeframe, delta, buy_volume, sell_volume, imbalance, delta_rate,
+  trade_count`), with all 7 timeframes covered at 453,340 rows each over 5 instruments and current
+  to now, so the counterfactual is computable from it joined to `public.minute_bars` for returns.
+  The one input that cannot be recovered is `window_fill_pct`, which gates `axis_r_verdict` at 0.5;
+  `trade_count` is a proxy for it and not the same statistic. State that as a caveat rather than
+  assuming the gate passed.
+**NEXT:** item 1 is CLOSED, see DONE. Item 2 is picked and five design questions are with the
+operator, put up 2026-09-22: whether a below-floor timeframe may report `DIVERGENT` but not
+`TRENDING`; what a fired divergence does to a continuation (block as now, keep the emission at lower
+conviction, or flip the side); short-end timeframes only or all of 5m to 8h; whether the SVI leg
+joins this item or stays with item 4; and whether items 2 and 4 are planned as one piece of work.
+No work starts until those are answered. The first step of whatever plan follows is the
+counterfactual above: of the 31 continuation panels, how many would flag divergent with the floor
+removed. Item 3 (a floor on plan size in noise units) still starts as its own design question.
+Nothing else is owed here.
 Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Leg C at `70195977`.
 - Leg A, edge decomposition: `docs/signal-review/2026-09-20/edge-decomposition.md`. Scope: forward
   sign accuracy by horizon, random-walk expected hits against observed, stop distance in noise
