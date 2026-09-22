@@ -7612,3 +7612,31 @@ the evaluation is rerun against an unfiltered population.
 the trigger; `tasks/p99-move-briefs-2026-09-22/d586-fix.md`; the red commit and the green commit;
 `docs/narrative-brief-evaluation-2026-09-20.md`, where the headline verdict gets the scope correction
 above. D587 is untouched: the flag stays off.
+
+## 2026-09-22, the candles worktree is held and the 80% question is pinned
+
+Two answers in one message, to a status reply that listed four things sitting with the operator
+rather than with a file.
+
+**1. The candles worktree is HELD.** Their word: *"hold it"*, answering the hold-or-unwind question
+on `C:\Users\Tatenda Bwerinofa\Projects\booksmart-candles`, branch `candles-specialist`, at
+`92223a2b`. The branch stays cut with step A1's commit intact, and A2 resumes from that commit
+rather than from the plan's `<base>`. Do not unwind it, delete the branch or rebase it onto a moved
+`main`. The cost accepted is that the branch ages against `main` while the sprint is halted; the
+conflict surface is one file wide, because A1 touches only
+`src/booksmart/indicators/liquidity/historical_levels.py`.
+
+**2. The 80% target is PINNED, not answered.** Their words: *"we will find an edge - lets put a pin
+in this"*. This is a decision taken now that depends on an evaluation later, so D373 applies and it
+gets a row in the `DEFERRED EVALUATIONS` table in the same turn: **DE-76**. What the pin decides is
+that the 80% target and the current stop and target ladder both stand, and that the question stops
+being re-argued until an edge screen has data to settle it. What it does not decide is whether 80%
+is reachable. With no edge the ladder alone sets the rate at 50% for 1R, 33% at 2R and 25% at 3R,
+and the week to 2026-09-20 printed 43%, 27% and 23%, so the live system sits at or just under its
+own no-edge floor and 80% at 2R is 47 points above it. Read the pin as a decision to stop spending
+turns on the argument, never as a claim that the number is available.
+
+**Destination:** DE-76 in `docs/work-inventory.md` for the pin. That row carries the refuting query
+as well as the gate. The hold goes in the `WORKTREE` line of the STATUS block in
+`tasks/candlestick-specialist-plan.md`. The 80% section in `docs/signal-review/2026-09-20/past-week-diagnosis.md` keeps its numbers
+and is not edited, since the pin changes what happens next rather than what was measured.
