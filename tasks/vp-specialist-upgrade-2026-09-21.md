@@ -5,14 +5,15 @@
 - **STATUS:** Phases 1, 3a, 3b, 3c, and 3d CLOSED. **Layer 0 of section 14.9 is CLOSED: all four
   screens ran, and three of the four send their candidate back** (section 15). Concept register v2
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
-  draft 1. **Phase 2b, the image capture, is the last research step, and it is stopped at 628 of
-  1,643 because the harness killed it for host memory pressure. Its restart is the operator's call,
-  so the research half of this task is at a halt and not at a pause.** Muse serves again through
-  opencode. Synthesis, the final writeup, and the implementation plan are **reserved
+  draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
+  for host memory pressure, and it is RUNNING again from 628 on the operator's instruction of
+  2026-09-22, under the memory gate of section 19. PID 14056.** Muse serves again through
+  opencode, and it stays the capture model: section 19 measures the two alternatives the operator
+  named and both are unavailable. Synthesis, the final writeup, and the implementation plan are **reserved
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22, after the harness killed the capture run.
+- **LAST UPDATED:** 2026-09-22 12:12Z, at the restart of the capture run.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -198,22 +199,28 @@
     `in_NN.raw.txt`. To see how far it got: `ls D:\vpx-work\harvest\muse`. One GLM test batch
     (`D:\vpx-work\harvest\out_01.tsv`, through Cline) is an agreement check and nothing more; the
     operator asked for Muse as the bulk model.
-  - Phase 2b, STOPPED at 628 of 1,643: `python D:\vpx-work\capture_run.py <max_images> [width]`
-    (Muse, 12 wide by default, stride order so any prefix spans all years). Output
-    `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
-    got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT: the operator's word on whether to restart the capture, and my recommendation is not to.**
-  Section 18 tests both reasons this plan gave for finishing it, against the 628 images already on
-  disk, and neither survives. The callout novelty rate is down to 4.0% with one repeating uncovered
-  phrase added by the last 50 images, so a register row is not what the other 1,015 would buy. And
-  **the pivot census reason is refuted outright** (18.3): the chart labels the pivot with a price
-  rather than with the reference it is taken from, 431 of 496 captures have no second label at that
-  price, so the type cannot be recovered from a chart however sharp it is. That claim was mine and
-  it sat in this field untested for two days.
-  - If the operator wants it finished anyway, the command is
-    `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`, 1,015 images
-    left, and the runner skips what is already captured. **Wait for that word**: the harness stopped
-    it for host memory and said not to restart it unattended.
+  - Phase 2b, RUNNING again from 628 of 1,643: `python D:\vpx-work\capture_run.py <max_images>
+    [ceiling]` (Muse, stride order so any prefix spans all years, concurrency set by the memory
+    gate of section 19). Output `docs/volumeprofiledocs/capture/`, log
+    `D:\vpx-work\capture_log.jsonl`. To see how far it got:
+    `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`.
+- **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
+  against my recommendation. That is their call, and this field records it as theirs rather than
+  as a conclusion of section 18.** The instruction was "I want all of the images captured if
+  possible". Section 18 still stands and is still the reason I advised otherwise: the novelty rate
+  is 4.0%, and the pivot reason is refuted (18.3). What the restart buys is completeness of the
+  record, not a register row.
+  - **Dispatch, 2026-09-22 12:12Z (14:12 local, the host runs UTC+2).** PID 14056, detached with
+    `Start-Process` so it is not tied to a tool call this time. Command
+    `python D:\vpx-work\capture_run.py 1643 8`, working directory `D:\vpx-work`, `todo=1015`.
+    Scope: every uncaptured image, Muse at xhigh, stride order. Output
+    `docs/volumeprofiledocs/capture/`; run log `D:\vpx-work\capture_log.jsonl`; process stdout
+    `D:\vpx-work\capture_stdout.txt`. The commit it runs against is `319193a4`.
+    **To see how far it got:** `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
+    against 1,643, and `Get-Process -Id 14056` to see whether it is still alive.
+  - **The 8 is a ceiling, not a width.** Section 19 replaced the fixed width with a memory gate, so
+    the true concurrency is whatever the host has room for, and it was 2 at launch. Freeing memory
+    speeds the run up on its own, with no restart.
   - **Phase 2c follows the same answer.** Its purpose was to make the captures usable, and 3,786 of
     7,684 level label lines still carry an illegible mark, but premise 40 shows legibility is not
     what blocked the census. It is worth running only for the doctrine's examples.
@@ -333,6 +340,19 @@
 | 39b | So the claim in this plan's NEXT that the captures carry the pivot type for the 272 posts is REFUTED, and it was mine and never evidenced | mechanism | Premises 39 and 39a. It is a reason for doing work, which `AGENTS.md` holds to a fix's evidence bar | 2026-09-22 |
 | 40 | Phase 2c cannot rescue it, because legibility is not what is missing | mechanism | The pivot's own price is legible in 496 of 503 captures (premise 39a). What is absent is a second label at that price, and a sharper capture does not create one | 2026-09-22 |
 | 40a | Only 91 of the 361 posts in the census's blind spot have a capture at 628 | measured | `python D:\vpx-work\pivot_gap.py`, joining on the date because the image slug and the post slug differ: 49 of the 272 with no pivot sentence and 42 of the 89 naming a level without describing it | 2026-09-22 |
+| 41 | One `opencode.exe` capture leg peaks at 577 MB of working set | measured | `Get-Process opencode` sampled over a live leg; section 19.1 | 2026-09-22 |
+| 41a | At the default width of 12 that is about 6.9 GB, against 2,533 MB free on a 16,075 MB host | measured | `Get-CimInstance Win32_OperatingSystem` for the totals, `capture_run.py:60` for the default width, with `vmmemWSL` at 2,985 MB and seven `claude` processes at about 2.7 GB | 2026-09-22 |
+| 41b | So the run was killed for host memory and not for anything to do with the model | mechanism | Premises 41 and 41a. Muse was not refusing and no leg was failing, and a memory ceiling is indifferent to which model runs under it | 2026-09-22 |
+| 41c | A fixed width cannot express the constraint, because free memory moves while the run does | mechanism | Docker, the other sessions on this tree and this session all take and release memory over a run of hours, so a width chosen at one moment is wrong later in whichever direction the host moved | 2026-09-22 |
+| 42 | The memory gate admits on free memory rather than on a count, and it works | measured | `capture_run.py` `gate()` reading `GlobalMemoryStatusEx`. At launch it admitted 2 legs against a ceiling of 8 with 1,846 MB free; `(Get-Process opencode).Count` returned 2 | 2026-09-22 |
+| 43 | `opencode/deepseek-v4.1-flash` is unavailable on this account | measured | A probe run returns `Error: Upstream request failed: Insufficient account funds`. It is priced at $0.30 and $1.20 per million tokens | 2026-09-22 |
+| 44 | cline is down on this host, for every model | measured | `cline.exe --version` panics with a Bun segmentation fault in 2 ms at 17 MB RSS, before it reads an argument; reproduced on a bare `run` | 2026-09-22 |
+| 44a | The cause is a self-update today, not a configuration | observed | The installed version is 3.0.64 and its binary was written 2026-09-22 13:53 local, where `AGENTS.md` records 3.0.61 working on 2026-09-12 | 2026-09-22 |
+| 44b | cline exposes no attachment flag, so it was never the right tool for a capture leg | measured | No `-f`, `--image` or `--attach` in `cline --help`. An image reaches a cline model only through the agent's own file-reading tool | 2026-09-22 |
+| 45 | `mimo-v2.6-flash-free` is slower than Muse, not faster | measured | Three head-to-head images at 14 s, 184 s and 467 s, a mean of 222 s against Muse's 110 to 170 s measured in section 4 | 2026-09-22 |
+| 45a | It fabricates numbers and does not flag them | measured | Against `D:\vpx-work\h2h\out-sonnet.md` on the footprint image: the whole `Delta \| Day` row dropped, all 8 `Max Delta \| Bar` values and 4 of 8 `Min Delta \| Bar` values disagreeing, "SMASHLET" for "SMASHLITO", and no `[?]` anywhere in it | 2026-09-22 |
+| 45b | So Muse stays the capture model and mixing in a second one would damage the corpus | mechanism | Premise 45a. The `[?]` convention is what keeps a misreading recoverable under the ruling of 2026-09-21, and a model that returns wrong digits unmarked defeats it | 2026-09-22 |
+| 45c | It was adequate on the clean chart, which is why one image would have passed it | measured | On the intraday review it matched Sonnet on all 8 level labels and used `[?]` correctly, with one schema error: level names copied into `KEY_FIELDS` where Sonnet wrote NONE | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1523,3 +1543,96 @@ either answer costs:
 stated justifications are now measured and neither survives, the host memory pressure that killed it
 is a real cost, and the 628 already captured are enough for the one use that remains. If the
 operator would rather it finish, nothing here is harmed by that and the command is in NEXT.
+
+> **Answered 2026-09-22.** The operator overruled this and asked for all the images. The run is
+> live again under the memory gate of section 19, and the recommendation above stands as written
+> rather than being edited to agree with the outcome.
+
+## 19. Why the capture died, and the two routes the operator named (2026-09-22)
+
+The operator asked three things: why it died, how to capture all the images, and whether either
+`deepseek 4.1 flash` on opencode or `kimi k3` on cline is the way through. The short answer is that
+the death had nothing to do with the model, and neither named route is available on this host today.
+
+### 19.1 The cause is host memory, and the width is what set it
+
+One `opencode.exe` leg peaks at **577 MB** of working set. The runner's default width was **12**, so
+a full-width run asks for about **6.9 GB**. The host has 16,075 MB total and had **2,533 MB
+available** when this was measured, because Docker's `vmmemWSL` holds about 2,985 MB and seven
+`claude` processes hold about 2.7 GB between them. The run asked for roughly three times the memory
+that existed, so it was killed.
+
+Two things follow, and the second is the one that matters:
+
+- **The model was never the constraint.** Muse was not refusing and the legs were not failing. A
+  slower or faster model changes nothing about a memory ceiling.
+- **A fixed width cannot express the constraint at all**, because the host's free memory moves while
+  the run does. Docker, the other sessions on this tree and this session itself all take and release
+  memory over a run measured in hours. A width chosen when the host is quiet is wrong an hour later,
+  in whichever direction the host moved.
+
+### 19.2 So the runner admits on memory, not on a count
+
+`D:\vpx-work\capture_run.py` now holds each leg at a gate before it launches. The gate reads
+`GlobalMemoryStatusEx` and waits until the host has one leg's worth of memory plus a 900 MB reserve,
+and it holds a lock across the wait so an admitted leg has allocated before the next is tested. The
+width argument survives as a **ceiling** rather than as the concurrency.
+
+The effect is that the run self-throttles instead of dying: at launch it admitted 2 legs against a
+ceiling of 8, because 1,846 MB were free. It also means freeing memory speeds the run up on its own,
+needing no restart.
+
+It is started detached with `Start-Process` rather than as a background tool call, so the run is an
+independent Windows process and a tool-call lifecycle cannot end it.
+
+### 19.3 Both named routes are unavailable, measured
+
+| route | result | detail |
+|---|---|---|
+| `opencode/deepseek-v4.1-flash` | blocked | `Error: Upstream request failed: Insufficient account funds`. It is a paid model at $0.30 and $1.20 per million tokens, and the opencode account has no credit |
+| `cline-free/kimi-k3` | blocked | cline itself is down. `cline.exe --version` panics with a Bun segmentation fault in 2 ms at 17 MB RSS, before it reads an argument |
+
+The cline failure is worth naming precisely, because it is not about the model and it will be
+misread as one. The installed version is **3.0.64** and its binary was written **today at 13:53
+local**, where `AGENTS.md` records 3.0.61 working on 2026-09-12. So cline self-updated and the new
+build crashes at startup on this host. Every cline model is unreachable, free or not, until that is
+rolled back or fixed.
+
+There is a second reason cline was never the right tool for this particular job: **it exposes no
+attachment flag**. There is no `-f`, `--image` or `--attach` in `cline --help`, so an image reaches
+a cline model only through the agent's own file-reading tool, which is a different and less
+controlled path than the one the other 628 captures were made on.
+
+### 19.4 The one remaining free route fabricates, so Muse stays
+
+Only three zero-cost opencode models accept attachments: `mimo-v2.6-flash-free`,
+`muse-spark-1.2-contributor-free` and `muse-spark-1.3-contributor-free`. That makes
+`mimo-v2.6-flash-free` the only untested candidate, and it was worth testing because its first
+image came back in 14 seconds against Muse's 110 to 170.
+
+It was run on all three head-to-head images and scored against the Sonnet ground truth in
+`D:\vpx-work\h2h\out-sonnet.md`. It fails on both axes.
+
+- **It is not faster.** 14 s, 184 s and 467 s, a mean of 222 s against Muse's roughly 150. The 14 s
+  was the simplest chart of the three.
+- **It fabricates numbers without flagging them.** On the footprint image it dropped the whole
+  `Delta | Day` row, disagreed with the ground truth on all 8 `Max Delta | Bar` values and 4 of 8
+  `Min Delta | Bar` values, and read the brand as "SMASHLET" for "SMASHLITO". It marked **none** of
+  that with `[?]`, while Sonnet flagged its own uncertain cells on the same image.
+
+The second point is disqualifying on its own, and it is a repeat of a failure already on file for
+vision legs: prose comes back close to verbatim while digits come back wrong, and the wrong digits
+arrive unmarked. An unflagged wrong number is worse than an illegible one, because the `[?]`
+convention is what the whole capture format relies on to keep a misreading recoverable, which is the
+ruling of 2026-09-21 on misreadings.
+
+On the clean intraday chart it did well, matching Sonnet on all 8 level labels and using `[?]`
+correctly, with one schema error: it copied level names into `KEY_FIELDS` where Sonnet correctly
+wrote NONE. That is the easy case, and it is not the case that decides a capture model.
+
+### 19.5 What the run costs
+
+1,015 images remain. Time is set by the concurrency the gate allows, which is set by free memory
+rather than by anything in this plan. At the 2 legs free at launch it is roughly 21 hours; at 3 it
+is about 14; at 6 it is about 7. The run is resumable and skips what is already captured, so an
+interruption costs only the legs in flight.
