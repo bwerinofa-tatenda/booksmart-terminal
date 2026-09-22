@@ -10351,3 +10351,34 @@ Related: [[brief-legs-with-the-index-not-the-record]], [[feedback-log-progress-f
 
 Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-instrument]],
 [[deploy-verify-the-premise-not-just-the-code]].
+
+
+---
+
+## 2026-09-22: a justification written in NEXT escapes the premises table by construction
+
+- **What happened.** The volume profile plan's `NEXT` field said the image captures carry the pivot
+  reference type for the 272 posts whose text does not state it. That sentence was the main reason
+  the capture pass was worth finishing, it was mine, it sat there for two days across several
+  reviews of the same file, and it is false. Three commands settle it and each was available the
+  whole time: only 91 of the 361 blind-spot posts have a capture at all; the chart labels the level
+  with a price rather than with what it is taken from; and matching that price against the other
+  labels on the same chart fails in 431 of 496 captures. Section 18.3 of
+  `tasks/vp-specialist-upgrade-2026-09-21.md`.
+- **Why it survived.** `AGENTS.md` already requires every load-bearing claim to be a row in the
+  `## Premises` table with a label, an evidence command, and a date, and it already says a reason
+  for NOT doing work is a claim too (D480). Both are about the plan's BODY. **A justification that
+  lives in the STATUS block is outside the table by construction**, because STATUS is a progress
+  log and nobody audits a progress log for premises. So the one sentence deciding whether a whole
+  phase was worth its cost was the one sentence in the file with no evidence column next to it.
+- **The rule.** When `NEXT` gives a reason and not only a command, that reason is a premise and gets
+  a row. The test is mechanical: if the field says *because*, or would answer "why is this still
+  worth doing", it belongs in the table. A bare `NEXT` naming a command needs nothing.
+- **Why it matters beyond one field.** A resume reads STATUS and nothing else, which is the point of
+  the rule that created it. So a wrong reason there is the one a cold reader is most likely to act
+  on and least likely to check, and it survives every compaction intact. The blast radius is the
+  opposite of what its position suggests.
+- **The tell.** A sentence in a progress log that argues rather than instructs.
+
+Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
+[[feedback-deferred-evaluations-get-a-row]], [[plan-cannot-overrule-a-measurement]].
