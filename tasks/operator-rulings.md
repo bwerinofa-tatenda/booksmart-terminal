@@ -7352,3 +7352,43 @@ What is ruled.
 **Destination:** STATUS, the premises table, and section 15 of
 `tasks/vp-specialist-upgrade-2026-09-21.md`. The routing measurement also belongs in `AGENTS.md`'s
 implementation-routing bullet, which already carries the 2026-09-14 refusal.
+
+## 2026-09-22, break-and-accept stops voting, its trend classification is not built, and R6 is gated on its own screen
+
+> im considering removing break and accept from the episodes, the dynamics seem too subjective. [...]
+> this is too simplistic: what its basically doing is calling reversals and continuations based on
+> value area breaks alone [...] so im considering removing it. or do you have a different idea,
+> could my classification work? is it worth the effort we are going to put into implementation?
+
+and, on the three recommendations I returned:
+
+> ill go with your recommendations
+
+⚠️ **These are recommendations of mine that the operator took, not decisions the operator authored
+(D298).** Anything that goes wrong in them is mine.
+
+The operator proposed a `previous trend x value-area edge` table over BREAK_ACCEPT. Read as
+directions it reduces to "fade the break": the side column is SHORT, LONG, SHORT, LONG, set
+entirely by which edge broke, and the trend axis only renames the same call as continuation or
+reversal. That reduction is the whole of why it is not built.
+
+What is ruled.
+
+1. **BREAK_ACCEPT stops contributing a side to the bias ledger.** Its measured defect is
+   directional (ledger 8.61, the fade holds on every regime, product and session with 20 rows;
+   8.62, the shipped emits run -0.41 with-side at 60 minutes). The detector, its rows in
+   `public.pattern_episodes`, and the orderflow tape are untouched: the state stays, the vote goes.
+2. **The trend classification is not built.** Its one degree of freedom is already shipped as D565
+   and already measured, and 8.62's mirroring mechanism says the flipped number is largely the
+   shipped one read from the other side rather than independent evidence.
+3. **R6 in the VP plan is gated on its own screen before any build.** Removal was rejected because
+   what was scored is a two-close, 150-contract poke on a threshold borrowed from the level-reaction
+   machine and never fitted, so the concept has not been tested. The screen is section 14.4's, over
+   2026-07 onward for ES and NQ per section 15.5's coverage limit, plus section 15.4's replay
+   re-scoring the stored episodes under candidate floors. If it shows no spread, delete then.
+
+**Destination:** D581 and D582 in `docs/work-inventory.md`; the plan
+`tasks/ba-vote-off-2026-09-22.md` for item 1; sections 14.4 and 15.4 of
+`tasks/vp-specialist-upgrade-2026-09-21.md` for item 3. ⚠️ That VP plan has uncommitted edits from
+another session, so the pointer into it is NOT written by this session; it is item 3's open half
+and whoever owns that file adds it.
