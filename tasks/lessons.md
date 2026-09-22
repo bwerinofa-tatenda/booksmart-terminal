@@ -10307,7 +10307,7 @@ Related: [[feedback-use-the-existing-instrument]], [[discovery-questions-carry-r
   moment: 32 `Read`, 29 `Grep`, 16 shell calls, and zero edits to the plan (`git diff --stat` on it
   was empty). The leg had spent the whole twelve minutes on the reading half.
 - **Why.** The brief told the leg to add Premises rows "each verified by a command YOU run" for
-  the fusion table, the emission gates, the soft veto seam, `_clamp_cap`, the join key and the
+  the fusion table, the emission gates, the soft veto seam, `_clamp_cap`, the join key, and the
   events census, and to rewrite eight areas of a 3,340-line file. Every one of those premises had
   been measured in this session, with its command and its line numbers, an hour before. The brief
   handed over the QUESTIONS instead of the ANSWERS, so the leg paid for the measurement a second
