@@ -168,6 +168,18 @@ The product of this decision is text a human reads, so it comes back rather than
 1. **Turn the narrative off as a replacement for `digest_text`.** At 20.5% availability it is not a
    consistent experience, and on the 20.5% it delivers it removes the levels, the alternates and the
    evidence, and invents a target on 5 of the 13 directional briefs.
+
+   ✅ **TAKEN 2026-09-22, and taken on a different reason than this one, which is worth keeping
+   straight. D587.** The operator read the twelve narrative texts recovered from the rejected
+   envelopes and ruled: *"this actually seems useful i dont know why its being rejected, but switch
+   it off for now"*. So the layer is off, but not because this paragraph's argument was accepted:
+   the availability half of it had just been shown to be D586's validator bug rather than a
+   property of the layer, and the operator called the output useful. **Read it as a pause with the
+   defect unrepaired**, which is why D586 stays open rather than closing as moot, and why turning
+   the layer back on without deciding D586 first would return it at the same 20.7% for the same
+   wrong reason. `.env.prod:219` is `false` and the three product containers were recreated to read
+   it; the content half of this paragraph, the levels and alternates the swap removes, is untouched
+   by the correction and still stands.
 2. **If the prose layer is wanted, make it additive rather than substitutive**: narrative paragraph
    first, mech sections kept underneath. That keeps the readability gain at zero informational cost
    and makes the 79.5% rejection path a degradation of one paragraph instead of a swap of the whole
