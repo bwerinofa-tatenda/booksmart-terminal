@@ -2,8 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** Red committed alone. Leg G1 dispatched. No source edit exists yet.
-- **LAST UPDATED:** 2026-09-22, at the G1 dispatch.
+- **STATUS:** Red, green, and the mutation matrix all committed. Full suite running. Check 5 cannot
+  run from the worktree, so it moves after the merge; see NEXT.
+- **LAST UPDATED:** 2026-09-22, after the mutation matrix closed.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -41,7 +42,8 @@
     checked by running the script rather than by reasoning about it. `ba_flip` at 4969 anchors
     against 4971 is the cadence difference premise 10 predicts, measured here rather than
     asserted.
-- **NEXT:** leg G1 is running. It is GLM 5.3 Flash through Cline at xhigh, dispatched as
+  - **Leg G1 returned, and its source diff was read here before the report was trusted.** It was
+    GLM 5.3 Flash through Cline at xhigh, dispatched as
   `cline -c "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" -m z-ai/glm-5.3-flash
   --thinking xhigh --auto-approve true "Read BRIEF-G1.md ..."`. The four facts a resume cannot
   re-derive:
@@ -55,11 +57,50 @@
     only, no test file, no `git`.
   - **The command that shows whether it left anything behind:**
     `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" status --porcelain`.
-  After it returns, and every one of these is the dispatcher's, not the leg's, because each runs
-  past Cline's 30 s kill: read the source diff before trusting the report, run the full suite
-  `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts
-  tests`, work the seven-mutant table, re-run the replay against the baseline above for check 5,
-  then delete `BRIEF-R1.md` and `BRIEF-G1.md` from the worktree and merge `ba-vote-off` to main.
+  - **The green, committed alone: `76bbc7f6`.** Three source files, 19 insertions, 4 deletions,
+    exactly the scope the brief gave and no test file touched. `PYTHONPATH=src python -m pytest
+    tests/episodes tests/scripts/test_score_ledger_output.py -q` gives **456 passed in 4.95 s**,
+    which is contract check 2. `python -m ruff check --no-cache src scripts tests` passes.
+  - **The mutation matrix, run mechanically rather than by hand**, driver at
+    `<scratchpad>/mutate.py`. It refuses to mutate unless the exact pre-image appears exactly once,
+    restores with `git checkout --` after each mutant and asserts the tree is clean, so a torn read
+    cannot be mutated silently. **Six killed: M1, M2, M3, M5, M6, M7.**
+  - ⚠️ **M3 SURVIVED its first pass, and the plan predicted it killed.** The guard returning `0.0`
+    instead of `None` moves no score, so every assertion written against conviction or emission
+    passes either way; `observe` still appends the contribution to the case and to the pending
+    list, and `changelog` prints the pending list. The mutant therefore ships a human-readable
+    line naming an episode the ledger was told to ignore, and with the D565 fade on it names it
+    under the opposite side. Killed by a new test asserting through the changelog,
+    `test_a_silenced_break_accept_never_reaches_the_changelog`, committed alone at `64e04ded`.
+    It asserts the absence plus the line's presence and its decay term, so a `None` cannot pass
+    the absence check vacuously. M1 fails it too, which is its red evidence: the mutant restores
+    the pre-guard behaviour. Scoped suite is now **457 passed**.
+  - **M4 is equivalent, re-derived rather than waved off.** Moving the guard below the EXPIRED
+    check is unobservable: both are pure predicates over the same immutable event, both branches
+    return the identical `None` with no side effect, and the full product of
+    {BREAK_ACCEPT, other} x {EXPIRED, other} x {filing on, off} returns the same value under both
+    orders. Unkillable by construction, and correctly so.
+- **NEXT:** the full suite is running here, not in a leg: `PYTHONPATH=src python -m pytest tests -q`
+  in the worktree, background id `b0syjr7oi`, output at
+  `<scratchpad>/../tasks/b0syjr7oi.output`. It must be read against the **main-tree baseline of 4
+  failed, 8242 passed, 1 skipped, 26 deselected in 493.24 s**, whose four failures are all in
+  `tests/ai/test_specialist_panel.py` and `tests/ai/test_specialist_registry.py`, are the other
+  session's in-flight candlestick work, and predate this task. Then:
+  ⚠️ **contract check 5 has to move AFTER the merge, and the plan's committed order is impossible
+  as written.** `scripts/replay_ledger.py:41` passes a relative `.env.prod` to `docker compose`
+  with `cwd=ROOT` pinned at `:74` to the script's own repo root, and there is no override flag.
+  A worktree never has `.env.prod`, because it is gitignored, and the secrets rule names a
+  worktree as somewhere it must not be copied to. Measured: the run returned `psql failed (1):
+  couldn't find env file: ...booksmart-ba-vote\.env.prod`. Running main's copy of the script
+  instead does not help either, because `score_ledger_output.py:28` puts main's `src` on the path
+  ahead of `PYTHONPATH`, so it would score main's ledger rather than the green one.
+  **So: merge first, then run check 5 from the main tree.** That inversion is safe and the reason
+  is worth keeping - a merge to main deploys nothing here, because `src/` reaches production only
+  through an image rebuild and this task's anti-goals forbid a deploy from this session, so the
+  merge is reversible and changes no running process. If check 5 misses the baseline, fix on main.
+  Order: read the suite, delete `BRIEF-R1.md` and `BRIEF-G1.md` from the worktree, merge
+  `ba-vote-off` to main, then `PYTHONPATH=src python scripts/score_ledger_output.py --since
+  2026-08-25 --horizons 15,60` from the main tree against the four baseline numbers above.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
 - **OPEN:** nothing blocking. D582's pointer into the VP plan is not this task's.
 
@@ -225,7 +266,7 @@ then `python -m ruff check --no-cache src/booksmart/episodes/ledger.py src/books
 |---|---|---|
 | M1 | the guard deleted | the three default tests |
 | M2 | the default flipped to `True` | the default tests and the config default test |
-| M3 | the guard returns `0.0` instead of `None` | only `test_break_accept_cannot_confirm_an_emission_by_default`; every conviction assertion still passes, which is premise 5 in test form |
+| M3 | the guard returns `0.0` instead of `None` | ⚠️ **predicted wrong, see below.** Measured: it SURVIVED the whole scoped suite, and needed a new test, `test_a_silenced_break_accept_never_reaches_the_changelog` |
 | M4 | the guard moved below the EXPIRED check | nothing: equivalent, and recorded as such rather than waved off |
 | M5 | `file_break_accept` dropped from the bool tuple | `test_a_flag_value_that_is_not_a_bool_is_refused[file_break_accept]` |
 | M6 | the guard's type string changed to `LOADING_AGGRESSIVE` | `test_no_other_episode_type_is_silenced` |
@@ -234,3 +275,19 @@ then `python -m ruff check --no-cache src/booksmart/episodes/ledger.py src/books
 M3 is the mutant this plan exists to kill. A guard that files a zero-weight contribution reads as
 correct on every conviction assertion and still lets a type with no measured direction unlock an
 emission.
+
+⚠️ **That last clause is FALSE, and it is what made the prediction wrong. Measured 2026-09-22.**
+A zero weight is not greater than zero, so `_fresh_confirmation`'s `positives` filter at
+`ledger.py:502` excludes it and M3 cannot unlock anything; it is not less than zero either, so the
+`against` list at `:507` excludes it and it cannot veto anything. The paragraph contradicted itself
+in two sentences: it correctly said every conviction assertion still passes, then named a
+conviction assertion as the killer. The row was written from the guard's line rather than from the
+seam, which is the exact circularity D497 warns about - aiming a mutant at the line the test names
+lets the test choose its own mutant.
+
+**The real seam is `changelog`.** `observe` appends the zero-weight contribution to the case and to
+`_unreported` at `ledger.py:372-374`, and `changelog` prints `_unreported` at `:407`, so the line a
+human reads names an episode the ledger was told to ignore, printed `(+0.00)`, and with the D565
+fade on a PROMOTED one is printed under the opposite side. The score is invariant under M3; the
+log is not. `_prune` at `:589` drops it on the next write to that side, which is why the killing
+test has to file nothing else on that side before calling `changelog`.
