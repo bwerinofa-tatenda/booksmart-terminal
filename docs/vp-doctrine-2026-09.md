@@ -17,7 +17,16 @@ register, `tasks/vp-concept-register-2026-09-21.md`, and it changes no code, pro
 - No price from the corpus is carried. The corpus supplies the method, and our own tape supplies
   the levels.
 - Draft 1 is built on register v1 plus the provisional calls in its last section. The residual
-  harvest stands at 3 of 15 batches. Section 10 says what the rest of it can still change.
+  harvest stood at 3 of 15 batches when it was written. Section 10 says what the rest of it can
+  still change.
+- ⚠️ **The harvest has since closed at 15 of 15, and register v2 is written**, 2026-09-22. Every
+  provisional call this draft leans on survived: C10, G10, H6, H7, and family `I` are all rows in
+  v2, and family `I` is larger than the draft's 12 rows suggested. Eleven further rows arrived that
+  this draft does not carry, of which **G11** (a level's first job is to say where a scenario is
+  wrong, 116 posts) and **D15** (resting book liquidity does not by itself make a level, though it
+  can confirm one) are the two a reader should know are missing here. Nothing in this draft is
+  contradicted by v2. It is incomplete rather than wrong, and the synthesis reserved for Fable by
+  the ruling of 2026-09-22 is what folds the eleven in.
 
 ## 1. The method on one page
 
@@ -246,10 +255,11 @@ belong to the manuals and to the tone of a brief.
 
 **Still open.**
 
-- The residual harvest is at 3 of 15 batches. At the rate so far it yields about 100 rows to
-  adjudicate, most of them restating family `I` and the folds already listed. Rows marked
-  provisional (C10, G10, H6, H7, `I`) are confirmed or dropped when register v2 is written.
-- The image captures stand at 353 of 1,643. The callout saturation curve says they add almost no
-  vocabulary the text lacks. They still supply the pivot type for 272 posts that do not state it,
-  so the revealed ranking in section 3 can move by a few points.
+- ✅ **CLOSED 2026-09-22.** The harvest ran to 15 of 15 and register v2 is written. The estimate
+  here was 100 rows to adjudicate and it was 201; the prediction that most would restate family `I`
+  and the listed folds held. All five provisional rows were confirmed and none dropped. Eleven
+  further rows arrived, listed in the note at the head of this file.
+- The image captures stand at 394 of 1,643 and are running. The callout saturation curve says they
+  add almost no vocabulary the text lacks. They still supply the pivot type for 272 posts that do
+  not state it, so the revealed ranking in section 3 can move by a few points.
 - Every *not measured and it matters* line above is a study for phase 5 or later, not a claim.
