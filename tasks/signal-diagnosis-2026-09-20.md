@@ -177,6 +177,12 @@ because a running agent is the one kind of state a resume cannot rebuild from di
   candidate sits on H4's float boundary (`emission.py:225`, no epsilon). The leg was told to drop
   deliverable 3, fix the rest, and freeze the CONTRACT without committing. Reading commit is now
   `ccc2cf13`; report path and check command unchanged. The original dispatch record follows.
+- **Resumed again 2026-09-22, second correction round, same leg.** Revision 3 came back frozen,
+  but its decision E (no tolerance on H4) rests on a sweep of about 300 points around the current
+  price. Measured through the shipped `_away` and `_geometry_fails`: a 30-tick GC LONG at 4096.4
+  has risk `2.9999999999995453` and H4 refuses it, with 36 such entries on the 0.1 grid from 1500
+  to 9000, all at the 2048, 4096, and 8192 binade edges. The leg is told to add an H4 tolerance
+  in ticks as a deliverable, with a red test at 4096.4. Reading commit `3136d050`.
 - **Dispatched 2026-09-22, second leg:** `opus-planner`, agentId `a6262a65411a0007f`, for
   work-order item 3. It replaces the first leg, `a6a6e79a0938ddae0`, which died at 20:12:26Z one
   message after "Writing the plan": its transcript did not move for 12 minutes and `ListAgents` no
