@@ -18,8 +18,16 @@ findings.md` section 5, with the operator's own words *"good ill go with your re
 
 ## STATUS
 
-**STATUS:** 📋 **THE PLAN IS WRITTEN AND IS UNDER REVIEW. Still no code, and the operator's stop
-holds at the first code commit.** Research closed with all five legs landed; the brief was written and
+**STATUS:** ✅ **BUILT AND DEPLOYED. The operator's stop at the first code commit was lifted, and the
+build is carried by `tasks/mech-calendar-plan-2026-09-08.md`**, whose own status records steps 0 to
+12 and both review fix packages live in the image built 2026-09-14T15:53:45Z from `434905ec`, with
+the database at alembic `0047`. This file is now the research and council record for that work.
+⚠️ **This line read "📋 THE PLAN IS WRITTEN AND IS UNDER REVIEW. Still no code, and the operator's
+stop holds at the first code commit" until 2026-09-22.** It was true when written and outlived the
+stop by two weeks; the correction is kept visible rather than applied silently, because a cold reader
+finding this file first would otherwise treat a shipped feature as blocked. Everything below is the
+2026-09-07 and 2026-09-08 record, unchanged.
+Research closed with all five legs landed; the brief was written and
 committed; both council legs were dispatched in one message on 2026-09-07 against `d1cf776b`, so
 blindness is a property of the harness. Leg A is Codex `gpt-6-astra` at xhigh and leg B is
 `fable-designer` at xhigh, on the operator's instruction *"replace opus 5 with gpt 6 astra at xhigh
@@ -28,8 +36,12 @@ three times on the `claude-fable-5-1` session limit, and is now complete at 667 
 adjudication is written, the three operator rulings are recorded, and
 `tasks/mech-calendar-plan-2026-09-08.md` is complete at revision 3 (`7f4f7466`, 991 lines): 33
 premises, 11 steps, each a red commit then a green commit. Nothing is built yet: no code, no
-migration.
-**LAST UPDATED:** 2026-09-08, the plan written and committed and the plan-review leg dispatched.
+migration. 🔀 **That last sentence was the state on 2026-09-08 and is superseded; the build followed,
+see the headline above.**
+**LAST UPDATED:** 2026-09-22, a record correction and nothing else: the STATUS headline and the
+"nothing is built yet" sentence are corrected against the build that shipped. No substantive state
+moved here. The last substantive entry was 2026-09-08, the plan written and committed and the
+plan-review leg dispatched.
 ⚠️ **Two planner runs died before it and BOTH left work on disk**, which I initially reported as
 nothing. See the correction at `b98a3ca1`.
 🔑 **And the second death had a structural cause worth carrying: `opus-planner` has NO SHELL in its
