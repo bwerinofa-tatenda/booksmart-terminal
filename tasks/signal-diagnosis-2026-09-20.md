@@ -139,8 +139,29 @@ operator's pick from the work order gates one.
   survivor-table shape the operator deleted on 2026-09-22. The clamp is therefore deferred to what
   the measurement returns. Finding (iii) above stands only for D581 and D582; the `vote_weight`
   half of it is withdrawn.
+- **2026-09-22, item 3 premise check, asked before starting it.** Item 3 has two halves and neither
+  is a win-rate item, which is not how the work order reads at a glance. **The first half's
+  experiment has already been run.** Replacing the printed ladder with a stop at k times sigma60
+  returns T1-first at 50% for k=1, 50% for k=2 and 48% for k=3 on the week (n=30), and 36% at k=1
+  on the month (n=118): `past-week-diagnosis.md:32` and `:100-101`, headed "a coin at every stop
+  width". So a floor on plan size cannot create edge. It can still be justified on risk, because
+  ES and NQ stops run 0.02 to 0.26 of an hour's noise on 9 of 10 signals against GC's median 0.55
+  (`:36`), which is an order of magnitude inside the noise the stop sits in; but that is a
+  different argument and its product is what the trader experiences, so it is the operator's to
+  make rather than mine. **The second half cuts both ways.** The 20 born-decided rows of 125 split
+  10 already past their stop, which are 10 manufactured losses, and 10 already past T1, which are
+  10 manufactured wins (`diagnosis.md:31`). Repairing it makes the printed number honest rather
+  than higher. A related geometry change was already tested and rejected on the same evidence:
+  moving the stop to entry at the T1 touch saves 5 rows and scratches 10, "it costs more than it
+  saves" (`past-week-diagnosis.md:103-107`). My recommendation, therefore: item 3 does not start
+  before item 5's measurement returns, because if no dimension state shows edge then item 3 is
+  rearranging the payoff on a coin. The order is already built into item 5's plan, which scores on
+  the 15 and 60 minute sign rather than on T1-before-stop precisely so that it does not depend on
+  the stop geometry item 3 would change.
 **NEXT:** item 1 is CLOSED, item 2 is PLANNED AND HELD by operator instruction 2026-09-22, and item
-5 is PLANNED. The operator took the redone recommendations on 2026-09-22 and ruled that the work
+5 is PLANNED. Item 3 is NOT started and its premise check is the bullet above; the work order
+already scopes it as "design, then a plan" (`past-week-diagnosis.md:115`), so it needs a design
+round before any plan and it is recommended to wait for item 5's measurement. The operator took the redone recommendations on 2026-09-22 and ruled that the work
 stops when the plan is written, so nothing is implemented, no worktree is cut and no agent is
 running. Item 5's plan is `tasks/edge-screen-2026-09-22.md`: round one is a measurement only,
 scoring every non-degraded dimension state against the forward tape at 15 and 60 minutes, with no
