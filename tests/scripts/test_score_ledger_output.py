@@ -71,4 +71,10 @@ def test_the_fade_flag_replays_what_the_flip_transform_scored():
     got = S.replay_regime(events, lambda event: event, faded)
     flipped_got = S.replay_regime(events, S._flip_promoted_break_accept, flipped)
     assert [a.side for a in got] == ["SHORT", "SHORT", "SHORT", "LONG"]
+    # Both routes agree on an empty fixture too, so equality alone cannot tell
+    # that the subject was replayed at all. This is what makes it non-vacuous.
+    assert got[1].conviction > got[0].conviction, (
+        "the promoted BREAK_ACCEPT filed nothing, so the equality below is comparing "
+        f"two BREAK_ACCEPT-free replays; convictions were {[a.conviction for a in got]}"
+    )
     assert got == flipped_got
