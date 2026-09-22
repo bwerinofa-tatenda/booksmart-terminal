@@ -7566,3 +7566,49 @@ and outside the freeze.
 **Destination:** `AGENTS.md` (the "Plan first" bullet, where it binds subagents that never load
 memory); `tasks/lessons.md` (2026-09-22); `tasks/edge-screen-2026-09-22.md` STATUS, held;
 `tasks/signal-diagnosis-2026-09-20.md` NEXT.
+
+## 2026-09-22 - D586 lands, the flag stays off, and the layer waits on an edge
+
+**The words.** *"apply D586's fix, leave the flag off, and revisit only when the signal itself has
+an edge"*, quoted back from my own recommendation, with *"the edge work is being taken by another
+session we will know soon"*.
+
+⚠️ **This is a recommendation of mine that the operator took, not a decision the operator authored.**
+D298 binds: the three parts, the reasoning under each and the revisit trigger are mine, so a failure
+in any of them is mine as well. Recorded this way deliberately, because the whole content of the
+ruling is a sentence I wrote.
+
+**What it settles, and there were two separate calls pointing opposite ways.** Apply the fix, since
+it is one line already shown red and green and leaving a validator in the tree that rejects on the
+digit inside `[[alt2_activation]]`'s own name means whoever next enables the layer re-diagnoses 20.7%
+availability from scratch. Keep the flag off, since the layer is downstream of a problem it cannot
+fix: no mech dimension beats a coin, so better prose around a directive with no edge makes a wrong
+call more persuasive rather than more useful.
+
+🔑 **The half of my own earlier answer that this ruling corrects, because it is the reason the
+operator's read and my evaluation disagreed.** `docs/narrative-brief-evaluation-2026-09-20.md`
+answered *no on all three* against the 84 ACCEPTED envelopes. `narrative_validator.validate` runs
+`regime_mismatch` and `lean_contradicts_bias` last, so an accepted narrative cannot disagree with the
+mech; the accepted population is filtered to agreement by construction, and what that document
+measured was closer to *prose that agrees with the mech adds little*. The twelve the operator read
+were rejected on `numeral`, which fires BEFORE those two checks, so they were never tested for
+disagreement at all. Under the fix nearly all of them clear every remaining check, which makes the
+population the operator found useful exactly the population the fix admits. **So that verdict is
+narrower than it was stated, and it is not evidence against the layer.**
+
+**Why landing the fix is safe now when D586 itself said it was not.** That document's blast-radius
+section says applying it alone makes the product worse, and it was right when written, with the flag
+ON: acceptance moves 20.7% to at most 89.4%, so four times as many briefs become the model's
+paragraph in place of the mech's sections. The flag is now OFF, so `_narrate` is never reached and
+the change is inert in production until both the layer returns and a rebuild ships. The precondition
+inverted; the reasoning did not.
+
+**The revisit trigger, and it is a measurement rather than a date:** a measured edge on the signal
+side. The edge work is held by another session. When it lands, the layer returns additively
+(recommendation 2, narrative on top with the mech sections kept underneath), never as the swap, and
+the evaluation is rerun against an unfiltered population.
+
+**Destination:** D586 in `docs/work-inventory.md`, moved from written-and-unapplied to applied, with
+the trigger; `tasks/p99-move-briefs-2026-09-22/d586-fix.md`; the red commit and the green commit;
+`docs/narrative-brief-evaluation-2026-09-20.md`, where the headline verdict gets the scope correction
+above. D587 is untouched: the flag stays off.
