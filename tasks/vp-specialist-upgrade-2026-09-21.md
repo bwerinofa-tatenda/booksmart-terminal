@@ -90,6 +90,14 @@
   - Two corrections to my own earlier text, both in place rather than dropped: section 15.4's
     "contracts traded beyond the level" is refuted by 16.4, and its stated sample is corrected by
     16.5.
+  - **Section 17 written: the corpus asked what acceptance is measured by**, which is the question
+    16.4 ended on and did not answer. Acceptance is time and volume together, one quantity with two
+    components, so the rule's two-gate shape is right and the volume floor is not the lesser half
+    that 16.2 invited me to call it; both numbers are fitted together or neither is. The corpus
+    states no threshold anywhere (15 of 3,022 acceptance sentences carry a number, and none of the
+    15 is a rule), so it cannot improve on either shipped value and the fit must come from our own
+    tape. It does give a scale: a call is made within roughly 5 to 10 minutes of a break, which is
+    an independent cross-check on 16.3. Premises 32 to 35.
   - **Phase 3c CLOSED**, 15 of 15 batches, 2,191 rows, matching the register's residual exactly.
     Batches 10 and 13 failed twice at full width and were halved by `D:\vpx-work\split_batches.py`;
     all four halves returned clean and `D:\vpx-work\merge_halves.py` put them back as `out_10.tsv`
@@ -258,6 +266,12 @@
 | 30 | `volume_outside` counts every contract printed in a minute that closed beyond the edge, not only the contracts printed beyond it | mechanism | `acceptance.py:89` sums `trade.volume` with no price test, and `:153` adds that whole-minute total to the run; section 16.4 | 2026-09-22 |
 | 30a | The resulting error is one-directional and largest on wide-range minutes | mechanism | A straddling minute contributes its inside volume as well, so the measured quantity is at or above the intended one, and the gap grows with the minute's range | 2026-09-22 |
 | 31 | The episodes carrying an observed payload start on 2026-09-02, so section 15.4 measured 979 episodes over 16 trading days | measured | Payload-free rows end 2026-09-04 and payload-bearing rows begin 2026-09-02, a three-product rolling deploy rather than a mechanism; section 16.5 | 2026-09-22 |
+| 32 | The corpus treats acceptance as time and volume together, one quantity with two components | measured | `D:\vpx-work\acceptance_doctrine2.py` over the 1,271 post bodies: "time and volume" appears as one phrase in 32 sentences across 29 posts, including the author's own definition of established value; section 17.1 | 2026-09-22 |
+| 32a | So a rule carrying both a close count and a volume floor has the shape the doctrine states, and the two are fitted together or not at all | mechanism | Premise 32 makes the floor the other half of a conjunction rather than a weaker instrument, which is a different reading from the one premise 28 invites | 2026-09-22 |
+| 33 | The corpus states no threshold for acceptance, so it supplies no prior for either gate | measured | 15 of 3,022 acceptance sentences carry a number (0.5%), and reading all 15 shows the numbers are balance widths, the initial balance definition, or narration, never a rule; section 17.2 | 2026-09-22 |
+| 34 | The practitioner calls acceptance or rejection within roughly 5 to 10 minutes of a break | convention | Two narration sentences among the 15 of premise 33, dated 2024-06-03 and 2025-03-31. Two sentences are a scale and not a measurement | 2026-09-22 |
+| 34a | So the 1,800 s deadline is an order of magnitude longer than the window the doctrine judges in | mechanism | Premise 34 against premise 27. It does not change premise 29's conclusion, because an inert parameter is dropped from the fit list whether or not it is also wrong | 2026-09-22 |
+| 35 | Counting a straddling minute's inside volume is a defect against the doctrine, not a tuning choice | mechanism | Premise 32 puts the quantity at the new prices. Premise 30 shows the code counts contracts printed back inside the value area, so the two disagree on what is measured; section 17.1 | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1244,3 +1258,72 @@ So section 15.4's numbers are 979 episodes over 16 trading days, 2026-09-02 onwa
 table now says so. That window is the post-sprint era the signal work already treats as the only
 comparable one, so it needs no separate caveat, but "1,510 episodes dated 2026-08-25 onward" as
 that section first put it overstated the sample by half.
+
+## 17. Phase 6, part 5: what the corpus says acceptance is measured by (2026-09-22)
+
+Section 16.4 ended on a question rather than a finding: the code's acceptance quantity is not the
+one its name claims, so before refitting the number, ask what the practitioner counts. The corpus
+is the instrument for that and it was not asked. `D:\vpx-work\acceptance_doctrine.py` and
+`acceptance_doctrine2.py` ask it. Both read the 1,271 post bodies under
+`docs/volumeprofiledocs/text/`.
+
+Two results, and they point in opposite directions for the two halves of the rule.
+
+### 17.1 The quantity is time and volume together, and the code's two-gate shape is right
+
+Of 8,843 sentences stating an acceptance test, 1,186 name time (13.4%) against 178 naming volume
+(2.0%), and 7,162 name no instrument at all (81.0%). Read alone that looks like time beating volume
+seven to one, which would argue for demoting `acceptance_min_volume`. It is the wrong read. The
+volume sentences are almost all the phrase **"time and volume"**, which appears as one idiom in 32
+sentences across 29 posts and is how the author defines value outright:
+
+> Pay attention to the 3 week volume profile and note where we have established value, meaning
+> where we have spent the most time and volume. (2022-11-27)
+
+> Only acceptance back within the blue distribution would introduce weakness, so I'm cautious on
+> the short side as long as we spend time and volume above. (2022-11-24)
+
+So acceptance is one quantity with two components, and a rule carrying both a close count and a
+volume floor has the right shape. **This reverses the reading section 16.2 invited.** That section
+measured the close gate rejecting 153 runs to the floor's 86 and called the floor "the lesser half
+of the rule". It is not a lesser half; it is the other half of a conjunction the doctrine states
+explicitly. What 16.2 establishes stands as arithmetic, that refitting the floor alone reaches at
+most a fifth of rejections, but the conclusion to draw from it is that **both numbers are fitted
+together or neither is**, not that the floor matters less.
+
+16.4's defect also sharpens rather than dissolves. The doctrine's quantity is time and volume spent
+**at the new prices**. The code sums every contract printed in an accepting minute, including those
+printed back inside the value area, so it counts volume the doctrine excludes. The fix is a price
+test at `acceptance.py:89`, and it is a correctness fix against the doctrine rather than a tuning
+choice.
+
+### 17.2 The corpus supplies no prior for either number
+
+15 of 3,022 acceptance sentences carry a number, which is 0.5%. Reading those 15, most of the
+numbers are not thresholds: they are the width of the balance being tested ("the prior 4 day
+balance area", "the prior 5 day balance"), or the definition of the initial balance ("the first 60
+minutes of RTH"), or a narration of what happened rather than a rule.
+
+**So the practitioner never states a threshold for acceptance.** He reads it as a judgement over
+time and volume against the particular structure. That settles a question DE-7 would otherwise have
+carried into the fit: the corpus cannot improve on `acceptance_min_closes = 2` and
+`acceptance_min_volume = 150`, and the config comment calling them "STATED priors rather than
+measurements" borrowed from `LevelReactionMonitor` stays exactly as true after reading 43,759
+sentences as before. The numbers have to come from our own tape.
+
+What the corpus does give is a scale, from the two narration sentences among the 15:
+
+> After spending less than 5 minutes trading below the 5253 level, with the H-period forming an
+> outside bar, the afternoon session completely retraced the morning weakness and closed back at
+> the Smashlevel of 5300, effectively rejecting the developing triple distribution profile.
+> (2024-06-03)
+
+> Sellers failed to establish acceptance below 5550, as buyers reclaimed the level 10 minutes after
+> the break. (2025-03-31)
+
+A call is made within roughly 5 to 10 minutes of the break. That is an independent cross-check on
+16.3 and it strengthens it: the 1,800 s deadline is not merely inert at 2 episodes of 1,510, it is
+an order of magnitude longer than the window the doctrine judges in. Since it is inert, dropping it
+from the DE-7 fit list stays the right call, and **shortening it is a separate decision with its
+own evidence**, not a consequence of this. Two narration sentences are a scale, not a measurement,
+and they are labelled *convention* like every other corpus row.
