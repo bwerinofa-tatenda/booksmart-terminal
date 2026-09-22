@@ -2,7 +2,7 @@
 
 ```
 STATUS: investigation complete; two fixes shipped, the rest is unapplied and the operator decides
-LAST UPDATED: 2026-09-22, after the pipeline-wiring question was measured
+LAST UPDATED: 2026-09-22, after the trajectory half of the state system was measured dark
 DONE:
   - Item 1 (signal time window) answered: no such gate exists. Measurement below.
   - Item 2 (heatmap grey) answered: one cause during trading hours, FLAG_DIVERGED. Measurement below.
@@ -17,7 +17,12 @@ DONE:
   - Item 7 added 2026-09-22 after the operator corrected the framing: both state systems were
     wanted as inputs to the SIGNAL and BRIEF pipelines, not as UI. Both are wired into all five
     prompt builders. Two narrowings and one cleared false alarm, measured below.
-NEXT: nothing is running and nothing is dispatched. The open items are decisions, listed at the end.
+  - Item 8 added 2026-09-22: TRAJECTORY, the fourth Finding field, was deferred in July to a
+    future planning decision, went dark at 2674b903 on 2026-08-04, and every card since says
+    "steady". Never planned. Measurement and design inputs below.
+NEXT: the operator picks the scope of the trajectory plan (open decision 8), then plan mode with
+  a spec at tasks/state-system-trajectory-2026-09-22.md carrying a Premises table drawn from
+  item 8. Nothing is running and nothing is dispatched.
   The item 6 detector is committed and inert until the next Docker image build deploys it.
 DECIDED:
   - The ES/NQ pin is a stopgap with a removal trigger, not a repair (D576).
@@ -27,7 +32,7 @@ DECIDED:
     unfiltered queries, not the bar-freshness proxy. Corrected in place below and in D580.
   - Nothing in items 4 and 5 is filed as a defect. Each is either a written spec or a ruling, so
     each is a product decision and goes back to the operator rather than being fixed here.
-OPEN: the seven decisions at the end of this file. None of them is blocked on further measurement.
+OPEN: the eight decisions at the end of this file. None of them is blocked on further measurement.
 ```
 
 **What this file is.** The operator asked on 2026-09-21 whether anything from the session had been
@@ -408,6 +413,71 @@ and is not the `absorption_events.outcome` column.
 
 ---
 
+## Item 8. "Weakening" is the fourth Finding field, and it has been dark since 2026-08-05
+
+**Added 2026-09-22, after the operator read item 7 and asked whether the state system had ever been
+planned. The STATE half was planned and is live. The TRAJECTORY half was explicitly deferred in July
+to "a FUTURE planning decision", went dark when the mechanical classifiers landed in August, and
+that decision was never taken. Every signal card since has said "steady".**
+
+A Finding is STATE + bias + **trajectory** + level. Trajectory's vocabulary is STRENGTHENING /
+FADING / REVERSED / STABLE / CHOPPY (`src/booksmart/ai/specialists/contract.py:29`). "Weakening" in
+the operator's words is FADING.
+
+📏 **Measured**, `booksmart_data.staging_specialist_findings`, all rows: 19,959 total, **5,139 carry a
+trajectory**, first 2026-06-29 07:36Z, **last 2026-08-05 07:16Z**. Every row since is NULL: 5,250
+between 08-15 and 09-01 and 5,994 in the mech era. So the LLM specialists carried it and the
+mechanical ones never have.
+
+🔑 **Cause, by commit.** `2674b903` (2026-08-04 08:05+02:00, "Add mechanical svi dimension
+classifier") introduced `_mech_finding` with `trajectory=None` and the docstring "trajectory stays
+unset because ctx carries no deterministic one" (`mech_dimensions.py:86-94`). That is true as
+written: every classifier reads only the current cycle's `ctx` (`ctx.get("svi")`, `ctx.get("delta")`,
+`ctx.get("hedging_pressure")` and so on), and nothing in `src/booksmart/ai/` holds a prior panel.
+
+🔑 **Where it was deferred, and why "was this planned" is answered no.**
+`tasks/mech-directive-build-sheet.md:10`, July 2026: *"the operator is deliberately undecided on
+mechanizing trajectory reads; their fate is a FUTURE planning decision taken on this sheet's shadow
+evidence."* No later plan, ruling or decision row picks it up: `trajectory` is absent from
+`tasks/operator-rulings.md`, from the 2026-08-21 workspace plan, from both August diagnoses, and
+the only `docs/work-inventory.md` hit is M3 note 2 (`:1904-1906`), which records the LLM-era value
+as load-bearing: *"trajectory carries 'weakened'/'strengthening'/'fading'"*.
+
+**What it costs, live:**
+
+- `mech_directive.py:162` renders `_TRAJ_WORD.get(f.trajectory or "", "steady")`, so the nine KEY
+  EVIDENCE sentences that interpolate `{traj}` (svi TRENDING/DRIFT ×4, delta TRENDING and UNREWARDED,
+  liquidity CONTINUATION and BREAKOUT, large_trades CONTINUATION) all say "steady" whatever the tape
+  is doing. 📏 Since 2026-09-01: **566 of 999** staging briefs contain "is steady"; **0** contain
+  any other trajectory word. (A regex for the other four words returned 91 rows, every one the SVI
+  CHOPPY *state* sentence "is choppy with no coherent direction", not a trajectory.)
+- `fusion.py:444-445` renders `trajectory="None"` into the panel block the signal and brief LLM
+  reads, on every leg.
+- `history_api.py:720` puts the null on the wire; the Intel design (`tasks/intel-app-design-2026-09-01.md:347`)
+  parses `trajectory` and does not render it, so nothing on screen is wrong, it is simply absent.
+- `signals/repository.py:651` persists it, so a fix surfaces in the table with no schema change.
+
+**Design inputs measured for the plan, none of them a decision:**
+
+| source | what exists today | density |
+|---|---|---|
+| `public.hedging_pressure` | `score`, `direction`, `regime`, `regime_intensity` plus four component scores per row | ES 1.6/h, GC 1.4/h, NQ 0.3/h over 7 days |
+| SVI tracker | `signed_pressure_short` and `signed_pressure_long` already computed (`svi/tracker.py:163-164`), a short-versus-long horizon | every cycle |
+| Delta classifier | already reads the 15m/30m/1h ladder | every cycle |
+| F16 transition event | `LiquidityStateTransitionEvent` (item 5b) fires on every marker-state change and has no consumer | many/day |
+| Specialist cycles | `staging_specialist_findings` per key per product, `provider='mech'` | 0.7 to 1.05/h |
+
+The F16 transition event is the one item in this audit with no consumer, and a liquidity trajectory
+is the consumer it was built for. Item 5b and this item are one plan.
+
+**Two side facts, recorded and not acted on:** `specialists/runtime.py:124`, the LLM-era DEFER,
+used `trajectory="STABLE"` where `mech_dimensions._defer` uses `None`, so the two DEFER shapes
+disagree. And `specialists/history.py:524-543` `_hedging_line` reads the last three
+`hedging_pressure` rows with **no instrument filter** on a table all three products write to; whether
+that function is still reached now the LLM specialists are off is not measured here.
+
+---
+
 ## Open decisions
 
 None of these needs further measurement. Each is the operator's.
@@ -431,4 +501,9 @@ None of these needs further measurement. Each is the operator's.
 6. **A UI surface for the five-state marker** (item 5a), which the 2026-08-22 ruling reserved to
    the operator in as many words. The data is already on the wire and in history.
 7. **What consumes the state-transition event** (item 5b), or whether it should be withdrawn. It is
-   the only item in this audit that no prior decision covers.
+   the only item in this audit that no prior decision covers. Item 8 proposes the answer: it is
+   the liquidity dimension's trajectory source.
+8. **The scope of the trajectory plan** (item 8). The operator said on 2026-09-22 to plan for the
+   state system. Trajectory alone is the smallest plan; trajectory plus hedging strength in the
+   options vote plus the transition event as liquidity's source is one concern, the time axis of
+   the state system, and is my recommendation. Which of the two is the operator's call.
