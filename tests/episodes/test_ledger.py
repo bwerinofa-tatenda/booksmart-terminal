@@ -1098,3 +1098,30 @@ def test_an_invalidated_break_accept_still_vetoes_when_filing_is_on():
         )
     )
     assert ledger.emission_check("LONG", later, enabled=True).emit is False
+
+
+def test_a_silenced_break_accept_never_reaches_the_changelog():
+    """Files nothing has to mean files nothing, not files zero.
+
+    A zero-weight contribution moves no score, so every conviction assertion
+    above passes either way. It is still appended to the case and to the
+    pending list, and `changelog` prints the pending list, so the line a human
+    reads names an episode the ledger was told to ignore. That line is the
+    seam; the score is not.
+    """
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 3, side="LONG")
+    ledger.changelog("LONG", T0)
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(
+        _event(
+            "LONG",
+            episode_type="BREAK_ACCEPT",
+            verdict=EpisodeVerdict.INVALIDATED,
+            resolved_at=later,
+        )
+    )
+    line = ledger.changelog("LONG", later)
+    assert line is not None, "the case decayed past epsilon, so a line was due"
+    assert "decay" in line, f"expected the move attributed to decay, got {line!r}"
+    assert "BREAK_ACCEPT" not in line, f"a silenced episode reached the log: {line!r}"
