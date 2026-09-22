@@ -2873,7 +2873,10 @@ def _arming_runner(*, threshold: float, enabled: bool):
     through the real gate; five hand-built events would only add a fixture that
     can drift away from the detector's own output.
     """
-    ledger = BiasLedger("GCZ6", LedgerConfig(conviction_threshold=threshold))
+    ledger = BiasLedger(
+        "GCZ6",
+        LedgerConfig(conviction_threshold=threshold, file_break_accept=True),
+    )
     return _runner(ledger=ledger, emission_enabled=lambda: enabled)
 
 

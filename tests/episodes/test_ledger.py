@@ -1062,3 +1062,39 @@ def test_filing_switched_on_restores_the_faded_break():
     ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT"))
     assert ledger.score("SHORT", T0) == pytest.approx(0.10)
     assert ledger.score("LONG", T0) == 0.0
+
+
+def test_an_invalidated_break_accept_no_longer_vetoes_by_default():
+    """The veto goes with the vote. A contradiction is a negative contribution
+    sitting in the case, so a type that files nothing files no contradiction
+    either and an emission it would have blocked now goes through.
+
+    Seven, not six: six decays to 0.593 against the 0.6 threshold over the
+    minute, so conviction would fail for a reason that is not the veto."""
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 7, side="LONG")
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(
+        _event(
+            "LONG",
+            episode_type="BREAK_ACCEPT",
+            verdict=EpisodeVerdict.INVALIDATED,
+            resolved_at=later,
+        )
+    )
+    assert ledger.emission_check("LONG", later, enabled=True).emit is True
+
+
+def test_an_invalidated_break_accept_still_vetoes_when_filing_is_on():
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=True))
+    _stack(ledger, 7, side="LONG")
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(
+        _event(
+            "LONG",
+            episode_type="BREAK_ACCEPT",
+            verdict=EpisodeVerdict.INVALIDATED,
+            resolved_at=later,
+        )
+    )
+    assert ledger.emission_check("LONG", later, enabled=True).emit is False
