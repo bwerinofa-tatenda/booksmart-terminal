@@ -16,6 +16,7 @@ import os
 import shutil
 import sys
 from collections import deque
+from collections.abc import Sequence
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -23,6 +24,7 @@ import psutil
 import structlog
 from sqlalchemy import text
 
+from ..core.active_instrument import contract_symbol, get_active_instrument
 from ..core.database import get_pg_session, pg_health_check
 from ..core.models import SystemMetricModel
 from ..products import get_active_product
@@ -48,6 +50,14 @@ def _active_product_id() -> str | None:
     # boot); an untagged alert beats a crashed monitoring cycle.
     try:
         return get_active_product().product_id
+    except Exception:
+        return None
+
+
+def _own_contract() -> str | None:
+    """This process's contract as `public.trades.instrument` spells it."""
+    try:
+        return contract_symbol(get_active_instrument())
     except Exception:
         return None
 
@@ -87,6 +97,32 @@ def tape_is_stalled(
     return tape_age_seconds > TAPE_STALE_THRESHOLD_SECONDS
 
 
+# 45 min is 3x the worst healthy divergence measured over 30 days, and sits
+# under the 48-min run a contract's own expiry produces, so a dead contract
+# still pages. The 2026-09-18 blackout ran 487 minutes unalerted. D580.
+DARK_AGAINST_PEER_THRESHOLD_SECONDS = 45 * 60
+PEER_FRESH_THRESHOLD_SECONDS = 10 * 60
+
+
+def tape_is_dark_against_peers(
+    *,
+    own_tape_age_seconds: float | None,
+    peer_tape_ages_seconds: Sequence[float],
+) -> bool:
+    """True when this product's tape is dark while another product's is live.
+
+    The live peer is the market-open proxy, replacing the minute-bar one
+    ``tape_is_stalled`` uses: a shut exchange darkens every product together, so
+    a peer still printing is what separates a closed market from one dead
+    contract. A lone product has no peers and therefore never flags. D580.
+    """
+    if own_tape_age_seconds is None:
+        return False
+    if own_tape_age_seconds <= DARK_AGAINST_PEER_THRESHOLD_SECONDS:
+        return False
+    return any(age <= PEER_FRESH_THRESHOLD_SECONDS for age in peer_tape_ages_seconds)
+
+
 _THRESHOLDS: list[dict] = [
     {
         "key": "process.memory_mb",
@@ -113,6 +149,21 @@ _THRESHOLDS: list[dict] = [
             "TAPE NOT STORING: minute bars are current and no live trade has "
             "been written for over 3 hours. The market is open and the record "
             "is not being kept. Check the recorder and db.tape_live_age_seconds."
+        ),
+    },
+    {
+        # The rule above reads every product's tape at once, so one live product
+        # masks the other two. This one is per-contract and uses a live peer as
+        # its market-open proxy. D580.
+        "key": "db.tape_dark_against_peers",
+        "op": "eq",
+        "value": 1,
+        "severity": "CRITICAL",
+        "template": (
+            "PRODUCT TAPE DARK: no live trade has been written for this "
+            "product in over 45 minutes while another product is still "
+            "printing. The market is open and this contract is not. Check the "
+            "served contract's expiry and db.tape_own_age_seconds."
         ),
     },
     {
@@ -873,6 +924,45 @@ class MonitoringService:
             tape_age_seconds=tape_age, bars_age_seconds=bars_age
         )
         self._registry.set_gauge("db.tape_stalled", 1.0 if stalled else 0.0)
+
+        ages = await self._load_tape_ages_by_contract(session)
+        own = _own_contract()
+        own_age = ages.get(own) if own is not None else None
+        peer_ages = [age for contract, age in ages.items() if contract != own]
+
+        if own_age is not None:
+            self._registry.set_gauge("db.tape_own_age_seconds", own_age)
+
+        dark = tape_is_dark_against_peers(
+            own_tape_age_seconds=own_age, peer_tape_ages_seconds=peer_ages
+        )
+        self._registry.set_gauge("db.tape_dark_against_peers", 1.0 if dark else 0.0)
+
+    async def _load_tape_ages_by_contract(self, session) -> dict[str, float]:
+        """Seconds since the newest LIVE trade, per contract.
+
+        The same source filter and seven-day window as the unfiltered reading
+        above, grouped. A contract with nothing in the window is ABSENT rather
+        than reported as a week old: this feeds a CRITICAL rule, and a product
+        that has never printed here is not the same claim as one that stopped.
+        """
+        try:
+            result = await session.execute(
+                text(
+                    "SELECT instrument, EXTRACT(EPOCH FROM (now() - MAX(ts))) "
+                    "FROM public.trades "
+                    "WHERE ts > now() - interval '7 days' AND source = 'live' "
+                    "GROUP BY instrument"
+                )
+            )
+        except Exception:
+            logger.warning("monitoring.db_tape_ages_by_contract_failed", exc_info=True)
+            return {}
+        return {
+            str(row[0]): float(row[1])
+            for row in result.all()
+            if row[0] is not None and row[1] is not None
+        }
 
     async def _load_tape_age_seconds(self, session) -> float | None:
         """Seconds since the newest LIVE trade row.

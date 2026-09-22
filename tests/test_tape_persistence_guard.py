@@ -569,13 +569,55 @@ def test_the_threshold_clears_the_measured_divergence_with_room() -> None:
     assert DARK_AGAINST_PEER_THRESHOLD_SECONDS >= 3 * 15 * 60
 
 
-def test_the_peer_comparison_is_wired_into_the_collector() -> None:
-    """A guard nothing calls is the shape of the defect this file opens on."""
-    from booksmart.monitoring.service import MonitoringService
+def _tape_session(rows):
+    """A session answering the collector's three queries, dispatched on the SQL."""
 
-    src = " ".join(inspect.getsource(MonitoringService._collect_tape_freshness).split())
+    class _FakeSession:
+        async def execute(self, statement):
+            sql = " ".join(str(statement).split())
+            if "GROUP BY instrument" in sql:
+                return SimpleNamespace(all=lambda: rows)
+            return SimpleNamespace(scalar_one_or_none=lambda: 2.0)
 
-    assert "tape_is_dark_against_peers(" in src, "the comparison is never called"
+    return _FakeSession()
+
+
+async def test_a_dark_product_reaches_the_registry_as_a_one(monkeypatch) -> None:
+    """A guard nothing calls, or whose answer is dropped, is the shape of the
+    defect this file opens on.
+
+    Driven through the collector rather than asserted against its source, so
+    both halves are pinned: the comparison has to run AND its answer has to
+    reach the series the threshold rule reads. Written after the implementation,
+    like the two call-site arms above and for the same reason.
+    """
+    from booksmart.monitoring import service as svc
+
+    monkeypatch.setattr(svc, "get_active_instrument", lambda: "ESZ6:CME")
+    service, registry = _service(batch_writer=None)
+
+    await service._collect_tape_freshness(
+        _tape_session([("ESZ6", 90 * 60.0), ("GCZ6", 2.0)])
+    )
+    published = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+
+    assert published["db.tape_dark_against_peers"] == 1.0
+    assert published["db.tape_own_age_seconds"] == 90 * 60.0
+
+
+async def test_a_live_product_reaches_the_registry_as_a_zero(monkeypatch) -> None:
+    """The other arm, so a hardcoded 1.0 does not pass the test above."""
+    from booksmart.monitoring import service as svc
+
+    monkeypatch.setattr(svc, "get_active_instrument", lambda: "ESZ6:CME")
+    service, registry = _service(batch_writer=None)
+
+    await service._collect_tape_freshness(
+        _tape_session([("ESZ6", 2.0), ("GCZ6", 2.0)])
+    )
+    published = {f"{p.component}.{p.metric_name}": p.value for p in registry.flush()}
+
+    assert published["db.tape_dark_against_peers"] == 0.0
 
 
 async def test_a_dark_product_pages_the_operator() -> None:
@@ -590,5 +632,36 @@ async def test_a_dark_product_pages_the_operator() -> None:
     )
 
     service._bot.broadcast_monitoring.assert_called_once()
-    text = service._bot.broadcast_monitoring.call_args[0][0].text
-    assert "tape" in text.lower()
+    call = service._bot.broadcast_monitoring.call_args
+    assert "tape" in call[0][0].text.lower()
+    assert call.kwargs["severity"] == "CRITICAL", (
+        "a dark contract is the whole product going silent; at WARNING it loses "
+        "the critical thread and its fallback"
+    )
+
+
+async def test_the_per_contract_query_filters_to_live_rows() -> None:
+    """The same reasoning as `test_the_tape_query_filters_to_live_rows` above.
+
+    Asserted against the statement the method sends rather than its source, so
+    extracting the SQL into a constant does not quietly unpin it. Without the
+    filter a product covered by `backfill_vp` aggregates reads as printing, and
+    the peer term then reports a dark contract as healthy.
+    """
+    sent: list[str] = []
+
+    class _CapturingSession:
+        async def execute(self, statement):
+            sent.append(" ".join(str(statement).split()))
+            return SimpleNamespace(all=list)
+
+    service, _ = _service(batch_writer=None)
+
+    assert await service._load_tape_ages_by_contract(_CapturingSession()) == {}
+    assert len(sent) == 1
+    assert "source = 'live'" in sent[0], (
+        "the per-contract freshness query must exclude backfill rows"
+    )
+    assert "GROUP BY instrument" in sent[0], (
+        "an ungrouped query is the unfiltered reading this rule exists to fix"
+    )
