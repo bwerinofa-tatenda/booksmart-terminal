@@ -1,8 +1,8 @@
 # Session audit, 2026-09-21: three reported symptoms and a sweep for inert work
 
 ```
-STATUS: investigation complete; one fix shipped, the rest is unapplied and the operator decides
-LAST UPDATED: 2026-09-22, after items 4 and 5 (the two state systems) were measured
+STATUS: investigation complete; two fixes shipped, the rest is unapplied and the operator decides
+LAST UPDATED: 2026-09-22, after the cross-product tape-stall detector was built
 DONE:
   - Item 1 (signal time window) answered: no such gate exists. Measurement below.
   - Item 2 (heatmap grey) answered: one cause during trading hours, FLAG_DIVERGED. Measurement below.
@@ -12,11 +12,16 @@ DONE:
     five-to-three at BOTH serializers to a written spec. Measurement below.
   - Item 5 (magnets and liquidity state events) answered 2026-09-22: two different answers, one
     of them a standing operator ruling. Measurement below.
+  - Item 6 (cross-product tape-stall) BUILT 2026-09-22 on the operator's greenlight. Red ec59e844,
+    green below it. 11 of 12 mutants killed, the survivor equivalent by construction. D580.
 NEXT: nothing is running and nothing is dispatched. The open items are decisions, listed at the end.
+  The item 6 detector is committed and inert until the next Docker image build deploys it.
 DECIDED:
   - The ES/NQ pin is a stopgap with a removal trigger, not a repair (D576).
   - The heatmap NO_MID reading was MINE and was wrong; the control refuted it. Recorded in
     tasks/lessons.md, 2026-09-21, and corrected in full below rather than quietly.
+  - The item 6 root cause first written here was ALSO mine and ALSO wrong: the cause is two
+    unfiltered queries, not the bar-freshness proxy. Corrected in place below and in D580.
   - Nothing in items 4 and 5 is filed as a defect. Each is either a written spec or a ruling, so
     each is a product decision and goes back to the operator rather than being fixed here.
 OPEN: the six decisions at the end of this file. None of them is blocked on further measurement.
@@ -320,17 +325,30 @@ producer was built for never arrived. It belongs on the inert list as **item 7**
 
 Carried over from the ES/NQ blackout below, because it is the reason nobody was told.
 
-`src/booksmart/monitoring/service.py:83-87`, `tape_is_stalled`, returns True only when **bars are
-fresh and the tape is stale**. Bar freshness is standing in for "the market is open", so when a
-product loses bars and tape together the function returns False and the alarm sleeps. That is the
-correct reading for a closed market and the wrong one for a dead product, and the two are
-indistinguishable from inside one product.
+⚠️ **CORRECTED 2026-09-22. This section first said the alarm slept because ES and NQ lost bars and
+tape together, so the bar-freshness market-open proxy suppressed it. That is wrong, and it is the
+wrong half of the code.** The proxy never got a chance to suppress anything, because **neither query
+behind the detector filters by instrument**. `_load_tape_age_seconds` reads `MAX(ts)` across all of
+`public.trades` and `_load_bars_age_seconds` reads `MAX(timestamp)` across all of
+`public.minute_bars`, so with GC printing normally the global live-tape age read 1.96 s throughout
+the blackout and `tape_age > 3h` was never true. The detector could not have fired whatever the
+proxy did. Measured, and recorded in full in **D580**.
+
+`tape_is_stalled` itself is correct for what it was built for, which is the 2026-08-19 case where
+persistence stopped for every product at once. It is a spine-level detector, and it was read here as
+a product-level one.
 
 🔑 **The discriminator is free and unused: the other two products.** The three share one spine, so
 at any instant they are open or shut together. One product dark while two carry tape is a fault and
-cannot be a closure; all three dark at once is a closure. Nothing in the monitoring path currently
-compares products, which is why three days of ES and NQ silence produced no page while GC published
-bars the whole time.
+cannot be a closure; all three dark at once is a closure. That replaces bar freshness as the
+market-open proxy and needs no new data, only a `GROUP BY instrument`.
+
+✅ **FIXED 2026-09-22.** `tape_is_dark_against_peers` pages CRITICAL when this product's live tape is
+over 45 minutes old while another product printed inside 10 minutes. 45 minutes is 3x the worst
+healthy divergence over 30 days and sits under the 48-minute run a contract's own expiry produces,
+so the 2026-09-18 blackout would have paged about 45 minutes in rather than never. Red `ec59e844`,
+green `08bfbab3`, D580; 11 of 12 mutants killed and the survivor equivalent by construction. ⚠️ **It ships on the next Docker image build, not before**: `src/` is baked in, so the deploy
+is what arms it.
 
 ---
 
