@@ -7321,6 +7321,18 @@ What is ruled.
 **Destination:** ruling 6 at `tasks/tower-inputs.md` (new, tracked); rulings 1 to 5 in the plan's
 revision 2 and in DECIDED of `tasks/candlestick-specialist-2026-09-21.md`.
 
+**Extended a third time the same day: recommendations taken, revise the plan, note the deferrals.**
+Verbatim: "ill go with your recommendations, lets update the plan if needed and make a note of the
+deferred items if there are any". What is ruled: my strength and target recommendations stand
+(strength described now and measured by the replay, a tier clamp only if the split earns it;
+targets deferred because the level pipeline already carries the daily and session extremes and
+every added candidate moves stops), the plan goes to revision 2, and each deferred item gets a
+note with its trigger. They remain recommendations of mine that the operator took.
+
+**Destination:** the plan's revision 2 (`## Deferred` with triggers) and `docs/work-inventory.md`
+rows D583 and D584 for the two deferrals; the dispatch record in NEXT of
+`tasks/candlestick-specialist-2026-09-21.md`.
+
 ## 2026-09-22, the VP research steps are approved, Fable writes the synthesis, and the bulk model is Muse at max effort
 
 > go, continue with all the steps and stop before synthesis and the final writeup and

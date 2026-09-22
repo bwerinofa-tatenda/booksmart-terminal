@@ -70,9 +70,25 @@ background on 2026-09-21 to write the sprint plan. No plan reviewer follows it, 
 - The `**FROZEN:**` line stays UNDATED, which reverses what this bullet said before. The plan's
   vocabulary (V1 to V7) is text a human reads, and its two strike items (R-A, R-B) change the
   deliverables, so both are the operator's to settle before the block freezes.
-- The single next action: the operator approves or edits V1 to V7 and rules on R-A and R-B. Then I
-  date the freeze line and run the plan's step S0 (worktree `Projects\booksmart-candles`, branch
-  `candles-specialist`). No implementation dispatch before that.
+- 2026-09-22: the operator reversed the information-only design (it votes on the 30m lean, it
+  denies on the 15m candle), took my recommendations on the rest, and asked for the plan to be
+  revised with the deferrals noted. A `fable-planner` leg was dispatched in the background to
+  write REVISION 2 of the plan in place.
+  - Plan path: `tasks/candlestick-specialist-plan.md` (same file; the revision header moves to 2).
+  - Commit it reads: the commit that records this dispatch, whose parent is `367a7a6d`. The plan
+    content it starts from is `bee44ca5` plus the one NEXT line added at `bee44ca5` itself.
+  - Scope: apply the 2026-09-22 rulings (the three dated extensions in `tasks/operator-rulings.md`
+    and the DECIDED bullets above): 15m added as the smallest timeframe, vote on the 30m lean as a
+    fourth `_DIM_OF_KEY` entry, one hard deny gate in `signals/emission.py` on the 15m candle, the
+    screen and survivor table replaced by a replay over the post-sprint signals, strength described
+    and measured, target deferred, a `## Deferred` section with triggers. It edits only the plan.
+  - Did it leave anything behind: `git diff --stat -- tasks/candlestick-specialist-plan.md` (a
+    revision-2 header on line 3 means it started).
+  - Deferrals recorded as `docs/work-inventory.md` rows D583 (tier clamp from the higher
+    timeframes) and D584 (prior 1h and 4h candle extremes as key-level candidates).
+- When it returns: read the changed decisions, date the `**FROZEN:**` line, commit, report the
+  reworded skill-doctrine lines to the operator (a consequence of the bias ruling), then step S0
+  (worktree `Projects\booksmart-candles`, branch `candles-specialist`).
 Earlier dispatch record, kept so the report's origin is legible: the leg ran in the background
 (Opus, general-purpose, web research only) and has finished.
 - Report path: `docs/candlestick/research-2026-09-21.md`.
