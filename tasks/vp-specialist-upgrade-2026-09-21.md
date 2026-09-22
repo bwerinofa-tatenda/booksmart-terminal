@@ -135,6 +135,14 @@
     the 361 blind-spot posts have a capture at all. It is a reason for doing work and it was never
     evidenced. Premises 39 to 40a. **That leaves the capture with one weak justification and my
     recommendation is not to restart it.**
+  - The refutation was carried to all four places the claim had reached, in one commit, `58ae3a04`:
+    section 12 where it was born, this block's `NEXT`, the register's "Open, after version 2"
+    through `D:\vpx-work\register_tail.md` and a reassemble, and `docs/vp-doctrine-2026-09.md`,
+    which also had the capture running at 394. Correcting only the plan copy is the mistake the
+    acceptance-floor claim made last week.
+  - The pattern is in `tasks/lessons.md`, `2971506e`: a justification written into a STATUS block is
+    outside the `## Premises` table by construction, because nobody audits a progress log for
+    premises, and a resume reads STATUS before anything else.
 - **RUNNING: nothing. Phase 2b was KILLED BY THE HARNESS, and its restart waits on the operator.**
   It was dispatched 2026-09-22 as background `bbtlmnvx9`, `python D:\vpx-work\capture_run.py 1643`
   with the working directory `D:\vpx-work`. The harness stopped it because the host was running low
