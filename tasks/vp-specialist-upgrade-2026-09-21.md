@@ -7,18 +7,21 @@
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
   draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
   for host memory pressure and throttled at 664 when Muse's quota ran out, and it is RUNNING on
-  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 20808,
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 22424,
   supervisor PID 6584.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
   between runs of the same image (section 19.7). Synthesis, the final writeup, and the implementation plan are **reserved
   for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
   unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
   (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T14:47:52Z. `deepseek-v4.1-flash` scored against the vision model on the
-  operator's instruction and REJECTED: it ties on every scoreable digit and invents the rows it
-  cannot read, differently on each of three runs of one image (section 19.7, premises 48 to 48g).
-  The route is unchanged. Capture PID 20808, supervisor PID 6584, 906 images left, 138 per hour
-  measured with no probes competing for memory.
+- **LAST UPDATED:** 2026-09-22T15:01:51Z. The capture was restarted on the operator's instruction to
+  expedite it, with the admission latency of the section 19 gate tuned and nothing else changed.
+  **Capture PID 22424, supervisor PID 6584, 867 images left.** The admission threshold is untouched,
+  so the host protection is the same; what changed is `POLL_S` 20 to 5 and `ADMIT_S` 15 to 10 in
+  `D:\vpx-work\capture_run.py`, and the supervisor's relaunch width 8 to 12. Premises 49 to 49e.
+  The model route is unchanged: `deepseek-v4.1-flash` was scored against the vision model on the
+  operator's instruction and REJECTED, because it ties on every scoreable digit and invents the rows
+  it cannot read, differently on each of three runs of one image (section 19.7, premises 48 to 48g).
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -149,7 +152,10 @@
   - The pattern is in `tasks/lessons.md`, `2971506e`: a justification written into a STATUS block is
     outside the `## Premises` table by construction, because nobody audits a progress log for
     premises, and a resume reads STATUS before anything else.
-- **RUNNING: nothing. Phase 2b was KILLED BY THE HARNESS, and its restart waits on the operator.**
+- **HISTORY, and it is no longer the state: Phase 2b was KILLED BY THE HARNESS on 2026-09-22 and its
+  restart then waited on the operator.** The operator restarted it the same day and it is running
+  now, under the `RUNNING` bullet below; read that one for the live figures. This bullet is kept for
+  the kill itself and the resume mechanics, which still hold.
   It was dispatched 2026-09-22 as background `bbtlmnvx9`, `python D:\vpx-work\capture_run.py 1643`
   with the working directory `D:\vpx-work`. The harness stopped it because the host was running low
   on memory, and its notice says not to start it again unattended, because memory may still be
@@ -232,6 +238,15 @@
     `D:\vpx-work\capture_log.jsonl`, whose rows now carry the model; stdout
     `D:\vpx-work\capture_stdout_ds.txt`. Scope: every uncaptured image. The commit it runs against
     is `77a54c7f`.
+  - ⚠️ **PID 20808 is DEAD and PID 22424 supersedes it, 2026-09-22 15:01:36Z.** The operator asked
+    for the run to be expedited, so it was restarted with the section 19 gate's admission latency
+    tuned: `POLL_S` 20 to 5 and `ADMIT_S` 15 to 10 in `D:\vpx-work\capture_run.py`, plus width 12.
+    **The admission threshold is untouched at `LEG_MB + RESERVE_MB`, so the host protection that the
+    first run died for lack of is exactly as it was**; only the latency around it moved. Command
+    `python D:\vpx-work\capture_run.py 1643 12`, `CAP_MODEL` unchanged, working directory
+    `D:\vpx-work`, `todo=867`, stdout `D:\vpx-work\capture_stdout_tuned.txt`. Premises 49 to 49e.
+    Killing 20808 discarded three legs in flight, which the runner re-queues because it skips only
+    images whose `.md` exists.
   - **Supervisor dispatch, 2026-09-22 14:10Z.** PID 6584, detached and hidden, running
     `powershell -File D:\vpx-work\capture_supervisor.ps1`. Scope: relaunch `capture_run.py` when no
     such process exists and images remain, on a lengthening backoff of 45, 60, 90, 120, 180 then
@@ -239,11 +254,14 @@
     to Muse. It exists because `capture_run.py` stops itself on a refusal and nothing restarted it.
     Log `D:\vpx-work\supervisor_log.txt`.
     **To see whether either left anything behind:** `Get-Content D:\vpx-work\supervisor_log.txt`,
-    the `.md` count against 1,643, and `Get-Process -Id 20808, 6584` for liveness. Kill the
+    the `.md` count against 1,643, and `Get-Process -Id 22424, 6584` for liveness. Kill the
     supervisor with `Stop-Process -Id 6584` once the corpus is complete, or it sits idle.
-  - **The 8 is a ceiling, not a width.** Section 19 replaced the fixed width with a memory gate, so
-    the true concurrency is whatever the host has room for, and it was 2 at launch. Freeing memory
-    speeds the run up on its own, with no restart.
+    The supervisor relaunches at width 12 as of 2026-09-22, and it re-tests for a running capture
+    after its backoff, so a manual restart during that window does not produce a second runner.
+  - **The width argument is a ceiling, not a width.** Section 19 replaced the fixed width with a
+    memory gate, so the true concurrency is whatever the host has room for, and it was 2 at launch.
+    Freeing memory speeds the run up on its own, with no restart. **Section 20 measures which memory
+    is free to take and which is not, and it is the answer to "can we add more parallel legs".**
   - **Phase 2c follows the same answer.** Its purpose was to make the captures usable, and 3,786 of
     7,684 level label lines still carry an illegible mark, but premise 40 shows legibility is not
     what blocked the census. It is worth running only for the doctrine's examples.
@@ -394,6 +412,12 @@
 | 48f | So the vision model stays, and the speed does not enter into it | mechanism | Premises 48c and 48e. A `[?]` costs a Phase 2c pass and stays recoverable; a fabricated row cannot be told from a reading and is not recoverable. The corpus is 1,643 images that nobody will check by hand | 2026-09-22 |
 | 48g | A single-run comparison could not have separated the two models | mechanism | On one run they tie on every scoreable digit and v4.1 returns strictly more rows, which reads as the better model. Repeating an identical input is what exposes the extra rows as noise | 2026-09-22 |
 | 48h | My own probe legs were starving the capture while this ran | measured | Images finished per hour: 37.5 over the last 120 minutes, 73 over the last 60, 138 over the last 30 with the probes stopped. A probe is an `opencode` leg and competes for the memory that `gate()` admits on | 2026-09-22 |
+| 49 | The host has no free memory for another leg of any kind | measured | `GlobalMemoryStatusEx` through PowerShell: total 16,075 MB, available 598 MB, load 96%. `gate()` admits at `LEG_MB + RESERVE_MB` = 1,500 MB | 2026-09-22 |
+| 49a | So a second CLI cannot add throughput, only risk | mechanism | Premise 49. Cline and opencode draw on the same physical memory, and a Cline leg is outside `gate()`, so it is admitted by nothing. Host-memory death is what ended the first capture at 628 (section 19) | 2026-09-22 |
+| 49b | A leg is fully allocated by 10 s, so `ADMIT_S` of 15 bought nothing | measured | `Get-Process opencode` with `StartTime`: PID 19056 held 603 MB at age 10 s, PID 12172 held 589 MB at age 25 s | 2026-09-22 |
+| 49c | `ADMIT_S` caps the run independently of memory, because admission is serialised | mechanism | `gate()` holds the `launch` lock across the wait and the sleep, so the run admits at most one leg per `ADMIT_S`. At 15 s that is 240/hr, below the rate the memory allows once Chrome is closed | 2026-09-22 |
+| 49d | Batching several images per leg was rejected, because there is almost no fixed cost to amortise | measured | 107 successful vision legs: minimum 11 s, median 53 s, mean 55 s, maximum 168 s. An 11 s leg bounds process startup, so leg time is inference and scales with images. It also risks silent mis-attribution of one image's reading to another's filename | 2026-09-22 |
+| 49e | Chrome is the only reclaimable block large enough to matter, and it is the operator's to release | measured | Working set by process group: vmmemWSL 3,354 MB (Docker, production, market open), chrome 1,868 MB over 22 processes, claude 1,906 MB over 6, svchost 808 MB, steam plus OneDrive 216 MB | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -1807,3 +1831,92 @@ probes ran, 73 over the last hour, and 138 over the half hour after they stopped
 already parallel with a ceiling of 8, but the ceiling never binds: at 442 MB per leg and 1,500 MB
 required to admit one, free memory sets an effective concurrency near 2. Run nothing else through
 `opencode` while a capture is live.
+
+## 20. Can the capture be made to run wider? The operator's question of 2026-09-22
+
+The operator asked to expedite the capture, and offered to run Cline beside opencode to do it. The
+answer is that the run is already as wide as the host allows, that a second CLI cannot change that,
+and that one real improvement was available in the runner and has been made. Premises 49 to 49e.
+
+### 20.1 The constraint is physical memory rather than the width argument or the API
+
+The width argument has been a ceiling rather than a width since section 19 replaced the fixed pool
+size with a memory gate. `gate()` admits a leg only when the host reports `LEG_MB + RESERVE_MB`, or
+1,500 MB, free. Measured while the question was asked: total 16,075 MB, **available 598 MB, memory
+load 96%** (premise 49). At that reading the gate is refusing, and the two legs then alive were
+admitted earlier when more was free.
+
+So raising the width argument does nothing, and **adding Cline beside opencode does nothing either,
+for a reason that is worth stating plainly: it does not add memory.** Both CLIs draw on the same
+16 GB. A Cline leg would take its ~550 MB from the same 598 MB the gate is already refusing to
+allocate, and it would take it *outside* the gate, because `gate()` only governs legs the runner
+launches. That is precisely the condition that killed the first capture at 628 images, which is
+recorded in section 19 as host-memory death. The offer is a reasonable one and the measurement is
+what refuses it (premise 49a).
+
+### 20.2 What the memory is actually spent on, and which of it is takeable
+
+Working set by process group, measured the same minute (premise 49e):
+
+| Group | MB | Takeable? |
+|---|---|---|
+| vmmemWSL (Docker, the production stack) | 3,354 | **No.** It is the live system and the market is open |
+| chrome, 22 processes | 1,868 | **Yes, and it is the one that matters.** Operator's to close |
+| claude, 6 processes | 1,906 | Partly, if a peer session is idle. Not mine to judge |
+| svchost, 96 processes | 808 | No |
+| steam and OneDrive | 216 | Yes, but it is a third of one leg |
+
+Chrome is the whole of the available headroom. At ~553 MB per leg it is worth about **3.4 more
+legs**, which takes effective concurrency from the measured 2.6 to roughly 6. Against a mean leg of
+58 s that is about 370 images per hour rather than the 160 per hour measured over the half hour
+before the restart, and it turns the remaining 867 images from about 5.5 hours into about 2.5.
+
+This is the operator's action, not mine: closing 22 Chrome processes discards whatever is open in
+them, and nothing about this task justifies spending someone else's browser session.
+
+### 20.3 What was changed in the runner, and why the threshold was not touched
+
+Two latency constants around the gate were wrong, and both were costing throughput without buying
+any protection.
+
+- **`POLL_S`, 20 s to 5 s.** A leg waiting for memory re-tested every 20 s, so a slot that freed
+  sat idle for 10 s on average against a 58 s leg.
+- **`ADMIT_S`, 15 s to 10 s.** This one is the more important, and it is invisible until memory is
+  freed. `gate()` holds the `launch` lock across both the wait and the sleep, so the run admits at
+  most one leg per `ADMIT_S` whatever the memory says. At 15 s that is a hard ceiling of **240
+  images per hour**, which is *below* the ~370 that closing Chrome would otherwise allow (premise
+  49c). Closing Chrome without this change would have bought about two thirds of the improvement it
+  looks like it buys. The new value is measured rather than guessed: a leg held 603 MB at age 10 s
+  and 589 MB at 25 s, so it is fully allocated by 10 s and the extra 5 s protected nothing
+  (premise 49b).
+
+🔑 **The admission threshold itself, `LEG_MB + RESERVE_MB`, is unchanged.** That is the guard whose
+absence killed the first run, and it is the one number here that must not be traded for speed. What
+moved is only how quickly the gate notices, not what it will allow.
+
+The supervisor's relaunch width went from 8 to 12 to match. It is a ceiling again rather than a
+width.
+
+### 20.4 Batching several images per leg was considered and rejected
+
+The obvious way to beat a memory ceiling is to do more work inside each ~553 MB process. It does not
+pay here, and the measurement says why: over 107 successful vision legs the minimum is **11 s**,
+against a median of 53 s and a mean of 55 s (premise 49d). An 11 s leg bounds the fixed process
+cost, so almost all of a leg's time is inference, and inference scales with the number of images.
+Three images in one leg would take about three times as long and return about the same rate.
+
+It also carries a failure this task cannot absorb. A batched leg returns several `=== IMAGE: ===`
+blocks, and a name check catches a hallucinated filename but *not* a swapped one: the reading of
+image B written under image A's name is indistinguishable from a correct capture, and nothing
+downstream would ever find it. That is the same argument section 19.7 used to reject v4.1-flash, and
+it applies with more force to a change that would need its own control run to trust.
+
+### 20.5 What was done
+
+The capture was restarted with the tuned constants as PID 22424, `todo=867`, width 12, model
+unchanged. Killing PID 20808 discarded three legs in flight; the runner re-queues them, because it
+skips only images whose `.md` already exists. A stale Muse probe shell from the earlier comparison
+was still holding an opencode slot and was stopped in the same pass.
+
+The one lever with real payoff is still sitting with the operator, and it is one click: **close
+Chrome.**
