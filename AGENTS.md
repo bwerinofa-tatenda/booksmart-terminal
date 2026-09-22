@@ -332,8 +332,14 @@ anything.
   the check, so all five had booted on the file as it stands. The discriminator still returned two
   hits, `booksmart-timescaledb-1` created 08-14 and `booksmart-nats-1` created 08-12, and **neither
   service declares `env_file` at all** (`docker-compose.yml:276-293` and `:320-331`), so neither can
-  be staged by anything. `env_file: .env.prod` appears exactly five times, at `:4`, `:99`, `:156`,
-  `:258` and `:297`. **The tell that this is structural rather than bad luck: the containers that do
+  be staged by anything. `env_file: .env.prod` appears exactly five times, at `:4`, `:99`, `:160`,
+  `:266` and `:305` (re-measured 2026-09-22 by two sessions independently, from `:156`, `:258` and
+  `:297`; the count of five is what is load-bearing and it has not moved). ⚠️ **Three of the five
+  are the products and the other two are `watchdog` and `rithmic-bridge`, which is the half that
+  gets forgotten**: a recreate scoped `--no-deps` to the three products leaves those two carrying
+  the old environment, so an `.env.prod` edit stays staged on them until something else recreates
+  them. Worked example, where the staged key turned out to be unreadable by either container:
+  `tasks/deploy-2026-09-22.md` and D587. **The tell that this is structural rather than bad luck: the containers that do
   not read the file are the stateful infrastructure ones, so they are precisely the ones that live
   longest and therefore the ones guaranteed to predate any edit.** A run over every container is
   biased toward a false positive by construction, and it is the expensive direction, because the
