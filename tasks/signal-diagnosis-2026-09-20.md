@@ -67,15 +67,34 @@ operator's pick from the work order gates one.
   The one input that cannot be recovered is `window_fill_pct`, which gates `axis_r_verdict` at 0.5;
   `trade_count` is a proxy for it and not the same statistic. State that as a caveat rather than
   assuming the gate passed.
-**NEXT:** item 1 is CLOSED, see DONE. Item 2 is picked and five design questions are with the
-operator, put up 2026-09-22: whether a below-floor timeframe may report `DIVERGENT` but not
-`TRENDING`; what a fired divergence does to a continuation (block as now, keep the emission at lower
-conviction, or flip the side); short-end timeframes only or all of 5m to 8h; whether the SVI leg
-joins this item or stays with item 4; and whether items 2 and 4 are planned as one piece of work.
-No work starts until those are answered. The first step of whatever plan follows is the
-counterfactual above: of the 31 continuation panels, how many would flag divergent with the floor
-removed. Item 3 (a floor on plan size in noise units) still starts as its own design question.
-Nothing else is owed here.
+- **2026-09-22: the five design questions are ANSWERED and the replay has RUN.** The operator took
+  all five recommendations (`tasks/operator-rulings.md`, `c2ea7f57`; mine under D298). The replay
+  is `tasks/signal-diagnosis-2026-09-20/divergence_replay.sql` and its report is
+  `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`. Over the 31 continuation panels, 47 of
+  217 timeframe verdicts clear the delta floor and 170 do not, and every one of the 217 was
+  evaluable. Divergence would fire on 16 of 31 with the floor off and the set at 5m to 1h, against
+  2 today. The control disagrees on 2 of 31, so the counts carry about 6.5% error, and
+  `window_fill_pct` is persisted nowhere, so they are upper bounds. 1h is IN: it flags two panels
+  no shorter window flags, and it is not covered by `skills/specialists/cumulative_delta.md:85`,
+  which is about 4h and 8h delta surviving a session boundary.
+- **The premise check found a second route the design questions did not cover, and it changes the
+  fix.** Zero of the window's 18 DIVERGENT panels reached `flow_agreement = COHERENT`, and
+  `CONTINUATION_UP` requires COHERENT (`ai/mech_directive.py:885-893`). B1 is the mechanism:
+  `_COUNTER_STATES` lists `cumulative_delta: DIVERGENT` (`fusion.py:76-78`) and a bias-neutral
+  counter leg collapses the panel (`:107-111`). So un-blinding the divergence removes the panel
+  from the continuation branch before R3 is read, and relaxing R3 alone would still lose 14 to 21
+  of the 31. The new divergence therefore gets its own input rather than a new state.
+- **Item 4's SVI half is mostly closed by item 1.** SVI is degraded on 212 of 426 panels
+  (`stale_clock` 198, `warmup` 14), and a degraded leg is excluded from the counter-state test at
+  `fusion.py:87-88`, so ABSORBING firing once in 426 is downstream of that. The repoint cut
+  `stale_clock` from 76% and 79% on the U6 contracts to 38% on ES, 13% on NQ and 10% on GC. What is
+  left is an ES residual, and its cause is measured before anything is changed.
+**NEXT:** item 1 is CLOSED and item 2 is PLANNED. The plan is `tasks/divergence-gate-2026-09-22.md`,
+covering item 2 and item 4's delta and SVI halves as one piece of work. Its contract is written and
+deliberately not frozen: it freezes on the operator's go, because the scope is still theirs to
+change. Nothing is implemented, no worktree is cut and no agent is running. Item 3 (a floor on plan
+size in noise units) still starts as its own design question. Item 5 (the edge screen per dimension
+state) is untouched. Nothing else is owed here.
 Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Leg C at `70195977`.
 - Leg A, edge decomposition: `docs/signal-review/2026-09-20/edge-decomposition.md`. Scope: forward
   sign accuracy by horizon, random-walk expected hits against observed, stop distance in noise
