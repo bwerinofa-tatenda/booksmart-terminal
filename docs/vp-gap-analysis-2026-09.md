@@ -242,11 +242,20 @@ option 1 and loses option 2. The remaining ten rows are untouched, and the full 
 to the synthesis rather than done here, because the four results change dependencies that ranks 5
 to 14 were ordered by.
 
-**One correction of mine belongs in this record.** The first pass at screen D compared the floor
-against total volume in 30-minute blocks and read it as inert. That comparison was wrong:
-`acceptance_min_volume` counts contracts traded beyond the level inside a bounded window, not total
-volume in a period. The corrected screen reversed the conclusion, which is the reason the wrong
+**Two corrections of mine belong in this record, and the second corrects the first.** The first
+pass at screen D compared the floor against total volume in 30-minute blocks and read it as inert.
+That comparison was wrong, and the corrected screen reversed the conclusion, which is why the wrong
 version is named here instead of being dropped.
+
+The reason given for it here was also wrong. This paragraph said `acceptance_min_volume` "counts
+contracts traded beyond the level inside a bounded window". Reading `acceptance.py` refuted that:
+`:89` sums every contract printed in the minute with no price test, and `:153` adds that whole
+minute's total once the minute closes beyond the edge, so contracts printed back inside the value
+area are counted too. The quantity is the volume of the accepting minutes, not the volume beyond
+the level. Screen D's first pass was still wrong, because a 30-minute block is not the run of
+accepting minutes either, but it was wrong by a smaller margin than this paragraph claimed. Full
+record and the consequences: sections 16.4 and 17.1 of
+`tasks/vp-specialist-upgrade-2026-09-21.md`.
 
 ## 9. Cross-market confirmation: G9, and where the VIX role goes
 
