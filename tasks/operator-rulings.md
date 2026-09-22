@@ -7638,5 +7638,56 @@ turns on the argument, never as a claim that the number is available.
 
 **Destination:** DE-76 in `docs/work-inventory.md` for the pin. That row carries the refuting query
 as well as the gate. The hold goes in the `WORKTREE` line of the STATUS block in
-`tasks/candlestick-specialist-plan.md`. The 80% section in `docs/signal-review/2026-09-20/past-week-diagnosis.md` keeps its numbers
+`tasks/candlestick-specialist-plan.md`.
+
+## 2026-09-22, finish the planning then stop
+
+Their words: *"I'll take your recommendations, lets finish everything and stop after planning"*.
+
+⚠️ **Per D298 everything ratified here stays MINE.** Record each as *operator went with a decision
+this session recommended*, never as *the operator decided*, and if one of them proves wrong the
+authorship does not move. What they agreed to is the reasoning I claimed to have already done, which
+is not a second pair of eyes over it.
+
+**What the go covers, and what it does not.** It authorises finishing the PLANNING work on every
+open work-order item. It is not a go to implement, and the standing ruling of the same day is
+untouched: a written plan ends the work, and code needs a separate go in words. The phrase *"stop
+after planning"* says so directly, so the two rulings agree rather than competing.
+
+**1. The V6, V7 and V8 prose is RATIFIED as revision 2 wrote it.** Nothing in it was a design call.
+Every change is forced by the operator's own reversal of 2026-09-22, which made the candles
+specialist vote and deny where revision 1 had it information-only: the skill text said *"You cast no
+vote in fusion"*, which became false; Doctrine 2 pointed at a survivor table that CS34 deleted; the
+`candles_correction` answer key at NEUTRAL would have graded a CORRECT model wrong, since the last
+closed 30m candle in that tape leans down; and a fifth voting dimension absent from the ledger
+legend is invisible to the model reading it. The read was offered as optional for that reason and
+was taken as ratification of the eight-item change list at
+`tasks/candlestick-specialist-plan.md:373`.
+
+**2. Item 4's option C1 is taken, and it is taken alone.** Split `STALE_CLOCK` from `WARMING`, log
+it, and break `failure_class` out in the 24h digest. **A and C2 wait for C1's numbers**, and that
+ordering is the substance rather than a preference: A1 versus A2 turns on how often three votes is
+really two, and C2's risk cannot be sized until the frequency of a stale clock is known. C3 is
+rejected outright because it lowers the emission count.
+
+⚠️ **What was ratified said "then B-iii and D2 as cleanup", and writing the plan resolved both away
+from a change.** Both are coding decisions, so they were taken here rather than returned, per the
+autonomous-fix rule and §9. **B-iii goes to B1**, count the delta tie and do not break it: breaking
+a tie by the shortest timeframe or by summed magnitude manufactures a vote out of a coin, which adds
+noise carrying a vote's authority. The plan installs the count, so the claim has a refuting query.
+**D2 is declined, not deferred**, because the premise it was offered on is refuted: `DimVote.weight`
+is not unused. It is multiplied into `side_tally` at `ai/specialists/fusion.py:385` and rendered as
+`vote_weight="%.1f"` into the `<dim>` row the model reads at `:456-457`, so deleting it is a prompt
+change on the LLM path rather than a no-op cleanup. Recorded as P14 in the plan, with the D-section
+of the options survey corrected in place.
+
+**3. Item 3 gets its design round inside its plan.** It was scoped *"design, then a plan"* and the
+design decisions are taken in the plan's own opening rather than in a separate round, so the
+operator reads them once, in context, at the same time as the steps they gate.
+
+**Destination:** this entry for the ruling; `tasks/panel-unblind-2026-09-22.md`, which is now item
+4's frozen plan rather than an options survey, for the C1 ordering; the `V6 V7 V8` line in the STATUS block of
+`tasks/candlestick-specialist-plan.md` for the ratification; `tasks/plan-geometry-2026-09-22.md` for
+item 3. Item 2's contract freezes on this go, since the go closes the planning phase it was waiting
+on. The 80% section in `docs/signal-review/2026-09-20/past-week-diagnosis.md` keeps its numbers
 and is not edited, since the pin changes what happens next rather than what was measured.

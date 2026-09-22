@@ -6,9 +6,12 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
 
 ## STATUS
 
-**STATUS:** past-week diagnosis DELIVERED 2026-09-21. No agent is running. No fix is started; the
-operator's pick from the work order gates one.
-**LAST UPDATED:** 2026-09-21, after the past-week synthesis.
+**STATUS:** past-week diagnosis DELIVERED 2026-09-21. All five work-order items are now closed or
+planned, and every plan written is frozen. Nothing is implemented, no worktree is cut for this work,
+and no source or test commit exists. ONE agent is running: an `opus-planner` leg on item 3, logged
+in NEXT below. Implementation is held by the standing ruling of 2026-09-22 and needs an explicit go
+in words.
+**LAST UPDATED:** 2026-09-22, after item 4's plan was written and frozen.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -158,10 +161,25 @@ operator's pick from the work order gates one.
   rearranging the payoff on a coin. The order is already built into item 5's plan, which scores on
   the 15 and 60 minute sign rather than on T1-before-stop precisely so that it does not depend on
   the stop geometry item 3 would change.
-**NEXT:** item 1 is CLOSED, item 2 is PLANNED AND HELD by operator instruction 2026-09-22, and item
-5 is PLANNED. Item 3 is NOT started and its premise check is the bullet above; the work order
-already scopes it as "design, then a plan" (`past-week-diagnosis.md:115`), so it needs a design
-round before any plan and it is recommended to wait for item 5's measurement.
+**NEXT:** nothing, by the standing ruling of 2026-09-22 that a written plan ends the work. Every
+work-order item is now closed or planned. The one thing still moving is a planner leg, logged here
+because a running agent is the one kind of state a resume cannot rebuild from disk.
+
+- **Dispatched 2026-09-22:** `opus-planner`, agentId `a6a6e79a0938ddae0`, for work-order item 3.
+- **Report path:** `tasks/plan-geometry-2026-09-22.md`. Untracked at dispatch.
+- **The commit it is reading:** `d5e80e7e`. Its `file:line` citations resolve against that revision,
+  so read one with `git show d5e80e7e:<path>` and not by opening the working copy, which has moved.
+- **Scope given:** plan only, no implementation, no worktree, and that one file is the only file it
+  may create. Item 3's design round happens inside the plan, which is what the work order's "design,
+  then a plan" asks for (`past-week-diagnosis.md:115`). Four design questions were handed to it: the
+  noise unit, the floor and its R-multiple trap, re-anchoring a plan whose entry the tape has
+  already left, and the born-decided split. Four findings were handed to it as premises, all from
+  the item 3 premise-check bullet above.
+- **The command that shows whether it left anything behind:**
+  `ls tasks/plan-geometry-2026-09-22.md; git status --porcelain tasks/`.
+- **Standing recommendation, unchanged and still mine under D298:** item 3 does not IMPLEMENT before
+  item 5's measurement returns, because if no dimension state shows edge then item 3 is rearranging
+  the payoff on a coin. Planning it now costs nothing and is what the operator asked for.
 
 ⚠️ **The sentence that used to sit here said "nothing is implemented, no worktree is cut and no
 agent is running", and by the end of 2026-09-22 two thirds of it were false.** A worktree WAS cut
@@ -170,17 +188,30 @@ against the ruling that the work stops at the plan. Both legs exited 1, so **no 
 commit exists**, which is luck and not the rule holding. The operator then made the rule standing:
 *"you do not continue to implementation after planning unless I explicitly say so."* Everything is
 held at the plan. `tasks/operator-rulings.md` under 2026-09-22, `AGENTS.md` beside "Plan first",
-`tasks/lessons.md`, and the STATUS block of `tasks/edge-screen-2026-09-22.md`. Item 5's plan is `tasks/edge-screen-2026-09-22.md`: round one is a measurement only,
-scoring every non-degraded dimension state against the forward tape at 15 and 60 minutes, with no
-code in the signal path. Its contract is deliberately unfrozen, because the operator has not yet
-seen the `vote_weight` correction recorded above, which makes the clamp they ratified more
-expensive than it looked. That is the first thing to settle on their return. Item 2's plan
-is `tasks/divergence-gate-2026-09-22.md`,
-covering item 2 and item 4's delta and SVI halves as one piece of work. Its contract is written and
-deliberately not frozen: it freezes on the operator's go, because the scope is still theirs to
-change. Nothing is implemented, no worktree is cut and no agent is running. Item 3 (a floor on plan
-size in noise units) still starts as its own design question. Item 5 (the edge screen per dimension
-state) is untouched. Nothing else is owed here.
+`tasks/lessons.md`, and the STATUS block of `tasks/edge-screen-2026-09-22.md`.
+
+⚠️ **2026-09-22, later the same day: three of the paragraph above's status claims have gone stale,
+and they are corrected here rather than rewritten above, so the drift stays readable.**
+
+- **Item 5's plan is `tasks/edge-screen-2026-09-22.md`** and its round one is a measurement only,
+  scoring every non-degraded dimension state against the forward tape at 15 and 60 minutes, with no
+  code in the signal path. It said "deliberately unfrozen, because the operator has not yet seen the
+  `vote_weight` correction". **The contract is now FROZEN 2026-09-22**, and the correction is
+  settled rather than outstanding: the frozen contract anti-goals the clamp outright, in its own
+  words "no `vote_weight` change, no edit to `ai/specialists/fusion.py`, no lookup file, no template
+  value, no `SURVIVORS`". So the thing the hold existed to protect is what the freeze now guarantees.
+- **Item 2's plan is `tasks/divergence-gate-2026-09-22.md`**, covering item 2 and item 4's delta and
+  SVI halves as one piece of work. It said "deliberately not frozen: it freezes on the operator's
+  go". **It is FROZEN 2026-09-22** and its STATUS reads READY.
+- **Item 4 now has its own plan, `tasks/panel-unblind-2026-09-22.md`**, FROZEN 2026-09-22. It is the
+  panel half only: report the cause of a voided flow vote, count the stale clock and the delta tie,
+  and break `failure_class` out in the 24h digest. It changes no panel behaviour by contract, so it
+  cannot move the emission count in either direction.
+- **"No agent is running" is false.** One planner leg is running; the dispatch and the four facts a
+  resume cannot re-derive are in NEXT above. Nothing is implemented and no source or test commit
+  exists, which is still true.
+
+Nothing else is owed here.
 Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Leg C at `70195977`.
 - Leg A, edge decomposition: `docs/signal-review/2026-09-20/edge-decomposition.md`. Scope: forward
   sign accuracy by horizon, random-walk expected hits against observed, stop distance in noise
@@ -202,9 +233,12 @@ Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Le
 - The null is a driftless random walk: a target at distance t with a stop at distance s is reached
   first with probability s / (s + t). A signal set has an edge only where it beats that.
 **OPEN:**
-- Whether 80% is reachable at the current ladder at all. At 1R stop and 2R target the no-edge rate
-  is 33%, so 80% is a statement about geometry as much as about signal quality. Goes to the operator
-  with the numbers.
+- ~~Whether 80% is reachable at the current ladder at all.~~ **PINNED 2026-09-22 on the operator's
+  instruction**, in their words *"we will find an edge - lets put a pin in this"*. Recorded as
+  **DE-76** in `docs/work-inventory.md`, which carries the ladder arithmetic (no-edge 50% at 1R, 33%
+  at 2R and 25% at 3R, against the week's printed 43%, 27% and 23%), the query that would refute the
+  pin, and the gate that releases it: item 5's edge screen returning any dimension state at or above
+  80%. Not open here any more.
 
 ## Hypotheses, ranked before testing
 
