@@ -2,9 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** Red, green, and the mutation matrix all committed. Full suite running. Check 5 cannot
-  run from the worktree, so it moves after the merge; see NEXT.
-- **LAST UPDATED:** 2026-09-22, after the mutation matrix closed.
+- **STATUS:** Merged to main at `d138f098`. Contract checks 1 to 4 are met and shown. Check 5 is
+  running from the main tree; see NEXT.
+- **LAST UPDATED:** 2026-09-22, after the merge.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -80,12 +80,53 @@
     return the identical `None` with no side effect, and the full product of
     {BREAK_ACCEPT, other} x {EXPIRED, other} x {filing on, off} returns the same value under both
     orders. Unkillable by construction, and correctly so.
-- **NEXT:** the full suite is running here, not in a leg: `PYTHONPATH=src python -m pytest tests -q`
-  in the worktree, background id `b0syjr7oi`, output at
-  `<scratchpad>/../tasks/b0syjr7oi.output`. It must be read against the **main-tree baseline of 4
-  failed, 8242 passed, 1 skipped, 26 deselected in 493.24 s**, whose four failures are all in
-  `tests/ai/test_specialist_panel.py` and `tests/ai/test_specialist_registry.py`, are the other
-  session's in-flight candlestick work, and predate this task. Then:
+  - **Contract check 3, both halves, on the branch at `74bc6e3f`.** Full suite **8262 passed, 1
+    skipped, 26 deselected in 273.16 s, zero failures**, against the main-tree baseline of 4 failed,
+    8242 passed, whose four failures are the other session's in-flight candlestick work in
+    `tests/ai/` and are absent from the branch because it predates them.
+    `python -m ruff check --no-cache src scripts tests` returns `All checks passed!`, exit 0, on a
+    tree `git status` reports clean over `src tests scripts`.
+  - **The vacuity audit, measured rather than grepped.** `<scratchpad>/flagsweep.py` runs the whole
+    suite twice, green and with M2 applied, so any test whose outcome depends on the flag shows up
+    as a difference. **Exactly 7 of 8,262 are flag-dependent and all 7 are this task's own guard
+    arms** (five in `test_ledger.py`, two in `test_ledger_config.py`). Nothing elsewhere in the
+    suite was quietly using BREAK_ACCEPT as a fixture and has stopped exercising what it names.
+    The driver restores in a `finally` and the tree came back clean.
+  - **Merged to main, `d138f098`**, 8 files, 189 insertions, 18 deletions, no conflicts. Checked
+    both directions before merging: main had moved **39 commits** since the `c6b91cb8` base and
+    **none of them touches any of the 8 files**, and the working tree was clean over those 8.
+  - **Contract check 5 is MET, from the main tree after the merge.** `PYTHONPATH=src python
+    scripts/score_ledger_output.py --since 2026-08-25 --horizons 15,60`, exit 0, output at
+    `<scratchpad>/parity-after.txt`.
+
+    | regime | anchors | conviction met | emit | 60 min, with-side, all emits |
+    |---|---|---|---|---|
+    | `shipped` before | 4971 | 848 | 560 | -0.42 T3 (z -5.8) on 506 |
+    | `shipped` after | 5007 | **848** | **560** | **-0.42 T3 (z -5.8) on 506** |
+    | `ba_off` before | 4971 | 544 | 324 | -0.30 T3 (z -3.0) on 288 |
+    | `ba_off` after | 5007 | **544** | **324** | **-0.30 T3 (z -3.0) on 288** |
+
+    Every scored figure reproduces to the digit, including the whole `ALL` row of the 60-minute
+    table (506, 2.75, 2.86, -0.11, z -3.0, 37%, -0.27, +0.16, flat). ⚠️ **The anchor count is NOT a
+    miss and the reason is measured, not assumed.** `--since` takes no `--until`, so the window
+    grows with the tape, and the two runs are 4 h 49 m apart: the script read **4983 episodes
+    before and 5019 after**, and **every one of the eight arms moved by exactly +36**, both the
+    4971 group and the 4969 group. A constant shift across all eight arms is the signature of new
+    input rows. A code change on the shipped path would have moved `conviction met` or `emit`, and
+    `ba_off` cannot be touched by the guard at all because `score_ledger_output.py:82` drops the
+    event upstream of the ledger. 🔑 **The arms that DID move are all and only the `ba_flip*` ones**
+    (`ba_flip` 532 to 535, `ba_flip_promoted` 592 to 595, `ba_flip_la_half` 208 to 209), which is
+    where fresh BREAK_ACCEPT rows land when the fade is off; the non-flip arms `la_off` and
+    `la_half` are unchanged. ⚠️ **A raw `diff` of the two files is the wrong instrument and was
+    tried first**: the priors line prints a timestamp and now prints `file_break_accept`, so it
+    differs by construction. Check 5 is the four numbers.
+- **NEXT:** the post-merge full suite is running here, not in a leg: `PYTHONPATH=src python -m
+  pytest tests -q` on main at `d138f098`, background id `brdkk5xjk`, output at
+  `<scratchpad>/../tasks/brdkk5xjk.output`. It is a merge sanity check rather than a contract
+  check, which the branch run already met, and it is read against the same 4-failure main baseline
+  above, since the other session's `tests/ai/` work is present on main and was absent from the
+  branch. Then `python -m ruff check --no-cache src scripts tests` on main, and the operator
+  report. Superseded, kept because the reasoning is the record:
   ⚠️ **contract check 5 has to move AFTER the merge, and the plan's committed order is impossible
   as written.** `scripts/replay_ledger.py:41` passes a relative `.env.prod` to `docker compose`
   with `cwd=ROOT` pinned at `:74` to the script's own repo root, and there is no override flag.
@@ -101,8 +142,22 @@
   Order: read the suite, delete `BRIEF-R1.md` and `BRIEF-G1.md` from the worktree, merge
   `ba-vote-off` to main, then `PYTHONPATH=src python scripts/score_ledger_output.py --since
   2026-08-25 --horizons 15,60` from the main tree against the four baseline numbers above.
+  That order was followed and check 5 passed on it.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
-- **OPEN:** nothing blocking. D582's pointer into the VP plan is not this task's.
+- **OPEN:** nothing blocking, and one handoff that is finished but unapplied.
+  ⏰ **THE GUARD IS NOT IN PRODUCTION AND WILL NOT BE UNTIL SOMEBODY REBUILDS.** It is an `src/`
+  change, so it reaches the running containers only through `scripts/deploy.ps1`, and this task's
+  anti-goals forbid a deploy from this session. Measured 2026-09-22 against the deployed image,
+  which another session rebuilt at 11:36:47Z: `docker run --rm --entrypoint python
+  booksmart-booksmart` reports `has file_break_accept: False`, `fade_promoted_break_accept: True`,
+  `weight_break_accept: 0.1`. **So BREAK_ACCEPT is voting right now, under D565's fade, on all
+  three products.** Nothing else is needed for the deploy: the default is `False` in code and no
+  product template sets the key, so `config/` is untouched and there is no live-bind-mount
+  ordering hazard, no schema, and no migration. The expected effect is the `ba_off` column above,
+  which is FEWER emits (324 against 560), so it does not trip the standing flag on anything that
+  makes the system more active. ⚠️ **D582's pointer into sections 14.4 and 15.4 of
+  `tasks/vp-specialist-upgrade-2026-09-21.md` is NOT this task's**: that file has uncommitted
+  edits from another session, and whoever owns it adds the pointer.
 
 ## CONTRACT
 
