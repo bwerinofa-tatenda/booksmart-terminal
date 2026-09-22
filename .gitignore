@@ -527,6 +527,10 @@ docs/signal-review/**/*.json
 # The narrative brief layer measured against the mech brief over its first week
 # live. Answers the operator question of 2026-09-20.
 !docs/narrative-brief-evaluation-2026-09-20.md
+
+# What every brief said into the week's 99th-percentile moves, all three
+# products. Answers the operator question of 2026-09-22.
+!docs/narrative-p99-moves-2026-09-22.md
 !docs/session-audit-2026-09-21.md
 
 # Candlestick specialist: the operator's source note with its chart, and the
