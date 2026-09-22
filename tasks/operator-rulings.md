@@ -7436,3 +7436,49 @@ recreate (ids 3236 NQ, 3237 GC, 3238 ES) has `narrative_envelope is null`.
 **Destination:** D587 in `docs/work-inventory.md`, which carries the change, the verification and
 how to turn it back on; recommendation 1 of `docs/narrative-brief-evaluation-2026-09-20.md`, marked
 as taken with this reason; D586 in the same register stays open as the unapplied fix.
+
+## 2026-09-22, the delta divergence gate is un-blinded, and items 2 and 4 become one piece of work
+
+The operator picked work-order item 2 from `docs/signal-review/2026-09-20/past-week-diagnosis.md`,
+then answered the five design questions I put up. Their words, across two turns:
+
+> Ill go with your recommendations but answer this before you start, whats question 3 about?
+
+and, after that answer:
+
+> ok thanks, proceed with the recommendations
+
+**These are five decisions I recommended and the operator took**, recorded that way under D298:
+ratifying is not authoring, and the diligence behind each one is mine.
+
+1. **A below-floor timeframe may report `DIVERGENT` but never `TRENDING` or `REWARDED`.** The p95
+   delta floor answers whether a reading is big enough to trade. It was written as a prompt budget
+   filter (`ai/prompt_builder.py:2037`) and the mech classifier inherited it as a truth filter by
+   parsing the rendered line (`ai/mech_dimensions.py:246-256`). A small flow is weak evidence for a
+   continuation; price refusing to pay it is real either way, so the asymmetry is the whole point.
+2. **A fired divergence does not block the continuation.** It keeps the emission, at lower
+   conviction and with a wider plan. Blocking is what R3 does today and it cuts the emission count,
+   which the standing instruction of 2026-09-20 forbids. Flipping the side is already ruled against
+   in `docs/mech-dimension-feasibility.md` section 3, because it asserts a reversal off one
+   unrewarded window.
+3. **The divergence test reads 5m, 10m, 15m and 30m only.** `DIVERGENT` is an any-timeframe OR
+   (`ai/mech_dimensions.py:351-358`), so one long window vetoes the whole dimension. Measured over
+   the window: 8 of the 18 divergent readings were **8h and nothing else**, and
+   `skills/specialists/cumulative_delta.md:85` already says a still-large 4h or 8h delta right after
+   a boundary is expected and must never be read as a divergence. **1h is deliberately left out and
+   deliberately not settled here**; the replay decides it.
+4. **The SVI leg joins this item.** `ABSORBING` fired on 1 of 426 panels. It is the second of R3's
+   three inputs and fixing half a gate leaves the gate broken.
+5. **Items 2 and 4's delta and SVI halves are planned as one piece of work**, because they share a
+   root: the dimension is silent, which is simultaneously "it never votes" and "the check never
+   fires". The `volume_profile` half stays with the peer session's sprint.
+
+**The gate on all five, stated before any code:** the replay first. Of the 31 continuation panels in
+the window, how many flag divergent with the floor removed, with the long end cut, and with both.
+If the answer is that nothing changes, the item is misaimed and the plan says so rather than
+shipping. `window_fill_pct` is not recoverable from any store, so the replay carries that as a
+caveat instead of assuming the 0.5 gate passed.
+
+**Destination:** `tasks/signal-diagnosis-2026-09-20.md` DONE and NEXT for the premise correction and
+the measurement plan; the plan file that follows carries the five decisions in its `## CONTRACT`
+block and its `## Premises` table.
