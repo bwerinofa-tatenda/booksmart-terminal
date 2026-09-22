@@ -321,9 +321,17 @@ version 2.
 
 ## Open, after version 2
 
-- Phase 2b image callouts may still add chart-only concepts; the saturation curve is reported at
-  25% of captures. The captures also carry the pivot type for the 272 posts that do not state it
-  in text, so the G1 census above is rerun when they are in.
+- Phase 2b image callouts are now CLOSED against 628 captures, which is 38% of the images. The
+  novelty rate falls to 4.0% and the last 50 images add one repeating uncovered phrase, and each
+  chart term that looked like a gap turns out to be stated by a row already. So the captures are
+  not expected to add a concept.
+  ⚠️ **The rest of this item said the captures also carry the pivot type for the 272 posts that do
+  not state it in text, so the G1 census would be rerun when they were in. That is REFUTED.** The
+  chart labels the pivot with a price and not with the reference it is taken from, and 431 of the
+  496 captures giving it a legible price have no second label at that price, so the type cannot be
+  matched out of the chart. The G1 census below is final: the 272 are posts where the type is not
+  recorded anywhere. Measured 2026-09-22, in section 18.3 of
+  `tasks/vp-specialist-upgrade-2026-09-21.md`.
 - H7 scores 2 posts in text against 19 in the captures. It is the one row whose weight rests on
   the image pass rather than the prose.
 - Rows G8 (volatility index) and G9 (cross-index) are ES-specific as written. D577 defers G8.

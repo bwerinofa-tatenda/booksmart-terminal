@@ -259,7 +259,14 @@ belong to the manuals and to the tone of a brief.
   here was 100 rows to adjudicate and it was 201; the prediction that most would restate family `I`
   and the listed folds held. All five provisional rows were confirmed and none dropped. Eleven
   further rows arrived, listed in the note at the head of this file.
-- The image captures stand at 394 of 1,643 and are running. The callout saturation curve says they
-  add almost no vocabulary the text lacks. They still supply the pivot type for 272 posts that do
-  not state it, so the revealed ranking in section 3 can move by a few points.
+- ✅ **CLOSED 2026-09-22, and the second half of what this item said is REFUTED.** The captures
+  stand at 628 of 1,643 and are stopped, not running: the harness killed the pass for host memory.
+  The saturation curve redone at 628 still says they add almost no vocabulary the text lacks.
+  ⚠️ **They do NOT supply the pivot type for the 272 posts, which this item asserted and nobody
+  had tested.** The chart labels the pivot with a price rather than with the reference it is taken
+  from, and 431 of the 496 captures giving it a legible price carry no second label at that price,
+  so the type cannot be matched out of the chart. **So the revealed ranking in section 3 is not
+  going to move by a few points; it is final over the 734 posts that state the type, and the 272
+  are posts where nothing records it.** Section 18.3 of
+  `tasks/vp-specialist-upgrade-2026-09-21.md`.
 - Every *not measured and it matters* line above is a study for phase 5 or later, not a claim.

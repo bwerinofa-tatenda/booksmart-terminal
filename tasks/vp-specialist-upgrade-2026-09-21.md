@@ -633,6 +633,14 @@ with this curve as its checkpoint, so the full pass stands and the recommendatio
 mine. It stops gating: the harvest goes first, register v2 and phase 4 do not wait for it, and
 the pivot census is rerun when it closes.
 
+> ⚠️ **The first of those two things is REFUTED, 2026-09-22, and this is where the claim was
+> born.** The captures do not carry the pivot type: the chart labels the level with a price and
+> not with the reference it is taken from. Section 18.3 measures it. The claim then travelled
+> from here into the plan's `NEXT`, the register's tail, and the doctrine draft, and was corrected
+> in all four on the same day. The second thing, the level structure for the doctrine's examples,
+> stands. My recommendation of a full pass is superseded by the one in `NEXT`, which is not to
+> restart it, and both recommendations are mine.
+
 **The Muse refusals.** Times are UTC, from opencode's log.
 
 | time | what ran | result |
