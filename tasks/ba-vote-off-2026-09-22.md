@@ -2,13 +2,29 @@
 
 ## STATUS
 
-- **STATUS:** Plan written, CONTRACT frozen. Implementation not started.
-- **LAST UPDATED:** 2026-09-22, after the ruling and the two decision rows landed.
+- **STATUS:** Leg R1 dispatched. No source edit exists yet.
+- **LAST UPDATED:** 2026-09-22, at the R1 dispatch.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
-- **NEXT:** dispatch leg R1 (red, tests only) to GLM 5.3 Flash through Cline at xhigh, from a
-  worktree, with the brief below. Nothing is running yet.
+  - This plan written and its contract frozen, `c6b91cb8`.
+  - Worktree `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote` created on branch
+    `ba-vote-off` at `c6b91cb8`. Baseline there is 113 passed in 2.35 s over the two test files,
+    7 s wall, so the implementer's verification command fits Cline's 30 s kill.
+- **NEXT:** leg R1 is running. It is GLM 5.3 Flash through Cline at xhigh, dispatched as
+  `cline -c "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" -m z-ai/glm-5.3-flash
+  --thinking xhigh --auto-approve true "Read BRIEF-R1.md ..."`. The four facts a resume cannot
+  re-derive:
+  - **Brief and report path:** `C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote/BRIEF-R1.md`.
+    The leg returns its report to the dispatcher's context, not to a file.
+  - **Commit it is reading:** `c6b91cb8`, checked out in that worktree. Any line number it cites
+    resolves with `git show c6b91cb8:<path>`, not against this tree.
+  - **Scope it was given:** `tests/episodes/test_ledger.py` and
+    `tests/episodes/test_ledger_config.py` only, tests only, no `git`, no source edit.
+  - **The command that shows whether it left anything behind:**
+    `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-ba-vote" status --porcelain`.
+  After it returns: verify the red against the Expected red table, commit the red alone, then
+  dispatch leg G1.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
 - **OPEN:** nothing blocking. D582's pointer into the VP plan is not this task's.
 
@@ -61,7 +77,8 @@
 | 5 | A zero weight does NOT reproduce the `ba_off` arm: `_signed_weight` returns `base`, not `None`, so the contribution is still filed and can still be the fresh confirmation an emit requires | mechanism | `src/booksmart/episodes/ledger.py:544-547`, `:349-365`, `:442-458`; the scorer's arm is `_drop("BREAK_ACCEPT")` at `scripts/score_ledger_output.py:82` | 2026-09-22 |
 | 6 | A zero weight is not even reachable: `LedgerConfig.__post_init__` raises on any non-positive weight | measured | `src/booksmart/episodes/ledger.py:152-159`, whose message already names this exact failure mode | 2026-09-22 |
 | 7 | A new field on `LedgerConfig` plus a matching one on `EpisodesTemplate` is threaded automatically; `config.py` needs no edit | mechanism | `load_episodes_config` iterates `defaults.__dataclass_fields__`, `src/booksmart/config.py:714-721` | 2026-09-22 |
-| 8 | Seven existing tests in the D565 block construct a default `BiasLedger` and will need `LedgerConfig(file_break_accept=True)` | measured | `tests/episodes/test_ledger.py:924-1005` | 2026-09-22 |
+| 8 | EIGHT existing tests in the D565 block need `LedgerConfig(file_break_accept=True)`, and a ninth, `test_no_other_promoted_episode_is_faded`, must not be touched | measured | `tests/episodes/test_ledger.py:920-1007`, read whole | 2026-09-22 |
+| 8a | One of those eight, `test_a_fade_does_not_coerce_an_unknown_side_into_a_case`, would stop raising rather than merely change its score, because `observe` calls `_signed_weight` before it resolves the side | mechanism | `src/booksmart/episodes/ledger.py:349-354`, the early return at `:350-351` preceding `_case` at `:354` | 2026-09-22 |
 | 9 | That arrange edit is not change-detector evidence | mechanism | Operator ruling of 2026-09-02 (D497): an ARRANGE edit is explicitly not evidence; only an ASSERT edit is | 2026-09-02 |
 
 ## DECIDED
@@ -99,15 +116,22 @@ New in `tests/episodes/test_ledger_config.py`, after the fade tests:
 - `test_break_accept_filing_defaults_off`.
 - `test_the_template_can_turn_break_accept_filing_on`, through
   `load_episodes_config(load_template(path))`, the path production takes.
-- `test_a_template_that_omits_the_key_keeps_filing_off`, same path. This is the D565 F1 lesson.
-- `test_file_break_accept_must_be_a_bool`, a quoted YAML `"false"` raising `ValueError`.
+- `test_a_template_that_omits_the_filing_key_keeps_filing_off`, same path. This is the D565 F1
+  lesson.
 
-Arrange edits, seven tests at `tests/episodes/test_ledger.py:924-1005`: every
+The bool check is NOT a new test. `test_a_flag_value_that_is_not_a_bool_is_refused` at
+`tests/episodes/test_ledger_config.py:156-169` is already parametrized over the three flags, and
+`file_break_accept` becomes the fourth entry in that list. A separate test would be a second place
+to say which keys are bools, and the existing one already carries the reasoning. This supersedes
+the `test_file_break_accept_must_be_a_bool` the first draft of this section named.
+
+Arrange edits, eight tests inside `tests/episodes/test_ledger.py:920-1007`: every
 `BiasLedger("GCZ6")` in the D565 block becomes
 `BiasLedger("GCZ6", LedgerConfig(file_break_accept=True))`, except
 `test_the_fade_switched_off_files_on_the_episodes_own_side`, which becomes
 `LedgerConfig(fade_promoted_break_accept=False, file_break_accept=True)`, and
-`test_no_other_promoted_episode_is_faded`, which is untouched because it names no BREAK_ACCEPT.
+`test_no_other_promoted_episode_is_faded`, which is untouched because it names no BREAK_ACCEPT and
+is therefore the control on the guard's type string.
 
 **Expected red**
 
@@ -115,11 +139,14 @@ Arrange edits, seven tests at `tests/episodes/test_ledger.py:924-1005`: every
 |---|---|
 | `test_break_accept_files_nothing_by_default` | `score("SHORT")` is 0.10, not 0.0 |
 | `test_break_accept_cannot_confirm_an_emission_by_default` | `decision.emit` is True |
-| `test_an_invalidated_break_accept_files_nothing_by_default` | `score("LONG")` is -0.05, not 0.0 |
+| `test_an_invalidated_break_accept_files_nothing_by_default` | `score("LONG")` is 0.05, not 0.10 |
 | `test_no_other_episode_type_is_silenced` | passes; it is the control |
 | `test_filing_switched_on_restores_the_faded_break` | `TypeError`, unexpected keyword `file_break_accept` |
-| the four config tests | `TypeError` or `AttributeError` naming `file_break_accept` |
-| the seven arrange edits | `TypeError`, unexpected keyword `file_break_accept` |
+| `test_break_accept_filing_defaults_off` | `AttributeError`, no attribute `file_break_accept` |
+| `test_the_template_can_turn_break_accept_filing_on` | `TemplateError` on the unknown `episodes:` key |
+| `test_a_template_that_omits_the_filing_key_keeps_filing_off` | `AttributeError`, no attribute `file_break_accept` |
+| `test_a_flag_value_that_is_not_a_bool_is_refused[file_break_accept]` | `TypeError`, unexpected keyword `file_break_accept` |
+| the eight arrange edits | `TypeError`, unexpected keyword `file_break_accept` |
 
 ## Leg G1, green, source only
 
@@ -128,8 +155,9 @@ Arrange edits, seven tests at `tests/episodes/test_ledger.py:924-1005`: every
    `file_break_accept: bool = False`. The comment says that BREAK_ACCEPT files nothing while this
    is off (D581), neither conviction nor confirmation, and that R6 turns it back on per product if
    its screen passes (D582).
-2. Same file, line 137: the tuple becomes
-   `("emission_enabled", "log_enabled", "fade_promoted_break_accept", "file_break_accept")`.
+2. Same file, line 137: `file_break_accept` joins the bool tuple. One line will not hold it,
+   since ruff's limit is 100 and the current line is already 90, so it breaks across lines with
+   one name per line.
 3. Same file, in `_signed_weight`, as the first statement of the body, before the EXPIRED check:
    `if event.episode_type == "BREAK_ACCEPT" and not self.config.file_break_accept: return None`,
    written over two lines.
@@ -151,7 +179,7 @@ then `python -m ruff check --no-cache src/booksmart/episodes/ledger.py src/books
 | M2 | the default flipped to `True` | the default tests and the config default test |
 | M3 | the guard returns `0.0` instead of `None` | only `test_break_accept_cannot_confirm_an_emission_by_default`; every conviction assertion still passes, which is premise 5 in test form |
 | M4 | the guard moved below the EXPIRED check | nothing: equivalent, and recorded as such rather than waved off |
-| M5 | `file_break_accept` dropped from the bool tuple | `test_file_break_accept_must_be_a_bool` |
+| M5 | `file_break_accept` dropped from the bool tuple | `test_a_flag_value_that_is_not_a_bool_is_refused[file_break_accept]` |
 | M6 | the guard's type string changed to `LOADING_AGGRESSIVE` | `test_no_other_episode_type_is_silenced` |
 
 M3 is the mutant this plan exists to kill. A guard that files a zero-weight contribution reads as
