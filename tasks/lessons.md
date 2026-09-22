@@ -10382,3 +10382,33 @@ Related: [[feedback-no-claim-without-a-command]], [[feedback-use-the-existing-in
 
 Related: [[feedback-log-progress-for-resume]], [[feedback-no-claim-without-a-command]],
 [[feedback-deferred-evaluations-get-a-row]], [[plan-cannot-overrule-a-measurement]].
+
+## 2026-09-22: cline auto-updated mid-session and every invocation segfaulted
+
+The first dispatch of the candlestick plan's step A1 died at 3 ms with `panic(main
+thread): Segmentation fault`, exit 3, before any model call. The brief was 3,862
+characters, so the obvious theory was that the argument was too long.
+
+It was not. `cline --version` crashed identically, same address, same 3 ms. **A
+version probe crashing is the discriminator, and it costs one command**: a fault in
+the brief, the worktree path or the model name cannot reach a `--version` call.
+
+The cause was an auto-update. `cline.exe` had an mtime of 13:53:14 that day, hours
+into the session, and the binary it left was unrunnable. `npm i -g cline@3.0.61`
+then failed `EBUSY: resource busy or locked` on that same exe, because a **peer
+session's cline leg was holding it** (PID 8368, started 09:05). The failed install
+still re-extracted the package, and cline has run correctly since, reporting the
+same 3.0.64 it crashed on. So the fault was a corrupt or half-written binary rather
+than a bad release, and do not write "3.0.64 is broken" into any file.
+
+Second trap, and it cost the next dispatch: for about a minute after npm rewrote the
+shims, a **new** shell answered `The term 'cline' is not recognized`, while a shell
+a few seconds earlier had resolved it and printed a version. All three shims
+(`cline`, `cline.cmd`, `cline.ps1`) were present on disk when checked. A
+`CommandNotFoundException` in the minute after an npm repair is that repair still
+settling rather than a PATH fault or a routing failure. Re-probe and re-dispatch.
+
+The standing habit this argues for: **probe `cline --version` before the first
+dispatch of a session**, the same way D484's preflight probes Bash. An implementer
+that cannot start is indistinguishable from a brief that cannot be parsed, and only
+the probe separates them.
