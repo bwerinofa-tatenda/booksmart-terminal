@@ -6,9 +6,11 @@
   screens ran, and three of the four send their candidate back** (section 15). Concept register v2
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
   draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
-  for host memory pressure and throttled at 664 when Muse's quota ran out, and it is RUNNING on
-  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19, falling back to Muse when the Go quota refuses. Runner PID
-  20856 on Muse, supervisor PID 16612.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
+  for host memory pressure and throttled at 664 when Muse's quota ran out, and it is PAUSED at
+  1,357 by the operator's request of 2026-09-23 05:44Z. Nothing capture-related is running; resume
+  only on the operator's word, with the command in NEXT.** Its route is
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19, falling back to
+  Muse when the Go quota refuses. That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
   between runs of the same image (section 19.7). **Synthesis, the final writeup, and the
   implementation plan are STARTED, on Opus 5.5 in the main thread**, by the ruling of 2026-09-22
@@ -16,7 +18,14 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-23T05:29:42Z. **The capture now falls back to Muse when the Go quota
+- **LAST UPDATED:** 2026-09-23T05:46:47Z. **The capture is PAUSED at 1,357 of 1,643, on the
+  operator's request** to let the legs in flight finish and then stop, so they can check something.
+  Supervisor PID 16612 was stopped at 05:45:52Z. The nine legs in flight at 05:44:12Z had all
+  finished by 05:46:26Z, and runner 20856 was stopped at 05:46:32Z together with the nine legs it
+  had admitted after that snapshot. Those nine wrote no `.md`, so a resume re-queues them. At
+  05:46:34Z no `capture_run.py`, `opencode.exe` or supervisor process was left. Muse made 61
+  captures in the 15 minutes after 05:31Z, about four a minute.
+  Previous update, 05:29:42Z: **The capture now falls back to Muse when the Go quota
   refuses.** The Go quota ran out again at 05:19Z after 124 images. Muse answered a probe through
   opencode at 05:27Z, and its last logged refusal was 16:23:33Z on 09-22, so it may well have been
   free for much of the night; nobody tried it. The supervisor tries deepseek first and Muse second
@@ -347,9 +356,13 @@
   words.** No worktree, no brief, no implementer, and no plan reviewer until then. What a go starts
   is the implementation plan's own NEXT field (freeze its CONTRACT, cut the worktree, dispatch leg
   L1), and that plan's STATUS is where each dispatch gets logged from then on.
-  **Capture, still open:** once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
+  **Capture, PAUSED at 1,357 by the operator on 2026-09-23; resume only on their word.** The resume
+  command is `Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\vpx-work\capture_supervisor.ps1' -WindowStyle Hidden`.
+  The supervisor's first relaunch comes after its 300 s poll and 600 s backoff. For an immediate start,
+  also set `$env:CAP_MODEL` to the route and start `capture_run.py 1643 12` in `D:\vpx-work` as
+  the supervisor does. Record both new PIDs here. Once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
   reaches 1,643, rerun section 18's saturation check, decide phase 2c from its answer, and stop the
-  supervisor with `Stop-Process -Id 16612`. **Supervisor re-dispatch, 2026-09-23 05:29:01Z:** PID
+  supervisor. **Supervisor re-dispatch, 2026-09-23 05:29:01Z (stopped by the pause):** PID
   16612, `powershell -NoProfile -ExecutionPolicy Bypass -File D:\vpx-work\capture_supervisor.ps1`,
   hidden, with `$backoffs = @(600)`, a relaunch cap of 400, and `$routes` trying
   `opencode-go/deepseek-v4-flash-vision-exp` then `opencode/muse-spark-1.3-contributor-free`. A
