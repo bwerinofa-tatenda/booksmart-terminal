@@ -185,9 +185,10 @@ chance expectation 1.05. Confirming the fifteen on later sessions is a new round
   `test_dying_contract_boundary[ESU6-at1-True]`.
 - The run, from `main` at `4816b501`, 55 s. Output verbatim and the reading against A, B and C in
   `tasks/state-expectancy-results.md`, every cell in `tasks/state-expectancy-cells.csv`, and
-  ledger 8.70, committed with this STATUS. D597 and the DE-76 update landed in another session's
-  `325d58d9`, whose path-scoped commit of `docs/work-inventory.md` carried them; the wording there is
-  final. The worktree `..\booksmart-edge2` and branch `edge-screen-2` are removed.
+  ledger 8.70, in `e381b1c9`. D597 and the DE-76 update follow in their own commit: another
+  session's `325d58d9` swept them in, then that session reset it and re-committed without them as
+  `99578d97`, so `e381b1c9`'s body is wrong to say they were on `main`. The worktree
+  `..\booksmart-edge2` and branch `edge-screen-2` are removed.
 **NEXT:** before the weekly signal review of 2026-10-03, write the confirmation round's plan: score
 the fifteen `selected` candidates of `tasks/state-expectancy-cells.csv` at their fixed geometries on
 sessions after 2026-09-23 only, under this plan's holdout rule. It is investigation code, so it runs
