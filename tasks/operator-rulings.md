@@ -7970,3 +7970,26 @@ investigating and upgrading the specialists where the flags point to"*.
 
 **Destination:** `docs/trader-corpus-specialist-flags-2026-09.md`, which holds the register; DECIDED
 and NEXT of `tasks/vp-specialist-upgrade-2026-09-21.md`.
+
+## 2026-09-23, the narrative's walls go to prompt guidance, and its rejection rate has to come down
+
+Their words, answering my proposal to drop the call and put walls from the narrative's tokens:
+*"we can just give guidance to teh ai on how to handle the walls(it should be smart enough to handle
+this)"*, and on the rejection census: *"yes we do need to lower that rejection rate"*. The same
+message asked whether the brief model is DeepSeek V4.1 Flash and said they will consider switching
+the flag back on. The message before it said *"the work you are suggesting might not be
+necessary"*, about re-running the narrative evaluation.
+
+1. **The walls stay in the narrative's tokens, and the model is told how to treat them.** There is
+   no validator design and no plan for recommendation 3 of the evaluation. My reading of
+   "guidance": a sentence in the narrative's system prompt saying the directive assigns no target,
+   entry or stop and a wall is a reference level. It is product code, so it needs a go in words,
+   and its wording comes back to the operator.
+2. **The rejection rate is to come down.** D586 is most of it and is already in the tree. What is
+   left is `unparseable_reply` and provider failures.
+3. **The evaluation re-run on the 278 blocked narratives is dropped**, on the operator's reasoning
+   that the narrative narrates the mech's numbers, which I agreed with.
+4. **Not ruled:** the flag, which stays off until the operator decides; the additive shape; and a
+   change of model.
+
+**Destination:** the D586 row of `docs/work-inventory.md`, items (2) to (5) of its last cell.
