@@ -101,9 +101,12 @@ the operator deleted on 2026-09-22. If that row is wrong, this decision is wrong
 
 ## STATUS
 
-**STATUS:** HELD at the plan by operator ruling 2026-09-22. **Nothing is implemented and nothing is
-running.** The contract is frozen and stays frozen; the freeze is not the hold and does not
-authorise the work.
+**STATUS:** IN PROGRESS, released 2026-09-23. The operator ruled that the plan hold covers code
+going into the product and not code that measures it: *"no code for testing and investigations is
+permitted not for implementation of code into our main projects"*, read and recorded in
+`tasks/operator-rulings.md` under 2026-09-23. Round one is a read-only script under `scripts/` plus
+its tests, so it is on the released side of that line. The hold paragraph below is kept as the
+record of the day it was held.
 
 ⚠️ **This block said IN PROGRESS and it was wrong, on a claim rather than an oversight.** It read
 *"The operator gave the go on 2026-09-22 (continue with the recommended order)"*. That message
@@ -113,7 +116,7 @@ phase already had its own ruling three entries above the correction in `tasks/op
 operator then stated it as standing doctrine: *"you do not continue to implementation after planning
 unless I explicitly say so."* Recorded in `tasks/operator-rulings.md` under 2026-09-22, in
 `AGENTS.md` beside "Plan first", and in `tasks/lessons.md`.
-**LAST UPDATED:** 2026-09-22, at the hold.
+**LAST UPDATED:** 2026-09-23, when step 1 was dispatched after the release.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -163,12 +166,22 @@ happened and is not to be resumed without an explicit go.
   read it as the daily free-tier refusal that routes a leg to opencode. Nothing here establishes
   which of those it was, and the question is moot while the work is held.
 
-**NEXT: NOTHING. Await an explicit go from the operator.** Not the plan being approved, not this
-item being next in the order, not a later item being blocked on it. Words asking for the code.
-When that go comes, the first action is `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge"
-log --oneline d6a38737..HEAD` to confirm the worktree is still empty, then step 1a. The worktree and
-`BRIEF-step1.md` are left in place: both are cheap to rebuild and cheaper to keep, and neither is
-live state.
+**NEXT: steps 1a and 1b are DISPATCHED to GLM 5.3 Flash, 2026-09-23.** Before it, the worktree was
+measured empty (zero commits past `d6a38737`, only `?? BRIEF-step1.md`) and fast-forwarded to
+`db0c9ddb`, which changed none of `scripts/score_episode_followthrough.py`,
+`scripts/replay_ledger.py` or `scripts/score_episode_outcomes.py`.
+- **Command:** `cline -c <worktree> -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true`
+  with a one-line prompt pointing at `BRIEF-step1.md`.
+- **Report path:** `<scratchpad>/step1-glm-3.log`. The brief is `<scratchpad>/step1-brief.md`,
+  copied over the worktree's untracked `BRIEF-step1.md`.
+- **Commit the implementer reads:** `db0c9ddb`. Resolve any line it cites with
+  `git show db0c9ddb:<path>`.
+- **Scope:** as the void dispatch below, unchanged: 1a's characterisation test committed alone,
+  then 1b's `score_one` extraction committed alone, touching no test file.
+- **Did it leave anything behind:** `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge"
+  log --oneline db0c9ddb..HEAD`.
+- **After it:** the session reviews both commits, then briefs steps 2 and 3. Steps 4 to 6 are the
+  session's own.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.

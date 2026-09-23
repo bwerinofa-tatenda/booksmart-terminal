@@ -7,11 +7,12 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
 ## STATUS
 
 **STATUS:** past-week diagnosis DELIVERED 2026-09-21. All five work-order items are now closed or
-planned, and every plan written is frozen. Nothing is implemented, no worktree is cut for this work,
-and no source or test commit exists. No agent is running: item 3's plan came back at revision 4
-and is frozen and committed at `72541da7`. Implementation is held by the standing ruling of
-2026-09-22 and needs an explicit go in words.
-**LAST UPDATED:** 2026-09-23, after item 3's plan was frozen and committed.
+planned, and every plan written is frozen. Item 3's plan is frozen and committed at `72541da7`.
+**Item 5's measurement is running**, released by the operator ruling of 2026-09-23 that testing and
+investigation code needs no go; its implementer leg is logged in `tasks/edge-screen-2026-09-22.md`
+NEXT. Every item that changes the product (2, 3, 4 and the feed-lag plans) stays held and needs an
+explicit go in words.
+**LAST UPDATED:** 2026-09-23, at item 5's release.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -161,10 +162,12 @@ and is frozen and committed at `72541da7`. Implementation is held by the standin
   rearranging the payoff on a coin. The order is already built into item 5's plan, which scores on
   the 15 and 60 minute sign rather than on T1-before-stop precisely so that it does not depend on
   the stop geometry item 3 would change.
-**NEXT:** nothing, by the standing ruling of 2026-09-22 that a written plan ends the work. Every
-work-order item is now closed or planned. Item 3's leg has returned and nothing is running; its
-plan is `tasks/plan-geometry-2026-09-22.md` at `72541da7`, with the H4 tolerance added as
-deliverable 3 and the re-anchor withdrawn. The dispatch records below are kept as history.
+**NEXT:** item 5, whose progress log is the STATUS block of `tasks/edge-screen-2026-09-22.md`;
+steps 1a and 1b are with a GLM leg in the `booksmart-edge` worktree. The operator ruled on
+2026-09-23 that the plan hold covers product code only, so this read-only measurement runs without
+a separate go (`tasks/operator-rulings.md`, 2026-09-23). Everything else stays held. Item 3's plan
+is `tasks/plan-geometry-2026-09-22.md` at `72541da7`, with the H4 tolerance added as deliverable 3
+and the re-anchor withdrawn. The dispatch records below are kept as history.
 
 - **Resumed 2026-09-22 for a correction round, same leg.** It returned a 1,117-line plan, and my
   pre-freeze check found four defects in it, all measured. (1) Deliverable 3's re-anchor is a

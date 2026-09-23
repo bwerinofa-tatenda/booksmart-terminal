@@ -7739,3 +7739,38 @@ carried neither until this entry.
 `tasks/feed-lag-2026-09-22.md`; `tasks/plan-shutdown-feed-order-2026-09-22.md` and
 `tasks/plan-bbo-sampling-2026-09-22.md`; the GC service's `environment:` block in
 `docker-compose.yml`.
+
+## 2026-09-23, the plan hold covers product code only
+
+Their words, answering my report that item 5's measurement was held at its plan: *"no code for
+testing and investigations is permitted not for implementation of code into our main projects"*.
+
+**My reading, stated as a reading because the sentence has no punctuation:** *"No: code for testing
+and investigations is permitted, just not for implementation of code into our main projects."* The
+"no" answers the question the report implied, which was whether item 5 was waiting on a go. So the
+ruling of 2026-09-22, that a written plan ends the work, is narrowed rather than reversed. It still
+binds code that goes into the product. It never covered a script that measures the product or the
+tests that pin that script. I told the operator this reading in the reply that took it, so a
+mismatch surfaces on their next message rather than after a commit.
+
+**The line it draws, which is mine and is a coding decision:**
+
+- **Released without a separate go:** read-only measurement and investigation scripts under
+  `scripts/`, their tests under `tests/`, and any prefactor of an existing investigation script
+  those need. Item 5's round one is this shape exactly.
+- **Still held until a go in words:** anything under `src/`, `config/`, `skills/`, `frontend/`,
+  `services/`, `alembic/`, the compose files or `deploy/`, and any script that writes to the
+  database, the bridge, or a running container. Items 2 and 3 and D594 are this shape.
+
+The test for a borderline case is what the code does to the running system, not which directory it
+sits in: a script under `scripts/` that writes a row is product code for this purpose.
+
+**The other reading, kept visible:** *"No code, for testing or for investigation, is permitted."*
+Under it item 5 stays held. I rejected it because the second clause, *"not for implementation of
+code into our main projects"*, would then add nothing, and because the message answered a status
+report about a measurement rather than about a change.
+
+**Destination:** `AGENTS.md`, the "A written plan ENDS the work" bullet; memory
+`feedback-plan-does-not-flow-into-implementation.md`; STATUS and NEXT in
+`tasks/edge-screen-2026-09-22.md`, where item 5 moves from held to running; NEXT in
+`tasks/signal-diagnosis-2026-09-20.md`.
