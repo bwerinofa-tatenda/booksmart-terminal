@@ -32,10 +32,20 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
 - **DONE:**
   - `301faa5a` red test: 2 failed, 25 passed, the `deepseek-flash` request body carrying no
     `reasoning_effort`.
-  - Green fix, committed with this block: 27 passed.
-- **NEXT:** mutate the `deepseek-flash` clause out of `providers.py` `_deepseek_reasoning_effort`,
-  confirm the two new tests fail, restore with `git checkout -- src/booksmart/ai/providers.py`, then
-  run the full suite and ruff.
+  - `12d05717` green fix: 27 passed.
+  - Mutation, 2026-09-23: dropping the `deepseek-flash` clause fails the two new tests (2 failed,
+    25 passed); widening to `startswith("deepseek-")` fails the four non-v4 tests (4 failed, 23
+    passed). Both restored with `git checkout`, fix confirmed at `providers.py:149`.
+  - `ruff check --no-cache src scripts tests`: all checks passed.
+- **NEXT:**
+  - Full suite running in the background, output in the session scratchpad `full_suite.txt`.
+  - `opus-code-reviewer` dispatched 2026-09-23T08:15Z. Report path
+    `docs/brief-flash-switch-review-2026-09-23.md`. Reviewing `301faa5a..12d05717`, so cite lines
+    with `git show 12d05717:<path>`. Scope: `providers.py` `_deepseek_reasoning_effort`, its caller
+    in `DeepSeekProvider.generate`, the brief attempt chain in `orchestrator.py`
+    (`_build_attempt_chain`, `PROVIDER_ALT_MODELS`), and the test file. Check for a leftover:
+    `ls docs/brief-flash-switch-review-2026-09-23.md`.
+  - Then the anchored `sed -i` on `AI_BRIEF_MODEL` in `.env.prod`, and `scripts/deploy.ps1`.
 - **DECIDED:**
   - I implement the one-line fix directly rather than through an opencode leg: the brief would be
     longer than the change, as with D586.
