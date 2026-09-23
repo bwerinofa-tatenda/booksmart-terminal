@@ -2,12 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, design. Section 2 is a DRAFT, written from legs 1, 2, 4 and 5, the peer
-  answers and the corpus register, and checked against those sources. Leg 3 is still running
-  (re-dispatch 3, NEXT). The account usage limit stopped two earlier dispatch rounds, at about
-  10:39Z and between about 13:41Z and 14:08Z.
-- **LAST UPDATED:** 2026-09-23T19:25:57Z. Leg 2 folded into section 2. Leg 3 is RUNNING from
-  `1f868eb3`, launched at about 18:10Z.
+- **STATUS:** COMPLETE, design. Section 2 is written from legs 1 to 5, the peer answers, and the
+  corpus register, and checked against those sources. It waits on the operator's decisions in
+  2.11. The account usage limit stopped two earlier dispatch rounds, at about 10:39Z and between
+  about 13:41Z and 14:08Z.
+- **LAST UPDATED:** 2026-09-23T19:52:46Z. Leg 3 committed and folded into section 2. Nothing is
+  running.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -71,32 +71,51 @@
       criterion (DE-28) on all three products, and the count is recorded in the DE-28 row of
       `docs/work-inventory.md` (`3c323233`). And `AI_VALUE_REJECT_ENABLED` is True in all three
       containers while `level_reactions` holds no VALUE_* row.
-  - In the commit that carries this block: leg 2 folded into section 2. 2.1 gains the 42% and T1
+  - `6de980b9`: leg 2 folded into section 2. 2.1 gains the 42% and T1
     rows, STOP_RUN_RECLAIM, and the inputs that forecast range as a fourth conclusion; 2.2's
     trigger rows and depth table are rewritten from leg 2 Part 3 (UOA and loading dropped as
     triggers, loading kept as the faded break's confirmation); 2.3 gains where each option attaches
     (`_build_mech_candidate`, `EpisodeEmissionService.on_armed`, and the §3.5 checkpoint on setup
     geometry); 2.4 notes the confirmation script waiting on the Go quota; 2.10 row 2 and 2.11 rows
     2 and 3 follow; 2.11 row 18 asks about the two OPEN defects.
-- **NEXT (re-dispatch 3, about 18:10Z):** four fresh `general-purpose` legs on Opus 5.5, reading
-  `1f868eb3`, no forks and no sub-agents. Legs 1, 2 and 4 are back; leg 3 (`aa42761f151ba85f0`)
-  is still running. Each prompt points at `briefs.md`: shared rules,
-  logging clause, its leg's brief, and its "Re-dispatch 2" and "Re-dispatch 3" addenda (the later
-  wins). Their progress files: `<scratchpad>/../tasks/<id>.output`. Reports, all
-  in `tasks/tower-autodesk-2026-09-23/`: `tower-state-and-impacts.md`, `signals-and-edge.md`,
-  `feature-inventory.md`, `data-and-references.md`. Check what they left with
-  `Get-ChildItem tasks/tower-autodesk-2026-09-23 -Recurse`, then read each report's STATUS. A
-  report reading complete is done; one still in progress is re-dispatched with the same prompt.
-  Commit each report as it lands.
+  - `f74bd9fe`: leg 3, `feature-inventory.md`, COMPLETE at 19:34:53Z against `1f868eb3`: every
+    computed feature by the layer it feeds, what reads it and what runs degraded, 21 name
+    collisions, and the planned work by state (section 10).
+  - In the commit that carries this block: leg 3 folded into section 2, and the DRAFT marker
+    removed. 2.1 gains D517's row; 2.2 the doctrine's roles, the filing-direction defect and
+    FLOW-1's own absorption source; 2.3 the directive's unusable `trigger` annotation; 2.4 what
+    `signal_events` can't record; 2.5 the lifecycle facts on LIVE and the trajectory,
+    regime-transition and vp facts on SPECS; 2.8 leg 3's split and a glossary; 2.9 the planned
+    work and the four plans whose STATUS is behind production. 2.10 row 0 and 2.11 rows 1, 15 and
+    19 follow. Measured by this session on 2026-09-23:
+    - The filing direction, read in `episodes/ledger.py`, both detectors and
+      `tests/episodes/test_ledger.py`, and counted in `public.pattern_episodes` since 09-01: 46
+      promoted and 25 invalidated FLOW_ABSORPTION rows, and 8 RESOLVED_HOLD.
+    - `booksmart_data.signal_events` by update type at 19:47:56Z: STOP_HIT 257 (first 07-08) and
+      TARGET_HIT 283 (first 07-10), and nothing else. That's leg 3's P5 refuting query over a
+      wider window, and it returns no REVERSED, CONFIRMATION or INVALIDATION row, so both of leg
+      3's lifecycle findings stand.
+    - The three product containers' environment at 19:51:38Z, all created 09:48:25Z:
+      `AI_BRIEF_MODE=mech`, `AI_SPECIALIST_ENABLED=false`, `AI_REGIME_TRANSITION_ENABLED=true` and
+      `AI_BROADCAST_LOW_SIGNALS=true` in each. `AI_ARMED_SETUP_ENABLED`,
+      `AI_HUNT_DIRECTIVE_ENABLED`, `AI_REVERSAL_SURFACING_ENABLED` and
+      `AI_SUPPRESS_FIRST_LOOP_DELIVERY` are set in none, where the set flags do print, so each takes
+      its default (`config.py:222`, `:287`, `:293`, `:313`): P1, P2 and P5 off, O4 on. That closes
+      leg 3's two OPEN items.
+- **NEXT:** stop. The design waits on the operator's decisions in 2.11. All five legs are complete
+  and committed, and all three peers have answered. The push is held under the 2026-09-23 ruling
+  (`tasks/operator-rulings.md:8097-8108`): the VP session's `b1a935bc` isn't on `origin/main`
+  (measured 19:50Z, `origin/main` at `3e585480`). My `a9dd6ae0` sits under it and goes up with
+  it; `39b51055`, `3c323233`, `6de980b9`, `f74bd9fe` and this block's commit sit above it. Once
+  `git fetch origin` then `git merge-base --is-ancestor b1a935bc origin/main` exits 0, push mine in
+  the pinned-sha form, with no rebase.
   Peers: all three have answered. `-4a` (diagnosis) and `-b6` (Tower) wrote the two `from-*.md`
   files, both committed. `-cd` (VP upgrade) built and committed the trader-corpus flag register,
   `docs/trader-corpus-specialist-flags-2026-09.md` at `908df105` (35 flags from 108 concepts over
   1,357 captures of one professional ES trader). Read for the design: sections 1 to 4, 7, 9 to 11,
   and the cards FLOW-1, BOOK-1, DIR-1 to DIR-4 and OPS-1 to OPS-3. Its section 11 maps the Tower
   trigger list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3.
-  Now: wait for leg 3's notification. When it lands: commit its report, fold its inventory into
-  2.2 and 2.5, remove the DRAFT marker, commit, then stop. No plan for code, no worktree, no
-  reviewer.
+  No plan for code, no worktree, no reviewer: those wait for a go in words.
 - **DECIDED:**
   - This is discovery and design only. A written plan ends the work (ruling 2026-09-22).
   - Product direction, tab names and wording come back to the operator; they are text a human
@@ -113,6 +132,11 @@
   - The D581 finding below is surfaced, not acted on. Its C1 and Q1 are the operator's (D589), and
     either fix is a deploy: a `config/` edit is live on the next process start, and an `src/` edit
     needs a go in words.
+  - The filing-direction defect is surfaced finished and not applied (2.11 row 19), since the fix
+    is `src/`. It's decided with D581 on one replay rather than alone, because D581's replay ran
+    with the defect in place.
+  - The four plans whose STATUS is behind production are named in 2.9 and not edited; they belong
+    to other workstreams.
 - **OPEN:**
   - 🔴 **D581 went live with nobody deciding it.** Measured 2026-09-23 about 13:05Z: inside all three
     product containers, `load_episodes_config` over the profile's own template returns
@@ -142,6 +166,14 @@
     and `on_level_reaction` (`main.py:5147-5160`) persists every terminal before it filters VALUE_*
     out of the broadcast, so the absence is at the producer. Not diagnosed. The value area fade in
     2.2 sits behind the VP upgrade either way.
+  - 🟠 **The bias ledger files two episode types for the wrong side** (2.2, 2.11 row 19).
+    FLOW_ABSORPTION files a confirmed absorption for the side that was absorbed, and
+    LEVEL_RESOLUTION files a hold for the trend it held against. Since 09-01 that's 46 promoted and
+    25 invalidated FLOW_ABSORPTION rows and 8 holds, and every EP emit and D581's replay were
+    measured with it in place. The effect on emits isn't measured; 2.10 row 0's replay measures
+    it. The change and its pinning test are in row 19, not applied. Refuting check: a plan line or
+    D-row that rules the aggressor's case, or the trend's on a hold, as the filing side; none was
+    found.
   - Everything in the request below that the operator marked open.
 
 ## 1. The request
@@ -151,9 +183,9 @@ desks, and the automated desk's signal work can go first". Items 1 to 9 there ar
 
 ## 2. Design proposal
 
-**DRAFT.** Written from legs 1, 4 and 5, the two peer answers and the corpus register, then revised
-with leg 2's results. Leg 3 is still running and is folded in when it lands (see STATUS). Every decision in 2.11 is the
-operator's. Every recommendation here is mine and stays mine if it's taken (D298). Labels:
+Written from legs 1 to 5, the two peer answers and the corpus register, and checked claim by claim
+against them; where this session re-ran a leg's measurement, the row says so. Every decision in 2.11
+is the operator's. Every recommendation here is mine and stays mine if it's taken (D298). Labels:
 **measured** (a command ran), **mechanism** (read from code, or arithmetic), **observed** (seen, not
 counted). A leg's evidence is in its report, so I cite the report.
 
@@ -163,6 +195,7 @@ counted). A leg's evidence is in its report, so I cite the report.
 |---|---|---|---|
 | No mech dimension predicts the side | Sign right at 60 minutes: liquidity 50.2%, cumulative_delta 51.9%, options 46.2%, svi 44.0%; the fusion 46.6% | measured | D595; `from-signal-diagnosis-session.md` |
 | What production emits does worse than chance at T1 | The emitted side is right 42% at 60 minutes (n 122). With the printed ladder replaced by a stop at 1 sigma, T1 comes first 36% of the time against a 50% null (z -3.1, n 118) | measured | leg 2 Part 2, from `docs/signal-review/2026-09-20/diagnosis.md:28` |
+| Withholding a losing cohort adds no edge | The first emit after a directive flip was right 32.5% (25 of 77, p 0.0028 against a coin) and the repeats 55.2% (53 of 96, p 0.36). O4 has withheld the first from delivery since 09-23, which removes the losing half and leaves no winning one | measured | D517 (`docs/work-inventory.md:545`) |
 | One episode type scores with its side, on 16 rows | STOP_RUN_RECLAIM: range +0.50 T3 at 15 minutes (z +2.2, n 16), and a 60-minute T3 hit rate 9.6 points over its control (n 14). BREAK_ACCEPT fades on every product, regime and session (d_mfe -0.21 T3 at 60 minutes, n 586), and LOADING_AGGRESSIVE is flat (n 977) | measured | leg 2 Part 3, from ledger 8.60 and 8.61 |
 | Several inputs forecast range, not side | An ES loading flurry under 60 seconds: range +0.14 T3 at 15 minutes (z +5.0, n 561). Large trades NEUTRAL: +0.13 (z +4.3) on ES and NQ. The ledger's conviction orders volatility: GC's top band is 85.7% with the side and 85.7% against | measured | leg 2 Parts 2 and 3, from ledger 8.61, 8.69 and 8.31 |
 | Panel states don't make setups | 15 candidates passed discovery (about +0.25 R needed) and 0 the holdout, against 1.05 expected by chance. Momentum made +0.148 R in discovery and -0.038 R in the holdout | measured | D597 |
@@ -193,6 +226,16 @@ The request proposes context (bias), then positioning (bull case against bear ca
 lookback), then a trigger. I'd keep the three layers, change what two of them do, and add three
 parts the shape leaves out.
 
+The three layers already exist as doctrine (leg 3 section 1). The demand and supply doctrine of
+2026-06-11 (`docs/Resources for the instruction manual/indicator-weighting-plan.md:50-82`) replaces
+votes with roles: a Map locates levels and doesn't vote, a Confirmer costs one tier but never forces
+a WAIT on its own, a Trigger is an event at a level, and a Validator, axis R, asks whether the
+aggressors were rewarded. Context, positioning, and trigger are Map, Confirmer, and Trigger
+restated.
+Its central rule, that no count of confirmers substitutes for a missing trigger, is written only
+into the LLM prompts, which are off (`AI_BRIEF_MODE=mech` and `AI_SPECIALIST_ENABLED=false` in all
+three containers, measured 2026-09-23), and today only EP signals name their trigger.
+
 | Part | As proposed | As I'd define it | Why |
 |---|---|---|---|
 | Context | A bias, meaning a direction | The regime: which setup families may trade now (fades in balance, continuation out of it), and when to stand aside (DIR-3, the calendar). The inputs that forecast range (2.1) are its first candidates | No dimension predicts the side (2.1), so a direction filter built from them can only cut n. A regime picks a family without claiming a side. Whether it helps is **untested**, so it enters as a screen arm, not a rule |
@@ -205,6 +248,25 @@ parts the shape leaves out.
 **Why not stack the layers as proposed: they multiply cells.** Three context states, three
 positioning states and nine triggers make 81 cells, each needing its own 30 trades over 5 sessions
 and each counted in the correction. Each layer should be earned by a screen, not assumed.
+
+**The positioning layer as it runs files two episode types for the wrong side.** Leg 3 found it
+(section 8); this session read the code and counted the rows. The ledger files each episode's
+weight into the case `filing_side` names, which is the episode's own side for every type except a
+faded BREAK_ACCEPT (`episodes/ledger.py:346-354`, `:361`), and the EP confirmation reads the same
+case (`:470-500`).
+
+- FLOW_ABSORPTION's side is the aggressor's (`flow_absorption.py:48`, `:102`), and PROMOTED means
+  price then moved against the aggressor by at least the floor (`:200-215`). So a confirmed
+  absorption adds 0.08 to the case of the side that was absorbed. INVALIDATED, the aggressor paid
+  after all, takes 0.04 off that same case, so it's inverted too.
+- LEVEL_RESOLUTION's side is the trend's (`level_resolution.py:62`, `:137`). RESOLVED_HOLD, which its
+  docstring calls reversal risk (`:5-7`), also resolves PROMOTED (`:281-283`), so a hold adds 0.08 to
+  the trend it held against. RESOLVED_BREAK is filed correctly.
+
+Since 09-01 that's 46 promoted and 25 invalidated FLOW_ABSORPTION rows and 8 holds (measured
+2026-09-23, `public.pattern_episodes`). The tests pin the arithmetic on a generic LONG, not the
+direction (`tests/episodes/test_ledger.py:72-80`, `:230-252`). D581's replay and every EP emit were
+measured with this in place. The fix is 2.11 row 19.
 
 **The trigger list, one by one.** The list is *"not exhaustive and not ruled as correct"*, so this
 is where I push back.
@@ -234,7 +296,10 @@ maps the request's list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3):
 - **FLOW-1** (`:303-339`): absorption, then the other side initiates. It joins `absorption_events` to
   `public.trades` where `source='live'`, requires an opposite-side initiation within a fixed window,
   and scores the trade with and without it. It supplies the order the reversal gate lacks
-  (`mech_directive.py:462-506` counts states present together).
+  (`mech_directive.py:462-506` counts states present together). "Absorption" names seven different
+  outputs here (leg 3 section 13), so the definition names its own: `public.absorption_events` holds
+  `AbsorptionEvent`, passive size absorbing aggression at one price (`main.py:1665`), not
+  `booksmart_data.flow_absorption_events`, which feeds the FLOW_ABSORPTION episode.
 - **FLOW-3** (`:357-374`): a delta divergence at a failed extreme. The author fades it; the code's
   rule R3 turns it into WAIT unless the reversal gate passes. It's a split of BOOK-1's replay.
 - **FLOW-4** (`:376-391`): trapped traders, the side a failed break leaves offside, recorded with
@@ -282,7 +347,10 @@ mechanics now while claiming nothing it can't show.
   emitter (the mech directive's branch, or EP and its episode type), the trigger inputs that fired,
   the geometry path, the product and the era. EP signals already carry `trigger` and
   `payload.episode_type`, and a setup name rides the same way with no schema change, since
-  `signals.trigger` is free text and `signals.payload` is JSONB. The inputs aren't persisted (`raw`
+  `signals.trigger` is free text and `signals.payload` is JSONB. The mech directive's own `trigger`
+  annotation isn't a usable type yet: nothing reads it, it writes 5 of 16 trigger types, and a
+  fired invalidation always reads FLIPPED because it shares a token with alt1 (leg 3 sections 9 and
+  11a). The inputs aren't persisted (`raw`
   is null on the cumulative_delta findings, and `window_fill_pct` isn't stored), so they ride in
   `payload` too. n only builds from the day type is recorded, so this is the piece of product
   work worth starting first. It's `src/`, so it needs a go.
@@ -347,7 +415,11 @@ rows A and B).
 trader was shown. The scorer applies one geometry to candidates, controls and live signals alike,
 scores signals that were withheld or never emitted, and covers EP, which the live tracker doesn't.
 Its cost: a minute bar can't order a stop and a target inside one minute, so counting that as a loss
-biases expectancy down a little (mechanism). That's the safe direction.
+biases expectancy down a little (mechanism). That's the safe direction. The live record can't serve
+as the instrument anyway: `booksmart_data.signal_events` has only ever held STOP_HIT (257 rows,
+first 07-08) and TARGET_HIT (283, first 07-10), measured 2026-09-23. A signal that touches neither
+leaves no row, and the CONFIRMATION, INVALIDATION and REVERSED update types have no writer while P5
+is off (leg 3 section 11a).
 
 **Edge against worth.** Expectancy per trade decides whether a setup has an edge. What it's worth is
 expectancy times how often it fires, inside the risk rules: +0.30 R once a month adds less than
@@ -367,9 +439,9 @@ round is waiting too: its plan is frozen and its script waits on the Go quota
 |---|---|---|---|
 | Automated | SETUPS | The registry: each setup's definition card and lifecycle stage, n and sessions so far, the next pre-registered look and the power at it. Types that aren't setups are listed as types | The registry file, then the product |
 | Automated | PERF | 2.4 for each setup and type: after-cost expectancy and its interval against both controls, P3's buckets, P7, P8, and P9's funnel from anchors through conviction, gate and emit to delivery (D581's table is the model), by product and era | `get_signal_performance` (TD9 item 4). It's unbuilt, so it takes type, setup, era and the after-cost definition from the start |
-| Automated | LIVE | Today's signals by type and setup with their definition cards. It absorbs the mockup's Live board, which sits on PERF (`docs/tower-mockup.html:633`), and takes its state from the signal record and `signal_events`, since the mockup's source, `placement_path`, is empty (leg 1 row A). CASE's Adjudication (`:336-350`) and Thesis under attack (`:412-427`) move here too, since both are about automated signals | The existing wire, `signal_events` and `ledger_gate_decisions` |
+| Automated | LIVE | Today's signals by type and setup with their definition cards. It absorbs the mockup's Live board, which sits on PERF (`docs/tower-mockup.html:633`), and takes its state from the signal record and `signal_events`, since the mockup's source, `placement_path`, is empty (leg 1 row A). CASE's Adjudication (`:336-350`) and Thesis under attack (`:412-427`) move here too, since both are about automated signals. Two lifecycle facts shape it (leg 3 sections 11 and 13): status INVALIDATED means stopped out, not that the directive's invalidation fired, and with P5 off (`AI_REVERSAL_SURFACING_ENABLED` unset, measured) nothing writes REVERSED, so two opposing live signals can stand on one product | The existing wire, `signal_events` and `ledger_gate_decisions` |
 | Discretionary | CASE | As designed, minus those two panels. Its BREAK_ACCEPT line is wrong while filing is off (leg 1 row C) | As designed |
-| Discretionary | SPECS | As designed. The trajectory field has had no data since the mech switch (leg 4), so it's hidden or computed. Candles needs a card (Tower session) | As designed |
+| Discretionary | SPECS | As designed, with four changes. The trajectory field has had no data since the mech switch (leg 4), and the digest renders a missing trajectory as "steady" (`ai/mech_directive.py:54-60`, `:162`), so every live "steady" means none; that slot is the operator's strengthening and fading states, and nothing produces it live (leg 3 section 1), so it's hidden or computed. The nearest live reading is the regime-transition stream (`signals/regime_transitions.py:76-89`); its ribbon's empty live state says the detector is dark until `AI_REGIME_TRANSITION_ENABLED` is set, which it is in all three containers (measured; `RegimeTransitionsRibbon.tsx:112-115`), and FADE and FLAP_RESOLVE never reach Telegram (`main.py:717-726`). The vp card is void until the VP upgrade, since vp is degraded on every panel (2,573 of 2,573, leg 3 section 12). Candles needs a card (Tower session) | As designed |
 | Discretionary | JOURNAL | What the discretionary PERF scores: the trader's own MT5 trades (D536), on 2.4's definition, joined to the pre-trade record (2.7). The mockup's PERF scores signals, so it moves to the automated desk | `journal_positions`, `journal_deals`, the pre-trade record |
 | Discretionary | CHAT | 2.6, a later layer | |
 | Shared | MONITOR | Last, as the operator leans, after both desks | As designed |
@@ -465,7 +537,15 @@ Nothing gets picked from a list, and the record can still be scored.
 |---|---|---|
 | Three documents: indicators, specialists, data | Matches the request's three subjects | One value spans all three: the SVI gate is a template key, a prompt token and a table column. Three documents copy it three times, which is how `docs/documentation/` went stale on 6 of 12 checks (leg 4 2.3) |
 | One hand-written document | One place to look | Goes stale the same way. `docs/indicator-suites-reference.md` (untracked, last written 08-20) is the precedent |
-| One generated reference by feature, plus hand-written doctrine (my recommendation) | Facts come from the typed sources (templates, indicator configs, `STATE_ENUMS`, `DELIVERY_CATEGORIES`, the database catalog) under a drift test like `tests/test_config_golden_snapshot.py`. Each feature's parameters per product, states, tables and prompt tokens sit together | A generator to write and keep. The why, the caveats and the evidence still need a person, so they stay in the manuals, the ledger and the registers, cited from the reference |
+| One generated reference in two parts, features and data, with a glossary, plus hand-written doctrine (my recommendation) | Facts come from the typed sources (templates, indicator configs, `STATE_ENUMS`, `DELIVERY_CATEGORIES`, the database catalog) under a drift test like `tests/test_config_golden_snapshot.py`. Each feature's parameters per product, states, tables, and prompt tokens sit together | A generator to write and keep. The why, the caveats and the evidence still need a person, so they stay in the manuals, the ledger and the registers, cited from the reference |
+
+Leg 3 reached the same split from the other side (`feature-inventory.md:130-134`): one feature
+inventory that merges indicators and specialists, because each live specialist is now a
+deterministic classifier over indicators (`ai/mech_dimensions.py`) and the LLM prompts that kept the
+two apart are off, plus a data reference, cross-linked by table name. Those are the generated
+option's two parts, and leg 3's report is a first draft of the features half. The glossary comes
+from its 21 name collisions (section 13): "absorption" names seven different outputs, status
+INVALIDATED means stopped out, and "P5" names three unrelated things.
 
 Only 31 of 81 ES template fields carry a derivation tag, 30 of 82 NQ and 3 of 61 GC (leg 4 2.4), so
 most parameters' reasons are recorded nowhere a generator can read. `docs/documentation/` stays as
@@ -497,6 +577,19 @@ verdicts:
   value area fade), R (MONITOR's contract-expiry metrics), S (range pickers in market time), and U
   (0048, which B8 also names, so it's allocated at freeze).
 
+Leg 3 section 10 lists the planned work by state: shipped this week, frozen and unbuilt, written
+and waiting, halted or held, and the measurements that decide features. Read it rather than each
+plan's own STATUS, which is behind production in four plans: D581's still holds a deploy that went
+live at 09:48Z (`ba-vote-off-2026-09-22.md:5-15`), the freeze fix's reads "not applied" with its
+phase A item 1 in the tree (`platform-freeze-fix-plan-2026-09-18.md:54`), the prompt refresh's
+awaits decisions taken on 09-07 (`ai-prompt-refresh-2026-09-06.md:14`), and the divergence gate's
+NEXT names the retired GLM route (`divergence-gate-2026-09-22.md:128-130`). One group changes what
+an options card shows and leg 1 carries only its migration, as row U: options fixes A and B
+(`options-fixes-a-2026-09-18.md`, `options-fixes-b-2026-09-19.md`, both waiting on the operator's
+read) give `SHORT_DATED_OTM` its own wire value, "OTM", delete SKEW_SHIFT and ACCUMULATION, move DTE
+to trading days, show P/C as absent at zero call volume, weight 0DTE by volume alone, and add the
+NET GEX change. The placement-path plan is already row A's.
+
 From the Tower session: the design has no `## CONTRACT` (D564); `intel` sections 1 to 3 are
 superseded but not marked; the mockup (09-06) predates candles, both desks and chat; the routing
 and review cadence it names are gone. TD9 item 4 takes type, setup, era and the after-cost
@@ -507,7 +600,7 @@ delta lands in its files then.
 
 | # | Work | Kind | Go needed |
 |---|---|---|---|
-| 0 | D581: (a), (b) or (c) | a template key, or the `src/` default | The operator's (C1, Q1) |
+| 0 | The ledger's filing, decided on one replay: D581's (a), (b) or (c), and the filing direction (2.11 row 19). `scripts/score_ledger_output.py` replayed D581; the filing direction is one more `REGIMES` arm there, a transform like `ba_flip` that flips FLOW_ABSORPTION and RESOLVED_HOLD events, crossed with D581's arms | a template key, or `src/`; the arm is investigation code | The operator's (C1, Q1, row 19) |
 | 1 | The setup registry and the first cohort's pre-registration | tracked document | No |
 | 2 | Screens, deepest history first: BOOK-1 and its splits, breakout both ways, CON-1 and OPS-1 on minute bars; then rewarded and unrewarded delta, FLOW-1's two arms, the faded BREAK_ACCEPT with and without LOADING_AGGRESSIVE as its confirmation (through an episode adapter), and GC's UOA `conviction_weight` as context | investigation code | No, once its plan is written (2026-09-23) |
 | 3 | The weekly review (D506) gains a per-type section from the offline scorer | report | No |
@@ -522,7 +615,7 @@ delta lands in its files then.
 
 | # | Decision | My recommendation |
 |---|---|---|
-| 1 | D581 (D589's C1 and Q1): (a) restore filing, (b) keep today's live arm, (c) the narrow guard | (a), as the plan recommends. What this design adds: per-type measurement needs n on every product, and (b) cuts GC's gate output from 49 to 3 and NQ's from 87 to 10 (the plan's own replay) |
+| 1 | D581 (D589's C1 and Q1): (a) restore filing, (b) keep today's live arm, (c) the narrow guard | (a), as the plan recommends. What this design adds: per-type measurement needs n on every product, and (b) cuts GC's gate output from 49 to 3 and NQ's from 87 to 10 (the plan's own replay). Decide it with row 19 on one replay (2.10 row 0), since that replay ran with the filing direction as it is |
 | 2 | The trade shape (2.2): context as a regime rather than a direction, with the inputs that forecast range as its first candidates; the trigger owning the side; and geometry, management and cost in the definition | Yes |
 | 3 | The trigger list (2.2): large trades and UOA dropped as triggers, large trades posed at a level through FLOW-1 and FLOW-4, and UOA's `conviction_weight` screened once as context on GC; loading kept only as the faded break's confirmation; breakout screened both ways, led by the failed break; rewarded delta tested against plain momentum, with the unrewarded arm; value area fade behind the VP upgrade; sweeps folded into BOOK-1; reactions a location input; BOOK-1, FLOW-1, CON-1 and OPS-1 added | Yes |
 | 4 | Type and setup kept apart, and type recorded now | Yes; recording it needs a go |
@@ -536,7 +629,8 @@ delta lands in its files then.
 | 12 | Which reading "trade-validation checklist" carries, and the manuals' tension over setup names | All three readings on one record; the idea statement coded afterwards |
 | 13 | One sizing rule (F7) and the practice-sheet prose (F8) | Yours; I have no recommendation on doctrine |
 | 14 | F1 and F2 (leg 5 section 10), both `src/` changes written and not applied, on the path a chat action would use. F1: the WebSocket `generate_brief` runs the LLM brief path even in mech mode, broadcasts the result to Telegram and resets the bias tracker; today only a hand-crafted authenticated message fires it. F2: the action never replies, so a client's RPC would time out after 15 s; latent, no caller | Apply both |
-| 15 | The reference's shape (2.8) | One generated reference |
+| 15 | The reference's shape (2.8) | One generated reference in two parts (features, data) with a glossary |
 | 16 | Tower v1's scope | The discretionary desk and the kit, as the Tower session also recommends; the automated desk once n exists; chat after that |
 | 17 | Whether every-agent logging becomes an AGENTS.md rule (asked earlier) | Yes |
 | 18 | The two defects in OPEN: the sweep channel failing DE-28 on all three products, and VALUE_REJECT on with no VALUE_* terminal. Whether to open a diagnosis of each; a fix to either is `src/` or `config/` and needs a go | The sweep channel now: it feeds directive rules R2 and R7 and, through the episode runner, STOP_RUN_RECLAIM, LEVEL_RESOLUTION and LOADING_PASSIVE (leg 2 Part 3), so it changes what the directive does today as well as capping the one with-side cell. VALUE_REJECT with the VP upgrade, since its value edges come from the volume profile's state (`clustering.py:730-731`) |
+| 19 | The ledger's filing direction (2.2): FLOW_ABSORPTION files a confirmed absorption for the side that was absorbed, and LEVEL_RESOLUTION files a hold for the trend it held against. The change, finished and not applied: `BiasLedger.filing_side` (`episodes/ledger.py:346-354`) returns the other side for every FLOW_ABSORPTION verdict and for a LEVEL_RESOLUTION whose last transition is RESOLVED_HOLD; `observe` and the EP confirmation both read the case it names. The test that pins it, through the public `score(side, at)`: a promoted FLOW_ABSORPTION with side LONG raises SHORT by 0.08 and leaves LONG at 0, a RESOLVED_HOLD does the same, and a RESOLVED_BREAK still raises LONG. Two existing tests' FLOW_ABSORPTION events become side SHORT (`tests/episodes/test_ledger.py:72-80`, `:230-252`), which keeps their arithmetic. It's `src/`, so it needs a go | Apply it, decided with D581 on one replay (2.10 row 0) |
