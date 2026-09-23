@@ -163,13 +163,17 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Steps 1 and 2 dispatched to DeepSeek at 2026-09-23T08:10Z.
-**LAST UPDATED:** 2026-09-23, at the dispatch.
+**STATUS:** BLOCKED on the Go quota. The leg dispatched at 08:09Z was refused, `opencode.log` run
+`1e907033` at 08:09:58Z and 08:10:10Z reading `Go usage limit exceeded`, and was stopped with
+nothing written: the worktree holds only the four untracked input files. No fallback route is
+ruled, so the leg waits for the quota or the operator rules another route.
+**LAST UPDATED:** 2026-09-23, at the refusal.
 **DONE:**
 - The ruling recorded in `tasks/operator-rulings.md` under 2026-09-23.
 - Both files drafted and checked in the session before dispatch: 56 passed, `ruff check --no-cache`
   clean, and `comment_budget.py` and `test_hygiene.py` both exit 0 on the staged pair.
-**NEXT:** the leg is RUNNING. Worktree `..\booksmart-edge2`, branch `edge-screen-2`, cut from
+**NEXT:** re-dispatch the same leg with the same command once Go answers, or take the operator's
+route. Everything below still holds for the re-dispatch. Worktree `..\booksmart-edge2`, branch `edge-screen-2`, cut from
 `main` at `12d05717`. Scope: steps 1 and 2 only, per the untracked `BRIEF-edge2.md` there, which
 copies the two checked files from `edge2-files/` into place and commits red then green. Leg output:
 `<scratchpad>\edge2-leg.out.txt`. Check whether it left anything:
