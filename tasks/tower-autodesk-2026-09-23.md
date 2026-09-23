@@ -2,11 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, discovery. The account usage limit has stopped two dispatch rounds, at
-  about 10:39Z and between about 13:41Z and 14:08Z. Legs 1, 4 and 5 are complete; legs 2 and 3
-  are running (re-dispatch 3, NEXT). No design written yet.
-- **LAST UPDATED:** 2026-09-23T18:38:39Z. Leg 4 complete. Legs 2 and 3 are RUNNING from
-  `1f868eb3`, launched at about 18:10Z.
+- **STATUS:** IN PROGRESS, design. Section 2 is a DRAFT, written from legs 1, 4 and 5, the peer
+  answers and the corpus register, and checked against those sources. Legs 2 and 3 are still
+  running (re-dispatch 3, NEXT). The account usage limit stopped two earlier dispatch rounds, at
+  about 10:39Z and between about 13:41Z and 14:08Z.
+- **LAST UPDATED:** 2026-09-23T19:11:36Z. Section 2 drafted and corrected. Legs 2 and 3 are
+  RUNNING from `1f868eb3`, launched at about 18:10Z.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -36,9 +37,9 @@
       `payload ? 'placement_path'` is the right test. The query was row A's own, with a per-product
       split. So leg 1's reading stands: PERF's outcome KPIs have no mech population today. This
       qualifies `signals-and-edge.md:289`.
-  - In the commit that carries this block: leg 4, `data-and-references.md`, COMPLETE at
-    18:34:27Z. Part 1 is the data inventory (29 tables in 22 rows, the six caveats with evidence),
-    Part 2 the reference-doc evidence (2.3 one against three, 2.4 generated against hand-written).
+  - `b847f131`: leg 4, `data-and-references.md`, COMPLETE at 18:34:27Z. Part 1 is the data
+    inventory (29 tables in 22 rows, the six caveats with evidence), Part 2 the reference-doc
+    evidence (2.3 one against three, 2.4 generated against hand-written).
     Three findings the design uses:
     - All 15,528 mech findings since 2026-08-05T07:24Z carry a null `trajectory`
       (`ai/mech_dimensions.py:94`, `:121`), and none of the 5,139 LLM findings do, so SPECS'
@@ -48,10 +49,18 @@
     - The weekly plain-table prune did not run at Sun 2026-09-20T02:15Z (no heartbeat for at
       least 14 hours around the slot; cause not diagnosed). Refuting check after Sun 09-27 02:15Z:
       `select count(*) from booksmart_data.staging_signals` returns 0.
+  - In the commit that carries this block: section 2 below, a DRAFT, written from legs 1, 4 and 5,
+    the two peer answers and the corpus register, then checked claim by claim against those
+    sources. The check corrected the FLOW-1, FLOW-3 and OPS-2 descriptions, the large trades and
+    rewarded delta rows, 2.9's grouping (leg 1's own verdicts, and T's `monitoring_alerts` claim),
+    and the D581 metric's label. It also measured the event tables by 19:09Z: `absorption_events`
+    has NQ rows (400 from 07-20), and `sweep_events` fell at the 2026-08-25 fix (ES 536 rows
+    before 08-26 and 7 since, NQ 387 and 3, GC 907 and 64), which matches leg 2's own count.
 - **NEXT (re-dispatch 3, about 18:10Z):** four fresh `general-purpose` legs on Opus 5.5, reading
   `1f868eb3`, no forks and no sub-agents. Legs 1 and 4 are back; legs 2 (`a12aceb97b33e01c3`)
-  and 3 (`aa42761f151ba85f0`) are still running. Each prompt points at `briefs.md`: shared rules, logging clause, its
-  leg's brief, and its "Re-dispatch 2" and "Re-dispatch 3" addenda (the later wins). Reports, all
+  and 3 (`aa42761f151ba85f0`) are still running. Each prompt points at `briefs.md`: shared rules,
+  logging clause, its leg's brief, and its "Re-dispatch 2" and "Re-dispatch 3" addenda (the later
+  wins). Their progress files: `<scratchpad>/../tasks/<id>.output`. Reports, all
   in `tasks/tower-autodesk-2026-09-23/`: `tower-state-and-impacts.md`, `signals-and-edge.md`,
   `feature-inventory.md`, `data-and-references.md`. Check what they left with
   `Get-ChildItem tasks/tower-autodesk-2026-09-23 -Recurse`, then read each report's STATUS. A
@@ -63,8 +72,9 @@
   1,357 captures of one professional ES trader). Read for the design: sections 1 to 4, 7, 9 to 11,
   and the cards FLOW-1, BOOK-1, DIR-1 to DIR-4 and OPS-1 to OPS-3. Its section 11 maps the Tower
   trigger list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3.
-  When the four legs are complete: synthesise section 2 below (a design proposal with options and
-  tradeoffs, and the questions that are the operator's), then stop. No plan for code, no worktree.
+  When legs 2 and 3 land: commit each report, fold leg 2 into 2.1 to 2.3 (its Part 3 holds the
+  sweep cause) and leg 3's inventory into 2.2 and 2.5, remove the DRAFT marker, commit, then stop.
+  No plan for code, no worktree, no reviewer.
 - **DECIDED:**
   - This is discovery and design only. A written plan ends the work (ruling 2026-09-22).
   - Product direction, tab names and wording come back to the operator; they are text a human
@@ -106,4 +116,372 @@ desks, and the automated desk's signal work can go first". Items 1 to 9 there ar
 
 ## 2. Design proposal
 
-Not written yet.
+**DRAFT.** Written from legs 1, 4 and 5, the two peer answers and the corpus register while legs 2
+and 3 were still running, and revised when they land (see STATUS). Every decision in 2.11 is the
+operator's. Every recommendation here is mine and stays mine if it's taken (D298). Labels:
+**measured** (a command ran), **mechanism** (read from code, or arithmetic), **observed** (seen, not
+counted). A leg's evidence is in its report, so I cite the report.
+
+### 2.1 What the evidence allows today
+
+| Finding | Figure | Label | Source |
+|---|---|---|---|
+| No mech dimension predicts the side | Sign right at 60 minutes: liquidity 50.2%, cumulative_delta 51.9%, options 46.2%, svi 44.0%; the fusion 46.6% | measured | D595; `from-signal-diagnosis-session.md` |
+| Panel states don't make setups | 15 candidates passed discovery (about +0.25 R needed) and 0 the holdout, against 1.05 expected by chance. Momentum made +0.148 R in discovery and -0.038 R in the holdout | measured | D597 |
+| The earlier setup studies are null | Value area fade: null at every horizon. A large 10-minute imbalance: no better at any threshold. Absorption and sweep fade: null, the matched sample having fallen to 16 ES events | measured | `ai-chat-and-procedures.md` 8.1 |
+| One group scores well | The 301 gate emits D581 removes: +0.30 T3 at 60 minutes (z +3.2, 270 scored). Inside it, the 132 emits confirmed by a faded BREAK_ACCEPT: +0.41 (z +3.4). The measure is with-side excursion at 60 minutes against a local control, in T3 units, not R after cost. It's taken at the gate, before the 3-per-session cap, over one four-week window with no holdout | measured | `tasks/ba-vote-off-2026-09-22.md:239-249` |
+| Production stopped emitting it this morning | Arm (b) live since 09:48:25Z: 324 gate emits against 595 (GC 49 to 3, NQ 87 to 10), -0.30 T3 against -0.01 | measured | OPEN above |
+| Live signals can't be scored the way PERF defines R | 0 of 237 signals since 09-01 carry `placement_path`, which P1 reads. The 92 EP signals carry no stop, targets or outcome events | measured | leg 1 row A; leg 4 D3 |
+| The trader's own record has no edge | 18 GC trades, net -889.11, 4 of 18 won, profit factor 0.432. The platform said MECH_WAIT 67 times and wasn't in the loop | measured | `docs/trade-journal-review-2026-09-08.md`, via leg 5 8.4 |
+| What the data can detect | Holdout SE 0.065 to 0.186 R over 6 to 8 sessions. At 16 sessions a pass is a coin flip for a true edge of 0.15 to 0.40 R; at 32, for 0.10 to 0.26 R. Sessions set the error, not trades | measured, mechanism | `from-signal-diagnosis-session.md:35-41` |
+| Cost | 0.100 R a trade on ES, 0.033 on GC, 0.013 on NQ, at a 0.67 T3 stop | measured | `tasks/state-expectancy-results.md:46` |
+
+Three things follow.
+
+1. **Nothing the platform emits is a measured edge**, and the one promising group is a
+   discovery-grade result that production stopped emitting today. So the automated desk is a
+   measurement instrument before it's a scoreboard: it shows where each setup stands in a
+   validation lifecycle, with its n and power, before it shows any win rate.
+2. **The discretionary desk can't borrow an edge from the automated one.** Its procedures (2.7)
+   are about process and risk, and its chat (2.6) checks facts rather than forecasting.
+3. **The fastest route to an edge is a setup that can be screened on the deepest history** (2.2),
+   because sessions set the error.
+
+### 2.2 The shape of an automated trade
+
+The request proposes context (bias), then positioning (bull case against bear case over a
+lookback), then a trigger. I'd keep the three layers, change what two of them do, and add three
+parts the shape leaves out.
+
+| Part | As proposed | As I'd define it | Why |
+|---|---|---|---|
+| Context | A bias, meaning a direction | The regime: which setup families may trade now (fades in balance, continuation out of it), and when to stand aside (DIR-3, the calendar) | No dimension predicts the side (2.1), so a direction filter built from them can only cut n. A regime picks a family without claiming a side. Whether it helps is **untested**, so it enters as a screen arm, not a rule |
+| Positioning | Bull case against bear case over a lookback | A condition a setup may name, kept only if it improves the trigger's after-cost result in a screen | Same evidence. The one positive group came through the ledger's cases, so this layer is tested, not dropped |
+| Trigger | A named setup | A location, an event at it, and price's answer; the trigger owns the side | The one positive group (a faded accepted break) and the register's top flags (BOOK-1, FLOW-1, DIR-4) all have this shape |
+| Geometry | Not in the shape | Entry, stop and targets, fixed in the definition; two or three variants at most, each counted in the correction | Expectancy belongs to a setup and its geometry together (ruling 2026-09-23). Searching geometry is how the placement grid died: 180 cells, 1 survivor, 2.81 expected by chance (`ai-chat-and-procedures.md` 8.3) |
+| Management | Not in the shape | Exits and invalidation (OPS-1, OPS-2) | OPS-1 is testable on stored paths |
+| Cost | Not in the shape | Per product, in R | ES costs three times what GC does per trade (2.1) |
+
+**Why not stack the layers as proposed: they multiply cells.** Three context states, three
+positioning states and nine triggers make 81 cells, each needing its own 30 trades over 5 sessions
+and each counted in the correction. Each layer should be earned by a screen, not assumed.
+
+**The trigger list, one by one.** The list is *"not exhaustive and not ruled as correct"*, so this
+is where I push back.
+
+| Trigger | Tested so far | Screenable now, on what | My read |
+|---|---|---|---|
+| Value area fade | A fade of a departure from the prior value area: null at every horizon from 30 minutes to 3 hours | No. Every non-degraded `volume_profile` row predates the mech switch; it belongs to the VP upgrade | Keep as a candidate behind the VP upgrade, registered on the upgrade's definition rather than the 08-05 one |
+| Breakout or breakdown | D597, liquidity BREAKOUT (candidates 10 and 11): +0.200 and +0.231 R in discovery, then -0.120 and +0.065 in the holdout | Yes: minute bars (depth table below) and BREAK_ACCEPT episodes from 08-25 | Screen both directions. The one positive group trades against a promoted break (the faded BREAK_ACCEPT), which is close to the corpus's failed breakout (BOOK-1, DIR-4), so the failed break is the lead hypothesis |
+| Loading or aggressive orders | Not as a setup | Yes, through an episode adapter: LOADING_AGGRESSIVE is the most common episode, 2,969 closed since 08-25, 1,502 of them promoted (leg 4) | Screen it alone, and with a promoted break the other way (a faded BREAK_ACCEPT on its side): 127 of the 301 emits D581 removed were LOADING_AGGRESSIVE that a faded BREAK_ACCEPT carried over the threshold (+0.20, z +1.5) |
+| Large trades, as continuation or reversal | D597: no directional large_trades state cleared z0 2.0 in discovery, taken with or against its bias. TWO_SIDED under momentum passed discovery and failed the holdout (candidates 8 and 9) | Partly: `public.trades` has RTH holes and synthetic rows, so a screen reads `source='live'` only | Drop as a standalone trigger. The corpus uses big prints only as absorption evidence (L-BIG: 2 captures, both FLOW-1). Continuation against reversal is better posed at a level: FLOW-1, and FLOW-4 (trapped traders), which builds on BOOK-1's failed breaks |
+| UOA | Options states, candidate 13: +0.330 R, then -0.267 | Alerts, yes: `uoa_alerts` from 07-08 on GC. ES and NQ alerts come from CBOE chains that are delayed, NQ's in RTH only | A trigger on GC only. On ES and NQ a delayed alert can be context at most (mechanism) |
+| "Rewarded" 10m/15m delta | D597: cumulative_delta TRENDING, taken with or against: no discovery pass. A single 10m or 15m trigger is untested | Yes: `delta_metrics`, 7 timeframes, 120-day retention | REWARDED means delta and return share a sign past a floor (`delta/reward.py:91-130`), which is momentum by construction, so it has to beat plain momentum at the same geometry to count. The informative arm may be the other one, effort without result, which is absorption. Screen both. The classifier also hides it: BALANCED on 369 of 426 panels, one DIVERGENT timeframe outvotes any number of REWARDED ones, and ties go to UNREWARDED (`mech_dimensions.py:309-377`) |
+| Absorption | svi ABSORBING fired on 1 of 426 panels; the 08-04 fade study was null | Yes: `absorption_events` on all three products (depth table) | FLOW-1: absorption scored with and without the other side's initiation after it. The first arm alone repeats FLOW_ABSORPTION's test; the difference between the arms is the answer |
+| Sweeps | The 08-04 study: null | Poorly. The channel fell at the 2026-08-25 detector fix: ES 536 rows before 08-26 and 7 since, NQ 387 and 3, GC 907 and 64, while `absorption_events` kept flowing (measured 2026-09-23; leg 2 is on the cause) | Part of BOOK-1: a probe beyond a session reference that fails and reclaims is the stop-run reclaim, which the replay finds from minute bars without the sweep channel |
+| Reactions | Not tested | Yes: `level_reactions` | A location input for BOOK-1 and FLOW-1, not a trigger on its own |
+
+**Added from the trader corpus** (`docs/trader-corpus-specialist-flags-2026-09.md`; its section 11
+maps the request's list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3):
+
+- **BOOK-1** (`:409-455`): a probe beyond a named reference that finds no continuation and closes
+  back inside, faded to the other side of balance. The author's references are the prior RTH high
+  and low, the overnight high and low, the prior day, the prior week and the edges of balance. None
+  exists as an identifier in `src/` (the nearest are the prior CME session's extremes), so the
+  replay computes them from `research.fm_bars`. DIR-4, FLOW-3 and OPS-2 are its splits, and it
+  answers D577's first reopen trigger; the value-area half belongs to VP R6. Its nearest episode,
+  STOP_RUN_RECLAIM, has 55 (20 promoted).
+- **FLOW-1** (`:303-339`): absorption, then the other side initiates. It joins `absorption_events` to
+  `public.trades` where `source='live'`, requires an opposite-side initiation within a fixed window,
+  and scores the trade with and without it. It supplies the order the reversal gate lacks
+  (`mech_directive.py:462-506` counts states present together).
+- **FLOW-3** (`:357-374`): a delta divergence at a failed extreme. The author fades it; the code's
+  rule R3 turns it into WAIT unless the reversal gate passes. It's a split of BOOK-1's replay.
+- **FLOW-4** (`:376-391`): trapped traders, the side a failed break leaves offside, recorded with
+  its level from BOOK-1's events. With DIR-2.
+- **DIR-1** (`:700-719`): a target ladder, a final target and a chase limit. Needs VP R8's pivot
+  first.
+- **CON-1** (`:765-779`): the first retest of an anchored VWAP (weekly, monthly, year to date, all
+  time-high), scored against a random level at the same distance. There's no VWAP in `src/`, but
+  it's computable from minute bars.
+- **OPS-1** (`:852-866`): exits, testable on the stored excursion paths.
+- **VIX-1** (`:641-659`) needs a VIX series first (D577). **CROSS-3** (`:683-698`): GC trades 25.2%
+  of its volume between 18:00 and 03:00, and there's no overnight inventory measure yet. Both are
+  context candidates.
+
+The register ranks its own screens (`:924-946`): BOOK-1 with its splits first, then DIR-1, VIX-1,
+CON-1, FLOW-1, and FLOW-4 with DIR-2.
+
+**Depth decides the order.** The first two rows were measured at 18:50Z today and the event tables
+by 19:09Z; the rest are from leg 4 1.1.
+
+| Source | ES | GC | NQ | Feeds |
+|---|---|---|---|---|
+| `research.fm_bars`, the clean front-month history view | 51 ET days, 06-15 to 08-20 | 121, 03-23 to 08-20 | 52, 06-15 to 08-20 | BOOK-1, breakout both ways, CON-1, OPS-1, the momentum control |
+| `public.minute_bars`, history and live pooled, one contract per product | 191 days from 02-12 | 174 from 03-04 | 188 from 02-13 | The same, extended to today once the roll is handled |
+| `delta_metrics` | from 07-19 | from 06-11 | from 07-19 | Rewarded and unrewarded delta |
+| `absorption_events` | 571 rows from 07-20 | 1,073 from 06-08 | 400 from 07-20 | FLOW-1 |
+| `sweep_events` | 543 from 07-20, 7 of them since 08-26 | 971 from 06-08, 64 since 08-26 | 390 from 07-20, 3 since 08-26 | Little since the 08-25 fix (trigger table) |
+| `uoa_alerts` | CBOE, delayed | from 07-08 | CBOE, delayed, RTH only | UOA on GC |
+| `pattern_episodes` | from 08-25 | from 08-25 | from 08-25 | Loading and break-accept, about 21 sessions |
+
+`fm_bars` stops at 08-20 because the view reads `minute_bars_pre0037` where `source = 'history'`, and
+its ES coverage is 822 bars per ET day against about 1,380 minutes in a full Globex day, so a screen
+checks its own coverage first. Even so, a minute-bar setup can split 50 to 120 sessions into
+discovery and holdout instead of D597's 8 and 8, which should narrow the holdout interval about 1.8
+times on ES and NQ and 2.7 times on GC (**mechanism**: the session-clustered SE falls with the
+square root of the session count if trades per session hold). Price-only setups also don't depend on
+the platform's detector versions, so they need no era split before 08-20.
+
+### 2.3 Type and setup
+
+Two different things, and keeping them apart is what lets the desk separate signals by their
+mechanics now while claiming nothing it can't show.
+
+- **Type** says what mechanically produced a signal, recorded at emission and never judged: the
+  emitter (the mech directive's branch, or EP and its episode type), the trigger inputs that fired,
+  the geometry path, the product and the era. EP signals already carry `trigger` and
+  `payload.episode_type`; the inputs aren't persisted (`raw` is null on the cumulative_delta findings, and `window_fill_pct` isn't
+  stored). n only builds from the day type is recorded, so this is the piece of product work worth
+  starting first. It's `src/`, so it needs a go.
+- **Setup** is a frozen, versioned definition with the parts in 2.2, and a lifecycle: candidate,
+  discovery, holdout, confirmation, live, retired. It attaches to signals only after it passes.
+  Until then it's a registry row with pre-registered looks.
+- **The registry** lives beside the research scripts in a tracked file while setups are screened,
+  not under `config/`, which is live in every product container. A setup moves into the product
+  only when it goes live, as a versioned template key per product.
+- **The hypothesis budget.** Each cohort is pre-registered together, with its own correction bar,
+  before its first look, and kept apart from the confirmation round frozen at `d31bbc98` (a bar
+  over 15 candidates and 2 looks). A cohort of six at two looks is a bar over 12; nine triggers under
+  three context states would be 54.
+
+**Where setups emit from.** This is the part of the design that could change the project most.
+
+| Option | What emits | For | Against |
+|---|---|---|---|
+| A. Label only | The fusion (mech directive and ledger) as today. A setup labels or filters its output, at the seam the diagnosis session names (`orchestrator.py:2560-2588`, then the directive's branch) | No change to the emission path; n builds on today's population | The fusion has no measured edge, and a setup can only be as good as what the fusion lets through: the 301 emits D581 removed would be missing |
+| B. Setups emit | Each live setup is its own detector with its own geometry. The panel and ledger become context shown to the trader, not a side vote | Matches the evidence. Each emitter is measured alone, and adding or retiring one touches one module | The biggest product change, and nothing replaces today's signals until a setup passes |
+| C. Layered (my recommendation) | A now. Each setup that passes is added as its own emitter beside the fusion. The fusion's side vote retires when setups cover its ground, by a later decision | Grows in working layers (AGENTS.md design principles) with no gap in output. The 2026-08-04 ruling against shadow stages holds, because the fusion keeps delivering while setups are measured offline on history, and offline scoring concludes on a schedule | Two emission paths for a while, so the desk has to show which one produced each signal, which is what type is for |
+
+A second question sits inside C: whether a setup goes live once it passes the holdout, labelled "in
+confirmation", or only after its confirmation looks. The 2026-08-04 ruling favours the first; the
+diagnosis session's *"attach a setup only after it clears the screen"* allows either. Mine is after
+the holdout, because confirmation is scored offline from minute bars either way, so going live
+doesn't delay it.
+
+### 2.4 One performance definition
+
+The objective is ruled: expectancy per trade after costs (2026-09-23). The desk needs exactly one
+definition of it, since two would show two expectancies for one signal. This is the diagnosis
+session's seven-point design (`from-signal-diagnosis-session.md:43-54`) set against the locked P1
+to P10 (`tasks/intel-app-design-2026-09-01.md:276-287`).
+
+| Element | Proposed | Replaces |
+|---|---|---|
+| Unit | R from the setup's frozen geometry, entry to stop | P1's `placement_path.planned_risk_ticks`, which no signal has carried since 08-04 |
+| Scoring | The offline minute-bar scorer from the emission minute; a minute touching both stop and target is a loss | P4's first-touch modelled R |
+| Expectancy | Mean R after the product's cost, with session-clustered SE, n and session count | P5, which has no cost term |
+| Controls | Random entries within 60 minutes either side, and plain momentum, both at the same geometry | New |
+| Pass marks | None before a pre-registered look. Interim figures show n, sessions and the power to detect 0.10, 0.20 and 0.30 R | P6's colour thresholds (n 20 for a rate, 30 for expectancy) |
+| Buckets, excursions, time to target | P3, P7 and P8 kept | |
+| Breakdowns | P9 plus type, setup, era, and delivered against withheld | P9 |
+| Eras | A split at every deploy that changes a setup's inputs: D548 (09-12), then D573, D581 and O4 (all 09-23) | New |
+| Delivered against withheld | Both counts shown: EMITTED includes signals withheld from delivery (`main.py:906-919`, leg 1 row I) | New |
+| Episodes | P10 kept. An EP signal is scored on a geometry frozen in the scorer, so it needs no product change to be measured | P10 only, today |
+
+Against production as it stands, the designed PERF can show only Emitted, the funnel and P10 (leg 1
+rows A and B).
+
+**The offline scorer is the instrument of record.** `signal_events` stays as the record of what the
+trader was shown. The scorer applies one geometry to candidates, controls and live signals alike,
+scores signals that were withheld or never emitted, and covers EP, which the live tracker doesn't.
+Its cost: a minute bar can't order a stop and a target inside one minute, so counting that as a loss
+biases expectancy down a little (mechanism). That's the safe direction.
+
+**Edge against worth.** Expectancy per trade decides whether a setup has an edge. What it's worth is
+expectancy times how often it fires, inside the risk rules: +0.30 R once a month adds less than
++0.10 R five times a week. I'd rank live setups by R per session as well; the ruling names
+expectancy per trade, so that's the operator's.
+
+**Two dependencies, both the diagnosis session's:** `research.front_month` has no Z6 row for ES or
+NQ, and the scorer keys sessions on a fixed 2-hour shift (`score_state_expectancy.py:62`), which is
+wrong from 2026-11-01, between the confirmation round's two looks (about 10-17 and 11-07).
+
+### 2.5 Tabs
+
+| Desk | Tab | What it shows | Source |
+|---|---|---|---|
+| Automated | SETUPS | The registry: each setup's definition card and lifecycle stage, n and sessions so far, the next pre-registered look and the power at it. Types that aren't setups are listed as types | The registry file, then the product |
+| Automated | PERF | 2.4 for each setup and type: after-cost expectancy and its interval against both controls, P3's buckets, P7, P8, and P9's funnel from anchors through conviction, gate and emit to delivery (D581's table is the model), by product and era | `get_signal_performance` (TD9 item 4). It's unbuilt, so it takes type, setup, era and the after-cost definition from the start |
+| Automated | LIVE | Today's signals by type and setup with their definition cards. It absorbs the mockup's Live board, which sits on PERF (`docs/tower-mockup.html:633`), and takes its state from the signal record and `signal_events`, since the mockup's source, `placement_path`, is empty (leg 1 row A). CASE's Adjudication (`:336-350`) and Thesis under attack (`:412-427`) move here too, since both are about automated signals | The existing wire, `signal_events` and `ledger_gate_decisions` |
+| Discretionary | CASE | As designed, minus those two panels. Its BREAK_ACCEPT line is wrong while filing is off (leg 1 row C) | As designed |
+| Discretionary | SPECS | As designed. The trajectory field has had no data since the mech switch (leg 4), so it's hidden or computed. Candles needs a card (Tower session) | As designed |
+| Discretionary | JOURNAL | What the discretionary PERF scores: the trader's own MT5 trades (D536), on 2.4's definition, joined to the pre-trade record (2.7). The mockup's PERF scores signals, so it moves to the automated desk | `journal_positions`, `journal_deals`, the pre-trade record |
+| Discretionary | CHAT | 2.6, a later layer | |
+| Shared | MONITOR | Last, as the operator leans, after both desks | As designed |
+| Shared | Settings | Sits apart at the bottom, as in the mockup. It reads SETUP there (`:301`, `data-page="settings"`), which collides with SETUPS; SETTINGS is my suggestion | |
+
+Tabs I considered and don't recommend yet: RESEARCH (it's SETUPS filtered by stage), a separate
+FUNNEL (it's P9 inside PERF) and REVIEW (the weekly review, D506, stays a document until the desk
+exists). Each extra tab splits a population that's already too thin to show.
+
+### 2.6 The AI chat
+
+The request: a second opinion on a trade idea (entry, stop, target), on context and positioning, and
+on the week or day ahead. Two rulings shape it. The AI interprets only the facts it's given
+(2026-09-07). And the narrative layer waits on an edge, because *"better prose around a directive
+with no edge makes a wrong call more persuasive rather than more useful"* (2026-09-22, D586). The
+trader manual says the same about machine commentary (11.3). A chat opinion on a trade idea carries
+the same risk.
+
+So I'd build it as a **fact checker and checklist runner, not a forecaster**. For a trade idea it
+returns the market state at the idea's time; the levels near the trader's prices, from the level
+catalogue (`construction.py:932-1023`); what `plan_trade_geometry` (`geometry.py:462-486`) would
+have placed; both stop floors (the ATR floor, which fails open at `geometry.py:498-500`, and the
+manual's per-product stop floors from normal movement in 9.3, which aren't in code); the pre-trade
+checklist, answered from data
+where it can be; and a plain line that no setup has a measured edge until one does. It gives no
+probability.
+
+It's a read-side action in the booksmart backend, like `generate_brief`, which already holds the
+model credentials, so it needs no second backend (leg 5 section 6 corrects `intel` `:143-145`). What
+it needs (leg 5 section 7): a message-list provider call (`providers.py:175-191` sends one
+prompt); a request-and-reply action keyed by reqId that replies "queued" at once and delivers the
+answer as an event, since a reply can outlast the 15 s RPC timeout (F2); `build_context` with an as-of time (it's live
+only, `context_engine.py:118-125`); the number guard plus a role check; a fact block
+(`prompt_builder.py:2295-2338`); an exchange record; a cost cap, since the public edge reaches it
+through Caddy and `generate_brief` has no guard; persisted token counts (F6); and, for the week
+ahead, a calendar window longer than the 4 hours at `context_engine.py:243-244`, with F5 first.
+
+**The exchange record doubles as the pre-trade record** (2.7). One table closes three of leg 5's
+four gaps (`ai-chat-and-procedures.md:363-369`) and puts the platform in the loop the journal review
+found it out of. Provider, what data may leave the host, the cost cap, and whether the chat writes
+the pre-trade record are the operator's.
+
+### 2.7 Procedures and checklists
+
+**"Trade-validation checklist" has three readings, and I can't tell which is meant.**
+
+1. *Is this trade valid to take now?* The setup's definition turned into ticks. On the automated
+   desk that's the definition card; for the discretionary trader, the idea statement in 7.6.
+2. *Has this setup earned the right to be traded?* The validation record: the seven points, the
+   power before the first look, and the pre-registration. That's what SETUPS shows.
+3. *Was the trade done as planned?* The post-trade review.
+
+My proposal covers all three with one record per trade. Which reading the checklist's name carries
+is wording, so it's the operator's.
+
+**Pre-trade**, consolidated from what exists (leg 5 8.2). None of it is in any tool today.
+
+- Before the session: risk 15.2's six checks (equity, daily limit, distance to the floor, noise
+  floor per product, reset time, calendar), 11.5's routine, 13.5's six pre-commitments and 14.7's
+  operational steps.
+- Before each trade: 7.6's idea statement and the two lists, 7.7's "what changed in the last hour",
+  9.11's eight questions, 10.8's four, risk 15.3's six account questions and its size, DIR-1's chase
+  limit, DIR-3's stand-aside and OPS-2's invalidation by reclaim, with the journal review's *"No
+  entry without a written pre-trade line"* (`docs/trade-journal-review-2026-09-08.md:274-277`).
+- **One sizing rule.** Two are live: RM-036 in the risk manual, and R = min(headroom/30,
+  equity/500) on the week-37 desk, which cites the RM-027 claim marked superseded (F7). That
+  formula reached the desk on a recommendation of mine that the operator went with on 2026-09-14,
+  from a question in which I offered only that formula as rule 1 (`tasks/operator-rulings.md:6575-6579`),
+  not through a ruling on RM-036.
+
+**Post-trade:** the pre-trade record joined to `journal_positions`. Of risk 15.6's 12 per-trade
+fields, `journal_positions` gives four directly and a fifth by counting, and equity is derivable
+from `journal_deals`. The other six need the stop, the account's floor or a written sentence, which
+the pre-trade record supplies, and the worst point needs a `minute_bars` join. Then 15.7's weekly review, with D506's weekly signal review as the
+pattern for the scoring.
+
+**The tension with the manuals is the operator's** (leg 5 section 9). The trader manual's cards are
+*"never as a menu"* (`docs/trader-manual/chapters/08-worked-scenarios.md:18-22`), and both practice
+sheets leave the setup name out of the log on purpose, because such a column *"rewards finding
+them"* (`docs/trader-manual/practice.md:141-143`). The manual's source on the operator's
+own trading says the same of checklists, which sits against this request's call for them: *"The
+operator does not run a checklist"* and *"The two-sided ledger replaces any checklist framing"*
+(`docs/trader-manual/sources/operator-trade-journal-extract.md:66`, `:438`). The pre-trade list
+above keeps 7.6's two lists for that reason. Against all of this, the corpus register suggests tagging MT5 trades by setup name so D506 can score them
+(`docs/trader-corpus-specialist-flags-2026-09.md:959`), and that reverses the manuals. My proposal
+avoids the reversal: the trader writes the 7.6 idea statement before the trade, in their
+own words, and the measurement codes its parts afterwards (context, location, event, answer).
+Nothing gets picked from a list, and the record can still be scored.
+
+### 2.8 The reference
+
+| Option | For | Against |
+|---|---|---|
+| Three documents: indicators, specialists, data | Matches the request's three subjects | One value spans all three: the SVI gate is a template key, a prompt token and a table column. Three documents copy it three times, which is how `docs/documentation/` went stale on 6 of 12 checks (leg 4 2.3) |
+| One hand-written document | One place to look | Goes stale the same way. `docs/indicator-suites-reference.md` (untracked, last written 08-20) is the precedent |
+| One generated reference by feature, plus hand-written doctrine (my recommendation) | Facts come from the typed sources (templates, indicator configs, `STATE_ENUMS`, `DELIVERY_CATEGORIES`, the database catalog) under a drift test like `tests/test_config_golden_snapshot.py`. Each feature's parameters per product, states, tables and prompt tokens sit together | A generator to write and keep. The why, the caveats and the evidence still need a person, so they stay in the manuals, the ledger and the registers, cited from the reference |
+
+Only 31 of 81 ES template fields carry a derivation tag, 30 of 82 NQ and 3 of 61 GC (leg 4 2.4), so
+most parameters' reasons are recorded nowhere a generator can read. `docs/documentation/` stays as
+ruled on 2026-08-21. The generator touches no running system, but its output is text a human reads,
+so its shape is the operator's.
+
+### 2.9 What the Tower plan has to absorb
+
+Request item 2. Leg 1's rows A to U (`tower-state-and-impacts.md:163-185`), grouped by its own
+verdicts:
+
+- **Wrong against production:** A (no mech signal carries `placement_path`, so P1, P2, P4, P5, P7
+  and P8 have no mech population, and neither does the Live board's state) and C (CASE credits a
+  BREAK_ACCEPT filing production can no longer make, `mockup:327`, and DE-70's "live definition"
+  has been false since 09:48Z).
+- **Obsolete:** E (P5 is the gross figure the ruled objective no longer uses, and P6 lacks the rule
+  of no pass mark before a pre-registered look) and, when it ships, D (candles breaks the cascade's
+  hard-coded counts, which should be built from the dimension list).
+- **Needs an era split:** now, G (D548, 09-12), and H (D573), I (O4) and C (D581), all in the image
+  running since 09-23 09:48Z. When they ship: F (geometry), J (divergence), D (candles) and M (feed
+  lag, since the rows before it include born-decided signals).
+- **Changes what a page shows:** B (EP signals were never counted; only P10 covers episodes), G (a
+  new gate name in the funnel), I (EMITTED includes signals the trader never received), N (the
+  digest's calendar lines, shipped 09-14 with 0047), O (D596's brief headers decide what
+  `parseBrief.ts` parses), P (the CLOSED status, shipped, which the Live board's chip doesn't
+  know), Q (ATR is blank for 3 h 45 min after the reopen), and T (D563's host page can never reach
+  `monitoring_alerts`, so MONITOR isn't the whole alert surface).
+- **Held or planned, additive:** K (`failure_class` counts), L (the VP upgrade, which also feeds the
+  value area fade), R (MONITOR's contract-expiry metrics), S (range pickers in market time), and U
+  (0048, which B8 also names, so it's allocated at freeze).
+
+From the Tower session: the design has no `## CONTRACT` (D564); `intel` sections 1 to 3 are
+superseded but not marked; the mockup (09-06) predates candles, both desks and chat; the routing
+and review cadence it names are gone. TD9 item 4 takes type, setup, era and the after-cost
+definition from the start. The Tower plan stays paused until the operator restarts it, and this
+delta lands in its files then.
+
+### 2.10 Order of work
+
+| # | Work | Kind | Go needed |
+|---|---|---|---|
+| 0 | D581: (a), (b) or (c) | a template key, or the `src/` default | The operator's (C1, Q1) |
+| 1 | The setup registry and the first cohort's pre-registration | tracked document | No |
+| 2 | Screens, deepest history first: BOOK-1 and its splits, breakout both ways, CON-1 and OPS-1 on minute bars; then rewarded and unrewarded delta, FLOW-1's two arms, LOADING_AGGRESSIVE through an episode adapter, and GC's UOA alerts | investigation code | No, once its plan is written (2026-09-23) |
+| 3 | The weekly review (D506) gains a per-type section from the offline scorer | report | No |
+| 4 | Record type and trigger inputs on every signal and attempt | `src/` | Yes |
+| 5 | EP signals carry a stop and targets, so what the trader sees is tradable | `src/` | Yes |
+| 6 | A setup that passes goes live as its own emitter (option C) | `src/`, template | Yes, per setup |
+| 7 | Tower v1: the discretionary desk and the kit | frontend | Yes, after the Tower plan restarts |
+| 8 | The automated desk's pages, once n exists | frontend and TD9 | Yes |
+| 9 | The chat | backend and frontend | Yes, after its provider, data and cost are ruled |
+
+### 2.11 The operator's decisions
+
+| # | Decision | My recommendation |
+|---|---|---|
+| 1 | D581 (D589's C1 and Q1): (a) restore filing, (b) keep today's live arm, (c) the narrow guard | (a), as the plan recommends. What this design adds: per-type measurement needs n on every product, and (b) cuts GC's gate output from 49 to 3 and NQ's from 87 to 10 (the plan's own replay) |
+| 2 | The trade shape (2.2): context as a regime rather than a direction, the trigger owning the side, and geometry, management and cost in the definition | Yes |
+| 3 | The trigger list (2.2): large trades dropped as a standalone trigger and posed at a level through FLOW-1 and FLOW-4; breakout screened both ways, led by the failed break; rewarded delta tested against plain momentum, with the unrewarded arm; UOA a GC trigger only; value area fade behind the VP upgrade; sweeps folded into BOOK-1; BOOK-1, FLOW-1, CON-1 and OPS-1 added | Yes |
+| 4 | Type and setup kept apart, and type recorded now | Yes; recording it needs a go |
+| 5 | Where setups emit from: A, B or C | C |
+| 6 | When a setup goes live: after the holdout, labelled, or after confirmation | After the holdout |
+| 7 | One performance definition, with the offline scorer as the instrument of record | Yes |
+| 8 | Ranking live setups by R per session as well as expectancy per trade | Yes, for ranking only |
+| 9 | Tabs and names: SETUPS, PERF, LIVE; CASE, SPECS, JOURNAL, CHAT; MONITOR last; SETTINGS | These; the wording is yours |
+| 10 | What the discretionary desk scores | The trader's MT5 trades, on the same definition |
+| 11 | The chat: provider, data leaving the host, cost cap, and whether it writes the pre-trade record | A fact checker with no probability, which writes the record |
+| 12 | Which reading "trade-validation checklist" carries, and the manuals' tension over setup names | All three readings on one record; the idea statement coded afterwards |
+| 13 | One sizing rule (F7) and the practice-sheet prose (F8) | Yours; I have no recommendation on doctrine |
+| 14 | F1 and F2 (leg 5 section 10), both `src/` changes written and not applied, on the path a chat action would use. F1: the WebSocket `generate_brief` runs the LLM brief path even in mech mode, broadcasts the result to Telegram and resets the bias tracker; today only a hand-crafted authenticated message fires it. F2: the action never replies, so a client's RPC would time out after 15 s; latent, no caller | Apply both |
+| 15 | The reference's shape (2.8) | One generated reference |
+| 16 | Tower v1's scope | The discretionary desk and the kit, as the Tower session also recommends; the automated desk once n exists; chat after that |
+| 17 | Whether every-agent logging becomes an AGENTS.md rule (asked earlier) | Yes |
