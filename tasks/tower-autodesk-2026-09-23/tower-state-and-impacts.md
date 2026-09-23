@@ -10,20 +10,16 @@ read I ran, cited), **mechanism** (what the code or document does, read from sou
 
 ## STATUS
 
-- **STATUS:** in progress
-- **LAST UPDATED:** 2026-09-23T13:54:31.8288899Z
+- **STATUS:** complete
+- **LAST UPDATED:** 2026-09-23T18:25:36.1798164Z
 - **DONE:** report file created; PART 1 written (tab map, plan status, open questions and owners,
   what Tower reads, the textbook). Reconciled with `from-tower-session.md` (cited, not
-  re-derived): section 1.7.
-- **NEXT:** PART 2. Run `Get-ChildItem tasks -File | Where-Object LastWriteTime -gt '2026-09-11'`
-  in PowerShell from the repo root; drop every file already covered by
-  `forks/feature-inventory-planned-and-in-progress.md` or section 4 of
-  `from-signal-diagnosis-session.md`; skim the rest by STATUS block only; check
-  `docs/work-inventory.md` for open `DE-` rows (Grep `^\| \*\*DE-` then Read 10-15 rows at a time);
-  write the PART 2 table (item, plan file, status, what it changes, Tower tab/panel/definition,
-  WRONG/OBSOLETE/different). Then PART 3 (two-desk direction), then the summary.
-- **OPEN:** none of this leg's own. The operator's questions are listed at the close of PART 3
-  once it is written.
+  re-derived): section 1.7. PART 2 written (re-dispatch 3): 21 rows A to U against `1f868eb3`,
+  a checked-no-change list, and two design consequences (eras, population). PART 3 written
+  (390 words). Summary written (389 words). Nothing committed, by the brief.
+- **NEXT:** none for this leg. One check no leg has run: PART 2 row A's refuting query, which needs
+  the database route this leg doesn't have.
+- **OPEN:** the operator's five questions at the close of PART 3. None of this leg's own.
 
 ## PART 1. Tower as designed today
 
@@ -153,3 +149,143 @@ Three corrections to the answer, measured today:
    `ba-vote-off`, `hc1b-stage1`, `o4-reemission-split`, `regime-vol-ladder` and
    `tracker-intra-second` are merged, so their Tower impact is read off `main` in PART 2.
    **measured**
+
+## PART 2. Work that changes what Tower shows
+
+Cites `1f868eb3`. `git diff --stat cf56b9b4 1f868eb3` over PART 1's paths, and `git diff --stat
+1f868eb3 ca0e9c85` over every file cited below, were both empty at 18:17Z, so PART 1's anchors hold
+here too. **measured.** Ancestry is `git merge-base --is-ancestor <sha> 7d3fe6ae`, where `7d3fe6ae`
+is the commit leg 3 found running in all three containers (created 2026-09-23T09:48:25Z,
+`forks/feature-inventory-planned-and-in-progress.md` §1). Leg 3 observed the containers; I measured
+the ancestry. `rulings` is `tasks/operator-rulings.md`, `mockup` is `docs/tower-mockup.html`, `wi`
+is `docs/work-inventory.md`, and `intel` is `tasks/intel-app-design-2026-09-01.md`.
+
+| # | Item and plan file | Status | What it changes | Tower tab, panel or definition | Verdict |
+|---|---|---|---|---|---|
+| A | Mech placement path. `tasks/placement-path-parse-plan.md` (rev 1, 2026-09-07) | **Planned.** Its D1 point-zone fallback isn't in `src/` | No mech signal can carry `placement_path`. The only writer is `orchestrator.py:4292`, in `_init_placement_path`. That function returns when `_ENTRY_RE` (`^\s*ENTRY\s+ZONE\s*:`, `:201-204`) matches nothing (`:241-245`). The mech `raw_response` is the directive block (`:3648`, `:3657`), and no code in `src/` writes an `ENTRY ZONE` line. **mechanism** | PERF: every KPI except Emitted (`mockup:554-563`). Live board: its state comes "from placement_path" (`:633`), so State, "touched" and MFE/MAE (`:637`) all fail. Definitions: P1, P2, P4, P5, P7, P8, and P3's HORIZON_60M scratch. `signal_events` still records hits and stops, which is what the weekly review scores, but that is not P3 | **WRONG** against production. These figures have no mech population. Refuting query (not run; this leg has no database route): `select payload->>'ai_provider', count(*) filter (where payload ? 'placement_path'), count(*) from booksmart_data.signals where generated_at >= '2026-09-01' group by 1;`. This qualifies `signals-and-edge.md:289` |
+| B | EP family outcomes. No plan (`signals-and-edge.md` §1.9, §1.11) | **Shipped** as it stands | EP signals carry `trigger` and `payload.episode_type`. They have no entry, stop or targets, no `signal_events` and no `signal_attempts` rows (leg 2, cited) | PERF KPIs, the funnel, the live board, P1 to P9. Only P10 covers episodes | **Different.** The design never counted EP signals. P9's emission rate leaves them out by construction. **mechanism** |
+| C | Break-accept files nothing. D581 in `tasks/ba-vote-off-2026-09-22.md` (merge `d138f098`). D565 in `tasks/ba-fade-plan-2026-09-13.md` | **Shipped.** Containers run `file_break_accept False` and `fade_promoted_break_accept True` (leg 3, observed). D589 had held this deploy on the operator's C1 and Q1 (`wi:606`, per leg 3) | `_signed_weight` returns None for every BREAK_ACCEPT event (`ledger.py:551-552`). That makes the fade's `filing_side` (`:346-354`) moot: no case moves on BA. The plan's replay: emits fell 595 to 324 and T3 went -0.01 to -0.30 R. The 301 removed emits carried +0.30 R, z +3.2 (`ba-vote-off-2026-09-22.md:232-251`, measured by that plan) | CASE: the evidence table (`mockup:323-328`), the long-case score and its changelog. PERF: which EP signals exist. P10 is unaffected, because detection continues | **WRONG.** `:327` credits `BREAK_ACCEPT PROMOTED 3,405.0 +0.06` to the long case, and production can no longer file BA on either side. **mechanism.** DE-70 says `ba_flip_promoted` "is the live definition" (`wi:837`), and that has also been false in production since 09:48Z |
+| D | Candles specialist. `tasks/candlestick-specialist-plan.md` rev 2 | **Held.** FROZEN 2026-09-22 and HALTED. The worktree is held at `92223a2b` (`rulings:7616`) | Three changes. A seventh finding row every cycle (`:27`). A CANDLES vote, which takes `DIMENSION_COUNT` from 4 to 5 (`:30`). A hard gate, H12, that denies on the 15m control state (`:31`) | SPECS: needs a seventh card (`tasks/tower-inputs.md:18-23`). CASE cascade: "six findings → four votes" (`mockup:371`), the tiles (`:374-379`), the votes (`:383-386`) and "2 of 4 aligned" (`:387`). PERF: the funnel's gate list | **OBSOLETE on ship.** The cascade hard-codes its counts and a 4-point alignment scale. Build them from the dimension list instead. **mechanism** |
+| E | After-cost objective and the confirmation round. `tasks/edge-confirmation-2026-09-23.md` (frozen at `d31bbc98`), DE-76 (`wi:843`), `rulings:8009-8010` | **Shipped** (the ruling). **Planned** (the build, which waits on the Go quota). Its looks come at 16 and 32 sessions from 2026-09-24, projected 2026-10-17 and 2026-11-07 | The objective is now net expectancy per trade after costs. No edge has been found yet: D595, and D597's 15 discovery passes with 0 holdout passes. **measured** by those rounds | P4 and P5 are modelled R with no cost term (`intel-app-design-2026-09-01.md:281-282`), and so is the KPI "expectancy +0.35R". P6 sets an n floor only (`:283`) | **OBSOLETE** as the headline: P5 measures a gross figure the objective no longer uses. Redefining it is doctrine, so it is the operator's call. P6 is **different**: it lacks the "no pass mark until a pre-registered look" rule (`from-signal-diagnosis-session.md:52-53`) |
+| F | Geometry and the H4 tolerance. `tasks/plan-geometry-2026-09-22.md` | **Held** | Changes the stops and which signals survive | PERF: P1, P3 to P8, and the funnel's gate counts (`mockup:567-577`) | **Different.** A PERF range that crosses its deploy needs an era split |
+| G | D548 floor rejection. `tasks/d548-floor-rejection-2026-09-10.md` | **Shipped** 2026-09-12T19:14Z (alembic 0046) | Rejects the geometry where the min-T1 floor binds, labels the achieved multiple, and records the rejected cohort (D545) | PERF: the funnel gets a new gate name; P9's emission rate | **Different.** The mockup's top-gates list predates it |
+| H | D573 intra-second crossing. `tasks/tracker-intra-second-2026-09-18.md` | **Shipped.** `6bab4e30` is an ancestor of `7d3fe6ae`. **measured** | `check_signal_levels` crosses levels on every print. The sampler still keeps the first print of each second | The live board's T1 and T2 times; `signal_events` timing; P8 | **Different.** Outcomes before and after 2026-09-23 09:48Z come from different instruments, so they need an era split |
+| I | O4, D517 first-loop re-emission. `tasks/o4-reemission-split-plan.md` rev 7 | **Shipped.** `fe8f34a5` is an ancestor of `7d3fe6ae`. **measured** | Each mech signal gets `reemission_class`, `reemission_seconds_since_flip` and `reemission_suppressed` before it is saved (`main.py:829-847`, `:890-892`). A first-loop re-emission is persisted but not sent (`:906-914`). A LOW signal is persisted but not sent when `AI_BROADCAST_LOW_SIGNALS` is off (`:915-919`). The plan rules that the dashboard keeps showing withheld signals (`o4-reemission-split-plan.md:295`) | PERF: "Emitted", the live board, P9 | **Different.** EMITTED now includes signals the trader never received, and the design has no delivered/withheld split. **mechanism** |
+| J | Divergence gate. `tasks/divergence-gate-2026-09-22.md` | **Held** (frozen) | Divergence fires on 16 of 31 continuation panels instead of 2 | SPECS: the cumulative_delta card. CASE: the directive. P9 era | **Different** |
+| K | Panel unblind. `tasks/panel-unblind-2026-09-22.md` | **Held** (frozen) | Adds `failure_class` counts, with no change to behaviour | SPECS: degraded cards could name their class | **Different** (additive) |
+| L | VP upgrade. `tasks/vp-upgrade-implementation-2026-09-22.md` | **Held** until a go in words. Layers 1 and 2 are research with no product path. Layer 3 needs its own revision and D589's answer | Acceptance counting, and later the product VP read | SPECS: the hollow volume_profile tile (`mockup:374-379`) and the R8 chip. The automated desk's value area fade | **Different** (future) |
+| M | Feed lag. `tasks/feed-lag-2026-09-22.md` | **Held** | Fixes born-decided signals. Every one of the 15 stale-entry rows had a feed age between 145 and 2,483 s | PERF outcomes; MONITOR feed age | **Different.** PERF figures from before the fix include born-decided rows |
+| N | Mech calendar, opex and DTE. `tasks/mech-calendar-plan-2026-09-08.md` | **Shipped** 2026-09-14 (image from `434905ec`, alembic 0047) | The directive digest carries calendar lines (`mech_directive.py:1117`). The narrative layer is shadow-only | SPECS: the directive and digest panel | **Different** (additive). The mockup of 2026-09-06 predates it |
+| O | D596 brief model | **Shipped** 08:24Z | `deepseek-flash` writes the briefs. `parseBrief.ts` finds sections by their headers (`from-tower-session.md:84-86`) | SPECS: the brief reader | **Different.** The new model's headers decide what parses. **mechanism** |
+| P | Signal options O2 and Q1. `tasks/signal-options-2026-09-06.md` | **Shipped** 2026-09-07 (`:10`) | O2 records a `CLOSED` status once the ladder is spent (`orchestrator.py:1229`, `core/types.py:854`). Q1 adds a reason column for ATR nulls (`:557-558`) | The live board's State chip (`mockup:637` knows only ACTIVE); any ATR-based figure | **Different** |
+| Q | ATR null at reopen, DE-17. `tasks/atr-null-daytime-2026-09-11.md` | **Held** (parked) | ATR is blank for 3 h 45 min after the session reopens | Any ATR-derived figure in CASE or PERF | **Different** |
+| R | Platform freeze, contract expiry. `tasks/platform-freeze-fix-plan-2026-09-18.md` | **Planned.** The CONTRACT is unfrozen (`:130`), and `push_disagreement` has no match in `src/` | Phase B publishes `contract.days_to_expiry` (a CRITICAL rule) and `contract.push_disagreement` (a WARNING rule) every cycle (`:147-154`) | MONITOR: its metrics and its alerts | **Different** (additive) |
+| S | Range presets in market time. `tasks/range-presets-market-time-2026-09-21.md` | **Planned.** The CONTRACT is undated | RP1: HELLO carries the product's `MarketHoursSpec` | The PERF and MONITOR range pickers | **Different** |
+| T | D563 autoheal page. `tasks/d563-autoheal-alert-2026-09-13.md` | **Held.** Pinned 2026-09-14 | A host Telegram page when Docker is down, sent from outside the stack | MONITOR | **Different.** `monitoring_alerts` can never hold this page, so MONITOR isn't the whole alert surface |
+| U | Migration 0048. `tasks/options-fixes-b-2026-09-19.md` B8 | **Planned** | Already names 0048 (`:95-101`) | TD9 item 3's migration | **Different.** Allocate the number at freeze (§1.7, correction 2) |
+
+**Checked, and no Tower change.**
+- D587, and the narrative guidance: `AI_NARRATIVE_ENABLED` stays off, which also covers DE-74 and DE-75.
+- DE-53: closed 2026-09-04 as "leave the 0.05" (`wi:820`). The mockup's 0.55, 0.25 and 0.15 sum to 0.95.
+- DE-54: the mockup shows no stand-aside probability.
+- DE-60: the line was cut.
+- DE-37 and DE-41: the `threshold 0.36` at `mockup:319` is GC's live value. ES runs 0.40 and NQ 0.32 (leg 2, §0), so CASE shows it per product.
+- DE-12: this is the heatmap sampler's tier ladder, not the signal tier.
+- `hc1b-stage1`: heatmap divergence.
+- `regime-vol-ladder`: merged 2026-07-11 (`fea679c9`), before the mockup.
+- Rule chips R1 to R8 (`mech_directive.py:664-702`) and the attempt outcomes (`attempts.py:37-49`) match the mockup.
+
+**What this means for the design.**
+1. **Eras.** D548 (09-12) and D573, D581 and O4 (all in the 09-23 image) change which signals exist or
+   how they resolve. So will the held geometry, divergence, candles and feed-lag work. P1 to P10 have
+   no era dimension, so a PERF range that crosses 2026-09-12 or 2026-09-23 mixes populations. The
+   measurement design's rule 7 asks for exactly this split (`from-signal-diagnosis-session.md:54`).
+   **mechanism**
+2. **Population.** PERF's outcome KPIs have no mech population today (row A), and EP signals never
+   had one (row B). What PERF can show now is Emitted, the funnel, and P10.
+
+## PART 3. What the two-desk direction changes
+
+`tasks/tower-design-2026-09-11.md` holds sections 1.1 to 1.4 only, so nothing here treats TD2 to
+TD14 or the phases as decided.
+
+**Where Monitor sits today.** Third on the rail (`mockup:298`), with SETUP after a spacer
+(`:300-301`). Its panels (`:478-543`) watch the feeds, specialists and components both desks share.
+The ruling's discretionary desk is "Case, Specs, Perf", and Monitor last is a lean
+(`rulings:8115-8117`). Its data, TD9 item 3, is unbuilt, so a move is free. **mechanism**
+
+**The trade shape against today's pages**
+
+| Step | Today | Desk |
+|---|---|---|
+| CONTEXT | CASE cascade and directive (`:371-405`); SPECS | Both |
+| POSITIONING | CASE long and short cases over six hours (`:318-366`) | Both |
+| TRIGGER | None. EP's `episode_type` is closest; mech has no setup label (row B) | Automated, new |
+
+**What belongs to the automated desk instead**
+- CASE Adjudication (`:336-350`): the ledger gate's arm and emit states, which fire EP signals.
+- CASE Thesis under attack (`:412-427`): an active signal's reversal state. The mockup already
+  leaves "whether it trades" to PERF (`:427`).
+- All of PERF (`:544-676`): it measures the system's signals. TD9 item 4 and phase P7 move with
+  it.
+
+That leaves the discretionary Perf with nothing to score. P1 says BookSmart records no trades
+(`intel:278`), but an MT5 journal ingest landed six days later (D536, `wi:564`). **observed**
+
+**P1 to P10 under per-setup measurement**
+
+| Definition | Per setup |
+|---|---|
+| P1, P2, P7, P8 | Reuse. P1 needs a geometry per setup, and EP signals have none |
+| P3 | Reuse. On minute bars, a minute touching both stop and target is a loss |
+| P4, P5 | Replace with the screen's after-cost R from the emission minute, against random-minute and momentum controls, with session-clustered SE (`from-signal-diagnosis-session.md:47-50`). Doctrine, so the operator's call |
+| P6 | Reuse per setup cell, with no pass mark before a pre-registered look (`:52-53`) |
+| P9 | Reuse, adding setup type; recipe is the precedent (`intel:286`) |
+| P10 | Reuse. Per-type verdict rates already treat episodes as setups |
+| New | An era split at every deploy that changes a setup's inputs (`:54`) |
+
+Two instruments collide: P2 and P3 read the live sampler, the screen reads `minute_bars` offline,
+and each figure needs one. **mechanism**
+
+**Questions for the operator**
+1. What does the discretionary Perf score?
+2. One expectancy, after costs?
+3. Do Adjudication and Thesis under attack move, or show on both desks?
+4. Monitor after both desks, before SETUP?
+5. The setup taxonomy, and where the type persists?
+
+## Summary
+
+Cites `1f868eb3`. Row letters are PART 2's.
+
+| Tab | Today | Fed today | Desk (ruling, else my read) | What changes |
+|---|---|---|---|---|
+| CASE | Long and short cases, adjudication, cascade, thesis under attack | Partly (TD9 items 1, 2) | Discretionary: CONTEXT, POSITIONING. Adjudication and thesis go automated | BA evidence row WRONG (C); cascade OBSOLETE once candles ships (D) |
+| SPECS | Cycle, dimensions and fusion, heatmap, briefs | Yes | Discretionary | A seventh card with candles; D596's headers decide what parses |
+| MONITOR | Alerts, severity, specialist health, components | No (item 3) | Shared, after both desks (a lean) | D563's page never reaches it |
+| PERF | KPIs, funnel, breakdowns, R, excursions, timing, live board, episodes | Rows yes, aggregates no (item 4) | Automated | Outcome KPIs WRONG (A, B); expectancy OBSOLETE as headline (E) |
+| Discretionary Perf | None | n/a | Discretionary | No subject yet |
+| AI chat | None | n/a | Discretionary | Cost, data and passphrase questions |
+| SETUP | Settings | n/a | Shared | None |
+
+**Top impacts, ranked**
+1. **PERF has no production population for its outcomes.** No mech signal carries
+   `placement_path`, and EP signals have no geometry or outcomes. So P1, P2, P4, P5, P7, P8 and the
+   live board's state are WRONG today (mechanism; row A holds the refuting query). Each setup needs
+   a geometry and one outcome instrument: the live sampler or the offline minute-bar scorer.
+2. **The objective is after-cost expectancy** (`rulings:8009-8010`). P4 and P5 are cost-free, so
+   they're OBSOLETE as the headline, and P6 needs a pre-registered look. Doctrine, so the
+   operator's.
+3. **The automated desk takes all of PERF**, plus Adjudication and Thesis under attack. That leaves
+   the discretionary Perf without a subject; an MT5 journal exists (D536).
+4. **Eras.** D548, D573, D581 and O4 are live and change which signals exist or how they resolve.
+   P1 to P10 have no era split, so a range across 2026-09-12 or 2026-09-23 mixes populations.
+5. **BREAK_ACCEPT files nothing in production** (`ledger.py:551-552`), so CASE's BA row is WRONG.
+   Leg 3 found D581 live although D589 held its deploy.
+6. **TRIGGER has no home.** Mech carries no setup label, though `signals.trigger` and `payload`
+   could hold one without a schema change (leg 2).
+7. **Candles (held)** makes the cascade's fixed counts OBSOLETE and adds gate H12.
+8. **O4 is live:** EMITTED includes signals the trader never received.
+
+**Operator questions:** what the discretionary Perf scores; one after-cost expectancy; where
+Adjudication, Thesis under attack and Monitor sit; the setup taxonomy and where it persists.
