@@ -5,7 +5,9 @@
 - **STATUS:** IN PROGRESS, discovery. The first five legs, and the fork each started, were all
   stopped by the account usage limit at about 10:39Z. All five legs are re-dispatched fresh (NEXT).
   No design written yet.
-- **LAST UPDATED:** 2026-09-23T13:06:27Z.
+- **LAST UPDATED:** 2026-09-23T13:09:06Z. Re-dispatch 2 is RUNNING: all five legs launched from
+  `cf56b9b4` just before this stamp, and `-b6`, `-4a` and `-cd` messaged (`-b6` with an idle
+  notice requested).
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
