@@ -37,6 +37,19 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     25 passed); widening to `startswith("deepseek-")` fails the four non-v4 tests (4 failed, 23
     passed). Both restored with `git checkout`, fix confirmed at `providers.py:149`.
   - `ruff check --no-cache src scripts tests`: all checks passed.
+  - ⚠️ **STAGED, not yet live:** `.env.prod:83` set to `AI_BRIEF_MODEL=deepseek-flash` at
+    2026-09-23T08:22Z by an anchored `sed -i`. Counts only: 219 lines before and after, one key
+    line, `^AI_BRIEF_MODEL=deepseek-flash$` matches once, and a Python byte count reads 219 LF and
+    0 CR, so line endings are unchanged. It fires on the next create of `booksmart`,
+    `booksmart-es` and `booksmart-nq` and moves every LLM brief to `deepseek-flash`. It stays inert
+    on `watchdog` and `rithmic-bridge`, which read no brief setting.
+  - Deploy gates, 2026-09-23T08:20Z: a rebuild ships 8 commits since the image of
+    2026-09-22T11:36:47Z, and none of them changes live behaviour except `12d05717` and D586's
+    `bb43882d` (the narrative flag is off). `3136d050`'s compose band is already live in GC
+    (`RITHMIC_STRIKE_BAND_DOLLARS=120` inside the container), so the recreate keeps it. No dirty or
+    untracked file in any image path, the bridge, or the SPA source. The three dirty tracked files
+    are peers' docs, so `-Force` is used, as in `tasks/deploy-2026-09-22.md`. DNS: all five hosts
+    OK. Memory: 1,884 MB free physical, 27.9 of 39.3 GB committed.
 - **NEXT:**
   - Full suite running in the background, output in the session scratchpad `full_suite.txt`.
   - `opus-code-reviewer` dispatched 2026-09-23T08:15Z. Report path
@@ -45,7 +58,10 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     in `DeepSeekProvider.generate`, the brief attempt chain in `orchestrator.py`
     (`_build_attempt_chain`, `PROVIDER_ALT_MODELS`), and the test file. Check for a leftover:
     `ls docs/brief-flash-switch-review-2026-09-23.md`.
-  - Then the anchored `sed -i` on `AI_BRIEF_MODEL` in `.env.prod`, and `scripts/deploy.ps1`.
+  - Once the suite is green and the review is back: `.\scripts\deploy.ps1 -Force`. Then verify in
+    the three product containers, and run the GC orphan census dry run
+    (`tasks/feed-latency-runbook.md` 4a) because the GC recreate leaves the old process's option
+    subscriptions on the bridge (D592). Send only if it finds out-of-band strikes.
 - **DECIDED:**
   - I implement the one-line fix directly rather than through an opencode leg: the brief would be
     longer than the change, as with D586.
