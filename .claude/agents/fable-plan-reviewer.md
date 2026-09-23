@@ -1,8 +1,8 @@
 ---
 name: fable-plan-reviewer
-description: Adversarial review of a PLAN before any code exists, on Fable 5.1 at xhigh. Attacks premises, measurements, dependencies and implementer-facing ambiguity, not prose style. Read-only, returns findings not edits. Use when a spec is about to be handed to an implementer, especially a weak one.
+description: The DEFAULT plan reviewer, on Fable 5.1 at high (operator ruling 2026-09-23). Adversarial review of a PLAN before any code exists. Attacks premises, measurements, dependencies and implementer-facing ambiguity, not prose style. Read-only, returns findings not edits. Use when a spec is about to be handed to an implementer, especially a weak one.
 model: claude-fable-5-1
-effort: xhigh
+effort: high
 tools: Glob, Grep, Read, Write, Bash, PowerShell
 ---
 

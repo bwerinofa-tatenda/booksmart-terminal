@@ -7774,3 +7774,49 @@ report about a measurement rather than about a change.
 `feedback-plan-does-not-flow-into-implementation.md`; STATUS and NEXT in
 `tasks/edge-screen-2026-09-22.md`, where item 5 moves from held to running; NEXT in
 `tasks/signal-diagnosis-2026-09-20.md`.
+
+## 2026-09-23, DeepSeek implements, Fable reviews at high, in every project
+
+Their words, in two messages: *"I want to make this change: use deepseek 4.1 flash from opencode
+go for implementation and use fable 5.5 high for the reviews with deepseek for the review fixes"*,
+then *"this are the new settings for all the projects"*.
+
+**What it replaces.** Implementation and review fixes move off GLM 5.3 Flash through Cline (ruled
+2026-09-12) and its Muse fallback (2026-09-14). Reviews move off `opus-phase-reviewer` at xhigh
+and the `opus-reviewer` gate at max. The second message makes it global, so `~/.claude/CLAUDE.md`
+§5 now names the routing instead of deferring to each project.
+
+**Measured before writing it down, 2026-09-23:**
+
+- The model is `opencode-go/deepseek-v4.1-flash` (`opencode models opencode-go`), and its
+  variants are `low|high|max` on opencode 1.18.32, so `--variant max` is a real ceiling here.
+- The Go route refused at the time of the ruling. A one-word probe hung for over three minutes
+  and `opencode.log` recorded `Go usage limit exceeded` for this model at 05:15:14Z. Go's limits
+  are in dollars: a 5-hour window at 20% of the monthly limit, a weekly one at 50%, and the
+  monthly one.
+- Data terms from opencode.ai/docs/go: DeepSeek on Go keeps prompts for zero days under an
+  agreement "renewed monthly" and "valid through September 30, 2026", and doesn't train on them.
+
+**Calls that are mine, because the words leave them open:**
+
+- **Effort `max`** for DeepSeek. The words name none, and every earlier implementer route ran at
+  its ceiling.
+- **Fable 5.1, not 5.5.** No Fable 5.5 is offered in this environment; `claude-fable-5-1` is the
+  only Fable model. I flagged this in the reply that took the ruling.
+- **"The reviews" means every engineering review role**, the final gate included:
+  `fable-code-reviewer` for a commit range and `fable-plan-reviewer` for a plan, both at
+  `effort: high`. The two Opus reviewers stay defined for an explicit ask. The manual doctrine
+  reviewer isn't an implementation review and is unchanged.
+- **This ruling authorises a Fable review leg**, so the 2026-09-08 rule to ask before launching a
+  Fable leg no longer covers reviews. It still covers planning and design legs.
+- **No fallback is ruled.** While Go refuses, an implementation leg waits or comes back to the
+  operator.
+
+**In flight when it landed:** the GLM leg for edge-screen steps 2 and 3 had already been
+dispatched under the old route and was left to finish. It committed `3fc6250a` and `57c8da76`.
+Its review is the first one run under this ruling.
+
+**Destination:** `~/.claude/CLAUDE.md` §5; `AGENTS.md`, the implementation bullet; the frontmatter
+of `.claude/agents/fable-code-reviewer.md`, `fable-plan-reviewer.md`, `opus-phase-reviewer.md`, and
+`opus-reviewer.md`; memory `no-fable-at-implementation.md` and `opencode-as-implementer.md`;
+DECIDED in `tasks/edge-screen-2026-09-22.md`.

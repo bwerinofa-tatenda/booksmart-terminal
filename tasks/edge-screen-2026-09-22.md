@@ -116,7 +116,7 @@ phase already had its own ruling three entries above the correction in `tasks/op
 operator then stated it as standing doctrine: *"you do not continue to implementation after planning
 unless I explicitly say so."* Recorded in `tasks/operator-rulings.md` under 2026-09-22, in
 `AGENTS.md` beside "Plan first", and in `tasks/lessons.md`.
-**LAST UPDATED:** 2026-09-23, when step 1 closed and steps 2 and 3 were dispatched.
+**LAST UPDATED:** 2026-09-23, when steps 2 and 3 landed and their review was dispatched.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -177,20 +177,28 @@ log `<scratchpad>/step1-glm-3.log`, reading commit `db0c9ddb`.
   `55a0962f`: red on `ModuleNotFoundError: No module named 'scripts.score_dimension_states'`, then
   4 passed.
 
-**NEXT: steps 2 and 3 are DISPATCHED to GLM 5.3 Flash, 2026-09-23.**
-- **Command:** `cline -c <worktree> -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true`
-  with a one-line prompt pointing at `BRIEF-step23.md`.
-- **Report path:** `<scratchpad>/step23-glm.log`. The brief is `<scratchpad>/step23-brief.md`,
-  copied into the worktree as the untracked `BRIEF-step23.md`, with the commit messages beside it
-  as `MSG-step2.txt` and `MSG-step3.txt`.
-- **Commit the implementer reads:** `55a0962f`. Resolve any line it cites with
-  `git show 55a0962f:<path>`.
-- **Scope:** step 2's red test committed alone, then step 3's script committed alone. It must not
-  run the script against the database and must not edit the test to pass.
-- **Did it leave anything behind:** `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge"
-  log --oneline 55a0962f..HEAD`.
-- **After it:** the session reviews both commits, then runs step 4's two mutants and the database
-  run. Steps 4 to 6 are the session's own.
+**Steps 2 and 3 are DONE on branch `edge-screen`, 2026-09-23.** GLM 5.3 Flash through Cline, one
+leg, exit 0, log `<scratchpad>/step23-glm.log`, reading commit `55a0962f`. It was dispatched before
+the routing ruling of 2026-09-23 and left to finish.
+- `3fc6250a` step 2, `tests/test_dimension_states.py` alone. Red by construction, since
+  `scripts/score_dimension_states.py` does not exist at that commit.
+- `57c8da76` step 3, the script, plus an import re-sort of the test file by `ruff --fix` (I001,
+  which the brief allowed). No assertion moved. Both files equal the session's dry-run copies.
+- Re-run by the session at `57c8da76`: 8 passed across the two test files, ruff clean uncached.
+
+**NEXT: the review of `55a0962f..57c8da76` is DISPATCHED to `fable-code-reviewer` at high,
+2026-09-23**, the first review under the new routing.
+- **Report path:** `tasks/edge-screen-step23-review.md`, written incrementally by the leg.
+- **Commit it reads:** `57c8da76` in the worktree. Resolve a cited line with
+  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" show 57c8da76:<path>`.
+- **Scope:** correctness and test strength of the two commits against this plan's contract, steps
+  2 and 3 and DECIDED. It may apply mutants in the worktree and must revert each. It must not run
+  the script against the database.
+- **Did it leave anything behind:** `Test-Path tasks/edge-screen-step23-review.md`, and
+  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" status --short` shows only the four
+  untracked brief and message files.
+- **After it:** findings are batched into one fix brief for DeepSeek, then step 4's two mutants,
+  the merge into `main`, and the database run from `main`.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
@@ -211,6 +219,13 @@ log `<scratchpad>/step1-glm-3.log`, reading commit `db0c9ddb`.
   `z_score`, so no scoring is reimplemented, which is what the anti-goal protects.
 - **Step 2 has four arms, not three.** The fourth pins deliverable 5's drop counting: a degraded
   row, an empty state and an unknown bias each land in their own reason.
+- **The database run happens from `main`, after `edge-screen` is merged.** `query` in
+  `scripts/replay_ledger.py` runs psql through compose with `--env-file .env.prod` from the tree it
+  runs in, and the worktree has no `.env.prod` (measured 2026-09-23: `Test-Path` False there, True
+  in `main`). Copying it there is forbidden. The merge base is `db0c9ddb`.
+- **Review and fixes follow the routing ruling of 2026-09-23.** The review goes to
+  `fable-code-reviewer` at high, and its fixes go to DeepSeek V4.1 Flash through opencode. Go was
+  refusing calls when the ruling landed, so a fix leg waits on the quota.
 **OPEN:**
 - What round two is, which this plan deliberately does not decide.
 - Whether 80% is reachable at the current ladder. Unchanged and it belongs to the work order.
@@ -219,7 +234,8 @@ log `<scratchpad>/step1-glm-3.log`, reading commit `db0c9ddb`.
 
 Each step names its verification. No command handed to an implementer runs longer than 30 seconds,
 because Cline kills one that does. The whole-suite run, the lint, and the database run belong to
-the dispatching session.
+the dispatching session. From 2026-09-23 a fix leg runs on DeepSeek through opencode, whose shell
+allows 120 s; the 30 s bound stays, since it costs this plan nothing.
 
 1a. **Characterisation test, because the prefactor has no instrument without one.** Measured
    2026-09-22: no test file imports `scripts/score_episode_followthrough.py`, and the
