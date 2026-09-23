@@ -163,17 +163,30 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 
 ## STATUS
 
-**STATUS:** BLOCKED on the Go quota. The leg dispatched at 08:09Z was refused, `opencode.log` run
-`1e907033` at 08:09:58Z and 08:10:10Z reading `Go usage limit exceeded`, and was stopped with
-nothing written: the worktree holds only the four untracked input files. No fallback route is
-ruled, so the leg waits for the quota or the operator rules another route.
-**LAST UPDATED:** 2026-09-23, at the refusal.
+**STATUS:** IN PROGRESS. Steps 1 and 2 are merged; step 3, the database run, is next.
+**LAST UPDATED:** 2026-09-23, at the merge.
 **DONE:**
 - The ruling recorded in `tasks/operator-rulings.md` under 2026-09-23.
 - Both files drafted and checked in the session before dispatch: 56 passed, `ruff check --no-cache`
   clean, and `comment_budget.py` and `test_hygiene.py` both exit 0 on the staged pair.
-**NEXT:** re-dispatch the same leg with the same command once Go answers, or take the operator's
-route. Everything below still holds for the re-dispatch. Worktree `..\booksmart-edge2`, branch `edge-screen-2`, cut from
+- The DeepSeek leg was refused by the Go quota at 08:09:58Z (`opencode.log` run `1e907033`) and
+  stopped with nothing written. The operator took my recommendation that the session commit the two
+  files itself, as a one-off (`tasks/operator-rulings.md`, 2026-09-23).
+- Step 1, red: `44d3ed02`, failing on `ModuleNotFoundError: No module named
+  'scripts.score_state_expectancy'`. With the module absent, ruff sorts it as third-party, so the red
+  commit carries ruff's import order and the green commit restores it, as round one's did.
+- Step 2, green: `f2afe831`, 56 passed. Both rebased onto `main` and fast-forwarded.
+- Step 4's six mutants, run on the committed script and restored byte for byte, all KILLED: momentum
+  lookahead by `[no-lookahead]`, AMBIGUOUS as +k by `test_both_in_one_minute_is_a_loss`, dropped
+  cost by `test_trade_net_subtracts_the_cost`, no 2h shift by
+  `test_session_date_rolls_at_the_cme_open`, no holdout control by
+  `test_holdout_fails_below_each_bound[override0]`, and `>` for `>=` by
+  `test_dying_contract_boundary[ESU6-at1-True]`.
+**NEXT:** step 3, from `main`: `$env:PYTHONPATH="src"; python scripts/score_state_expectancy.py
+--csv tasks/state-expectancy-cells.csv`, then write `tasks/state-expectancy-results.md` and read it
+against answers A, B and C. D596 is taken by another session, so the close takes the next free
+number. The worktree `..\booksmart-edge2` and branch `edge-screen-2` go once the run is written up.
+The dispatch record, kept for reference: worktree `..\booksmart-edge2`, branch `edge-screen-2`, cut from
 `main` at `12d05717`. Scope: steps 1 and 2 only, per the untracked `BRIEF-edge2.md` there, which
 copies the two checked files from `edge2-files/` into place and commits red then green. Leg output:
 `<scratchpad>\edge2-leg.out.txt`. Check whether it left anything:

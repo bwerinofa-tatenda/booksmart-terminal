@@ -8076,3 +8076,20 @@ guidance nor its wording was in the go. The narrative flag stays off by the earl
 
 **Destination:** `tasks/brief-model-flash-switch-2026-09-23.md`, and the D-row that records the
 switch.
+
+## 2026-09-23, one-off: the session commits edge screen round two itself
+
+The DeepSeek leg for round two's steps 1 and 2 was refused by the Go quota at 08:09:58Z and no
+fallback route is ruled. I asked, recommending that I make the two commits myself because both files
+were already written and checked in the session, so the leg's only job was to copy them and commit.
+The operator took that option. This is a recommendation of mine that they went with (D298).
+
+A message sent while the commits were running said the same thing in words: *"for now you can do
+the work using opus 5.5 on medium effort just this once"*. The session runs on Opus 5.5 and cannot
+change its own effort mid-session, so the work stayed in the session at the effort it already had.
+
+**Scope:** those two commits, then the mutants, the merge and the database run the plan already
+gives the session. It is not a fallback route. The next implementation leg goes to DeepSeek as
+ruled, and a refused one comes back here.
+
+**Destination:** STATUS and DECIDED in `tasks/edge-screen-round-two-2026-09-23.md`.
