@@ -29,10 +29,13 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
 
 - **STATUS:** in progress
 - **LAST UPDATED:** 2026-09-23T08:08Z
-- **DONE:** red test, committed with this block: 2 failed, 25 passed, the `deepseek-flash`
-  request body carrying no `reasoning_effort`.
-- **NEXT:** make `providers.py` `_deepseek_reasoning_effort` accept `deepseek-flash`, run the file,
-  commit, then mutate it back.
+- **DONE:**
+  - `301faa5a` red test: 2 failed, 25 passed, the `deepseek-flash` request body carrying no
+    `reasoning_effort`.
+  - Green fix, committed with this block: 27 passed.
+- **NEXT:** mutate the `deepseek-flash` clause out of `providers.py` `_deepseek_reasoning_effort`,
+  confirm the two new tests fail, restore with `git checkout -- src/booksmart/ai/providers.py`, then
+  run the full suite and ruff.
 - **DECIDED:**
   - I implement the one-line fix directly rather than through an opencode leg: the brief would be
     longer than the change, as with D586.

@@ -144,9 +144,9 @@ def _deepseek_reasoning_effort(
 
     Only the deepseek-v4 reasoning models honour ``reasoning_effort``; older
     models (deepseek-chat, deepseek-reasoner) ignore or reject it, so it is only
-    returned for ``deepseek-v4-*`` models.
+    returned for ``deepseek-v4-*`` models and ``deepseek-flash`` (V4.1 Flash).
     """
-    if not model.startswith("deepseek-v4-"):
+    if not (model.startswith("deepseek-v4-") or model == "deepseek-flash"):
         return None
     if reasoning_effort is None:
         return None
