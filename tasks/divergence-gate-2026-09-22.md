@@ -109,7 +109,9 @@ Everything else held. The anchors at `mech_dimensions.py:246-256` and `:278-290`
 **STATUS:** READY. The contract is frozen at 2026-09-22 and the plan is implementation-ready.
 Nothing is implemented, no worktree is cut and no agent is running. The operator asked for the plan
 to be made ready and to pause there, so the go covers readiness only and not implementation.
-**LAST UPDATED:** 2026-09-22, after the readiness pass.
+**LAST UPDATED:** 2026-09-23, NEXT moved to the current implementation route; state unchanged, and
+measured on 2026-09-23, `git worktree list` shows no divergence worktree while `reward.py`'s last commit is
+`29e90e46`, an ancestor of `bb43882d`.
 **DONE:**
 - Ruling recorded, `tasks/operator-rulings.md`, commit `c2ea7f57`.
 - Replay written and run: `tasks/signal-diagnosis-2026-09-20/divergence_replay.sql`, report at
@@ -126,9 +128,13 @@ to be made ready and to pause there, so the go covers readiness only and not imp
   corrected: the `fusion.py` path, all four test-file paths, and the one-site reading of the
   `SynthInputs` precedent. The contract is frozen unchanged; everything learned sits below it.
 **NEXT:** await the operator's go **to implement**, which has not been given. On that go, and not
-before: cut a worktree, then step 1 below, dispatching to `z-ai/glm-5.3-flash` at `--thinking
-xhigh` through Cline with `-m` named on every call. Nothing is dispatched now, no worktree is cut,
-and no report path exists yet. The one command that shows whether anything was started anyway is
+before: cut a worktree, then step 1 below, dispatching under the 2026-09-23 routing ruling:
+`opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one-line prompt
+pointing at the brief file>"`, with the brief copied into the worktree as an untracked file. Before
+reading a silent leg as slow, check `~/.local/share/opencode/log/opencode.log` for `Go usage limit
+exceeded`. The review goes to `opus-code-reviewer` at a critical point, not per step. Nothing is
+dispatched now, no worktree is cut, and no report path exists yet. Until 2026-09-23 this named
+`z-ai/glm-5.3-flash` through Cline, a route retired that day. The one command that shows whether anything was started anyway is
 `git worktree list` plus `git log --oneline -3 -- src/booksmart/indicators/delta/reward.py`; both
 should show nothing newer than `bb43882d`.
 **DECIDED:**
@@ -161,8 +167,9 @@ should show nothing newer than `bb43882d`.
 
 ## Steps
 
-Each step names its verification. No command handed to an implementer runs longer than 30 seconds,
-because Cline kills one that does. The whole-suite run and the lint belong to the dispatching
+Each step names its verification. No command handed to an implementer runs longer than 30 seconds.
+That bound was set for Cline's 30 s kill; the opencode leg's cap is 120 s, so the bound now leaves
+margin rather than being the limit. The whole-suite run and the lint belong to the dispatching
 session.
 
 Every path below was checked against the tree on 2026-09-22 and the four test paths are measured,

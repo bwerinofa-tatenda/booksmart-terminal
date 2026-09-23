@@ -8170,3 +8170,21 @@ so that is the operator's call, and I asked.
 **Destination:** the logging clause and the resume procedure in
 `tasks/tower-autodesk-2026-09-23/briefs.md`; DECIDED in `tasks/tower-autodesk-2026-09-23.md`; the
 memory `feedback-log-progress-for-resume`.
+
+## 2026-09-23, fix the four stale plans, and the VP session is done
+
+> fix the stale plans, also vp is done with its work
+
+Two things in one line.
+
+1. **The four plans whose STATUS is behind production get corrected**, although they belong to other
+   workstreams: D581's (`tasks/ba-vote-off-2026-09-22.md`), the freeze fix's, the prompt refresh's,
+   and the divergence gate's. The Tower design had named them in 2.9 and left them alone for that
+   reason. Only STATUS, NEXT and OPEN move, each against a measurement, and the older text is kept
+   beside the correction. No frozen CONTRACT block is touched, and nothing is applied.
+2. **The VP session has finished**, so the push hold of the ruling above on its `b1a935bc` is lifted.
+   My reading: I push the whole chain, `b1a935bc` included, in the pinned-sha form with no rebase.
+
+**Destination:** the four plans' STATUS blocks; D581 and D589 in `docs/work-inventory.md`, whose
+"deploy is held" was stale the same way; STATUS, DECIDED, and 2.9 in
+`tasks/tower-autodesk-2026-09-23.md`.

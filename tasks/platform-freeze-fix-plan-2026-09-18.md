@@ -2,6 +2,19 @@
 
 ```
 STATUS: complete (leg F6, the final plan-fix leg; no review round follows, D564)
+APPLIED, corrected 2026-09-23 against production: CONTRACT deliverable 1 only, and not through
+  this plan. `f2cdba07` (2026-09-21, D576) pinned `ESZ6:CME` and `NQZ6:CME` in
+  `docker-compose.yml`, now at `:111` and `:172`, with a comment naming the removal trigger (the
+  roll gate arming) but not an owner, and applied them by a targeted recreate of the two services
+  rather than by the A3 runbook. `f2cdba07` is an ancestor of the deployed `7d3fe6ae`, and at
+  2026-09-23T20:12:44Z the three product containers read `RITHMIC_CONTRACT_OVERRIDE` GCZ6:COMEX,
+  ESZ6:CME and NQZ6:CME. NOT applied, each checked by grep with a positive control:
+  deliverable 2 (`tests/test_compose_rollout_flags.py` holds 5 tests and no
+  `RITHMIC_CONTRACT_OVERRIDE`); the DF7 row with the 2026-11-13 GC trigger (no `2026-11-13` in
+  `docs/work-inventory.md`); phase B (`days_until_roll_for`,
+  `roll_start` and `push_disagreement` have no match in `src/`, where `days_until_roll` does);
+  phase C; and phase D (`scripts/ws_churn_sampler.ps1` does not exist). The CONTRACT stays
+  undated, so nothing is frozen. The rest of this plan is the operator's to start.
 LAST UPDATED: leg F6 has landed all nine round-2 rulings, the two kept "Anchor check" paragraphs
   and the `## Review round 2, disposition` table, in this order.
   (1) J5, the blocker: A3's final verification now reads row TIMING
@@ -51,7 +64,8 @@ OPEN: nothing in this plan. What is open is OUTSIDE it, and all of it is already
   below rather than being new here: Gate 0 must run against whichever tool is actually dispatched
   before any step (Q1); the OPEN blocker on whether the browser main thread stalls on the replay
   burst, which deliverable 12 measures and this plan deliberately does not bound; and the two
-  `Dnnn` rows phase A allocates at apply time. This plan is not applied. The operator decides.
+  `Dnnn` rows phase A allocates at apply time. This plan is not applied, except deliverable 1 by
+  another route (see APPLIED, 2026-09-23). The operator decides.
 ```
 
 **Leg F4b's status block, superseded by the one above.** It is kept verbatim rather than deleted,

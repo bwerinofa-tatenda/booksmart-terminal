@@ -2,17 +2,29 @@
 
 ## STATUS
 
-- **STATUS:** Merged at `d138f098`, all five contract checks met. **The close council then returned
-  BLOCK**, on two findings that are defects in the EVIDENCE rather than in the shipped code:
-  the before-state the decision was measured against is not what production runs (C1), and a
-  scorer test went vacuous under the new default (C3). **C3, C4, C6 and C7 are applied; C5 is
-  deferred with a trigger because it is outside the frozen contract.** **C1 and Q1 are the
-  operator's and the deploy is held until they answer.** The round is D589. See NEXT.
-  🔴 **Then the options were scored, and my recommendation is (a), do not ship this.** The 301 gate
-  emits D581 removes are the only group that beats its control (+0.30 T3, z +3.2); the 294 that
-  survive score -0.32. That reverses the recommendation the operator took at the top of this task,
-  and the reversal is mine. Measurement and its limits under OPEN.
-- **LAST UPDATED:** 2026-09-22, options scored on the real configs, recommendation reversed.
+- **STATUS:** 🔴 **D581 IS LIVE, AND NOBODY DECIDED IT.** It went out at 2026-09-23T09:48:25Z,
+  when the narrative task deployed from `7d3fe6ae` (`tasks/narrative-guidance-2026-09-23.md:87`),
+  and `git merge-base --is-ancestor d138f098 7d3fe6ae` exits 0. That is the hazard OPEN names
+  below: the next deploy for any unrelated reason ships (b). Measured 2026-09-23T20:12:44Z inside
+  all three product containers, each created 09:48:25Z: `LedgerConfig()` reads
+  `file_break_accept False`, `fade_promoted_break_accept True` and `weight_break_accept 0.1`. No
+  file under `config/` names either key, and `EpisodesTemplate.file_break_accept` is `None`
+  (`products/templates.py:257`), so the dataclass default governs (mechanism). Production
+  therefore runs arm (b), which scored -0.30 T3 (z -3.0) against (a)'s -0.01.
+  **C1 and Q1 are still unanswered, and my recommendation is still (a).** It now means a code
+  change rather than a hold: `file_break_accept` defaults back to `True` in `ledger.py`, C4's
+  shipped-default arm inverts in the same commit, and a rebuild ships it. That is `src/`, so it
+  waits for a go in words. 🟠 **Decide it together with the ledger filing-direction defect**, found
+  2026-09-23: `BiasLedger.filing_side` files a confirmed FLOW_ABSORPTION for the absorbed side and
+  a RESOLVED_HOLD for the trend it held against, so every replay figure in this file was measured
+  with that defect in place. The fix is written and not applied
+  (`tasks/tower-autodesk-2026-09-23.md` 2.11 row 19), and one replay can score both (2.10 row 0).
+  **Until 2026-09-23 this line read:** merged at `d138f098` with all five contract checks met; the
+  close council returned BLOCK on two findings that are defects in the evidence rather than in the
+  code (C1, C3); C3, C4, C6 and C7 applied; C5 deferred with a trigger; C1 and Q1 the operator's,
+  with the deploy held until they answered (D589); and, once the options were scored, my
+  recommendation (a), which reverses the one the operator took at the top of this task.
+- **LAST UPDATED:** 2026-09-23, production state corrected: D581 went live undecided at 09:48:25Z.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -141,7 +153,9 @@
     branch**, so the other session's in-flight `tests/ai/` edits have been resolved. Their test ids
     are already counted in both figures, which is why the two numbers match.
 - **NEXT:** the operator answers C1 and Q1, below under COUNCIL. Nothing else is mine to do on this
-  task, and the deploy does not happen until they have.
+  task. ⛔ **The second half of this sentence, "and the deploy does not happen until they have", is
+  refuted: the deploy happened on 2026-09-23 at 09:48:25Z, see STATUS.** The choice is now between
+  leaving (b) live and restoring (a) with a code change and a rebuild.
   - The council returned and its report is tracked at `docs/ba-vote-off-review-2026-09-22.md`,
     committed `d6fbd158`. Verdict **BLOCK**, both legs independently, no substantive disagreement.
     The raw codex transcript is on disk at
@@ -194,7 +208,8 @@
   2026-08-25 --horizons 15,60` from the main tree against the four baseline numbers above.
   That order was followed and check 5 passed on it.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
-- **OPEN:** ⛔ **TWO BLOCKERS, BOTH THE OPERATOR'S, AND THE DEPLOY IS HELD ON THEM.**
+- **OPEN:** ⛔ **TWO BLOCKERS, BOTH THE OPERATOR'S. The deploy they held went out anyway on
+  2026-09-23, so they now decide whether (b) stays live; see STATUS.**
 
   **C1. The change was sized against a before-state production does not run, and at the gate it ADDS
   signals.** Re-measured here over 5,035 episodes since 08-25, driving `replay_regime` directly with
@@ -275,6 +290,8 @@
   the tape say the same thing and D581 contradicts both. What is left for the operator is narrower
   than it was: whether they want the type gone for a reason the follow-through does not capture.
 
+  ⛔ **SUPERSEDED 2026-09-23: the guard IS in production, since the 09:48:25Z recreate; see STATUS.
+  The paragraph below is the 2026-09-22 record.**
   ⏰ **THE GUARD IS NOT IN PRODUCTION AND WILL NOT BE UNTIL SOMEBODY REBUILDS.** It is an `src/`
   change, so it reaches the running containers only through `scripts/deploy.ps1`, and this task's
   anti-goals forbid a deploy from this session. Measured 2026-09-22 against the deployed images,
