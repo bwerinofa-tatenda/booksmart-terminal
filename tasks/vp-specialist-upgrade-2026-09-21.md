@@ -382,8 +382,9 @@
   5. ~~A synthesis section on where else the corpus serves operations.~~ Done, as the flag
      register's section 11.
 
-  Then reply to peer session booksmart-terminal-4a. Nothing is running. Implementation still
-  waits for a go in words. The read-only pivot test is new work outside this task: it needs its
+  ~~Then reply to peer session booksmart-terminal-4a.~~ Sent 2026-09-23T19:20Z: each handoff item
+  answered, and da158c63's narrative entry isn't this session's. Nothing is running. Implementation
+  still waits for a go in words. The read-only pivot test is new work outside this task: it needs its
   own short plan (what counts as a response, the matched level, the post-to-session mapping)
   before it runs, and a read-only script doesn't need a go once that plan is written.
 - 🔀 **History: the NEXT fields before 2026-09-23, kept for the dispatch record.**
