@@ -8104,7 +8104,7 @@ regime.
 ⚠️ **The lean was tested as a trade later the same day, in 8.70, and it does not survive a
 holdout.**
 
-## 8.70 A bracket trade on any specialist state earns nothing out of sample, and what paid in the first half of the month was going with the last hour, whatever the state
+## 8.70 A bracket trade on any specialist state earns nothing out of sample, and what paid on the discovery dates was going with the last hour, whatever the state
 
 **Manual:** both. **Evidence:** *measured* for the tables, *mechanism* for the cost figure.
 **Source:** `scripts/score_state_expectancy.py` run from `main` at `4816b501`; output and reading in
@@ -8115,8 +8115,10 @@ holdout.**
 three times the stop, and a one or four hour limit, scored in units of the stop after a two-tick
 round trip. Directional states were traded with and against the side they name. Neutral states, and
 every panel time regardless of state, were traded with and against the last hour's move. Alternate
-session dates chose the best geometry and the other dates tested it. Fifteen states and rules passed
-the first half and none passed the second, where about one would pass by chance.
+session dates chose the best geometry and the other dates tested it, so the two halves below are
+interleaved days across the same three weeks rather than the two halves of the month. Fifteen
+states and rules passed the first half and none passed the second, where about one would pass by
+chance.
 
 *measured*, same run. Going with the last hour, at a stop of two thirds of a T3 and a target of
 twice that, earned +0.15 R a trade over 393 panel times in the first half and -0.04 R over 398 in

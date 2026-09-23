@@ -17,10 +17,10 @@ planned, and every plan written is frozen. Item 3's plan is frozen and committed
 feed-lag plans) stays held and needs an explicit go in words. **The volume profile half of the work
 order belongs to the VP upgrade** by operator ruling 2026-09-23; the findings it needs are in
 `tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`.
-**Item 5's round two is PLANNED and frozen**, `tasks/edge-screen-round-two-2026-09-23.md`: bracket
-expectancy per state after costs, with a holdout. It is measurement code, so it runs with no
-separate go; its STATUS carries the dispatch.
-**LAST UPDATED:** 2026-09-23, at the round-two plan.
+**Item 5's round two is DONE** at `e381b1c9` and `d0632fbc`: answer B, candidates only (D597,
+ledger 8.70, `tasks/state-expectancy-results.md`). Fifteen rules passed discovery, none passed the
+holdout. They are fixed and get confirmed on sessions after 2026-09-23 in a new round, D597's gate.
+**LAST UPDATED:** 2026-09-23, at round two's close.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -172,8 +172,9 @@ separate go; its STATUS carries the dispatch.
   rearranging the payoff on a coin. The order is already built into item 5's plan, which scores on
   the 15 and 60 minute sign rather than on T1-before-stop precisely so that it does not depend on
   the stop geometry item 3 would change.
-**NEXT:** nothing runs. Items 2, 3 and 4 wait on a go in words; round two of item 5 is the
-operator's call. No agent is running and no leg is dispatched. Item 3's plan
+**NEXT:** nothing runs here. Items 2, 3 and 4 wait on a go in words. Item 5 continues as the
+confirmation round, whose NEXT lives in `tasks/edge-screen-round-two-2026-09-23.md`. No agent is
+running and no leg is dispatched. Item 3's plan
 is `tasks/plan-geometry-2026-09-22.md` at `72541da7`, with the H4 tolerance added as deliverable 3
 and the re-anchor withdrawn. The dispatch records below are kept as history.
 
