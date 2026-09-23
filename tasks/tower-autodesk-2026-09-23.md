@@ -29,8 +29,8 @@
   `data-and-references.md`, `ai-chat-and-procedures.md`. Check what they left with
   `Get-ChildItem tasks/tower-autodesk-2026-09-23 -Recurse`, then read each report's STATUS. A report
   reading complete is done; one still in progress is re-dispatched with the same prompt.
-  Peers: `-4a` is the diagnosis session and has answered. `-b6` is therefore the Tower session; it
-  has not answered and is re-asked at the same time. `-cd` owes the sha of
+  Peers: `-4a` is the diagnosis session and has answered. `-b6` is the Tower session and answered
+  after the re-ask: `from-tower-session.md`, committed with this line; leg 1 was told it landed. `-cd` owes the sha of
   `docs/trader-corpus-specialist-flags-2026-09.md`, which was not on disk at 13:06Z.
   The first dispatch, kept for the record: five legs from HEAD `028df6e5`, all `general-purpose` on
   Opus, read-only except their own report, writing to `tasks/tower-autodesk-2026-09-23/`.
