@@ -37,6 +37,8 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     25 passed); widening to `startswith("deepseek-")` fails the four non-v4 tests (4 failed, 23
     passed). Both restored with `git checkout`, fix confirmed at `providers.py:149`.
   - `ruff check --no-cache src scripts tests`: all checks passed.
+  - Full suite at `12d05717`: 8,276 passed, 1 skipped, 26 deselected, exit 0, 275 s.
+  - Records: D596 row `be3b42f7`; operator ruling and a lesson `24139d04`.
   - ⚠️ **STAGED, not yet live:** `.env.prod:83` set to `AI_BRIEF_MODEL=deepseek-flash` at
     2026-09-23T08:22Z by an anchored `sed -i`. Counts only: 219 lines before and after, one key
     line, `^AI_BRIEF_MODEL=deepseek-flash$` matches once, and a Python byte count reads 219 LF and
@@ -51,7 +53,6 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     are peers' docs, so `-Force` is used, as in `tasks/deploy-2026-09-22.md`. DNS: all five hosts
     OK. Memory: 1,884 MB free physical, 27.9 of 39.3 GB committed.
 - **NEXT:**
-  - Full suite running in the background, output in the session scratchpad `full_suite.txt`.
   - `opus-code-reviewer` dispatched 2026-09-23T08:15Z. Report path
     `docs/brief-flash-switch-review-2026-09-23.md`. Reviewing `301faa5a..12d05717`, so cite lines
     with `git show 12d05717:<path>`. Scope: `providers.py` `_deepseek_reasoning_effort`, its caller
