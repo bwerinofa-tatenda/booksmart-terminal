@@ -8139,3 +8139,34 @@ words where it is firm:
 Planning ends the work here as ruled on 2026-09-22; nothing in the message is a go for code.
 
 **Destination:** `tasks/tower-autodesk-2026-09-23.md`, its request section and DECIDED.
+
+## 2026-09-23, every dispatched agent logs its own progress from its first step
+
+> ensure logging for all agents so we can pick up where we left of if they are interrupted
+
+Given while the five research legs for the Tower task were running. Shortly after, all ten agents
+(the five legs and a fork each had started) were stopped by the account usage limit at about 10:39Z.
+The 2026-08-15 ruling has me log a dispatch in my own STATUS; this puts a log inside each agent's
+output too, so what an agent did before it died survives it and a fresh agent can continue it.
+
+What it means in practice:
+
+1. Every brief ends with a logging clause. The agent creates its report first, with a STATUS block
+   (STATUS, LAST UPDATED from a pasted UTC stamp, DONE, NEXT, OPEN), writes each section as soon as
+   it is finished, and updates STATUS after each.
+2. The briefs are saved to disk before dispatch, so a dead leg is re-dispatched from the file rather
+   than reconstructed from the conversation.
+3. A dead agent is re-dispatched fresh with its brief and "continue from your report's NEXT". It is
+   never resumed, because a resume replays its whole context.
+4. An agent that starts a sub-agent records it in its own STATUS and passes the same clause down.
+
+It paid for itself within the hour: three of the ten agents left partial reports, and their NEXT
+lines are what the re-dispatch continues from.
+
+**Scope, as I read it:** every agent I dispatch, in this task and after it, since "all agents" names
+no limit. Whether it also becomes an `AGENTS.md` rule for every session on this repo is doctrine,
+so that is the operator's call, and I asked.
+
+**Destination:** the logging clause and the resume procedure in
+`tasks/tower-autodesk-2026-09-23/briefs.md`; DECIDED in `tasks/tower-autodesk-2026-09-23.md`; the
+memory `feedback-log-progress-for-resume`.
