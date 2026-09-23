@@ -8093,3 +8093,16 @@ gives the session. It is not a fallback route. The next implementation leg goes 
 ruled, and a refused one comes back here.
 
 **Destination:** STATUS and DECIDED in `tasks/edge-screen-round-two-2026-09-23.md`.
+
+## 2026-09-23, another session's commits are that session's to push
+
+My two confirmation-round commits sat on four unpushed commits of the narrative session, one of them
+under `src/`, so pushing mine would have published theirs. I asked whether to push all six or wait.
+The operator's words: *"narrative can push its own work i think"*. My recommendation was the same:
+wait, because a session here has reset and re-made its own commits before (`325d58d9`), and a push
+from outside would fix in place commits it meant to replace.
+
+**Scope:** my commits wait until theirs are on `origin/main`, then go up in the pinned-sha form. I
+don't rebase mine past theirs, since that would make their later push non-fast-forward.
+
+**Destination:** STATUS in `tasks/edge-confirmation-2026-09-23.md`.
