@@ -7,8 +7,8 @@
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
   draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
   for host memory pressure and throttled at 664 when Muse's quota ran out, and it is RUNNING on
-  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 2784,
-  supervisor PID 20356.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 25904,
+  supervisor PID 22608.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
   between runs of the same image (section 19.7). **Synthesis, the final writeup, and the
   implementation plan are STARTED, on Opus 5.5 in the main thread**, by the ruling of 2026-09-22
@@ -16,7 +16,14 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-22T22:48:43Z. ✅ **Synthesis step (4) is DONE: the implementation
+- **LAST UPDATED:** 2026-09-23T05:09:04Z. **The capture is RUNNING, at 1,283 of 1,643.** The Go
+  quota refused it from 20:48Z; the opencode log shows refusals again at 22:23Z and 00:33Z, and
+  the supervisor's fifth relaunch at 03:42:50Z got through. **Up to 3 h 10 min of that night was
+  lost to the supervisor's own schedule, not to the quota**: its wait grew to 3 h, so nothing
+  tried between 00:33Z and 03:42Z while the quota came back somewhere inside that span. The
+  schedule is now a flat 10 min wait after a 5 min poll, and the supervisor was restarted on it
+  as PID 22608 at 05:08:51Z. Runner PID 25904.
+  Previous update, 22:48:43Z: ✅ **Synthesis step (4) is DONE: the implementation
   plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, is committed together with this line, and
   the research work STOPS here until the operator's go.** Re-measuring the anchors for it found
   that the live daily reset runs at 17:00 New York, which is 21:00 UTC in summer and not the fixed
@@ -333,7 +340,12 @@
   L1), and that plan's STATUS is where each dispatch gets logged from then on.
   **Capture, still open:** once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
   reaches 1,643, rerun section 18's saturation check, decide phase 2c from its answer, and stop the
-  supervisor with `Stop-Process -Id 20356`.
+  supervisor with `Stop-Process -Id 22608`. **Supervisor re-dispatch, 2026-09-23 05:08:51Z:** PID
+  22608, `powershell -NoProfile -ExecutionPolicy Bypass -File D:\vpx-work\capture_supervisor.ps1`,
+  hidden, with `$backoffs = @(600)` and a relaunch cap of 400 in place of the lengthening
+  schedule. It replaces PID 20356, which was stopped. Scope and log unchanged:
+  `D:\vpx-work\supervisor_log.txt`. **To see whether it is working:** the last lines of that
+  log, and `Get-Process -Id 22608, 25904`.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
