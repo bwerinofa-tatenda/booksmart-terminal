@@ -3,10 +3,10 @@
 ## STATUS
 
 - **STATUS:** IN PROGRESS, discovery. The account usage limit has stopped two dispatch rounds, at
-  about 10:39Z and between about 13:41Z and 14:08Z. Legs 1 and 5 are complete; legs 2 to 4 are
-  running (re-dispatch 3, NEXT). No design written yet.
-- **LAST UPDATED:** 2026-09-23T18:27:03Z. Leg 1 complete and its row A measured. Legs 2 to 4 are
-  RUNNING from `1f868eb3`, launched at about 18:10Z.
+  about 10:39Z and between about 13:41Z and 14:08Z. Legs 1, 4 and 5 are complete; legs 2 and 3
+  are running (re-dispatch 3, NEXT). No design written yet.
+- **LAST UPDATED:** 2026-09-23T18:38:39Z. Leg 4 complete. Legs 2 and 3 are RUNNING from
+  `1f868eb3`, launched at about 18:10Z.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -25,7 +25,7 @@
     - `feature-inventory.md` (leg 3): sections 1 to 7 written, 8 started, 9 to 13 not.
     - `data-and-references.md` (leg 4): its measurements recorded; Parts 1 and 2 not written.
   - `ca0e9c85`: the re-ask for the corpus register logged.
-  - In the commit that carries this block:
+  - `4954f99e`:
     - Leg 1, `tower-state-and-impacts.md`, COMPLETE at 18:25:36Z: PARTS 1 to 3 and a summary, with
       21 impact rows (A to U) against `1f868eb3`.
     - Its row A, measured by this session at 18:26Z, because the leg had no database route. No
@@ -36,8 +36,21 @@
       `payload ? 'placement_path'` is the right test. The query was row A's own, with a per-product
       split. So leg 1's reading stands: PERF's outcome KPIs have no mech population today. This
       qualifies `signals-and-edge.md:289`.
+  - In the commit that carries this block: leg 4, `data-and-references.md`, COMPLETE at
+    18:34:27Z. Part 1 is the data inventory (29 tables in 22 rows, the six caveats with evidence),
+    Part 2 the reference-doc evidence (2.3 one against three, 2.4 generated against hand-written).
+    Three findings the design uses:
+    - All 15,528 mech findings since 2026-08-05T07:24Z carry a null `trajectory`
+      (`ai/mech_dimensions.py:94`, `:121`), and none of the 5,139 LLM findings do, so SPECS'
+      trajectory field has had no data since the mech switch.
+    - The 92 EP signals carry no stop, targets or events. Outcomes exist only for mech/AI signals:
+      538 events on 294 of 538.
+    - The weekly plain-table prune did not run at Sun 2026-09-20T02:15Z (no heartbeat for at
+      least 14 hours around the slot; cause not diagnosed). Refuting check after Sun 09-27 02:15Z:
+      `select count(*) from booksmart_data.staging_signals` returns 0.
 - **NEXT (re-dispatch 3, about 18:10Z):** four fresh `general-purpose` legs on Opus 5.5, reading
-  `1f868eb3`, no forks and no sub-agents. Leg 1 is back; legs 2, 3 and 4 are still running. Each prompt points at `briefs.md`: shared rules, logging clause, its
+  `1f868eb3`, no forks and no sub-agents. Legs 1 and 4 are back; legs 2 (`a12aceb97b33e01c3`)
+  and 3 (`aa42761f151ba85f0`) are still running. Each prompt points at `briefs.md`: shared rules, logging clause, its
   leg's brief, and its "Re-dispatch 2" and "Re-dispatch 3" addenda (the later wins). Reports, all
   in `tasks/tower-autodesk-2026-09-23/`: `tower-state-and-impacts.md`, `signals-and-edge.md`,
   `feature-inventory.md`, `data-and-references.md`. Check what they left with
@@ -81,8 +94,9 @@
     filing. Refuting query: the same `load_episodes_config` probe returning `True` in any container.
     Also stale because of it: `docs/vp-upgrade-design-2026-09.md:233` ("on `main` and not deployed"),
     and every plan that holds its deploy on C1 and Q1. The VP session confirmed the finding in the
-    message that announced `908df105` (committed 18:23:15Z) and is correcting its own design and
-    plan files.
+    message that announced `908df105` (committed 18:23:15Z) and corrected its design and both
+    plans at `1225edb5` (18:36:52Z), so the `:233` line no longer stands there. C1 and Q1 are
+    still unanswered.
   - Everything in the request below that the operator marked open.
 
 ## 1. The request
