@@ -19,8 +19,13 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
-  23); the cross-specialist flag register is next.**
-- **LAST UPDATED:** 2026-09-23T07:34:48Z. **Section 23: the G1 census is read in full, and the
+  23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the final passes over
+  the doctrine, the gap analysis, the design, and the plan are next.**
+- **LAST UPDATED:** 2026-09-23T18:38:35Z. **The flag register is committed (`908df105`), and
+  section 23.6 records its results: 35 flags, no concept first seen after capture 1,200, so the
+  capture's close covers the flags.** D581 went live at the 09:48:25Z recreate with D589's C1 and
+  Q1 unanswered, so the D589 deploy hold in the design and both plans, and the implementation plan's
+  Cline and GLM routing, are corrected in `1225edb5`. Previous update, 07:34:48Z: **Section 23: the G1 census is read in full, and the
   spike base, not the prior day, is the most common pivot origin (108 of 666).** The charts can't
   type the pivots the text leaves untyped, on the exact slug join, and H7's image support is 2
   captures of one level, since 180 of 183 imbalance captures use the auction sense. The flag
@@ -320,13 +325,13 @@
     join, and H7 recounted. Committed with this line;
     `git log -1 --format=%h -S "## 23. The pivot census" -- tasks/vp-specialist-upgrade-2026-09-21.md`
     gives the sha.
-- **NEXT (2026-09-23): build the cross-specialist flag register by section 23.4's method.** The
-  file is `docs/trader-corpus-specialist-flags-2026-09.md`, with its `!docs/...` line added to
-  `.gitignore` (another session has uncommitted edits there, so commit only that line). Its first
-  step is read-only: a discovery script in `D:\vpx-work` over the 139 FOOTPRINT captures and a
-  sample of the INTRADAY_REVIEW captures, reusing `h7_recount.py`'s helpers. If the saturation
-  check finds flags still arriving at 1,357, the recommendation to resume the capture goes to the
-  operator. After the register, the final passes run in this order:
+  - The cross-specialist flag register, `908df105`. The D589 hold and the leg routing corrected in
+    the design and both plans, `1225edb5`. Section 23.6, committed with this line;
+    `git log -1 --format=%h -S "### 23.6 The flag register: results" -- tasks/vp-specialist-upgrade-2026-09-21.md`
+    gives the sha.
+- **NEXT (2026-09-23): the final passes, in this order.** The flag register is done (section
+  23.6). Items 3 and 4 are partly done: `1225edb5` corrected their D589 hold and routing, and
+  what's left is listed in each.
   1. The doctrine, `docs/vp-doctrine-2026-09.md`, against section 23: the G1 table, the order flow
      level, H7, A1's lifecycle, and D11's P-shape clause. Then the register's G1 table
      (`tasks/vp-concept-register-2026-09-21.md`, "Where the pivot comes from") and its H7 row,
@@ -334,7 +339,7 @@
      carrying an image.
   2. The gap analysis, `docs/vp-gap-analysis-2026-09.md`.
   3. The design, `docs/vp-upgrade-design-2026-09.md`: R8's rank starts with the spike base, and
-     the order flow level is a candidate reference.
+     the design says the order flow level went to BOOK-2 rather than into VP (section 23.6 item 3).
   4. The implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, with the signal
      diagnosis handoff folded in (`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which its
      owner has edited since `abf34478`, so read it fresh).
@@ -438,6 +443,9 @@
   classifier's; the charts are not a second source for the pivot's type, so phase 2c stays
   unjustified; H7 loses its image support, A1 gains the imbalance lifecycle, and D11 gains a clause
   for the P-shape only; the order flow level goes to the flag register rather than into VP.
+  **Section 23.6's calls, mine:** the flags are grouped 35 from 108 concepts and ranked by the
+  register's five criteria, the capture's close covers them, and a deploy that a VP step needs
+  waits for the operator's go rather than for D589.
 - **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
   how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
   (R8's wording and whether the chart shows the ladder), and item 6 (the texts, now three with the
@@ -2605,4 +2613,41 @@ be flagged, and for a concept no specialist owns to be flagged as a gap. The reg
 | 66a | All 20 sentences that run prints are the auction sense | observed | read | 2026-09-23 |
 | 66b | A P-shape shares a sentence with "imbalance" in 11 of the 84 posts naming one; a b-shape in 0 of 55 | measured | Grep, case-insensitive, over `docs/volumeprofiledocs/text`: `\bp[- ]shape` (84 files, 91 lines), `\bb[- ]shape` (55, 62), and `\bp[- ]shape[^.]{0,120}imbalanc\|imbalanc[^.]{0,120}\bp[- ]shape` and its b-shape twin (11 files and 0) | 2026-09-23 |
 
-The next free premise id is 67.
+### 23.6 The flag register: results
+
+The register is `docs/trader-corpus-specialist-flags-2026-09.md`, committed in `908df105`. It
+holds 35 flags in nine groups, drawn from a census of 108 concepts over the 1,357 captures and the
+post text (premises 67 and 67a). The VP upgrade implements none of them.
+
+1. **The capture's close covers the flags too.** No concept is first seen after capture 1,200, and
+   of the 11 first seen after capture 700, 10 were already in the post text and the eleventh is a
+   misread (premises 68 and 68a). That meets DECIDED's condition that saturation is measured before
+   the close is taken to cover the flags, so my recommendation stands: don't resume the capture.
+   Completeness is still the operator's call.
+2. **The top five**, in order: BOOK-1 (a failed auction at a named extreme, with DIR-4, FLOW-3, and
+   OPS-2 as splits of one replay), DIR-1 (the target ladder and its chase limit), VIX-1, CON-1 (the
+   family of VWAPs), and FLOW-1 (absorption followed by the other side initiating). DIR-1 needs VP
+   R8's pivot first, so it follows this upgrade.
+3. **Premise 63's order flow level is BOOK-2**, as DECIDED says, and not a VP reference. Nothing
+   in `src/` names a carried order flow level; the only hits are the LLM brief's carry-forward
+   section (premise 69).
+4. **Iceberg refill gets no flag.** D358's refill episodes already carry the idea, and they are
+   logged and persisted without changing what is emitted (premise 70).
+5. **D581 went live undecided.** While the register was checked, the Tower session found that the
+   2026-09-23 09:48:25Z recreate carried D581, so the filing D589 scored best has been off in
+   production since then, with C1 and Q1 unanswered (premises 71 and 71a). `1225edb5` corrects the
+   design and both plans: a deploy waits for the operator's go, and C1 and Q1 decide whether the
+   filing comes back, which a template key does without a rebuild.
+
+| # | claim | label | evidence | run |
+|---|---|---|---|---|
+| 67 | The census counts 108 concepts | measured | `python D:\vpx-work\flag_census.py`, output SHA-256 `E1A7E57C28013EFA245E063F4DBCF00597C3734D6C9FAB075B12561FBF39C7C5` | 2026-09-23 |
+| 67a | The register carries 35 flags | measured | Grep, `` ^### `[A-Z]+-[0-9]+` `` over the register, count mode: 35 | 2026-09-23 |
+| 68 | No concept is first seen after capture 1,200 | measured | the census output's SATURATION block | 2026-09-23 |
+| 68a | Of the 11 concepts first seen after capture 700, 10 are in the post text and X-CRYPTO is a misread | observed | the same block's text counts, and X-CRYPTO's one capture read by hand | 2026-09-23 |
+| 69 | No identifier in `src/` names a carried order flow level | measured | Grep, `(?i)order_?flow_level\|orderflow\|carried_level\|carry_forward` over `src`: 4 hits in `ai/prompt_builder.py` and 1 in `ai/output_quality.py`, all the brief's `CARRY_FORWARD` section | 2026-09-23 |
+| 70 | Refill episodes are published and persisted with no influence on emission | mechanism | `src/booksmart/indicators/liquidity/refill.py:25-26` | 2026-09-23 |
+| 71 | `file_break_accept` read False in all three products | measured | `docker compose --env-file .env.prod -p booksmart exec -T <svc> python -c "from booksmart.config import load_episodes_config as f; print(f().file_break_accept)"` for booksmart, booksmart-es, and booksmart-nq | 2026-09-23T18:01:41Z |
+| 71a | The field first appears in D581's own commit, so a process that reads it runs D581 | mechanism | `git log --reverse -S "file_break_accept" -- src/booksmart/episodes/ledger.py src/booksmart/config.py` lists `76bbc7f6` first, merged by `d138f098` | 2026-09-23T18:37Z |
+
+The next free premise id is 72.
