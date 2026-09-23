@@ -41,8 +41,9 @@ an error. No role check in the validator: that is recommendation 3 of
 
 ## STATUS
 
-- **STATUS:** in progress. Scan done, red test next.
-- **LAST UPDATED:** 2026-09-23T09:13Z
+- **STATUS:** in progress. Prompt rev 1 fixes the errors but runs the model out of tokens; rev 2
+  moves the NONE and shared-value load into the table.
+- **LAST UPDATED:** 2026-09-23T09:25Z
 - **DONE:**
   - Plan, `7cbf7ee6`.
   - Scan of all 375 stored narratives (V4-Pro, 2026-09-14 to 09-22), in
@@ -51,9 +52,21 @@ an error. No role check in the validator: that is recommendation 3 of
     written in 18, "next read" timing 16, wrong side 0, rule leak 0. Under the D586 validator 373
     of 375 pass the value checks; all 289 `numeral` rejections were D586's bug.
   - Replay garble rows: 2937 ES, 2970 ES, 2996 GC, 3025 NQ, 3045 GC.
-- **NEXT:** red test in `tests/ai/test_narrative_prompt.py`: `build_prompt`'s table line reads
-  `[[vah]] = 7624 (below price)`, `(above price)`, `(at price)`, and no annotation without a price.
-  Commit it alone, show it failing.
+  - Side red test `617caea5`; side annotation and prompt rev 1 `a9bb5251`. Mutation 6 of 6
+    killed: no annotation, sides swapped, every value annotated, level finiteness dropped, price
+    finiteness dropped, `>=` folding "at" into "above".
+  - Replay of rev 1 (`rows.sql`, `replay.py`, `grade.py`, `results.json`, `grade.out.txt`), 10 rows
+    by 5 samples, 4096 cap, hand-graded. Current against rev 1: accepted 50/50 against 43/50 (7
+    empty at `length` 4096); completion tokens median 498 against 1920; wrong sides 17 against 0;
+    invented roles 2 against 0; pairs 15 against 0; NONE written 11 against 0; leaks 0 against 1.
+  - Reasoning capture (`diag.py`, `reasoning.json`): 4 of 6 hit 4096. The traces spend the tokens
+    auditing every placeholder against the shared-value, NONE and word-beside rules, and the
+    shared-value rule contradicts itself where the call and put walls share one value (2970, 3045).
+    The base rule "write no digit in any script" also sets off a loop over placeholder NAMES that
+    carry a digit (`[[alt1_p]]`, `[[trend_1h]]`): 105 mentions of "digit" in 3045 s1.
+- **NEXT:** red tests in `tests/ai/test_narrative_prompt.py`: a `NONE` value has no table line, and
+  a level sharing an earlier level's value reads `(below price, same value as [[call_wall]])`.
+  Commit them alone, show them failing.
 - **DECIDED:**
   - I write the prompt text, the side annotation and the cap directly rather than through an
     opencode leg: the brief would carry the exact text, so it would be as long as the change, as
@@ -74,6 +87,15 @@ an error. No role check in the validator: that is recommendation 3 of
     render as "NONE is none" or "NONE controlling flow". It adds no check and changes no deliverable.
   - Sides and roles are graded by hand. On the morning replay the side flag caught 4 of the 7
     hand-graded wrong sides and raised 1 false positive, so it only points at candidates.
+  - Rev 2, for the token run-out: rules the model has to audit placeholder by placeholder become
+    data, as the side did. A `NONE` value leaves the prompt table (it stays in `bound`, so the
+    validator is unchanged), and a level sharing an earlier level's value says so in its table
+    line. The system prompt keeps one readback rule in place of the word-beside, NONE and
+    shared-value rules, and "no digit" gains "outside a placeholder". That last edit touches the
+    operator-ratified base wording, so the report names it.
+  - The token cost stays a pass condition beside the contract's: no truncation at the new cap is
+    the contract, and the operator's item 4 of 2026-09-23 ("we do need to lower that rejection rate") makes an
+    empty reply a rejection in all but name.
 - **OPEN:** none.
 
 ## Premises
