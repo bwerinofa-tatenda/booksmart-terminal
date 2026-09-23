@@ -156,10 +156,11 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
   2026-09-23). Push this plan's commits once `git fetch` shows `a9bb5251` on `origin/main`.
 - Go quota probe at 09:16:25Z: no answer in 150 s, and the log gained a refusal at 09:16:40Z
   (129 in the file). No opencode process left running.
+- Second probe at 09:50:18Z: refused again at 09:50:30Z, 131 in the file.
 **NEXT:** re-probe the quota, which costs one refusal if it is still shut:
 `opencode run --dir <scratchpad> -m opencode-go/deepseek-v4.1-flash --variant low "Reply with the
 single word ok."` under a 150 s timeout, then count `Go usage limit exceeded` in
-`~/.local/share/opencode/log/opencode.log` against 129. When the quota answers, cut a worktree from
+`~/.local/share/opencode/log/opencode.log` against 131. When the quota answers, cut a worktree from
 `main`, copy the brief there untracked, and dispatch
 `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line pointing
 at the brief>"`, then log the dispatch here. It has to land before the review of 2026-10-03.
