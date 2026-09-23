@@ -7993,3 +7993,49 @@ necessary"*, about re-running the narrative evaluation.
    change of model.
 
 **Destination:** the D586 row of `docs/work-inventory.md`, items (2) to (5) of its last cell.
+
+## 2026-09-23, the target is maximised net expectancy, not 80%, and the edge screen finds the edges
+
+Their words: *"that 80% win rate was just an expression to say that we need a much higher win rate
+that will make our net a maximised positive. it could be 70/65% with big wins and small losses or a
+90% with small wins and small losses. in any case we need to identify the edges we have with tht
+peice of work"*.
+
+1. **The objective is the net, not a hit rate.** A signal set is judged on expectancy per trade
+   after costs, which is win rate and payoff shape together. 80% was a figure of speech, so DE-76's
+   question, whether 80% is reachable at the current ladder, is replaced rather than answered.
+2. **"That piece of work" is the edge screen, work-order item 5.** My reading. Round one scored
+   range against a local control and found no side edge (D595). Round two scores what a trade
+   earns: bracket expectancy per state, side rule and geometry, with a holdout.
+3. **What this does not rule:** the ladder itself, any change to the product, or which geometry a
+   found edge would trade. Product code still needs a go in words; the round-two script is
+   measurement code and runs under the ruling of 2026-09-23 on investigation code.
+
+**Destination:** DE-76 in `docs/work-inventory.md` (reframed); the aim and OPEN of
+`tasks/signal-diagnosis-2026-09-20.md`; OPEN and NEXT of `tasks/edge-screen-2026-09-22.md`; the
+round-two plan `tasks/edge-screen-round-two-2026-09-23.md`; item 2 of "What I would weigh" in
+`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`.
+
+## 2026-09-23, the narrative goes additive, the flag is the operator's call, and Flash gets a replay
+
+Their words, answering the four points of the entry two above: *"1. yea I agree, 2. v4.1 flash is
+better, prompt it now with the briefs that had the walls failure, lets see if it makes the same
+mistakes, but im thinking the guidance might still be a good bet 3. yes, its stays off until i make
+the call 4. noted"*.
+
+1. **The additive shape is agreed**: the narrative paragraph on top of the full mech brief rather
+   than in place of it. It was my recommendation (rec 2 of the evaluation), so per D298 it stays
+   mine. Implementing it is product code (`orchestrator.py`, the `content` line of `_narrate`), so
+   it still needs a go in words.
+2. **Flash is to be tested on the wall failures now.** Ordered in words, so the replay runs without
+   a plan. It is measurement: the five invented-target narratives, rebuilt byte for byte from their
+   rows, sent to `deepseek-flash` with `deepseek-v4-pro` as the concurrent control and a guidance
+   arm on each. "v4.1 flash is better" is the operator's view, and it is **not** read as a ruling to
+   change `AI_BRIEF_MODEL`, which is an `.env.prod` write that also moves the market, daily and
+   weekly briefs. "The guidance might still be a good bet" keeps item 1 of the entry two above
+   standing.
+3. **The flag stays off until the operator makes the call.** `AI_NARRATIVE_ENABLED` is theirs.
+4. **The rejection-rate table is noted.** No new instruction.
+
+**Destination:** the D586 row of `docs/work-inventory.md`, items (2) and (4) of its last cell;
+the replay's record is `docs/narrative-flash-replay-2026-09-23.md`.

@@ -4,6 +4,10 @@ Operator ask, 2026-09-20: the signals are still mostly wrong. Pinpoint whether t
 pipeline, the data analysis or the emission process. The aim is a win rate near 80% without
 lowering the number of emissions. Token-efficient: Fable reasons, cheaper models measure.
 
+🔀 **The aim was reframed by operator ruling 2026-09-23:** 80% was a figure of speech. The objective
+is maximised net expectancy per trade, win rate and payoff shape together, still without lowering
+the number of emissions, and the edge screen is how the edges get identified.
+
 ## STATUS
 
 **STATUS:** past-week diagnosis DELIVERED 2026-09-21. All five work-order items are now closed or
@@ -13,7 +17,10 @@ planned, and every plan written is frozen. Item 3's plan is frozen and committed
 feed-lag plans) stays held and needs an explicit go in words. **The volume profile half of the work
 order belongs to the VP upgrade** by operator ruling 2026-09-23; the findings it needs are in
 `tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`.
-**LAST UPDATED:** 2026-09-23, at the VP handoff.
+**Item 5's round two is PLANNED and frozen**, `tasks/edge-screen-round-two-2026-09-23.md`: bracket
+expectancy per state after costs, with a holdout. It is measurement code, so it runs with no
+separate go; its STATUS carries the dispatch.
+**LAST UPDATED:** 2026-09-23, at the round-two plan.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -268,7 +275,8 @@ Historical dispatch record follows; Legs A and B read the tree at `16dd6680`, Le
   **DE-76** in `docs/work-inventory.md`, which carries the ladder arithmetic (no-edge 50% at 1R, 33%
   at 2R and 25% at 3R, against the week's printed 43%, 27% and 23%), the query that would refute the
   pin, and the gate that releases it: item 5's edge screen returning any dimension state at or above
-  80%. Not open here any more.
+  80%. Not open here any more. 🔀 **Reframed 2026-09-23 by operator ruling:** the question is now
+  which states carry a positive net expectancy, and DE-76's gate is round two's result.
 
 ## Hypotheses, ranked before testing
 

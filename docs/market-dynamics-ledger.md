@@ -8083,6 +8083,14 @@ the table, so it marks a quiet stretch that then gets busier. It cannot vote a s
 and every z here overstates independence. That weakens the large trades result. It cannot move a
 flat cell out of flat.
 
+⚠️ **The paragraph above has the cadence wrong, corrected 2026-09-23 the same day.** *measured*:
+findings are hourly per instrument and specialist, with a median gap of 60.0 minutes over 6,438
+gaps and 504 gaps under 50 minutes (premise 1 of `tasks/edge-screen-round-two-2026-09-23.md`).
+*mechanism*: so rows of one cell on one contract share no 15 minute window, and at 60 minutes
+adjacent rows abut rather than overlap. The dependence left is ES and NQ at the same hour moving
+together, which inflates only the pooled z. The large trades result per product, z +3.3 on ES and
+on NQ at 15 minutes, stands and is stronger than the paragraph said.
+
 This is a third instrument returning the answer of 8.61 and 8.63. Those measured episodes against
 the hour's movement and dimension biases against the close-to-close sign; this one measures every
 state against a local control, and none of the three finds a state that leads price on its own side.

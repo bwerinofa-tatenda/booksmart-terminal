@@ -227,7 +227,9 @@ Recorded in `tasks/operator-rulings.md`. The need check for this plan is in DECI
   merged). Its four untracked briefs were copied to the session scratchpad first.
 
 **NEXT:** nothing in this plan. Round two is the operator's call, and the two leads for it are in
-OPEN.
+OPEN. 🔀 **Called 2026-09-23:** the operator ruled that the objective is maximised net expectancy
+and that this piece of work identifies the edges. Round two is
+`tasks/edge-screen-round-two-2026-09-23.md`.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
@@ -269,7 +271,11 @@ OPEN.
 - volume_profile's states: all 1,075 findings are degraded, so re-run the script once
   `tasks/vp-specialist-upgrade-2026-09-21.md` stops the specialist deferring.
 - Whether 80% is reachable at the current ladder. It belongs to the work order, and this result is
-  the strongest evidence so far that reweighting these inputs will not get there.
+  the strongest evidence so far that reweighting these inputs will not get there. 🔀 **Replaced
+  2026-09-23 by operator ruling:** 80% was a figure of speech, and the question is which states
+  carry positive net expectancy, which round two answers.
+- ✅ The first lead above, the side lean, is round two's WITH and FADE rules, in R after costs and
+  with a holdout.
 
 ## Steps
 

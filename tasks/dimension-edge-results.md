@@ -31,12 +31,21 @@ The plan wrote three answers before the numbers existed (step 5). The result is 
 - **The z values overstate independence.** Findings arrive every few minutes, so neighbouring rows
   share most of a forward window. The large_trades NEUTRAL z is therefore weaker than it reads,
   and the flat verdicts are not affected, since a smaller z only moves a cell further into flat.
+  ⚠️ **Wrong on the cadence, corrected 2026-09-23 the same day.** Findings are hourly per
+  instrument and specialist, with a median gap of 60.0 minutes (premise 1 of
+  `tasks/edge-screen-round-two-2026-09-23.md`). Rows of one cell on one contract share no 15 minute
+  window, and at 60 minutes they abut. What is left is ES and NQ at the same hour moving together,
+  which inflates only the pooled z, so the per-product large_trades z of +3.3 stands.
 
 **What it answers for the work order.** No state that the four votable dimensions emit precedes
 movement on its own side beyond the local control, at either horizon. A per-state clamp, which is
 round two, would have nothing to clamp toward. This is the strongest evidence so far that 80% is
 not reachable at the current ladder by reweighting these inputs. It does not say whether a
 different input, or a different use of these states, could get there.
+
+🔀 **Reframed by operator ruling 2026-09-23:** 80% was a figure of speech, and the objective is
+maximised net expectancy per trade. This screen measured range, not what a trade earns, so it does
+not answer that. Round two does: `tasks/edge-screen-round-two-2026-09-23.md`.
 
 ## What could not be screened
 

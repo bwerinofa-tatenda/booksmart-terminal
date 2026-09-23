@@ -46,7 +46,12 @@ numbers in ledger entry 8.69, the decision in D595.
 - **One cell is outside flat and has no side:** large_trades NEUTRAL, which marks a quiet stretch
   that then gets busier (z +4.3 at 15 minutes, +3.1 at 60, on ES and NQ and not on GC).
 - **The z values overstate independence**, because findings a few minutes apart share most of a
-  forward window.
+  forward window. ⚠️ **Corrected the same day:** findings are hourly per instrument and specialist
+  (median gap 60.0 minutes), so the overlap is small. ES and NQ moving together at the same hour
+  inflate the pooled z and nothing else. The per-product large_trades result stands.
+- **Round two scores what a trade on each state earns**, in R after costs, with a holdout:
+  `tasks/edge-screen-round-two-2026-09-23.md`. Its script can score volume profile states the same
+  way once they stop deferring.
 
 ## What I would weigh when planning
 
@@ -58,7 +63,10 @@ These are recommendations of mine (D298), offered to a session whose design call
    persisted, so it measures after a deploy. A screen before deploy needs the VP plan's own replay.
 2. **The standing aim is win rate toward 80% without lowering the number of signals.** A state
    that lifts a WAIT raises the count; one that votes a side moves the win rate only if the side
-   carries information, which row 5 says nobody has measured yet.
+   carries information, which row 5 says nobody has measured yet. 🔀 **Reframed by operator ruling
+   2026-09-23:** the aim is maximised net expectancy per trade, win rate and payoff together, and
+   80% was a figure of speech. So a new state is worth a vote when a trade on it earns more than
+   the same trade at a nearby minute, which is what round two's control measures.
 3. **Two held plans touch the same files as F8b.** Neither has started, and each needs a go in
    words. Whichever lands second rebases.
 
