@@ -151,9 +151,8 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 **STATUS:** PLANNED and frozen. Waiting for the Go quota to dispatch the implementer leg.
 **LAST UPDATED:** 2026-09-23, after the quota probe.
 **DONE:**
-- The plan, this file, `d31bbc98`. Not pushed: `origin/main..d31bbc98` also carries four unpushed
-  commits of the narrative session, and those are that session's to publish (operator ruling
-  2026-09-23). Push this plan's commits once `git fetch` shows `a9bb5251` on `origin/main`.
+- The plan, this file, `d31bbc98`. Held from push while it sat on the narrative session's unpushed
+  commits (operator ruling 2026-09-23); that session's push carried it, and `81a02654` followed.
 - Go quota probe at 09:16:25Z: no answer in 150 s, and the log gained a refusal at 09:16:40Z
   (129 in the file). No opencode process left running.
 - Second probe at 09:50:18Z: refused again at 09:50:30Z, 131 in the file.
