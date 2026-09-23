@@ -189,10 +189,9 @@ chance expectation 1.05. Confirming the fifteen on later sessions is a new round
   session's `325d58d9` swept them in, then that session reset it and re-committed without them as
   `99578d97`, so `e381b1c9`'s body is wrong to say they were on `main`. The worktree
   `..\booksmart-edge2` and branch `edge-screen-2` are removed.
-**NEXT:** before the weekly signal review of 2026-10-03, write the confirmation round's plan: score
-the fifteen `selected` candidates of `tasks/state-expectancy-cells.csv` at their fixed geometries on
-sessions after 2026-09-23 only, under this plan's holdout rule. It is investigation code, so it runs
-once that plan is written, with implementation on DeepSeek per the routing ruling. D597's gate.
+**NEXT:** nothing runs here. The confirmation round, D597's gate, is planned in
+`tasks/edge-confirmation-2026-09-23.md` with a stricter bar than this plan's holdout rule, and its
+STATUS carries the next step.
 **DECIDED:**
 - Round two scores expectancy in R after costs, not a hit rate, per the ruling.
 - Side rules, grid, cost, split and promotion rule are as frozen in the CONTRACT.

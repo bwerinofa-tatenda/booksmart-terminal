@@ -173,7 +173,7 @@ holdout. They are fixed and get confirmed on sessions after 2026-09-23 in a new 
   the 15 and 60 minute sign rather than on T1-before-stop precisely so that it does not depend on
   the stop geometry item 3 would change.
 **NEXT:** nothing runs here. Items 2, 3 and 4 wait on a go in words. Item 5 continues as the
-confirmation round, whose NEXT lives in `tasks/edge-screen-round-two-2026-09-23.md`. No agent is
+confirmation round, whose NEXT lives in `tasks/edge-confirmation-2026-09-23.md`. No agent is
 running and no leg is dispatched. Item 3's plan
 is `tasks/plan-geometry-2026-09-22.md` at `72541da7`, with the H4 tolerance added as deliverable 3
 and the re-anchor withdrawn. The dispatch records below are kept as history.
