@@ -947,19 +947,31 @@ from it, whether stored data can test it, whether it transfers to GC and NQ, and
 
 ## 11. Where else the corpus serves operations
 
-- **The manuals.** The standing rules in section 7 are *convention* material for the trader and
-  risk manuals. The prose is the operator's call.
-- **The MT5 journal.** Tagging trades by the setup names here (look above and fail, look below and
-  fail, failed breakout, fade to the other side of balance) would let the D506 weekly review score
-  our own trades by setup.
-- **The narrative.** `_LEVELS` in `ai/narrative.py:43-49` limits the levels the narrator can name to
-  the VAH, VAL, POC, call wall, and put wall. Any CON family that ships would need a line there. The
-  file belongs to another session.
-- **The Tower desk.** Its trigger list (value area fade, breakout, loading and aggressive orders,
-  large trades, UOA, rewarded delta, absorption, sweeps, and reactions) maps to BOOK-1, DIR-4,
-  FLOW-1, and FLOW-3.
-- **The weekly signal review (D506).** A flag's screen result is a candidate agenda item for the
-  weekend review.
+This is the one place the corpus's uses outside the specialists are listed. The volume profile
+documents point here rather than keep a second list. The order is my recommendation (D298). Rows
+marked *operator* produce text or a design a person reads, so they come back to the operator.
+
+| Order | Use | What the corpus gives | What it needs | Recorded in |
+|---|---|---|---|---|
+| 1 | **Test the author's own pivots on our ES tape** | Each post names one pivot with a price, for a dated session on the same instrument we store. In July and August 2026, 45 dated pivots have stored ES bars on their date, 37 of them inside our day's range, and the median pivot sits within 3 points of our day's midpoint, so both quote ESU6 (P33). Before the June roll the pivots sit 49 to 70 points below our stored series, a gap I read as the spread to the later contract (P34) | A read-only script. The screen is R3's: when price returns to the pivot, does it respond more often than a matched random level at the same distance? Written now, before any run: the author's pivots pass when they do, with at least 30 pivots. Some posts are dated on a weekend, so the script maps each post to the session it was written for before scoring | This row; P31 to P34 |
+| 2 | **The other specialists** | 35 flags | Each flag's screen | Sections 8 and 10 |
+| 3 | **The weekly signal review (D506)** | A flag's screen result, and row 1's running result | Nothing new | This row |
+| 4 | **The MT5 journal** | Setup names: look above and fail, look below and fail, failed breakout, and fade to the other side of balance | A tag per trade, so D506 can score our own trades by setup | This row |
+| 5 | **The narrative's level list** | The CON families | A line in `_LEVELS` (`ai/narrative.py:43-49`, which names VAH, VAL, POC, call wall, and put wall) for any family that ships. The file belongs to another session | This row |
+| 6 | **The Tower desk** | Its trigger list maps to BOOK-1, DIR-4, FLOW-1, and FLOW-3 | Nothing until those flags pass a screen | This row |
+| 7 | **The brief and the directive's output form** (*operator*) | Three rules bind the output: a conflict is reported as one, no read is a valid read, and without conviction nothing is held. A plan states conditions and responses, not a forecast | R8, which reaches the brief first and signal geometry only after its screen. The brief's wording is the operator's | Doctrine sections 7 and 8; gap analysis W4 and W10 |
+| 8 | **The chart** (*operator*) | Which references a practitioner draws | R14; the serializer drops the developing value area, low volume nodes, and untouched points of control | Gap analysis W12 |
+| 9 | **The manuals** (*operator*) | The standing rules in section 7 and OPS-3, as *convention* material | The prose | Section 7; doctrine section 8 |
+| 10 | **A pre-session drill** (*operator*) | Dated plans that can be compared with our stored sessions: call the pivot and both branches first, then read the author's plan and the tape | Private use only. The text is the author's, so nothing from it is republished | This row |
+
+**Why row 1 comes first.** Every other use carries a practitioner rule as *convention*. Row 1
+measures the author's choices themselves on our tape, reads only stored data, and reuses a screen
+this work already defines. It has a second use once R8 exists: the share of sessions on which R8's
+rule picks the author's pivot measures how faithful the port is. Its limit is size. Price reached
+37 of the 45 pivots on their day, which clears the floor of 30 by only seven, so a first result is
+weak either way. It grows only if newer posts are added to the corpus, which the operator decides.
+The posts before July need a per-day spread to our contract, and our stored ES series can't supply
+one, because the expired contracts' history is gone from the plant.
 
 ## 12. Premises
 
@@ -995,6 +1007,10 @@ from it, whether stored data can test it, whether it transfers to GC and NQ, and
 | P28 | Sign accuracy at 60 minutes | observed | recorded in `docs/signal-review/2026-09-20/diagnosis.md`; not re-run here | 2026-09-20 |
 | P29 | Release times run late by the New York offset | observed | recorded as D575; not re-measured here | 2026-09-23 |
 | P30 | ES and GC session volume shares | measured | plan premise 17, which carries its command | 2026-09-21 |
+| P31 | 183 posts are dated on or after 2026-02-12, and 181 of them name a pivot price, on 152 dates. 56 are dated on or after 2026-07-16, all with a price | measured | `python D:\vpx-work\overlap_census.py` | 2026-09-23T19:09:06Z |
+| P32 | Our stored ES tape: `public.minute_bars` since 2026-02-12, on 189 dates; `public.trades` since 2026-07-16, on 59 dates; and `research.fm_bars` for 2026-06-15 to 2026-08-20, on 51 dates. In `public.minute_bars`, every ES date before September is ESU6, and September holds 16 ESU6 dates and 6 ESZ6 dates | measured | queries 4 and 5 below, and a count of query 5's rows by month and contract | 2026-09-23T19:08:58Z |
+| P33 | The median of the author's pivot minus our day's midpoint on ESU6, by month: February -70.0, March -49.0, April -49.2, May -59.0, June -35.6, July -3.0, August +2.6, and September +33.1. In July and August, 45 dated pivots have bars on their date and 37 of them lie inside our day's range | measured | query 5 below, then `python D:\vpx-work\overlap_scale.py` | 2026-09-23T19:09:06Z |
+| P34 | So the author's pivots and our stored bars quote the same contract in July and August 2026 only. Before the June roll the author quoted the front month while we store ESU6, and in September the author quoted ESZ6 before our tape rolled on 2026-09-17 | observed | inferred from P32 and P33. The offsets fit a spread to a later contract in sign and size, which isn't measured here, because the expired contracts' history is gone from the plant | 2026-09-23 |
 
 The three greps, each run over `src` on 2026-09-23:
 
@@ -1007,6 +1023,26 @@ grep 2:
 
 grep 3:
 (?i)order_?flow_level|orderflow|carried_level|carry_forward
+```
+
+Queries 4 and 5, run read-only through
+`docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart`
+on 2026-09-23. Query 5's output went to `D:\vpx-work\es_daily_ranges.csv`, which
+`overlap_scale.py` reads.
+
+```sql
+-- query 4
+SELECT 'minute_bars', min(timestamp)::date, max(timestamp)::date, count(DISTINCT timestamp::date)
+  FROM public.minute_bars WHERE left(instrument,2)='ES'
+UNION ALL SELECT 'trades', min(ts)::date, max(ts)::date, count(DISTINCT ts::date)
+  FROM public.trades WHERE left(instrument,2)='ES'
+UNION ALL SELECT 'fm_bars', min(timestamp)::date, max(timestamp)::date, count(DISTINCT timestamp::date)
+  FROM research.fm_bars WHERE product='ES';
+-- query 5
+COPY (SELECT instrument, (timestamp AT TIME ZONE 'America/New_York')::date AS day,
+             min(low) AS low, max(high) AS high
+      FROM public.minute_bars WHERE left(instrument,2)='ES' AND timestamp >= '2026-02-12'
+      GROUP BY 1,2 ORDER BY 2,1) TO STDOUT WITH CSV HEADER
 ```
 
 ## 13. Census rows

@@ -369,6 +369,10 @@ screens at all, and it's the evidence the doctrine cites for each one.
    Deleting it would remove substantial logic I didn't write, which is a stop condition, so it's
    the operator's.
 8. **New: F8b as its own go**, once the replay has reported the overlap with R8 (section 4.6).
+9. **New: whether newer plans join the corpus.** The corpus's uses outside this design are listed
+   once, in section 11 of `docs/trader-corpus-specialist-flags-2026-09.md`. The first of them tests
+   the author's own ES pivots on our tape, and its 45 same-contract pivots grow only with newer
+   posts.
 
 ## 10. The order of work, in layers that each work end to end
 

@@ -20,9 +20,12 @@
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
   23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine,
-  register, gap analysis, design, and implementation plan passes are DONE; the synthesis section
-  on where else the corpus serves operations is next.**
-- **LAST UPDATED:** 2026-09-23T18:59:54Z. **The implementation plan answers the signal diagnosis
+  register, gap analysis, design, and implementation plan passes are DONE, and so is the
+  synthesis on where else the corpus serves operations. The final passes are complete.**
+- **LAST UPDATED:** 2026-09-23T19:14:00Z. **The synthesis is the flag register's section 11**,
+  one list rather than a second one here. Its first use is new: the author's dated ES pivots are
+  a forecast record we can score on our own tape, on the same contract in July and August 2026
+  only (45 pivots, register P31 to P34). Previous update, 18:59:54Z: **The implementation plan answers the signal diagnosis
   handoff, and R7's screen judges net R after costs** under the operator's ruling of the same
   day, with 30 calls a group, so its first run reads insufficient. Previous update, 18:50:53Z:
   **The design no longer ranks R8's pivot types by the census.** The pooled order describes 2024 (the spike base's share fell from 54/212 to 11/174,
@@ -363,19 +366,26 @@
     section of that name), and R7's screen moved to net R after costs with 30 calls a group (its
     I26, premises 55 to 60), with the design's section 5 to match. Committed with this line;
     `git log -1 --format=%h -S "| 60 | Of the 147" -- tasks/vp-upgrade-implementation-2026-09-22.md`
+    gives the sha. `4c63dff6`.
+  - The synthesis: the flag register's section 11 rewritten as one ranked list, with premises P31
+    to P34 and three scripts in `D:\vpx-work` (`overlap_census.py`, `overlap_sample.py`,
+    `overlap_scale.py`), and the design's section 9 item 9 pointing to it. Committed with this
+    line; `git log -1 --format=%h -S "| P34 |" -- docs/trader-corpus-specialist-flags-2026-09.md`
     gives the sha.
-- **NEXT (2026-09-23): the final passes, in this order.** The flag register, the doctrine pass,
-  the gap analysis pass, the design pass, and the implementation plan pass are done.
+- **NEXT (2026-09-23): the final passes, in this order.** All five are done.
   1. ~~The doctrine and the register against section 23.~~ Done.
   2. ~~The gap analysis.~~ Done.
   3. ~~The design.~~ Done. R8 ranks on neither the pool nor recent years: the pool describes 2024
      and 2026's leading types can't be told apart (premises 75, 75a), so R3's screen orders them.
   4. ~~The implementation plan, with the signal diagnosis handoff folded in.~~ Done. R7's first
      screen reads insufficient by arithmetic: 45 repeats can't fill two groups of 30.
-  5. A synthesis section on where else the corpus serves operations.
+  5. ~~A synthesis section on where else the corpus serves operations.~~ Done, as the flag
+     register's section 11.
 
   Then reply to peer session booksmart-terminal-4a. Nothing is running. Implementation still
-  waits for a go in words.
+  waits for a go in words. The read-only pivot test is new work outside this task: it needs its
+  own short plan (what counts as a response, the matched level, the post-to-session mapping)
+  before it runs, and a read-only script doesn't need a go once that plan is written.
 - 🔀 **History: the NEXT fields before 2026-09-23, kept for the dispatch record.**
   **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
