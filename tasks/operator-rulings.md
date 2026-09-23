@@ -7770,6 +7770,11 @@ Under it item 5 stays held. I rejected it because the second clause, *"not for i
 code into our main projects"*, would then add nothing, and because the message answered a status
 report about a measurement rather than about a change.
 
+**Confirmed later the same day.** Asked why round two of the edge screen was being implemented
+without an approval, I explained this reading and the line above. Their words: *"oh okay, thats
+correct - good instruction following"*. So the reading is now the ruling, and the rejected reading
+above is kept only as the record of how it was resolved.
+
 **Destination:** `AGENTS.md`, the "A written plan ENDS the work" bullet; memory
 `feedback-plan-does-not-flow-into-implementation.md`; STATUS and NEXT in
 `tasks/edge-screen-2026-09-22.md`, where item 5 moves from held to running; NEXT in
