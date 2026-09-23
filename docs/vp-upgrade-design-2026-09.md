@@ -23,10 +23,12 @@ design and sit in the plan's Premises table.
    D582's screen and draft 1 both assume, is held by the tracker and never passed to the rule
    (premise 56). So R6 adds the prior day's value area edges as a reference, and the replay scores
    both anchors on the same tape.
-3. **Nothing that votes today changes in place.** The shipped rule feeds the ledger while filing is
-   on in production, and D589 reports its promoted filings as the one ledger group that beats its
-   control. The corrected rule therefore ships as new instances that report state and aren't
-   filed. The shipped instance keeps its behaviour until the operator answers D589.
+3. **Nothing that votes changes in place.** D589 reports the shipped rule's promoted filings as the
+   one ledger group that beats its control, and recommends keeping them. D581 stopped that filing in
+   production at the 2026-09-23 09:48:25Z recreate, carried by an unrelated deploy while D589's C1
+   and Q1 were still unanswered, so whether the filing comes back is now the operator's open
+   decision. The corrected rule ships as new instances that report state and aren't filed, whatever
+   that answer is. The shipped instance is left to it.
 4. **R7 option 1**, the repeat-call price test, is second. It owes an out-of-sample screen whose
    pass condition is written before it runs. Whether it belongs to this work or to the signal
    review is still the operator's call.
@@ -74,9 +76,12 @@ Draft 1's seven rules stand. Two are sharpened and two are new.
 6. **Nothing depends on the specialist prompt**, which is off in production (premise 13).
 7. **Deploy order.** A template key lands after the image that reads it, or behind a dataclass
    default, because `config/` is a live mount. A new table is a migration and an image rebuild.
-   **New:** any deploy from `main` now carries D581's default-off filing guard, and D589 holds the
-   deploy until the operator answers C1 and Q1. So no step here that needs a deploy can ship before
-   that answer, and the plan for each step says so.
+   **Corrected 2026-09-23:** this rule said D589 held every deploy because any deploy from `main`
+   would carry D581's filing guard. A deploy carried it anyway, at the 09:48:25Z recreate, so the
+   hold no longer blocks anything it was written to block. A step here that needs a deploy waits
+   for the operator's go and not for D589. Restoring the filing needs no deploy: the
+   `file_break_accept` key in each template's `episodes` section takes effect on the next process
+   start.
 8. **New: the shipped configuration is the control.** Every replay runs the shipped rule as arm 0
    through the same harness, and the harness must reproduce the stored episodes before any other
    arm is read. A fit on a replay that doesn't reproduce production fits the replay.
@@ -102,8 +107,10 @@ All *mechanism*, read in the code, except where marked.
   the ES and NQ templates belong to the level-reaction monitor, not to this rule (premise 54a).
 - The volume gate counts every contract printed in an accepting minute, including those printed
   back inside the value area (W14).
-- Each run becomes a `BREAK_ACCEPT` episode. The ledger files it, and its filings vote. D581 turns
-  filing off by default. It's merged and not deployed.
+- Each run becomes a `BREAK_ACCEPT` episode. D581 turns the ledger's filing of it off by default,
+  and that has been live since the 2026-09-23 09:48:25Z recreate (*measured* at 18:01:41Z:
+  `file_break_accept` False in all three products). So its filings no longer vote, and an
+  invalidated one no longer vetoes.
 - The profile dimension never reads any of it. `classify_volume_profile` defers on every cycle.
 
 The level-reaction monitor already counts the doctrine's quantity: per trade, only volume beyond
@@ -230,9 +237,11 @@ described field and isn't tested, because it flagged 1 of 8 in the loss-run repl
 
 ### 4.7 What R6 depends on in the break-and-accept work
 
-- **D581**, the filing guard, is on `main` and not deployed. R6 doesn't touch it.
-- **D589** holds every deploy until the operator answers C1 and Q1. R6's first two steps need no
-  deploy. Its third does.
+- **D581**, the filing guard, has been live since the 2026-09-23 09:48:25Z recreate. R6 doesn't
+  touch it.
+- **D589's C1 and Q1** are unanswered, and the deploy they held has already happened. They now
+  decide whether the filing comes back, which a template key does without a rebuild. R6 doesn't
+  wait on them. Its first three steps need no deploy, and its fourth waits for the operator's go.
 - **D582** gates break-and-accept on the screen in section 4.5. The pointer into the plan's
   sections 14.4 and 15.4 is written with this design.
 - **D585** fires only if R6 turns filing back on for a product. This design doesn't, because the
@@ -249,7 +258,7 @@ described field and isn't tested, because it flagged 1 of 8 in the loss-run repl
    beyond the edge after printing most of its volume inside counts only what printed beyond.
 3. The replay harness, the parity control, and the fit. Research, no deploy.
 4. Passing reference kinds switched on as state, per product, through new keys in
-   `VolumeProfileTemplate`. The deadline docstring corrected. Deploy after D589's answer.
+   `VolumeProfileTemplate`. The deadline docstring corrected. Deploys on the operator's go.
 5. F8b, on its own go.
 
 ## 5. R7 option 1: the repeat-call price test
@@ -279,7 +288,7 @@ rolls, every later screen reads it, and the lifecycle becomes a record.
 - **Lifecycle:** untested, tested, accepted, reclaimed. Accepted and reclaimed are R6's states, so
   the store and the rule can't disagree.
 - **Roll:** a level made on the old contract is moved by the spread at the last common minute.
-- **Cost:** a migration and an image rebuild. It needs D589's answer before it deploys.
+- **Cost:** a migration and an image rebuild. It deploys on the operator's go.
 - **Screen for each new type:** when price returns to it, does it respond more often than a
   matched random level at the same distance and age? A type that doesn't beat its control isn't
   stored.
@@ -330,8 +339,9 @@ and not a tracker.
    shows no spread. But the shipped instance judges a different reference (premise 56), and D589
    reports its promoted filings as the one ledger group that beats its control. My recommendation
    is that a failed screen retires the reference kind it tested and leaves the shipped instance's
-   fate to D589's C1 and Q1. Deleting it would remove substantial logic I didn't write, which is a
-   stop condition, so it's the operator's.
+   fate to D589's C1 and Q1, which since 2026-09-23 also decide whether its filing comes back.
+   Deleting it would remove substantial logic I didn't write, which is a stop condition, so it's
+   the operator's.
 8. **New: F8b as its own go**, once the replay has reported the overlap with R8 (section 4.6).
 
 ## 10. The order of work, in layers that each work end to end
@@ -340,7 +350,7 @@ and not a tracker.
 | --- | --- | --- | --- |
 | 1 | R6 steps 1 and 2: one class over a reference and a count rule, defaults unchanged, and the price test behind its parameter | No. Nothing deploys | Nothing |
 | 2 | R6 step 3: the replay, the parity control, and the fit. R7 option 1's screen | No. Research | Layer 1 for R6 |
-| 3 | R6 step 4: passing reference kinds on as state. R3's table, its opening types, and its backfill. R7 option 1 if its screen passed and the operator puts it here | R6 and R3: no. R7: yes, and only toward fewer signals | Layer 2. A deploy, so D589's answer. One migration |
+| 3 | R6 step 4: passing reference kinds on as state. R3's table, its opening types, and its backfill. R7 option 1 if its screen passed and the operator puts it here | R6 and R3: no. R7: yes, and only toward fewer signals | Layer 2. A deploy, on the operator's go. One migration |
 | 4 | F8b | Yes, more active, bounded by premise 58 | Layer 3, and its own go |
 | 5 | R4 from bars, with the boundary screen. R1 as context | No | R3 |
 | 6 | R8 option 1, then option 2 after its screen. R10 and R9 | Option 2 does | R3, R4, and the operator's wording |

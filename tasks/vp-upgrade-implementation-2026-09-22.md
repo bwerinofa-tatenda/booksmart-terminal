@@ -8,7 +8,11 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 - **STATUS:** Plan written. **Awaiting the operator's go, in words.** Nothing in the Steps section
   has started: no worktree, no brief, no implementer, and no plan reviewer.
-- **LAST UPDATED:** 2026-09-22T22:48:43Z.
+- **LAST UPDATED:** 2026-09-23T18:34:55Z. Brought in line with the 2026-09-23 rulings: legs run
+  on DeepSeek V4.1 Flash through opencode Go and open with a shell check (I24, premises 49, 53,
+  and 54), reviews run on
+  `opus-code-reviewer` at critical points only (I25), and D589 no longer holds deploys, since D581
+  went live at the 09:48:25Z recreate (OPEN item 4). Previous update, 2026-09-22T22:48:43Z.
 - **DONE:** none of this plan's steps. Its inputs are committed: the design (`ccc2cf13`), the
   research plan's premises 53 to 59, and the premise queries below, run read-only at 22:08Z and
   22:31Z.
@@ -18,23 +22,29 @@ whose code is identical to `ecb4f21f` (premise 44).
   2. Cut the worktree: `git worktree add ..\bs-vp-upgrade -b vp-upgrade <base>`.
   3. Write `BRIEF-L1.md` into the worktree root as an untracked file: the section "How a leg is
      run" and the section "Layer 1, leg L1" of this plan, verbatim, plus the anti-goals.
-  4. Dispatch from PowerShell with the worktree as the working directory:
-     `cline -c "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" -m z-ai/glm-5.3-flash --thinking xhigh --auto-approve true "Read BRIEF-L1.md in the working directory and carry it out exactly, step by step."`
+  4. Dispatch from PowerShell (I24). The leg's commands are written for PowerShell, and a leg
+     has run in Git Bash on this host (premise 54), so "How a leg is run" opens with a shell check:
+     `opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" -m opencode-go/deepseek-v4.1-flash --variant max "Read BRIEF-L1.md in the working directory and carry it out exactly, step by step."`
+     A leg silent for minutes is checked against `~/.local/share/opencode/log/opencode.log` for
+     `Go usage limit exceeded` before it's read as slow.
   5. In the same turn, log the dispatch here: the report path `tasks/vp-upgrade-legs/l1-report.md`,
      the commit it runs on (`<base>`), the scope (steps S1 to S2 green and the mutation pass), and
      the check `Test-Path ..\bs-vp-upgrade\tasks\vp-upgrade-legs\l1-report.md` with
      `git -C ..\bs-vp-upgrade log --oneline <base>..vp-upgrade`.
-- **DECIDED:** the Decisions section, I1 to I24.
+- **DECIDED:** the Decisions section, I1 to I25.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
-     plan revision and D589's answer.
+     plan revision, and its deploy needs the operator's go.
   2. **The close source (I6) departs from the design's text.** Section 4.5 says each minute's
      close comes from the bars. This plan takes the last live trade, because that's the price the
      live rule judges and GC's bar close differs from it in one minute in five (premise 5). The
      design text is the operator's to change.
   3. Design section 9 items 4 (where R7 option 1 lives), 5 (R8's wording and the ladder on the
      chart), 6 (the three texts), 7 (D582's delete branch), and 8 (F8b as its own go).
-  4. Any deploy is held by D589's C1 and Q1. Nothing in layers 1 and 2 deploys.
+  4. **Corrected 2026-09-23:** this item said any deploy was held by D589's C1 and Q1. D581, the
+     filing guard that hold existed for, went live at the 2026-09-23 09:48:25Z recreate with C1 and
+     Q1 still unanswered, so the hold no longer blocks anything. Any deploy waits for the
+     operator's go. Nothing in layers 1 and 2 deploys.
 
 ## CONTRACT
 
@@ -89,7 +99,7 @@ whose code is identical to `ecb4f21f` (premise 44).
 - `scripts/score_ledger_output.py` changes only by S1b.
 - No tuning once the holdout is read: no change to the grid, windows, distances, or floors after
   `holdout.md` exists. A change is a new plan revision with a new holdout period.
-- No leg queries the database, and no leg command runs longer than 30 s.
+- No leg queries the database, and no leg command runs longer than 120 s.
 - No layer 3 work, no F8b, no R7 filter, and no change to any shipped instance's behaviour.
 
 ## Premises
@@ -150,7 +160,9 @@ Labels are measured, mechanism, or observed. A query named `Qn` is written out i
 | 50 | The live daily reset fires at 21:00 UTC under US daylight time and 22:00 UTC otherwise, which is 17:00 New York either way | mechanism | `main.py:4594-4597` | 2026-09-22 |
 | 51 | The live template is loaded from the instance's profile, and `apply_template` touches no volume profile setting | mechanism | `main.py:2224-2225`; `src/booksmart/products/templates.py:583-597` | 2026-09-22 |
 | 52 | The profile's own acceptance tracker publishes nothing when the profile is built with no event bus | mechanism | `acceptance.py:178-179`, `:206-207`; `tracker.py:91-93` | 2026-09-22 |
-| 49 | Cline's CLI ends any command its tool starts after 30,000 ms | mechanism | `bashTimeoutMs` in `@cline/core/dist/extensions/tools/types.d.ts:224-227`; measured 2026-09-12, not re-read here | 2026-09-12 |
+| 49 | opencode's bash tool gives a command 120,000 ms, unless the call asks for more, up to 600,000 ms. This row named Cline's 30,000 ms until the 2026-09-23 routing ruling | mechanism | `N0=120000,h0=600000`, exported as `DEFAULT_TIMEOUT_MS` and `MAX_TIMEOUT_MS` beside `BashTool`, in `npm\node_modules\opencode-ai\bin\opencode.exe` 1.18.32 | 2026-09-23 |
+| 53 | DeepSeek V4.1 Flash on opencode Go offers the variants `low`, `high`, and `max` | measured | `opencode models opencode-go --verbose`, the `variants` block of `deepseek-v4.1-flash`, on opencode 1.18.32 | 2026-09-23 |
+| 54 | The six most recent opencode legs on this host ran their commands in Windows PowerShell 5.1; one on 2026-09-04 ran in Git Bash | observed | `shell tool using shell` lines in `~/.local/share/opencode/log/opencode.log`, the latest at 2026-09-23T13:14:36Z | 2026-09-23 |
 
 ### Premise queries
 
@@ -201,13 +213,14 @@ scratchpad; the text below is the text they ran.
 | I15 | A kind's verdict for a product uses its fitted `beyond`, absolute-floor cell on the holdout: pass when acceptance continuation beats both rejection continuation and the base rate, with at least 20 decided on each side; fail when both counts reach 20 and either comparison doesn't hold; insufficient otherwise. The kind passes only when all three products pass, fails when any fails, and is insufficient otherwise. A fitted cell replaces 2 and 150 for a product only when its holdout spread beats both arm 0's and the same kind's `beyond` spread at 2 and 150. The share form replaces the absolute form only when it wins the holdout. `minute` against `beyond` is reported for each kind | The design's pass conditions, written before the run | A pooled verdict across products |
 | I16 | Parity: arm 0's detector episodes against stored `BREAK_ACCEPT`, matched as a multiset on (bare instrument, side, verdict, opened minute). Recall is over stored episodes on CME days the replay ran on that instrument. Precision is over replayed episodes inside the instrument's stored span whose opening minute had a live trade. Pass mark 0.90 for each, for each product. A fail stops the work at the report | The design's control, with the mark fixed before the run | A perfect match, which restarts, seeding, and missing minutes rule out |
 | I17 | Scoring is its own module, apart from the replay. The replay script runs in phases, and the holdout phase refuses to run until `fit.json` is committed and unchanged | Concerns stay separate, and the fit can't move after the holdout is seen | One script that fits and tests in a single run |
-| I18 | No leg touches the database. The dispatching session runs every phase | Legs run under a 30-second command limit (premise 49), and production reads stay with the session that answers for them | Letting a leg run the phases |
+| I18 | No leg touches the database. The dispatching session runs every phase | Legs run under a 120-second command limit (premise 49), and production reads stay with the session that answers for them | Letting a leg run the phases |
 | I19 | R7 joins outcomes on (`signal_code`, instrument), chains repeats on the full instrument and side with gaps of 30 minutes or less, and counts a first target as a TARGET_HIT with `target_index` 0 strictly before the first STOP_HIT. `target_index >= 1` is reported beside it | The code-only join mixes products (premise 14). `target_index` is 0-based (premise 16). A chain across a roll would compare two contracts' prices | Chaining on the product |
 | I20 | The R8 overlap is report-only. An acceptance stands at a WAIT when it was accepted at or before the WAIT and its run hadn't ended before it | F8b is its own go (design section 9 item 8) | Any directive change |
 | I21 | The bar tier reports its coverage first, then its agreement with the exact tier at 2 and 150. Only a product with agreement of 0.9 or more is re-scored since 2026-07-01, and that re-score is report-only | Section 4.5 says the exact tier measures the approximation before the bar tier is trusted | Re-scoring every product regardless |
 | I22 | The replay script refuses to run while any `VOLUME_PROFILE_` variable is set, and prints each product's loaded profile config in every report | The settings class reads the environment and `.env` (premise 23), and production has none (premises 21, 22) | Trusting the host environment |
 | I23 | Reclaim is scored for the fixed levels, report-only | It needs no new numbers, and its sample is unknown until the replay runs | A reclaim verdict |
-| I24 | Legs run on GLM 5.3 Flash through Cline with `-m` named. If Cline refuses on GLM's daily limit, the leg goes to Muse Spark 1.3 through opencode at `--variant xhigh`, with the same brief | The project's implementation routing | Waiting for the limit to reset |
+| I24 | Legs run on DeepSeek V4.1 Flash through opencode's Go subscription at `--variant max`, with `-m` named (premise 53). No fallback route exists: while Go refuses, the leg waits for the quota or goes back to the operator. A refused leg hangs rather than failing, so a silent leg is checked against `opencode.log` for `Go usage limit exceeded` | The project's implementation routing, ruled 2026-09-23. It replaced GLM 5.3 Flash through Cline with Muse Spark 1.3 as the fallback | Reading a silent leg as slow |
+| I25 | One `opus-code-reviewer` pass per merge into `main`, scoped to the files the legs touched plus their direct callers and callees. When the go reaches layer 2, layer 1 isn't merged or reviewed on its own, and one pass at the layer 2 close covers both | The 2026-09-23 ruling holds reviews for critical points and lets phases be batched. A merge of product code into `main` is a critical point, and a layer that stays on the branch reaches nothing | A review at every layer close, and `opus-phase-reviewer`, which is no longer routed to |
 
 ## Steps
 
@@ -215,11 +228,13 @@ scratchpad; the text below is the text they ran.
 
 Every leg brief carries this section.
 
+- Your first command is `$PSVersionTable.PSVersion.Major`. If it doesn't print `5`, your shell
+  isn't PowerShell: run nothing else, write that into the leg report, commit it, and stop.
 - Work in the worktree `..\bs-vp-upgrade` on branch `vp-upgrade`. In PowerShell, set
   `$env:PYTHONPATH="src"` before any Python command. Commit with `git commit -F <message file>`;
   never pass `--no-verify`. The pre-commit hook runs ruff, the comment budget, and the test
   hygiene gate on what you stage; fix what it reports.
-- Every command you run must finish within 30 s. Run only the file-scoped commands a step names.
+- Every command you run must finish within 120 s. Run only the file-scoped commands a step names.
   Never run the whole test suite, and never run a script phase that reads the database.
 - Commit messages follow the repo's style: a lowercase prefix such as `refactor(vp):`, a summary of
   50 characters or fewer, a blank line, a body wrapped at 72. No em dash. No attribution lines.
@@ -460,11 +475,16 @@ it alone, subject `tasks(vp): report leg L1`. Stop.
 2. In the worktree, `python -m pytest tests -q` and `python -m ruff check --no-cache src scripts tests`
    with `PYTHONPATH=src`. → verify: both pass; paste both into the report.
 3. Contract check 10 prints 0.
-4. Dispatch `opus-phase-reviewer` over `<base>..vp-upgrade` with this plan as the scope. Log the
+4. Reviews are held for critical points (ruling 2026-09-23), and a merge of product code into
+   `main` is one. **If the go reaches layer 2, skip this step and step 6**: layer 1 stays on the
+   branch, and the layer 2 close reviews and merges both layers in one pass. If the go reaches
+   layer 1 alone, dispatch `opus-code-reviewer` over `<base>..vp-upgrade`, with this plan as the
+   request and its scope the files leg L1 touched plus their direct callers and callees. Log the
    dispatch in STATUS in the same turn. Write its report to `docs/vp-upgrade-l1-review.md`, with
    the `!docs/vp-upgrade-l1-review.md` line in `.gitignore`, before acting on it.
-5. Batch any findings into one fix brief for a GLM leg. Review stops at two rounds; after that a
-   non-blocking finding becomes a `docs/work-inventory.md` row with a trigger.
+5. Batch any findings into one fix brief for a DeepSeek leg, run as in "How a leg is run". Review
+   stops at two rounds; after that a non-blocking finding becomes a `docs/work-inventory.md` row
+   with a trigger.
 6. Rebase `vp-upgrade` onto `main` if `main` moved, rerun step 2, then
    `git merge --ff-only vp-upgrade` on `main` and push. Layer 1 is inert in production by
    construction (premise 40), so reaching the next image build changes nothing.
@@ -1025,8 +1045,8 @@ prices, and the bare-symbol lookup strips `:CME`. Mutant: keying bars on the ful
 
 ### Layer 2 runs, in the dispatching session
 
-Each command below reads production through `docker compose exec` and runs past 30 s, so none is
-a leg's. Run from the worktree with `$env:PYTHONPATH="src"`, and commit each report path-scoped
+Each command below reads production through `docker compose exec` and can run past a leg's 120 s,
+so none is a leg's. Run from the worktree with `$env:PYTHONPATH="src"`, and commit each report path-scoped
 before the next phase.
 
 1. `python scripts/replay_value_area_acceptance.py --phase parity` → verify: `parity.md` ends
@@ -1042,8 +1062,10 @@ before the next phase.
 
 ### Layer 2 close
 
-1. The full gates, contract check 10, and `opus-phase-reviewer` over `<layer 1 merge>..vp-upgrade`,
-   as at the layer 1 close.
+1. The full gates and contract check 10, as at the layer 1 close. Then `opus-code-reviewer`, as
+   at the layer 1 close's steps 4 and 5, over `<base>..vp-upgrade` when layer 1 was never merged
+   and over `<layer 1 merge>..vp-upgrade` when it was. Its scope is the files the legs touched plus
+   their direct callers and callees, and its report goes to `docs/vp-upgrade-l2-review.md`.
 2. Allocate the next `Dnnn` in `docs/work-inventory.md` immediately before the edit, and write one
    row: each kind's verdict per product with its decided counts, parity's figures, the replacement
    decisions, the R7 screen with its n, the R8 overlap, the bar tier's agreement, and the readings
@@ -1065,7 +1087,8 @@ Not planned here; each line becomes a step in a later revision, after layer 2's 
 - Image before config: the template keys land in an image before any template names them, because
   `config/` is live on the next process start.
 - R7 option 1 if its screen passed and the operator places it here.
-- Every deploy waits on D589's C1 and Q1.
+- Every deploy waits on the operator's go. D589's C1 and Q1 now decide only whether the shipped
+  instance's filing comes back, which a template key does without a deploy.
 
 ## Risks
 

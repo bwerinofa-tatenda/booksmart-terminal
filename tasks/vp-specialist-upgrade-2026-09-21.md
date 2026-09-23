@@ -444,8 +444,11 @@
   design). **Items 2 and 3 are closed by layer 0**, which answered R1's use and GC's regular
   session with a measurement rather than a preference. Section 8 item 5 is closed by premise 13.
   Two more come from the design's section 9: **D582's delete branch** (a failed prior-day screen
-  retires that reference kind, and the shipped instance's fate stays with D589's C1 and Q1), and
-  **F8b as its own go**. Any step that needs a deploy is also held by D589's C1 and Q1.
+  retires that reference kind, and the shipped instance's fate stays with D589's C1 and Q1, which
+  since 2026-09-23 also decide whether its filing comes back), and **F8b as its own go**.
+  **Corrected 2026-09-23:** this item said any step that needs a deploy was also held by D589's C1
+  and Q1. D581 went live at the 09:48:25Z recreate with both unanswered, so a deploy now waits only
+  for the operator's go.
 
 ## CONTRACT
 
