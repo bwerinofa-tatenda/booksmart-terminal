@@ -41,9 +41,8 @@ an error. No role check in the validator: that is recommendation 3 of
 
 ## STATUS
 
-- **STATUS:** in progress. Prompt rev 1 fixes the errors but runs the model out of tokens; rev 2
-  moves the NONE and shared-value load into the table.
-- **LAST UPDATED:** 2026-09-23T09:25Z
+- **STATUS:** deliverables 1 to 3 committed and checked; deliverable 4, the deploy, is next.
+- **LAST UPDATED:** 2026-09-23T09:44Z
 - **DONE:**
   - Plan, `7cbf7ee6`.
   - Scan of all 375 stored narratives (V4-Pro, 2026-09-14 to 09-22), in
@@ -64,9 +63,30 @@ an error. No role check in the validator: that is recommendation 3 of
     shared-value rule contradicts itself where the call and put walls share one value (2970, 3045).
     The base rule "write no digit in any script" also sets off a loop over placeholder NAMES that
     carry a digit (`[[alt1_p]]`, `[[trend_1h]]`): 105 mentions of "digit" in 3045 s1.
-- **NEXT:** red tests in `tests/ai/test_narrative_prompt.py`: a `NONE` value has no table line, and
-  a level sharing an earlier level's value reads `(below price, same value as [[call_wall]])`.
-  Commit them alone, show them failing.
+  - Rev 2: red `55388f7f`, green `1e71e89f` (`NONE` leaves the table, a "same value as [[x]]"
+    note, one readback rule, "outside a placeholder"). Replay kept as `results-rev2.json`,
+    `grade-rev2.out.txt`, `replay-rev2.out.txt`: 45/50 accepted, 3 out of tokens at 4096, and
+    22 flagged pairs, because the note handed the model a second placeholder to pair with the
+    first. The `[[next_event_minutes]]` example in the placeholder-use rule primed that misuse
+    (3025 s0).
+  - Rev 3: red `ee9e07de`, green `c566cf01` (levels sharing a value fold into the first level's
+    line, which names the others; the example is dropped). The rev 1 replay files are renamed
+    `-rev1`. Replay, current against rev 3 concurrently (`results.json`, `grade.out.txt`,
+    `replay.out.txt`): accepted 49/50 and 49/50 (1 unparseable; 1 numeral, the rule id "R5");
+    out of tokens 0 and 0; completion tokens median 552 and 1,014, p90 of rev 3 1,670, max 907
+    and 3,944; seconds median 3.1 and 4.9, max 5.1 and 16.8. Hand-graded: wrong sides about 16
+    and 0, invented roles 1 to 2 and 0, `NONE` written in 11 and 0; pairs 13 and 1 (3064 s4,
+    which wrote the folded `[[put_wall]]`); leaks 0 and 1 clear (2970 s4), 1 borderline (3045 s4).
+  - Cap: red `bd086c58` (`assert 1024 > 3944`), D598 row `307363f0`, green `6d933cb8`
+    (`_NARRATIVE_MAX_TOKENS = 8192`).
+  - Mutation over the cap and the rev 3 table, 10 of 10 killed: cap 1024, cap 3944, call site
+    back to 1024, `NONE` kept, no fold, first and others swapped, shared names dropped, side
+    dropped, `>=` folding "at" into "above", every value treated as a level.
+  - Full suite 8341 passed, 1 skipped, 26 deselected, exit 0; `ruff check --no-cache` exit 0.
+- **NEXT:** deploy gates (image-path commits since `2026-09-23T08:24:13Z`, dirty image paths,
+  memory, `CADDY_DOMAIN`), then `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`,
+  then in `booksmart`, `booksmart-es` and `booksmart-nq`: `build_prompt` carries the side
+  annotation and the rules, `_NARRATIVE_MAX_TOKENS` is 8192, `narrative_enabled` is False.
 - **DECIDED:**
   - I write the prompt text, the side annotation and the cap directly rather than through an
     opencode leg: the brief would carry the exact text, so it would be as long as the change, as
@@ -96,7 +116,14 @@ an error. No role check in the validator: that is recommendation 3 of
   - The token cost stays a pass condition beside the contract's: no truncation at the new cap is
     the contract, and the operator's item 4 of 2026-09-23 ("we do need to lower that rejection rate") makes an
     empty reply a rejection in all but name.
-- **OPEN:** none.
+  - Rev 3 folds shared levels rather than noting them, so the model has no second placeholder to
+    pair; the example leaves the placeholder-use rule.
+  - Cap 8192: 2.1 times the rev 3 maximum and the brief chain's own default (D598).
+  - Review need check: not needed now. The deployed path runs only with the flag on, which it is
+    not; the prompt's behaviour is what the replay measured, and the table and cap are pinned by
+    10 killed mutants; a revert undoes it. A review of the narrative path belongs at the flag
+    flip, where it first reaches a trader.
+- **OPEN:** the prompt wording is the operator's to ratify (D598 gate).
 
 ## Premises
 
