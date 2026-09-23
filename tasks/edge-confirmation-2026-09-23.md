@@ -149,12 +149,17 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 ## STATUS
 
 **STATUS:** PLANNED and frozen. Waiting for the Go quota to dispatch the implementer leg.
-**LAST UPDATED:** 2026-09-23, at the plan.
+**LAST UPDATED:** 2026-09-23, after the quota probe.
 **DONE:**
-- The plan, this file.
-**NEXT:** check `~/.local/share/opencode/log/opencode.log` for a `Go usage limit exceeded` newer
-than 08:10:10Z on 2026-09-23 and for a successful DeepSeek V4.1 Flash call after it. When the quota
-answers, cut a worktree from `main`, copy the brief there untracked, and dispatch
+- The plan, this file, `d31bbc98`. Not pushed at first: `origin/main..d31bbc98` also carried four
+  unpushed commits of the narrative session, which are that session's to publish.
+- Go quota probe at 09:16:25Z: no answer in 150 s, and the log gained a refusal at 09:16:40Z
+  (129 in the file). No opencode process left running.
+**NEXT:** re-probe the quota, which costs one refusal if it is still shut:
+`opencode run --dir <scratchpad> -m opencode-go/deepseek-v4.1-flash --variant low "Reply with the
+single word ok."` under a 150 s timeout, then count `Go usage limit exceeded` in
+`~/.local/share/opencode/log/opencode.log` against 129. When the quota answers, cut a worktree from
+`main`, copy the brief there untracked, and dispatch
 `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line pointing
 at the brief>"`, then log the dispatch here. It has to land before the review of 2026-10-03.
 **DECIDED:**
