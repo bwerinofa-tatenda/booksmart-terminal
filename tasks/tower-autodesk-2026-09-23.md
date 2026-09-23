@@ -35,8 +35,11 @@
   Commit each report as it lands.
   Peers: `-4a` (diagnosis) and `-b6` (Tower) have answered, and both answers are committed. `-cd`
   (VP upgrade) owes the sha of `docs/trader-corpus-specialist-flags-2026-09.md`, a register of the
-  trade concepts in 1,357 chart images from one professional ES trader; it was still not on disk at
-  18:03Z. Read it for the trigger list once it lands.
+  trade concepts in 1,357 chart images from one professional ES trader. At about 18:08Z it was in
+  none of the 9 worktrees and on no branch (`git log --all` over the path is empty), so `-cd` was
+  re-asked for its path or its sha. It isn't lost: building it is the VP plan's NEXT
+  (`tasks/vp-specialist-upgrade-2026-09-21.md:22`, `:323`). Read it for the trigger list once it
+  lands; the design doesn't wait on it.
   When the four legs are complete: synthesise section 2 below (a design proposal with options and
   tradeoffs, and the questions that are the operator's), then stop. No plan for code, no worktree.
 - **DECIDED:**
