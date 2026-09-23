@@ -9,7 +9,9 @@ Every recommendation here is mine. Nothing in it is built, and nothing gets buil
 operator's go-ahead in words. Evidence labels are the plan's: *measured* (a command ran and its
 output is quoted in the plan's premises), *mechanism* (read in the code), *observed*, and
 *convention* (a practitioner rule our tape hasn't tested). Premises 53 to 59 are new with this
-design and sit in the plan's Premises table.
+design and sit in the plan's Premises table. The final pass of 2026-09-23 follows plan section 23:
+it changes how R8 orders pivot types and places the absorption price with `BOOK-2` (sections 6 and
+8), on premises 63 and 75 to 75b.
 
 ## 1. The design on one page
 
@@ -50,7 +52,7 @@ design and sit in the plan's Premises table.
 | R4 | Rank 6, option 1 | Rank 4, option 1, plus the profile boundary | R2's boundary half moved here |
 | R1 | Rank 1, a counter-state test after a screen | Rank 5, context only | Screen A failed |
 | R2 | Rank 2, option 3 with a GC study | Not built | Screen C failed to justify it |
-| R8 | Rank 7 | Rank 6, unchanged options | Dependency, not value |
+| R8 | Rank 7 | Rank 6, unchanged options. Pivot types ordered by R3's screen, not by the census | Dependency, not value. The census can't order types (section 8) |
 
 Draft 1's option 1 for R6 described the shipped rule as "today's developing value against the
 prior day's value area". That was wrong twice: the rule reads neither the developing window nor the
@@ -291,7 +293,12 @@ rolls, every later screen reads it, and the lifecycle becomes a record.
 - **Cost:** a migration and an image rebuild. It deploys on the operator's go.
 - **Screen for each new type:** when price returns to it, does it respond more often than a
   matched random level at the same distance and age? A type that doesn't beat its control isn't
-  stored.
+  stored. The screen's response rate is also what orders the types for R8 (section 8).
+- **Not a type here: the absorption price.** 32 of 666 typed pivots are a level named for what
+  order flow did there (*measured*, plan premise 63). It belongs to the book-liquidity specialist,
+  as flag `BOOK-2` in `docs/trader-corpus-specialist-flags-2026-09.md`, because that's where the
+  event that makes it is detected. This work doesn't build it. The table can hold it later without
+  a new shape, since a row is a price, a kind, and a lifecycle.
 
 ## 7. R4: the period profile, and where a daily profile starts
 
@@ -317,7 +324,7 @@ and not a tracker.
 | Rank | Candidate | Design |
 | --- | --- | --- |
 | 5 | R1 (timeframe state) | Daily, weekly, and monthly state with the price that ends each. It's context for the digest and the brief. Screen A failed, so it's not an input to the directive. Its wording in the brief is the operator's |
-| 6 | R8 (the pivot and the ladder) | Draft 1's options stand: the brief only, then signal geometry after its screen, then the conditional side only if a screen shows a spread. The pivot is chosen by rule: origin rank from the pivot census, then untested before tested, then distance. A branch is confirmed by R6's acceptance at the pivot, which is where G8's role now rests |
+| 6 | R8 (the pivot and the ladder) | Draft 1's options stand: the brief only, then signal geometry after its screen, then the conditional side only if a screen shows a spread. The pivot is chosen by rule: the type's response rate from R3's screen, then untested before tested, then distance. The pivot census isn't in the rule (below). A branch is confirmed by R6's acceptance at the pivot, which is where G8's role now rests |
 | 7 | R10 (VWAP and the afternoon correction) | Anchored on the shared New York session, which for GC is a default and not a measurement |
 | 8 | R9 (gap and open rules) | The same anchor. Whether they carry over to gold isn't measured |
 | 9 | R5, composites | 5-day and 20-day only, on the snapshots that exist. It waits for R3's roll rule |
@@ -326,6 +333,20 @@ and not a tracker.
 | 12 | R13, the prompt | Last, from the doctrine the operator has read |
 | 13 | R11, the range model | Deferred until R8's rungs prove to need a bound |
 | Not built | R2, R7 option 2 | Each failed its screen (plan section 15) |
+
+**Why R8 doesn't rank pivots by the census.** Draft 1 took the order from the pivot census. The
+read census (plan section 23.1) can't carry that order, pooled or recent:
+
+| Option | Order from | For | Against |
+| --- | --- | --- | --- |
+| 1 | The pooled census, spike base first | The largest sample, 666 posts | It describes 2024. The spike base is 54 of 212 typed posts in 2024 and 11 of 174 in 2026, a fall no sampling error explains (Fisher p 2.6e-07, *measured*, plan premise 75a) |
+| 2 | The 2026 census | Current practice | The seven types that lead 2026 can't be told apart (uniformity p 0.82), and in a bootstrap each one's rank spans six places or more (*measured*, premise 75) |
+| 3 | R3's screen: how often price responds at each type, against a matched random level, per product | Measured on our tape and our products, and R3 runs the screen anyway | Waits for R3, which R8 already needs |
+
+**Recommendation: option 3.** The census also can't separate a type the practitioner preferred from
+a type that was simply there more often: it records the pivot that was named and not the others on
+the chart that day (*mechanism*, premise 75b). The census keeps two jobs. It decides which types R3
+screens at all, and it's the evidence the doctrine cites for each one.
 
 ## 9. What comes back to the operator
 

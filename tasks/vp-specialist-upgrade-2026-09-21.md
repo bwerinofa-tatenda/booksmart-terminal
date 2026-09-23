@@ -20,9 +20,13 @@
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
   23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine,
-  register, and gap analysis passes are DONE; the final passes over the design and the plan are
-  next.**
-- **LAST UPDATED:** 2026-09-23T18:46:55Z. **The gap analysis carries the read census**: 9.9% of
+  register, gap analysis, and design passes are DONE; the final pass over the plan is next.**
+- **LAST UPDATED:** 2026-09-23T18:50:53Z. **The design no longer ranks R8's pivot types by the
+  census.** The pooled order describes 2024 (the spike base's share fell from 54/212 to 11/174,
+  Fisher p 2.6e-07), and 2026's seven leading types can't be told apart (p 0.82), so neither
+  reading can order them. R3's return-response screen does it instead, per product. The absorption
+  price is placed with `BOOK-2` in section 6. Premises 75 to 75b. Previous update, 18:46:55Z:
+  **The gap analysis carries the read census**: 9.9% of
   666 for the static levels, 8.7% for the afternoon correction, and R4's types at 242 of 666, a
   share that holds in 2026 while the spike base's falls (premise 74). Demand 4 now names the
   carried absorption price as BOOK-2's, and the R8 overlap is bounded by premise 58 where it had
@@ -347,15 +351,17 @@
     gives the sha. `29f0319c`.
   - The gap analysis final pass, with premise 74. Committed with this line;
     `git log -1 --format=%h -S "| 74 |" -- tasks/vp-specialist-upgrade-2026-09-21.md` gives the sha.
+    `c72b3c2b`.
+  - The design final pass, with premises 75 to 75b and `D:\vpx-work\census_rank_test.py`: R8 orders
+    pivot types by R3's screen, and the absorption price is `BOOK-2`'s. Committed with this line;
+    `git log -1 --format=%h -S "| 75b |" -- tasks/vp-specialist-upgrade-2026-09-21.md` gives the sha.
 - **NEXT (2026-09-23): the final passes, in this order.** The flag register, the doctrine pass,
-  and the gap analysis pass are done. Items 3 and 4 are partly done: `1225edb5` corrected their
-  D589 hold and routing, and what's left is listed in each.
+  the gap analysis pass, and the design pass are done. Item 4 is partly done: `1225edb5` corrected
+  its D589 hold and routing, and what's left is listed below.
   1. ~~The doctrine and the register against section 23.~~ Done.
   2. ~~The gap analysis.~~ Done.
-  3. The design, `docs/vp-upgrade-design-2026-09.md`: R8's rank from the read's census, which leads
-     with the spike base pooled but puts it seventh in 2026 (premise 72a), so the design decides
-     whether R8 ranks on the pool or on recent years; and the design says the order flow level
-     went to BOOK-2 rather than into VP (section 23.6 item 3).
+  3. ~~The design.~~ Done. R8 ranks on neither the pool nor recent years: the pool describes 2024
+     and 2026's leading types can't be told apart (premises 75, 75a), so R3's screen orders them.
   4. The implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, with the signal
      diagnosis handoff folded in (`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which its
      owner has edited since `abf34478`, so read it fresh).
@@ -1313,6 +1319,10 @@ used concept and the answer to the form of the output (W4, W5, W10).
 
 The pivot is chosen by rule and not by a model: the origin type's rank from the pivot census,
 then untested before tested, then distance from price.
+
+⚠️ **Superseded 2026-09-23 (premises 75 to 75b).** The census can't order the types, pooled or
+recent, so the design orders them by R3's return-response screen instead
+(`docs/vp-upgrade-design-2026-09.md`, section 8).
 
 **Recommendation.** Option 1 when R3 holds enough types to make the ladder more than three
 numbers, then option 2 after its screen. Option 3 only if the screen for it shows a spread.
@@ -2669,5 +2679,8 @@ post text (premises 67 and 67a). The VP upgrade implements none of them.
 | 72a | In 2026 the spike base is seventh, behind the initial balance and the prior day (19 each), the distribution edge (18), low volume nodes and the afternoon pullback (17 each), and value area edges (15) | measured | same run | 2026-09-23 |
 | 73 | 250 of the 272 posts with no pivot sentence are from 2022 and 2023, and none of the 111 from 2022 carries an image | measured | `python D:\vpx-work\nodef_by_year.py`: 111, 139, 5, 15, 2 by year; images 0, 54, 2, 2, 1 | 2026-09-23 |
 | 74 | The types R4 computes (spike base, distribution edge, initial balance or period extreme, single prints, excess) are 242 of 666 pooled (36.3%), 89 of 212 in 2024, 65 of 193 in 2025, and 59 of 174 in 2026 (33.9%) | measured | `python D:\vpx-work\census_by_year.py`, the five rows summed per year | 2026-09-23 |
+| 75 | The seven types that lead 2026 can't be told apart: uniformity over their counts gives chi-squared 2.88, p 0.824, and each one's bootstrap rank (2,000 resamples, 5th to 95th percentile) spans 1-7, 1-6, 1-7, 1-7, 1-8, 2-8, and 4-12. Pooled, 2024, and 2025 each reject uniformity at p < 0.001 | measured | `python D:\vpx-work\census_rank_test.py` | 2026-09-23 |
+| 75a | The spike base's share fell from 54 of 212 typed posts in 2024 to 11 of 174 in 2026: odds ratio 5.06, Fisher p 2.6e-07 | measured | same run | 2026-09-23 |
+| 75b | The census records the type of the pivot the post names, primary first, and nothing about the other levels on that day's chart | mechanism | `D:\vpx-work\census_verdicts.py:1-6`; the rank test reads `stated[0]` | 2026-09-23 |
 
-The next free premise id is 75.
+The next free premise id is 76.
