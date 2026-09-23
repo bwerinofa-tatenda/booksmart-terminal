@@ -1,6 +1,6 @@
 ---
 name: opus-phase-reviewer
-description: "NOT ROUTED TO since operator ruling 2026-09-23: reviews run on fable-code-reviewer and fable-plan-reviewer at high. Use this Opus 5 xhigh per-commit reviewer only when the operator asks for an Opus review by name. Returns findings, not edits."
+description: "NOT ROUTED TO since operator ruling 2026-09-23: reviews run on opus-code-reviewer and opus-plan-reviewer, Opus 5.5 at high. Use this older Opus 5 xhigh per-commit reviewer only when the operator asks for it by name. Returns findings, not edits."
 model: claude-opus-5
 effort: xhigh
 tools: Glob, Grep, Read, Write, Bash, PowerShell, WebFetch, Skill

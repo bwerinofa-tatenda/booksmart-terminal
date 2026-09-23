@@ -116,7 +116,8 @@ phase already had its own ruling three entries above the correction in `tasks/op
 operator then stated it as standing doctrine: *"you do not continue to implementation after planning
 unless I explicitly say so."* Recorded in `tasks/operator-rulings.md` under 2026-09-22, in
 `AGENTS.md` beside "Plan first", and in `tasks/lessons.md`.
-**LAST UPDATED:** 2026-09-23, when steps 2 and 3 landed and their review was dispatched.
+**LAST UPDATED:** 2026-09-23, when the operator stopped the review of steps 2 and 3 and corrected
+the reviewer to Opus 5.5.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -186,19 +187,23 @@ the routing ruling of 2026-09-23 and left to finish.
   which the brief allowed). No assertion moved. Both files equal the session's dry-run copies.
 - Re-run by the session at `57c8da76`: 8 passed across the two test files, ruff clean uncached.
 
-**NEXT: the review of `55a0962f..57c8da76` is DISPATCHED to `fable-code-reviewer` at high,
-2026-09-23**, the first review under the new routing.
-- **Report path:** `tasks/edge-screen-step23-review.md`, written incrementally by the leg.
-- **Commit it reads:** `57c8da76` in the worktree. Resolve a cited line with
-  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" show 57c8da76:<path>`.
-- **Scope:** correctness and test strength of the two commits against this plan's contract, steps
-  2 and 3 and DECIDED. It may apply mutants in the worktree and must revert each. It must not run
-  the script against the database.
-- **Did it leave anything behind:** `Test-Path tasks/edge-screen-step23-review.md`, and
-  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" status --short` shows only the four
-  untracked brief and message files.
-- **After it:** findings are batched into one fix brief for DeepSeek, then step 4's two mutants,
-  the merge into `main`, and the database run from `main`.
+**The review of `55a0962f..57c8da76` was STOPPED by the operator, 2026-09-23**, while the
+`fable-code-reviewer` leg was still in its preflight. Their next message corrected the reviewer to
+Opus 5.5 and asked what there was to review. The leg left a status block and no findings: `Bash`
+dead on this host (`git rev-parse HEAD` and `wc -l` returned empty, and its side-effect probe file
+was absent), every command run in PowerShell, HEAD measured at `57c8da76`. That file is deleted,
+and the worktree shows only the four untracked brief and message files, measured the same turn.
+
+**NEXT: the operator decides whether this script gets a review before step 4.** It is a read-only
+measurement script, so no go is needed to run it. The question is only whether a second reader
+checks it first.
+- **If yes:** dispatch `opus-code-reviewer` on `55a0962f..57c8da76`, report to
+  `tasks/edge-screen-step23-review.md`, reading commit `57c8da76` in the worktree. Scope as before:
+  correctness and test strength against the contract, steps 2 and 3 and DECIDED, mutants applied
+  and reverted in the worktree, no database run. Check with `Test-Path` on the report and
+  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" status --short`.
+- **If no:** step 4's two mutants in the worktree, then the merge into `main`, then the database run
+  from `main`.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
@@ -223,9 +228,9 @@ the routing ruling of 2026-09-23 and left to finish.
   `scripts/replay_ledger.py` runs psql through compose with `--env-file .env.prod` from the tree it
   runs in, and the worktree has no `.env.prod` (measured 2026-09-23: `Test-Path` False there, True
   in `main`). Copying it there is forbidden. The merge base is `db0c9ddb`.
-- **Review and fixes follow the routing ruling of 2026-09-23.** The review goes to
-  `fable-code-reviewer` at high, and its fixes go to DeepSeek V4.1 Flash through opencode. Go was
-  refusing calls when the ruling landed, so a fix leg waits on the quota.
+- **Review and fixes follow the routing ruling of 2026-09-23, as corrected the same day.** A
+  review goes to `opus-code-reviewer`, Opus 5.5 at high, and its fixes go to DeepSeek V4.1 Flash
+  through opencode. Go was refusing calls when the ruling landed, so a fix leg waits on the quota.
 **OPEN:**
 - What round two is, which this plan deliberately does not decide.
 - Whether 80% is reachable at the current ladder. Unchanged and it belongs to the work order.

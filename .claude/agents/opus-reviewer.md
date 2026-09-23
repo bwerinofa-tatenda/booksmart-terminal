@@ -1,6 +1,6 @@
 ---
 name: opus-reviewer
-description: "NOT ROUTED TO since operator ruling 2026-09-23: reviews, the final gate included, run on fable-code-reviewer and fable-plan-reviewer at high. Use this Opus 5 max gate only when the operator asks for an Opus review by name. Its Codex leg is dormant, since Codex has been gone since 2026-09-12. Returns findings, not edits."
+description: "NOT ROUTED TO since operator ruling 2026-09-23: reviews, the final gate included, run on opus-code-reviewer and opus-plan-reviewer, Opus 5.5 at high. Use this older Opus 5 max gate only when the operator asks for it by name. Its Codex leg is dormant, since Codex has been gone since 2026-09-12. Returns findings, not edits."
 model: claude-opus-5
 effort: max
 tools: Glob, Grep, Read, Write, Bash, PowerShell, WebFetch, Skill

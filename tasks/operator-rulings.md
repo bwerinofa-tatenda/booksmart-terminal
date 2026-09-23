@@ -7820,3 +7820,27 @@ Its review is the first one run under this ruling.
 of `.claude/agents/fable-code-reviewer.md`, `fable-plan-reviewer.md`, `opus-phase-reviewer.md`, and
 `opus-reviewer.md`; memory `no-fable-at-implementation.md` and `opencode-as-implementer.md`;
 DECIDED in `tasks/edge-screen-2026-09-22.md`.
+
+## 2026-09-23, correction: reviews run on Opus 5.5, not Fable
+
+Their words: *"sorry i meant opus 5.5 not fable"*. It came after they stopped the first review leg
+under the ruling above, a `fable-code-reviewer` run on edge-screen steps 2 and 3, while it was still
+in its preflight. That leg wrote a status block and no findings.
+
+**What changes.** Reviews run on `claude-opus-5-5` at `effort: high`. Implementation and review fixes
+stay on DeepSeek V4.1 Flash through opencode Go, since the correction names only the reviewer.
+
+**Calls that are mine:**
+
+- **Effort stays `high`.** The correction swaps the model and says nothing about effort.
+- **Two new definitions carry it**: `opus-code-reviewer` for a commit range and `opus-plan-reviewer`
+  for a plan. Each is the Fable definition's body with the model swapped. The older Opus 5 reviewers,
+  `opus-phase-reviewer` at xhigh and `opus-reviewer` at max, stay defined for an ask by name, as they
+  were this morning.
+- **The two Fable reviewers go back to their council-leg form**, restored from `5c1ba379^`, and the
+  2026-09-08 rule to ask before any Fable leg covers them again.
+
+**Destination:** `~/.claude/CLAUDE.md` §5; `AGENTS.md`, the implementation bullet;
+`.claude/agents/opus-code-reviewer.md` and `opus-plan-reviewer.md` (new), the two Fable reviewers
+restored, and the descriptions of the two older Opus reviewers; memory `no-fable-at-implementation.md`;
+NEXT and DECIDED in `tasks/edge-screen-2026-09-22.md`.
