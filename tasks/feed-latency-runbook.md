@@ -113,9 +113,15 @@ docker compose -p booksmart exec -T booksmart python /tmp/option_orphan_census.p
 docker compose -p booksmart exec -T booksmart python /tmp/option_orphan_census.py <spot> <band> 20 --send
 ```
 
-Re-run the dry census afterwards: GC's out-of-band count should be about zero. Do not use
-`option_bbo_unsubscribe.py` for this: it unsubscribes every quoting symbol on the exchange, the
-in-band strikes GC reads included. Once D592 ships, a stop releases its own subscriptions and
+One census only sees symbols that quote inside its window, so a single 20 s pass misses the rare
+quoters. Repeat `--send` with windows of 20, then 60, then 120 s until a dry 120 s census shows a
+negligible residual. On 2026-09-23 that took three passes (253, 80 and 31 symbols) and left 21
+far-out weeklies at about 0.4 msg/s. `/tmp/orphans.json` is overwritten on every run; each sent
+list is in the bridge log as `nats.command_received`, and each ack as
+`option_symbols_market_data` with `known` equal to `count`.
+
+Do not use `option_bbo_unsubscribe.py` for this: it unsubscribes every quoting symbol on the
+exchange, the in-band strikes GC reads included. Once D592 ships, a stop releases its own subscriptions and
 this step is no longer needed.
 
 ### 4b. Drain the queue now
