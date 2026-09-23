@@ -189,6 +189,19 @@ measured empty (zero commits past `d6a38737`, only `?? BRIEF-step1.md`) and fast
 - The scoring primitives are reused rather than reimplemented.
 - `volume_profile` states are measured and reported even though they cannot vote, because the
   measurement is about the tape and a non-votable dimension is still evidence about it.
+- **A NEUTRAL finding is scored, on range only, and steps 2 and 3 are read that way.** Their wording
+  says to drop a row whose bias maps to no side; the frozen contract says NEUTRAL states are
+  reported on range. The contract wins. `excursions` computes range as `max high - min low`, which
+  does not read the side, so a NEUTRAL row is scored with `LONG` as a carrier, its `d_mfe` and
+  `d_mae` cells are blanked, and its bin comes from `verdict(d_range, z, 0, 0)`, which can only say
+  `flat` or `action, no side`. Measured 2026-09-23 by a state and bias count over the non-degraded
+  findings since 2026-09-01: 3,183 of 4,036 carry NEUTRAL bias, so dropping them would have removed
+  most of the population from a screen whose question is whether any state precedes action.
+- **The report goes through a thin `state_rows` wrapper rather than `emit`.** `emit` prints and has
+  no way to blank a column. `state_rows` groups and calls the imported `summarise`, `verdict` and
+  `z_score`, so no scoring is reimplemented, which is what the anti-goal protects.
+- **Step 2 has four arms, not three.** The fourth pins deliverable 5's drop counting: a degraded
+  row, an empty state and an unknown bias each land in their own reason.
 **OPEN:**
 - What round two is, which this plan deliberately does not decide.
 - Whether 80% is reachable at the current ladder. Unchanged and it belongs to the work order.
