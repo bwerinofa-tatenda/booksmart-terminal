@@ -3,8 +3,12 @@
 ## STATUS
 
 - **STATUS:** in progress. Research leg for the Tower automated-desk design. Read-only: no source,
-  config or database edit, no commit.
-- **LAST UPDATED:** 2026-09-23T10:36:23Z (pasted from `(Get-Date).ToUniversalTime().ToString('o')`).
+  config or database edit, no commit. Re-dispatch 2 took over at 2026-09-23T13:08:49Z (the first
+  agent died at the usage limit); it follows `briefs.md` "Re-dispatch 2" and the Leg 2 addendum.
+- **LAST UPDATED:** 2026-09-23T13:52:24Z (pasted from `(Get-Date).ToUniversalTime().ToString('o')`).
+- **BASE:** cite lines against `cf56b9b4`. `git diff --stat 799ac32b cf56b9b4` touches only `tasks/`,
+  and `git status --short -- src config scripts skills` is empty, so the working copy of those trees
+  is `cf56b9b4` (measured 2026-09-23T13:08Z).
 - **DONE:**
   - Read in full or in the cited ranges: `src/booksmart/ai/mech_dimensions.py` (1067 lines),
     `src/booksmart/ai/specialists/fusion.py:1-430`, `src/booksmart/ai/mech_directive.py:290-924`,
@@ -18,14 +22,37 @@
     `tasks/ba-vote-off-2026-09-22.md` (STATUS and OPEN), `docs/work-inventory.md` rows D581, D582, D589.
   - Probed the three running product containers for the effective ledger config (section 0).
   - Sections written: 0, Part 1 (1.1 to 1.9, geometry and outcomes still thin), Part 2 draft.
-- **NEXT:** read `src/booksmart/signals/geometry.py:364-560` (`_stop_candidates`, `plan_trade_geometry`)
-  and fill 1.6; then `grep target_index` in `src/booksmart/signals/outcomes.py` and
-  `core/booksmart_data_models.py:503` for 1.10; then `ai/mech_inputs.py` (trend labels,
-  `svi_pressure_price_divergence`), `options/uoa/signal_provider.py`, `episodes/detectors/*.py` and
-  `indicators/liquidity/level_reaction.py` for Part 3; then verify the Part 2 line anchors; then write
-  Part 3 and the verdict.
-- **DECIDED:** HEAD for `src/` is `799ac32b` (later commits touch only `tasks/`). Setups are mapped onto
-  what exists; nothing here proposes code.
+  - Re-dispatch 2 (2026-09-23T13:15Z): read `signals/geometry.py:355-546`, `signals/outcomes.py`,
+    `core/booksmart_data_models.py:55-150` and `:380-560`, `orchestrator.py:505-524` and `:4125-4250`,
+    `signals/path_metrics.py:1-140`, `signals/episode_emission.py` (whole), `signals/signal_code.py`
+    (grep), `ai/mech_inputs.py:90-131` and `:410-541`, `options/uoa/signal_provider.py:1-260`,
+    `options/uoa/detector.py:1-130`, `indicators/absorption/flow_absorption.py:1-140`,
+    `episodes/detectors/loading.py:1-120`, `episodes/detectors/stop_run_reclaim.py:1-90`,
+    `indicators/liquidity/level_reaction.py:1-92`, `indicators/delta/price_regime.py`, `main.py:1560-1700`.
+    Filled 1.6 and 1.10, added 1.11 (two families and the label).
+  - Re-dispatch 2, second context (to 2026-09-23T13:52Z): read the detector heads (`break_accept`,
+    `flow_absorption`, `level_resolution`, `stop_run_reclaim`, `loading`, `clusterer`),
+    `indicators/delta/vol_regime.py`, `signals/regime_transitions.py:76-89`, `signals/construction.py`
+    (vocabulary, VALUE_REJECT recipe, value-edge collector), `signals/attempts.py`, the heads of the nine
+    `scripts/score_*.py` and `signal_review_dossiers.py`, ledger 8.60 to 8.70 in
+    `docs/market-dynamics-ledger.md`, and the Part 2 anchors in `tasks/signal-diagnosis-2026-09-20.md`,
+    `docs/signal-review/2026-09-20/`, `tasks/dimension-edge-results.md`,
+    `tasks/state-expectancy-results.md`, `tasks/edge-confirmation-2026-09-23.md`.
+  - Ran read-only `psql` through the Leg 4 route (`docker compose --env-file .env.prod -p booksmart exec
+    -T timescaledb psql ...`; the file is named, never opened): row counts, per-product coverage and
+    latest row for every Part 3 table; the hypertable and compression catalog; the effective ledger
+    half-life on `ledger_gate_decisions`; `cumulative_delta` state counts since 09-01. Every query was a
+    `select`; nothing was written.
+  - Decoded three `booksmart_data.signal_attempts.context_payload` rows (the latest GC and ES, and one
+    early ES) with a read-only script in the session scratchpad (`decode_ctx.py`: base64, gunzip,
+    print the key names and the 10m and 15m delta fields). Payloads came out through `psql -At`
+    `select encode(context_payload, 'base64')` into scratchpad files. This went beyond a count; it is
+    recorded here so the step is visible. No secret is in the payload.
+  - `git log -S` on `excursion_started_at` (added `a7f86e24`, 2026-08-03) and `window_fill_pct`
+    (present since the initial commit; `7b1215d5` of 07-28 made it a coverage measure, D108).
+- **NEXT:** correct the 1.9 thresholds row; replace the Part 2 draft; write Part 3; mark complete.
+- **DECIDED:** cite against `cf56b9b4` (supersedes the first agent's `799ac32b`; identical for `src/`).
+  Setups are mapped onto what exists; nothing here proposes code.
 - **OPEN:** section 0's production finding is the operator's (D589's C1 and Q1 were never answered).
 
 ## 0. Production finding, read first
@@ -178,7 +205,22 @@ It calls `plan_trade_geometry` (`signals/geometry.py:462`) with the entry, the t
 offered candidate on the SAME direction, `orchestrator.py:3860-3881`) and the ATR. Targets are 1R,
 2R, 3R (`TARGET_R_MULTIPLES`, `geometry.py:49`); ATR stop multiple 1.5 and floor 0.5 on 15-minute
 buckets, period 14 (`geometry.py:32-46`). A tier-cap breach is recorded as `stop_cap_exceeded`, not
-declined (`orchestrator.py:3890-3893`, `:3976-3984`). (Detail of `_stop_candidates` pending, see NEXT.)
+declined (`orchestrator.py:3890-3893`, `:3976-3984`).
+
+| Step | Rule | Where | Label |
+|---|---|---|---|
+| Stop ladder | strict priority: `recipe` (a menu candidate's `required_stop`, already buffered), then `structure` (nearest opposing canonical level pushed `stop_buffer_ticks` away), then `atr` (1.5 ATR from entry); nearest-to-entry first inside the first two | `geometry.py:387-438` | observed |
+| Viability | a candidate under 1 tick of risk, or under the floor of 0.5 ATR, is dropped; no ATR means no floor (fails open) | `:498-519` | observed |
+| Cap | only LOW is capped (`low_risk_cap_ticks`: GC 5, ES 2, NQ 12); a blank tier counts as LOW; MEDIUM and HIGH are uncapped | `:364-372`, `construction.py:67-112` | observed |
+| Choice | two passes: the first viable candidate inside the cap, else the first viable one, flagged `cap_exceeded`. The cap never widens or tightens a stop (D447) | `:524-544` | observed |
+| Targets | R-multiples of the chosen stop distance; T1 floored at `min_t1_ticks` (GC 30, ES 10, NQ 75 ticks) and each later target at least 1R past the previous | `:441-459` | observed |
+| None | only when no stop source lands at least one tick beyond structure and clear of the floor | `:474-479`, `:521-522` | observed |
+
+So a signal's stop is set by whichever structure sits nearest behind the entry, not by the setup that
+fired it: the mech candidate carries no setup, so no setup-specific invalidation exists (mechanism).
+The recipe stops come from the construction menu, whose recipes are already a named-setup taxonomy
+(`construction.py:35-55`); `selected_recipe_id` is recorded in the assessment (`construction.py:300`,
+`:327`, `:1648`) but, with `archetype_construction: shadow`, it does not choose the geometry (observed).
 
 ### 1.7 The emission decision
 
@@ -221,9 +263,10 @@ records and as `signal["trigger"]` (`orchestrator.py:1539`, `1591`, `1658`, `170
 |---|---|---|---|
 | Ledger | `episodes/ledger.py:1-19` | "a per-product long case and short case, each an evidence score that resolved episodes move and time decays" | observed |
 | Episode types | `ledger.py:39-46` | STOP_RUN_RECLAIM, BREAK_ACCEPT, FLOW_ABSORPTION, LOADING_AGGRESSIVE, LOADING_PASSIVE, LEVEL_RESOLUTION | observed |
-| Priors | `ledger.py:60-85` | half-life 1800 s, fresh window 900 s, weights .10/.10/.08/.08/.05/.08, 3 emissions per session; all "stated priors, not measurements" (`:7-9`) | observed |
+| Priors | `ledger.py:60-85` | code defaults: half-life 1800 s, fresh window 900 s, weights .10/.10/.08/.08/.05/.08, 3 emissions per session; all "stated priors, not measurements" (`:7-9`). **Production overrides the half-life to 3600 s** (next row) | observed |
 | Emission rule | `ledger.py:243-283` | conviction at or above threshold AND a fresh, unspent confirming episode | observed |
-| Thresholds | `config/templates/gc-default.yaml:152-154`, `es-draft.yaml:184-186`, `nq-draft.yaml:192-194` | armed on all three, threshold GC .36, ES .40, NQ .32 (p99 of each product's conviction, D464) | observed |
+| Thresholds | `config/templates/gc-default.yaml:152-155`, `es-draft.yaml:184-187`, `nq-draft.yaml:192-195` | armed on all three, threshold GC .36, ES .40, NQ .32 (p99 of each product's conviction, D464); each block sets `decay_half_life_s: 3600.0`, "was the 1800.0 default" | observed |
+| Half-life in force | `public.ledger_gate_decisions` | every one of the 3,466 gate rows from 2026-09-01T23:01Z to 13:52Z today records `decay_half_life_s` 3600 and `freshness_window_s` 900 (`select decay_half_life_s, freshness_window_s, count(*) ... where at >= '2026-09-01' group by 1,2`) | measured, 2026-09-23 |
 | EP payload | `signals/episode_emission.py:91-116` | side, LOW tier, `trigger` = confirming episode type, `episode_type`, level price; **no entry, stop or targets** (`:54-57`) | observed |
 
 This pipeline already does what the automated desk asks for in one respect: every EP signal carries
@@ -234,7 +277,43 @@ its setup name (`episode_type`) and is scored per type (Part 2).
 Tables: `booksmart_data.signals` (`core/booksmart_data_models.py:60`), `signal_attempts` (`:101`),
 `signal_events` (`:503`), `level_reactions` (`:391`), `uoa_alerts` (`:619`); `public.absorption_events`
 (`core/models.py:45`), `sweep_events` (`:80`), `pattern_episodes` (`:279`), `large_trade_alerts` (`:616`),
-`large_trade_followthroughs` (`:628`). (Outcome columns and `target_index` pending, see NEXT.)
+`large_trade_followthroughs` (`:628`).
+
+| Record | Columns that matter | Written by | Label |
+|---|---|---|---|
+| `booksmart_data.signals` | `instrument`, `signal_type`, `confidence`, `trigger` (Text), `signal_code`, `payload` (JSONB), `generated_at`. **No outcome column.** | `signals/repository.py:41-67` `save_signal` | observed |
+| `booksmart_data.signal_events` | `ts`, `signal_id` (joins `signals.signal_code`), `update_type` (CONFIRMATION, INVALIDATION, TARGET_HIT, STOP_HIT, REVERSED), `target_index` (0-based: T1 = 0), `confidence` | `main.py:1687-1700` on every `SignalUpdated`; hits come from `check_signal_levels` (`orchestrator.py:4128-4240`) | observed |
+| `signals.payload.placement_path` | activation price, MFE and MAE, first-cross time per target, one terminal reason (STOP_HIT, TARGET_LADDER_COMPLETE, INVALIDATION, REVERSED, HORIZON_60M, ENTRY_NOT_TOUCHED), 60-minute horizon | `signals/path_metrics.py:1-45`, active whenever construction is not `legacy` (`orchestrator.py:509-516`), so on all three | observed |
+| `booksmart_data.signal_attempts` | `outcome`, `failed_gate`, `trigger`, `decision_json` (the emission score), `atr_points`, `atr_reason` | `signals/attempts.py` | observed |
+
+Lifecycle rules (`orchestrator.py:4128-4240`): every trade print is checked; the stop is evaluated
+first and wins a tie on the same print; each target publishes one TARGET_HIT; the signal CLOSES when
+every target is hit. **The stop never moves after T1**, so a T1-then-stop signal records both events
+(mechanism). The weekly review's "right" is TARGET_HIT with `target_index >= 1` (memory
+`signals-mean-post-sprint-only`, consistent with `formatters.py:633` rendering `T{target_index + 1}`).
+The diagnosis scorer ignores this live lifecycle and re-scores on `minute_bars` from the emission
+minute (`from-signal-diagnosis-session.md` §2, design rule 2).
+
+### 1.11 Two production signal families, and where a setup label can ride
+
+| | Mech (code `DDMMYY` + session + sequence, no prefix) | EP (the same code prefixed `EP`, `signals/signal_code.py:24`, filtered out of real-signal readers by `not_episode_code_sql`, `:27-33`) |
+|---|---|---|
+| Trigger | the 10-minute slot loop, `signal_interval_seconds: 600` (`config.py:224`), re-reading the hourly directive at the live price (`main.py:5763-5902`) | event-driven: `EpisodeArmed` on the bus, subscribed by `EpisodeEmissionService.on_armed` (`signals/episode_emission.py:272-336`) |
+| Decision | directive bias and conviction, then geometry and `decide_emission` (1.4 to 1.7) | ledger conviction at or above threshold plus a fresh confirming episode (`episodes/ledger.py:243-283`) |
+| Geometry | entry, stop, three targets | **none**: side and `level_price` only (`episode_emission.py:54-57`) |
+| Stored in | `booksmart_data.signals` via `save_signal`, after `SignalGenerated` (`orchestrator.py:1823-1863`, `main.py:870-919`) | the same table via the same `save_signal`, before any send (`episode_emission.py:302`) |
+| `signals.trigger` | the `extract_trigger` annotation string (1.8) | the confirming episode type (`episode_emission.py:104`) |
+| Setup label in `payload` | none | `episode_type`, `confirming_at` (the join key into `public.pattern_episodes`), `confirming_side`, `conviction` (`:105-114`) |
+| Outcomes | `signal_events` lifecycle plus `placement_path` | **none live**: no `status` key, so `load_active_signals` never rehydrates it and no level check runs (`:94-97`); scored offline from `pattern_episodes` and `minute_bars` |
+| Attempts | every cycle in `signal_attempts` | no attempt row |
+
+(observed, all rows.) **A setup label needs no schema change.** `signals.trigger` is free Text and
+`payload` is JSONB, and EP already uses both for exactly this (`trigger` = `episode_type` = the
+setup). For the mech family the label would replace or sit beside the annotation in `trigger`, and
+the natural key into `payload` is the precedent's own name, `episode_type`, or a sibling such as
+`setup`. What a label cannot do by itself is carry the setup's trigger inputs: those must be written
+into `payload` at emission, because several are persisted nowhere else (`window_fill_pct`, and `raw`
+on the `cumulative_delta` findings; `from-signal-diagnosis-session.md` §3 and §5).
 
 ## Part 2. Measured edge (draft; line anchors are verified in the next pass)
 

@@ -288,3 +288,84 @@ re-dispatch after another interruption uses the same prompt.
 - For the Part 2 reads, put first what a setup list, a pre-trade checklist and a validation checklist
   would be built from. Where a chapter is prose around one procedure, read the procedure and skim
   the rest.
+
+## Re-dispatch 3, 2026-09-23 about 18:10Z
+
+The account usage limit stopped legs 1 to 4 of re-dispatch 2 between about 13:41Z and 14:08Z; leg 5
+had finished at 13:37Z. Each partial report was committed as it stood, in the commit that adds this
+section. Legs 1 to 4 are re-dispatched fresh with the same prompt shape: read the Shared rules, the
+logging clause, the Shared context, your leg's brief, your Re-dispatch 2 addendum and your
+Re-dispatch 3 addendum below. The latest addendum wins where they differ.
+
+### Common to every leg
+
+- Everything under Re-dispatch 2's "Common to every leg" still holds.
+- The usage limit has now stopped two rounds, so budget the work. Do the parts in the order your
+  addendum gives, and write each to disk the moment it is finished, so a third stop costs least.
+- Don't re-read a file your DONE lists as read unless you need one anchor from it, and then read
+  only that range. Don't re-run a measurement another report in this directory already records:
+  cite the report and its section.
+- Large files (`docs/work-inventory.md`, `tasks/operator-rulings.md`, `src/booksmart/main.py`):
+  Grep first, then Read the matching range.
+- New sections are terse: tables over prose, one line per row where a row allows it.
+
+### Leg 1 addendum (re-dispatch 3)
+
+Order: PART 2, then PART 3, then the summary.
+
+- PART 2's inputs, in order: section 4 of `from-tower-session.md` (candles, D596, D587, the edge
+  screen, D581), section 4 of `from-signal-diagnosis-session.md`, and the fork file. Then the task
+  files modified since 2026-09-11, filtered by name to those touching signals, specialists, states,
+  outcomes, briefs, levels or a table Tower reads; read each one's STATUS block only (its first 40
+  lines). For DE rows, Grep `^\| \*\*DE-` in `docs/work-inventory.md` and read only the rows whose
+  title touches those subjects.
+- One row per item: plan file | status | what it changes | Tower tab, panel or definition | WRONG,
+  OBSOLETE or only different.
+- PART 3 as in Re-dispatch 2, at most 400 words.
+
+### Leg 2 addendum (re-dispatch 3)
+
+Order: Part 3, then the 1.9 correction, then Part 2 final.
+
+- The `psql` results your predecessor gathered for Part 3 never reached the file. Don't re-run
+  them: `data-and-references.md` ("Working measurements" and "Continuation measurements") holds
+  per-product counts and ranges for the signal, episode, findings, options, level and liquidity
+  tables. Cite it, and query only a table it lacks, through the same route.
+- Part 3 is one table (idea | producing module and anchor | live, degraded or planned | stored rows
+  to screen it | measured result | what is missing), then at most 300 words on the seam and on where
+  a setup label rides.
+- Part 2: keep the draft's structure. Change it only where an anchor is wrong or a result is
+  missing, and drop "(draft)" from its heading once the anchors are checked.
+
+### Leg 3 addendum (re-dispatch 3)
+
+Order: section 8, section 9, sections 11 to 13, section 10, then the summary.
+
+- Sections 8 and 9: where `signals-and-edge.md` Part 1 (1.2 to 1.9) already states what a dimension
+  or episode type emits, cite it rather than re-deriving, and add only what your rows add (coverage,
+  where consumed, status).
+- Sections 11 to 13 are the lists the brief asks for: consumed by nothing, degraded, and names that
+  mean different things in different places.
+- Section 10, planned features: one row per feature (name | plan file | status | what it adds |
+  the live feature it changes, if any), from each plan's STATUS and CONTRACT only. Leg 1 maps the
+  Tower impact, so don't.
+
+### Leg 4 addendum (re-dispatch 3)
+
+Order: Part 2, then Part 1, then the summary.
+
+- Part 2 goes per doc FAMILY, not per file: `docs/documentation/` split into its `dm-*` and `ug-*`
+  sets, the trader manual and its claims register, the risk manual and its claims register,
+  `docs/market-dynamics-ledger.md`, `tasks/vp-concept-register-2026-09-21.md`, and any glossary,
+  `*reference*` or `*catalog*` file (Glob). Per family: file count, coverage, first and last real
+  change (`git log` over the family's paths), 2 to 3 claims spot-checked against code, and the
+  ruling that governs it. End with the evidence for one reference against three and generated
+  against hand-written, naming with anchors the typed sources a generator would read (templates,
+  dataclasses, enums, registries).
+- Part 1: don't rewrite the measurement sections; they stay as Part 1's evidence. Above them add
+  one compact table, one line per table the Re-dispatch 2 addendum names (what a row is,
+  per-product coverage, writer, caveat), then the six caveats from the brief, each with its
+  evidence line.
+- One new query, for leg 3's open item (`feature-inventory.md` section 1): in the specialist
+  findings table, per instrument and month, the row count and the count with a null `trajectory`.
+  Ask the catalog which schema holds the table first.

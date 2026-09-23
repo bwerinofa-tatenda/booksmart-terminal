@@ -2,64 +2,42 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, discovery. The first five legs, and the fork each started, were all
-  stopped by the account usage limit at about 10:39Z. All five legs are re-dispatched fresh (NEXT).
-  No design written yet.
-- **LAST UPDATED:** 2026-09-23T13:09:06Z. Re-dispatch 2 is RUNNING: all five legs launched from
-  `cf56b9b4` just before this stamp, and `-b6`, `-4a` and `-cd` messaged (`-b6` with an idle
-  notice requested).
+- **STATUS:** IN PROGRESS, discovery. The account usage limit has stopped two dispatch rounds, at
+  about 10:39Z and between about 13:41Z and 14:08Z. Leg 5 is complete; legs 1 to 4 are
+  re-dispatched a third time (NEXT). No design written yet.
+- **LAST UPDATED:** 2026-09-23T18:05:25Z. Re-dispatch 3 is RUNNING: legs 1 to 4 launched from the
+  commit that carries this block, just after it lands.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
-  - In the commit that carries this block: the logging instruction recorded as a ruling (entry
-    "2026-09-23, every dispatched agent logs its own progress from its first step"); the briefs,
-    resume procedure and re-dispatch addenda at `tasks/tower-autodesk-2026-09-23/briefs.md`; the
-    diagnosis session's answer, `from-signal-diagnosis-session.md`; and what the dead legs left, as
-    it stood:
-    - `signals-and-edge.md` (leg 2): Parts 1 and 2 written, Part 3 not.
-    - `ai-chat-and-procedures.md` (leg 5): sections 0 to 7 and 10 written, 8 partial, 9 not.
-    - `forks/feature-inventory-planned-and-in-progress.md` (leg 3's fork): planned features, and
-      the D581 finding under OPEN.
-    - Legs 1 and 4, and leg 3's own report, left nothing.
-  - Re-dispatch 2 returns, each committed as it lands:
-    - Leg 5 `ai-chat-and-procedures.md`: COMPLETE at 13:37Z, committed with this line. Findings
-      F1 to F8 for the operator are its section 10 (F1 and F2 are `src/` fixes written but not
-      applied, F7 is which sizing rule the desk uses, F8 is manual prose).
-- **NEXT (re-dispatch 2, about 13:10Z):** five fresh `general-purpose` legs on Opus 5.5, reading
+  - `cf56b9b4`: the logging instruction recorded as a ruling (entry "2026-09-23, every dispatched
+    agent logs its own progress from its first step"); the briefs, resume procedure and re-dispatch
+    addenda at `tasks/tower-autodesk-2026-09-23/briefs.md`; the diagnosis session's answer,
+    `from-signal-diagnosis-session.md`; and what the first round's dead legs left.
+  - `c166e03c`: the Tower session's answer, `from-tower-session.md`.
+  - `edc5b392`: leg 5, `ai-chat-and-procedures.md`, COMPLETE at 13:37Z. Its section 10 holds
+    findings F1 to F8 for the operator (F1 and F2 are `src/` fixes written but not applied, F7 is
+    which sizing rule the desk uses, F8 is manual prose).
+  - In the commit that carries this block: what re-dispatch 2's legs 1 to 4 left when the limit
+    stopped them, and the "Re-dispatch 3" section of `briefs.md`.
+    - `tower-state-and-impacts.md` (leg 1): PART 1 written; PARTS 2 and 3 not.
+    - `signals-and-edge.md` (leg 2): Part 1 written, Part 2 a draft, Part 3 not.
+    - `feature-inventory.md` (leg 3): sections 1 to 7 written, 8 started, 9 to 13 not.
+    - `data-and-references.md` (leg 4): its measurements recorded; Parts 1 and 2 not written.
+- **NEXT (re-dispatch 3, about 18:10Z):** four fresh `general-purpose` legs on Opus 5.5, reading
   the commit that carries this block (`git log -1 --format=%h -- tasks/tower-autodesk-2026-09-23.md`),
   no forks and no sub-agents. Each prompt points at `briefs.md`: shared rules, logging clause, its
-  leg's brief and its "Re-dispatch 2" addendum. Reports, all in `tasks/tower-autodesk-2026-09-23/`:
-  `tower-state-and-impacts.md`, `signals-and-edge.md`, `feature-inventory.md`,
-  `data-and-references.md`, `ai-chat-and-procedures.md`. Check what they left with
-  `Get-ChildItem tasks/tower-autodesk-2026-09-23 -Recurse`, then read each report's STATUS. A report
-  reading complete is done; one still in progress is re-dispatched with the same prompt.
-  Peers: `-4a` is the diagnosis session and has answered. `-b6` is the Tower session and answered
-  after the re-ask: `from-tower-session.md`, committed with this line; leg 1 was told it landed. `-cd` owes the sha of
-  `docs/trader-corpus-specialist-flags-2026-09.md`, which was not on disk at 13:06Z.
-  The first dispatch, kept for the record: five legs from HEAD `028df6e5`, all `general-purpose` on
-  Opus, read-only except their own report, writing to `tasks/tower-autodesk-2026-09-23/`.
-  1. `tower-state-and-impacts.md`: Tower's current tab map and status, and every planned or
-     in-flight piece of work that changes what it shows.
-  2. `signals-and-edge.md`: the signal pipeline as built, everything measured about edge, and the
-     operator's context/positioning/trigger ideas mapped onto what exists, incl. the code
-     definition of "rewarded" delta.
-  3. `feature-inventory.md`: every computed feature, specialist and state, live, degraded, held or
-     planned, and where each is consumed.
-  4. `data-and-references.md`: every stored table with caveats, and every existing reference
-     document with an accuracy check and what could be generated from code.
-  5. `ai-chat-and-procedures.md`: every LLM surface today, what a trade-idea second opinion would
-     need, and what exists in the manuals for setups, checklists, journaling and review.
-  Also asked, at the operator's suggestion: the two peer sessions that hold context not on disk.
-  One message went to each of the three live peers (`booksmart-terminal-b6`, `-4a`, `-cd`),
-  since which is which was unknown. The Tower/intel app session is asked to write
-  `from-tower-session.md`, the signal accuracy diagnosis session `from-signal-diagnosis-session.md`,
-  both in the same directory, uncommitted, with a one-line reply when done; the third peer replies
-  with what it is. Same `Get-ChildItem` shows whether they landed. `-cd` answered: it is the VP
-  specialist upgrade session, and points to `docs/trader-corpus-specialist-flags-2026-09.md`, a
-  register of the trade concepts in 1,357 chart images from one professional ES trader, with
-  counts, precision and what the code does today. Not committed yet; it will send the sha. Read it
-  for the trigger list once it lands. So the Tower and diagnosis sessions are `-b6` and `-4a`.
-  When all of these land: synthesise into section 2 below (a design proposal with options and
+  leg's brief, and its "Re-dispatch 2" and "Re-dispatch 3" addenda (the later wins). Reports, all
+  in `tasks/tower-autodesk-2026-09-23/`: `tower-state-and-impacts.md`, `signals-and-edge.md`,
+  `feature-inventory.md`, `data-and-references.md`. Check what they left with
+  `Get-ChildItem tasks/tower-autodesk-2026-09-23 -Recurse`, then read each report's STATUS. A
+  report reading complete is done; one still in progress is re-dispatched with the same prompt.
+  Commit each report as it lands.
+  Peers: `-4a` (diagnosis) and `-b6` (Tower) have answered, and both answers are committed. `-cd`
+  (VP upgrade) owes the sha of `docs/trader-corpus-specialist-flags-2026-09.md`, a register of the
+  trade concepts in 1,357 chart images from one professional ES trader; it was still not on disk at
+  18:03Z. Read it for the trigger list once it lands.
+  When the four legs are complete: synthesise section 2 below (a design proposal with options and
   tradeoffs, and the questions that are the operator's), then stop. No plan for code, no worktree.
 - **DECIDED:**
   - This is discovery and design only. A written plan ends the work (ruling 2026-09-22).
@@ -70,6 +48,10 @@
     progress").
   - Re-dispatched legs may not fork or start sub-agents. Ten concurrent agents met the usage limit,
     and the scope doesn't need them.
+  - Re-dispatch 3 orders each leg's remaining parts by what the design needs first, and has the legs
+    cite each other's recorded measurements instead of re-running them, since two rounds met the
+    usage limit. Leg 4's own Part 1 keeps its measurement sections as evidence rather than
+    rewriting them.
   - The D581 finding below is surfaced, not acted on. Its C1 and Q1 are the operator's (D589), and
     either fix is a deploy: a `config/` edit is live on the next process start, and an `src/` edit
     needs a go in words.
