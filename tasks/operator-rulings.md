@@ -8106,3 +8106,36 @@ from outside would fix in place commits it meant to replace.
 don't rebase mine past theirs, since that would make their later push non-fast-forward.
 
 **Destination:** STATUS in `tasks/edge-confirmation-2026-09-23.md`.
+
+## 2026-09-23, Tower gets two desks, and the automated desk's signal work can go first
+
+A long message setting direction, much of it marked open for discussion. What it rules, in their
+words where it is firm:
+
+1. **Tower has two main sections.** A discretionary desk, which is the current design (Case, Specs,
+   Perf), and a new automated desk with its own tabs. *"im thinking: monitor is the last tab"*,
+   which is a lean, not yet a ruling.
+2. **Tower's plan must be made aware of the planned work that will affect it.**
+3. **The automated desk's goals:** separate signals by their mechanics, and measure each type's
+   performance. Further tabs are an open question to me.
+4. **A proposed structure for an automated trade, open for discussion:** context (bias), then
+   positioning (bull case against bear case over a lookback), then a trigger. The trigger list
+   (value area fade, breakout, loading or aggressive orders, large trades as continuation or
+   reversal, UOA, "rewarded" 10m/15m delta with the definition to be reviewed, absorption, sweeps,
+   reactions) is *"not exhaustive and not ruled as correct can be pushed back on"*.
+5. **The discretionary desk gains an AI chat section:** a second opinion on a trade idea (entry,
+   stop, target), on context and positioning, and a discussion of the week or day ahead.
+6. **The practice has no defined edges, no trade procedures, no pre-trade checklist and no
+   trade-validation checklist.** Named as the problem.
+7. **Everything the platform computes is in scope for context, positioning and trigger**, including
+   features still being implemented and planned ones. The aim is effectiveness and probability of
+   success, whose result is maximised net profit. A fresh indicator, specialist and data reference
+   is proposed, as one document or three, open to pushback.
+8. **Sequencing:** *"the tower work is going to be implemented in the future even though we are
+   planning it now. the signal work for the Autodesk is something we can implement sooner than
+   that"*, on the current signal pipeline.
+9. **Working mode:** token-efficient, but quality takes the highest priority.
+
+Planning ends the work here as ruled on 2026-09-22; nothing in the message is a go for code.
+
+**Destination:** `tasks/tower-autodesk-2026-09-23.md`, its request section and DECIDED.
