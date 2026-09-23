@@ -6,8 +6,8 @@
   corpus register, and checked against those sources. It waits on the operator's decisions in
   2.11. The account usage limit stopped two earlier dispatch rounds, at about 10:39Z and between
   about 13:41Z and 14:08Z.
-- **LAST UPDATED:** 2026-09-23T19:52:46Z. Leg 3 committed and folded into section 2. Nothing is
-  running.
+- **LAST UPDATED:** 2026-09-23T20:18:44Z. The four stale plans corrected on the operator's word,
+  and the push hold lifted because the VP session is done. Nothing is running.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -81,8 +81,7 @@
   - `f74bd9fe`: leg 3, `feature-inventory.md`, COMPLETE at 19:34:53Z against `1f868eb3`: every
     computed feature by the layer it feeds, what reads it and what runs degraded, 21 name
     collisions, and the planned work by state (section 10).
-  - In the commit that carries this block: leg 3 folded into section 2, and the DRAFT marker
-    removed. 2.1 gains D517's row; 2.2 the doctrine's roles, the filing-direction defect and
+  - `a9a1afc3`: leg 3 folded into section 2, and the DRAFT marker removed. 2.1 gains D517's row; 2.2 the doctrine's roles, the filing-direction defect and
     FLOW-1's own absorption source; 2.3 the directive's unusable `trigger` annotation; 2.4 what
     `signal_events` can't record; 2.5 the lifecycle facts on LIVE and the trajectory,
     regime-transition and vp facts on SPECS; 2.8 leg 3's split and a glossary; 2.9 the planned
@@ -102,13 +101,19 @@
       `AI_SUPPRESS_FIRST_LOOP_DELIVERY` are set in none, where the set flags do print, so each takes
       its default (`config.py:222`, `:287`, `:293`, `:313`): P1, P2 and P5 off, O4 on. That closes
       leg 3's two OPEN items.
+  - `2e937af3`: the four plans named in 2.9 brought up to production, on the operator's "fix the
+    stale plans". D581's STATUS says it went live undecided, and D581 and D589 in
+    `docs/work-inventory.md` stop saying the deploy is held. The freeze fix's says deliverable 1 is
+    in production by D576's route and the rest isn't. The prompt refresh's says the list was ruled
+    on 09-07 and none of it is applied. The divergence gate's NEXT names the opencode DeepSeek
+    route. Each rests on a measurement taken that evening, and the ruling is registered in
+    `tasks/operator-rulings.md`.
+  - In the commit that carries this block: STATUS, DECIDED, and 2.9 follow.
 - **NEXT:** stop. The design waits on the operator's decisions in 2.11. All five legs are complete
-  and committed, and all three peers have answered. The push is held under the 2026-09-23 ruling
-  (`tasks/operator-rulings.md:8097-8108`): the VP session's `b1a935bc` isn't on `origin/main`
-  (measured 19:50Z, `origin/main` at `3e585480`). My `a9dd6ae0` sits under it and goes up with
-  it; `39b51055`, `3c323233`, `6de980b9`, `f74bd9fe` and this block's commit sit above it. Once
-  `git fetch origin` then `git merge-base --is-ancestor b1a935bc origin/main` exits 0, push mine in
-  the pinned-sha form, with no rebase.
+  and committed, and all three peers have answered. The push hold is lifted: the operator said
+  *"vp is done with its work"*, so the chain goes up with the VP session's `b1a935bc` in it, in
+  the pinned-sha form with no rebase. At 20:18:44Z `origin/main` was still `3e585480`, an
+  ancestor of local `main`. Check it with `git log --oneline origin/main -1`.
   Peers: all three have answered. `-4a` (diagnosis) and `-b6` (Tower) wrote the two `from-*.md`
   files, both committed. `-cd` (VP upgrade) built and committed the trader-corpus flag register,
   `docs/trader-corpus-specialist-flags-2026-09.md` at `908df105` (35 flags from 108 concepts over
@@ -135,16 +140,17 @@
   - The filing-direction defect is surfaced finished and not applied (2.11 row 19), since the fix
     is `src/`. It's decided with D581 on one replay rather than alone, because D581's replay ran
     with the defect in place.
-  - The four plans whose STATUS is behind production are named in 2.9 and not edited; they belong
-    to other workstreams.
+  - The four plans whose STATUS was behind production are corrected, on the operator's word *"fix
+    the stale plans"*, which reverses this line's earlier "named in 2.9 and not edited; they belong
+    to other workstreams". Only STATUS, NEXT and OPEN moved, and no frozen CONTRACT was touched.
 - **OPEN:**
   - 🔴 **D581 went live with nobody deciding it.** Measured 2026-09-23 about 13:05Z: inside all three
     product containers, `load_episodes_config` over the profile's own template returns
     `file_break_accept False`, `fade_promoted_break_accept True`, `weight_break_accept 0.1` (GC off
     `gc-default.yaml`, ES `es-draft.yaml`, NQ `nq-draft.yaml`). The containers were created
     2026-09-23T09:48:25Z, and `git merge-base --is-ancestor d138f098 7d3fe6ae` is true, so the
-    narrative task's deploy carried the merge. `tasks/ba-vote-off-2026-09-22.md` STATUS still reads
-    "the deploy is held until they answer", and its own replay (`:232-251`) puts the live arm, (b),
+    narrative task's deploy carried the merge. `tasks/ba-vote-off-2026-09-22.md` STATUS said "the
+    deploy is held until they answer" until `2e937af3` corrected it, and its own replay (`:232-251`) puts the live arm, (b),
     at 324 gate emits against 595 (GC 49 to 3, NQ 87 to 10), scoring -0.30 T3 (z -3.0) against
     -0.01. The 301 emits it removes scored +0.30 (z +3.2, n 270). That plan recommends (a), restore
     filing. Refuting query: the same `load_episodes_config` probe returning `True` in any container.
@@ -578,12 +584,12 @@ verdicts:
   (0048, which B8 also names, so it's allocated at freeze).
 
 Leg 3 section 10 lists the planned work by state: shipped this week, frozen and unbuilt, written
-and waiting, halted or held, and the measurements that decide features. Read it rather than each
-plan's own STATUS, which is behind production in four plans: D581's still holds a deploy that went
-live at 09:48Z (`ba-vote-off-2026-09-22.md:5-15`), the freeze fix's reads "not applied" with its
-phase A item 1 in the tree (`platform-freeze-fix-plan-2026-09-18.md:54`), the prompt refresh's
-awaits decisions taken on 09-07 (`ai-prompt-refresh-2026-09-06.md:14`), and the divergence gate's
-NEXT names the retired GLM route (`divergence-gate-2026-09-22.md:128-130`). One group changes what
+and waiting, halted or held, and the measurements that decide features. Four plans' STATUS was
+behind production when leg 3 read them, and `2e937af3` corrected all four on 2026-09-23: D581's
+held a deploy that went live at 09:48Z (`ba-vote-off-2026-09-22.md`), the freeze fix's read "not
+applied" with its phase A item 1 in the tree (`platform-freeze-fix-plan-2026-09-18.md`), the
+prompt refresh's awaited decisions taken on 09-07 (`ai-prompt-refresh-2026-09-06.md`), and the
+divergence gate's NEXT named the retired GLM route (`divergence-gate-2026-09-22.md`). One group changes what
 an options card shows and leg 1 carries only its migration, as row U: options fixes A and B
 (`options-fixes-a-2026-09-18.md`, `options-fixes-b-2026-09-19.md`, both waiting on the operator's
 read) give `SHORT_DATED_OTM` its own wire value, "OTM", delete SKEW_SHIFT and ACCUMULATION, move DTE
