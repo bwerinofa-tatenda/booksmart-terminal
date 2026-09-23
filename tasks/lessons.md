@@ -10552,3 +10552,21 @@ Related: [[check-the-model-line-before-claiming-it]].
   ("X is better"), take it as the direction unless they say otherwise.
 - **The tell.** An arm, a sample or a comparison in the design that the operator's sentence
   doesn't mention.
+
+---
+
+## 2026-09-23: a CR count inside `"$(...)"` counts every line
+
+- **What happened.** Before a `sed -i` on `.env.prod` I checked line endings with a bare
+  `grep -c $'\r' .env.prod`, which returned 0. After the edit I ran the same check as
+  `echo "cr=$(grep -c $'\r' .env.prod)"` and it returned 219, the file's line count. That read as
+  `sed -i` having converted every line to CRLF, the reverse of the conversion AGENTS.md records,
+  and the obvious next move was to "restore" the endings of a secrets file.
+- **What was true.** A Python byte count (counts only, no content) read 219 LF and 0 CR, unchanged.
+  A control on a throwaway three-line file with no CR gave 0 for the bare form and 3 for the form
+  inside `"$(...)"`. In Git Bash that form matches every line, so it counts lines, not CRs.
+- **The rule.** Count bytes, not lines, when the question is about bytes:
+  `python -c "d=open(p,'rb').read(); print(d.count(b'\r'))"`. And when a check you just ran bare
+  gives a different answer wrapped in an `echo`, suspect the wrapper before the file.
+- **The tell.** A count equal to the file's line count. A real CRLF conversion gives that too, so
+  the tell only says to measure again another way. It doesn't say which result is right.

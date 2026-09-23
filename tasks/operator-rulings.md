@@ -8063,3 +8063,16 @@ that"*.
    `tasks/lessons.md`, 2026-09-23.
 
 **Destination:** `docs/narrative-flash-replay-2026-09-23.md` and the D586 row, item (4).
+
+### Later again: the go for items 1 and 2 of the switch
+
+Their words, after I listed the switch's items and asked for a go: *"cool these seems like minor
+changes, lets apply these quick fixes / continue"*.
+
+This is the go in words for items 1 and 2: `AI_BRIEF_MODEL=deepseek-flash` in `.env.prod`, and
+`providers.py` sending `reasoning_effort` to `deepseek-flash`, with the rebuild and recreate both
+need. Item 3, `max_tokens` headroom, was conditional on the guidance shipping, and neither the
+guidance nor its wording was in the go. The narrative flag stays off by the earlier ruling.
+
+**Destination:** `tasks/brief-model-flash-switch-2026-09-23.md`, and the D-row that records the
+switch.
