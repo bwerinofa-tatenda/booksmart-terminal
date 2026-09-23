@@ -7903,3 +7903,24 @@ ive switched to max"*.
    Flash when it does.
 
 **Destination:** STATUS, NEXT and DECIDED of `tasks/vp-specialist-upgrade-2026-09-21.md`.
+
+## 2026-09-23, the VP design is mine to reason out, and the corpus is meant for operations too
+
+Their words, sent while the census precision read was running: *"to be clear im relying a lot on
+your own reasoning and ideas here. there are no directives i have given with regards to the design
+of this, all I know is that there is a wealth of knowledge in these images that can be immensely
+useful for our project and our operations"*.
+
+1. **The design calls in the VP documents are mine.** Where the doctrine, the gap analysis, the
+   design or the implementation plan leaves a design question open for the operator, I take it,
+   give the reasoning, and record it as a recommendation of mine (D298). Nothing in those documents
+   may describe a design choice as the operator's.
+2. **The corpus is read for the operator's trading operations as well as for the specialist.** The
+   synthesis says where else the knowledge serves: the manuals, the signal reviews, the other
+   specialists, and the desk's own routine. This is my reading of "our project and our operations".
+3. **Unchanged:** the implementation plan still ends the work, product code still needs a go in
+   words, and the documents still come back to the operator to read.
+
+**Destination:** DECIDED of `tasks/vp-specialist-upgrade-2026-09-21.md`, and the OPEN list of
+`tasks/vp-upgrade-implementation-2026-09-22.md`, where the design items stop waiting on the
+operator.
