@@ -10533,3 +10533,22 @@ Related: [[check-the-model-line-before-claiming-it]].
   the default for an unattended run.
 - **The tell.** A backoff whose longest step is bigger than the run's remaining work, written
   without a measured reset time.
+
+
+---
+
+## 2026-09-23: I added a control arm the question did not ask for
+
+- **What happened.** The operator asked me to send the briefs that had failed on walls to V4.1
+  Flash and see whether it makes the same mistakes. I ran four arms, adding V4-Pro as a control and
+  a Pro guidance arm, which doubled the calls and the write-up. Their words: "you expanded the task,
+  i dont need pro we are switching to v4.1 flash".
+- **Why.** Two things. The rows were picked for Pro's errors, so the textbook comparison is Pro
+  re-run on them, and I let the method decide the scope. And I had read "v4.1 flash is better" as
+  a view rather than a decision, which made Pro look like a live option still to weigh.
+- **The rule.** An experiment answers the question asked, on the subject named. A control the
+  operator did not ask for is scope. If it would change the answer, name it in one line and let them
+  choose; don't run it. And when the operator states a preference about the thing under test
+  ("X is better"), take it as the direction unless they say otherwise.
+- **The tell.** An arm, a sample or a comparison in the design that the operator's sentence
+  doesn't mention.

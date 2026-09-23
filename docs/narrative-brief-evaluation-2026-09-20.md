@@ -126,8 +126,12 @@ The clearest one is the second brief the layer ever delivered, ES 2026-09-14T17:
 
 Others of the same shape: NQ 09-14T18:01 "a break **toward 29334.04**" (call wall, where the mech
 labels 29305 as RESISTANCE); GC 09-17T13:00 "**The trade is therefore short against 4400**", which
-is an entry and a stop the mech never issued; GC 09-16T02:00 and GC 09-18T05:00 both extrapolate a
-target from a wall.
+is an entry and a stop the mech never issued; GC 09-17T02:00 extrapolates a target from the call
+wall ("a push above VAH may extend toward 4400"), and GC 09-18T05:00 sends a long "higher toward"
+VAH, which sat nine points below price. *(Corrected 2026-09-23 against the rows, `staging_mech_directives`
+ids 2981 and 3064: this read "GC 09-16T02:00 and GC 09-18T05:00 both extrapolate a target from a
+wall". There is no accepted GC narrative at 09-16T02:00, and the 09-18 one uses VAH, not a wall, so
+four of the five use a wall.)*
 
 Separately, 9 of 63 carry a visible substitution defect, where the placeholder is dropped into the
 sentence as a word and the result is garbled rather than wrong: "Cumulative NEUTRAL is neutral",

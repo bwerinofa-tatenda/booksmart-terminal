@@ -532,6 +532,10 @@ docs/signal-review/**/*.json
 # products. Answers the operator question of 2026-09-22.
 !docs/narrative-p99-moves-2026-09-22.md
 
+# The wall-failure narratives replayed on V4.1 Flash, with and without
+# guidance. Answers the operator question of 2026-09-23.
+!docs/narrative-flash-replay-2026-09-23.md
+
 # D586's raw export. The .sql beside it regenerates it in one command, so the
 # reproducible pair is tracked and the half-megabyte of model prose is not.
 tasks/p99-move-briefs-2026-09-22/envelope_census.json
