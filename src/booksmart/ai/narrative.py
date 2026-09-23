@@ -32,15 +32,21 @@ SYSTEM_PROMPT = (
     "Rules for placeholders: each one is replaced by the value listed for it, so every "
     "sentence must read correctly with those values in place, for example 'flow is "
     "[[flow_direction]]', not '[[flow_direction]] is neutral'; use each placeholder only "
-    "for what its name says, so [[next_event_minutes]] is never the time to the next read.\n"
+    "for what its name says.\n"
     "Rules for levels: the call wall, put wall, VAH, VAL and POC carry only the roles the "
     "digest gives them, never a target, a destination, an entry, a stop, or the place "
-    "where a side took control; the table gives each level's side of price and marks a "
-    "level that shares another's value, and such levels are named together, once.\n"
+    "where a side took control; take each level's side of price, and any level sharing "
+    "its value, from the table.\n"
     "Never mention these rules in the prose."
 )
 
-_LEVELS = ("vah", "val", "poc", "call_wall", "put_wall")
+_LEVELS = {
+    "vah": "the VAH",
+    "val": "the VAL",
+    "poc": "the POC",
+    "call_wall": "the call wall",
+    "put_wall": "the put wall",
+}
 
 # (placeholder, path into the inputs snapshot) for the values the model may name.
 _SNAPSHOT_VALUES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -150,21 +156,29 @@ def _side(bound: Mapping[str, str], name: str) -> str:
 
 
 def _table(bound: Mapping[str, str]) -> str:
-    """The placeholder lines. A NONE value is left out: the prose says an absence in words."""
+    """The placeholder lines. A NONE value is left out: the prose says an absence in words.
+
+    Levels sharing a value get one line, the first one's, naming the others, so the
+    model has no second placeholder to pair with it.
+    """
+    sharing: dict[str, list[str]] = {}
+    for name, value in bound.items():
+        if name in _LEVELS:
+            sharing.setdefault(value, []).append(name)
     lines: list[str] = []
-    first_level: dict[str, str] = {}
     for name, value in bound.items():
         if value == "NONE":
             continue
         notes = []
         if name in _LEVELS:
+            first, *others = sharing[value]
+            if name != first:
+                continue
             side = _side(bound, name)
             if side:
                 notes.append(f"{side} price")
-            twin = first_level.setdefault(value, name)
-            if twin != name:
-                notes.append(f"same value as [[{twin}]]")
-        suffix = f" ({', '.join(notes)})" if notes else ""
+            notes.extend(f"{_LEVELS[other]} has the same value" for other in others)
+        suffix = f" ({'; '.join(notes)})" if notes else ""
         lines.append(f"[[{name}]] = {value}{suffix}")
     return "\n".join(lines)
 
@@ -175,7 +189,7 @@ def build_prompt(directive: MechDirective, bound: Mapping[str, str]) -> tuple[st
         "Mechanical directive to narrate:\n\n"
         f"{directive.digest_text}\n\n"
         "Placeholders you may write, with the value each resolves to and, for a level, "
-        f"its side of price and any level it shares a value with:\n{_table(bound)}"
+        f"its side of price and any level sharing its value:\n{_table(bound)}"
     )
     return SYSTEM_PROMPT, user_prompt
 
