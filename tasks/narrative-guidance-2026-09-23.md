@@ -83,10 +83,14 @@ an error. No role check in the validator: that is recommendation 3 of
     back to 1024, `NONE` kept, no fold, first and others swapped, shared names dropped, side
     dropped, `>=` folding "at" into "above", every value treated as a level.
   - Full suite 8341 passed, 1 skipped, 26 deselected, exit 0; `ruff check --no-cache` exit 0.
-- **NEXT:** deploy gates (image-path commits since `2026-09-23T08:24:13Z`, dirty image paths,
-  memory, `CADDY_DOMAIN`), then `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`,
-  then in `booksmart`, `booksmart-es` and `booksmart-nq`: `build_prompt` carries the side
-  annotation and the rules, `_NARRATIVE_MAX_TOKENS` is 8192, `narrative_enabled` is False.
+- **NEXT:** the deploy is RUNNING, started 2026-09-23T09:47Z from `7d3fe6ae` as
+  `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`, output to the session scratchpad
+  `deploy-d598.log`. Gates passed at 09:46Z: 4 image-path commits since the 08:24:13Z image, all
+  this task's; no dirty image or mount path; commit charge 25.2 of 39.3 GB; every `env_file`
+  container created after the `.env.prod` write of 08:11:50Z. Whether it landed:
+  `docker image inspect booksmart-booksmart --format '{{.Created}}'` later than 09:47Z. Then in
+  `booksmart`, `booksmart-es` and `booksmart-nq`: `build_prompt` carries the side annotation and
+  the rules, `_NARRATIVE_MAX_TOKENS` is 8192, `narrative_enabled` is False.
 - **DECIDED:**
   - I write the prompt text, the side annotation and the cap directly rather than through an
     opencode leg: the brief would carry the exact text, so it would be as long as the change, as
