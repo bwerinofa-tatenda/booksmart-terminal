@@ -68,7 +68,7 @@ dates point at posts under `docs/volumeprofiledocs/text/`.
 
 | id | concept | statement | posts | sentences | first seen | last seen | clearest examples |
 |---|---|---|---|---|---|---|---|
-| A1 | Balance and imbalance alternate | A market agrees on value (balance) or is moving to find it (imbalance). Fading deviations works in balance and stops working once a move away gains acceptance. In imbalance, price shows little interest in the prior day's value area. | 331 | 411 | 2022-10-16 | 2026-09-16 | 2022-10-16, 2024-06-30, 2026-09-16 |
+| A1 | Balance and imbalance alternate | A market agrees on value (balance) or is moving to find it (imbalance). Fading deviations works in balance and stops working once a move away gains acceptance. In imbalance, price shows little interest in the prior day's value area. An imbalance phase is named when it starts, carried while it holds, and closed when it completes or resolves (folded 2026-09-23, plan section 23.3). | 331 | 411 | 2022-10-16 | 2026-09-16 | 2022-10-16, 2024-06-30, 2026-09-16 |
 | A10 | Reclaim and negation | A break is negated when the broken level is reclaimed and held. Gaining traction beyond a level, or failing to, is the running test of every reference in the plan. A gap lower that probes below the prior week's low and then holds above it is continuation, not failure. | 844 | 1,923 | 2022-11-09 | 2026-09-20 | 2022-11-13, 2026-01-29, 2026-09-20 |
 | A2 | Responsive versus initiating activity | Price is above, within, or below value. Buying below value and selling above it is responsive (expected). Buying above value and selling below it is initiating (unexpected) and is what breaks a balance. | 994 | 1,997 | 2022-10-05 | 2026-09-20 | 2022-11-15, 2024-05-28, 2026-09-14 |
 | A3 | Acceptance versus rejection | A new price is accepted when time and volume build there and rejected when price leaves it quickly. Every break is watched for continuation or the lack of it. | 1,003 | 2,611 | 2022-10-05 | 2026-09-20 | 2022-11-13, 2024-08-24, 2026-09-10 |
@@ -123,7 +123,7 @@ dates point at posts under `docs/volumeprofiledocs/text/`.
 | D8 | Poor or weak high and low | An extreme with no excess (several bars or days ending at nearly the same price) is unfinished and likely to be revisited. Repeated poor lows in an uptrend say the sellers are weak-handed. Several daily lows close together mark resting liquidity below, which makes the area weak rather than supportive. | 287 | 438 | 2022-11-13 | 2026-09-20 | 2022-11-13, 2023-09-28, 2026-09-20 |
 | D9 | Excess | A tail of fast rejection at an extreme signals the end of one auction and the possible start of another. It stands until price is accepted back through it, which negates it. Its midpoint is a reference. A change in conditions preferably waits until a well-auctioned extreme has formed. | 395 | 625 | 2022-10-16 | 2026-09-20 | 2022-10-16, 2024-06-10, 2026-09-05 |
 | D10 | Unfinished business carried forward | An extreme without excess, or an overnight high or low never tested in regular hours, is carried forward as a reference until cleaned up. In a strong trend an overnight test can be sufficient cleanup. | 272 | 384 | 2022-11-13 | 2026-09-05 | 2022-11-14, 2023-11-16, 2026-05-07 |
-| D11 | Profile shape | A P-shape is short covering (or, in an uptrend with no excess, an auction not yet finished). A b-shape is long liquidation. The question after either is whether stronger hands replaced the ones flushed out. | 286 | 441 | 2022-11-13 | 2026-09-15 | 2022-11-29, 2024-05-28, 2026-08-25 |
+| D11 | Profile shape | A P-shape is short covering (or, in an uptrend with no excess, an auction not yet finished), and is read as a bullish imbalance until proven otherwise (folded 2026-09-23: 11 of 84 posts; no b-shape post calls it an imbalance). A b-shape is long liquidation. The question after either is whether stronger hands replaced the ones flushed out. | 286 | 441 | 2022-11-13 | 2026-09-15 | 2022-11-29, 2024-05-28, 2026-08-25 |
 | D12 | Closing spike and spike base | A late move away from the day's value is a spike. The next session accepts it by holding beyond the spike base, or rejects it by trading back through the base. | 314 | 724 | 2022-11-13 | 2026-08-20 | 2022-11-13, 2024-03-26, 2026-08-02 |
 | D13 | Composite profiles | Profiles are composed over the current balance, N days or weeks, the year to date, or from a major high. Their value area edges and nodes are used as pivots and targets. | 178 | 247 | 2022-11-13 | 2026-09-20 | 2022-11-20, 2024-01-07, 2026-09-14 |
 | D14 | Prior period value references | The prior day's and week's value area high, value area low and VPOC are standing references. Opening and building value inside or outside them frames the day. Analysing the prior day's auction sets the expectation and shows where to adjust when it proves wrong. | 257 | 434 | 2022-11-13 | 2026-09-20 | 2023-01-17, 2025-10-21, 2026-09-09 |
@@ -217,9 +217,20 @@ weight is in the structure left behind by prior sessions and in the acceptance t
 
 ## Where the pivot comes from (G1 census)
 
+⚠️ **Superseded 2026-09-23 by a read of every description, plan section 23.1.** The census the
+read supports is 666 typed posts, with the spike base first at 108 (16.2%) and the prior day second
+at 94 (14.1%). 272 posts have no pivot sentence, 111 give the level with no description, and 222
+only narrate. The classifier's first version, below, took "below" and "flow" for a prior-day
+extreme and a period named as a time for the initial balance, and had no row for a level named
+for what order flow did there (32 posts). The doctrine's section 3 carries the read's table, split
+by year. **The reason this section gave for the 272 is half wrong:** they are early posts (250 of
+the 272 are from 2022 and 2023), but their plan isn't in the chart image, since only 59 of them
+carry an image and none of the 111 from 2022 does. The table and text below are kept as the record
+of the first census.
+
 `D:\vpx-work\pivot_census.py` reads the first sentence in each post that gives the pivot a type.
-734 posts type it in text. 272 posts have no pivot sentence (mostly early posts whose plan is in
-the chart image), 89 give a price with no type, and 176 only narrate what happened at the level.
+734 posts type it in text. 272 posts have no pivot sentence, 89 give a price with no type, and 176
+only narrate what happened at the level.
 When a description names two types, the first type in the script's `TYPES` list that matches
 wins, so a spike base that is also a prior low counts as a spike base. The table below is sorted
 by count, which is not that order.
@@ -293,7 +304,7 @@ Adjudicating those 201 produced 16 new rows and 26 folds. Residual fell to 2,014
 | G10 | Target size as a function of context, which G2's ladder does not carry | 22 posts |
 | G11 | The second largest cluster. A level's first job is to say where a scenario is wrong; levels also gauge state, are marked before the session, and bound where engagement happens | 116 posts |
 | H6 | Ranking the responses open to a side before the event, so the one that happens is a measurement. Next to H2, which reads strength after the fact | 60 posts |
-| H7 | Footprint imbalances as standing intraday references | 2 posts in text, 19 in the image captures |
+| H7 | Footprint imbalances as standing intraday references | 2 posts in text. The "19 in the image captures" given here has no instrument that reproduces it; the images give one level (plan section 23.3) |
 | I1 to I5 | Practice and discipline, with no market input: capital first, adapt, navigate day by day, context before setup, and the process after the session | 174 posts across the five |
 
 Family `I` was provisionally scoped at 12 harvest rows. The full harvest puts more than half the
@@ -343,8 +354,12 @@ version 2.
   matched out of the chart. The G1 census below is final: the 272 are posts where the type is not
   recorded anywhere. Measured 2026-09-22, in section 18.3 of
   `tasks/vp-specialist-upgrade-2026-09-21.md`.
-- H7 scores 2 posts in text against 19 in the captures. It is the one row whose weight rests on
-  the image pass rather than the prose.
+- ~~H7 scores 2 posts in text against 19 in the captures. It is the one row whose weight rests on
+  the image pass rather than the prose.~~ **Refuted 2026-09-23 (plan section 23.3).** No
+  instrument reproduces the 19, and H7's own pattern matches no capture line. Of the 183 captures
+  naming an imbalance, 180 use the auction sense, which A1's lifecycle fold now carries; one prints
+  per-price delta, evidence for H4 and F3; and two label one order flow level in February 2023. H7
+  rests on its 2 posts of text.
 - Rows G8 (volatility index) and G9 (cross-index) are ES-specific as written. D577 defers G8.
   Whether G9 has a GC analogue is a phase 5 question.
 - The 945 INSTANCE sentences are the untouched resource here. Each is a dated application of a

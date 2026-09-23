@@ -19,9 +19,16 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
-  23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the final passes over
-  the doctrine, the gap analysis, the design, and the plan are next.**
-- **LAST UPDATED:** 2026-09-23T18:38:35Z. **The flag register is committed (`908df105`), and
+  23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine and
+  register pass is DONE; the final passes over the gap analysis, the design, and the plan are
+  next.**
+- **LAST UPDATED:** 2026-09-23T18:45:10Z. **The doctrine and the register now carry section 23**:
+  the read's 666-post census split by year, the order flow level as a pivot type, H7 on its text
+  alone, A1's lifecycle, and D11's P-shape clause. The year split is new and matters to R8: the
+  spike base leads the pool on 2024 and is seventh in 2026 (premises 72 and 72a). The register's
+  reason for the 272 posts with no pivot sentence is half right: they are early (250 of 272 from
+  2022 and 2023), but their plan isn't in the chart (premise 73). Previous update, 18:38:35Z:
+  **The flag register is committed (`908df105`), and
   section 23.6 records its results: 35 flags, no concept first seen after capture 1,200, so the
   capture's close covers the flags.** D581 went live at the 09:48:25Z recreate with D589's C1 and
   Q1 unanswered, so the D589 deploy hold in the design and both plans, and the implementation plan's
@@ -329,17 +336,19 @@
     the design and both plans, `1225edb5`. Section 23.6, committed with this line;
     `git log -1 --format=%h -S "### 23.6 The flag register: results" -- tasks/vp-specialist-upgrade-2026-09-21.md`
     gives the sha.
-- **NEXT (2026-09-23): the final passes, in this order.** The flag register is done (section
-  23.6). Items 3 and 4 are partly done: `1225edb5` corrected their D589 hold and routing, and
+  - The doctrine and register final pass against section 23, with premises 72 to 73 and their two
+    scripts, `D:\vpx-work\census_by_year.py` and `D:\vpx-work\nodef_by_year.py`. Committed with
+    this line; `git log -1 --format=%h -S "| 72a |" -- tasks/vp-specialist-upgrade-2026-09-21.md`
+    gives the sha.
+- **NEXT (2026-09-23): the final passes, in this order.** The flag register and the doctrine pass
+  are done. Items 3 and 4 are partly done: `1225edb5` corrected their D589 hold and routing, and
   what's left is listed in each.
-  1. The doctrine, `docs/vp-doctrine-2026-09.md`, against section 23: the G1 table, the order flow
-     level, H7, A1's lifecycle, and D11's P-shape clause. Then the register's G1 table
-     (`tasks/vp-concept-register-2026-09-21.md`, "Where the pivot comes from") and its H7 row,
-     including whether "mostly early posts whose plan is in the chart image" survives 59 of 272
-     carrying an image.
+  1. ~~The doctrine and the register against section 23.~~ Done.
   2. The gap analysis, `docs/vp-gap-analysis-2026-09.md`.
-  3. The design, `docs/vp-upgrade-design-2026-09.md`: R8's rank starts with the spike base, and
-     the design says the order flow level went to BOOK-2 rather than into VP (section 23.6 item 3).
+  3. The design, `docs/vp-upgrade-design-2026-09.md`: R8's rank from the read's census, which leads
+     with the spike base pooled but puts it seventh in 2026 (premise 72a), so the design decides
+     whether R8 ranks on the pool or on recent years; and the design says the order flow level
+     went to BOOK-2 rather than into VP (section 23.6 item 3).
   4. The implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, with the signal
      diagnosis handoff folded in (`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which its
      owner has edited since `abf34478`, so read it fresh).
@@ -2649,5 +2658,8 @@ post text (premises 67 and 67a). The VP upgrade implements none of them.
 | 70 | Refill episodes are published and persisted with no influence on emission | mechanism | `src/booksmart/indicators/liquidity/refill.py:25-26` | 2026-09-23 |
 | 71 | `file_break_accept` read False in all three products | measured | `docker compose --env-file .env.prod -p booksmart exec -T <svc> python -c "from booksmart.config import load_episodes_config as f; print(f().file_break_accept)"` for booksmart, booksmart-es, and booksmart-nq | 2026-09-23T18:01:41Z |
 | 71a | The field first appears in D581's own commit, so a process that reads it runs D581 | mechanism | `git log --reverse -S "file_break_accept" -- src/booksmart/episodes/ledger.py src/booksmart/config.py` lists `76bbc7f6` first, merged by `d138f098` | 2026-09-23T18:37Z |
+| 72 | By the read's census, the spike base is 54 of 212 typed posts in 2024 and 11 of 174 in 2026; low volume nodes 6 in 2025 and 17 in 2026; the initial balance 12 and 19; value area edges 16 and 15 | measured | `python D:\vpx-work\census_by_year.py` | 2026-09-23 |
+| 72a | In 2026 the spike base is seventh, behind the initial balance and the prior day (19 each), the distribution edge (18), low volume nodes and the afternoon pullback (17 each), and value area edges (15) | measured | same run | 2026-09-23 |
+| 73 | 250 of the 272 posts with no pivot sentence are from 2022 and 2023, and none of the 111 from 2022 carries an image | measured | `python D:\vpx-work\nodef_by_year.py`: 111, 139, 5, 15, 2 by year; images 0, 54, 2, 2, 1 | 2026-09-23 |
 
-The next free premise id is 72.
+The next free premise id is 74.

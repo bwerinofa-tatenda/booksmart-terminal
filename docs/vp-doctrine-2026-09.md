@@ -2,7 +2,7 @@
 
 Deliverable 3 of `tasks/vp-specialist-upgrade-2026-09-21.md`, final version. It is written from
 concept register v2, `tasks/vp-concept-register-2026-09-21.md`, and from the measurements in
-sections 13 and 15 to 18 of that plan. It changes no code, prompt, or config.
+sections 13, 15 to 18, and 23 of that plan. It changes no code, prompt, or config.
 
 ## How to read this
 
@@ -26,6 +26,9 @@ sections 13 and 15 to 18 of that plan. It changes no code, prompt, or config.
 - Draft 1 of 2026-09-21 was built on register v1 and a set of provisional calls. This version
   carries all 88 rows of v2, the 26 folds that sharpened existing rows, and the layer 0 results.
   Every provisional call in draft 1 survived as a v2 row, and nothing in draft 1 was contradicted.
+- The final pass of 2026-09-23 follows plan section 23: the pivot census read by hand in full
+  (section 3), the imbalance labels in the images recounted (H7, A1, D11), and the closed capture
+  (section 12).
 
 ## 1. The method on one page
 
@@ -36,7 +39,8 @@ every week:
    one direction or in an N-bar balance, and each state has one price that ends it.
 2. **List and rank the references that earlier sessions left behind.** Distributions and the low
    volume between them, single prints, poor and excess extremes, gaps, spike bases, untested
-   overnight extremes, prior value, composite value.
+   overnight extremes, prior value, composite value, and prices where aggressive orders were
+   absorbed.
 3. **Choose one pivot from those references, and ladder targets either side.** Above the pivot
    favours strength and below it favours weakness. Each target is reached by accepting beyond the
    one before it. Every level on the ladder also says where a scenario is wrong, and the ladder is
@@ -53,8 +57,8 @@ nothing (section 7).
 
 Two facts about the corpus set the weight of each step. The daily frame (pivot, ladder, no
 chasing, cross-market confirmation) is 45% of all sentences. And when the pivot is given a type,
-the static profile levels supply only 10.1% of 734 typed pivots; prior extremes, spike bases,
-distribution edges, the initial balance, and the afternoon correction supply most of the rest
+the static profile levels supply only 9.9% of 666 typed pivots; spike bases, prior extremes,
+distribution edges, the afternoon correction, and the initial balance supply most of the rest
 (section 3). **The method's weight is in structure left by prior sessions and in the acceptance
 test. The point of control and the value area are one input to step 2.**
 
@@ -89,10 +93,14 @@ the frame the other rules are read in, and not as a vote.
 | A trend day builds two or more distributions split by single prints. Holding the newest distribution is strength, and acceptance back into the older one is weakness. A quiet day after a trend day is digestion, not failure | D6 (710, 2022-11-20) | Distribution detection: separate volume clusters in one session with thin prices between them |
 | Single prints mark the period where initiative entered, and they separate distributions. A strong market doesn't fill them, and filling them is a technical fill. The period that made them is where change took place. A single print functions as a gap does, so the gap rules (E2, E3) apply to it | D5 (456, 2022-11-17) | A time-at-price profile in 30-minute periods. A volume profile alone can't show a single print |
 | Fast, emotional moves leave poor structure. The stronger the trend, the less likely it's revisited soon, so it matters only once weakness shows. A failure to fill it is strength, and a partial fill measures how weak the pullback was. Repair generally counts only in the regular session, though an overnight fill carries some weight, and a reference being cleaned up gives opportunity in either session | D7 (497, 2022-11-14) | The same period profile, which shows thin or anomalous structure, plus a session boundary |
-| The profile's shape names the participants. A P-shape is short covering, or an unfinished auction when it sits in an uptrend with no excess. A b-shape is long liquidation. The question after either is whether stronger hands replaced the ones flushed out | D11 (286, 2022-11-29) | Where the bulk of the session's volume sits relative to its range |
+| The profile's shape names the participants. A P-shape is short covering, or an unfinished auction when it sits in an uptrend with no excess, and it's read as a bullish imbalance until proven otherwise. A b-shape is long liquidation. The question after either is whether stronger hands replaced the ones flushed out | D11 (286, 2022-11-29) | Where the bulk of the session's volume sits relative to its range |
 
 D7 carries a tension on purpose. Four posts restrict repair to the regular session and one allows
 either session. Both are stated, because the corpus holds both.
+
+D11's imbalance clause is one-sided on purpose. A P-shape shares a sentence with "imbalance" in 11
+of the 84 posts that name one; a b-shape does in none of its 55, so the b-shape keeps its reading as
+long liquidation only (plan section 23.3).
 
 ### References at a session's extremes
 
@@ -149,38 +157,55 @@ The corpus gives no formula for ranking. It gives three things that together do 
 - **What the practitioner picks.** The pivot census below is a revealed ranking, taken from the
   first sentence in each post that gives the pivot a type.
 
-| reference type the pivot is taken from | posts | share of 734 |
-|---|---|---|
-| Prior day or week high, low, close, or settlement | 144 | 19.6% |
-| Spike base | 98 | 13.4% |
-| Edge of a distribution | 75 | 10.2% |
-| Initial balance or a single period's extreme | 69 | 9.4% |
-| Afternoon pullback low or rally high | 52 | 7.1% |
-| Value area high or low | 47 | 6.4% |
-| Low volume node | 41 | 5.6% |
-| Higher-timeframe or other named level | 40 | 5.4% |
-| Edge of a balance | 38 | 5.2% |
-| High volume node or point of control | 27 | 3.7% |
-| Single prints | 20 | 2.7% |
-| All-time high | 18 | 2.5% |
-| Excess or a poor extreme | 16 | 2.2% |
-| Gap | 16 | 2.2% |
-| Weekly, monthly, or yearly extreme | 13 | 1.8% |
-| Where change took place, the origin of a break | 11 | 1.5% |
-| Opening level | 7 | 1.0% |
-| VWAP | 2 | 0.3% |
+| reference type the pivot is taken from | posts | share of 666 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|
+| Spike base | 108 | 16.2% | 54 | 25 | 11 |
+| Prior day or week high, low, close, or settlement | 94 | 14.1% | 29 | 39 | 19 |
+| Edge of a distribution | 63 | 9.5% | 21 | 20 | 18 |
+| Afternoon pullback low or rally high | 58 | 8.7% | 24 | 10 | 17 |
+| Value area high or low | 49 | 7.4% | 11 | 16 | 15 |
+| Initial balance or a period extreme | 47 | 7.1% | 10 | 12 | 19 |
+| Low volume node | 38 | 5.7% | 8 | 6 | 17 |
+| Edge of a balance | 37 | 5.6% | 21 | 9 | 4 |
+| Where order flow was absorbed | 32 | 4.8% | 4 | 12 | 7 |
+| Higher-timeframe or other named level | 29 | 4.4% | 6 | 8 | 10 |
+| All-time high | 20 | 3.0% | 5 | 8 | 6 |
+| High volume node or point of control | 17 | 2.6% | 2 | 6 | 6 |
+| Weekly, monthly, or yearly extreme | 14 | 2.1% | 4 | 2 | 3 |
+| Single prints | 13 | 2.0% | 4 | 4 | 4 |
+| Opening level | 12 | 1.8% | 4 | 3 | 5 |
+| Where change took place, the origin of a break | 12 | 1.8% | 4 | 4 | 0 |
+| Gap | 11 | 1.7% | 1 | 4 | 6 |
+| Excess or a poor extreme | 11 | 1.7% | 0 | 4 | 7 |
+| VWAP | 1 | 0.2% | 0 | 1 | 0 |
 
-When a description names two types, a fixed precedence decides, with the specific types ahead of
-the generic ones, so a spike base that is also a prior low counts as a spike base. The practitioner's choices moved over time: low volume nodes went
-from 5 posts in 2025 to 21 in 2026, and value area edges from 10 to 19. The initial balance ranks
-fourth, which makes the regular-session definition in section 9 matter for the pivot as well as
+Every description was read by hand, and each post counts once, under the first type its
+description names (plan section 23.1). The year columns leave out 2023's 87 typed posts, and 2026
+runs to September. That read replaced an earlier count of 734 whose classifier took "below" and
+"flow" for a prior-day extreme and a period named as a time for the initial balance, which had put
+the prior day first at 144.
+
+**The ranking moved over time, so a pooled rank describes 2024 more than 2026.** The spike base
+leads the pool on the strength of 2024 (54 of 212 typed posts) and is seventh in 2026 (11 of 174).
+Low volume nodes went from 6 posts in 2025 to 17 in 2026, and the initial balance from 12 to 19,
+joint first in 2026 with the prior day. Value area edges held level at 16 and 15. The initial
+balance's place makes the regular-session definition in section 9 matter for the pivot as well as
 for the gap rules.
 
-**The census is final.** Of the other posts, 272 have no pivot sentence, 89 give a price with no
-type, and 176 only narrate what happened at the level. The chart images don't fill that gap: they
-label the pivot with a price and not with its type, and 431 of the 496 legible captures carry no
-second label at that price (plan section 18.3). Whether the same order earns its place on GC, ES,
-and NQ is *not measured and it matters*.
+**A pivot can be a price that order flow made.** 32 posts take the pivot from the price where
+aggressive orders were absorbed in an earlier session: "the level at which aggressive buyers were
+absorbed and trapped during friday's pm session" (2024-01-28). That is F3's absorption carried
+forward as a reference, the way D10 carries an untested extreme. It's executed flow and not
+resting size, so it doesn't contradict D15. A profile can't find this level; the platform's
+absorption events can (section 11, item 4).
+
+**The census is final.** Of the other posts, 272 have no pivot sentence, 111 give the level with
+no description, and 222 only narrate what happened there. 250 of the 272 are from 2022 and 2023,
+and only 59 carry an image. The chart images don't fill the gap: where the text and a chart both
+give a type they agree 16 times and disagree 17, because a label at the pivot's price marks a level
+that coincides with the pivot, not the level it was taken from (plan section 23.2). The pivot's
+type is in the text or nowhere. Whether the same order earns its place on GC, ES, and NQ is *not
+measured and it matters*.
 
 ## 4. Step 3: the pivot and the ladder
 
@@ -217,8 +242,11 @@ branches, and the price that ends each one.
 | For one event, the reactions open to a side are ranked from strongest to weakest before it happens. Which one occurs is the measurement of that side | H6 (60, 2024-02-23) | The same event log, with an ordering per event type |
 | A level weakens each time it's tested. When it gives way, a jump in pace shows stops being run, and a move without pace shows no initiative behind it | F11 (143, 2022-11-16) | A test count per level, and trade pace |
 
-H7 is the one row whose weight rests on the chart images rather than the text: 2 posts state it in
-prose, and 19 captures label footprint imbalances.
+H7's weight is its text, 2 posts. An earlier count gave it 19 captures of footprint imbalance
+labels, and no instrument reproduces that. Of the 183 captures that name an imbalance, 180 use the
+word in the auction sense (A1, section 7), one prints per-price delta beside a profile, which is
+evidence for H4 and F3, and two label one order flow level, in February 2023 (plan section 23.3).
+Levels that order flow made carry their weight through the pivot census instead (section 3).
 
 ### What acceptance is measured by
 
@@ -293,12 +321,19 @@ Both rows are written for ES. Section 9 says what each becomes on our three prod
 
 | rule | source |
 |---|---|
-| A market agrees on value, which is balance, or is moving to find it. Fading deviations works in balance and stops working once a move away gains acceptance. In imbalance, price shows little interest in the prior day's value area | A1 (331, 2022-10-16) |
+| A market agrees on value, which is balance, or is moving to find it. Fading deviations works in balance and stops working once a move away gains acceptance. In imbalance, price shows little interest in the prior day's value area. An imbalance phase is named when it starts, carried while it holds, and closed when it completes or resolves | A1 (331, 2022-10-16) |
 | Buying below value and selling above it is responsive and expected. Buying above value and selling below it is initiating, and it's what breaks a balance. When short-term value sits above price, the absence of initiating sellers is enough to bring in responsive buyers | A2 (994, 2022-11-15) |
 | One side holds short-term control relative to a named reference. Control changes only when that reference is lost with acceptance | A5 (217, 2022-11-14) |
 | In balance the auction waits for new information. Conflicting reads are stated as conflicts and resolved by where value develops next | A7 (144, 2023-03-26) |
 | Moves driven by short covering or weak short-term traders don't shift value and don't last. A flush can strengthen a market by replacing weak holders with strong ones. In a downtrend a rally weakens the market further by using up the buying interest that was left | H1 (311, 2022-11-19) |
 | An uneventful day with unchanged context needs no trade and no new analysis. In emotional conditions stepping back is a position. No interest in longs isn't a reason to look for shorts. Thin liquidity is a reason to stand aside, and reducing size is the least of the answers | H5 (484, 2022-11-15) |
+
+A1's lifecycle is the one rule the images sharpen. The charts label a phase when it starts ("DAILY
+OTFU IMBALANCE INITIATED", 2023-11-02), carry it while it holds ("Build-imb", 2025-10-21), and close
+it ("Imbalance resolved."). 31 captures mark a phase resolved or complete, and 14 name its target
+on the same line. The text uses the word the same way in 291 sentences across 210 posts (plan
+section 23.3). It's D10's carry-forward applied to a phase instead of a level: a phase stays open,
+with its target, until it resolves.
 
 **Three rules bind the output as well as the analysis.** A7 says a conflict is reported as a
 conflict. H5 says that no read is a valid read. C11 says that without conviction nothing is held.
@@ -449,8 +484,10 @@ These follow from sections 1 to 8 and are stated here so the gap analysis has so
    needs next, and where each scenario is wrong (G11, H3, I3). The ladder is filtered by the trend
    before it's traded (F12).
 4. **Order flow is read at a reference.** Delta, absorption, and pace are evidence in the
-   acceptance test. Away from a reference they aren't part of the method, and resting book size
-   confirms a level that already matters without ever making one (D15).
+   acceptance test. Resting book size confirms a level that already matters without ever making
+   one (D15). The one way order flow makes a reference is heavy absorption, whose price later
+   sessions carry and use as a pivot (32 posts, section 3), so an absorption event is stored with
+   its price as well as read at the moment it happens.
 5. **Context sets the expectation.** Timeframe state and day type decide whether to fade or follow,
    how far a target is set (G10), and whether a position is held at all (C11). On our tape the
    timeframe state is context and not a vote (section 10.1).
@@ -462,15 +499,16 @@ bounded scale.
 
 ## 12. Limits, and what stays open
 
-- **The pivot census is final at 734 typed posts** (section 3). The 272 posts with no pivot sentence
-  are posts where the type isn't recorded anywhere.
-- **H7 rests on the image pass**, 2 posts in text against 19 captures.
+- **The pivot census is final at 666 typed posts, read by hand** (section 3). The 272 posts with no
+  pivot sentence, and the 333 that name the pivot without typing it, are posts where the type isn't
+  recorded anywhere, because the charts can't supply it.
+- **H7 rests on its text, 2 posts.** The images give it one level (section 5).
 - **G8 and G9 are written for ES.** G8 is deferred by D577, and G9 applies to ES and NQ only.
 - **945 sentences in the corpus are one day's application of a rule already in the register**, with
   the rule never restated. They aren't a gap in this document. They're a ready set of dated
   examples for testing the rules on ES history.
-- **The image capture is still running**, at 1,057 of 1,643 when this was written. At 628 captures
-  the novelty rate against register v2 was 4.0%, and the last 50 images added one repeating
-  phrase that no row covered, so nothing here waits on the rest (plan section 18.1). Resolving
-  the illegible marks in the captures is worth doing only for this document's worked examples.
+- **The image capture closed at 1,357 of 1,643.** At 628 captures the novelty rate against
+  register v2 was 4.0% (plan section 18.1), and across all 1,357 no concept for any specialist is
+  first seen after capture 1,200 (plan section 23.6). Resolving the illegible marks in the captures
+  is worth doing only for this document's worked examples.
 - Every *not measured and it matters* line above is a study, not a claim.
