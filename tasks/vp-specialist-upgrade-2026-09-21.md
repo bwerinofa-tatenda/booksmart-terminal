@@ -7,8 +7,8 @@
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
   draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
   for host memory pressure and throttled at 664 when Muse's quota ran out, and it is RUNNING on
-  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19. PID 25904,
-  supervisor PID 22608.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19, falling back to Muse when the Go quota refuses. Runner PID
+  20856 on Muse, supervisor PID 16612.** That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
   between runs of the same image (section 19.7). **Synthesis, the final writeup, and the
   implementation plan are STARTED, on Opus 5.5 in the main thread**, by the ruling of 2026-09-22
@@ -16,7 +16,16 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-23T05:09:04Z. **The capture is RUNNING, at 1,283 of 1,643.** The Go
+- **LAST UPDATED:** 2026-09-23T05:29:42Z. **The capture now falls back to Muse when the Go quota
+  refuses.** The Go quota ran out again at 05:19Z after 124 images. Muse answered a probe through
+  opencode at 05:27Z, and its last logged refusal was 16:23:33Z on 09-22, so it may well have been
+  free for much of the night; nobody tried it. The supervisor tries deepseek first and Muse second
+  on every cycle, and it was restarted on that as **PID 16612** at 05:29:01Z. The runner was
+  started on Muse directly as **PID 20856** at 05:29:42Z, stdout
+  `D:\vpx-work\capture_stdout_20260923T052942_manual.txt`, at 1,295 of 1,643. Cline is not a
+  capture route: its Muse is refused on credit (the entry of 09-22 06:19Z below), it has no
+  image attachment flag, and its output does not fit the runner (premise 46b).
+  Previous update, 05:09:04Z: **The capture is RUNNING, at 1,283 of 1,643.** The Go
   quota refused it from 20:48Z; the opencode log shows refusals again at 22:23Z and 00:33Z, and
   the supervisor's fifth relaunch at 03:42:50Z got through. **Up to 3 h 10 min of that night was
   lost to the supervisor's own schedule, not to the quota**: its wait grew to 3 h, so nothing
@@ -340,12 +349,16 @@
   L1), and that plan's STATUS is where each dispatch gets logged from then on.
   **Capture, still open:** once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
   reaches 1,643, rerun section 18's saturation check, decide phase 2c from its answer, and stop the
-  supervisor with `Stop-Process -Id 22608`. **Supervisor re-dispatch, 2026-09-23 05:08:51Z:** PID
-  22608, `powershell -NoProfile -ExecutionPolicy Bypass -File D:\vpx-work\capture_supervisor.ps1`,
-  hidden, with `$backoffs = @(600)` and a relaunch cap of 400 in place of the lengthening
-  schedule. It replaces PID 20356, which was stopped. Scope and log unchanged:
-  `D:\vpx-work\supervisor_log.txt`. **To see whether it is working:** the last lines of that
-  log, and `Get-Process -Id 22608, 25904`.
+  supervisor with `Stop-Process -Id 16612`. **Supervisor re-dispatch, 2026-09-23 05:29:01Z:** PID
+  16612, `powershell -NoProfile -ExecutionPolicy Bypass -File D:\vpx-work\capture_supervisor.ps1`,
+  hidden, with `$backoffs = @(600)`, a relaunch cap of 400, and `$routes` trying
+  `opencode-go/deepseek-v4-flash-vision-exp` then `opencode/muse-spark-1.3-contributor-free`. A
+  route whose run exits inside 300 s is taken as refused and the next is launched at once. The
+  route logic was tested against a fake runner before the restart. It replaces PIDs 20356 and
+  22608, both stopped. Log unchanged: `D:\vpx-work\supervisor_log.txt`; each launch's stdout is
+  now stamped, `D:\vpx-work\capture_stdout_<stamp>_r<n>.txt`. **To see whether it is working:**
+  the last lines of that log, `Get-Process -Id 16612, 20856`, and the `model` field on the last
+  rows of `D:\vpx-work\capture_log.jsonl`, which records which route made each capture.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15).
