@@ -2,6 +2,9 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+
+from booksmart.research.episode_outcomes import Bar
+from scripts.score_dimension_states import StateObservation
 from scripts.score_state_expectancy import (
     GEOMETRIES,
     CellRow,
@@ -28,9 +31,6 @@ from scripts.score_state_expectancy import (
     trade_net,
     z_stat,
 )
-
-from booksmart.research.episode_outcomes import Bar
-from scripts.score_dimension_states import StateObservation
 
 UTC = timezone.utc
 T0 = datetime(2026, 9, 15, 12, 0, tzinfo=UTC)  # a Tuesday, GC open all afternoon
