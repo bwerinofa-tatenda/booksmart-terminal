@@ -64,14 +64,17 @@ def test_a_value_that_is_not_a_level_carries_no_side():
     )
 
 
-def test_a_level_sharing_an_earlier_levels_value_names_that_level():
-    lines = _table({"price": "7647", "vah": "7624", "call_wall": "7551.83", "put_wall": "7551.83"})
+def test_levels_sharing_a_value_get_one_line_that_names_them_all():
+    lines = _table({
+        "price": "7647", "vah": "7606", "poc": "7606", "call_wall": "7551.83",
+        "put_wall": "7551.83",
+    })
 
     assert lines[-3:] == [
-        "[[vah]] = 7624 (below price)",
-        "[[call_wall]] = 7551.83 (below price)",
-        "[[put_wall]] = 7551.83 (below price, same value as [[call_wall]])",
-    ], f"the shared wall value is not marked on the later wall only: {lines[-3:]}"
+        "[[price]] = 7647",
+        "[[vah]] = 7606 (below price; the POC has the same value)",
+        "[[call_wall]] = 7551.83 (below price; the put wall has the same value)",
+    ], f"shared level values are not folded into the first level's line: {lines[-3:]}"
 
 
 def test_values_that_are_not_levels_are_never_marked_as_shared():
