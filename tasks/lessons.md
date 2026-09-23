@@ -10514,3 +10514,22 @@ Related: [[check-the-model-line-before-claiming-it]].
   sets `WS_HOST=0.0.0.0`, and my first runbook command omitted it; it was caught by comparing
   against the live container's `com.docker.compose.project.config_files` label before anyone ran it.
 - **The tell.** A verification that passes on the first try through a path I picked myself.
+
+
+---
+
+## 2026-09-23: a retry schedule against a quota was tuned for the wrong cost
+
+- **What happened.** The capture supervisor I wrote waited 45 min, then 1 h, 1.5 h, 2 h, 3 h and
+  4 h between relaunches. Overnight the Go quota refused at 20:48Z, 22:23Z and 00:33Z, and the next
+  try was 03:42Z, which got through. The quota came back somewhere after 00:33Z, so up to 3 h 10 min
+  of a paid-for night went unused. The operator's words: "we just wasted overnight hours".
+- **Why.** I built the backoff to protect a cap of 20 relaunches, on the evidence that a 49 min
+  retry had been refused. That weighed the wrong costs. A refused relaunch stops inside a minute
+  and costs a few refused requests. An hour of idle quota costs an hour of the run. The reset time
+  was never measured, and a long wait only pays off when you know when the reset comes.
+- **The rule.** When a probe is cheap and the recovery time is unknown, probe often and cap
+  generously; lengthen the wait only to protect the other side from real load. Short and flat is
+  the default for an unattended run.
+- **The tell.** A backoff whose longest step is bigger than the run's remaining work, written
+  without a measured reset time.
