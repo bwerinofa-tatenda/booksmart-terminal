@@ -2,13 +2,16 @@
 
 ## STATUS
 
-- **STATUS:** in progress. Research leg for the Tower automated-desk design. Read-only: no source,
+- **STATUS:** complete. Research leg for the Tower automated-desk design. Read-only: no source,
   config or database edit, no commit. Re-dispatch 2 took over at 2026-09-23T13:08:49Z (the first
   agent died at the usage limit); it follows `briefs.md` "Re-dispatch 2" and the Leg 2 addendum.
-- **LAST UPDATED:** 2026-09-23T13:52:24Z (pasted from `(Get-Date).ToUniversalTime().ToString('o')`).
-- **BASE:** cite lines against `cf56b9b4`. `git diff --stat 799ac32b cf56b9b4` touches only `tasks/`,
-  and `git status --short -- src config scripts skills` is empty, so the working copy of those trees
-  is `cf56b9b4` (measured 2026-09-23T13:08Z).
+  Re-dispatch 3 took over at 2026-09-23T18:06:55Z and follows the Re-dispatch 3 Leg 2 addendum:
+  Part 3, then the 1.9 correction, then Part 2 final, then the summary.
+- **LAST UPDATED:** 2026-09-23T19:11:12.9039819Z (pasted from `(Get-Date).ToUniversalTime().ToString('o')`).
+- **BASE:** cite lines against `1f868eb3`. `git diff --stat cf56b9b4 1f868eb3` touches only `tasks/`,
+  and `git status --short -- src config scripts skills` is empty, so `src/`, `config/`, `scripts/`
+  and `skills/` anchors written against `cf56b9b4` or `799ac32b` hold unchanged at `1f868eb3`
+  (measured 2026-09-23T18:06Z).
 - **DONE:**
   - Read in full or in the cited ranges: `src/booksmart/ai/mech_dimensions.py` (1067 lines),
     `src/booksmart/ai/specialists/fusion.py:1-430`, `src/booksmart/ai/mech_directive.py:290-924`,
@@ -50,10 +53,92 @@
     recorded here so the step is visible. No secret is in the payload.
   - `git log -S` on `excursion_started_at` (added `a7f86e24`, 2026-08-03) and `window_fill_pct`
     (present since the initial commit; `7b1215d5` of 07-28 made it a coverage measure, D108).
-- **NEXT:** correct the 1.9 thresholds row; replace the Part 2 draft; write Part 3; mark complete.
-- **DECIDED:** cite against `cf56b9b4` (supersedes the first agent's `799ac32b`; identical for `src/`).
-  Setups are mapped onto what exists; nothing here proposes code.
-- **OPEN:** section 0's production finding is the operator's (D589's C1 and Q1 were never answered).
+  - Re-dispatch 3, Part 3 (to 2026-09-23T18:43Z): the table and the seam are written. Every anchor
+    was re-checked by Grep or a range Read at HEAD `768a7e3b`, where `git log 1f868eb3..HEAD -- src
+    config scripts skills` and `git status --short` on the same paths are both empty (measured
+    2026-09-23T18:43Z). Corrected: `_build_mech_candidate` is `orchestrator.py:3625-3741` (was
+    `:3620-3740`, also fixed in Part 1); the emission rule is `emission_check` `ledger.py:428-468`
+    (`:243-283` is `EmissionDecision`); `level_reaction.py:58-67`; `core/models.py:322-350`; the
+    VALUE_REJECT route is `construction.py:547-551`. The 20-contract loading floor is one module
+    constant for every product (`loading.py:58`, applied at `runner.py:551`), not an ES setting.
+    Construction `enforce` is refused at profile load (`products/profiles.py:218-225`), so the seam
+    no longer offers it as a switch. Ledger entries are cited by number with heading lines in the
+    Part 2 sources.
+  - Queried for Part 3 only what `data-and-references.md` lacks, all read-only: weekly row counts per
+    product since 08-17 from `public.sweep_events` and, as the control, `public.absorption_events`
+    (`date_trunc('week', timestamp)`); daily `sweep_events` counts with the one-sided count per
+    product, 08-24 to 09-05; `booksmart_data.level_reactions` terminal `scenario` counts per product
+    since 08-27 (all through the psql route, `select` only); and the effective flag in each product
+    container, `docker compose --env-file .env.prod -p booksmart exec -T <service> python -c "from
+    booksmart.config import AIConfig; print(AIConfig().value_reject_enabled)"` for `booksmart`,
+    `booksmart-es` and `booksmart-nq` (a boolean only).
+  - Re-dispatch 3, 1.9 correction (2026-09-23T18:45Z): the Thresholds row now separates GC and NQ
+    (p99, D464, `a9214d83`) from ES (0.88 off one burst, cut to 0.40 by `61df6534` on 2026-09-01) and
+    dates the half-life override to that commit; checked with `git show` on `a9214d83`, `ec9481f5`
+    and `61df6534`, the three template blocks and `ledger.py:60`.
+  - Re-dispatch 3, Part 2 final (2026-09-23T19:09Z): the draft is replaced; every figure re-read at
+    its ledger or file anchor; the per-episode-type, other-streams and instruments tables added. All
+    24 cited paths are tracked and unchanged since `1f868eb3` (`git log` and `git status --porcelain`
+    over them empty at HEAD `4c63dff6`, whose one new commit touches three VP files cited nowhere
+    here). Corrected on re-reading: the T1-first n (118), the alignment terciles, the stop n (125),
+    8.63's "a stopped signal was more often wrong than early", the past-week label, the BREAK_ACCEPT
+    "every session with 20 rows" (also in Part 3), the 8.17 wording (also in Part 3), and the Part 3
+    CONTEXT and rewarded-delta sources.
+  - Re-dispatch 3, summary (2026-09-23T19:11Z): `## Summary` below, 487 words with the table's
+    separators stripped (`Measure-Object -Word`), returned to the parent.
+- **NEXT:** none for this leg; the OPEN items are the operator's.
+- **DECIDED:** cite against `1f868eb3`, the parent's base; `src/`, `config/`, `scripts/` and
+  `skills/` are identical there to `cf56b9b4` and `799ac32b` (BASE). Setups are mapped onto what
+  exists; nothing here proposes code.
+- **OPEN:** all three are the operator's, and this leg is read-only.
+  - Section 0's production finding: D581 is live while D589's C1 and Q1 were never answered.
+  - The sweep channel has been near-dark on ES and NQ since the 2026-08-25 fix, which that fix's own
+    soak rule calls a defect (Part 3 "Sweeps"); its cause is not measured here.
+  - VALUE_REJECT is enabled in all three containers and has produced no VALUE_* reaction (Part 3
+    "Value area fade").
+
+## Summary
+
+**Pipeline** (Part 1):
+1. Mech: six classifiers vote hourly; fusion and `_select_regime` (`ai/mech_directive.py:859-915`)
+   set the directive; `_build_mech_candidate` (`ai/orchestrator.py:3625-3741`) enters while it is directional.
+2. Stop and targets come from the nearest structure; `decide_emission` gates; outcomes go to
+   `signal_events`. Construction recipes run in shadow only (`enforce` is refused).
+3. EP: detectors write `pattern_episodes`; the bias ledger (half-life 3600 s; GC 0.36, ES 0.40,
+   NQ 0.32) arms through `emission_check`; `on_armed` saves a signal with no geometry and no live outcome.
+4. D581 (BREAK_ACCEPT files nothing) went live on all three at 2026-09-23 09:48Z inside unrelated
+   deploys, while D589 held it for the operator (section 0).
+5. A setup label rides `signals.trigger` and `payload` with no schema change; `window_fill_pct` and
+   the delta findings' `raw` are persisted nowhere.
+
+**Edge verdict: nothing that takes a side has a measured edge** (Part 2).
+- No dimension state beats its local control at 60 min (D595, n 3,613). Round two: 15 discovery
+  passes, 0 held, 1.05 expected by chance (D597); plain momentum +0.148 R, then -0.038 R in holdout.
+- Fusion side right 46.6% (n 367); emitted side 42% at 60 min (n 122); T1 before a 1-sigma stop 36%
+  against 50% (z -3.1, n 118); the week from 09-14, 43% against 44% (n 30).
+- Ledger gate emits: -0.01 T3 (z -0.1, n 530) before D581, -0.30 (z -3.0, n 288) now. The 301 emits
+  D581 removed scored +0.30 (z +3.2, n 270), the one group that beat its control.
+- Only with-side episode cell: STOP_RUN_RECLAIM, +0.50 T3 at 15 min (z +2.2, n 16).
+- Next looks, 10-17 and 11-07: a coin-flip pass needs a true edge near 0.22 R, then 0.14 R
+  (projection); the script must land by 10-03.
+
+| Idea | Existing source | Status | Measured result |
+|---|---|---|---|
+| Context | directive, fusion | live | no edge (D595, D597) |
+| Positioning | bias ledger | live, D581 on | conviction orders volatility (8.31); emits -0.30 T3 |
+| Value-area fade | VALUE_* reactions, VP_EDGE_REJECT_ROTATION | flag on, zero VALUE_* rows | every construction null (C-087) |
+| Breakout | BREAK_ACCEPT, liquidity BREAKOUT | live, BA not filed | BA fades (d_mfe -0.21, n 586); BREAKOUT did not hold |
+| Loading | LOADING_AGGRESSIVE, LOADING_PASSIVE | live, passive starved | flat (n 977); ES flurry range +0.14, no side |
+| Large-trade continuation | large-trade tracker | live | no edge at +15 min (n 346) |
+| Large-trade reversal | ABSORBED, reversal gate | no weakening input | untested; holds rare (8.17) |
+| UOA | `uoa_alerts`, `uoa_bias` | annotation only | right 0.495, p 0.851 (n 1,659) |
+| Rewarded 10m/15m delta | `axis_r_verdict`: delta and return share a sign, return past the points floor, window at least 50% full | windows live, no trigger | correlation at most 0.066 (6.8); UNREWARDED fade +0.061 R |
+| Absorption | absorption detector, FLOW_ABSORPTION | live | max \|z\| 2.31 against 2.87 (8.19) |
+| Sweeps | `sweep_events`, STOP_RUN_RECLAIM | near-dark on ES, NQ since 08-25 | SRR +0.50 T3 (n 16) |
+| Reactions | `level_reactions`, LEVEL_RESOLUTION | 96% S5_WATCH | census only |
+
+Seam: a trigger in `_build_mech_candidate`, or an evaluator beside `on_armed`; screen each with
+`score_population` first. Operator items: D581's C1 and Q1, the dark sweep channel, silent VALUE_REJECT.
 
 ## 0. Production finding, read first
 
@@ -182,7 +267,7 @@ for COHERENT, +.05 for n >= 4, -.05 for R5 or R7, clamped to [.30, .75].
 
 ### 1.5 The mech candidate and its gates
 
-`_build_mech_candidate`, `orchestrator.py:3620-3740`. `_CONVICTION_TIER` maps STRONG HIGH, MODERATE
+`_build_mech_candidate`, `orchestrator.py:3625-3741`. `_CONVICTION_TIER` maps STRONG HIGH, MODERATE
 MEDIUM, WEAK LOW. Gates in order:
 
 | Gate | Fires when | Label |
@@ -264,8 +349,8 @@ records and as `signal["trigger"]` (`orchestrator.py:1539`, `1591`, `1658`, `170
 | Ledger | `episodes/ledger.py:1-19` | "a per-product long case and short case, each an evidence score that resolved episodes move and time decays" | observed |
 | Episode types | `ledger.py:39-46` | STOP_RUN_RECLAIM, BREAK_ACCEPT, FLOW_ABSORPTION, LOADING_AGGRESSIVE, LOADING_PASSIVE, LEVEL_RESOLUTION | observed |
 | Priors | `ledger.py:60-85` | code defaults: half-life 1800 s, fresh window 900 s, weights .10/.10/.08/.08/.05/.08, 3 emissions per session; all "stated priors, not measurements" (`:7-9`). **Production overrides the half-life to 3600 s** (next row) | observed |
-| Emission rule | `ledger.py:243-283` | conviction at or above threshold AND a fresh, unspent confirming episode | observed |
-| Thresholds | `config/templates/gc-default.yaml:152-155`, `es-draft.yaml:184-187`, `nq-draft.yaml:192-195` | armed on all three, threshold GC .36, ES .40, NQ .32 (p99 of each product's conviction, D464); each block sets `decay_half_life_s: 3600.0`, "was the 1800.0 default" | observed |
+| Emission rule | `ledger.py:428-468` (`emission_check`; the decision record `EmissionDecision` at `:243-283`) | conviction at or above threshold AND a fresh, unspent confirming episode | observed |
+| Thresholds | `config/templates/gc-default.yaml:152-155`, `es-draft.yaml:184-187`, `nq-draft.yaml:192-195` | Armed on all three: GC before D464, ES and NQ by D465 (`ec9481f5`, 2026-08-28). GC .36 and NQ .32 are each product's p99 conviction (D464, `a9214d83`, `docs/work-inventory.md:493`). ES .40 is not a p99: D464 set 0.88 off one burst, and `61df6534` (2026-09-01) cut it to 0.40, "below the 0.445 and 0.448 both S&P sides reach once the outlier session is out" (its commit message); the ES comment still reads "p99 off one burst" (`es-draft.yaml:186`). The same commit added `decay_half_life_s: 3600.0` to all three blocks; before it every product ran the 1800.0 dataclass default (`episodes/ledger.py:60`) | observed (git, files) |
 | Half-life in force | `public.ledger_gate_decisions` | every one of the 3,466 gate rows from 2026-09-01T23:01Z to 13:52Z today records `decay_half_life_s` 3600 and `freshness_window_s` 900 (`select decay_half_life_s, freshness_window_s, count(*) ... where at >= '2026-09-01' group by 1,2`) | measured, 2026-09-23 |
 | EP payload | `signals/episode_emission.py:91-116` | side, LOW tier, `trigger` = confirming episode type, `episode_type`, level price; **no entry, stop or targets** (`:54-57`) | observed |
 
@@ -299,7 +384,7 @@ minute (`from-signal-diagnosis-session.md` §2, design rule 2).
 | | Mech (code `DDMMYY` + session + sequence, no prefix) | EP (the same code prefixed `EP`, `signals/signal_code.py:24`, filtered out of real-signal readers by `not_episode_code_sql`, `:27-33`) |
 |---|---|---|
 | Trigger | the 10-minute slot loop, `signal_interval_seconds: 600` (`config.py:224`), re-reading the hourly directive at the live price (`main.py:5763-5902`) | event-driven: `EpisodeArmed` on the bus, subscribed by `EpisodeEmissionService.on_armed` (`signals/episode_emission.py:272-336`) |
-| Decision | directive bias and conviction, then geometry and `decide_emission` (1.4 to 1.7) | ledger conviction at or above threshold plus a fresh confirming episode (`episodes/ledger.py:243-283`) |
+| Decision | directive bias and conviction, then geometry and `decide_emission` (1.4 to 1.7) | ledger conviction at or above threshold plus a fresh confirming episode (`episodes/ledger.py:428-468`) |
 | Geometry | entry, stop, three targets | **none**: side and `level_price` only (`episode_emission.py:54-57`) |
 | Stored in | `booksmart_data.signals` via `save_signal`, after `SignalGenerated` (`orchestrator.py:1823-1863`, `main.py:870-919`) | the same table via the same `save_signal`, before any send (`episode_emission.py:302`) |
 | `signals.trigger` | the `extract_trigger` annotation string (1.8) | the confirming episode type (`episode_emission.py:104`) |
@@ -315,34 +400,158 @@ the natural key into `payload` is the precedent's own name, `episode_type`, or a
 into `payload` at emission, because several are persisted nowhere else (`window_fill_pct`, and `raw`
 on the `cumulative_delta` findings; `from-signal-diagnosis-session.md` §3 and §5).
 
-## Part 2. Measured edge (draft; line anchors are verified in the next pass)
+## Part 2. Measured edge
+
+Every result is **measured** by the source cited, read here and not re-run. "Ledger n.nn" is an
+entry of `docs/market-dynamics-ledger.md`; line anchors are at `1f868eb3`. All 24 cited paths are
+tracked, and `git log --oneline 1f868eb3..HEAD` and `git status --porcelain` over them both return
+nothing at HEAD `4c63dff6` (2026-09-23T19:07:34Z), so the anchors also hold on the working tree. T3
+results are own minus the ±60-minute local control, in T3 distances; R results are after a 2-tick
+round trip.
 
 | Test | Result | n | Source | Label |
 |---|---|---|---|---|
-| Round one: each directional dimension state against its local control, 15 and 60 min | no state beats its control | per state | D595, `docs/market-dynamics-ledger.md` 8.69 | observed |
-| Round two: 66 eligible condition-rules, discovery then holdout | 15 discovery passes, 0 promoted; chance expects 1.05 | 66 rules | D597, ledger 8.70, `tasks/edge-screen-round-two-2026-09-23.md` | observed |
-| Plain one-hour MOMENTUM | discovery +0.148 R (z0 4.62); holdout -0.038 | all bars | same | observed |
-| Best holdout: cumulative_delta BALANCED on GC | +0.112 R (z0 1.01) | 129 | same | observed |
-| cumulative_delta UNREWARDED | 60-min lean -0.18; FADE +0.061 (z0 0.45); WITH -0.092 | per round two | same | observed |
-| Month of emitted signals: fusion side right | 46.6% | 367 | `tasks/signal-diagnosis-2026-09-20.md` | observed |
-| Emitted side right at 60 min | 42% | 122 | same | observed |
-| T1 first at k=1 | 36% | 122 | same | observed |
-| Emits fade the prior hour's move | right 29% / 39% / 53% by prior-move tercile (with, flat, against) | 125 | same; ledger 8.63 | observed |
-| Stop distance | median 0.49 of the 60-min sigma | 141 | same | observed |
-| Born decided | 11 of 141 (feed lag) | 141 | `tasks/plan-geometry-2026-09-22.md` | observed |
-| Week 37 | T1 first 43% against a null of 44% | 30 | weekly review, D506 | observed |
-| Ledger: BREAK_ACCEPT follow-through | a uniform fade, d_mfe -0.21, d_mae +0.20 at 60 min, every product, regime and session | 586 | ledger 8.61 | observed |
-| Ledger: gate emits, fade off | -0.41 with-side, z -5.1 | 453 | ledger 8.62 | observed |
-| Ledger: gate emits as production ran until today (fade on, filing on) | -0.01 T3 (z -0.1) | 530 | D589 | observed |
-| Ledger: the 301 emits D581 removes | **+0.30 T3 (z +3.2)**; BREAK_ACCEPT-confirmed +0.41 (z +3.4, n 132), LOADING_AGGRESSIVE +0.20 (z +1.5, n 127) | 270 scored | D589 | observed |
+| Round one: every dimension state against its local control, 15 and 60 min, 09-01 to 09-23 | No directional state reaches an action bin at 60 min, pooled or per product; one 15-min cell (options CONTINUATION on GC, range +0.09 T3, z +2.0, n 44) is gone at 60 | 3,888 rows at 15 min, 3,613 at 60 | D595 (`docs/work-inventory.md:600`); ledger 8.69 (`:8058-8069`) | measured |
+| Round two: condition-rules as bracket trades, discovery and holdout on interleaved sessions, 09-01 to 09-23 | 15 pass discovery, 0 promoted (none holds in the holdout), against 1.05 expected by chance | 66 rules with an eligible geometry | D597 (`docs/work-inventory.md:598`); ledger 8.70 (`:8113-8121`); `tasks/state-expectancy-results.md:18`, `:183` | measured |
+| Plain one-hour MOMENTUM (stop 0.67 T3, 2 R, 60 min) | discovery +0.148 R (z0 4.62); holdout -0.038 R (z0 -0.58) | 393; 398 | `state-expectancy-results.md:96`, `:167` | measured |
+| Best holdout: cumulative_delta BALANCED on GC, momentum | +0.112 R (z0 1.01) | 129 | `state-expectancy-results.md:176`, reading `:28` | measured |
+| cumulative_delta UNREWARDED | 60-min favourable minus adverse excursion against control -0.18 T3 (round one); faded +0.061 R (z0 0.45), taken with it -0.092 R (z0 -0.70) (round two discovery) | 80; 45; 46 | ledger 8.69 (`:8071-8075`), `tasks/dimension-edge-results.md:163`; `state-expectancy-results.md:100-101` | measured |
+| The fusion panel's dominant side against the 60-min close-to-close sign, 09-01 to 09-18 | 46.6% | 367 | ledger 8.63 (`:7811-7816`) | measured |
+| The emitted side against the 60-min sign | 42%, and 38% at 240 min (8.63 reads 44.1% on 136, 40.9% at 240 min) | 122 | `docs/signal-review/2026-09-20/diagnosis.md:28`; 8.63 (`:7815-7816`) | measured |
+| T1 first with the printed ladder replaced by a stop at 1 sigma60 | 36% against a 50% null, z -3.1 | 118 | `diagnosis.md:28`; `docs/signal-review/2026-09-20/edge-decomposition.md:155` | measured |
+| T1 before the stop by the signal's alignment with the prior 60-min move | against the move 29% (z -2.63, n 41); middle 39% (n 41); with the move 53% (n 43) | 125 | ledger 8.63 (`:7818-7823`) | measured |
+| Stop distance, and what follows a stop | median stop 0.49 of one hour's noise; after a stop the adverse mirror is reached 70% against T1 54% within 240 min, so a stopped signal was more often wrong than early | 125; 74 | `edge-decomposition.md:64`; 8.63 (`:7825-7828`) | measured |
+| Born decided (plans already past T1 or the stop when emitted, feed lag) | 11 of 141; they reach T1 at 63.6% against 36.4% for the rest, worth 2.1 points of headline | 141 | `tasks/plan-geometry-2026-09-22.md:226`, `:333` | measured |
+| Past week, from 2026-09-14T16:35Z | T1 before the stop 13 of 30, 43%, against a null of 44% (z -0.09) | 30 | `docs/signal-review/2026-09-20/past-week-diagnosis.md:29` | measured |
+| Ledger: BREAK_ACCEPT follow-through, 08-25 to 09-12 | a uniform fade: d_mfe -0.21, d_mae +0.20 T3 at 60 min, on every product, every regime and every session with 20 rows | 586 | ledger 8.61 (`:7711-7717`) | measured |
+| Ledger: gate emits with BREAK_ACCEPT filed for its own side (the scorer's `shipped` regime, which no image runs, 8.68 `:8023-8024`), 08-25 to 09-12 | with-side -0.41 T3 (z -5.1); the hour after carries less range than its neighbourhood, -0.11 (z -2.7) | 453 | ledger 8.62 (`:7759`, `:7768-7774`) | measured |
+| The same to 09-22 (stability check, not out of sample) | `shipped` -0.42 (z -5.8, n 506); `ba_off` -0.30 (z -3.0, n 288). `ba_off` gives the post-D581 emit set (324, side included) but not its anchors | 506; 288 | ledger 8.67 (`:7949-7954`, `:7980-7988`, `:8008-8011`) | measured |
+| Ledger: gate emits as configured until 2026-09-23 09:48Z (fade on, BREAK_ACCEPT files) | -0.01 T3 (z -0.1) | 530 | ledger 8.68 (`:8029`); D589 (`docs/work-inventory.md:606`) | measured |
+| Ledger: gate emits as configured now (fade on, BREAK_ACCEPT files nothing, D581) | **-0.30 T3 (z -3.0)** | 288 | ledger 8.68 (`:8030`), D589 | measured |
+| Ledger: the 301 emits D581 removes | **+0.30 T3 (z +3.2)**; BREAK_ACCEPT-confirmed +0.41 (z +3.4, n 132), LOADING_AGGRESSIVE-confirmed +0.20 (z +1.5, n 127); GC +0.29 (z +1.0, n 44), ES +0.38 (z +3.1, n 153), NQ +0.14 (z +1.0, n 73) | 270 scored | ledger 8.68 (`:8035-8044`), D589 | measured |
+| Ledger: the 294 emits both configurations produce | -0.32 T3 (z -3.0) | 294 emits; scored n not given | ledger 8.68 (`:8035`) | measured |
 
-**Resolution at the current n:** round two can see about 0.25 R. The confirmation round
-(`tasks/edge-confirmation-2026-09-23.md`) holds 15 candidates for two looks: 16 sessions on 2026-10-15,
-reviewed 2026-10-17 (bar 3.484, detectable median 0.22 R), and 32 sessions on 2026-11-06, reviewed
-2026-11-07 (bar 3.180, median 0.14 R). Its script is planned, not written, waiting on the Go quota, and
-must land before 2026-10-03. DE-76 was reframed on 2026-09-23 from an 80% hit rate to maximised net
-expectancy.
+**Resolution at the current n** (projections, so **mechanism**): at 8 sessions a half, a round-two
+discovery pass needs about +0.25 R (`tasks/state-expectancy-results.md:49`, its premise 20). The
+confirmation round (`tasks/edge-confirmation-2026-09-23.md`) holds the 15 candidates for two looks:
+the 16th session on 2026-10-15, reviewed 2026-10-17 (bar 3.484; a pass is a coin flip at a true edge
+of 0.15 to 0.40 R, median 0.22), and the 32nd on 2026-11-06, reviewed 2026-11-07 (bar 3.180; 0.10 to
+0.26 R, median 0.14) (Premises rows 11 and 13, `:125`, `:127`; a dark day moves both later). Its
+script is planned and frozen, waiting on the Go quota (`:151`), and has to land before the review of
+2026-10-03 (`:165`). DE-76 was reframed on 2026-09-23 from an 80% hit rate to
+which states carry a positive net expectancy (`tasks/signal-diagnosis-2026-09-20.md:274-280`).
 
-## Part 3. Mapping (pending)
+### Per episode type
 
-To be written after the NEXT reads.
+T3 units, PROMOTED rows, pooled over products unless the instrument column says otherwise. 8.60's
+figure is the 60-minute T3 hit rate in points above its local control, and 8.60 reports no z.
+
+| Type | Instrument | n | Result | z | Window | Source |
+|---|---|---|---|---|---|---|
+| LOADING_AGGRESSIVE | all | 949 | hit rate -0.1 at 60 min, +2.6 at 15 | - | 08-25 to 09-11 | 8.60 (`:7648`) |
+| LOADING_AGGRESSIVE | all | 977 | 60-min range -0.00 | - | 08-25 to 09-12 | 8.61 (`:7705-7707`) |
+| LOADING_AGGRESSIVE, open under 60 s | ES | 561 | 15-min range +0.14, no side (+0.05/+0.09) | +5.0 | 08-25 to 09-12 | 8.61 (`:7722-7723`) |
+| LOADING_AGGRESSIVE, open 900 s or more | all | 93 | flat, no side, at 15 and 60 min | - | 08-25 to 09-12 | 8.61 (`:7720-7722`) |
+| BREAK_ACCEPT | all | 585 | hit rate -7.2 (SHORT -6.5, LONG -8.3) | - | 08-25 to 09-11 | 8.60 (`:7649`, `:7655-7656`) |
+| BREAK_ACCEPT | all | 586 | 60 min d_mfe -0.21, d_mae +0.20 | - | 08-25 to 09-12 | 8.61 (`:7711-7713`) |
+| BREAK_ACCEPT | ES / GC / NQ | not given | -0.26/+0.22; -0.22/+0.19; -0.15/+0.19 | - | 08-25 to 09-12 | 8.61 (`:7713`) |
+| STOP_RUN_RECLAIM | all | 14 | hit rate +9.6 (+21.3 at 15 min) | - | 08-25 to 09-11 | 8.60 (`:7650`) |
+| STOP_RUN_RECLAIM | all | 16 | 15-min range +0.50, MFE +0.39, MAE +0.11 | +2.2 | 08-25 to 09-12 | 8.61 (`:7727-7729`) |
+| LOADING_PASSIVE | all | 11 | hit rate +4.7 | - | 08-25 to 09-11 | 8.60 (`:7651`) |
+| LOADING_PASSIVE | all | 13 | 60 min +0.25/-0.20 | - | 08-25 to 09-12 | 8.61 (`:7731-7732`) |
+| FLOW_ABSORPTION | all | 22 | hit rate -1.7 | - | 08-25 to 09-11 | 8.60 (`:7652`) |
+| FLOW_ABSORPTION | all | 23 | 60-min range -0.61, MFE -0.54 | -2.3 | 08-25 to 09-12 | 8.61 (`:7730-7731`) |
+| LEVEL_RESOLUTION | all | 7 | hit rate -17.5 | - | 08-25 to 09-11 | 8.60 (`:7653`) |
+| Gate emits confirmed by BREAK_ACCEPT, `shipped` | all | 106 | with-side -0.50 at 60 min | -3.4 | 08-25 to 09-12 | 8.62 (`:7759`) |
+| Gate emits confirmed by LOADING_AGGRESSIVE, `shipped` | all | 332 | d_mfe -0.24, d_mae +0.11 at 60 min | - | 08-25 to 09-12 | 8.62 (`:7771-7772`) |
+| Of the 301 D581 removes: BREAK_ACCEPT-confirmed | all | 132 | with-side +0.41 | +3.4 | 08-25 to 09-22 | 8.68 (`:8040-8041`) |
+| Of the 301 D581 removes: LOADING_AGGRESSIVE-confirmed | all | 127 | with-side +0.20 | +1.5 | 08-25 to 09-22 | 8.68 (`:8041`) |
+| The 30 emits only the post-D581 configuration produces, all LOADING_AGGRESSIVE-confirmed | all | 28 scored | with-side -0.12 | -0.4 | 08-25 to 09-22 | 8.68 (`:8036-8037`) |
+
+### The other stored streams and triggers
+
+| Test | Result | n | Window | Source |
+|---|---|---|---|---|
+| Sweeps and level absorption, direction at +1, +5 and +15 min, 24 cells | max \|z\| 2.31 against a Bonferroni bar of 2.87; GC one-sided sweeps 0.472 at 5 min, 0.494 at 15 | 1,742 sweeps, 1,292 absorptions; GC one-sided 792 | 06-08 to 08-25 | 8.19 (`:5527-5536`) |
+| Unread streams in the 60-min T3 first-touch race (pre-deploy) | `liquidity_dynamics` 0.503 (run p 0.180); `uoa_alerts` `directional_bias` 0.495 (p 0.851); `absorbing_side` 0.512 (p 0.120); our own `signals` 0.352 (p 0.188). One pre-specified gate per stream, 16 tests, none survives; the two that lean: UOA `conviction_weight` above its median 0.589 on 141 (p 0.143), REJECTED absorption 0.561 on 57 (p 0.134) | 5,545; 1,659; 207; 71 decided | 08-25 to 09-01 | 8.35 (`:6435-6441`, `:6448-6453`, `:6467-6472`, `:6479-6490`) |
+| Large trades NEUTRAL (rounds one and two) | range +0.13 T3 at 15 min (z +4.3) and +0.09 at 60 (z +3.1), on ES and NQ and not GC, with no side; as a momentum bracket +0.296 R (z0 1.65), not a discovery pass | 124; 110; 35 | 09-01 to 09-23 | 8.69 (`:8077-8080`, `:8086-8092`); `state-expectancy-results.md:102` |
+| 10m and 15m delta against the next equal window's return | correlations ES 0.038 and 0.066, NQ 0.030 and 0.025, GCZ6 0.000 and 0.022; the shipped floor lifts only the 1h figure (to 0.394 to 0.579); one hour carries information, thirty minutes is marginal, and 5, 10 and 15 minutes are descriptive only | 5,235 to 13,411 joined minutes per instrument and horizon | dated 08-23, history bars | 6.8 (`:4297-4299`, `:4306-4313`, `:4321-4329`) |
+| Net delta per 10m window | median \|delta\| GC 60, ES 150, NQ 97, against today's 10m floors of 400, 953 and 469 (Part 3) | 178,738 / 222,627 / 279,913 samples | 14 days to 08-24 | 8.12 (`:5168-5174`) |
+| Bias-ledger conviction against forward outcome | orders volatility, not direction: GC's top band 85.7% with the side and 85.7% against; the S&P 71.4% with, 76.2% against | 1,451 gate evaluations | 08-25 to 09-01 | 8.31 (`:6115-6131`) |
+| Level reactions, census | S5_WATCH 96.1%; no NAKED_* or VALUE_* terminal; 125 of 235 S2 breaks never passed the volume test | 7,162 | 81 days to 08-27 | 7.15 (`:4948-4949`, `:4955`, `:4961`, `:4970-4975`) |
+| FLOW_ABSORPTION verdicts | 68 of 80 expire (85.0%; three readings, 85.0% to 87.9%), so 12 file anything into the ledger | 80 | 102 tape hours to 09-01 | 8.30 (`:6079-6089`, `:6099-6102`) |
+| Holds against a large print in trend, gold | in the two trending windows stored, every in-band print but one resolved BROKEN, and the one hold candidate is ambiguous | one probe, not re-run | 2026-08-25 | 8.17 (`:5472-5480`) |
+| Large buy with follow-through, gold, tradeable entry | 15 min: -0.62 against a control of +0.03, t -0.55 | 35 events, 58,037-minute control | 06-15 to 08-18 | 2.32 (`:2415-2416`, `:2424-2431`) |
+| Large-trade follow-through, three products | +15 min ES +0.27 points (s.e. 0.64), GC -1.01 (0.93), NQ -13.41 (6.53) | 346 | 08-04 to 09-04 | 2.41 (`:2758-2760`, `:2766-2770`) |
+| Value-area constructions (trader manual, C-087) | every construction null; the one open cell (fade a departure below prior value, held 2 h) runs +11.6 to -6.7 with the construction, s.e. about 6 | 127 sessions | findings of 2026-08-08 | `docs/trader-manual/findings/value-area-construction-2026-08-08.md:8-11`, `:169` |
+| Sweep channel since the 2026-08-25 fix | 08-26 to 09-23: ES 7 rows, NQ 3, GC 64; ES and NQ none in the weeks of 09-07 and 09-14; `absorption_events` from the same detector kept flowing | weekly counts | 08-17 to 09-23 | measured 2026-09-23, Part 3 "Sweeps" |
+
+### Instruments already in the tree
+
+| Instrument | What it scores | Used by |
+|---|---|---|
+| `scripts/score_dimension_states.py` | each non-degraded finding's range, favourable and adverse excursion in T3 against the local control (`:1-7`) | round one, 8.69, D595 |
+| `scripts/score_state_expectancy.py` (`score_population` `:423`) | each finding as a bracket over 16 geometries in R after costs, against the same trade at grid minutes within the hour; discovery and holdout on alternate session dates (`:1-7`) | round two, 8.70, D597; the confirmation round |
+| `scripts/score_episode_outcomes.py` | T3 hit rate of episode rows by verdict, EXPIRED held out, against every minute scored on the same rule (`:1-19`) | 8.60, run with `--control-window-minutes 60` (`:7639`) |
+| `scripts/score_episode_followthrough.py` | range, favourable and adverse excursion of promoted rows in T3 against the same local control (`:1-8`) | 8.61 (`:7698`) |
+| `scripts/score_ledger_output.py` | one real `BiasLedger` per instrument on the shipped templates, its gate emits scored with-side under regimes (`:1-15`, `replay_regime` `:110`); its arguments are `--horizons`, `--control-window-minutes`, `--min-rows` and `--since`, with no `--until` (`:195-200`) | 8.62, 8.67, 8.68 |
+| `scripts/replay_ledger.py` | a real `BiasLedger` replayed over `pattern_episodes`, conviction and the per-verdict race (EI-2, `:2-8`) | 8.35 (`:6435`) |
+| `src/booksmart/research/episode_outcomes.py` | the per-product T3 scale (gold 9.00, the S&P 7.50, the Nasdaq 56.25 points) | 8.31 (`:6117-6118`) |
+| `scripts/score_week_signals.py` | every signal of a week against `minute_bars`, entry at the printed price (`:1-7`) | the weekly review (D506, `docs/work-inventory.md:536`) |
+| `scripts/signal_review_dossiers.py` | per-signal context dossiers; extraction only, no scoring (`:1-6`) | the weekly review |
+| `tasks/signal-diagnosis-2026-09-20/component_accuracy.py`, `decompose.py` | each dimension's bias against the close-to-close sign; the emitted signals by alignment and stop | 8.63 (`:7811-7812`) |
+| `scripts/de_population_census.py` | the resolved-episode census per detector and product (`:1-9`) | 8.30 (`:6079`) |
+
+`from-signal-diagnosis-session.md` §2 gives the measurement design a setup screen should use; round
+two's scorer already does most of it.
+
+## Part 3. The setup ideas mapped onto what exists
+
+Anchors are **observed** at `1f868eb3`, and hold on the working tree: `src/`, `config/`, `skills/`
+and the seven `docs/` and `tasks/` files cited here with a line are unchanged since, committed or
+not (`git log`, `git diff --name-only` and `git status --porcelain` over them are empty at HEAD
+`4c63dff6`, 2026-09-23T19:07:34Z). A result is **measured** by the source cited (read here, not
+re-run). Cells marked **measured 2026-09-23** are my own read-only queries; their commands are in
+STATUS DONE. Stored counts come from `data-and-references.md` ("Working measurements", "Continuation
+measurements") unless marked. An inference is marked **mechanism**.
+
+| Idea | Producing module and anchor | Live, degraded or planned | Stored rows to screen it | Measured result | What is missing |
+|---|---|---|---|---|---|
+| CONTEXT (bias) | The hourly mech directive: six classifiers (`ai/mech_dimensions.py`, 1.2), the fusion tally (`ai/specialists/fusion.py:379-390`), `_select_regime` (`ai/mech_directive.py:859-915`) | Live. `volume_profile` always DEFERs; degraded findings since 08-05: options 1,085, svi 979, liquidity 562 of 2,573 per key | `staging_specialist_findings` 2,573 per key (08-05 to 09-23), `staging_fusion_panels`, `staging_mech_directives`; `raw` is null on every mech row | No panel state beats its control (D595); round two, 15 discovery passes and 0 held against 1.05 by chance (D597); the fusion panel's dominant side right 46.6% (n 367, 8.63 `:7815`) and the emitted side right at 60 min 42% (n 122, `docs/signal-review/2026-09-20/diagnosis.md:28`) | A context with any side edge; persisted classifier inputs |
+| POSITIONING (bull case against bear case over a lookback) | The bias ledger: a long and a short case, each a decaying sum of resolved episodes (`episodes/ledger.py:1-19`, priors and weights `:54-99`), gated by `emission_check` (`:428-468`); half-life 3600 s in production (1.9) | Live, armed on all three. BREAK_ACCEPT filing off since 2026-09-23 09:48Z (section 0) | `pattern_episodes` ES 2,792, GC 1,384, NQ 1,159 (from 08-25); `ledger_gate_decisions` 3,443 rows: one per case that an episode was filed to in a runner cycle (`episodes/runner.py:706-777`), holding that case's `conviction`, `raw_conviction`, `threshold` and `fresh_type` (`core/models.py:322-350`); the other case at that instant is not stored | Conviction orders volatility, not direction: GC's top band is 85.7% with the side and 85.7% against (8.31). Gate emits, 60-min with-side against the local control: -0.41 T3, z -5.1 (n 453) with BREAK_ACCEPT filed for its own side (8.62); -0.01, z -0.1 (n 530) as configured until 09-23, the break filed as a fade; -0.30, z -3.0 (n 288) as configured now, the break filing nothing (8.68, D589) | Both cases at each decision (rebuildable offline by replaying the production `BiasLedger` over `pattern_episodes`, as 8.31 did); a trajectory field that nothing live produces (`feature-inventory.md` §1) |
+| Value area fade | Value edges in the level-reaction machine, VALUE_REJECT_CONFIRMED and VALUE_BREAK (`indicators/liquidity/level_reaction.py:58-67`, `:608`, `:726`), gated by `AI_VALUE_REJECT_ENABLED` (`config.py:295-298`). One construction recipe, VP_EDGE_REJECT_ROTATION (`signals/construction.py:37`), entered two ways: a VALUE_REJECT_CONFIRMED reaction at a VAH or VAL tag with confidence 0.60 or more (`:547-551`), or a fresh excursion outside the value area, scenario VALUE_EXCURSION_FADE (`:735-779`, context from `ai/context_engine.py:400-452`), stopped at the excursion extreme; both shadow. Spec `docs/value-area-trigger-spec.md` | **Degraded: enabled and silent.** The flag reads True in all three containers (measured 2026-09-23), yet `level_reactions` holds no VALUE_* row to 08-27 (7.15) or from 08-27 to 09-23 (measured 2026-09-23), so the reaction route fired zero times (`docs/signal-lab-research-sprint.md:255`). The excursion route is live in the construction shadow and untested (`feature-inventory.md` §4); its firing count is not measured here. The panel's `volume_profile` dimension always DEFERs (1.2) | `research.value_areas`, `value_areas_x`, `va_defs`, `va_fade`, `va_fade_x` (the manual's harness); `minute_bars`; `volume_profile_snapshots`, one profile per date per contract, written nightly (`data-and-references.md` 1.1) | Screened on 127 sessions for the trader manual: every value-area construction returns a null, and the one cell C-087 leaves open (fade a departure below prior value, held 2 h) moves from +11.6 to -6.7 with the construction, against its own s.e. of about 6 (`docs/trader-manual/findings/value-area-construction-2026-08-08.md:8-11`). **Conflict:** the diagnosis session's "not screenable yet" (§2) holds for the panel state only | A value-edge path that fires; the VP upgrade (diagnosis §4); an edge on history |
+| Breakout or breakdown | BREAK_ACCEPT episode (`episodes/detectors/break_accept.py:44`, promoted by `on_acceptance` `:134`); its acceptance is two minute closes outside a 70% value area with 150 contracts outside (`indicators/volume_profile/config.py:15`, `:33-34`, applied at `acceptance.py:162-164`), the same on every product because no template reaches those fields, and never fitted (8.60, `docs/market-dynamics-ledger.md:7661-7669`). Liquidity BREAKOUT state (`classify_liquidity`, `ai/mech_dimensions.py:571`). S2 reactions (Reactions row). Recipes S2_BREAK_ACCEPT_CONTINUATION and ABSORPTION_BROKEN_CONTINUATION (`signals/construction.py:39-40`) | Live. BREAK_ACCEPT is no longer filed into the ledger (D581, section 0), and its panel vote is queued to stop (`tasks/operator-rulings.md:7368`). The recipes are shadow | `pattern_episodes` BREAK_ACCEPT ES 484, GC 636, NQ 491; liquidity states in `staging_specialist_findings` | BREAK_ACCEPT fades: 60-min T3 hit rate 7.2 points under its local control (n 585, 8.60); d_mfe -0.21 and d_mae +0.20 T3 at 60 min on every product, every regime and every session with 20 rows (n 586, 8.61); filed as a fade it was the ledger's best confirmation: the 132 BREAK_ACCEPT-confirmed emits that exist only while it files scored +0.41, z +3.4 (8.68). Liquidity BREAKOUT: +0.200 and +0.231 R in discovery, -0.120 and +0.065 R in the holdout (candidates 10 and 11, now in the confirmation round) | An acceptance that is not a poke (3 to 5 closes cannot be replayed from stored rows, 8.60); geometry on EP |
+| Loading or aggressive orders | In code "loading" is only the two episode types (a `src/` grep for `LOADING\|loading_` hits only `episodes/` and `products/templates.py`). LOADING_AGGRESSIVE (`episodes/detectors/loading.py:168`) opens on a burst of prints of 20 contracts or more, the same floor on every product (`LARGE_PRINT_MIN_CONTRACTS`, `:58`, applied at `episodes/runner.py:551`), out of a quiet regime (`:225-226`), and promotes on a second same-side burst inside an hour (`CAMPAIGN_WINDOW_S = 3600.0`, `:66`); a burst ends 5 s after its last print (`burst_timeout_seconds: 5.0` in all three templates). LOADING_PASSIVE is two same-side HELD absorptions within four ticks (`:73`, `:272`, `on_absorption` `:287`). Other aggressive flow exists as inputs, not setups: large prints (next rows), concentration bursts (`indicators/concentration/clusterer.py:59`), SVI signed pressure, book STACKING and PULLING markers (`feature-inventory.md` §2 and §3) | Live. LOADING_PASSIVE is starved by a single-slot tracker: 64 of 93 ES candidates opened nothing (8.60) | `pattern_episodes` LOADING_AGGRESSIVE ES 2,143, GC 320, NQ 506; LOADING_PASSIVE ES 77, GC 118, NQ 63 | LOADING_AGGRESSIVE: T3 hit rate 0.1 points under control (n 949, 8.60) and range flat at 60 min (n 977, 8.61). The ES flurry under 60 s leads range by +0.14 T3 at 15 min (z +5.0, n 561) with no side (8.61). As a ledger confirmation: LA-confirmed gate emits with the break filed for its own side ran d_mfe -0.24, d_mae +0.11 at 60 min (n 332, 8.62); the 127 LA-confirmed emits that exist only while a faded break files scored +0.20, z +1.5 (8.68). On ES the "campaign" is one flurry split by the 5 s timeout (8.60). LOADING_PASSIVE: d_mfe +0.25, d_mae -0.20 on 13 rows (8.61) | A side; a campaign definition that survives the burst boundary; a passive sample |
+| Large trades as continuation | Large-print tracker and follow-through (`indicators/large_trades/tracker.py:40`, `:102`, `:145`); `large_trades` CONTINUATION, a print that broke an opposing level with follow-through (`ai/mech_dimensions.py:854-941`) | Live | `large_trade_alerts` and `large_trade_followthroughs`: ESU6 7,808 and 119, GCQ6 577 and 43, GCZ6 1,155 and 151, NQU6 5,001 and 142 | Follow-through has no edge: at +15 min ES +0.27 points (s.e. 0.64), GC -1.01 (0.93), NQ -13.41 (6.53), n 346 (2.41); gold buys t -0.55 at 15 min (n 35, 2.32). No directional `large_trades` state cleared discovery, with or against (round two). Measured from the print's own price and time instead of the trigger, the same events read +2.98 points at 15 min on GC, +1.90 on ES and +7.74 at 5 min on NQ: the follow-through's own volume counted as a forecast (2.41, `docs/market-dynamics-ledger.md:2778-2786`) | Nothing an edge rests on |
+| Large trades as reversal on a weakening trend | `large_trades` ABSORBED (the print drove into a level that HELD, so its bias is inverted, `ai/mech_dimensions.py:802-804`, `:916-917`) counts toward the directive's reversal gate, which also needs the prior trend to oppose the dominant side (`ai/mech_directive.py:462-506`); CLIMAX is unreachable by design (`mech_dimensions.py:861-862`). The prior trend is `trend_1h`, else `trend_30m` (`SynthInputs`, `mech_directive.py:333-334`, read at `:473-476`): a direction, not a weakening. The nearest weakening measure is the regime-transition FADE, a price regime stepping down in intensity (TRENDING_UP to DRIFT_UP, or to BALANCED) on the 15m, 30m or 1h window (`signals/regime_transitions.py:28-38`, `price_kind` `:76-89`) | ABSORBED live; CLIMAX unreachable by design; the TRAJECTORY field is produced by nothing live (`feature-inventory.md` §1) | As above, plus `regime_transitions` ESU6 3,112, GCZ6 4,726, NQU6 2,880 | Untested as a combined condition. Holds against a large print in trend are rare: in the two gold trending windows the stored tape covers, every in-band print but one resolved BROKEN, and the one hold candidate is ambiguous (8.17, one probe, not re-run). No directional `large_trades` state cleared discovery taken against its bias (round two) | The weakening-trend input; a sample of holds |
+| UOA | Detector over options prints, alert types BLOCK_TRADE, SHORT_DATED_OTM, VOLUME_SPIKE and SKEW_SHIFT (`options/uoa/types.py:10-25`, `detector.py:91`); `UOASignalProvider` (`options/uoa/signal_provider.py:61`), whose `get_directional_summary(minutes=5)` (`:387`) is attached to each mech signal as `uoa_bias` and `uoa_confidence` inside `generate_signal` (`ai/orchestrator.py:1766-1768`; the mech candidate is built at `:1411`); `UOA_CONFIRM` reserved at 0.0 (`signals/emission.py:517-520`) | Live as an annotation, never scored in a decision. GC options are Rithmic, real time; ES and NQ are CBOE, delayed, and NQ is RTH only (AGENTS.md, "TWO options paths") | `booksmart_data.uoa_alerts` BLOCK_TRADE, SHORT_DATED_OTM, VOLUME_SPIKE: ES 4,454, 37,833, 19,951; GC 3,835, 5,684, 573; NQ 603, 4,011, 5,574; no SKEW_SHIFT row | `directional_bias` right 0.495 on 1,659 decided rows, p 0.851; `conviction_weight` above its median 0.589 on 141, p 0.143; none of 16 tests survives (8.35, 2026-08-25 to 09-01, pre-deploy). The `options` panel states: +0.330 R in discovery, -0.267 R in the holdout (candidate 13). **Conflict:** the diagnosis session's "untested" (§2) is answered by 8.35 | `conviction_weight` is never wired (8.35); real-time chains for ES and NQ |
+| "Rewarded" 10m or 15m delta | `axis_r_verdict` (`indicators/delta/reward.py:91-130`): None below 50% window fill or without returns or delta; FLAT at zero delta; REWARDED when delta and `returns_points` share a sign and \|returns\| reaches the timeframe's returns floor (`:125`); DIVERGENT on opposite signs; UNREWARDED otherwise. `below_floor` (\|delta\| under the delta floor) is carried, not withheld (`:114`). Floors as delta and points, 10m then 15m: GC 400 and 10, 500 and 12.5 (`config/templates/gc-default.yaml:137-139`); ES 953 and 8, 1,148 and 10 (`es-draft.yaml:152-154`); NQ 469 and 60, 583 and 75 (`nq-draft.yaml:160-162`), written into the module per product (`reward.py:16-20`). The panel's `classify_cumulative_delta` (`ai/mech_dimensions.py:309-377`) folds every timeframe into one state | Live. The 10m and 15m windows exist in the tracker and in `delta_metrics`; no single-timeframe trigger exists. The state reads BALANCED on 369 of 426 panels because the classifier parses the prompt line, which drops below-floor rows (diagnosis §3) | `public.delta_metrics`, 7 timeframes (5m to 8h): compressed to 09-16 (GC from 06-11, ES and NQ from 07-19), then about 2.69M heap rows from 09-17, kept 120 days (`data-and-references.md` 1.1); `window_fill_pct` is persisted nowhere | Correlation of 10m and 15m delta with the next equal window's return: ES 0.038 and 0.066, NQ 0.030 and 0.025, GCZ6 0.000 and 0.022; "the three shortest rungs are descriptive only"; one hour carries information and thirty minutes is marginal (6.8, `docs/market-dynamics-ledger.md:4306-4313`, `:4327-4329`). A 10m window's median \|delta\| is GC 60, ES 150, NQ 97 against floors of 400, 953 and 469 (8.12). TRENDING: no discovery pass; UNREWARDED faded +0.061 R, z0 0.45, n 45 (round two, `tasks/state-expectancy-results.md:100`) | REWARDED is momentum by construction, so it has to beat the momentum control (holdout -0.038 R, D597); the fill and the inputs are unpersisted |
+| Absorption | Level absorption, HELD, REJECTED or BROKEN at a price (`indicators/absorption/detector.py:96`), into `public.absorption_events`; flow absorption (`indicators/absorption/flow_absorption.py:64`) and the FLOW_ABSORPTION episode; svi ABSORBING; liquidity ABSORPTION_WALL; directive rules R1 and R2 (1.4); recipes ABSORPTION_HELD_REVERSAL and ABSORPTION_BROKEN_CONTINUATION (shadow) | Live. `absorption_events` kept 7 to 97 rows a week per product in the weeks of 08-31 to 09-21 (measured 2026-09-23) | `absorption_events` ES 565, GC 1,063, NQ 398; `flow_absorption_events` ES 82, GC 491, NQ 148 | Direction: HELD and REJECTED sit inside 8.19's 24 cells, max \|z\| 2.31 against a Bonferroni bar of 2.87 (06-08 to 08-25). `absorbing_side` right 0.512 on 207, REJECTED 0.561 on 57, p 0.134 (8.35). FLOW_ABSORPTION precedes quiet: range -0.61 T3 at 60 min, z -2.3 (n 23, 8.61), and most expire: 68 of 80 on 09-01 (8.30), 320 of 396 in the stored counts to 09-23. svi ABSORBING on 1 of 426 panels. **Conflict:** "untested" (diagnosis §2) is answered for direction by 8.19 and 8.35; conditioned on level and regime it is open (8.19) | A conditioning context; FLOW_ABSORPTION verdicts |
+| Sweeps | The absorption detector's one-sided BROKEN sweep (`indicators/absorption/detector.py:569-609`), into `public.sweep_events` (`main.py:1670`). Consumed by directive rules R2 and R7 (`ai/mech_inputs.py:110`, `:468-531`) and by the episode runner (`episodes/runner.py:317`, `:339-376`), which feeds STOP_RUN_RECLAIM (`episodes/detectors/stop_run_reclaim.py:142`), LEVEL_RESOLUTION and LOADING_PASSIVE. So a sweep setup is STOP_RUN_RECLAIM | **Degraded: near-dark since the 2026-08-25 absorption and sweep fix.** From 08-26 to 09-23: ES 7 rows, NQ 3, GC 64, against 74 and 41 (ES), 35 and 12 (NQ), 48 and 50 (GC) on 08-24 and 08-25; ES and NQ had none in the weeks of 09-07 and 09-14 (measured 2026-09-23). Control: `absorption_events` from the same detector kept flowing. The fix's own soak rule calls a drop far past its prediction (GC barely moves, ES loses about four fifths, NQ about a third) a defect, and fails a channel that is dark for 3 RTH days (`docs/work-inventory.md:3389-3390`, `:3400-3404`) | `sweep_events` ES 543, GC 971, NQ 390 over their ranges; `pattern_episodes` STOP_RUN_RECLAIM ES 7, GC 46, NQ 2 | Unconditioned sweeps: no class clears; GC one-sided 0.472 at 5 min and 0.494 at 15 min (n 792, 8.19). STOP_RUN_RECLAIM, the only with-side episode cell: range +0.50 T3, MFE +0.39, z +2.2 at 15 min (n 16, 8.61); 60-min T3 hit rate 9.6 points over control (n 14, 8.60) | A sample: a dark sweep channel caps STOP_RUN_RECLAIM on ES and NQ. Cause not measured here; the candidates are the one-sided gate and the break bands of 13, 40 and 95 ticks (`docs/work-inventory.md:3395-3398`) |
+| Reactions | The level-reaction machine (`indicators/liquidity/level_reaction.py:41-67`): TRACKING, APPROACH, TEST, REVERSAL_WATCH, BREAK_TEST, then a terminal S1 to S6, NAKED_* or VALUE_*; terminals written by `main.py:5151-5155` to `booksmart_data.level_reactions`. The LEVEL_RESOLUTION episode (`episodes/detectors/level_resolution.py:160`). Recipes S1_DEFENDED_REVERSAL and S3_TRAP_REVERSAL; tokens S1_REVERSAL, S3_TRAP and S2_BREAK (annotation only, 1.8) | Live, but mostly the grind case. From 08-27 to 09-23, S5_WATCH is 4,079 of 4,258 rows; S2_CONFIRMED 163 (GC 120), S3 12, S1 3, S4 1, and no S6, NAKED_* or VALUE_* (measured 2026-09-23) | `level_reactions` ES 2,901, GC 6,443, NQ 1,769; `pattern_episodes` LEVEL_RESOLUTION ES 25, GC 3, NQ 18 | A census, not a score: 96.1% S5_WATCH over 81 days, and 125 of 235 S2 breaks never passed the volume test (7.15). LEVEL_RESOLUTION: 60-min T3 hit rate 17.5 points under control (n 7, 8.60). No forward score of an S1 or S3 terminal located: among the ledger's headings only 7.15 names reactions, and under `scripts/` only `etl_options_db.py` and `test_migrations_timescale.ps1` read `level_reactions` (observed, grep; a zero is not an absence) | A scored reaction trigger; S1 and S3 sample (15 rows in four weeks) |
+
+**Where a setup-based design attaches.** No new store; one new decision point.
+
+- **Mech family.** A setup has no place today: entry is "the directive is directional now" (1.5) and
+  the stop is the nearest structure (1.6). The construction menu is already a named-setup layer with
+  setup stops (`signals/construction.py:35-55`), assessed on every mech candidate in shadow with
+  `selected_recipe_id` recorded (`:300`, `:327`). A setup is a trigger condition in
+  `_build_mech_candidate` (`ai/orchestrator.py:3625-3741`) after `_select_regime`
+  (`ai/mech_directive.py:859-915`) (mechanism). Recipe-chosen geometry is not available:
+  `archetype_construction: enforce` is refused at profile load until the operator's §3.5 checkpoint
+  (`products/profiles.py:218-225`), and every product runs construction in shadow
+  (`config/profiles/gc.yaml:22-23`, `es-draft.yaml:25-26`, `nq-draft.yaml:25-26`) (observed). The
+  trigger needs a go in words; the geometry needs that checkpoint too.
+- **EP family.** Already event-driven and labelled: `EpisodeEmissionService.on_armed`
+  (`signals/episode_emission.py:272-336`) emits when a ledger case clears its threshold (positioning)
+  and a fresh episode confirms it (trigger). No context filter, no geometry, no live outcome. The
+  smallest new layer is a setup evaluator on the same bus that reads the latest directive (context),
+  the ledger (positioning) and a detector event (trigger), and writes through the same `save_signal`
+  (mechanism).
+- **The label.** `signals.trigger` is free text and `signals.payload` is JSONB; EP already writes its
+  `episode_type` into both (1.11), so a setup name rides with no schema change. Its inputs must ride
+  in `payload` too, because `window_fill_pct` and the `cumulative_delta` findings' `raw` are
+  persisted nowhere.
+- **Order.** Every row above is a condition over stored rows, so `score_population`
+  (`scripts/score_state_expectancy.py:423`) screens it before any product change, and that code needs
+  no go (AGENTS.md, ruling 2026-09-23). On the results above, expect most rows to fail.

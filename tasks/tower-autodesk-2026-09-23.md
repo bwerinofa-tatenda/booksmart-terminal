@@ -3,11 +3,11 @@
 ## STATUS
 
 - **STATUS:** IN PROGRESS, design. Section 2 is a DRAFT, written from legs 1, 4 and 5, the peer
-  answers and the corpus register, and checked against those sources. Legs 2 and 3 are still
-  running (re-dispatch 3, NEXT). The account usage limit stopped two earlier dispatch rounds, at
-  about 10:39Z and between about 13:41Z and 14:08Z.
-- **LAST UPDATED:** 2026-09-23T19:11:36Z. Section 2 drafted and corrected. Legs 2 and 3 are
-  RUNNING from `1f868eb3`, launched at about 18:10Z.
+  answers and the corpus register, and checked against those sources. Leg 2 is back and is being
+  folded in; leg 3 is still running (re-dispatch 3, NEXT). The account usage limit stopped two
+  earlier dispatch rounds, at about 10:39Z and between about 13:41Z and 14:08Z.
+- **LAST UPDATED:** 2026-09-23T19:14:45Z. Leg 2 COMPLETE and committed. Leg 3 is RUNNING from
+  `1f868eb3`, launched at about 18:10Z.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -49,16 +49,31 @@
     - The weekly plain-table prune did not run at Sun 2026-09-20T02:15Z (no heartbeat for at
       least 14 hours around the slot; cause not diagnosed). Refuting check after Sun 09-27 02:15Z:
       `select count(*) from booksmart_data.staging_signals` returns 0.
-  - In the commit that carries this block: section 2 below, a DRAFT, written from legs 1, 4 and 5,
-    the two peer answers and the corpus register, then checked claim by claim against those
-    sources. The check corrected the FLOW-1, FLOW-3 and OPS-2 descriptions, the large trades and
-    rewarded delta rows, 2.9's grouping (leg 1's own verdicts, and T's `monitoring_alerts` claim),
-    and the D581 metric's label. It also measured the event tables by 19:09Z: `absorption_events`
-    has NQ rows (400 from 07-20), and `sweep_events` fell at the 2026-08-25 fix (ES 536 rows
-    before 08-26 and 7 since, NQ 387 and 3, GC 907 and 64), which matches leg 2's own count.
+  - `a9dd6ae0`: section 2 below, a DRAFT, written from legs 1, 4 and 5, the two peer answers and
+    the corpus register, then checked claim by claim against those sources. The check corrected
+    the FLOW-1, FLOW-3 and OPS-2 descriptions, the large trades and rewarded delta rows, 2.9's
+    grouping (leg 1's own verdicts, and T's `monitoring_alerts` claim), and the D581 metric's
+    label. It also measured the event tables by 19:09Z: `absorption_events` has NQ rows (400 from
+    07-20), and `sweep_events` fell at the 2026-08-25 fix (ES 536 rows before 08-26 and 7 since,
+    NQ 387 and 3, GC 907 and 64), which matches leg 2's own count.
+  - In the commit that carries this block: leg 2, `signals-and-edge.md`, COMPLETE at 19:11:12Z
+    against `1f868eb3`. Part 1 is the signal system as it runs, Part 2 the edge evidence, Part 3
+    each trigger idea mapped onto its module, stored rows and measured result. What changes the
+    design:
+    - UOA was tested and is null: `directional_bias` right 0.495 on 1,659 decided rows, p 0.851
+      (its 8.35). The draft's "screenable" and "a trigger on GC only" were wrong.
+    - BREAK_ACCEPT fades on every product, regime and session: d_mfe -0.21, d_mae +0.20 T3 at
+      60 min (n 586, 8.61). STOP_RUN_RECLAIM is the only with-side episode cell: range +0.50 T3,
+      z +2.2 at 15 min, on 16 rows.
+    - The emitted side was right 42% at 60 min (n 122).
+    - Two more findings for the operator, now in OPEN. The sweep channel went near-dark at the
+      08-25 fix; this session's per-day count at 19:16Z shows it failing that fix's own soak
+      criterion (DE-28) on all three products, and the count is recorded in the DE-28 row of
+      `docs/work-inventory.md`. And `AI_VALUE_REJECT_ENABLED` is True in all three containers
+      while `level_reactions` holds no VALUE_* row.
 - **NEXT (re-dispatch 3, about 18:10Z):** four fresh `general-purpose` legs on Opus 5.5, reading
-  `1f868eb3`, no forks and no sub-agents. Legs 1 and 4 are back; legs 2 (`a12aceb97b33e01c3`)
-  and 3 (`aa42761f151ba85f0`) are still running. Each prompt points at `briefs.md`: shared rules,
+  `1f868eb3`, no forks and no sub-agents. Legs 1, 2 and 4 are back; leg 3 (`aa42761f151ba85f0`)
+  is still running. Each prompt points at `briefs.md`: shared rules,
   logging clause, its leg's brief, and its "Re-dispatch 2" and "Re-dispatch 3" addenda (the later
   wins). Their progress files: `<scratchpad>/../tasks/<id>.output`. Reports, all
   in `tasks/tower-autodesk-2026-09-23/`: `tower-state-and-impacts.md`, `signals-and-edge.md`,
@@ -72,9 +87,9 @@
   1,357 captures of one professional ES trader). Read for the design: sections 1 to 4, 7, 9 to 11,
   and the cards FLOW-1, BOOK-1, DIR-1 to DIR-4 and OPS-1 to OPS-3. Its section 11 maps the Tower
   trigger list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3.
-  When legs 2 and 3 land: commit each report, fold leg 2 into 2.1 to 2.3 (its Part 3 holds the
-  sweep cause) and leg 3's inventory into 2.2 and 2.5, remove the DRAFT marker, commit, then stop.
-  No plan for code, no worktree, no reviewer.
+  Now: fold leg 2 into 2.1 to 2.4 and 2.11, and commit. When leg 3 lands: commit its report, fold
+  its inventory into 2.2 and 2.5, remove the DRAFT marker, commit, then stop. No plan for code,
+  no worktree, no reviewer.
 - **DECIDED:**
   - This is discovery and design only. A written plan ends the work (ruling 2026-09-22).
   - Product direction, tab names and wording come back to the operator; they are text a human
@@ -107,6 +122,19 @@
     message that announced `908df105` (committed 18:23:15Z) and corrected its design and both
     plans at `1225edb5` (18:36:52Z), so the `:233` line no longer stands there. C1 and Q1 are
     still unanswered.
+  - 🔴 **The sweep channel fails its own soak criterion on all three products.** DE-28 in
+    `docs/work-inventory.md` says no product's sweep channel may be dark for 3 consecutive RTH days.
+    Measured 2026-09-23 about 19:16Z, `public.sweep_events` per UTC day: none on ES from 09-04, on
+    NQ from 09-02, or on GC on 09-08 to 09-10, while `public.absorption_events` from the same
+    detector wrote rows on each of those days. Totals from 08-26 to 09-23: ES 7, NQ 3, GC 64. The
+    measurement is recorded in the DE-28 row. Cause not measured, and any fix is `src/` or
+    `config/`, so it needs a go. The design uses none of it: STOP_RUN_RECLAIM is screened from
+    what is stored, and BOOK-1 reads minute bars.
+  - 🟠 **`AI_VALUE_REJECT_ENABLED` is True in all three containers and has produced no VALUE_*
+    terminal.** `booksmart_data.level_reactions` holds none, before 08-27 or since (leg 2, Part 3),
+    and `on_level_reaction` (`main.py:5147-5160`) persists every terminal before it filters VALUE_*
+    out of the broadcast, so the absence is at the producer. Not diagnosed. The value area fade in
+    2.2 sits behind the VP upgrade either way.
   - Everything in the request below that the operator marked open.
 
 ## 1. The request
