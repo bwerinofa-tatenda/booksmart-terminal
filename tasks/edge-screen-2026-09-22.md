@@ -90,6 +90,12 @@ Sources: `docs/signal-review/2026-09-20/past-week-diagnosis.md:109-126` for the 
 | A pooled 0.500 is what two states at 0.60 and 0.40 produce, so section 4 does not refute this item | mechanism | arithmetic on the row above | 2026-09-22 |
 | Postgres is not published to the host in production, so the script runs inside the compose network | mechanism | `deploy/docker-compose.caddy.yml:29-33`, `ports: !reset []` on `timescaledb` | 2026-09-22 |
 
+⚠️ **Rows 80 and 81 are mislabelled, found at the run on 2026-09-23.** Both say "non-degraded", but
+row 80's query has no `degraded` filter, so its 2,046 per product counted every finding: there are
+6,450 findings since 2026-09-01 and 4,062 non-degraded. Row 81's 47 for volume_profile REVERSAL
+cannot be non-degraded either, since every volume_profile finding is degraded. Neither changes the
+result. The rows stand as written so the error stays visible.
+
 Two claims deliberately absent, because neither is measurable before the script runs. Whether any
 state shows an edge, and whether a clamp would raise the win rate. The first is what this plan
 exists to answer; the second belongs to round two.
@@ -101,7 +107,8 @@ the operator deleted on 2026-09-22. If that row is wrong, this decision is wrong
 
 ## STATUS
 
-**STATUS:** IN PROGRESS, released 2026-09-23. The operator ruled that the plan hold covers code
+**STATUS:** DONE 2026-09-23, round one. The result is the plan's third answer: no state shows a
+wide split, so no clamp is planned from it (D595). Released earlier the same day: the operator ruled that the plan hold covers code
 going into the product and not code that measures it: *"no code for testing and investigations is
 permitted not for implementation of code into our main projects"*, read and recorded in
 `tasks/operator-rulings.md` under 2026-09-23. Round one is a read-only script under `scripts/` plus
@@ -116,8 +123,7 @@ phase already had its own ruling three entries above the correction in `tasks/op
 operator then stated it as standing doctrine: *"you do not continue to implementation after planning
 unless I explicitly say so."* Recorded in `tasks/operator-rulings.md` under 2026-09-22, in
 `AGENTS.md` beside "Plan first", and in `tasks/lessons.md`.
-**LAST UPDATED:** 2026-09-23, when the review policy ruling settled that steps 2 and 3 need no
-review.
+**LAST UPDATED:** 2026-09-23, at the close of step 6.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -198,8 +204,20 @@ and the worktree shows only the four untracked brief and message files, measured
 work at critical sprint points, and outside a sprint a quick implementation gets a need check first.
 Recorded in `tasks/operator-rulings.md`. The need check for this plan is in DECIDED: no review.
 
-**NEXT:** step 4's two mutants in the worktree, then the merge of `edge-screen` into `main`, then the
-database run from `main`.
+**Steps 4 to 6 are DONE, 2026-09-23.**
+- Step 4's mutants, in the worktree at `57c8da76`, each applied, run, and reverted. Admitting the bar
+  at the finding's own instant fails `test_bar_at_the_finding_instant_is_not_its_outcome` alone, and
+  a `bar_key` returning its input fails the join arm. The worktree's tracked files are clean after.
+- `cff3d527` merges `edge-screen` into `main`. `git diff --stat` over the merge shows nothing under
+  `src/booksmart/`.
+- The database run from `main` at `cff3d527`, 9 s: 6,450 findings read, 4,062 kept, 3,888 scored at
+  15 minutes and 3,613 at 60. Tables and the reading in `tasks/dimension-edge-results.md`.
+- Step 5's reading is the third answer, and D595 in `docs/work-inventory.md` carries it with the
+  causes ruled out. Ledger entry 8.69 holds the numbers.
+- The full suite and uncached ruff on `main`, output in the close commit's body.
+
+**NEXT:** nothing in this plan. Round two is the operator's call, and the two leads for it are in
+OPEN.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
@@ -231,9 +249,17 @@ database run from `main`.
   script is a quick implementation. It is read-only, reaches nothing in the running system, and its
   output is a report that can be re-run for free. The two ways it could lie, a bar at the finding
   instant counted as outcome and a failed bar join, are what step 4's two mutants pin.
+- **The reading is the third answer, and no clamp follows.** No directional state reaches an action
+  bin at 60 minutes. The one non-flat state, large_trades NEUTRAL, carries no side, and one cell is
+  reported and not acted on (step 5's second answer).
 **OPEN:**
-- What round two is, which this plan deliberately does not decide.
-- Whether 80% is reachable at the current ladder. Unchanged and it belongs to the work order.
+- What round two is, which this plan deliberately does not decide. Its likeliest question: the flow
+  states lean against the side they name at both horizons (svi DRIFT_LONG -0.22, cumulative_delta
+  UNREWARDED -0.18, svi DRIFT_SHORT -0.15 T3 at 60 minutes), and this screen put no z on the side.
+- volume_profile's states: all 1,075 findings are degraded, so re-run the script once
+  `tasks/vp-specialist-upgrade-2026-09-21.md` stops the specialist deferring.
+- Whether 80% is reachable at the current ladder. It belongs to the work order, and this result is
+  the strongest evidence so far that reweighting these inputs will not get there.
 
 ## Steps
 

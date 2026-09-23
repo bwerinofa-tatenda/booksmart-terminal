@@ -8054,3 +8054,41 @@ downstream, so none of it states what a trader receives. It is one instrument ov
 window. And it sits awkwardly beside the standing result that the signal side has no edge, which is
 measured on delivered direction rather than on excursion against a local control; the two are not
 the same claim and no run has yet put them in the same frame.
+
+## 8.69 No dimension state precedes movement on its own side beyond the local control, and the flow states lean slightly against the side they name
+
+**Manual:** both. **Evidence:** *measured* for the tables, *not measured and it matters* for the
+side lean. **Source:** `scripts/score_dimension_states.py` run from `main` at `cff3d527` with its
+defaults; output and reading in `tasks/dimension-edge-results.md`; D595. **Date:** 2026-09-23.
+
+*measured*, over every non-degraded specialist finding since 2026-09-01, 4,062 of 6,450, scored at
+15 minutes (3,888 rows) and 60 minutes (3,613). Each finding's forward range, favourable excursion
+and adverse excursion, in T3 units, is set against every tape minute within plus or minus 60 minutes
+on the same contract. No directional state reaches an action bin at 60 minutes in the pooled table
+or in any product. At 15 minutes one per-product cell does: options CONTINUATION on GC, 44 rows, range 0.09
+T3 above its control at z +2.0, and it is gone at 60 minutes.
+
+*measured*, same run. The side columns are small beside the range they sit in, which is about 0.9
+T3 at 15 minutes and 1.8 at 60. At 60 minutes, pooled, favourable minus adverse excursion against
+the control is liquidity BREAKOUT +0.02, options BALANCE -0.01, options CONTINUATION -0.05, svi
+DRIFT_SHORT -0.15, cumulative delta UNREWARDED -0.18 and svi DRIFT_LONG -0.22. The three flow
+states lean against the side they name, at both horizons.
+
+*measured*: one state sits outside flat, and it has no side. Large trades NEUTRAL shows more range
+than its control, +0.13 T3 (z +4.3, n=124) at 15 minutes and +0.09 (z +3.1, n=110) at 60, on ES and
+NQ separately and not on GC. Its control is low, 0.55 T3 at 15 minutes against about 0.86 across
+the table, so it marks a quiet stretch that then gets busier. It cannot vote a side.
+
+*mechanism*: findings arrive every few minutes, so neighbouring rows share most of a forward window
+and every z here overstates independence. That weakens the large trades result. It cannot move a
+flat cell out of flat.
+
+This is a third instrument returning the answer of 8.61 and 8.63. Those measured episodes against
+the hour's movement and dimension biases against the close-to-close sign; this one measures every
+state against a local control, and none of the three finds a state that leads price on its own side.
+
+*not measured and it matters*: whether the against-side lean is real. The screen tests range and not
+side, so the leans carry no z, and the largest is about an eighth of the hour's range. Volume
+profile could not be screened at all, since every one of its 1,075 findings in the window is
+degraded while its developing value area is unimplemented. And it is one three-week window in one
+regime.
