@@ -8,11 +8,12 @@ lowering the number of emissions. Token-efficient: Fable reasons, cheaper models
 
 **STATUS:** past-week diagnosis DELIVERED 2026-09-21. All five work-order items are now closed or
 planned, and every plan written is frozen. Item 3's plan is frozen and committed at `72541da7`.
-**Item 5's measurement is running**, released by the operator ruling of 2026-09-23 that testing and
-investigation code needs no go; its implementer leg is logged in `tasks/edge-screen-2026-09-22.md`
-NEXT. Every item that changes the product (2, 3, 4 and the feed-lag plans) stays held and needs an
-explicit go in words.
-**LAST UPDATED:** 2026-09-23, at item 5's release.
+**Item 5's round one is DONE** at `4b86737b`: no state shows a side edge, so no clamp (D595, ledger
+8.69, `tasks/dimension-edge-results.md`). Every item that changes the product (2, 3, 4, and the
+feed-lag plans) stays held and needs an explicit go in words. **The volume profile half of the work
+order belongs to the VP upgrade** by operator ruling 2026-09-23; the findings it needs are in
+`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`.
+**LAST UPDATED:** 2026-09-23, at the VP handoff.
 **DONE:**
 - Past week, n = 30 since `2026-09-14T16:35Z`. Leg C (Opus, read the tree at `70195977`) returned:
   `docs/signal-review/2026-09-20/past-week.md`, scripts `tasks/signal-diagnosis-2026-09-20/pastweek_*`.
@@ -101,7 +102,9 @@ explicit go in words.
   / DIVERGENT 463 / TRENDING 269 / UNREWARDED 179, `liquidity` BREAKOUT 1140 / TWO_SIDED 966 /
   CONTINUATION 300 / ABSORPTION_WALL 57, `options` BALANCE 1395 / CONTINUATION 406 / REVERSAL 85,
   `svi` NEUTRAL 1105 / DRIFT_SHORT 235 / CHOPPY 227 / DRIFT_LONG 188, `large_trades` TWO_SIDED 1766
-  / NEUTRAL 867 / ABSORBED 134, `volume_profile` BALANCE 601 / CONTINUATION 88 / REVERSAL 47. That
+  / NEUTRAL 867 / ABSORBED 134, `volume_profile` BALANCE 601 / CONTINUATION 88 / REVERSAL 47
+  (⚠️ corrected 2026-09-23: these counts carry no date bound, and every non-degraded
+  `volume_profile` row is dated 2026-06-29 to 2026-08-05, before the mech switch). That
   is 10 to 15 times the 125 emitted signals `feature-attribution.md` section 3 had, which is why
   that section found nothing and this can. (ii) Section 4's "no component beats a coin" does NOT
   refute item 5: it scored each component's directional votes POOLED, not split by state, and a
@@ -162,10 +165,8 @@ explicit go in words.
   rearranging the payoff on a coin. The order is already built into item 5's plan, which scores on
   the 15 and 60 minute sign rather than on T1-before-stop precisely so that it does not depend on
   the stop geometry item 3 would change.
-**NEXT:** item 5, whose progress log is the STATUS block of `tasks/edge-screen-2026-09-22.md`;
-steps 1a and 1b are with a GLM leg in the `booksmart-edge` worktree. The operator ruled on
-2026-09-23 that the plan hold covers product code only, so this read-only measurement runs without
-a separate go (`tasks/operator-rulings.md`, 2026-09-23). Everything else stays held. Item 3's plan
+**NEXT:** nothing runs. Items 2, 3 and 4 wait on a go in words; round two of item 5 is the
+operator's call. No agent is running and no leg is dispatched. Item 3's plan
 is `tasks/plan-geometry-2026-09-22.md` at `72541da7`, with the H4 tolerance added as deliverable 3
 and the re-anchor withdrawn. The dispatch records below are kept as history.
 

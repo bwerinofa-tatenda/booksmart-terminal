@@ -7924,3 +7924,23 @@ useful for our project and our operations"*.
 **Destination:** DECIDED of `tasks/vp-specialist-upgrade-2026-09-21.md`, and the OPEN list of
 `tasks/vp-upgrade-implementation-2026-09-22.md`, where the design items stop waiting on the
 operator.
+
+## 2026-09-23, the signal diagnosis's volume profile fixes fold into the VP upgrade
+
+Their words, to the signal-diagnosis session: *"there is another session working on an upgrade for
+the volume profile, the fixes we needed here for the volume profile specialist must be folded into
+that(its currently investigating, planning will come after) - I want it to be aware of what we found
+here(for later when its planning)"*.
+
+1. **The volume profile half of the signal work order is the VP upgrade's.** That is work-order
+   item 4's "`volume_profile` never votes" (`docs/signal-review/2026-09-20/past-week-diagnosis.md:116`)
+   and the edge screen's open re-run once the specialist stops deferring (D595). The signal
+   diagnosis plans no volume profile fix of its own. Items 2 and 4 already left it out by contract.
+2. **The VP session gets the findings, not an instruction.** The signal-diagnosis session writes
+   them to a file it owns and points the VP session at it. It does not edit the VP plans, which
+   belong to that session.
+3. **Unchanged:** the VP design calls stay with the VP session under the ruling above, and product
+   code still needs a go in words.
+
+**Destination:** `tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which holds the findings;
+STATUS of `tasks/signal-diagnosis-2026-09-20.md`; and a message to the VP session naming the file.

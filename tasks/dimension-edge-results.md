@@ -57,6 +57,11 @@ per product counted every finding: today there are 6,450 findings and 4,062 non-
 47 for volume_profile REVERSAL can't be non-degraded either, since no volume_profile finding is.
 Neither changes the result.
 
+⚠️ **The row 81 half is wrong, corrected the same day.** Row 81 is non-degraded but not date-bounded.
+Its 47 volume_profile REVERSAL rows, like its 601 BALANCE and 88 CONTINUATION, span 2026-06-29
+to 2026-08-05, the LLM specialist before the mech switch. Since 2026-09-01 every volume_profile
+finding is degraded. The query is in `tasks/edge-screen-2026-09-22.md` under the premises table.
+
 ## Output, verbatim
 
 ```text

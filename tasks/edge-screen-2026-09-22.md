@@ -96,6 +96,14 @@ row 80's query has no `degraded` filter, so its 2,046 per product counted every 
 cannot be non-degraded either, since every volume_profile finding is degraded. Neither changes the
 result. The rows stand as written so the error stays visible.
 
+⚠️ **The row 81 half of that note is wrong, corrected 2026-09-23 the same day.** Row 81 is
+non-degraded, as labelled. What it lacks is a date bound, so it counted findings back to
+2026-06-29. Its volume_profile states are 601 BALANCE, 88 CONTINUATION and 47 REVERSAL, all
+non-degraded and all dated 2026-06-29 to 2026-08-05, which is the LLM specialist before the mech
+switch. Since 2026-09-01 all 1,075 volume_profile findings are degraded BALANCE. Measured with
+`select state, degraded, count(*), min(generated_at)::date, max(generated_at)::date from
+booksmart_data.staging_specialist_findings where specialist_key='volume_profile' group by 1,2`.
+
 Two claims deliberately absent, because neither is measurable before the script runs. Whether any
 state shows an edge, and whether a clamp would raise the win rate. The first is what this plan
 exists to answer; the second belongs to round two.
