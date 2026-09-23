@@ -389,7 +389,14 @@
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
   diagnosis (section 15). From 2026-09-23: the capture closes at 1,357 (section 22), and the
-  synthesis is finished on Opus 5.5 at max rather than Fable.
+  synthesis is finished on Opus 5.5 at max rather than Fable. **The design calls are mine** (ruling
+  of 2026-09-23): where a VP document leaves a design question open, I take it and record it as my
+  recommendation, and the synthesis says where else the corpus serves operations. **The corpus is
+  also read for the other specialists** (ruling of 2026-09-23, the last of that day): every concept
+  another specialist could use gets a flag in `docs/trader-corpus-specialist-flags-2026-09.md`,
+  a concept no specialist owns is flagged as a gap, the VP upgrade implements none of them, and
+  whether the flags saturate at 1,357 is measured before the capture's close is taken to cover
+  them.
 - **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
   how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
   (R8's wording and whether the chart shows the ladder), and item 6 (the texts, now three with the

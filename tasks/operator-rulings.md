@@ -7944,3 +7944,29 @@ here(for later when its planning)"*.
 
 **Destination:** `tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which holds the findings;
 STATUS of `tasks/signal-diagnosis-2026-09-20.md`; and a message to the VP session naming the file.
+
+## 2026-09-23, flag what the trader corpus holds for the other specialists
+
+Their words, to the VP session while it was finishing the census: *"in addition to that I want you
+to flag the information and concepts that would be useful to other specialists, this is becuase the
+images are not only about volume profile, they are the entire approach of a professional trader. I
+suspect there are going to be a lot of flags, and perhaps this will lead to future work on
+investigating and upgrading the specialists where the flags point to"*.
+
+1. **The corpus is read for every specialist, not only volume profile.** Where a capture or a post
+   carries a concept another specialist could use, it gets a flag naming the specialist, the
+   concept, what the trader does with it, how often the corpus carries it and where, and what that
+   specialist does today. Counts are measured and checked by reading a sample of the hits.
+2. **"Other specialists" means the ones the product runs today, taken from the code, plus the
+   planned candlestick specialist.** A concept that no specialist owns is flagged as a gap rather
+   than dropped. This is my reading.
+3. **The flags go in a register of their own**, because they seed work that is not the VP upgrade.
+   The VP upgrade records them and implements none of them. Investigating a flagged specialist is a
+   separate piece of work with its own plan and its own go. Also a reading.
+4. **The capture stopped at 1,357 on a saturation measure taken for volume profile knowledge
+   only** (section 22 of the VP plan). Whether the flags saturate as well is measured rather than
+   assumed. If they don't, the recommendation to resume the capture comes back to the operator.
+5. **Unchanged:** the plan ends the work, and product code needs a go in words.
+
+**Destination:** `docs/trader-corpus-specialist-flags-2026-09.md`, which holds the register; DECIDED
+and NEXT of `tasks/vp-specialist-upgrade-2026-09-21.md`.
