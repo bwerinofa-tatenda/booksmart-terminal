@@ -7844,3 +7844,40 @@ stay on DeepSeek V4.1 Flash through opencode Go, since the correction names only
 `.claude/agents/opus-code-reviewer.md` and `opus-plan-reviewer.md` (new), the two Fable reviewers
 restored, and the descriptions of the two older Opus reviewers; memory `no-fable-at-implementation.md`;
 NEXT and DECIDED in `tasks/edge-screen-2026-09-22.md`.
+
+## 2026-09-23, reviews are reserved for impactful work at critical points
+
+Their words: *"I want you to reserve reviews for impactful work at critical points in the
+sprints(we can batch phases together here). if its not a sprint running and it was a quick
+implementation check first if a review is needed and if it is you must limit it to only the affected
+parts of the project."* It answered my question of whether the edge-screen measurement script should
+be reviewed before step 4.
+
+**What changes.** A review is no longer dispatched at every work-package close.
+
+- **Inside a sprint**, a review runs at a critical point, on impactful work, and one review may cover
+  several phases at once.
+- **Outside a sprint, for a quick implementation**, the first step is a need check. If the check
+  says a review is needed, its scope is the affected files and the code that directly calls or is
+  called by them, never the whole project.
+
+**Calls that are mine:**
+
+- **The need check is recorded, one line in the plan's DECIDED, with its reason.** A skipped review
+  that leaves no trace reads as a forgotten one, which is the failure
+  `review-at-each-package-close` was written about.
+- **A review is needed** when the change reaches the running system (anything the plan hold covers:
+  `src/`, `config/`, `skills/`, `frontend/`, `services/`, `alembic/`, compose, `deploy/`, or a script
+  that writes), when it carries correctness a test cannot easily show (concurrency, position-sizing
+  arithmetic, the signal path), or when a defect would be expensive to undo.
+- **A review is not needed** for read-only investigation code whose output can be re-run for free,
+  once its load-bearing guards are pinned by mutation.
+- **A critical point in a sprint** is a merge into `main` of product code, the step before a deploy,
+  and the close of a sprint. Those are where a batch of phases is reviewed together.
+- **The push gate's two words, REVIEWED and COMPLETED, still stand.** REVIEWED now means the review
+  this policy calls for ran, or the need check recorded that none was needed.
+
+**Destination:** `AGENTS.md`, the implementation and review routing bullet; `~/.claude/CLAUDE.md`
+§5; memory `review-at-each-package-close.md` (rewritten), `feedback-commit-and-push-each-task.md`
+and `no-fable-at-implementation.md`, plus their `MEMORY.md` lines; DECIDED and NEXT in
+`tasks/edge-screen-2026-09-22.md`, which carries the first need check.

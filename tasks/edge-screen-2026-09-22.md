@@ -116,8 +116,8 @@ phase already had its own ruling three entries above the correction in `tasks/op
 operator then stated it as standing doctrine: *"you do not continue to implementation after planning
 unless I explicitly say so."* Recorded in `tasks/operator-rulings.md` under 2026-09-22, in
 `AGENTS.md` beside "Plan first", and in `tasks/lessons.md`.
-**LAST UPDATED:** 2026-09-23, when the operator stopped the review of steps 2 and 3 and corrected
-the reviewer to Opus 5.5.
+**LAST UPDATED:** 2026-09-23, when the review policy ruling settled that steps 2 and 3 need no
+review.
 **DONE:**
 - The premise check, in `tasks/signal-diagnosis-2026-09-20.md` under 2026-09-22: the population
   exists, section 4 does not refute the item, and the mechanism was believed to exist.
@@ -194,16 +194,12 @@ dead on this host (`git rev-parse HEAD` and `wc -l` returned empty, and its side
 was absent), every command run in PowerShell, HEAD measured at `57c8da76`. That file is deleted,
 and the worktree shows only the four untracked brief and message files, measured the same turn.
 
-**NEXT: the operator decides whether this script gets a review before step 4.** It is a read-only
-measurement script, so no go is needed to run it. The question is only whether a second reader
-checks it first.
-- **If yes:** dispatch `opus-code-reviewer` on `55a0962f..57c8da76`, report to
-  `tasks/edge-screen-step23-review.md`, reading commit `57c8da76` in the worktree. Scope as before:
-  correctness and test strength against the contract, steps 2 and 3 and DECIDED, mutants applied
-  and reverted in the worktree, no database run. Check with `Test-Path` on the report and
-  `git -C "C:/Users/Tatenda Bwerinofa/Projects/booksmart-edge" status --short`.
-- **If no:** step 4's two mutants in the worktree, then the merge into `main`, then the database run
-  from `main`.
+**The operator answered with a standing policy, 2026-09-23**: reviews are reserved for impactful
+work at critical sprint points, and outside a sprint a quick implementation gets a need check first.
+Recorded in `tasks/operator-rulings.md`. The need check for this plan is in DECIDED: no review.
+
+**NEXT:** step 4's two mutants in the worktree, then the merge of `edge-screen` into `main`, then the
+database run from `main`.
 **DECIDED:**
 - Round one is a measurement. No code in the signal path.
 - The horizons are 15 and 60 minutes rather than 60 and 240.
@@ -231,6 +227,10 @@ checks it first.
 - **Review and fixes follow the routing ruling of 2026-09-23, as corrected the same day.** A
   review goes to `opus-code-reviewer`, Opus 5.5 at high, and its fixes go to DeepSeek V4.1 Flash
   through opencode. Go was refusing calls when the ruling landed, so a fix leg waits on the quota.
+- **Need check under the review policy of 2026-09-23: no review.** This is not a sprint and the
+  script is a quick implementation. It is read-only, reaches nothing in the running system, and its
+  output is a report that can be re-run for free. The two ways it could lie, a bar at the finding
+  instant counted as outcome and a failed bar join, are what step 4's two mutants pin.
 **OPEN:**
 - What round two is, which this plan deliberately does not decide.
 - Whether 80% is reachable at the current ladder. Unchanged and it belongs to the work order.
