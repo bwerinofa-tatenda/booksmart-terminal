@@ -18,9 +18,14 @@
   (third entry of that day in `tasks/operator-rulings.md`), which replaces the earlier reservation
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
-  trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-23T06:30:33Z. **The capture stops at 1,357, and the rest of the work
-  runs on Opus 5.5 at max.** Section 22's premises are renumbered 60 to 60h, because `33542f89`
+  trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
+  23); the cross-specialist flag register is next.**
+- **LAST UPDATED:** 2026-09-23T07:34:48Z. **Section 23: the G1 census is read in full, and the
+  spike base, not the prior day, is the most common pivot origin (108 of 666).** The charts can't
+  type the pivots the text leaves untyped, on the exact slug join, and H7's image support is 2
+  captures of one level, since 180 of 183 imbalance captures use the auction sense. The flag
+  register is next. Previous update, 06:30:33Z: **The capture stops at 1,357, and the rest of the
+  work runs on Opus 5.5 at max.** Section 22's premises are renumbered 60 to 60h, because `33542f89`
   gave them ids 51a to 51h and two of those already existed; two misquoted ranges are corrected
   there, and its two scripts now live in `D:\vpx-work` rather than the session scratchpad.
   Previous update, 06:17:25Z: **The operator's check is answered in section 22: the
@@ -308,7 +313,37 @@
     with the corrected premise 56a. Committed with this line;
     `git log -1 --format=%h -- tasks/vp-upgrade-implementation-2026-09-22.md` gives the sha.
   - Capture paused at 1,357, `3a73ad8f`. Saturation check answered, section 22, `33542f89`.
-- **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
+  - Capture closed at 1,357 and section 22's premises renumbered, `d4d99d19`. Rulings recorded:
+    the design calls are mine, `fb0f2134`; the corpus is read for the other specialists,
+    `d2a3caf6`.
+  - Section 23: the pivot census read in full, the charts rerun as a second source on the slug
+    join, and H7 recounted. Committed with this line;
+    `git log -1 --format=%h -S "## 23. The pivot census" -- tasks/vp-specialist-upgrade-2026-09-21.md`
+    gives the sha.
+- **NEXT (2026-09-23): build the cross-specialist flag register by section 23.4's method.** The
+  file is `docs/trader-corpus-specialist-flags-2026-09.md`, with its `!docs/...` line added to
+  `.gitignore` (another session has uncommitted edits there, so commit only that line). Its first
+  step is read-only: a discovery script in `D:\vpx-work` over the 139 FOOTPRINT captures and a
+  sample of the INTRADAY_REVIEW captures, reusing `h7_recount.py`'s helpers. If the saturation
+  check finds flags still arriving at 1,357, the recommendation to resume the capture goes to the
+  operator. After the register, the final passes run in this order:
+  1. The doctrine, `docs/vp-doctrine-2026-09.md`, against section 23: the G1 table, the order flow
+     level, H7, A1's lifecycle, and D11's P-shape clause. Then the register's G1 table
+     (`tasks/vp-concept-register-2026-09-21.md`, "Where the pivot comes from") and its H7 row,
+     including whether "mostly early posts whose plan is in the chart image" survives 59 of 272
+     carrying an image.
+  2. The gap analysis, `docs/vp-gap-analysis-2026-09.md`.
+  3. The design, `docs/vp-upgrade-design-2026-09.md`: R8's rank starts with the spike base, and
+     the order flow level is a candidate reference.
+  4. The implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, with the signal
+     diagnosis handoff folded in (`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which its
+     owner has edited since `abf34478`, so read it fresh).
+  5. A synthesis section on where else the corpus serves operations.
+
+  Then reply to peer session booksmart-terminal-4a. Nothing is running. Implementation still
+  waits for a go in words.
+- 🔀 **History: the NEXT fields before 2026-09-23, kept for the dispatch record.**
+  **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
   as a conclusion of section 18.** The instruction was "I want all of the images captured if
   possible". Section 18 still stands and is still the reason I advised otherwise: the novelty rate
@@ -360,6 +395,9 @@
     what blocked the census. It is worth running only for the doctrine's examples.
   - **The G1 pivot census stays as it is**, 734 posts described, 176 unclassified, and 361 in a
     blind spot the text does not fill. That is now a stated limit rather than an open item.
+    🔀 **Superseded 2026-09-23 by section 23.1:** the census was read in full and stands at 666
+    typed, 222 narration, 111 undescribed, and 272 with no pivot sentence, with the spike base
+    first. The blind spot is still a stated limit, and section 23.2 shows the charts don't fill it.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
   **Synthesis is DONE, all four steps, see DONE. STOP: the work waits on the operator's go, in
   words.** No worktree, no brief, no implementer, and no plan reviewer until then. What a go starts
@@ -396,7 +434,10 @@
   another specialist could use gets a flag in `docs/trader-corpus-specialist-flags-2026-09.md`,
   a concept no specialist owns is flagged as a gap, the VP upgrade implements none of them, and
   whether the flags saturate at 1,357 is measured before the capture's close is taken to cover
-  them.
+  them. **Section 23's calls, mine:** the G1 census counts by the read's verdicts rather than the
+  classifier's; the charts are not a second source for the pivot's type, so phase 2c stays
+  unjustified; H7 loses its image support, A1 gains the imbalance lifecycle, and D11 gains a clause
+  for the P-shape only; the order flow level goes to the flag register rather than into VP.
 - **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
   how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
   (R8's wording and whether the chart shows the ladder), and item 6 (the texts, now three with the
@@ -513,7 +554,7 @@
 | 39a | Nor is the type recoverable by matching the pivot's price to another label on the same chart | measured | `python D:\vpx-work\pivot_inferable.py`: of 496 captures giving the Smashlevel a legible price, 431 have no other level label at that price; section 18.3 | 2026-09-22 |
 | 39b | So the claim in this plan's NEXT that the captures carry the pivot type for the 272 posts is REFUTED, and it was mine and never evidenced | mechanism | Premises 39 and 39a. It is a reason for doing work, which `AGENTS.md` holds to a fix's evidence bar | 2026-09-22 |
 | 40 | Phase 2c cannot rescue it, because legibility is not what is missing | mechanism | The pivot's own price is legible in 496 of 503 captures (premise 39a). What is absent is a second label at that price, and a sharper capture does not create one | 2026-09-22 |
-| 40a | Only 91 of the 361 posts in the census's blind spot have a capture at 628 | measured | `python D:\vpx-work\pivot_gap.py`, joining on the date because the image slug and the post slug differ: 49 of the 272 with no pivot sentence and 42 of the 89 naming a level without describing it | 2026-09-22 |
+| 40a | ⚠️ SUPERSEDED by premises 64 to 64c, whose join is exact. Only 91 of the 361 posts in the census's blind spot have a capture at 628 | measured | `python D:\vpx-work\pivot_gap.py`, joining on the date because the image slug and the post slug differ: 49 of the 272 with no pivot sentence and 42 of the 89 naming a level without describing it | 2026-09-22 |
 | 41 | One `opencode.exe` capture leg peaks at 577 MB of working set | measured | `Get-Process opencode` sampled over a live leg; section 19.1 | 2026-09-22 |
 | 41a | At the default width of 12 that is about 6.9 GB, against 2,533 MB free on a 16,075 MB host | measured | `Get-CimInstance Win32_OperatingSystem` for the totals, `capture_run.py:60` for the default width, with `vmmemWSL` at 2,985 MB and seven `claude` processes at about 2.7 GB | 2026-09-22 |
 | 41b | So the run was killed for host memory and not for anything to do with the model | mechanism | Premises 41 and 41a. Muse was not refusing and no leg was failing, and a memory ceiling is indifferent to which model runs under it | 2026-09-22 |
@@ -879,6 +920,10 @@ weakest response to a breakout "would be acceptance below today's low". No v1 ro
 sits next to H2 (what each side allowed). Footprint imbalance labels (19 captures, 19 posts) are
 the other item to place in v2, beside the harvest's own "imbalance levels" row.
 
+> ⚠️ **The 19 is SUPERSEDED, 2026-09-23.** No instrument reproduces it, and H7's own regex matches
+> no line in the closed capture. Of the 183 captures naming an imbalance, 180 use the auction sense,
+> and the footprint's sense is 2 captures of one level. Section 23.3 has the recount.
+
 **What the curve changes.** The register does not need the other 1,290 images. They still buy
 two things: the pivot type for the 272 posts that do not state it in text, and the level
 structure that the doctrine's examples use. The operator took my recommendation of a full pass
@@ -1084,7 +1129,7 @@ B7). Premise 15 says the highs and lows it needs are already rolled up from stor
 |---|---|---|---|
 | 1 | The daily state only, as section 13 defined it | Smallest. It is the exact thing that was measured | The doctrine reads the day against the week and the month. A later weekly state means a second pass through the same code |
 | 2 | Daily, weekly, and monthly state, each with its ending price | One module, one pass, and the brief gets the higher-timeframe sentence it lacks (W3, W10) | Weekly and monthly states need a roll-adjusted daily series (rule 5). That is a small derivation, and it is new |
-| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 5.2% of typed pivots (9.1% before the census correction, premise 52), and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
+| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 5.2% of typed pivots (9.1% before the census correction, premise 52; ⚠️ 5.6%, 37 of 666, by the full read, section 23.1), and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
 
 How the state is used is a separate choice:
 
@@ -1208,7 +1253,8 @@ they arrive. A backfill from stored bars fills it for the screens on the first d
 What it is: the market profile view. Thirty-minute periods against price rows, and from them
 single prints, poor and excess extremes, separate distributions, the profile's shape, the spike
 base, and the day type (rows D5 to D12). It is the largest family in the register, and the
-spike base and the distribution edge are 23.6% of typed pivots.
+spike base and the distribution edge are 23.6% of typed pivots (⚠️ 25.7%, 171 of 666, by the full
+read, section 23.1).
 
 | Option | What gets built | For | Against |
 |---|---|---|---|
@@ -1762,6 +1808,11 @@ at the same price, and a sharper capture does not create one.
 **So the pivot type is in the practitioner's text or nowhere.** The 272 posts are posts where he
 did not say it, and the chart does not say it either.
 
+> 🔀 **Rerun 2026-09-23 on the closed capture, section 23.2, and the conclusion stands.** "First,
+> the overlap" above is superseded: its date join was wrong, and joined on the post slug, 354 of the
+> 605 posts silent on the pivot's origin have a capture. The charts still can't type them, because
+> where the text states a type, a chart's type agrees 16 times and disagrees 17.
+
 ### 18.4 What this means for the restart
 
 The restart is the operator's call and nothing here presumes it. What the evidence changes is what
@@ -2268,3 +2319,287 @@ Premises 60 to 60h were first committed as 51a to 51h in `33542f89`, which colli
 existing 51a and 51b in the main table; they are renumbered here. The same commit gave 60a's range
 as 5.6% to 6.3% and 22.1's rebound as 10 to 12%; the runs read 5.6% to 6.7% (6.4% at 700, 6.7% at
 850) and 8.0% to 12.4% per block.
+
+## 23. The pivot census read in full, the charts as a second source, and the imbalance labels (2026-09-23)
+
+Three statements in this plan rested on instruments that nobody had re-run against the closed
+capture: the G1 pivot census, whose ranking the doctrine and R8 use; section 18.3's finding that the
+charts can't type the pivots the text leaves untyped, which was measured at 628 captures on a date
+join; and section 12's "19 captures" of footprint imbalance labels, which is H7's image support.
+Each was re-run against the 1,357 closed captures and the 1,271 posts, and every description the
+census reads was read by hand. The answers:
+
+- **Spike base is the most common pivot origin**, at 108 of 666 typed pivots (16.2%). The prior
+  day's extreme is second at 94 (14.1%), not first at 144.
+- **The charts can't type what the text leaves untyped.** Where both give a type, the chart agrees
+  with the text 16 times and disagrees 17 times.
+- **180 of the 183 captures that name an imbalance use Market Profile's auction sense.** Two use
+  the footprint's, and both show one level in February 2023.
+
+### 23.1 The census, read in full
+
+The read found five defects in the classifier, `D:\vpx-work\pivot_census.py`, and all five are
+fixed in that file.
+
+| Lines | What the classifier did | What it does now |
+|---|---|---|
+| `:22-25` | Took a period named as a time ("during the b-period", "during the initial balance") for an initial balance or period extreme | Matches an extreme only: `IBH`, "IB high", "D-period high", "high of the D-period" |
+| `:30-33` | Matched `high`, `low` and `close` inside "below", "flow", "highlighted" and "closely", which sent those descriptions to the prior-day row | Whole words only |
+| `:41-44` | Took "acting as support" and a bare "pivot" for a named level | "support" and "resistance" count only when "as" or "as a" doesn't precede them, and "pivot" only as a weekly, monthly, or yearly pivot |
+| `:48-49`, `:68-69` | Where the price ended its sentence, took the next sentence as the description ("subscribe now", "high of the day was at 3976.50.") | Skips that sentence unless it opens with "this level is", "it marks", or a similar form |
+| `:37-40` | Had no row for a level defined by what order flow did there, so those fell to unclassified or to the first other type they named | A row matching the description's opening clause, such as "where notable order flow activity was observed today" |
+
+Only the sentence-end rule changes which bucket a post lands in, so only its effect can be measured
+on its own. It moves exactly 22 posts from described to undescribed, and none of the 22 describes
+the level. `python D:\vpx-work\census_skip_effect.py` gives 888 described against 111 undescribed
+with the rule. Without it the split is 910 to 89. The other four change the type a post gets, and their effect
+is measured together, as the difference between the first census and this one.
+
+The read's verdicts are in `D:\vpx-work\census_verdicts.py`, which loads `census_audit_read1.tsv`
+and the corrections made while reading. `python D:\vpx-work\census_adjudicate.py` scores the
+classifier against them and gives the census the read supports: each post counted once, under the
+first type its description names, or as narration where the description states no type. Of the
+1,271 posts, 272 have no pivot sentence, 111 give the level with no description, and 888 describe
+it. The read types 666 of the 888 and finds 222 narration, and 330 descriptions match two or more
+rows. The classifier is right on 817 of the 888, and no description lacks a verdict. Two
+descriptions changed type after the read, 2024-06-17 ("the j-period pullback that was breached
+during the m-period") and 2025-05-19 ("trapped inventory above friday's initial balance"); both now
+fall to unclassified, and the census counts both by the read's verdict.
+
+| Type | Posts, by the read | Share of 666 | First census, by the classifier (share of 734) | Classifier now | Correct | Precision |
+|---|---|---|---|---|---|---|
+| Spike base | 108 | 16.2% | 98 (13.4%) | 108 | 108 | 100% |
+| Prior day or week high, low, close, or settlement | 94 | 14.1% | 144 (19.6%) | 101 | 77 | 76% |
+| Edge of a distribution | 63 | 9.5% | 75 (10.2%) | 75 | 71 | 95% |
+| Afternoon pullback low or rally high | 58 | 8.7% | 52 (7.1%) | 60 | 60 | 100% |
+| Value area high or low | 49 | 7.4% | 47 (6.4%) | 57 | 55 | 96% |
+| Initial balance or a period extreme | 47 | 7.1% | 69 (9.4%) | 46 | 45 | 98% |
+| Low volume node | 38 | 5.7% | 41 (5.6%) | 44 | 44 | 100% |
+| Edge of a balance | 37 | 5.6% | 38 (5.2%) | 38 | 34 | 89% |
+| Order flow level | 32 | 4.8% | no row | 30 | 29 | 97% |
+| Higher-timeframe or other named level | 29 | 4.4% | 40 (5.4%) | 25 | 22 | 88% |
+| All-time high | 20 | 3.0% | 18 (2.5%) | 18 | 18 | 100% |
+| High volume node or VPOC | 17 | 2.6% | 27 (3.7%) | 25 | 21 | 84% |
+| Weekly, monthly, or yearly extreme | 14 | 2.1% | 13 (1.8%) | 16 | 16 | 100% |
+| Single prints | 13 | 2.0% | 20 (2.7%) | 18 | 14 | 78% |
+| Opening level | 12 | 1.8% | 7 (1.0%) | 8 | 8 | 100% |
+| Where change took place | 12 | 1.8% | 11 (1.5%) | 13 | 11 | 85% |
+| Gap | 11 | 1.7% | 16 (2.2%) | 14 | 11 | 79% |
+| Excess or a poor extreme | 11 | 1.7% | 16 (2.2%) | 17 | 8 | 47% |
+| VWAP | 1 | 0.2% | 2 (0.3%) | 2 | 1 | 50% |
+| No type stated | 222 | | 176 unclassified | 173 | 164 | |
+
+The read counts each post under its first-named type, so a description naming two types is right
+for the classifier if either is its answer, and the two columns can differ for that reason as well
+as for the classifier's errors. The first census's figures are the register's G1 table as corrected
+in `31cfe99b`.
+
+What changes:
+
+- **Spike base comes first.** With the distribution edge it makes 171 of 666 (25.7%), against
+  23.6% before. R8's pivot rule ranks origin types by this census (section 14.8), so the rank it
+  inherits starts with the spike base.
+- **The first census's 144 prior-day pivots were inflated by the classifier.** The substring defect
+  sent "below" and "flow" to that row, and the sentence-end rule's 22 include "high of the day was
+  at 3976.50.". The corrected classifier gives 101, of which the read confirms 77, and the read's
+  own count is 94.
+- **Order flow levels are a type of their own**, at 32 posts (4.8%): a level named for what order
+  flow did there, stated as the description's opening clause. "Where notable order flow activity
+  was observed today" appears in six posts from 2023 to 2026; others read "the level at which
+  aggressive buyers were absorbed and trapped during friday's pm session" (2024-01-28) and "where
+  notable aggressive selling was absorbed by passive buyers on monday" (2025-10-07). VP computes
+  nothing that finds such a level, and section 23.3 comes back to it.
+- **Static profile levels stay a small share.** Value area edges plus HVN and VPOC are 66 of 666
+  (9.9%), against 74 of 734 (10.1%) before.
+- **The initial balance and period extremes are sixth, not fourth**, at 47 (7.1%). The first
+  census's 69 counted periods named as times.
+- **A third of the named pivots are untyped in text.** Of the 999 posts that name the pivot, 333
+  don't type it (222 narration, 111 undescribed). With the 272 that have no pivot sentence, 605
+  posts are silent on where the pivot comes from.
+
+### 23.2 The charts are not a second source
+
+Section 18.3 joined captures to posts on the date and found that only 91 of 361 untyped posts had a
+capture at 628. That join was wrong. An image's filename carries the plan's date, and its post's
+filename carries the publication date, usually the day before:
+`2023-02-08_february-8-2023_img0.png` belongs to `2023-02-07_es-daily-plan-february-8-2023.md`.
+`index.json` gives every image its post's slug, so `python D:\vpx-work\pivot_chart_infer.py` joins
+on the slug, which is exact.
+
+| Text's answer | Posts | With images | With a capture | Every image captured |
+|---|---|---|---|---|
+| States a type | 666 | 527 | 492 | 342 |
+| Narration | 222 | 204 | 200 | 149 |
+| Level with no description | 111 | 110 | 95 | 70 |
+| No pivot sentence | 272 | 59 | 59 | 57 |
+
+So 354 of the 605 posts silent on the pivot's origin have a capture, not 91 of 361. Only 59 of the
+272 posts with no pivot sentence carry an image at all, which the register's reason for them
+("mostly early posts whose plan is in the chart image") doesn't fit; the register's final pass
+checks it.
+
+Two routes try to read a type off the chart. Route A matches the Smashlevel label's price against
+every other level label on the same chart and types a label at that price with the census's own
+classifier. Route B reads the early charts' "I'm observing X short term" box the same way.
+
+| Text's answer | Captured | No Smashlevel label | Its price illegible | Typed | Untyped | Untyped, an illegible label could hide a match |
+|---|---|---|---|---|---|---|
+| States a type | 492 | 14 | 2 | 33 | 132 | 311 |
+| Narration | 200 | 6 | 1 | 12 | 43 | 138 |
+| Level with no description | 95 | 1 | 0 | 4 | 28 | 62 |
+| No pivot sentence | 59 | 0 | 2 | 8 | 14 | 35 |
+
+**The control fails.** Where the text states a type and route A finds one, they agree 16 times and
+disagree 17 times, over 16 distinct pairs of text type and chart type. Only one pair repeats, a
+prior-day pivot whose chart label is an HVN, twice. A label at the pivot's price marks a level that
+coincides with the pivot, not the level the pivot was taken from: a prior day's high that also sits
+on a VPOC gets the VPOC's label. So a route A answer can't stand in where the text is silent, and
+the 24 silent posts it would type (9 of them as HVN) aren't counted. Route B has no control at all.
+Its box appears on exactly five captures, the `_img0` of 2023-01-19, 01-23, 01-24, 01-25 and 01-27;
+none of their posts states a type, and the 4 posts it types aren't counted either. Together the two
+routes would type 27 silent posts: 11 with no pivot sentence, 12 narration, and 4 undescribed.
+
+**Phase 2c stays unjustified.** 311 of the 492 captured posts that state a type have an illegible
+label that could hide a match, so resolving the labels would add chart answers. It can't make them
+worth more, because the control fails on what a label at the pivot's price means, not on legibility.
+
+**Section 18.3's conclusion stands on the exact join and the closed capture: the pivot's type is in
+the text or nowhere.**
+
+### 23.3 H7: the imbalance labels are auction labels
+
+Section 12 gave H7 (footprint imbalances as standing intraday references) "19 captures, 19 posts"
+of support from the images. No instrument reproduces the 19, and H7's own regex,
+`imbalance level|stacked imbalance|footprint imbalance|(buy|sell)(ing)? imbalance`, matches no line
+in the 1,357 captures. So the recount starts from every capture line naming an imbalance
+(`python D:\vpx-work\h7_recount.py --senses`). Its senses were defined by reading the phrase list
+that the script's first pass prints, and the second pass applies them.
+
+| Sense | Captures | Posts |
+|---|---|---|
+| Any line naming an imbalance | 183 | 183 |
+| Auction: a one-sided phase or profile that the auction later resolves | 180 | 180 |
+| Order flow: `ORDERFLOW IMBALANCE` | 2 | 2 |
+| Per-price delta values printed beside a profile | 1 | 1 |
+
+The three don't overlap: neither order flow capture nor the delta capture carries an auction line.
+The auction pattern (`bull`, `bear`, `upside`, `phase`, `resolv`, `complete`, and a few more)
+catches 163 captures outright. The 53 lines it leaves over, in 47 captures, were read one by one,
+and only 3 aren't the auction sense. The other 50 are short forms of it: `IMBALANCE AT ~4185`,
+`INSIDE DAY IMBALANCE AT 5884-5896`, `Build-imb`, `Imbalance?`.
+
+**The order flow sense is one level.** The chart for 2023-02-08 labels
+`ORDERFLOW IMBALANCE AT [illegible]` and carries a callout, `Passive buyer absorbing.`, pointing at
+a footprint pane. Its post says: "As the new daily low was established, a significant passive buyer
+was observed at 4100, as indicated by the delta profile and the snapshot of the footprint to the
+right. That is a lot of selling effort that failed to push price lower, leading to a massive
+reversal." The next day's chart labels `ORDERFLOW IMBALANCE AT 4104.00`, and its post doesn't
+mention it. That the two labels are one level carried forward a day is my reading of 4100 in the
+first post against 4104.00 on the second chart. The next post's "textbook example of an order flow
+reversal" is a different thing: the F-period's retest of Smashlevel 4141 from below.
+
+**The delta capture is evidence for H4 and F3, not H7.** `2024-05-21_may-21-2024_img0.png` prints
+values from 691 to -1062 beside its leftmost profile, and its callout reads "Aggressive buyers
+absorbed at the balance high. AT 5348.50".
+
+**The auction sense has a lifecycle, and the labels show it.** A phase is named when it starts
+("DAILY OTFU IMBALANCE INITIATED", 2023-11-02; "NEW IMBALANCE: BREAK GAP UP TO 5883.25",
+2024-10-11; "BREAKDOWN NOW IMPLIES NEW IMBALANCE 5836", 2024-10-24), carried while it holds
+("Build-imb", 2025-10-21; "BUILT IMB", 2025-12-05), and closed when it resolves ("Imbalance
+resolved.", "Upside imbalance resolved after-hours.", "The poor structure is cleaned up and the
+imbalance profile resolved. AT 3985"). 31 captures mark one resolved or complete, and 14 name a
+target on the same line, such as "Break and hold above 4547, indicating a continuation of this
+imbalance phase, would target 4556" (2023-07-14). The auction pattern's 163 captures run 56, 14, 62
+and 31 by year from 2023 to 2026.
+
+**The text says the same.** `python D:\vpx-work\afternoon_pullback.py "imbalance"` finds 291
+sentences in 210 posts, of which register v2 claims 249 (85.6%), A1 the most with 91. Twenty
+evenly spaced sentences, all read, are all the auction sense: "the daily upside imbalance phase
+initiated on Thursday remains intact" (2024-05-12), "Reaching that weekly resistance area would
+complete the bullish imbalance in the YTD profile" (2026-02-01), "a transition from balance to
+imbalance in auction terms" (2026-06-25). A P-shape shares a sentence with "imbalance" in 11 of the
+84 posts that name one ("imbalanced to the upside, forming a 'P-shape', meaning we have unfinished
+business at the highs", 2022-12-26; "P-shape—a bullish imbalance until proven otherwise",
+2026-02-01). A b-shape does in none of the 55 that name one.
+
+**My recommendations**, which are mine to make under the ruling of 2026-09-23 and are recorded as
+mine (D298):
+
+1. **H7 keeps its definition and its text count, and loses its image support.** The images give it
+   2 captures, one level, in February 2023. The weight for levels that order flow made comes from
+   the census instead: 32 posts pivot on one, which is evidence for G1 and for R7.
+2. **A1 gains the lifecycle.** An imbalance phase is named when it starts, carried while it holds,
+   and closed when it completes or resolves. That is D10's carry-forward applied to a phase instead
+   of a level.
+3. **D11 gains a clause for the P-shape only:** the practitioner reads a P-shape as a bullish
+   imbalance until proven otherwise, in 11 of 84 posts. The b-shape keeps its reading as long
+   liquidation, since none of its 55 posts calls it an imbalance.
+4. **What these change in R7 and R8 is left to the design's final pass.**
+5. **The order flow level goes to the flag register.** VP can't see it, and the nearest thing in
+   the code is BOOK-LIQUIDITY's absorption wall, `_absorption_wall` at
+   `src/booksmart/ai/mech_dimensions.py:436`.
+
+### 23.4 The flag register: method
+
+The ruling of 2026-09-23 asks for every concept in the corpus that another specialist could use to
+be flagged, and for a concept no specialist owns to be flagged as a gap. The register is
+`docs/trader-corpus-specialist-flags-2026-09.md`, and the VP upgrade implements none of its flags.
+
+1. **The specialist map comes from the code**, not from memory: the classifiers in
+   `ai/mech_dimensions.py` (`classify_svi`, `classify_cumulative_delta`, `classify_liquidity`,
+   `classify_options`, `classify_large_trades`, `classify_volume_profile`), the dimension names in
+   `ai/specialists/fusion.py`'s `_DIM_OF_KEY`, the news calendar's path into the directive
+   (`CalendarNext` and `CalendarFacts` in `ai/mech_directive.py`), and the planned candlestick
+   specialist. A concept none of them owns is a gap.
+2. **Discovery reads the charts the VP pass read least**: all 139 FOOTPRINT captures, a sample of
+   the 393 INTRADAY_REVIEW captures, and the seeds the VP pass already met: VIX confirmation
+   levels, CPI and FOMC days, anchored VWAPs, moving averages, price gaps, one-time framing,
+   footprint phrasings, the liquidity chart, the Market Profile periods, the target ladder, failed
+   auctions, Renko charts, and the 5-day and 20-day VPOCs.
+3. **A lexicon census** counts each concept over the captures and the text, reusing
+   `h7_recount.py`'s `sections()` and `captures()`, and a seeded sample of each concept's hits is
+   read for precision before its count is used.
+4. **One flag per concept**, giving the specialist, the concept, what the trader does with it, the
+   measured count with its precision sample, where it occurs (years, chart types, and example
+   captures and posts), and what the specialist does today, read from the code.
+5. **Saturation is measured the way section 22 measured it**, as new flags per block of captures in
+   capture order. If flags are still arriving at 1,357, the recommendation to resume the capture
+   goes back to the operator.
+
+### 23.5 Premises
+
+| # | claim | label | evidence | run |
+|---|---|---|---|---|
+| 61 | Of 1,271 posts, 272 have no pivot sentence, 111 give the level with no description, and 888 describe it | measured | `python D:\vpx-work\census_adjudicate.py`, its `buckets` line | 2026-09-23 |
+| 61a | The sentence-end rule moves exactly 22 posts from described to undescribed; without it the buckets read 910 and 89 | measured | `python D:\vpx-work\census_skip_effect.py` | 2026-09-23 |
+| 61b | None of those 22 describes the level | observed | the 22 descriptions that run prints, read | 2026-09-23 |
+| 62 | The read types 666 of the 888 described posts and finds 222 narration; 330 descriptions match two or more rows | measured | `census_adjudicate.py` | 2026-09-23 |
+| 62a | The classifier is right on 817 of the 888, and every description has a verdict | measured | same run: "descriptions the read never saw: 0" | 2026-09-23 |
+| 62b | Spike base is first at 108 (16.2%) and the prior day second at 94 (14.1%) | measured | same run | 2026-09-23 |
+| 62c | The first census's 144 prior-day pivots were inflated by the classifier's defects | mechanism | `pivot_census.py:30-33` and `:68-69` as fixed, against the corrected classifier's 101 (77 confirmed) and the read's 94. The 144 is in `git show 31cfe99b:tasks/vp-concept-register-2026-09-21.md` | 2026-09-23 |
+| 63 | 32 posts pivot on a level named for what order flow did there | measured | `census_adjudicate.py`, the order flow level row | 2026-09-23 |
+| 63a | Value area edges plus HVN and VPOC are 66 of 666 (9.9%), against 74 of 734 (10.1%) in the first census | measured | same run for 66; the first census's rows as in 62c | 2026-09-23 |
+| 63b | Initial balance and period extremes rank sixth, at 47 (7.1%) | measured | same run | 2026-09-23 |
+| 64 | Captures join to posts exactly on `index.json`'s `slug` | mechanism | `index.json` records the post's slug on every image record; `pivot_chart_infer.py` joins on it | 2026-09-23 |
+| 64a | The date join behind premise 40a mismatched, because an image carries the plan's date and its post the publication date | observed | `2023-02-08_february-8-2023_img0.png` has slug `es-daily-plan-february-8-2023`, whose post is `2023-02-07_es-daily-plan-february-8-2023.md` | 2026-09-23 |
+| 64b | 59 of the 272 posts with no pivot sentence carry an image | measured | `python D:\vpx-work\pivot_chart_infer.py`, coverage table | 2026-09-23 |
+| 64c | 354 of the 605 posts silent on the pivot's origin have a capture | measured | same run: 59 + 95 + 200 | 2026-09-23 |
+| 64d | Where the text states a type, route A agrees 16 times and disagrees 17, over 16 distinct pairs | measured | the route A control and its disagreement list in the same run | 2026-09-23 |
+| 64e | A chart label at the pivot's price gives a coinciding level, not the pivot's origin | mechanism | 64d, and the repeated pair: prior-day pivots whose chart label is an HVN | 2026-09-23 |
+| 64f | The two routes together would type 27 silent posts (11, 12, and 4) | measured | same run, "posts the text leaves untyped that a chart types" | 2026-09-23 |
+| 64g | Route B's box is on exactly five captures, all January 2023, and has no control | measured | same run; the five are the `_img0` of 2023-01-19, 01-23, 01-24, 01-25 and 01-27 | 2026-09-23 |
+| 64h | Phase 2c can't change 64e | mechanism | 311 of 492 captured type-stating posts could gain a chart answer, but 64e is about what a label at that price means, not about legibility | 2026-09-23 |
+| 65 | The 183 captures naming an imbalance split 180 auction, 2 order flow, and 1 per-price delta, with no overlap | measured | `python D:\vpx-work\h7_recount.py --senses` | 2026-09-23 |
+| 65a | Only 3 of the 53 lines the auction pattern leaves over aren't the auction sense | observed | the 53 lines that run prints, read one by one | 2026-09-23 |
+| 65b | The 2023-02-08 post describes a passive buyer at 4100 that the delta profile and the footprint showed | observed | `docs/volumeprofiledocs/text/2023-02-07_es-daily-plan-february-8-2023.md:23` | 2026-09-23 |
+| 65c | The two `ORDERFLOW IMBALANCE` labels mark that one level, carried forward a day | observed | my reading of 4100 against `ORDERFLOW IMBALANCE AT 4104.00` in `capture/2023-02-09_february-9-2023_img0.png.md:25`; the 02-08 label's price is illegible (`capture/2023-02-08_february-8-2023_img0.png.md:25`) | 2026-09-23 |
+| 65d | The 2023-02-10 post's "order flow reversal" is the retest of 4141, not that level | observed | `text/2023-02-09_es-daily-plan-february-10-2023.md:23` | 2026-09-23 |
+| 65e | Section 12's "19 captures" has no instrument that reproduces it | observed | section 12 names no command for it, and neither H7's regex (0 lines) nor the imbalance lines (183 captures) give 19 | 2026-09-23 |
+| 65f | H7's regex matches no line in the 1,357 captures | measured | Grep, case-insensitive, `imbalance level\|stacked imbalance\|footprint imbalance\|(buy\|sell)(ing)? imbalance` over `docs/volumeprofiledocs/capture` | 2026-09-23 |
+| 65g | 31 captures mark an imbalance resolved or complete, and 14 name a target on the same line | measured | `h7_recount.py --senses` | 2026-09-23 |
+| 65h | The auction pattern's 163 captures run 56, 14, 62 and 31 by year, 2023 to 2026 | measured | same run | 2026-09-23 |
+| 66 | "Imbalance" is in 291 sentences in 210 posts; v2 claims 249 (85.6%), A1 the most with 91 | measured | `python D:\vpx-work\afternoon_pullback.py "imbalance"` | 2026-09-23 |
+| 66a | All 20 sentences that run prints are the auction sense | observed | read | 2026-09-23 |
+| 66b | A P-shape shares a sentence with "imbalance" in 11 of the 84 posts naming one; a b-shape in 0 of 55 | measured | Grep, case-insensitive, over `docs/volumeprofiledocs/text`: `\bp[- ]shape` (84 files, 91 lines), `\bb[- ]shape` (55, 62), and `\bp[- ]shape[^.]{0,120}imbalanc\|imbalanc[^.]{0,120}\bp[- ]shape` and its b-shape twin (11 files and 0) | 2026-09-23 |
+
+The next free premise id is 67.
