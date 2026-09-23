@@ -174,6 +174,9 @@ at the brief>"`, then log the dispatch here. It has to land before the review of
   script with `--csv` would overwrite the CSV with new selections.
 - Review need check: none needed. Read-only investigation code with its guards mutation-pinned,
   outside a sprint, per the review ruling of 2026-09-23.
+- D581 (break-and-accept filing off) went live at the 2026-09-23 09:48:25Z recreate, per the Tower
+  session. It needs no era split here: `break_accept` appears nowhere under `src/booksmart/ai/`, so
+  no panel state a candidate scores reads it, and every counted session starts after it anyway.
 **OPEN:**
 - Whether any candidate clears the bar at look 1 (2026-10-17) or look 2 (2026-11-07).
 
