@@ -1,13 +1,13 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+
+from booksmart.research.episode_outcomes import Bar, t3_distance
 from scripts.score_dimension_states import (
     observations_from,
     score_observations,
     state_rows,
 )
-
-from booksmart.research.episode_outcomes import Bar, t3_distance
 from scripts.score_episode_followthrough import HEADERS
 
 HORIZON = timedelta(minutes=15)
