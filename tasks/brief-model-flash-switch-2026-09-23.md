@@ -27,8 +27,8 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
 
 ## STATUS
 
-- **STATUS:** in progress
-- **LAST UPDATED:** 2026-09-23T08:24Z
+- **STATUS:** done. Both deliverables are live and every contract check passes.
+- **LAST UPDATED:** 2026-09-23T08:31Z
 - **DONE:**
   - `301faa5a` red test: 2 failed, 25 passed, the `deepseek-flash` request body carrying no
     `reasoning_effort`.
@@ -39,7 +39,7 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
   - `ruff check --no-cache src scripts tests`: all checks passed.
   - Full suite at `12d05717`: 8,276 passed, 1 skipped, 26 deselected, exit 0, 275 s.
   - Records: D596 row `be3b42f7`; operator ruling and a lesson `24139d04`.
-  - ⚠️ **STAGED, not yet live:** `.env.prod:83` set to `AI_BRIEF_MODEL=deepseek-flash` at
+  - `.env.prod:83` (live since the 08:24Z recreate) set to `AI_BRIEF_MODEL=deepseek-flash` at
     2026-09-23T08:11:50Z (the file's `LastWriteTimeUtc`; the 08:22Z first written here was typed
     by hand and wrong) by an anchored `sed -i`. Counts only: 219 lines before and after, one key
     line, `^AI_BRIEF_MODEL=deepseek-flash$` matches once, and a Python byte count reads 219 LF and
@@ -67,15 +67,27 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     caddy overlay reports `timescaledb` and `nats` as `Running`, so neither is recreated.
   - Deploy attempt 1, 08:22:28Z: exit 1 at `deploy.ps1`'s first precondition, `CADDY_DOMAIN` unset
     in the shell. Nothing built or recreated. The live edge carries `CADDY_DOMAIN=localhost`.
-- **NEXT:**
-  - Deploy attempt 2 running in the background since about 08:24Z, with
-    `$env:CADDY_DOMAIN='localhost'`, from HEAD `86344f57`. Log:
-    `<scratchpad>/deploy-2026-09-23.log`, closed by a `deploy-exit <code>` line. Check whether it
-    got anywhere with `docker image inspect booksmart-booksmart --format '{{.Created}}'` (the old
-    image is 2026-09-22T11:36:47Z). Then verify in
-    the three product containers, and run the GC orphan census dry run
-    (`tasks/feed-latency-runbook.md` 4a) because the GC recreate leaves the old process's option
-    subscriptions on the bridge (D592). Send only if it finds out-of-band strikes.
+  - Deploy attempt 2, from `86344f57` with `$env:CADDY_DOMAIN='localhost'`: exit 0 at
+    08:26:59Z, deployed `86344f57-dirty`. Preflight, SPA build, infra, migration (at head), health
+    (5 containers) and caddy edge gates all passed. Image created 08:24:13Z. `rithmic-bridge`,
+    `watchdog`, the three products and caddy were recreated; `timescaledb` and `nats` were not.
+  - Contract check, 08:27Z: in `booksmart`, `booksmart-es` and `booksmart-nq`,
+    `load_ai_config()` gives `'deepseek-flash' high`, and `_deepseek_reasoning_effort` returns
+    `high` for both the configured pair and `('high', 'deepseek-flash')`. RestartCount 0 on all
+    four recreated app containers.
+  - One live `DeepSeekProvider.generate` call from the GC container, `deepseek-flash` at `high`,
+    `max_tokens` 256: served as `deepseek-flash`, text `READY`, 16 completion tokens.
+  - Logs after the recreate: zero error, critical or traceback lines in the three products. The
+    bridge logged one `rithmic.live_bar_connection_error` (history plant busy during the startup
+    reseed) at 08:25:27Z, logged in again at 08:25:38Z with 3 subscriptions acked, and reset its
+    backoff as stable at 08:26:38Z. Heartbeat RTT 249 ms.
+  - Live tape: 4 minute bars each for ESZ6, GCZ6 and NQZ6 from 08:25Z to 08:28Z at 08:30Z, all
+    written within 3 minutes of their minute.
+  - GC orphan census, dry, 120 s, spot 4358.75 (GC's own `Subscribing to GC options` line at
+    08:25:07Z), band 120: 696 symbols, **0 out-of-band**, so no send. The recreate replaced the
+    bridge, so no old process's subscriptions survived (D592 is moot here), which is below the 21
+    `tasks/feed-lag-2026-09-22.md` left at 05:01Z.
+- **NEXT:** none. Item 3 (`max_tokens` headroom) stays gated on the wall guidance, per D596.
 - **DECIDED:**
   - I implement the one-line fix directly rather than through an opencode leg: the brief would be
     longer than the change, as with D586.
