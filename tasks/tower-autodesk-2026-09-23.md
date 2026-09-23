@@ -2,11 +2,11 @@
 
 ## STATUS
 
-- **STATUS:** IN PROGRESS, design. Section 2 is a DRAFT, written from legs 1, 4 and 5, the peer
-  answers and the corpus register, and checked against those sources. Leg 2 is back and is being
-  folded in; leg 3 is still running (re-dispatch 3, NEXT). The account usage limit stopped two
-  earlier dispatch rounds, at about 10:39Z and between about 13:41Z and 14:08Z.
-- **LAST UPDATED:** 2026-09-23T19:14:45Z. Leg 2 COMPLETE and committed. Leg 3 is RUNNING from
+- **STATUS:** IN PROGRESS, design. Section 2 is a DRAFT, written from legs 1, 2, 4 and 5, the peer
+  answers and the corpus register, and checked against those sources. Leg 3 is still running
+  (re-dispatch 3, NEXT). The account usage limit stopped two earlier dispatch rounds, at about
+  10:39Z and between about 13:41Z and 14:08Z.
+- **LAST UPDATED:** 2026-09-23T19:25:57Z. Leg 2 folded into section 2. Leg 3 is RUNNING from
   `1f868eb3`, launched at about 18:10Z.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
@@ -56,7 +56,7 @@
     label. It also measured the event tables by 19:09Z: `absorption_events` has NQ rows (400 from
     07-20), and `sweep_events` fell at the 2026-08-25 fix (ES 536 rows before 08-26 and 7 since,
     NQ 387 and 3, GC 907 and 64), which matches leg 2's own count.
-  - In the commit that carries this block: leg 2, `signals-and-edge.md`, COMPLETE at 19:11:12Z
+  - `39b51055`: leg 2, `signals-and-edge.md`, COMPLETE at 19:11:12Z
     against `1f868eb3`. Part 1 is the signal system as it runs, Part 2 the edge evidence, Part 3
     each trigger idea mapped onto its module, stored rows and measured result. What changes the
     design:
@@ -69,8 +69,15 @@
     - Two more findings for the operator, now in OPEN. The sweep channel went near-dark at the
       08-25 fix; this session's per-day count at 19:16Z shows it failing that fix's own soak
       criterion (DE-28) on all three products, and the count is recorded in the DE-28 row of
-      `docs/work-inventory.md`. And `AI_VALUE_REJECT_ENABLED` is True in all three containers
-      while `level_reactions` holds no VALUE_* row.
+      `docs/work-inventory.md` (`3c323233`). And `AI_VALUE_REJECT_ENABLED` is True in all three
+      containers while `level_reactions` holds no VALUE_* row.
+  - In the commit that carries this block: leg 2 folded into section 2. 2.1 gains the 42% and T1
+    rows, STOP_RUN_RECLAIM, and the inputs that forecast range as a fourth conclusion; 2.2's
+    trigger rows and depth table are rewritten from leg 2 Part 3 (UOA and loading dropped as
+    triggers, loading kept as the faded break's confirmation); 2.3 gains where each option attaches
+    (`_build_mech_candidate`, `EpisodeEmissionService.on_armed`, and the §3.5 checkpoint on setup
+    geometry); 2.4 notes the confirmation script waiting on the Go quota; 2.10 row 2 and 2.11 rows
+    2 and 3 follow; 2.11 row 18 asks about the two OPEN defects.
 - **NEXT (re-dispatch 3, about 18:10Z):** four fresh `general-purpose` legs on Opus 5.5, reading
   `1f868eb3`, no forks and no sub-agents. Legs 1, 2 and 4 are back; leg 3 (`aa42761f151ba85f0`)
   is still running. Each prompt points at `briefs.md`: shared rules,
@@ -87,9 +94,9 @@
   1,357 captures of one professional ES trader). Read for the design: sections 1 to 4, 7, 9 to 11,
   and the cards FLOW-1, BOOK-1, DIR-1 to DIR-4 and OPS-1 to OPS-3. Its section 11 maps the Tower
   trigger list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3.
-  Now: fold leg 2 into 2.1 to 2.4 and 2.11, and commit. When leg 3 lands: commit its report, fold
-  its inventory into 2.2 and 2.5, remove the DRAFT marker, commit, then stop. No plan for code,
-  no worktree, no reviewer.
+  Now: wait for leg 3's notification. When it lands: commit its report, fold its inventory into
+  2.2 and 2.5, remove the DRAFT marker, commit, then stop. No plan for code, no worktree, no
+  reviewer.
 - **DECIDED:**
   - This is discovery and design only. A written plan ends the work (ruling 2026-09-22).
   - Product direction, tab names and wording come back to the operator; they are text a human
@@ -144,8 +151,8 @@ desks, and the automated desk's signal work can go first". Items 1 to 9 there ar
 
 ## 2. Design proposal
 
-**DRAFT.** Written from legs 1, 4 and 5, the two peer answers and the corpus register while legs 2
-and 3 were still running, and revised when they land (see STATUS). Every decision in 2.11 is the
+**DRAFT.** Written from legs 1, 4 and 5, the two peer answers and the corpus register, then revised
+with leg 2's results. Leg 3 is still running and is folded in when it lands (see STATUS). Every decision in 2.11 is the
 operator's. Every recommendation here is mine and stays mine if it's taken (D298). Labels:
 **measured** (a command ran), **mechanism** (read from code, or arithmetic), **observed** (seen, not
 counted). A leg's evidence is in its report, so I cite the report.
@@ -155,6 +162,9 @@ counted). A leg's evidence is in its report, so I cite the report.
 | Finding | Figure | Label | Source |
 |---|---|---|---|
 | No mech dimension predicts the side | Sign right at 60 minutes: liquidity 50.2%, cumulative_delta 51.9%, options 46.2%, svi 44.0%; the fusion 46.6% | measured | D595; `from-signal-diagnosis-session.md` |
+| What production emits does worse than chance at T1 | The emitted side is right 42% at 60 minutes (n 122). With the printed ladder replaced by a stop at 1 sigma, T1 comes first 36% of the time against a 50% null (z -3.1, n 118) | measured | leg 2 Part 2, from `docs/signal-review/2026-09-20/diagnosis.md:28` |
+| One episode type scores with its side, on 16 rows | STOP_RUN_RECLAIM: range +0.50 T3 at 15 minutes (z +2.2, n 16), and a 60-minute T3 hit rate 9.6 points over its control (n 14). BREAK_ACCEPT fades on every product, regime and session (d_mfe -0.21 T3 at 60 minutes, n 586), and LOADING_AGGRESSIVE is flat (n 977) | measured | leg 2 Part 3, from ledger 8.60 and 8.61 |
+| Several inputs forecast range, not side | An ES loading flurry under 60 seconds: range +0.14 T3 at 15 minutes (z +5.0, n 561). Large trades NEUTRAL: +0.13 (z +4.3) on ES and NQ. The ledger's conviction orders volatility: GC's top band is 85.7% with the side and 85.7% against | measured | leg 2 Parts 2 and 3, from ledger 8.61, 8.69 and 8.31 |
 | Panel states don't make setups | 15 candidates passed discovery (about +0.25 R needed) and 0 the holdout, against 1.05 expected by chance. Momentum made +0.148 R in discovery and -0.038 R in the holdout | measured | D597 |
 | The earlier setup studies are null | Value area fade: null at every horizon. A large 10-minute imbalance: no better at any threshold. Absorption and sweep fade: null, the matched sample having fallen to 16 ES events | measured | `ai-chat-and-procedures.md` 8.1 |
 | One group scores well | The 301 gate emits D581 removes: +0.30 T3 at 60 minutes (z +3.2, 270 scored). Inside it, the 132 emits confirmed by a faded BREAK_ACCEPT: +0.41 (z +3.4). The measure is with-side excursion at 60 minutes against a local control, in T3 units, not R after cost. It's taken at the gate, before the 3-per-session cap, over one four-week window with no holdout | measured | `tasks/ba-vote-off-2026-09-22.md:239-249` |
@@ -174,6 +184,8 @@ Three things follow.
    are about process and risk, and its chat (2.6) checks facts rather than forecasting.
 3. **The fastest route to an edge is a setup that can be screened on the deepest history** (2.2),
    because sessions set the error.
+4. **What does forecast is range.** Three unrelated inputs lead volatility without a side, so they
+   are candidates for the context layer and for stop width, not for triggers.
 
 ### 2.2 The shape of an automated trade
 
@@ -183,7 +195,7 @@ parts the shape leaves out.
 
 | Part | As proposed | As I'd define it | Why |
 |---|---|---|---|
-| Context | A bias, meaning a direction | The regime: which setup families may trade now (fades in balance, continuation out of it), and when to stand aside (DIR-3, the calendar) | No dimension predicts the side (2.1), so a direction filter built from them can only cut n. A regime picks a family without claiming a side. Whether it helps is **untested**, so it enters as a screen arm, not a rule |
+| Context | A bias, meaning a direction | The regime: which setup families may trade now (fades in balance, continuation out of it), and when to stand aside (DIR-3, the calendar). The inputs that forecast range (2.1) are its first candidates | No dimension predicts the side (2.1), so a direction filter built from them can only cut n. A regime picks a family without claiming a side. Whether it helps is **untested**, so it enters as a screen arm, not a rule |
 | Positioning | Bull case against bear case over a lookback | A condition a setup may name, kept only if it improves the trigger's after-cost result in a screen | Same evidence. The one positive group came through the ledger's cases, so this layer is tested, not dropped |
 | Trigger | A named setup | A location, an event at it, and price's answer; the trigger owns the side | The one positive group (a faded accepted break) and the register's top flags (BOOK-1, FLOW-1, DIR-4) all have this shape |
 | Geometry | Not in the shape | Entry, stop and targets, fixed in the definition; two or three variants at most, each counted in the correction | Expectancy belongs to a setup and its geometry together (ruling 2026-09-23). Searching geometry is how the placement grid died: 180 cells, 1 survivor, 2.81 expected by chance (`ai-chat-and-procedures.md` 8.3) |
@@ -199,15 +211,15 @@ is where I push back.
 
 | Trigger | Tested so far | Screenable now, on what | My read |
 |---|---|---|---|
-| Value area fade | A fade of a departure from the prior value area: null at every horizon from 30 minutes to 3 hours | No. Every non-degraded `volume_profile` row predates the mech switch; it belongs to the VP upgrade | Keep as a candidate behind the VP upgrade, registered on the upgrade's definition rather than the 08-05 one |
-| Breakout or breakdown | D597, liquidity BREAKOUT (candidates 10 and 11): +0.200 and +0.231 R in discovery, then -0.120 and +0.065 in the holdout | Yes: minute bars (depth table below) and BREAK_ACCEPT episodes from 08-25 | Screen both directions. The one positive group trades against a promoted break (the faded BREAK_ACCEPT), which is close to the corpus's failed breakout (BOOK-1, DIR-4), so the failed break is the lead hypothesis |
-| Loading or aggressive orders | Not as a setup | Yes, through an episode adapter: LOADING_AGGRESSIVE is the most common episode, 2,969 closed since 08-25, 1,502 of them promoted (leg 4) | Screen it alone, and with a promoted break the other way (a faded BREAK_ACCEPT on its side): 127 of the 301 emits D581 removed were LOADING_AGGRESSIVE that a faded BREAK_ACCEPT carried over the threshold (+0.20, z +1.5) |
-| Large trades, as continuation or reversal | D597: no directional large_trades state cleared z0 2.0 in discovery, taken with or against its bias. TWO_SIDED under momentum passed discovery and failed the holdout (candidates 8 and 9) | Partly: `public.trades` has RTH holes and synthetic rows, so a screen reads `source='live'` only | Drop as a standalone trigger. The corpus uses big prints only as absorption evidence (L-BIG: 2 captures, both FLOW-1). Continuation against reversal is better posed at a level: FLOW-1, and FLOW-4 (trapped traders), which builds on BOOK-1's failed breaks |
-| UOA | Options states, candidate 13: +0.330 R, then -0.267 | Alerts, yes: `uoa_alerts` from 07-08 on GC. ES and NQ alerts come from CBOE chains that are delayed, NQ's in RTH only | A trigger on GC only. On ES and NQ a delayed alert can be context at most (mechanism) |
-| "Rewarded" 10m/15m delta | D597: cumulative_delta TRENDING, taken with or against: no discovery pass. A single 10m or 15m trigger is untested | Yes: `delta_metrics`, 7 timeframes, 120-day retention | REWARDED means delta and return share a sign past a floor (`delta/reward.py:91-130`), which is momentum by construction, so it has to beat plain momentum at the same geometry to count. The informative arm may be the other one, effort without result, which is absorption. Screen both. The classifier also hides it: BALANCED on 369 of 426 panels, one DIVERGENT timeframe outvotes any number of REWARDED ones, and ties go to UNREWARDED (`mech_dimensions.py:309-377`) |
-| Absorption | svi ABSORBING fired on 1 of 426 panels; the 08-04 fade study was null | Yes: `absorption_events` on all three products (depth table) | FLOW-1: absorption scored with and without the other side's initiation after it. The first arm alone repeats FLOW_ABSORPTION's test; the difference between the arms is the answer |
-| Sweeps | The 08-04 study: null | Poorly. The channel fell at the 2026-08-25 detector fix: ES 536 rows before 08-26 and 7 since, NQ 387 and 3, GC 907 and 64, while `absorption_events` kept flowing (measured 2026-09-23; leg 2 is on the cause) | Part of BOOK-1: a probe beyond a session reference that fails and reclaims is the stop-run reclaim, which the replay finds from minute bars without the sweep channel |
-| Reactions | Not tested | Yes: `level_reactions` | A location input for BOOK-1 and FLOW-1, not a trigger on its own |
+| Value area fade | A fade of a departure from the prior value area: null at every horizon from 30 minutes to 3 hours. On 127 sessions every value-area construction is null, and the one open cell (C-087) moves from +11.6 to -6.7 with the construction, against its own s.e. of about 6 | No. Every non-degraded `volume_profile` row predates the mech switch, and the live reaction route has never fired (OPEN) | Keep as a candidate behind the VP upgrade, registered on the upgrade's definition rather than the 08-05 one |
+| Breakout or breakdown | D597, liquidity BREAKOUT (candidates 10 and 11): +0.200 and +0.231 R in discovery, then -0.120 and +0.065 in the holdout. BREAK_ACCEPT fades on every product, regime and session: d_mfe -0.21 and d_mae +0.20 T3 at 60 minutes (n 586) | Yes: minute bars (depth table below) and BREAK_ACCEPT episodes from 08-25 | Screen both directions, led by the failed break: the one positive group trades against a promoted break, which is close to the corpus's failed breakout (BOOK-1, DIR-4). The episode's acceptance (two closes outside a 70% value area) was never fitted, and a stricter one of 3 to 5 closes can't be replayed from stored rows, so the replay defines its own from minute bars |
+| Loading or aggressive orders | LOADING_AGGRESSIVE: T3 hit rate 0.1 points under its control (n 949), range flat at 60 minutes (n 977). On ES a flurry under 60 seconds leads range with no side, and the "campaign" is one flurry split by the 5-second burst timeout | Yes, through an episode adapter: 2,969 closed since 08-25, 1,502 of them promoted (leg 4) | Drop as a standalone trigger: it has no side. Keep it as the confirmation inside the faded-break setup, where 127 emits scored +0.20 (z +1.5); with the break filed for its own side the same confirmation ran d_mfe -0.24 (n 332) |
+| Large trades, as continuation or reversal | Follow-through at +15 minutes: no edge on any product (n 346). D597: no directional large_trades state cleared z0 2.0 in discovery, taken with or against its bias; TWO_SIDED passed discovery and failed the holdout (candidates 8 and 9). NEUTRAL leads range with no side | Partly: `public.trades` has RTH holes and synthetic rows, so a screen reads `source='live'` only | Drop as a standalone trigger. The corpus uses big prints only as absorption evidence (L-BIG: 2 captures, both FLOW-1). Continuation against reversal is better posed at a level: FLOW-1, and FLOW-4 (trapped traders), which builds on BOOK-1's failed breaks. The reversal on a weakening trend has no weakening input live |
+| UOA | `directional_bias` right 0.495 on 1,659 decided rows (p 0.851), and none of 16 tests survives (ledger 8.35, 08-25 to 09-01). Options states, candidate 13: +0.330 R, then -0.267 | Yes: `uoa_alerts` on all three; real time on GC, delayed CBOE chains on ES and NQ, NQ's in RTH only | Drop as a trigger. The one lead, `conviction_weight` above its median (0.589 on 141, p 0.143), is never wired; screen it once as context, on GC, where the feed is real time |
+| "Rewarded" 10m/15m delta | 10m and 15m delta correlate with the next equal window's return at 0.066 at most (ledger 6.8). D597: cumulative_delta TRENDING, taken with or against: no discovery pass; UNREWARDED faded +0.061 R (z0 0.45, n 45). A single 10m or 15m trigger is untested | Yes: `delta_metrics`, 7 timeframes, 120-day retention; `window_fill_pct` isn't stored | REWARDED means delta and return share a sign past a floor (`delta/reward.py:91-130`), which is momentum by construction, so it has to beat plain momentum at the same geometry. The 10m delta floors (GC 400, ES 953, NQ 469) sit far above the median absolute delta (60, 150, 97), so it's a rare tail. Expect it to fail; screen it with the other arm, effort without result, which is absorption. The panel's classifier hides it anyway: BALANCED on 369 of 426 panels |
+| Absorption | Direction: HELD and REJECTED sit inside 24 cells whose largest z is 2.31 against a Bonferroni bar of 2.87; `absorbing_side` right 0.512 on 207 (p 0.134). FLOW_ABSORPTION precedes quiet (range -0.61 T3 at 60 minutes, n 23), and 320 of 396 expire. svi ABSORBING fired on 1 of 426 panels | Yes: `absorption_events` on all three products (depth table) | FLOW-1: absorption scored with and without the other side's initiation after it. Unconditioned absorption is null; conditioned on a level and the regime it's untested (ledger 8.19), and that is the arm FLOW-1 adds |
+| Sweeps | Unconditioned: no class clears (GC one-sided 0.472 at 5 minutes, n 792). STOP_RUN_RECLAIM: the one with-side episode cell, 16 rows (2.1) | Poorly. The channel fails its own soak criterion on all three products since the 08-25 fix (OPEN) | Part of BOOK-1: a probe beyond a session reference that fails and reclaims is the stop-run reclaim, which the replay finds from minute bars without the sweep channel. The 16-row cell is its prior |
+| Reactions | A census, not a score: 96.1% S5_WATCH over 81 days, and 125 of 235 S2 breaks never passed the volume test. LEVEL_RESOLUTION: 60-minute T3 hit rate 17.5 points under its control (n 7) | Barely: 15 S1 and S3 terminals in four weeks | A location input for BOOK-1 and FLOW-1, not a trigger on its own |
 
 **Added from the trader corpus** (`docs/trader-corpus-specialist-flags-2026-09.md`; its section 11
 maps the request's list onto BOOK-1, DIR-4, FLOW-1 and FLOW-3):
@@ -241,7 +253,7 @@ The register ranks its own screens (`:924-946`): BOOK-1 with its splits first, t
 CON-1, FLOW-1, and FLOW-4 with DIR-2.
 
 **Depth decides the order.** The first two rows were measured at 18:50Z today and the event tables
-by 19:09Z; the rest are from leg 4 1.1.
+by 19:09Z; the episode counts are from leg 2 Part 3 and the rest from leg 4 1.1.
 
 | Source | ES | GC | NQ | Feeds |
 |---|---|---|---|---|
@@ -249,9 +261,9 @@ by 19:09Z; the rest are from leg 4 1.1.
 | `public.minute_bars`, history and live pooled, one contract per product | 191 days from 02-12 | 174 from 03-04 | 188 from 02-13 | The same, extended to today once the roll is handled |
 | `delta_metrics` | from 07-19 | from 06-11 | from 07-19 | Rewarded and unrewarded delta |
 | `absorption_events` | 571 rows from 07-20 | 1,073 from 06-08 | 400 from 07-20 | FLOW-1 |
-| `sweep_events` | 543 from 07-20, 7 of them since 08-26 | 971 from 06-08, 64 since 08-26 | 390 from 07-20, 3 since 08-26 | Little since the 08-25 fix (trigger table) |
-| `uoa_alerts` | CBOE, delayed | from 07-08 | CBOE, delayed, RTH only | UOA on GC |
-| `pattern_episodes` | from 08-25 | from 08-25 | from 08-25 | Loading and break-accept, about 21 sessions |
+| `sweep_events` | 543 from 07-20, 7 of them since 08-26 | 971 from 06-08, 64 since 08-26 | 390 from 07-20, 3 since 08-26 | Dark since the 08-25 fix (OPEN) |
+| `uoa_alerts` | CBOE, delayed | from 07-08 | CBOE, delayed, RTH only | UOA as context on GC |
+| `pattern_episodes`, from 08-25 | LOADING_AGGRESSIVE 2,143, BREAK_ACCEPT 484, STOP_RUN_RECLAIM 7 | 320, 636, 46 | 506, 491, 2 | The faded break and its confirmation, and BOOK-1's prior; about 21 sessions |
 
 `fm_bars` stops at 08-20 because the view reads `minute_bars_pre0037` where `source = 'history'`, and
 its ES coverage is 822 bars per ET day against about 1,380 minutes in a full Globex day, so a screen
@@ -269,9 +281,11 @@ mechanics now while claiming nothing it can't show.
 - **Type** says what mechanically produced a signal, recorded at emission and never judged: the
   emitter (the mech directive's branch, or EP and its episode type), the trigger inputs that fired,
   the geometry path, the product and the era. EP signals already carry `trigger` and
-  `payload.episode_type`; the inputs aren't persisted (`raw` is null on the cumulative_delta findings, and `window_fill_pct` isn't
-  stored). n only builds from the day type is recorded, so this is the piece of product work worth
-  starting first. It's `src/`, so it needs a go.
+  `payload.episode_type`, and a setup name rides the same way with no schema change, since
+  `signals.trigger` is free text and `signals.payload` is JSONB. The inputs aren't persisted (`raw`
+  is null on the cumulative_delta findings, and `window_fill_pct` isn't stored), so they ride in
+  `payload` too. n only builds from the day type is recorded, so this is the piece of product
+  work worth starting first. It's `src/`, so it needs a go.
 - **Setup** is a frozen, versioned definition with the parts in 2.2, and a lifecycle: candidate,
   discovery, holdout, confirmation, live, retired. It attaches to signals only after it passes.
   Until then it's a registry row with pre-registered looks.
@@ -287,9 +301,18 @@ mechanics now while claiming nothing it can't show.
 
 | Option | What emits | For | Against |
 |---|---|---|---|
-| A. Label only | The fusion (mech directive and ledger) as today. A setup labels or filters its output, at the seam the diagnosis session names (`orchestrator.py:2560-2588`, then the directive's branch) | No change to the emission path; n builds on today's population | The fusion has no measured edge, and a setup can only be as good as what the fusion lets through: the 301 emits D581 removed would be missing |
+| A. Label only | The fusion (mech directive and ledger) as today. A setup labels or filters its output where the candidate is built (`_build_mech_candidate`, `orchestrator.py:3625-3741`), after the panel (`:2566-2588`, the seam the diagnosis session names) and the directive's branch | No change to the emission path; n builds on today's population | The fusion has no measured edge, and a setup can only be as good as what the fusion lets through: the 301 emits D581 removed would be missing |
 | B. Setups emit | Each live setup is its own detector with its own geometry. The panel and ledger become context shown to the trader, not a side vote | Matches the evidence. Each emitter is measured alone, and adding or retiring one touches one module | The biggest product change, and nothing replaces today's signals until a setup passes |
 | C. Layered (my recommendation) | A now. Each setup that passes is added as its own emitter beside the fusion. The fusion's side vote retires when setups cover its ground, by a later decision | Grows in working layers (AGENTS.md design principles) with no gap in output. The 2026-08-04 ruling against shadow stages holds, because the fusion keeps delivering while setups are measured offline on history, and offline scoring concludes on a schedule | Two emission paths for a while, so the desk has to show which one produced each signal, which is what type is for |
+
+**Where B and C attach** (leg 2 Part 3, mechanism). The smallest emitter is a setup evaluator on
+the event bus beside `EpisodeEmissionService.on_armed`
+(`signals/episode_emission.py:272-336`): it reads the latest directive, the ledger and a detector
+event, and writes through the same `save_signal`. The hard part is geometry. The construction menu
+already holds named setups with their own stops, assessed in shadow on every mech candidate, but
+`archetype_construction: enforce` is refused at profile load until the operator's §3.5 checkpoint
+(`products/profiles.py:218-225`). So a setup that brings its own geometry needs that checkpoint, or
+a geometry path of its own.
 
 A second question sits inside C: whether a setup goes live once it passes the holdout, labelled "in
 confirmation", or only after its confirmation looks. The 2026-08-04 ruling favours the first; the
@@ -333,7 +356,10 @@ expectancy per trade, so that's the operator's.
 
 **Two dependencies, both the diagnosis session's:** `research.front_month` has no Z6 row for ES or
 NQ, and the scorer keys sessions on a fixed 2-hour shift (`score_state_expectancy.py:62`), which is
-wrong from 2026-11-01, between the confirmation round's two looks (about 10-17 and 11-07).
+wrong from 2026-11-01, between the confirmation round's two looks (about 10-17 and 11-07). That
+round is waiting too: its plan is frozen and its script waits on the Go quota
+(`tasks/edge-confirmation-2026-09-23.md:151`), and the script has to land before the review of
+2026-10-03 (`:165`).
 
 ### 2.5 Tabs
 
@@ -483,7 +509,7 @@ delta lands in its files then.
 |---|---|---|---|
 | 0 | D581: (a), (b) or (c) | a template key, or the `src/` default | The operator's (C1, Q1) |
 | 1 | The setup registry and the first cohort's pre-registration | tracked document | No |
-| 2 | Screens, deepest history first: BOOK-1 and its splits, breakout both ways, CON-1 and OPS-1 on minute bars; then rewarded and unrewarded delta, FLOW-1's two arms, LOADING_AGGRESSIVE through an episode adapter, and GC's UOA alerts | investigation code | No, once its plan is written (2026-09-23) |
+| 2 | Screens, deepest history first: BOOK-1 and its splits, breakout both ways, CON-1 and OPS-1 on minute bars; then rewarded and unrewarded delta, FLOW-1's two arms, the faded BREAK_ACCEPT with and without LOADING_AGGRESSIVE as its confirmation (through an episode adapter), and GC's UOA `conviction_weight` as context | investigation code | No, once its plan is written (2026-09-23) |
 | 3 | The weekly review (D506) gains a per-type section from the offline scorer | report | No |
 | 4 | Record type and trigger inputs on every signal and attempt | `src/` | Yes |
 | 5 | EP signals carry a stop and targets, so what the trader sees is tradable | `src/` | Yes |
@@ -497,8 +523,8 @@ delta lands in its files then.
 | # | Decision | My recommendation |
 |---|---|---|
 | 1 | D581 (D589's C1 and Q1): (a) restore filing, (b) keep today's live arm, (c) the narrow guard | (a), as the plan recommends. What this design adds: per-type measurement needs n on every product, and (b) cuts GC's gate output from 49 to 3 and NQ's from 87 to 10 (the plan's own replay) |
-| 2 | The trade shape (2.2): context as a regime rather than a direction, the trigger owning the side, and geometry, management and cost in the definition | Yes |
-| 3 | The trigger list (2.2): large trades dropped as a standalone trigger and posed at a level through FLOW-1 and FLOW-4; breakout screened both ways, led by the failed break; rewarded delta tested against plain momentum, with the unrewarded arm; UOA a GC trigger only; value area fade behind the VP upgrade; sweeps folded into BOOK-1; BOOK-1, FLOW-1, CON-1 and OPS-1 added | Yes |
+| 2 | The trade shape (2.2): context as a regime rather than a direction, with the inputs that forecast range as its first candidates; the trigger owning the side; and geometry, management and cost in the definition | Yes |
+| 3 | The trigger list (2.2): large trades and UOA dropped as triggers, large trades posed at a level through FLOW-1 and FLOW-4, and UOA's `conviction_weight` screened once as context on GC; loading kept only as the faded break's confirmation; breakout screened both ways, led by the failed break; rewarded delta tested against plain momentum, with the unrewarded arm; value area fade behind the VP upgrade; sweeps folded into BOOK-1; reactions a location input; BOOK-1, FLOW-1, CON-1 and OPS-1 added | Yes |
 | 4 | Type and setup kept apart, and type recorded now | Yes; recording it needs a go |
 | 5 | Where setups emit from: A, B or C | C |
 | 6 | When a setup goes live: after the holdout, labelled, or after confirmation | After the holdout |
@@ -513,3 +539,4 @@ delta lands in its files then.
 | 15 | The reference's shape (2.8) | One generated reference |
 | 16 | Tower v1's scope | The discretionary desk and the kit, as the Tower session also recommends; the automated desk once n exists; chat after that |
 | 17 | Whether every-agent logging becomes an AGENTS.md rule (asked earlier) | Yes |
+| 18 | The two defects in OPEN: the sweep channel failing DE-28 on all three products, and VALUE_REJECT on with no VALUE_* terminal. Whether to open a diagnosis of each; a fix to either is `src/` or `config/` and needs a go | The sweep channel now: it feeds directive rules R2 and R7 and, through the episode runner, STOP_RUN_RECLAIM, LEVEL_RESOLUTION and LOADING_PASSIVE (leg 2 Part 3), so it changes what the directive does today as well as capping the one with-side cell. VALUE_REJECT with the VP upgrade, since its value edges come from the volume profile's state (`clustering.py:730-731`) |
