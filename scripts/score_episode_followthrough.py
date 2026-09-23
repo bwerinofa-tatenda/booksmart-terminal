@@ -120,6 +120,30 @@ class Scored:
     local: Excursions
 
 
+def score_one(
+    subject,
+    bars: dict[str, list[Bar]],
+    stamps: dict[str, list[datetime]],
+    control: Control,
+    horizon: timedelta,
+    neighbourhood: timedelta,
+) -> Scored | None:
+    """Score one subject reading only instrument, side and resolved_at."""
+    series = bars.get(subject.instrument)
+    if not series:
+        return None
+    reference, window, complete = forward_window(
+        series, stamps[subject.instrument], subject.resolved_at, horizon
+    )
+    if reference is None or not complete:
+        return None
+    local = local_mean(control, subject, neighbourhood)
+    if local is None:
+        return None
+    own = excursions(subject.side, reference, window, t3_distance(subject.instrument))
+    return Scored(subject, own, local)
+
+
 def score_all(
     episodes: list[Episode],
     bars: dict[str, list[Bar]],
@@ -132,19 +156,9 @@ def score_all(
     for episode in episodes:
         if episode.verdict != "PROMOTED":
             continue
-        series = bars.get(episode.instrument)
-        if not series:
-            continue
-        reference, window, complete = forward_window(
-            series, stamps[episode.instrument], episode.resolved_at, horizon
-        )
-        if reference is None or not complete:
-            continue
-        local = local_mean(control, episode, neighbourhood)
-        if local is None:
-            continue
-        own = excursions(episode.side, reference, window, t3_distance(episode.instrument))
-        scored.append(Scored(episode, own, local))
+        one = score_one(episode, bars, stamps, control, horizon, neighbourhood)
+        if one is not None:
+            scored.append(one)
     return scored
 
 
