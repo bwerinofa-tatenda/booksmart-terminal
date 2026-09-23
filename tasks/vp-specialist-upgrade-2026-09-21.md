@@ -5,10 +5,11 @@
 - **STATUS:** Phases 1, 3a, 3b, 3c, and 3d CLOSED. **Layer 0 of section 14.9 is CLOSED: all four
   screens ran, and three of the four send their candidate back** (section 15). Concept register v2
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
-  draft 1. **Phase 2b, the image capture, is the last research step. It was killed at 628 of 1,643
-  for host memory pressure and throttled at 664 when Muse's quota ran out, and it is PAUSED at
-  1,357 by the operator's request of 2026-09-23 05:44Z. Nothing capture-related is running; resume
-  only on the operator's word, with the command in NEXT.** Its route is
+  draft 1. **Phase 2b, the image capture, is CLOSED at 1,357 of 1,643** by the ruling of
+  2026-09-23 (last entry of that day in `tasks/operator-rulings.md`), on my recommendation in
+  section 22.3. Nothing capture-related is running; the resume command stays in NEXT. **The
+  synthesis, the final writeup, and the implementation plan are being FINISHED on Opus 5.5 at max
+  effort** under the same ruling, against the closed capture. Its route was
   `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19, falling back to
   Muse when the Go quota refuses. That model is confirmed against `deepseek-v4.1-flash`, which ties it on
   every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
@@ -18,11 +19,14 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-23T06:17:25Z. **The operator's check is answered in section 22: the
+- **LAST UPDATED:** 2026-09-23T06:30:33Z. **The capture stops at 1,357, and the rest of the work
+  runs on Opus 5.5 at max.** Section 22's premises are renumbered 60 to 60h, because `33542f89`
+  gave them ids 51a to 51h and two of those already existed; two misquoted ranges are corrected
+  there, and its two scripts now live in `D:\vpx-work` rather than the session scratchpad.
+  Previous update, 06:17:25Z: **The operator's check is answered in section 22: the
   captures past about 1,000 add phrasings, not concepts.** Recurring uncovered phrases added per 50
   images reached 0, and the 74 recurring phrases unique to the later 729 all land on existing v2
-  rows. The operator is deciding whether to finish the remaining 286; my recommendation is to stop.
-  Previous update, 05:46:47Z: **The capture is PAUSED at 1,357 of 1,643, on the
+  rows. Previous update, 05:46:47Z: **The capture is PAUSED at 1,357 of 1,643, on the
   operator's request** to let the legs in flight finish and then stop, so they can check something.
   Supervisor PID 16612 was stopped at 05:45:52Z. The nine legs in flight at 05:44:12Z had all
   finished by 05:46:26Z, and runner 20856 was stopped at 05:46:32Z together with the nine legs it
@@ -303,6 +307,7 @@
   - Synthesis step (4): the implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`,
     with the corrected premise 56a. Committed with this line;
     `git log -1 --format=%h -- tasks/vp-upgrade-implementation-2026-09-22.md` gives the sha.
+  - Capture paused at 1,357, `3a73ad8f`. Saturation check answered, section 22, `33542f89`.
 - **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
   against my recommendation. That is their call, and this field records it as theirs rather than
   as a conclusion of section 18.** The instruction was "I want all of the images captured if
@@ -360,8 +365,13 @@
   words.** No worktree, no brief, no implementer, and no plan reviewer until then. What a go starts
   is the implementation plan's own NEXT field (freeze its CONTRACT, cut the worktree, dispatch leg
   L1), and that plan's STATUS is where each dispatch gets logged from then on.
-  **Capture, PAUSED at 1,357 by the operator on 2026-09-23; resume only on their word.** The resume
-  command is `Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\vpx-work\capture_supervisor.ps1' -WindowStyle Hidden`.
+  🔀 **Superseded 2026-09-23: the STOP above is lifted for the synthesis only.** The next step is
+  the final pass over the four synthesis documents on Opus 5.5 at max, in this order: the doctrine,
+  the gap analysis, the design, the implementation plan. Each gets its capture-derived statements
+  checked against the closed 1,357, a phase 2c resolution only where it quotes a capture's number,
+  and a read for defects. The implementation hold is unchanged.
+  **Capture, CLOSED at 1,357 by the ruling of 2026-09-23.** If the record is ever wanted whole, the
+  resume command is `Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\vpx-work\capture_supervisor.ps1' -WindowStyle Hidden`.
   The supervisor's first relaunch comes after its 300 s poll and 600 s backoff. For an immediate start,
   also set `$env:CAP_MODEL` to the route and start `capture_run.py 1643 12` in `D:\vpx-work` as
   the supervisor does. Record both new PIDs here. Once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
@@ -378,7 +388,8 @@
   rows of `D:\vpx-work\capture_log.jsonl`, which records which route made each capture.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
-  diagnosis (section 15).
+  diagnosis (section 15). From 2026-09-23: the capture closes at 1,357 (section 22), and the
+  synthesis is finished on Opus 5.5 at max rather than Fable.
 - **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
   how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
   (R8's wording and whether the chart shows the ladder), and item 6 (the texts, now three with the
@@ -2162,7 +2173,7 @@ The operator paused the run at 1,357 on the suspicion that the later images repe
 ones already showed, and asked for that to be checked before deciding whether to finish. Two
 instruments, both read-only: section 18's `D:\vpx-work\callout_saturation.py 50` rerun unchanged,
 and a split of the captures in the order they were made, with the first 628 (section 18's set) as
-the reference (`scratchpad\novelty_split.py`, `novelty_controls.py`). Both use section 18's parse
+the reference (`D:\vpx-work\novelty_split.py`, `novelty_controls.py`). Both use section 18's parse
 and the register v2 regexes as they stand.
 
 **Answer: the suspicion holds. The later captures add phrasings, not concepts.**
@@ -2184,7 +2195,7 @@ recur in at least one other image** ran 119, 84, 68, 43, 23, 19 and 17 over the 
 of 100, then 24, 8, 14, 8, 1, 3, and 0. What keeps arriving is singletons: held-out novelty sits
 flat at about 6% from 700 images to 1,357, and almost none of it ever appears a second time.
 
-⚠️ **One stretch looks like a rebound and is not one.** Raw novelty climbs back to 10 to 12% over
+⚠️ **One stretch looks like a rebound and is not one.** Raw novelty climbs back to 8 to 12% over
 blocks 701 to 1,300, which is exactly the stretch `deepseek-v4-flash-vision-exp` captured. Within
 the later 729 images, that model's callouts are 12.5% unseen and uncovered, against 4.5% for Muse
 and 4.0% for the 36 made before the log carried a model field. It also writes more colour
@@ -2236,11 +2247,17 @@ wanted whole. Whether to finish is the operator's call.
 
 | # | claim | label | evidence | run |
 |---|---|---|---|---|
-| 51a | Recurring uncovered phrases added per 50 images fell from 13 at 600 to 0 at 1,300 and 1,350; plateau 431 | measured | `python D:\vpx-work\callout_saturation.py 50` | 2026-09-23 |
-| 51b | Held-out novelty is flat at 5.6% to 6.3% from 700 to 1,350 images | measured | same run | 2026-09-23 |
-| 51c | Recurring new phrases per block of 100, in capture order: 119, 84, 68, 43, 23, 19, 17, 24, 8, 14, 8, 1, 3, 0 | measured | `python scratchpad\novelty_split.py` | 2026-09-23 |
-| 51d | Blocks 701 to 1,300 were captured by `deepseek-v4-flash-vision-exp`; its later-set novelty is 12.5%, Muse's 4.5%, the pre-field group's 4.0% | measured | `python scratchpad\novelty_controls.py` against `capture_log.jsonl` | 2026-09-23 |
-| 51e | The rebound in 51d is transcription style rather than content | observed | inferred from 51c falling through the same stretch and from 51f; model and image set are not separated | 2026-09-23 |
-| 51f | 74 recurring uncovered phrases are unique to the later 729, and none is a concept absent from v2 | observed | the list printed by `novelty_split.py`, read by hand in 22.2 | 2026-09-23 |
-| 51g | The three non-obvious phrases are in the text corpus and mostly claimed by v2 (7/7, 5/6, 18/24) | measured | `python D:\vpx-work\afternoon_pullback.py "<term>"`, three terms | 2026-09-23 |
-| 51h | All 286 remaining images are stride class 3 and each has both index neighbours captured; no year is under 75% captured | measured | `novelty_controls.py` against `index.json` | 2026-09-23 |
+| 60 | Recurring uncovered phrases added per 50 images fell from 13 at 600 to 0 at 1,300 and 1,350; plateau 431 | measured | `python D:\vpx-work\callout_saturation.py 50` | 2026-09-23 |
+| 60a | Held-out novelty is flat at 5.6% to 6.7% from 700 to 1,350 images | measured | same run | 2026-09-23 |
+| 60b | Recurring new phrases per block of 100, in capture order: 119, 84, 68, 43, 23, 19, 17, 24, 8, 14, 8, 1, 3, 0 | measured | `python D:\vpx-work\novelty_split.py` | 2026-09-23 |
+| 60c | Blocks 701 to 1,300 were captured by `deepseek-v4-flash-vision-exp`; its later-set novelty is 12.5%, Muse's 4.5%, the pre-field group's 4.0% | measured | `python D:\vpx-work\novelty_controls.py`, which joins `capture_log.jsonl` | 2026-09-23 |
+| 60d | The rebound in 60c is transcription style rather than content | mechanism | inferred from 60b falling through the same stretch and from 60f; model and image set are not separated | 2026-09-23 |
+| 60e | 74 recurring uncovered phrases are unique to the later 729 | measured | the list printed by `novelty_split.py` | 2026-09-23 |
+| 60f | None of the 74 is a concept absent from v2 | observed | the same list, read by hand in 22.2 | 2026-09-23 |
+| 60g | The three non-obvious phrases are in the text corpus and mostly claimed by v2 (7/7, 5/6, 18/24) | measured | `python D:\vpx-work\afternoon_pullback.py "<term>"`, three terms | 2026-09-23 |
+| 60h | All 286 remaining images are stride class 3 and each has both index neighbours captured; no year is under 75% captured | measured | `novelty_controls.py` against `index.json` | 2026-09-23 |
+
+Premises 60 to 60h were first committed as 51a to 51h in `33542f89`, which collided with the
+existing 51a and 51b in the main table; they are renumbered here. The same commit gave 60a's range
+as 5.6% to 6.3% and 22.1's rebound as 10 to 12%; the runs read 5.6% to 6.7% (6.4% at 700, 6.7% at
+850) and 8.0% to 12.4% per block.

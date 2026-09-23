@@ -7881,3 +7881,25 @@ be reviewed before step 4.
 §5; memory `review-at-each-package-close.md` (rewritten), `feedback-commit-and-push-each-task.md`
 and `no-fable-at-implementation.md`, plus their `MEMORY.md` lines; DECIDED and NEXT in
 `tasks/edge-screen-2026-09-22.md`, which carries the first need check.
+
+## 2026-09-23, the VP capture stops at 1,357 and the rest of the VP work runs on Opus 5.5 at max
+
+Their words, after section 22 of the VP plan answered their saturation question: *"ok so instead of
+fable we are going to do this next part using opus 5.5 at max effort. lets continue with the work,
+ive switched to max"*.
+
+1. **The capture stops at 1,357 of 1,643.** This is my reading of "continue with the work", given
+   right after my recommendation to stop and move on (section 22.3), and I record it as a reading.
+   The operator went with a decision I recommended; the recommendation stays mine. The other reading,
+   that the remaining 286 should be finished first, is not taken, because their previous message
+   made moving on conditional on this answer. The resume command stays in the plan's NEXT.
+2. **"This next part" is the stage the operator reserved for Fable on 2026-09-22**: the synthesis,
+   the final writeup, and the implementation plan. It was drafted on 09-22 on Opus 5.5 while the
+   capture was still running. It is now finished on Opus 5.5 at max effort in the main thread,
+   against the closed capture, with phase 2c run only where those documents use a capture's number.
+   Also a reading, and the same one the ruling of 2026-09-22 took.
+3. **Unchanged:** the implementation plan ends the work. No product code, worktree, dispatch, or
+   plan reviewer follows without a separate go in words, and implementation routes to DeepSeek V4.1
+   Flash when it does.
+
+**Destination:** STATUS, NEXT and DECIDED of `tasks/vp-specialist-upgrade-2026-09-21.md`.
