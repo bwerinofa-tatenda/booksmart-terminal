@@ -19,10 +19,15 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
-  23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine and
-  register pass is DONE; the final passes over the gap analysis, the design, and the plan are
+  23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine,
+  register, and gap analysis passes are DONE; the final passes over the design and the plan are
   next.**
-- **LAST UPDATED:** 2026-09-23T18:45:10Z. **The doctrine and the register now carry section 23**:
+- **LAST UPDATED:** 2026-09-23T18:46:55Z. **The gap analysis carries the read census**: 9.9% of
+  666 for the static levels, 8.7% for the afternoon correction, and R4's types at 242 of 666, a
+  share that holds in 2026 while the spike base's falls (premise 74). Demand 4 now names the
+  carried absorption price as BOOK-2's, and the R8 overlap is bounded by premise 58 where it had
+  said only *not measured*. Previous update, 18:45:10Z: **The doctrine and the register now carry
+  section 23**:
   the read's 666-post census split by year, the order flow level as a pivot type, H7 on its text
   alone, A1's lifecycle, and D11's P-shape clause. The year split is new and matters to R8: the
   spike base leads the pool on 2024 and is seventh in 2026 (premises 72 and 72a). The register's
@@ -339,12 +344,14 @@
   - The doctrine and register final pass against section 23, with premises 72 to 73 and their two
     scripts, `D:\vpx-work\census_by_year.py` and `D:\vpx-work\nodef_by_year.py`. Committed with
     this line; `git log -1 --format=%h -S "| 72a |" -- tasks/vp-specialist-upgrade-2026-09-21.md`
-    gives the sha.
-- **NEXT (2026-09-23): the final passes, in this order.** The flag register and the doctrine pass
-  are done. Items 3 and 4 are partly done: `1225edb5` corrected their D589 hold and routing, and
-  what's left is listed in each.
+    gives the sha. `29f0319c`.
+  - The gap analysis final pass, with premise 74. Committed with this line;
+    `git log -1 --format=%h -S "| 74 |" -- tasks/vp-specialist-upgrade-2026-09-21.md` gives the sha.
+- **NEXT (2026-09-23): the final passes, in this order.** The flag register, the doctrine pass,
+  and the gap analysis pass are done. Items 3 and 4 are partly done: `1225edb5` corrected their
+  D589 hold and routing, and what's left is listed in each.
   1. ~~The doctrine and the register against section 23.~~ Done.
-  2. The gap analysis, `docs/vp-gap-analysis-2026-09.md`.
+  2. ~~The gap analysis.~~ Done.
   3. The design, `docs/vp-upgrade-design-2026-09.md`: R8's rank from the read's census, which leads
      with the spike base pooled but puts it seventh in 2026 (premise 72a), so the design decides
      whether R8 ranks on the pool or on recent years; and the design says the order flow level
@@ -2661,5 +2668,6 @@ post text (premises 67 and 67a). The VP upgrade implements none of them.
 | 72 | By the read's census, the spike base is 54 of 212 typed posts in 2024 and 11 of 174 in 2026; low volume nodes 6 in 2025 and 17 in 2026; the initial balance 12 and 19; value area edges 16 and 15 | measured | `python D:\vpx-work\census_by_year.py` | 2026-09-23 |
 | 72a | In 2026 the spike base is seventh, behind the initial balance and the prior day (19 each), the distribution edge (18), low volume nodes and the afternoon pullback (17 each), and value area edges (15) | measured | same run | 2026-09-23 |
 | 73 | 250 of the 272 posts with no pivot sentence are from 2022 and 2023, and none of the 111 from 2022 carries an image | measured | `python D:\vpx-work\nodef_by_year.py`: 111, 139, 5, 15, 2 by year; images 0, 54, 2, 2, 1 | 2026-09-23 |
+| 74 | The types R4 computes (spike base, distribution edge, initial balance or period extreme, single prints, excess) are 242 of 666 pooled (36.3%), 89 of 212 in 2024, 65 of 193 in 2025, and 59 of 174 in 2026 (33.9%) | measured | `python D:\vpx-work\census_by_year.py`, the five rows summed per year | 2026-09-23 |
 
-The next free premise id is 74.
+The next free premise id is 75.

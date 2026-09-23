@@ -7,7 +7,8 @@ It changes no code, prompt, or config, and it designs nothing. The design is the
 
 Draft 1 was written on 2026-09-21. The four offline screens hadn't run yet, and the acceptance
 rule hadn't been read in the code. This version carries both. Section 8 keeps draft 1's order beside the final
-one, so what moved is visible.
+one, so what moved is visible. The final pass of 2026-09-23 carries the pivot census as read by
+hand, 666 typed posts (plan section 23.1), in place of the first count of 734.
 
 ## How to read this
 
@@ -43,11 +44,12 @@ one, so what moved is visible.
    three containers (*measured*, `docker inspect`, filtered), and the prompt is loaded only on the
    path that flag gates. So rewriting the prompt first would change no brief and no signal.
 4. **BookSmart computes the part of the method the corpus leans on least.** Where a post types its
-   pivot, the three static profile levels (the point of control and the value area edges) supply
-   10.1% of 734 pivots. Most of the rest comes from prior extremes, spike bases, distribution
-   edges, the initial balance with the period extremes, and the afternoon correction. BookSmart
-   has the static levels, the volume nodes, and the prior day's extremes, and no name for the others (*measured*, the pivot census,
-   plan premise 52, and the absence greps in the code map).
+   pivot, the static profile levels (the point of control, the value area edges, and the high
+   volume nodes) supply 9.9% of 666 pivots. Most of the rest comes from spike bases, prior
+   extremes, distribution edges, the afternoon correction, and the initial balance with the period
+   extremes. BookSmart has the static levels, the volume nodes, and the prior day's extremes, and
+   no name for the others (*measured*, the pivot census, plan premises 62b and 63a, and the absence
+   greps in the code map).
 5. **Of the doctrine's six demands, three are missing or mostly missing and three are half
    present.** Section 3.
 6. **Layer 0 sent three of its four candidates back** (*measured*, plan section 15). The daily
@@ -112,10 +114,10 @@ The code map holds the detail. This is the part the rest of the document rests o
 
 | # | Demand (doctrine, section 11) | What BookSmart has | What is missing | Verdict |
 | --- | --- | --- | --- | --- |
-| 1 | Structure is remembered across sessions, with a flag for tested, filled, or negated | The prior day. Up to three untouched prior points of control over ten sessions. Day, week, and month extremes. The level reaction monitor resets daily | Everything else a session leaves behind: single prints, poor extremes, spike bases, gaps, distribution edges, balance edges, the initial balance, untested overnight extremes. No lifecycle beyond "untouched" on one level type | **Mostly missing** |
+| 1 | Structure is remembered across sessions, with a flag for tested, filled, or negated | The prior day. Up to three untouched prior points of control over ten sessions. Day, week, and month extremes. The level reaction monitor resets daily | Everything else a session leaves behind: single prints, poor extremes, spike bases, gaps, distribution edges, balance edges, the initial balance, untested overnight extremes, and open imbalance phases with their targets (A1). No lifecycle beyond "untouched" on one level type | **Mostly missing** |
 | 2 | Levels come with their origin | Key-level `sources` tags: `poc`, `vah`, `val`, `hvn`, the prior day's levels, `naked_poc`, and the high and low families | Tags exist only for the types we compute. The directive digest and the brief flatten them back to prices | **Half present** |
 | 3 | Direction is conditional on a line: a pivot, two branches, what each side needs next, and where each scenario is wrong | Nothing. Fusion produces one side, and the signal copies it unmodified on 125 of 125 rows (*measured*, the month) | The pivot, the ladder, and the two-sided statement | **Missing** |
-| 4 | Order flow is read at a reference | The level reaction monitor reads the book, absorption, sweeps, and SVI at tracked key levels. Absorption events carry a price and an outcome | The tracked levels are book confluence levels, not the doctrine's structural references. Delta, SVI, and liquidity are classified away from any level, and those are the votes that set the side. On prior-day references, proximity added nothing consistent to absorption (*measured*, plan section 15.2). The price response at a reference is untested | **Half present** |
+| 4 | Order flow is read at a reference | The level reaction monitor reads the book, absorption, sweeps, and SVI at tracked key levels. Absorption events carry a price and an outcome | The tracked levels are book confluence levels, not the doctrine's structural references. Delta, SVI, and liquidity are classified away from any level, and those are the votes that set the side. On prior-day references, proximity added nothing consistent to absorption (*measured*, plan section 15.2). The price response at a reference is untested. An absorption price is stored but never carried to a later session as a reference, though 32 of 666 typed pivots are such a level (*measured*, plan premise 63); that belongs to the book-liquidity specialist as flag BOOK-2, not to this work | **Half present** |
 | 5 | Context sets the expectation: timeframe state and day type decide fade or follow, how far a target is set, and whether a position is held | `trend_1h` and `trend_30m` reach the brief. A regime label exists in the directive | No daily, weekly, or monthly state. On our tape it would be context and not a vote (doctrine, section 10.1). No balance range. No day type. Targets aren't scaled by context | **Mostly missing** |
 | 6 | No read is a valid output, and a conflict is reported as one | The directive can wait (`MECH_WAIT`), and fusion reports whether the flows agree | The brief always narrates a directive. A conflict between timeframes can't be reported because timeframes have no state | **Half present** |
 
@@ -154,7 +156,7 @@ what this work does **not** fix, so that no row is read as a promise.
 | W13 | Persistence | Nothing the doctrine needs across sessions is stored except the daily histogram | *Measured*, section 6 | R3, R5 | Rows key on the contract, so every roll starts from nothing |
 | W14 | Indicator | The acceptance volume counts contracts printed back inside the value area during a minute that closed beyond the edge. The error runs one way and grows with the minute's range | *Mechanism*, `acceptance.py:89` sums every trade with no price test and `:153` adds the whole minute (plan premises 30 and 30a). The doctrine's quantity is time and volume at the new prices (plan section 17.1) | R6 | The distribution in W8 is at or above the doctrine's quantity, so no number is fitted until the count is fixed |
 | W15 | Episode detector | The deadline is carried as a parameter to fit and almost never decides anything. Its docstring justifies thirty minutes against three to five closes, while two ship | 2 of 1,510 episodes EXPIRED (*measured*, plan premise 29). `episodes/detectors/break_accept.py:59` (*mechanism*) | R6 | The corpus judges acceptance within about 5 to 10 minutes (*convention*, two sentences). Shortening the deadline is a separate decision with its own evidence, not a consequence of dropping it from the fit |
-| W16 | Mech directive | Code that reads the profile state has been dormant for as long as the state has deferred, and it comes alive with F8b. One site lifts a WAIT | `mech_directive.py:647` lets a profile CONTINUATION suppress R8, and the comment at `:651` calls that escape dead (D332). The level feeds reversal invalidation at `:777`, and the finding enters KEY EVIDENCE and KEY LEVELS at `:1081-1113` (*mechanism*, plan premises 18a to 18f) | R6, gated | How often a CONTINUATION would coincide with an R8 excursion is *not measured*. D332's trend escape already suspends R8 when the trend carries the excursion, so the two escapes overlap |
+| W16 | Mech directive | Code that reads the profile state has been dormant for as long as the state has deferred, and it comes alive with F8b. One site lifts a WAIT | `mech_directive.py:647` lets a profile CONTINUATION suppress R8, and the comment at `:651` calls that escape dead (D332). The level feeds reversal invalidation at `:777`, and the finding enters KEY EVIDENCE and KEY LEVELS at `:1081-1113` (*mechanism*, plan premises 18a to 18f) | R6, gated | How often a CONTINUATION would coincide with an R8 excursion is *not measured*; the ceiling is R8's 15 WAITs in 1,045 cycles since 2026-09-01 (*measured*, plan premise 58). D332's trend escape already suspends R8 when the trend carries the excursion, so the two escapes overlap |
 
 Weaknesses the signal review found that this work does **not** reach: no input is screened for
 edge before it votes (the month's item 1), SVI going `stale_clock` on a thinning contract, the
@@ -204,7 +206,7 @@ same query). That settles the cross-market question in section 9.
 | R7 | Effort against result. **Option 1**: a test on repeat calls. Before a second signal on the same side, the 30-minute price response must not be against that side. It reads no reference, so it's a run breaker rather than the doctrine's concept, and it makes the system less active. ~~**Option 2**: order flow read at a reference, first as absorption counted by its proximity to one~~, **not built** (screen B) | A9, F3, H4, H7 | W2 in part | Option 1 needs its out-of-sample screen and nothing else. A version at a reference would need R3, and a new screen, because the tested version failed | Yes | S |
 | R8 | The pivot and the ladder: one line chosen from ranked references, two or three rungs each way, zones with a width, and a two-sided statement. One half feeds signal geometry and the other feeds the brief | G1, G2, G3, G5, G10, G11, H3, C4, F12 | W4, W5, and W10; demands 3 and 6 | R3, R4 for the full set of types, R1 for context | Yes | L |
 | R9 | Gap, open, and overnight inventory rules | E1 to E5 | Demand 5 | A session anchor, the shared New York session by default | Yes | M |
-| R10 | Session VWAP and the afternoon correction level | F1, F9 | The afternoon correction is 7.1% of typed pivots | A session anchor, as for R9 | Yes | S |
+| R10 | Session VWAP and the afternoon correction level | F1, F9 | The afternoon correction is 8.7% of typed pivots | A session anchor, as for R9 | Yes | S |
 | R11 | An expected-range model of our own for weekly and monthly extremes | G4 | None measured | A calibration study | Yes | L |
 | R12 | The sibling index compared at matching references | G9 | None measured | R3 on both products. `ai/cross_context.py` already builds a sibling block for the brief | ES and NQ only | S |
 | R13 | The specialist prompt rewritten from the doctrine, correcting its stale line on the developing window | All | W11 | The doctrine read by the operator | Not applicable | S |
@@ -225,7 +227,7 @@ The criteria, in the order they were applied:
 | 1 | R6: the acceptance rule | 3 | The one candidate whose problem is measured (W1, W8, W14, W15), and its input is already live. Inside it the order is fixed by what each step reads: the price test first, because both numbers are fitted to the quantity it corrects; then the joint fit of the two gates for each product on replayed episodes; then F8b, gated for W16 |
 | 2 | R7 option 1: the repeat-call price test | 4 | The only candidate with a measured answer to the loss runs (W2), in sample on eight signals. It needs no new data and no reference, and it only ever withholds a signal. It owes the out-of-sample screen before it gates anything. It overlaps the week's work order (its item 2) and reads nothing from the profile, so whether it belongs to this work or to the signal review is the operator's call |
 | 3 | R3: the reference store | 5 | Demands 1 and 2. It makes R6 worth more with each type it gains, and R8 can't exist without it |
-| 4 | R4: the period profile | 6 | The source of spike bases and distribution edges, 23.6% of typed pivots between them, and of the initial balance and period extremes, 9.4% more. It inherits the question screen C couldn't answer, where each product's daily profile starts and ends. The largest build, and it needs R3 |
+| 4 | R4: the period profile | 6 | The source of spike bases, distribution edges, the initial balance and period extremes, single prints, and excess: 242 of 666 typed pivots (36.3%), and 59 of 174 in 2026 (33.9%), so its share holds while the spike base's own share falls from 2024 to 2026 (*measured*, plan premise 74). It inherits the question screen C couldn't answer, where each product's daily profile starts and ends. The largest build, and it needs R3 |
 | 5 | R1: timeframe state, as context | 1 | Its screen failed, so it isn't an input to the directive. It stays because the doctrine reads every later rule against it, R8's two-sided statement names it, and it's the smallest build here |
 | 6 | R8: the pivot and the ladder | 7 | The corpus's most used concept (1,167 posts) and the answer to the output's form (W4, W5, W10). It ranks here by dependency and not by value: a ladder built from three numbers would be the present system with a new label |
 | 7 | R10: VWAP and the afternoon correction | 9 | Small, and it supplies a pivot type we lack. With R2 dropped it anchors on the shared New York session, which for GC is a default and not a measurement |
@@ -310,7 +312,9 @@ area are counted too. That finding is W14. Full record: sections 16.4 and 17.1 o
 - Whether the repeat-call price test holds out of sample. The eight-signal replay is all there is,
   and no version of effort against result that reads a reference has been measured.
 - How often a profile CONTINUATION would coincide with an R8 excursion, and so how much more
-  active F8b makes the directive (plan premise 18f, *not measured*).
+  active F8b makes the directive (plan premise 18f, *not measured*). The ceiling is measured: R8's
+  WAIT fired on 15 of 1,045 stored directive cycles since 2026-09-01, so F8b could have lifted at
+  most 15 (plan premises 58 and 58a).
 - How often the developing levels win candidate selection in construction, and so how much they
   move live stops today (plan premise 12d, *not measured*).
 - Anything about cost in days. The sizes are relative.
