@@ -8100,3 +8100,47 @@ side, so the leans carry no z, and the largest is about an eighth of the hour's 
 profile could not be screened at all, since every one of its 1,075 findings in the window is
 degraded while its developing value area is unimplemented. And it is one three-week window in one
 regime.
+
+⚠️ **The lean was tested as a trade later the same day, in 8.70, and it does not survive a
+holdout.**
+
+## 8.70 A bracket trade on any specialist state earns nothing out of sample, and what paid in the first half of the month was going with the last hour, whatever the state
+
+**Manual:** both. **Evidence:** *measured* for the tables, *mechanism* for the cost figure.
+**Source:** `scripts/score_state_expectancy.py` run from `main` at `4816b501`; output and reading in
+`tasks/state-expectancy-results.md`; D597. **Date:** 2026-09-23.
+
+*measured*, over every non-degraded specialist finding since 2026-09-01, up to 2026-09-23, 3,327 of
+6,486, each taken as a bracket trade: a stop of one third or two thirds of a T3, a target of half to
+three times the stop, and a one or four hour limit, scored in units of the stop after a two-tick
+round trip. Directional states were traded with and against the side they name. Neutral states, and
+every panel time regardless of state, were traded with and against the last hour's move. Alternate
+session dates chose the best geometry and the other dates tested it. Fifteen states and rules passed
+the first half and none passed the second, where about one would pass by chance.
+
+*measured*, same run. Going with the last hour, at a stop of two thirds of a T3 and a target of
+twice that, earned +0.15 R a trade over 393 panel times in the first half and -0.04 R over 398 in
+the second. Fourteen of the fifteen first-half passes were that same momentum trade on a subset of
+the panel times, and none beat the plain version by more than noise in the second half. The two S&P
+states that beat the S&P's plain momentum most in the first half, balanced cumulative delta and
+balanced options, were the two worst in the second, at -0.25 and -0.27 R.
+
+*measured*: the lean against the side that 8.69 observed on the flow states does not make a trade.
+Fading an svi long drift at a two-thirds-T3 stop and a 3 R target earned +0.48 R over 46 trades in
+the first half and -0.07 R over 40 in the second. Fading an svi short drift or an unrewarded
+cumulative delta did not pass the first half. Trading with the side a directional state names did
+not pass anywhere.
+
+*mechanism*, and measured on the same rows: a two-tick round trip is a different share of the stop
+on each product, because the stop is set in T3 units and T3 is a different number of ticks. At two
+thirds of a T3 it is 0.10 R on the S&P, 0.03 on gold and 0.01 on the Nasdaq, and 0.20 R on the S&P
+at one third. An S&P edge has to clear three times gold's cost before it shows.
+
+This is the fourth instrument to find no state that leads price, after 8.61, 8.63 and 8.69, and the
+first to score what a trade on it would earn.
+
+*not measured and it matters*: an edge smaller than about a quarter of R. With eight sessions a
+half, that is roughly the smallest the first half could see, so this says no state carries an edge
+that large in this window, not that none carries a smaller one. It is also three weeks in one
+regime, with volume profile absent again because all its findings were degraded. The fifteen first
+half passes are fixed as candidates and are scored on later sessions only.

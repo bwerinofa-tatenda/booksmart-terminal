@@ -163,8 +163,9 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 
 ## STATUS
 
-**STATUS:** IN PROGRESS. Steps 1 and 2 are merged; step 3, the database run, is next.
-**LAST UPDATED:** 2026-09-23, at the merge.
+**STATUS:** CLOSED. The run returned answer B, candidates only: 15 discovery passes, 0 promoted,
+chance expectation 1.05. Confirming the fifteen on later sessions is a new round, D597's gate.
+**LAST UPDATED:** 2026-09-23, at the close.
 **DONE:**
 - The ruling recorded in `tasks/operator-rulings.md` under 2026-09-23.
 - Both files drafted and checked in the session before dispatch: 56 passed, `ruff check --no-cache`
@@ -182,17 +183,15 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
   `test_session_date_rolls_at_the_cme_open`, no holdout control by
   `test_holdout_fails_below_each_bound[override0]`, and `>` for `>=` by
   `test_dying_contract_boundary[ESU6-at1-True]`.
-**NEXT:** step 3, from `main`: `$env:PYTHONPATH="src"; python scripts/score_state_expectancy.py
---csv tasks/state-expectancy-cells.csv`, then write `tasks/state-expectancy-results.md` and read it
-against answers A, B and C. D596 is taken by another session, so the close takes the next free
-number. The worktree `..\booksmart-edge2` and branch `edge-screen-2` go once the run is written up.
-The dispatch record, kept for reference: worktree `..\booksmart-edge2`, branch `edge-screen-2`, cut from
-`main` at `12d05717`. Scope: steps 1 and 2 only, per the untracked `BRIEF-edge2.md` there, which
-copies the two checked files from `edge2-files/` into place and commits red then green. Leg output:
-`<scratchpad>\edge2-leg.out.txt`. Check whether it left anything:
-`git -C ..\booksmart-edge2 log --oneline -3` shows two commits above `12d05717` when it finished.
-If it hangs with no output, grep `opencode.log` for `Go usage limit exceeded` before reading it as
-slow. After it lands: verify the red and green commits, run the six mutants, merge, then step 3.
+- The run, from `main` at `4816b501`, 55 s. Output verbatim and the reading against A, B and C in
+  `tasks/state-expectancy-results.md`, every cell in `tasks/state-expectancy-cells.csv`, and
+  ledger 8.70, committed with this STATUS. D597 and the DE-76 update landed in another session's
+  `325d58d9`, whose path-scoped commit of `docs/work-inventory.md` carried them; the wording there is
+  final. The worktree `..\booksmart-edge2` and branch `edge-screen-2` are removed.
+**NEXT:** before the weekly signal review of 2026-10-03, write the confirmation round's plan: score
+the fifteen `selected` candidates of `tasks/state-expectancy-cells.csv` at their fixed geometries on
+sessions after 2026-09-23 only, under this plan's holdout rule. It is investigation code, so it runs
+once that plan is written, with implementation on DeepSeek per the routing ruling. D597's gate.
 **DECIDED:**
 - Round two scores expectancy in R after costs, not a hit rate, per the ruling.
 - Side rules, grid, cost, split and promotion rule are as frozen in the CONTRACT.
@@ -213,8 +212,12 @@ slow. After it lands: verify the red and green commits, run the six mutants, mer
   `selected` columns.
 - Session halves are assigned over the kept findings' session dates, so a date with no finding does
   not shift the alternation.
+- The reading is B. Nothing promotes, so no product plan follows from this round.
+- Confirming the candidates is a new round rather than a flag on this script, because the script
+  re-splits whatever sessions it reads, and the anti-goal sends any change after the first run to a
+  new plan.
 **OPEN:**
-- Whether any state carries an edge. That is what this plan exists to answer.
+- Whether any of the fifteen candidates passes the holdout rule on sessions after 2026-09-23.
 
 ## Steps
 
