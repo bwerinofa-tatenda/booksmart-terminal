@@ -21,7 +21,13 @@
      document with an accuracy check and what could be generated from code.
   5. `ai-chat-and-procedures.md`: every LLM surface today, what a trade-idea second opinion would
      need, and what exists in the manuals for setups, checklists, journaling and review.
-  When all five land: synthesise into section 2 below (a design proposal with options and
+  Also asked, at the operator's suggestion: the two peer sessions that hold context not on disk.
+  One message went to each of the three live peers (`booksmart-terminal-b6`, `-4a`, `-cd`),
+  since which is which was unknown. The Tower/intel app session is asked to write
+  `from-tower-session.md`, the signal accuracy diagnosis session `from-signal-diagnosis-session.md`,
+  both in the same directory, uncommitted, with a one-line reply when done; the third peer replies
+  with what it is. Same `Get-ChildItem` shows whether they landed.
+  When all of these land: synthesise into section 2 below (a design proposal with options and
   tradeoffs, and the questions that are the operator's), then stop. No plan for code, no worktree.
 - **DECIDED:**
   - This is discovery and design only. A written plan ends the work (ruling 2026-09-22).
