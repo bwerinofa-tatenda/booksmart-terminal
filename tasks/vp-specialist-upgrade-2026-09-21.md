@@ -18,7 +18,11 @@
   for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9).
-- **LAST UPDATED:** 2026-09-23T05:46:47Z. **The capture is PAUSED at 1,357 of 1,643, on the
+- **LAST UPDATED:** 2026-09-23T06:17:25Z. **The operator's check is answered in section 22: the
+  captures past about 1,000 add phrasings, not concepts.** Recurring uncovered phrases added per 50
+  images reached 0, and the 74 recurring phrases unique to the later 729 all land on existing v2
+  rows. The operator is deciding whether to finish the remaining 286; my recommendation is to stop.
+  Previous update, 05:46:47Z: **The capture is PAUSED at 1,357 of 1,643, on the
   operator's request** to let the legs in flight finish and then stop, so they can check something.
   Supervisor PID 16612 was stopped at 05:45:52Z. The nine legs in flight at 05:44:12Z had all
   finished by 05:46:26Z, and runner 20856 was stopped at 05:46:32Z together with the nine legs it
@@ -2151,3 +2155,92 @@ at all. The restart was the operator's call for completeness of the record, and 
 reasonable one; but at 909 images it has already bought most of what it can buy, and waiting for a
 free quota costs nothing while a new unvalidated vision model costs a fabrication risk across 733
 images that nobody will check by hand.
+
+## 22. Whether the captures past 1,000 still teach anything (2026-09-23)
+
+The operator paused the run at 1,357 on the suspicion that the later images repeat what the earlier
+ones already showed, and asked for that to be checked before deciding whether to finish. Two
+instruments, both read-only: section 18's `D:\vpx-work\callout_saturation.py 50` rerun unchanged,
+and a split of the captures in the order they were made, with the first 628 (section 18's set) as
+the reference (`scratchpad\novelty_split.py`, `novelty_controls.py`). Both use section 18's parse
+and the register v2 regexes as they stand.
+
+**Answer: the suspicion holds. The later captures add phrasings, not concepts.**
+
+### 22.1 What the curves show
+
+| images | recurring uncovered phrases added, per 50 (shuffled, 25 seeds) |
+|---|---|
+| 600 | 13 |
+| 750 | 9 |
+| 900 | 5 |
+| 1,000 | 4 |
+| 1,100 to 1,200 | 2 each |
+| 1,250 | 1 |
+| 1,300 and 1,350 | 0 |
+
+The count plateaus at 431. In capture order, uncovered phrases that were new to their block **and
+recur in at least one other image** ran 119, 84, 68, 43, 23, 19 and 17 over the first seven blocks
+of 100, then 24, 8, 14, 8, 1, 3, and 0. What keeps arriving is singletons: held-out novelty sits
+flat at about 6% from 700 images to 1,357, and almost none of it ever appears a second time.
+
+⚠️ **One stretch looks like a rebound and is not one.** Raw novelty climbs back to 10 to 12% over
+blocks 701 to 1,300, which is exactly the stretch `deepseek-v4-flash-vision-exp` captured. Within
+the later 729 images, that model's callouts are 12.5% unseen and uncovered, against 4.5% for Muse
+and 4.0% for the 36 made before the log carried a model field. It also writes more colour
+annotations (5.2% of callouts against 2.2% and 3.4%). The model and the image set differ between
+those groups, so this split alone cannot separate transcription style from content. What separates
+them is that the same stretch produced the fewest recurring new phrases of the whole run.
+
+### 22.2 Every recurring phrase the later images added, read
+
+74 uncovered phrases appear in two or more of the later 729 captures and in none of the first 628.
+Read one by one:
+
+| kind | count | where it lands |
+|---|---|---|
+| furniture: author-name misreadings (six spellings), headings, legends, profile settings, dates | 30 | nothing |
+| level labels, most carrying a colour note: "UT1 intraday bullish above X", "DT1 intraday bearish below X", support in blue, resistance in red | 25 | G1, the pivot ("above it favours strength, below it weakness") |
+| concept phrasings the regexes miss: "look above and fall" (a misreading of *fail*), LAF, LAAP | 4 | C2 |
+| "prior area of balance", "prior day balance", "short term balance with unchanged value" | 4 | B2, A7 |
+| "poor week high" | 1 | D8 |
+| "p shaped profile" | 1 | D11 |
+| "end of one auction and the beginning of another" | 1 | D9, nearly word for word |
+| "consolidation at higher prices is bullish" | 1 | A6 |
+| "breakout attempt", "bull and hold above" | 2 | C1, C5 |
+| fills and "lack of interest" (four phrasings) | 4 | H2, D5 |
+| "whether the market has to break before it can rally" | 1 | C6 |
+
+None is a concept absent from register v2. The three that are not plainly a row's own wording were
+checked against the text corpus with `afternoon_pullback.py`: "intraday bullish or bearish above or
+below" is 7 sentences, all 7 claimed by v2; "has to break before it can rally" is 6, 5 claimed, by
+C6 each time; "lack of interest" is 24, 18 claimed. So the text pass had already seen them.
+
+### 22.3 Where the remaining 286 sit
+
+All 286 are in stride class 3 (`i % 4 == 3` in `capture_run.py`'s order), and **every one has both
+of its index neighbours captured**, which in this index is usually another image of the same post or
+the next post. By year, left of total: 2023 0 of 378, 2024 53 of 333, 2025 126 of 501, 2026 107 of
+431. So no period is unsampled: the thinnest year is 75% captured.
+
+Finishing costs about 70 to 75 minutes on Muse at section 21's measured four a minute, if its quota
+holds, and nothing else. Nothing downstream is waiting on it: the register, the design, and the
+implementation plan were all written from what is already captured.
+
+**My recommendation is to stop here.** Three measurements agree: the recurring-novelty curve is at
+zero, the last 74 recurring phrases all land on existing rows, and the images left sit between
+captured neighbours in every year. The run resumes with the command in NEXT if the record is ever
+wanted whole. Whether to finish is the operator's call.
+
+### 22.4 Premises
+
+| # | claim | label | evidence | run |
+|---|---|---|---|---|
+| 51a | Recurring uncovered phrases added per 50 images fell from 13 at 600 to 0 at 1,300 and 1,350; plateau 431 | measured | `python D:\vpx-work\callout_saturation.py 50` | 2026-09-23 |
+| 51b | Held-out novelty is flat at 5.6% to 6.3% from 700 to 1,350 images | measured | same run | 2026-09-23 |
+| 51c | Recurring new phrases per block of 100, in capture order: 119, 84, 68, 43, 23, 19, 17, 24, 8, 14, 8, 1, 3, 0 | measured | `python scratchpad\novelty_split.py` | 2026-09-23 |
+| 51d | Blocks 701 to 1,300 were captured by `deepseek-v4-flash-vision-exp`; its later-set novelty is 12.5%, Muse's 4.5%, the pre-field group's 4.0% | measured | `python scratchpad\novelty_controls.py` against `capture_log.jsonl` | 2026-09-23 |
+| 51e | The rebound in 51d is transcription style rather than content | observed | inferred from 51c falling through the same stretch and from 51f; model and image set are not separated | 2026-09-23 |
+| 51f | 74 recurring uncovered phrases are unique to the later 729, and none is a concept absent from v2 | observed | the list printed by `novelty_split.py`, read by hand in 22.2 | 2026-09-23 |
+| 51g | The three non-obvious phrases are in the text corpus and mostly claimed by v2 (7/7, 5/6, 18/24) | measured | `python D:\vpx-work\afternoon_pullback.py "<term>"`, three terms | 2026-09-23 |
+| 51h | All 286 remaining images are stride class 3 and each has both index neighbours captured; no year is under 75% captured | measured | `novelty_controls.py` against `index.json` | 2026-09-23 |
