@@ -28,7 +28,7 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
 ## STATUS
 
 - **STATUS:** in progress
-- **LAST UPDATED:** 2026-09-23T08:45Z
+- **LAST UPDATED:** 2026-09-23T08:24Z
 - **DONE:**
   - `301faa5a` red test: 2 failed, 25 passed, the `deepseek-flash` request body carrying no
     `reasoning_effort`.
@@ -40,7 +40,8 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
   - Full suite at `12d05717`: 8,276 passed, 1 skipped, 26 deselected, exit 0, 275 s.
   - Records: D596 row `be3b42f7`; operator ruling and a lesson `24139d04`.
   - ⚠️ **STAGED, not yet live:** `.env.prod:83` set to `AI_BRIEF_MODEL=deepseek-flash` at
-    2026-09-23T08:22Z by an anchored `sed -i`. Counts only: 219 lines before and after, one key
+    2026-09-23T08:11:50Z (the file's `LastWriteTimeUtc`; the 08:22Z first written here was typed
+    by hand and wrong) by an anchored `sed -i`. Counts only: 219 lines before and after, one key
     line, `^AI_BRIEF_MODEL=deepseek-flash$` matches once, and a Python byte count reads 219 LF and
     0 CR, so line endings are unchanged. It fires on the next create of `booksmart`,
     `booksmart-es` and `booksmart-nq` and moves every LLM brief to `deepseek-flash`. It stays inert
@@ -59,8 +60,19 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     `deepseek-v4-flash` in the request body at `:463`) fails
     `test_body_sends_reasoning_effort_for_v41_flash` on the model assert. Both 1 failed, 27 passed,
     both restored with `git checkout`, and the diff is empty.
+  - Deploy gates re-run 2026-09-23T08:21Z: a rebuild now ships 9 commits, the extra four being the
+    peer session's edge scripts and their tests (`55a0962f`, `57c8da76`, `cff3d527`, `f2afe831`),
+    none of which runs in the product. Image paths clean, no bridge commit since the image, so the
+    800 MB floor applies: 893 MB, then 1,290 MB. DNS five of five OK. `up -d --dry-run` on the
+    caddy overlay reports `timescaledb` and `nats` as `Running`, so neither is recreated.
+  - Deploy attempt 1, 08:22:28Z: exit 1 at `deploy.ps1`'s first precondition, `CADDY_DOMAIN` unset
+    in the shell. Nothing built or recreated. The live edge carries `CADDY_DOMAIN=localhost`.
 - **NEXT:**
-  - `.\scripts\deploy.ps1 -Force`. Then verify in
+  - Deploy attempt 2 running in the background since about 08:24Z, with
+    `$env:CADDY_DOMAIN='localhost'`, from HEAD `86344f57`. Log:
+    `<scratchpad>/deploy-2026-09-23.log`, closed by a `deploy-exit <code>` line. Check whether it
+    got anywhere with `docker image inspect booksmart-booksmart --format '{{.Created}}'` (the old
+    image is 2026-09-22T11:36:47Z). Then verify in
     the three product containers, and run the GC orphan census dry run
     (`tasks/feed-latency-runbook.md` 4a) because the GC recreate leaves the old process's option
     subscriptions on the bridge (D592). Send only if it finds out-of-band strikes.
