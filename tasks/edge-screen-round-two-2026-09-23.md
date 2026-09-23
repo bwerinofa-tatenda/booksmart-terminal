@@ -163,13 +163,19 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 
 ## STATUS
 
-**STATUS:** WRITTEN 2026-09-23, contract frozen. Steps 1 and 2 go to DeepSeek next.
-**LAST UPDATED:** 2026-09-23, at the plan.
+**STATUS:** IN PROGRESS. Steps 1 and 2 dispatched to DeepSeek at 2026-09-23T08:10Z.
+**LAST UPDATED:** 2026-09-23, at the dispatch.
 **DONE:**
 - The ruling recorded in `tasks/operator-rulings.md` under 2026-09-23.
-**NEXT:** cut the worktree `..\booksmart-edge2` on branch `edge-screen-2` from `main`, copy the
-brief in as the untracked file `BRIEF-edge2.md`, check `opencode.log` for `Go usage limit exceeded`,
-and dispatch steps 1 and 2.
+- Both files drafted and checked in the session before dispatch: 56 passed, `ruff check --no-cache`
+  clean, and `comment_budget.py` and `test_hygiene.py` both exit 0 on the staged pair.
+**NEXT:** the leg is RUNNING. Worktree `..\booksmart-edge2`, branch `edge-screen-2`, cut from
+`main` at `12d05717`. Scope: steps 1 and 2 only, per the untracked `BRIEF-edge2.md` there, which
+copies the two checked files from `edge2-files/` into place and commits red then green. Leg output:
+`<scratchpad>\edge2-leg.out.txt`. Check whether it left anything:
+`git -C ..\booksmart-edge2 log --oneline -3` shows two commits above `12d05717` when it finished.
+If it hangs with no output, grep `opencode.log` for `Go usage limit exceeded` before reading it as
+slow. After it lands: verify the red and green commits, run the six mutants, merge, then step 3.
 **DECIDED:**
 - Round two scores expectancy in R after costs, not a hit rate, per the ruling.
 - Side rules, grid, cost, split and promotion rule are as frozen in the CONTRACT.
@@ -178,6 +184,18 @@ and dispatch steps 1 and 2.
 - Need check under the review policy of 2026-09-23: no review. Reasons above.
 - Implementation runs on DeepSeek V4.1 Flash through opencode Go at `--variant max`, from the
   worktree, with the brief as a file.
+- The leg copies the two files from `edge2-files/` rather than transcribing code blocks from the
+  brief. The code was written and checked in the session, so a copy removes transcription as a
+  source of error; the leg still proves the red and green states and makes both commits.
+- Chance expectation counts only the selected geometries whose holdout cell is eligible, since an
+  ineligible cell cannot pass and adds nothing to the expected false count.
+- An ALL row sits at the finding's minute floored, one per bar key and minute, so two specialists
+  resolving in the same minute give the baseline one row, not two.
+- The printed discovery table lists only condition-rules with at least one eligible geometry, with a
+  count of the rest. The CSV holds every cell of both halves with `eligible`, `passes` and
+  `selected` columns.
+- Session halves are assigned over the kept findings' session dates, so a date with no finding does
+  not shift the alternation.
 **OPEN:**
 - Whether any state carries an edge. That is what this plan exists to answer.
 
