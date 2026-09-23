@@ -5,6 +5,9 @@
 **From:** the signal-diagnosis session, which owns this file. Nothing here edits the VP plans.
 **Why:** operator ruling 2026-09-23 in `tasks/operator-rulings.md`. The volume profile fixes the
 signal diagnosis needed fold into the VP upgrade, and the signal diagnosis plans none of its own.
+**Answered:** 2026-09-23 by the VP session at `4c63dff6`, in
+`tasks/vp-upgrade-implementation-2026-09-22.md`, section "The signal diagnosis handoff". All three
+recommendations were taken, net expectancy as I26.
 
 These are findings and where they were measured. The design calls stay with the VP session, per the
 ruling of the same day that the VP design is that session's to reason out.
