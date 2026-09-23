@@ -11,7 +11,8 @@ output is quoted in the plan's premises), *mechanism* (read in the code), *obser
 *convention* (a practitioner rule our tape hasn't tested). Premises 53 to 59 are new with this
 design and sit in the plan's Premises table. The final pass of 2026-09-23 follows plan section 23:
 it changes how R8 orders pivot types and places the absorption price with `BOOK-2` (sections 6 and
-8), on premises 63 and 75 to 75b.
+8). The evidence is premise 63 and premises 75 to 75b. The implementation plan's pass of the same
+day moves R7's screen to net R after costs (section 5).
 
 ## 1. The design on one page
 
@@ -271,9 +272,13 @@ sample. It reads no reference, so it's a run breaker and not the doctrine's effo
 It only ever withholds a signal.
 
 **The screen, written now.** Over signals outside the in-sample week of plan section 13, with
-outcomes from `signal_events`: flagged repeat signals must reach their first target less often
-than unflagged repeat signals. The count flagged is reported beside the rate, so a pass on a
-handful of signals reads as what it is.
+outcomes from `signal_events`: flagged repeat signals must earn less net R per trade after costs
+than unflagged repeat signals, with at least 30 in each group. Otherwise the screen reads
+insufficient. The first-target rate is reported beside it. The operator ruled on 2026-09-23 that
+a signal set is judged on expectancy per trade after costs, so a filter that removes losers but
+also removes the larger winners doesn't pass. With 45 repeats outside the in-sample week, the
+first run can't reach 30 in both groups, so it reads insufficient until more calls accrue. The
+implementation plan carries the rule as I26.
 
 **Recommendation:** build it only if that screen passes. It's small enough to be its own change,
 and whoever takes it checks the signal review's work order first so it's built once (section 9,

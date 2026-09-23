@@ -8,14 +8,15 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 - **STATUS:** Plan written. **Awaiting the operator's go, in words.** Nothing in the Steps section
   has started: no worktree, no brief, no implementer, and no plan reviewer.
-- **LAST UPDATED:** 2026-09-23T18:34:55Z. Brought in line with the 2026-09-23 rulings: legs run
-  on DeepSeek V4.1 Flash through opencode Go and open with a shell check (I24, premises 49, 53,
-  and 54), reviews run on
-  `opus-code-reviewer` at critical points only (I25), and D589 no longer holds deploys, since D581
-  went live at the 09:48:25Z recreate (OPEN item 4). Previous update, 2026-09-22T22:48:43Z.
+- **LAST UPDATED:** 2026-09-23T18:59:54Z. The signal diagnosis handoff is answered (I27 and its
+  own section), and R7's screen judges net R after costs with 30 calls a group (I26, premises 55
+  to 60, Q15 to Q17). The 18:34:55Z update before it brought the plan in line with the 2026-09-23
+  rulings: legs run on DeepSeek V4.1 Flash through opencode Go and open with a shell check (I24,
+  premises 49, 53, and 54), reviews run on `opus-code-reviewer` at critical points only (I25), and
+  D589 no longer holds deploys, since D581 went live at the 09:48:25Z recreate (OPEN item 4).
 - **DONE:** none of this plan's steps. Its inputs are committed: the design (`ccc2cf13`), the
   research plan's premises 53 to 59, and the premise queries below, run read-only at 22:08Z and
-  22:31Z.
+  22:31Z on 2026-09-22 and between 18:52Z and 18:58Z on 2026-09-23.
 - **NEXT: STOP.** On a go, and only as far as the go reaches (OPEN item 1):
   1. Freeze the CONTRACT in its own commit: replace `YYYY-MM-DD` with the date, commit
      path-scoped, push. That commit is the base `<base>` every later check names.
@@ -31,7 +32,7 @@ whose code is identical to `ecb4f21f` (premise 44).
      the commit it runs on (`<base>`), the scope (steps S1 to S2 green and the mutation pass), and
      the check `Test-Path ..\bs-vp-upgrade\tasks\vp-upgrade-legs\l1-report.md` with
      `git -C ..\bs-vp-upgrade log --oneline <base>..vp-upgrade`.
-- **DECIDED:** the Decisions section, I1 to I25.
+- **DECIDED:** the Decisions section, I1 to I27.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
@@ -163,6 +164,12 @@ Labels are measured, mechanism, or observed. A query named `Qn` is written out i
 | 49 | opencode's bash tool gives a command 120,000 ms, unless the call asks for more, up to 600,000 ms. This row named Cline's 30,000 ms until the 2026-09-23 routing ruling | mechanism | `N0=120000,h0=600000`, exported as `DEFAULT_TIMEOUT_MS` and `MAX_TIMEOUT_MS` beside `BashTool`, in `npm\node_modules\opencode-ai\bin\opencode.exe` 1.18.32 | 2026-09-23 |
 | 53 | DeepSeek V4.1 Flash on opencode Go offers the variants `low`, `high`, and `max` | measured | `opencode models opencode-go --verbose`, the `variants` block of `deepseek-v4.1-flash`, on opencode 1.18.32 | 2026-09-23 |
 | 54 | The six most recent opencode legs on this host ran their commands in Windows PowerShell 5.1; one on 2026-09-04 ran in Git Bash | observed | `shell tool using shell` lines in `~/.local/share/opencode/log/opencode.log`, the latest at 2026-09-23T13:14:36Z | 2026-09-23 |
+| 55 | The only `volume_profile` findings on record that aren't degraded are 601 BALANCE, 88 CONTINUATION, and 47 REVERSAL, dated 2026-06-29 to 2026-08-05T07:16:40Z. The 2,688 degraded rows are all BALANCE and run to 2026-09-23 | measured | Q15 | 2026-09-23T18:52Z |
+| 56 | 147 signals since 2026-09-01 have outcome rows on the key join, and all 147 carry an entry, a stop that differs from it, and a first target price | measured | Q16 | 2026-09-23T18:54Z |
+| 57 | Q8k re-run: 109 signals outside the in-sample week (45 repeats) and 38 inside it (13 repeats) | measured | Q8k | 2026-09-23T18:54Z |
+| 58 | Round two's round-trip cost in R is `COST_TICKS * tick / stop points`, with `COST_TICKS = 2` and the tick from `LOCKED_PRODUCT_PARAMS`, reached through `cost_r(product, stop_t3)` | mechanism | `scripts/score_state_expectancy.py:50`, `:176-179`, committed in `f2afe831` | 2026-09-23 |
+| 59 | `volume_profile` can't cast a vote while it's missing from `_DIM_OF_KEY`, so its count of scorable directional votes is zero by construction | mechanism | `src/booksmart/ai/specialists/fusion.py:33-37`; research plan premises 11 and 18 | 2026-09-23 |
+| 60 | Of the 147 signals since 2026-09-01 with outcome rows, 90 carry a STOP_HIT only, 35 a STOP_HIT and a TARGET_HIT with index 0, and 22 that TARGET_HIT only. None carries neither | measured | Q17 | 2026-09-23T18:58Z |
 
 ### Premise queries
 
@@ -191,6 +198,12 @@ scratchpad; the text below is the text they ran.
 - **Q12b:** STOP_HIT rows for signals since 2026-09-01, joined on `e.signal_id = s.signal_code` alone and then with `AND e.instrument = s.instrument` added.
 - **Q13:** `SELECT count(*), count(*) FILTER (WHERE trade_id ~ '^[A-Z0-9]+:[0-9]+:[0-9]+$') FROM public.trades WHERE source = 'live' AND ts >= '2026-09-01T21:00Z';`
 - **Q14:** `SELECT update_type, target_index, count(*) FROM booksmart_data.signal_events WHERE ts >= '2026-09-01T00:00Z' GROUP BY 1,2 ORDER BY 1,2;`
+- **Q15:** `SELECT state, degraded, count(*), min(generated_at), max(generated_at) FROM booksmart_data.staging_specialist_findings WHERE specialist_key='volume_profile' GROUP BY 1,2 ORDER BY 4;`
+- **Q16:** `SELECT count(DISTINCT s.id), count(DISTINCT s.id) FILTER (WHERE (s.payload->>'entry_price') IS NOT NULL AND (s.payload->>'stop_loss') IS NOT NULL AND (s.payload->'targets'->0->>'price') IS NOT NULL AND (s.payload->>'entry_price')::numeric <> (s.payload->>'stop_loss')::numeric) FROM booksmart_data.signals s JOIN booksmart_data.signal_events e ON e.signal_id = s.signal_code AND e.instrument = s.instrument WHERE s.generated_at >= '2026-09-01T00:00Z';` returned 147 and 147.
+- **Q17:** `WITH ev AS (SELECT s.id, bool_or(e.update_type='TARGET_HIT' AND e.target_index=0) AS t0, bool_or(e.update_type='STOP_HIT') AS st, string_agg(DISTINCT e.update_type, ',') AS types FROM booksmart_data.signals s JOIN booksmart_data.signal_events e ON e.signal_id = s.signal_code AND e.instrument = s.instrument WHERE s.generated_at >= '2026-09-01T00:00Z' GROUP BY s.id) SELECT t0, st, types, count(*) FROM ev GROUP BY 1,2,3 ORDER BY 4 DESC;` returned `f|t|STOP_HIT|90`, `t|t|STOP_HIT,TARGET_HIT|35`, and `t|f|TARGET_HIT|22`.
+
+Q15, Q16, Q17, and the Q8k re-run were run inline from PowerShell on 2026-09-23, with the same command
+prefix.
 
 ## Decisions
 
@@ -221,6 +234,8 @@ scratchpad; the text below is the text they ran.
 | I23 | Reclaim is scored for the fixed levels, report-only | It needs no new numbers, and its sample is unknown until the replay runs | A reclaim verdict |
 | I24 | Legs run on DeepSeek V4.1 Flash through opencode's Go subscription at `--variant max`, with `-m` named (premise 53). No fallback route exists: while Go refuses, the leg waits for the quota or goes back to the operator. A refused leg hangs rather than failing, so a silent leg is checked against `opencode.log` for `Go usage limit exceeded` | The project's implementation routing, ruled 2026-09-23. It replaced GLM 5.3 Flash through Cline with Muse Spark 1.3 as the fallback | Reading a silent leg as slow |
 | I25 | One `opus-code-reviewer` pass per merge into `main`, scoped to the files the legs touched plus their direct callers and callees. When the go reaches layer 2, layer 1 isn't merged or reviewed on its own, and one pass at the layer 2 close covers both | The 2026-09-23 ruling holds reviews for critical points and lets phases be batched. A merge of product code into `main` is a critical point, and a layer that stays on the branch reaches nothing | A review at every layer close, and `opus-phase-reviewer`, which is no longer routed to |
+| I26 | R7's screen judges net R per call. A call whose `t1` holds earns its payoff, the first target's distance over the stop's, less the round-trip cost; a call whose stop came first earns -1 less the cost; a call with neither isn't scored (none exists today, premise 60). The cost is round two's `cost_r` (premise 58). The verdict is `insufficient` when either group has fewer than 30 calls with a net R, `pass` when the flagged mean is strictly below the unflagged mean, and `fail` otherwise. The T1 rate stays in the report beside it | The ruling of 2026-09-23 judges a signal set on expectancy per trade after costs, and 80% was a figure of speech (`tasks/operator-rulings.md`, that day's entry on net expectancy). 30 is the weekly review's minimum n for expectancy (`tasks/operator-rulings.md:3972-3977`). Every call carries its prices (premise 56). With 45 repeats outside the in-sample week (premise 57), the two groups can't both reach 30, so the first run reads `insufficient`. The screen is re-run as calls accrue, which isn't tuning, because the rule is fixed here | The T1 rate as the pass condition, which the design wrote before the ruling. Re-racing each call over bars, since the stored outcomes already say which came first |
+| I27 | The signal diagnosis handoff, `tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, is answered in the section of that name below. In short: the deferral ends with F8b, the vote isn't planned, and F8b's states are screened on net R before any deploy | That session's ruling leaves the volume profile's design calls here | Planning any of it inside layers 1 and 2 |
 
 ## Steps
 
@@ -860,6 +875,10 @@ class CallRow:
     p30: float | None
     t1: bool | None                  # None: no outcome rows
     t_idx1: bool | None
+    payoff: float | None             # first target distance over stop distance
+    cost: float | None               # round-trip cost in R
+
+MIN_N = 30
 
 @dataclass(frozen=True)
 class Flags:
@@ -869,6 +888,7 @@ class Flags:
 
 def price_at(series: list[Bar], stamps: list[datetime], t: datetime) -> float | None
 def outcome(events: Sequence[tuple[datetime, str, int | None]]) -> tuple[bool | None, bool | None]
+def net_r(row: CallRow) -> float | None
 def chain(rows: Sequence[CallRow]) -> list[list[CallRow]]
 def flags(runs: list[list[CallRow]]) -> dict[int, Flags]
 def screen(rows, flag_by_id, *, in_sample=IN_SAMPLE) -> dict
@@ -881,30 +901,39 @@ Behaviour:
   the minute start (premise 7), so a bar still open at `t` is never read.
 - `outcome`: `t1` is `True` when a TARGET_HIT with index 0 has a timestamp strictly before the
   first STOP_HIT, or any TARGET_HIT with index 0 exists and there is no STOP_HIT; `False` when there
-  are rows but no such target; `None` when there are no rows. A TARGET_HIT at the same timestamp
-  as the first STOP_HIT doesn't count. `t_idx1` is `True` when any TARGET_HIT has index 1 or more,
-  `None` when there are no rows.
+  is a STOP_HIT but no such target; `None` when there is neither a TARGET_HIT with index 0 nor a
+  STOP_HIT, including when there are no rows. So `False` always means the stop came first, which
+  is what lets `net_r` charge it -1 (premise 60). A TARGET_HIT at the same timestamp as the first
+  STOP_HIT doesn't count. `t_idx1` is `True` when any TARGET_HIT has index 1 or more, `None` when
+  there are no rows.
+- `net_r` (I26): `None` when `t1`, `payoff`, or `cost` is `None`; `payoff - cost` when `t1` is
+  `True`; `-1.0 - cost` when `t1` is `False`.
 - `chain`: group by (`instrument`, `side`), sort by `at`, and start a new run when the gap to the
   previous call exceeds `GAP`. A gap of exactly 30 minutes chains.
 - `flags`: a run's first call gets `first=True` and `None` flags. For a later call, primary is
   `p0 < first.p0` for LONG and `p0 > first.p0` for SHORT; secondary is `p0 < p30` for LONG and
   `p0 > p30` for SHORT. A missing price makes that flag `None`.
-- `screen`: over calls outside `IN_SAMPLE` that aren't first and carry a `t1`: the T1 rate of
-  primary-flagged calls and of unflagged calls, each with its n, and `passed` when the flagged
-  rate is strictly below the unflagged rate. Also the same split on the secondary flag and on
-  `t_idx1`, and the in-sample figures for context, both report-only.
+- `screen`: over calls outside `IN_SAMPLE` that aren't first and carry a `net_r`: for
+  primary-flagged calls and for unflagged calls, the n, the mean net R, and the T1 rate. `verdict`
+  is `"insufficient"` when either n is below `MIN_N`, `"pass"` when the flagged mean net R is
+  strictly below the unflagged mean, and `"fail"` otherwise. Also the same split on the secondary
+  flag and on `t_idx1`, and the in-sample figures for context, all report-only.
 - `known_answer_mismatches`: one line for each known id whose primary or secondary flag differs
   from `KNOWN_FLAGGED`, and for each of `KNOWN_FIRSTS` that isn't first. An id missing from the
   input is a mismatch.
 
 Tests: `price_at` at the boundary (a bar at `t - 1 min` is read, a bar at `t` isn't); `outcome`
-for target-before-stop, a same-timestamp tie, stop only, no rows, target after stop, and an index 2
-target; `chain` at a 30-minute and a 30-minute-1-second gap and across two instruments; `flags` for
-LONG and SHORT in both directions and with a missing price; `screen` on a hand-built set where the
-flagged rate is 1/4 and the unflagged 3/4 (passed), then equal rates (not passed); a
-known-answer set that matches and one that doesn't.
-Mutants: `<=` for the price boundary; a same-timestamp target counted; `>=` for the gap; the
-primary comparison flipped for SHORT; in-sample calls kept in the screen; `<=` in `passed`.
+for target-before-stop, a same-timestamp tie, stop only, no rows, target after stop, an index 2
+target, and rows holding neither a target nor a stop (`None`); `net_r` at payoff 2.0 and cost 0.1 for a hit (1.9) and a miss (-1.1), and `None` for each
+missing input; `chain` at a 30-minute and a 30-minute-1-second gap and across two instruments;
+`flags` for LONG and SHORT in both directions and with a missing price; `screen` on hand-built sets
+of 30 flagged and 30 unflagged calls where the flagged mean net R is below the unflagged (`pass`),
+then equal (`fail`), then 29 flagged (`insufficient`); a known-answer set that matches and one
+that doesn't.
+Mutants: `<=` for the price boundary; a same-timestamp target counted; rows with neither a target
+nor a stop giving `False`; `net_r` adding the cost
+instead of subtracting it; `>=` for the gap; the primary comparison flipped for SHORT; in-sample
+calls kept in the screen; `<=` in the pass comparison; `MIN_N` compared with `<=`.
 → verify with the file-scoped pytest and ruff. Report: `tasks/vp-upgrade-legs/l2d-report.md`.
 
 ### Layer 2, leg L2e: the replay script
@@ -953,6 +982,8 @@ COPY (SELECT instrument, generated_at FROM booksmart_data.staging_mech_directive
       ORDER BY generated_at) TO STDOUT WITH CSV HEADER
 -- signals and outcomes
 COPY (SELECT s.id, s.signal_code, s.instrument, s.signal_type, s.generated_at,
+             s.payload->>'entry_price' AS entry, s.payload->>'stop_loss' AS stop,
+             s.payload->'targets'->0->>'price' AS target1,
              e.ts, e.update_type, e.target_index
       FROM booksmart_data.signals s
       JOIN booksmart_data.signal_events e
@@ -1032,14 +1063,23 @@ Files: `scripts/screen_repeat_calls.py`, `tests/scripts/test_screen_repeat_calls
 It loads the signals-and-outcomes query above and `load_bars(since="2026-08-31T00:00Z")`, builds
 one `CallRow` per signal with `p0 = price_at(bars[bare], stamps, at)` and
 `p30 = price_at(..., at - 30 min)`, where `bare` is the instrument before its colon and `t1` and
-`t_idx1` come from `outcome`. It runs `chain`, `flags`, and `known_answer_mismatches`; any mismatch
-prints each line and exits 2 before anything is written. Otherwise it writes
-`tasks/vp-acceptance-replay/r7-screen.md`: the population, the out-of-sample split with n, the
-secondary and `t_idx1` lines, and the in-sample figures.
+`t_idx1` come from `outcome`. Each call's `payoff` is `|target1 - entry| / |entry - stop|` and its
+`cost` is round two's `cost_r(product_of(instrument), risk / t3_distance(product))`, where `risk`
+is `|entry - stop|` (I26, premise 58). That is two ticks over the stop distance. `cost_r` comes
+from `scripts.score_state_expectancy`, `t3_distance` from `booksmart.research.episode_outcomes`,
+and `product_of` from `scripts.replay_ledger`. A missing price or a zero `risk` gives `None` for
+both. It runs `chain`, `flags`, and `known_answer_mismatches`; any mismatch prints each line and
+exits 2 before anything is written. Otherwise it writes `tasks/vp-acceptance-replay/r7-screen.md`:
+the population, the out-of-sample split with n, mean net R, and T1 rate per group, a line reading
+`VERDICT: PASS`, `VERDICT: FAIL`, or `VERDICT: INSUFFICIENT`, the secondary and `t_idx1` lines, and
+the in-sample figures.
 
 The pure helper is `rows_to_calls(rows, bars) -> list[CallRow]`. Test it on hand-built rows: one
 signal with two outcome rows becomes one `CallRow`, a signal whose bars are missing gets `None`
-prices, and the bare-symbol lookup strips `:CME`. Mutant: keying bars on the full instrument.
+prices, the bare-symbol lookup strips `:CME`, a GC call at entry 100, stop 99, and target 102
+gets `payoff` 2.0 and `cost` 0.2, and a call whose stop equals its entry gets `None` for both.
+Mutants: keying bars on the full instrument; the payoff inverted (stop distance over target
+distance).
 → verify: the file-scoped pytest, ruff, and `--help` exiting 0. Report:
 `tasks/vp-upgrade-legs/l2f-report.md`.
 
@@ -1057,8 +1097,9 @@ before the next phase.
 4. `--phase r8` → verify: `r8-overlap.md` lists 15 WAITs, or states the count it found and why it
    differs.
 5. `--phase bar` → verify: `bar-tier.md` opens with the coverage table.
-6. `python scripts/screen_repeat_calls.py` → verify: exit 0 and `r7-screen.md` written. Exit 2 is a
-   harness defect to diagnose, not a result.
+6. `python scripts/screen_repeat_calls.py` → verify: exit 0, and `r7-screen.md` written with one
+   `VERDICT:` line. Exit 2 is a harness defect to diagnose, not a result. `VERDICT: INSUFFICIENT`
+   is the expected result today (premise 57), and it's recorded as that, not as a fail.
 
 ### Layer 2 close
 
@@ -1087,8 +1128,27 @@ Not planned here; each line becomes a step in a later revision, after layer 2's 
 - Image before config: the template keys land in an image before any template names them, because
   `config/` is live on the next process start.
 - R7 option 1 if its screen passed and the operator places it here.
+- F8b isn't layer 3. It follows layer 3's verdicts, on its own go, with the screen before deploy
+  that the signal diagnosis handoff section names.
 - Every deploy waits on the operator's go. D589's C1 and Q1 now decide only whether the shipped
   instance's filing comes back, which a template key does without a deploy.
+
+## The signal diagnosis handoff
+
+`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md` hands this work two items and three
+recommendations (I27). The answers are mine, as the design calls are, under the operator's ruling
+of 2026-09-23.
+
+| Handoff item | Answer | Where it lands |
+| --- | --- | --- |
+| 1. `volume_profile` never votes | Two separate things. The **deferral** (`developing_va_unimplemented`) ends with F8b, after layer 3's verdicts and on its own go (design section 4.8, step 5). The **vote** isn't planned: design rule 2 keeps the profile out of fusion, and no measurement says a profile state carries a side, since its count of scorable directional votes is zero by construction (premise 59). A profile state still reaches the directive without a vote, through R8's escape and the reversal invalidation, which is why F8b is its own go | F8b's own plan revision |
+| 2. D595's re-run on persisted states | Runs after an F8b deploy: `scripts/score_dimension_states.py` scores the persisted states the way it scored the other five dimensions | The weekly review after that deploy |
+| Recommendation 1: screen before a state votes or lifts a gate | Taken, and moved ahead of the deploy. D595's re-run can only score persisted findings, so it measures after a deploy. F8b's plan revision adds a replay phase that writes the would-be state per minute from this plan's replay, then scores it with round two's method (`scripts/score_state_expectancy.py`): a trade on each state, in R after costs, against the same trade at nearby minutes, with a holdout. There's no base rate to borrow, because the only non-degraded states on record came from the LLM specialist before the mech switch (premise 55) | F8b's own plan revision |
+| Recommendation 2: net expectancy, not the win rate | Taken. R7's screen now judges net R per trade after costs (I26). The R6 fit objective (I14, I15) stays as it is, because it measures whether an accepted state continues, not what a trade earns. F8b's screen above is in R after costs | I26 here; F8b's plan revision |
+| Recommendation 3: two held plans share F8b's files | Layers 1 and 2 touch none of `ai/mech_dimensions.py`, `ai/mech_directive.py`, `ai/specialists/fusion.py`, or `signals/repository.py`, so neither held plan collides with them. F8b rebases on whichever of `tasks/divergence-gate-2026-09-22.md` and `tasks/panel-unblind-2026-09-22.md` lands first | F8b's own plan revision |
+
+Measured facts 1, 2, 6, and 7 of the handoff were already premises here or in the research plan.
+Fact 3 is premise 55. Fact 5 is premise 59's consequence.
 
 ## Risks
 
@@ -1112,5 +1172,7 @@ Not planned here; each line becomes a step in a later revision, after layer 2's 
   inside it, migration 0037 re-based the table on 2026-08-20, and `backfill_vp` wrote synthetic
   rows. The coverage table comes first so a thin or mixed stretch is visible before it's scored.
 - **Profile-only minutes are uncounted until the replay runs.** The parity report counts them.
-- **The R7 screen's n is small.** 44 out-of-sample repeats before the flag splits them
-  (premise 13). The report prints n beside every rate.
+- **The R7 screen can't pass yet.** 45 out-of-sample repeats (premise 57) can't fill two groups
+  of 30, so its first run reads `INSUFFICIENT` by arithmetic (I26). The screen is re-run on more
+  calls later with the rule unchanged, which isn't tuning. The report prints n beside every
+  figure.

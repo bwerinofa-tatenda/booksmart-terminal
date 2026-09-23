@@ -20,9 +20,12 @@
   `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
   trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
   23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine,
-  register, gap analysis, and design passes are DONE; the final pass over the plan is next.**
-- **LAST UPDATED:** 2026-09-23T18:50:53Z. **The design no longer ranks R8's pivot types by the
-  census.** The pooled order describes 2024 (the spike base's share fell from 54/212 to 11/174,
+  register, gap analysis, design, and implementation plan passes are DONE; the synthesis section
+  on where else the corpus serves operations is next.**
+- **LAST UPDATED:** 2026-09-23T18:59:54Z. **The implementation plan answers the signal diagnosis
+  handoff, and R7's screen judges net R after costs** under the operator's ruling of the same
+  day, with 30 calls a group, so its first run reads insufficient. Previous update, 18:50:53Z:
+  **The design no longer ranks R8's pivot types by the census.** The pooled order describes 2024 (the spike base's share fell from 54/212 to 11/174,
   Fisher p 2.6e-07), and 2026's seven leading types can't be told apart (p 0.82), so neither
   reading can order them. R3's return-response screen does it instead, per product. The absorption
   price is placed with `BOOK-2` in section 6. Premises 75 to 75b. Previous update, 18:46:55Z:
@@ -355,16 +358,20 @@
   - The design final pass, with premises 75 to 75b and `D:\vpx-work\census_rank_test.py`: R8 orders
     pivot types by R3's screen, and the absorption price is `BOOK-2`'s. Committed with this line;
     `git log -1 --format=%h -S "| 75b |" -- tasks/vp-specialist-upgrade-2026-09-21.md` gives the sha.
+    `1abf57c3`.
+  - The implementation plan's final pass: the signal diagnosis handoff answered (its I27 and a
+    section of that name), and R7's screen moved to net R after costs with 30 calls a group (its
+    I26, premises 55 to 60), with the design's section 5 to match. Committed with this line;
+    `git log -1 --format=%h -S "| 60 | Of the 147" -- tasks/vp-upgrade-implementation-2026-09-22.md`
+    gives the sha.
 - **NEXT (2026-09-23): the final passes, in this order.** The flag register, the doctrine pass,
-  the gap analysis pass, and the design pass are done. Item 4 is partly done: `1225edb5` corrected
-  its D589 hold and routing, and what's left is listed below.
+  the gap analysis pass, the design pass, and the implementation plan pass are done.
   1. ~~The doctrine and the register against section 23.~~ Done.
   2. ~~The gap analysis.~~ Done.
   3. ~~The design.~~ Done. R8 ranks on neither the pool nor recent years: the pool describes 2024
      and 2026's leading types can't be told apart (premises 75, 75a), so R3's screen orders them.
-  4. The implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, with the signal
-     diagnosis handoff folded in (`tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, which its
-     owner has edited since `abf34478`, so read it fresh).
+  4. ~~The implementation plan, with the signal diagnosis handoff folded in.~~ Done. R7's first
+     screen reads insufficient by arithmetic: 45 repeats can't fill two groups of 30.
   5. A synthesis section on where else the corpus serves operations.
 
   Then reply to peer session booksmart-terminal-4a. Nothing is running. Implementation still
