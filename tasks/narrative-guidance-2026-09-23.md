@@ -41,11 +41,19 @@ an error. No role check in the validator: that is recommendation 3 of
 
 ## STATUS
 
-- **STATUS:** in progress. Plan written.
-- **LAST UPDATED:** 2026-09-23T09:10Z
-- **DONE:** nothing yet.
-- **NEXT:** export every envelope that carries prose since 2026-09-14 and scan it for the garble
-  classes, to pick the replay's extra rows and give each class a baseline.
+- **STATUS:** in progress. Scan done, red test next.
+- **LAST UPDATED:** 2026-09-23T09:13Z
+- **DONE:**
+  - Plan, `7cbf7ee6`.
+  - Scan of all 375 stored narratives (V4-Pro, 2026-09-14 to 09-22), in
+    `tasks/narrative-guidance-2026-09-23/` (`prose.sql`, `flags.py`, `scan.py`, `scan.out.txt`).
+    Rows flagged: value word beside its placeholder 54, a pair sharing one value 24, a NONE value
+    written in 18, "next read" timing 16, wrong side 0, rule leak 0. Under the D586 validator 373
+    of 375 pass the value checks; all 289 `numeral` rejections were D586's bug.
+  - Replay garble rows: 2937 ES, 2970 ES, 2996 GC, 3025 NQ, 3045 GC.
+- **NEXT:** red test in `tests/ai/test_narrative_prompt.py`: `build_prompt`'s table line reads
+  `[[vah]] = 7624 (below price)`, `(above price)`, `(at price)`, and no annotation without a price.
+  Commit it alone, show it failing.
 - **DECIDED:**
   - I write the prompt text, the side annotation and the cap directly rather than through an
     opencode leg: the brief would carry the exact text, so it would be as long as the change, as
@@ -59,6 +67,13 @@ an error. No role check in the validator: that is recommendation 3 of
     sampling day and a before/after needs a concurrent control.
   - Deploy after the checks, so the running image and the tree agree on the narrative before the
     operator decides the flag. A flag flip by a bare recreate would otherwise run the old prompt.
+  - The timing rule targets placeholder misuse only. The digest's ACTION WINDOW says "Next
+    scheduled read in ~60 min.", so "the next read comes in about an hour" is faithful; the errors
+    were `[[session]]` or `[[next_event_minutes]]` used as that time.
+  - Deliverable 1 also gets a NONE clause, under the request's "other guidance": 18 stored rows
+    render as "NONE is none" or "NONE controlling flow". It adds no check and changes no deliverable.
+  - Sides and roles are graded by hand. On the morning replay the side flag caught 4 of the 7
+    hand-graded wrong sides and raised 1 false positive, so it only points at candidates.
 - **OPEN:** none.
 
 ## Premises
