@@ -223,6 +223,8 @@ Recorded in `tasks/operator-rulings.md`. The need check for this plan is in DECI
 - Step 5's reading is the third answer, and D595 in `docs/work-inventory.md` carries it with the
   causes ruled out. Ledger entry 8.69 holds the numbers.
 - The full suite and uncached ruff on `main`, output in the close commit's body.
+- The `booksmart-edge` worktree is removed and branch `edge-screen` deleted (it was at `57c8da76`,
+  merged). Its four untracked briefs were copied to the session scratchpad first.
 
 **NEXT:** nothing in this plan. Round two is the operator's call, and the two leads for it are in
 OPEN.
