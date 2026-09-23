@@ -56,7 +56,9 @@ class _ScriptedProvider:
     async def generate(
         self, system_prompt, user_prompt, *, model="", temperature=0.7, max_tokens=4096, **kwargs
     ) -> AIResponse:
-        self.calls.append({"system": system_prompt, "user": user_prompt, "model": model})
+        self.calls.append(
+            {"system": system_prompt, "user": user_prompt, "model": model, "max_tokens": max_tokens}
+        )
         if self.gate is not None:
             await self.gate.wait()
         if self.error is not None:
@@ -124,6 +126,20 @@ async def test_narrative_flag_on_routes_through_the_provider():
     assert len(provider.calls) == 1, f"expected one narrative call, the provider saw {provider.calls}"
     assert result.content.startswith(_PROSE), (
         f"the accepted prose does not open the delivered brief; it opens {result.content[:80]!r}"
+    )
+
+
+async def test_narrative_cap_clears_the_largest_replay_completion():
+    largest_replay_completion = 3944  # tasks/narrative-guidance-2026-09-23, rev 3 replay
+    directive = _directive()
+    provider = _ScriptedProvider(reply=_reply(directive))
+
+    await _brief(provider, narrative_enabled=True, directive=directive)
+
+    cap = provider.calls[0]["max_tokens"]
+    assert cap > largest_replay_completion, (
+        f"the narrative call is capped at {cap} tokens, at or under the "
+        f"{largest_replay_completion} the replay's longest reply spent"
     )
 
 
