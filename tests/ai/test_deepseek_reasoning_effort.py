@@ -34,6 +34,8 @@ from booksmart.ai.providers import DeepSeekProvider, _deepseek_reasoning_effort
         # The v4-flash model also accepts reasoning_effort.
         ("high", "deepseek-v4-flash", "high"),
         ("medium", "deepseek-v4-flash", "medium"),
+        # V4.1 Flash on the DeepSeek API is named deepseek-flash.
+        ("high", "deepseek-flash", "high"),
         # Whitespace/case tolerated.
         ("  HIGH  ", "deepseek-v4-pro", "high"),
     ],
@@ -48,6 +50,7 @@ def test_valid_levels_pass_through(effort, model, expected):
         # "none" MUST map to omit — sending it 400s the API.
         ("none", "deepseek-v4-pro"),
         ("none", "deepseek-v4-flash"),
+        ("none", "deepseek-flash"),
         # None/empty/disabled variants also omit.
         (None, "deepseek-v4-pro"),
         ("", "deepseek-v4-pro"),
@@ -134,6 +137,20 @@ async def test_body_sends_reasoning_effort_when_valid(monkeypatch):
         reasoning_effort="high",
     )
     assert fake.captured_payload["reasoning_effort"] == "high"
+
+
+async def test_body_sends_reasoning_effort_for_v41_flash(monkeypatch):
+    fake = _FakeClient()
+    _patch(monkeypatch, fake)
+    provider = DeepSeekProvider("key")
+    await provider.generate(
+        "SYS", "USR", model="deepseek-flash", max_tokens=512,
+        reasoning_effort="high",
+    )
+    assert fake.captured_payload.get("reasoning_effort") == "high", (
+        f"deepseek-flash request body sent reasoning_effort="
+        f"{fake.captured_payload.get('reasoning_effort')!r}, expected 'high'"
+    )
 
 
 async def test_body_omits_for_non_v4_model_even_with_valid_effort(monkeypatch):
