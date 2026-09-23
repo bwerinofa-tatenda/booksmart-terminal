@@ -28,7 +28,7 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
 ## STATUS
 
 - **STATUS:** in progress
-- **LAST UPDATED:** 2026-09-23T08:08Z
+- **LAST UPDATED:** 2026-09-23T08:45Z
 - **DONE:**
   - `301faa5a` red test: 2 failed, 25 passed, the `deepseek-flash` request body carrying no
     `reasoning_effort`.
@@ -52,14 +52,15 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
     untracked file in any image path, the bridge, or the SPA source. The three dirty tracked files
     are peers' docs, so `-Force` is used, as in `tasks/deploy-2026-09-22.md`. DNS: all five hosts
     OK. Memory: 1,884 MB free physical, 27.9 of 39.3 GB committed.
+  - Review `de1e46ae`, `docs/brief-flash-switch-review-2026-09-23.md`: no blocker, no major.
+    Three minors, F1 to F3, all fixed in `fca48004` (28 passed). The two mutants the reviewer found
+    surviving are now killed: M3 (`"flash" in model` at `providers.py:149`) fails
+    `test_non_v4_models_never_send_effort[deepseek-flash-lite]`, and M4 (aliasing the model to
+    `deepseek-v4-flash` in the request body at `:463`) fails
+    `test_body_sends_reasoning_effort_for_v41_flash` on the model assert. Both 1 failed, 27 passed,
+    both restored with `git checkout`, and the diff is empty.
 - **NEXT:**
-  - `opus-code-reviewer` dispatched 2026-09-23T08:15Z. Report path
-    `docs/brief-flash-switch-review-2026-09-23.md`. Reviewing `301faa5a..12d05717`, so cite lines
-    with `git show 12d05717:<path>`. Scope: `providers.py` `_deepseek_reasoning_effort`, its caller
-    in `DeepSeekProvider.generate`, the brief attempt chain in `orchestrator.py`
-    (`_build_attempt_chain`, `PROVIDER_ALT_MODELS`), and the test file. Check for a leftover:
-    `ls docs/brief-flash-switch-review-2026-09-23.md`.
-  - Once the suite is green and the review is back: `.\scripts\deploy.ps1 -Force`. Then verify in
+  - `.\scripts\deploy.ps1 -Force`. Then verify in
     the three product containers, and run the GC orphan census dry run
     (`tasks/feed-latency-runbook.md` 4a) because the GC recreate leaves the old process's option
     subscriptions on the bridge (D592). Send only if it finds out-of-band strikes.
@@ -69,6 +70,8 @@ Anti-goals: no change to `AI_NARRATIVE_ENABLED`, the narrative system prompt, th
   - Review need check: needed, because the change reaches the running system. Scope is
     `providers.py` `_deepseek_reasoning_effort`, its caller in `DeepSeekProvider.generate`, and the
     test file. One `opus-code-reviewer` pass, before the deploy.
+  - I apply the review fixes directly too, for the same reason as the fix: three test lines and two
+    docstrings.
   - The `.env.prod` write is a staged deploy. It fires on the recreate `scripts/deploy.ps1` does,
     and moves every LLM brief (narrative, market, daily, weekly) to `deepseek-flash`. It stays
     staged on `watchdog` and `rithmic-bridge`, which read no brief setting.
