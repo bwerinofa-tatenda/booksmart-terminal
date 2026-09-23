@@ -21,6 +21,10 @@
     - `forks/feature-inventory-planned-and-in-progress.md` (leg 3's fork): planned features, and
       the D581 finding under OPEN.
     - Legs 1 and 4, and leg 3's own report, left nothing.
+  - Re-dispatch 2 returns, each committed as it lands:
+    - Leg 5 `ai-chat-and-procedures.md`: COMPLETE at 13:37Z, committed with this line. Findings
+      F1 to F8 for the operator are its section 10 (F1 and F2 are `src/` fixes written but not
+      applied, F7 is which sizing rule the desk uses, F8 is manual prose).
 - **NEXT (re-dispatch 2, about 13:10Z):** five fresh `general-purpose` legs on Opus 5.5, reading
   the commit that carries this block (`git log -1 --format=%h -- tasks/tower-autodesk-2026-09-23.md`),
   no forks and no sub-agents. Each prompt points at `briefs.md`: shared rules, logging clause, its
