@@ -41,8 +41,9 @@ an error. No role check in the validator: that is recommendation 3 of
 
 ## STATUS
 
-- **STATUS:** deliverables 1 to 3 committed and checked; deliverable 4, the deploy, is next.
-- **LAST UPDATED:** 2026-09-23T09:44Z
+- **STATUS:** done. All four deliverables are committed, deployed and verified in the containers;
+  the flag stays off and the prompt wording waits on the operator (OPEN).
+- **LAST UPDATED:** 2026-09-23T09:52Z
 - **DONE:**
   - Plan, `7cbf7ee6`.
   - Scan of all 375 stored narratives (V4-Pro, 2026-09-14 to 09-22), in
@@ -83,14 +84,19 @@ an error. No role check in the validator: that is recommendation 3 of
     back to 1024, `NONE` kept, no fold, first and others swapped, shared names dropped, side
     dropped, `>=` folding "at" into "above", every value treated as a level.
   - Full suite 8341 passed, 1 skipped, 26 deselected, exit 0; `ruff check --no-cache` exit 0.
-- **NEXT:** the deploy is RUNNING, started 2026-09-23T09:47Z from `7d3fe6ae` as
-  `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force`, output to the session scratchpad
-  `deploy-d598.log`. Gates passed at 09:46Z: 4 image-path commits since the 08:24:13Z image, all
-  this task's; no dirty image or mount path; commit charge 25.2 of 39.3 GB; every `env_file`
-  container created after the `.env.prod` write of 08:11:50Z. Whether it landed:
-  `docker image inspect booksmart-booksmart --format '{{.Created}}'` later than 09:47Z. Then in
-  `booksmart`, `booksmart-es` and `booksmart-nq`: `build_prompt` carries the side annotation and
-  the rules, `_NARRATIVE_MAX_TOKENS` is 8192, `narrative_enabled` is False.
+  - Deploy: `$env:CADDY_DOMAIN='localhost'; .\scripts\deploy.ps1 -Force` from `7d3fe6ae`,
+    09:47:03Z to 09:50:51Z, exit 0, image `2026-09-23T09:48:11Z`, health gate passed on all five
+    containers, `timescaledb` and `nats` not recreated. Gates at 09:46Z: 4 image-path commits
+    since the 08:24:13Z image, all this task's; no dirty image or mount path; commit charge 25.2 of
+    39.3 GB; every `env_file` container created after the `.env.prod` write of 08:11:50Z; compose
+    files unchanged since the 08:24Z deploy.
+  - In `booksmart`, `booksmart-es` and `booksmart-nq`: `build_prompt` gives the side and fold
+    lines, the rule lines are present, `_NARRATIVE_MAX_TOKENS` is 8192, and `narrative_enabled` is
+    False on `deepseek-flash`. D598 records the deploy.
+  - Tape after the recreate: `public.minute_bars` holds the 09:50Z bar for ESZ6, GCZ6 and NQZ6,
+    each written at 09:52:00Z.
+- **NEXT:** none in this task. The operator ratifies or changes the prompt wording, and decides the
+  flag.
 - **DECIDED:**
   - I write the prompt text, the side annotation and the cap directly rather than through an
     opencode leg: the brief would carry the exact text, so it would be as long as the change, as
