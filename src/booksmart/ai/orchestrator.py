@@ -89,6 +89,9 @@ _CHAIN_ATTEMPT_CAP_SECONDS = 150.0
 # Same value as one budgeted chain attempt, applied to the whole chain: 3.19.
 _NARRATIVE_TIMEOUT_SECONDS = _CHAIN_ATTEMPT_CAP_SECONDS
 
+# 8192: 2.1x the longest rev 3 replay reply, 3,944 tokens (D598).
+_NARRATIVE_MAX_TOKENS = 8192
+
 
 class SlotBudgetExhausted(RuntimeError):
     """Raised when a fallback chain runs out of slot budget mid-chain.
@@ -2402,7 +2405,10 @@ class AIOrchestrator:
             system_prompt, user_prompt = narrative.build_prompt(directive, bound)
             async with asyncio.timeout(_NARRATIVE_TIMEOUT_SECONDS):
                 reply = await self._generate_brief_text_with_fallback(
-                    system_prompt, user_prompt, brief_type="Narrative brief", max_tokens=1024
+                    system_prompt,
+                    user_prompt,
+                    brief_type="Narrative brief",
+                    max_tokens=_NARRATIVE_MAX_TOKENS,
                 )
             try:
                 result = narrative.parse_reply(reply.content)
