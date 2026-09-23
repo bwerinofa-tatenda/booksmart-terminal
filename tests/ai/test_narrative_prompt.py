@@ -47,6 +47,15 @@ def test_a_level_without_a_price_carries_no_side():
     assert "[[vah]] = 7624" in lines, f"with no price the VAH line reads {lines[-1]!r}"
 
 
+def test_a_level_or_price_that_is_not_finite_carries_no_side():
+    against_nan_price = _table({"price": "nan", "vah": "7624"})[-1]
+    infinite_level = _table({"price": "7647", "val": "inf"})[-1]
+
+    assert (against_nan_price, infinite_level) == ("[[vah]] = 7624", "[[val]] = inf"), (
+        f"a side was stated against a non-finite number: {against_nan_price!r}, {infinite_level!r}"
+    )
+
+
 def test_a_value_that_is_not_a_level_carries_no_side():
     lines = _table({"price": "7647", "front_dte": "0"})
 

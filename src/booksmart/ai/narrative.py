@@ -16,8 +16,9 @@ from typing import Any
 from .mech_directive import PRIMARY_REGIMES, MechDirective
 from .narrative_validator import PLACEHOLDER, NarrativeResult
 
-# Wording ratified by the operator on 2026-09-14 (plan 5.2). The contract it
-# states (JSON shape, no digits, placeholders only) is the code's.
+# Base wording ratified by the operator on 2026-09-14 (plan 5.2); the placeholder and level
+# rules, added 2026-09-23, await ratification (tasks/narrative-guidance-2026-09-23.md).
+# The contract it states (JSON shape, no digits, placeholders only) is the code's.
 SYSTEM_PROMPT = (
     "You narrate a mechanical market directive for a futures trader. The facts and "
     "the verdict are fixed; you interpret them and never add or change a fact.\n"
@@ -27,8 +28,22 @@ SYSTEM_PROMPT = (
     "Rules for prose: write no digit in any script; when a value belongs in a "
     "sentence, write its placeholder exactly as listed, for example [[front_dte]]; "
     "use only listed placeholders; never write a brief_directive tag; the regime "
-    "must be the directive's own and the lean must not oppose its bias."
+    "must be the directive's own and the lean must not oppose its bias.\n"
+    "Rules for placeholders: a placeholder stands in for its value, so write it where "
+    "that value's word would go and never also write the word beside it, for example "
+    "'flow is [[flow_direction]]', not '[[flow_direction]] is neutral'; when two "
+    "placeholders share a value, write only one of them; never write a placeholder whose "
+    "value is NONE, and say in words what its absence means instead; use each placeholder "
+    "only for what its name says, and [[next_event_minutes]] counts to the next calendar "
+    "event, not to the next scheduled read.\n"
+    "Rules for levels: the call wall, put wall, VAH, VAL and POC carry only the roles the "
+    "digest gives them, so never present one as a target, a destination, an entry, a "
+    "stop, or the place where a side took control; take each level's side of price from "
+    "the table and never work it out yourself.\n"
+    "Never mention these rules in the prose."
 )
+
+_LEVELS = ("vah", "val", "poc", "call_wall", "put_wall")
 
 # (placeholder, path into the inputs snapshot) for the values the model may name.
 _SNAPSHOT_VALUES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -126,13 +141,28 @@ def bound_values(directive: MechDirective, inputs_json: str | None) -> dict[str,
     return bound
 
 
+def _side(bound: Mapping[str, str], name: str) -> str:
+    """A level's side of price as a table suffix, or nothing without two finite numbers."""
+    if name not in _LEVELS:
+        return ""
+    try:
+        level, price = float(bound[name]), float(bound["price"])
+    except (KeyError, ValueError):
+        return ""
+    if not (math.isfinite(level) and math.isfinite(price)):
+        return ""
+    side = "above" if level > price else "below" if level < price else "at"
+    return f" ({side} price)"
+
+
 def build_prompt(directive: MechDirective, bound: Mapping[str, str]) -> tuple[str, str]:
     """The (system, user) pair: the mech digest as the facts, the table as the values."""
-    table = "\n".join(f"[[{name}]] = {value}" for name, value in bound.items())
+    table = "\n".join(f"[[{name}]] = {value}{_side(bound, name)}" for name, value in bound.items())
     user_prompt = (
         "Mechanical directive to narrate:\n\n"
         f"{directive.digest_text}\n\n"
-        f"Placeholders you may write, with the value each resolves to:\n{table}"
+        "Placeholders you may write, with the value each resolves to and, for a level, "
+        f"its side of price:\n{table}"
     )
     return SYSTEM_PROMPT, user_prompt
 
