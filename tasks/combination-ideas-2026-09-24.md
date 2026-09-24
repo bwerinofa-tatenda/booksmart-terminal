@@ -9,11 +9,13 @@
   - `d46df2e5`: this file and the register entry in `tasks/operator-rulings.md`.
   - `8b8b5544`: my own catalog, sections 2 and 3.
   - `86496ad4`: R-B's report, `research-options.md` (18 setups; A 7, B 6, C 5).
-  - R-A's report, `research-orderflow.md` (24 setups; A 7, B 11, C 6), committed with this line.
+  - `b1139398`, `91dabcbd`: R-A's report, `research-orderflow.md` (24 setups; A 7, B 11, C 6).
     Its M1 to M5 are the brief's labels, not section 2.1's: its M1 is our M5, its M5 our M7.
-- **NEXT:** R-C is still running in the background, dispatched 2026-09-24 from HEAD
-  `e6e2e378`. Each writes its own report and keeps its own STATUS at the top of it. Web research
-  only; none of them edits anything but its report.
+  - R-C's report, `research-timing.md` (30 items; A 24, A-minus 3, B 2, C 1), and the ES and NQ
+    bar-depth correction in 2.6, committed with this line.
+- **NEXT:** all three legs are back. Write section 4 (the merge) and section 5 (my first-screen
+  recommendation), lint with `python scripts/vale_changed.py`, commit, then publish the catalog as
+  an HTML artifact for the operator. The legs were dispatched 2026-09-24 from HEAD `e6e2e378`.
 
   | Leg | Report | Scope |
   |---|---|---|
@@ -21,10 +23,8 @@
   | R-B | `tasks/combination-ideas-2026-09-24/research-options.md` | Dealer gamma, walls, pinning, vanna and charm, 0DTE, and gold options |
   | R-C | `tasks/combination-ideas-2026-09-24/research-timing.md` | Intraday momentum and reversal, opening range, calendar and event windows, gold fixes, intermarket |
 
-  Check whether a leg finished: `Select-String -Path tasks/combination-ideas-2026-09-24/*.md
-  -Pattern '^STATUS'` (each report starts `in progress`). When all three are back, I merge them
-  into section 4, grade every source, and mark each idea in section 3 as supported, extended or
-  contradicted.
+  Each report's STATUS reads done. The merge marks each idea in section 3 as supported, extended
+  or contradicted, and adds what the legs found that section 3 lacks.
 - **DECIDED:**
   - The operator's four-step logic is the frame: group states by polarity, two agreeing states make
     conviction, context says what the market has already done, and a trigger fires the entry.
@@ -208,16 +208,24 @@ Every idea uses these defaults unless it names otherwise, so the variants stay c
 
 | Data tier | Source | From | Depth at 09-24 | Supports |
 |---|---|---|---|---|
-| **Bars** | `public.minute_bars`, OHLCV with the aggressor split | ES and NQ 2026-02, GC 2026-03 | about 7 months | candles, per-timeframe delta, references, VWAP, range state, clock |
+| **Bars** | `public.minute_bars`, OHLCV with the aggressor split | GC 2026-03-04; ES and NQ full days from 2026-06-01 | GC about 6.5 months; ES and NQ about 4 | candles, per-timeframe delta, references, VWAP, range state, clock |
 | **Options** | `options_snapshots`, `hedging_pressure` | 06-15 | about 3 months | regime, walls, gamma flip |
 | **Delta** | `public.delta_metrics` | 07-19, kept 120 days | about 2 months | the pipeline's own delta windows |
 | **Episodes** | `public.pattern_episodes`, `public.absorption_events` | 08-25 | about 1 month | STOP_RUN_RECLAIM, BREAK_ACCEPT, LOADING, FLOW_ABSORPTION, absorptions |
 | **Findings** | specialist findings, hourly | 09-01, where not degraded | about 3 weeks | the specialist states as the live system sees them |
 
 `minute_bars` holds one contract per product per period, so a roll is a break in every series, and
-ES and NQ thin out in expiry week (8.64). **Bar-tier ideas get about seven months of history, and
-findings-tier ideas about three weeks at hourly cadence.** That difference decides which ideas can be
-screened with any power now. Several ideas below have a bar-tier variant for that reason.
+ES and NQ thin out in expiry week (8.64). **Bar-tier ideas get about six and a half months of GC
+history and about four months of ES and NQ, and findings-tier ideas about three weeks at hourly
+cadence.** That difference decides which ideas can be screened with any power now. Several ideas
+below have a bar-tier variant for that reason.
+
+The ES and NQ depth is *measured* (2026-09-24, over `public.minute_bars`, days keyed on the 18:00 ET
+Globex open): February to May hold rows on most days, but the median day carries 8 to 400 bars
+against a full day's 1,380. From June the median is 1,365 to 1,380 and every median cash session is
+complete at 390. GC has 142 of 146 days at 600 bars or more from 2026-03-04. The ledger's own
+minute-bar studies already start at 2026-06-01 (for example 7353). A screen that starts ES or NQ
+before June averages over whichever minutes survived.
 
 ## 3. The ideas
 
@@ -292,7 +300,7 @@ the operator asked.
 - **Trigger and trade:** T1; long; stop 2 ticks beyond the trigger candle's low (floored by 2.6);
   target 2 R. Mirror for short.
 - **Bar variant A1r:** the named reference (prior-day low, overnight low, initial balance low) replaces
-  the wall. That puts it on the bar tier with seven months of history; the wall version has three
+  the wall. That puts it on the bar tier with four to six months of history; the wall version has three
   weeks.
 - **Record:** A1 stands against the last hour by construction, since price came down into the level,
   so it must beat M2's against-the-move tercile (29%). Liquidity's own bias sits at 50.2% (8.63).
@@ -383,7 +391,8 @@ first.
   product.
 - **Record:** M7 is the only confirmation in the ledger that beats its control, and it is this shape.
   The corpus has 254 captures of it.
-- **Prior:** high. The best-supported idea here, and screenable on seven months of bars.
+- **Prior:** high. The best-supported idea here, and screenable on bars (GC from March, ES and NQ
+  from June).
 
 **B2. The faded break with a second family.** Ledger 8.68 as a combination.
 - **Why:** 8.68 found the faded break works mostly as a multiplier: it lifts other episodes on the fade
@@ -428,7 +437,8 @@ first.
   delta.
 - **Data:** bars, and a hand-kept release calendar, because `news_items.event_time` is late by the ET
   offset (D575).
-- **Frequency:** a few releases a month, so a screen needs the full seven months.
+- **Frequency:** a few releases a month, so a screen needs the full bar history, and on ES and NQ
+  that is only four months.
 - **Prior:** medium.
 
 ### 3.4 C: continuation
