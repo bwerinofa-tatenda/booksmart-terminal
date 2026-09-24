@@ -9,8 +9,10 @@
   written. So no worktree, no brief, no dispatch, no quota probe, and no reviewer.
 - **LAST UPDATED:** 2026-09-24
 - **DONE:**
-  - The commit that adds this file, with a one-line downstream pointer in each of
+  - `793a64ca` adds this file, with a one-line downstream pointer in each of
     `tasks/options-fixes-a-2026-09-18.md` and `tasks/options-fixes-b-2026-09-19.md`.
+  - The commit that records the operator taking my recommendations (own plan, P-b), with its
+    register entry in `tasks/operator-rulings.md`.
 - **NEXT:** the operator reads this plan. On a go in words, and only then:
   1. Write the date into `**FROZEN:**` below and commit it alone.
   2. Check `~/.local/share/opencode/log/opencode.log` for `Go usage limit exceeded` in the last
@@ -24,7 +26,11 @@
      deliverable 1), and the check `git -C ..\booksmart-optrev log --oneline -3`.
 - **DECIDED:**
   - **Own plan, not a section of package A or B.** Reasons in section 1. The dependency between
-    them is recorded both ways: Phase 2's session count restarts when either package deploys.
+    them is recorded both ways: Phase 2's session count restarts when either package deploys. My
+    recommendation, which the operator took on 2026-09-24.
+  - **Phase 3's product shape is P-b** (section 6): the REVERSAL state and a bias vote on the
+    confirmed side. My recommendation, which the operator took on 2026-09-24. It doesn't start
+    anything: the build still waits for a go in words.
   - **Three candidate events**, pre-registered in the CONTRACT: `FLIP_TO_MR`, `FLIP_TO_MOM`,
     `WALL_HELD`. Dropped, each with its reason in section 3: the hollow squeeze, the 85 LLM-era
     REVERSAL findings, and a minute-resolution wall test.
@@ -44,8 +50,6 @@
     system and gets a review scoped to the classifier, the engine payload, and their direct callers.
 - **OPEN:**
   - Whether the operator's ruling of 2026-09-24 still holds. Nothing here starts until a go.
-  - Phase 3's product shape, P-a, P-b or P-c (section 6). The operator's decision; P-b is my
-    recommendation.
   - Which confirmed event, if any, becomes the REVERSAL state. Decided by the Phase 2 result under
     the rule in section 5, not by preference.
   - Whether and when packages A and B deploy. Each restarts Phase 2's count.
@@ -293,7 +297,7 @@ fixes the rule it implements so the result cannot shape it.
 
 ## 6. Phase 3 sketch, for a separate plan
 
-Nothing here is decided. It's written down so the operator's choice is one word when it comes.
+Only the product shape is decided (P-b, below). The rest is a sketch for the separate plan.
 
 - **Timing.** Not before the confirmation round's second look, about 2026-11-06, because emitting
   REVERSAL moves options BALANCE rows and candidate 13 is an options BALANCE cell (P33). Also needs
@@ -304,10 +308,10 @@ Nothing here is decided. It's written down so the operator's choice is one word 
 - **Classifier.** `classify_options` gains a REVERSAL branch for the confirmed event only. The
   staleness and wall-geometry guards stay in front of it, so a stale or unmeasured payload never
   becomes REVERSAL. The docstrings at `mech_dimensions.py:13` and `:747` stop saying "by design".
-- **Product shape, the operator's choice:**
+- **Product shape: P-b**, my recommendation, which the operator took on 2026-09-24:
   - **P-a:** the state only. It appears in the evidence prose, which already has a REVERSAL
     sentence (P12), and changes no vote.
-  - **P-b (my recommendation):** the state and a bias vote on the confirmed side. It adds one voice
+  - **P-b (chosen):** the state and a bias vote on the confirmed side. It adds one voice
     to a panel of at most four (P11), which is where a confirmed edge can move a signal without
     rewriting the directive.
   - **P-c:** P-b, and options also counts in `rev_count`. This changes the directive's reversal

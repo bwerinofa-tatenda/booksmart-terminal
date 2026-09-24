@@ -8385,3 +8385,23 @@ definition or two, the operator answered "Two tiers". What is ruled:
 agent definitions under `.claude/agents/`; `AGENTS.md`; `~/.claude/CLAUDE.md` §5, §11 and §12; the
 `pin-the-defect` skill; the memories `no-fable-at-implementation`,
 `signal-eval-council-composition` and `instruction-cost-audit-2026-09-24`.
+
+## 2026-09-24, the options REVERSAL plan: both of my recommendations are taken
+
+> ill go with your recommendations
+
+Given to the signal-diagnosis session, in reply to my summary of `tasks/options-reversal-2026-09-24.md`
+(`793a64ca`). The operator went with two decisions I recommended, and they stay mine (D298):
+
+1. **The REVERSAL work is its own plan**, not a section of options package A or B.
+2. **Phase 3's product shape is P-b**: the REVERSAL state, and a bias vote on the confirmed side.
+
+**My readings, recorded as mine (D298):**
+
+- **It is not a go to build.** Taking a recommendation isn't a start signal (2026-09-22), and the
+  ruling above, *"no build we stop at planning for now"*, still holds. Phase 1's read-only screen
+  waits for a go in words, and so does everything after it.
+- **P-b doesn't pick the event.** Which confirmed event becomes REVERSAL, if any, is still decided by
+  the Phase 2 result under the plan's section 5 rule.
+
+**Destination:** STATUS DECIDED and OPEN, and section 6, in `tasks/options-reversal-2026-09-24.md`.
