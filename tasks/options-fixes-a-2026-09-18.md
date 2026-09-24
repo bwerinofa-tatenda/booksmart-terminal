@@ -111,6 +111,9 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
      2.5 s.
   3. Freeze the CONTRACT block by dating its `**FROZEN:**` line after review, before the first
      implementation commit.
+DOWNSTREAM (2026-09-24): A1 changes GC's root anchoring, which feeds the options regime and walls.
+  `tasks/options-reversal-2026-09-24.md` Phase 2 restarts its session count at this package's
+  deploy, so record the deploy time in that file's STATUS.
 ```
 
 ## CONTRACT

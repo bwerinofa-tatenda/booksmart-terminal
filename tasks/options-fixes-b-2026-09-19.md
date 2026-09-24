@@ -59,6 +59,9 @@
   (4) **B8 is new in this plan and no reviewer has read it.** Review stops at two rounds and this
   was round 1, whose blocker the reviewer verified itself, so B8 is covered by the per-phase review
   at implementation rather than by a round 2. The handover says so.
+- **DOWNSTREAM (2026-09-24):** the GEX weight change moves `total_gex`, the regime, and the walls on
+  all three products. `tasks/options-reversal-2026-09-24.md` Phase 2 restarts its session count at
+  this package's deploy, so record the deploy time in that file's STATUS.
 
 ## CONTRACT
 
