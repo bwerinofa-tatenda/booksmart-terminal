@@ -184,6 +184,17 @@ at the brief>"`, then log the dispatch here. It has to land before the review of
 - D581 (break-and-accept filing off) went live at the 2026-09-23 09:48:25Z recreate, per the Tower
   session. It needs no era split here: `break_accept` appears nowhere under `src/booksmart/ai/`, so
   no panel state a candidate scores reads it, and every counted session starts after it anyway.
+- The Tower design's signal work was checked against the candidates on 2026-09-24 and changes
+  nothing here. Its eras (D548, D573, D581 and O4, `tasks/tower-autodesk-2026-09-23.md:413`) all sit
+  on emission, delivery or the live tracker, while this round scores every panel finding offline on
+  `minute_bars`. Its `research.front_month` gap has no effect here: the scorer reads `minute_bars`
+  by instrument (`scripts/replay_ledger.py:56-63`). Its daylight time dependency (`:435-437`) is
+  refuted: the +2 h key splits no open stretch for any product between 10-12 and 11-21, and a +1 h
+  key splits 14 per product, so both looks score on the same session key.
+- One composition shift to read the verdicts against, not a change: the 09-22 repoint raised the
+  usable SVI share on ES from 48% to 62% and on NQ from 60% to 90%, so the pooled SVI candidates
+  (14 and 15) will draw relatively more ES and NQ rows than they did in discovery. Measured
+  2026-09-24 on `staging_specialist_findings`, SVI rows since 09-01, split at 2026-09-22T12:00Z.
 **OPEN:**
 - Whether any candidate clears the bar at look 1 (2026-10-17) or look 2 (2026-11-07).
 

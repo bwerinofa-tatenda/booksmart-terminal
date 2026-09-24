@@ -102,8 +102,12 @@ already does most of it):
   must store its trigger inputs with the signal. **measured**
 - **H4's float boundary** refuses entries at the 2048, 4096 and 8192 binade edges (`:195-197`).
   **measured**
-- **Daylight time ends 2026-11-01.** The scorer keys sessions on a fixed 2-hour shift
-  (`score_state_expectancy.py:62`). **mechanism**
+- ~~**Daylight time ends 2026-11-01.** The scorer keys sessions on a fixed 2-hour shift
+  (`score_state_expectancy.py:62`). **mechanism**~~ **Refuted 2026-09-24, not a pitfall.** The
+  +2 h key puts the day boundary at 22:00 UTC, which is the Globex reopen under daylight time and
+  inside the 17:00 to 18:00 ET break under standard time. Walking every open minute from 10-12 to
+  11-21 through `MarketHoursSpec.is_open` for GC, ES and NQ, the key never splits an open stretch
+  (0 splits in about 41,000 steps each), while a +1 h key splits 14 times per product. **measured**
 
 ## 6. The seam
 
