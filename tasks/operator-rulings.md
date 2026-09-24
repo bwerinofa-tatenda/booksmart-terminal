@@ -8317,5 +8317,29 @@ Given to the Tower session at 2026-09-24T06:18:30Z. What is ruled:
   concept pays is what its integration needs, such as the hours it may fire in.
 - **Forward-only.** Results already written are not re-run for it.
 
+**Added the same day, the operator's next message:**
+
+> thinking about that as well, there's the general times like: overnight, the cash open, midday,
+> the close, and the day of the week. - then there are the more granular 30 minute time slots
+
+3. **Time of day has two levels:** the general buckets above, and 30-minute slots.
+
+**My readings, recorded as mine (D298):**
+
+- **Slots are fixed on the exchange clock, in `MarketHoursSpec.tz`, never in UTC.** A UTC slot moves
+  an hour against the market when daylight time ends on 2026-11-01, so the 09:30 ET open would land
+  in a different slot before and after.
+- **The slots are tested as one question before any single slot is read.** Globex's 23-hour day is
+  46 slots, so a per-slot scan is 46 comparisons for each cell it's crossed with, and the samples
+  are thin. Measured on 2026-09-23: 237 signals since 2026-09-01 across all three products, which is
+  about 5 per slot over those three weeks, and a specialist files one finding an hour per product, so about one row per
+  slot every two sessions (`tasks/edge-screen-round-two-2026-09-23.md`, Premises row 1). So the
+  first test asks whether outcomes vary by slot at all, by a permutation of the outcomes across
+  slots within each session date. Only if that passes are single slots read, and a slot that stands
+  out is a candidate needing its own holdout.
+- **The plan names a minimum number of rows per slot.** A slot below it is reported and not tested.
+- **The general buckets are the screen, and the slots are the detail.** A slot result that
+  contradicts its own bucket's result is read as noise until a holdout says otherwise.
+
 **Destination:** the "Edge measurements carry a timing component" bullet in `AGENTS.md`, which every
 session and dispatched agent loads; a message to each running peer session.
