@@ -13,11 +13,14 @@
     Its M1 to M5 are the brief's labels, not section 2.1's: its M1 is our M5, its M5 our M7.
   - `11949ee9`: R-C's report, `research-timing.md` (30 items; A 24, A-minus 3, B 2, C 1), and the
     ES and NQ bar-depth correction in 2.6.
-  - Section 4 (the merge, with two engine measurements) and section 5 (my first-screen
-    recommendation), committed with this line.
-- **NEXT:** publish this catalog as an HTML artifact for the operator, and give them the link with
-  section 5's recommendation. Then wait for their selection (OPEN). The three legs, dispatched
-  2026-09-24 from HEAD `e6e2e378`, are all back:
+  - `74ca6330`: section 4 (the merge, with two engine measurements) and section 5 (my first-screen
+    recommendation).
+  - The catalog published from `74ca6330` as a private artifact,
+    <https://claude.ai/artifact/99Edq6UwGYt9g6mJVNYqco>, generated from this file by the session's
+    scratchpad script `build_catalog_page.py`. It pre-selects section 5's arms and copies the
+    operator's selection as one line. Committed with this line.
+- **NEXT:** wait for the operator's selection (OPEN), pasted back from the artifact's "Copy
+  selection" button. The three legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |
   |---|---|---|
