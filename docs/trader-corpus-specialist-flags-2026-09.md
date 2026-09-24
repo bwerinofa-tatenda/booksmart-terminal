@@ -83,6 +83,12 @@ question to the operator. The net-expectancy ruling of 2026-09-23 still judges t
 anything ships, through the weekly review (D506). The worked example is BOOK-1's plan,
 `tasks/book1-screen-2026-09-24.md`.
 
+**Timing is one of those parameters (operator ruling 2026-09-24, "edge measurements carry a timing
+component").** When a flag's concept pays, meaning the hours it may fire in, is part of check 3. The
+time buckets are named in the flag's plan before any number exists, with the cash session read from
+`MarketHoursSpec.cash_session`, and a timing result can narrow the hours but never rejects the
+concept.
+
 The rest of this section is the context the old rule was written in. It still describes the
 system's state, which is what check 2 weighs a concept against.
 
@@ -452,7 +458,8 @@ code today (*mechanism*); Screen (my proposal); Examples (*observed*).
     the prior full CME session's extremes, rolled at 17:00 New York time (`main.py:4588-4617`,
     `indicators/volume_profile/tracker.py:261-278`), and `_session_candidates`' five-day extremes
     per killzone (`indicators/liquidity/historical_levels.py:286`). No RTH high or low, overnight high or low, or initial
-    balance exists as an identifier (premise P11).
+    balance exists as an identifier on the live path (premise P11). The research path has the prior
+    RTH extremes, `research/signal_capture.py` `prior_cash_session_extremes`.
   - Those references reach STOP_RUN_RECLAIM only as confluence.
     `indicators/liquidity/heatmap.py:280` passes them as `extra_candidates`, a level is tagged
     confluence only with more than one source (`indicators/liquidity/clustering.py:788-789`), and
@@ -860,7 +867,8 @@ code today (*mechanism*); Screen (my proposal); Examples (*observed*).
 - **The trader:** the overnight high, low, and midpoint, the overnight VPOC, the prior RTH high and
   low, and the initial balance and its width frame each session.
 - **The code today:** prior extremes exist only as the CME-session `prior_high` and `prior_low`
-  (BOOK-1). No RTH, overnight, midpoint, or initial balance level exists. The initial balance width
+  (BOOK-1). No RTH, overnight, midpoint, or initial balance level exists on the live path; the
+  research path has the prior RTH extremes (P11, corrected 2026-09-24). The initial balance width
   would feed VP R6.
 - **Screen:** these are BOOK-1's references, so they're built there first.
 - **Examples:**
@@ -1026,7 +1034,7 @@ one, because the expired contracts' history is gone from the plant.
 | P8 | `prior_high` and `prior_low` are the prior full CME session's extremes, rolled at 17:00 New York time | mechanism | `main.py:4588-4617` runs the reset at hour 21 or 22 UTC and calls `set_prior_day`; `indicators/volume_profile/tracker.py:261-278` keeps the snapshot's `session_high` and `session_low`; `indicators/liquidity/clustering.py:739-750` tags them `prior_high` and `prior_low` | 2026-09-23 |
 | P9 | A one-source level becomes a structure level that fires no event | mechanism | `indicators/liquidity/clustering.py:788-789` and `:799-801`; `indicators/liquidity/heatmap.py:280` and `:284` | 2026-09-23 |
 | P10 | These identifiers are absent from `src/`: a VWAP computation, a price moving average, overnight high, low, range, or inventory, initial balance, inside or outside bar, trapped, all-time high, year to date, and a gap level | measured | grep 1 below, case-insensitive over `src`. The hits were a word list at `ai/output_quality.py:70`, svi's pressure EMA (`telegram/formatters.py:489`, `ai/prompt_builder.py:1129-1130`), PULL_UNFILLED in the liquidity path, and one comment at `websocket/serializers.py:864` | 2026-09-23 |
-| P11 | No RTH high, low, or open, overnight level, initial balance, opening range, or gap level exists, and `settlement_price` is never used as a level | measured | grep 2 below. The hits were `settlement_price` in the historical feed, the backfill, and the models, `prior_high` and `prior_low`, the ATR's `prev_close` (`signals/geometry.py:218-231`), and `prior_close` on the LLM path and in `ai/cross_context.py`. The broad words "overnight" and "gap" have 151 hits in 43 files that weren't read, so the claim covers the named identifiers only | 2026-09-23 |
+| P11 | No RTH high, low, or open, overnight level, initial balance, opening range, or gap level exists, and `settlement_price` is never used as a level. **Corrected 2026-09-24:** true of the live path only. `research/signal_capture.py` `prior_cash_session_extremes` computes the prior RTH high and low, tested and used by `scripts/score_week_capture.py` (`tasks/book1-screen-2026-09-24.md` P10) | measured | grep 2 below. The hits were `settlement_price` in the historical feed, the backfill, and the models, `prior_high` and `prior_low`, the ATR's `prev_close` (`signals/geometry.py:218-231`), and `prior_close` on the LLM path and in `ai/cross_context.py`. The broad words "overnight" and "gap" have 151 hits in 43 files that weren't read, so the claim covers the named identifiers only | 2026-09-23 |
 | P12 | No identifier names a carried order-flow level | measured | grep 3 below hit only the LLM brief's `CARRY_FORWARD` section (`ai/prompt_builder.py`, `ai/output_quality.py:172`) | 2026-09-23 |
 | P13 | Census counts, by concept | measured | `python D:\vpx-work\flag_census.py`; output SHA-256 `E1A7E57C28013EFA245E063F4DBCF00597C3734D6C9FAB075B12561FBF39C7C5`, 187,746 bytes | 2026-09-23 |
 | P14 | The placed and key-only split | measured | `python D:\vpx-work\flag_legend_check.py`, whose output begins `complete captures read: 1357` | 2026-09-23 |

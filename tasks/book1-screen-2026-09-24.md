@@ -10,6 +10,8 @@
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
   - `6ecbb983`: this file, and the register update that points at it.
+  - The commit after `21d568c7`: the revision for the corrected P10, P31 to P37, and the timing
+    ruling, with the register's matching corrections.
 - **NEXT:** on a go, write the census brief (section 6) as a file, cut a worktree, and dispatch it
   to DeepSeek V4.1 Flash:
   `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line naming the brief file>"`.
@@ -25,6 +27,13 @@
     `research.fm_bars` and not `research.front_month` (P6 to P9).
   - GC gets both reference windows, 09:30 to 16:00 and 08:20 to 13:30 ET, and the census picks one
     by the rule in section 5.
+  - **Revised the same day, after the timing ruling reached this session.** Checking where the cash
+    session is defined showed that P10 was wrong: a live provider already reads reference windows
+    from `minute_bars` (P31 to P33) and a tested research function already computes the prior RTH
+    extremes (P10). So route B's references are three new windows in that provider, not a new module
+    (section 3), and option C is partly today's design (section 4).
+  - Timing enters as a parameter: five time buckets named in section 5, before any number exists,
+    and a firing-hours rule that can narrow the hours and never rejects the concept.
   - **Review need check:** no review. The census is read-only investigation code whose guards are
     mutation-pinned (section 6), which is the case the 2026-09-23 ruling exempts. A product change
     on a go gets its own need check.
@@ -65,7 +74,8 @@
 
 - No product code: nothing under `src/`, `config/`, `skills/`, `frontend/`, `services/`, `alembic/`,
   compose or `deploy/`.
-- No pass or fail on edge. No holdout, no multiple-comparison bar.
+- No pass or fail on edge, and no holdout. The one statistical bar is section 5's firing-hours rule,
+  which can narrow the hours and never rejects the concept.
 - No database writes and no schema.
 - No second failed-break definition beside the Tower replay's (section 7).
 - Not the value-area half (VP R6), not DIR-1's targets, not a VIX series.
@@ -84,7 +94,7 @@
 | P7 | `research.fm_bars` is a view over `minute_bars_pre0037` where `source = 'history'` and ends 2026-08-20: ES 41,912 rows over 51 days, GC 121,960 over 122, NQ 45,037 over 52 | measured | `pg_class.relkind` and a count by product | 2026-09-24 |
 | P8 | `fm_bars` holds fewer ES bars per day (about 822) than a full session in `minute_bars` (about 1,320) | measured | P2, P7 | 2026-09-24 |
 | P9 | `research.front_month` gives ESU6 and NQU6 the span 2026-06-15 to 2026-12-31, so it doesn't see the September roll | measured | `select * from research.front_month` | 2026-09-24T03:23:42Z |
-| P10 | No RTH, overnight or weekly high or low exists as an identifier in `src/`. The only session extremes are the volume profile tracker's `session_high`, `session_low`, `prior_high` and `prior_low`, over the CME session | measured | Grep of `src/` for `(rth\|overnight\|globex\|prior_week\|prev_week\|weekly)_(high\|low)\|\bon[hl]\b` returned 0; `indicators/volume_profile/tracker.py` | 2026-09-24 |
+| P10 | The prior RTH extremes already exist as a tested research function: `research/signal_capture.py` `prior_cash_session_extremes`, 09:30 to 16:00 ET from module constants, used by `scripts/score_week_capture.py` and tested in `tests/research/test_signal_capture.py`. **Corrected 2026-09-24.** The first version read *"No RTH, overnight or weekly high or low exists as an identifier in `src/`"*; its grep pattern missed both this function and P31 | measured | Grep of `src/`, `scripts/` and `tests/` for `prior_cash_session_extremes` | 2026-09-24 |
 | P11 | STOP_RUN_RECLAIM opens a candidate only from `on_sweep`, on a BROKEN outcome at a level with a support or resistance role, past a penetration of `max(1, 0.05 × near_max_ticks)` ticks | mechanism | `episodes/detectors/stop_run_reclaim.py` `on_sweep`, `PENETRATION_FRACTION` | 2026-09-24 |
 | P12 | It reclaims on a completed minute bar closing back through the level within 3 bars and 600 s, and promotes only when a DEFENDED_LEVEL or ABSORPTION marker, or an absorption on the defending side, lands within the zone width by 300 s after the reclaim. Without one it expires | mechanism | same file, `on_bar`, `_confirm`, `_expire`, `RECLAIM_WINDOW_BARS`, `RECLAIM_WINDOW_S`, `CONFIRMATION_DEADLINE_S` | 2026-09-24 |
 | P13 | The runner reaches `stop_run_reclaim.on_sweep` only for a sweep matching a grid level | mechanism | `episodes/runner.py` `on_sweep` | 2026-09-24 |
@@ -105,6 +115,13 @@
 | P28 | In capture 2026-08-10, image 1, those labels sit on the author's own plan levels (UT1, SMASHLEVEL, DT1), not on session extremes | observed | `capture/2026-08-10_august-10-2026_img1.png.md:85-87` | 2026-09-24 |
 | P29 | Most placed LAAF zones in 2026 are plan zones at the author's own levels, so a detector should take its references as an input rather than hard-code session extremes | inference from P26 to P28, one capture hand-read | none beyond P26 to P28 | 2026-09-24 |
 | P30 | The Tower desk plans a breakout replay "led by the failed break" that "defines its own from minute bars" | observed | `tasks/tower-autodesk-2026-09-23.md:292` | 2026-09-24 |
+| P31 | A live `HistoricalLevelProvider` builds high and low candidates from `minute_bars` in four families (session group, daily, weekly, monthly) and hands them to the clusterer as `extra_candidates`. It is constructed on the live path, and `hilo_enabled` is true in all three templates | mechanism | `indicators/liquidity/historical_levels.py` `compute`; `main.py:2635`; `heatmap.py:280`; `config/templates/{es-draft,nq-draft}.yaml:60`, `gc-default.yaml:57` | 2026-09-24 |
+| P32 | That provider picks the contract as the one with the most summed volume over the window, from history and live tapes, and repoints on a roll. That is the census's rule | mechanism | `feeds/bars/repository.py` `load_front_month_range`; `historical_levels.py` `_LEVEL_TAPES`, `repoint` | 2026-09-24 |
+| P33 | The provider's daily family is the CME session of each of the last 10 trading dates, the current one included, so the prior day's high and low are in the grid already. None of its families is the prior RTH, the overnight or the prior Monday-to-Friday week: session groups are fixed on a UTC+2 schedule (NY 13:00 to 21:40) and taken as the extreme of 5 days, and the weekly family is 4 rolling 7-day windows ending today | mechanism | `historical_levels.py` `_daily_candidates`, `_trading_date_window_utc`, `_session_candidates`, `_weekly_candidates`; `killzones/scheduler.py` `_SESSION_GROUP_SPANS`, `recent_trading_dates` | 2026-09-24 |
+| P34 | Every product's `MarketHoursSpec.cash_session` is 09:30 to 16:00 ET, equal to `signal_capture`'s `CASH_OPEN` and `CASH_CLOSE` | mechanism | `products/es.py:80`, `gc.py:63`, `nq.py:78`; `research/signal_capture.py:34-35` | 2026-09-24 |
+| P35 | An IMPACT sweep is BROKEN only when displaced beyond the product's `break_band_ticks`; a RATIO sweep can be BROKEN on one-sided flow | mechanism | `indicators/absorption/detector.py:10-11` | 2026-09-24 |
+| P36 | The break bands are ES 18, GC 40 and NQ 95 ticks, so an IMPACT sweep needs that excursion before STOP_RUN_RECLAIM can open, well past STOP_RUN_RECLAIM's own penetration gate (P11) | mechanism | `config/templates/es-draft.yaml:14`, `gc-default.yaml:12`, `nq-draft.yaml:14`; P11 | 2026-09-24 |
+| P37 | Why the live sweep count is low since 2026-08-26 (P15) is not established here. The bands (D392, D425) predict a low count, while the absorption-sweep fix plan records an offline replay over 2026-08-24 to 08-26 that it reads as the sweep channel not being dark | not measured, and it matters | `tasks/absorption-sweep-fix-plan.md` STATUS; the census's count at the break band (section 5) bounds what the sweep route could see at the references | 2026-09-24 |
 
 ## 1. What is being checked
 
@@ -112,7 +129,8 @@ The operator ruled on 2026-09-24 that the corpus is a seasoned professional's pr
 flag task checks three things: whether we have the data, whether the complexity of implementing it
 justifies the value, and how it integrates into the existing system (`tasks/operator-rulings.md`,
 that date). So this plan doesn't ask whether a failed auction pays on our tape. It asks whether we
-can see one, what it would add, and where it would go.
+can see one, what it would add, and where it would go. A second ruling the same day, that edge
+measurements carry a timing component, enters as the firing-hours parameter in section 5.
 
 **The concept.** "Look above and fail" and "look below and fail": price trades beyond a named
 reference, finds no continuation, and comes back inside. The author fades it toward the other side
@@ -129,14 +147,15 @@ balance and value are VP R6's half and stay out of this plan.
 | A clean history view | `fm_bars` ends 2026-08-20 and is thinner than `minute_bars` (P7, P8) | Read `minute_bars` instead |
 | Aggressor volume at the probe, for FLOW-3's delta split | Bid and ask volume on every ES and NQ bar and nearly every GC bar (P4) | Yes |
 | The system's own readings at each event | Episodes since 2026-08-25 (P16), hourly panels (P23), signals | About 21 sessions only, so this part of the value check is thin |
-| The live feed an integration would read | The runner already builds each minute from trades and feeds its close to STOP_RUN_RECLAIM (P14). The volume profile tracker already seeds prior session extremes at boot | Yes; the references need a boot seed from `minute_bars` |
+| The live feed an integration would read | The runner already builds each minute from trades and feeds its close to STOP_RUN_RECLAIM (P14). `HistoricalLevelProvider` already reads reference windows from `minute_bars` on the live path, by the census's contract rule, and the prior day is one of them (P31 to P33) | Yes; the prior RTH, the overnight and the prior week are new windows in that provider (P33) |
 | The references after a roll | A new contract's prior-day and prior-week references come from its back-month bars, which were thin before June (P1) | Not measured for the September roll; the census reports it |
-| The sweep channel that today opens STOP_RUN_RECLAIM | Nearly dark since 2026-08-26 (P15) | Not needed by route B; fatal to today's route |
+| The sweep channel that today opens STOP_RUN_RECLAIM | Nearly dark since 2026-08-26 (P15), cause not established (P37); an IMPACT sweep needs the product's break band, 18 ticks on ES (P35, P36) | Not needed by route B; limits today's route |
 | The author's own plan levels (P29) | No source | Out of scope. The detector takes references as input, so VP R3's store, R8's pivot and DIR-1's targets can feed it later |
 
 **Summary of check 1:** we have the data for the session references on all three products, from
-June for ES and NQ. What we lack is depth on the system's own readings (about 21 sessions) and a
-measurement of the references across a roll.
+June for ES and NQ, and the live path already reads the prior day's extremes (P33). What we lack is
+depth on the system's own readings (about 21 sessions) and a measurement of the references across a
+roll.
 
 ## 3. Check 2: does the value justify the complexity
 
@@ -146,8 +165,9 @@ measurement of the references across a roll.
   the author's fade. R7 caps only a prospective breakout and never fades (P22). Panels come hourly
   (P23), so the path sees a minutes-long failure once, late, or not at all (P24).
 - The episode path has the right shape in STOP_RUN_RECLAIM (P11, P12), and its promoted side is the
-  author's fade side. But it opens only from matched sweeps (P13), and the sweep channel is nearly
-  dark (P15): 55 episodes since 2026-08-25 and one signal carrying its trigger (P16, P17).
+  author's fade side. But it opens only from matched sweeps (P13), an IMPACT sweep needs the
+  product's break band first (P36), and the sweep channel is nearly dark (P15, P37): 55 episodes
+  since 2026-08-25 and one signal carrying its trigger (P16, P17).
 - BREAK_ACCEPT, the opposite reading, is recorded 1,653 times since 2026-08-25 but files nothing
   (P16, P19).
 
@@ -155,12 +175,17 @@ measurement of the references across a roll.
 
 | Route | Work | Deploy hazard |
 |---|---|---|
-| A: a new FAILED_AUCTION episode type | A references module; a new detector with its own state machine; a new `_WEIGHT_FIELDS` entry, `LedgerConfig` weight and `EpisodesTemplate` field; the EP card's trigger text and header; the research scorers taught the new type | A template key written ahead of the image crash-loops every product on restart (D565's ordering), and the card text is the operator's |
-| B: STOP_RUN_RECLAIM opened from reference probes | A references module; a probe check on each trade in `on_trade` that opens a candidate through the detector when price trades past a reference by the penetration gate; the reference name carried in the row's priors | None beyond an ordinary deploy: same episode type, weight, emission path, and card |
+| A: a new FAILED_AUCTION episode type | Three reference windows in `HistoricalLevelProvider`; a new detector with its own state machine; a new `_WEIGHT_FIELDS` entry, `LedgerConfig` weight and `EpisodesTemplate` field; the EP card's trigger text and header; the research scorers taught the new type | A template key written ahead of the image crash-loops every product on restart (D565's ordering), and the card text is the operator's |
+| B: STOP_RUN_RECLAIM opened from reference probes | Three reference windows in `HistoricalLevelProvider`; a probe check on each trade in `on_trade` that opens a candidate through the detector when price trades past a reference by the penetration gate; the reference name carried in the row's priors | None beyond an ordinary deploy: same episode type, weight, emission path, and card |
 
-The references module is common to both, and it is the larger half of either: prior RTH, overnight,
-prior-day and prior-week extremes per product, seeded from `minute_bars` at boot, rolled with the
-contract. It's shared with VP R3 and CON-5, so it is built once.
+The references are common to both, and smaller than this plan first costed them. The first version
+called them "the larger half of either", a new module seeded from `minute_bars` at boot and rolled
+with the contract. Most of that exists: `HistoricalLevelProvider` already reads `minute_bars` by the
+census's contract rule, from history and live tapes, repoints on a roll, and carries the prior day
+(P31 to P33). What is new is three windows: the prior RTH, the overnight, and the prior Monday to
+Friday week. They sit beside the provider's families but outside `candidates()`, so the level grid
+doesn't move, and they take no template key. `prior_cash_session_extremes` is a tested version of
+the first (P10). They're shared with VP R3 and CON-5, so they are built once.
 
 **Value** is what the census measures (section 6): how often an event fires per session and
 reference, how often the system is already on the fade side at that moment, and how often an
@@ -179,10 +204,14 @@ reported beside ES as transfer information and don't decide it.
 
 ## 4. The options not recommended
 
-- **C: references into the heatmap's `extra_candidates`.** Sweeps at them would open
-  STOP_RUN_RECLAIM through today's route, but that route is nearly dark (P15), and a new candidate
-  moves the level grid for every consumer: the liquidity dimension, clustering, and the chart.
-  Rejected.
+- **C: references into the heatmap's `extra_candidates`.** Partly today's design, which the first
+  version of this plan missed: the provider's daily, weekly, session-group and monthly extremes are
+  already `extra_candidates` (P31), so a sweep at the prior day's high can already open
+  STOP_RUN_RECLAIM. It rarely does, because an IMPACT sweep must first reach the product's break
+  band (P36), and the channel is nearly dark (P15, P37). What C would add is the prior RTH and the
+  overnight as new families, which moves the level grid for every consumer: the liquidity dimension,
+  clustering, and the chart. Rejected. The census counts reference events that reach the break band
+  (section 5), which bounds what today's route could ever see at these levels.
 - **D: a reclaim test in `classify_liquidity`, or R7 fading a failed sweep.** It is the direct fix
   for P21, but it changes the mechanical signal path, which the net-expectancy ruling judges through
   D506, and hourly panels can't see a minutes-long event in time (P24). Deferred: the census counts
@@ -193,8 +222,8 @@ reported beside ES as transfer information and don't decide it.
 
 **Recommendation: route B.** It reuses the episode path end to end: the detector whose promoted
 side is already the author's fade side, its reclaim and confirmation rules, the ledger weight of
-0.10, the armed emission, and the existing card. The new code is the references module and one
-probe check, and there is no template key to order against the image.
+0.10, the armed emission, and the existing card. The new code is three reference windows in the
+provider and one probe check, and there is no template key to order against the image.
 
 **Where B would be wrong, and the rule that decides it.** STOP_RUN_RECLAIM promotes only with a
 defending stack within 300 s (P12). The author's concept doesn't require one. If reference probes
@@ -214,12 +243,28 @@ weight. So, fixed now:
 
 - **Reclaim window.** The distribution of bars from probe to close back inside. If the 3-bar,
   600 s window loses most reference events, B takes a per-route window, recorded with its reason.
-- **Penetration.** Counts at 1 tick, the detector's gate, and twice the gate.
+- **Penetration.** Counts at 1 tick, the detector's gate, twice the gate, and the product's sweep
+  break band (P36). The last count is what today's route could see.
 - **GC's RTH reference.** Both windows are computed. The census takes the window whose events carry
   the larger fade-side excursion at 60 minutes; if the two lie within one standard error, it takes
   08:20 to 13:30, where GC trades most of its volume (register bound 1).
 - **Which references ship.** A reference with fewer than one event per ten sessions on ES is left
   out.
+- **Firing hours** (operator ruling 2026-09-24, "edge measurements carry a timing component"). The
+  buckets, named here before any number exists, are cut from each product's
+  `MarketHoursSpec.cash_session` (P34), not typed in:
+  1. overnight: 18:00 ET to the cash open;
+  2. cash open: the first 60 minutes of the cash session;
+  3. midday: from 60 minutes after the open to 60 minutes before the close;
+  4. cash close: the last 60 minutes of the cash session;
+  5. after the close: the cash close to 17:00 ET.
+
+  Default: all five buckets fire. A bucket is left out when its first-of-session events number at
+  least 10, their mean signed fade-side move at 60 minutes (section 6, step 5) is below zero, and
+  its 99% interval, with standard errors clustered by session date, excludes zero. The 99% is 0.05
+  shared across the five buckets. Each product's hours come from its own events, because hours are
+  product-specific; that doesn't change check 2, which ES decides. The day of the week and each
+  week's results are reported beside it as information, with no rule attached.
 
 **What stays the operator's:** target and stop geometry (DIR-4, OPS-2), and any change to the card.
 An episode emission carries no geometry today (P20), so route B needs neither to ship.
@@ -231,14 +276,16 @@ An episode emission carries no geometry today (P20), so route B needs neither to
 1. **Load.** `public.minute_bars` for one product at a time, starting 2026-06-01 for ES and NQ and
    2026-04-01 for GC, through the last complete trading day. Every statement starts with
    `SET statement_timeout = '120s'` (D599). Trading day is the (ET + 6 h) date. The contract for a
-   day is the one with the most volume that day. Report per day the contract, the RTH bar count,
+   day is the one with the most volume that day, the rule the live provider uses (P32). Report per day the contract, the RTH bar count,
    the overnight bar count, and whether the day is short (P6).
 2. **References per trading day** (pure `references(...)`):
-   - prior RTH high and low, 09:30 to 16:00 ET of the previous trading day; for GC also the pit
-     window, 08:20 to 13:30;
+   - prior RTH high and low through `research.signal_capture.prior_cash_session_extremes`, called
+     on the day's contract bars (P10). The census first checks that the product's
+     `MarketHoursSpec.cash_session` equals that module's `CASH_OPEN` and `CASH_CLOSE`, and stops
+     if not (P34). For GC, also the pit window, 08:20 to 13:30;
    - overnight high and low, 18:00 to 09:30 ET of the current trading day, usable only from 09:30;
-   - prior-day high and low over the previous full CME session, the reference the code already has
-     (P10), kept as the known case;
+   - prior-day high and low over the previous full CME session, the window of the provider's daily
+     family (P33), kept as the known case;
    - prior-week high and low over the previous Monday to Friday.
    A reference is None when its window holds under 95% of its expected minutes, or when its bars
    belong to a different contract than the day's.
@@ -247,14 +294,16 @@ An episode emission carries no geometry today (P20), so route B needs neither to
    inside, strictly, within N bars counted from the probe bar. The event's side is the fade side. A
    reference is live only from the moment it exists until 17:00 ET. Report the first event per
    reference and side per session, and all events separately. Record the depth, the bars beyond,
-   the delta over the probe bars, and the session segment. Probes that don't fail are counted too.
+   the delta over the probe bars, and the timing bucket from section 5. Probes that don't fail are
+   counted too.
 4. **The system at each event**, for events since 2026-08-25: a STOP_RUN_RECLAIM or BREAK_ACCEPT
    episode at the same level (4 ticks, 15 minutes); the next liquidity finding within 60 minutes
    and its state against the fade side; any signal within 60 minutes, its side and whether it is an
    episode emission; any absorption on the defending side within the zone and 300 s.
 5. **Fade-side excursion** at 15 and 60 minutes in T3 units, through
-   `booksmart.research.episode_outcomes.forward_window` with the product's hours (D567). Parameter
-   information only.
+   `booksmart.research.episode_outcomes.forward_window` with the product's hours (D567), and the
+   signed fade-side move from the event bar's close to the close 60 minutes later, which section 5's
+   firing-hours rule reads. Parameter information only.
 6. **Fidelity.** `tasks/book1-author-events-2026.csv`, built by hand from the June to September 2026
    posts: each failed auction the author narrates at a named session reference, with date, reference
    and side. The census reports how many it finds on that date at that reference, and the author's
@@ -272,7 +321,11 @@ An episode emission carries no geometry today (P20), so route B needs neither to
 - the close back inside: strict, and within N bars but not N + 1;
 - no event before its reference exists;
 - the fade side;
-- the 60-minute join windows in step 4.
+- the 60-minute join windows in step 4;
+- the cash-session check in step 2 stops the run on a mismatch;
+- each timing bucket's bounds, cut from `cash_session`, inclusive start and exclusive end;
+- the firing-hours rule: a bucket under 10 events stays in, and the interval is clustered by
+  session date.
 
 **Verification:** the three commands in the CONTRACT, then the run, recorded with its commit and
 wall time.
@@ -284,8 +337,8 @@ wall time.
   it rather than defining its own. If the Tower replay lands first with its own definition, the
   census imports that instead and records the difference. Tower's replay scores net expectancy;
   this census doesn't, so the two don't overlap beyond the event definition.
-- **VP R3 and CON-5.** The references module on a go is theirs too. The census's `references` is
-  the prototype, and it moves into the product module as a prefactor when that is built, so one
-  copy exists.
+- **VP R3 and CON-5.** The reference windows on a go are theirs too. The census's `references` is
+  the prototype, and it moves into `HistoricalLevelProvider` as a prefactor when that is built, so
+  one copy exists.
 - **D577's first reopen trigger**, break confirmation as a measured weakness, is answered by
   step 4's counts.
