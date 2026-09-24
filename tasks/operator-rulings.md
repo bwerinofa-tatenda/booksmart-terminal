@@ -8188,3 +8188,24 @@ Two things in one line.
 **Destination:** the four plans' STATUS blocks; D581 and D589 in `docs/work-inventory.md`, whose
 "deploy is held" was stale the same way; STATUS, DECIDED, and 2.9 in
 `tasks/tower-autodesk-2026-09-23.md`.
+
+## 2026-09-24, no build: the edge confirmation round stops at its plan
+
+> no build we stop at planning for now
+
+Given to the signal-diagnosis session, whose next step was to re-probe the Go quota and dispatch the
+DeepSeek leg that builds `scripts/confirm_state_candidates.py`. What is ruled:
+
+1. **The confirmation round is not built.** No quota probe, no worktree, no brief and no leg.
+   `tasks/edge-confirmation-2026-09-23.md` stays planned and frozen.
+
+**My readings, recorded as mine (D298):**
+
+- **It covers investigation code too, "for now".** The 2026-09-23 narrowing let a read-only script
+  run once its plan was written; this ruling holds even that in this session until the operator
+  says to build.
+- **The hold costs schedule, not data.** The round scores stored rows that carry no retention policy,
+  so sessions starting 2026-09-24 keep accruing. The 2026-10-03 interim table and the 2026-10-17
+  look need the script.
+
+**Destination:** STATUS and NEXT in `tasks/edge-confirmation-2026-09-23.md`.

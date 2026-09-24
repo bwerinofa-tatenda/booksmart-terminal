@@ -148,15 +148,22 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 
 ## STATUS
 
-**STATUS:** PLANNED and frozen. Waiting for the Go quota to dispatch the implementer leg.
-**LAST UPDATED:** 2026-09-23, after the quota probe.
+**STATUS:** PLANNED and frozen. HELD at the plan by operator ruling 2026-09-24 ("no build we stop
+at planning for now"): nothing is built until the operator says to build.
+**LAST UPDATED:** 2026-09-24, after the no-build ruling.
 **DONE:**
 - The plan, this file, `d31bbc98`. Held from push while it sat on the narrative session's unpushed
   commits (operator ruling 2026-09-23); that session's push carried it, and `81a02654` followed.
 - Go quota probe at 09:16:25Z: no answer in 150 s, and the log gained a refusal at 09:16:40Z
   (129 in the file). No opencode process left running.
 - Second probe at 09:50:18Z: refused again at 09:50:30Z, 131 in the file.
-**NEXT:** re-probe the quota, which costs one refusal if it is still shut:
+**NEXT:** nothing, until the operator says to build. Then, and only then, the old NEXT below runs.
+Holding loses no data: `minute_bars` and `staging_specialist_findings` carry no retention policy
+(`timescaledb_information.jobs`, measured 2026-09-24, 14 policies, neither table among them) and no
+delete path under `src/` (grep), so the counted sessions accrue without the script. What the hold
+costs is the schedule: the interim table at the 2026-10-03 review and look 1 at 2026-10-17 both
+need the script.
+**Old NEXT, suspended:** re-probe the quota, which costs one refusal if it is still shut:
 `opencode run --dir <scratchpad> -m opencode-go/deepseek-v4.1-flash --variant low "Reply with the
 single word ok."` under a 150 s timeout, then count `Go usage limit exceeded` in
 `~/.local/share/opencode/log/opencode.log` against 131. When the quota answers, cut a worktree from
