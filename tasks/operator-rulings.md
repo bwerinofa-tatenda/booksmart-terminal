@@ -8436,3 +8436,29 @@ short pre-registered selection from it under the sheet's rules, and that selecti
 operator.
 
 **Destination:** `tasks/combination-ideas-2026-09-24.md`.
+
+## 2026-09-24, version the home instruction files
+
+> yes, version the home files
+
+Given to the instruction-cost session, in reply to my recommendation to put the home instruction
+files under version control; until now they had no history beyond `~/.claude/CLAUDE.md.bak-2026-09-24`.
+The operator went with a decision I recommended, and it stays mine (D298).
+
+**My readings, recorded as mine (D298):**
+
+- **The set is the instruction files:** `~/CLAUDE.md`, `~/.claude/CLAUDE.md` and its backup, the
+  user-scope agents, the skills except `skills/synced/` (the harness syncs those), and every
+  project's `memory/`. Credentials, settings, session transcripts, history, and caches stay out.
+- **Local only.** No remote is added; a remote publishes the files and comes back to the operator.
+- **It stays current by itself:** a SessionEnd hook commits whatever changed, so no session has to
+  remember to.
+
+**As built:** `~/.claude` is a symlink to `D:\.claude`, and git won't stage through a symlink, so
+the repository is `D:\.claude\.git` with that folder as its work tree. The allowlist is in its
+`.git/info/exclude`. `~/CLAUDE.md` lives on C:, outside the work tree, so the hook copies it to
+`mirror/home-CLAUDE.md` before each snapshot. First commit `87c15f8`, 608 files; the hook's first
+snapshot `95284c7`.
+
+**Destination:** the git repository at `D:\.claude\.git`, reached as `~/.claude`; the SessionEnd
+hook in `~/.claude/settings.json`; the memory `home-instruction-files-versioned`.
