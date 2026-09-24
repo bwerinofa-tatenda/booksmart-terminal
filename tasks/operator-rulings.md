@@ -8343,3 +8343,45 @@ Given to the Tower session at 2026-09-24T06:18:30Z. What is ruled:
 
 **Destination:** the "Edge measurements carry a timing component" bullet in `AGENTS.md`, which every
 session and dispatched agent loads; a message to each running peer session.
+
+## 2026-09-24, cut the instruction and review overhead without lowering quality
+
+> 3. route planning to opus 5.5 xhigh for tasks that have more than 3 phases and to opus 5.5 high
+> for tasks that have less 4. we can run it at opus 5.5 xhigh only. I'll go with your
+> recommendations for the rest, just ensure it doesnt reduce the quality of our work
+
+Given to the instruction-cost session in reply to the nine findings of its audit (14 days of
+transcripts, memory `instruction-cost-audit-2026-09-24`). Asked whether the planner should be one
+definition or two, the operator answered "Two tiers". What is ruled:
+
+1. **Planning runs on Opus 5.5 in two tiers:** xhigh for a task with four or more phases, high for
+   one to three.
+2. **The signal-evaluation council runs as one leg, on Opus 5.5 at xhigh.**
+3. **The other seven findings are applied as I recommended**, on the condition that the quality of
+   the work doesn't drop.
+
+**My readings, recorded as mine (D298):**
+
+- **"we can run it at opus 5.5 xhigh only" is finding 4, the council.** It carries the number 4 and
+  follows item 3. The other reading, that every plan runs at xhigh, contradicts the sentence before
+  it, and the "Two tiers" answer settles it.
+- **Two tiers need two definitions**, because effort is set in an agent's frontmatter and a
+  dispatch can't override it: `opus-planner` at high and `opus-planner-xhigh` at xhigh. When the
+  phase count isn't known before planning, the caller picks xhigh. A high run that finds four or
+  more phases writes its CONTRACT and notes, leaves STATUS `in progress` with OPEN "needs the xhigh
+  tier", and an xhigh run continues from the file.
+- **`fable-planner` stays defined and isn't routed to**; the ask-before-Fable rule applies to it.
+- **The council's leg is a new `opus-designer` at xhigh.** The two routed reviewers run at high,
+  and a planner writes plans rather than choosing among options. One leg loses the blind second
+  model, so the definition adds a counter-case pass (argue the best rejected option before
+  closing), and a council report says it had one leg.
+- **The quality guards on the other seven.** `AGENTS.md` keeps every operative rule and moves the
+  narrative to a verbatim archive, and an Opus 5.5 high review compares the two before the change
+  is final. The mutation routine stays in full on the signal, risk and data-integrity paths. The
+  reviewer write cadence moves from every finding to every section, which is what the 2026-09-23
+  logging ruling above says.
+
+**Destination:** `tasks/instruction-cost-2026-09-24.md`, which carries the per-finding changes; the
+agent definitions under `.claude/agents/`; `AGENTS.md`; `~/.claude/CLAUDE.md` §5, §11 and §12; the
+`pin-the-defect` skill; the memories `no-fable-at-implementation`,
+`signal-eval-council-composition` and `instruction-cost-audit-2026-09-24`.
