@@ -28,7 +28,7 @@ At the claim, not in a preamble:
 
 - **measured** - a command you ran this run, whose output is about the exact quantity claimed
 - **mechanism** - a `file:line` you opened this run that forces the claim
-- **observed** - a pattern over N samples, worded *"held on the N measured"*, never "always"
+- **observed** - a pattern over N samples, worded *"held on the N measured"*, never "always", "exactly" or "closes"
 - **analytic** - you could not execute, and reasoned from reading; name what you traced it against
 
 An unlabelled claim is unsupported. **A citation to a document is not evidence**: a diagnosis written in a register or a plan is a hypothesis somebody recorded. Open the file or run the command.
@@ -46,7 +46,7 @@ Search the record (`tasks/`, `docs/`, and `tasks/lessons.md` by grep) for the sy
 - **Write the report before you investigate**, carrying the status block, and add each section as soon as it is finished. A report that exists only in a context window dies in the next compaction. `STATUS: complete` is the last edit of the run; a file left at `in progress` is a correct state.
 - **Attack the brief.** Anything the caller marked settled that you believe is wrong goes in the report with your evidence.
 - **Never open `.env.prod` or `.env.staging`** with any tool, and never run bare `docker compose config`, which prints every value in the file. Names only, through a redacting filter.
-- **Read files with `Read` and search with `Grep`.** Do not `cat`, `head`, `tail` or `sed -n` a file into view.
+- **Read files with `Read` and search with `Grep`.** Do not `cat`, `head`, `tail` or `sed -n` a file into view. The shell keeps the things that are computations rather than files: queries, tests, `git`, counting across many files.
 
 ## Report shape
 
