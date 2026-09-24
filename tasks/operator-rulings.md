@@ -8189,6 +8189,40 @@ Two things in one line.
 "deploy is held" was stale the same way; STATUS, DECIDED, and 2.9 in
 `tasks/tower-autodesk-2026-09-23.md`.
 
+## 2026-09-24, the Tower design moves to this session, with its stale items fixed
+
+> fix the stale items, update whats changed. im closing it there so we can continue it here. also
+> answer this: whats the kit? and what sample are you talking about here
+
+It answered my report of what the Tower session (`2d38f8b0`) left open. What is ruled:
+
+1. **The Tower session closes, and the Tower design continues in this session.** This session now
+   owns `tasks/tower-design-2026-09-11.md` and `tasks/tower-plan-codex-brief-2026-09-11.md`.
+2. **The stale items in the design and its sources get fixed**, and the design is updated for what
+   changed since 2026-09-11.
+3. Two questions, answered in the reply: what the kit is, and what "sample" meant in "once there's
+   a large enough sample".
+
+**My readings, recorded as mine (D298):**
+
+- **Fixing the stale items includes writing down the decided design that no file held.** TD2 to
+  TD14, the phases, the premises, the plan contract and TO2 to TO10 existed only in the Tower
+  session's transcript, and most of the stale items sit inside them. They are recovered from that
+  transcript's last full draft, jsonl line 5393 of 2026-09-11, together with the TD14 correction
+  that session made later the same day (its line 7214, the `tasks/lessons.md` junction entry).
+- **Nothing restarts on this message.** No plan leg, no worktree, and no artifact. The plan hold of
+  2026-09-22 still ends the work at the design, and the Tower session's own coordination line kept
+  the plan paused until the operator restarts it.
+- **A decision the routing rulings leave open is not taken here.** Where a stale item needs a choice
+  (who writes the plan now that Codex is gone, whether the 2026-09-12 split survives the 2026-09-23
+  routing, how the three audit councils map onto the phases), it becomes an open item with my
+  recommendation.
+
+**Destination:** `tasks/tower-design-2026-09-11.md` (STATUS and every section);
+`tasks/intel-app-design-2026-09-01.md`, the SUPERSEDED line in its STATUS;
+`tasks/tower-plan-codex-brief-2026-09-11.md`, a superseded notice; `tasks/tower-autodesk-2026-09-23.md`,
+its DONE, its NEXT, and the coordination line in 2.9.
+
 ## 2026-09-24, no build: the edge confirmation round stops at its plan
 
 > no build we stop at planning for now

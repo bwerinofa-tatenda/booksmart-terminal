@@ -6,8 +6,8 @@
   corpus register, and checked against those sources. It waits on the operator's decisions in
   2.11. The account usage limit stopped two earlier dispatch rounds, at about 10:39Z and between
   about 13:41Z and 14:08Z.
-- **LAST UPDATED:** 2026-09-23T20:18:44Z. The four stale plans corrected on the operator's word,
-  and the push hold lifted because the VP session is done. Nothing is running.
+- **LAST UPDATED:** 2026-09-24T03:13:00Z. The Tower design moved to this session with its stale
+  items fixed, and 2.4's daylight time dependency refuted. Nothing is running.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -108,12 +108,23 @@
     on 09-07 and none of it is applied. The divergence gate's NEXT names the opencode DeepSeek
     route. Each rests on a measurement taken that evening, and the ruling is registered in
     `tasks/operator-rulings.md`.
-  - In the commit that carries this block: STATUS, DECIDED, and 2.9 follow.
-- **NEXT:** stop. The design waits on the operator's decisions in 2.11. All five legs are complete
-  and committed, and all three peers have answered. The push hold is lifted: the operator said
-  *"vp is done with its work"*, so the chain goes up with the VP session's `b1a935bc` in it, in
-  the pinned-sha form with no rebase. At 20:18:44Z `origin/main` was still `3e585480`, an
-  ancestor of local `main`. Check it with `git log --oneline origin/main -1`.
+  - `55af14c9`: STATUS, DECIDED, and 2.9 follow the stale-plan fixes. Pushed with the chain.
+  - In the commit that carries this block, on the operator's 2026-09-24 message moving the Tower
+    design here (`tasks/operator-rulings.md`, entry "the Tower design moves to this session"):
+    - `tasks/tower-design-2026-09-11.md` written in full: STATUS, the premises re-measured at
+      `32376ae1`, TD1 to TD14, the phases, TO1 to TO14 and the plan contract, with 2.9's Tower
+      delta folded into its sections 1.5 and 5. First tracked in this commit.
+    - `tasks/intel-app-design-2026-09-01.md` marked superseded again, and the Codex plan brief
+      marked superseded and kept as history.
+    - 2.4's daylight time dependency struck: the diagnosis session refuted it in `925aa336`, and
+      this session re-ran the check at 03:10Z (0 splits under the 2-hour key, 14 per product under
+      a 1-hour key). 2.9's Tower line and 2.10 row 7 follow.
+- **NEXT:** stop. The design waits on the operator's decisions in 2.11, and the Tower design on its
+  section 5. All five legs are complete and committed, and all three peers have answered.
+  Push: `origin/main` is `55af14c9`, and the edge session's `32376ae1` and `925aa336` sit on local
+  `main` unpushed. Another session's commits are that session's to push, so this block's commit
+  goes up only once `git log --oneline origin/main -1` shows `925aa336` or later, in the pinned-sha
+  form with no rebase.
   Peers: all three have answered. `-4a` (diagnosis) and `-b6` (Tower) wrote the two `from-*.md`
   files, both committed. `-cd` (VP upgrade) built and committed the trader-corpus flag register,
   `docs/trader-corpus-specialist-flags-2026-09.md` at `908df105` (35 flags from 108 concepts over
@@ -432,12 +443,17 @@ expectancy times how often it fires, inside the risk rules: +0.30 R once a month
 +0.10 R five times a week. I'd rank live setups by R per session as well; the ruling names
 expectancy per trade, so that's the operator's.
 
-**Two dependencies, both the diagnosis session's:** `research.front_month` has no Z6 row for ES or
-NQ, and the scorer keys sessions on a fixed 2-hour shift (`score_state_expectancy.py:62`), which is
-wrong from 2026-11-01, between the confirmation round's two looks (about 10-17 and 11-07). That
-round is waiting too: its plan is frozen and its script waits on the Go quota
-(`tasks/edge-confirmation-2026-09-23.md:151`), and the script has to land before the review of
-2026-10-03 (`:165`).
+**One dependency, the diagnosis session's:** `research.front_month` has no Z6 row for ES or NQ. It
+doesn't reach the confirmation round, whose ledger replay reads `minute_bars` by instrument
+(`scripts/replay_ledger.py:56-63`, mechanism). ~~The scorer keys sessions on a fixed 2-hour shift
+(`score_state_expectancy.py:62`), which is wrong once daylight time ends on 2026-11-01.~~ Refuted
+2026-09-24: the shift puts the day boundary at 22:00 UTC, which is the Globex reopen under daylight
+time and falls inside the 17:00 to 18:00 ET break under standard time. Walking every minute of the
+window 2026-10-12 to 2026-11-21 through each product's `MarketHoursSpec.is_open` finds 0 open runs split by the 2-hour key, against
+14 per product for a 1-hour key as the control (measured by the diagnosis session in `925aa336`,
+and re-run by this session). That round is waiting too: its plan is frozen and its script waits on
+the Go quota (`tasks/edge-confirmation-2026-09-23.md:151`), and the script has to land before the
+review of 2026-10-03 (`:165`).
 
 ### 2.5 Tabs
 
@@ -599,8 +615,9 @@ NET GEX change. The placement-path plan is already row A's.
 From the Tower session: the design has no `## CONTRACT` (D564); `intel` sections 1 to 3 are
 superseded but not marked; the mockup (09-06) predates candles, both desks and chat; the routing
 and review cadence it names are gone. TD9 item 4 takes type, setup, era and the after-cost
-definition from the start. The Tower plan stays paused until the operator restarts it, and this
-delta lands in its files then.
+definition from the start. This delta landed in `tasks/tower-design-2026-09-11.md` on 2026-09-24,
+in its sections 1.5 and 5, when the operator moved the Tower design to this session. The Tower plan
+stays paused until a go in words.
 
 ### 2.10 Order of work
 
@@ -613,7 +630,7 @@ delta lands in its files then.
 | 4 | Record type and trigger inputs on every signal and attempt | `src/` | Yes |
 | 5 | EP signals carry a stop and targets, so what the trader sees is tradable | `src/` | Yes |
 | 6 | A setup that passes goes live as its own emitter (option C) | `src/`, template | Yes, per setup |
-| 7 | Tower v1: the discretionary desk and the kit | frontend | Yes, after the Tower plan restarts |
+| 7 | Tower v1: the discretionary desk and the kit (`tasks/tower-design-2026-09-11.md`) | frontend | Yes, and the plan's author first (its TO11) |
 | 8 | The automated desk's pages, once n exists | frontend and TD9 | Yes |
 | 9 | The chat | backend and frontend | Yes, after its provider, data and cost are ruled |
 
