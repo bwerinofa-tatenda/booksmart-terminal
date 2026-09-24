@@ -2,10 +2,19 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: 2026-09-24T07:14:41Z, ruling registered, this file created
-DONE: (none committed yet)
-NEXT: write the planner definitions (.claude/agents/opus-planner.md at 5.5 high,
-      new opus-planner-xhigh.md, fable-planner.md marked not routed) and opus-designer.md
+LAST UPDATED: 2026-09-24, out-of-repo edits done, coverage review dispatched
+DONE: 659f7a1f ruling and this file; 76df0cd6 agent definitions (deliverables 1, 2, 5);
+      27bb0365 verbatim archive, blob c0d94432 equal to e5001b50:AGENTS.md;
+      83bea73a trimmed AGENTS.md (deliverables 3, 4, 6, 7 in this repo);
+      out of repo, no sha: ~/.claude/CLAUDE.md trimmed 23,445 -> 21,098 bytes (backup
+      .bak-2026-09-24, SHA256 A079861D..., new 108F0CF6...), pin-the-defect "Applies to"
+      and completion criterion scoped, audit memory reread removed (deliverables 6, 8, 9)
+NEXT: ONE opus-code-reviewer (Opus 5.5 high) is running on
+      tasks/instruction-cost-2026-09-24-coverage-brief.md. Report:
+      docs/agents-md-trim-2026-09-24-review.md. Commit read: 83bea73a (range 659f7a1f..83bea73a
+      plus the global file, the skill and the audit memory). Scope: lost, weakened or altered
+      operative rules, before vs after. Check: ls docs/agents-md-trim-2026-09-24-review.md.
+      On return: commit the report before any fix, restore what it finds, then memories.
 DECIDED: see ## DECIDED
 OPEN: none
 ```
