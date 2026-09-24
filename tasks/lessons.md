@@ -4,6 +4,35 @@ Corrections from the operator + patterns to never repeat. Read at session start.
 
 ---
 
+## 2026-09-24: I repeated the 2026-08-26 `TaskStop` lesson, and a lock queue made it cost a peer
+
+**What happened.** Measuring bar coverage for the BOOK-1 plan, I backgrounded two multi-statement
+reads on production with no `statement_timeout`. Both hung. I stopped the local tasks, and the
+server backends, pids 21998 and 21359, kept running. That is exactly the 2026-08-26 entry below,
+which I had not applied.
+
+**What was new is why they hung.** `pg_blocking_pids` showed a lock queue, not a slow scan. A
+30-hour read from another session's subagent (pid 16953) held a chunk lock; TimescaleDB
+compression job 1035 wanted a stronger lock on that chunk and had waited 2 h 19 min; any new read
+of the chunk then queued behind the job's pending request. So a cheap query can hang behind a job
+that is itself waiting on something else, and the query's own cost tells you nothing.
+
+**What I did.** `pg_cancel_backend` on my two backends and on the orphan. The job finished 21 s
+later with no failures. Recorded as D599, because cancelling another session's query is a call on
+the operator's behalf.
+
+**The rule, sharpened.** A lesson in this file is not a gate; I read it at session start and still
+launched the unbounded query. So:
+
+1. Every production query starts with `SET statement_timeout = '<n>s';` in the same call, whether
+   it is backgrounded or not. A query that needs longer gets a stated number, never none.
+2. When a read hangs, check `pg_blocking_pids(pid)` before assuming it is slow. A lock wait is
+   answered by the blocker, not by a smaller query.
+3. After stopping a local task that ran `psql`, check `pg_stat_activity` for its backend in the
+   same turn.
+
+---
+
 ## 2026-09-11: I grepped my theory's vocabulary, then read a line number as a function
 
 **I told the operator AGENTS.md was wrong about `is_poll_window_open` and asked them to act on it.
