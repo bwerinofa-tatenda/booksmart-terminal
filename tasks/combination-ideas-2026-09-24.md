@@ -11,20 +11,19 @@
   - `86496ad4`: R-B's report, `research-options.md` (18 setups; A 7, B 6, C 5).
   - `b1139398`, `91dabcbd`: R-A's report, `research-orderflow.md` (24 setups; A 7, B 11, C 6).
     Its M1 to M5 are the brief's labels, not section 2.1's: its M1 is our M5, its M5 our M7.
-  - R-C's report, `research-timing.md` (30 items; A 24, A-minus 3, B 2, C 1), and the ES and NQ
-    bar-depth correction in 2.6, committed with this line.
-- **NEXT:** all three legs are back. Write section 4 (the merge) and section 5 (my first-screen
-  recommendation), lint with `python scripts/vale_changed.py`, commit, then publish the catalog as
-  an HTML artifact for the operator. The legs were dispatched 2026-09-24 from HEAD `e6e2e378`.
+  - `11949ee9`: R-C's report, `research-timing.md` (30 items; A 24, A-minus 3, B 2, C 1), and the
+    ES and NQ bar-depth correction in 2.6.
+  - Section 4 (the merge, with two engine measurements) and section 5 (my first-screen
+    recommendation), committed with this line.
+- **NEXT:** publish this catalog as an HTML artifact for the operator, and give them the link with
+  section 5's recommendation. Then wait for their selection (OPEN). The three legs, dispatched
+  2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |
   |---|---|---|
   | R-A | `tasks/combination-ideas-2026-09-24/research-orderflow.md` | Auction theory, order flow and footprint practitioners, academic order-flow work, and the AuclairsDad four-algo sequence |
   | R-B | `tasks/combination-ideas-2026-09-24/research-options.md` | Dealer gamma, walls, pinning, vanna and charm, 0DTE, and gold options |
   | R-C | `tasks/combination-ideas-2026-09-24/research-timing.md` | Intraday momentum and reversal, opening range, calendar and event windows, gold fixes, intermarket |
-
-  Each report's STATUS reads done. The merge marks each idea in section 3 as supported, extended
-  or contradicted, and adds what the legs found that section 3 lacks.
 - **DECIDED:**
   - The operator's four-step logic is the frame: group states by polarity, two agreeing states make
     conviction, context says what the market has already done, and a trigger fires the entry.
@@ -39,11 +38,10 @@
 - **OPEN:**
   - Which ideas go to a first screen, and on which products. That selection is text a human reads,
     so it comes back to the operator with my recommendation in section 5.
-  - R-B found three things in `src/booksmart/options/engine.py` (at `8b8b5544`) that the planning
-    hold keeps me from changing: the `wall_gravity` comment contradicts its code (`:910-916`), 50%
-    of the hedging-direction weight rests on two inputs no source supports (`:929-938`), and DTE 0
-    and 1 count gross volume as dealer position (`:545-551`). They go into section 4 as
-    finished-but-unapplied, each with its test.
+  - The `wall_gravity` comment at `src/booksmart/options/engine.py:907-908` contradicts its code,
+    and a test docstring carries stale weights. Finished but unapplied under the planning hold; the
+    exact change is in 4.5, finding 1. R-B's other two engine findings are measured and closed with
+    no change (4.5, findings 2 and 3).
 
 ## 1. The request
 
@@ -284,6 +282,10 @@ kept for a split that evidence didn't test. *Dropped*: evidence against it and n
 
 Then five management rules (K1 to K5), which are geometry variants of any idea, and seven no-trade
 cells (N1 to N7), which are the combinations the record rules out.
+
+The research added sixteen ideas (A7, A8, B7, C5 to C8, E5, E6, F4, G8 to G11, H3, I5), two
+management rules (K6, K7), two variants (E2g, B5i) and seven no-trade cells (N8 to N14); they're in
+4.3. Section 4.2 moves some priors above.
 
 ### 3.2 A: defence at a level
 
@@ -692,16 +694,280 @@ Each is a variant of any idea above, and counts as a test when used.
 
 ## 4. Research, graded
 
-Pending the three legs. Each source gets one of four grades:
+Three research legs reported on 2026-09-24. Each source carries one of four grades, and R-C adds a
+fifth between A and B:
 
 - **A:** peer-reviewed, with out-of-sample evidence.
+- **A-minus** (R-C only): a working paper with a stated out-of-sample or permutation protocol.
 - **B:** a practitioner with a published method or record that can be checked.
 - **C:** a practitioner with a coherent mechanism and no record.
-- **D:** no named author, or material that sells something.
+- **D:** no named author, or material that sells something. Each report lists its D sources as
+  excluded.
 
-The merge marks each idea in section 3 supported, extended, or contradicted, and adds the setups the
-legs found that section 3 lacks.
+This section cites each report by its own item ids, always with the leg's name in front, because
+R-C's item ids (E1 to E30) share letters with this catalog's E ideas: **R-A 9** is R-A's setup 9,
+**R-B S2** is R-B's setup S2, **R-C E6** is R-C's item E6, and **R-C R3** is R-C's refutation R3.
+R-A's own M labels are its brief's, not section 2.1's (STATUS).
+
+### 4.1 What the legs found
+
+| Leg | Report | Items | A | B | C | Excluded as D | Refutations |
+|---|---|---|---|---|---|---|---|
+| R-A | `research-orderflow.md` | 24 setups | 7 | 11 | 6 | 9 sources | 12 |
+| R-B | `research-options.md` | 18 setups | 7, two of them nulls (S14, S16) | 6 | 5 | 7 sources | 12 |
+| R-C | `research-timing.md` | 30 items | 24, plus 3 A-minus | 2 | 1 | 12 sources | 12 (R1 to R12) |
+
+The three legs worked apart and agree on three things:
+
+1. **Flow and positioning describe the present, and don't forecast it.** Order-flow imbalance
+   explains the price change over the same interval, and dealer gamma predicts how far price moves,
+   not which way. That's M1, M5 and M11 again, from outside the ledger.
+2. **What survives is conditional.** The unconditional forms (the opening-range breakout,
+   last-half-hour momentum, the overnight drift, the pre-FOMC drift) have decayed or fail after
+   costs. What survives is conditioned on dealer gamma, on a contraction before the move, or on a
+   location.
+3. **Gold is its own market.** Its clock is 08:30 data, the London auctions and the 13:30
+   settlement; its intraday momentum is weak (out-of-sample R² 0.08% on 9,044 days, R-C E2); and no
+   source measures a dealer side in gold options. An equity-index result transfers to GC only where
+   its mechanism does.
+
+### 4.2 Verdicts on section 3
+
+Each idea gets one verdict:
+
+- *Supported:* the research agrees with the mechanism and adds evidence.
+- *Extended:* it agrees, and adds a condition, a variant, or a control the idea lacked.
+- *Narrowed:* the evidence holds on part of the idea's scope only.
+- *Split:* one half stays and the other is dropped.
+- *Contradicted:* the evidence is against it; it stays only as a control or for one untested split.
+- *Unchanged:* nothing new.
+- *Dropped:* evidence against it, and no untested split.
+
+| Idea | Verdict | Evidence and what changes | Prior before | Prior now |
+|---|---|---|---|---|
+| A1 | Unchanged | Jigsaw (B): "don't try to trade reversals", and absorption matters with the trend at a pullback's end. That favours A5 over A1 | Medium | Medium |
+| A2 | Supported | Jigsaw's "confirm first" (B); van Kervel and Menkveld (A, Swedish stocks): fast traders lean against a large order at first, then trade with it. Screened with C6, the other outcome of the same absorption | Medium-high | Medium-high |
+| A3 | Extended | Cont, Kukanov and Stoikov give the mechanism (A); Ready and Ready give a gold impact baseline (R² 0.305). The baseline is time-of-day dependent, because gold's impact is lowest before the 13:30 settlement | Medium | Medium |
+| A4 | Supported | Mechanism as A3 (Cont et al., A) | Medium | Medium |
+| A5 | Supported | R-A 12 (B) and R-A 16 (A). The control arm is the 1h trend filter alone | Medium-high | Medium-high |
+| A6 | Extended | R-B S3 and S4 report wall hold rates of 83% and 89% with no baseline, so a same-distance control is needed (X5). Under our sign convention the put wall is a short-gamma strike (X8). ES and NQ only | Medium | Medium on ES and NQ |
+| B1 | Supported | Dalton (B); Osler 2003 and 2005 (A, FX): stops cluster just beyond round numbers, and the cascade side is the larger. So the stop goes beyond the probe's extreme, never at the level. M7 already measures the family in its favour | High | High |
+| B2 | Unchanged | Its evidence is in-sample (M7). The test is forward confirmation on data after 09-22 | High, in-sample | High, in-sample |
+| B3 | Supported | Mechanism: Brunnermeier and Pedersen 2005 (A, theory): predators trade alongside a forced seller, then buy back, and price overshoots. The SEC's 2010 concept release defines momentum ignition. B3 is AuclairsDad's fifth algo | Medium-high | Medium-high |
+| B4 | Weakly supported | R-B S5 and S18: wall breaks don't follow through, but at daily horizons only | Medium | Medium |
+| B5 | Extended | B5i, the initial-balance form: the C period (10:30 to 11:00) closes back inside the IB, entry 10:30 to 11:30 (R-A 2). R-A 6 makes the trigger a trade back through the open. The IB breaks on 97.8% of ES days and 96.2% of NQ days (R-A 2), so the break is a touch statistic and the failure is the event (X5) | Medium | Medium |
+| B6 | Unchanged | R-C E15: gold's response to 08:30 releases takes minutes, which suits a failure trigger. Needs correct release times first (D575) | Medium | Medium |
+| C1 | Contradicted | R-A 10; M7 (the accepted break loses to the faded one); Kurth et al. 2026 (continuation survives on large-tick contracts only, X6). Kept as B1's paired control | Low | Low, control only |
+| C2 | Extended | R-A 9: retests after a narrow IB (extension under 1.2 times the IB) held 73% against 54% after a wide one; 58% from 10:30 to 12:00 against 23% from 14:00 to 16:00; a coin flip near 1.4 times. So: narrow IB, a retest from 10:30 to 12:00, no afternoon entries, and a contraction before it (an inside day or NR4, R-C E6). The unconditional ORB fails (R-C R3). ES first (X6) | Medium | Medium, ES first |
+| C3 | Extended | R-A 9's retest numbers apply directly; C3 is the retest that holds | Medium | Medium |
+| C4 | Narrowed | The A evidence (R-B S6: 3.3 volatility points more on short-gamma days) is about volatility and the close. A midday chase is untested | Medium | Medium |
+| D1 | Unchanged | Nothing new | Medium | Medium |
+| D2 | Supported | R-A 16 (A); Sobti 2024 (R-C E15): order imbalance predicts gold jumps | Medium-high | Medium-high |
+| D3 | Contradicted as a lead | Flow is contemporaneous (X1). Kept only to test the transition out of compression | Low | Low |
+| D4 | Supported, on volatility | R-C E6, R-C E10, R-B S6: contraction in short gamma comes before range expansion. The direction still comes from the trigger | Medium | Medium |
+| E1 | Supported | R-B S2 (A); Baule, Schlie and Zhou 2025 (A, US stocks): reversal is strongest at 15 minutes and stronger when dealers are long gamma. The regime is a permission, not a trigger (X2) | Medium | Medium |
+| E2 | Split | GC: extended to E2g. Golez and Jackwerth find the pin in options that exercise into futures (A on S&P futures options; C for GC by extension, R-B S8), and GC's options are that kind. A serial-month control separates it from the roll (R-B S9). ES and NQ: dropped. Our ES and NQ chains are cash-settled index options, SPX anti-pins, and the futures options that pin aren't on our feeds (R-B refutation 11) | Medium | GC medium; ES and NQ dropped |
+| E3 | Extended | The band is scaled by slot (R-C E9, R-C E27); reversion is expected in long gamma only; C8 is its short-gamma mirror | Medium | Medium |
+| E4 | Unchanged | The touch control is mandatory (X5); the published "back into value" percentages are grade D | Medium | Medium |
+| F1 | Supported | R-A 17 (A): impact relaxes to about two thirds of its peak once the flow stops; Baule's 15-minute reversal. Waiting for P5 lets Osler's cascade finish first | Medium-high | Medium-high |
+| F2 | Unchanged | Nothing new | Low | Low |
+| F3 | Split | The wall half stays. The flip half is dropped: the zero-gamma level depends on how it's built (R-B refutation 10), and positioning is a volatility label (X2) | Medium | Wall half medium; flip half dropped |
+| G1 | Supported, conditional | R-B S1 and R-C E2: the last-half-hour slope is 6.63 (t 4.78) on days when dealer net gamma is negative, and 0.82 (t 1.03) when it's positive. Unconditional, it's flat from 2022 to 2026 (R-C R1); the short-gamma subset is +0.055 (t 3.1, a vendor measurement, grade C). Exit by 16:00, because the move reverses over three days (R-C E21). Option gamma persists where leveraged-ETF rebalancing has decayed (R-C E22). GC's window is 13:00 to 13:30 at about a thirtieth of the size. News days and high-volatility days are reported apart (R-C E3) | Medium-high | Medium-high on ES and NQ in short gamma; a flag on GC |
+| G2 | Narrowed | The overnight and first-half-hour return, as a predictor of the last half hour, has an out-of-sample R² of -1.71% in the equity panel (R-C E2), so the open's direction doesn't carry on its own. Mesfin finds no edge on MNQ | Medium | Medium on ES in short gamma; low elsewhere |
+| G3 | Split | G3g dropped: large futures opens reverse (Grant, Wolf and Yu, A, R-C E7), and the cash-index "continuation" rests on a stale open. G3f extended and changed: a *large* gap up with the open still inside the prior day's range, in long gamma, faded. A small-gap fill is a touch statistic (X5). GC measures its gap from the 13:30 settlement or drops out | Medium | G3f medium; G3g dropped |
+| G4 | Narrowed | The auctions are at 05:30 and 10:00 ET, and at 06:30 and 11:00 in the weeks when UK and US daylight saving differ. Only the PM auction has evidence, from a six-week sample after the 2015 reform (Aspris et al., R-C R5). Without the ICE imbalance feed, the test is "flow from 10:00 to 10:15 carries into 10:15 to 11:00". 10:00 data days are separated out | Medium | Low |
+| G5 | Extended | The 08:20 to 08:50 opening range (R-C E6). R-C E13 (A): gold rises overnight and falls in the day session, so a day-session long needs stricter confirmation | Medium | Medium |
+| G6 | Decayed | R-C R7, and the T+1 settlement change. R-B S10's OPEX tag applies to ES and NQ, not GC | Medium | Context only |
+| G7 | Unchanged | R-C E18, E26, R10 | Context only | Context only |
+| H1 | Narrowed | R-C E28 supports one test; the SMT divergence material is grade D | Medium | Medium, one test |
+| H2 | Unchanged | Nothing new | Context only | Context only |
+| I1 | Extended | Test the flip against ATM IV. FlashAlpha (B, SPY): GEX's rank correlation with next-day realised volatility falls from -0.36 to -0.03 once VIX and ATM IV are controlled (R-B refutation 2). Per-strike IV is stored, so it's measurable | Context only | Context only |
+| I2 | Unchanged | Reach rate against the same distance (M9); R-B S3 and S4's hold rates are the baseline question | Medium | Medium |
+| I3 | Reframed | X2 makes REVERSAL a permission for B1, not a direction. P-b's vote already waits on a confirmed edge, so the research lowers its Phase 1 prior and doesn't change its design | Medium | Medium |
+| I4 | Dropped, confirmed | R-B S16 (A null: Pan and Poteshman; retail NDX option flow is contrarian); `pc_trend_score` has no support (4.5) | Dropped | Dropped |
+| J1 | Supported | Through A5 | Medium | Medium |
+| J2 | Unchanged | Nothing new | Medium | Medium |
+| J3 | Unchanged | Nothing new | Medium | Medium |
+
+**K3 becomes measurable.** Retests reach a coin flip near 1.4 times the IB (R-A 9), and the
+give-back after a flow episode is about a third (R-A 17), so "the next phase's signature" now has two
+numbers to test.
+
+**N1 to N7 all stand.** N2 gains R-C E28, and N6 gains R-B S16 and R-B refutation 9.
+
+### 4.3 New ideas
+
+New ids go to new cells only. The prior scale is section 3.1's.
+
+| Id | Idea | Conviction and families | Source | Prior | Notes |
+|---|---|---|---|---|---|
+| A7 | Excess-tail retest fade: a session extreme left with a tail of single prints, revisited and held, faded | DEFEND; Structure + Defence | R-A 4; Dalton (B) | Medium | The tail carries it. The flow half is weak: four absorptions in five resolve to nothing (ledger 8.16, 8.30) |
+| A8 | Round-number first-touch fade: the session's first touch of a round number, faded, with the stop two ticks through | DEFEND; Structure + Defence | R-A 19; Osler 2003 (A, FX); Kavajecz and Odders-White (A) | Medium | R-A's grid, not measured here: GC $10 and $50, ES 25 and 50 points, NQ 100. M9 is about reaching a level; A8 is about the reaction once there. Past the stop, C7 takes over |
+| B7 | Failed one-minute velocity burst: a burst of one-minute range and volume that doesn't extend, faded | TRAP; Aggression + Structure | R-A 20 (C); mechanism A | Medium | Bar form only, because no MBO is stored. Overnight and release-minute buckets |
+| C5 | Poor high or low breaks on the revisit: an extreme with no tail is broken when price returns | JOIN; Structure | R-A 3 (B, C) | Low | Touch control (X5). B1 is the opposite read at the same level, so the two are one question with two outcomes |
+| C6 | Failed absorption: the wall gives way and price breaks through | JOIN; Defence then Aggression | R-A 13 (B) | Low | Ledger 2.32: large-print follow-through has no edge. Measured with A2 and A5 as the other outcomes of the same absorption, split by the 1h trend |
+| C7 | Round-number stop cascade, joined: price trades through a round number and the stops beyond carry it | JOIN; Structure + Aggression | R-A 18; Osler 2005, Fett and McPhail (A) | Low | Ledger 2.32. Osler's cascades are larger than the reversals at the same numbers. NQ is the worst candidate by tick (X6) |
+| C8 | Noise-band breakout: price leaves a band scaled by the slot's usual move from the open; joined with a VWAP trail | IGNITE, JOIN; Structure + Context | R-A 23; R-C E9 (A-minus) | Low | Against: Holmberg et al., Marshall et al., Mesfin, Kurth et al. Split by gamma (R-C E27) |
+| E5 | Long-gamma 15-minute fade: a slot-scaled 15-minute move into the value edge, after the first 30 minutes and not on a stress day, faded | ROTATE; Structure + Positioning | R-A 22; Baule et al. (A, US stocks); R-B S2 | Medium | If it's screened, E1 and E3 become its variants rather than tests of their own |
+| E6 | Implied-move range fade: fade at the edge of the day's option-implied range | ROTATE; Positioning + Structure | R-B S15 (B; SPX only) | Medium | Touch control (X5). Buildable from stored per-strike IV, on ES since 07-20. GC not measured by any source |
+| F4 | Post-flow give-back of about a third: after a flow episode, enter on the first 5m lower high once svi leaves `TRENDING`, 15 to 60 minutes after the episode | EXHAUST; Aggression then Structure | R-A 17 (A) | Medium | The episode is found from one-minute bars. In tension with M4, which puts the confirmed turn about an hour out |
+| G8 | Overnight inventory correction: a large overnight move partly reverses in the cash session | ROTATE; Context + Structure | R-A 7 (B); Boyarchenko et al. (A, context) | Medium on ES and NQ; not GC | Boyarchenko et al. find the overnight reversal after selloffs on ES, but not tradeable after costs. The overnight drift itself has decayed (R-C R2) |
+| G9 | GC 08:30 flow agreement: on a release day, join the 08:35 flow when it agrees with the surprise | JOIN; Context + Aggression | R-C E15 (A) | Medium | Needs correct release times first (D575) |
+| G10 | FOMC in gold, the dovish asymmetry | JOIN; Context + Aggression | R-C E16 (A) | Low power | The surprise proxy is the 14:00 to 14:05 move. GC history holds about four or five meetings (an estimate from the calendar, not a count) |
+| G11 | FOMC post-announcement reversal in ES and NQ | ROTATE; Context | R-C E20 (A-minus) | A calendar exclusion for now | About three meetings in the ES and NQ window. A named exception to G1 |
+| H3 | An extreme 5-minute decline in ES, then GC buy flow | JOIN; Sibling + Aggression | R-C E30; Baur and Kuck (A) | Medium | Held into 16:00 to 18:00. Caveat: a rates shock sells both |
+| I5 | 5-day RSI as a stand-in for short gamma | context | R-B S17 (B) | A context split | For GC, and for NQ overnight, where the regime is missing |
+| K6 | Spoof veto: a displayed wall that's pulled as price approaches isn't a level, so no idea uses it as one | management | R-A 24; the CFTC's 2020 JPMorgan order (A, existence in COMEX gold) | Not screenable | No MBO or book-event table is stored |
+| K7 | Negative-gamma veto on long fades | management | R-B S12 | ES and NQ only | |
+
+Two variants of existing ideas: **E2g** (4.2, E2) and **B5i** (4.2, B5).
+
+New no-trade cells, each a combination the research rules out:
+
+- **N8.** Charm flows into the close as a direction (R-B S13).
+- **N9.** Trading a slot because it paid in the same slot yesterday (R-C R11).
+- **N10.** The ES overnight drift at the European open (R-C R2).
+- **N11.** The pre-FOMC drift (R-C R6).
+- **N12.** 0DTE volume as a driver of direction (R-B S14).
+- **N13.** The unconditional opening-range breakout, and the unconditional last-half-hour join (R-C
+  R1, R-C R3).
+- **N14.** Yesterday's day type as a forecast of today's: transitions match base rates (Firich 2012,
+  1,688 ES days).
+
+Found by the legs, and not buildable or context only:
+
+| Item | Why not |
+|---|---|
+| R-B S7 | Needs signed option trades, which we don't store |
+| R-B S11 | Needs vanna exposure, and ES and NQ IV is delayed in the event windows where vanna matters |
+| R-C E29 | Needs a dollar or yield feed |
+| R-B S18 | Its horizon is daily, outside ours |
+| R-C E17 | A named event only |
+| R-C E19, R-C E25 | Flags, not setups |
+
+### 4.4 Rules that cut across the ideas
+
+| Id | Rule | What it does to a screen |
+|---|---|---|
+| X1 | Flow is contemporaneous: it explains the move it happens in (Cont et al.; R-A; M5) | Flow is a trigger or a confirmation, never the direction's source |
+| X2 | Positioning labels volatility, not direction (R-B refutations 1 and 2; S6, S14, S16) | The gamma regime is a permission or a veto, never a vote |
+| X3 | Data snooping: none of 7,846 technical rules survived correction (Marshall et al.) | Every variant counts in N (section 5) |
+| X4 | Published effects decay: returns are 26% lower out of sample and 58% lower after publication (McLean and Pontiff) | A published number is an upper bound |
+| X5 | The touch-frequency flaw: a price that's touched often shows a high hold or fill rate by construction | A6, B4, B5, C5, E4, E6, G3f and I2 carry the same statistic at an equally distant empty price as their control |
+| X6 | Tick size decides whether continuation survives (Kurth et al. 2026). Measured 2026-09-24, tick over median daily range: ES 31.7 bp (81 days), GC 8.5 bp (142), NQ 4.7 bp (80) | Continuation ideas lead on ES |
+| X7 | Mesfin's 2.0-point cost floor is 8 NQ ticks, against our 0.01 R (M10) | His nulls on gross edge bind; his one survivor, picked from a sweep, is excluded (R-C) |
+| X8 | Our dealer sign matches Baltussen's and SqueezeMetrics': `total_gex` is call GEX minus put GEX (`engine.py:588`). That supersedes R-C E2's note that ours is built differently. The unsigned convention still mislabels some days, and dealers don't hedge mechanically (R-B refutations 3 and 4) | R-B S1, R-B S2, and R-C E2 transfer to ES and NQ, as a noisy label. GC's regime has no measured dealer side, so it neither vetoes nor directs a GC trade |
+| X9 | A threshold's meaning moves about seven-fold across the day (R-C E8) | Every threshold is scaled by its 30-minute slot |
+
+### 4.5 Three findings in the options engine
+
+R-B flagged three things in `src/booksmart/options/engine.py`. Its code is unchanged since
+`8b8b5544`. Two are now measured, both read-only, from the scratchpad queries `hp_components.sql` and
+`gex_basis_range.sql`.
+
+**1. The `wall_gravity` comment contradicts the code. Finished but unapplied.** The planning hold
+covers `src/`. The comment at `engine.py:907-908` says long-gamma walls "are magnets, in-band tilt
+toward the nearer". The code at `:916` is `(call_dist - put_dist) / total_dist`, which tilts *away*
+from the nearer wall. Separately, the docstring at `tests/options/test_hedging_composite.py:4` still
+carries the old three-input weights. The change touches no behaviour, and
+`test_mean_reversion_in_band_distance_formula` already pins the behaviour (30/70 for put 1980, call
+2050, spot 2000).
+
+| File | Find | Replace with |
+|---|---|---|
+| `src/booksmart/options/engine.py:908` | `# are magnets, in-band tilt toward the nearer, 0.0 beyond either.` | `# hold: in-band tilt away from the nearer wall, 0.0 beyond either.` |
+| `tests/options/test_hedging_composite.py:4` | `score = 0.40*wall_gravity + 0.30*zero_gamma_score + 0.30*pc_trend_score` | `score = 0.35*wall_gravity + 0.25*zero_gamma_score + 0.25*pc_trend_score + 0.15*oi_shift_score` |
+
+Fixing the comment is the right fix and flipping the code is not: measured below, neither sign of
+`wall_gravity` forecasts. On GC, the wall reading hits 0.477 (clustered SE 0.019), so the magnet
+reading would hit 0.523, 1.2 SE from a coin.
+
+**2. Half the direction weight rests on two unsupported inputs. Measured; no change.** Measured
+2026-09-24: the sign of each component, and of the composite, against the sign of the next 60
+minutes, from `hedging_pressure` since 06-15, with SEs clustered by session.
+
+| Reading | ES hit (n) | GC hit (n) | NQ hit (n) |
+|---|---|---|---|
+| Composite as shipped | 0.497 ± 0.017 (2,072) | 0.481 ± 0.012 (2,107) | 0.461 ± 0.028 (458) |
+| Without the two unsupported inputs (0.35 wall + 0.15 OI shift) | 0.488 ± 0.016 (1,909) | 0.485 ± 0.013 (1,437) | 0.494 ± 0.029 (358) |
+| `wall_gravity` | 0.482 ± 0.027 (815) | 0.477 ± 0.019 (966) | 0.502 ± 0.041 (261) |
+| `zero_gamma_score` | 0.481 ± 0.020 (2,050) | 0.486 ± 0.016 (1,532) | 0.487 ± 0.029 (456) |
+| `pc_trend_score` | 0.504 ± 0.018 (2,072) | 0.484 ± 0.014 (1,867) | 0.503 ± 0.027 (459) |
+| `oi_shift_score` | 0.510 ± 0.019 (1,789) | 0.484 ± 0.019 (1,131) | 0.492 ± 0.035 (238) |
+
+No component and no weighting beats a coin; the largest distance from 0.5 is GC's composite, 1.6 SE
+below it. Removing the two inputs doesn't create an edge, so reweighting has nothing to gain. The
+direction field isn't a forecast in any weighting, which is M1, M11, and X2 again. It's consumed as a
+direction nowhere in this catalog.
+
+**3. DTE 0 and 1 count gross volume as dealer position. Measured; no change.** At `:545-551`, an
+expiry within a day is weighted by volume where volume is positive, else by open interest. The test
+is whether the regime label from that mixed weighting (`total_gex_weighted`) separates the next
+hour's range better than the pure open-interest label (`total_gex_oi`). Measured 2026-09-24: one
+snapshot per 30 minutes since 06-14, the log of the next 60 minutes' range over the last 60 minutes',
+short gamma minus long gamma, with SEs clustered by session.
+
+| Product | Mixed label (n short, long) | OI-only label (n short, long) | Labels disagree |
+|---|---|---|---|
+| ES | -0.002 ± 0.022 (633, 764) | -0.005 ± 0.021 (721, 676) | 18% of rows |
+| GC | +0.045 ± 0.018 (482, 1,257) | +0.031 ± 0.018 (464, 1,275) | 5% |
+| NQ | +0.037 ± 0.068 (95, 241) | +0.098 ± 0.067 (76, 260) | 21% |
+
+On ES neither label separates range. On GC both do by a similar amount (the mixed one at about 2.5
+SE). On NQ the OI-only label reads higher, on few rows, and within one SE of the mixed one. No basis
+is shown better, so there's no change. Any screen that uses the regime as a gate (E1, E5, G1, K7)
+reports both labels, which settles the question on the data where it matters.
 
 ## 5. A first screen: my recommendation
 
-Pending the merge. The selection comes back to the operator (OPEN).
+The selection is the operator's (OPEN). This is my recommendation, gated as section 2.6 and the
+2026-09-24 timing ruling require. Nothing here is built or run while the planning hold stands.
+
+**Arms.** Six discovery arms, each with its paired control:
+
+| Arm | Why it's in | Control |
+|---|---|---|
+| B1 | High prior; M7 and Osler in its favour | C1 at the same level and minute |
+| B1t | M6's trapped side, heavy delta on the probe | B1 without the delta condition |
+| F1 | Medium-high; R-A 17 and Baule support it; bar tier | A random entry in the same slot |
+| F4 | A-grade mechanism; bar tier | A random entry in the same slot |
+| A4 | Bar tier, runs on all three products | A random entry in the same slot |
+| A5 | Medium-high; R-A 12 and 16 | The 1h trend filter alone |
+
+Left out: B1d, because it's C grade and M1 leans against a delta divergence; B1o, because the cash
+open bucket already covers it.
+
+**Products and dates.** All three, reported separately. GC since 2026-03-04; ES and NQ since
+2026-06-01 (2.6).
+
+**Holdout.** The last third of each product's sessions, frozen before discovery starts. That leaves
+about 95 discovery sessions on GC and about 54 on ES and NQ.
+
+**Geometry.** Section 2.6's entry, stop, target and time limit, with M10's cost per product.
+
+**Timing,** named here before any number exists, as the ruling requires:
+
+- Per arm and product: pooled; the four clock buckets (overnight, cash open, midday, close, with the
+  cash session read from `MarketHoursSpec.cash_session`); and Monday to Friday. That's 10 cells.
+- Per arm and product: one test of all 46 thirty-minute slots on the `MarketHoursSpec.tz` clock,
+  permuting outcomes across slots within each session date. A single slot is read only if that
+  passes, and a slot read that way is a next-round candidate, not a result.
+- A slot with fewer than 30 rows is reported and not tested.
+- How wins and losses run across sessions is reported beside each cell, so a regime that pays for a
+  week and then stops shows as a run.
+- SEs are clustered by session date.
+
+**The bar.** N = 6 arms × 3 products × 10 cells + 18 permutation tests = 198, so the Bonferroni bar is
+about t 3.6 to 3.7 at these session counts. A cell passes at n ≥ 30 over ≥ 5 sessions, `E_net > 0`,
+`E_net - E_ctrl > 0`, and t over the bar. The chance expectation is computed over all 198.
+
+**Power.** The SE is about 1.41 R / √n, so 0.126 R at 125 rows. At that n a cell passes half the time
+only when its true edge is about 0.46 R. Halving the arms would lower the bar only to about 3.4, so
+six arms cost little power; the bucket count is what costs it, and the ruling fixes that.
+
+**Beside the family, not in it:**
+
+- **G1 as a diagnostic,** on ES and NQ, split by regime on both labels (4.5, finding 3). It can only
+  flag a wrong sign, not promote.
+- **B2:** forward confirmation on data after 09-22, as already planned.
+- **C2:** the second round, on ES only, once the first round's harness exists.
