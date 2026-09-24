@@ -8277,3 +8277,45 @@ Given to the VP research session, in answer to my explanation of BOOK-1. What is
 
 **Destination:** bound 4 of section 1, section 2 and section 10 of
 `docs/trader-corpus-specialist-flags-2026-09.md`; `tasks/book1-screen-2026-09-24.md`, the new plan.
+
+## 2026-09-24, edge measurements carry a timing component
+
+> I want to mention something about edge investigation, there is an approach that allows us to
+> increase the odds of success of an edge: timing, when you measure edges add a timing component,
+> im sure there are times where wins are clustered and where losses are clustered. we can consider
+> that when we do investigations, the other sessions must be aware of this
+
+Given to the Tower session at 2026-09-24T06:18:30Z. What is ruled:
+
+1. **An edge measurement gets a timing component.** Wins and losses are expected to cluster in
+   time, so an investigation looks at when the result was earned, not only at the pooled figure.
+2. **Every session is told.**
+
+**My readings, recorded as mine (D298):**
+
+- **Timing has two axes, and both are covered.** One is when in the trading day the trade was taken:
+  the overnight, the cash open, midday, the close, and the day of the week. The other is how wins
+  and losses run across sessions, so a regime that pays for a week and then stops shows as a run
+  instead of averaging away. The message names neither, and it costs nothing to cover both.
+- **Three guards, because a random sequence of wins and losses clusters too.** Round two already
+  showed what selection on noise does here: 15 discovery passes, 0 in the holdout, against a
+  chance expectation of 1.05 (`tasks/state-expectancy-results.md`). A timing split multiplies the
+  cells, so:
+  - The time buckets are named in the plan before any number exists, with the cash session read
+    from `MarketHoursSpec.cash_session` rather than typed in.
+  - Every bucket counts in the number of comparisons the chance expectation and the edge bar are
+    computed from.
+  - A timing cell that passes is a candidate that needs its own holdout, like any other.
+  The standard errors stay clustered by session date; that corrects the error bars and doesn't
+  replace the timing split.
+- **It applies to discovery, and a frozen confirmation round isn't re-sliced.** A confirmation round
+  tests its candidates as registered, and slicing it afterwards is the post-hoc selection it exists
+  to rule out. So `tasks/edge-confirmation-2026-09-23.md` keeps its frozen CONTRACT (and is on hold
+  anyway, by the ruling above). A timing candidate goes to the next discovery round, or the owning
+  session proposes an amendment through a Dnnn.
+- **For flag tasks it's a parameter and never a verdict.** Under the ruling above, when a flag's
+  concept pays is what its integration needs, such as the hours it may fire in.
+- **Forward-only.** Results already written are not re-run for it.
+
+**Destination:** the "Edge measurements carry a timing component" bullet in `AGENTS.md`, which every
+session and dispatched agent loads; a message to each running peer session.
