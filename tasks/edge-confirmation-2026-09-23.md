@@ -195,6 +195,10 @@ at the brief>"`, then log the dispatch here. It has to land before the review of
   usable SVI share on ES from 48% to 62% and on NQ from 60% to 90%, so the pooled SVI candidates
   (14 and 15) will draw relatively more ES and NQ rows than they did in discovery. Measured
   2026-09-24 on `staging_specialist_findings`, SVI rows since 09-01, split at 2026-09-22T12:00Z.
+- The timing ruling of 2026-09-24 (`tasks/operator-rulings.md:8281`) does not re-slice this round.
+  The CONTRACT froze the 15 × 2 family before it, and splitting each candidate by time bucket after
+  the freeze would widen the family without a correction. A timing candidate goes to the next
+  discovery round, with its buckets named in that plan before any number exists.
 **OPEN:**
 - Whether any candidate clears the bar at look 1 (2026-10-17) or look 2 (2026-11-07).
 
