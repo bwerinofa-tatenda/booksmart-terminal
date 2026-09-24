@@ -13,9 +13,11 @@ before acting on a line number.
 are on in all three products, and `file_break_accept` is False in all three (premises P2 and P3).
 
 This is a register of findings, not a plan. The volume profile upgrade implements none of these
-flags. Each flag is a hypothesis about a specialist other than volume profile, sized by how often a
-professional trader uses the concept and by how far our code is from it. A flag earns work only by
-passing a screen on our own tape, and section 2 says what that means.
+flags. Each flag is a concept a professional trader uses, pointed at a specialist other than volume
+profile. Under the operator's ruling of 2026-09-24, a flag earns work by passing three checks: we
+have the data, the value justifies the complexity, and it integrates into the existing system.
+Section 2 says what that means. *Until 2026-09-24 this paragraph said a flag earns work only by
+passing a screen on our own tape; the ruling replaced that.*
 
 ## 1. What this is
 
@@ -57,10 +59,32 @@ Four bounds apply to everything below.
 3. **Citations** follow plan premise 64a. "Capture 2025-10-09" means text read from a chart image
    in the post of that date. A bare date means the post's prose. Quotations stay under 25 words,
    and every ES price in them is an example, not a level.
-4. **Every flag is a hypothesis.** Frequency in the corpus says what a professional attends to. It
-   says nothing about edge on our tape.
+4. **Every flag is a seasoned professional's practice** (operator ruling 2026-09-24). Frequency in
+   the corpus says how much the author relies on the concept, which is part of its value. The flag
+   work doesn't set out to prove the concept on our tape; it checks the data, the cost against the
+   value, and the integration. *Until the ruling this bound read "Every flag is a hypothesis", and
+   said corpus frequency tells us nothing about edge on our tape.*
 
-## 2. The screening rule
+## 2. The three checks, and the screening rule they replace
+
+**The rule since 2026-09-24.** The operator ruled that the corpus is a seasoned professional's
+practice and that a flag task checks three things (`tasks/operator-rulings.md`, 2026-09-24):
+
+1. **Data.** Whether we have what the concept needs, live and stored, on each product.
+2. **Complexity against value.** Value is what the concept adds: how often it fires on our tape,
+   what the system does at those moments today, and whether something already built covers it.
+3. **Integration.** Where it enters the existing system, and at what blast radius.
+
+My readings, recorded as mine (D298): outcome measurement survives only as the parameters an
+integration needs (a threshold, a window, a weight) and as information on whether an ES practice
+carries to GC and NQ. It is never a pass or fail on the concept. The scope is the flag tasks; whether
+it reaches the matched-null screens R3 and R7 in `docs/vp-upgrade-design-2026-09.md` is an open
+question to the operator. The net-expectancy ruling of 2026-09-23 still judges the signal set after
+anything ships, through the weekly review (D506). The worked example is BOOK-1's plan,
+`tasks/book1-screen-2026-09-24.md`.
+
+The rest of this section is the context the old rule was written in. It still describes the
+system's state, which is what check 2 weighs a concept against.
 
 **The objective.** Work-order item 5, round two, records an operator ruling of 2026-09-23 (the
 plan's wording at `tasks/edge-screen-round-two-2026-09-23.md:3-5`, pointing at
@@ -85,15 +109,19 @@ of speech.
   (n=239), cumulative_delta 51.9% (n=79), options 46.2% (n=210), and svi 44.0% (n=150). The fusion's
   dominant side is right 46.6% of the time (n=367).
 
-**So:** a flag's concept must be scored before it votes, gates, or lifts a gate, and the harness
-that scored D597 is the template: R after a two-tick cost, against the same trade at grid minutes
-within 60 minutes, discovery and holdout halves, and a multiple-comparison bar over every rule
-tried.
+**Superseded 2026-09-24:** *"So: a flag's concept must be scored before it votes, gates, or lifts
+a gate, and the harness that scored D597 is the template: R after a two-tick cost, against the same
+trade at grid minutes within 60 minutes, discovery and holdout halves, and a multiple-comparison bar
+over every rule tried."* The three checks above replace it for flag tasks.
 
-**What the instrument can score today.** `scripts/score_state_expectancy.py` reads
-`booksmart_data.staging_specialist_findings` only. An episode type needs an adapter, and a concept
-with no persisted state needs a minute-bar replay. `volume_profile` is unscreenable while its
-findings are degraded (the D597 gate).
+**What the instrument can read today**, which is now part of the data check.
+`scripts/score_state_expectancy.py` reads `booksmart_data.staging_specialist_findings` only. An
+episode type needs an adapter, and a concept with no persisted state needs a minute-bar replay.
+`volume_profile` findings are all degraded (the D597 gate).
+
+**How to read each flag's "Screen:" line.** Those lines were written under the old rule and aren't
+rewritten. Read one as the data check and the census: it names the stored data and the replay.
+Its outcome half becomes parameter measurement, not a gate.
 
 ## 3. What a screen has to respect
 
@@ -444,6 +472,11 @@ code today (*mechanism*); Screen (my proposal); Examples (*observed*).
   STOP_RUN_RECLAIM episodes as they stand. DIR-4, FLOW-3, and OPS-2 are splits of this replay, and
   it answers D577's first reopen trigger, break confirmation as a measured weakness. The value-area
   half belongs to VP R6.
+- **Checks (2026-09-24):** planned in `tasks/book1-screen-2026-09-24.md` under the ruling. Data:
+  full sessions from June 2026 on ES and NQ and from April on GC, read from `public.minute_bars`
+  rather than `research.fm_bars`. Integration: my recommendation is to open STOP_RUN_RECLAIM from
+  probes at the session references, with a separate episode type only if the census shows that
+  reference probes are rarely confirmed. Value is the census's to measure.
 - **Examples:**
   - "The overnight session kicked off with a sneaky look above and fail of Monday's RTH high,
     trapping aggressive buyers" (2025-11-11)
@@ -923,12 +956,18 @@ code today (*mechanism*); Screen (my proposal); Examples (*observed*).
 
 ## 10. Ranked future work
 
-Five criteria, in this order of weight: how often the author uses the concept, how far our code is
-from it, whether stored data can test it, whether it transfers to GC and NQ, and what it costs.
+Since 2026-09-24 the ranking reads through the three checks of section 2. How often the author uses
+the concept and how far our code is from it are the value side; whether stored data can test it is
+the data check; what it costs is the complexity; whether it transfers to GC and NQ is transfer
+information. The order below stands: every reason in it is one of those, and none rests on a
+concept passing an edge screen. Each flag's own plan re-checks its row. *Until the ruling this
+paragraph listed five criteria in this order of weight: how often the author uses the concept, how
+far our code is from it, whether stored data can test it, whether it transfers to GC and NQ, and
+what it costs.*
 
 | Rank | Flags | Reason |
 |---|---|---|
-| 1 | BOOK-1, with DIR-4, FLOW-3, and OPS-2 | The most placed failed-auction concept, rising every year. The code has the nearest relative, STOP_RUN_RECLAIM, but not the author's references. It's testable now from `research.fm_bars`, the references exist on every product, and one replay answers four flags and D577's first trigger. |
+| 1 | BOOK-1, with DIR-4, FLOW-3, and OPS-2 | The most placed failed-auction concept, rising every year. The code has the nearest relative, STOP_RUN_RECLAIM, but not the author's references. Its data is stored in `public.minute_bars` (`research.fm_bars` is thinner and ends 2026-08-20; `tasks/book1-screen-2026-09-24.md`), the references exist on every product, and one replay answers four flags and D577's first trigger. |
 | 2 | DIR-1 | The most used concept in the corpus, and H9 has no ladder. It needs VP R8's pivot first. |
 | 3 | VIX-1 | In 931 posts as standing rules and absent from the mechanical path. The cost is a new series (D577). |
 | 4 | CON-1 | Placed in 579 captures across every year, absent from `src/`, and computable from stored bars. |
