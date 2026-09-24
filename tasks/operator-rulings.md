@@ -8243,3 +8243,37 @@ DeepSeek leg that builds `scripts/confirm_state_candidates.py`. What is ruled:
   look need the script.
 
 **Destination:** STATUS and NEXT in `tasks/edge-confirmation-2026-09-23.md`.
+
+## 2026-09-24, the flag work checks data, cost against value, and integration
+
+> yes do the book-1 screening plan - but for these tasks I want you to know that the information
+> from the raw images is from a seasoned professional - what we are actually checking here is 1. if
+> we have the data for it, 2. if the complexity of implementation justifies the value and 3. how we
+> can integrate it into existing system
+
+Given to the VP research session, in answer to my explanation of BOOK-1. What is ruled:
+
+1. **BOOK-1's screening plan gets written.** The operator asked for the plan, so the work stops
+   there.
+2. **The corpus is a seasoned professional's practice.** The flag work doesn't set out to prove
+   that the author's concepts work.
+3. **A flag task checks three things:** whether we have the data for it, whether the complexity of
+   implementing it justifies its value, and how it integrates into the existing system.
+
+**My readings, recorded as mine (D298):**
+
+- **It replaces the edge gate in section 2 of the flag register for flag tasks.** That section said
+  a flag's concept is edge-scored against a matched null before it may vote or gate. Outcome
+  measurement survives only where it serves the three checks: as the parameters an integration
+  needs (a threshold, a window, a weight), and as information on whether an ES practice carries to
+  GC and NQ. It is never a pass or fail on the concept.
+- **Value is judged on what the concept adds to the system**: how often it fires on our tape, what
+  the system does at those moments today, and whether it overlaps something already built. That is
+  what complexity is weighed against.
+- **The scope is the flag tasks.** Whether it also reaches the matched-null screens in
+  `docs/vp-upgrade-design-2026-09.md` (R3 and R7) is asked, not assumed.
+- **The net-expectancy ruling of 2026-09-23 is untouched.** It judges the signal set after anything
+  ships, through the weekly review (D506), so a flag that integrates badly still shows up there.
+
+**Destination:** bound 4 of section 1, section 2 and section 10 of
+`docs/trader-corpus-specialist-flags-2026-09.md`; `tasks/book1-screen-2026-09-24.md`, the new plan.
