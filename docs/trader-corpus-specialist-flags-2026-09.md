@@ -87,7 +87,9 @@ anything ships, through the weekly review (D506). The worked example is BOOK-1's
 component").** When a flag's concept pays, meaning the hours it may fire in, is part of check 3. The
 time buckets are named in the flag's plan before any number exists, with the cash session read from
 `MarketHoursSpec.cash_session`, and a timing result can narrow the hours but never rejects the
-concept.
+concept. The ruling's addendum adds 30-minute slots on the exchange clock as the detail under the
+buckets; a slot is tested only after the slots pass as one question, and a standout slot needs its
+own holdout before it sets anything.
 
 The rest of this section is the context the old rule was written in. It still describes the
 system's state, which is what check 2 weighs a concept against.

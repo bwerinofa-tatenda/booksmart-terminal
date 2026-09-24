@@ -10,8 +10,9 @@
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
   - `6ecbb983`: this file, and the register update that points at it.
-  - The commit after `21d568c7`: the revision for the corrected P10, P31 to P37, and the timing
-    ruling, with the register's matching corrections.
+  - `9ae877ee`: the revision for the corrected P10, P31 to P37, and the timing ruling, with the
+    register's matching corrections.
+  - The commit after `9ae877ee`: the 30-minute slots from the timing ruling's addendum.
 - **NEXT:** on a go, write the census brief (section 6) as a file, cut a worktree, and dispatch it
   to DeepSeek V4.1 Flash:
   `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line naming the brief file>"`.
@@ -33,7 +34,9 @@
     extremes (P10). So route B's references are three new windows in that provider, not a new module
     (section 3), and option C is partly today's design (section 4).
   - Timing enters as a parameter: five time buckets named in section 5, before any number exists,
-    and a firing-hours rule that can narrow the hours and never rejects the concept.
+    and a firing-hours rule that can narrow the hours and never rejects the concept. The ruling's
+    30-minute slots are the detail under the buckets: tested as one question first, reported, and
+    never used to set the hours here, since a standout slot needs a holdout this census lacks.
   - **Review need check:** no review. The census is read-only investigation code whose guards are
     mutation-pinned (section 6), which is the case the 2026-09-23 ruling exempts. A product change
     on a go gets its own need check.
@@ -266,6 +269,17 @@ weight. So, fixed now:
   product-specific; that doesn't change check 2, which ES decides. The day of the week and each
   week's results are reported beside it as information, with no rule attached.
 
+  **30-minute slots** (the ruling's second level, added the same day). The buckets are the screen
+  and the slots are the detail. Slots are 30-minute steps on the exchange clock in
+  `MarketHoursSpec.tz`, never UTC, starting at the 18:00 ET open: 46 per Globex day, each nested in
+  one bucket. A slot with fewer than 10 first-of-session events is reported and not tested. The
+  first test asks whether the signed fade-side move at 60 minutes varies by slot at all: the
+  variance of the tested slots' means against 10,000 permutations of the outcomes across slots
+  within each session date, at 0.05. Only if that passes are single slots read. A slot never sets
+  the firing hours in this census, because a slot that stands out needs its own holdout and this
+  census has none; it is recorded in the results as a candidate. A slot that contradicts its own
+  bucket is read as noise.
+
 **What stays the operator's:** target and stop geometry (DIR-4, OPS-2), and any change to the card.
 An episode emission carries no geometry today (P20), so route B needs neither to ship.
 
@@ -294,8 +308,8 @@ An episode emission carries no geometry today (P20), so route B needs neither to
    inside, strictly, within N bars counted from the probe bar. The event's side is the fade side. A
    reference is live only from the moment it exists until 17:00 ET. Report the first event per
    reference and side per session, and all events separately. Record the depth, the bars beyond,
-   the delta over the probe bars, and the timing bucket from section 5. Probes that don't fail are
-   counted too.
+   the delta over the probe bars, and the timing bucket and 30-minute slot from section 5. Probes
+   that don't fail are counted too.
 4. **The system at each event**, for events since 2026-08-25: a STOP_RUN_RECLAIM or BREAK_ACCEPT
    episode at the same level (4 ticks, 15 minutes); the next liquidity finding within 60 minutes
    and its state against the fade side; any signal within 60 minutes, its side and whether it is an
@@ -325,7 +339,10 @@ An episode emission carries no geometry today (P20), so route B needs neither to
 - the cash-session check in step 2 stops the run on a mismatch;
 - each timing bucket's bounds, cut from `cash_session`, inclusive start and exclusive end;
 - the firing-hours rule: a bucket under 10 events stays in, and the interval is clustered by
-  session date.
+  session date;
+- the slot index on the exchange clock, pinned by a synthetic case either side of 2026-11-01;
+- the slot permutation shuffles within a session date only, and a slot under 10 events is left out
+  of the test.
 
 **Verification:** the three commands in the CONTRACT, then the run, recorded with its commit and
 wall time.
