@@ -8,8 +8,10 @@
 - **DONE:**
   - `d46df2e5`: this file and the register entry in `tasks/operator-rulings.md`.
   - `8b8b5544`: my own catalog, sections 2 and 3.
-  - R-B's report, `research-options.md` (18 setups; A 7, B 6, C 5), committed with this line.
-- **NEXT:** R-A and R-C are still running in the background, dispatched 2026-09-24 from HEAD
+  - `86496ad4`: R-B's report, `research-options.md` (18 setups; A 7, B 6, C 5).
+  - R-A's report, `research-orderflow.md` (24 setups; A 7, B 11, C 6), committed with this line.
+    Its M1 to M5 are the brief's labels, not section 2.1's: its M1 is our M5, its M5 our M7.
+- **NEXT:** R-C is still running in the background, dispatched 2026-09-24 from HEAD
   `e6e2e378`. Each writes its own report and keeps its own STATUS at the top of it. Web research
   only; none of them edits anything but its report.
 
