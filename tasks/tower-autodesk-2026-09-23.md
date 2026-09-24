@@ -121,10 +121,8 @@
       a 1-hour key). 2.9's Tower line and 2.10 row 7 follow.
 - **NEXT:** stop. The design waits on the operator's decisions in 2.11, and the Tower design on its
   section 5. All five legs are complete and committed, and all three peers have answered.
-  Push: `origin/main` is `55af14c9`, and the edge session's `32376ae1` and `925aa336` sit on local
-  `main` unpushed. Another session's commits are that session's to push, so this block's commit
-  goes up only once `git log --oneline origin/main -1` shows `925aa336` or later, in the pinned-sha
-  form with no rebase.
+  Push: nothing held. The edge session pushed its two commits, and `a04ce2c4` followed them to
+  `origin/main` before 2026-09-24T03:18:51Z.
   Peers: all three have answered. `-4a` (diagnosis) and `-b6` (Tower) wrote the two `from-*.md`
   files, both committed. `-cd` (VP upgrade) built and committed the trader-corpus flag register,
   `docs/trader-corpus-specialist-flags-2026-09.md` at `908df105` (35 flags from 108 concepts over
