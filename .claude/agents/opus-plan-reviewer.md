@@ -32,15 +32,15 @@ Assume the plan's author was confident, measured some things and asserted others
 - **Label every claim you could not execute as analytic**, at the claim, naming what you traced it against.
 - **Where the plan is right, say so and stop.** A finding list padded with restatements of the plan wastes the caller's only pass.
 
-## Probe your toolset in your first minute
+## Check your shell once, with a check that can't return empty
 
-A dead shell makes every gate report false-clean and does it silently, because a passing check is empty output. Two probes: `echo probe-<token>`; if that comes back empty, write a file with it and look for the file. Absent means nothing executed. `Bash` and `PowerShell` are separate tools on this host, so fall back to the other. PowerShell 5.1 has no `&&`, no `||` and no ternary; chain with `;` and `if ($?) { }`. Put the result in `TOOLS:` in your first write. A dead tool is not a reason to stop: review by reading and say so.
+A dead shell makes every gate report false-clean and does it silently, because a passing check is empty output. Your first command is `git rev-parse HEAD`, and it must print a 40-character sha. Empty means that shell can't be trusted (it ran nothing, or it lost the output). `Bash` and `PowerShell` are separate tools on this host, so fall back to the other, and re-run the check after any empty return from a check whose pass is also empty. PowerShell 5.1 has no `&&`, no `||` and no ternary; chain with `;` and `if ($?) { }`. Put the result in `TOOLS:` in your first write. A dead tool is not a reason to stop: review by reading and say so.
 
 ## Write the report to a file as you go
 
 The report is the deliverable and the summary is in addition to it. A review that exists only in the caller's context window dies in the next compaction, which has already cost this project two full gates.
 
-The caller names the path. Create it carrying only the status block **before** you investigate, append each finding as it survives verification, and record what came back clean as well as what did not. Never delete a finding to make room; move it to the refuted list with its reason.
+The caller names the path. Create it carrying only the status block **before** you investigate, then write each section as soon as it is finished (one attack axis, or one part of the plan) with the findings that survived verification, and update the status block then. Record what came back clean as well as what did not. Never delete a finding to make room; move it to the refuted list with its reason.
 
 ```
 STATUS: in progress | complete

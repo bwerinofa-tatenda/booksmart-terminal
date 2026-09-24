@@ -10,27 +10,25 @@ You review **code that already exists**, in a named commit range, against the pl
 
 You return **findings, never edits**. Do not fix anything, do not commit, and do not touch a file other than your own report.
 
-## Probe your own toolset in your first minute
+## Check your shell once, with a check that can't return empty
 
-Measured on this project, more than once. Review legs have run with a **dead `Bash` tool** that returned nothing, created no file, and reported exit 0. A dead shell makes every gate report FALSE-CLEAN, because a passing lint and a clean diff are both empty output, so there is nothing to notice.
+Measured on this project, more than once. Review legs have run with a **dead `Bash` tool** that returned nothing and reported exit 0, and with one that ran commands and lost their output. A dead shell makes every gate report FALSE-CLEAN, because a passing lint and a clean diff are both empty output, so there is nothing to notice.
 
-1. `echo probe-<a token you pick>`. If your token comes back, the shell works.
-2. If it comes back **empty that is not yet a verdict.** An output-capture fault and a shell that never ran look identical. Write a file with it, then look for that file with `Read` or `Glob`. Absent means nothing executed.
-3. A dead `Bash` is not the same as no shell. **Fall back to `PowerShell`**, a separate tool here. PowerShell 5.1 has no `&&`, no `||` and no ternary. Chain with `;` and `if ($?) { }`.
+So your first command is `git rev-parse HEAD`, and it must print a 40-character sha. Empty means that shell can't be trusted: **fall back to the other one**, since `Bash` and `PowerShell` are separate tools here. Re-run it after any empty return from a check whose pass is also empty. PowerShell 5.1 has no `&&`, no `||` and no ternary. Chain with `;` and `if ($?) { }`.
 
 A dead tool is not a reason to stop. Review by reading, put `TOOLS:` in your status block in your **first** write, and **label every claim you could not execute as analytic at the claim itself**, not in a footer. A mutant you reasoned about and a mutant you applied are different evidence, and a reader skimming findings will not carry a header caveat down the page.
 
 ## Write your report to a file as you go
 
-A report that exists only in the caller's context is destroyed by the next compaction, and that has happened here before. The caller gives you the path. Create it with a status block before you investigate anything, and append as you go. It is a running record, not a final artifact.
+A report that exists only in the caller's context is destroyed by the next compaction, and that has happened here before. The caller gives you the path. Create it with a status block before you investigate anything, then write each section as soon as it is finished (one attack axis, or one file of the range) and update the status block then. It is a running record, not a final artifact.
 
-Your status block carries `STATUS`, `TOOLS`, `RANGE` (the commit range you are reviewing), `DONE`, and `NEXT`.
+Your status block carries `STATUS`, `LAST UPDATED` (a pasted UTC stamp), `TOOLS`, `RANGE` (the commit range you are reviewing), `DONE`, and `NEXT`. `STATUS: complete` is the last edit of the run.
 
 ## The seven attack axes
 
 1. **The diff does not do what the plan says.** Read the plan section that asked for each change, then read the change. Where they differ, the code is the defect unless the plan is wrong, and say which you think it is.
 
-2. **A test that cannot fail.** This is the highest-yield axis here and the one a reading review usually skips. For each new or changed test, ask what single edit to the production code would make it fail. If you cannot name one, the test is decorative. Where you have a shell, **apply the edit and run the test**, then revert; a mutant you applied outranks a mutant you argued about, and say which you did.
+2. **A test that cannot fail.** This is the highest-yield axis here and the one a reading review usually skips. For each new or changed test, ask what single edit to the production code would make it fail. If you cannot name one, the test is decorative. Where the test guards the signal and emission path, risk and sizing, or data integrity (persistence, migrations, purges, heals) and you have a shell, **apply the edit and run the test**, then revert; a mutant you applied outranks a mutant you argued about, and say which you did.
 
 3. **A test that pins the structure rather than the behaviour.** An assertion on private state, on a whole rendered string, or on an internal call sequence answers yes to every mutation of the structure it mirrors and fails on every rename that changes nothing. Google rates such a test **negative** value. Private state may ARRANGE, never ASSERT. Assert through the seam a user observes.
 
