@@ -1,20 +1,20 @@
 # Instruction and review overhead, 2026-09-24
 
 ```
-STATUS: in progress
-LAST UPDATED: 2026-09-24, out-of-repo edits done, coverage review dispatched
+STATUS: complete
+LAST UPDATED: 2026-09-24T07:44Z, review findings restored, A3 recorded
 DONE: 659f7a1f ruling and this file; 76df0cd6 agent definitions (deliverables 1, 2, 5);
       27bb0365 verbatim archive, blob c0d94432 equal to e5001b50:AGENTS.md;
       83bea73a trimmed AGENTS.md (deliverables 3, 4, 6, 7 in this repo);
       out of repo, no sha: ~/.claude/CLAUDE.md trimmed 23,445 -> 21,098 bytes (backup
       .bak-2026-09-24, SHA256 A079861D..., new 108F0CF6...), pin-the-defect "Applies to"
-      and completion criterion scoped, audit memory reread removed (deliverables 6, 8, 9)
-NEXT: ONE opus-code-reviewer (Opus 5.5 high) is running on
-      tasks/instruction-cost-2026-09-24-coverage-brief.md. Report:
-      docs/agents-md-trim-2026-09-24-review.md. Commit read: 83bea73a (range 659f7a1f..83bea73a
-      plus the global file, the skill and the audit memory). Scope: lost, weakened or altered
-      operative rules, before vs after. Check: ls docs/agents-md-trim-2026-09-24-review.md.
-      On return: commit the report before any fix, restore what it finds, then memories.
+      and completion criterion scoped, audit memory reread removed (deliverables 6, 8, 9);
+      32d69ac8 coverage review report tracked before any fix (0 blockers, 14 minor);
+      cde4a01b the 11 in-repo restores (A1-A6, A8, C1-C4); out of repo: R1 in global §12
+      (now F464F44B, 21,189 bytes) and the skill (now 5C6E8630), R2 in the audit memory;
+      A3 lesson in tasks/lessons.md, committed with this block
+NEXT: none. Changed agent definitions: check the Agent list shows the new description
+      before dispatching one (A3); it did by 07:40Z in this session.
 DECIDED: see ## DECIDED
 OPEN: none
 ```
@@ -79,4 +79,14 @@ Anti-goals:
 
 ## Progress notes
 
-(appended as steps land)
+- 2026-09-24T07:34Z: the coverage review returned. No blocker; no wrong command, path or number;
+  all 87 numbers in the new `AGENTS.md` appear in the archive. 12 minor losses and 2 unsupported
+  rules (R1, R2). A7 needed nothing because global §2 and §6 carry those clauses.
+- Restored every finding. Two departures from the report's suggested text, both on evidence:
+  - A3: the report said a new or edited file takes effect only in a new session. Later in this
+    session the Agent list showed the new `opus-planner` description and both new agents with no
+    restart, so the rule says to check the listed description rather than to restart.
+  - A8, the names-only env compare: the archived command printed `KEY=value`; the restore keeps
+    only the key.
+- Vale on the four changed tier C files: 0 alerts on changed lines. The two planner bodies still
+  differ only in frontmatter, first line and tier section (12 differing lines, as before).

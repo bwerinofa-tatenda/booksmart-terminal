@@ -10599,3 +10599,23 @@ Related: [[check-the-model-line-before-claiming-it]].
   gives a different answer wrapped in an `echo`, suspect the wrapper before the file.
 - **The tell.** A count equal to the file's line count. A real CRLF conversion gives that too, so
   the tell only says to measure again another way. It doesn't say which result is right.
+
+---
+
+## 2026-09-24: an edited agent definition can dispatch its old body
+
+- **What happened.** I edited and committed five `.claude/agents/*.md` files (`76df0cd6`), then
+  dispatched `opus-code-reviewer` two commits later to review the change. Its system prompt was the
+  `659f7a1f` body, not the new one: it carried the three-part probe and the per-finding writes that
+  the edit had removed, and the leg reported it. The session's Agent list at that moment still showed
+  the old `opus-planner` description and had no `opus-planner-xhigh` or `opus-designer`. Later in the
+  same session, after a context compaction, the list showed all three new descriptions.
+- **Why it matters.** The review of an agent change ran on the pre-change agent, so it could not have
+  noticed a defect in the new body's behaviour. It was a text review, so no harm here, but a planner
+  dispatched the same way would have run at the old model and effort with nothing in its output to
+  say so.
+- **The rule.** Before dispatching an agent whose definition changed in this session, read its
+  description in the Agent list. If it's the old one, restart the session, or dispatch later and
+  check again. Don't assume either way: a new file has registered latently before
+  (`fable-planner`, 2026-09-07), and this time an edited body lagged.
+- **The tell.** Any dispatch in the same session as an edit under `.claude/agents/`.
