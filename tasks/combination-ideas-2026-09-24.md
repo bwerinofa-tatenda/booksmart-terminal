@@ -7,8 +7,9 @@
 - **LAST UPDATED:** 2026-09-24
 - **DONE:**
   - `d46df2e5`: this file and the register entry in `tasks/operator-rulings.md`.
-  - My own catalog, sections 2 and 3 (commit pending in this turn).
-- **NEXT:** three research legs are running in the background, dispatched 2026-09-24 from HEAD
+  - `8b8b5544`: my own catalog, sections 2 and 3.
+  - R-B's report, `research-options.md` (18 setups; A 7, B 6, C 5), committed with this line.
+- **NEXT:** R-A and R-C are still running in the background, dispatched 2026-09-24 from HEAD
   `e6e2e378`. Each writes its own report and keeps its own STATUS at the top of it. Web research
   only; none of them edits anything but its report.
 
@@ -36,6 +37,11 @@
 - **OPEN:**
   - Which ideas go to a first screen, and on which products. That selection is text a human reads,
     so it comes back to the operator with my recommendation in section 5.
+  - R-B found three things in `src/booksmart/options/engine.py` (at `8b8b5544`) that the planning
+    hold keeps me from changing: the `wall_gravity` comment contradicts its code (`:910-916`), 50%
+    of the hedging-direction weight rests on two inputs no source supports (`:929-938`), and DTE 0
+    and 1 count gross volume as dealer position (`:545-551`). They go into section 4 as
+    finished-but-unapplied, each with its test.
 
 ## 1. The request
 
