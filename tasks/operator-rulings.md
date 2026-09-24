@@ -8405,3 +8405,34 @@ Given to the signal-diagnosis session, in reply to my summary of `tasks/options-
   the Phase 2 result under the plan's section 5 rule.
 
 **Destination:** STATUS DECIDED and OPEN, and section 6, in `tasks/options-reversal-2026-09-24.md`.
+
+## 2026-09-24, signal combinations are mine to generate, and the list is exhaustive
+
+> So from reading the artefact I just realised that the combinations are something you can come up
+> with, because the logic behind them is actually rather simple: 1. group similar states
+> together(bullish/bearish/neutral) 2. take any 2 states that agree and that constitutes
+> conviction, 3. put that conviction into context(timing, previous move, options) - context is what
+> has happened in the market 4. wait for trigger - these are my rough thoughts and arent very clear
+> but i hope you get the idea, actually I know you get the idea, this is an example from the
+> template: [the template example on the Specialist State Sheet] but perhaps when we consider delta
+> we can look at 5m to 30m delta. I want you to come up with an exhaustive list of ideas like this.
+> this may require some research from orderflow and options and futures trading practitioners
+> online(this is a sensitive task because there is a lot of grifters who share content thats
+> misleading or not useful so be careful) - but I have a preference for your idea generation.
+
+With it, two images of an AuclairsDad post on X (2026-09-24): four algo types in sequence (a delta
+reading starts the trend, momentum algos join, a range-break algo activates, mean reversion where
+the other three take profit), and a reply adding predatory algos that break the sequence. What is
+ruled:
+
+1. **The combinations are mine to generate**, on the operator's four-step logic. The Specialist
+   State Sheet had framed them as written by hand.
+2. **The list is exhaustive**, and delta may be read from 5m to 30m.
+3. **Research is allowed and sources are graded**, because much online content misleads. My own
+   ideas come first.
+
+**My reading, recorded as mine (D298):** the catalog is not a test list. Whatever gets screened is a
+short pre-registered selection from it under the sheet's rules, and that selection comes back to the
+operator.
+
+**Destination:** `tasks/combination-ideas-2026-09-24.md`.
