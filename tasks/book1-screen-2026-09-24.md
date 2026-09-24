@@ -9,7 +9,7 @@
 - **DONE:**
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
-  - This file, and the register update that points at it (same commit).
+  - `6ecbb983`: this file, and the register update that points at it.
 - **NEXT:** on a go, write the census brief (section 6) as a file, cut a worktree, and dispatch it
   to DeepSeek V4.1 Flash:
   `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line naming the brief file>"`.
