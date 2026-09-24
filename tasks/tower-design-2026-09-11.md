@@ -5,9 +5,10 @@
 - **STATUS:** DESIGN WRITTEN. It isn't reviewed or frozen, and there's no plan, worktree, or
   implementation. It waits on the operator: section 5 here, and section 2.11 of
   `tasks/tower-autodesk-2026-09-23.md`.
-- **LAST UPDATED:** 2026-09-24T03:13:00Z, session 338c365c. The operator closed session 2d38f8b0
-  and moved the Tower design here. Sections 2 to 9 are written from that session's last full draft,
-  and the items that went stale after 2026-09-11 are fixed in place.
+- **LAST UPDATED:** 2026-09-24T07:45:43Z, session 338c365c. TO11 is settled by the 2026-09-24
+  planner routing. Earlier the same day the operator closed session 2d38f8b0 and moved the Tower
+  design here; sections 2 to 9 are written from that session's last full draft, with the items
+  that went stale after 2026-09-11 fixed in place.
 - **DONE:**
   - `cb36e0be`: the redo ruling of 2026-09-11.
   - The council, split, and implementer rulings of 2026-09-11 and 2026-09-12 are in
@@ -15,14 +16,19 @@
     the split is approved"). The 2026-09-23 routing supersedes parts of them (section 7).
   - In the commit that carries this block: sections 1 to 9; the SUPERSEDED line back in
     `tasks/intel-app-design-2026-09-01.md`; a superseded notice on
-    `tasks/tower-plan-codex-brief-2026-09-11.md`; the 2026-09-24 ruling.
+    `tasks/tower-plan-codex-brief-2026-09-11.md`; the 2026-09-24 ruling. Commit `a04ce2c4`.
+  - In the commit that carries this block: TO11 marked settled in sections 1.4, 5, 6, and 7.
 - **NEXT:** stop. The operator rules on section 5, and on `tasks/tower-autodesk-2026-09-23.md` 2.11,
-  whose rows 7, 9, and 16 gate phases here. Nothing starts without a go in words. On a go, TO11
-  decides who writes `tasks/tower-plan.md`. That plan opens with a `## CONTRACT` block (D564) and
-  meets section 6, and `opus-plan-reviewer` at `high` reviews it before any unit is dispatched.
+  whose rows 7, 9, and 16 gate phases here. Nothing starts without a go in words. On a go,
+  `opus-planner-xhigh` writes `tasks/tower-plan.md`. Check first that the session's Agent list shows
+  that definition's 2026-09-24 description, and restart if it doesn't. The plan opens with a
+  `## CONTRACT` block (D564) and meets section 6, and `opus-plan-reviewer` at `high` reviews it
+  before any unit is dispatched.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
-  (section 6).
-- **OPEN:** TO1 to TO14, section 5.
+  (section 6). TO11: the 2026-09-24 ruling "cut the instruction and review overhead" routes a plan
+  of four or more phases to `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no
+  longer routed to.
+- **OPEN:** TO1 to TO10 and TO12 to TO14, section 5.
 - **ARTIFACT:** not published. The 2026-09-11 ruling asks for one ("you will show me an artefact of
   it"). Offered to the operator on 2026-09-24.
 
@@ -94,7 +100,7 @@ Section 3.2 of the 2026-09-01 file, the model routing, doesn't carry over. Secti
 | Work | Who | Record |
 | --- | --- | --- |
 | This design | This session (338c365c) since 2026-09-24; session 2d38f8b0 before it | The 2026-09-24 ruling |
-| Writing the plan | Not settled | TO11 |
+| Writing the plan | `opus-planner-xhigh`, Opus 5.5 at `xhigh`, because P0 to P7 is eight phases | TO11, settled by the 2026-09-24 ruling "cut the instruction and review overhead" |
 | Reviewing the plan | `opus-plan-reviewer`, Opus 5.5 at `high` | Section 7 |
 | Building, and the fixes a review returns | DeepSeek V4.1 Flash through opencode at `max`, one unit per worktree, brief as a file. Whether some edits stay off it is TO12 | Section 7 |
 | Reviewing the code | `opus-code-reviewer`, Opus 5.5 at `high`, at the points in TO13 | Section 7 |
@@ -372,9 +378,9 @@ PERF moves to the automated desk, which follows once there's a population to sho
 
 ## 5. Open decisions
 
-TO1 to TO10 and TO14 are product, visual, and wording calls. TO11 to TO13 are routing choices that the
-2026-09-23 rulings leave open. All fourteen are the operator's, and every recommendation is mine
-under D298.
+TO1 to TO10 and TO14 are product, visual, and wording calls. TO12 and TO13 are routing choices that
+the 2026-09-23 rulings leave open. TO11 was one too, until the 2026-09-24 planner routing settled
+it. The thirteen still open are the operator's, and every recommendation is mine under D298.
 
 | ID | Decision | My recommendation | Gates |
 | --- | --- | --- | --- |
@@ -388,14 +394,14 @@ under D298.
 | TO8 | Typefaces. Inter and JetBrains Mono through Google Fonts are blocked by the CSP (F22), so they ship as font files | None; it follows TO1 | P5 |
 | TO9 | A separate tab asks for the passphrase again (TD7) | Accept it; the kit's sign-in stays as it is | P2 exit |
 | TO10 | A link between the two apps | A same-tab link in each rail | P1 |
-| TO11 | Who writes the plan. The 2026-09-11 ruling made it a council of Codex and a Fable leg; Codex left on 2026-09-12, and my call then was `opus-planner` at max plus `fable-planner` at `xhigh`. The 2026-09-23 routing names no planner, and the Fable yes of 2026-09-11 predates it | The same two legs, adjudicated here, if the Fable yes still stands; `opus-planner` alone if it doesn't | The plan |
+| TO11 | Who writes the plan. **Settled 2026-09-24**: the ruling "cut the instruction and review overhead" sends a plan of four or more phases to `opus-planner-xhigh`, and P0 to P7 is eight. `fable-planner` stays defined and isn't routed to, so the 2026-09-11 council has one leg | None needed | The plan |
 | TO12 | Whether the 2026-09-12 split survives. It had Opus 5 at `xhigh` build the edits a gate can't catch: the publish hook in `_flush_ledger`, the alert write, the Caddyfile, compose and `deploy.ps1`. The 2026-09-23 routing sends all implementation to DeepSeek and doesn't say "split" | The 2026-09-23 routing supersedes it. Each of those edits becomes its own single-concern unit with a red test, and a review before the deploy that carries it. Migration numbering and deploys were never implementer work and stay with the orchestrating session | The plan |
 | TO13 | How the three audit councils ruled on 2026-09-11 (at most two in the sprint, then one final) map onto the 2026-09-23 critical points, and when work lands on `main` | Units build up on an integration branch and land on `main` at three points, each after one `opus-code-reviewer` review at `high` over the affected range: batch 1 (P0 to P2) before the first deploy, batch 2 (P3, P4, P6) before the second, and the whole sprint at its close. A second blind leg only if you ask, since a Fable leg needs a yes. Landing a batch rather than each unit also keeps a half-built phase out of another session's deploy (F8) | The plan |
 | TO14 | The seventh SPECS card, for `candles` (F47, F48) | The same card shape as the four dimension cards, keyed by specialist key, with fields from the candles plan's V1 to V5 | P5 |
 
 ## 6. The plan contract
 
-The plan that TO11 settles meets all of these. It's written for DeepSeek V4.1 Flash, which reads a
+The plan `opus-planner-xhigh` writes meets all of these. It's written for DeepSeek V4.1 Flash, which reads a
 brief by line range and gets no judgement calls.
 
 1. **`## CONTRACT` first** (D564): numbered deliverables, the checks that decide done, and the
@@ -438,12 +444,13 @@ Every dispatched leg logs its own progress from its first step (ruling of 2026-0
 
 Everything here comes from the 2026-09-23 rulings ("DeepSeek implements", its correction to
 Opus 5.5, and "reviews are reserved for impactful work at critical points") and the `AGENTS.md`
-implementation bullet, except where a row names TO11 to TO13.
+implementation bullet, and from the 2026-09-24 planner routing, except where a row names TO12 or
+TO13.
 
 | Role | Who |
 | --- | --- |
 | Design | This session |
-| Plan | TO11, adjudicated in this session into `tasks/tower-plan.md` |
+| Plan | `opus-planner-xhigh`, Opus 5.5 at `xhigh`, into `tasks/tower-plan.md` (TO11) |
 | Plan review | `opus-plan-reviewer`, Opus 5.5 at `high`, once before the first dispatch |
 | Build, and review fixes | DeepSeek V4.1 Flash: `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one-line prompt>"`, one unit per worktree. Before reading a silent leg as slow, check `~/.local/share/opencode/log/opencode.log` for `Go usage limit exceeded`. No fallback route is ruled |
 | Code review | `opus-code-reviewer`, Opus 5.5 at `high`, at the points in TO13 |

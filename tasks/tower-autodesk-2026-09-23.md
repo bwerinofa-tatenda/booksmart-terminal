@@ -6,8 +6,9 @@
   corpus register, and checked against those sources. It waits on the operator's decisions in
   2.11. The account usage limit stopped two earlier dispatch rounds, at about 10:39Z and between
   about 13:41Z and 14:08Z.
-- **LAST UPDATED:** 2026-09-24T03:13:00Z. The Tower design moved to this session with its stale
-  items fixed, and 2.4's daylight time dependency refuted. Nothing is running.
+- **LAST UPDATED:** 2026-09-24T07:45:43Z. Two 2026-09-24 rulings applied: the edge timing
+  component reaches 2.10 row 2, and the planner routing settles the Tower design's TO11 (2.10 row
+  7). Nothing is running.
 - **DONE:**
   - The operator's message recorded in `tasks/operator-rulings.md`, entry "2026-09-23, Tower gets
     two desks", `799ac32b`. The requests to the peer sessions logged, `1a67bb22`.
@@ -109,7 +110,7 @@
     route. Each rests on a measurement taken that evening, and the ruling is registered in
     `tasks/operator-rulings.md`.
   - `55af14c9`: STATUS, DECIDED, and 2.9 follow the stale-plan fixes. Pushed with the chain.
-  - In the commit that carries this block, on the operator's 2026-09-24 message moving the Tower
+  - `a04ce2c4`, on the operator's 2026-09-24 message moving the Tower
     design here (`tasks/operator-rulings.md`, entry "the Tower design moves to this session"):
     - `tasks/tower-design-2026-09-11.md` written in full: STATUS, the premises re-measured at
       `32376ae1`, TD1 to TD14, the phases, TO1 to TO14 and the plan contract, with 2.9's Tower
@@ -119,6 +120,12 @@
     - 2.4's daylight time dependency struck: the diagnosis session refuted it in `925aa336`, and
       this session re-ran the check at 03:10Z (0 splits under the 2-hour key, 14 per product under
       a 1-hour key). 2.9's Tower line and 2.10 row 7 follow.
+  - `b98adca7`: the push hold cleared from NEXT.
+  - `ae4bb8f5` and `84315274`: the operator's edge timing ruling, with its 30-minute slots, in
+    `tasks/operator-rulings.md` and `AGENTS.md`, relayed to sessions `-4a`, `-cd` and `-d6`.
+  - In the commit that carries this block: 2.10 row 2's screens carry the timing split, and row 7
+    names `opus-planner-xhigh` as the Tower plan's author, with the Tower design's TO11 marked
+    settled.
 - **NEXT:** stop. The design waits on the operator's decisions in 2.11, and the Tower design on its
   section 5. All five legs are complete and committed, and all three peers have answered.
   Push: nothing held. The edge session pushed its two commits, and `a04ce2c4` followed them to
@@ -623,12 +630,12 @@ stays paused until a go in words.
 |---|---|---|---|
 | 0 | The ledger's filing, decided on one replay: D581's (a), (b) or (c), and the filing direction (2.11 row 19). `scripts/score_ledger_output.py` replayed D581; the filing direction is one more `REGIMES` arm there, a transform like `ba_flip` that flips FLOW_ABSORPTION and RESOLVED_HOLD events, crossed with D581's arms | a template key, or `src/`; the arm is investigation code | The operator's (C1, Q1, row 19) |
 | 1 | The setup registry and the first cohort's pre-registration | tracked document | No |
-| 2 | Screens, deepest history first: BOOK-1 and its splits, breakout both ways, CON-1 and OPS-1 on minute bars; then rewarded and unrewarded delta, FLOW-1's two arms, the faded BREAK_ACCEPT with and without LOADING_AGGRESSIVE as its confirmation (through an episode adapter), and GC's UOA `conviction_weight` as context | investigation code | No, once its plan is written (2026-09-23) |
+| 2 | Screens, deepest history first: BOOK-1 and its splits, breakout both ways, CON-1 and OPS-1 on minute bars; then rewarded and unrewarded delta, FLOW-1's two arms, the faded BREAK_ACCEPT with and without LOADING_AGGRESSIVE as its confirmation (through an episode adapter), and GC's UOA `conviction_weight` as context. Each screen reports by time as well as pooled, under the `AGENTS.md` bullet "Edge measurements carry a timing component" (ruling 2026-09-24) | investigation code | No, once its plan is written (2026-09-23) |
 | 3 | The weekly review (D506) gains a per-type section from the offline scorer | report | No |
 | 4 | Record type and trigger inputs on every signal and attempt | `src/` | Yes |
 | 5 | EP signals carry a stop and targets, so what the trader sees is tradable | `src/` | Yes |
 | 6 | A setup that passes goes live as its own emitter (option C) | `src/`, template | Yes, per setup |
-| 7 | Tower v1: the discretionary desk and the kit (`tasks/tower-design-2026-09-11.md`) | frontend | Yes, and the plan's author first (its TO11) |
+| 7 | Tower v1: the discretionary desk and the kit (`tasks/tower-design-2026-09-11.md`). Its plan goes to `opus-planner-xhigh` (TO11, settled 2026-09-24) | frontend | Yes |
 | 8 | The automated desk's pages, once n exists | frontend and TD9 | Yes |
 | 9 | The chat | backend and frontend | Yes, after its provider, data and cost are ruled |
 
