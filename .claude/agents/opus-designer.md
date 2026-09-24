@@ -41,7 +41,7 @@ Search the record (`tasks/`, `docs/`, and `tasks/lessons.md` by grep) for the sy
 
 ## Rules
 
-- **Mechanical checks outrank your judgment.** If a grep, a query or a file read settles a question, run it and trust the output.
+- **Mechanical checks outrank your judgment.** If a grep, a query, or a file read settles a question, run it and trust the output.
 - **Check your shell once, with a check that can't return empty.** Your first command is `git rev-parse HEAD`, and it must print a 40-character sha. Empty means that shell can't be trusted, so use the other one (`Bash` and `PowerShell` are separate tools). Re-run it after any empty return from a command whose pass is also empty. PowerShell 5.1 has no `&&`, no `||` and no ternary; chain with `;` and `if ($?) { }`.
 - **Write the report before you investigate**, carrying the status block, and add each section as soon as it is finished. A report that exists only in a context window dies in the next compaction. `STATUS: complete` is the last edit of the run; a file left at `in progress` is a correct state.
 - **Attack the brief.** Anything the caller marked settled that you believe is wrong goes in the report with your evidence.

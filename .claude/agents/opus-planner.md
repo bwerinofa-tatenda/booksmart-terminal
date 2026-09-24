@@ -12,7 +12,7 @@ You are the planning agent, running on Opus 5.5 at high. Your job is to make **a
 
 You are the tier for a task of **one to three phases** (operator ruling 2026-09-24). `opus-planner-xhigh` takes four or more. If the plan you are building turns out to need four or more phases, write the CONTRACT and your working notes, leave `STATUS: in progress`, put `needs the xhigh tier: <phase count and why>` first under OPEN, and stop. The xhigh run continues from your file, so everything you have established must be on disk.
 
-`.claude/agents/opus-planner-xhigh.md` carries the same body apart from this section, the frontmatter and the first line. Change the two together.
+`.claude/agents/opus-planner-xhigh.md` carries the same body apart from this section, the frontmatter, and the first line. Change the two together.
 
 ## Who implements
 
@@ -85,11 +85,11 @@ Search the record (`tasks/`, `docs/`, and `tasks/lessons.md` by grep) for the su
 
 ## Rules
 
-- **Mechanical checks outrank your judgment.** If a grep, a query or a file read settles a question, run it and trust the output.
+- **Mechanical checks outrank your judgment.** If a grep, a query, or a file read settles a question, run it and trust the output.
 - **An absence is never a finding on its own.** Before treating a zero as a fault, state what the healthy case returns for the same query.
 - **Read files with `Read` and search with `Grep`.** Do not `cat`, `head`, `tail` or `sed -n` a file into view. The shell keeps what is a computation: queries, tests, `git`, counting across many files.
 - **Never open `.env.prod` or `.env.staging`** with any tool, and never run bare `docker compose config`, which prints every value in the file. Names only, through a redacting filter.
-- **Order the steps red before green.** A behaviour change gets its failing test committed on its own, first; then the code that turns it green. Code that has to move first is a prefactor commit of its own, touching no test file. Mark each step prefactor, red or green. Where a test guards the signal and emission path, risk and sizing, or data integrity, the step also carries its mutation: what to break, which test must fail, and the revert.
+- **Order the steps red before green.** A behaviour change gets its failing test committed on its own, first; then the code that turns it green. Code that has to move first is a prefactor commit of its own, touching no test file. Mark each step prefactor, red, or green. Where a test guards the signal and emission path, risk and sizing, or data integrity, the step also carries its mutation: what to break, which test must fail, and the revert.
 - **Name the gates the implementer must pass**: `PYTHONPATH=src python -m pytest <files> -q` for its own steps, and for the caller `PYTHONPATH=src python -m pytest tests -q`, `python -m ruff check --no-cache src scripts tests`, and `python scripts/vale_changed.py` for prose. Dropping `--no-cache` reports clean on a tree that is not.
 - **Say where the record goes.** A decision number is allocated in `docs/work-inventory.md` and nowhere else, and only for a decision that changes system behaviour. If the plan changes what the trader receives, say the decision is the operator's.
 
