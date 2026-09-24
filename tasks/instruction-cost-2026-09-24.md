@@ -2,7 +2,7 @@
 
 ```
 STATUS: complete
-LAST UPDATED: 2026-09-24T07:44Z, review findings restored, A3 recorded
+LAST UPDATED: 2026-09-24, A9 fixed and DE-77 opened, both pushed
 DONE: 659f7a1f ruling and this file; 76df0cd6 agent definitions (deliverables 1, 2, 5);
       27bb0365 verbatim archive, blob c0d94432 equal to e5001b50:AGENTS.md;
       83bea73a trimmed AGENTS.md (deliverables 3, 4, 6, 7 in this repo);
@@ -12,9 +12,12 @@ DONE: 659f7a1f ruling and this file; 76df0cd6 agent definitions (deliverables 1,
       32d69ac8 coverage review report tracked before any fix (0 blockers, 14 minor);
       cde4a01b the 11 in-repo restores (A1-A6, A8, C1-C4); out of repo: R1 in global §12
       (now F464F44B, 21,189 bytes) and the skill (now 5C6E8630), R2 in the audit memory;
-      A3 lesson in tasks/lessons.md, committed with this block
-NEXT: none. Changed agent definitions: check the Agent list shows the new description
-      before dispatching one (A3); it did by 07:40Z in this session.
+      A3 lesson in tasks/lessons.md, committed with this block;
+      341874b0 PYTHONPATH=src in AGENTS.md's two bare pytest commands (review A9);
+      28888fbf DE-77 opened, the deferred cost-and-quality evaluation
+NEXT: none in this task. DE-77 fires after seven days on the trimmed files, one high-tier
+      plan and one council run. Changed agent definitions: check the Agent list shows the
+      new description before dispatching one (A3).
 DECIDED: see ## DECIDED
 OPEN: none
 ```
