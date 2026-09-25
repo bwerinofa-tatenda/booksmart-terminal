@@ -25,16 +25,14 @@
   - The operator selected F1, F4, A4 and A5 for the first screen on 2026-09-25 and asked for its
     plan (register). Recorded in the library, with this line.
   - `11f415b8`: the selection recorded in the register, the library, and this STATUS.
-  - The first planner leg died on the session limit (HTTP 429) with most of the plan on disk. The
-    partial plan is committed with this line so a second kill can't lose it.
-- **NEXT:** a fresh `opus-planner-xhigh` is DISPATCHED (2026-09-25, second leg) to FINISH the first
-  screen's plan. Report path: `tasks/first-screen-2026-09-25.md`, the partial plan committed with
-  this line. It reads HEAD at that commit. Scope: only what the first leg left unwritten (Premises
-  rows 47 to 65, Decisions 21 to 23, Working notes 40 onward, Risks, STATUS) and the re-run of the
-  89-mutant scratch routine the first leg's run left at 66 of 89; no finished section redone, no
-  script in the repo, no product code, no commit. Check: `git diff --stat HEAD --
-  tasks/first-screen-2026-09-25.md`. When it returns, read the plan, commit it path-scoped, and
-  stop: the script and the plan review wait for a go in words.
+  - `67081e5a`: the first planner leg died on the session limit (HTTP 429) with most of the plan on
+    disk; the partial plan was committed so a second kill couldn't lose it.
+  - The second planner leg finished the plan, `tasks/first-screen-2026-09-25.md` (Premises 1 to 75,
+    Decisions 1 to 24, Risks R1 to R17, the 89-mutant scratch run killing all 89). Committed with
+    this line.
+- **NEXT:** nothing runs until the operator says to build, in words. After that go, the plan's
+  step 6.0 is the start: `opus-plan-reviewer` reviews the plan (report to
+  `docs/first-screen-plan-review.md`), the CONTRACT gets its FROZEN date, and the Cline probe runs.
   The three research legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |

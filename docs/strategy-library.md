@@ -422,7 +422,7 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
 | Round two, state expectancy | run 2026-09-23 | edge | 164 condition-rules, 66 with an eligible geometry; 5,344 cells over both halves | 15 pass discovery, 0 pass the holdout, against a chance expectation of 1.05 (D597) | Round two; ledger 8.70 |
 | Edge confirmation | frozen 2026-09-23, not built | confirmation | 30: 15 candidates at 2 looks | Pending | Confirmation |
 | BREAK_ACCEPT, traded both ways | before 2026-09-24 | edge | Not recorded here | -0.41 with its side (z -5.8); +0.41 faded (z +3.4) | Ledger 8.67, 8.68 |
-| First screen: F1, F4, A4, A5 | arms selected 2026-09-25; plan being written, not run | edge | 132 (section 2), fixed by the plan | | `tasks/first-screen-2026-09-25.md` |
+| First screen: F1, F4, A4, A5 | arms selected 2026-09-25; plan written, not run | edge | 132 (section 2), fixed by the plan | | `tasks/first-screen-2026-09-25.md` |
 | BOOK-1 census | go 2026-09-25 | flag | None: a census scores no pass or fail | | Census |
 | Tower breakout replay | planned | edge | Its own family, not yet written; it holds B1, B1t, B1d, and C1 | | Tower |
 

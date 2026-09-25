@@ -1,13 +1,13 @@
 # First edge screen: F1, F4, A4 and A5 (plan, revision 1)
 
 ```
-STATUS: in progress (planning; no code may start)
-LAST UPDATED: 2026-09-25T19:23:15Z, CONTRACT (unfrozen), Premises 1-46, Decisions 1-20, Steps preamble, Rules 1-6 (they cite Premises rows 47-64, not yet written), Phases 1-6 with the helper files, Working notes 1-39 on disk; Phase 6 still holds placeholders for the helper ids, the brief line counts and the mutation wall time; Risks, Premises 47 onward, Decisions 21-23 and Working notes 40 onward not yet written
-TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run.
+STATUS: complete as a plan (planning only; no code may start; the task itself completes at step 6.9)
+LAST UPDATED: 2026-09-25T21:27:45Z, prose check passed (vale_changed.py: 0 on changed lines) and extraction re-checked on the final text (row 75) (second leg); on disk: CONTRACT (unfrozen), Premises 1-75, Decisions 1-24, Steps preamble, Rules 1-6, Phases 1-6 with the helper files, Risks and escalation (R1-R17), Working notes 1-52
+TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run. Second planner leg (after the first died on a session limit): PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 20:35Z, 20:41:01Z, 20:55:16Z, 21:16:41Z, 21:22:32Z, 21:25:03Z and 21:25:57Z; Bash not used.
 DONE: none
-NEXT: planner fills the Phase 6 placeholders from the scratch runs, then writes Premises 47-64, Decisions 21-23, Working notes 40 onward and Risks
-DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 20
-OPEN: Premises 47 onward, Decisions 21-23 and Risks not yet written; the implementer route is Cline with a 30,000 ms command cap (coordinator correction 2026-09-25, Working note 34), so every implementer command must fit 30 s
+NEXT: the dispatching session reads this plan, commits it path-scoped (`git commit --only -m "tasks(screen): finish the first-screen plan" -- tasks/first-screen-2026-09-25.md`), and stops. The plan review (`opus-plan-reviewer`, report to `docs/first-screen-plan-review.md`), the CONTRACT freeze and any code wait for the operator's go in words (standing ruling "no build we stop at planning for now"); after the go, step 6.0 is the start
+DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17
+OPEN: (1) the operator's go in words, then the plan review and the CONTRACT's FROZEN date (6.0); (2) the ledger entry's and the library pointer's wording, and every library status, are the operator's (Decision 18, 6.9); (3) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (4) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10); (5) the `cline-free` tier's retention and training terms are unknown, and the route is the operator's (R11); (6) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
 ```
 
 ## CONTRACT
@@ -262,7 +262,10 @@ holdout. With `m = 0` the holdout is not run and stays unspent.
 
 ## Premises
 
-Every row was checked in this run. Rows 30 to 37 are reasons for NOT doing a piece of work.
+Rows 1 to 46 were checked by the first planner leg and rows 47 to 75 by the second, each on the
+date in its last column; where the second leg's runs contradicted an earlier row, the row is
+annotated and a Working note says what replaced it (row 42, note 42). Rows 30 to 37 are reasons
+for NOT doing a piece of work, and so are rows 70 and 74.
 
 | # | claim | label | evidence | when |
 |---|---|---|---|---|
@@ -307,11 +310,49 @@ Every row was checked in this run. Rows 30 to 37 are reasons for NOT doing a pie
 | 39 | Baselines: `tests/test_state_expectancy.py` 56 passed, `tests/test_signal_outcomes.py` 7 passed; the suite collects 8,409 of 8,435 tests | measured | pytest (note 25) | 2026-09-25 |
 | 40 | Ruff 0.15.10 reports I001 on `from scripts.first_screen_data import X` placed after a `booksmart` import while that module does not exist, and passes the same block with `scripts.score_state_expectancy`, which does | measured | two stdin runs of `ruff check --stdin-filename tests/scripts/test_first_screen_data.py -` (note 35) | 2026-09-25 |
 | 41 | The pre-commit hook runs ruff on the staged Python files | mechanism | `scripts/hooks/pre-commit:75` | 2026-09-25 |
-| 42 | Every code block of Phase 1 passes ruff, the comment budget and the hygiene gate, and its tests run 14 passed in 1.3 s (4.3 s wall); without the module, the test file ends `1 error` on `ModuleNotFoundError` | measured | the scratch validator (note 36) | 2026-09-25 |
+| 42 | Every code block of Phase 1 passes ruff, the comment budget and the hygiene gate, and its tests run 14 passed in 1.3 s (4.3 s wall); without the module, the test file ends `1 error` on `ModuleNotFoundError`. **Superseded in part** (second leg, Working note 42): the Phase 1 test file now holds 15 tests, and the replay ran `15 passed` (row 52) | measured | the scratch validator (note 36) | 2026-09-25 |
 | 43 | Phases 2 and 3 pass the same gates: 30 passed and 18 passed; each of 20 scratch mutants of the features and detectors is killed by the test named for it | measured | the scratch validator and mutation runner (note 37) | 2026-09-25 |
 | 44 | With the host CPU at 100%, `tests/scripts/test_failed_auction_census.py` took 17.3 s of wall time for 3.1 s of tests (5 s wall when the host was idle earlier the same day) | measured | `Measure-Command` around the pytest run; `Win32_Processor.LoadPercentage` = 100 | 2026-09-25 |
 | 45 | Phase 4 passes the same gates: 24 passed in 1.95 s (4.8 s wall, host CPU 33%); without the module the file ends `1 error in`; each of 17 scratch mutants of the scoring is killed by the test named for it | measured | the scratch validator and mutation runner (note 39) | 2026-09-25 |
 | 46 | Importing `scripts.score_state_expectancy` takes 2.7 s, most of it scipy, and its `COST_TICKS`, `MIN_ROWS` and `MIN_SESSIONS` are 2, 30 and 5 | measured | `python -c` with `time.perf_counter` around the import, `PYTHONPATH=src;.` | 2026-09-25 |
+
+Rows 47 onward were checked by the second planner leg, from 20:35Z, at HEAD `67081e5a`. "The replay" is
+the session scratchpad's `fsv/simulate.py`: it builds a scratch git repo from `git archive HEAD`
+with the plan as a tracked CRLF file, sets `core.hooksPath` to the real `scripts/hooks`, and runs
+every command line of steps 1.1 to 5.2 as written. It ran from 20:40:20Z; its output is
+`fsv/sim_run4.out.txt`.
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| 47 | In the replay, each step's pytest command took 2.8 to 14.1 s of wall time, with the host CPU reading 33% to 97% at each step's start; the longest was step 5.2 (37 tests, 8.8 to 9.4 s of tests, 12.3 to 14.1 s of wall) | measured | `time.perf_counter` around each subprocess, `fsv/sim_run4.out.txt:9-257` | 2026-09-25 |
+| 48 | In the replay, every other command of the steps took 0.1 to 2.8 s: the extractor 0.1 to 0.4 s, ruff 0.1 to 0.5 s, `git add` 0.1 to 0.3 s, and `git commit` through both hooks 1.2 to 2.8 s | measured | the same output | 2026-09-25 |
+| 49 | From a checkout's root with no `PYTHONPATH`, `import booksmart` loads `C:\Users\Tatenda Bwerinofa\Projects\booksmart\src\booksmart\__init__.py`, the sibling repo; with `src` first on the path it loads the checkout's own `src` | measured | `fsv/redcheck.py`: `python -c "import booksmart; print(booksmart.__file__)"` in a clone of the replay, then the same with `sys.path[:0] = ['src', '.']` | 2026-09-25 |
+| 50 | A probe test asserting that `booksmart` loads from the checkout's `src` passes under `python -m pytest -o "pythonpath=src ." <file>` in cmd, PowerShell and bash (1 passed each), and fails without the `-o` (1 failed) | measured | `fsv/simulate.py where`, `fsv/sim_run4.out.txt:2-5` | 2026-09-25 |
+| 51 | The helpers extract as 6.0 item 3 names: the extractor's blob is `447dffa417cd1978466f1749ec4be7c6c64202ad`, and it writes `first_screen_brief.py` (1504 bytes, `99e8ce6a…`), `first_screen_mutate.py` (3052, `abac564e…`) and `first_screen_mutants.json` (26852, `238ec061…`) | measured | `git hash-object --no-filters first_screen_extract.py` and the three extractor runs, in the replay's repo after step 5.2 | 2026-09-25 |
+| 52 | In the replay, each step printed what it names: the ten extractor lines with their ids; `1 error in` for each red run and 15, 30, 18, 24 and 37 passed for the green ones; for each commit `[first-screen <id>] <message>`, ` 1 file changed, <n> insertions(+)` with the step's `<n>`, and ` create mode 100644 <file>`; each committed blob equals the extractor's id; the five test files together gave `124 passed in 12.74s` (17.6 s wall) | measured | `fsv/sim_run4.out.txt:6-295`, including `git rev-parse <commit>:<file>` for each of the ten commits | 2026-09-25 |
+| 53 | With the host CPU at 97% at the step's start, step 4.1's pytest command took 4.1 to 7.9 s of wall time | measured | `fsv/sim_run4.out.txt:165-179` | 2026-09-25 |
+| 54 | Step 6.2's command, run in the replay's tree after step 5.2 with the helpers extracted from this plan, printed 89 `KILLED` lines and `killed 89 of 89; worktree clean`, exited 0, and took 672.8 s of wall time (20:47:14.91Z to 20:58:27.72Z, host CPU 40% at the start and 48% at 20:55:44Z) | measured | `fsv/mutate_run4.out.txt` (90 lines, no line other than `KILLED` and the summary), `fsv/mutate_run4.time.txt` | 2026-09-25 |
+| 55 | In a clone of the replay's tree with no results file, `python scripts/first_screen.py --half holdout` prints `refused: discovery uncommitted (P14)` and exits 1 | measured | `fsv/guards.py`, case A, run 20:59:07Z with Docker off `PATH` | 2026-09-25 |
+| 56 | The same command line refuses, exit 1 each time: discovery on an uncommitted change to a screen script, `refused: code uncommitted (P14)`; discovery with the cells file on disk, `refused: discovery spent (P14)`; holdout with the cells file uncommitted, `refused: discovery uncommitted (P14)`; holdout after a commit touching a screen script, `refused: code changed (P14)`; holdout when no discovery cell passed, `refused: nothing passed (P14)`; holdout with the holdout cells file on disk, `refused: holdout spent (P14)`. With discovery committed and one passed cell, the gate lets holdout through (it then failed at the pull, Docker being off `PATH`) | measured | `fsv/guards.py`, cases B to G | 2026-09-25 |
+| 57 | On the real pull, the screen's own functions (`pull_sql`, `parse_bars`, `admitted_sessions`, `check_admitted`, `score_sessions` on the discovery half) took 5.0, 2.1 and 2.2 s to pull and admit GC, ES and NQ, 24.9, 13.2 and 10.1 s to score their discovery sessions, 57.5 s in all, with a peak working set of 264 MB; `check_admitted` passed for all three, so P4 recomputed in Python equals P5 | measured | `fsv/blind2.py` on the replay's code (clone `fsv/redcheck`, commit `6ed7b97`), 21:05:03Z to 21:06:03Z, host 2,058 MB free and CPU 28% at the start; `fsv/blind2.out.txt:1-7`. It prints no count, no R and no cell, and never scores the holdout (Working note 45) | 2026-09-25 |
+| 58 | Driven end to end on synthetic bars (database calls, admission and the pass rule replaced, everything else real), `main` writes the results file and a discovery cells file of 121 lines (a header and 120 cells: four arms, three products, ten cells), names a family of 132; after the discovery commit the holdout exits 0 and appends its section, and after step 6.8's path-scoped commit a second holdout prints `refused: holdout spent (P14)` and a second discovery `refused: discovery spent (P14)` | measured | `fsv/e2e.py e2e4` (20:59:55Z to 21:00:09Z) on a fresh clone of the replay's tree, then step 6.8's `git add` and `git commit --only` lines and both refusals in that clone | 2026-09-25 |
+| 59 | `docs/market-dynamics-ledger.md` and `docs/strategy-library.md` are tracked despite `docs/*` (`.gitignore:93`), through `.gitignore:162` and `.gitignore:563` | measured | `git check-ignore -v --no-index --non-matching` on both paths prints `.gitignore:162:!docs/market-dynamics-ledger.md` and `.gitignore:563:!docs/strategy-library.md`; the lines Read | 2026-09-25 |
+| 60 | `docs/first-screen-plan-review.md` and `docs/first-screen-code-review.md` are tracked through `.gitignore:225` (`!docs/*-review.md`); `tasks/first-screen-results.md`, both cells files, the five scripts and the five test files match no ignore rule | measured | the same command: `.gitignore:225:!docs/*-review.md` for the review path, `::` for the others | 2026-09-25 |
+| 61 | `core.hooksPath` is `scripts/hooks`, set in this repo's `.git/config`, and a worktree of this repo reads the same value | measured | `git config --show-origin core.hooksPath` prints `file:.git/config scripts/hooks`; in the existing worktree `booksmart-candles`, `git config --show-origin --get core.hooksPath` prints `file:C:/Users/Tatenda Bwerinofa/Projects/booksmart-terminal/.git/config scripts/hooks` | 2026-09-25 |
+| 62 | `core.autocrlf` is `true` on this host; the system git config and the global one each set it | measured | `git config --show-origin --get-all core.autocrlf`: `C:/Program Files/Git/etc/gitconfig true` and `C:/Users/Tatenda Bwerinofa/.gitconfig true`; the replay's `git add` printed the LF-to-CRLF warning (`fsv/sim_run4.out.txt:28`) | 2026-09-25 |
+| 63 | The five test files together leave these lines of the five modules unreached (line numbers of the files as the blocks extract them): `first_screen.py` 181 (a dropped firing counted), 465-466 (the slot table printed for a passed permutation test) and 493-548 (`git_lines`, `holdout_gate`, `main`); `first_screen_data.py` 135-146 (`run_psql`); `first_screen_arms.py` 103, 112, 123, 138, 178 and 223 (early exits of `_sigma`, `_paid_less`, `_paused`, `_f1_trigger`, `_f4_trigger` and `_a5`); `first_screen_features.py` 227 (`_extremes` of an empty grid); `first_screen_scoring.py` 179 and 184 (`score_firing` returning a geometry drop reason or `unscorable`) | measured | pytest-cov 7.0.0 over the five test files in `fsv/redcheck` at `6ed7b97`: `124 passed in 30.44s`, `fsv/cov.out.txt:37-41` | 2026-09-25 |
+| 64 | Git refuses `git merge --no-ff` while the index holds a staged change, even in a file the merged branch never touches: exit 2, `error: Your local changes to the following files would be overwritten by merge`, HEAD unchanged and the change still staged; once that change is committed the same merge goes through | measured | `fsv/probes2.py`, scratch repo `mergeprobe2`, `fsv/probes2.out.txt:1-9` | 2026-09-25 |
+| 65 | With `core.hooksPath` pointing at this repo's hooks: a worktree reads the plan from its own branch until `merge main` brings the revised plan in; both of step 6.3's and 6.5's merge messages pass the commit-msg hook; the hook does run on a merge (a subject ending in a period is refused, exit 1, HEAD unchanged, and git leaves the merge in progress with `Not committing merge`); `git worktree remove` refuses while an untracked helper sits in the worktree and succeeds once it is gone, and `git branch -d` then deletes the merged branch. The `scripts/__pycache__/` the hooks write counts as untracked unless `.gitignore` covers it: a first run of the probe built without the repo's `.gitignore` had its remove refused after the helper was gone, with `git status --porcelain --ignored` listing only `?? scripts/__pycache__/`, which this repo's `.gitignore:2` (`__pycache__/`) covers | measured | `fsv/probes2.py` (scratch repo `fixprobe2` built from `git archive HEAD scripts .gitignore`), `fsv/probes2.out.txt:10-38`; `fsv/mergehook.py`, `fsv/mergehook.out.txt:1-14`; the first run at 21:01:26Z and its status line, and `git check-ignore -v --no-index` on `tests/scripts/__pycache__/x.pyc` printing `.gitignore:2:__pycache__/` | 2026-09-25 |
+| 66 | At each of the five red commits of the replay, the step's test file ends `1 error in` on `ModuleNotFoundError: No module named 'scripts.<that phase's module>'`, and on nothing else | measured | `fsv/redcheck.py`, `fsv/redcheck.out.txt:4-18` | 2026-09-25 |
+| 67 | In the replay each pytest and ruff line printed the same output in cmd, PowerShell and bash apart from the timings; a pytest run ending `1 error in` exited 2 in cmd and bash and 1 in PowerShell; the extractor, `git add` and `git commit` lines ran in cmd for phases 1 and 4, PowerShell for 2 and 5, and bash for 3 | measured | `fsv/sim_run4.out.txt:6-266` | 2026-09-25 |
+| 68 | At `67081e5a`, in a `git archive` extraction with `PYTHONPATH=src`, `python -m pytest tests -q -p no:cacheprovider` ended `8408 passed, 1 skipped, 26 deselected, 242 warnings in 274.28s (0:04:34)`, exit 0, no `FAILED` or `ERROR` line, in 283.8 s of wall time (host CPU 34% and 2,446 MB free at the start) | measured | `fsv/suite.out.txt` (146 lines), `fsv/suite.time.txt`: 21:14:47.74Z to 21:19:31.55Z | 2026-09-25 |
+| 69 | Row 57's discovery pass, run again under coverage, reaches row 63's `first_screen.py` 181, `first_screen_arms.py` 112, 123, 138 and 178, and `first_screen_scoring.py` 179 on the real pull and exits 0; it leaves `first_screen_arms.py` 103 and 223, `first_screen_features.py` 227 and `first_screen_scoring.py` 184 unreached, and by construction calls neither `run_psql` nor `main` | measured | `python -m coverage run` of `fsv/blind2.py`, 21:09:06Z to 21:13:15Z (P4 matched P5 again for all three), `fsv/blindcov.out.txt:8-16` | 2026-09-25 |
+| 70 | Not adding tests for row 63's lines in this revision: each is a `return None`, `return False`, `continue` or `return []` that makes a detector yield nothing at that minute (arms 103, 112, 123, 138, 178 and 223; features 227), a drop reason that `first_screen.py:180-181` counts into the results table's `dropped` column (scoring 179 and 184), or rendering (465-466); none computes a scored trade's entry, stop, target, or outcome. Arms 138 and 178 are the ordinary "no trigger in the window" exits, not a missing-data case | mechanism | the extracted files: `scripts/first_screen_arms.py:96-104`, `:107-117`, `:120-129`, `:132-138`, `:172-178`, `:212-223`; `scripts/first_screen_features.py:224-228`; `scripts/first_screen_scoring.py:169-184`; `scripts/first_screen.py:174-185`, `:460-466` | 2026-09-25 |
+| 71 | In a `git archive 67081e5a` extraction, `tests/scripts/test_failed_auction_census.py` ran `66 passed in 1.82s` in 5.0 s of wall time (host CPU 67%) and `tests/test_state_expectancy.py` `56 passed in 2.35s` in 4.7 s (CPU 49%) | measured | `python -m pytest -o "pythonpath=src ." <file> -q -p no:cacheprovider` in `fsv/suite`, between 21:13:15Z and 21:14:47Z | 2026-09-25 |
+| 72 | At 21:17:08Z step 6.6's fingerprint query returned exactly P2's three rows: ES 107,724 `06d6ff193a41648440e6c0c4d59c5fd4`, GC 201,456 `3b4c9c56ea93e9c981e078003d8c61a6`, NQ 106,381 `812728b9ec4110291c6cb97d4f1273c8`. True only at that time | measured | the query as step 6.6 writes it, through the read-only compose `exec` from the repo root | 2026-09-25 |
+| 73 | The stored tape holds bars on the New York dates `is_open` closes whole or leaves open wrongly: 2026-07-03 (in the holiday table) 779 to 780 bars per product from 00:00 to 12:59; 2026-06-19 (Juneteenth, not in the table) 780 per product from 00:00 to 12:59; 2026-05-25 GC 2,321 bars over its contracts from 00:00 to 23:59, ES 231 and NQ 193; 2026-09-07 149 to 150 per product from 00:00 to 02:29; 2026-04-03 ES 49 and NQ 6 | measured | psql count, first and last New York time per product on those five dates, `created_at <= DATA_AS_OF`, 21:18Z | 2026-09-25 |
+| 74 | Not adding holiday handling to the screen: `_hole` is its only reader of `is_open`; no holiday of `CME_HOLIDAYS_2026` inside P1 (04-03, 05-25, 07-03, 09-07) is an admitted trading date; the only admitted session with minutes on a holiday's New York date is GC 05-26, whose minutes 0 to 359 fall on 05-25, and P4 admitted it, so no run of more than 15 missing minutes lies there for `_hole` to miss; a forward window of 240 minutes from an admitted session ends by 20:59 on that session's own New York date | mechanism | the extracted `scripts/first_screen_scoring.py:25`, `:117-135` (Grep for `is_open` over the five modules: that line only); `src/booksmart/products/cme_holidays.py:12-22`; P5 (Grep for `0403:`, `0525:`, `0703:` and `0907:` in this plan: 0 matches; `0526:M6` in GC's list; no `0908:`) | 2026-09-25 |
+| 75 | This plan, as finished by the second leg and copied with CRLF line endings, extracts all ten product files and all four helpers byte for byte equal to the replay's copies (so with the ids of rows 51 and 52), and `first_screen_brief.py N` then prints 110 lines for phases 1 to 4 and 112 for phase 5, each with 8 command blocks, no `python` fence and no `File:` line | measured | `fsv/ids3.py` at 21:24Z, comparing against `fsv/sim`: 14 lines ending `equals sim`, then `first-screen-brief-phaseN.md 110 lines, 8 command blocks` for N 1 to 4 and `112 lines` for 5 | 2026-09-25 |
 
 ## Decisions
 
@@ -387,6 +428,44 @@ implementer, phase 6 for the session.
     the other scripts tests' shape, which here would load a second copy beside the
     `scripts.first_screen_data` that the next module imports, so a patched constant would miss;
     committing test and module together, which erases the red commit.
+21. **The implementer copies every file out of this plan and never types code.** Each file comes
+    out of its `File:` block through `first_screen_extract.py`, which prints the blob id the step
+    names (Rule 2), so a changed byte is a visible stop before anything is committed, and the
+    committed blob equals the id (row 52). The four helpers stay untracked in the worktree's root
+    and are removed before the worktree is (step 6.5): they serve this task's build and nothing
+    after it. Rejected: code pasted into the brief, which would add each phase's 423 to 842 lines
+    of code (the insertion counts of row 52) to a brief a leg reads by line range, and give it a
+    place to retype a line; a leg typing code from a description, which is the judgement this
+    route is weakest at; committing the helpers under `scripts/`, where they would need tests of
+    their own and stay in the repo after the task.
+22. **Every implementer command is one line that runs unchanged in cmd, PowerShell and bash, and
+    points pytest at the worktree with `-o "pythonpath=src ."`.** Which shell a Cline leg runs
+    is not fixed here, and the three spell an environment variable three ways (`PYTHONPATH=src
+    python ...` is bash only, `$env:PYTHONPATH = "src"` PowerShell only, `set PYTHONPATH=src`
+    cmd only), while the `-o` form works in all three (row 50). Without it, `booksmart` loads from
+    the sibling repo (row 49), so the tests would pass or fail against code this branch never
+    changed. Rejected: an environment variable in any one shell's syntax; relying on
+    `pyproject.toml`'s `pythonpath = ["."]` alone (row 26), which puts the root on the path but
+    not `src`.
+23. **The leg runs only what fits in 30 seconds inside the worktree; the session runs the rest.**
+    The leg extracts, runs one test file, runs ruff on two files, stages one file, and commits
+    (rows 47 and 48). The session runs the suite, the mutation routine (89 test-file runs in one
+    command, step 6.2), the review, the merge, and both screen runs, which need `.env.prod` and so
+    run only from `main` (step 6.5; the file is never copied). A leg starts only while the host
+    CPU reads below 90%, because the cap measures wall time and a saturated host stretched a
+    3.1-second test file to 17.3 seconds (row 44). Rejected: splitting the suite or the mutation
+    table into pieces under 30 seconds for a leg, which adds a list to keep in step with the
+    tests and gives a leg work whose failure needs judgement to read; running the screen from the
+    worktree, which would need `.env.prod` copied into it.
+24. **A mutant is killed only when a failed test's name contains its killer, and an error is never
+    a kill.** A mutant that stops a test file from importing fails every test in it, so a rule
+    that counted any failure would score it as killed while no named test checked the behaviour
+    it broke. Two mutants once read as errors because another process was writing the same tree
+    (Working note 40); under a count-any-failure rule they would
+    have read as kills. So `first_screen_mutate.py` reports `KILLED`, `SURVIVED`, `ERROR` or
+    `NOT APPLIED`, exits 0 only when all are killed, and refuses to start on a dirty tree.
+    Rejected: counting a nonzero pytest exit as a kill; removing a surviving mutant from the table
+    instead of strengthening the test (step 6.2).
 
 ## Steps
 
@@ -405,30 +484,35 @@ the outputs written here (step 6.1), and only while the host CPU load reads belo
    When any command prints something other than what the step expects, stop and report the whole
    output.
 3. Each line of a command block is one command. Run each on its own, from the worktree root, in
-   whichever shell you have: every line was run in cmd, PowerShell and bash with the same result
-   (Premises rows 50 and 52). `-o "pythonpath=src ."` makes pytest import `booksmart` from this
-   worktree's `src`; without it Python imports the copy in the sibling repo (row 49), so never drop
-   it and never replace it with an environment variable. Every command must finish inside 30
-   seconds, because Cline kills a command at 30,000 ms. A pytest command below took 3.5 to 11.3
-   seconds of wall time with the host CPU below 90%, and up to 44.8 seconds at 100% (rows 47 and
-   53); every other command took under 3 seconds. If a command is killed at the cap, stop and
+   whichever shell you have. Every pytest and ruff line printed the same output in cmd, PowerShell
+   and bash; each extractor, `git add` and `git commit` line was run in one of the three, and each
+   shell ran them for at least one phase (Premises rows 52 and 67). A pytest run that ends in an
+   error exits 2 in cmd and bash and 1 in PowerShell, so read the printed output, never the exit
+   code. `-o "pythonpath=src ."` makes pytest import `booksmart` from this worktree's `src`;
+   without it Python imports the copy in the sibling repo (rows 49 and 50), so never drop it and
+   never replace it with an environment variable. Every command must finish inside 30 seconds,
+   because Cline kills a command at 30,000 ms. In a replay of these steps a pytest command took
+   2.8 to 14.1 seconds of wall time (row 47), and 4.1 to 7.9 seconds with the host CPU at 97%
+   (row 53); every other command took under 3 seconds (row 48). On a saturated host a test file of
+   3.1 seconds once took 17.3 seconds (row 44). If a command is killed at the cap, stop and
    report it; do not retry it and do not split it. The session runs it outside the leg (step 6.1).
    Never run the whole suite, never run ruff over a whole directory, and never run anything that
    reaches the database or Docker.
 4. Stage only the file the step names, with `git add <file>`, then commit with `git commit -m` and
    the message given, exactly, with no attribution line. `git add` may print
    `warning: in the working copy of '<file>', LF will be replaced by CRLF the next time Git touches
-   it`; that is expected on this host (row 61). The hooks check the staged file (encoding, the
-   frozen contract, ruff, the comment budget and test hygiene) and then the message. A commit that
+   it`; that is expected on this host (rows 52 and 62). The hooks check the staged file (encoding,
+   the frozen contract, ruff, the comment budget and test hygiene) and then the message. A commit that
    went through prints a line `[first-screen <short id>] <the message>`, then
    ` 1 file changed, <n> insertions(+)` with the `<n>` the step names, then
    ` create mode 100644 <file>` (row 52). If a hook refuses, stop and report its output. Never use
    `--no-verify`, never amend, and never stage any other file.
 5. Baselines, measured 2026-09-25: `tests/scripts/test_failed_auction_census.py` runs 66 tests in
-   5 seconds of wall time on an idle host and 17 seconds on a saturated one, and
-   `tests/test_state_expectancy.py` runs 56 in 10 seconds. The five new test files exist nowhere yet
-   (Premises row 27). Each red step's expected output is `1 error in`, never a count of failures,
-   because the test file can't import a module that doesn't exist yet.
+   5 seconds of wall time with the host CPU at 67% and 17 seconds on a saturated host, and
+   `tests/test_state_expectancy.py` runs 56 in 4.7 seconds (Premises rows 44 and 71). The five
+   new test files exist nowhere yet (Premises row 27). Each red step's expected output is
+   `1 error in`, never a count of failures, because the test file can't import a module that
+   doesn't exist yet.
 6. Leave the untracked helper files in the worktree root (`first_screen_extract.py`,
    `first_screen_brief.py`, `first_screen_mutate.py`, `first_screen_mutants.json` and this brief)
    where they are: never stage, edit, run or delete them, apart from running the extractor.
@@ -3475,8 +3559,9 @@ Then, in order:
    first_screen_mutants.json 26852 bytes blob 238ec061c41cf07cbd5e470b8c9e73b9e79971a0
    ```
 
-4. Measure the suite's baseline in the worktree, in the background (about five minutes; the last
-   full run took 268.56 s):
+4. Measure the suite's baseline in the worktree, in the background (about five minutes: at
+   `67081e5a` it ended `8408 passed, 1 skipped, 26 deselected, 242 warnings in 274.28s`, row 68;
+   the counts differ when `main` has moved since):
 
    ```text
    Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen"; $env:PYTHONPATH = "src"; python -m pytest tests -q -p no:cacheprovider > "<scratchpad>\first-screen-baseline.log"
@@ -3525,11 +3610,14 @@ Then, in order:
 
    | N | test file | module | brief lines | passed |
    |---|---|---|---|---|
-   | 1 | `tests/scripts/test_first_screen_data.py` | `scripts/first_screen_data.py` | 105 | 15 |
-   | 2 | `tests/scripts/test_first_screen_features.py` | `scripts/first_screen_features.py` | 105 | 30 |
-   | 3 | `tests/scripts/test_first_screen_arms.py` | `scripts/first_screen_arms.py` | 105 | 18 |
-   | 4 | `tests/scripts/test_first_screen_scoring.py` | `scripts/first_screen_scoring.py` | 105 | 24 |
-   | 5 | `tests/scripts/test_first_screen_stats.py` | `scripts/first_screen.py` | 107 | 37 |
+   | 1 | `tests/scripts/test_first_screen_data.py` | `scripts/first_screen_data.py` | 110 | 15 |
+   | 2 | `tests/scripts/test_first_screen_features.py` | `scripts/first_screen_features.py` | 110 | 30 |
+   | 3 | `tests/scripts/test_first_screen_arms.py` | `scripts/first_screen_arms.py` | 110 | 18 |
+   | 4 | `tests/scripts/test_first_screen_scoring.py` | `scripts/first_screen_scoring.py` | 110 | 24 |
+   | 5 | `tests/scripts/test_first_screen_stats.py` | `scripts/first_screen.py` | 112 | 37 |
+
+   The brief lines are row 75's; any later edit to the Rules or to a phase's prose moves them, so
+   the planner measures them again after it.
 
    After phase 5, the five test files run together give `124 passed` (row 52). Then write the
    two commits into STATUS's DONE.
@@ -3553,15 +3641,24 @@ else writing to `$wt` (a concurrent writer once made two mutants read as errors,
 Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen"; python first_screen_mutate.py first_screen_mutants.json . > "<scratchpad>\first-screen-mutants.log"
 ```
 
-Run it in the background; the scratch run took 385.5 s (row 54). Its last line reads
-`killed 89 of 89; worktree clean`, and it exits 0. A `SURVIVED`, `NOT APPLIED` or `ERROR` line
-stops the task and goes back to the planner: a surviving mutant is a test to strengthen in this
-plan's blocks, never a mutant to delete.
+Run it in the background; the replay's run took 672.8 s with the host CPU at 40% to 48% (row
+54), so allow about 15 minutes. Its last line reads `killed 89 of 89; worktree clean`, and it
+exits 0. A `SURVIVED`, `NOT APPLIED` or `ERROR` line stops the task and goes back to the planner:
+a surviving mutant is a test to strengthen in this plan's blocks, never a mutant to delete.
+
+A run that is stopped before its last line leaves the mutant it was testing in the file, because
+the runner puts each file back in a `finally` that a killed process never reaches (Working note
+41), and the next run then refuses the dirty tree. The runner starts only on a clean tree, so that
+one change is the mutant and nothing else. Recover before anything else in `$wt`:
+`git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen" diff --stat` names the one
+changed file, and `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen" checkout -- <that file>`
+restores it; then run the whole table again.
 
 **6.3 (session): the code review** (Decision 17). Dispatch `opus-code-reviewer` on
 `main..first-screen` in `$wt`, scoped to the five scripts, the five test files and the functions
-they import (Premises rows 14, 16, 17, 28, 29 and 46), and name for it the paths no test reaches
-(row 63). Write the dispatch into STATUS (the report path
+they import (Premises rows 14, 16, 17, 28, 29 and 46), and name for it the lines no test reaches
+and which of them the real pull reaches (rows 63 and 69; row 70 is why they reach the reviewer as a
+list rather than as tests written in this revision). Write the dispatch into STATUS (the report path
 `docs/first-screen-code-review.md`, the commit it reads, the scope, and
 `Test-Path docs/first-screen-code-review.md` as the check), and write the report to that path
 before the next action. The findings become one fix brief. Each fix is made first to this plan's
@@ -3608,14 +3705,22 @@ python -m ruff check --no-cache src scripts tests
 $env:PYTHONPATH = "src"; python -m pytest tests/scripts/test_first_screen_data.py tests/scripts/test_first_screen_features.py tests/scripts/test_first_screen_arms.py tests/scripts/test_first_screen_scoring.py tests/scripts/test_first_screen_stats.py -q
 ```
 
-Ruff prints `All checks passed!` and the tests `124 passed`. Then take the helpers out of the
-worktree and remove it:
+Ruff prints `All checks passed!` and the tests `124 passed`. When the merge line prints an error
+instead, or the commit-msg hook refuses the message, git can leave the merge in progress in the
+shared tree (row 65): run `git merge --abort`, check that `git status --porcelain
+--untracked-files=no` lists only the other session's files, and stop. Then take the helpers out
+of the worktree and remove it:
 
 ```text
 Remove-Item "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen\first_screen_*.py", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen\first_screen_mutants.json", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen\first-screen-brief-phase*.md"
+git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen" status --porcelain
 git worktree remove "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen"
 git branch -d first-screen
 ```
+
+The status line prints nothing; `git worktree remove` refuses a worktree holding any untracked
+file that `.gitignore` does not cover (row 65), so a line there names a file to read before it is
+deleted, never a reason for `--force`.
 
 The runs below are made from `main`, never from the worktree: `run_psql` runs `docker compose` with
 `--env-file .env.prod` from the tree the script sits in (row 28), and only `main` holds that file.
@@ -3651,10 +3756,11 @@ The runs below are made from `main`, never from the worktree: `run_psql` runs `d
 cmd /c "python scripts/first_screen.py --half discovery > <scratchpad>\first-screen-discovery.log 2>&1"
 ```
 
-Expect about two minutes: in the timing run of row 57 the three pulls took 10.5 s and the three
-products' discovery scoring 50.1 s, and up to 12 permutation tests add a few seconds each (row 33).
-It exits 0 and writes `tasks/first-screen-results.md` and `tasks/first-screen-cells-discovery.csv`,
-which holds 121 lines: the header and 120 cells. A stop inside the run (the admitted lists differ,
+Expect about two minutes: in row 57's timing run the three pulls with their admission took 9.3 s
+and the three products' discovery scoring 48.2 s, and up to 12 permutation tests add a few seconds
+each (row 33). It exits 0 and writes `tasks/first-screen-results.md` and
+`tasks/first-screen-cells-discovery.csv`, which holds 121 lines: the header and 120 cells (row
+58). A stop inside the run (the admitted lists differ,
 or a traceback) writes nothing and is answer E. Commit both files at once, path-scoped:
 
 ```text
@@ -3966,6 +4072,43 @@ File: `first_screen_mutants.json`
 ]
 ```
 
+## Risks and escalation
+
+**High-risk surface: none of the four, and two irreversible research steps.** The screen never
+touches the live trading or emission path, adds no migration, changes nothing concurrent in the
+product, and writes no production data. It reads `public.minute_bars` with one `COPY (SELECT ...)
+TO STDOUT` per product (the extracted `scripts/first_screen_data.py:120-130`) and the fingerprint
+`select` (row 72), both sent through the compose `exec` of `replay_ledger.PSQL` (row 28), and
+writes only `tasks/` and `docs/` files. What it does have is two steps that can't be undone:
+discovery (6.7) and the holdout (6.8) each run once, and a result seen can't be unseen. The closer
+review goes there: the code review before discovery (Decision 17), the P14 guards driven through
+every refusal (rows 55, 56 and 58), the fingerprint before each run (row 72), and both runs made
+from `main` at a recorded `H0`.
+
+| # | risk | what it would do | mitigation in this plan | escalation |
+|---|---|---|---|---|
+| R1 | An upsert or a backfill rewrites a row inside P2's window after 18:46Z | the fingerprint differs, and the screen would score data the pre-registration never saw | step 6.6 and step 6.8 each run the fingerprint before anything is scored; P2 filters on `created_at`; the fingerprint still held at 21:17:08Z (row 72) | answer E of P15: nothing is scored, and the plan is amended through review before anything reruns |
+| R2 | P4 recomputed in Python differs from P5 | `check_admitted` stops the 6.7 run before any file is written (`main` in the extracted `scripts/first_screen.py:532-543` pulls, checks and scores every product before its first write) | P4 matched P5 on the real pull twice, for all three products (rows 57 and 69) | answer E |
+| R3 | Holiday sessions shorter than the table's whole-day closure | a hole the forward window should cut at could be read as closed time | measured no effect in this window (rows 73 and 74, Working note 50) | none needed here; a later round on another window checks again |
+| R4 | Free memory falls under the run | a pull or the scoring fails part way | peak working set 264 MB on the real pull (row 57); one product at a time (Decision 19); 6.6's last item reads at least 1,000 MB immediately before 6.7, because free memory swung between 1,065 and 2,446 MB in ten minutes (Working note 48) | wait; never stop another session's processes |
+| R5 | Selection on noise over 132 tests | a cell passes discovery by chance | Bonferroni at `0.05 / 132`, both `t0` and `tc` over the bar (Decision 13), the slot test as one question per arm and product (P12), and a holdout that scores only passed cells (Decision 15) | a discovery pass that fails the holdout is answer B: recorded as not confirmed, and the arm isn't screened again on these sessions |
+| R6 | The holdout is small (GC 31, ES 13, NQ 14 sessions, row 7) | a real edge can fail it for lack of power | none inside this screen: P6 fixes the split before any number exists, and answer B records a failed cell as not confirmed | a later round on sessions after this window is a new plan |
+| R7 | The Cline route has no measured leg in this plan, and its shell is not known | a leg may fail to start, run a different shell, or stall | 6.0 item 1 probes `cline --version`, which proves only that the binary starts (`tasks/lessons.md:4218`, "shape the probe like the work"), so phase 1's leg is the first test of the route itself; every command is one line that runs unchanged in cmd, PowerShell and bash (Decision 22, rows 50 and 67); a leg is told to read output, not exit codes (Rule 3) | a failed probe or a classifier refusal of the dispatch goes to the operator; no fallback route is ruled |
+| R8 | Cline kills a command at 30,000 ms | a step's pytest line dies on a loaded host | the longest step command took 14.1 s (row 47); legs start only below 90% CPU (Decision 23); a killed command is run by the session, and the leg is dispatched again from the step the session names (6.1 item 6) | when the session's own run prints something other than the step expects, 6.1 item 7 applies |
+| R9 | A leg departs from its brief: types code, edits a test, stages another file | a wrong byte reaches a commit | every file comes from the extractor and its blob id is checked before and after the commit (Rule 2, 6.1 item 5); the branch goes back to the recorded commit (6.1 item 7) | a second departure goes to the operator |
+| R10 | How Cline behaves on a refused or throttled model call is not measured | a leg can sit silent | 6.1 item 8: after 15 silent minutes, read the log and the process list before reading it as slow | OPEN until a leg has run |
+| R11 | The `cline-free` tier's retention and training terms are unknown (`AGENTS.md:42`) | the brief and the plan's code reach an upstream provider under unknown terms | the brief carries no secret: a leg never reads `.env.prod`, and the worktree holds no copy (Decision 23) | the route is the operator's ruling; nothing for the session to decide |
+| R12 | Another session shares `main` | a staged change of theirs blocks the merge (row 64); a refused merge message leaves `main` mid-merge (row 65) | 6.5 checks `git diff --cached --name-only` first, never unstages another session's files, and backs a failed merge out with `git merge --abort`; results are committed with `git commit --only` and their paths (6.7, 6.8, row 58) | wait for the other session's commit |
+| R13 | The plan changes on `main` while the worktree reads it from its branch | a leg extracts an old block | 6.3 merges `main` into the branch (row 65), writes the helpers again, and checks their ids | a helper id other than the revised plan's is a plan fault, which goes to the planner (6.1 item 7) |
+| R14 | Something else writes to the worktree during the mutation run, or the run is killed | mutants read as errors (Working note 40), or one stays applied (note 41) | 6.2 runs with no leg running and nothing else writing to `$wt`; its recovery line restores the one changed file | a `SURVIVED`, `ERROR` or `NOT APPLIED` line goes to the planner |
+| R15 | `main`, `holdout_gate`, `git_lines` and `run_psql` have no unit test (row 63) | a defect there shows only on the real run | the scratch drivers ran every refusal (rows 55 and 56) and `main`'s write path (row 58), and the blind pass sent the pull through the same `PSQL` list to the real database (row 57); the reviewer gets the list (6.3, rows 69 and 70) | a review finding in them goes through the fix loop |
+| R16 | A block, an id, a count or a command in this plan is wrong | a phase stops mid-way | 6.1 item 7: the branch goes back to the recorded commit and the planner revises this plan before anything reruns | the planner; the CONTRACT changes only through an `**AMENDED:**` line once frozen |
+| R17 | The review's fix loop runs long | each round moves blob ids, counts and mutants, and 6.2 reruns in full, about 11 minutes each (row 54) | from round three a finding that isn't a blocker becomes a `docs/work-inventory.md` row with a trigger (D564) | a blocker still blocks |
+
+**Hard stops, in one place:** answer E (R1, R2); a failing or erroring test in the 6.0 baseline (a
+STOP condition); a mutant that isn't killed (R14); a failed `cline --version` or a refused dispatch
+(R7); a leg's second departure (R9); and any code starting before the operator's go in words.
+
 ## Working notes
 
 Established, each with where it was read (HEAD `b5e366f6`):
@@ -4153,3 +4296,98 @@ Established, each with where it was read (HEAD `b5e366f6`):
     is enforced once, where Phase 5 builds the contexts (so M2 is killed by Phase 5's smoke test);
     `_hole` returns early when fewer than 16 minutes are missing, which keeps `is_open` off the hot
     path, and the threshold mutant therefore moves both lines.
+
+Notes 40 onward are the second planner leg's (from 20:35Z, HEAD `67081e5a`):
+
+40. **A concurrent writer once made two mutants read as errors.** In the first leg's data-module
+    mutation run (`fsv/data_mutants.out.txt:10` and `:14`, older harness `fsv/mutate.py`), the
+    mutants "front is the thinner contract" (`>=` to `<=` in the front-contract choice) and
+    "check_admitted ignores the contract" each ended `1 error in` with no test failed, and that
+    harness scored them SURVIVED. Neither replacement changes the module's syntax or its imports,
+    so the collection error did not come from the mutant text; the first leg's diagnosis was a
+    scratch validator rewriting the same tree during the run, and the same log shows the load
+    (one test run of 14.73 s where the others took 1.3 to 9.1 s). Run alone, both were killed by
+    their named tests (the first leg's `fsv/data_rerun.json`; again in this leg's 89-mutant run,
+    `fsv/mutate_run4.out.txt`). Two rules follow, both already in the plan: the runner reports a
+    collection error as `ERROR`, never as a kill or a survival (Decision 24), and step 6.2 runs
+    only while nothing else writes to the worktree.
+41. **The 385.5 s that step 6.2 cited was a run of 86 mutants, and a killed run leaves a mutant
+    in place.** The first leg's run `fsv/mutate_run.out.txt` ends `killed 86 of 86; worktree
+    clean` and `exit 0 wall 385.5 s` (lines 87 and 88); the table now holds 89, so the figure was
+    for a different table. Its run 3 (`fsv/mutate_run3.out.txt`, 66 lines, last written 19:42:42Z)
+    was stopped from outside mid-table, and the runner's `finally` that restores each file's bytes
+    does not run when the process is killed, so the mutant under test at that moment stayed in
+    the replay's tree. The runner's own refusal of a dirty tree then stops the next run at the
+    start, which is safe but needs the recovery line step 6.2 now carries. This leg's run of all
+    89 is row 54.
+42. **Premises row 42's `14 passed` is stale.** The replay printed `15 passed` for step 1.2 in all
+    three shells (`fsv/sim_run4.out.txt:39`, `:42`, `:45`), and the first leg's own data-module
+    mutation log already counts 15 tests (`1 failed, 14 passed`, `fsv/data_mutants.out.txt:1`), so
+    the 14 came from an earlier version of the test file. Row 42 is annotated, not deleted; step
+    6.1's table already said 15.
+43. **Rule 3 claimed more than the replay ran, and cited timings nobody had re-measured.** It said
+    every command line was run in cmd, PowerShell, and bash with the same result. The replay ran
+    every pytest and ruff line in all three, but each extractor, `git add` and `git commit` line in
+    one shell per phase (row 67): running a commit three times would make three commits. It also
+    did not say that pytest's exit code differs by shell (2 against 1 for the same `1 error in`),
+    which a leg reading exit codes would misread. Its "3.5 to 11.3 seconds" and "up to 44.8
+    seconds at 100%" came from the first leg's earlier harness and are in no output this leg
+    could find; they are replaced by the replay's 2.8 to 14.1 s (row 47), 4.1 to 7.9 s at 97%
+    CPU (row 53), under 3 s for everything else (row 48), and row 44's 17.3 s on a saturated host.
+    Rule 4's citation for the CRLF warning moved from row 61 (the hooks path) to rows 52 and 62.
+44. **Two more figures replaced by this leg's measurements.** Step 6.7 said the pulls took 10.5 s and
+    discovery scoring 50.1 s "in the timing run of row 57"; row 57 did not exist, and this leg's
+    run gives 9.3 s and 48.2 s (57.5 s in all). Rule 5 said `tests/test_state_expectancy.py` runs
+    in 10 seconds, which row 39 never measured; it ran in 4.7 s (row 71). Neither change moves a
+    command near the 30-second cap.
+45. **The blind timing pass scored the discovery half only, and read nothing.** `fsv/blind2.py`
+    imports the replay's code (clone `fsv/redcheck` at `6ed7b97`), pulls each product through
+    `replay_ledger.PSQL` from the repo root (the read-only compose `exec`), runs `check_admitted`,
+    then `score_sessions(..., "discovery")`, deletes the result unread, and prints only times, the
+    P4-against-P5 verdict and the peak working set. The first leg's `fsv/blind_runtime.py` also
+    scored the holdout half blind; this leg did not, because the holdout is spent once and a timing
+    has no need of it. Nothing in either pass can inform a cell, a threshold, or a rule. A second
+    run of the same pass under coverage (row 69) printed the same verdicts.
+46. **Step 6.5 gained two checks from the probes.** A merge commit runs the commit-msg hook, and a
+    refused message leaves the merge in progress (row 65); on a `main` another session shares,
+    that state must be backed out with `git merge --abort` before anything else, so 6.5 now says
+    so. And `git worktree remove` refuses any untracked file the repo's `.gitignore` does not cover
+    (row 65), so 6.5 now prints `git status --porcelain` in the worktree first, where a line names
+    a file to read, never a reason for `--force`.
+47. **What the tests don't reach is a list for the reviewer, not new tests in this revision.**
+    Coverage of the five modules by their five test files is 87% to 99% (row 63). The unreached
+    lines are early exits, drop reasons and rendering (row 70), and the real pull reaches six of
+    them without an error (row 69). The global testing rule makes coverage a map rather than a
+    gate, and a test written now would move every blob id, count, and brief line in phases it
+    touches, ahead of a review that may ask for different ones. So step 6.3 hands the reviewer the
+    list, and the review's fix loop writes any test it asks for, with its mutant.
+48. **Free memory moves by a gigabyte within minutes on this host.** It read 2,058 MB at 21:04:57Z,
+    1,065 MB at 21:06Z, 1,666 MB at 21:09Z and 2,446 MB at 21:14:47Z, with only this leg's scratch
+    runs of at most 271 MB peak working set (264 MB in row 57's run, 271 MB in row 69's run under
+    coverage, `fsv/blindcov.out.txt:2`) under its control. Step 6.6's check
+    of at least 1,000 MB is its last item, run immediately before step 6.7 starts, and a reading
+    taken earlier in the session does not stand in for it.
+49. **Step 6.0's "the last full run took 268.56 s" had no run behind it in this plan.** It cited a
+    document, at a different HEAD. This leg ran the suite at `67081e5a` in a `git archive`
+    extraction (the worktree does not exist yet, and a worktree is the session's to create):
+    `8408 passed, 1 skipped, 26 deselected` in 274.28 s (row 68), which also agrees with row 39's
+    8,409 collected of 8,435. Step 6.0 now cites row 68 and says the counts move when `main` does.
+50. **Holidays do not reach this window's scoring.** The holiday table closes whole New York dates,
+    and CME's real holiday sessions are shorter than a day: bars run to 12:59 on 07-03 and on
+    Juneteenth, which the table does not list (row 73). The screen reads `is_open` in one place,
+    the forward window's hole test, and a 240-minute window from an admitted session never reaches
+    a holiday's date except in GC 05-26's first six hours, which P4 already found free of holes
+    (row 74). No handling is added; a later round on another window would check again.
+51. **The brief line counts in step 6.1 moved from 105 and 107 to 110 and 112.** The brief writer
+    copies the whole Rules section into every brief, and this leg rewrote Rules 3 to 5 (notes 43
+    and 44) and wrapped two of their lines. Re-extracted from the finished plan, all fourteen files
+    are unchanged byte for byte, so no blob id, insertion count or mutant moved (row 75). Any later
+    edit to the Rules or to a phase's prose moves the counts again, which 6.1 now says.
+52. **Risks and escalation is written, and each escalation is one the Steps already carry.** A
+    first draft gave two escalations the Steps don't hold: "a second kill on the same command goes
+    to the planner" and "an id that still differs goes to the planner". They now point at 6.1
+    items 6 and 7, which do hold them, so the Risks table adds no rule of its own for a reader to
+    find only there. Answer E's wording follows P15 (the plan is amended through review before
+    anything reruns), and R2's claim that a stop inside the run writes nothing rests on `main`'s
+    order in the extracted `scripts/first_screen.py:532-543`: every product is pulled, checked and
+    scored before the first write.
