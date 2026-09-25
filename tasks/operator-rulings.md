@@ -8596,3 +8596,22 @@ product as it runs today.
 
 **Destination:** `docs/tower-mockup.html`; STATUS and DECIDED of `tasks/tower-design-2026-09-11.md`;
 section 2.3 of `tasks/tower-autodesk-2026-09-23.md`; `tasks/tower-inflight-2026-09-25.md`.
+
+## 2026-09-25, the week's priority is discretionary profitability
+
+> I want you to order the open plans by importance. Our priority over the next week is going to be
+> becoming profitable with the descretionary trading, so theres importance on improving the
+> platforms usability and stability as well as implementation of features that will increase my
+> odds of success.
+
+What is ruled: **for the week starting 2026-09-28, the priority is becoming profitable in discretionary
+trading**, and within it platform usability, stability, and features that raise the odds of success
+carry the weight. The open plans are ordered against that.
+
+**My readings, recorded as mine (D298):**
+
+- Freshness and correctness of what the trader reads live rank above new setups, because a new
+  setup can't be built and measured inside a week and a wrong or late read costs on every trade.
+- The ordering is a recommendation. No row starts without its own go in words (2026-09-22).
+
+**Destination:** `tasks/priority-order-2026-09-25.md`.
