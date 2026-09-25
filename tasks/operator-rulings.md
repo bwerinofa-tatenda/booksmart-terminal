@@ -8503,3 +8503,40 @@ whether the flag ruling of 2026-09-24 reaches the matched-null screens R3 and R7
 `tasks/vp-upgrade-implementation-2026-09-22.md`; STATUS OPEN of
 `tasks/vp-specialist-upgrade-2026-09-21.md`; section 2 of
 `docs/trader-corpus-specialist-flags-2026-09.md`.
+
+## 2026-09-25, the Tower open decisions: TO1 redesigned, the rest delegated
+
+> t1: that needs a total redesign, t2: ill go with your design decision here, the rest of them I'll
+> rely on your decisions - I want this work to be of the highest quality so ensure that in all the
+> decisions and designs you do. for t12 and t13: we will see to that after the plan is written.
+> stop before the actual planning I want to change the effort level
+
+Given to the Tower session at about 06:50Z, in answer to my list of the thirteen open decisions in
+section 5 of `tasks/tower-design-2026-09-11.md`. What is ruled:
+
+1. **TO1: the mockup gets a total redesign.** `docs/tower-mockup.html` (2026-09-06) stops being the
+   visual contract once the redesign replaces it.
+2. **TO2 is my design decision.**
+3. **TO3 to TO10 and TO14 are my decisions**, held to the highest quality.
+4. **TO12 and TO13 wait** until the plan is written.
+5. **Stop before planning.** No `opus-planner-xhigh` dispatch; the operator changes the effort level
+   first.
+
+**My readings, recorded as mine (D298):**
+
+- **Delegated decisions are mine and stay mine.** Section 5 records each one as decided by me under
+  this ruling, with its evidence, never as the operator's.
+- **TO5 and TO7 are wording**, which would otherwise come back to the operator. The ruling hands over
+  "the rest of them" by name, so I take them.
+- **TO7 carries 2.11 row 9 of `tasks/tower-autodesk-2026-09-23.md`**, since TO7 was to be decided
+  with that row. Rows 7 and 16 of 2.11 weren't in the list of thirteen, so they stay the operator's.
+  The redesign draws both desks, so it holds whichever scope row 16 takes. PERF is drawn on row 7's
+  recommended definition and marked as pending it, and TO4 is decided for both outcomes of row 7.
+- **The redesign's scope** is both desks, the shared MONITOR and SETTINGS, the chat, the candles
+  card, and the rail labels. It's the visual contract for P5 to P7 and for the automated desk's
+  pages (2.10 row 8), and it's published as an artifact, as the 2026-09-11 ruling asked.
+- **TO12 and TO13 stay open.** TO12 gains `opus-implementer` as an option, since the census ruling
+  above defined it.
+
+**Destination:** section 5, STATUS and DECIDED of `tasks/tower-design-2026-09-11.md`;
+`docs/tower-mockup.html`, replaced; row 9 of section 2.11 in `tasks/tower-autodesk-2026-09-23.md`.
