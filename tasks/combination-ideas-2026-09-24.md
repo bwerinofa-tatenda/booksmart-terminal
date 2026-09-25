@@ -4,7 +4,7 @@
 
 - **STATUS:** in progress. Ideas and research only; nothing is built, screened, or deployed. The
   2026-09-24 ruling *"no build we stop at planning for now"* holds.
-- **LAST UPDATED:** 2026-09-24
+- **LAST UPDATED:** 2026-09-25
 - **DONE:**
   - `d46df2e5`: this file and the register entry in `tasks/operator-rulings.md`.
   - `8b8b5544`: my own catalog, sections 2 and 3.
@@ -18,9 +18,13 @@
   - The catalog published from `74ca6330` as a private artifact,
     <https://claude.ai/artifact/99Edq6UwGYt9g6mJVNYqco>, generated from this file by the session's
     scratchpad script `build_catalog_page.py`. It pre-selects section 5's arms and copies the
-    operator's selection as one line. Committed with this line.
+    operator's selection as one line. Committed with this line, `25feaacd`.
+  - The strategy library, `docs/strategy-library.md` (ruling 2026-09-25): every strategy here and
+    elsewhere with its status, and my revised recommendation in its section 2, which supersedes
+    section 5 below. Committed with this line; the artifact's pre-selection updated to match.
 - **NEXT:** wait for the operator's selection (OPEN), pasted back from the artifact's "Copy
-  selection" button. The three legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
+  selection" button. The recommendation to select from is the library's section 2: F1, F4, A4 and
+  A5. The three legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |
   |---|---|---|
@@ -922,6 +926,10 @@ is shown better, so there's no change. Any screen that uses the regime as a gate
 reports both labels, which settles the question on the data where it matters.
 
 ## 5. A first screen: my recommendation
+
+**Superseded 2026-09-25 by section 2 of `docs/strategy-library.md`**, which drops B1 and B1t to the
+Tower breakout replay, gives F1 and F4 bar forms, and starts GC's delta arms on 2026-04-01. This
+section stays as written.
 
 The selection is the operator's (OPEN). This is my recommendation, gated as section 2.6 and the
 2026-09-24 timing ruling require. Nothing here is built or run while the planning hold stands.

@@ -559,6 +559,9 @@ tasks/p99-move-briefs-2026-09-22/envelope_census.json
 !docs/vp-upgrade-design-2026-09.md
 !docs/trader-corpus-specialist-flags-2026-09.md
 
+# The strategy library (operator ruling 2026-09-25): every strategy and its status.
+!docs/strategy-library.md
+
 # BREAK_ACCEPT vote-off (tasks/ba-vote-off-2026-09-22.md): the close council.
 # Its codex leg is quoted verbatim inside the report, so the raw 14,475-line
 # transcript stays untracked; it is partly mojibake and check_encoding refuses

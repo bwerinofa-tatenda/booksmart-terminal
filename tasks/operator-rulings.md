@@ -8540,3 +8540,31 @@ section 5 of `tasks/tower-design-2026-09-11.md`. What is ruled:
 
 **Destination:** section 5, STATUS and DECIDED of `tasks/tower-design-2026-09-11.md`;
 `docs/tower-mockup.html`, replaced; row 9 of section 2.11 in `tasks/tower-autodesk-2026-09-23.md`.
+
+## 2026-09-25, a strategy library holds every strategy, and the recommendations are mine to revise
+
+> list your recommended strategies again. also I want us to create a strategy library to keep track
+> of the exhaustive list of strategies we have
+
+> or rather just recommended strategies, you can change recomendations if you see fit
+
+> thats not what i meant, the library will hold all strategies
+
+Given to the combinations session, in three messages; the third corrects the second. What is ruled:
+
+1. **A strategy library exists, and it holds every strategy**, not only the recommended ones.
+2. **The recommended set is mine to revise** where I see fit.
+
+**My readings, recorded as mine (D298):**
+
+- **"All strategies we have" is wider than the combination catalog.** It takes every catalog idea,
+  variant and management rule, the no-trade cells as ruled-out entries, the trader-corpus flags, the
+  edge confirmation round's candidates, and the families live in production.
+- **The library owns status, not definitions.** Each entry cites the document that defines it. The
+  exception is a recommendation I revised, whose revision is written in the library.
+- **It keeps a screen ledger**, a count of every variant tested, because X3 in the catalog makes the
+  count of variants the multiple-comparison bar.
+- **Still no build** (2026-09-24). The library records strategies; it starts no screen.
+
+**Destination:** `docs/strategy-library.md`; STATUS and section 5 of
+`tasks/combination-ideas-2026-09-24.md`.
