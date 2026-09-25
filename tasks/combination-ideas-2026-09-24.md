@@ -24,9 +24,13 @@
     section 5 below. Committed with this line; the artifact's pre-selection updated to match.
   - The operator selected F1, F4, A4 and A5 for the first screen on 2026-09-25 and asked for its
     plan (register). Recorded in the library, with this line.
-- **NEXT:** dispatch `opus-planner-xhigh` to write the first screen's plan,
-  `tasks/first-screen-2026-09-25.md`. Planning only: the script and the plan review wait for a go
-  in words. The three research legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
+  - `11f415b8`: the selection recorded in the register, the library, and this STATUS.
+- **NEXT:** `opus-planner-xhigh` is DISPATCHED (2026-09-25) to write the first screen's plan. Report
+  path: `tasks/first-screen-2026-09-25.md`. It reads HEAD `11f415b8`. Scope: the plan for F1, F4,
+  A4 and A5 per section 2 of the library; read-only database queries for its premises; no script,
+  no product code, no commit. Check: `ls tasks/first-screen-2026-09-25.md`. When it returns, read
+  the plan, commit it path-scoped, and stop: the script and the plan review wait for a go in words.
+  The three research legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |
   |---|---|---|
