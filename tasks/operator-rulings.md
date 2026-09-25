@@ -8568,3 +8568,31 @@ Given to the combinations session, in three messages; the third corrects the sec
 
 **Destination:** `docs/strategy-library.md`; STATUS and section 5 of
 `tasks/combination-ideas-2026-09-24.md`.
+
+## 2026-09-25, the Tower mockup draws the plans in flight
+
+> I hope youre making this mockup aware of the plans and changes coming from the implementation of
+> the plans
+
+Given to the Tower session at 08:47Z, while the TO1 redesign of `docs/tower-mockup.html` was half
+written. What is ruled: **the redesigned mockup reflects the plans in flight**, not only the
+product as it runs today.
+
+**My readings, recorded as mine (D298):**
+
+- **The mockup draws Tower as it will be once the plans in flight land.** A figure that exists in
+  production today is drawn plain. A figure or behaviour that a written plan changes carries a
+  PLANNED tag naming the plan file and its state (held, halted, frozen, or waiting for a go), so the
+  reader can tell a promise from a fact.
+- **A read-only sweep maps each plan in flight to the Tower pages it touches.** Its report is
+  `tasks/tower-inflight-2026-09-25.md`, committed before anything is folded in from it.
+- **SETUPS is rebuilt as LIBRARY** on `docs/strategy-library.md`, because the library now holds the
+  status of every strategy and section 2.3 of `tasks/tower-autodesk-2026-09-23.md` planned a second
+  registry for the same thing. The library's vocabulary wins; the mapping is recorded in 2.3.
+- **Two older rulings bind the redesign the same way:** the date-range ruling of 2026-09-21 makes
+  every range preset count market-open time, and the timing ruling of 2026-09-24 gives PERF a timing
+  panel with the buckets named before any number.
+- **Nothing here starts a plan or a build.** The stop before planning (above) still holds.
+
+**Destination:** `docs/tower-mockup.html`; STATUS and DECIDED of `tasks/tower-design-2026-09-11.md`;
+section 2.3 of `tasks/tower-autodesk-2026-09-23.md`; `tasks/tower-inflight-2026-09-25.md`.
