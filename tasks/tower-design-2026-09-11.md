@@ -36,7 +36,10 @@
   tree at the commit that carries this block, whose parent is `fe3695a5`; its line citations resolve
   with `git show <that sha>:<path>`. Scope: plan P0 to P7 from sections 3 to 6 for DeepSeek V4.1
   Flash, with the mockup at `b3dceb55` as the visual contract; it writes only those plan files and
-  commits nothing. Check what it left: `ls tasks/tower-plan.md tasks/tower-plan/`. When it returns:
+  commits nothing. At about 17:30Z it was sent the 2026-09-25 move of implementation to Cline
+  (`7e19b7c2`): plan for Cline's 30,000 ms command cap, timed, instead of opencode's 120,000 ms,
+  and flag the change from section 6 item 8 at the top. Sections 1.3, 1.4, 6, 7, and 8 here now say
+  Cline. Check what it left: `ls tasks/tower-plan.md tasks/tower-plan/`. When it returns:
   read the plan, commit it path-scoped, then bring TO12 and TO13 to the operator and stop. No plan
   review, worktree, or implementer without a go in words.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
@@ -100,7 +103,7 @@ Section 3.2 of the 2026-09-01 file, the model routing, doesn't carry over. Secti
 
 | Area | On 2026-09-01 | Now | Record |
 | --- | --- | --- | --- |
-| Implementer | Opus or Fable, by section 3.2 of that file | DeepSeek V4.1 Flash through opencode's Go subscription at `max`, project-wide. Muse Spark 1.3 (2026-09-10) and GLM 5.3 Flash (2026-09-12) came between and are retired | `tasks/operator-rulings.md`, "DeepSeek implements", 2026-09-23 |
+| Implementer | Opus or Fable, by section 3.2 of that file | DeepSeek V4.1 Flash through the Cline CLI at `--thinking xhigh`, project-wide, since opencode Go refused for funds. Muse Spark 1.3 (2026-09-10), GLM 5.3 Flash (2026-09-12) and DeepSeek through opencode Go (2026-09-23 to 2026-09-25) came between and are retired | `tasks/operator-rulings.md`, "implementation runs on Cline with `deepseek-v4.1-flash`", 2026-09-25 |
 | Reviews | `opus-phase-reviewer` per phase, a council at the cutover | `opus-code-reviewer` and `opus-plan-reviewer`, Opus 5.5 at `high`, only at critical points: a merge of product code into `main`, the step before a deploy, and the sprint's close | The 2026-09-23 entries "reviews run on Opus 5.5" and "reviews are reserved for impactful work" |
 | Plan shape | The `opus-planner` shape | The same shape written for a weaker implementer (every decision taken, exact anchors, the red test in full), opening with a `## CONTRACT` block that freezes, and carrying a premises table | `AGENTS.md`, the "Plan first" and contract bullets; D564 |
 | Starting work | A plan flowed into implementation | A written plan ends the work. Product code waits for a go in words; read-only investigation code doesn't | Rulings of 2026-09-22 and 2026-09-23, "the plan hold covers product code only" |
@@ -119,7 +122,7 @@ Section 3.2 of the 2026-09-01 file, the model routing, doesn't carry over. Secti
 | This design | This session (338c365c) since 2026-09-24; session 2d38f8b0 before it | The 2026-09-24 ruling |
 | Writing the plan | `opus-planner-xhigh`, Opus 5.5 at `xhigh`, because P0 to P7 is eight phases | TO11, settled by the 2026-09-24 ruling "cut the instruction and review overhead" |
 | Reviewing the plan | `opus-plan-reviewer`, Opus 5.5 at `high` | Section 7 |
-| Building, and the fixes a review returns | DeepSeek V4.1 Flash through opencode at `max`, one unit per worktree, brief as a file. Whether some edits stay off it is TO12 | Section 7 |
+| Building, and the fixes a review returns | DeepSeek V4.1 Flash through Cline at `--thinking xhigh`, one unit per worktree, brief as a file. Whether some edits stay off it is TO12 | Section 7 |
 | Reviewing the code | `opus-code-reviewer`, Opus 5.5 at `high`, at the points in TO13 | Section 7 |
 | Installs, builds, full suites, headless runs, landing on `main`, deploys, pushes, migration numbers and `Dnnn` numbers | The orchestrating session, never the implementer | Section 6, item 10 |
 | Product, visual, and wording calls | The operator. On 2026-09-25 they delegated TO2 to TO10 and TO14 to me | Section 5 |
@@ -165,7 +168,7 @@ every row at its freeze (section 6, item 2). A line number is a hint; the identi
 | F16 | knip's project globs are `src/**/*.{ts,tsx}` and `scripts/**/*.mjs` | mechanism | `frontend/knip.json:2` | 2026-09-24 |
 | F17 | `frontend/vite.config.ts` sets no `base` and no `outDir`, and carries the `/ws` proxy and the `__APP_VERSION__` define | mechanism | `frontend/vite.config.ts:13-35` | 2026-09-24 |
 | F18 | The frontend suite is 2,697 tests in 200 files, all passing (2,673 in 199 on 2026-09-11) | measured | `npx vitest run` from `frontend/`, exit 0 | 2026-09-24 |
-| F19 | A full `npx vitest run` takes 220.90 s by its own count and 245,828 ms of wall time (129.67 s and 133,414 ms on 2026-09-11). Either way it's past the leg's 120,000 ms cap | measured | The same run, timed | 2026-09-24 |
+| F19 | A full `npx vitest run` takes 220.90 s by its own count and 245,828 ms of wall time (129.67 s and 133,414 ms on 2026-09-11). Either way it's past the leg's cap, 120,000 ms on opencode then and 30,000 ms on Cline since 2026-09-25 | measured | The same run, timed | 2026-09-24 |
 | F20 | `npx tsc -b` exits 0 in 17,127 ms (11,782 ms on 2026-09-11) | measured | A timed run | 2026-09-24 |
 | F21 | Caddy serves the SPA from `/srv/booksmart-ui`, with the three `/ws` handles before the catch-all `handle` | mechanism | `deploy/Caddyfile:46`, `:75`, `:78`, `:81`, `:87` | 2026-09-24 |
 | F22 | The CSP allows scripts and fonts from `'self'` only | mechanism | `deploy/Caddyfile:64` | 2026-09-24 |
@@ -713,16 +716,18 @@ brief by line range and gets no judgement calls.
 5. **Read before write**: each step names what the implementer reads first.
 6. **Red tests in full**, committed alone before the change that turns them green.
 7. **One concern per step**, with a verification command whose passing output can't be empty.
-8. **Scoped commands.** The leg's shell cuts a command at 120,000 ms, and the full frontend suite
-   runs longer than that (F19), so the implementer runs `--project` and file-scoped runs, and the
-   orchestrating session runs the full suites. The plan re-measures the cap before the first
-   dispatch.
+8. **Scoped commands.** Cline kills any command its leg starts at 30,000 ms, and no flag raises it
+   (2026-09-25; it was opencode's 120,000 ms before). The full frontend suite runs far longer (F19),
+   so the implementer runs only file-scoped commands the plan has timed under that cap, and the
+   orchestrating session runs the full suites and anything that doesn't fit. The plan re-measures
+   the cap before the first dispatch.
 9. **Mutants named with the tests that must fail**, aimed at the seam the user sees.
 10. **Forbidden to the implementer**: `npm install` and `npm ci`, any build, dev servers, headless
     runs, docker, `deploy.ps1`, `git stash`, pushes, `.env*`, `config/` and `skills/`.
 11. **Traps named**: ruff's `--no-cache`, `PYTHONPATH=src`, the live mounts (Tower's `dist` from
     P2), no `&&` in PowerShell 5.1, a Bash call that runs nothing and returns empty, junction
-    deletion (F46), and a Go quota refusal that hangs a leg with no output.
+    deletion (F46), Cline's 30,000 ms kill, and `-m` named on every run because Cline saves the
+    last one as the default.
 12. **Anti-goals**, including TD11's.
 13. **Dispatch units**, each with a clean gate, and the steps only the orchestrating session runs
     marked as such.
@@ -741,16 +746,16 @@ Every dispatched leg logs its own progress from its first step (ruling of 2026-0
 ## 7. Routing
 
 Everything here comes from the 2026-09-23 rulings ("DeepSeek implements", its correction to
-Opus 5.5, and "reviews are reserved for impactful work at critical points") and the `AGENTS.md`
-implementation bullet, and from the 2026-09-24 planner routing, except where a row names TO12 or
-TO13.
+Opus 5.5, and "reviews are reserved for impactful work at critical points"), the 2026-09-24
+planner routing, the 2026-09-25 move of implementation to Cline, and the `AGENTS.md` implementation
+bullet, except where a row names TO12 or TO13.
 
 | Role | Who |
 | --- | --- |
 | Design | This session |
 | Plan | `opus-planner-xhigh`, Opus 5.5 at `xhigh`, into `tasks/tower-plan.md` (TO11) |
 | Plan review | `opus-plan-reviewer`, Opus 5.5 at `high`, once before the first dispatch |
-| Build, and review fixes | DeepSeek V4.1 Flash: `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one-line prompt>"`, one unit per worktree. Before reading a silent leg as slow, check `~/.local/share/opencode/log/opencode.log` for `Go usage limit exceeded`. No fallback route is ruled |
+| Build, and review fixes | DeepSeek V4.1 Flash: `cline -c <worktree> -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "<one-line prompt>"`, one unit per worktree, `-m` named on every run. If the Claude Code classifier refuses a dispatch as an unsafe agent launch, the command goes to the operator and is never routed around. No fallback route is ruled |
 | Code review | `opus-code-reviewer`, Opus 5.5 at `high`, at the points in TO13 |
 | UI passes | `improve-ui` and `fixing-accessibility` after P1, P5, P6, and P7 |
 | Installs, full suites, headless runs, landing, deploys, pushes, numbers | The orchestrating session |
@@ -766,8 +771,8 @@ TO13.
 | The CSP blocks something Tower loads | No external origin (TD5); fonts ship as files (TO8) |
 | A mutant is left in the tree and deployed | Every mutant is reverted and the revert checked before a range lands |
 | Another session edits Intel between P1 and P3 | The freeze check at P3 entry (TD4) |
-| A leg's command is cut at 120,000 ms and returns empty | Scoped commands only, and a passing output that can't be empty (section 6, items 7 and 8) |
-| The Go quota refuses a leg, which then hangs silently | The log check in section 7; no fallback route is ruled, so the leg waits or comes back to the operator |
+| Cline kills a leg's command at 30,000 ms, and it returns empty | Only commands the plan timed under the cap, and a passing output that can't be empty (section 6, items 7 and 8) |
+| The classifier refuses a Cline dispatch, or Cline refuses the leg | No fallback route is ruled, so the command goes to the operator (section 7) |
 | The implementer doesn't read all of `AGENTS.md` | Every brief stands alone and names its traps (section 6, item 11) |
 | A junction in a worktree deletes the main tree's `node_modules` | No junctions; `npm ci` per worktree; `cmd /c rmdir` first (TD14) |
 
