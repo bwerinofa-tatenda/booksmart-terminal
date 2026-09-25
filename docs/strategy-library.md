@@ -26,7 +26,7 @@ never reused.
 |---|---|
 | **live** | The running system emits it |
 | **recommended** | In my current recommendation for a first screen (section 2). The operator selects |
-| **selected** | The operator selected it for a screen. None yet |
+| **selected** | The operator selected it for a screen: F1, F4, A4 and A5, on 2026-09-25 |
 | **assigned** | Another plan owns its measurement, named in the row |
 | **queued** | Named for a later round, or waiting on planned work |
 | **candidate** | Passed a discovery round and waits on its confirmation |
@@ -70,14 +70,15 @@ never reused.
 ## 2. Recommended now
 
 Revised 2026-09-25. This replaces section 5 of the catalog, which stays as written. The selection is
-the operator's; this is my recommendation.
+the operator's; this is my recommendation. On 2026-09-25 the operator selected the four arms marked
+**selected** below; the screen's plan is `tasks/first-screen-2026-09-25.md`.
 
 | Arm | Status | Change since 2026-09-24 | Control | Products, from |
 |---|---|---|---|---|
-| **F1** extension, pause, turn | recommended | The pause (P5) is now defined from bars (revision 2) | A random entry in the same 30-minute slot | GC 04-01; ES and NQ 06-01 |
-| **F4** post-flow give-back | recommended | The flow episode is now defined from bars, not from svi (revision 1) | A random entry in the same slot | GC 04-01; ES and NQ 06-01 |
-| **A4** the paid-against candle | recommended | GC starts 04-01 (revision 4) | A random entry in the same slot | GC 04-01; ES and NQ 06-01 |
-| **A5** absorbed counter-dip in a 1h trend | recommended | GC starts 04-01 (revision 4) | The 1h trend filter alone | GC 04-01; ES and NQ 06-01 |
+| **F1** extension, pause, turn | selected | The pause (P5) is now defined from bars (revision 2) | A random entry in the same 30-minute slot | GC 04-01; ES and NQ 06-01 |
+| **F4** post-flow give-back | selected | The flow episode is now defined from bars, not from svi (revision 1) | A random entry in the same slot | GC 04-01; ES and NQ 06-01 |
+| **A4** the paid-against candle | selected | GC starts 04-01 (revision 4) | A random entry in the same slot | GC 04-01; ES and NQ 06-01 |
+| **A5** absorbed counter-dip in a 1h trend | selected | GC starts 04-01 (revision 4) | The 1h trend filter alone | GC 04-01; ES and NQ 06-01 |
 | **B1** failed break at a named reference | assigned: Tower breakout replay | Leaves this screen; scored once, on the census's events (revision 3) | The plain failed break, without B1's delta condition | As the census: GC 04-01; ES and NQ 06-01 |
 | **B1t** B1 with heavy delta on the probe | assigned: Tower breakout replay | As B1 (revision 3) | The plain failed break | As B1 |
 | **B2** faded break with a second family | queued: forward confirmation | Unchanged, and it is the same test as the Tower replay's loading confirmation, so it runs once (revision 5) | The faded break without the second family | Sessions after 09-22 |
@@ -171,8 +172,8 @@ From catalog sections 3 and 4. **Prior** is the catalog's latest (section 4.2 wh
 | A1 | Rewarded delta into a defended low (the operator's template) | DEFEND; Def + Agg | idea | edge | Medium | Findings 09-01; A1r on bars | 15m trigger, 30m delta, 1h context, 4h lean | A1r (section 5) moves it to bars. Research favours A5 over it |
 | A2 | Absorbed, then initiated | TRAP; Def then Agg | idea | flag, as FLOW-1 | Medium-high | Episodes 08-25; bar proxy GC 04-01 | 5m delta, 15-minute window | Is FLOW-1 and Tower's absorption trigger. Measured with C6 as the other outcome |
 | A3 | Unpaid aggression at a named extreme | DEFEND; Agg + Str | idea | edge | Medium | Bars, GC 04-01 | 30m delta, 15m candle | Requiring A1 and A3 together is a variant of either |
-| A4 | The paid-against candle | DEFEND; Str + Agg | **recommended** | edge | Medium | Bars, GC 04-01 | 15m or 30m candle | Section 2 |
-| A5 | Absorbed counter-dip inside a 1h trend | HOLD; Def + Agg | **recommended** | edge | Medium-high | Bars, GC 04-01 | 1h trend, 5m to 15m pullback | Section 2. Its wall-level variant covers the Def + Pos HOLD cell. Carries J1 |
+| A4 | The paid-against candle | DEFEND; Str + Agg | **selected** | edge | Medium | Bars, GC 04-01 | 15m or 30m candle | Section 2 |
+| A5 | Absorbed counter-dip inside a 1h trend | HOLD; Def + Agg | **selected** | edge | Medium-high | Bars, GC 04-01 | 1h trend, 5m to 15m pullback | Section 2. Its wall-level variant covers the Def + Pos HOLD cell. Carries J1 |
 | A6 | Defended wall in long gamma | DEFEND; Def + Pos | idea | edge | Medium on ES and NQ | Options 06-15 | 15m candle at the wall | Needs a same-distance control (X5) |
 | A7 | Excess-tail retest fade | DEFEND; Str + Def | idea | edge | Medium | Bars | session extreme, retest | Research-new (R-A 4) |
 | A8 | Round-number first-touch fade | DEFEND; Str + Def | idea | edge | Medium | Bars | first touch in the session | Research-new (R-A 19). C7 is its other outcome |
@@ -226,10 +227,10 @@ From catalog sections 3 and 4. **Prior** is the catalog's latest (section 4.2 wh
 
 | Id | Name | Type; families | Status | Track | Prior | Data, from | TF | Overlaps and notes |
 |---|---|---|---|---|---|---|---|---|
-| F1 | Extension, pause, turn | EXHAUST; Agg + Str, in sequence | **recommended** | edge | Medium-high | Bars, GC 04-01 | 2h extension, 1h pause, 15m trigger | Section 2, revision 2. FLOW-2's effort that fades is its P4 |
+| F1 | Extension, pause, turn | EXHAUST; Agg + Str, in sequence | **selected** | edge | Medium-high | Bars, GC 04-01 | 2h extension, 1h pause, 15m trigger | Section 2, revision 2. FLOW-2's effort that fades is its P4 |
 | F2 | Climax bar at the extreme | EXHAUST; Agg + Str | idea | edge | Low | Bars | 5m bar, 15 minutes | M4's first-entry pattern unless it waits |
 | F3 | Gamma exhaustion | EXHAUST; Pos + Str | split: the wall half is an idea; the flip half is dropped | edge | Wall half medium | Options 06-15 | 15m trigger | The zero-gamma level depends on how it's built |
-| F4 | Post-flow give-back of about a third | EXHAUST; Agg then Str | **recommended** | edge | Medium | Bars, GC 04-01 | 15m rolling delta, 5m entry | Section 2, revision 1. Research-new (R-A 17) |
+| F4 | Post-flow give-back of about a third | EXHAUST; Agg then Str | **selected** | edge | Medium | Bars, GC 04-01 | 15m rolling delta, 5m entry | Section 2, revision 1. Research-new (R-A 17) |
 
 ### 4.7 G: the clock and the calendar
 
@@ -421,7 +422,7 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
 | Round two, state expectancy | run 2026-09-23 | edge | 164 condition-rules, 66 with an eligible geometry; 5,344 cells over both halves | 15 pass discovery, 0 pass the holdout, against a chance expectation of 1.05 (D597) | Round two; ledger 8.70 |
 | Edge confirmation | frozen 2026-09-23, not built | confirmation | 30: 15 candidates at 2 looks | Pending | Confirmation |
 | BREAK_ACCEPT, traded both ways | before 2026-09-24 | edge | Not recorded here | -0.41 with its side (z -5.8); +0.41 faded (z +3.4) | Ledger 8.67, 8.68 |
-| First screen, recommended | not run | edge | 132 (section 2) | | Section 2 |
+| First screen: F1, F4, A4, A5 | arms selected 2026-09-25; plan being written, not run | edge | 132 (section 2), fixed by the plan | | `tasks/first-screen-2026-09-25.md` |
 | BOOK-1 census | go 2026-09-25 | flag | None: a census scores no pass or fail | | Census |
 | Tower breakout replay | planned | edge | Its own family, not yet written; it holds B1, B1t, B1d, and C1 | | Tower |
 
@@ -432,6 +433,8 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
   my recommendation of 2026-09-24: B1 and B1t move to the Tower replay, F1 and F4 take bar forms,
   GC's delta arms start 2026-04-01, B2 is run once with the Tower replay's loading confirmation, and
   the family falls from six arms to four.
+- **2026-09-25:** the operator selected F1, F4, A4 and A5 for the first screen, and asked for its
+  plan (ruling in the register).
 
 ## 12. Measurements behind this file
 

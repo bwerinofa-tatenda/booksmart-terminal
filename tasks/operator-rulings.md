@@ -8632,3 +8632,26 @@ What is ruled: **7 days of history is enough for the replay view.**
 - Nothing here starts a plan or a build.
 
 **Destination:** `tasks/replay-view-2026-09-25.md`.
+
+## 2026-09-25, the first screen takes my four arms, and gets a plan
+
+> go with your four, write the plan
+
+Given to the combinations session, after I walked through how the screen works. What is ruled:
+
+1. **The first screen's arms are F1, F4, A4 and A5**, the four in section 2 of
+   `docs/strategy-library.md`. The operator went with a selection I recommended (D298), so the arms
+   and their controls, products, and dates stay mine.
+2. **A plan is written for it.**
+
+**My readings, recorded as mine (D298):**
+
+- **The plan is the pre-registration.** Every detector threshold, control, geometry, holdout
+  boundary, timing cell and the pass bar is written into its CONTRACT before any number exists.
+- **Planning only.** The screen's script is read-only investigation code, which the 2026-09-23
+  narrowing lets run once its plan is written, but the later ruling of 2026-09-24 ("no build we stop
+  at planning for now") holds. The script, and the plan review, wait for a go in words (2026-09-22).
+- **The planner is `opus-planner-xhigh`**, because the phase count isn't known yet.
+
+**Destination:** `tasks/first-screen-2026-09-25.md` (the plan); section 2, the status rows, and the
+screen ledger of `docs/strategy-library.md`; STATUS of `tasks/combination-ideas-2026-09-24.md`.

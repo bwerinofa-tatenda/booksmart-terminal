@@ -22,9 +22,11 @@
   - The strategy library, `docs/strategy-library.md` (ruling 2026-09-25): every strategy here and
     elsewhere with its status, and my revised recommendation in its section 2, which supersedes
     section 5 below. Committed with this line; the artifact's pre-selection updated to match.
-- **NEXT:** wait for the operator's selection (OPEN), pasted back from the artifact's "Copy
-  selection" button. The recommendation to select from is the library's section 2: F1, F4, A4 and
-  A5. The three legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
+  - The operator selected F1, F4, A4 and A5 for the first screen on 2026-09-25 and asked for its
+    plan (register). Recorded in the library, with this line.
+- **NEXT:** dispatch `opus-planner-xhigh` to write the first screen's plan,
+  `tasks/first-screen-2026-09-25.md`. Planning only: the script and the plan review wait for a go
+  in words. The three research legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |
   |---|---|---|
@@ -42,9 +44,9 @@
     one reading (section 2.2).
   - 5m to 30m delta is a trigger or a confirmation, and 1h delta is context; the operator's note on
     delta is applied that way because of ledger 6.8 (section 2.5).
+  - The first screen's arms are F1, F4, A4 and A5, on all three products (operator, 2026-09-25,
+    going with my recommendation in section 2 of the library).
 - **OPEN:**
-  - Which ideas go to a first screen, and on which products. That selection is text a human reads,
-    so it comes back to the operator with my recommendation in section 5.
   - The `wall_gravity` comment at `src/booksmart/options/engine.py:907-908` contradicts its code,
     and a test docstring carries stale weights. Finished but unapplied under the planning hold; the
     exact change is in 4.5, finding 1. R-B's other two engine findings are measured and closed with
