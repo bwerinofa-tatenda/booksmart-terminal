@@ -2,10 +2,11 @@
 
 ## STATUS
 
-- **STATUS:** census done and all four deliverables closed; section 8 recommends route A and waits
-  for the operator. The go of 2026-09-25 (`tasks/operator-rulings.md`) reached the census and this
-  file's recommendation only. Route A or B is product code and needs its own go in words.
-- **LAST UPDATED:** 2026-09-25
+- **STATUS:** census done and all four deliverables closed; section 8 recommended route A, and on
+  2026-09-25 the operator went with that recommendation (D298, `tasks/operator-rulings.md`). The
+  earlier go of 2026-09-25 reached the census and this file's recommendation only. Route A is
+  product code, so its build still needs a go in words.
+- **LAST UPDATED:** 2026-09-25, route A chosen; NEXT and OPEN updated.
 - **DONE:**
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
@@ -41,8 +42,10 @@
     clock and 50 s by the shell's, every query under `statement_timeout` 2min as the results page
     records), with `tasks/book1-census-results.md` and `tasks/book1-census-events.csv`; section 8,
     the verdict, which closes deliverable 4; and ledger entry 8.71.
-- **NEXT:** none on this plan without the operator. Section 8 recommends route A; on a go in words,
-  route A gets its own plan (`opus-planner-xhigh` if it has four or more phases).
+- **NEXT:** route A's plan, from section 8, by `opus-planner-xhigh` if it has four or more phases.
+  It proposes the card text and the stop and target geometry (DIR-4, OPS-2), which come back to the
+  operator there. The build needs a go in words. Until 2026-09-25 this line waited on the choice of
+  route.
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
@@ -88,11 +91,12 @@
     reads the day's contract only; 17:00 to 18:00 ET counts as after the close; the slot statistic
     is None under two tested slots.
 - **OPEN:**
-  - The operator's go on route A, or not (section 8).
+  - ✅ Route A, chosen 2026-09-25 (my recommendation, D298). Its build still needs a go in words.
   - Timing candidates, scored only on sessions after 2026-09-24: the ES weekly run (positive W24 to
     W32, negative in six of seven weeks since) and GC's slots 29 and 41 (section 8). Trigger: route
     A's go, whose weekly D506 review carries them, or the next BOOK-1 discovery round.
-  - Target and stop geometry (DIR-4, OPS-2) and any card text are the operator's.
+  - Target and stop geometry (DIR-4, OPS-2) and any card text are the operator's. Route A's plan
+    proposes them and shows them there.
   - The Tower desk's breakout replay (`tasks/tower-autodesk-2026-09-23.md:292`, another session's
     file) plans its own failed-break definition from minute bars. One definition should serve both;
     section 7 says how.

@@ -19,8 +19,9 @@ options is mine, ratified. Nothing on the list is applied: the last commit under
 exists for A6 or for the batches, and no `docs/work-inventory.md` row names this task, which the
 ruling writes "when the plan is written" (`:4761-4762`). The calendar half of the same ruling
 shipped separately, through `tasks/mech-calendar-plan-2026-09-08.md`.
-**LAST UPDATED:** 2026-09-23, STATUS, NEXT and OPEN brought up to the 2026-09-07 ruling. Until then
-this block read "FINDINGS WRITTEN, awaiting the operator's decisions on the change list".
+**LAST UPDATED:** 2026-09-25, A6's gate threshold decided with my recommendation (D298), and NEXT
+names the planner. On 2026-09-23, STATUS, NEXT and OPEN were brought up to the 2026-09-07 ruling;
+until then this block read "FINDINGS WRITTEN, awaiting the operator's decisions on the change list".
 **DONE:**
 - **`findings.md` written**, `docs/ai-prompt-refresh/2026-09-06/findings.md`: seven cross-leg
   adjudications (X1 to X7), 34 distinct stale claims ranked, 21 gaps ranked, 3 ledger-versus-prose
@@ -66,7 +67,8 @@ this block read "FINDINGS WRITTEN, awaiting the operator's decisions on the chan
   Their counts are read off the files during adjudication rather than off a summary.
 - A-macro reported the Docker daemon unreachable during its run (`npipe` connect failure). Checked
   from this session after the reports landed; result in the adjudication file.
-**NEXT:** write A6's plan (feed age, findings A6), which the ruling puts first and alone, and
+**NEXT:** `opus-planner` at high writes A6's plan (feed age, findings A6, with the gate under
+DECIDED), which the ruling puts first and alone, and
 allocate its `Dnnn` when it is written, taking the next number after
 `grep -o "\*\*D[0-9]*\*\*" docs/work-inventory.md | sort -V | tail -1`. A plan ends the work, so
 implementation waits for a go in words. The batches follow as their own plans, each prose edit
@@ -81,6 +83,12 @@ the first `Dnnn` is D522 or above. The ruling answered both, and D522 is long ta
   ledger. Judging whether a claim is stale is reasoning, not extraction, so no Sonnet leg.
 - Legs read the GC fork and diff to ES and NQ, rather than reading three near-copies (section 1,
   fork drift).
+- **A6 gates emission at 60 s on the bridge's `feed_age_seconds`** (2026-09-25; the operator went
+  with my recommendation, D298, `tasks/operator-rulings.md`). Findings A6 is "render a feed-age
+  field into the prompt, or gate emission on it" (`findings.md:165`); this takes the gate. At 60 s
+  it would have held back 32 of 141 month-to-date signals, all 11 born-decided ones among them,
+  and 21 that were fine (`tasks/plan-geometry-2026-09-22.md`, Risks, escalation 4). It isn't a
+  go: implementation still waits for one in words.
 **OPEN:**
 - ✅ **Closed 2026-09-23: "back online" means the narrative, not the directive.** Ruling 3 of
   2026-09-07 (`tasks/operator-rulings.md:4745-4753`) splits the brief into a mech half and a

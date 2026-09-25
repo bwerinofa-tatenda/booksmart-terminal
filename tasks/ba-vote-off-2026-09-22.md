@@ -11,11 +11,13 @@
   file under `config/` names either key, and `EpisodesTemplate.file_break_accept` is `None`
   (`products/templates.py:257`), so the dataclass default governs (mechanism). Production
   therefore runs arm (b), which scored -0.30 T3 (z -3.0) against (a)'s -0.01.
-  **C1 and Q1 are still unanswered, and my recommendation is still (a).** It now means a code
-  change rather than a hold: `file_break_accept` defaults back to `True` in `ledger.py`, C4's
-  shipped-default arm inverts in the same commit, and a rebuild ships it. That is `src/`, so it
-  waits for a go in words. 🟠 **Decide it together with the ledger filing-direction defect**, found
-  2026-09-23: `BiasLedger.filing_side` files a confirmed FLOW_ABSORPTION for the absorbed side and
+  **C1 and Q1 were answered on 2026-09-25: the operator went with my recommendations (D298), C1
+  (a) and Q1 no** (`tasks/operator-rulings.md`, 2026-09-25). (a) is a code change rather than a
+  hold: `file_break_accept` defaults back to `True` in `ledger.py`, C4's shipped-default arm
+  inverts in the same commit, and a rebuild ships it. That is `src/`, so it waits for a go in
+  words, after the replay in NEXT. 🟠 **The ledger filing-direction fix ships with (a) if one
+  replay scores the pair at or above (a) alone, and otherwise comes back to the operator.** The
+  defect was found 2026-09-23: `BiasLedger.filing_side` files a confirmed FLOW_ABSORPTION for the absorbed side and
   a RESOLVED_HOLD for the trend it held against, so every replay figure in this file was measured
   with that defect in place. The fix is written and not applied
   (`tasks/tower-autodesk-2026-09-23.md` 2.11 row 19), and one replay can score both (2.10 row 0).
@@ -24,7 +26,7 @@
   code (C1, C3); C3, C4, C6 and C7 applied; C5 deferred with a trigger; C1 and Q1 the operator's,
   with the deploy held until they answered (D589); and, once the options were scored, my
   recommendation (a), which reverses the one the operator took at the top of this task.
-- **LAST UPDATED:** 2026-09-23, production state corrected: D581 went live undecided at 09:48:25Z.
+- **LAST UPDATED:** 2026-09-25, C1 and Q1 answered with my recommendations (D298); NEXT rewritten.
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -152,10 +154,16 @@
     actually ran. 🔑 **And the 4-failure main baseline is gone: main is now at the same 8262 as the
     branch**, so the other session's in-flight `tests/ai/` edits have been resolved. Their test ids
     are already counted in both figures, which is why the two numbers match.
-- **NEXT:** the operator answers C1 and Q1, below under COUNCIL. Nothing else is mine to do on this
-  task. ⛔ **The second half of this sentence, "and the deploy does not happen until they have", is
-  refuted: the deploy happened on 2026-09-23 at 09:48:25Z, see STATUS.** The choice is now between
-  leaving (b) live and restoring (a) with a code change and a rebuild.
+- **NEXT:** (1) The replay: `tasks/tower-autodesk-2026-09-23.md` 2.10 row 0, with the row-19 fix
+  from 2.11. It is a `REGIMES` arm in `scripts/score_ledger_output.py` that flips the
+  FLOW_ABSORPTION and RESOLVED_HOLD filing, crossed with (a) and (b). It is read-only investigation
+  code, so it needs no go (the 2026-09-23 narrowing) and runs on the `AGENTS.md` implementer route.
+  It is an edit to that file, so it fires C5's trigger (D589), and C5's text lands with it.
+  (2) On a go in words: (a) in `ledger.py`, red first, carrying the row-19 fix if the pair scored
+  at or above (a) alone, then a rebuild. (a) takes the gate's emits from 324 back to 595 over the
+  C1 window: GC from 3 to 49 and NQ from 10 to 87.
+  Until 2026-09-25 this line read: the operator answers C1 and Q1, below under COUNCIL, and the
+  deploy they held went out anyway on 2026-09-23 at 09:48:25Z, see STATUS.
   - The council returned and its report is tracked at `docs/ba-vote-off-review-2026-09-22.md`,
     committed `d6fbd158`. Verdict **BLOCK**, both legs independently, no substantive disagreement.
     The raw codex transcript is on disk at
@@ -208,8 +216,8 @@
   2026-08-25 --horizons 15,60` from the main tree against the four baseline numbers above.
   That order was followed and check 5 passed on it.
 - **DECIDED:** see the DECIDED section. A resume does not re-argue them.
-- **OPEN:** ⛔ **TWO BLOCKERS, BOTH THE OPERATOR'S. The deploy they held went out anyway on
-  2026-09-23, so they now decide whether (b) stays live; see STATUS.**
+- **OPEN:** ✅ **Both answered 2026-09-25 with my recommendations (D298): C1 (a), Q1 no.** What
+  they were follows.
 
   **C1. The change was sized against a before-state production does not run, and at the gate it ADDS
   signals.** Re-measured here over 5,035 episodes since 08-25, driving `replay_regime` directly with
@@ -278,6 +286,8 @@
   And it sits awkwardly beside the standing finding that the signal SIDE has no edge; that statistic
   is delivered direction and this one is excursion against a local control at the gate, so they are
   not the same claim, but they are not comfortable together either.
+  ✅ **Answered 2026-09-25: (a).** The operator went with my recommendation (D298); the order of
+  work is in NEXT.
 
   **Q1. Does D581 mean to reverse the 2026-09-12 gate result?** `tasks/operator-rulings.md:6033-6059`
   delegated the call and fixed the rule as most with-side excursion, under which `ba_flip_promoted`
@@ -289,6 +299,7 @@
   on the real config that arm is -0.01 (z -0.1) against `ba_off`'s -0.30 (z -3.0). So the ruling and
   the tape say the same thing and D581 contradicts both. What is left for the operator is narrower
   than it was: whether they want the type gone for a reason the follow-through does not capture.
+  ✅ **Answered 2026-09-25: no.** The operator went with my recommendation (D298).
 
   ⛔ **SUPERSEDED 2026-09-23: the guard IS in production, since the 09:48:25Z recreate; see STATUS.
   The paragraph below is the 2026-09-22 record.**

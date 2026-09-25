@@ -148,28 +148,34 @@ code and runs under the ruling of 2026-09-23 on it, with no separate go.
 
 ## STATUS
 
-**STATUS:** PLANNED and frozen. HELD at the plan by operator ruling 2026-09-24 ("no build we stop
-at planning for now"): nothing is built until the operator says to build.
-**LAST UPDATED:** 2026-09-24, after the no-build ruling.
+**STATUS:** PLANNED and frozen. The 2026-09-24 hold ("no build we stop at planning for now") is
+lifted for this round's read-only script: on 2026-09-25 the operator went with my recommendation
+(D298, `tasks/operator-rulings.md`), and no further go is needed. It waits on the implementer
+route: opencode Go refused for funds, and the Cline route ruled the same day needs a first probe,
+which is the operator's.
+**LAST UPDATED:** 2026-09-25, hold lifted, third probe logged, NEXT moved to Cline.
 **DONE:**
 - The plan, this file, `d31bbc98`. Held from push while it sat on the narrative session's unpushed
   commits (operator ruling 2026-09-23); that session's push carried it, and `81a02654` followed.
 - Go quota probe at 09:16:25Z: no answer in 150 s, and the log gained a refusal at 09:16:40Z
   (129 in the file). No opencode process left running.
 - Second probe at 09:50:18Z: refused again at 09:50:30Z, 131 in the file.
-**NEXT:** nothing, until the operator says to build. Then, and only then, the old NEXT below runs.
-Holding loses no data: `minute_bars` and `staging_specialist_findings` carry no retention policy
+- Third probe, 2026-09-25 16:56:06Z to 16:57:27Z: exited with `Error: Upstream request failed:
+  Insufficient account funds`. The `Go usage limit exceeded` count stayed at 133, so a funds
+  refusal doesn't show in that grep. No opencode process left running.
+**NEXT:** the first Cline leg (`AGENTS.md`, model routing), once a probe answers. The Claude Code
+classifier refused my probe on 2026-09-25, so the operator runs it:
+`cline -c <scratch dir> -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true
+"Reply with the single word: ready"`. Then cut a worktree from `main`, which carries this file;
+check that each command in `## Steps` 1 to 4 finishes inside Cline's 30 s cap; dispatch
+`cline -c <worktree> -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "<one
+line pointing at ## Steps of tasks/edge-confirmation-2026-09-23.md>"`; and log the dispatch here.
+It has to land before the review of 2026-10-03. Lateness costs schedule, not data:
+`minute_bars` and `staging_specialist_findings` carry no retention policy
 (`timescaledb_information.jobs`, measured 2026-09-24, 14 policies, neither table among them) and no
-delete path under `src/` (grep), so the counted sessions accrue without the script. What the hold
-costs is the schedule: the interim table at the 2026-10-03 review and look 1 at 2026-10-17 both
-need the script.
-**Old NEXT, suspended:** re-probe the quota, which costs one refusal if it is still shut:
-`opencode run --dir <scratchpad> -m opencode-go/deepseek-v4.1-flash --variant low "Reply with the
-single word ok."` under a 150 s timeout, then count `Go usage limit exceeded` in
-`~/.local/share/opencode/log/opencode.log` against 131. When the quota answers, cut a worktree from
-`main`, copy the brief there untracked, and dispatch
-`opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line pointing
-at the brief>"`, then log the dispatch here. It has to land before the review of 2026-10-03.
+delete path under `src/` (grep), so the counted sessions accrue without the script. The interim
+table at the 2026-10-03 review and look 1 at 2026-10-17 both need it. The Go probe and dispatch
+this line carried until 2026-09-25 are superseded by the Cline ruling.
 **DECIDED:**
 - A new script, not a mode in round two's, because round two's CONTRACT froze its constants and its
   script is that round's record.
@@ -205,7 +211,8 @@ at the brief>"`, then log the dispatch here. It has to land before the review of
 ## Steps
 
 The implementer runs steps 1 to 4 in the worktree. The dispatching session runs step 5 and the
-full-suite gates, because the leg's shell stops any command at 120 s.
+full-suite gates, because Cline stops any command its leg starts at 30 s (120 s under opencode,
+the route this plan was written for).
 
 1. **Red.** Write `tests/test_confirm_state_candidates.py` against the interface below, and commit it
    alone. Every test fails with `ModuleNotFoundError` for `scripts.confirm_state_candidates`.

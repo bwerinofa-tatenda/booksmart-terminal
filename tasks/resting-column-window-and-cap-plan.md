@@ -7,18 +7,25 @@ raised on 2026-08-31.
 
 ```
 STATUS: PLANNED, not implemented
-LAST UPDATED: 2026-08-31 (planning session, Fable 5 max)
+LAST UPDATED: 2026-09-25, the gear default decided with my recommendation
+  (D298) and NEXT moved to the current route. Before that: 2026-08-31
+  (planning session, Fable 5 max)
 DONE:
   - D483 shipped in-tree (floor 1, cap 120), verified, NOT deployed
   - Book depth and daily range measured; see "Measurements"
   - Recommendation re-evaluated; nearest-to-mid REFUTED, see "Re-evaluation"
-NEXT: implement E1 below (Opus 5, high effort). Red tests first, committed
-  alone, then the one-function change. Allocate the Dnnn immediately before
-  the edit, not now.
+NEXT: on a go in words, implement E1 below on the AGENTS.md implementer
+  route. This plan was written for Opus 5, so first check that E1 carries
+  what a weaker implementer needs: the exact text, the red test, and
+  commands inside Cline's 30 s cap. Red tests first, committed alone, then
+  the one-function change. Allocate the Dnnn immediately before the edit,
+  not now. Until 2026-09-25 this read "implement E1 below (Opus 5, high
+  effort)".
 DECIDED: see "Locked decisions". Two numbers are fixed there and both are
-  derived from a measurement in this file, not chosen.
-OPEN: one, and it is the operator's: the overlay gear default (see
-  "Operator decision pending"). It does not block E1.
+  derived from a measurement in this file, not chosen. The overlay gear
+  default is (a), shipping at 0 (2026-09-25; the operator went with my
+  recommendation, D298, tasks/operator-rulings.md).
+OPEN: none. Until 2026-09-25 this held the gear default.
 ```
 
 ## Request (trace-to-request)
@@ -291,6 +298,8 @@ This is a UI design call, so it is the operator's rather than mine. Two options:
 **Recommended: (a).** It is what the operator asked for, it needs no code, and
 (b) can be added later without undoing it. Recorded as a recommendation of mine
 so that if it is taken it stays mine.
+
+**Decided 2026-09-25: (a).** The operator went with my recommendation (D298).
 
 ## Mention, not fix
 

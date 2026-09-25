@@ -151,7 +151,9 @@ sits under the block, not inside it, so it stays editable after the freeze.
 
 ```
 STATUS: complete
-LAST UPDATED: revision 4, and every part of it named here is on disk. What it
+LAST UPDATED: 2026-09-25, NEXT (1) and (2) are done: the plan is committed and
+  both operator items were answered with my recommendations (D298). Before
+  that: revision 4, and every part of it named here is on disk. What it
   changed, in file order: the CONTRACT gained deliverable 3 (the H4 tolerance)
   and a fifth done-check naming the test that decides it, and the anti-goal
   that banned an epsilon on H4 is GONE; a "Contract note" sits OUTSIDE the
@@ -179,7 +181,13 @@ DONE: this plan is written and needs no further planning work. Revision 2 was
   written plan ENDS the work and implementation starts only on an explicit go
   in words. The dispatching session commits this file, and that first commit
   arms the freeze.
-NEXT: for the dispatching session, not for a planner. (1) Commit this file. That
+NEXT: for the dispatching session, not for a planner. (1) and (2) are DONE:
+  committed at 72541da7, and both items answered 2026-09-25 (wider stops
+  accepted; the feed-age gate goes to A6 of
+  tasks/ai-prompt-refresh-2026-09-06.md at 60 s). (3) is next, and waits for a
+  go in words; before dispatch, check each step's commands against Cline's
+  30 s cap (AGENTS.md, model routing). The text of (1) to (3) as written:
+  (1) Commit this file. That
   first commit is what ARMS the freeze, and nothing was refused before it:
   `scripts/contract_freeze.py` reads the block out of the HEAD blob, `findings`
   skips a path the base revision does not hold, and `verdict` returns None when
@@ -1372,6 +1380,10 @@ per R does. The dispatching session should put that sentence in front of the
 operator before this ships, because it is a risk-appetite fact and not a coding
 one.
 
+**Put and answered 2026-09-25: accepted.** The operator went with my
+recommendation (D298, `tasks/operator-rulings.md`). Size from the stop so that
+a loss stays 1R; at a fixed size, each loss is larger.
+
 What it does **not** touch: no schema migration, no concurrency, no purge or
 rewrite of stored data, no `config/` or `skills/` bind mount, no `.env`, and no
 deploy. The `signals` payload gains no new key; its existing `stop_source` gains
@@ -1441,6 +1453,10 @@ costs seconds, HEAD moves, and a wrong answer here ships to a trader.
    problem is `tasks/feed-lag-2026-09-22.md` (D591 to D594), and closing the lag
    there removes the need for a gate at all, which is why this is written as an
    item for the operator rather than as a recommendation to gate.
+
+   **Decided 2026-09-25: 60 s**, the operator going with my recommendation
+   (D298). It is planned as A6 of `tasks/ai-prompt-refresh-2026-09-06.md`, not
+   here.
 
 ### The measurement that would falsify this plan
 

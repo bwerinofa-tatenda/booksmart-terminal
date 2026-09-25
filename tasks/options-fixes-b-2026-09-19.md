@@ -39,13 +39,17 @@
   record moved when this block was rewritten. **K9's conditional fired**, so S13b's assert moved to
   the public `fetch_chain` seam (P70 to P72). **K12 came back as deliverable B8**, whose red,
   green, 27 FIND blocks and eight mutants were all applied and measured in a scratch copy of
-  `412d7e88` on 2026-09-20 rather than predicted.
+  `412d7e88` on 2026-09-20 rather than predicted. **2026-09-25: the eight choices in
+  `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
+  the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
 - **NEXT:** nothing in this file is left to write. The plan is ready to dispatch, and the
   dispatching session owns the four things no step may run: the whole-suite
   `PYTHONPATH=src python -m pytest tests -q`, `cd frontend; npx tsc -b` (C7), the dotnet SDK
   container for B7's bridge edits, and the pre-deploy `ADD COLUMN` probe in
   `## Risks and escalation` item 4. It also runs one warm-up `npx vitest run` before dispatching,
-  per `## Conventions`. The operator dates `**FROZEN:**` before the first implementation commit.
+  per `## Conventions`, and checks each step's commands against Cline's 30 s cap (`AGENTS.md`,
+  model routing). On a go in words, the dispatching session dates `**FROZEN:**` before the first
+  implementation commit. Until 2026-09-25 this read "The operator dates `**FROZEN:**`".
 - **OPEN:** four items, and none of them blocks writing the code.
   (1) Whether Rithmic populates `is_snapshot` cannot be observed until the bridge forwards it. B7
   is written so a flag that is never true leaves behaviour unchanged, and `## Risks and escalation`
