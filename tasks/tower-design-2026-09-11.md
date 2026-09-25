@@ -26,8 +26,8 @@
   - `970e5ab3`: the sweep agent logged. `1e2a84dc`: the plan-aware mockup ruling, in
     `tasks/operator-rulings.md`. `d13a4399`: the sweep report, `tasks/tower-inflight-2026-09-25.md`.
 - **NEXT:** nothing runs until the operator changes the effort level and gives a go in words. No
-  agent is running; the sweep agent `a9cb0d076c87887a2` finished. The mockup is committed with
-  this block and published (ARTIFACT below). On that
+  agent is running; the sweep agent `a9cb0d076c87887a2` finished. The mockup is committed at
+  `b3dceb55` and published at https://claude.ai/artifact/FsMvGBL4kYf3CJP4qqpJ8z. On that
   go, `opus-planner-xhigh` writes `tasks/tower-plan.md`; check first that the session's Agent list
   shows that definition's 2026-09-24 description. The plan opens with a `## CONTRACT` block (D564)
   and meets section 6, and TO12 and TO13 come back to the operator once it's written.
