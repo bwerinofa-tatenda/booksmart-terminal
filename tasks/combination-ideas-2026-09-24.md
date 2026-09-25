@@ -25,11 +25,16 @@
   - The operator selected F1, F4, A4 and A5 for the first screen on 2026-09-25 and asked for its
     plan (register). Recorded in the library, with this line.
   - `11f415b8`: the selection recorded in the register, the library, and this STATUS.
-- **NEXT:** `opus-planner-xhigh` is DISPATCHED (2026-09-25) to write the first screen's plan. Report
-  path: `tasks/first-screen-2026-09-25.md`. It reads HEAD `11f415b8`. Scope: the plan for F1, F4,
-  A4 and A5 per section 2 of the library; read-only database queries for its premises; no script,
-  no product code, no commit. Check: `ls tasks/first-screen-2026-09-25.md`. When it returns, read
-  the plan, commit it path-scoped, and stop: the script and the plan review wait for a go in words.
+  - The first planner leg died on the session limit (HTTP 429) with most of the plan on disk. The
+    partial plan is committed with this line so a second kill can't lose it.
+- **NEXT:** a fresh `opus-planner-xhigh` is DISPATCHED (2026-09-25, second leg) to FINISH the first
+  screen's plan. Report path: `tasks/first-screen-2026-09-25.md`, the partial plan committed with
+  this line. It reads HEAD at that commit. Scope: only what the first leg left unwritten (Premises
+  rows 47 to 65, Decisions 21 to 23, Working notes 40 onward, Risks, STATUS) and the re-run of the
+  89-mutant scratch routine the first leg's run left at 66 of 89; no finished section redone, no
+  script in the repo, no product code, no commit. Check: `git diff --stat HEAD --
+  tasks/first-screen-2026-09-25.md`. When it returns, read the plan, commit it path-scoped, and
+  stop: the script and the plan review wait for a go in words.
   The three research legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |
