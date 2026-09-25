@@ -8615,3 +8615,20 @@ carry the weight. The open plans are ordered against that.
 - The ordering is a recommendation. No row starts without its own go in words (2026-09-22).
 
 **Destination:** `tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-25, a replay window of 7 days is enough
+
+> 7 days is enough, what do we need orderbook for? how much work does it take to get these to start
+> recording?
+
+Given in answer to the replay question, after I said that `public.heatmap_columns` keeps 7 days.
+What is ruled: **7 days of history is enough for the replay view.**
+
+**My readings, recorded as mine (D298):**
+
+- The recorded frames for the replay view keep 7 days too, like the heatmap columns.
+- Raw order-book recording isn't needed: route A replays what the platform showed, and the heatmap
+  columns and a recorded COB frame carry that.
+- Nothing here starts a plan or a build.
+
+**Destination:** `tasks/replay-view-2026-09-25.md`.
