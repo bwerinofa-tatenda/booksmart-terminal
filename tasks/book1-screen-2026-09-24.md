@@ -2,10 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** plan written; the work stops here until the operator says go. The census below is
-  read-only investigation code, which the ruling of 2026-09-23 lets run once its plan is written,
-  but the request was for the plan, so nothing past this file is started.
-- **LAST UPDATED:** 2026-09-24
+- **STATUS:** the operator said go on the census on 2026-09-25 (`tasks/operator-rulings.md`); the
+  CONTRACT is frozen. The go reaches the census and this file's recommendation only. Route A or B
+  is product code and needs its own go in words.
+- **LAST UPDATED:** 2026-09-25
 - **DONE:**
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
@@ -13,12 +13,13 @@
   - `9ae877ee`: the revision for the corrected P10, P31 to P37, and the timing ruling, with the
     register's matching corrections.
   - The commit after `9ae877ee`: the 30-minute slots from the timing ruling's addendum.
-- **NEXT:** on a go, write the census brief (section 6) as a file, cut a worktree, and dispatch it
-  to DeepSeek V4.1 Flash:
-  `opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one line naming the brief file>"`.
-  Before reading a silent leg as slow, check `~/.local/share/opencode/log/opencode.log` for
-  `Go usage limit exceeded`. In parallel, and by hand, build the author's event list (section 6,
-  step 6).
+  - `752f1901`: the 2026-09-25 go, and the R3 and R7 answers, in the rulings register.
+  - `5d932a23`: R3 and R7 applied to the VP design and plan files.
+  - The commit that carries this line: the CONTRACT frozen, P38 to P42, the census brief
+    `tasks/book1-census-brief.md`, and `.claude/agents/opus-implementer.md`.
+- **NEXT:** cut the worktree `..\bs-book1-census` on branch `book1-census` from the commit that
+  carries this line, and dispatch `opus-implementer` on `tasks/book1-census-brief.md`. Then, by hand,
+  build the author's event list (section 6, step 6) while the leg runs.
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
@@ -40,9 +41,24 @@
   - **Review need check:** no review. The census is read-only investigation code whose guards are
     mutation-pinned (section 6), which is the case the 2026-09-23 ruling exempts. A product change
     on a go gets its own need check.
+  - **Implementer:** `opus-implementer`, Opus 5.5 at medium, by the operator's 2026-09-25 ruling
+    for this task in place of DeepSeek. It gets no database access; the census runs from the main
+    tree after a merge, because `.env.prod` lives only there.
+  - **Working choices in the brief**, mine, taken so the census has one reading:
+    - zone width is the median stored `confirmation_band_ticks` (P39): ES 16, GC 20, NQ 60 ticks;
+    - the primary penetration is the stored gate (P39); 1 tick, twice the gate and the break band
+      are separate runs for the penetration table only;
+    - a probe starts only from inside, and a reference pushed through and held is re-armed only by a
+      close back inside, so one push isn't counted twice;
+    - the event is known at the reclaim bar's close: joins read from there, while the bucket, the
+      slot and the excursion reference read the reclaim bar;
+    - the defending absorption window runs from the probe bar to 300 s after the reclaim close, the
+      detector's confirmation reach;
+    - the stored promoted share is promoted over reclaimed (P40); the absorption-only share is
+      reported beside it;
+    - clustered standard errors are CR1 by trading day, and a bucket with fewer than two dates stays
+      in; the permutation is seeded (20260925).
 - **OPEN:**
-  - Whether the 2026-09-24 ruling also reaches the matched-null screens R3 and R7 in
-    `docs/vp-upgrade-design-2026-09.md`. Asked of the operator, not assumed.
   - Target and stop geometry (DIR-4, OPS-2) and any card text are the operator's.
   - The Tower desk's breakout replay (`tasks/tower-autodesk-2026-09-23.md:292`, another session's
     file) plans its own failed-break definition from minute bars. One definition should serve both;
@@ -50,7 +66,7 @@
 
 ## CONTRACT
 
-**FROZEN:** not yet. It freezes on the go, with the date written here.
+**FROZEN:** 2026-09-25
 
 **Deliverables:**
 
@@ -125,6 +141,11 @@
 | P35 | An IMPACT sweep is BROKEN only when displaced beyond the product's `break_band_ticks`; a RATIO sweep can be BROKEN on one-sided flow | mechanism | `indicators/absorption/detector.py:10-11` | 2026-09-24 |
 | P36 | The break bands are ES 18, GC 40 and NQ 95 ticks, so an IMPACT sweep needs that excursion before STOP_RUN_RECLAIM can open, well past STOP_RUN_RECLAIM's own penetration gate (P11) | mechanism | `config/templates/es-draft.yaml:14`, `gc-default.yaml:12`, `nq-draft.yaml:14`; P11 | 2026-09-24 |
 | P37 | Why the live sweep count is low since 2026-08-26 (P15) is not established here. The bands (D392, D425) predict a low count, while the absorption-sweep fix plan records an offline replay over 2026-08-24 to 08-26 that it reads as the sweep channel not being dark | not measured, and it matters | `tasks/absorption-sweep-fix-plan.md` STATUS; the census's count at the break band (section 5) bounds what the sweep route could see at the references | 2026-09-24 |
+| P38 | `statement_timeout` reaches every statement through `exec -T -e "PGOPTIONS=-c statement_timeout=120s"`: `show statement_timeout` returns `2min` that way. A `SET` inside `psql -c` prints its command tag into the output, so it would corrupt a CSV read | measured | `show statement_timeout` through that route | 2026-09-25 |
+| P39 | Stored STOP_RUN_RECLAIM priors since 2026-08-25 carry one `min_penetration_ticks` per product, ES 1.6, GC 5.0 and NQ 12.5, and a median `confirmation_band_ticks` of ES 16, GC 20 and NQ 60 | measured | `pattern_episodes` priors, median, min and max by product | 2026-09-25T06:42:01Z |
+| P40 | Of those episodes, reclaimed (a `RECLAIMED` transition) and promoted among them: ES 7 and 3, GC 30 and 16, NQ 1 and 1; through `CONFIRMED_ABSORPTION`: ES 1, GC 3, NQ 0. Reclaimed equals promoted plus expired on every product | measured | same query | 2026-09-25T06:42:01Z |
+| P41 | `public.minute_bars` has the primary key (`timestamp`, `instrument`), stamps the bar's start, and since 2026-03-20 holds ESU6, ESZ6, NQU6, NQZ6, GCM6, GCQ6 and GCZ6, with no null bid or ask volume | measured | `pg_indexes`; instruments with first and last stamp and null counts | 2026-09-25 |
+| P42 | `minute_bars`, `pattern_episodes` and `absorption_events` store the bare contract (`ESZ6`); `signals` and `staging_specialist_findings` store it with the exchange (`ESZ6:CME`) | measured | a distinct `instrument` read on each table | 2026-09-25 |
 
 ## 1. What is being checked
 
@@ -288,8 +309,8 @@ An episode emission carries no geometry today (P20), so route B needs neither to
 `scripts/failed_auction_census.py`, pure functions tested on synthetic bars, one database reader.
 
 1. **Load.** `public.minute_bars` for one product at a time, starting 2026-06-01 for ES and NQ and
-   2026-04-01 for GC, through the last complete trading day. Every statement starts with
-   `SET statement_timeout = '120s'` (D599). Trading day is the (ET + 6 h) date. The contract for a
+   2026-04-01 for GC, through the last complete trading day. Every statement runs under
+   `statement_timeout = 120s` (D599), set through `PGOPTIONS` (P38). Trading day is the (ET + 6 h) date. The contract for a
    day is the one with the most volume that day, the rule the live provider uses (P32). Report per day the contract, the RTH bar count,
    the overnight bar count, and whether the day is short (P6).
 2. **References per trading day** (pure `references(...)`):
