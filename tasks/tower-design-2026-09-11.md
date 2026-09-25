@@ -5,8 +5,9 @@
 - **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. PLAN BEING
   WRITTEN: the operator's go of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief
   dispatch, implementer, or plan review follows it without another go in words.
-- **LAST UPDATED:** 2026-09-25 16:45Z, session 338c365c: `opus-planner-xhigh` dispatched (NEXT).
-  Before that, 15:55Z: the TO1 mockup is finished: all nine
+- **LAST UPDATED:** 2026-09-25 20:35Z, session 338c365c: the first planner died on the account's
+  session limit after its last write at 19:38Z; its partial plan is committed and a fresh `opus-planner-xhigh`
+  continues it (NEXT). 16:45Z: the first planner dispatched. Before that, 15:55Z: the TO1 mockup is finished: all nine
   pages, plan-aware under the ruling `1e2a84dc`, with SETUPS rebuilt as LIBRARY on
   `docs/strategy-library.md` (`1e27e6dd`). Its script recomputes every PERF figure, the library's
   156 rows and the journal totals from its own data and prints the result on the page; a jsdom run
@@ -30,18 +31,22 @@
     https://claude.ai/artifact/FsMvGBL4kYf3CJP4qqpJ8z. `fe3695a5`: the plan go in the register, and
     the stale lines in this file, the autodesk file, and the sweep fixed before the planner reads
     them.
-- **NEXT:** `opus-planner-xhigh` is RUNNING, dispatched 2026-09-25 about 16:45Z in the background
-  (the Agent list showed its 2026-09-24 description). Report path: the master plan
-  `tasks/tower-plan.md`, with one brief per dispatch unit under `tasks/tower-plan/`. It reads the
-  tree at the commit that carries this block, whose parent is `fe3695a5`; its line citations resolve
-  with `git show <that sha>:<path>`. Scope: plan P0 to P7 from sections 3 to 6 for DeepSeek V4.1
-  Flash, with the mockup at `b3dceb55` as the visual contract; it writes only those plan files and
-  commits nothing. At about 17:30Z it was sent the 2026-09-25 move of implementation to Cline
-  (`7e19b7c2`): plan for Cline's 30,000 ms command cap, timed, instead of opencode's 120,000 ms,
-  and flag the change from section 6 item 8 at the top. Sections 1.3, 1.4, 6, 7, and 8 here now say
-  Cline. Check what it left: `ls tasks/tower-plan.md tasks/tower-plan/`. When it returns:
-  read the plan, commit it path-scoped, then bring TO12 and TO13 to the operator and stop. No plan
-  review, worktree, or implementer without a go in words.
+  - In the commit that carries this block: the first planner's partial plan, `tasks/tower-plan.md`
+    (CONTRACT with departures 1 to 12 and working notes W1 to W90) and `tasks/tower-plan/` (the
+    helper scripts, `kit-manifest.json`, and briefs U00 to U04, U04 of unknown completeness). The
+    planner was dispatched at 16:45Z and died on the account's session limit after its last write at
+    19:38Z.
+- **NEXT:** a fresh `opus-planner-xhigh` is RUNNING, dispatched 2026-09-25 about 20:35Z in the
+  background, continuing the partial plan rather than resuming the dead leg. Report path: the same
+  `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit that carries this
+  block, whose parent is `6671fc1f`; its line citations resolve with `git show <that sha>:<path>`.
+  Scope: keep the CONTRACT and W1 to W90, write the unit map, Premises, Decisions, and Risks, check
+  and finish U04, write and dry-run U05 to U17, and set the plan's STATUS; Cline's 30,000 ms cap
+  binds every implementer command; it writes only those plan files and commits nothing. Check how
+  far it got: `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
+  `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit it
+  path-scoped, then bring TO12 and TO13 to the operator and stop. No plan review, worktree, or
+  implementer without a go in words.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
   (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
   `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10

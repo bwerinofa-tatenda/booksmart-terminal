@@ -1,0 +1,563 @@
+{
+ "about": "Tower kit move, tasks/tower-plan.md P0. Paths are relative to frontend/. Applied one layer per commit by kit-move.mjs.",
+ "layers": [
+  "L0",
+  "L1",
+  "L2",
+  "L3",
+  "L4",
+  "L5"
+ ],
+ "moves": [
+  {
+   "layer": "L0",
+   "from": "src/components/toastContext.ts",
+   "to": "packages/kit/src/components/toastContext.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/lib/guard.ts",
+   "to": "packages/kit/src/lib/guard.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/lib/historyRow.ts",
+   "to": "packages/kit/src/lib/historyRow.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/lib/viewCache.ts",
+   "to": "packages/kit/src/lib/viewCache.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/products/format.ts",
+   "to": "packages/kit/src/products/format.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/products/registry.ts",
+   "to": "packages/kit/src/products/registry.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/mock/prng.ts",
+   "to": "packages/kit/src/services/mock/prng.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/backoff.ts",
+   "to": "packages/kit/src/services/ws/backoff.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/codec.ts",
+   "to": "packages/kit/src/services/ws/codec.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/protocol.ts",
+   "to": "packages/kit/src/services/ws/protocol.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/reconnectPolicy.ts",
+   "to": "packages/kit/src/services/ws/reconnectPolicy.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/rpc.ts",
+   "to": "packages/kit/src/services/ws/rpc.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/store/auth.ts",
+   "to": "packages/kit/src/store/auth.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/store/collapse.ts",
+   "to": "packages/kit/src/store/collapse.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/store/theme.ts",
+   "to": "packages/kit/src/store/theme.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/store/ui.ts",
+   "to": "packages/kit/src/store/ui.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/test/setup.ts",
+   "to": "packages/kit/src/test/setup.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/theme/base.css",
+   "to": "packages/kit/src/theme/base.css"
+  },
+  {
+   "layer": "L0",
+   "from": "src/theme/tokens.css",
+   "to": "packages/kit/src/theme/tokens.css"
+  },
+  {
+   "layer": "L0",
+   "from": "src/types/hello.ts",
+   "to": "packages/kit/src/types/hello.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/types/history.ts",
+   "to": "packages/kit/src/types/history.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/lib/historyRow.test.ts",
+   "to": "packages/kit/src/lib/historyRow.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/products/format.test.ts",
+   "to": "packages/kit/src/products/format.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/backoff.test.ts",
+   "to": "packages/kit/src/services/ws/backoff.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/codec.test.ts",
+   "to": "packages/kit/src/services/ws/codec.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/protocol.test.ts",
+   "to": "packages/kit/src/services/ws/protocol.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/reconnectPolicy.test.ts",
+   "to": "packages/kit/src/services/ws/reconnectPolicy.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/services/ws/rpc.test.ts",
+   "to": "packages/kit/src/services/ws/rpc.test.ts"
+  },
+  {
+   "layer": "L0",
+   "from": "src/theme/tokens.cssContract.test.ts",
+   "to": "packages/kit/src/theme/tokens.cssContract.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Badge.css",
+   "to": "packages/kit/src/components/Badge.css"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Badge.tsx",
+   "to": "packages/kit/src/components/Badge.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Chip.css",
+   "to": "packages/kit/src/components/Chip.css"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Chip.tsx",
+   "to": "packages/kit/src/components/Chip.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/ModuleCard.css",
+   "to": "packages/kit/src/components/ModuleCard.css"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/ModuleCard.tsx",
+   "to": "packages/kit/src/components/ModuleCard.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Seg.css",
+   "to": "packages/kit/src/components/Seg.css"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Seg.tsx",
+   "to": "packages/kit/src/components/Seg.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Toast.css",
+   "to": "packages/kit/src/components/Toast.css"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Toast.tsx",
+   "to": "packages/kit/src/components/Toast.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/products/tradingDay.ts",
+   "to": "packages/kit/src/products/tradingDay.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/auth/login.ts",
+   "to": "packages/kit/src/services/auth/login.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/auth/session.ts",
+   "to": "packages/kit/src/services/auth/session.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/mock/emissionDecision.ts",
+   "to": "packages/kit/src/services/mock/emissionDecision.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/mock/placement.ts",
+   "to": "packages/kit/src/services/mock/placement.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/mock/signalIds.ts",
+   "to": "packages/kit/src/services/mock/signalIds.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/ws/subscribeSafety.ts",
+   "to": "packages/kit/src/services/ws/subscribeSafety.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/store/overlaySettings.ts",
+   "to": "packages/kit/src/store/overlaySettings.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/store/signals.ts",
+   "to": "packages/kit/src/store/signals.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/store/staleness.ts",
+   "to": "packages/kit/src/store/staleness.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/theme/theme.ts",
+   "to": "packages/kit/src/theme/theme.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/theme/uiScale.ts",
+   "to": "packages/kit/src/theme/uiScale.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/types/events.ts",
+   "to": "packages/kit/src/types/events.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Badge.test.tsx",
+   "to": "packages/kit/src/components/Badge.test.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Chip.test.tsx",
+   "to": "packages/kit/src/components/Chip.test.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/ModuleCard.test.tsx",
+   "to": "packages/kit/src/components/ModuleCard.test.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Seg.test.tsx",
+   "to": "packages/kit/src/components/Seg.test.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/components/Toast.test.tsx",
+   "to": "packages/kit/src/components/Toast.test.tsx"
+  },
+  {
+   "layer": "L1",
+   "from": "src/features/intel/signalReducer.test.ts",
+   "to": "packages/kit/src/signals/signalReducer.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/products/tradingDay.test.ts",
+   "to": "packages/kit/src/products/tradingDay.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/auth/session.test.ts",
+   "to": "packages/kit/src/services/auth/session.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/mock/placement.coherence.test.ts",
+   "to": "packages/kit/src/services/mock/placement.coherence.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/services/ws/subscribeSafety.test.ts",
+   "to": "packages/kit/src/services/ws/subscribeSafety.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/store/staleness.test.ts",
+   "to": "packages/kit/src/store/staleness.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/theme/theme.test.ts",
+   "to": "packages/kit/src/theme/theme.test.ts"
+  },
+  {
+   "layer": "L1",
+   "from": "src/theme/uiScale.test.ts",
+   "to": "packages/kit/src/theme/uiScale.test.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/components/EmptyState.css",
+   "to": "packages/kit/src/components/EmptyState.css"
+  },
+  {
+   "layer": "L2",
+   "from": "src/components/EmptyState.tsx",
+   "to": "packages/kit/src/components/EmptyState.tsx"
+  },
+  {
+   "layer": "L2",
+   "from": "src/components/RangePicker.css",
+   "to": "packages/kit/src/components/RangePicker.css"
+  },
+  {
+   "layer": "L2",
+   "from": "src/components/RangePicker.tsx",
+   "to": "packages/kit/src/components/RangePicker.tsx"
+  },
+  {
+   "layer": "L2",
+   "from": "src/features/intel/signalCard.ts",
+   "to": "packages/kit/src/signals/signalCard.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/products/productContext.ts",
+   "to": "packages/kit/src/products/productContext.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/services/datasource/DataSource.ts",
+   "to": "packages/kit/src/services/datasource/DataSource.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/services/mock/fixtures/events.ts",
+   "to": "packages/kit/src/services/mock/fixtures/events.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/services/ws/latestFrameCache.ts",
+   "to": "packages/kit/src/services/ws/latestFrameCache.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/services/ws/topics.ts",
+   "to": "packages/kit/src/services/ws/topics.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/shell/authMessages.ts",
+   "to": "packages/kit/src/shell/authMessages.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/types/guards.ts",
+   "to": "packages/kit/src/types/guards.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/components/EmptyState.test.tsx",
+   "to": "packages/kit/src/components/EmptyState.test.tsx"
+  },
+  {
+   "layer": "L2",
+   "from": "src/components/RangePicker.test.tsx",
+   "to": "packages/kit/src/components/RangePicker.test.tsx"
+  },
+  {
+   "layer": "L2",
+   "from": "src/services/mock/cobParity.test.ts",
+   "to": "packages/kit/src/services/mock/cobParity.test.ts"
+  },
+  {
+   "layer": "L2",
+   "from": "src/shell/authMessages.test.ts",
+   "to": "packages/kit/src/shell/authMessages.test.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/app/dataSourceContext.ts",
+   "to": "packages/kit/src/app/dataSourceContext.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/services/mock/bars.ts",
+   "to": "packages/kit/src/services/mock/bars.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/services/mock/fixtures/degraded.ts",
+   "to": "packages/kit/src/services/mock/fixtures/degraded.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/services/mock/history.ts",
+   "to": "packages/kit/src/services/mock/history.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/services/ws/ConnectionManager.ts",
+   "to": "packages/kit/src/services/ws/ConnectionManager.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/services/ws/worker.ts",
+   "to": "packages/kit/src/services/ws/worker.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/store/connection.ts",
+   "to": "packages/kit/src/store/connection.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/services/mock/fixtures/contract.test.ts",
+   "to": "packages/kit/src/services/mock/fixtures/contract.test.ts"
+  },
+  {
+   "layer": "L3",
+   "from": "src/types/guards.test.ts",
+   "to": "packages/kit/src/types/guards.test.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/services/datasource/MockDataSource.ts",
+   "to": "packages/kit/src/services/datasource/MockDataSource.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/services/datasource/WebSocketDataSource.ts",
+   "to": "packages/kit/src/services/datasource/WebSocketDataSource.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/services/datasource/connectionGate.ts",
+   "to": "packages/kit/src/services/datasource/connectionGate.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/shell/LoginScreen.css",
+   "to": "packages/kit/src/shell/LoginScreen.css"
+  },
+  {
+   "layer": "L4",
+   "from": "src/shell/LoginScreen.tsx",
+   "to": "packages/kit/src/shell/LoginScreen.tsx"
+  },
+  {
+   "layer": "L4",
+   "from": "src/shell/useMarketState.ts",
+   "to": "packages/kit/src/shell/useMarketState.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/test/shellHarness.tsx",
+   "to": "packages/kit/src/test/shellHarness.tsx"
+  },
+  {
+   "layer": "L4",
+   "from": "src/services/datasource/MockDataSource.test.ts",
+   "to": "packages/kit/src/services/datasource/MockDataSource.test.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/services/datasource/connectionGate.test.ts",
+   "to": "packages/kit/src/services/datasource/connectionGate.test.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/services/ws/ConnectionManager.test.ts",
+   "to": "packages/kit/src/services/ws/ConnectionManager.test.ts"
+  },
+  {
+   "layer": "L4",
+   "from": "src/shell/useMarketState.test.tsx",
+   "to": "packages/kit/src/shell/useMarketState.test.tsx"
+  },
+  {
+   "layer": "L5",
+   "from": "src/components/SummaryStrip.css",
+   "to": "packages/kit/src/components/SummaryStrip.css"
+  },
+  {
+   "layer": "L5",
+   "from": "src/components/SummaryStrip.tsx",
+   "to": "packages/kit/src/components/SummaryStrip.tsx"
+  },
+  {
+   "layer": "L5",
+   "from": "src/features/intel/useSignalFeed.ts",
+   "to": "packages/kit/src/signals/useSignalFeed.ts"
+  },
+  {
+   "layer": "L5",
+   "from": "src/services/mock/orchestrator.ts",
+   "to": "packages/kit/src/services/mock/orchestrator.ts"
+  },
+  {
+   "layer": "L5",
+   "from": "src/shell/AuthGate.tsx",
+   "to": "packages/kit/src/shell/AuthGate.tsx"
+  },
+  {
+   "layer": "L5",
+   "from": "src/shell/KillzoneChip.tsx",
+   "to": "packages/kit/src/shell/KillzoneChip.tsx"
+  },
+  {
+   "layer": "L5",
+   "from": "src/components/SummaryStrip.test.tsx",
+   "to": "packages/kit/src/components/SummaryStrip.test.tsx"
+  },
+  {
+   "layer": "L5",
+   "from": "src/features/intel/useSignalFeed.test.tsx",
+   "to": "packages/kit/src/signals/useSignalFeed.test.tsx"
+  },
+  {
+   "layer": "L5",
+   "from": "src/shell/KillzoneChip.test.tsx",
+   "to": "packages/kit/src/shell/KillzoneChip.test.tsx"
+  }
+ ]
+}
