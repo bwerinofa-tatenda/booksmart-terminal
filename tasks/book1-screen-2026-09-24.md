@@ -24,30 +24,25 @@
     only where the author narrates a failed auction at one of the census's references; the author's
     own plan levels (Smashlevel, UT, DT), balance, value and Initial Balance edges are left out, and
     one event told in a daily and a weekly post is one row.
-- **NEXT:** the implementer leg is RUNNING again, as a continuation. The operator freed memory
-  (2,134 MB free of 16,075 MB at the check), and `opus-implementer` was dispatched through the
-  Agent tool, which now lists it.
-  - **Reading:** `book1-census` at `1ee2c641` (the red commit), base `7b1ade8a`.
-  - **Scope:** add any section 11 test the red set lacks (its own red commit), then the green
-    commit and the section 12 mutation pass; file-scoped pytest and ruff only, no database.
-  - **Report and check:** the same report path and check command as the stopped dispatch below;
-    anything new shows as commits after `1ee2c641`.
-  - **Earlier run:** stopped when Claude Code killed it on low host memory (1,503 MB free), not for
-    anything in the leg. It left `e4a5cd43` (the report) and `1ee2c641` (red: 64 tests failing on
-    `NotImplementedError`, ruff clean) and a clean worktree.
-- **Stopped dispatch:** dispatched 2026-09-25 about 06:50Z.
-  - **How:** the Agent tool didn't list the new `opus-implementer`, so the leg runs as a headless
-    CLI session: `claude -p --agent opus-implementer --model claude-opus-5-5 --effort medium
-    --permission-mode auto`, in the worktree, stdout to the session scratchpad's
-    `book1-census-leg.log`.
-  - **Worktree and base:** `C:\Users\Tatenda Bwerinofa\Projects\bs-book1-census`, branch
-    `book1-census`, base `7b1ade8a`. Its line citations resolve with `git show <sha>:<path>`.
-  - **Scope:** the brief's three files only (the census script, its test file, the report); no
-    database, no run.
-  - **Report:** `..\bs-book1-census\tasks\book1-census-legs\impl-report.md`.
-  - **Check:** `Test-Path ..\bs-book1-census\tasks\book1-census-legs\impl-report.md; git -C ..\bs-book1-census log --oneline 7b1ade8a..book1-census`.
-  - **After it:** the full suite and ruff from the worktree, the mutation table checked, merge into
-    `main`, then the census run from the main tree.
+  - The implementer leg, on branch `book1-census`: `e4a5cd43` (report), `1ee2c641` (red, 64
+    tests failing on `NotImplementedError`), `e49df7e3` (green, 64 passed), `52f0c053` (the
+    mutation table and two tests that kill the pass-1 survivors, 66 passed). The first dispatch was
+    killed by Claude Code on low host memory and continued from `1ee2c641` after the operator
+    freed memory.
+  - Full suite from the worktree at `52f0c053`: `8407 passed, 1 skipped, 26 deselected` in 291 s;
+    `ruff check --no-cache src scripts tests`: `All checks passed!`.
+  - `19a36cbd`: `book1-census` merged into `main` with `--no-ff`, so the cited shas stay valid.
+  - **Mutation list** (the CONTRACT's check): 33 mutants, every section 12 guard at least once plus
+    five extra rows, each killed by a named test and reverted, no survivor in the final pass on 66
+    tests. The table is `tasks/book1-census-legs/impl-report.md`, "Mutation table".
+- **NEXT:** the census RUNS from the main tree as a background job, read-only, at the commit that
+  carries this line (the script is as merged in `19a36cbd`; the results page records the HEAD):
+  `$env:PYTHONPATH="src"; python scripts/failed_auction_census.py`, with stdout and wall time to the
+  session scratchpad's `book1-census-run.log`. Every query goes through psql with
+  `PGOPTIONS=-c statement_timeout=120s` (P38). Host memory at the start: 2.36 GB free of 15.7 GB.
+  - **Check:** `Test-Path tasks\book1-census-results.md, tasks\book1-census-events.csv`; neither
+    file exists on `main` before the run.
+  - **After it:** commit both files, then apply section 5's rules and write the recommendation.
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
