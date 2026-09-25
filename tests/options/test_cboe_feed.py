@@ -25,6 +25,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import httpx
 import pytest
 
 from booksmart.options.feeds.cboe_feed import CboeOptionsFeed
@@ -293,6 +294,36 @@ def test_es_gth_is_open_any_weekday():
     et = timezone(__import__("datetime").timedelta(hours=-4))
     assert feed.is_market_open(datetime(2026, 3, 18, 3, 0, tzinfo=et)) is True  # overnight
     assert feed.is_market_open(datetime(2026, 3, 21, 3, 0, tzinfo=et)) is False  # Saturday
+
+
+async def test_fetch_chain_follows_the_endpoint_to_its_new_host(monkeypatch):
+    """CBOE answered the old host with a 307 to cdn-api.cboe.com from 2026-09-24."""
+    payload = _payload()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "cdn.cboe.com":
+            moved = request.url.copy_with(host="cdn-api.cboe.com")
+            return httpx.Response(307, headers={"Location": str(moved)})
+        return httpx.Response(200, json=payload)
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    feed = CboeOptionsFeed(
+        spec=_es_spec(),
+        base_url="https://cdn.cboe.com/api/global",
+        futures_price_source=lambda: (5010.0, _FUTURES_TS),
+        now_fn=lambda: _NOW,
+    )
+
+    snapshot = await feed.fetch_chain("ES")
+
+    assert snapshot is not None, "a 307 to the new host yielded no chain"
+    assert snapshot.spot_source == "live"
+    assert len(snapshot.quotes) == 11
 
 
 def test_set_futures_price_source_post_construction():
