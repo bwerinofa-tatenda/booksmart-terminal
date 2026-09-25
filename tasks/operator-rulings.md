@@ -8462,3 +8462,43 @@ snapshot `95284c7`.
 
 **Destination:** the git repository at `D:\.claude\.git`, reached as `~/.claude`; the SessionEnd
 hook in `~/.claude/settings.json`; the memory `home-instruction-files-versioned`.
+
+## 2026-09-25, go on the BOOK-1 census; R3 takes the flag rule; R7 goes to the candlestick deny
+
+> go on the census, where deepseek was needed use opus 5.5 medium effort 2. R3 apply, R7 - the
+> candlestick specialist we have planned can help with this. it has a rule around entry that refers
+> to this situation
+
+Given to the VP research session, in answer to my two questions: the go for BOOK-1's census, and
+whether the flag ruling of 2026-09-24 reaches the matched-null screens R3 and R7 in
+`docs/vp-upgrade-design-2026-09.md`. What is ruled:
+
+1. **Go on the census**: section 6 of `tasks/book1-screen-2026-09-24.md` and its CONTRACT.
+2. **The implementer is Opus 5.5 at medium effort** wherever the plan named DeepSeek V4.1 Flash.
+3. **R3: the flag rule applies.**
+4. **R7: the planned candlestick specialist covers it**, through its rule on entry.
+
+**My readings, recorded as mine (D298):**
+
+- **The go reaches the census and nothing after it.** It is read-only investigation. Route A or
+  route B, whichever the census recommends, is product code and needs its own go in words.
+- **The Opus 5.5 medium routing is for this task.** The default implementer in `AGENTS.md` and
+  `~/.claude/CLAUDE.md` §5 is unchanged. It runs as a tracked agent definition,
+  `.claude/agents/opus-implementer.md`, at `effort: medium`, used only where the operator names it.
+- **R3's screen stops gating storage.** Every opening type is stored. The return-response rate
+  stays as the parameter R8 orders its pivots by, and as the information on whether a type carries
+  from one product to another. R4's boundary choice (option 3) is a parameter, so it stands.
+- **The candlestick rule is H12**, deliverable 7 of `tasks/candlestick-specialist-plan.md` (frozen
+  2026-09-22, halted): a LONG isn't emitted on a SELLERS_IN_CONTROL 15m candle, nor a SHORT on a
+  BUYERS_IN_CONTROL one. R7 option 1 withholds a repeat call after price moved against its side
+  over 30 minutes. So R7 option 1 isn't built on its own and its screen is withdrawn.
+- **The overlap is not measured, and it matters.** H12 reads one closed 15m candle and applies to
+  every signal; R7 read the move since the first call and applied only to repeats. A slow adverse
+  drift with no strong candle passes H12. The reopen trigger is the weekly review (D506): if
+  same-side loss runs still show after H12 is live, R7 option 1 comes back with its screen.
+
+**Destination:** STATUS and the CONTRACT's freeze line in `tasks/book1-screen-2026-09-24.md`;
+`.claude/agents/opus-implementer.md`; sections 1, 2, 5, 6, 9 and 10 of
+`docs/vp-upgrade-design-2026-09.md`; STATUS and CONTRACT of
+`tasks/vp-upgrade-implementation-2026-09-22.md`; section 2 of
+`docs/trader-corpus-specialist-flags-2026-09.md`.
