@@ -5,12 +5,11 @@
 - **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. It isn't
   reviewed or frozen, and there's no plan, worktree, or implementation. Stopped before planning at
   the operator's instruction of 2026-09-25, so they can change the effort level first.
-- **LAST UPDATED:** 2026-09-25T09:52:48Z, session 338c365c. The mockup is half written and
-  uncommitted (CASE, SPECS, JOURNAL and CHAT are in `docs/tower-mockup.html`, with the CSS, rail
-  and banner already revised for the plan-aware ruling `1e2a84dc`). The operator asked the same day
-  that it draw Tower as it will be once the plans in flight land; the sweep that maps those plans
-  is committed at `d13a4399`, and SETUPS is being rebuilt as LIBRARY on
-  `docs/strategy-library.md` (`1e27e6dd`).
+- **LAST UPDATED:** 2026-09-25 15:55Z, session 338c365c. The TO1 mockup is finished: all nine
+  pages, plan-aware under the ruling `1e2a84dc`, with SETUPS rebuilt as LIBRARY on
+  `docs/strategy-library.md` (`1e27e6dd`). Its script recomputes every PERF figure, the library's
+  156 rows and the journal totals from its own data and prints the result on the page; a jsdom run
+  reported all three checks passing, all nine pages drawing, and no console errors.
 - **DONE:**
   - `cb36e0be`: the redo ruling of 2026-09-11.
   - The council, split, and implementer rulings of 2026-09-11 and 2026-09-12 are in
@@ -26,12 +25,9 @@
     `tasks/tower-autodesk-2026-09-23.md` updated for TO7.
   - `970e5ab3`: the sweep agent logged. `1e2a84dc`: the plan-aware mockup ruling, in
     `tasks/operator-rulings.md`. `d13a4399`: the sweep report, `tasks/tower-inflight-2026-09-25.md`.
-- **NEXT:** finish the TO1 mockup in the working tree: the PLANNED tags on CASE, SPECS, JOURNAL and
-  CHAT from section 5 of `tasks/tower-inflight-2026-09-25.md` (its citations resolve at
-  `1e27e6dd`), then the new pages LIBRARY, PERF, SIGNALS, MONITOR and SETTINGS at the
-  `<!--@PAGES-->` marker and the script at `<!--@SCRIPT-->`. Then commit it, publish it, record the
-  link under ARTIFACT, and stop. No agent is running; the sweep agent `a9cb0d076c87887a2` finished.
-  The operator changes the effort level and gives a go in words before anything else runs. On that
+- **NEXT:** nothing runs until the operator changes the effort level and gives a go in words. No
+  agent is running; the sweep agent `a9cb0d076c87887a2` finished. The mockup is committed with
+  this block and published (ARTIFACT below). On that
   go, `opus-planner-xhigh` writes `tasks/tower-plan.md`; check first that the session's Agent list
   shows that definition's 2026-09-24 description. The plan opens with a `## CONTRACT` block (D564)
   and meets section 6, and TO12 and TO13 come back to the operator once it's written.
@@ -407,7 +403,7 @@ settled on 2026-09-24.
 | TO4 | **Decided for both outcomes of 2.11 row 7.** If row 7 is taken, NO T2 can't arise, because the scorer gives every scored signal the setup's frozen geometry. If P1 to P10 stand, P3's treatment stands: NO T2 is its own count beside `ENTRY_NOT_TOUCHED`. It's shown with the buckets and left out of the rates. Scoring a one-target signal's T1 as a HIT puts two definitions into one rate, and scoring it as a LOSS penalises the signal for geometry it wasn't given; leaving it out changes no rate's meaning, and its count keeps the exclusion visible | Decided 2026-09-25, mine | P7 |
 | TO5 | **The final wording of the Do's and Don'ts**, written out in 5.3. It lands in `frontend/DESIGN.md` in P5, in the same commit as the tokens it names, so the file never describes a token that `tokens.css` lacks. Until then `DESIGN.md` keeps its current text | Decided 2026-09-25, mine | P5 |
 | TO6 | **A Caddy 308 for each Intel path, landing in P3's deploy with the removal.** Intel has two routes, `/:product/intel` (`IntelPage`) and `/:product/intel/specialists` (`SpecialistsPage`; `frontend/src/app/SectionRoute.tsx:32`, `DetailRoute.tsx:24`), so the specialists path goes to Tower's SPECS and every other path under Intel goes to CASE (5.6). Permanent, because Intel is retired for good and TD5's routes are its successors. P3's smoke adds the two redirects | Decided 2026-09-25, mine | P3 |
-| TO7 | **The two-desk rail**: the discretionary desk (CASE, SPECS, JOURNAL, CHAT), then the automated desk (SETUPS, PERF, SIGNALS), and then MONITOR. TERMINAL and SETTINGS sit apart at the bottom. LIVE becomes SIGNALS and SETUP becomes SETTINGS (5.4). This decides 2.11 row 9 | Decided 2026-09-25, mine | P1 uses CASE and SPECS; P5 |
+| TO7 | **The two-desk rail**: the discretionary desk (CASE, SPECS, JOURNAL, CHAT), then the automated desk (SETUPS, PERF, SIGNALS), and then MONITOR. TERMINAL and SETTINGS sit apart at the bottom. LIVE becomes SIGNALS and SETUP becomes SETTINGS (5.4). This decides 2.11 row 9. SETUPS became LIBRARY under the ruling `1e2a84dc`, built on `docs/strategy-library.md` and product-agnostic at `/library` | Decided 2026-09-25, mine | P1 uses CASE and SPECS; P5 |
 | TO8 | **Tower self-hosts the same font files the terminal already does.** `frontend/src/main.tsx:1-5` imports `@fontsource-variable/jetbrains-mono` and `@fontsource/inter` at 400, 500 and 600 (plan D21), from `frontend/package.json:38-39`. Tower's entry imports the same four files, so the fonts come from `'self'` (F22) with no CSP change and no new dependency. The mockup loads the two families from Google Fonts only because a standalone page can't import a package; that line is never copied into Tower | Decided 2026-09-25, from evidence | P1 |
 | TO9 | **Accept the re-ask.** The session lives in `sessionStorage` on purpose (F25), so it ends with its tab. Moving it to `localStorage` would keep a session to the public edge alive across browser restarts, and sharing it between tabs needs a cross-tab protocol the kit doesn't have. TO10's link is same-tab, so the common path keeps the session. TD7's verification at P2 still runs | Decided 2026-09-25, mine | P2 exit |
 | TO10 | **A same-tab link in each rail, carrying the active product.** Tower's TERMINAL link sits above SETTINGS and lands in P1. The terminal's TOWER link takes the INTEL rail slot in P3, so the trader finds Tower where Intel was; a link before P2 would open nothing, and P1's exit gate keeps the terminal unchanged. Same tab, so TD7's session carries across. The terminal half changes TD11's red test: it expects the five sections and the TOWER link | Decided 2026-09-25, mine | P1 and P3 |
@@ -614,7 +610,7 @@ row adds an error to fix and a CRITICAL alert.
 | 2 | SPECS | Discretionary | `/:product/specialists` (TD5) |
 | 3 | JOURNAL | Discretionary | `/:product/journal` |
 | 4 | CHAT | Discretionary | `/:product/chat` |
-| 5 | SETUPS | Automated | `/:product/setups` |
+| 5 | LIBRARY (was SETUPS, ruling `1e2a84dc`) | Automated | `/library`, no product segment: the library spans all three |
 | 6 | PERF | Automated | `/:product/performance` |
 | 7 | SIGNALS | Automated | `/:product/signals` |
 | 8 | MONITOR | Shared, the last tab | `/:product/monitor` |
