@@ -2,13 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** DESIGN WRITTEN. It isn't reviewed or frozen, and there's no plan, worktree, or
-  implementation. It waits on the operator: section 5 here, and section 2.11 of
-  `tasks/tower-autodesk-2026-09-23.md`.
-- **LAST UPDATED:** 2026-09-24T07:45:43Z, session 338c365c. TO11 is settled by the 2026-09-24
-  planner routing. Earlier the same day the operator closed session 2d38f8b0 and moved the Tower
-  design here; sections 2 to 9 are written from that session's last full draft, with the items
-  that went stale after 2026-09-11 fixed in place.
+- **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. It isn't
+  reviewed or frozen, and there's no plan, worktree, or implementation. Stopped before planning at
+  the operator's instruction of 2026-09-25, so they can change the effort level first.
+- **LAST UPDATED:** 2026-09-25T07:11:38Z, session 338c365c. Section 5 now holds the decisions the
+  operator's 2026-09-25 ruling delegated: TO1 redesigned, TO2 to TO10 and TO14 decided by me, and
+  TO12 and TO13 deferred until the plan is written. The redesigned mockup is next.
 - **DONE:**
   - `cb36e0be`: the redo ruling of 2026-09-11.
   - The council, split, and implementer rulings of 2026-09-11 and 2026-09-12 are in
@@ -17,20 +16,25 @@
   - In the commit that carries this block: sections 1 to 9; the SUPERSEDED line back in
     `tasks/intel-app-design-2026-09-01.md`; a superseded notice on
     `tasks/tower-plan-codex-brief-2026-09-11.md`; the 2026-09-24 ruling. Commit `a04ce2c4`.
-  - In the commit that carries this block: TO11 marked settled in sections 1.4, 5, 6, and 7.
-- **NEXT:** stop. The operator rules on section 5, and on `tasks/tower-autodesk-2026-09-23.md` 2.11,
-  whose rows 7, 9, and 16 gate phases here. Nothing starts without a go in words. On a go,
-  `opus-planner-xhigh` writes `tasks/tower-plan.md`. Check first that the session's Agent list shows
-  that definition's 2026-09-24 description, and restart if it doesn't. The plan opens with a
-  `## CONTRACT` block (D564) and meets section 6, and `opus-plan-reviewer` at `high` reviews it
-  before any unit is dispatched.
+  - `e6e2e378`: TO11 marked settled in sections 1.4, 5, 6, and 7.
+  - `a9801b4a`: the 2026-09-25 ruling on the open decisions, in `tasks/operator-rulings.md`.
+  - In the commit that carries this block: section 5 rewritten with the decisions and subsections
+    5.1 to 5.6; sections 1.2, 1.4, 1.5 and 4 brought into line; 2.5 and 2.11 row 9 of
+    `tasks/tower-autodesk-2026-09-23.md` updated for TO7.
+- **NEXT:** build the TO1 mockup: load the `artifact-design` skill, write `docs/tower-mockup.html`
+  from scratch on section 5, commit it, publish it, and record the link under ARTIFACT. Then stop.
+  The operator changes the effort level and gives a go in words before anything else runs. On that
+  go, `opus-planner-xhigh` writes `tasks/tower-plan.md`; check first that the session's Agent list
+  shows that definition's 2026-09-24 description. The plan opens with a `## CONTRACT` block (D564)
+  and meets section 6, and TO12 and TO13 come back to the operator once it's written.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
-  (section 6). TO11: the 2026-09-24 ruling "cut the instruction and review overhead" routes a plan
-  of four or more phases to `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no
-  longer routed to.
-- **OPEN:** TO1 to TO10 and TO12 to TO14, section 5.
-- **ARTIFACT:** not published. The 2026-09-11 ruling asks for one ("you will show me an artefact of
-  it"). Offered to the operator on 2026-09-24.
+  (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
+  `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10
+  and TO14, 2026-09-25 (section 5): TO1 by the operator, the rest by me under their delegation.
+- **OPEN:** TO12 and TO13, after the plan is written. 2.11 rows 7 and 16 of
+  `tasks/tower-autodesk-2026-09-23.md`, which gate P5 and P7.
+- **ARTIFACT:** not published yet. The 2026-09-11 ruling asks for one ("you will show me an artefact
+  of it"), and TO1's redesign is it.
 
 > ⚠️ **TD1 revises item 2 of the 2026-09-02 rulings, and that item was my recommendation.** Item 2
 > put Tower in the same repo as an npm workspace, `apps/tower` plus `packages/kit`
@@ -63,7 +67,7 @@ entry "the Tower design moves to this session").
 
 This document supersedes sections 1 to 3 of `tasks/intel-app-design-2026-09-01.md`. That file stays
 the record of what existed on 2026-09-01, and its appendices A and B stay history, cited against
-`5f29deb4`. Three things carry over.
+`5f29deb4`. Two things carry over, and the mockup doesn't.
 
 - **The nine rulings of 2026-09-02**, in section 3 of that file and in the register's 2026-09-02
   entries, decision row D496. TD1 revises the mechanics of item 2. Every recommendation in that
@@ -74,8 +78,9 @@ the record of what existed on 2026-09-01, and its appendices A and B stay histor
   of mine and stays overrulable (TO4). Section 2.4 of `tasks/tower-autodesk-2026-09-23.md`
   proposes one after-cost definition that would replace P1, P4, P5, and P6. That's its 2.11 row 7,
   and until it's ruled, P1 to P10 stand.
-- **The mockup as the visual contract**, `docs/tower-mockup.html` (`563760be`, 2026-09-06), pending
-  the operator's read (TO1). It predates the candles specialist, both desks and the chat (1.5).
+- **The mockup is replaced.** `docs/tower-mockup.html` as of `563760be` (2026-09-06) predates the
+  candles specialist, both desks and the chat (1.5), and on 2026-09-25 the operator ruled a total
+  redesign (TO1). The redesign, in the same file, is the visual contract.
 
 Section 3.2 of the 2026-09-01 file, the model routing, doesn't carry over. Section 7 replaces it.
 
@@ -105,13 +110,13 @@ Section 3.2 of the 2026-09-01 file, the model routing, doesn't carry over. Secti
 | Building, and the fixes a review returns | DeepSeek V4.1 Flash through opencode at `max`, one unit per worktree, brief as a file. Whether some edits stay off it is TO12 | Section 7 |
 | Reviewing the code | `opus-code-reviewer`, Opus 5.5 at `high`, at the points in TO13 | Section 7 |
 | Installs, builds, full suites, headless runs, landing on `main`, deploys, pushes, migration numbers and `Dnnn` numbers | The orchestrating session, never the implementer | Section 6, item 10 |
-| Product, visual, and wording calls | The operator | Section 5 |
+| Product, visual, and wording calls | The operator. On 2026-09-25 they delegated TO2 to TO10 and TO14 to me | Section 5 |
 
 ### 1.5 What changed in Tower's scope since 2026-09-11
 
 | Change | Effect on this design | Record |
 | --- | --- | --- |
-| Two desks: an automated desk (SETUPS, PERF, and LIVE) and a discretionary desk (CASE, SPECS, JOURNAL, and CHAT). MONITOR is shared and comes last | TD1 to TD8, TD10 to TD14 and the removal are unaffected. P5 to P7 change scope: PERF moves to the automated desk, CASE's Adjudication and Thesis under attack move to LIVE, and JOURNAL and CHAT are new. Waits on 2.11 rows 9 and 16 | `tasks/tower-autodesk-2026-09-23.md` 2.5 and 2.11 |
+| Two desks: an automated desk (SETUPS, PERF, and LIVE, which TO7 renames SIGNALS) and a discretionary desk (CASE, SPECS, JOURNAL, and CHAT). MONITOR is shared and comes last | TD1 to TD8, TD10 to TD14 and the removal are unaffected. P5 to P7 change scope: PERF moves to the automated desk, CASE's Adjudication and Thesis under attack move to SIGNALS, and JOURNAL and CHAT are new. TO7 decides 2.11 row 9; row 16 waits on the operator | `tasks/tower-autodesk-2026-09-23.md` 2.5 and 2.11 |
 | One after-cost performance definition, proposed | Replaces P1, P4, P5, and P6 if ruled. TD9 item 4 takes trigger type, setup, era, and the after-cost definition as dimensions from the start either way | 2.4, and 2.11 row 7 |
 | No signal has carried `placement_path` since 2026-08-04 (F49) | P1 to P5, P7, and P8 read the path sampler's output, which rides `placement_path` (`signals/path_metrics.py`), so they have no mech population and PERF as locked opens empty | `tasks/tower-autodesk-2026-09-23.md`, DONE `4954f99e` |
 | Mech findings carry no trajectory (F50) | SPECS' trajectory field has had no data since the mech switch, and the digest renders a missing trajectory as "steady" | 2.5, the SPECS row |
@@ -367,37 +372,318 @@ These are build phases, not the performance definitions P1 to P10.
 | P0 | The kit, as a prefactor: P0a changes configuration only, then one layer moves per commit (TD2, TD3) | The test-title set equals the baseline (TD13); `npx tsc -b`; `npm run lint`; `npm run knip`; headless checks green; the planted boundary failures pasted | Batch 1 |
 | P1 | Tower's scaffold, the copy commit (CASE and SPECIALISTS with their tests), then the adapt commits | Tower's project and its headless check green; the terminal unchanged | Batch 1, plus the UI passes |
 | P2 | TD5 and TD6 in one commit, plus the `AGENTS.md` live-path line | The smoke; the operator confirms Tower, a separate tab included | Batch 1's review runs before this deploy |
-| P3 | The freeze check, the red tests, the removal and the headless updates (TD11) | Suites green; `git grep -i intel -- frontend/src frontend/packages` shows only the two GPU lines; deployed; the operator confirms | Batch 2 |
+| P3 | The freeze check, the red tests, the removal and the headless updates (TD11), the Intel redirects (TO6), and the terminal's TOWER link (TO10) | Suites green; `git grep -i intel -- frontend/src frontend/packages` shows only the two GPU lines; deployed; the operator confirms | Batch 2 |
 | P4 | TD9 items 1 and 2, any time after P0 | pytest, ruff `--no-cache` and the contract tests | Batch 2 |
-| P5 | The CASE and SPECS redesign | Gated on TO1, TO2, TO3, TO5, TO7, TO8 and TO14, and on 2.11 rows 9 and 16 | Sprint close, plus the UI passes |
+| P5 | The kit unit (5.1, 5.2), the tokens and `DESIGN.md` wording (TO2, TO5), then the CASE and SPECS redesign on the TO1 mockup | Gated on 2.11 row 16; the section 5 decisions it needed are taken | Sprint close, plus the UI passes |
 | P6 | MONITOR: TD9 item 3 and its page | The migration numbered at the freeze and applied by the deploy | Batch 2's review runs before its deploy |
-| P7 | PERF: TD9 item 4 and its page | Gated on TO4, and on 2.11 rows 7 and 16 | Sprint close, plus the UI passes |
+| P7 | PERF: TD9 item 4 and its page | Gated on 2.11 rows 7 and 16; TO4 is decided for either answer to row 7 | Sprint close, plus the UI passes |
 
 If 2.11 row 16 is taken as recommended, Tower v1 is the discretionary desk and the kit, and P7's
 PERF moves to the automated desk, which follows once there's a population to show.
 
-## 5. Open decisions
+## 5. Decisions taken on 2026-09-25, and the two still open
 
-TO1 to TO10 and TO14 are product, visual, and wording calls. TO12 and TO13 are routing choices that
-the 2026-09-23 rulings leave open. TO11 was one too, until the 2026-09-24 planner routing settled
-it. The thirteen still open are the operator's, and every recommendation is mine under D298.
+On 2026-09-25 the operator ruled TO1 a total redesign, left TO2 to me, relied on me for TO3 to
+TO10 and TO14, and deferred TO12 and TO13 until the plan is written (`tasks/operator-rulings.md`,
+the entry "the Tower open decisions: TO1 redesigned, the rest delegated"). Every decision below is
+mine under D298, the operator can overrule any of them, and each one's reason is written beside it
+so an overrule knows what it's reversing. TO5 and TO7 are wording, which `AGENTS.md` otherwise
+sends back to the operator; the ruling handed over every decision but TO12 and TO13. TO11 was
+settled on 2026-09-24.
 
-| ID | Decision | My recommendation | Gates |
+| ID | Decision | Status | Gates |
 | --- | --- | --- | --- |
-| TO1 | The mockup read. It predates the candles specialist, both desks and the chat (1.5) | None | P5 |
-| TO2 | Display sizes off the type scale: `.big` 2.6rem, the KPI 1.25rem, inline 1.9rem and health 1rem, plus the resource review's row 2 list | None | P5 |
-| TO3 | Green and red beyond direction, and colour used alone | Direction only, and every coloured state also carries a word or a shape | P5 |
-| TO4 | The NO T2 handling under P1 to P10. Moot if 2.11 row 7 replaces them | None; it's doctrine | P7 |
-| TO5 | The wording of `DESIGN.md`'s Do's and Don'ts | None | P5 |
-| TO6 | What `/{gc,es,nq}/intel` does after P3 | A Caddy 308 to `/tower/<product>/case` | P3 |
-| TO7 | Rail labels. The 2026-09-01 brief says CASE, SPECIALISTS, MONITOR, PERFORMANCE; the mockup says CASE, SPECS, MONITOR, PERF, SETUP (F52). 2.11 row 9 proposes the two-desk set. P1 uses CASE and SPECIALISTS in the interim | Decide it with 2.11 row 9 | P5 |
-| TO8 | Typefaces. Inter and JetBrains Mono through Google Fonts are blocked by the CSP (F22), so they ship as font files | None; it follows TO1 | P5 |
-| TO9 | A separate tab asks for the passphrase again (TD7) | Accept it; the kit's sign-in stays as it is | P2 exit |
-| TO10 | A link between the two apps | A same-tab link in each rail | P1 |
-| TO11 | Who writes the plan. **Settled 2026-09-24**: the ruling "cut the instruction and review overhead" sends a plan of four or more phases to `opus-planner-xhigh`, and P0 to P7 is eight. `fable-planner` stays defined and isn't routed to, so the 2026-09-11 council has one leg | None needed | The plan |
-| TO12 | Whether the 2026-09-12 split survives. It had Opus 5 at `xhigh` build the edits a gate can't catch: the publish hook in `_flush_ledger`, the alert write, the Caddyfile, compose and `deploy.ps1`. The 2026-09-23 routing sends all implementation to DeepSeek and doesn't say "split" | The 2026-09-23 routing supersedes it. Each of those edits becomes its own single-concern unit with a red test, and a review before the deploy that carries it. Migration numbering and deploys were never implementer work and stay with the orchestrating session | The plan |
-| TO13 | How the three audit councils ruled on 2026-09-11 (at most two in the sprint, then one final) map onto the 2026-09-23 critical points, and when work lands on `main` | Units build up on an integration branch and land on `main` at three points, each after one `opus-code-reviewer` review at `high` over the affected range: batch 1 (P0 to P2) before the first deploy, batch 2 (P3, P4, P6) before the second, and the whole sprint at its close. A second blind leg only if you ask, since a Fable leg needs a yes. Landing a batch rather than each unit also keeps a half-built phase out of another session's deploy (F8) | The plan |
-| TO14 | The seventh SPECS card, for `candles` (F47, F48) | The same card shape as the four dimension cards, keyed by specialist key, with fields from the candles plan's V1 to V5 | P5 |
+| TO1 | **A total redesign of `docs/tower-mockup.html`**, drawn on the decisions in this section: both desks, the shared MONITOR and SETTINGS, the chat, the candles card, and the rail. It replaces the 2026-09-06 mockup (`563760be`) as the visual contract for P5 to P7 and for 2.10 row 8 of `tasks/tower-autodesk-2026-09-23.md`. PERF is drawn on 2.4's definition and marked pending, because 2.11 row 7 is still the operator's. Published as an artifact (STATUS, ARTIFACT) | Decided 2026-09-25 by the operator; drawn by me | P5 |
+| TO2 | **A display tier of three steps above the text scale**, for figures and page-level titles only, and one rounding rule for every size off the scale (5.1) | Decided 2026-09-25, mine | P5 |
+| TO3 | **In Tower and the kit, `--bull` and `--bear` mean direction, side, or a signed quantity, and nothing else. No state is carried by colour alone.** Every other state takes the accent, the warning colour, or the ink ramp, with a word or a glyph (5.2) | Decided 2026-09-25, mine | P5 |
+| TO4 | **Decided for both outcomes of 2.11 row 7.** If row 7 is taken, NO T2 can't arise, because the scorer gives every scored signal the setup's frozen geometry. If P1 to P10 stand, P3's treatment stands: NO T2 is its own count beside `ENTRY_NOT_TOUCHED`. It's shown with the buckets and left out of the rates. Scoring a one-target signal's T1 as a HIT puts two definitions into one rate, and scoring it as a LOSS penalises the signal for geometry it wasn't given; leaving it out changes no rate's meaning, and its count keeps the exclusion visible | Decided 2026-09-25, mine | P7 |
+| TO5 | **The final wording of the Do's and Don'ts**, written out in 5.3. It lands in `frontend/DESIGN.md` in P5, in the same commit as the tokens it names, so the file never describes a token that `tokens.css` lacks. Until then `DESIGN.md` keeps its current text | Decided 2026-09-25, mine | P5 |
+| TO6 | **A Caddy 308 for each Intel path, landing in P3's deploy with the removal.** Intel has two routes, `/:product/intel` (`IntelPage`) and `/:product/intel/specialists` (`SpecialistsPage`; `frontend/src/app/SectionRoute.tsx:32`, `DetailRoute.tsx:24`), so the specialists path goes to Tower's SPECS and every other path under Intel goes to CASE (5.6). Permanent, because Intel is retired for good and TD5's routes are its successors. P3's smoke adds the two redirects | Decided 2026-09-25, mine | P3 |
+| TO7 | **The two-desk rail**: the discretionary desk (CASE, SPECS, JOURNAL, CHAT), then the automated desk (SETUPS, PERF, SIGNALS), and then MONITOR. TERMINAL and SETTINGS sit apart at the bottom. LIVE becomes SIGNALS and SETUP becomes SETTINGS (5.4). This decides 2.11 row 9 | Decided 2026-09-25, mine | P1 uses CASE and SPECS; P5 |
+| TO8 | **Tower self-hosts the same font files the terminal already does.** `frontend/src/main.tsx:1-5` imports `@fontsource-variable/jetbrains-mono` and `@fontsource/inter` at 400, 500 and 600 (plan D21), from `frontend/package.json:38-39`. Tower's entry imports the same four files, so the fonts come from `'self'` (F22) with no CSP change and no new dependency. The mockup loads the two families from Google Fonts only because a standalone page can't import a package; that line is never copied into Tower | Decided 2026-09-25, from evidence | P1 |
+| TO9 | **Accept the re-ask.** The session lives in `sessionStorage` on purpose (F25), so it ends with its tab. Moving it to `localStorage` would keep a session to the public edge alive across browser restarts, and sharing it between tabs needs a cross-tab protocol the kit doesn't have. TO10's link is same-tab, so the common path keeps the session. TD7's verification at P2 still runs | Decided 2026-09-25, mine | P2 exit |
+| TO10 | **A same-tab link in each rail, carrying the active product.** Tower's TERMINAL link sits above SETTINGS and lands in P1. The terminal's TOWER link takes the INTEL rail slot in P3, so the trader finds Tower where Intel was; a link before P2 would open nothing, and P1's exit gate keeps the terminal unchanged. Same tab, so TD7's session carries across. The terminal half changes TD11's red test: it expects the five sections and the TOWER link | Decided 2026-09-25, mine | P1 and P3 |
+| TO11 | Who writes the plan. **Settled 2026-09-24**: the ruling "cut the instruction and review overhead" sends a plan of four or more phases to `opus-planner-xhigh`, and P0 to P7 is eight. `fable-planner` stays defined and isn't routed to, so the 2026-09-11 council has one leg | Settled 2026-09-24 | The plan |
+| TO12 | Whether the 2026-09-12 split survives. It had Opus 5 at `xhigh` build the edits a gate can't catch: the publish hook in `_flush_ledger`, the alert write, the Caddyfile, compose and `deploy.ps1`. The 2026-09-23 routing sends all implementation to DeepSeek and doesn't say "split". My recommendation: the 2026-09-23 routing supersedes it, and each of those edits becomes its own single-concern unit with a red test and a review before the deploy that carries it. A third option since 2026-09-25: `opus-implementer`, Opus 5.5 at `medium`, which the operator named for the BOOK-1 census that day, could build those edits where the operator names it. Migration numbering and deploys were never implementer work and stay with the orchestrating session | **Open.** The operator takes it after the plan is written | The plan |
+| TO13 | How the three audit councils ruled on 2026-09-11 (at most two in the sprint, then one final) map onto the 2026-09-23 critical points, and when work lands on `main`. My recommendation: units build up on an integration branch and land on `main` at three points, each after one `opus-code-reviewer` review at `high` over the affected range: batch 1 (P0 to P2) before the first deploy, batch 2 (P3, P4, P6) before the second, and the whole sprint at its close. A second blind leg only if the operator asks, since a Fable leg needs a yes. Landing a batch rather than each unit also keeps a half-built phase out of another session's deploy (F8) | **Open.** The operator takes it after the plan is written | The plan |
+| TO14 | **The candles card has the dimension cards' shape, votes on the 30m lean, and shows the five timeframes, the deny gate's reading, and an absent state** (5.5) | Decided 2026-09-25, mine | P5 |
+
+### 5.1 TO2: the display tier and the rounding rule
+
+The six-step scale stays the text scale. It's a dense-data scale, 8.5 px to 12 px, and Tower's
+figures need to stand above it. Three display steps join it, defined once in bare `:root` beside
+the six and named by step, as row 2's tokens are (`tasks/resource-review-2026-09-10.md:103-107`),
+with a `d` so no one reads a display step as a seventh text step.
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `--fsd1` | `1.5rem`, 24 px | The one headline figure a panel leads with: each case's score on CASE, a setup's expectancy on PERF |
+| `--fsd2` | `1.125rem`, 18 px | A KPI or verdict figure: PERF's and JOURNAL's summary tiles, the adjudication on SIGNALS |
+| `--fsd3` | `.875rem`, 14 px | A tile figure, such as MONITOR's health tiles, an empty state's title, and a control an operator enlarged |
+
+- **Why these sizes.** Each is a whole pixel at the 16 px anchor, so mono numerals sit on the pixel
+  grid, and the step widens as the size grows (14 over 12, 18 over 14, 24 over 18), which is the
+  usual shape of a display ramp. They're `rem`, so `data-ui-scale` reaches them and the ui-scale
+  contract test accepts them.
+- **Why nothing bigger.** The old mockup's 2.6rem (41.6 px) and 1.9rem (30.4 px) are dropped, not
+  mapped upward. A figure that size outweighs its own n and interval, and section 2.4 of the
+  autodesk file prints no figure as a verdict before its pre-registered look. The largest figure on
+  a page is twice the body text.
+- **Display steps never set prose.** A sentence at 18 px is a headline, and Tower's prose is
+  evidence, not headlines.
+
+**The rounding rule, for every size off the scale:** the nearest step, a tie rounds up, nothing
+renders below `--fs6`, and no radius goes over `--radius5`. A tie rounds up because at a half-pixel
+difference legibility costs less than density.
+
+| Off the scale | Where | Goes to |
+| --- | --- | --- |
+| 2.6rem | The old mockup's `.big` | `--fsd1` |
+| 1.9rem | The old mockup's inline verdict | `--fsd2`; it's a word, and a word at 24 px shouts |
+| 1.25rem | The old mockup's KPI | `--fsd2` |
+| 1.25rem | `.op-nodata` in `features/options/options.css`, the dash an options module shows with no data | `--fsd3`, the empty-state title's step |
+| 1.05rem, 16.8 px | `.tp-tile-value` in `features/orderflow/orderflow.css`, a tile figure | `--fsd2`, the nearest |
+| 1rem | The old mockup's health tiles | `--fsd3` |
+| 14 px | `#chartctl button`, an operator resize | `--fsd3`, exactly, so the operator's size is kept |
+| 13 px | `EmptyState`'s title, `shell/peek.css` | `--fsd3`, a tie rounded up |
+| 11.5 px | Seven declarations (row 2's list) | `--fs1`, a tie rounded up |
+| 9.5 px | `Badge`, `SummaryStrip`, `#histpill` | `--fs4`, a tie rounded up |
+| 8 px, 7.5 px, 7 px | 23 declarations: 20 in `intel.css` and `specialists.css`, two in `flow.css`, and the rail label in `shell.css` | `--fs6`, the floor |
+| 6 px radius | `EmptyState`, `Popover`, the accent swatch's ring in `base.css` | `--radius5` |
+
+**Where it applies.** Tower is written on the scale from its first commit (TD10). The kit's files
+move onto it in P5, as one unit of their own, since that change shows in both apps: `Badge`,
+`SummaryStrip`, `EmptyState`, `Popover`, `LoginScreen` and the swatch ring in `base.css`. The same
+unit moves `Popover`'s literal shadow onto `--shadow-float`, whose own comment names popovers, so
+the kit carries no literal value under TD10. Intel's declarations leave with Intel in P3. The
+terminal's own style sheets (`options`, `orderflow`, `chart`, `flow`, `peek`, `settings`, `shell`)
+are outside Tower's scope and stay in `DESIGN.md`'s Known departures, with this table as their fix.
+
+`DESIGN.md` gains, under Typography and in the TO5 commit, a second table for the display tier with
+its uses, and a line that a display step never sets prose.
+
+### 5.2 TO3: what colour means
+
+1. **In Tower and the kit, `--bull` and `--bear` mean direction, side, or a signed quantity.**
+   Signed quantities count as direction, as the row 4 census already treats them (delta, the
+   hedging score, stacking against pulling). Support and resistance count as side: a buyers' level
+   and a sellers' level.
+2. **No state is carried by colour alone.** Each coloured mark carries a word, a glyph, or a shape
+   as well (WCAG 2.2, success criterion 1.4.1). Here that's load-bearing, not a nicety: under the
+   CB-safe palette `--bear-d` is `#CC7A1C` and `--warn` is `#C9822E` in the dark theme, and
+   `#C56A1A` against `#A66517` in the light one (`frontend/src/theme/tokens.css:164`, `:22`,
+   `:35`), so a SHORT chip and a stale warning are the same orange to everyone who turns CB-safe
+   on. Only the word tells them apart.
+3. **Every other state takes one of three carriers.**
+   - `--accent`: active or selected. The current rail item, the selected cycle, an open market.
+   - `--warn`: needs attention. A warning, a stale or degraded input, an error to fix, and a
+     CRITICAL alert, which is filled where a WARNING is outlined. Both carry the word.
+   - The ink ramp carries everything else. Each such state shows its word and its glyph. Pass and
+     fail (✓, ✕), outcomes (HIT, LOSS, SCRATCH, NO T2, `ENTRY_NOT_TOUCHED`), episode verdicts
+     (PROMOTED, INVALIDATED, EXPIRED), quality tiers, favourable and adverse excursions, and a
+     connected socket, since a quiet state shouldn't draw the eye. A disconnected one takes `--warn`.
+4. **Outcome buckets are never coloured.** P3 shows the three buckets together, and 2.4 prints no
+   pass mark before a pre-registered look; a green HIT and a red LOSS are a pass mark by colour. On a
+   SHORT signal a green HIT would also sit beside a red side chip, so the row would say two things.
+5. **A weight isn't a direction.** An episode's weight strengthens or weakens its own case. The old
+   mockup coloured a `+0.07` that strengthened the short case in `--bull`; a weight takes the ink
+   with its sign.
+6. **Scope.** Two terminal uses are recorded decisions of the terminal's plan and stay: the
+   connection dot (`docs/frontend-v2-sprint-plan.md:503`) and the volatility heat
+   (`frontend/src/theme/tokens.css:179-180`). Tower needs no change to either. The kit's unrecorded
+   uses move in P5, in the TO2 kit unit: `SummaryStrip`'s market dot becomes `--accent` while open
+   and a hollow `--ink-low` with its word while closed, and `.login-error` becomes `--warn` with
+   its word. The terminal's own unrecorded uses (`.rt-ck` in `flow.css`, `.kl-table .yes` and
+   `reactionBadge` in `structure`, `.sev-critical` in `options.css`, `.set-logout` in
+   `settings.css`) join the Known departures. Intel's leave with Intel in P3.
+
+<!-- vale off -->
+### 5.3 TO5: the Do's and Don'ts
+<!-- vale on -->
+
+This replaces the section of that name in `frontend/DESIGN.md`, from its heading to the line before
+`## Known departures`, in P5's TO5 commit. The Known departures section changes in the same commit:
+the radius and kit font-size entries go (5.1), `Popover`'s shadow goes, the peek dock's stays, and
+the terminal's colour uses from 5.2 item 6 are added.
+
+```markdown
+<!-- vale off -->
+## Do's and Don'ts
+<!-- vale on -->
+
+Each item restates a rule on record and names the record. TO2, TO3, and TO8 are decisions in
+section 5 of `tasks/tower-design-2026-09-11.md`.
+
+### Colour and state
+
+- Do reserve colour for meaning: bull, bear, warn, and accent. Everything else is the ink ramp
+  (plan §3.2).
+- Do colour direction, side, and signed quantities with `--bull` and `--bear`, and nothing else
+  (TO3). Delta, the hedging score, and stacking against pulling are signed quantities (plan §3.4).
+  Support and resistance count as side. The terminal keeps the two uses on record, listed under
+  Trading surfaces; Tower and the kit have none.
+- Do carry every coloured state with a word, a glyph, or a shape as well. Under the CB-safe
+  palette, `--bear` and `--warn` are both orange, so colour alone can't tell a SHORT from a warning
+  (TO3).
+- Do mark an active or selected thing with `--accent`: the current rail item, a focus ring, a
+  checked box, an open market, and a chart annotation such as a GEX wall (plan §3.2, TO3).
+- Do mark anything that needs attention with `--warn` and its word: a warning, a stale or degraded
+  input, an error to fix, and a CRITICAL alert, filled where a WARNING is outlined (TO3).
+- Don't colour an outcome, a verdict, a pass or fail, a quality tier, an excursion, or a weight.
+  Each takes the ink ramp with a word or a glyph, and outcome buckets are always shown together,
+  none of them a pass mark (TO3, performance definition P3).
+
+### Trading surfaces
+
+- In the terminal, show the volatility regime as heat, ELEVATED in `--warn` beside EXPANDED in
+  `--bear` (the custom CB-safe comment in `frontend/src/theme/tokens.css`), and the connection dot
+  in `--bull` and `--bear` (plan P3, StatusDot states). These predate TO3 and stay on record. Don't
+  copy either into Tower or the kit (TO3).
+- Do colour the OHLC readout by the bar's close against its open (plan P4a, OHLC readout). An
+  absorption or sweep pin takes its side, and a signal pin takes its direction (plan P4b, Pins).
+- Do highlight a changed price cell in its side colour, and a changed volatility cell in `--warn`,
+  or in `--bear` for EXPANDED (the changed-cell highlight comment in
+  `frontend/src/features/flow/flow.css`).
+- Do draw a level reaction pin in `--warn` (plan P4b, Pins).
+- Don't put hover tooltips on canvas marks. The crosshair is the only hover (plan P4b, Pins).
+- Don't draw micro-chart text in a series colour (plan §3.4).
+- Don't animate the status dot (plan P3, StatusDot states).
+
+### Palettes
+
+- Don't set `--bull` or `--bear` inside a scheme. Set the `-d` and `-l` pairs, so the CB-safe
+  override still wins (the custom scheme comment in `frontend/src/theme/tokens.css`).
+- Don't let a palette outrank CB-safe up/down, which is an accessibility mode (the CB-safe comment
+  in the same file).
+- Don't label blue/red an accessibility mode (the blue/red comment in the same file).
+- Don't assign blue to down or red to up. Blue up and red down is the only assignment that keeps one
+  meaning per colour (the blue/red comment).
+- Don't declare a red in the blue/red rules. The red arrives through the cascade, so classic and
+  blue/red can't drift to two different reds (the blue/red comment).
+- Don't give `--green-*` an up or down meaning. It's an accent preset
+  (`frontend/src/theme/tokens.css`).
+- Don't alter a palette value in `frontend/src/theme/tokens.css`. The palette is validator-passed
+  (plan §3.1).
+- Do define a new themed token in all four theme places
+  (`frontend/src/theme/tokens.cssContract.test.ts`).
+
+### Type and shape
+
+- Do set numerals in `--font-mono` with `tabular-nums` (plan §3.2).
+- Do take every font size from the scale: `--fs1` to `--fs6` for text, and `--fsd1` to `--fsd3`
+  only for a figure or a page-level title. A display step never sets prose (TO2).
+- Do round a size that's off the scale to the nearest step, a tie upward, and never below `--fs6`
+  (TO2).
+- Don't set a radius over `--radius5` (plan §3.2).
+- Don't scale the UI with `zoom`, transforms, or container scaling (plan D11).
+- Don't load a font from another origin. The fonts ship as files, because the CSP allows fonts
+  from `'self'` only (plan D21, TO8).
+
+### Components and motion
+
+- Do style a component through CSS classes that consume tokens, never through an inline style that
+  reads a variable (plan D25).
+- Do separate with hairlines in `--line-soft` (plan §3.2).
+- Don't add a resting shadow in the dark theme. Use `--shadow`, which has none there, and
+  `--shadow-float` for a floating layer (plan §3.2, and the comment on `--shadow-float`).
+- Do give every control a focus-visible outline in `--accent` (plan §3.2).
+- Do render the active rail button exactly as plan D7 specifies (plan §3.2).
+- Don't give a `Badge` any variant but `bull`, `bear`, or `neut`. A warn or muted phase is a CSS
+  class on a neutral `Badge` (plan §3.3, built-component API constraints).
+- Do read tokens on each canvas draw rather than caching a colour (plan §3.4, plan D25).
+- Do stop the LIVE pulse under `prefers-reduced-motion` (plan §3.3).
+```
+
+The Colors section's semantic table changes with it: the `--bull` and `--bear` row adds "and
+nothing else in Tower or the kit (TO3)", the `--accent` row adds an open market, and the `--warn`
+row adds an error to fix and a CRITICAL alert.
+
+### 5.4 TO7: the rail and its tabs
+
+| Position | Label | Desk | Slug |
+| --- | --- | --- | --- |
+| 1 | CASE | Discretionary | `/:product/case` (TD5) |
+| 2 | SPECS | Discretionary | `/:product/specialists` (TD5) |
+| 3 | JOURNAL | Discretionary | `/:product/journal` |
+| 4 | CHAT | Discretionary | `/:product/chat` |
+| 5 | SETUPS | Automated | `/:product/setups` |
+| 6 | PERF | Automated | `/:product/performance` |
+| 7 | SIGNALS | Automated | `/:product/signals` |
+| 8 | MONITOR | Shared, the last tab | `/:product/monitor` |
+| Bottom | TERMINAL | A link, TO10 | The terminal's route for the product |
+| Bottom | SETTINGS | Shared | `/settings`, no product |
+
+- **Grouping.** A hairline separates the two desks and MONITOR. Each desk is a `role="group"` with
+  its name as `aria-label`, and the top bar names the desk and the page in full ("Discretionary
+  desk / CASE"). A 56 px rail can't carry a desk name: DISCRETIONARY is 13 characters, about 66 px
+  in mono at `--fs6`.
+- **Discretionary first.** The operator's message of 2026-09-23 named it first (the register's
+  entry "Tower gets two desks"), it's Tower v1 if 2.11 row 16 is taken as recommended, and `/`
+  lands on CASE (TD5).
+- **The width forces the short labels.** SPECIALISTS and PERFORMANCE are 11 characters, about 56 px
+  at `--fs6` before letter-spacing, which is the rail's whole width. So SPECS and PERF stay.
+- **SIGNALS, not LIVE.** LIVE is already the market-open label in the kit's `SummaryStrip` and the
+  connection chip's word, so a LIVE tab would put one word on two things in the same view. SIGNALS
+  says what the tab lists, and a signal here means a post-sprint signal.
+- **SETTINGS, not SETUP**, which collides with SETUPS (F52).
+- **PERF moves desks.** The operator's message of 2026-09-23 put Perf on the discretionary desk.
+  Section 2.5 of the autodesk file moves it to the automated desk, since it scores the system's
+  signals, and gives the discretionary desk JOURNAL, which scores the trader's own trades on the
+  same definition. That move is mine.
+- **Slugs are code** and stay when a label changes. `performance` and `specialists` are spelled out
+  because a URL has no width limit.
+
+### 5.5 TO14: the candles card
+
+The candles sprint is revision 2, frozen, and halted after step A1
+(`tasks/candlestick-specialist-plan.md`, STATUS and CONTRACT). As frozen, `candles` is the seventh
+roster specialist, votes as the fourth `_DIM_OF_KEY` entry on the lean of the latest closed 30m
+candle, and denies through hard gate H12 on the latest closed 15m candle (deliverables 3, 6 and 7).
+The Tower session decides the card (`tasks/tower-inputs.md`).
+
+- **Shape.** The dimension cards' shape, keyed by specialist key `candles` and labelled CANDLES: the
+  STATE in words, the bias chip with its confidence, the one-line sentence and the "sees" chips.
+- **STATE and sentence.** The V4 relation of the latest closed 4h candle to the latest closed 30m
+  candle, with its V4 sentence as the one-line, character for character, as the plan uses it.
+- **Bias.** The 30m lean (V3): UP is LONG, DOWN is SHORT, NONE is NEUTRAL, in the direction colours.
+- **The five timeframes.** A strip of five cells: 15m, 30m, 1h, 4h, and daily. Each shows the V1
+  candle state in words, the V2 flow state as a glyph (with, against, flat), and the lean as an
+  arrow in its direction colour. The 30m and 4h cells are marked as the pair STATE reads, and the
+  15m cell as what H12 reads.
+- **The deny gate's reading.** One line: which side H12 would refuse now, or "none". A
+  `SELLERS_IN_CONTROL` 15m candle refuses a LONG, and a `BUYERS_IN_CONTROL` one a SHORT.
+- **DEFER.** The V5 sentence for `candles_stale` or `candles_incomplete`, hatched like every other
+  DEFER.
+- **Absent.** Until the sprint ships, no finding carries `candles`. The card stays and says "No
+  candles finding in this cycle", since a card that vanished would read as nothing to see. The
+  cycle timeline gets a CANDLES row after OPTIONS, and Dimensions and fusion gets a fifth tile that
+  reads ABSENT until the panel carries a CANDLES vote.
+
+The other SPECS changes from 2.5 of the autodesk file are part of TO1's redesign: the trajectory
+field is hidden, because every mech finding carries a null trajectory (F50) and the digest renders
+a missing one as "steady", so no card shows a trajectory until a producer writes one; the
+volume_profile card shows its degraded state rather than hiding; and the regime-transition ribbon
+is the nearest live reading of a strengthening or fading market, so SPECS carries it.
+
+### 5.6 TO6: the Intel redirects
+
+```caddyfile
+route {
+    @intelSpecs path_regexp intelSpecs ^/(gc|es|nq)/intel/specialists/?$
+    redir @intelSpecs /tower/{re.intelSpecs.1}/specialists 308
+    @intel path_regexp intel ^/(gc|es|nq)/intel(/.*)?$
+    redir @intel /tower/{re.intel.1}/case 308
+}
+```
+
+- **Why `route`.** The second pattern also matches the specialists path, so the order has to hold,
+  and `route` runs its directives in the order written. Caddy's default directive order puts `route`
+  ahead of every `handle`, so the catch-all never sees an Intel path.
+- **Where.** Beside TD5's Tower block, between the `/ws` handles and the catch-all, in P3's commit.
+  It lands with the removal, because before P3 the terminal still serves Intel.
+- **Proof.** `caddy adapt` in the running image, as TD5 proves its block, and P3's smoke:
+  `/gc/intel` and `/nq/intel/specialists` each answer 308 with `Location` at `/tower/gc/case` and
+  `/tower/nq/specialists`.
 
 ## 6. The plan contract
 
