@@ -169,6 +169,14 @@ def test_the_prior_week_ignores_a_higher_high_this_week_and_two_weeks_back():
     assert refs["prior_week_high"].price == 2150.0
 
 
+def test_a_prior_week_missing_a_whole_session_is_none():
+    rows = []
+    for d in (date(2026, 9, 21) + timedelta(days=n) for n in range(4)):
+        rows += _session(GC_HOURS, d, "GCZ6", 2000.0)
+    refs = C.references(date(2026, 9, 30), "GCZ6", C.group_by_day(rows), GC_HOURS, pit=True)
+    assert refs["prior_week_high"] is None
+
+
 # 6. Coverage
 
 
@@ -218,6 +226,14 @@ def test_the_fractional_es_gate_is_met_by_a_bar_exactly_on_it():
     low = _bars(T0, [(101.0, 101.5, 100.5, 101.0), (101.0, 101.0, 99.6, 100.5)])
     assert len(_probe(high, _ref(), penetration_ticks=1.6)) == 1
     assert len(_probe(low, _ref(kind="low"), penetration_ticks=1.6)) == 1
+
+
+def test_the_fractional_gate_holds_where_float_subtraction_lands_just_short():
+    # 5000.4 - 5000.0 is 0.39999999999964 in binary floating point.
+    high = _bars(T0, [(4999.0, 4999.5, 4998.5, 4999.0), (4999.0, 5000.4, 4999.0, 4999.5)])
+    low = _bars(T0, [(5001.0, 5001.5, 5000.5, 5001.0), (5001.0, 5001.0, 4999.6, 5000.5)])
+    assert len(_probe(high, _ref(5000.0), penetration_ticks=1.6)) == 1
+    assert len(_probe(low, _ref(5000.0, kind="low"), penetration_ticks=1.6)) == 1
 
 
 def test_a_close_equal_to_the_reference_is_not_a_reclaim():
