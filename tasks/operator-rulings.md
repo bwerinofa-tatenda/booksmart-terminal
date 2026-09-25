@@ -8687,3 +8687,81 @@ ruled: **the Tower implementation plan is written now**, for a weaker implemente
 
 **Destination:** `tasks/tower-plan.md` and its briefs under `tasks/tower-plan/`; STATUS of
 `tasks/tower-design-2026-09-11.md`.
+
+## 2026-09-25, the priority list's open decisions go with my recommendations
+
+> for the needs from me ill go with your recommendations, clean those up then return this list afain
+
+Given in answer to `tasks/priority-order-2026-09-25.md` as committed at `dd78cce2`, whose "Needs
+from you" column held the open decisions. What is ruled: **each open decision on that list is taken
+as I recommended it.** The operator went with decisions I recommended (D298), so every one of them
+stays mine:
+
+1. **D581, the BA vote-off:** C1 is (a), BREAK_ACCEPT filing restored, and Q1 is no, the type
+   stays. The ledger filing-direction fix ships with (a) after one replay scores them together, and
+   comes back to the operator if the pair scores below (a) alone.
+2. **The feed-age emission gate:** 60 s on the bridge's `feed_age_seconds`, planned as A6 of
+   `tasks/ai-prompt-refresh-2026-09-06.md`. At 60 s it would have held back 32 of 141
+   month-to-date signals, all 11 born-decided ones among them.
+3. **Options fixes, package B:** the eight choices in its "Read this first" stand as written,
+   D-B5b/c's severity ladder on absolute dollars included.
+4. **Plan geometry:** the wider stops are accepted.
+5. **Range presets:** D-RP1 to D-RP3 as the plan recommends.
+6. **The resting column:** the overlay gear default is (a), shipping at 0.
+7. **Edge confirmation:** the 2026-09-24 no-build hold is lifted for this round's read-only
+   script.
+8. **BOOK-1:** route A.
+
+**My readings, recorded as mine (D298):**
+
+- **None of it is a go for product code** (2026-09-22). Each plan still needs a go in words before
+  its worktree. The edge-confirmation script is the exception, because it's read-only
+  investigation code under the 2026-09-23 narrowing and the hold is what stopped it.
+- **Freezing a CONTRACT was never the operator's.** The plans whose column said "freeze" (options A
+  and B, VP layers 1 and 2) and the two feed-lag plans with undated contracts date their
+  `**FROZEN:**` line at dispatch.
+- **Tower has no decision left before its plan lands**: the go of about 16:40Z settled the effort
+  level.
+- **BOOK-1's card text, and its stop and target geometry, are proposed in route A's plan** and come
+  back to the operator there.
+
+**Destination:** STATUS of `tasks/ba-vote-off-2026-09-22.md` and the D589 row of
+`docs/work-inventory.md`; DECIDED of `tasks/ai-prompt-refresh-2026-09-06.md`,
+`tasks/options-fixes-b-2026-09-19.md` and `tasks/range-presets-market-time-2026-09-21.md`; STATUS of
+`tasks/plan-geometry-2026-09-22.md`, `tasks/resting-column-window-and-cap-plan.md`,
+`tasks/edge-confirmation-2026-09-23.md` and `tasks/book1-screen-2026-09-24.md`;
+`tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-25, implementation runs on Cline with `deepseek-v4.1-flash`
+
+> use cline, use deepseek v4.1 flash
+
+Given at about 17:00Z, after I reported that opencode's Go route refused a one-word probe at 16:56Z
+with `Error: Upstream request failed: Insufficient account funds`. What is ruled: **implementation,
+and the fixes that come back from a review, run on DeepSeek V4.1 Flash through the Cline CLI**, in
+place of opencode Go.
+
+**My readings, recorded as mine (D298):**
+
+- **It holds in every project**, like the route it replaces (2026-09-23), so `AGENTS.md` and
+  `~/.claude/CLAUDE.md` §5 change together, with the agent definitions that named opencode.
+- **The dispatch is `cline -c <worktree> -m cline-free/deepseek-v4.1-flash --thinking xhigh
+  --auto-approve true "<one-line prompt pointing at the brief file>"`.** The model id is measured:
+  `~/.cline/data/settings/providers.json` names it under the `cline` provider with reasoning effort
+  `xhigh`, written at 16:38:52Z by a Cline run started from this repo. `xhigh` is the top of
+  `--thinking` (`cline --help`, 3.0.64).
+- **Cline's two traps come back with it:** name `-m` on every run, because Cline saves the last one
+  as the default for every session, and give the leg file-scoped commands, because Cline kills any
+  command at 30,000 ms (measured 2026-09-12). A plan written for opencode's 120 s cap has its
+  commands checked against 30 s before dispatch.
+- **The data terms aren't Go's.** Go's zero-day retention agreement covered opencode Go only. I
+  found no published retention or training terms for the `cline-free` tier: Cline's DeepSeek V4
+  Pro model page says nothing on either, and the CLI's notice (read 2026-09-12) puts content under
+  the upstream provider's policy.
+- **The first leg waits for a probe, and the probe is the operator's.** The Claude Code auto-mode
+  classifier refused mine at about 17:07Z as an unsafe agent launch. A session's dispatch may meet
+  the same refusal until the operator allows the command with a permission rule.
+
+**Destination:** the model-routing bullet of `AGENTS.md`; `~/.claude/CLAUDE.md` §5;
+`.claude/agents/opus-planner.md`, `opus-planner-xhigh.md`, `fable-planner.md` and
+`opus-implementer.md`; `tasks/priority-order-2026-09-25.md`.
