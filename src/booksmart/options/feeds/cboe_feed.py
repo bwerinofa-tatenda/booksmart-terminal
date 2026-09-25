@@ -230,7 +230,10 @@ class CboeOptionsFeed(BaseOptionsFeed):
             return None
         url = f"{self._base_url}/{self._spec.endpoint_path.lstrip('/')}"
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
-        async with httpx.AsyncClient(timeout=self._http_timeout) as client:
+        # CBOE moved the endpoint behind a 307 on 2026-09-24 (D600).
+        async with httpx.AsyncClient(
+            timeout=self._http_timeout, follow_redirects=True
+        ) as client:
             resp = await client.get(url, headers=headers)
             if resp.status_code == 200:
                 return resp.json()
