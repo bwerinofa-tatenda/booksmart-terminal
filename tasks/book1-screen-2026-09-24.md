@@ -15,11 +15,22 @@
   - The commit after `9ae877ee`: the 30-minute slots from the timing ruling's addendum.
   - `752f1901`: the 2026-09-25 go, and the R3 and R7 answers, in the rulings register.
   - `5d932a23`: R3 and R7 applied to the VP design and plan files.
-  - The commit that carries this line: the CONTRACT frozen, P38 to P42, the census brief
-    `tasks/book1-census-brief.md`, and `.claude/agents/opus-implementer.md`.
-- **NEXT:** cut the worktree `..\bs-book1-census` on branch `book1-census` from the commit that
-  carries this line, and dispatch `opus-implementer` on `tasks/book1-census-brief.md`. Then, by hand,
-  build the author's event list (section 6, step 6) while the leg runs.
+  - `7b1ade8a`: the CONTRACT frozen, P38 to P42, the census brief `tasks/book1-census-brief.md`,
+    and `.claude/agents/opus-implementer.md`.
+- **NEXT:** the implementer leg is RUNNING, dispatched 2026-09-25 about 06:50Z.
+  - **How:** the Agent tool didn't list the new `opus-implementer`, so the leg runs as a headless
+    CLI session: `claude -p --agent opus-implementer --model claude-opus-5-5 --effort medium
+    --permission-mode auto`, in the worktree, stdout to the session scratchpad's
+    `book1-census-leg.log`.
+  - **Worktree and base:** `C:\Users\Tatenda Bwerinofa\Projects\bs-book1-census`, branch
+    `book1-census`, base `7b1ade8a`. Its line citations resolve with `git show <sha>:<path>`.
+  - **Scope:** the brief's three files only (the census script, its test file, the report); no
+    database, no run.
+  - **Report:** `..\bs-book1-census\tasks\book1-census-legs\impl-report.md`.
+  - **Check:** `Test-Path ..\bs-book1-census\tasks\book1-census-legs\impl-report.md; git -C ..\bs-book1-census log --oneline 7b1ade8a..book1-census`.
+  - **After it:** the full suite and ruff from the worktree, the mutation table checked, merge into
+    `main`, then the census run from the main tree. Meanwhile, by hand, build the author's event
+    list (section 6, step 6).
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
