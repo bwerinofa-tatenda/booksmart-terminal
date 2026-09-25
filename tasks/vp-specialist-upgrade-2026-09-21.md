@@ -486,10 +486,12 @@
   **Section 23.6's calls, mine:** the flags are grouped 35 from 108 concepts and ranked by the
   register's five criteria, the capture's close covers them, and a deploy that a VP step needs
   waits for the operator's go rather than for D589.
-- **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
-  how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
-  (R8's wording and whether the chart shows the ladder), and item 6 (the texts, now three with the
-  design). **Items 2 and 3 are closed by layer 0**, which answered R1's use and GC's regular
+- **OPEN:** three of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
+  how far it reaches), item 5 (R8's wording and whether the chart shows the ladder), and item 6
+  (the texts, now three with the design). **Item 4 is closed by the ruling of 2026-09-25**: R7
+  option 1's situation goes to the candlestick specialist's H12 deny, and R3's screen orders its
+  types without gating them (`docs/vp-upgrade-design-2026-09.md` sections 5 and 6). **Items 2 and 3
+  are closed by layer 0**, which answered R1's use and GC's regular
   session with a measurement rather than a preference. Section 8 item 5 is closed by premise 13.
   Two more come from the design's section 9: **D582's delete branch** (a failed prior-day screen
   retires that reference kind, and the shipped instance's fate stays with D589's C1 and Q1, which

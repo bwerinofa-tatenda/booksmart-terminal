@@ -77,9 +77,10 @@ practice and that a flag task checks three things (`tasks/operator-rulings.md`, 
 
 My readings, recorded as mine (D298): outcome measurement survives only as the parameters an
 integration needs (a threshold, a window, a weight) and as information on whether an ES practice
-carries to GC and NQ. It is never a pass or fail on the concept. The scope is the flag tasks; whether
-it reaches the matched-null screens R3 and R7 in `docs/vp-upgrade-design-2026-09.md` is an open
-question to the operator. The net-expectancy ruling of 2026-09-23 still judges the signal set after
+carries to GC and NQ. It is never a pass or fail on the concept. The scope is the flag tasks, and
+the operator extended it to R3 in `docs/vp-upgrade-design-2026-09.md` on 2026-09-25, so R3 stores
+every opening type and its screen orders them; R7 option 1 went to the candlestick specialist's H12
+deny instead. The net-expectancy ruling of 2026-09-23 still judges the signal set after
 anything ships, through the weekly review (D506). The worked example is BOOK-1's plan,
 `tasks/book1-screen-2026-09-24.md`.
 

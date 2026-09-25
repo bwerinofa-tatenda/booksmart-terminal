@@ -8500,5 +8500,6 @@ whether the flag ruling of 2026-09-24 reaches the matched-null screens R3 and R7
 **Destination:** STATUS and the CONTRACT's freeze line in `tasks/book1-screen-2026-09-24.md`;
 `.claude/agents/opus-implementer.md`; sections 1, 2, 5, 6, 9 and 10 of
 `docs/vp-upgrade-design-2026-09.md`; STATUS and CONTRACT of
-`tasks/vp-upgrade-implementation-2026-09-22.md`; section 2 of
+`tasks/vp-upgrade-implementation-2026-09-22.md`; STATUS OPEN of
+`tasks/vp-specialist-upgrade-2026-09-21.md`; section 2 of
 `docs/trader-corpus-specialist-flags-2026-09.md`.

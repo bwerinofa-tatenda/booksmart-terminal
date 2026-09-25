@@ -8,7 +8,10 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 - **STATUS:** Plan written. **Awaiting the operator's go, in words.** Nothing in the Steps section
   has started: no worktree, no brief, no implementer, and no plan reviewer.
-- **LAST UPDATED:** 2026-09-23T18:59:54Z. The signal diagnosis handoff is answered (I27 and its
+- **LAST UPDATED:** 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
+  the candlestick specialist's H12 deny covers R7 option 1's situation (`tasks/operator-rulings.md`,
+  2026-09-25). Deliverables 6 and 8, check 9, legs L2d and L2f, and the screen's run are marked
+  withdrawn in place, so the numbering holds. The 2026-09-23T18:59:54Z update: the signal diagnosis handoff is answered (I27 and its
   own section), and R7's screen judges net R after costs with 30 calls a group (I26, premises 55
   to 60, Q15 to Q17). The 18:34:55Z update before it brought the plan in line with the 2026-09-23
   rulings: legs run on DeepSeek V4.1 Flash through opencode Go and open with a shell check (I24,
@@ -40,8 +43,8 @@ whose code is identical to `ecb4f21f` (premise 44).
      close comes from the bars. This plan takes the last live trade, because that's the price the
      live rule judges and GC's bar close differs from it in one minute in five (premise 5). The
      design text is the operator's to change.
-  3. Design section 9 items 4 (where R7 option 1 lives), 5 (R8's wording and the ladder on the
-     chart), 6 (the three texts), 7 (D582's delete branch), and 8 (F8b as its own go).
+  3. Design section 9 items 5 (R8's wording and the ladder on the chart), 6 (the three texts),
+     7 (D582's delete branch), and 8 (F8b as its own go). Item 4 was closed on 2026-09-25.
   4. **Corrected 2026-09-23:** this item said any deploy was held by D589's C1 and Q1. D581, the
      filing guard that hold existed for, went live at the 2026-09-23 09:48:25Z recreate with C1 and
      Q1 still unanswered, so the hold no longer blocks anything. Any deploy waits for the
@@ -62,11 +65,12 @@ whose code is identical to `ecb4f21f` (premise 44).
    red first.
 5. `src/booksmart/research/acceptance_scoring.py` with `tests/research/test_acceptance_scoring.py`,
    red first.
-6. `src/booksmart/research/repeat_calls.py` with `tests/research/test_repeat_calls.py`, red first.
+6. Withdrawn 2026-09-25: R7 option 1 goes to the candlestick specialist's H12 deny (operator
+   ruling), so `src/booksmart/research/repeat_calls.py` isn't built.
 7. `scripts/replay_value_area_acceptance.py` with `tests/scripts/test_replay_value_area_acceptance.py`,
    and its five phase reports under `tasks/vp-acceptance-replay/`.
-8. `scripts/screen_repeat_calls.py` with `tests/scripts/test_screen_repeat_calls.py`, and
-   `tasks/vp-acceptance-replay/r7-screen.md`.
+8. Withdrawn 2026-09-25 with deliverable 6: no `scripts/screen_repeat_calls.py` and no
+   `r7-screen.md`.
 9. A `Dnnn` row in `docs/work-inventory.md` carrying every verdict with its n.
 
 **Checks that decide done**
@@ -85,7 +89,7 @@ whose code is identical to `ecb4f21f` (premise 44).
 7. Parity recall and precision are each at least 0.90 for each product, or the work stops at the
    parity report.
 8. `fit.json` is committed before the holdout phase runs, and `holdout.md` names that commit.
-9. The R7 screen reproduces its known answers, or it exits 2 and reports nothing.
+9. Withdrawn 2026-09-25 with deliverables 6 and 8.
 10. At each layer close,
     `@(git diff --name-only <base> HEAD -- src/booksmart/main.py src/booksmart/core src/booksmart/episodes src/booksmart/products src/booksmart/indicators/volume_profile/tracker.py src/booksmart/indicators/volume_profile/config.py config skills alembic).Count`
     prints 0.
@@ -227,14 +231,14 @@ prefix.
 | I16 | Parity: arm 0's detector episodes against stored `BREAK_ACCEPT`, matched as a multiset on (bare instrument, side, verdict, opened minute). Recall is over stored episodes on CME days the replay ran on that instrument. Precision is over replayed episodes inside the instrument's stored span whose opening minute had a live trade. Pass mark 0.90 for each, for each product. A fail stops the work at the report | The design's control, with the mark fixed before the run | A perfect match, which restarts, seeding, and missing minutes rule out |
 | I17 | Scoring is its own module, apart from the replay. The replay script runs in phases, and the holdout phase refuses to run until `fit.json` is committed and unchanged | Concerns stay separate, and the fit can't move after the holdout is seen | One script that fits and tests in a single run |
 | I18 | No leg touches the database. The dispatching session runs every phase | Legs run under a 120-second command limit (premise 49), and production reads stay with the session that answers for them | Letting a leg run the phases |
-| I19 | R7 joins outcomes on (`signal_code`, instrument), chains repeats on the full instrument and side with gaps of 30 minutes or less, and counts a first target as a TARGET_HIT with `target_index` 0 strictly before the first STOP_HIT. `target_index >= 1` is reported beside it | The code-only join mixes products (premise 14). `target_index` is 0-based (premise 16). A chain across a roll would compare two contracts' prices | Chaining on the product |
+| I19 | **Withdrawn 2026-09-25 with leg L2d.** R7 joins outcomes on (`signal_code`, instrument), chains repeats on the full instrument and side with gaps of 30 minutes or less, and counts a first target as a TARGET_HIT with `target_index` 0 strictly before the first STOP_HIT. `target_index >= 1` is reported beside it | The code-only join mixes products (premise 14). `target_index` is 0-based (premise 16). A chain across a roll would compare two contracts' prices | Chaining on the product |
 | I20 | The R8 overlap is report-only. An acceptance stands at a WAIT when it was accepted at or before the WAIT and its run hadn't ended before it | F8b is its own go (design section 9 item 8) | Any directive change |
 | I21 | The bar tier reports its coverage first, then its agreement with the exact tier at 2 and 150. Only a product with agreement of 0.9 or more is re-scored since 2026-07-01, and that re-score is report-only | Section 4.5 says the exact tier measures the approximation before the bar tier is trusted | Re-scoring every product regardless |
 | I22 | The replay script refuses to run while any `VOLUME_PROFILE_` variable is set, and prints each product's loaded profile config in every report | The settings class reads the environment and `.env` (premise 23), and production has none (premises 21, 22) | Trusting the host environment |
 | I23 | Reclaim is scored for the fixed levels, report-only | It needs no new numbers, and its sample is unknown until the replay runs | A reclaim verdict |
 | I24 | Legs run on DeepSeek V4.1 Flash through opencode's Go subscription at `--variant max`, with `-m` named (premise 53). No fallback route exists: while Go refuses, the leg waits for the quota or goes back to the operator. A refused leg hangs rather than failing, so a silent leg is checked against `opencode.log` for `Go usage limit exceeded` | The project's implementation routing, ruled 2026-09-23. It replaced GLM 5.3 Flash through Cline with Muse Spark 1.3 as the fallback | Reading a silent leg as slow |
 | I25 | One `opus-code-reviewer` pass per merge into `main`, scoped to the files the legs touched plus their direct callers and callees. When the go reaches layer 2, layer 1 isn't merged or reviewed on its own, and one pass at the layer 2 close covers both | The 2026-09-23 ruling holds reviews for critical points and lets phases be batched. A merge of product code into `main` is a critical point, and a layer that stays on the branch reaches nothing | A review at every layer close, and `opus-phase-reviewer`, which is no longer routed to |
-| I26 | R7's screen judges net R per call. A call whose `t1` holds earns its payoff, the first target's distance over the stop's, less the round-trip cost; a call whose stop came first earns -1 less the cost; a call with neither isn't scored (none exists today, premise 60). The cost is round two's `cost_r` (premise 58). The verdict is `insufficient` when either group has fewer than 30 calls with a net R, `pass` when the flagged mean is strictly below the unflagged mean, and `fail` otherwise. The T1 rate stays in the report beside it | The ruling of 2026-09-23 judges a signal set on expectancy per trade after costs, and 80% was a figure of speech (`tasks/operator-rulings.md`, that day's entry on net expectancy). 30 is the weekly review's minimum n for expectancy (`tasks/operator-rulings.md:3972-3977`). Every call carries its prices (premise 56). With 45 repeats outside the in-sample week (premise 57), the two groups can't both reach 30, so the first run reads `insufficient`. The screen is re-run as calls accrue, which isn't tuning, because the rule is fixed here | The T1 rate as the pass condition, which the design wrote before the ruling. Re-racing each call over bars, since the stored outcomes already say which came first |
+| I26 | **Withdrawn 2026-09-25 with leg L2d; kept as the rule R7 would return with.** R7's screen judges net R per call. A call whose `t1` holds earns its payoff, the first target's distance over the stop's, less the round-trip cost; a call whose stop came first earns -1 less the cost; a call with neither isn't scored (none exists today, premise 60). The cost is round two's `cost_r` (premise 58). The verdict is `insufficient` when either group has fewer than 30 calls with a net R, `pass` when the flagged mean is strictly below the unflagged mean, and `fail` otherwise. The T1 rate stays in the report beside it | The ruling of 2026-09-23 judges a signal set on expectancy per trade after costs, and 80% was a figure of speech (`tasks/operator-rulings.md`, that day's entry on net expectancy). 30 is the weekly review's minimum n for expectancy (`tasks/operator-rulings.md:3972-3977`). Every call carries its prices (premise 56). With 45 repeats outside the in-sample week (premise 57), the two groups can't both reach 30, so the first run reads `insufficient`. The screen is re-run as calls accrue, which isn't tuning, because the rule is fixed here | The T1 rate as the pass condition, which the design wrote before the ruling. Re-racing each call over bars, since the stored outcomes already say which came first |
 | I27 | The signal diagnosis handoff, `tasks/vp-handoff-from-signal-diagnosis-2026-09-23.md`, is answered in the section of that name below. In short: the deferral ends with F8b, the vote isn't planned, and F8b's states are screened on net R before any deploy | That session's ruling leaves the volume profile's design calls here | Planning any of it inside layers 1 and 2 |
 
 ## Steps
@@ -854,6 +858,10 @@ P(UP) used for a DOWN event; a reclaim allowed across sessions; `"gone"` counted
 
 ### Layer 2, leg L2d: the repeat-call screen
 
+**Withdrawn 2026-09-25, and not dispatched.** The operator ruled that the candlestick specialist's
+H12 deny covers R7 option 1's situation. The leg stays as written, as the design R7 would return
+with (design section 5).
+
 Files: `src/booksmart/research/repeat_calls.py`, `tests/research/test_repeat_calls.py`,
 `tasks/vp-upgrade-legs/l2d-report.md`. Red first.
 
@@ -1057,6 +1065,8 @@ exiting 0. Report: `tasks/vp-upgrade-legs/l2e-report.md`.
 
 ### Layer 2, leg L2f: the screen script
 
+**Withdrawn 2026-09-25 with leg L2d, and not dispatched.**
+
 Files: `scripts/screen_repeat_calls.py`, `tests/scripts/test_screen_repeat_calls.py`,
 `tasks/vp-upgrade-legs/l2f-report.md`. Red first for the pure helper.
 
@@ -1097,9 +1107,7 @@ before the next phase.
 4. `--phase r8` → verify: `r8-overlap.md` lists 15 WAITs, or states the count it found and why it
    differs.
 5. `--phase bar` → verify: `bar-tier.md` opens with the coverage table.
-6. `python scripts/screen_repeat_calls.py` → verify: exit 0, and `r7-screen.md` written with one
-   `VERDICT:` line. Exit 2 is a harness defect to diagnose, not a result. `VERDICT: INSUFFICIENT`
-   is the expected result today (premise 57), and it's recorded as that, not as a fail.
+6. Withdrawn 2026-09-25 with leg L2f: the repeat-call screen doesn't run.
 
 ### Layer 2 close
 
@@ -1109,7 +1117,7 @@ before the next phase.
    their direct callers and callees, and its report goes to `docs/vp-upgrade-l2-review.md`.
 2. Allocate the next `Dnnn` in `docs/work-inventory.md` immediately before the edit, and write one
    row: each kind's verdict per product with its decided counts, parity's figures, the replacement
-   decisions, the R7 screen with its n, the R8 overlap, the bar tier's agreement, and the readings
+   decisions, the R8 overlap, the bar tier's agreement, and the readings
    ruled out. Commit it path-scoped at once.
 3. Update this STATUS and the research plan's, merge `vp-upgrade` into `main` as at the layer 1
    close, push, and **stop**. Layer 3 starts from its own plan revision.
@@ -1127,7 +1135,8 @@ Not planned here; each line becomes a step in a later revision, after layer 2's 
 - R3's table and migration, its opening types, and their backfill.
 - Image before config: the template keys land in an image before any template names them, because
   `config/` is live on the next process start.
-- R7 option 1 if its screen passed and the operator places it here.
+- Not R7 option 1: the operator's ruling of 2026-09-25 hands its situation to the candlestick
+  specialist's H12 deny.
 - F8b isn't layer 3. It follows layer 3's verdicts, on its own go, with the screen before deploy
   that the signal diagnosis handoff section names.
 - Every deploy waits on the operator's go. D589's C1 and Q1 now decide only whether the shipped
@@ -1144,7 +1153,7 @@ of 2026-09-23.
 | 1. `volume_profile` never votes | Two separate things. The **deferral** (`developing_va_unimplemented`) ends with F8b, after layer 3's verdicts and on its own go (design section 4.8, step 5). The **vote** isn't planned: design rule 2 keeps the profile out of fusion, and no measurement says a profile state carries a side, since its count of scorable directional votes is zero by construction (premise 59). A profile state still reaches the directive without a vote, through R8's escape and the reversal invalidation, which is why F8b is its own go | F8b's own plan revision |
 | 2. D595's re-run on persisted states | Runs after an F8b deploy: `scripts/score_dimension_states.py` scores the persisted states the way it scored the other five dimensions | The weekly review after that deploy |
 | Recommendation 1: screen before a state votes or lifts a gate | Taken, and moved ahead of the deploy. D595's re-run can only score persisted findings, so it measures after a deploy. F8b's plan revision adds a replay phase that writes the would-be state per minute from this plan's replay, then scores it with round two's method (`scripts/score_state_expectancy.py`): a trade on each state, in R after costs, against the same trade at nearby minutes, with a holdout. There's no base rate to borrow, because the only non-degraded states on record came from the LLM specialist before the mech switch (premise 55) | F8b's own plan revision |
-| Recommendation 2: net expectancy, not the win rate | Taken. R7's screen now judges net R per trade after costs (I26). The R6 fit objective (I14, I15) stays as it is, because it measures whether an accepted state continues, not what a trade earns. F8b's screen above is in R after costs | I26 here; F8b's plan revision |
+| Recommendation 2: net expectancy, not the win rate | Taken. R7's screen judged net R per trade after costs (I26) until it was withdrawn on 2026-09-25. The R6 fit objective (I14, I15) stays as it is, because it measures whether an accepted state continues, not what a trade earns. F8b's screen above is in R after costs | I26 here; F8b's plan revision |
 | Recommendation 3: two held plans share F8b's files | Layers 1 and 2 touch none of `ai/mech_dimensions.py`, `ai/mech_directive.py`, `ai/specialists/fusion.py`, or `signals/repository.py`, so neither held plan collides with them. F8b rebases on whichever of `tasks/divergence-gate-2026-09-22.md` and `tasks/panel-unblind-2026-09-22.md` lands first | F8b's own plan revision |
 
 Measured facts 1, 2, 6, and 7 of the handoff were already premises here or in the research plan.
@@ -1172,7 +1181,3 @@ Fact 3 is premise 55. Fact 5 is premise 59's consequence.
   inside it, migration 0037 re-based the table on 2026-08-20, and `backfill_vp` wrote synthetic
   rows. The coverage table comes first so a thin or mixed stretch is visible before it's scored.
 - **Profile-only minutes are uncounted until the replay runs.** The parity report counts them.
-- **The R7 screen can't pass yet.** 45 out-of-sample repeats (premise 57) can't fill two groups
-  of 30, so its first run reads `INSUFFICIENT` by arithmetic (I26). The screen is re-run on more
-  calls later with the rule unchanged, which isn't tuning. The report prints n beside every
-  figure.

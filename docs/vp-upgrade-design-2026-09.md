@@ -12,7 +12,9 @@ output is quoted in the plan's premises), *mechanism* (read in the code), *obser
 design and sit in the plan's Premises table. The final pass of 2026-09-23 follows plan section 23:
 it changes how R8 orders pivot types and places the absorption price with `BOOK-2` (sections 6 and
 8). The evidence is premise 63 and premises 75 to 75b. The implementation plan's pass of the same
-day moves R7's screen to net R after costs (section 5).
+day moves R7's screen to net R after costs (section 5). The operator's ruling of 2026-09-25 applies
+the flag rule to R3, so its screen orders the types and no longer decides which are stored, and
+hands R7 option 1's situation to the candlestick specialist (sections 5 and 6).
 
 ## 1. The design on one page
 
@@ -32,12 +34,12 @@ day moves R7's screen to net R after costs (section 5).
    and Q1 were still unanswered, so whether the filing comes back is now the operator's open
    decision. The corrected rule ships as new instances that report state and aren't filed, whatever
    that answer is. The shipped instance is left to it.
-4. **R7 option 1**, the repeat-call price test, is second. It owes an out-of-sample screen whose
-   pass condition is written before it runs. Whether it belongs to this work or to the signal
-   review is still the operator's call.
-5. **R3, the reference store, is third**: a persisted table keyed on the product. It opens with
+4. **R7 option 1**, the repeat-call price test, isn't built on its own. The operator ruled on
+   2026-09-25 that the planned candlestick specialist's entry deny covers its situation. How far
+   the two overlap isn't measured (section 5).
+5. **R3, the reference store, is second**: a persisted table keyed on the product. It opens with
    the types BookSmart already computes, and its lifecycle takes R6's accepted and reclaimed states.
-6. **R4, the period profile, is fourth**, built from minute bars. It also carries the question R2
+6. **R4, the period profile, is third**, built from minute bars. It also carries the question R2
    left open: where each product's daily profile starts and ends. A screen answers it.
 7. **R1 is context only**, **R8 is the ladder once R3 and R4 give it more than three numbers**, and
    the rest keep the gap analysis's one-line treatment.
@@ -48,12 +50,12 @@ day moves R7's screen to net R after costs (section 5).
 | Candidate | Draft 1 (plan section 14) | This design | Why |
 | --- | --- | --- | --- |
 | R6 | Rank 3. Option 2, any reference, fed the prior day first. One volume floor per product, set as a share of time-of-day volume | Rank 1, built in four steps (section 4). Both numbers fitted together. The count corrected first. The shipped instance left alone while it votes | Screen D, plan sections 16 and 17, and premise 56 |
-| R7 option 1 | Rank 4, together with option 2 | Rank 2, alone | Screen B failed option 2 |
-| R3 | Rank 5, option 2 | Rank 3, option 2. The lifecycle takes R6's states | Unchanged in substance |
-| R4 | Rank 6, option 1 | Rank 4, option 1, plus the profile boundary | R2's boundary half moved here |
-| R1 | Rank 1, a counter-state test after a screen | Rank 5, context only | Screen A failed |
+| R7 option 1 | Rank 4, together with option 2 | Not built on its own. The candlestick specialist's deny covers its situation | Screen B failed option 2. The ruling of 2026-09-25 |
+| R3 | Rank 5, option 2 | Rank 2, option 2. The lifecycle takes R6's states. Every opening type is stored, and the screen orders them | The flag rule applies (ruling 2026-09-25) |
+| R4 | Rank 6, option 1 | Rank 3, option 1, plus the profile boundary | R2's boundary half moved here |
+| R1 | Rank 1, a counter-state test after a screen | Rank 4, context only | Screen A failed |
 | R2 | Rank 2, option 3 with a GC study | Not built | Screen C failed to justify it |
-| R8 | Rank 7 | Rank 6, unchanged options. Pivot types ordered by R3's screen, not by the census | Dependency, not value. The census can't order types (section 8) |
+| R8 | Rank 7 | Rank 5, unchanged options. Pivot types ordered by R3's screen, not by the census | Dependency, not value. The census can't order types (section 8) |
 
 Draft 1's option 1 for R6 described the shipped rule as "today's developing value against the
 prior day's value area". That was wrong twice: the rule reads neither the developing window nor the
@@ -266,6 +268,16 @@ described field and isn't tested, because it flagged 1 of 8 in the loss-run repl
 
 ## 5. R7 option 1: the repeat-call price test
 
+**Not built on its own, by the operator's ruling of 2026-09-25.** The planned candlestick
+specialist covers this situation with its gate H12 (deliverable 7 of
+`tasks/candlestick-specialist-plan.md`): a LONG isn't emitted when the latest closed 15m candle is
+SELLERS_IN_CONTROL, nor a SHORT when it's BUYERS_IN_CONTROL. So the screen below doesn't run. How
+far the two overlap is *not measured and it matters*: H12 reads one closed 15m candle and applies
+to every signal, while this test read the move since the first call and applied only to repeats,
+so a slow drift against the side with no strong candle passes H12. It comes back, with its screen,
+if the weekly review (D506) still shows same-side loss runs once H12 is live. The rest of this
+section is the design it would come back as.
+
 Before a second signal on the same side, price must not have moved against that side since the
 first, over 30 minutes. It flagged 5 of the 8 loss-run signals and never the first of a run, in
 sample. It reads no reference, so it's a run breaker and not the doctrine's effort against result.
@@ -297,8 +309,10 @@ rolls, every later screen reads it, and the lifecycle becomes a record.
 - **Roll:** a level made on the old contract is moved by the spread at the last common minute.
 - **Cost:** a migration and an image rebuild. It deploys on the operator's go.
 - **Screen for each new type:** when price returns to it, does it respond more often than a
-  matched random level at the same distance and age? A type that doesn't beat its control isn't
-  stored. The screen's response rate is also what orders the types for R8 (section 8).
+  matched random level at the same distance and age? Since the operator's ruling of 2026-09-25 the
+  flag rule applies here, so every opening type is stored whatever its result. The response rate is
+  the parameter that orders the types for R8 (section 8), and the evidence on whether a type
+  carries from one product to another.
 - **Not a type here: the absorption price.** 32 of 666 typed pivots are a level named for what
   order flow did there (*measured*, plan premise 63). It belongs to the book-liquidity specialist,
   as flag `BOOK-2` in `docs/trader-corpus-specialist-flags-2026-09.md`, because that's where the
@@ -328,15 +342,15 @@ and not a tracker.
 
 | Rank | Candidate | Design |
 | --- | --- | --- |
-| 5 | R1 (timeframe state) | Daily, weekly, and monthly state with the price that ends each. It's context for the digest and the brief. Screen A failed, so it's not an input to the directive. Its wording in the brief is the operator's |
-| 6 | R8 (the pivot and the ladder) | Draft 1's options stand: the brief only, then signal geometry after its screen, then the conditional side only if a screen shows a spread. The pivot is chosen by rule: the type's response rate from R3's screen, then untested before tested, then distance. The pivot census isn't in the rule (below). A branch is confirmed by R6's acceptance at the pivot, which is where G8's role now rests |
-| 7 | R10 (VWAP and the afternoon correction) | Anchored on the shared New York session, which for GC is a default and not a measurement |
-| 8 | R9 (gap and open rules) | The same anchor. Whether they carry over to gold isn't measured |
-| 9 | R5, composites | 5-day and 20-day only, on the snapshots that exist. It waits for R3's roll rule |
-| 10 | R14, chart fields | Waits for the operator's design call |
-| 11 | R12, the sibling index | ES and NQ only, once R3 exists on both |
-| 12 | R13, the prompt | Last, from the doctrine the operator has read |
-| 13 | R11, the range model | Deferred until R8's rungs prove to need a bound |
+| 4 | R1 (timeframe state) | Daily, weekly, and monthly state with the price that ends each. It's context for the digest and the brief. Screen A failed, so it's not an input to the directive. Its wording in the brief is the operator's |
+| 5 | R8 (the pivot and the ladder) | Draft 1's options stand: the brief only, then signal geometry after its screen, then the conditional side only if a screen shows a spread. The pivot is chosen by rule: the type's response rate from R3's screen, then untested before tested, then distance. The pivot census isn't in the rule (below). A branch is confirmed by R6's acceptance at the pivot, which is where G8's role now rests |
+| 6 | R10 (VWAP and the afternoon correction) | Anchored on the shared New York session, which for GC is a default and not a measurement |
+| 7 | R9 (gap and open rules) | The same anchor. Whether they carry over to gold isn't measured |
+| 8 | R5, composites | 5-day and 20-day only, on the snapshots that exist. It waits for R3's roll rule |
+| 9 | R14, chart fields | Waits for the operator's design call |
+| 10 | R12, the sibling index | ES and NQ only, once R3 exists on both |
+| 11 | R13, the prompt | Last, from the doctrine the operator has read |
+| 12 | R11, the range model | Deferred until R8's rungs prove to need a bound |
 | Not built | R2, R7 option 2 | Each failed its screen (plan section 15) |
 
 **Why R8 doesn't rank pivots by the census.** Draft 1 took the order from the pivot census. The
@@ -358,7 +372,8 @@ screens at all, and it's the evidence the doctrine cites for each one.
 1. **The go-ahead, and how far down the layers it reaches** (section 10).
 2. Closed by screen A: R1 is context.
 3. Closed by screen C: GC keeps the shared New York session.
-4. **R7 option 1: this work or the signal review's work order.**
+4. Closed by the ruling of 2026-09-25: R7 option 1's situation goes to the candlestick
+   specialist's H12 deny (section 5).
 5. **R8's wording in the brief, and whether the chart shows the ladder (R14).**
 6. **The three texts:** the doctrine, the gap analysis, and this design.
 7. **New: D582's delete branch.** D582 says to delete break-and-accept if the prior-day screen
@@ -379,8 +394,8 @@ screens at all, and it's the evidence the doctrine cites for each one.
 | Layer | Contents | Touches live signals | Needs |
 | --- | --- | --- | --- |
 | 1 | R6 steps 1 and 2: one class over a reference and a count rule, defaults unchanged, and the price test behind its parameter | No. Nothing deploys | Nothing |
-| 2 | R6 step 3: the replay, the parity control, and the fit. R7 option 1's screen | No. Research | Layer 1 for R6 |
-| 3 | R6 step 4: passing reference kinds on as state. R3's table, its opening types, and its backfill. R7 option 1 if its screen passed and the operator puts it here | R6 and R3: no. R7: yes, and only toward fewer signals | Layer 2. A deploy, on the operator's go. One migration |
+| 2 | R6 step 3: the replay, the parity control, and the fit | No. Research | Layer 1 |
+| 3 | R6 step 4: passing reference kinds on as state. R3's table, its opening types, and its backfill | No | Layer 2. A deploy, on the operator's go. One migration |
 | 4 | F8b | Yes, more active, bounded by premise 58 | Layer 3, and its own go |
 | 5 | R4 from bars, with the boundary screen. R1 as context | No | R3 |
 | 6 | R8 option 1, then option 2 after its screen. R10 and R9 | Option 2 does | R3, R4, and the operator's wording |
