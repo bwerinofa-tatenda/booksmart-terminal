@@ -5,11 +5,12 @@
 - **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. It isn't
   reviewed or frozen, and there's no plan, worktree, or implementation. Stopped before planning at
   the operator's instruction of 2026-09-25, so they can change the effort level first.
-- **LAST UPDATED:** 2026-09-25T08:56:55Z, session 338c365c. The mockup is half written and
-  uncommitted (CASE, SPECS, JOURNAL and CHAT are in `docs/tower-mockup.html`). The operator asked
-  the same day that it draw Tower as it will be once the plans in flight land, so a read-only sweep
-  agent is running (see NEXT) and SETUPS is being rebuilt on `docs/strategy-library.md`
-  (`1e27e6dd`).
+- **LAST UPDATED:** 2026-09-25T09:52:48Z, session 338c365c. The mockup is half written and
+  uncommitted (CASE, SPECS, JOURNAL and CHAT are in `docs/tower-mockup.html`, with the CSS, rail
+  and banner already revised for the plan-aware ruling `1e2a84dc`). The operator asked the same day
+  that it draw Tower as it will be once the plans in flight land; the sweep that maps those plans
+  is committed at `d13a4399`, and SETUPS is being rebuilt as LIBRARY on
+  `docs/strategy-library.md` (`1e27e6dd`).
 - **DONE:**
   - `cb36e0be`: the redo ruling of 2026-09-11.
   - The council, split, and implementer rulings of 2026-09-11 and 2026-09-12 are in
@@ -23,13 +24,13 @@
   - In the commit that carries this block: section 5 rewritten with the decisions and subsections
     5.1 to 5.6; sections 1.2, 1.4, 1.5 and 4 brought into line; 2.5 and 2.11 row 9 of
     `tasks/tower-autodesk-2026-09-23.md` updated for TO7.
-- **NEXT:** finish the TO1 mockup, commit it, publish it, and record the link under ARTIFACT. Then
-  stop. **A sweep agent is running** (session 338c365c, agent `a9cb0d076c87887a2`, dispatched
-  2026-09-25): a read-only sweep of every plan in flight, mapping what each changes to the Tower
-  page that shows it. It reads the tree at `1e27e6dd`, so resolve its citations with
-  `git show 1e27e6dd:<path>`. Its report is `tasks/tower-inflight-2026-09-25.md`, and
-  `Test-Path tasks/tower-inflight-2026-09-25.md` shows whether it left anything. Commit that report
-  before acting on it, then fold its findings into every page.
+  - `970e5ab3`: the sweep agent logged. `1e2a84dc`: the plan-aware mockup ruling, in
+    `tasks/operator-rulings.md`. `d13a4399`: the sweep report, `tasks/tower-inflight-2026-09-25.md`.
+- **NEXT:** finish the TO1 mockup in the working tree: the PLANNED tags on CASE, SPECS, JOURNAL and
+  CHAT from section 5 of `tasks/tower-inflight-2026-09-25.md` (its citations resolve at
+  `1e27e6dd`), then the new pages LIBRARY, PERF, SIGNALS, MONITOR and SETTINGS at the
+  `<!--@PAGES-->` marker and the script at `<!--@SCRIPT-->`. Then commit it, publish it, record the
+  link under ARTIFACT, and stop. No agent is running; the sweep agent `a9cb0d076c87887a2` finished.
   The operator changes the effort level and gives a go in words before anything else runs. On that
   go, `opus-planner-xhigh` writes `tasks/tower-plan.md`; check first that the session's Agent list
   shows that definition's 2026-09-24 description. The plan opens with a `## CONTRACT` block (D564)
