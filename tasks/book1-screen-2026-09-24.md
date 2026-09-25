@@ -24,13 +24,17 @@
     only where the author narrates a failed auction at one of the census's references; the author's
     own plan levels (Smashlevel, UT, DT), balance, value and Initial Balance edges are left out, and
     one event told in a daily and a weekly post is one row.
-- **NEXT:** the implementer leg STOPPED. Claude Code killed it because the host was critically low
-  on memory (1,503 MB free of 16,075 MB at the check after), not because of anything in the leg.
-  By that rule it restarts only on the operator's word. It left two commits on `book1-census` and a
-  clean worktree: `e4a5cd43` (the report) and `1ee2c641` (red: 64 tests failing on
-  `NotImplementedError`, ruff clean). On the word, dispatch `opus-implementer` through the Agent
-  tool, which now lists it, on the same worktree, to continue from `1ee2c641` with the green commit.
-  The record of the stopped dispatch follows.
+- **NEXT:** the implementer leg is RUNNING again, as a continuation. The operator freed memory
+  (2,134 MB free of 16,075 MB at the check), and `opus-implementer` was dispatched through the
+  Agent tool, which now lists it.
+  - **Reading:** `book1-census` at `1ee2c641` (the red commit), base `7b1ade8a`.
+  - **Scope:** add any section 11 test the red set lacks (its own red commit), then the green
+    commit and the section 12 mutation pass; file-scoped pytest and ruff only, no database.
+  - **Report and check:** the same report path and check command as the stopped dispatch below;
+    anything new shows as commits after `1ee2c641`.
+  - **Earlier run:** stopped when Claude Code killed it on low host memory (1,503 MB free), not for
+    anything in the leg. It left `e4a5cd43` (the report) and `1ee2c641` (red: 64 tests failing on
+    `NotImplementedError`, ruff clean) and a clean worktree.
 - **Stopped dispatch:** dispatched 2026-09-25 about 06:50Z.
   - **How:** the Agent tool didn't list the new `opus-implementer`, so the leg runs as a headless
     CLI session: `claude -p --agent opus-implementer --model claude-opus-5-5 --effort medium
