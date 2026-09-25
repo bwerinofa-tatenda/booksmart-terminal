@@ -21,8 +21,11 @@
   launch, so the first probe is yours:
   `! cline -c <scratch dir> -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "Reply with the single word: ready"`,
   or a permission rule that allows the command. Every build row below waits on it.
-- **Cline stops any command its leg starts at 30 s**, where opencode allowed 120 s. The plans below
-  were written for 120 s, so each plan's commands are checked against 30 s at dispatch.
+- **Cline stops any command its leg starts at 30 s**, where opencode allowed 120 s. The finished
+  plans below were written for 120 s, so each one's commands are checked against 30 s at dispatch.
+  The two planners still running, Tower's and the first screen's, were given the 30 s cap and the
+  Cline command on 2026-09-25 by the sessions that run them; Tower's design file names Cline since
+  `934c4a12`.
 - **No retention or training terms were found for the `cline-free` tier.** Go's zero-day retention
   covered opencode Go only.
 
