@@ -17,6 +17,13 @@
   - `5d932a23`: R3 and R7 applied to the VP design and plan files.
   - `7b1ade8a`: the CONTRACT frozen, P38 to P42, the census brief `tasks/book1-census-brief.md`,
     and `.claude/agents/opus-implementer.md`.
+  - `6d4368e0`: the implementer dispatch logged.
+  - The commit that carries this line: deliverable 3, `tasks/book1-author-events-2026.csv`, 9 rows,
+    all ES because the posts are ES only. Built by reading every June to September 2026 line that
+    matches `book1_overlap.py`'s failed-auction pattern (51 lines) and its context. A row is kept
+    only where the author narrates a failed auction at one of the census's references; the author's
+    own plan levels (Smashlevel, UT, DT), balance, value and Initial Balance edges are left out, and
+    one event told in a daily and a weekly post is one row.
 - **NEXT:** the implementer leg is RUNNING, dispatched 2026-09-25 about 06:50Z.
   - **How:** the Agent tool didn't list the new `opus-implementer`, so the leg runs as a headless
     CLI session: `claude -p --agent opus-implementer --model claude-opus-5-5 --effort medium
@@ -29,8 +36,7 @@
   - **Report:** `..\bs-book1-census\tasks\book1-census-legs\impl-report.md`.
   - **Check:** `Test-Path ..\bs-book1-census\tasks\book1-census-legs\impl-report.md; git -C ..\bs-book1-census log --oneline 7b1ade8a..book1-census`.
   - **After it:** the full suite and ruff from the worktree, the mutation table checked, merge into
-    `main`, then the census run from the main tree. Meanwhile, by hand, build the author's event
-    list (section 6, step 6).
+    `main`, then the census run from the main tree.
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
