@@ -174,6 +174,9 @@ repeating it, and section 6 lists where it has gone stale. The ranking is in sec
 - **Replay (observed):** Tower's replay should import `probe_events` (`:397-401`).
 - **Trigger:** the census go is ruled (rulings `:8466-8505`); the census decides between B and A;
   either route needs its own go in words.
+- **Since this sweep (measured, `git log`):** the census ran, and `d1aef1a7`
+  (2026-09-25T14:35:42+02:00) records it and recommends route A, replacing the route B
+  recommendation above. Route A still needs its own go.
 
 ### 3.3 Edge confirmation round (D597's 15): planned and frozen, held
 
@@ -362,8 +365,11 @@ repeating it, and section 6 lists where it has gone stale. The ranking is in sec
   (P22, `:53`). After the fix a mech card's path leaves `PENDING_ENTRY` for `ACTIVE` or `TERMINAL`
   within 60 minutes (criterion 5, `:23`). Today no mech row carries a path (P16, `:47`).
 - **PERF (observed, impacts row A `:165`):** every KPI except Emitted, and P1, P2, P4, P5, P7 and
-  P8, have no mech population until this lands. **inference:** the mockup draws those KPIs as
-  pending, not with numbers.
+  P8, have no mech population until this lands. **inference, superseded 2026-09-25:** the mockup
+  doesn't draw those KPIs as pending. It draws PERF on autodesk 2.4's single definition, which the
+  offline scorer computes without the placement path, under a PENDING banner for 2.11 row 7; only
+  the SIGNALS board's entry touch and live MFE wait on this plan (`docs/tower-mockup.html` at
+  `b3dceb55`).
 - **Coupled fix (observed, criterion 6 `:24`):** "D573 activates a defect here", so the
   tracker-intra-second F1 fix lands with this plan, or stopped and closed signals keep a live path.
 - **EP signals (observed):** they carry no entry, stop or targets and no `signal_events` or
@@ -760,7 +766,7 @@ decision, or proposed.
 | 8 | Divergence gate (3.5) | CASE: a modifier line naming the diverging timeframes. SIGNALS: one conviction step lower | `tasks/divergence-gate-2026-09-22.md`, frozen, waiting for a go | recommended, taken |
 | 9 | Plan geometry (3.11) | SIGNALS: wider stops and a `min_size` stop source. PERF: an era edge | `tasks/plan-geometry-2026-09-22.md`, frozen, waiting for a go | plan decisions |
 | 10 | Range presets in market time (3.14) | Every range picker on SPECS, PERF, SIGNALS and MONITOR: session-counted presets, and a greyed state reading "market calendar not loaded" | `tasks/range-presets-market-time-2026-09-21.md`, waiting for a go (D-RP1 to D-RP3 first) | ruled direction |
-| 11 | BOOK-1 census (3.2) | LIBRARY: BOOK-1's three checks by bucket and slot. Route A only: a FAILED_AUCTION type on SIGNALS, PERF, and the EP card | `tasks/book1-screen-2026-09-24.md`, frozen; census go given and census stopped on host memory; route A or B waiting for a go | census ruled; route B recommended |
+| 11 | BOOK-1 census (3.2) | LIBRARY: BOOK-1's three checks by bucket and slot. Route A only: a FAILED_AUCTION type on SIGNALS, PERF, and the EP card | `tasks/book1-screen-2026-09-24.md`, frozen; census done (`d1aef1a7`, after this sweep); route A recommended, waiting for a go | census ruled; route A recommended |
 | 12 | Options REVERSAL (3.9) | LIBRARY: three candidates, five buckets, 54 tests. SPECS and CASE: a REVERSAL state and vote, not before about 2026-11-06 | `tasks/options-reversal-2026-09-24.md`, held | recommended, taken |
 | 13 | Panel unblind (3.12) | SPECS: the flow duo reads `STALE_CLOCK` apart from `WARMING`; a failure-class line in the 24h digest | `tasks/panel-unblind-2026-09-22.md`, frozen, waiting for a go | ruled |
 | 14 | MONITOR (3.13) | D580's dark-against-peers tile and CRITICAL (plain). Phase B: a contract and days-to-expiry tile, two rules. D563: a stack-down page reaches Telegram only | Phase B: `tasks/platform-freeze-fix-plan-2026-09-18.md`, waiting for a go. D563: `tasks/d563-autoheal-alert-2026-09-13.md`, held | plan decisions |

@@ -8666,3 +8666,24 @@ Given to the combinations session, after I walked through how the screen works. 
 
 **Destination:** `tasks/first-screen-2026-09-25.md` (the plan); section 2, the status rows, and the
 screen ledger of `docs/strategy-library.md`; STATUS of `tasks/combination-ideas-2026-09-24.md`.
+
+## 2026-09-25, write the Tower plan for a weaker implementer
+
+> continue, write the plan. ensure it can be implemented by a weaker model(as always)
+
+Given to the Tower session at about 16:40Z, after the operator changed the effort level. What is
+ruled: **the Tower implementation plan is written now**, for a weaker implementer.
+
+**My readings, recorded as mine (D298):**
+
+- **The go reaches the plan only.** No worktree, brief dispatch, implementer, or plan review follows
+  it without a go in words (2026-09-22).
+- **The planner is `opus-planner-xhigh`**, as TO11 settled: P0 to P7 is eight phases.
+- **"A weaker model" is DeepSeek V4.1 Flash at `max` through opencode** (routing of 2026-09-23), so
+  the plan meets section 6 of `tasks/tower-design-2026-09-11.md`: every decision taken, exact
+  anchors, red tests in full, file-scoped commands, and one standalone brief per dispatch unit.
+- **TO12 and TO13 come back to the operator once the plan is written**, as the 2026-09-25 ruling on
+  the open decisions said.
+
+**Destination:** `tasks/tower-plan.md` and its briefs under `tasks/tower-plan/`; STATUS of
+`tasks/tower-design-2026-09-11.md`.

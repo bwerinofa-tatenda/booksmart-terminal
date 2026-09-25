@@ -120,14 +120,14 @@ Section 3.2 of the 2026-09-01 file, the model routing, doesn't carry over. Secti
 
 | Change | Effect on this design | Record |
 | --- | --- | --- |
-| Two desks: an automated desk (SETUPS, PERF, and LIVE, which TO7 renames SIGNALS) and a discretionary desk (CASE, SPECS, JOURNAL, and CHAT). MONITOR is shared and comes last | TD1 to TD8, TD10 to TD14 and the removal are unaffected. P5 to P7 change scope: PERF moves to the automated desk, CASE's Adjudication and Thesis under attack move to SIGNALS, and JOURNAL and CHAT are new. TO7 decides 2.11 row 9; row 16 waits on the operator | `tasks/tower-autodesk-2026-09-23.md` 2.5 and 2.11 |
+| Two desks: an automated desk (SETUPS, PERF, and LIVE; TO7 renames LIVE to SIGNALS, and the ruling `1e2a84dc` rebuilds SETUPS as LIBRARY) and a discretionary desk (CASE, SPECS, JOURNAL, and CHAT). MONITOR is shared and comes last | TD1 to TD8, TD10 to TD14 and the removal are unaffected. P5 to P7 change scope: PERF moves to the automated desk, CASE's Adjudication and Thesis under attack move to SIGNALS, and JOURNAL and CHAT are new. TO7 decides 2.11 row 9; row 16 waits on the operator | `tasks/tower-autodesk-2026-09-23.md` 2.5 and 2.11 |
 | One after-cost performance definition, proposed | Replaces P1, P4, P5, and P6 if ruled. TD9 item 4 takes trigger type, setup, era, and the after-cost definition as dimensions from the start either way | 2.4, and 2.11 row 7 |
 | No signal has carried `placement_path` since 2026-08-04 (F49) | P1 to P5, P7, and P8 read the path sampler's output, which rides `placement_path` (`signals/path_metrics.py`), so they have no mech population and PERF as locked opens empty | `tasks/tower-autodesk-2026-09-23.md`, DONE `4954f99e` |
 | Mech findings carry no trajectory (F50) | SPECS' trajectory field has had no data since the mech switch, and the digest renders a missing trajectory as "steady" | 2.5, the SPECS row |
 | `candles`, a seventh specialist, gets no terminal card by ruling (F48) | SPECS needs a seventh card | TO14; `tasks/tower-inputs.md` |
 | D596: the briefs run on DeepSeek V4.1 Flash since 2026-09-23 08:24Z | `parseBrief` finds sections by header (F51), so the new model's headers decide what parses. P1 copies the reader unchanged, and P5 checks it against live briefs | D596 in `docs/work-inventory.md` |
 | D548, D573, D581 and O4 are live | They change which signals PERF counts, so PERF needs an era split | 2.9 |
-| The mockup's SETUP tab is the settings page (F52) | It collides with the automated desk's SETUPS tab | 2.5; TO7 |
+| The mockup's SETUP tab is the settings page (F52) | It collided with the automated desk's SETUPS tab, now LIBRARY (`1e2a84dc`); TO7 renames it SETTINGS | 2.5; TO7 |
 | D587 | Nothing Tower shows changes | `tasks/tower-autodesk-2026-09-23/from-tower-session.md`, section 4 |
 
 ## 2. Premises
@@ -629,7 +629,7 @@ row adds an error to fix and a CRITICAL alert.
 - **SIGNALS, not LIVE.** LIVE is already the market-open label in the kit's `SummaryStrip` and the
   connection chip's word, so a LIVE tab would put one word on two things in the same view. SIGNALS
   says what the tab lists, and a signal here means a post-sprint signal.
-- **SETTINGS, not SETUP**, which collides with SETUPS (F52).
+- **SETTINGS, not SETUP**, which collided with SETUPS (F52), since rebuilt as LIBRARY (`1e2a84dc`).
 - **PERF moves desks.** The operator's message of 2026-09-23 put Perf on the discretionary desk.
   Section 2.5 of the autodesk file moves it to the automated desk, since it scores the system's
   signals, and gives the discretionary desk JOURNAL, which scores the trader's own trades on the

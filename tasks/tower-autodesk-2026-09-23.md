@@ -77,7 +77,8 @@
     trigger rows and depth table are rewritten from leg 2 Part 3 (UOA and loading dropped as
     triggers, loading kept as the faded break's confirmation); 2.3 gains where each option attaches
     (`_build_mech_candidate`, `EpisodeEmissionService.on_armed`, and the §3.5 checkpoint on setup
-    geometry); 2.4 notes the confirmation script waiting on the Go quota; 2.10 row 2 and 2.11 rows
+    geometry); 2.4 notes the confirmation script waiting on the Go quota (since corrected: the
+    operator's 2026-09-24 hold, `32376ae1`, is why it waits); 2.10 row 2 and 2.11 rows
     2 and 3 follow; 2.11 row 18 asks about the two OPEN defects.
   - `f74bd9fe`: leg 3, `feature-inventory.md`, COMPLETE at 19:34:53Z against `1f868eb3`: every
     computed feature by the layer it feeds, what reads it and what runs degraded, 21 name
@@ -222,7 +223,7 @@ counted). A leg's evidence is in its report, so I cite the report.
 | Several inputs forecast range, not side | An ES loading flurry under 60 seconds: range +0.14 T3 at 15 minutes (z +5.0, n 561). Large trades NEUTRAL: +0.13 (z +4.3) on ES and NQ. The ledger's conviction orders volatility: GC's top band is 85.7% with the side and 85.7% against | measured | leg 2 Parts 2 and 3, from ledger 8.61, 8.69 and 8.31 |
 | Panel states don't make setups | 15 candidates passed discovery (about +0.25 R needed) and 0 the holdout, against 1.05 expected by chance. Momentum made +0.148 R in discovery and -0.038 R in the holdout | measured | D597 |
 | The earlier setup studies are null | Value area fade: null at every horizon. A large 10-minute imbalance: no better at any threshold. Absorption and sweep fade: null, the matched sample having fallen to 16 ES events | measured | `ai-chat-and-procedures.md` 8.1 |
-| One group scores well | The 301 gate emits D581 removes: +0.30 T3 at 60 minutes (z +3.2, 270 scored). Inside it, the 132 emits confirmed by a faded BREAK_ACCEPT: +0.41 (z +3.4). The measure is with-side excursion at 60 minutes against a local control, in T3 units, not R after cost. It's taken at the gate, before the 3-per-session cap, over one four-week window with no holdout | measured | `tasks/ba-vote-off-2026-09-22.md:239-249` |
+| One group scores well | The 301 gate emits D581 removes: +0.30 T3 at 60 minutes (z +3.2, 270 scored). Inside it, the 132 emits confirmed by a faded BREAK_ACCEPT: +0.41 (z +3.4). The measure is with-side excursion at 60 minutes against a local control, in T3 units, not R after cost. It's taken at the gate, before the 3-per-session cap, over one four-week window with no holdout | measured | `tasks/ba-vote-off-2026-09-22.md:254-262` |
 | Production stopped emitting it this morning | Arm (b) live since 09:48:25Z: 324 gate emits against 595 (GC 49 to 3, NQ 87 to 10), -0.30 T3 against -0.01 | measured | OPEN above |
 | Live signals can't be scored the way PERF defines R | 0 of 237 signals since 09-01 carry `placement_path`, which P1 reads. The 92 EP signals carry no stop, targets or outcome events | measured | leg 1 row A; leg 4 D3 |
 | The trader's own record has no edge | 18 GC trades, net -889.11, 4 of 18 won, profit factor 0.432. The platform said MECH_WAIT 67 times and wasn't in the loop | measured | `docs/trade-journal-review-2026-09-08.md`, via leg 5 8.4 |
@@ -410,6 +411,14 @@ diagnosis session's *"attach a setup only after it clears the screen"* allows ei
 the holdout, because confirmation is scored offline from minute bars either way, so going live
 doesn't delay it.
 
+**Amended 2026-09-25: the library replaced the registry's lifecycle.** `docs/strategy-library.md`
+(`1e27e6dd`, updated `11f415b8`) is now where every strategy's status lives, and under the ruling
+`1e2a84dc` its vocabulary wins: its statuses (live, recommended, selected, assigned, queued,
+candidate, idea, context, management, control, blocked, dropped, ruled out, operations) and its four
+tracks (edge, flag, review, confirmation) replace the six-stage lifecycle above. A setup's frozen
+definition and its pre-registered looks still belong to the registry file, which the library cites
+per row once it exists.
+
 ### 2.4 One performance definition
 
 The objective is ruled: expectancy per trade after costs (2026-09-23). The desk needs exactly one
@@ -432,6 +441,16 @@ to P10 (`tasks/intel-app-design-2026-09-01.md:276-287`).
 
 Against production as it stands, the designed PERF can show only Emitted, the funnel and P10 (leg 1
 rows A and B).
+
+**Timing, added 2026-09-25** under the operator's ruling "edge measurements carry a timing
+component" (`tasks/operator-rulings.md`, 2026-09-24). PERF reports every row by time as well as
+pooled, on the buckets named before any number exists: overnight, cash open, midday and close (the
+cash session read from `MarketHoursSpec.cash_session`) and day of week, then the 46 thirty-minute
+slots on the exchange clock in `MarketHoursSpec.tz`, never UTC, and the run of winning and losing
+sessions. The slots are tested as one question first, by permuting outcomes across slots within
+each session date; a single slot is read only if that passes, and below the minimum rows per slot it
+is reported and not tested. A timing cell that looks good is a candidate for its own holdout, never
+a verdict, and standard errors stay clustered by session date.
 
 **The offline scorer is the instrument of record.** `signal_events` stays as the record of what the
 trader was shown. The scorer applies one geometry to candidates, controls and live signals alike,
@@ -456,9 +475,11 @@ doesn't reach the confirmation round, whose ledger replay reads `minute_bars` by
 time and falls inside the 17:00 to 18:00 ET break under standard time. Walking every minute of the
 window 2026-10-12 to 2026-11-21 through each product's `MarketHoursSpec.is_open` finds 0 open runs split by the 2-hour key, against
 14 per product for a 1-hour key as the control (measured by the diagnosis session in `925aa336`,
-and re-run by this session). That round is waiting too: its plan is frozen and its script waits on
-the Go quota (`tasks/edge-confirmation-2026-09-23.md:151`), and the script has to land before the
-review of 2026-10-03 (`:165`).
+and re-run by this session). That round is waiting too: its plan is frozen, and its script is held
+at the plan by the operator's ruling of 2026-09-24, "no build: the edge confirmation round stops at
+its plan" (`tasks/edge-confirmation-2026-09-23.md:151`, `32376ae1`). The Go quota was refusing as
+well, but the hold is what decides when the script is built. The plan wants the script landed before
+the review of 2026-10-03 (`:165`).
 
 ### 2.5 Tabs
 
@@ -466,15 +487,15 @@ review of 2026-10-03 (`:165`).
 |---|---|---|---|
 | Automated | LIBRARY (was SETUPS; ruling `1e2a84dc`, 2026-09-25) | Every entry in `docs/strategy-library.md`, in its own vocabulary: 15 statuses, 4 tracks, the live signals, the confirmation candidates, the corpus flags and the ruled-out cells, each row carrying its own plan's tag. The registry's definition card, next pre-registered look and power are added per entry as the registry lands | `docs/strategy-library.md`, then the registry file, then the product |
 | Automated | PERF | 2.4 for each setup and type: after-cost expectancy and its interval against both controls, P3's buckets, P7, P8, and P9's funnel from anchors through conviction, gate and emit to delivery (D581's table is the model), by product and era | `get_signal_performance` (TD9 item 4). It's unbuilt, so it takes type, setup, era and the after-cost definition from the start |
-| Automated | SIGNALS (LIVE until the Tower design's TO7 renamed it, since LIVE already labels the open market) | Today's signals by type and setup with their definition cards. It absorbs the mockup's Live board, which sits on PERF (`docs/tower-mockup.html:633`), and takes its state from the signal record and `signal_events`, since the mockup's source, `placement_path`, is empty (leg 1 row A). CASE's Adjudication (`:336-350`) and Thesis under attack (`:412-427`) move here too, since both are about automated signals. Two lifecycle facts shape it (leg 3 sections 11 and 13): status INVALIDATED means stopped out, not that the directive's invalidation fired, and with P5 off (`AI_REVERSAL_SURFACING_ENABLED` unset, measured) nothing writes REVERSED, so two opposing live signals can stand on one product | The existing wire, `signal_events` and `ledger_gate_decisions` |
+| Automated | SIGNALS (LIVE until the Tower design's TO7 renamed it, since LIVE already labels the open market) | Today's signals by type and setup with their definition cards. It absorbs the mockup's Live board, which sits on PERF (`docs/tower-mockup.html:633` in the 2026-09-06 mockup, `563760be`, against which this row's line numbers resolve), and takes its state from the signal record and `signal_events`, since the mockup's source, `placement_path`, is empty (leg 1 row A). CASE's Adjudication (`:336-350`) and Thesis under attack (`:412-427`) move here too, since both are about automated signals. Two lifecycle facts shape it (leg 3 sections 11 and 13): status INVALIDATED means stopped out, not that the directive's invalidation fired, and with P5 off (`AI_REVERSAL_SURFACING_ENABLED` unset, measured) nothing writes REVERSED, so two opposing live signals can stand on one product | The existing wire, `signal_events` and `ledger_gate_decisions` |
 | Discretionary | CASE | As designed, minus those two panels. Its BREAK_ACCEPT line is wrong while filing is off (leg 1 row C) | As designed |
 | Discretionary | SPECS | As designed, with four changes. The trajectory field has had no data since the mech switch (leg 4), and the digest renders a missing trajectory as "steady" (`ai/mech_directive.py:54-60`, `:162`), so every live "steady" means none; that slot is the operator's strengthening and fading states, and nothing produces it live (leg 3 section 1), so it's hidden until a producer writes it (decided 2026-09-25 with the Tower design's TO1). The nearest live reading is the regime-transition stream (`signals/regime_transitions.py:76-89`); its ribbon's empty live state says the detector is dark until `AI_REGIME_TRANSITION_ENABLED` is set, which it is in all three containers (measured; `RegimeTransitionsRibbon.tsx:112-115`), and FADE and FLAP_RESOLVE never reach Telegram (`main.py:717-726`). The vp card is void until the VP upgrade, since vp is degraded on every panel (2,573 of 2,573, leg 3 section 12). Candles needs a card, which the Tower design's TO14 decides | As designed |
 | Discretionary | JOURNAL | What the discretionary PERF scores: the trader's own MT5 trades (D536), on 2.4's definition, joined to the pre-trade record (2.7). The mockup's PERF scores signals, so it moves to the automated desk | `journal_positions`, `journal_deals`, the pre-trade record |
 | Discretionary | CHAT | 2.6, a later layer | |
 | Shared | MONITOR | Last, as the operator leans, after both desks | As designed |
-| Shared | Settings | Sits apart at the bottom, as in the mockup. It read SETUP in the 2026-09-06 mockup (`:301`, `data-page="settings"`), which collides with SETUPS; SETTINGS, decided in TO7 | |
+| Shared | Settings | Sits apart at the bottom, as in the mockup. It read SETUP in the 2026-09-06 mockup (`563760be`, `:301`, `data-page="settings"`), which collided with SETUPS, since rebuilt as LIBRARY (`1e2a84dc`); SETTINGS, decided in TO7 | |
 
-Tabs I considered and don't recommend yet: RESEARCH (it's SETUPS filtered by stage), a separate
+Tabs I considered and don't recommend yet: RESEARCH (it's LIBRARY filtered by status), a separate
 FUNNEL (it's P9 inside PERF) and REVIEW (the weekly review, D506, stays a document until the desk
 exists). Each extra tab splits a population that's already too thin to show.
 
