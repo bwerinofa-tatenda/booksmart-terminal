@@ -2,10 +2,11 @@
 
 ## STATUS
 
-- **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. It isn't
-  reviewed or frozen, and there's no plan, worktree, or implementation. Stopped before planning at
-  the operator's instruction of 2026-09-25, so they can change the effort level first.
-- **LAST UPDATED:** 2026-09-25 15:55Z, session 338c365c. The TO1 mockup is finished: all nine
+- **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. PLAN BEING
+  WRITTEN: the operator's go of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief
+  dispatch, implementer, or plan review follows it without another go in words.
+- **LAST UPDATED:** 2026-09-25 16:45Z, session 338c365c: `opus-planner-xhigh` dispatched (NEXT).
+  Before that, 15:55Z: the TO1 mockup is finished: all nine
   pages, plan-aware under the ruling `1e2a84dc`, with SETUPS rebuilt as LIBRARY on
   `docs/strategy-library.md` (`1e27e6dd`). Its script recomputes every PERF figure, the library's
   156 rows and the journal totals from its own data and prints the result on the page; a jsdom run
@@ -25,12 +26,19 @@
     `tasks/tower-autodesk-2026-09-23.md` updated for TO7.
   - `970e5ab3`: the sweep agent logged. `1e2a84dc`: the plan-aware mockup ruling, in
     `tasks/operator-rulings.md`. `d13a4399`: the sweep report, `tasks/tower-inflight-2026-09-25.md`.
-- **NEXT:** nothing runs until the operator changes the effort level and gives a go in words. No
-  agent is running; the sweep agent `a9cb0d076c87887a2` finished. The mockup is committed at
-  `b3dceb55` and published at https://claude.ai/artifact/FsMvGBL4kYf3CJP4qqpJ8z. On that
-  go, `opus-planner-xhigh` writes `tasks/tower-plan.md`; check first that the session's Agent list
-  shows that definition's 2026-09-24 description. The plan opens with a `## CONTRACT` block (D564)
-  and meets section 6, and TO12 and TO13 come back to the operator once it's written.
+  - `b3dceb55`, `54b6b06f`: the mockup, published at
+    https://claude.ai/artifact/FsMvGBL4kYf3CJP4qqpJ8z. `fe3695a5`: the plan go in the register, and
+    the stale lines in this file, the autodesk file, and the sweep fixed before the planner reads
+    them.
+- **NEXT:** `opus-planner-xhigh` is RUNNING, dispatched 2026-09-25 about 16:45Z in the background
+  (the Agent list showed its 2026-09-24 description). Report path: the master plan
+  `tasks/tower-plan.md`, with one brief per dispatch unit under `tasks/tower-plan/`. It reads the
+  tree at the commit that carries this block, whose parent is `fe3695a5`; its line citations resolve
+  with `git show <that sha>:<path>`. Scope: plan P0 to P7 from sections 3 to 6 for DeepSeek V4.1
+  Flash, with the mockup at `b3dceb55` as the visual contract; it writes only those plan files and
+  commits nothing. Check what it left: `ls tasks/tower-plan.md tasks/tower-plan/`. When it returns:
+  read the plan, commit it path-scoped, then bring TO12 and TO13 to the operator and stop. No plan
+  review, worktree, or implementer without a go in words.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
   (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
   `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10
