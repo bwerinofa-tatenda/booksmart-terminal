@@ -8633,6 +8633,17 @@ What is ruled: **7 days of history is enough for the replay view.**
 
 **Destination:** `tasks/replay-view-2026-09-25.md`.
 
+## 2026-09-25, deploy the CBOE redirect fix
+
+> yes run deploy
+
+The go for `scripts/deploy.ps1` that I asked for, to put D600 live in `booksmart-es` and
+`booksmart-nq`. The rebuild ships D600 and the read-only census script, and nothing else, as I
+measured before asking. `-Force` is my call, because the only dirty tracked files are under `docs/`
+and `tasks/`, which the image doesn't copy.
+
+**Destination:** the D600 row in `docs/work-inventory.md`.
+
 ## 2026-09-25, the first screen takes my four arms, and gets a plan
 
 > go with your four, write the plan
