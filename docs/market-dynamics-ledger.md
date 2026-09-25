@@ -8146,3 +8146,47 @@ half, that is roughly the smallest the first half could see, so this says no sta
 that large in this window, not that none carries a smaller one. It is also three weeks in one
 regime, with volume profile absent again because all its findings were degraded. The fifteen first
 half passes are fixed as candidates and are scored on later sessions only.
+
+## 8.71 A failed auction at a session reference happens two to four times a session, two in three come back inside within three minutes, and almost none has an absorbing wall behind it
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`scripts/failed_auction_census.py` run from `main` at `7274d856`; tables in
+`tasks/book1-census-results.md`, events in `tasks/book1-census-events.csv`, reading in
+`tasks/book1-screen-2026-09-24.md` section 8. **Date:** 2026-09-25.
+
+*measured*, on the one-minute bars of 2026-06-01 to 2026-09-24 for the S&P and the Nasdaq (83
+sessions), and on gold's since 2026-04-01 (126). A failed auction here is a bar whose high or low
+trades past a session reference by a small margin (1.6 ticks on the S&P, 5 on gold, 12.5 on the
+Nasdaq), followed by a close back inside within three bars. The references are the prior cash
+session's high and low, the overnight high and low (from the cash open on), the prior full day's,
+and the prior week's. Counting only the first at each reference and side in a session, there are 2.5
+a session on the S&P and the Nasdaq and 4.1 on gold. The prior week's high and low fail least, each
+about one S&P session in ten.
+
+*measured*: of the probes that come back inside within thirty minutes, about two in three do it
+within three bars on all three products, four in five within five on the S&P, and nine in ten
+within ten. About one probe in six or seven doesn't come back within thirty
+minutes.
+
+*measured*: most failed auctions are shallow. Only about one in six of the S&P's went past the
+reference by the distance that marks a sweep as an impact move (18 ticks).
+
+*measured*, since 2026-08-25 only: an absorption on the defending side, near the reference and
+within five minutes of the reclaim, came with 4.5% of the S&P's failed auctions and 2% of the
+Nasdaq's and gold's. The failed auction and the absorbing wall are mostly separate events, which
+fits 2.33's finding that absorption at a level is rare.
+
+*measured*, same window: a signal on the fade side had already been sent within the hour for 8% of
+the S&P's events.
+
+*observed*: against nine dated examples from a practising trader's posts, this definition finds
+five. On three of the other four days our tape lacks the reference, and on the fourth the price came
+back inside on the seventh bar.
+
+*observed, not tested*: the signed move toward the fade side one hour after the close back inside,
+in T3 units, was positive on the S&P in every week from mid-June to mid-August, and negative in six
+of the seven weeks since. The split was chosen after reading the weekly table, so it is a candidate
+and not a finding; a random sequence runs too.
+
+*not measured and it matters*: whether fading a failed auction pays after costs. This census counted
+and located the events; it scored no trade.

@@ -2,9 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** the operator said go on the census on 2026-09-25 (`tasks/operator-rulings.md`); the
-  CONTRACT is frozen. The go reaches the census and this file's recommendation only. Route A or B
-  is product code and needs its own go in words.
+- **STATUS:** census done and all four deliverables closed; section 8 recommends route A and waits
+  for the operator. The go of 2026-09-25 (`tasks/operator-rulings.md`) reached the census and this
+  file's recommendation only. Route A or B is product code and needs its own go in words.
 - **LAST UPDATED:** 2026-09-25
 - **DONE:**
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
@@ -35,14 +35,14 @@
   - **Mutation list** (the CONTRACT's check): 33 mutants, every section 12 guard at least once plus
     five extra rows, each killed by a named test and reverted, no survivor in the final pass on 66
     tests. The table is `tasks/book1-census-legs/impl-report.md`, "Mutation table".
-- **NEXT:** the census RUNS from the main tree as a background job, read-only, at the commit that
-  carries this line (the script is as merged in `19a36cbd`; the results page records the HEAD):
-  `$env:PYTHONPATH="src"; python scripts/failed_auction_census.py`, with stdout and wall time to the
-  session scratchpad's `book1-census-run.log`. Every query goes through psql with
-  `PGOPTIONS=-c statement_timeout=120s` (P38). Host memory at the start: 2.36 GB free of 15.7 GB.
-  - **Check:** `Test-Path tasks\book1-census-results.md, tasks\book1-census-events.csv`; neither
-    file exists on `main` before the run.
-  - **After it:** commit both files, then apply section 5's rules and write the recommendation.
+  - `7274d856`: the merge and the run logged.
+  - The commit that carries this line: the census run, read-only, from `main` at `7274d856`
+    (`$env:PYTHONPATH="src"; python scripts/failed_auction_census.py`, exit 0, 45 s by the script's
+    clock and 50 s by the shell's, every query under `statement_timeout` 2min as the results page
+    records), with `tasks/book1-census-results.md` and `tasks/book1-census-events.csv`; section 8,
+    the verdict, which closes deliverable 4; and ledger entry 8.71.
+- **NEXT:** none on this plan without the operator. Section 8 recommends route A; on a go in words,
+  route A gets its own plan (`opus-planner-xhigh` if it has four or more phases).
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
@@ -81,7 +81,17 @@
       reported beside it;
     - clustered standard errors are CR1 by trading day, and a bucket with fewer than two dates stays
       in; the permutation is seeded (20260925).
+  - **The implementer's six open readings are accepted** (`tasks/book1-census-legs/impl-report.md`,
+    "Open items"): the state after a bar is whether its close is strictly inside; the prior RTH and
+    pit must come from the latest calendar cash date or are None; shipping is read per reference
+    name (per window gives the same answer, since all eight ship either way); the outcome window
+    reads the day's contract only; 17:00 to 18:00 ET counts as after the close; the slot statistic
+    is None under two tested slots.
 - **OPEN:**
+  - The operator's go on route A, or not (section 8).
+  - Timing candidates, scored only on sessions after 2026-09-24: the ES weekly run (positive W24 to
+    W32, negative in six of seven weeks since) and GC's slots 29 and 41 (section 8). Trigger: route
+    A's go, whose weekly D506 review carries them, or the next BOOK-1 discovery round.
   - Target and stop geometry (DIR-4, OPS-2) and any card text are the operator's.
   - The Tower desk's breakout replay (`tasks/tower-autodesk-2026-09-23.md:292`, another session's
     file) plans its own failed-break definition from minute bars. One definition should serve both;
@@ -403,3 +413,91 @@ wall time.
   one copy exists.
 - **D577's first reopen trigger**, break confirmation as a measured weakness, is answered by
   step 4's counts.
+
+## 8. Census verdict (2026-09-25)
+
+Source: `tasks/book1-census-results.md` from the run at `7274d856`, 45 s wall, every query under
+`statement_timeout` 2min; the events are in `tasks/book1-census-events.csv`. A § below is a section
+of the results file. Everything here is *measured* unless marked.
+
+**Check 1, the data.** ES and NQ have 83 trading days since 2026-06-01 and GC 126 since 2026-04-01,
+through 2026-09-24. Each ES reference is live on 63 to 73 of the 83 days (§3). The misses are the
+thin bars of early June, the short days and holes listed in §2, and the roll. The roll, which section 2
+left unmeasured: on the roll day (ES and NQ 2026-09-18, GC 2026-08-03) every reference is None,
+because the new contract has no bars in the prior windows, and on the next day the prior day and the
+prior week are still None. A live integration has to decide what that day shows; the provider's
+repointing on a roll (P33) is where.
+
+**Check 2, the value: both clauses pass on ES** (§6).
+
+- First-of-session failed auctions at the gate: 211 in 83 sessions, 2.54 a session, against the bar
+  of 0.5. Each of the eight references clears the 0.1 a session shipping bar on its own (§7; the
+  lowest is the prior week's high at 0.108), so the implementer's per-name or per-window question
+  doesn't change the answer.
+- In the system era (264 ES events since 2026-08-25), 22 (8.3%) already had a fade-side signal within
+  60 minutes and none coincided with a STOP_RUN_RECLAIM episode (§8). The bar was under half.
+- What today's route can see: at the break band, which an IMPACT sweep needs before it can open
+  STOP_RUN_RECLAIM (P36), ES has 36 first events in 83 sessions, 17% of the gate count (§4).
+
+**B or A: the fixed rule says A** (§9). A defending absorption within the zone and 300 s came with
+12 of 264 ES events (0.045), against a stored promoted share of 3/7 (0.43); pooled across products,
+0.026 against 0.53. The low share isn't a join fault: the census takes the detector's convention (a
+LONG defended by BUY, a SHORT by SELL, `_DEFENDING_SIDE` in `stop_run_reclaim.py`), and
+`absorption_events` holds both sides on every product (ES 144 BUY and 148 SELL since 2026-08-24).
+
+The case for B, which I reject. The census sees absorptions only, and most stored promotions came
+through the marker route, `CONFIRMED_MARKER` (17 of 20 pooled, P40), which the census can't see. Compared like for like, absorption only, the
+census share is about a third of the stored one: ES 0.045 against 1/7 (0.143), pooled 0.026 against
+3/38 (0.079). *Inference, not measured*: if markers scale the same way, B would promote about one
+reference event in seven and would file something with no template key and no new card. It doesn't
+carry, for three reasons. That scaling is unmeasured. The stored side rests on three absorption
+confirmations. And even on its own terms, B would let about six in seven of the events the author
+trades expire unfiled. The author's concept promotes on the reclaim, and that is A.
+
+**Parameters for route A** (integration parameters, not gates):
+
+- **Reclaim window:** keep the detector's 3 bars and 600 s. Of ES gate probes that come back inside
+  within 30 bars, 69% do it within 3, 80% within 5 and 90% within 10 (§5; NQ 65% and GC 68% within
+  3), and no 3-bar reclaim ran past 600 s. The window doesn't lose most events, which was section
+  5's condition for changing it. One author event (2026-09-02, prior-day low) reclaimed on bar 7,
+  12 ticks deep.
+- **Penetration:** the stored gate (ES 1.6, GC 5.0, NQ 12.5 ticks). At 1 tick, ES gains a quarter
+  more probes (2,495 against 1,992) and 4% more first events (220 against 211) (§4).
+- **GC's RTH reference:** the pit window, 08:20 to 13:30 (§11). Its events carry 1.345 T3 at 60
+  minutes against 1.277 for 09:30 to 16:00, within one standard error, which the rule sends to the
+  pit.
+- **References:** all eight on ES (§7).
+- **Firing hours:** all five buckets fire on all three products; no bucket met the exclusion rule
+  (§12).
+- **Slots:** ES (p 0.95) and NQ (p 0.99) show no slot structure. GC passes (p 0.013 over 20 tested
+  slots), so its slots are read, as candidates only (§13). Two stand out: 14:30 to 15:00 ET (slot
+  41, n 13, −2.93 T3), inside a midday bucket that is itself negative, and 08:30 to 09:00 ET (slot
+  29, n 21, −1.79), the US data-release half hour. Neither sets anything here; each needs its own
+  holdout.
+
+**How results ran across sessions** (§12, ISO weeks, information with no rule attached). On ES, the
+signed fade-side move at 60 minutes was positive in every week from W24 to W32 (116 events, mean
++0.69 T3), and negative in six of the seven weeks from W33 to W39 (83 events, mean −0.43). The split
+was chosen after reading the table, so it is *observed and not tested*; a random sequence runs too.
+It matters twice. The system era, from W35, sits wholly inside the negative run, so check 2's second
+clause and the B-or-A shares are measured there. And it is the pattern the timing ruling asked to
+see. NQ and GC show no run like it. It is a candidate for the next discovery round, and under the
+2026-09-24 ruling it doesn't decide the concept.
+
+**Author fidelity** (§14, *observed*, n 9). The census finds the author's failed auction on 5 of 9
+dated events, and where both sides give a price (2026-08-24, the prior-week low) they agree to the
+tick. Three misses are our data: the reference is None on 2026-06-08 (prior day, the thin bars of
+early June), 2026-06-22 (prior RTH, after the Juneteenth half day) and 2026-07-16 (no bars stored). The
+fourth, 2026-09-02, is the 7-bar reclaim above. Of the six events our data can see, the census finds
+five.
+
+**Option D stays deferred.** The next liquidity finding read CONTINUATION against the fade on 10 of
+246 joined ES events, 4% (§8), which isn't the frequent case section 4 set as D's trigger.
+
+**Recommendation: route A.** A FAILED_AUCTION episode type that promotes on the reclaim alone, with
+its own ledger weight starting at 0.10, on the parameters above. It needs its own go in words. The
+cost is section 3's: the prior RTH (the pit window on GC), overnight and prior-week windows in
+`HistoricalLevelProvider`; a detector; a weight and template field, which carry D565's ordering (the
+image before the template key); the research scorers taught the type; and the card's trigger text
+and header, which are the operator's, like the target and stop geometry (DIR-4, OPS-2). The ES
+weekly run is the number to watch after it ships, and D506's weekly review is where it would show.
