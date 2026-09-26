@@ -4,7 +4,7 @@ import { Sparkline } from './Sparkline';
 import { Gauge } from './Gauge';
 import { DepthBar } from './DepthBar';
 import { Histogram } from './Histogram';
-import { LadderBars } from './LadderBars';
+import { LadderBars, zeroGammaY } from './LadderBars';
 
 // Give canvases a real layout size so the draw path executes with the ctx stub.
 beforeAll(() => {
@@ -101,5 +101,47 @@ describe('micro-chart kit', () => {
   it('LadderBars tolerates empty rows', () => {
     const { container } = render(<LadderBars rows={[]} />);
     expect(container.querySelector('canvas')).not.toBeNull();
+  });
+});
+
+describe('zeroGammaY', () => {
+  // Rows are UNEVENLY spaced on purpose: 4400/4390 are 10 apart and 4390/4300
+  // are 90 apart, which is what a real GEX ladder looks like and what the old
+  // strike-linear formula could not read. H = 300, so the row centres are 50,
+  // 150 and 250.
+  const rows = [
+    { strike: 4400, value: 3 },
+    { strike: 4390, value: -2 },
+    { strike: 4300, value: 1 },
+  ];
+
+  it('places a price between two rows at the interpolated band centre', () => {
+    // 4345 is halfway between 4390 and 4300, so it is halfway between their
+    // band centres: 150 + 0.5 * 100.
+    expect(zeroGammaY(rows, 4345, 300)).toBe(200);
+  });
+
+  it('clamps a price outside the ladder to the nearest end row', () => {
+    expect(zeroGammaY(rows, 4500, 300)).toBe(50);
+    expect(zeroGammaY(rows, 4200, 300)).toBe(250);
+  });
+
+  it('returns the row centre for a price sitting exactly on a row', () => {
+    expect(zeroGammaY(rows, 4390, 300)).toBe(150);
+  });
+
+  it('returns null with fewer than two rows or no price', () => {
+    expect(zeroGammaY([{ strike: 4400, value: 1 }], 4400, 300)).toBeNull();
+    expect(zeroGammaY(rows, undefined, 300)).toBeNull();
+  });
+
+  it('does not produce NaN when adjacent strikes repeat', () => {
+    const dup = [
+      { strike: 4400, value: 1 },
+      { strike: 4390, value: 1 },
+      { strike: 4390, value: 1 },
+      { strike: 4300, value: 1 },
+    ];
+    expect(Number.isFinite(zeroGammaY(dup, 4390, 300) as number)).toBe(true);
   });
 });
