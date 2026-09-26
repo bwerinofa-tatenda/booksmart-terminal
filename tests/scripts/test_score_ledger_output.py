@@ -67,8 +67,8 @@ def test_the_fade_flag_replays_what_the_flip_transform_scored():
         _event("BREAK_ACCEPT", "SHORT", EpisodeVerdict.INVALIDATED, T0 + timedelta(seconds=120)),
         _event("BREAK_ACCEPT", "LONG", EpisodeVerdict.EXPIRED, T0 + timedelta(seconds=180)),
     ]
-    # Filing is forced on because the subject IS a filed BREAK_ACCEPT. On the
-    # shipped default (D581) the type files nothing and both routes go empty.
+    # Filing is passed explicitly because the subject IS a filed BREAK_ACCEPT;
+    # with it off (D581) the type files nothing and both routes go empty.
     faded = {
         "GC": LedgerConfig(
             conviction_threshold=0.05, fade_promoted_break_accept=True, file_break_accept=True

@@ -2873,10 +2873,10 @@ def _arming_runner(*, threshold: float, enabled: bool):
     through the real gate; five hand-built events would only add a fixture that
     can drift away from the detector's own output.
 
-    ``file_break_accept`` is forced ON here and production has it OFF (D581), so
-    every BREAK_ACCEPT arm reached through this helper describes the R6 override
-    rather than the shipped default. The default is covered separately, by
-    ``test_a_promoted_break_accept_is_silenced_on_the_shipped_default``.
+    ``file_break_accept`` is passed explicitly so the BREAK_ACCEPT arms reached
+    through this helper keep filing if a template turns it off (D582). The
+    shipped default is covered separately, by
+    ``test_a_promoted_break_accept_arms_the_faded_case_on_the_shipped_default``.
     """
     ledger = BiasLedger(
         "GCZ6",

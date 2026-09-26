@@ -1008,8 +1008,8 @@ def test_the_score_still_reaches_the_row_it_no_longer_reaches_in_prose():
 
 
 def _faded_emission():
-    # Files BREAK_ACCEPT, off by default since D581. The fade is the subject
-    # here: the LONG promotion below has to reach the SHORT case to confirm it.
+    # Files BREAK_ACCEPT explicitly, in case a template turns it off (D582). The
+    # fade is the subject: the LONG promotion below has to reach the SHORT case.
     ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=True))
     for _ in range(6):
         ledger.observe(_event("SHORT", resolved_at=T0))
