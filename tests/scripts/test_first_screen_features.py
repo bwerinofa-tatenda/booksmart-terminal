@@ -142,6 +142,11 @@ def test_vwap_reads_only_bars_before_t0():
     assert features.references(_session(bars), None, 10, 930) == [100.0]
 
 
+def test_vwap_weights_the_typical_price_by_volume():
+    bars = {0: _bar(0, 100.0, 106.0, 100.0, 100.0), 1: _bar(1, 99.0, 99.0, 99.0, 99.0, volume=3.0)}
+    assert features.references(_session(bars), None, 2, 930) == [pytest.approx(99.75)]
+
+
 def test_overnight_and_ib_levels_appear_once_they_are_known():
     bars = {m: _bar(m, 100.0, 100.0, 100.0, 100.0) for m in range(1100)}
     bars[100] = _bar(100, 100.0, 105.0, 100.0, 100.0)
