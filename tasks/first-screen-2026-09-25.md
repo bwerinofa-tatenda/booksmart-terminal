@@ -2,8 +2,8 @@
 
 ```
 STATUS: in progress (build: the operator said go on 2026-09-26, with no plan review; the task completes at step 6.9)
-LAST UPDATED: 2026-09-26, review round 1 adjudicated and its fix planning dispatched; the mutation run stopped for memory at 54 of 89; 18:10Z, the go recorded and the CONTRACT frozen; before that 2026-09-25T21:27:45Z, prose check passed (vale_changed.py: 0 on changed lines) and extraction re-checked on the final text (row 75) (second leg); on disk: CONTRACT (unfrozen), Premises 1-75, Decisions 1-24, Steps preamble, Rules 1-6, Phases 1-6 with the helper files, Risks and escalation (R1-R17), Working notes 1-52
-TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run. Second planner leg (after the first died on a session limit): PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 20:35Z, 20:41:01Z, 20:55:16Z, 21:16:41Z, 21:22:32Z, 21:25:03Z and 21:25:57Z; Bash not used. R1 planner (2026-09-26): Bash returned empty for `git rev-parse HEAD` and is not trusted this run; PowerShell answered f1a8468253b50390d5caec65f51e9c8caece654a at 19:04:11Z and 19:13:25Z (worktree at 15412d9597280316f19956ce55e09f3326ec10d2).
+LAST UPDATED: 2026-09-26T20:08:24Z, review round 1 planned (R1 planner): on disk the CONTRACT with the D601 AMENDED line, Premises 1-86, Decision 18's note, Phase R1 (steps R1.1 to R1.5, above Risks), Phase 6 updated for R1, Risks R1-R19, Working notes 1-64; before that 2026-09-26, review round 1 adjudicated and its fix planning dispatched; the mutation run stopped for memory at 54 of 89; 18:10Z, the go recorded and the CONTRACT frozen; before that 2026-09-25T21:27:45Z, prose check passed (vale_changed.py: 0 on changed lines) and extraction re-checked on the final text (row 75) (second leg); on disk: CONTRACT (unfrozen), Premises 1-75, Decisions 1-24, Steps preamble, Rules 1-6, Phases 1-6 with the helper files, Risks and escalation (R1-R17), Working notes 1-52
+TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run. Second planner leg (after the first died on a session limit): PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 20:35Z, 20:41:01Z, 20:55:16Z, 21:16:41Z, 21:22:32Z, 21:25:03Z and 21:25:57Z; Bash not used. R1 planner (2026-09-26): Bash returned empty for `git rev-parse HEAD` and is not trusted this run; PowerShell answered f1a8468253b50390d5caec65f51e9c8caece654a at 19:04:11Z and 19:13:25Z (worktree at 15412d9597280316f19956ce55e09f3326ec10d2), then c1745755c1af229b238d393a97e6286c49ad82ed, 7f37326225baa70cf05121d3a1d9de11175103e3 and 3df6b77f995101958d5c5d00300b0547d37bf74d before 20:08Z.
 DONE: `67081e5a` partial plan; `a04532e9` plan finished; the go (register, 2026-09-26), the plan review waived and the CONTRACT frozen, `543a32df`; 6.0 items 1 to 3 (2026-09-26, not commits): `cline --version` printed `3.0.64`, exit 0; worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen` on branch `first-screen` from `543a32df`, hooksPath `scripts/hooks`; the extractor's blob and the three helpers' lines all equal 6.0 item 3's
 6.0 item 4 BASELINE (rerun at the operator's word after Claude Code stopped the first run for low host memory): `8408 passed, 1 skipped, 26 deselected, 242 warnings in 460.65s`, exit 0, 471 s wall, worktree at `543a32df`
 PHASE 1 (branch `first-screen`): `c0281a0d` test, `400ec39a` feat; 6.1 item 5 passed: one file each, blobs `c78160c5` and `e4f39a00` equal the plan's, `git status --porcelain --untracked-files=no` empty, `15 passed in 0.78s`
@@ -13,15 +13,17 @@ PHASE 4: `36f4078f` test, `9b5de810` feat; 6.1 item 5 passed: one file each, blo
 PHASE 5: `930755e7` test, `15412d95` feat; 6.1 item 5 passed: one file each, blobs `ed5830b0` and `d36fad37` equal the plan's, status empty, `37 passed in 13.90s`; the five test files together `124 passed in 18.34s`; no departure
 6.2 FIRST RUN: stopped by Claude Code for low host memory (2,481 MB free of 16,075 afterwards) after 54 of 89 mutants, all 54 KILLED, no SURVIVED, NOT APPLIED or ERROR (`<scratchpad>\first-screen-mutants.log`); it left the mutant "drop `and tc >= bar`" in `scripts/first_screen.py`, restored by 6.2's recovery, the file's hash now `d36fad37` again and the status empty; it reruns in full only at the operator's word
 6.3 REVIEW ROUND 1: `85a6f73c` report `docs/first-screen-code-review.md`: 0 blocker, 2 major (the tests can't see the wiring, 15 reviewer mutants survived; the P14 `CODE` guard misses the imported modules), 3 minor (`tc` omits the control pool's shared error, analytic; discovery exits read the first holdout session's bars; taste on three asserts); worktree left clean. Adjudicated into `tasks/first-screen-review-fixes-r1.md`
-R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; the Phase R1 section (heading "Phase R1: review fixes", above `## Risks and escalation`) is written, and its step outputs are the formal replay's; Working notes 53 onward carry the run's findings; scratch clone `<scratchpad>\fsv\r1\tree` at `15412d95` built; `tc` simulation done (`5742bb83`, note 55); decisions for `CODE`, the holdout head, P7 and finding 4 in notes 56 to 59; all five files drafted and validated one at a time in scratch (arms 29, features 31, scoring 27 passed; stats 10 failed and 43 passed on the old module, 53 passed on the new), committed there as a draft `4bd0ec83`; 28 new mutants and 17 re-run KILLED (notes 60 to 63; `<scratchpad>\fsv\r1\r1_mutants.json`). Planner's next: the blocks into this plan, then the formal replay for the step outputs, then the D-row and AMENDED line, Phase R1, Phase 6 and Premises
-NEXT: the review-fix planning is DISPATCHED (`opus-planner`, one phase R1, in the background), reading `main` at the commit that adds the fix brief. Report: this plan file, its Phase R1 section, plus the edited blocks and counts; the planner owns this file until it returns. Scope: `tasks/first-screen-review-fixes-r1.md`, decisions 1 to 6. Check: `git log --oneline -5 -- tasks/first-screen-2026-09-25.md` shows its commits and `python first_screen_brief.py R1` prints the line count 6.3 names (no line of this plan but the heading may carry the heading's literal text, because the brief writer cuts at its first occurrence, Working note 64). Then merge `main` into the branch (6.3), 6.0 item 3 again, `python first_screen_brief.py R1`, the leg, and 6.2 in full at the operator's word Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
-DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17; phase 1's leg departed once and is accepted, not reset (2026-09-26): it sent `git add` and `git commit` in one call, the commit hit `index.lock`, and the leg checked the lock was gone, HEAD unmoved and only its file staged, then ran the commit alone; a reset and re-dispatch under 6.1 item 7 would rebuild the same two blobs, so it buys nothing; this counts as the one allowed departure, so the next goes to the operator, and each later brief carries a one-command-per-call line under its title; a leg leaves a `cline.exe --pathname /hub` server behind (pid 21744 from phase 1), which is not a running leg; the code review runs while the mutation rerun waits for the operator, since it reads the committed range and both lead to the same fix round (6.3); review round 1: findings 1, 2 and 4 fixed, 3 measured first and amended only if the null simulation shows `tc` materially anti-conservative, 5 not taken (`tasks/first-screen-review-fixes-r1.md`); the fix round is one phase, so `opus-planner` at high
+R1 PLANNING (opus-planner, 2026-09-26, finished): `a6c04d00` opened, `5742bb83` `tc` simulation (note 55, no P11 amendment), `507a65cf` decisions (notes 56 to 59), `dc5db1eb` mutant runs (notes 60 to 63), `7f373262` Phase R1 (heading "Phase R1: review fixes", above `## Risks and escalation`) with the five revised blocks, the 117-entry mutants block, Phase 6's R1 counts and Premises 76 to 86; `3df6b77f` the D601 row in `docs/work-inventory.md`; the commit carrying this line adds the CONTRACT's D601 AMENDED line, Decision 18's note and Risks R18 and R19. Step outputs are the formal replay's (`<scratchpad>\fsv\r1\tree`, commits `b3ba0d1d` to `25ebf664`). New blobs: arms test `ad30919d`, features test `c7366378`, scoring test `57265b30`, stats test `aaf203c9`, `scripts/first_screen.py` `250a190c`, mutants `575355fc`. Counts: data 15, features 31, arms 29, scoring 27, stats 53, 155 in all; mutants 117; brief R1 227 lines, 20 command blocks
+NEXT (the session): 6.3 for round 1: merge `main` into branch `first-screen`, run 6.0 item 3's two commands (the mutants line now reads `35323 bytes blob 575355fc…`), then `python first_screen_brief.py R1`, which must print `first-screen-brief-phaseR1.md 227 lines, 20 command blocks` before the leg is dispatched (no line of this plan above the heading may carry the heading's literal text, Working note 64); the leg runs R1.1 to R1.5 under 6.1 items 3 to 8, with 6.1 item 5's R1 checks; then 6.2 in full (`killed 117 of 117`, about 20 minutes) at the operator's word, since host memory stopped the first run; then 6.4 (baseline plus 155). Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
+DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17; phase 1's leg departed once and is accepted, not reset (2026-09-26): it sent `git add` and `git commit` in one call, the commit hit `index.lock`, and the leg checked the lock was gone, HEAD unmoved and only its file staged, then ran the commit alone; a reset and re-dispatch under 6.1 item 7 would rebuild the same two blobs, so it buys nothing; this counts as the one allowed departure, so the next goes to the operator, and each later brief carries a one-command-per-call line under its title; a leg leaves a `cline.exe --pathname /hub` server behind (pid 21744 from phase 1), which is not a running leg; the code review runs while the mutation rerun waits for the operator, since it reads the committed range and both lead to the same fix round (6.3); review round 1: findings 1, 2 and 4 fixed, 3 measured first and amended only if the null simulation shows `tc` materially anti-conservative, 5 not taken (`tasks/first-screen-review-fixes-r1.md`); the fix round is one phase, so `opus-planner` at high; R1 planned as one phase: finding 3 needs no P11 amendment (rows 76 to 79), `CODE` widened to eleven entries (note 56), the holdout gate diffs from the discovery's own head and 6.7's manual diff is dropped (note 57), P7 checked at run time (note 58), the discovery half cut at the first holdout session's start (note 59), the CONTRACT amended under D601 for P8, P15 E and the `Dnnn` anti-goal
 OPEN: (1) every library status is the operator's (Decision 18, 6.9); the ledger entry's and the library pointer's wording is mine (ruling 2026-09-26); (2) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (3) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10), noted by the operator; the `cline-free` tier's terms were accepted by the operator ("all good", R11); (4) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
 ```
 
 ## CONTRACT
 
 **FROZEN:** 2026-09-26
+
+**AMENDED:** D601 review round 1: P8 gains the discovery cut at the first holdout session's start, P15 E gains the P7 check, and the anti-goal on `Dnnn` rows names D601 as its one exception.
 
 ### Deliverables
 
@@ -185,7 +187,10 @@ entry's contract stamped in `[entry, entry + 240 minutes)`, the entry bar includ
 cut window, or one ending after PULL_END, is incomplete. Race: `score_constructed` with one target.
 `HIT_BEFORE_STOP` scores `target distance / d`; `STOP_FIRST` and `AMBIGUOUS` score -1; `NEITHER`
 scores `sign * (last close - entry) / d`; `UNSCORABLE` is dropped as `unscorable`. Net R = gross R
-minus `2 * tick / d`. Exit time: the target touch, the stop touch, or the last bar's stamp.
+minus `2 * tick / d`. Exit time: the target touch, the stop touch, or the last bar's stamp. A
+discovery run reads no bar stamped at or after the first holdout session's start (18:00 New York
+time on the day before its trading date): those bars are removed before any session, norm or
+window is built, so a window reaching that point is cut there by the rule above and is incomplete.
 
 **P9. Controls.** For a trade entered at slot `s` in a session of one half: the pool is every bar
 in slot `s` of every other session of the same half and product, sorted by date and minute; for A5
@@ -235,8 +240,8 @@ holdout. With `m = 0` the holdout is not run and stays unspent.
   the mean net R and `t0` of each arm's `ALL` cell, per product, are recorded as the finding.
 - **D. A permutation test passes:** the listed slots are candidates for the next discovery round,
   never a finding of this one.
-- **E. A guard stops the run** (the admitted lists differ, a fingerprint differs from P2, or the
-  holdout refuses with `code changed`): nothing is scored, and the plan is amended through review
+- **E. A guard stops the run** (the admitted lists differ, a fingerprint differs from P2, P7's tick
+  or T3 differ from the live values, or the holdout refuses with `code changed`): nothing is scored, and the plan is amended through review
   before anything reruns. The other refusals are the guards doing their job, and the session
   follows what they say.
 - **F. A cell with `t0 <= -bar`:** recorded only. The reverse trade was not pre-registered, so it is
@@ -266,7 +271,8 @@ holdout. With `m = 0` the holdout is not run and stays unspent.
   discovery pass on these sessions; no re-slicing of the holdout.
 - No reading of svi, specialist findings, signals or any LLM output: bars only.
 - No new package, and no change to round two's scripts or to the census.
-- No `Dnnn` row: the screen changes no system behaviour.
+- No `Dnnn` row: the screen changes no system behaviour. D601 is the one exception, and carries
+  only this block's amendment.
 - No status change in `docs/strategy-library.md`.
 
 ## Premises
@@ -274,7 +280,7 @@ holdout. With `m = 0` the holdout is not run and stays unspent.
 Rows 1 to 46 were checked by the first planner leg and rows 47 to 75 by the second, each on the
 date in its last column; where the second leg's runs contradicted an earlier row, the row is
 annotated and a Working note says what replaced it (row 42, note 42). Rows 30 to 37 are reasons
-for NOT doing a piece of work, and so are rows 70, 74 and 79. Rows 76 to 86 were checked by the
+for NOT doing a piece of work, and so are rows 70, 74, and 79. Rows 76 to 86 were checked by the
 review round 1 planner run.
 
 | # | claim | label | evidence | when |
@@ -447,7 +453,9 @@ implementer, phase 6 for the session.
     defect found after it is spent can't be undone. The plan review (`opus-plan-reviewer`) comes
     first, before the CONTRACT is dated.
 18. **Records.** A ledger entry and a one-line library pointer; no `Dnnn`, because nothing in the
-    running system changes. The library's statuses are the operator's.
+    running system changes. The library's statuses are the operator's. (Review round 1: D601
+    exists only because D564's gate needs a number on the CONTRACT's `**AMENDED:**` line; it
+    records the amendment, not a system change.)
 19. **Memory: one product at a time, no chunking** (row 31).
 20. **Each test file loads the module under test with `importlib.import_module("scripts.<name>")`**,
     never a `from scripts.<name> import` line. Ruff sorts an import of a module that does not exist
@@ -3930,7 +3938,7 @@ Then, in order:
    The first shows the five R1 messages, R1.5's on top, over 6.3's merge commit. The second names
    one file per commit, in the order of the third. The third prints `ad30919d…`, `c7366378…`,
    `57265b30…`, `aaf203c9…` and `250a190c…`, the ids R1's steps name in full. The fourth prints
-   nothing. The last prints `155 passed`, the sum of the per-file runs 15, 31, 29, 27 and 53
+   nothing. The last prints `155 passed`, the sum of the per-file runs 15, 31, 29, 27, and 53
    (row 86; the planner ran the files one at a time, so this joint run is its first). Then write the five
    commits into STATUS's DONE.
 6. When the leg reports a command killed at the 30-second cap, run that command from the session.
@@ -4628,11 +4636,13 @@ from `main` at a recorded `H0`.
 | R12 | Another session shares `main` | a staged change of theirs blocks the merge (row 64); a refused merge message leaves `main` mid-merge (row 65) | 6.5 checks `git diff --cached --name-only` first, never unstages another session's files, and backs a failed merge out with `git merge --abort`; results are committed with `git commit --only` and their paths (6.7, 6.8, row 58) | wait for the other session's commit |
 | R13 | The plan changes on `main` while the worktree reads it from its branch | a leg extracts an old block | 6.3 merges `main` into the branch (row 65), writes the helpers again, and checks their ids | a helper id other than the revised plan's is a plan fault, which goes to the planner (6.1 item 7) |
 | R14 | Something else writes to the worktree during the mutation run, or the run is killed | mutants read as errors (Working note 40), or one stays applied (note 41) | 6.2 runs with no leg running and nothing else writing to `$wt`; its recovery line restores the one changed file | a `SURVIVED`, `ERROR` or `NOT APPLIED` line goes to the planner |
-| R15 | `main`, `holdout_gate`, `git_lines` and `run_psql` have no unit test (row 63) | a defect there shows only on the real run | the scratch drivers ran every refusal (rows 55 and 56) and `main`'s write path (row 58), and the blind pass sent the pull through the same `PSQL` list to the real database (row 57); the reviewer gets the list (6.3, rows 69 and 70) | a review finding in them goes through the fix loop |
+| R15 | `main`, `git_lines` and `run_psql` have no unit test (row 63); `holdout_gate` has one since review round 1, through a fake `git_lines` (Working note 62), so git's own output is never exercised by a test | a defect there shows only on the real run | the scratch drivers ran every refusal (rows 55 and 56) and `main`'s write path (row 58), and the blind pass sent the pull through the same `PSQL` list to the real database (row 57); the reviewer gets the list (6.3, rows 69 and 70) | a review finding in them goes through the fix loop |
 | R16 | A block, an id, a count or a command in this plan is wrong | a phase stops mid-way | 6.1 item 7: the branch goes back to the recorded commit and the planner revises this plan before anything reruns | the planner; the CONTRACT changes only through an `**AMENDED:**` line once frozen |
-| R17 | The review's fix loop runs long | each round moves blob ids, counts and mutants, and 6.2 reruns in full, about 11 minutes each (row 54) | from round three a finding that isn't a blocker becomes a `docs/work-inventory.md` row with a trigger (D564) | a blocker still blocks |
+| R17 | The review's fix loop runs long | each round moves blob ids, counts and mutants, and 6.2 reruns in full, about 11 minutes before round 1 (row 54) and about 20 after it (6.2) | from round three a finding that isn't a blocker becomes a `docs/work-inventory.md` row with a trigger (D564) | a blocker still blocks |
+| R18 | Review round 1 widened `CODE` to six more paths, two of them shared product code (`src/booksmart/signals/construction.py`, `src/booksmart/products`) that other sessions commit to | a commit to any of them on `main` between the discovery run and the holdout run makes the holdout refuse with `code changed (P14)`, and the discovery is already spent | 6.8 runs straight after 6.7's commit; 6.6 item 3 checks the same paths are clean before discovery | answer E: nothing is scored, and the operator decides whether the change touched anything the screen computes before the plan is amended through review |
+| R19 | The live tick or T3 of a product moves away from P7's values | `check_p7` stops the run with `<product>: tick and T3 ... differ from P7's` before any file is written (step R1.5's module) | P7 matched the live values when this plan was checked (row 20), and the test pins the three pairs (step R1.4) | answer E |
 
-**Hard stops, in one place:** answer E (R1, R2); a failing or erroring test in the 6.0 baseline (a
+**Hard stops, in one place:** answer E (R1, R2, R18, R19); a failing or erroring test in the 6.0 baseline (a
 STOP condition); a mutant that isn't killed (R14); a failed `cline --version` or a refused dispatch
 (R7); a leg's second departure (R9); and any code starting before the operator's go in words.
 
@@ -5015,7 +5025,7 @@ re-argue.
     pins only what `score_sessions` hands over. Rejected: a full A4 firing through
     `score_sessions` with a hand-built prior extreme, which pins the same three mutants but needs
     a 26-session tape shaped for A4, so a later change to A4's own rules would break a wiring test.
-61. **The three test-only files have no red state.** The arms, features and scoring additions pin
+61. **The three test-only files have no red state.** The arms, features, and scoring additions pin
     behaviour the code at `15412d95` already has (the review's 15 surviving mutants), so they pass
     when committed; their evidence is the mutants they kill (fix brief decision 1). Rule 5's
     `1 error in` red expectation doesn't apply to them, and R1's preamble says so. The stats file
