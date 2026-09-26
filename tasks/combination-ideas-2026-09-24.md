@@ -30,9 +30,10 @@
   - The second planner leg finished the plan, `tasks/first-screen-2026-09-25.md` (Premises 1 to 75,
     Decisions 1 to 24, Risks R1 to R17, the 89-mutant scratch run killing all 89). Committed with
     this line.
-- **NEXT:** nothing runs until the operator says to build, in words. After that go, the plan's
-  step 6.0 is the start: `opus-plan-reviewer` reviews the plan (report to
-  `docs/first-screen-plan-review.md`), the CONTRACT gets its FROZEN date, and the Cline probe runs.
+  - The operator said go on the first screen on 2026-09-26, with no plan review (register). The
+    CONTRACT is frozen, committed with this line.
+- **NEXT:** the build runs from the plan's own STATUS, `tasks/first-screen-2026-09-25.md`, which
+  carries each step and dispatch from here.
   The three research legs, dispatched 2026-09-24 from HEAD `e6e2e378`, are all back:
 
   | Leg | Report | Scope |

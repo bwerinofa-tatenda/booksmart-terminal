@@ -8765,3 +8765,29 @@ place of opencode Go.
 **Destination:** the model-routing bullet of `AGENTS.md`; `~/.claude/CLAUDE.md` §5;
 `.claude/agents/opus-planner.md`, `opus-planner-xhigh.md`, `fable-planner.md` and
 `opus-implementer.md`; `tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-26, go on the first screen, with no plan review
+
+> 1. go - I dont think the plan needs a review, 2. ill let you decide on wording you know how i
+> think, 3. noted, 4. all good
+
+Given to the combinations session, answering the four OPEN items of the first screen's finished
+plan (`a04532e9`). What is ruled:
+
+1. **Go on the first screen**, in words: the build of `tasks/first-screen-2026-09-25.md` starts.
+2. **The plan gets no plan review.** Step 6.0's condition that `opus-plan-reviewer` has reviewed it
+   is waived. The code review before discovery (the plan's Decision 17) is a different gate and
+   stays.
+3. **The wording of the ledger entry and the library pointer is mine** (step 6.9). Every strategy's
+   status in the library stays the operator's; the ruling names only wording.
+4. **The Cline route's unmeasured behaviour is noted**, and the `cline-free` tier's unknown
+   retention and training terms are accepted ("all good").
+
+**My readings, recorded as mine (D298):**
+
+- **The CONTRACT freezes now**, dated 2026-09-26, since the review it was waiting for won't run.
+- **The first Cline dispatch is still exposed to the classifier refusal** of 2026-09-25. If it
+  refuses, the command goes to the operator, not around the gate.
+
+**Destination:** STATUS and step 6.0 of `tasks/first-screen-2026-09-25.md`; STATUS of
+`tasks/combination-ideas-2026-09-24.md`.

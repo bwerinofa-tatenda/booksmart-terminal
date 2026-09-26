@@ -1,18 +1,18 @@
 # First edge screen: F1, F4, A4 and A5 (plan, revision 1)
 
 ```
-STATUS: complete as a plan (planning only; no code may start; the task itself completes at step 6.9)
-LAST UPDATED: 2026-09-25T21:27:45Z, prose check passed (vale_changed.py: 0 on changed lines) and extraction re-checked on the final text (row 75) (second leg); on disk: CONTRACT (unfrozen), Premises 1-75, Decisions 1-24, Steps preamble, Rules 1-6, Phases 1-6 with the helper files, Risks and escalation (R1-R17), Working notes 1-52
+STATUS: in progress (build: the operator said go on 2026-09-26, with no plan review; the task completes at step 6.9)
+LAST UPDATED: 2026-09-26T18:10Z, the go recorded and the CONTRACT frozen; before that 2026-09-25T21:27:45Z, prose check passed (vale_changed.py: 0 on changed lines) and extraction re-checked on the final text (row 75) (second leg); on disk: CONTRACT (unfrozen), Premises 1-75, Decisions 1-24, Steps preamble, Rules 1-6, Phases 1-6 with the helper files, Risks and escalation (R1-R17), Working notes 1-52
 TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run. Second planner leg (after the first died on a session limit): PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 20:35Z, 20:41:01Z, 20:55:16Z, 21:16:41Z, 21:22:32Z, 21:25:03Z and 21:25:57Z; Bash not used.
-DONE: none
-NEXT: the dispatching session reads this plan, commits it path-scoped (`git commit --only -m "tasks(screen): finish the first-screen plan" -- tasks/first-screen-2026-09-25.md`), and stops. The plan review (`opus-plan-reviewer`, report to `docs/first-screen-plan-review.md`), the CONTRACT freeze and any code wait for the operator's go in words (standing ruling "no build we stop at planning for now"); after the go, step 6.0 is the start
+DONE: `67081e5a` partial plan; `a04532e9` plan finished; the go (register, 2026-09-26), the plan review waived and the CONTRACT frozen, committed with this line
+NEXT: step 6.0 item 1, `cline --version` from PowerShell; then item 2 (the worktree)
 DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17
-OPEN: (1) the operator's go in words, then the plan review and the CONTRACT's FROZEN date (6.0); (2) the ledger entry's and the library pointer's wording, and every library status, are the operator's (Decision 18, 6.9); (3) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (4) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10); (5) the `cline-free` tier's retention and training terms are unknown, and the route is the operator's (R11); (6) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
+OPEN: (1) every library status is the operator's (Decision 18, 6.9); the ledger entry's and the library pointer's wording is mine (ruling 2026-09-26); (2) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (3) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10), noted by the operator; the `cline-free` tier's terms were accepted by the operator ("all good", R11); (4) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
 ```
 
 ## CONTRACT
 
-**FROZEN:** not yet (freezes after the plan review, before any code)
+**FROZEN:** 2026-09-26
 
 ### Deliverables
 
@@ -3516,9 +3516,8 @@ STATUS:
 
 - the operator has said to build, in words (an approved plan, a review or a taken recommendation
   is not a go);
-- `opus-plan-reviewer` has reviewed this plan, its report is written to
-  `docs/first-screen-plan-review.md` (which `.gitignore:225` tracks, Premises row 60), and no
-  blocker is open;
+- the plan review: waived by the operator on 2026-09-26 (`tasks/operator-rulings.md`), so this
+  condition holds; the code review of 6.3 is a different gate and stays;
 - the CONTRACT's FROZEN line carries a date;
 - this plan is committed on `main` and unchanged since, because the worktree's extractor reads it
   from the branch: `git status --porcelain -- tasks/first-screen-2026-09-25.md` prints nothing.
