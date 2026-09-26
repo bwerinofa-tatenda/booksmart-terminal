@@ -8820,3 +8820,25 @@ isn't lost; the plan builds nothing for it and keeps its out-of-sample rows per 
 regime split needs no re-run.
 
 **Destination:** `tasks/walk-forward-tuner-2026-09-26.md`.
+
+## 2026-09-26, the first screen's mutation run goes ahead after the review fixes
+
+> yes if you recommend it
+
+Given to the combinations session, answering whether step 6.2 of `tasks/first-screen-2026-09-25.md`
+(the full mutation table) may run once review round 1's fixes are built, after Claude Code stopped
+its first run for low host memory at 54 of 89 mutants. What is ruled: **the full mutation run goes
+ahead after the fixes, on my recommendation** (D298), so the call and how it is run stay mine.
+
+**My readings, recorded as mine (D298):**
+
+- **I recommend it.** CONTRACT check 3 makes every mutant killed a condition of done, and the review
+  showed the table is where the tests' blind spots surface. There is no done without it.
+- **It runs while the session is active, in parts that each finish inside one foreground call**,
+  so the idle-session memory reaper that stopped the first run doesn't meet it, and only after a
+  free-memory check. Each mutant is applied, tested and reverted on its own, so splitting the table
+  changes nothing about the evidence. A part that is stopped anyway goes through 6.2's recovery,
+  and the operator hears about it rather than a third attempt.
+
+**Destination:** STATUS and step 6.2 of `tasks/first-screen-2026-09-25.md`, once the review-fix
+planner hands the file back.
