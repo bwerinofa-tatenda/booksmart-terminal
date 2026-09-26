@@ -8882,3 +8882,34 @@ The operator went with decisions I recommended (D298), so every one of them stay
 `tasks/tower-design-2026-09-11.md`; 2.11 rows 7 and 16 of `tasks/tower-autodesk-2026-09-23.md`;
 the gates G1 to G4 and the STATUS of `tasks/tower-plan.md`, through the running planner, which owns
 that file until it returns.
+
+## 2026-09-26, go to implement the priority list, row 1 first
+
+> start on implementing the first thing on the list. we are going to work down this list item by
+> item. hopefully we will be done before monday open
+
+Given at about 19:36Z to the session that wrote `tasks/priority-order-2026-09-25.md`. What is ruled:
+
+1. **A go in words for row 1**: D581's (a) and the ledger filing direction
+   (`tasks/ba-vote-off-2026-09-22.md`; `tasks/tower-autodesk-2026-09-23.md` 2.11 row 19), under the
+   rule of 2026-09-25: the filing fix ships with (a) if one replay scores the pair at or above (a)
+   alone, and otherwise comes back to the operator.
+2. **The list is worked in its order, row by row**, aiming to finish before Monday's open.
+
+**My readings, recorded as mine (D298):**
+
+- **Each later row starts on these words, in list order, without its own go.** A row still stops
+  for what only the operator can give: text a human reads, such as BOOK-1's card text and geometry,
+  or a decision its plan puts to the operator. I tell the operator this reading in the reply, so it
+  can be corrected before row 2 starts.
+- **A row may start while the one before it waits** on a planner, a leg, or a run. The order is the
+  order of starting, not a queue that idles.
+- **I read "Monday open" as the Globex reopen, Sunday 2026-09-27 at 22:00Z**, because a deploy after
+  it restarts the products on a live tape. Rows 1, 2 and 7 ship in one deploy inside the closure,
+  after one review over the batch, as the list recommends. A row that doesn't fit before the reopen
+  continues after it, in the same order.
+- **Row 1 gets an `opus-planner` plan first**, `tasks/ledger-filing-2026-09-26.md`, because no
+  implementer-ready text for it exists yet: the replay arm, (a) and the filing fix, three phases.
+
+**Destination:** `tasks/ledger-filing-2026-09-26.md` (new); the STATUS of
+`tasks/ba-vote-off-2026-09-22.md` and of `tasks/priority-order-2026-09-25.md`.
