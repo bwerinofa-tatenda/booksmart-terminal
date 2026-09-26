@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -43,6 +44,7 @@ from scripts.first_screen_data import (  # noqa: E402
     pull_sql,
     run_psql,
     session_bars,
+    session_start,
     split_sessions,
 )
 from scripts.first_screen_features import (  # noqa: E402
@@ -80,9 +82,17 @@ MIN_SLOT_ROWS = 30
 HALVES = ("discovery", "holdout")
 RESULTS = "tasks/first-screen-results.md"
 CELLS_CSV = {half: f"tasks/first-screen-cells-{half}.csv" for half in HALVES}
-CODE = tuple(
-    f"scripts/first_screen{name}.py" for name in ("", "_data", "_features", "_arms", "_scoring")
+CODE = (
+    *(f"scripts/first_screen{name}.py" for name in ("", "_data", "_features", "_arms", "_scoring")),
+    "scripts/score_state_expectancy.py",
+    "scripts/replay_ledger.py",
+    "src/booksmart/research/signal_outcomes.py",
+    "src/booksmart/research/episode_outcomes.py",
+    "src/booksmart/signals/construction.py",
+    "src/booksmart/products",
 )
+RAN_AT = re.compile(r"^Code at `([0-9a-f]{40})`", re.MULTILINE)
+P7 = {"GC": (0.1, 9.0), "ES": (0.25, 7.5), "NQ": (0.25, 56.25)}
 CSV_FIELDS = (
     "half", "arm", "product", "cell", "n", "sessions", "win_rate", "e_gross", "e_net", "e_ctrl",
     "t0", "tc", "bar", "eligible", "passed",
@@ -143,17 +153,29 @@ class Runs:
     z: float | None
 
 
+def check_p7(product: str) -> tuple[float, float]:
+    """The live tick and T3, or a stop when either differs from P7's (P15 E)."""
+    live = (LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product))
+    if live != P7[product]:
+        raise SystemExit(f"{product}: tick and T3 {live} differ from P7's {P7[product]}")
+    return live
+
+
 def score_sessions(
     product: str, bars: list[MinuteBar], admitted: list[tuple[date, str]], half: str
 ) -> ProductRun:
     """Every arm's trades on one half of ``admitted``, each with its control (P6 to P10)."""
+    tick, t3 = check_p7(product)
     hours = get_product(product).market_hours
-    days = set(half_days(split_sessions([day for day, _ in admitted]), half))
+    split = split_sessions([day for day, _ in admitted])
+    days = set(half_days(split, half))
+    if half == "discovery":
+        cut = session_start(split.holdout[0], hours.tz)
+        bars = [bar for bar in bars if bar.at < cut]
     grouped = session_bars(bars, admitted, hours.tz)
     sessions = [build_session(day, name, grouped[(day, name)], hours.tz) for day, name in admitted]
     features = [features_of(session) for session in sessions]
     history = [slot_values(feats) for feats in features]
-    tick, t3 = LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product)
     contexts = [
         Context(
             sessions[k],
@@ -503,15 +525,15 @@ def git_lines(*args: str) -> list[str]:
 
 
 def holdout_gate() -> tuple[str | None, set[CellKey]]:
-    """The holdout's refusal, read from git and the committed discovery CSV (P14)."""
+    """The holdout's refusal: code changed since the head the discovery ran at, from git (P14)."""
     outputs = [RESULTS, CELLS_CSV["discovery"]]
     tracked = git_lines("ls-files", "--", *outputs)
     committed = len(tracked) == len(outputs) and not git_lines("status", "--porcelain", "--", *outputs)
     changed = git_lines("status", "--porcelain", "--", *CODE)
     passed: set[CellKey] = set()
     if committed:
-        (last,) = git_lines("log", "-1", "--format=%H", "--", CELLS_CSV["discovery"])
-        changed += git_lines("diff", "--name-only", last, "HEAD", "--", *CODE)
+        ran_at = RAN_AT.search((ROOT_DIR / RESULTS).read_text(encoding="utf-8"))[1]
+        changed += git_lines("diff", "--name-only", ran_at, "HEAD", "--", *CODE)
         passed = passed_cells((ROOT_DIR / CELLS_CSV["discovery"]).read_text(encoding="utf-8"))
     holdout_done = (ROOT_DIR / CELLS_CSV["holdout"]).exists()
     return holdout_refusal(committed, changed, holdout_done, passed), passed
