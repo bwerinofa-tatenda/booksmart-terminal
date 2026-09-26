@@ -1193,6 +1193,71 @@ class TestOptionsCommandPayloads:
         )
 
     @pytest.mark.asyncio
+    async def test_status_degrades_when_a_requested_root_returned_nothing(self):
+        """A chain missing a root the bridge was asked for reports degraded.
+
+        Measured 2026-09-18 on the live GC feed: one requested root timed out
+        inside the bridge, discovery answered with the others, and every check
+        in the status ladder still passed because quotes for the roots that DID
+        come back kept arriving. The hole is invisible by construction, since
+        the missing symbols are absent rather than wrong (D-A1.4).
+        """
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGQ6 C2650")
+        feed = self._make_feed(fake)
+        feed._subscribe_requested_underlying = "GC"
+        feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+        feed._quotes["OGQ6 C2650"] = MagicMock()
+        feed._awaiting_first_quote = False
+
+        ok, reason = feed.current_options_status()
+        assert ok is False, (
+            f"status reported healthy with reason={reason!r} while discovery "
+            f"returned no OGV6 listing at all"
+        )
+        assert "OGV6" in reason, (
+            f"degraded reason {reason!r} does not name the missing root, so the "
+            f"monitoring line cannot say which part of the chain is dark"
+        )
+
+    @pytest.mark.asyncio
+    async def test_trade_only_tap_never_reports_missing_roots(self):
+        """A UOA tap is exempt: its payload never carries a monthly root.
+
+        Measured 2026-09-18 on the persisted ES and NQ chains: every requested
+        monthly root is absent from both, 0 of 2,160 and 0 of 826 instruments,
+        so an unscoped check reports both products degraded on every discovery
+        cycle forever. The tap has no chain-completeness contract because
+        nothing consumes its snapshots (D-A1.10, D236).
+        """
+        from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
+
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGQ6 C2650")
+        feed = NatsOptionsFeed(shared_nats_client=fake, trade_only=True)
+        feed._connected = True
+        feed._subscribe_requested_underlying = "GC"
+        feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+        feed._quotes["OGQ6 C2650"] = MagicMock()
+        feed._awaiting_first_quote = False
+
+        ok, reason = feed.current_options_status()
+        assert ok is True, (
+            f"trade-only tap reported degraded with reason={reason!r}; the ES "
+            f"and NQ taps never receive a monthly-rooted instrument, so this "
+            f"fires on every discovery cycle and reports nothing"
+        )
+        # hygiene: no seam exposes this; the status branch is inert on a tap by construction
+        assert feed._missing_roots == [], (
+            f"trade-only tap computed _missing_roots={feed._missing_roots!r}; "
+            f"the field must stay empty on a tap so no warning is logged either"
+        )
+
+    @pytest.mark.asyncio
     async def test_disconnect_sends_unsubscribe_options_underlying(self):
         """disconnect emits unsubscribe_options_underlying per active root."""
         fake = self._FakeNats()
