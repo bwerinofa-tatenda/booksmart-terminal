@@ -597,11 +597,11 @@ def serialize_market_holiday(event: MarketHolidayEvent) -> dict:
 
 # Map backend UOASignalType enum values → frontend UOASignalType union values.
 # Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM | SKEW_SHIFT
-# Frontend: BLOCK | SPIKE | UNUSUAL_RATIO | ACCUMULATION
+# Frontend: BLOCK | SPIKE | OTM | UNUSUAL_RATIO | ACCUMULATION
 _UOA_SIGNAL_TYPE_MAP: dict[str, str] = {
     "VOLUME_SPIKE": "SPIKE",
     "BLOCK_TRADE": "BLOCK",
-    "SHORT_DATED_OTM": "SPIKE",
+    "SHORT_DATED_OTM": "OTM",
     "SKEW_SHIFT": "UNUSUAL_RATIO",
 }
 
