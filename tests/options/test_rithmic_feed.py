@@ -558,12 +558,12 @@ class TestNatsOptionsFeed:
         assert feed._root_of("OGJ6C3000") == "OGJ6"
 
     def test_underlying_for_root_monthly_uses_settlement_contract(self):
-        """A 4-char monthly root maps to its embedded settlement contract.
+        """A monthly root settles into the contract its own chain terminates in.
 
-        OGQ6 exercises into GCQ6 — date-independent. The real OGQ6 expiry
-        (2026-07-28) sits past GCQ6's 2026-06-30 first notice, so the
-        front-month calendar would wrongly answer GCV6; this is the regression
-        guard for the live monthly subscription (Phase-2 verified on GCQ6).
+        OGQ6 exercises into GCQ6. Not date-independent any more: the anchor is
+        computed from the expiry, and both dates below are on or before OGQ6's
+        2026-07-28 termination, so both land on GCQ6. The second is the
+        inclusive boundary and it is what kills the strict-comparator mutant.
         """
         feed = self._make_feed()
         for expiry in (
@@ -575,8 +575,9 @@ class TestNatsOptionsFeed:
     def test_underlying_for_root_weekly(self):
         """Weekly G1RM6 (expiry 2026-06-04) settles into GCQ6 (probe-pinned).
 
-        Anchored to the first discovered monthly expiry on/after the weekly's
-        own expiry (OGQ6, 2026-07-28).
+        ``calculate_option_expiry('M', 2026)`` is before this weekly's expiry
+        and ``calculate_option_expiry('Q', 2026)`` is on or after it, so GCQ6
+        is the anchor. The seeded map is now inert here.
         """
         feed = self._make_feed()
         feed._expiry_by_root["OGQ6"] = datetime(2026, 7, 28, tzinfo=timezone.utc)
@@ -586,11 +587,11 @@ class TestNatsOptionsFeed:
         assert underlying == "GCQ6"
 
     def test_underlying_for_root_weekly_back_half_of_monthly_window(self):
-        """A July-2 weekly still anchors to OGQ6 (expiry July 28) -> GCQ6.
+        """A July-2 weekly still anchors to GCQ6.
 
-        The front-month calendar would answer GCV6 here (it liquidity-rolls
-        off GCQ6 on 2026-06-30) — the monthly-expiry anchor is what keeps
-        late-window weeklies on the contract they actually settle into.
+        ``get_front_month`` would answer GCV6 here, because it rolls on first
+        notice (2026-06-30) while the OGQ6 chain runs to 2026-07-28. This is
+        the case that separates the calendar walk from the front month.
         """
         feed = self._make_feed()
         feed._expiry_by_root["OGQ6"] = datetime(2026, 7, 28, tzinfo=timezone.utc)
@@ -610,8 +611,8 @@ class TestNatsOptionsFeed:
         )
         assert underlying == "GCV6"
 
-    def test_underlying_for_root_weekly_falls_back_to_front_month(self):
-        """With no discovered monthlies, the calendar front month is used."""
+    def test_underlying_for_root_weekly_with_no_discovered_monthlies(self):
+        """Discovery is not consulted at all, so an empty map changes nothing."""
         feed = self._make_feed()
         assert feed._expiry_by_root == {}
         underlying = feed._underlying_for_root(
@@ -1138,9 +1139,8 @@ class TestOptionsCommandPayloads:
         # always keeps the instrument, regardless of the wall-clock date.
         exp_date = datetime.now(timezone.utc).date() + timedelta(days=54)
         exp = exp_date.strftime("%Y%m%d")
-        # Monthly root OGQ6 subscribes under its settlement contract,
-        # regardless of the expiry date.
-        expected_underlying = "GCQ6"
+        # The underlying is computed from the expiry (D-A1.1) and this expiry
+        # is relative to today, so no literal contract can be named here.
         fake = self._FakeNats(expiration=exp)
         feed = self._make_feed(fake)
 
@@ -1151,7 +1151,10 @@ class TestOptionsCommandPayloads:
         ]
         assert len(sub_cmds) == 1
         cmd = sub_cmds[0]
-        assert cmd["underlying"] == expected_underlying
+        assert cmd["underlying"][:2] == "GC" and cmd["underlying"][2] in "GJMQVZ", (
+            f"published underlying {cmd['underlying']!r} names a month COMEX "
+            f"lists no gold future for, for an option expiring {exp}"
+        )
         assert cmd["exchange"] == "COMEX"
         assert cmd["expiration_date"] == exp
         # No legacy per-symbol subscribe_options command is sent.

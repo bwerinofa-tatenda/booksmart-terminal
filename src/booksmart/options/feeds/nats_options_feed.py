@@ -16,6 +16,7 @@ import nats
 from nats.aio.client import Client as NatsClient
 from nats.errors import SlowConsumerError
 
+from ...products.base import GCOptionSymbology
 from ...products.gc import GC
 from ..types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
 from ..uoa.types import OptionSide, OptionTrade, TradeSide
@@ -69,6 +70,10 @@ _OPTIONS_PENDING_BYTES_LIMIT = 128 * 1024 * 1024  # 128 MiB
 # sequentially, so a timeout here is the expected outcome of a slow night
 # rather than an outage: a healthy walk used 140.7s (tasks/fix-plan-2026-08-20.md).
 _DISCOVERY_TIMEOUT_SECONDS = 150.0
+
+# Only the GC calendar implements calculate_option_expiry; this fallback
+# exists for a bare NatsOptionsFeed() in tests, which has no symbology.
+_GC_SYMBOLOGY = GCOptionSymbology()
 
 # Oldest persisted chain still worth serving. Not about expiry, which
 # _filter_discovered_options already handles on every reuse; about the strike
@@ -258,37 +263,16 @@ class NatsOptionsFeed(BaseOptionsFeed):
         return symbol[:4]
 
     def _underlying_for_root(self, root: str, expiry: datetime) -> str:
-        """Return the GC futures contract a chain settles into.
+        """Return the futures contract an option chain settles into.
 
-        Monthly OG roots (4 chars) embed their settlement contract month, so
-        ``OGQ6`` exercises into ``GCQ6``. The front-month calendar must NOT be
-        used here: ``get_front_month(2026-07-28)`` is GCV6, because the calendar
-        liquidity-rolls off GCQ6 on 2026-06-30, which would point the live
-        monthly subscription at a contract its chain never settles into.
-
-        Weekly roots (5 chars, e.g. ``G1RM6``) settle into the underlying of the
-        first monthly OG expiry on/after their own expiry (CME listing rule),
-        anchored to the real expiries discovery seeded into ``_expiry_by_root``
-        (probe-pinned 2026-06-04: GCQ6 streamed every weekly family). The
-        front-month calendar is only a fallback: its early roll would mis-anchor
-        a weekly in the back half of a monthly window (a July-2 weekly is GCQ6).
+        Delegated to the product symbology, which reads the listing CALENDAR:
+        the only payload value that reaches it is the expiring instrument's
+        own expiration, so which OTHER monthlies came back no longer moves any
+        anchor (D-A1.1). A feed built with no symbology falls back to the GC
+        rule, which is the only calendar implementing it.
         """
-        fn = getattr(self._symbology, "settlement_contract", None)
-        if fn is not None:
-            # Equity-index path (B1b): monthlies settle into the first quarterly
-            # future expiring ON/after the option, weeklies strictly AFTER. Never
-            # read the discovery payload's ``underlying``; it is informational.
-            return fn(root, expiry, self._calendar)
-        if len(root) == 4:
-            return "GC" + root[2:]
-        monthly_after = [
-            (exp, monthly_root)
-            for monthly_root, exp in self._expiry_by_root.items()
-            if len(monthly_root) == 4 and exp.date() >= expiry.date()
-        ]
-        if monthly_after:
-            return "GC" + min(monthly_after)[1][2:]
-        return self._calendar.get_front_month(expiry.date()).symbol
+        symbology = self._symbology if self._symbology is not None else _GC_SYMBOLOGY
+        return symbology.settlement_contract(root, expiry, self._calendar)
 
     def _wildcard_trade_subject(self) -> str:
         """Exchange-scoped wildcard for the UOA trade tap (E1).
