@@ -1,9 +1,9 @@
 # Options page, package A fix plan (2026-09-18)
 
 ```
-STATUS: implementing (priority row 4). S1 to S8 are dispatched to one leg; S9 to S13 are a second
-  leg in the same worktree. The CONTRACT is FROZEN 2026-09-26
-LAST UPDATED: 2026-09-26T23:44Z
+STATUS: implementing (priority row 4). S1 to S8 are committed; S9 to S13 are dispatched to a
+  second leg in the same worktree. The CONTRACT is FROZEN 2026-09-26
+LAST UPDATED: 2026-09-26T23:58:10Z, at the S9 to S13 dispatch
 DONE:
   - plan revision 3 closed at `8e2ce1af`; the DOWNSTREAM line at `793a64ca`
   - worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, branch
@@ -11,14 +11,22 @@ DONE:
   - baselines there: the four-file selection 121 passed; `tests/e2e/test_uoa_contract.py` 9
     passed; S1's selector `5 passed, 75 deselected`; S6's four files 41 passed
   - the FIND-count instrument at `0f0f5e04`: `rows=35`, `not_resolved=0`, exit 0
-NEXT: the S1 to S8 leg, dispatched 2026-09-26T23:43:15Z on Space Bunny (Zen, max). Log:
-  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\oa-leg.log`.
-  It reads the worktree at `0f0f5e04`, brief `options-a-brief-s1-s8.md` (untracked, worktree
-  root). Scope: S1 to S8, eight commits, no mutation tables. Check:
-  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes" log --format="%h %s" -10`
+  - the S1 to S8 leg (dispatched 23:43:15Z, log `scratchpad\oa-leg.log`) ended 23:55:09Z, exit 0,
+    every count as planned, tree clean: S1 `741199c8`, S2 `ac834edf`, S3 `c89eae79`, S4
+    `1fdf9a48`, S5 `596b5878`, S6 `bb4636d2`, S7 `5e91742c`, S8 `4b483e47`; the CONTRACT's
+    four-file selection `130 passed`. It reported two things: test_hygiene refused S3's
+    `assert feed._missing_roots == []` and the leg added a one-line `# hygiene:` reason above it;
+    and S5b's FIND text is not the file's last assertion, so the two new tests sit mid-file under
+    the `#68` banner
+NEXT: the S9 to S13 leg, dispatched 2026-09-26T23:58:10Z on Space Bunny (Zen, max). Log:
+  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\oa-leg2.log`.
+  It reads the worktree at `4b483e47`, brief `options-a-brief-s9-s13.md` (untracked, worktree
+  root). Scope: S9 to S13, five commits, frontend only, no mutation tables. Check:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes" log --format="%h %s" -7`
   and an empty `status --porcelain --untracked-files=no`; a silent hang is a refusal if the
-  `small=false` limit count in `opencode.log` rises above 193. Then the session runs the mutation
-  tables of S2, S4, S6 and S8, and briefs S9 to S13
+  `small=false` limit count in `opencode.log` rises above 193. Meanwhile the session runs the
+  mutation tables of S2, S4, S6 and S8 in a separate detached worktree at `4b483e47`, so no
+  mutant is ever on disk where the leg runs
 REVISION 3: revised against the round-2 review
   `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` (verdict FIX-FIRST, 3 blockers, 3 majors,
   4 minors, 11 refuted), raw report committed at `8ddf4596`, adjudicated in
