@@ -8791,3 +8791,32 @@ plan (`a04532e9`). What is ruled:
 
 **Destination:** STATUS and step 6.0 of `tasks/first-screen-2026-09-25.md`; STATUS of
 `tasks/combination-ideas-2026-09-24.md`.
+
+## 2026-09-26, a walk-forward tuner for the first screen's arms gets a plan
+
+> yes, do this. i think the ultimate test of idea strength is going to be oos performance. but that
+> also depends on things like market conditions such as regimes for vol, hedging, returns etc(these
+> are just my thoughts not that im giving you something to action)
+
+Given after I assessed `karpathy/autoresearch` for the strategy work and offered a plan for a
+walk-forward tuner over the first screen's four arms. What is ruled: **a plan is written for a
+walk-forward tuner over F1, F4, A4 and A5.** The operator went with a recommendation of mine (D298),
+so the design stays mine.
+
+**My readings, recorded as mine (D298):**
+
+- **Planning only.** The build waits for its own go in words (2026-09-22); the first screen's go of
+  the same day doesn't extend to it.
+- **The planner is `opus-planner`** at high, handing to `opus-planner-xhigh` if it finds four or
+  more phases.
+- **The tuner is a fixed, deterministic procedure**, not an LLM loop: an LLM that has seen earlier
+  folds' out-of-sample results carries information across the train/test boundary.
+- **The first screen's holdout stays untouched** until that screen has spent it, and the tuner
+  reaches the first screen's harness through a prefactor after that harness is built.
+
+**Not a ruling:** the remark that out-of-sample performance also depends on volatility, hedging and
+return regimes. The operator gave it as a thought, explicitly not an action. It is recorded so it
+isn't lost; the plan builds nothing for it and keeps its out-of-sample rows per session, so a later
+regime split needs no re-run.
+
+**Destination:** `tasks/walk-forward-tuner-2026-09-26.md`.
