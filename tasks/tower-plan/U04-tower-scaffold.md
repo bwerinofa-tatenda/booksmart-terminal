@@ -10,7 +10,7 @@ Read `tasks/tower-plan/U00-rules.md` first. This brief is `tasks/tower-plan/U04-
 2. **K (prefactor):** Tower's TypeScript program, its Vitest project `tower`, and its ESLint
    boundary. The copied tests then run as the `tower` project.
 3. **R (red):** the test of Tower's shell. It fails because the shell doesn't exist yet.
-4. **G (green):** the shell: routes, rail, top bar, data source and product hub.
+4. **G (green):** the shell: routes, rail, top bar, data source, and product hub.
 5. **E (green):** the entry point, `index.html`, the Vite config and the `dev:tower` and
    `build:tower` scripts. No unit test can mount an entry module; the orchestrating session
    builds Tower after your report, and U05's headless run loads it in a browser.
@@ -141,7 +141,7 @@ Step C of U04 in tasks/tower-plan.md.
 
 ---
 
-## Step K (prefactor): Tower's TypeScript, Vitest and ESLint configuration
+## Step K (prefactor): Tower's TypeScript, Vitest, and ESLint configuration
 
 #### K.1 CREATE `frontend/tsconfig.tower.json`
 
@@ -238,12 +238,17 @@ Step C of U04 in tasks/tower-plan.md.
    - Expect: `APPLY K ok ops=5 files-written=4 moved=0 deleted=0`.
 2. `node tasks/tower-plan/check.mjs vitest --project tower apps/tower/src/case/specialists/CycleTimeline.test.tsx apps/tower/src/case/specialists/FusionStrip.test.tsx apps/tower/src/case/specialists/PanelNow.test.tsx apps/tower/src/case/specialists/SpecialistsPage.test.tsx apps/tower/src/case/specialists/specialistCycle.test.ts apps/tower/src/case/specialists/useSpecialistCycles.test.tsx apps/tower/src/case/decision.test.ts apps/tower/src/case/gatedAttempt.test.ts apps/tower/src/case/parseBrief.test.ts apps/tower/src/case/placementPath.test.ts apps/tower/src/case/intelHistory.test.tsx`
    - Expect: every file line carries `|tower|`; then `Test Files  11 passed (11)`,
-     `Tests  GROUP1 passed (GROUP1)`, `CHECK vitest exit=0`.
+     `Tests  129 passed (129)`, `CHECK vitest exit=0`. Measured at 11,170 to 15,084 ms.
+   - A `stderr |` block from `SpecialistsPage.test.tsx` holding `[specialists] query failed` and
+     `message: 'ws cold start'` is expected: that test feeds the page a failing query on purpose.
+     The pass is the summary lines, not a quiet log.
 3. `node tasks/tower-plan/check.mjs vitest --project tower apps/tower/src/case/GatedAttempts.test.tsx apps/tower/src/case/IntelPage.summary.test.tsx apps/tower/src/case/SignalBoard.bias.test.tsx apps/tower/src/case/SignalBoard.columnStatus.test.tsx apps/tower/src/case/SignalBoard.decisionSource.test.tsx apps/tower/src/case/SignalBoard.placement.test.tsx apps/tower/src/case/SignalBoard.range.test.tsx apps/tower/src/case/SignalBoard.test.tsx apps/tower/src/case/intelRange.params.test.tsx apps/tower/src/case/useGatedAttempts.test.tsx apps/tower/src/case/useSignalRange.test.tsx`
    - Expect: every file line carries `|tower|`; then `Test Files  11 passed (11)`,
-     `Tests  GROUP2 passed (GROUP2)`, `CHECK vitest exit=0`.
+     `Tests  88 passed (88)`, `CHECK vitest exit=0`. Measured at 16,300 ms.
 4. `node tasks/tower-plan/check.mjs eslint eslint.config.js vitest.config.ts`
-   - Expect: no problem lines, then `CHECK eslint exit=0`.
+   - Expect: no problem lines, then `CHECK eslint exit=0`. Measured at 2,500 to 6,300 ms warm.
+     The orchestrating session warms ESLint before dispatch, because a cold first run took over
+     25,000 ms; if this one still ends `CHECK eslint TIMEOUT`, that is a STOP: report it.
 5. `node tasks/tower-plan/commit-step.mjs tasks/tower-plan/U04-tower-scaffold.md K`
    - Expect: `STAGED M frontend/eslint.config.js`, `STAGED M frontend/tsconfig.json`,
      `STAGED A frontend/tsconfig.tower.json`, `STAGED M frontend/vitest.config.ts`, then
@@ -285,6 +290,11 @@ function renderAt(path: string) {
 
 async function rail() {
   return within(await screen.findByRole('navigation', { name: 'Tower pages' }));
+}
+
+// By name: a copied page's module headers also count as banners in jsdom.
+function topBar() {
+  return screen.findByRole('banner', { name: 'BookSmart Tower' });
 }
 
 describe("Tower's shell", () => {
@@ -333,12 +343,12 @@ describe("Tower's shell", () => {
 
   it('names the desk and the page in the top bar', async () => {
     renderAt('/gc/specialists');
-    expect(await screen.findByRole('banner')).toHaveTextContent('Discretionary desk / SPECS');
+    expect(await topBar()).toHaveTextContent('Discretionary desk / SPECS');
   });
 
   it("shows the active product's connection state, not GC's", async () => {
     renderAt('/es/case');
-    expect(within(await screen.findByRole('banner')).getByText('CONNECTED')).toBeInTheDocument();
+    expect(within(await topBar()).getByText('CONNECTED')).toBeInTheDocument();
   });
 
   it('serves every route under /tower and leaves TERMINAL outside it', async () => {
@@ -357,7 +367,12 @@ describe("Tower's shell", () => {
 1. `node tasks/tower-plan/apply-edits.mjs tasks/tower-plan/U04-tower-scaffold.md R`
    - Expect: `APPLY R ok ops=1 files-written=1 moved=0 deleted=0`.
 2. `node tasks/tower-plan/check.mjs vitest --project tower apps/tower/src/app/TowerApp.test.tsx`
-   - This must FAIL, because `TowerApp.tsx` doesn't exist yet. Expect: RED_EXPECT
+   - This must FAIL, because `TowerApp.tsx` doesn't exist yet. Expect, in this order:
+     `FAIL  |tower| apps/tower/src/app/TowerApp.test.tsx`, then
+     `Error: Failed to resolve import "./TowerApp" from "apps/tower/src/app/TowerApp.test.tsx". Does the file exist?`,
+     then `Test Files  1 failed (1)`, `Tests  no tests`, and `CHECK vitest exit=1`. Measured at
+     3,700 to 4,800 ms.
+   - Any other failure (a different error line, a count of tests, exit 0) is a STOP.
 3. `node tasks/tower-plan/commit-step.mjs tasks/tower-plan/U04-tower-scaffold.md R`
    - Expect: `STAGED A frontend/apps/tower/src/app/TowerApp.test.tsx`, then
      `COMMIT R ok sha=<sha> files=1`.
@@ -586,7 +601,7 @@ export function TowerShell() {
 
   return (
     <div className="tw-shell">
-      <header className="tw-top">
+      <header className="tw-top" aria-label="BookSmart Tower">
         <span className="tw-brand">BOOKSMART · TOWER</span>
         <span className="tw-crumb">
           <b>{page.desk}</b> / {page.label}
@@ -739,9 +754,12 @@ export function TowerRouter() {
    - Expect: `APPLY G ok ops=6 files-written=6 moved=0 deleted=0`.
 2. `node tasks/tower-plan/check.mjs vitest --project tower apps/tower/src/app/TowerApp.test.tsx`
    - Expect: `✓ |tower| apps/tower/src/app/TowerApp.test.tsx (9 tests)`, `Test Files  1 passed (1)`,
-     `Tests  9 passed (9)`, `CHECK vitest exit=0`.
+     `Tests  9 passed (9)`, `CHECK vitest exit=0`. Measured at about 12,000 ms.
+   - A `stderr |` block holding `[specialists] query failed` and `MockDataSource disposed` may
+     appear, or may not: a page's query can land after the test unmounted it. The pass is the
+     summary lines.
 3. `node tasks/tower-plan/check.mjs eslint apps/tower/src/app`
-   - Expect: no problem lines, then `CHECK eslint exit=0`.
+   - Expect: no problem lines, then `CHECK eslint exit=0`. Measured at 7,400 ms.
 4. `node tasks/tower-plan/commit-step.mjs tasks/tower-plan/U04-tower-scaffold.md G`
    - Expect: six `STAGED A frontend/apps/tower/src/app/...` lines, then
      `COMMIT G ok sha=<sha> files=6`.
@@ -885,9 +903,11 @@ export default defineConfig({
 ```
 
 ```replace
-  "entry": ["src/main.tsx", "apps/tower/src/main.tsx"],
   "project": ["src/**/*.{ts,tsx}", "packages/kit/src/**/*.{ts,tsx}", "apps/tower/src/**/*.{ts,tsx}", "scripts/**/*.mjs"],
 ```
+
+Only the `project` glob changes. Don't add an `entry` list: knip finds both apps' `main.tsx` without
+one, and an explicit list adds two "Remove redundant entry pattern" hints (W92).
 
 #### E.7 EDIT `frontend/package.json`
 
@@ -908,9 +928,9 @@ export default defineConfig({
 1. `node tasks/tower-plan/apply-edits.mjs tasks/tower-plan/U04-tower-scaffold.md E`
    - Expect: `APPLY E ok ops=7 files-written=7 moved=0 deleted=0`.
 2. `node tasks/tower-plan/check.mjs eslint apps/tower/vite.config.ts apps/tower/src/main.tsx apps/tower/src/vite-env.d.ts`
-   - Expect: no problem lines, then `CHECK eslint exit=0`.
+   - Expect: no problem lines, then `CHECK eslint exit=0`. Measured at 2,700 ms.
 3. `node tasks/tower-plan/check.mjs vitest --project tower apps/tower/src/app/TowerApp.test.tsx`
-   - Expect: `Tests  9 passed (9)`, `CHECK vitest exit=0`.
+   - Expect: `Tests  9 passed (9)`, `CHECK vitest exit=0`. Measured at 8,800 ms.
 4. `node tasks/tower-plan/commit-step.mjs tasks/tower-plan/U04-tower-scaffold.md E`
    - Expect: `STAGED A` for `frontend/apps/tower/index.html`, `frontend/apps/tower/src/main.tsx`,
      `frontend/apps/tower/src/vite-env.d.ts` and `frontend/apps/tower/vite.config.ts`, `STAGED M`
@@ -925,8 +945,8 @@ build(tower): add tower's entry and vite build
 apps/tower/index.html is titled BookSmart Tower, so a smoke can tell
 Tower from the terminal's fallback page. apps/tower/vite.config.ts
 builds with base /tower/ into apps/tower/dist and serves the dev app
-on port 5174. dev:tower and build:tower run it, and knip reads the
-new entry.
+on port 5174. dev:tower and build:tower run it, and knip's project
+glob takes in apps/tower/src.
 
 Step E of U04 in tasks/tower-plan.md.
 ```

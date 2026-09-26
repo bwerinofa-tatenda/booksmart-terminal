@@ -5,9 +5,11 @@
 - **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. PLAN BEING
   WRITTEN: the operator's go of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief
   dispatch, implementer, or plan review follows it without another go in words.
-- **LAST UPDATED:** 2026-09-25 20:35Z, session 338c365c: the first planner died on the account's
-  session limit after its last write at 19:38Z; its partial plan is committed and a fresh `opus-planner-xhigh`
-  continues it (NEXT). 16:45Z: the first planner dispatched. Before that, 15:55Z: the TO1 mockup is finished: all nine
+- **LAST UPDATED:** 2026-09-26 18:05Z, session 338c365c: the second planner died on the account's
+  weekly limit after its last plan write at 04:20Z, with U04 to U13 done; its work is committed and
+  a third `opus-planner-xhigh` continues it (NEXT). 2026-09-25 20:35Z: the second planner
+  dispatched, after the first died on the session limit after its last write at 19:38Z. 16:45Z: the
+  first planner dispatched. Before that, 15:55Z: the TO1 mockup is finished: all nine
   pages, plan-aware under the ruling `1e2a84dc`, with SETUPS rebuilt as LIBRARY on
   `docs/strategy-library.md` (`1e27e6dd`). Its script recomputes every PERF figure, the library's
   156 rows and the journal totals from its own data and prints the result on the page; a jsdom run
@@ -35,13 +37,20 @@
     (CONTRACT with departures 1 to 12 and working notes W1 to W90) and `tasks/tower-plan/` (the
     helper scripts, `kit-manifest.json`, and briefs U00 to U04, U04 of unknown completeness). The
     planner was dispatched at 16:45Z and died on the account's session limit after its last write at
-    19:38Z.
-- **NEXT:** a fresh `opus-planner-xhigh` is RUNNING, dispatched 2026-09-25 about 20:35Z in the
-  background, continuing the partial plan rather than resuming the dead leg. Report path: the same
+    19:38Z. `e27ca434`.
+  - In the commit that carries this block: the second planner's work, `tasks/tower-plan.md` (the
+    unit map, Premises PR1 to PR260, Decisions PD1 to PD93, Risks RK1 to RK11, departures 1 to 17,
+    working notes to W144) and briefs U04 to U13 with `U12-migration-proof.ps1` and
+    `missing-by-file.mjs`, each brief dry-run on the scratch copy `towerdry/`. It died on the
+    account's weekly limit with U14 researched (W144) and its Premises PR247 to PR260 written, but
+    no U14 Decisions and no U14 brief.
+- **NEXT:** a third `opus-planner-xhigh` is RUNNING, dispatched 2026-09-26 about 18:05Z in the
+  background, continuing the plan rather than resuming the dead leg. Report path: the same
   `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit that carries this
-  block, whose parent is `6671fc1f`; its line citations resolve with `git show <that sha>:<path>`.
-  Scope: keep the CONTRACT and W1 to W90, write the unit map, Premises, Decisions, and Risks, check
-  and finish U04, write and dry-run U05 to U17, and set the plan's STATUS; Cline's 30,000 ms cap
+  block, whose parent is `a04532e9`; its line citations resolve with `git show <that sha>:<path>`.
+  Scope: check U13's gate 13 (the second planner's last words were that it would fix that gate's
+  newest-line extraction and alert count range), then finish U14 from W144 and PR247 to PR260 and
+  write U15 to U17, dry-running each on scratch `towerdry/` from `c30bc86`, and set the plan's STATUS to complete; Cline's 30,000 ms cap
   binds every implementer command; it writes only those plan files and commits nothing. Check how
   far it got: `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
   `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit it

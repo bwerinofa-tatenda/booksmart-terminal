@@ -1,5 +1,13 @@
 # Tower implementation plan, P0 to P7
 
+```
+STATUS: in progress
+LAST UPDATED: 2026-09-26T04:05:11Z, U13 DONE. `tasks/tower-plan/U13-alert-write.md` is complete (P, R, G, the mutation step M with M1 to M14 and their reverts, Orchestrator gates 1 to 14, no placeholder and no planner note), dry-run on scratch branch `run3-u13` (base `0e99fde`, P `956c1f8`, R `a2d005e`, G `c30bc86`) on the first attempt with no brief edit, and replayed from the brief in a worktree with no `frontend/node_modules` and no bytecode with identical trees (`run3-u13b`, P `9439fa4`, R `5f8109e`, G `9304f60`): P 106 passed; R 9 failed 1 passed with the named messages; G 116 passed; all fourteen mutants killed, each revert `lines=0`; full pytest `8453 passed, 2 skipped, 26 deselected`, ruff clean; every edit block of the final text `--check`ed; deploy import `False False` before; gate 13's log counts and query run verbatim before the deploy (W143). Added this step: PR236 to PR246, PR194 and W140 marked wrong (16 to 20 alerts, not 17 to 20), RK5 reworded, PD93's measured note, W143. No departure. Before that, 2026-09-26T03:50:14Z, `tasks/tower-plan/U13-alert-write.md` written with P, R, G and M1 to M14's edit blocks and the three commit messages; its lines marked `MEASURE` and its Orchestrator gates wait for the dry run, and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet [since filled]. Nothing applied on scratch yet. Before that, U13's Premises PR221 to PR235 and Decisions PD87 to PD93 (stamp not pasted). Before that, 2026-09-26T03:38:41Z, U13's research recorded as W142. Before that, 2026-09-26T03:19:17Z, U12 DONE. `tasks/tower-plan/U12-alerts-table.md` is complete (R, G, the mutation step M with M1 to M6 and their reverts, Orchestrator gates 1 to 16, no placeholder and no planner note), with its proof script `tasks/tower-plan/U12-migration-proof.ps1`; dry-run on scratch branch `run3-u12` (base `56fd822`, R `bc7776f`, G `0e99fde`) after a first run that failed ruff's I001 on R.2 (fixed in the brief; W140's alembic sentence marked wrong), and replayed from the final text in a worktree with no `frontend/node_modules` with identical trees (`run3-u12b`, R `541bf47`, G `bf67969`): R 4 failed 5 passed with the named messages; G 9 passed; all six mutants killed, each revert `lines=0`; full pytest `8443 passed, 2 skipped, 26 deselected`, ruff clean; the proof `PROOF ok` twice (11,689 and 10,223 ms) with its two negative controls failing where named; `upgrade head` refuses a duplicate 0048 and a fork; re-glob 0048 free; live DB `0047` with no table (W141). Added this step: PR206 to PR220, PD80, PD82, PD85 and PD86 revised (PD86's offline SQL superseded by the online proof, and `npm ci` skipped too), RK6 reworded, W141. No departure. Before that, 2026-09-26T03:03:34Z, `tasks/tower-plan/U12-alerts-table.md` written with R, G and M1 to M6's edit blocks and both commit messages; its Run-step expectations, mutant runs and Orchestrator gates are the literal placeholders `MEASURED-R1` to `MEASURED-GATES` and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet; scratch branch `run3-u12` cut at `56fd822`, nothing applied. Before that, 2026-09-26T02:53:21Z, U12's Premises (PR187 to PR205, the pre-dry-run rows) and Decisions (PD78 to PD86) written; no brief yet, and PD82's and PD86's measured halves (the throwaway-Postgres proof, the warm-up and frontend-unchanged checks) wait for the dry run. Before that, 2026-09-26T02:49:49Z, U12's research recorded as W140. Before that, 2026-09-26T02:25:20Z, U11 DONE. `tasks/tower-plan/U11-ledger-topic.md` is complete (P, R, G, the mutation step M with M1 to M13 and their reverts, Orchestrator gates 1 to 19, no placeholder), dry-run on scratch branch `run3-u11` (base `f86a7f9`, P `a6315b8`, R `0f599fd`, G `56fd822`) and replayed once from the final text with identical trees and identical mutant failures (`run3-u11b`, P `4548f6b`, R `0f3ae9d`, G `9167f59`): P 119 passed; R 5 runner, 37 websocket and 1 kit contract failures with the named messages; G 123, 132 and 74 passed; all thirteen mutants killed, each revert `lines=0`; gates tsc, titles `added=1` (the mock's LEDGER case), tower 230, lint the 8-error set equal to U10's, knip equal to U10's but for one shifted line, headless-tower 85, full pytest `8438 passed, 2 skipped, 26 deselected`, ruff clean, deploy import `False False` before and `True True` after (W138, W139). Added this step: PR162 to PR186, PD69 to PD77, RK4 reworded, W137 to W139. No departure: the design sets no P4 commit count (PD69). Before that, 2026-09-26T02:04:30Z, the U11 brief written with its expectations as placeholders, since filled. Before that, 2026-09-26T01:07:39Z, U11's research recorded as W137; nothing else for U11 is on disk yet (no brief, no PR or PD rows, departure 18 not written, RK4 not reworded). Before that, 2026-09-26T00:39:20Z, U10 DONE. `tasks/tower-plan/U10-ledger-history.md` is complete (R, G, Orchestrator gates 1 to 17, no placeholder), dry-run on scratch branch `run3-u10` (base `321cb00`, R `bdeb93c`, G `f86a7f9`) and replayed twice from the final text with identical trees (`run3-u10b`, `run3-u10c`): R 6 pytest and 1 kit contract failures with the named messages; G 71 and 73 passed; G adds lines only; gates tsc, titles `added=1` (the ledger's row-key case), tower 230, lint the 8-error set, knip equal to U08's, headless-tower 85, full pytest `8429 passed, 2 skipped, 26 deselected`, ruff clean (W135, W136). Added this step: PR129 to PR161, PD61 to PD68, W135, W136. Before that, 2026-09-26T00:36:04Z, U10's Premises, Decisions and W135 written while the gate job ran. Before that, 2026-09-26T00:25:38Z, `tasks/tower-plan/U10-ledger-history.md` written with R and G's edit blocks and commit messages; its Run-step expectations and Orchestrator gates are the literal placeholders `MEASURED-R2` to `MEASURED-GATES` until the dry run fills them, so it is NOT dispatchable yet. Before that, 2026-09-26T00:15:07Z, U10's research recorded as W134. Before that, 2026-09-26T00:05:55Z, U09 DONE. `tasks/tower-plan/U09-mech-directives-wire.md` is complete (R, G, Orchestrator gates 1 to 16, no placeholder), dry-run on scratch branch `run3-u09` (base `908da3b`, R `6822e5a`, G `321cb00`): R 3 pytest and 1 kit contract failures with the named messages; G 88 and 100 passed; the mock's old fields identical on 629 rows; gates tsc, titles IDENTICAL against U08's report, tower 230, lint the 8-error set, knip equal to U08's, headless-tower 85, full pytest `8424 passed, 2 skipped, 26 deselected`, ruff clean (W131 to W133). Added this step: departure 17, PR104 to PR128, PD54 to PD60, RK11 reworded, W131 to W133. Before that, 2026-09-25T23:35:54Z, U08 DONE. `tasks/tower-plan/U08-intel-removal.md` is complete (R, G, H, Orchestrator gates 1 to 19, no placeholder), dry-run on scratch branch `run3-u08` (base `abc7f3f`, R `705c8b1`, G `24ee3d7`, H `908da3b`; H's first commit `dfe0d5f` was redone for the screenshot placement, W129): R 6 failed 14 passed; G's grep four lines; H 85 headless checks, p3 and u3 OK; tsc, titles (`missing=219 added=4`, grouped by the new `tasks/tower-plan/missing-by-file.mjs`), tower 230 passed, lint the 8-error set, knip W20's sets (W126, W128 to W130). The background gate job `bm2z93227` finished (times in scratchpad `u08-gates-times.txt`). Added this step: departures 15 and 16, CONTRACT check 4 amended, RK7 reworded, PR87 to PR103, PD47 to PD53, W122 to W130 (W123 and W125 marked where superseded). Before that, 2026-09-25T23:14:12Z, R and G written and dry-run, CONTRACT departure 15 and check 4 amended. Before that, 2026-09-25T22:52:22Z, U07 DONE. `tasks/tower-plan/U07-intel-redirect.md` is complete (R, G, Orchestrator gates 1 to 9, no placeholder), dry-run on scratch branch `run3-u07` (base `14dac96`, R `8a37d67`, G `abc7f3f`): edge test 4 failed 6 passed at R, 10 passed at G; adapt order measured; N1 to N5 killed; smoke both paths; full run `8423 passed, 2 skipped, 26 deselected`, ruff clean (W117 to W121). Added this step: departure 14 (TO6 as two top-level redirs), PR78 to PR86, PD43 to PD46, RK3 reworded. Before that, 2026-09-25T22:36:47Z, U06 DONE. `tasks/tower-plan/U06-hosting.md` is complete (R, G, Orchestrator gates 1 to 12, no placeholder) and dry-run twice on scratch `towerdry/`: branch `run3-u06` (R `2c0069c`, G `7ffede9`, edge test at `tests/e2e/`, superseded) and branch `run3-u06b` (base `3a80ccd`, R `2ed33fa`, G `ef3199a`, edge test at `tests/integration/`), with the full run at `ef3199a` `8419 passed, 2 skipped, 26 deselected` and ruff clean (W115), and M1 to M6 killed (W110, W115). On disk: this block; CONTRACT (unfrozen; Departures 1-13, 13 added for U06; gates G1-G4; deliverables 1-7, deliverable 3 and check 3 amended for U06); Premises PR1-PR77; Decisions PD1-PD42; Unit map with the protocol (step 5's frontend-gate skip and the batch-end `Dnnn` step added); Risks and escalation RK1-RK11 (RK1 reworded); Working notes W1-W116. Prose fixed in U04, U05 and this plan (W116). In tasks/tower-plan/: check.mjs, titles.mjs, kit-move.mjs, kit-manifest.json, apply-edits.mjs, commit-step.mjs, U00-rules.md, and briefs U01 to U06 (all dry-run on scratch)
+TOOLS: run 1: PowerShell answered `git rev-parse HEAD` = 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 2026-09-25T16:43Z, 27acda26 at 17:20Z, 6671fc1f at 17:43Z through 19:19Z (docs and task files only between; `git log 0eba24bb..HEAD -- frontend src tests scripts deploy` counts 0); Bash returned empty on the same command (not trusted). Run 2: Bash returned empty again; PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 2026-09-25T20:34:09Z and again at 20:54:21Z. Run 3: Bash returned empty; PowerShell answered a04532e9bb15eae919d69547e75daf9902bb77f6 at 2026-09-25T21:30:06Z
+DECIDED: alert row written in MonitoringService._send_monitoring_alert (W24); system_metrics domain requires component and metric_name (W25); LEDGER event GateDecisionLogged in episodes/ledger.py (W27); check runner (W46); layers L0-L5 (W47, counts W57); setup.ts include (W48); tsconfig.kit.json at L0 (W49); ESLint regex boundaries (W50, W64); knip project globs only, no entry list (W51, W92); P1 CSS adapt (W52); Popover stays terminal (W55); apply-edits (W60); guard in P1 (W61); commit-step and docs mode (W62); U03 one dispatch (W66); no kit env.d.ts (W67); title report per project from P1 (W79, W93); top bar found by name (W91); U05's shape (PD25-PD33); U06's shape, two commits, harness file, `$Spas` table, advisory Tower smoke, edge test medium in `tests/integration/`, no frontend gates, Vale R/G comparison (PD34-PD41); `Dnnn` rows the orchestrator's (PD42, W113); U07's shape, TO6 as two top-level redirs (departure 14), four edge-test paths, smoke extended with two redirects and `/gc/chart`, no frontend or Vale gates (PD43-PD46); U08's shape, three commits R/G/H, TOWER link as a plain `<a>` in INTEL's slot, the Intel grep four lines (departure 15), the freeze check as a tree diff with U08 dispatched after batch 1's landing (departure 16), missing titles grouped by file, the moved headless checks after Tower's CASE screenshots, no pytest, ruff or Vale for U08 (PD47-PD53); U09's shape, R the contract with the Python tests, G the code and the mock, the kit's types untouched (departure 17), the guard parametrized, TD9's ten fields only, `rules_fired` passed through as a string, the mock's new fields drawn from nothing, no version bump, headless-tower among the gates, no Python warm-up, the deploy check an import (PD54-PD60); U10's shape, R the contract with the Python fixture and a new test file, G the normalizer, the `DOMAINS` entry, the kit's name and the mock, the stamp `at` shipped as `ts` and used as the cursor, the fifteen stored fields only, `pg` with `optional` keying and `product_stamped`, no `_WIRE_COLUMNS`, `params` or `RETENTION_DAYS` entry, a shared `ledgerFields` and `LEDGER_CASES` in `fixtures/events.ts` for U11 to reuse, no byte-budget, live-parity or mock-consistency test, no version bump, PD60's gates with the title report expected at `added=1` (PD61-PD68); U11's shape, three commits P/R/G plus the mutation step M (P moves the runner's import so R collects), every gate decision published last in `_flush_ledger`'s `try` with no guard, the ledger's own instrument and half-life, the frame built by `gate_decision_to_row_dict` with `at` sent as `ts`, a replay ring of 50 in `_HISTORY_TYPES`, the kit's `LedgerEvent` and the mock's fixture with no `SLOW_EVENTS` or latest-frame change (superseding PD24's LEDGER half), no version bump, thirteen mutants at the observed seams, PD68's gates plus the mutation report, knip against U10's with one shifted line, and the deploy import `True True` (PD69-PD77); U12's shape, two commits R/G plus the mutation step M with no prefactor (R reaches the model inside test bodies), migration `0048_monitoring_alerts.py` on 0047 creating a plain seven-column `monitoring_alerts` (`id`, `at`, `instrument` the root, `severity`, `rule` NOT NULL, `value` nullable DOUBLE PRECISION, `message`) with one index `(instrument, at)` in the migration only, the downgrade one `DROP TABLE`, no `sent_to`, `created_at`, `shared`, threshold, CHECK, hypertable or retention, the tests on `episodes.ddl_reader` plus a chain-head test and the `PREEXISTING_MIGRATION_TABLES` entry, six mutants at the table's shape, and gates with the online migration proof through `env.py`, the re-globs before dispatch and landing, and no frontend gates, Vale, `npm ci` or warm-up (PD78-PD86); U13's shape, three commits P/R/G plus the mutation step M (P threads keyword-only `rule`, `value` and `at` with no defaults through `_safe_alert`, `_deliver_alert` and `_send_monitoring_alert`, and edits one test ACT), the row queued by `_record_alert` on the service's own recorder writer after rendering and before the broadcast, `"monitoring_alerts": MonitoringAlertModel` in `_TABLES`, `instrument` the service's own root, the message the unrendered text, rule names `state_key`, `feed.reconnect_rate`, `indicator.reset` and `options.pipeline_duration_ms`, ten tests in a new file through the service's entry points with the module logger patched, fourteen mutants, and gates with the image import and a rows-at-least-logged-alerts check after the deploy, no frontend gates, Vale, `npm ci` or warm-up (PD87-PD93)
+OPEN: 2026-09-26T04:19:09Z: U14's research is recorded as W144; no PR or PD rows and no brief for U14 are on disk yet. Next: PR247 onward under a new `### Alerts history (U14)` Premises heading, PD94 onward under `### Alerts history (U14)` Decisions, then the brief `tasks/tower-plan/U14-alerts-history.md` and its dry run on scratch branch `run3-u14` cut at `c30bc86`. [Superseded 04:19:09Z: "2026-09-26T04:05:11Z: U13 is done (W143). Next: U14, the `monitoring_alerts` history domain keyed `product`, researched and written from scratch branch `run3-u13` at `c30bc86` (make a new branch `run3-u14` there; scratch holds twelve untracked files, the U04 to U13 briefs, `U12-migration-proof.ps1` and `missing-by-file.mjs`), then U15 (the MONITORING_ALERT topic; PD24's topic half is U15's to decide), U16 (the `system_metrics` domain requiring `component` and `metric_name`, W25), U17 (the MONITOR page, "Sent to" derived from severity)."] [Superseded 04:05:11Z: "2026-09-26T03:50:14Z: U13's research (W142), Premises (PR221 to PR235), Decisions (PD87 to PD93) and the draft brief are on disk; RK5 not reworded, and the dry-run rows (PR236 onward, W143) not written. (The stamp `03:47Z` this line carried before was typed, not pasted, and was later than the clock at the time; this one is pasted.) Next: the dry run on scratch branch `run3-u13` cut at `0e99fde`, with a copy of the brief in `towerdry/tasks/tower-plan/`."] Run 3 order: (5) briefs U14 to U17 (U13 done), each dry-run on scratch `towerdry/` before the next; (6) STATUS complete. [Done at 04:05:11Z, W143: "U13 is next, from scratch branch `run3-u12` at `0e99fde` ... it decides the writer, the rule names at the three `_safe_alert` sites, and the message, from W140's seams."] G3/TO12 is still unruled (PR177), so U11 and every G3 unit stays gated at dispatch. Backend units follow PD54's shape and RK11's wording: the red commit carries the contract entry with the Python tests that pin it, the green commit the code and the kit's mock. W103 is an incident to report: a no-op write to the main tree's `frontend/src/theme/uiScale.cssContract.test.ts` (bytes unchanged)
+```
+
 ## CONTRACT
 
 **FROZEN:** YYYY-MM-DD
@@ -57,6 +65,40 @@ brief.
 12. **Tower's Vite config defines no `__APP_VERSION__` and reads no `package.json`** (TD3 says "the
     same define as the terminal"). Only the terminal's `SettingsPage.tsx:337` reads it (W32), so in
     Tower the define would be dead configuration (W81).
+13. **P2 is two commits, and its Caddy proof runs in a throwaway container** (design `:290`,
+    `:296`, `:394`, `:704`). The design's "one commit" is kept for what it protects (F8, `:774`):
+    the Caddyfile, compose, `deploy.ps1`, `.gitignore` and `AGENTS.md` changes land together in G.
+    A red commit of U06's two tests comes before it, because red before green binds a behaviour
+    change, and it changes nothing that runs. "`caddy adapt` in the running image" becomes `caddy
+    adapt --validate` in a `--rm` container of the image the live caddy runs (the same digest,
+    PR77), which also loads the modules, and never touches the live container (W106, W108, W114).
+14. **TO6's redirects are two top-level `redir` lines, not a `route` block** (design `:690-701`).
+    The design chose `route` because "Caddy's default directive order puts `route` ahead of every
+    `handle`" (`:700-701`); in the pinned image it sorts after them. Adapted beside TD5's block, the
+    design's `route` lands after the catch-all `handle`, whose `file_server` answers first, so the
+    four Intel paths of U07's edge test answered 200 with the terminal's page (PR78, PR79). Two
+    `redir` lines with named `path_regexp` matchers sort before `encode` and every `handle`, in the
+    order written, so the specialists rule still runs first (PR80, W117). As in P2 (departure 13),
+    U07 is a red commit of its edge test and then the redirect commit, and the proof is `caddy adapt
+    --validate` in a throwaway container of the pinned image with the edge test, not `caddy adapt`
+    in the running image (`:704`).
+15. **P3's Intel grep prints four lines, not two** (design `:387`). The red test TD11 asks for pins
+    "no Intel route" by asking the terminal for the two retired paths, and pins the rail by asserting
+    INTEL is gone from it; both lines name the word. So `git grep -i intel -- frontend/src
+    frontend/packages` prints the two GPU lines and two lines of `frontend/src/app/router.test.tsx`,
+    and nothing else (PR87, W126).
+16. **The freeze check compares the Intel folder's tree on `main` with `tower/integration`'s, and
+    doesn't count commits** (design `:272`). TD14 lands the copy on `main` as a new commit, so the
+    design's `<copy-sha>..HEAD` can't see an edit another session landed in the folder before that
+    landing, and one in a file P0 doesn't move lands beside P0 without a conflict. `git diff
+    --name-only tower/integration main -- frontend/src/features/intel` lists every such edit, before
+    or after the copy, once batch 1 has landed, so U08 is dispatched after batch 1's landing and the
+    check runs again before batch 2's (PR88 to PR90, W127). CONTRACT check 4's "prints 0" is the
+    count of that list.
+17. **TD9 item 1 changes the kit's mock, not `types/history.ts`** (design `:325`). That file lists
+    the domain names and types a history row as `Record<string, unknown>`, with no column of any
+    domain, so the frontend side of the change is the mock's `mech_directives` builder, whose rows
+    the kit's contract test holds to the contract's field list key for key (PR104, PR105, W131).
 
 ### Tower v1's pages
 
@@ -105,9 +147,10 @@ brief.
    `/` to `/gc/case`, the rail and the TERMINAL link; the adapt commits (CASE and SPECS labels and
    links, 20 declarations at `var(--fs6)`, the stylesheet walk's third root and its per-root guard);
    and `frontend/scripts/headless-tower.mjs`.
-3. **P2, hosting (U06), one commit:** the Caddy Tower block, the compose mount, `deploy.ps1`
-   building, swapping and rolling back both apps and smoking three paths, the two `.gitignore`
-   lines, and the `AGENTS.md` live-path bullet.
+3. **P2, hosting (U06), a red commit of its two tests, then one commit** (departure 13) holding the
+   Caddy Tower block, the compose mount, `deploy.ps1` building, swapping, and rolling back both apps
+   and smoking three paths, the two `.gitignore` lines, and the two `AGENTS.md` edits: the
+   `frontend/dist` bullet under "Premise traps" and the "Seven paths go live" sentence.
 4. **P3, the removal (U07, U08):** the TO6 redirects; the red shell tests; Intel removed from the
    terminal with the TOWER link in its rail slot, the kit comments reworded, and the six headless
    scripts updated.
@@ -130,11 +173,13 @@ brief.
    project passes every test; `tsc -b` exits 0; lint prints exactly the 12-error set; knip prints
    exactly the baseline sets; `headless-tower.mjs` prints a nonzero assertion count and `failed=0`;
    `git grep -n -E "font-size: *0\.(5|4375|46875)rem" -- frontend/apps` prints nothing.
-3. P2: `caddy adapt` in the pinned image exits 0; after the deploy `/tower/` answers 200 with
+3. P2: `caddy adapt --validate` in the pinned image, in a throwaway container, exits 0 (departure
+   13); `tests/integration/test_edge_routes.py` prints `6 passed`; after the deploy `/tower/` answers 200 with
    `BookSmart Tower` in its body, `/tower` answers 308 to `/tower/`, and `/tower/gc/case` answers 200
    with the same marker; the operator confirms Tower, a separate tab included.
 4. P3: the freeze check prints 0; the suites pass; `git grep -i intel -- frontend/src
-   frontend/packages` prints exactly the two GPU lines; `/gc/intel` answers 308 to `/tower/gc/case`
+   frontend/packages` prints exactly four lines, the two GPU lines and two in
+   `frontend/src/app/router.test.tsx` (departure 15); `/gc/intel` answers 308 to `/tower/gc/case`
    and `/nq/intel/specialists` 308 to `/tower/nq/specialists`; lint is back to the 8-error set; the
    operator confirms.
 5. P4 and P6's backend: each unit's named pytest files pass, `ruff check --no-cache src scripts
@@ -160,13 +205,1002 @@ brief.
 - No page, tab or route for JOURNAL, CHAT, LIBRARY, SIGNALS or SETTINGS, and no top-bar prices.
 - No edit to `tasks/tower-design-2026-09-11.md` (the coordinator's file).
 
-```
-STATUS: in progress
-LAST UPDATED: 2026-09-25T19:30:14Z, CONTRACT (unfrozen, Departures 1-12, gates G1-G4, deliverables 1-7) and Working notes W1-W90 (no Premises, Decisions, unit map or Risks section exists yet); in tasks/tower-plan/: check.mjs (with the `clean` kind, W88), titles.mjs, kit-move.mjs, kit-manifest.json, apply-edits.mjs, commit-step.mjs, U00-rules.md, U01-inversions.md, U02-p0a-config.md, U03-kit-move.md (all four briefs dry-run on scratch)
-TOOLS: PowerShell answered `git rev-parse HEAD` = 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 2026-09-25T16:43Z, 27acda26 at 17:20Z, 6671fc1f at 17:43Z through 19:19Z (docs and task files only between; `git log 0eba24bb..HEAD -- frontend src tests scripts deploy` counts 0); Bash returned empty on the same command (not trusted this run)
-DECIDED: alert row written in MonitoringService._send_monitoring_alert (W24); system_metrics domain requires component and metric_name (W25); LEDGER event GateDecisionLogged in episodes/ledger.py (W27); check runner (W46); layers L0-L5 (W47, counts W57); setup.ts include (W48); tsconfig.kit.json at L0 (W49); ESLint regex boundaries (W50, W64); knip (W51); P1 CSS adapt (W52); Popover stays terminal (W55); apply-edits (W60); guard in P1 (W61); commit-step and docs mode (W62); U03 one dispatch (W66); no kit env.d.ts (W67)
-OPEN: next: write the unit map, then Premises, Decisions and Risks; then write and dry-run U04 onward on scratch (none written yet). Unit numbering in the CONTRACT is provisional until the unit map exists. P0's headless check is settled (W75)
-```
+## Premises
+
+Run 1 and run 2 are this plan's two planner runs, both on 2026-09-25. **measured** means a command
+one of them ran, named in the W-note; **mechanism** a `file:line` one of them opened; **observed** a
+pattern over the samples named. Rows are numbered PR1 onward, so a row never reads as a phase.
+Paths under `frontend/` are at `0eba24bb` unless a row says scratch,
+which is `towerdry/` after the units named. The design is cited at `0eba24bb` as the requirement,
+never as evidence for a fact about the system. Rows for U05 to U17 are added as each brief is
+dry-run.
+
+### The implementer's tools and costs
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR1 | Product paths are unchanged between the plan's base `0eba24bb` and today's HEAD `67081e5a`, apart from `AGENTS.md` | measured | `git log --oneline 0eba24bb..HEAD -- frontend src tests scripts deploy alembic AGENTS.md .gitignore` prints one commit, `7e19b7c2`, touching only `AGENTS.md`; `git status --short` over the same paths prints 0 lines | 2026-09-25 |
+| PR2 | `check.mjs` kills its child at 25,000 ms and always ends with a `CHECK` line | mechanism | `tasks/tower-plan/check.mjs:21` (`LIMIT_MS`), `:63-83` (the kill, the TIMEOUT line and the exit line) | 2026-09-25 |
+| PR3 | `apply-edits.mjs` refuses a find that occurs other than exactly once, before writing anything | mechanism | `tasks/tower-plan/apply-edits.mjs:14`, `:80`, `:91-92` | 2026-09-25 |
+| PR4 | `commit-step.mjs` commits with the hooks and ends with a `COMMIT` line | mechanism | `tasks/tower-plan/commit-step.mjs:43-47` | 2026-09-25 |
+| PR5 | A cold first vitest or eslint run in a fresh or idle tree can pass 25,000 ms | measured | W45 (30,324 ms cold), W59 (24,512 ms), W63 (eslint TIMEOUT cold, 2,889 ms rerun), W91 (vitest and eslint TIMEOUT after an idle hour, then 11,170 and 2,512 ms) | 2026-09-25 |
+| PR6 | Every implementer command in U01 to U04 finished under 25,000 ms once warm | measured | W63, W64, W68, W91; the longest was U04's second K group at 16,300 ms | 2026-09-25 |
+| PR7 | `tsc -b`, the full vitest run, `eslint .` and knip cold are past 25,000 ms, so they are the orchestrator's | measured | W20 (`tsc -b` 25,067 ms, lint 51,774 ms, knip 16,289 ms), W70, W93 (`tsc -b` 29,062 ms, `eslint .` 35,862 ms, terminal and kit vitest 202,697 ms, knip cold 14,067 ms) | 2026-09-25 |
+| PR8 | The implementer runs vitest through `node node_modules/vitest/vitest.mjs`, because `npx` adds about 2 s | measured | W45: `npx vitest --version` 2,210 ms | 2026-09-25 |
+
+### Baselines every gate is stated against
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR9 | The frontend suite at the base is 2,697 tests in 200 files, all passing | measured | W9, W59 (`titles.mjs` on the scratch baseline: `before=2697 ... IDENTICAL`) | 2026-09-25 |
+| PR10 | `npm run lint` at the base exits 1 with exactly 8 errors in 6 files | measured | W20 (`lint-0925.log`), W70 after P0 | 2026-09-25 |
+| PR11 | `npm run knip` at the base exits 1 with 1 file, 23 exports, 7 types, and 1 hint | measured | W20 (`knip-0925.log`), W70 after P0, W92 after U04 | 2026-09-25 |
+| PR12 | After U04 lint prints exactly 12 errors: the 8 plus four in the Tower copy | measured | W93: `eslint .` exit 1 with the 12 at the lines named there | 2026-09-25 |
+| PR13 | `titles.mjs` keys a test by its full name only: the key holds neither a file path nor a project | mechanism | `tasks/tower-plan/titles.mjs:17` | 2026-09-25 |
+| PR14 | So from U04 a whole-suite title report repeats the copied tests' names, and the comparison has to run per project | mechanism | PR13 with W79: the copy repeats the 238 Intel full names | 2026-09-25 |
+| PR15 | Vitest 3.2.7 accepts `--project` twice, and the terminal and kit titles after U04 equal P0's | measured | W93: `--project terminal --project kit`, `titles.mjs` printed `before=2697 after=2697 ... IDENTICAL` | 2026-09-25 |
+| PR16 | The seven failing headless scripts fail identically before P0, so they are not a Tower regression | measured | W75: logs in scratchpad `headless-pre/` and `headless-p0/`, line for line equal but p-flow's clock stamp | 2026-09-25 |
+
+### The kit (P0)
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR17 | Intel's imports from outside `features/intel` are exactly TD2's 26 seed targets | measured | W3, scratchpad `imports.py` over 489 files | 2026-09-25 |
+| PR18 | Four edges from the closure into terminal concerns need cutting first | mechanism | W4: `services/ws/topics.ts:9`, `products/productContext.ts:2`, `theme/uiScale.ts:15`, `store/ui.ts:3` | 2026-09-25 |
+| PR19 | The kit is 76 non-test files and 34 tests, 110 moves | measured | W8, W14, W57; `tasks/tower-plan/kit-manifest.json` | 2026-09-25 |
+| PR20 | 691 import specifiers in 214 files point into the kit, so the move is a codemod, not hand edits | measured | W8 | 2026-09-25 |
+| PR21 | 361 of 489 files are CRLF with `core.autocrlf=true`, so every writer keeps line endings | measured | W10 | 2026-09-25 |
+| PR22 | The kit graph has no cycle and is six layers deep once the four edges are cut | measured | W47, scratchpad `layers.py` | 2026-09-25 |
+| PR23 | `tsconfig.kit.json` and `tsconfig.tower.json` are load-bearing: a planted type error in an unimported file fails `tsc -b` | measured | W68 (kit, TS2322), W93 (Tower, TS2322 in 24,859 ms) | 2026-09-25 |
+| PR24 | Each ESLint boundary direction fails a planted import with its TD2 message | measured | W64, W70 | 2026-09-25 |
+| PR25 | The kit needs no env declaration, because vite/client types an undeclared key as `any` | mechanism | W67: `frontend/node_modules/vite/types/importMeta.d.ts:11-14` | 2026-09-25 |
+| PR26 | `Popover` is outside the kit's closure, so P5's kit unit leaves it out (a reason not to move it) | measured | W55, scratchpad `kitset.py` | 2026-09-25 |
+
+### Tower (P1)
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR27 | Tower's live topics are KILLZONE_UPDATE, SIGNAL_CREATED, SIGNAL_UPDATED and MARKET_BRIEF, plus HELLO | mechanism | W12: the `subscribe` calls at `useBriefs.ts:112`, `useSpecialistCycles.ts:232`, `useSignalEvents.ts:82`, `useGatedAttempts.ts:94`, `useMarketState.ts:153` | 2026-09-25 |
+| PR28 | The terminal's providers carry four terminal concerns, so Tower writes its own (a reason not to reuse them) | mechanism | W13: `app/providers.tsx:5`, `:13-14`, `:101`, `:106`, `:113` | 2026-09-25 |
+| PR29 | No Intel file reads `closes`, so Tower provides `closes: {}` | measured | W78: grep `closes` over `features/intel` finds only a test fixture | 2026-09-25 |
+| PR30 | Tower needs no SETTINGS page: theme and UI scale persist in same-origin `localStorage` (a reason not to build one) | mechanism | W54: `store/theme.ts:55`, `store/ui.ts:22` | 2026-09-25 |
+| PR31 | Only the terminal's settings page reads `__APP_VERSION__` (a reason Tower defines none) | measured | W32 grep | 2026-09-25 |
+| PR32 | Top-bar prices need PRICE_TICK for inactive products, which only the terminal's peek subscribes (a reason v1 has none) | mechanism | W12, W29 | 2026-09-25 |
+| PR33 | 20 font-size declarations in the copied CSS sit below `--fs6` | mechanism | W52: `intel.css` and `specialists.css` lines named there; `tokens.css:79` | 2026-09-25 |
+| PR34 | No test asserts the Intel tab labels, links, strip titles or the specialists redirect, so the adapt breaks no test | measured | W77 grep | 2026-09-25 |
+| PR35 | A copied page's ModuleCard `<header>` is a jsdom banner, so Tower's top bar is found by its name | measured | W91: "Found multiple elements with the role banner", then 9 passed with `topBar()` | 2026-09-25 |
+| PR36 | knip reaches Tower's entry without an `entry` list, and a list adds two hints (a reason not to add one) | measured | W92 | 2026-09-25 |
+| PR37 | Tower builds with base `/tower/` and its `index.html` is titled `BookSmart Tower` | measured | W93: build exit 0 in 2,118 ms; the title and `/tower/assets/` in `apps/tower/dist/index.html` | 2026-09-25 |
+| PR38 | The copied pages' 129 + 88 tests and the shell's 9 pass as the `tower` project | measured | W91, W93 (`--project tower`: 226 passed) | 2026-09-25 |
+| PR39 | Headless scripts start their own Vite from their own `frontend/` on a fixed port, so they can run in a worktree | mechanism | W82: `headless-p12.mjs:13`, `:16-33` | 2026-09-25 |
+
+### Hosting (P2) and the edge
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR40 | `/tower/` answers 200 today through the terminal's SPA fallback, so a status-code smoke can't tell Tower is served | measured | W38 live edge probe | 2026-09-25 |
+| PR41 | Caddy runs without `--watch`, so a Caddyfile edit takes effect only at a caddy recreate or reload | mechanism | W37: the container command, `deploy/docker-compose.caddy.yml` | 2026-09-25 |
+| PR42 | Tower's `dist.next` and `dist.rollback` are not ignored today; its `dist` is | measured | W35: `git check-ignore -v` | 2026-09-25 |
+| PR43 | `deploy.ps1` builds, swaps, recreates caddy and rolls back the terminal's dist only | mechanism | W36: `scripts/deploy.ps1:310-448`, calls at `:509`, `:583`, `:591`, `:641` | 2026-09-25 |
+
+### The backend (P4, P6)
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR44 | The `mech_directives` domain loads every column, `inputs_json` included, because `_WIRE_COLUMNS` has no key for it | mechanism | W22: `history_api.py:1007-1047`, `:1442-1448` | 2026-09-25 |
+| PR45 | A contract entry alone turns both contract suites red, which makes it the red commit | mechanism | W39: `tests/websocket/test_frontend_contract.py:219-221`, `:390-391`; `services/mock/fixtures/contract.test.ts` | 2026-09-25 |
+| PR46 | The alert's rule, value, severity and message are all in scope in `_evaluate_thresholds`, and `broadcast_monitoring` sees only rendered text from seven non-alert callers | mechanism | W24: `monitoring/service.py:1198-1265`, `:1291-1295`; `telegram/bot.py:679-688` | 2026-09-25 |
+| PR47 | `system_metrics` holds about 200k rows per product per day, so its domain must require a key | measured | W25 | 2026-09-25 |
+| PR48 | A publish from `_flush_ledger` needs no seeding check, because `_record` returns early while seeding (a reason not to add one) | mechanism | W27: `episodes/runner.py:646-647`, `:776-777` | 2026-09-25 |
+| PR49 | The episodes publish allowlist is compared by equality, so a new publish is red until it's named | mechanism | W27: `tests/episodes/test_episode_runner.py:387-392`, `:475-510` | 2026-09-25 |
+| PR50 | The migration chain ends at `0047_narrative_shadow_envelope.py` today | measured | `Get-ChildItem alembic/versions -Filter 004*.py`: 0040 to 0047, the last `0047_narrative_shadow_envelope.py` | 2026-09-25 |
+
+### The gates
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR51 | TO12, TO13, and 2.11 rows 7 and 16 are unruled, so G1 to G4 are closed | measured | grep `TO12\|TO13\|row 16\|row 7` over `tasks/operator-rulings.md` (8,767 lines, last changed `7e19b7c2`): `:8521`, `:8531-8538` and `:8685` say they wait or stay the operator's; no line rules them | 2026-09-25 |
+| PR52 | P5's briefs can't be written today with find text that will still match (a reason not to write them) | mechanism | W87: the UI passes change P1's files between U05 and P5 (design `:338-339`), and G1 is closed (PR51) | 2026-09-25 |
+| PR53 | P7 has no instrument under `src/` to build on (a reason for no P7 unit) | mechanism | W28: `scripts/replay_ledger.py:41`, `:66-72` | 2026-09-25 |
+
+### The adapt (U05)
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR54 | A red test that fails through `queryBy*` and a message prints 75 lines in 5,884 ms, where a failing `getByRole` printed 4,311 lines and once passed 25,000 ms | measured | W96 (scratch `u05-r4.txt`) | 2026-09-25 |
+| PR55 | A failing `findBy*` waits 4,000 ms before it throws | mechanism | `packages/kit/src/test/setup.ts:9` (`asyncUtilTimeout: 4000`) on scratch | 2026-09-25 |
+| PR56 | Every U05 implementer command finished under 25,000 ms; the longest was G's two-file vitest check at 7,357 ms | measured | W98 | 2026-09-25 |
+| PR57 | After U05 the terminal and kit titles equal P0's, and the `tower` project is 24 files and 230 tests, all passing | measured | W101 | 2026-09-25 |
+| PR58 | After U05 `eslint .` prints exactly the 12 errors and knip W20's sets | measured | W101 | 2026-09-25 |
+| PR59 | The sweep catches a px size in Tower's CSS only through the Tower root, and its guard fails a root that holds no stylesheet | measured | W102 | 2026-09-25 |
+| PR60 | `headless-tower.mjs` passes 43 checks with no console error from committed code | measured | W99, W101 | 2026-09-25 |
+| PR61 | No other headless script uses port 5230 | measured | W99: grep of `frontend/scripts` for `5[12]nn` | 2026-09-25 |
+| PR62 | The two apps sharing Vite's `cacheDir` costs a re-optimize at start and no error (a reason not to give Tower its own) | measured | W100 | 2026-09-25 |
+
+### Hosting (U06)
+
+Scratch here is `towerdry/` branch `run3-u06`: R `2c0069c`, G `7ffede9`, on U05's `be3a108`. After
+the edge test moved to `tests/integration/` (W114), the brief was dry-run again on branch
+`run3-u06b`: R `2ed33fa`, G `ef3199a`, on `3a80ccd` (scratch base 2, W114). G's five files are
+byte-identical between `7ffede9` and `ef3199a` (`git diff --stat 7ffede9 ef3199a -- AGENTS.md
+deploy scripts .gitignore` prints nothing), so the rows below measured at `7ffede9` on those files
+hold at `ef3199a`.
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR63 | Today's `deploy.ps1` moves only the terminal's build, so U06's swap test is red at R | measured | W105: `u06-r3.txt`, `FF.FF.`, 4 failed, 2 passed | 2026-09-25 |
+| PR64 | U06's edge test is red at R and green at G, and leaves no container | measured | W108 at its first path, `tests/e2e/` (superseded by W114): 4 failed, 2 passed at R in a detached worktree; 6 passed at G. W114 at `tests/integration/test_edge_routes.py`: 4 failed, 2 passed at `2ed33fa` (4,176 ms); 6 passed at `ef3199a` (3,621 ms); `docker ps -a --filter name=tower-edge-` empty after each | 2026-09-25 |
+| PR65 | The Caddyfile with Tower's block adapts and loads in the pinned image, with `/tower` and `/tower/*` ordered before the `/ws` handles and the catch-all | measured | W108: `caddy adapt --validate` exit 0, route order read from its JSON | 2026-09-25 |
+| PR66 | `Build-Spa` builds both apps into their `dist.next` in about a minute, so it is an orchestrator gate | measured | W108: exit 0 in 60,425 ms | 2026-09-25 |
+| PR67 | After G both apps' `dist.next` folders are ignored | measured | W108: `git check-ignore -v` names `.gitignore:60` and `:62` | 2026-09-25 |
+| PR68 | `Test-TowerEdge` reports three failures on today's live edge and none on a caddy serving Tower | measured | W109 | 2026-09-25 |
+| PR69 | Each of six mutations of G (pre-check, restore's `continue`, `redir`, mount, `strip_prefix`, Tower's `try_files`) fails a U06 test | measured | W110 (M1 to M6 at `7ffede9`), W115 (M3 to M6 again at `tests/integration/`, `ef3199a`) | 2026-09-25 |
+| PR70 | U06 changes no file under `frontend/`, so protocol step 5's frontend gates are not run for it (a reason not to run them) | measured | `git diff --stat be3a108..7ffede9 -- frontend` and `be3a108..ef3199a` print nothing; the control `be3a108~1..be3a108` prints `2 files changed, 200 insertions(+)` | 2026-09-25 |
+| PR71 | G adds no Vale alert to `AGENTS.md` | measured | W111: 3 alerts at R and at G, 0 differences | 2026-09-25 |
+| PR72 | Every U06 implementer command finished under 25,000 ms; the longest was the red swap test cold, at 16,489 ms | measured | W105, W108 | 2026-09-25 |
+| PR73 | A worktree has no Google Vale style, so U06 compares Vale's alerts at R and G instead of running `vale_changed.py` (a reason for the comparison) | measured | `git check-ignore -v .vale/styles/Google/Headings.yml` prints `.gitignore:300:.vale/styles/Google/` | 2026-09-25 |
+| PR74 | `-Rollback` retags every service's image and restores both apps, so rolling back on a Tower smoke failure would revert the healthy backend (a reason the smoke is advisory) | mechanism | `scripts/deploy.ps1:449-488` at scratch `7ffede9`: the `$Services` retag loop, `Restore-SpaDist`, `up -d`, `Recreate-Caddy` | 2026-09-25 |
+| PR75 | A large test under `tests/e2e/` in a file outside `LIVE_STACK` fails the default run's suite-size test, so U06's edge test can't live there (a reason for its move) | mechanism | `tests/test_suite_sizes.py:168-186`: every test the default run deselects under `tests/e2e` must be in a `LIVE_STACK` file (`:140-145`) or a `LIVE_STACK_CLASSES` class (`:149-154`). Measured as W114: at `7ffede9` the full run printed `1 failed` on `test_nothing_else_under_e2e_is_deselected` | 2026-09-25 |
+| PR76 | With U06 applied, the default full run passes and ruff is clean | measured | W115: `8419 passed, 2 skipped, 26 deselected` in 239.57 s, exit 0; ruff `All checks passed!` | 2026-09-25 |
+| PR77 | The live caddy runs the image U06's gates and edge test use, and that image is on this host | measured | `docker inspect booksmart-caddy-1 --format '{{.Config.Image}}'` prints `caddy:2.11.4@sha256:af5fdcd76f2db5e4e974ee92f96ee8c0fc3edb55bd4ba5032547cbf3f65e486d`, status `running`; `docker image inspect` on that name exits 0 | 2026-09-25 |
+
+### Intel redirect (U07)
+
+Scratch here is `towerdry/` branch `run3-u07`: R `8a37d67`, G `abc7f3f`, on `14dac96` (U06's G on
+branch `run3-u06c`, W118).
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR78 | In the pinned image, the design's TO6 `route` block placed beside TD5's sorts after the catch-all `handle` | measured | W117: `caddy adapt --validate` exit 0; the `route` is [10], after the `group6` catch-all at [9] | 2026-09-25 |
+| PR79 | With the design's block, the edge test's four Intel paths answer 200 with no `Location` | measured | W117: 4 failed, 6 passed, each `200` with Location `''` | 2026-09-25 |
+| PR80 | Two top-level `redir` lines with named `path_regexp` matchers sort before `encode` and every `handle`, and keep their written order | measured | W117: adapt at `abc7f3f` puts them at [4] and [5], `encode` at [6]; W119 N1: swapped, the two specialists paths fail (they go to CASE) | 2026-09-25 |
+| PR81 | U07's edge test is red at R and green at G, and leaves no container | measured | W118: 4 failed, 6 passed at `8a37d67`; 10 passed at `abc7f3f` in 3,632 ms; W121 for the detached-worktree run | 2026-09-25 |
+| PR82 | Each of five mutations of G's Caddy lines (order, slash, subpath, status, a regex too wide) fails a U07 edge test | measured | W119: N1 to N5 killed | 2026-09-25 |
+| PR83 | `Test-TowerEdge` with U07 reports five failures on today's live edge, none of them `/gc/chart`, and none on a caddy serving both apps; its `/gc/chart` branch fires on a wrong title | measured | W120 | 2026-09-25 |
+| PR84 | U07 changes three files, none under `frontend/` and none prose, so it runs no frontend gates and no Vale comparison (a reason not to run them) | measured | `git diff --name-only 14dac96..abc7f3f` prints `deploy/Caddyfile`, `scripts/deploy.ps1`, `tests/integration/test_edge_routes.py`; `git diff --stat 14dac96..abc7f3f -- frontend` prints nothing; the control `-- deploy` over the same range prints `1 file changed, 8 insertions(+)` | 2026-09-25 |
+| PR85 | Every U07 implementer command finished under 25,000 ms; the longest was G's swap test at 3,603 ms | measured | W118 | 2026-09-25 |
+| PR86 | With U07 applied, the default full run passes and ruff is clean | measured | W121: `8423 passed, 2 skipped, 26 deselected` in 241.65 s, exit 0; ruff `All checks passed!` | 2026-09-25 |
+
+### Intel removal (U08)
+
+Scratch here is `towerdry/` branch `run3-u08`: R `705c8b1`, G `24ee3d7`, H `908da3b`, on `abc7f3f`
+(U07's G). H was first committed as `dfe0d5f` and redone as `908da3b` for the screenshot placement
+(W129); `tsc`, the title report and the tower project ran at `dfe0d5f`, whose `src` and `packages`
+trees equal `908da3b`'s (H changes only `frontend/scripts` and `frontend/package.json` either way).
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR87 | After U08, `git grep -i -n intel -- frontend/src frontend/packages` prints four lines: `src/app/router.test.tsx:15` and `:48`, and the two GPU lines | measured | W126 at G `24ee3d7`; rerun at `908da3b` prints the same four | 2026-09-25 |
+| PR88 | No unit from U04 to U07 changes a file under `frontend/src/features/intel` | measured | W127: `git diff --stat a075eba~1 abc7f3f -- frontend/src/features/intel` prints nothing on scratch; the control over the range holding P0, `b63ffcf~1 abc7f3f`, prints `41 files changed, 138 insertions(+), 681 deletions(-)` | 2026-09-25 |
+| PR89 | A commit count from the landed copy (`<landed copy>..main`) misses an Intel edit another session landed on `main` before the copy, and the tree diff against the integration branch lists it (a reason for departure 16) | measured | throwaway repo `freeze-demo-u08b` in the scratchpad: base, then `integ` gets the copy, then `main` edits `intel/b.txt`, then the copy lands on `main` by `format-patch` and `git am` (TD14's shape): `git rev-list --count <landed>..main -- intel` prints `0`; `git diff --name-only integ main -- intel` prints `intel/b.txt` | 2026-09-25 |
+| PR90 | `main` has no change under `frontend/src/features/intel` since the plan's base, and batch 1 hasn't landed | measured | at `main` `a04532e9`: `@(git diff --name-only 0eba24bb main -- frontend/src/features/intel).Count` prints `0` (the same count at scratch `abc7f3f 908da3b` prints `48`); the copy-subject filter over `git log main` prints `0`, and over scratch `run3-u08` `1` | 2026-09-25 |
+| PR91 | U08's red commit fails 6 of the 20 tests in its three files, each with its own message | measured | W126: `Tests  6 failed \| 14 passed (20)` at `705c8b1` | 2026-09-25 |
+| PR92 | `heatmapDevRoute.test.tsx` counts the terminal's sections, so it fails once Intel's entry goes and belongs in the red commit, beside the two shell tests F30 names | mechanism | W122: `frontend/src/features/heatmap/heatmapDevRoute.test.tsx:117` on scratch at `abc7f3f`, `expect(SECTIONS).toHaveLength(6)` | 2026-09-25 |
+| PR93 | Every U08 implementer command finished under 25,000 ms once warm; the longest was R's three-file vitest at 9,483 ms | measured | W126, W128, W129 | 2026-09-25 |
+| PR94 | On scratch after hours idle, R's vitest command timed out at 25,000 ms, and a first `eslint` over thirteen files took 22,685 ms, so U08's warm-up runs the router test and one lint | measured | W126: `CHECK vitest TIMEOUT after 25000 ms`, then 9,483 ms; the lint split into a terminal and a kit run took 2,083 ms and 1,850 ms | 2026-09-25 |
+| PR95 | After U08 the terminal and kit titles against P0's report are `before=2697 after=2482 missing=219 added=4`, the four added being R's router titles | measured | W128: `titles.mjs titles-p0.json titles-u08-tk.json` | 2026-09-25 |
+| PR96 | The 219 missing titles are 2 in `src/app/router.test.tsx` and 217 across the 22 test files under `src/features/intel`, and none elsewhere | measured | W128: `missing-by-file.mjs` prints 23 file lines and `MISSING-BY-FILE files=23 missing=219`; against U05's report it prints `files=0 missing=0` | 2026-09-25 |
+| PR97 | After U08 `tsc -b` exits 0 and the `tower` project passes 24 files and 230 tests | measured | W128: 12,924 ms; 19,672 ms | 2026-09-25 |
+| PR98 | After U08 `eslint .` prints exactly the 8-error set, and knip prints W20's sets | measured | W128 at `dfe0d5f`, W129 at `908da3b`: the eight errors named in W128; knip's output equal line for line | 2026-09-25 |
+| PR99 | With H, `headless-tower.mjs` passes 85 checks with no console error, and its CASE screenshots show the page from the top | measured | W129: `TOWER HEADLESS passed=85 failed=0 console-errors=0` in 21,449 ms at `908da3b`; `tower-case-dark.png` read | 2026-09-25 |
+| PR100 | With H, `headless-p3.mjs` and `headless-u3.mjs` pass | measured | W128: `P3 HEADLESS OK` in 7,555 ms; `U3 HEADLESS OK` with `measured 4/4 routes` in 8,687 ms | 2026-09-25 |
+| PR101 | p9, p13 and p15 each open only `/gc/intel`, so every check they make is an Intel surface | mechanism | W123: `headless-p9.mjs:60`, `headless-p13.mjs:60`, `headless-p15.mjs:60` | 2026-09-25 |
+| PR102 | Among `frontend/scripts`, only `headless-p3.mjs` reads the rail's labels (a reason no other script changes for the TOWER link) | measured | W128: grep `rail\|sections` over `frontend/scripts` | 2026-09-25 |
+| PR103 | U08 changes 70 paths, all under `frontend/`, none Python and none Markdown, so it runs no pytest, no ruff and no Vale comparison (a reason not to run them) | measured | `git diff --name-only abc7f3f..908da3b` on scratch: 70 paths, 0 outside `frontend/`, 0 under `src tests scripts alembic` (the control `-- frontend/src/app` prints 7), 0 ending `.md` (the same filter over `b63ffcf~1..abc7f3f` prints 40) | 2026-09-25 |
+
+### Mech directives wire (U09)
+
+Scratch here is `towerdry/` branch `run3-u09`: R `6822e5a`, G `321cb00`, on `908da3b` (U08's H).
+Database rows were read with the sanctioned `psql` probe from the main tree, read-only; "the table"
+is `booksmart_data.staging_mech_directives`.
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR104 | `types/history.ts` lists the history domains and types a row as `Record<string, unknown>`, with no column of any domain, so U09 doesn't edit it (a reason for departure 17) | mechanism | `frontend/packages/kit/src/types/history.ts:17-61` (the names, `mech_directives` at `:50`) and `:69` (`type HistoryRow = Record<string, unknown>`), scratch at `908da3b` | 2026-09-25 |
+| PR105 | The kit's contract test holds every mock row's key set equal to the contract's list, so the mock builder is the frontend half of a contract change | mechanism | `frontend/packages/kit/src/services/mock/fixtures/contract.test.ts:72-84`, the equality at `:81` | 2026-09-25 |
+| PR106 | The Python contract test asks only that the contract's fields are a subset of the normalizer's keys, and `_f` passes `None` through, so its seven-field `mech_directives` fixture needs no edit | mechanism | `tests/websocket/test_frontend_contract.py:357-361` (fixture), `:394-402` (the subset check); `history_api.py:103-104` (`_f`) | 2026-09-25 |
+| PR107 | The table has 33 columns: the seventeen U09 sends, `inputs_json` (text) and `narrative_envelope` (jsonb) among the rest | measured | `information_schema.columns where table_name = 'staging_mech_directives'`: 33 rows; schema `booksmart_data` from `information_schema.tables` | 2026-09-25 |
+| PR108 | Over the last 7 days a mech row with the seventeen fields serializes to 1,609 bytes on average (378 rows), against 1,668 for a `staging_market_briefs` row by the same method; `inputs_json` averages 3,662 bytes and `narrative_envelope` 1,586 | measured | `avg(octet_length(json_build_object(<the seventeen>)::text))` over `generated_at > now() - interval '7 days'`, and the same over the briefs normalizer's nine fields (`history_api.py:762-772`) | 2026-09-25 |
+| PR109 | A history page is cut by the rows' JSON length against 240 KiB, so a page holds about 152 mech rows after U09 and about 147 briefs rows | mechanism | `history_api.py:92` (`PAGE_BYTE_BUDGET = 240 * 1024`), `:1080-1094` (`len(json.dumps(row, default=str)) + 1` per row); arithmetic 245,760 / 1,609 and / 1,668 on PR108's sizes | 2026-09-25 |
+| PR110 | Tower's RANGE read of `mech_directives` therefore reaches at least as many rows as its read of `staging_market_briefs`, both marked `truncated` at the fifth page, so U09 doesn't narrow SPECS' cycle window below the one the briefs already set (a reason not to change Tower's paging) | mechanism | `frontend/apps/tower/src/case/specialists/useSpecialistCycles.ts:57-58` (`MAX_PAGES = 5`, `PAGE_LIMIT = 1000`), `:104-133` (the page walk and `truncated`), `:201` (one flag over all four domains); PR109 | 2026-09-25 |
+| PR111 | Each product writes 18 mech rows a day | measured | `count(*)/7.0` by `instrument` over 7 days: `GCZ6:COMEX` 18.0; `ESZ6:CME` 17.57 plus `ESU6:CME` 0.43; `NQZ6:CME` 17.57 plus `NQU6:CME` 0.43 | 2026-09-25 |
+| PR112 | Tower's LIVE read of 50 mech rows stays one page after U09 (about 80 KB of 240 KiB) | mechanism | `useSpecialistCycles.ts:63` (`PANEL_LIMIT = 50`), `:178-180`; 50 x 1,609 bytes (PR108) against PR109's budget | 2026-09-25 |
+| PR113 | The most common activation per alternative bias is `VALUE_ACCEPT:ABOVE@VAH` for LONG (3,147 of 3,325), `VALUE_ACCEPT:BELOW@VAL` for SHORT (2,668 of 3,304) and `SVI_REGIME:CHOPPY` for NEUTRAL (225 of 225), which the mock's `MECH_ACTIVATIONS` copies | measured | `alt1_*` union `alt2_*`, `row_number() over (partition by b order by count(*) desc)`, top two per bias, over all 3,427 rows (2026-07-19 to 2026-09-25) | 2026-09-25 |
+| PR114 | NEUTRAL `WAIT` 0.3 with alternatives LONG 0.4 and SHORT 0.25 is the most common stored tuple (2,467 rows), and LONG `MODERATE` 0.6 with SHORT 0.2 and NEUTRAL 0.15 exists (24 rows), so the mock's two tuples and the test's values are stored shapes | measured | `group by bias, conviction, primary_p, alt1_bias, alt1_p, alt2_bias, alt2_p` over the table | 2026-09-25 |
+| PR115 | `rules_fired` is a JSON array in a text column, stored with `—` escaped: `[]` 1,983 rows, `["R6 chop / rotation inside value — BALANCE, WAIT"]` 754 | measured | `left(rules_fired, 90)`, `group by`, top four | 2026-09-25 |
+| PR116 | The mock's series builders draw from one seeded stream per product and domain, so a new draw in the mech builder shifts every later row | mechanism | `frontend/packages/kit/src/services/mock/history.ts:823` (`seededStream(product, domain)`), `:27` (`SERIES_LEN = 240`) | 2026-09-25 |
+| PR117 | After G the mock's seven old fields are identical on all 629 rows of `gc`, `es` and `nq` (203, 213, 213), and each row has 17 keys where it had 7 | measured | an untracked dump test run before R and after G on scratch, the arrays compared per product: `same=True` three times, `keys-before=7 keys-after=17` (W131) | 2026-09-25 |
+| PR118 | U09's red commit fails exactly three pytest tests (85 pass) and one kit contract test (71 pass), each with the message the brief names | measured | W131: `3 failed, 85 passed` at `6822e5a`; `Tests  1 failed \| 71 passed (72)` | 2026-09-25 |
+| PR119 | At G the two pytest files pass 88 and the two vitest files pass 100 | measured | W131: `88 passed`; `Tests  100 passed (100)` at `321cb00` | 2026-09-25 |
+| PR120 | Every U09 implementer command finished under 25,000 ms; the longest was R's pytest at 9,642 ms | measured | W131 | 2026-09-25 |
+| PR121 | After U09 `tsc -b` exits 0, the terminal and kit titles are IDENTICAL to U08's report (2,482), the tower project passes 24 files and 230 tests, `eslint .` prints the 8-error set, and knip's output equals U08's line for line | measured | W132 | 2026-09-25 |
+| PR122 | After U09 `headless-tower.mjs` passes 85 checks, the two MECH timeline checks among them | measured | W132: `TOWER HEADLESS passed=85 failed=0 console-errors=0` in 21,626 ms; `ok timeline MECH row marks a disagreement` | 2026-09-25 |
+| PR123 | U09 changes four paths and no Markdown file, so it runs no Vale comparison (a reason not to run it) | measured | `git diff --name-status 908da3b HEAD` on scratch at `321cb00`: `M` on `frontend/contract/ws_contract.json`, `frontend/packages/kit/src/services/mock/history.ts`, `src/booksmart/websocket/history_api.py`, `tests/websocket/test_history_specialists.py` | 2026-09-25 |
+| PR124 | U09 touches a read path only, the history projection and its normalizer, so it isn't a high-risk surface and carries no mutation routine (a reason not to run one) | mechanism | the four paths of PR123; `_WIRE_COLUMNS` is read only by `_load_rows` to build a `select` (`history_api.py:1442-1448` at `908da3b`), whose rows are then read for the normalizer's attributes and `generated_at`, the domain's cursor (`:971-978`, `:1163`, `:1457-1466`) | 2026-09-25 |
+| PR125 | With U09 applied, the default full run passes and ruff is clean | measured | W132: `8424 passed, 2 skipped, 26 deselected` in 258,870 ms, exit 0; ruff `All checks passed!` in 347 ms | 2026-09-26 |
+| PR126 | A fresh worktree needs no Python warm-up before U09's commands (a reason not to add one) | measured | W133: R's two-file pytest in a new `git worktree` at `321cb00`, with no `__pycache__` under `src/` or `tests/`, `88 passed` in 6,938 ms | 2026-09-26 |
+| PR127 | Before batch 2's deploy the product image has no `mech_directives` entry, and U09's code gives it seventeen columns without `inputs_json`, so the deploy check's `17 False` can only come from the new image | measured | W133: `docker run --rm --entrypoint python booksmart-booksmart -c "<the import>"` against the image created 2026-09-25T16:34:55Z: `KeyError: 'mech_directives'` in 2,410 ms; the same import on scratch at `321cb00`: `17 False` | 2026-09-26 |
+| PR128 | The products' WebSocket port 8765 is exposed inside the compose network and not published to the host (a reason the deploy check is an import, not a history request) | measured | `docker ps --format "{{.Names}}\|{{.Ports}}"`: `booksmart-booksmart-1\|8765/tcp`, and the same for `-nq-1` and `-es-1`, with no `0.0.0.0:` mapping; caddy alone publishes 80 and 443 | 2026-09-26 |
+
+### Ledger gate decisions history (U10)
+
+Scratch here is `towerdry/` branch `run3-u10`: R `bdeb93c`, G `f86a7f9`, on `321cb00` (U09's G).
+Line numbers are at `f86a7f9` unless a row says otherwise. Database rows were read with the
+sanctioned `psql` probe from the main tree, read-only (W134).
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR129 | `ledger_gate_decisions` is a table in schema `public` | measured | W134: `select table_schema, table_name from information_schema.tables where table_name = 'ledger_gate_decisions'` returned `public` | 2026-09-26 |
+| PR130 | A `core.models` table in `public` is read through the `pg` session factory, as `pattern_episodes` is, so the domain's store is `pg` | mechanism | `history_api.py:1166-1169` (the pg factory is `core.database.get_pg_session`), `:1030-1040` (`pattern_episodes`, "a core.models table, so the ``pg`` store"); `core/models.py:310-322` (`GateDecisionLogModel`, `__tablename__ = "ledger_gate_decisions"`) | 2026-09-26 |
+| PR131 | The ledger stamps the bare contract, and a product's rows span a roll | measured | W134: `group by instrument`: `ESU6` 1,311 (09-02 to 09-18), `ESZ6` 1,095 (09-20 to 09-25), `GCZ6` 1,068, `NQU6` 545, `NQZ6` 429 | 2026-09-26 |
+| PR132 | `optional` keying with `product_stamped` matches `<explicit instrument or the process's root>%`, so the default page spans a roll and never reads a sibling product | mechanism | `history_api.py:1395-1399` (`return f"{explicit or self._active_root()}%"`), `:852-855` (the flag's comment), `_active_root` `:1430` | 2026-09-26 |
+| PR133 | The table has 17 columns: `id`, `at` (indexed), the fourteen decision fields and `created_at` (not indexed); none is JSON or unbounded structured text | mechanism | `core/models.py:324-350`; `index=True` on `at` only (`:328`) | 2026-09-26 |
+| PR134 | The writer stores fifteen keys, `at` and the fourteen decision fields, which are exactly U10's wire fields with `at` renamed `ts` | mechanism | `core/models.py:846-879` (`gate_decision_to_row_dict`) | 2026-09-26 |
+| PR135 | `at` is the exchange time the gate decided at, and `created_at` is the wall clock at insert | mechanism | `core/models.py:862` (`"at": decision.at`), `:350` (`created_at` defaults to `datetime.now(timezone.utc)`); `episodes/ledger.py:428` (`emission_check(self, side, at, ...)`) | 2026-09-26 |
+| PR136 | The kit coerces `ts` and `timestamp` from ISO to epoch seconds on every history row, whatever the domain's cursor, and the live frame's `normalizeFrame` coerces only those two, so a stamp shipped as `ts` needs no reader to parse it | mechanism | `packages/kit/src/lib/historyRow.ts:22` (`EPOCH_FIELDS = ['ts', 'timestamp']`), `:25-35`; `packages/kit/src/services/ws/protocol.ts:89` | 2026-09-26 |
+| PR137 | Every stored row has `enabled=t` (a reason the mock has no disabled case) | measured | W134: over all rows, `enabled=t` for GC 1,068, ES 2,406 and NQ 974 | 2026-09-26 |
+| PR138 | Over 7 days the stored rows fall in the five limb combinations the mock cycles (12 groups with the side), and their reasons in the five shapes of `EmissionDecision.reason` bar "emission disabled" | measured | W134 (1,837 rows; the groups and their counts are listed there); `episodes/ledger.py:270-283` (the shapes) | 2026-09-26 |
+| PR139 | The stored threshold is 0.36 for GC, 0.4 for ES and 0.32 for NQ, and every row of the last 7 days carries `decay_half_life_s` 3600 and `freshness_window_s` 900 | measured | W134 | 2026-09-26 |
+| PR140 | GC's ledger writes about 44.7 rows a day, one every 32 minutes | measured | W134: per day ES 156.4, GC 44.7, NQ 61.3 over 7 days | 2026-09-26 |
+| PR141 | `raw_conviction` equals `conviction` on every row whose raw sum is in [0, 1], because conviction is the raw sum clamped to [0, 1] | mechanism | `episodes/ledger.py:447-448` (`conviction = min(1.0, max(0.0, raw))`) | 2026-09-26 |
+| PR142 | Every domain's page is cut by the same `_apply_byte_budget`, which keeps a same-stamp group whole, so a ledger page needs no byte-budget test of its own and W134's five duplicate `(instrument, at)` pairs can't be split by the cut (a reason not to test it) | mechanism | `history_api.py:1119-1141` | 2026-09-26 |
+| PR143 | The mock's `ROW_BUILDERS` is a full `Record` over the kit's domain names, so a name added without its builder fails `tsc -b` (a reason the kit's name is in G, not R) | mechanism | `packages/kit/src/services/mock/history.ts:267` (`const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder>`) | 2026-09-26 |
+| PR144 | `server.py`'s `_HISTORY_TYPES` is keyed by live event type, so the live LEDGER frame's mapping belongs to U11 (a reason U10 doesn't touch `server.py`) | mechanism | `server.py:273-297` at `321cb00` (W134) | 2026-09-26 |
+| PR145 | No Tower or terminal file reads the domain yet (a reason U10 adds no `params` filter) | measured | `git grep -c ledger_gate_decisions f86a7f9 -- frontend/apps`: no output; control `-- frontend/packages`: `events.ts:1`, `history.ts:4`, `types/history.ts:2` | 2026-09-26 |
+| PR146 | `RETENTION_DAYS` lists the ten range-picker domains, not every history domain, and `pattern_episodes` and `mech_directives` are absent from it (a reason U10 adds no entry) | mechanism | `src/booksmart/websocket/hello.py:25-36` | 2026-09-26 |
+| PR147 | The contract's `ws_contract` number is pinned at 2 by one Python test and read by the kit as a finite number compared with nothing (a reason not to bump it) | mechanism | `frontend/contract/ws_contract.json:2`; `hello.py:21`, `:76`; `tests/websocket/test_hello.py:102`; `packages/kit/src/types/guards.ts:109-115`; the full reader list from `git grep -n -e WS_CONTRACT_VERSION -e "\.ws_contract" f86a7f9` | 2026-09-26 |
+| PR148 | A history domain has been added before without touching the version: `pattern_episodes` came in on 2026-08-26 and the `ws_contract` line last changed on 2026-07-12 | measured | main tree at `a04532e9`: `git log -S pattern_episodes -- frontend/contract/ws_contract.json` prints `dee864fc 2026-08-26 test(p6): pin the pattern-episodes history route`; `git log -G "ws_contract.: "` on the same file prints only `4314b60a 2026-07-12` | 2026-09-26 |
+| PR149 | G leaves every existing mock row as it was: each domain draws from its own seeded stream, and G only adds lines | mechanism | `history.ts:840` (`seededStream(product, domain)`); G's staged numstat `75 0` `events.ts`, `17 0` `history.ts`, `3 0` `types/history.ts`, `39 0` `history_api.py` (W135) | 2026-09-26 |
+| PR150 | U10's red commit fails exactly six pytest tests (65 pass) and one kit contract test (71 pass), each with the message the brief names | measured | W135 | 2026-09-26 |
+| PR151 | At G the two pytest files pass 71 and the kit contract test passes 73 | measured | W135 | 2026-09-26 |
+| PR152 | The mock serves 240 ledger rows per product, each with the contract's fifteen keys, 48 of them emits, on the mock's own contracts, with reasons in the ledger's five shapes | measured | W135: an untracked dump test at `f86a7f9` | 2026-09-26 |
+| PR153 | Every U10 check command finished under 25,000 ms; the longest was R's pytest at 3,707 ms in a fresh worktree | measured | W135, W136 | 2026-09-26 |
+| PR154 | A fresh worktree needs no Python warm-up before U10's commands (a reason not to add one) | measured | W136: R's pytest in a new `git worktree` at `bdeb93c`, 0 `__pycache__` under `src` and `tests`, the same six failures in 3,707 ms | 2026-09-26 |
+| PR155 | After U10 `tsc -b` exits 0, the terminal and kit titles gain exactly one (`missing=0 added=1`, the ledger's row-key case), the tower project passes 24 files and 230 tests, `eslint .` prints the 8-error set equal to U09's line for line, and knip's output equals U08's | measured | W136 | 2026-09-26 |
+| PR156 | After U10 `headless-tower.mjs` passes 85 checks, the two MECH timeline checks among them | measured | W136 | 2026-09-26 |
+| PR157 | U10 changes seven paths and no Markdown file, so it runs no Vale comparison (a reason not to run it) | measured | W136: `git diff --name-only 321cb00 HEAD` on scratch at `f86a7f9` counts 7, `-- '*.md'` prints nothing, `-- '*.json'` prints `frontend/contract/ws_contract.json` | 2026-09-26 |
+| PR158 | U10 touches a read path only, so it isn't a high-risk surface and carries no mutation routine (a reason not to run one) | mechanism | the seven paths of PR157; `DOMAINS` is read by `get_history` (`history_api.py:1187`), which selects from the table and writes nothing; PR149's numstat adds lines only | 2026-09-26 |
+| PR159 | Before batch 2's deploy the product image has no `ledger_gate_decisions` domain, and U10's code gives it `at pg optional True`, so the deploy check's line can only come from the new image | measured | W136: `docker run --rm --entrypoint python booksmart-booksmart -c "<the import>"` against the image created 2026-09-25T16:34:55Z ended `KeyError: 'ledger_gate_decisions'` in 4,807 ms; the same import on scratch at `f86a7f9` printed `at pg optional True` | 2026-09-26 |
+| PR160 | With U10 applied, the default full run passes and ruff is clean | measured | W136: `8429 passed, 2 skipped, 26 deselected, 242 warnings in 251.02s` (258,324 ms by the wrapper), exit 0; ruff `All checks passed!` in 438 ms | 2026-09-26 |
+| PR161 | The brief as finally written reproduces U10 exactly: two replays from `321cb00` gave R and G the same trees as the first run | measured | W136: `git rev-parse <sha>^{tree}` gives `4c867347` for R and `0e2d7b41` for G on `run3-u10`, `run3-u10b` and `run3-u10c` | 2026-09-26 |
+
+### Ledger topic (U11)
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR162 | `publish_sync` has no raise that reaches its caller in production, so a `try` around the new publish would be dead code (a reason not to add one) | mechanism | W137: `core/event_bus.py:94-98` catches `RuntimeError` around `get_running_loop()` and `create_task`; `:60-86` runs the handlers inside the scheduled task and catches their exceptions there | 2026-09-26 |
+| PR163 | A raise inside the new publish costs neither the stored row nor the arm, because it is the last call in the flush's `try`, whose `except` logs `episodes.ledger_failed` | mechanism | scratch `56fd822`: `runner.py:776-778` (store, arm, publish), `:779-785` (the `except`) | 2026-09-26 |
+| PR164 | A runner writes gate rows only once it is subscribed to a bus, so a product with gate rows has a bus in its runner | mechanism | W137: `main.py:2604-2630` subscribes the runner only under `log_enabled`; `runner.py:301-323` is the only place `_event_bus` is set, and an unsubscribed runner receives no event, so it never reaches `_flush_ledger` | 2026-09-26 |
+| PR165 | All three products wrote gate rows in the 7 days before 2026-09-26 00:12Z | measured | W134: the per-day counts over those 7 days are ES 156.4, GC 44.7 and NQ 61.3, none zero | 2026-09-26 |
+| PR166 | ES logs 156.4 gate decisions a day on average over 7 days, GC 44.7 and NQ 61.3 | measured | W134, per-day counts from the `psql` probe | 2026-09-26 |
+| PR167 | EPISODE, the last live topic added, keeps a replay ring of 50 | mechanism | W137: `server.py:274-297` `_HISTORY_TYPES`, ending `"EPISODE": 50` | 2026-09-26 |
+| PR168 | A LEDGER frame is written to the replay state file with every other ring, because only `DEPTH_SNAPSHOT` is excluded (a reason for no persistence change) | mechanism | scratch `56fd822`: `server.py:311` `_PERSIST_EXCLUDED_TYPES = frozenset({"DEPTH_SNAPSHOT"})`, read at `:709` and `:752` | 2026-09-26 |
+| PR169 | Nothing in the frontend subscribes to LEDGER after U11: the only references are the kit's type, its list, and the mock (a reason not to add it to the mock's `SLOW_EVENTS` or the latest-frame cache) | measured | W139: `git grep -n -e "'LEDGER'" -e '"LEDGER"' -e LedgerEvent -- frontend/src frontend/apps frontend/packages` at `56fd822` prints lines of `types/events.ts`, `mock/fixtures/events.ts` and `mock/history.ts` only; the control `'EPISODE'` prints 35 lines | 2026-09-26 |
+| PR170 | EPISODE isn't in the mock's `SLOW_EVENTS` either, so no live topic added since has needed it | mechanism | scratch `f86a7f9`: `packages/kit/src/services/mock/orchestrator.ts:36-58` | 2026-09-26 |
+| PR171 | No kit test requires the mock orchestrator to emit every contract event (a reason not to add LEDGER to it) | measured | W139: a grep for `SLOW_EVENTS\|CONTRACT_EVENT_TYPES` over `frontend/` without `node_modules` finds `SLOW_EVENTS` only at `orchestrator.ts:36` and `:118`; the contract test reads `CONTRACT_EVENT_TYPES` and `buildEvent`, not the orchestrator | 2026-09-26 |
+| PR172 | The live frame and the stored row are built by one function, so the frame can't carry a field the history row lacks | mechanism | scratch `56fd822`: `serializers.py`'s `serialize_ledger` calls `gate_decision_to_row_dict` (`core/models.py:846-879`) and renames only `at` | 2026-09-26 |
+| PR173 | The contract's parametrized case checks that the contract's fields are a subset of a frame's, so an extra key passes it; only an exact-key test catches one | mechanism | `tests/websocket/test_frontend_contract.py:215-218` (`missing = required - actual`) | 2026-09-26 |
+| PR174 | U11's red commit fails exactly 5 runner tests (118 pass), 37 websocket tests (95 pass) and 1 kit contract test (72 pass), each with the message the brief names | measured | W138, at `0f599fd` | 2026-09-26 |
+| PR175 | At G the runner file passes 123, the four websocket files 132, and the kit contract test 74 | measured | W138, at `56fd822` | 2026-09-26 |
+| PR176 | Each of the thirteen mutants fails exactly the tests the brief names, and each revert leaves the tree at G | measured | W138: every mutant `CHECK pytest exit=1` with the named `FAILED` lines, every revert `CHECK clean exit=0 lines=0` | 2026-09-26 |
+| PR177 | G3 is still closed: TO12 is unruled | measured | grep `TO12\|TO13` over `tasks/operator-rulings.md` (8,767 lines, last changed `7e19b7c2`): `:8521`, `:8538` and `:8685` say they wait or come back to the operator; no line rules them | 2026-09-26 |
+| PR178 | Every U11 implementer command finished under 25,000 ms; the longest single command was R's websocket pytest at 7,413 ms, and the longest mutant end to end 7,403 ms | measured | W138, W139 (the replay's slowest 7,238 ms) | 2026-09-26 |
+| PR179 | A fresh worktree needs no Python warm-up before U11's commands (a reason not to add one) | measured | W139: in a new `git worktree` at `0f599fd` with 0 `__pycache__`, R's runner pytest took 6,131 ms and the websocket files 6,922 ms, with the same failures | 2026-09-26 |
+| PR180 | After U11 `tsc -b` exits 0, the terminal and kit titles gain exactly one (`added=1`, the mock's LEDGER fixture case), the tower project passes 24 files and 230 tests, and `eslint .` prints the 8-error set equal to U10's line for line | measured | W139 | 2026-09-26 |
+| PR181 | After U11 knip's output equals U10's except that `LargeTradeFtEvent`'s line moves from `events.ts:352:18` to `:353:18`, and `LedgerEvent` isn't reported | measured | W139: `Compare-Object` prints those two lines only; `Select-String LedgerEvent` over the output counts 0 | 2026-09-26 |
+| PR182 | After U11 `headless-tower.mjs` passes 85 checks | measured | W139 | 2026-09-26 |
+| PR183 | U11 changes thirteen paths and no Markdown file, so it runs no Vale comparison (a reason not to run it) | measured | `git diff --name-only f86a7f9 HEAD` on scratch at `56fd822` counts 13, `-- '*.md'` counts 0, `-- '*.json'` prints `frontend/contract/ws_contract.json` | 2026-09-26 |
+| PR184 | Before batch 2's deploy the product image has neither the LEDGER topic nor `_publish_gate_decision`, and U11's code has both, so the deploy check's `True True` can only come from the new image | measured | W139: a throwaway `docker run --rm` of the image created 2026-09-25T16:34:55Z printed `False False` in 1,327 ms; scratch at `56fd822` printed `True True` | 2026-09-26 |
+| PR185 | With U11 applied, the default full run passes and ruff is clean | measured | W139: `8438 passed, 2 skipped, 26 deselected, 242 warnings in 256.74s` (262,628 ms by the wrapper), exit 0; ruff `All checks passed!` in 535 ms | 2026-09-26 |
+| PR186 | The brief as finally written reproduces U11 exactly: a replay from `f86a7f9` gave P, R and G the same trees as the first run and every mutant the same failures | measured | W139: trees `befb50b`, `1ae1b2c` and `ca311cf` on `run3-u11` and `run3-u11b` | 2026-09-26 |
+
+### Alerts table (U12)
+
+Line numbers are at scratch `56fd822` unless a row says otherwise (W140). Database rows were read
+with the sanctioned `psql` probe from the main tree, read-only.
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR187 | `_send_monitoring_alert` has exactly two callers, the threshold path and `_deliver_alert`, and `_deliver_alert` is reached only from `_safe_alert`'s three sites | mechanism | a grep for `_send_monitoring_alert\|_deliver_alert\(\|_safe_alert\(` over `src/`: `monitoring/service.py:1253`, `:1299`, `:1283`, and the three sites `:1332`, `:1356`, `:1388` | 2026-09-26 |
+| PR188 | On every alert path a severity, a text and the service's instrument are in scope, and on the threshold path a rule name and a reading too | mechanism | `service.py:1204` (`state_key`), `:1213` (`value`), `:1249-1253`; `:1269` (`_safe_alert(self, text, *, severity)`); `:423` | 2026-09-26 |
+| PR189 | The indicator-reset alert carries no reading, so a `value` column must admit NULL | mechanism | `service.py:1356` (`self._safe_alert(f"Indicator state reset ({reason})", severity="INFO")`) | 2026-09-26 |
+| PR190 | The monitoring service's instrument is the product root and is never `None` | mechanism | `service.py:423` (`self._instrument = instrument or get_active_product().root_symbol`); main tree `src/booksmart/main.py:3574` (`instrument=product_spec.root_symbol`) | 2026-09-26 |
+| PR191 | The monitoring service's own rows in `system_metrics` carry the root, not the contract | measured | W140: `system_metrics.instrument` over the last 15 minutes, `ES` 2112, `GC` 1968, `NQ` 2016 rows | 2026-09-26 |
+| PR192 | Which Telegram topic an alert reaches is decided by the bot from the severity and the profile's thread map, so the alert path doesn't hold it (a reason for no `sent_to` column) | mechanism | `telegram/bot.py:679-688` | 2026-09-26 |
+| PR193 | The threshold path's `now` is the monitoring cycle's wall clock, so a `created_at` column would record the same instant as `at` (a reason not to add one) | mechanism | `service.py:577` (`now = datetime.now(timezone.utc)`), `:623` (`await self._evaluate_thresholds(threshold_snapshot, now)`) | 2026-09-26 |
+| PR194 | Each product fired 17 to 20 [WRONG: 16 to 20, since NQ's counts sum to 16; the same captures re-counted at 04:00Z gave GC 20, ES 17, NQ 16, W143] alerts in the ten hours measured, about 40 to 50 a day (a reason for a plain table with no retention) | measured | W140: the three products' full docker-log captures, `monitoring.alert_fired` GC 16, ES 15, NQ 14, plus the `_safe_alert` sites' lines, with the scheduler's lines as the control | 2026-09-26 |
+| PR195 | Retention in this schema is set only on hypertables, and 0043's plain table has none | measured | `Select-String add_retention_policy` over `alembic/versions/0*.py`: `0002:58`, `0013:129`, `0016:45`, `0020:65`, `0035:87` only | 2026-09-26 |
+| PR196 | A fixed-precision `numeric` value column overflowed at 10^10 and froze every metric write (a reason for `DOUBLE PRECISION`) | mechanism | `alembic/versions/0024_widen_system_metrics_value.py`; `core/models.py:401-405` | 2026-09-26 |
+| PR197 | A history domain keyed `product` filters `instrument = <root>` exactly and orders by its stamp, newest first, so an alerts page reads by `(instrument, at)` | mechanism | `websocket/history_api.py:1405-1406`, `:1475-1483`, `:1519` | 2026-09-26 |
+| PR198 | A migration index that no model declares already exists, and `core/models.py` declares no composite index anywhere (a reason the new model declares none) | mechanism | `0043_ledger_gate_decisions.py:56-59` against `core/models.py:324-350`; a grep for `__table_args__\|Index\(` over `core/models.py` finds nothing (W140) | 2026-09-26 |
+| PR199 | The live database is at revision `0047` and has no `monitoring_alerts` table | measured | W140: `select version_num from alembic_version` returned `0047`; `information_schema.tables` has no `monitoring_alerts` row | 2026-09-26 |
+| PR200 | No migration numbered 0048 or 0049 exists on any branch of the main tree | measured | main tree at `a04532e9`: `git log --all --name-only --format='' -- alembic/versions` names `versions/0048` 0 times, `versions/0049` 0 times, the control `versions/0047` 3 times | 2026-09-26 |
+| PR201 | The chain has one head today, and a second file declaring revision 0048 on 0047 makes `ScriptDirectory.get_heads()` return two entries, so a head count catches a duplicate number as well as a fork | measured | W140: heads `['0047']` at `56fd822`; `scratchpad/u12-dupchain-a/` gave `['0048', '0048']` with `UserWarning: Revision 0048 is present more than once` | 2026-09-26 |
+| PR202 | A new public model fails `test_0005_covers_all_core_model_tables_not_already_migrated` unless `PREEXISTING_MIGRATION_TABLES` names its table | mechanism | `tests/test_core_postgres_migration.py:67-77`, `:11-40` | 2026-09-26 |
+| PR203 | `tests.episodes` can't be imported, because site-packages holds a regular `tests` package that shadows the repo's | measured | from scratch's root with `PYTHONPATH=src`: `import tests` resolves to `...\Python312\Lib\site-packages\tests\__init__.py`, and `import tests.episodes.ddl_reader` ends `ModuleNotFoundError: No module named 'tests.episodes'` | 2026-09-26 |
+| PR204 | `deploy.ps1` applies `alembic upgrade head` with the new image before any product restarts, and a failure aborts the deploy with the live app untouched | mechanism | `scripts/deploy.ps1:578-589`, `:623-629` at `56fd822` (`:572-575` in the main tree, before U06) | 2026-09-26 |
+| PR205 | Nine test modules create the whole metadata on SQLite, and `GateDecisionLogModel`, built from the same column types the new model uses, is already in it | mechanism | W140; `tests/websocket/test_history_ledger_gate_decisions.py:63`; `core/models.py:324-350` | 2026-09-26 |
+
+The rows below were measured by U12's dry runs, replay and proof (W141).
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR206 | From `tests/`, ruff sorts `alembic` as third-party and `booksmart` as first-party, so R.2 separates the two imports with a blank line | measured | W141: the first dry run's R `ruff` exited 1 with I001 on `tests/test_core_postgres_migration.py`; with the blank line, `All checks passed!` in the second dry run and the replay | 2026-09-26 |
+| PR207 | R, applied to `56fd822`, fails exactly the four new-file tests with the messages the brief names, and passes the other five | measured | W141: `4 failed, 5 passed` in the dry run, the replay and the cold worktree, the same four `FAILED` lines each time | 2026-09-26 |
+| PR208 | G turns R green, and both commits pass the pre-commit hook | measured | W141: `9 passed`; `COMMIT R ok sha=bc7776f files=2`, `COMMIT G ok sha=0e99fde files=2`, and `541bf47`, `bf67969` in the replay | 2026-09-26 |
+| PR209 | Each of M1 to M6 fails exactly the tests the brief names, and each revert leaves the tree clean | measured | W141: the same `FAILED` sets in the dry run and the replay; every revert `CHECK clean exit=0 lines=0` | 2026-09-26 |
+| PR210 | Through `alembic/env.py` on the pinned Timescale image, 0048 creates the seven columns and two indexes, the table, key, sequence and lookup index count 4 after the upgrade and 0 after the downgrade, and the version returns to 0047 | measured | W141: `PROOF ok ms=11689` and `PROOF ok ms=10223`, `u12-proof-run3.txt` | 2026-09-26 |
+| PR211 | The proof fails on a wrong index and on a downgrade that drops nothing | measured | W141: N1 (index on `(at)`) failed at `indexes`; N2 (downgrade `pass`) failed at the second `objects`, which printed `4` | 2026-09-26 |
+| PR212 | Through `env.py`, `alembic upgrade` and `downgrade` print nothing on success and `alembic current` prints only `0048 (head)`, so gate 12 can list the proof's whole output | measured | W141: `u12-proof-run3.txt` holds no `upgrade \|` or `downgrade \|` line and one `current \|` line | 2026-09-26 |
+| PR213 | `alembic upgrade head` refuses a chain with two heads, both for a duplicate 0048 and for a fork on 0046 | measured | W141: `FAILED: Multiple head revisions are present for given argument 'head'` in `u12-dup-upgrade.txt` and `u12-fork-upgrade.txt` | 2026-09-26 |
+| PR214 | U12 runs without `frontend/node_modules` (a reason to skip the protocol's `npm ci` and step 2) | measured | W141: the replay's log `node_modules=False`, every command's exit as the brief names; `Select-String node\|npm\|frontend` over `scripts/hooks/pre-commit` 0 against `python` 15 | 2026-09-26 |
+| PR215 | A fresh worktree needs no Python warm-up before U12's commands (a reason not to add one) | measured | W141: R's pytest in `u12-cold-r` 3,178 ms by `check.mjs`, beside a running full suite | 2026-09-26 |
+| PR216 | With U12 applied, the default full run passes and ruff is clean | measured | W141: `8443 passed, 2 skipped, 26 deselected, 242 warnings in 258.82s` (264,538 ms); ruff `All checks passed!` in 322 ms | 2026-09-26 |
+| PR217 | No migration file numbered 0048 exists in the main tree or its history, and the tree's last migration is 0047 | measured | W141, 03:09:08Z: `versions/0048` 0 against the control `versions/0047` 3; `0048_*` 0 against `0047_*` 1; `ls-tree` last line `0047_narrative_shadow_envelope.py` | 2026-09-26 |
+| PR218 | The live database is at `0047` with no `monitoring_alerts` columns and no index on it | measured | W141, 03:12:14Z: the sanctioned `psql -At` printed `0047`, `0` and no index row | 2026-09-26 |
+| PR219 | Nothing in the tree runs alembic's autogenerate (a reason not to register 0048's index with `env.py`) | measured | W141: a grep for `autogenerate` over scratch outside `frontend/` matches only `alembic/env.py:22`, a comment | 2026-09-26 |
+| PR220 | `env.py`'s `MIGRATION_MANAGED_INDEXES` doesn't name 0043's migration-only lookup index | mechanism | `alembic/env.py:31-36` against `0043_ledger_gate_decisions.py:56-59` | 2026-09-26 |
+
+### Alert write (U13)
+
+Line numbers are at scratch `0e99fde` (U12's G) unless a row says otherwise (W142). Database rows
+were read with the sanctioned `psql` probe from the main tree, read-only.
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR221 | `_send_monitoring_alert` renders the alert and then awaits the Telegram send, and its only callers are the threshold path, which awaits it with no `try`, and `_deliver_alert`, which logs a failed send | mechanism | `monitoring/service.py:1291-1295`, `:1253`, `:1297-1301` | 2026-09-26 |
+| PR222 | The reconnect and pipeline sites hold the rule's own `now`; the indicator reset holds no time and no reading | mechanism | `service.py:1312`, `:1331-1337`; `:1372`, `:1385-1388`; `:1345-1357` | 2026-09-26 |
+| PR223 | Two threshold rules share `bridge.feed_age_seconds`, and only `state_key` tells them apart | mechanism | `service.py:1201-1204`, `:204-234` | 2026-09-26 |
+| PR224 | The pipeline alert's gauge and cooldown key are both `options.pipeline_duration_ms` | mechanism | `service.py:1373`, `:1378` | 2026-09-26 |
+| PR225 | The reconnect alert fires on the count in its 30-minute window, and the cumulative total is a separate gauge, `feed.reconnects` | mechanism | `service.py:1322` (`if len(self._reconnect_window) < _RECONNECT_RATE_COUNT: return`), `:1314` | 2026-09-26 |
+| PR226 | `BatchWriter.add` is synchronous and never awaits, so queuing a row can't delay the send after it | mechanism | `recorder/batch_writer.py:188-225` | 2026-09-26 |
+| PR227 | A row queued under a key missing from `_TABLES` is accepted by `add` and lost at the flush as a write error, after about 0.75 s of retries | mechanism | `batch_writer.py:84-115`, `:285-303`, `:311-346`, `:408-409` | 2026-09-26 |
+| PR228 | The monitoring service is handed the recorder stack's writer object, which is `None` unless Postgres is ready, the feed is NATS, and the recorder or heatmap store is on | mechanism | `main.py:3562-3575`; `:1891-1906` | 2026-09-26 |
+| PR229 | Each of the three live products' monitoring services holds a writer that flushes | measured | W142, 03:33:36Z: `recorder.enabled` 1.0 on 24 rows per product in 15 minutes, `rows_written` rising for ES, GC and NQ | 2026-09-26 |
+| PR230 | Without table 0048, each alert row's failure would fire two CRITICAL recorder alerts whose own rows fail in turn, a loop held to one alert per rule per 600 s, and the deploy path never runs the image without the table (a reason for no guard against the loop) | mechanism | `recorder/coverage.py:172-213`; `batch_writer.py:205-208`; `service.py:272-305`, `_COOLDOWN_SECONDS`; scratch `scripts/deploy.ps1:623-636` | 2026-09-26 |
+| PR231 | The deployed image has neither the alert write nor the `_TABLES` entry | measured | W142: `docker run --rm --entrypoint python booksmart-booksmart -c "..."` printed `False False`, exit 0, 2,073 ms, image built 2026-09-25T16:34:55Z | 2026-09-26 |
+| PR232 | One test line calls `_deliver_alert`, and none calls `_send_monitoring_alert` or `_safe_alert`, so threading parameters through them edits one test line, an ACT | measured | a grep for `_deliver_alert\(\|_send_monitoring_alert\|_safe_alert` over scratch outside `frontend/`: in `tests/` only `test_monitoring.py:916` (the call), `:978` (a docstring) and `:1071` (a test name) | 2026-09-26 |
+| PR233 | This repo's structlog caches a logger on first use, so an assertion through `capture_logs` depends on test order (a reason to patch the module's logger instead) | mechanism | `core/logging.py:55` (`cache_logger_on_first_use=True`); the patch precedent `tests/test_monitoring.py:203` | 2026-09-26 |
+| PR234 | Ruff selects no `ARG` rule here, so a parameter P threads and doesn't read yet passes the lint | mechanism | `pyproject.toml:93-104`, `:122` | 2026-09-26 |
+| PR235 | `tests/test_monitoring.py` passes 106 tests at `0e99fde` | measured | W142: `106 passed in 7.49s`, `CHECK pytest exit=0 ms=9796` | 2026-09-26 |
+| PR236 | P changes no behaviour: with it applied, `tests/test_monitoring.py` still passes 106 | measured | W143: `u13a-p2-pytest.txt` `106 passed in 6.25s`, `CHECK pytest exit=0 ms=8690` | 2026-09-26 |
+| PR237 | R fails nine of its ten tests on P's code, each for the missing row or write, and passes the no-writer test | measured | W143: `u13a-r2-pytest.txt`, the nine `FAILED` lines U13's Run step R names, `9 failed, 1 passed in 1.40s`; seven `E` lines `expected one monitoring_alerts row, got []`, one `expected one write attempt, got []`, one `assert (0, 0) == (1, 0)` | 2026-09-26 |
+| PR238 | G turns R green without breaking the old file: 116 pass | measured | W143: `u13a-g2-pytest.txt` `116 passed in 7.91s`, `CHECK pytest exit=0 ms=10021` | 2026-09-26 |
+| PR239 | Each of the fourteen mutants fails exactly the tests U13 names, and each revert restores G byte for byte | measured | W143: every `u13a-m<i>-pytest.txt` exits 1 with the named `FAILED` set (M1 9 of 10, M7 4 of 10, the rest 1 of 10), every `u13a-m<i>-clean.txt` `CHECK clean exit=0 lines=0` | 2026-09-26 |
+| PR240 | M7 dies only because the tests' default product differs from the service's: with no `BOOKSMART_PROFILE` and no `RITHMIC_ROOT_SYMBOL`, `_active_product_id()` gives GC, and the tests build the service for ES | mechanism | `service.py:48-54` reads `get_active_product()`; `products/registry.py:44-54` resolves it through the provider; `core/active_instrument.py:713-716` builds that from the environment, and `:234`, `:244` fall to `"GC"` when both are unset; U13's R.1 `_service` passes `instrument="ES"` | 2026-09-26 |
+| PR246 | Neither `BOOKSMART_PROFILE` nor `RITHMIC_ROOT_SYMBOL` is set in this host's shell, so M7 dies here | measured | W143: PowerShell `[bool]$env:BOOKSMART_PROFILE` False, `[bool]$env:RITHMIC_ROOT_SYMBOL` False, the control `[bool]$env:PATH` True | 2026-09-26 |
+| PR241 | The whole suite passes at U13's G: 8453 passed, ten more than U12's 8443, and ruff is clean | measured | W143: `u13a-full-pytest.txt` `8453 passed, 2 skipped, 26 deselected, 242 warnings in 244.95s`, `exit=0 ms=251239`; `u13a-full-ruff.txt` `All checks passed!`, 462 ms | 2026-09-26 |
+| PR242 | U13 runs without `frontend/node_modules` and with no bytecode, every command under 11 s (a reason to skip the protocol's `npm ci` and step 2) | measured | W143: `u13b-times.txt`, `node_modules=False`, slowest P's pytest 10,238 ms | 2026-09-26 |
+| PR243 | A replay of the final brief makes the same three trees as the dry run | measured | W143: `rev-parse <sha>^{tree}` for `run3-u13~2..~0` and `run3-u13b~2..~0`, `7f8c4d23...`, `3ba4b011...`, `a3978076...` on both | 2026-09-26 |
+| PR244 | The live product logs carry each alert path's line and the recorder's failure line as literal text a capture can count | measured | W143: `docker compose ... logs --no-color` per product at 04:00Z, 206 to 252 ms, newest stamp 04:00:38Z; `alerts=` GC 20, ES 17, NQ 16; `recorder.batch_write_failed table=` 5, 5, 6 | 2026-09-26 |
+| PR245 | The image import that gates the deploy still prints `False False` | measured | W143: `docker run --rm --entrypoint python booksmart-booksmart -c "..."`, exit 0, 1,504 ms, image built 2026-09-25T16:34:55Z | 2026-09-26 |
+
+### Alerts history (U14)
+
+Line numbers are at scratch `c30bc86` (U13's G) unless a row says otherwise (W144).
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR247 | The alert writer stores six columns besides `id`: `at`, `instrument`, `severity`, `rule`, `value`, and `message`, which is the alert's text before the Telegram rendering | mechanism | `monitoring/service.py:1306-1325` (the queued dict, `"message": text`), `:1300-1303` (`format_monitoring_alert` renders into `rendered`, and `_record_alert` gets `text`) | 2026-09-26 |
+| PR248 | Every stored alert's `instrument` is its product's root, never a contract | mechanism | `service.py:1317` (`"instrument": self._instrument`); PR190 (`self._instrument` is the root) | 2026-09-26 |
+| PR249 | `keying="product"` matches `instrument = <explicit instrument or the process's root>` exactly and replies with that key as `instrument` | mechanism | `websocket/history_api.py:1405-1406`, `:1478-1483` (equality unless the key ends in `%`), `:1235` | 2026-09-26 |
+| PR250 | The registry reserves `product_stamped` for `optional` domains whose writer stamps a contract, and `optional` without it adds no instrument filter when none is given | mechanism | `history_api.py:852-855` (the field's comment), `:1394-1400` (`return str(explicit) if explicit else None`), `:1478` (no filter on a `None` key) | 2026-09-26 |
+| PR251 | `market_briefs` is an existing `product`-keyed domain, so U14 adds no new keying | mechanism | `history_api.py:957-963` | 2026-09-26 |
+| PR252 | The table has one stamp, `at`, set to when the rule fired | mechanism | `core/models.py:415`; `service.py:1254` (threshold `at=now`), `:1373` (reconnect), `:1398` (reset, the wall clock), `:1436` (pipeline) | 2026-09-26 |
+| PR253 | A page is cut newest first by `ts_attr` and returned ascending by it, and a failed load is an empty page, not an error | mechanism | `history_api.py:1519`, `:1535`, `:1532-1534` | 2026-09-26 |
+| PR254 | In the ten measured hours the fired alerts were `bridge.heartbeat_rtt_ms` WARNING 19 (readings 5073 to 21971), `bridge.feed_age_seconds.warning` WARNING 15 (68 to 137), `bridge.feed_age_seconds` CRITICAL 7 (187 to 224), `event_loop.lag_ms` WARNING 2 (2554 to 7379), `recorder.write_errors` CRITICAL 1 (5) and `recorder.ingest_loss_rows` CRITICAL 1 (2325) | measured | W144: 45 `monitoring.alert_fired` lines parsed from W143's three captures, equal to W143's 16 + 15 + 14 | 2026-09-26 |
+| PR255 | The reset alert is INFO with no reading, and its text names the reason | mechanism | `service.py:1394-1398` | 2026-09-26 |
+| PR256 | Nothing in the frontend names the domain before U14 (a reason for no `params` filter) | measured | W144: `git grep -c monitoring_alerts c30bc86 -- frontend/apps frontend/src` and `-- frontend/packages frontend/contract` print nothing; the control `ledger_gate_decisions` over `frontend/packages` prints four files | 2026-09-26 |
+| PR257 | `RETENTION_DAYS` lists ten range-picker groups and no history domain added since, `ledger_gate_decisions` included (a reason U14 adds no entry) | mechanism | `websocket/hello.py:25-36`; PR146 | 2026-09-26 |
+| PR258 | The kit's contract test reads the mock reply's `instrument` only as a string, and the mock already replies with the contract for the one `product` domain it has, `market_briefs` (a reason not to change `resolveInstrument`) | mechanism | `packages/kit/src/services/mock/fixtures/contract.test.ts:78`; `packages/kit/src/services/mock/history.ts:866-873` | 2026-09-26 |
+| PR259 | U12 and U13 changed no frontend file, so U11's title report, lint and knip outputs are U14's comparison base | measured | W144: `git diff --name-only 56fd822 c30bc86 -- frontend` counts 0 against 8 paths unfiltered | 2026-09-26 |
+| PR260 | Only `test_frontend_contract.py` compares the whole domain set with the contract; no other Python test iterates `DOMAINS` | measured | W144: the grep over `tests/`, whose other hits each name one domain | 2026-09-26 |
+
+## Decisions
+
+Plan-local ids PD1 onward. Each names its rationale, what it rejected, and the notes behind it. The
+design's TD and TO decisions stand as the requirement; these are the plan's own. Decisions for U05
+to U17 are added as each brief is written.
+
+### How the implementer works
+
+- **PD1. Every edit is a block in the brief, applied by `apply-edits.mjs`** (W60). A weak model
+  transcribing 30 edits into CRLF files is the likeliest failure, and the dry run then validates the
+  brief itself. Rejected: the model's own edit tool on prose find/replace; a JSON edit file beside
+  each brief, a second copy that can drift from the one a reviewer reads.
+- **PD2. Every check runs through `check.mjs`** (W46, W88). An empty pass and a killed command look
+  the same otherwise, and Cline's shell isn't known in advance. Rejected: raw commands per brief.
+- **PD3. Every commit runs through `commit-step.mjs`**, with the message in the brief (W62). A
+  multi-line `-m` loses its wrapping and the commit-msg hook refuses a body line past 72. Rejected:
+  the model writing `git commit` itself.
+- **PD4. One dispatch per unit, and the orchestrator gates each commit afterwards** (W66). Rejected:
+  a dispatch per commit, which multiplies the classifier-refusal and start-up risk for no safety a
+  STOP doesn't already give.
+- **PD5. Units chain on `tower/integration`, one worktree and branch each** (W86). Rejected: merge
+  commits there (TD14's `format-patch` skips them); one long worktree for all units.
+
+### The kit (P0)
+
+- **PD6. Three inversions first, then configuration, then six layer moves by codemod** (W15 to W17,
+  W47, W57, W58). Rejected: 691 hand edits (PR20); one move commit, which can't be bisected.
+- **PD7. The kit keeps each file's path under `packages/kit/src/`, except the four signal files,
+  which go to `packages/kit/src/signals/`** (W34), so no kit path says intel.
+- **PD8. `tsconfig.kit.json` lands at L0 with `setup.ts` in both includes; no `paths` in it, and no
+  kit `env.d.ts`** (W48, W49, W67, Departure 4). Rejected: a kit copy of `ImportMetaEnv`, which can
+  drift from the apps' (PR25).
+- **PD9. ESLint boundaries are core `no-restricted-imports` regex patterns, one block per root**
+  (W50, W64). Rejected: a plugin (a new dependency in P0, an anti-goal).
+- **PD10. knip changes only its `project` globs and `paths`** (W51, W92). Rejected: an `entry`
+  list (PR36).
+- **PD11. The stylesheet sweep gains its roots in P0 and its per-root guard in P1** (W61), so P0
+  edits no assert.
+
+### Tower (P1)
+
+- **PD12. The copy is byte for byte into `apps/tower/src/case/`, names kept** (W71, W76). Rejected:
+  a `features/intel` mirror (keeps the retired name); sibling `case/` and `specs/` directories and a
+  rename in P1, each of which forces edits into the copy commit and loses its hash check.
+- **PD13. Tower's order is copy, configuration, red shell test, shell, entry, then the adapt unit**
+  (Departure 6).
+- **PD14. Tower writes its own providers and product provider, with its four topics for the active
+  product only** (W73, W78). Rejected: the terminal's providers (PR28); a kit shell both apps share,
+  when they share nothing but the context types.
+- **PD15. The rail and top bar follow the mockup's structure; the top bar is named `BookSmart
+  Tower`** (W84, W85, W91). Rejected: the terminal's `StatusDot`, which is a terminal file and draws
+  a coloured dot.
+- **PD16. Tower's Vite config: base `/tower/`, port 5174, the `/ws` proxy, no `define`** (W74, W81,
+  Departure 12).
+- **PD17. Tower's CSS uses tokens for colour, size, radius, shadow and motion, and `px` for spacing**
+  (W83).
+- **PD18. The title comparison runs per project from U04: terminal and kit against P0's report,
+  and the `tower` project on its own** (W79, W93).
+- **PD19. The Tower smoke asserts the `BookSmart Tower` title in the body, not a status code**
+  (W38, PR40).
+- **PD20. Headless runs are the orchestrator's, in the unit's worktree** (Departure 11, W82).
+
+### The backend (P4, P6)
+
+- **PD21. The alert row is written in `_send_monitoring_alert`, not `broadcast_monitoring`**
+  (Departure 2, W24).
+- **PD22. The `system_metrics` domain requires `component` and `metric_name`** (W25, PR47).
+- **PD23. The LEDGER event is defined in `episodes/ledger.py`, beside `EmissionDecision`** (W27).
+- **PD24. LEDGER and MONITORING_ALERT join the mock's `SLOW_EVENTS`** (W40), so a mock page shows
+  live rows.
+
+### The adapt (U05)
+
+- **PD25. The copied tab strip stays, relabelled CASE and SPECS, and is named `Page tabs`** (W76).
+  Rejected: dropping it for the rail alone, which changes the copied pages' layout before P5
+  redesigns them.
+- **PD26. Only comments that name a terminal route, label or `App.tsx` change in the copy**; the
+  "chart's P4b pins" lineage comments stay (W98, G.3 to G.5). Rejected: a comment sweep of the copy,
+  which P5 replaces.
+- **PD27. The red test is `apps/tower/src/app/casePages.test.tsx`, and it tests the redirect on
+  `SpecialistsPage` directly** (W96). Rejected: testing the redirect through `TowerRoutes`, whose
+  own `PageRoute` sends an unknown product to `/gc/case` first, so the page's `Navigate` would never
+  run.
+- **PD28. Red tests fail through `queryBy*` with a message** (W96, PR54, PR55). Rejected: failing
+  `getBy*` or `findBy*` calls (DOM dumps, 4,000 ms waits).
+- **PD29. Step S is presentation, exempt from red, and checked by a grep that must print
+  `matches=0`** (W77).
+- **PD30. Step T's per-root guard sits inside the existing sweep `it`** (W57, W102), so no title
+  changes.
+- **PD31. `headless-tower.mjs` runs on port 5230 with 43 checks, 4 fusion pips and no `.spc-conf`**
+  (W80, W99, PR61). Rejected: reusing p12's 5199, which four other scripts share.
+- **PD32. No `cacheDir` of Tower's own** (W100, PR62). Rejected: a separate cache, configuration for
+  a cost measured at a few seconds.
+- **PD33. From U05 each brief ends with an "Orchestrator gates" section**, the defaults of protocol
+  step 5 plus the unit's own; U01 to U04 end with a sentence, and the defaults cover them.
+
+### Hosting (U06)
+
+- **PD34. U06 is two commits: R, its two tests and their harness; G, every product change**
+  (departure 13, W105). Rejected: one commit, which leaves the red state out of git history.
+- **PD35. The harness that runs one `deploy.ps1` function is a committed file,
+  `tests/scripts/deploy_function.ps1`** (W105). The swap test and two orchestrator gates (Build-Spa,
+  Test-TowerEdge) all use it. Rejected: making `deploy.ps1` dot-sourceable, a change to a deploy
+  path for a test's sake.
+- **PD36. Caddy serves Tower with `redir /tower /tower/ 308` and a `handle /tower/*` block holding
+  `uri strip_prefix /tower`, placed after the `/ws` handles and before the catch-all**, as TD5
+  writes it (W106, PR65). Rejected: `handle_path`, which the design rejects.
+- **PD37. `deploy.ps1` loops over a `$Spas` table in `Build-Spa`, `Swap-SpaDist` and
+  `Restore-SpaDist`**, the shape `$Services` already has (W106). `Swap-SpaDist` checks every build
+  before it moves any; `Restore-SpaDist` skips an app with no previous build and restores the rest.
+  Rejected: a copy of each function per app; one per-app swap called twice, which can't check
+  every build before the first move.
+- **PD38. The Tower smoke is `Test-TowerEdge`, three GETs through the host's `curl.exe` with
+  `--resolve` and `-k`, checking Tower's title on two paths and the 308 on `/tower`; it runs after
+  the caddy check and is advisory like it** (W107, PR68, PR74). Rejected: a smoke that rolls back
+  (the rollback is stack-wide, and TD6 names none); an in-container `wget` (not measured); a port
+  parameter (configuration for a test); a terminal path (U07's, RK3).
+- **PD39. The edge test is medium, in `tests/integration/`, and skips without Docker or the pinned
+  image** (W114, PR75). Rejected: `tests/e2e/` as large, which the suite-size test refuses; adding it
+  to `LIVE_STACK`, which takes it out of the default run.
+- **PD40. U06 runs no frontend gates; its gates show `frontend/` unchanged, with a control**
+  (PR70). Rejected: running tsc, the title report, eslint and knip on a tree they can't differ on.
+- **PD41. U06's prose check compares Vale's alerts on `AGENTS.md` at R and at G** (PR73, W111),
+  because a worktree has no Google style. Rejected: running `vale_changed.py` in the main tree,
+  which lints the main tree's copy, not the unit's.
+- **PD42. `Dnnn` rows are the orchestrator's, in the main tree: TD4's stopgap row at U04's copy
+  commit, and one row per behaviour-changing phase at its batch's landing** (W113). Rejected: rows
+  written by the implementer in a worktree, which would race the main tree's append.
+
+### Intel redirect (U07)
+
+- **PD43. TO6 is two top-level `redir` lines with named `path_regexp` matchers, specialists first,
+  after the Tower `handle` and before the catch-all** (departure 14, PR78 to PR80, W117). Rejected:
+  the design's `route` block, which sorts after the catch-all and never fires; a `handle` per Intel
+  path, whose order among the other handles was not measured.
+- **PD44. U07 is two commits: R, four Intel paths in U06's edge test; G, the Caddy lines with the
+  smoke's new checks** (W118), the shape of PD34. The four paths are the bare CASE path, a path under it, and
+  SPECS without and with its slash, so each arm of both regexes has a path that pins it (PR82).
+  Rejected: only CONTRACT check 4's two paths, which leave the subpath and the slash arms unpinned
+  (N2 and N3 in W119 are each killed by one path alone).
+- **PD45. `Test-TowerEdge` also asks for `/gc/intel` and `/nq/intel/specialists` (308 to their
+  Tower pages) and for `/gc/chart` (the terminal's title), and stays advisory** (PD38, PR83). These
+  are CONTRACT check 4's two redirects and RK3's terminal check. Rejected: all four Intel paths (the
+  edge test covers them before landing, PR81); a second smoke function (a second copy of the curl
+  arguments and the failure list).
+- **PD46. U07 runs no frontend gates and no Vale comparison, and does run the full pytest and ruff**
+  (PR84), because it changes nothing under `frontend/`, no prose file, and adds a Python test
+  (protocol step 5).
+
+### Intel removal (U08)
+
+- **PD47. U08 is three commits: R, the red shell tests; G, Intel out of the terminal with the
+  TOWER link and the kit comments reworded; H, the headless scripts** (W124, W126, W128). R holds
+  `router.test.tsx`, `shellIntegration.test.tsx` and `heatmapDevRoute.test.tsx:117` (PR92), each
+  failing through a `queryBy*` or a `not.` assert with its own message (PR91, PD28). H is a test
+  commit of its own because it changes no product code and the implementer doesn't run it.
+  Rejected: R and G in one commit, which leaves the red state out of git history; the headless
+  edits inside G, which mixes a browser-check move into a product change.
+- **PD48. The TOWER link is a plain `<a className="rail-btn">` rendered by `Rail.tsx` after the
+  section links, with INTEL's `Sparkles` icon, to `/tower/<rail product>/case`** (W124, TO10).
+  Rejected: a new icon (a visual choice nobody asked for); a `NavLink` (it routes inside the
+  terminal); a `SECTIONS` entry (TOWER isn't a section, and `SectionId`, the topic table and
+  `SectionRoute` would each need a case).
+- **PD49. U08 runs no pytest, no ruff and no Vale comparison** (PR103): it changes no Python and no
+  Markdown file. Its frontend gates run, with the title report's ADDED and MISSING lines named and
+  the missing ones grouped by file (PD51).
+- **PD50. The freeze check compares trees, `git diff --name-only tower/integration main --
+  frontend/src/features/intel`, and U08 is dispatched only after batch 1 has landed; the check runs
+  again, against U08's base, before batch 2's landing, beside TD4's trigger** (departure 16, W127,
+  PR88 to PR90). Rejected: the design's commit count from the copy sha and W125's from the landed
+  copy (PR89: both miss an edit landed before the copy); a two-state check that compares against
+  the merge base before batch 1 lands (U08 can't land before batch 1 anyway); gating the dispatch
+  on the operator's confirmation of Tower (it would hold U09 to U17 behind a step only the landing
+  needs).
+- **PD51. `missing-by-file.mjs` groups a title report's missing titles by test file**, because
+  `titles.mjs` keys titles by full name alone (PR13) and U08 is the first unit whose title gate
+  expects titles to go. The gate names the 23 lines it prints (PR96). Rejected: listing the 219
+  MISSING titles in the brief (a 219-line expectation nobody can read against the output); a
+  count alone, which can't tell a lost terminal test from a removed Intel one.
+- **PD52. p9's, p13's and p15's checks move into `headless-tower.mjs` after its CASE screenshots;
+  p12 goes; p3 reads TOWER where it read INTEL; u3 drops `intel` from its routes** (W123, W129,
+  PR101, PR102). Rejected: re-pointing the three scripts at Tower (three more servers where TD12
+  gives Tower one); running the moved checks before the screenshots (the clicks scroll the page,
+  PR99); five labels in p3 (the TOWER link is a `.rail-btn`, so the list would fail).
+- **PD53. U08's warm-up adds one run of `src/app/router.test.tsx` and one lint of
+  `src/shell/Rail.tsx`, each rerun once on `TIMEOUT`** (PR94). Rejected: splitting R's three test
+  files into three commands (the router test alone is the cold cost).
+
+### Mech directives wire (U09)
+
+- **PD54. U09 is two commits. R carries the contract entry and the Python tests that pin it; G
+  carries the normalizer, the `_WIRE_COLUMNS` entry and the mock** (PR118, PR119, W131). The
+  existing fields test asserted `rules_fired` and `digest_text` absent, so its asserts had to
+  change, and a changed assert belongs in the red commit; and only the wire-column guard pins the
+  projection, which a contract entry can't. This supersedes RK11's earlier wording ("its red commit
+  is the contract entry alone"), which was written before the fields test was read. Rejected: the
+  contract entry alone as R (the old test would assert the opposite of the requirement until G,
+  and G would then edit an assert); one commit (no red state in git history).
+- **PD55. The guard is the existing `test_wire_columns_cover_every_normalized_field`, parametrized
+  over `specialist_findings` and `mech_directives`, with a first assert that the domain has an
+  entry at all.** Its exact-set check already fails on any selected column the normalizer doesn't
+  read, `inputs_json` included. Rejected: a second probe for `mech_directives` (two copies drift);
+  a test that captures the SQL statement and looks for `inputs_json` in it (it pins SQLAlchemy's
+  rendering, a change detector, and says nothing the exact-set check doesn't).
+  `tests/websocket/test_history_pattern_episodes.py:308` carries a separate guard of the same name
+  for `pattern_episodes`; U09 leaves it alone.
+- **PD56. The ten fields are TD9 item 1's list and nothing more.** `regime`, `invalidation`,
+  `squeeze_watch`, `dimensions_aligned`, the `brain_*` columns other than `brain_bias`, and
+  `match_regime` and `match_conviction` stay off the wire. SPECS' redesign (U20, behind G1) says
+  what else it needs. Rejected: every non-audit column (scope nobody asked for, and each column adds
+  bytes to every page, PR108 to PR110).
+- **PD57. `rules_fired` goes out as the stored JSON string.** The column is text (PR107, PR115),
+  and the other normalizers pass text through; a reader parses it on the client. Rejected:
+  `json.loads` on the server (it makes the field an array, and a malformed row would need an error
+  path nobody asked for).
+- **PD58. The mock derives the ten fields from each row's `bias` and draws nothing from the seeded
+  stream,** with the stored shapes of PR113 and PR114, so every field it already built keeps its
+  value (PR116, PR117) and headless-tower's MECH checks read the same rows (PR122). Rejected:
+  drawing conviction and probabilities from the stream (it shifts every later row); one fixed
+  tuple for every row (a directional row would list its own bias as an alternative, a shape the
+  backend never sends).
+- **PD59. No contract version bump.** Adding fields to a history row is additive, and `975c346a`
+  added `last_trade_time` to the `absorption` domain and the ABSORPTION topic with the version
+  unchanged (W131).
+- **PD60. U09's gates are the protocol's backend set plus `headless-tower.mjs`, the title report is
+  compared with U08's, and there is no Vale comparison and no mutation routine** (PR121 to PR124).
+  The mock change reaches Tower's MECH row, which only the headless run draws; U08 is the last unit
+  that changed the title set. There is no Python warm-up (PR126). At batch 2's deploy one import in
+  the running product prints the entry's size (PR127). Rejected: a live history request after the
+  deploy (port 8765 isn't published to the host, PR128, so it would go through the public TLS edge
+  with a WebSocket client nobody has written; what the deploy alone can get wrong is whether the new
+  code is in the image, and the import answers that).
+
+### Ledger gate decisions history (U10)
+
+- **PD61. U10 is two commits, in PD54's shape. R carries the contract entry, the Python contract
+  fixture and a new test file; G carries the normalizer, the `DOMAINS` entry, the kit's domain name
+  and the mock** (PR143, PR150, PR151). The kit's name goes in G because the mock's `ROW_BUILDERS`
+  is a full `Record` over it, so the name without its builder fails `tsc -b`, and the kit's own
+  domain-set test is red at R anyway. Rejected: the kit's name in R (the red commit wouldn't
+  compile); one commit (no red state in git history); the Python tests in G (R would be red only in
+  the kit, and the store, cursor and prefix would have no red run).
+- **PD62. The stamp is the column `at`, shipped as `ts`, and `at` is the cursor** (PR133, PR135,
+  PR136). `at` is the exchange time the gate decided at and carries the index. Both kit coercions,
+  the history row's and the live frame's, read `ts`, so U11's live frame can carry the same name
+  and the two shapes match. Rejected: `created_at` as the cursor (the insert's wall clock, later
+  than the decision, and not indexed); shipping `at` under its own name (neither coercion reads it,
+  so every reader would parse it again, and the live frame would differ from the history row).
+- **PD63. The row is the fifteen fields the writer stores, and nothing else** (PR134). Tower shows
+  the ledger's own verdict and never recomputes it. Rejected: `id` and `created_at` (the writer's
+  bookkeeping, not the decision; `id` would also tie the wire to a sequence).
+- **PD64. The domain is `pg`, `optional` keying and `product_stamped`, with no `_WIRE_COLUMNS`
+  entry, no `params` filter and no `RETENTION_DAYS` entry** (PR129 to PR133, PR145, PR146).
+  `_WIRE_COLUMNS` keeps a JSON or long text column out of a query, and this table has none, so an
+  entry would be a second copy of the normalizer's field list to keep in step. Nothing reads the
+  domain yet; U19, the CASE redesign that will, is behind G1, and filters are its to ask for.
+  Rejected: `keying="futures"` (it resolves `GCQ6:COMEX` and matches no row, the trap
+  `history_api.py:1030-1032` records for `pattern_episodes`); the `bd` store (the table is in
+  `public`); filters on `side`, `emit` or `reason` (no reader).
+- **PD65. The mock's fields come from a shared `ledgerFields` in `fixtures/events.ts`, cycling the
+  five stored limb combinations `LEDGER_CASES` by cursor index, one row per 30 minutes** (PR137 to
+  PR141, PR149, PR152). U11's live LEDGER frame reuses both, so the history rows and the live frame
+  can't drift. Every other value is a stored one: `enabled` true, `raw_conviction` equal to
+  `conviction`, the product's stored threshold and the two stored priors. The builder draws from the
+  domain's own stream, so no other domain's row moves. Rejected: a builder inline in `history.ts`
+  (U11, a high-risk unit, would then open with a move prefactor); an `enabled: false` case (no stored
+  row has one); a negative `raw_conviction` (stored on some refused rows, but nothing reads the
+  difference, and equal values are the stored shape of every row whose raw sum is in [0, 1]).
+- **PD66. U10's tests assert the store on the spec and pin everything else through `get_history`'s
+  reply; there is no byte-budget, live-parity or mock-consistency test** (PR142, PR144). The store
+  is the one property no page can show, because the fixture gives both factories one engine.
+  Rejected: a byte-budget test (the budget is generic and keeps a same-stamp group whole); a
+  live-parity test (the live frame is U11's); a test that the mock's reasons follow its limbs (the
+  mock is a fixture, and the kit's contract test pins its keys).
+- **PD67. No contract version bump** (PR147, PR148). The kit compares the number with nothing, and
+  `pattern_episodes` was added with the version unchanged. This is PD59's call for an added domain,
+  where PD59 made it for added fields.
+- **PD68. U10's gates are PD60's set: the protocol's backend gates plus `headless-tower.mjs`, the
+  title report compared with U09's, no Vale comparison, no mutation routine and no Python warm-up**
+  (PR153 to PR158, PR160). Tower loads the kit's mock `events.ts` in the browser, which G changed, so the
+  headless run is the check that the page still draws. The title report is expected to differ by
+  exactly one added title, and `titles.mjs` exits 1 on any difference, so gate 10 names the line.
+  At batch 2's deploy one import in the running product prints the domain's spec (PR159).
+
+### Ledger topic (U11)
+
+- **PD69. U11 is three commits and an uncommitted mutation pass: P, the event class alone; R, the
+  contract with the Python tests that pin it; G, the publish, the serializer, the server's three
+  registrations and the kit; then M** (PR174 to PR176). R's tests import `GateDecisionLogged`
+  through `tests/websocket/_events.py` and the runner test, so without P every one of those files
+  fails at collection, with an `ImportError` instead of the red the brief names. P changes no
+  behaviour: the runner file passes 119, its count before the unit. This is RK11's shape with a
+  prefactor in front, and the design sets no commit count for P4, so it isn't a departure.
+  Rejected: the class in R (the red commit would carry product code); imports inside the test
+  functions (the `_events.py` factory still needs the class at import time, and it would hide the
+  dependency).
+- **PD70. Every gate decision is published, whatever `emit` says, as the last call in
+  `_flush_ledger`'s `try`, with no `try` of its own** (PR162, PR163). The topic is the gate's
+  record: in W134's 7 days, 172 of 1,837 decisions emitted, and CASE has to show the refusals too.
+  Last, because the frame is the least durable of the three writes, the same reason `_broadcast`
+  gives for its own order. Mutants M2, M3, M6 and M7 pin both halves. Rejected: publishing only on
+  `emit` (CASE would see 9% of the record); a `try` around the publish (dead code, PR162); the
+  publish before the row or the arm (a fault would cost them).
+- **PD71. `_publish_gate_decision` takes the ledger as an argument, and the frame carries the
+  ledger's instrument and half-life** (M4, M5). The row writer labels the row with the ledger's
+  instrument, which after a roll isn't the runner's, and the frame has to match the row (PR172).
+  Rejected: reading `self.ledger` inside the method (a second `None` check the flush has already
+  made, and a second place the ledger is looked up); the runner's instrument (a frame naming a
+  retired contract, which M4 is).
+- **PD72. The serializer calls `gate_decision_to_row_dict`, moves `at` to `ts` through
+  `_serialize_datetime`, and adds nothing else** (PR172, PR173). So the live frame equals the
+  history row of the same decision, which a test pins, and the two kit coercions read `ts` for both
+  (PD62). Rejected: a hand-written fifteen-key serializer (a second field list to keep in step);
+  keeping `at` beside `ts` (M13; an exact-key test catches it, the contract's subset check doesn't).
+- **PD73. LEDGER is a replay ring of 50 in `_HISTORY_TYPES`, not a latest-only type** (PR166 to
+  PR168). A reconnecting CASE needs the recent run of decisions, not the last one; 50 is EPISODE's
+  ring, and at ES's average of 156.4 a day it holds about 7.7 hours of ES. The frames persist to the
+  replay state file with every other ring, which needs no change. Mutants M9 and M10 pin the class.
+  Rejected: latest-only (one decision after a reconnect); a larger ring (nothing measured says 50 is
+  short, and no reader exists yet to say what it needs).
+- **PD74. The kit gains `LedgerEvent`, its list entry, its `WireEventMap` entry and a mock builder
+  that reuses U10's `ledgerFields` and `LEDGER_CASES`; the mock orchestrator's `SLOW_EVENTS` and the
+  latest-frame cache don't change. This supersedes PD24's LEDGER half** (PR169 to PR171). PD24 put
+  LEDGER in `SLOW_EVENTS` "so a mock page shows live rows", and no page reads LEDGER until U19, the
+  CASE redesign behind G1; EPISODE isn't in `SLOW_EVENTS` either, and no test asks for it. U19's
+  brief adds the entry with its reader. PD24's MONITORING_ALERT half is U15's to decide. Rejected:
+  the entry now (a mock emission every three seconds per product that nothing draws).
+- **PD75. No contract version bump**: PD67's call, for an added event rather than an added domain
+  (PR147).
+- **PD76. The mutation routine is thirteen mutants at the seams a reader of the frame observes, each
+  reverted by a second apply step, run by the implementer after G and committed nowhere** (PR176).
+  They cover the bus check, the two limbs a publish must ignore, the instrument, the half-life, the
+  publish's place in the flush (two orders), the server's subscription, ring and topic, and the
+  stamp (two shapes). A survivor stops the unit with the tree left mutated. Rejected: `git checkout
+  --` as the revert (U00 forbids it); mutating the tests (a test can't choose its own mutant).
+- **PD77. U11's gates are PD68's set plus the mutation report, with the title report compared with
+  U10's and knip compared with U10's line for line except one shifted line number** (W139). G's
+  `CONTRACT_EVENT_TYPES` entry moves `LargeTradeFtEvent`, which knip already lists, from
+  `events.ts:352` to `:353`. At batch 2's deploy one import in the running product prints `True
+  True`.
+
+### Alerts table (U12)
+
+- **PD78. U12 is two commits and an uncommitted mutation pass: R, the tests; G, migration 0048 and
+  `MonitoringAlertModel`; then M.** R's tests reach the model as `models.MonitoringAlertModel`
+  inside a test body, so R collects without it and fails with the messages the brief names; no
+  prefactor is needed, unlike U11 (PD69). Rejected: importing the model by name at the top of the
+  test file (a collection error in place of four named failures); one commit (no red state in git
+  history).
+- **PD79. `monitoring_alerts` has seven columns: `id BIGSERIAL PRIMARY KEY`, `at TIMESTAMP WITH TIME
+  ZONE NOT NULL`, `instrument TEXT NOT NULL`, `severity TEXT NOT NULL`, `rule TEXT NOT NULL`, `value
+  DOUBLE PRECISION` (nullable) and `message TEXT NOT NULL`** (PR187 to PR193, PR196). They are
+  what MONITOR's table shows bar "Sent to" (W140, the mockup's columns), and every one is in scope
+  at every call site, so U13 can fill each NOT NULL column on all four paths: the threshold path
+  has the rule's `state_key`, and U13 names a rule at each of the three `_safe_alert` sites.
+  `instrument` is the service's root, as `system_metrics` carries it, so a product's alerts span a
+  roll. `value` is NULL where an alert has no reading. Rejected: a `sent_to` column (the bot picks
+  the topic from the severity after the row is written, PR192, so U17 derives the label from the
+  severity); `created_at` (PR193); a threshold column (the rule's template already renders it into
+  the message, and no reader asks for it apart); a stored `shared` flag (each product fires its own
+  copy of a bridge rule, W140, so the row records the product that fired it, and any `shared` label
+  is U17's to draw); the contract in `instrument` (the monitoring rows carry the root, PR191);
+  `numeric(p, s)` for `value` (PR196); a CHECK or an enum on `severity` (0043 carries none, and an
+  enum would need a migration to add a level); a nullable `rule` (MONITOR's Rule column would have
+  rows it can't label).
+- **PD80. One index, `ix_monitoring_alerts_lookup ON monitoring_alerts (instrument, at)`, created by
+  the migration; the model declares no index** (PR197, PR198). It is the shape U14's domain reads:
+  one product's rows newest first. The model's columns are what the tests compare, and an index
+  declared there would be a second statement of the migration's. Rejected: an index on `at` alone
+  (nothing reads across products by time); `index=True` on the model's `at` (it names
+  `ix_monitoring_alerts_at`, which no migration creates); `__table_args__` with an `Index` (the
+  file's first, for a declaration nothing reads); adding the index to `env.py`'s
+  `MIGRATION_MANAGED_INDEXES` (the set only stops autogenerate from proposing a drop, nothing in the
+  tree runs autogenerate, and 0043's lookup index of the same kind isn't in it; PR219, PR220; added
+  after the dry run).
+- **PD81. A plain table: no hypertable and no retention policy** (PR194, PR195). At 40 to 50 rows a
+  day per product the table grows by about 55,000 rows a year across three products. Rejected: a
+  hypertable (a partitioned store for rows that arrive tens a day); a retention policy (set only on
+  hypertables here, and nothing measured says the rows need to expire).
+- **PD82. The downgrade is `DROP TABLE IF EXISTS monitoring_alerts;` alone** (the throwaway-Postgres
+  proof shows the index gone with its table: the table, its key, its sequence and the lookup index
+  count 4 after the upgrade and 0 after the downgrade, PR210. The first text cited "U12 gate 6"; the
+  proof is gate 12 in the written brief). Rejected: 0043's explicit `DROP INDEX` lines (redundant,
+  and a test naming them would pin a line whose removal changes nothing).
+- **PD83. The number is 0048, the file `alembic/versions/0048_monitoring_alerts.py`, `down_revision`
+  0047** (PR199 to PR201). The orchestrator re-globs `alembic/versions` in the worktree and on
+  `main` before dispatch and again before batch 2's landing (RK6). A migration numbered 0048 on
+  `main` before the dispatch sends U12 back to the planner to renumber; one that lands after it
+  stops the landing, and the chain-head test fails the landing's full run too.
+- **PD84. The tests: a new file `tests/test_monitoring_alerts_table.py` with four tests on
+  `episodes.ddl_reader`, and two edits to `tests/test_core_postgres_migration.py`, the
+  `PREEXISTING_MIGRATION_TABLES` entry and a chain-head test** (PR201 to PR203). The four tests pin
+  the DDL's seven columns exactly, the model against the DDL, the chain link and the downgrade. The
+  column dict is the one whole-object comparison, because the column set is the contract U13
+  writes to and U14 reads. The chain-head test asserts one head, because `alembic upgrade head`,
+  which the deploy runs, refuses two; it stays true when 0049 lands. Rejected: a copy of
+  `ddl_reader` (a second parser to drift, which its own docstring warns against); moving
+  `ddl_reader` to `tests/fakes/` (two existing importers change in a high-risk unit's red commit);
+  `import tests.episodes.ddl_reader` (PR203); a test against a real database (the default run has
+  none; the throwaway-Postgres proof is an orchestrator gate); asserting the head is `0048` (it
+  breaks when the next migration lands, a change detector); the tests in
+  `tests/test_monitoring.py` (they read a migration and a model, not the service); a `_TABLES`
+  entry in `recorder/batch_writer.py` (which writer U13 uses is U13's decision).
+- **PD85. The mutation routine is six mutants at the table's observable shape, each reverted by a
+  second apply step, run by the implementer after G and committed nowhere**: the DDL's `rule` loses
+  NOT NULL, the model's `value` gains it, `down_revision` names 0046, the downgrade drops nothing,
+  the model's `__tablename__` is misspelled, and the DDL's `value` becomes `NUMERIC(20, 4)`. The
+  index isn't mutated: no suite test reads an index, and gate 12 (the first text said gate 6) reads
+  it from the throwaway database; the proof's control N1, the index on `(at)` alone, failed there
+  (PR211). All six were killed in the dry run and the replay (PR209). Rejected: mutating the tests
+  (a test can't choose its own mutant).
+- **PD86. U12's gates: the protocol's backend gates, the throwaway-Postgres proof, the re-globs, and
+  the mutation report; no frontend gates, no Vale comparison, no `npm ci` and no warm-up.** G changes
+  no file under `frontend/` and no Markdown file (checked with a control, as U06 did, PD40). At
+  batch 2's deploy the live database is at 0047 with no `monitoring_alerts` table before, and at
+  0048 with the table after (CONTRACT check 6).
+  - **Superseded by the dry run, 2026-09-26:** the first text said "The proof applies the offline
+    SQL of 0048's upgrade and downgrade to the pinned Timescale image in a `--rm` container and
+    reads the columns, the index, the NOT NULL on `rule`, and the version at each end." The proof
+    now runs `alembic upgrade head`, `alembic current` and `alembic downgrade 0047` online, through
+    `alembic/env.py`, against a `--rm` database of the pinned image stamped at 0047
+    (`tasks/tower-plan/U12-migration-proof.ps1`, U12 gate 12). It reads the columns with their
+    nullability, both index definitions, a written row, the object count at each end and the
+    version. Why: online through `env.py` is the path `deploy.ps1` takes (PR204), which offline SQL
+    skips, and counting objects after the downgrade proves the downgrade, where reading the SQL only
+    shows its text. It was checked against two planted defects (PR211).
+  - **Widened by the dry run:** the first text ruled out only a Python warm-up. The unit also skips
+    the protocol's `npm ci` and its step 2, since it ran whole with no `frontend/node_modules`
+    (PR214, PR215).
+
+### Alert write (U13)
+
+- **PD87. U13 is three commits and an uncommitted mutation pass: P threads the row's fields to the
+  send, R the tests, G the write; then M.** P adds keyword-only `rule`, `value` and `at`, with no
+  defaults, to `_safe_alert`, `_deliver_alert` and `_send_monitoring_alert`, and passes them from
+  the threshold path and the three `_safe_alert` sites; nothing reads them yet, so no behaviour
+  changes (PR234 for the lint). P also edits the ACT of `test_monitoring.py:916`, the one test line
+  that calls a changed method (PR232), to pass the three arguments; its asserts at `:918-919` don't
+  move. That edit follows a signature, which AGENTS.md reads as arithmetic, not as evidence of a
+  change detector. Rejected: threading in G (the green commit then edits a test, and the call-site
+  mutants mix with the write's); defaults on the new parameters (a later caller would store a row
+  with no rule and no test would notice); no P, R then G (the same test edit lands in G).
+- **PD88. The writer is the service's own recorder writer: `self._batch_writer.add(
+  "monitoring_alerts", row)`, plus `"monitoring_alerts": MonitoringAlertModel` in `_TABLES`**
+  (PR226 to PR229). `add` queues and returns, so the send is never held behind the database; the
+  flush's retry, `write_errors` and `on_loss` accounting cover the new table as they cover every
+  other. Rejected: an insert through `get_pg_session` awaited in `_send_monitoring_alert` (the
+  threshold path awaits the send, so a slow or dead database would delay the alert, RK5);
+  `write_immediately` (awaited, the same delay); an insert in a task of its own (a second write
+  path beside the recorder's, with its own retry and failure accounting, and `write_errors` blind to
+  it); a guard against the missing-table loop (PR230).
+- **PD89. The write is a helper, `_record_alert`, called in `_send_monitoring_alert` after
+  `format_monitoring_alert` and before the broadcast** (CONTRACT deliverable 6, the anti-goal, RK5;
+  PR221). With no writer (`None`) it returns and logs nothing; if `add` raises, it logs
+  `monitoring.alert_record_failed` with the rule and the send goes ahead. The row records that the
+  alert fired, whether the send that follows succeeds or not. Rejected: writing in `_safe_alert` and
+  at the threshold site (two write sites, where deliverable 6 names one); writing after the
+  broadcast (a failed send, which raises on the threshold path and is swallowed on the others, would
+  lose the row); a `try` around the whole send (changes the threshold path's failure behaviour,
+  which nobody asked for); logging a `False` from `add` (the writer already counts a dropped row and
+  calls `on_loss`, PR226).
+- **PD90. The row: `at`, `instrument` = `self._instrument`, `severity`, `rule`, `value`, and
+  `message` = the unrendered text.** The rules and readings:
+
+  | Site | `rule` | `value` | `at` |
+  |---|---|---|---|
+  | threshold | `state_key`, the rule's `id` where it has one, else its metric key (PR223) | `value`, the reading the template formats | `now`, the cycle's clock |
+  | reconnect | `feed.reconnect_rate` | `float(len(self._reconnect_window))`, the count it fired on (PR225) | `now` |
+  | indicator reset | `indicator.reset` | `None` (PR222) | `datetime.now(timezone.utc)` at the call |
+  | pipeline | `options.pipeline_duration_ms`, the name of its gauge and cooldown key (PR224) | `float(duration_ms)` | `now` |
+
+  Rejected: the rendered message (it carries the product header and HTML, and U17 renders its own);
+  `_active_product_id()` for `instrument` (it can return `None`, PR190, which the NOT NULL column
+  refuses); `rule=key` on the threshold path (the two feed-age rules would share a name, PR223);
+  the cumulative `feed.reconnects` as the reconnect reading (not the number the rule fired on); a
+  rule per reset reason such as `indicator.reset.roll` (the reason is in the message, and one call
+  site is one rule); taking `at` inside `_record_alert` (a second, later clock than the rule's own).
+- **PD91. The tests: a new file `tests/test_monitoring_alert_write.py` with ten tests through the
+  service's own entry points**: `_evaluate_thresholds` twice, 121 s apart, as
+  `test_monitoring_db_threshold.py:51-52` drives it, and `record_feed_reconnect`,
+  `notify_indicator_reset` and `report_pipeline_duration_ms`. A local fake writer records every
+  `add` and can be told to raise; the service is built with `instrument="ES"`; one test runs the
+  real `BatchWriter` over a fake session factory, so the `_TABLES` entry is seen by the flush, not
+  assumed. Exception logs are read by patching the module's logger (PR233). Each row test compares
+  the five stored fields other than the message as one dict, and the column test compares the
+  row's keys with the model's columns less `id`, the one whole-object comparison, because the key
+  set is the contract with U12's table. Rejected: the tests in `tests/test_monitoring.py` (they would
+  add to a 1,900-line file, and the new file runs alone in a few seconds for each mutant);
+  `structlog.testing.capture_logs` (PR233); asserting the rendered Telegram text (the formatter's
+  own tests own it); importing `test_recorder.py`'s fakes (one test module reaching into another's
+  private helpers); calling `_record_alert` directly (it tests the helper and not the seam, so a
+  mutant that bypassed the helper would slip past).
+- **PD92. The mutation routine is fourteen mutants, run by the implementer after G and committed
+  nowhere**: no write; the write after the send; the `except` narrowed to `KeyError`; `rule=key`
+  on the threshold path; `value=None` at the reconnect site and at the pipeline site; the wall
+  clock for `at` on the threshold, reconnect and pipeline paths; `instrument` from
+  `_active_product_id()`; the rendered text as the message; no `_TABLES` entry; no `None` check;
+  and a fixed severity. Rejected: mutating the tests (a test can't choose its own mutant); mutating
+  the rule-name literals (each is compared in the same dict as the reading and the time, and M5,
+  M6 and M12 to M14 show that comparison fails on a changed field at every site).
+- **PD93. U13's gates: G3 before dispatch; the protocol's backend gates; the mutation report; the
+  commit and numstat checks; the image import at the deploy, `False False` before (PR231) and `True
+  True` after; after the deploy, rows for each product and no `recorder.batch_write_failed
+  table=monitoring_alerts` log line.** No frontend gates and no Vale comparison: G changes no file
+  under `frontend/` and no Markdown file. Whether the unit needs `npm ci` or a Python warm-up is
+  measured by the dry run. [Measured, W143: neither. The replay ran with no `frontend/node_modules`
+  and no bytecode, slowest command 10,238 ms (PR242). The row check after the deploy is an
+  inequality, rows at least the logged alerts per product, because a failed send or a rotated log
+  can only make rows outnumber lines (U13's gate 13).]
+
+## Unit map
+
+One unit is one Cline dispatch in its own worktree, and one brief under `tasks/tower-plan/`. Every
+brief starts with `U00-rules.md`. "Batch" is the G4 landing batch; a unit's gate must be open before
+its dispatch, and G4 before its batch lands on `main`.
+
+| Unit | Phase | What | Gate | Batch | Brief | High-risk surface |
+|---|---|---|---|---|---|---|
+| U01 | P0 | three inversions (prefactor x3) | none | 1 | `U01-inversions.md` | no |
+| U02 | P0 | P0a: projects, alias, boundaries, knip | none | 1 | `U02-p0a-config.md` | no |
+| U03 | P0 | the 110 kit moves, L0 to L5, and DESIGN.md | none | 1 | `U03-kit-move.md` | no |
+| U04 | P1 | Tower's copy, configuration, shell, and entry | none | 1 | `U04-tower-scaffold.md` | no |
+| U05 | P1 | the adapt commits and `headless-tower.mjs` | none | 1 | `U05-tower-adapt.md` | no |
+| U06 | P2 | Caddy block, compose mount, `deploy.ps1`, ignores, AGENTS.md | G3 | 1 | `U06-hosting.md` | yes: a deploy path |
+| U07 | P3 | the TO6 Intel redirects in the Caddyfile | G3 | 2 | `U07-intel-redirect.md` | yes: the public edge |
+| U08 | P3 | Intel removed from the terminal, TOWER link, headless scripts | none | 2 | `U08-intel-removal.md` | no |
+| U09 | P4 | `_WIRE_COLUMNS["mech_directives"]` | none | 2 | `U09-mech-directives-wire.md` | no |
+| U10 | P4 | `ledger_gate_decisions` history domain | none | 2 | `U10-ledger-history.md` | no |
+| U11 | P4 | LEDGER topic published from `_flush_ledger` | G3 | 2 | `U11-ledger-topic.md` | yes: signal and emission path |
+| U12 | P6 | the alerts table migration | none | 2 | `U12-alerts-table.md` | yes: schema migration |
+| U13 | P6 | the alert write in `_send_monitoring_alert` | G3 | 2 | `U13-alert-write.md` | yes: persistence on the alert path |
+| U14 | P6 | `monitoring_alerts` history domain | none | 2 | `U14-alerts-history.md` | no |
+| U15 | P6 | MONITORING_ALERT topic | none | 2 | `U15-alert-topic.md` | no |
+| U16 | P6 | `system_metrics` history domain | none | 2 | `U16-metrics-history.md` | no |
+| U17 | P6 | the MONITOR page | none | 2 | `U17-monitor-page.md` | no |
+| U18 to U21 | P5 | kit additions, CASE, SPECS, the UI passes | G1 | 3 | none yet (W87) | no |
+| none | P7 | PERF | G2 | 3 | none (G2) | no |
+
+P5's four units, from design `:389` and 5.1 to 5.3 at `0eba24bb`: U18 the kit's new components
+(5.1, without `Popover`, Departure 3); U19 CASE redesigned on the LEDGER topic and the
+`ledger_gate_decisions` domain; U20 SPECS redesigned on `mech_directives`; U21 the `improve-ui` and
+`fixing-accessibility` passes over both. G1 names who writes their briefs.
+
+### The orchestrator's protocol for every unit
+
+1. `git worktree add <path> -b tower/uNN tower/integration` (W86), then `npm ci` in
+   `<path>/frontend`. No junction and no copy of another tree's `node_modules` (TD14).
+2. Warm the worktree from its root: `node tasks/tower-plan/check.mjs vitest
+   src/features/flow/axisR.test.ts` (a terminal file no unit moves or removes; 4,403 ms warm on
+   scratch) and `node tasks/tower-plan/check.mjs eslint eslint.config.js`. Rerun either once if it
+   printed `TIMEOUT`; a second timeout stops the unit (W45, W63, W91).
+3. Log the dispatch in STATUS (report path, the worktree's HEAD sha, the brief, and `git -C <path>
+   status --short`), then dispatch: `cline -c <path> -m cline-free/deepseek-v4.1-flash --thinking
+   xhigh --auto-approve true "Read tasks/tower-plan/U00-rules.md, then carry out
+   tasks/tower-plan/<brief>."`
+4. Read the report against the brief. A STOP goes back to the planner with the report; the
+   orchestrator never finishes a unit by hand.
+5. Run the unit's exit gates, listed at the foot of its brief under "Orchestrator gates" (from U05;
+   U01 to U04 end with a sentence and take the defaults here, PD33). For every unit they include,
+   from `<path>/frontend`: `node node_modules/typescript/bin/tsc -b` (exit 0);
+   the title report (W79, W93) with the ADDED and MISSING lines the brief names; `--project tower`
+   passing every test; `node node_modules/eslint/bin/eslint.js .` printing exactly the phase's error
+   set (W72); `node scripts/run-knip.mjs` printing exactly W20's sets. A unit whose brief shows
+   `frontend/` unchanged, with the control that shows the command reads the range, skips these
+   (U06, PD40). A backend unit, and any unit that adds a Python test, adds, from the worktree root:
+   `PYTHONPATH=src python -m pytest tests -q` and `python -m ruff check --no-cache src scripts
+   tests`.
+6. `git merge-base --is-ancestor tower/integration tower/uNN` exits 0, then
+   `git branch -f tower/integration tower/uNN` (W86), and remove the worktree.
+
+At a batch's end: one `opus-code-reviewer` review at `high` over the batch range (G4), its fixes as
+one brief to the same route, then TD14's landing, then the deploy that carries the batch
+(`scripts/deploy.ps1`, never `-Force`), then the phase's checks from the CONTRACT. Then, in the
+main tree, one `Dnnn` row in `docs/work-inventory.md` for each phase in the batch that changes
+behaviour (P2 in batch 1; P3, P4 and P6 in batch 2): grep for the highest `**Dnnn**`, take the
+next immediately before the `Edit`, and commit the append path-scoped straight away (PD42, W113).
+TD4's stopgap row is the one exception: it is written when U04's copy commit lands on
+`tower/integration`, and it names the Intel code existing twice from P1 to P3, its owner
+`tasks/tower-plan.md`, its removal trigger (the operator confirming Tower live at P2's exit), and
+the copy commit's sha (design `:269-271`). The design's
+`improve-ui` and `fixing-accessibility` passes (TD10, design `:338-339`) run after U05 and after
+U17, before the batch review; their fixes join the batch as one brief. They change the files P5
+replaces, which is why P5's briefs wait (W87).
+
+## Risks and escalation
+
+**High-risk surfaces, flagged for literal steps and a closer review:** U06 (a deploy path:
+`scripts/deploy.ps1`, the Caddyfile and the compose mount), U07 (the public edge's routing), U11
+(the signal and emission path: a publish inside `_flush_ledger`), U12 (a schema migration on the live
+Timescale volume), and U13 (a persistence write on the alert path). U11 and U13 carry the full
+mutation routine in their briefs, and U12 its migration's.
+
+| # | Risk | What stops it | Escalation |
+|---|---|---|---|
+| RK1 | The Caddyfile on `main` goes live at the next caddy recreate by anyone, before Tower's mount exists (PR41) | U06 and U07 land on `main` only in the same sitting as the deploy that carries them; before landing, the orchestrator runs `caddy adapt --validate` in a throwaway container of the pinned image (PR77) and the edge test (U06 gates 4 and 5) | a failed adapt or edge test stops the landing; a failed smoke after the deploy goes to the operator, and `deploy.ps1 -Rollback`, which restores both apps and every image, is the operator's call (PD38, PR74) |
+| RK2 | A bare `npm run build` or `npm run build:tower` in the main tree writes a live-served dist | the anti-goal; U00's "never npm"; U06's `AGENTS.md` bullet names `build:tower` beside `build` | none needed: it's a rule |
+| RK3 | A wrong redirect regex sends terminal routes to Tower | before landing, U07's edge test asks for `/gc/chart` beside the Intel paths (a regex widened to every path fails it, PR82); after the deploy, `Test-TowerEdge` checks `/gc/chart` carries `BookSmart Terminal` (PD45) | a failed edge test stops the landing; a failed smoke after the deploy goes to the operator, and `deploy.ps1 -Rollback` is the operator's call (PD38, PR74) |
+| RK4 | A raise in the LEDGER publish skips the ledger's store or arm | U11 publishes last in `_flush_ledger`'s `try`, after the stored row and the arm, with no guard of its own, because `publish_sync` can't raise to its caller (PR162); a raise there would be logged as `episodes.ledger_failed` by the flush's existing `except` (PR163). Mutants M6 and M7 move the publish ahead of the row and the arm, and the hostile-bus test kills both; U11's brief requires all of M1 to M13 killed (PD76, reworded for U11) | a surviving mutant stops the unit |
+| RK5 | The alert write loses or delays the alert it records | U13 queues the row on the recorder's writer, whose `add` is synchronous and never awaits (PR226), after rendering and before delivery; a failed queue is logged as `monitoring.alert_record_failed` and delivery goes ahead, and a failed send still leaves its row (PD89). A missing table would loop CRITICAL recorder alerts, one per rule per 600 s, and the deploy migrates before it starts the image (PR230, U12's gates 14 and 15). Mutants M1 to M14 each fail exactly the named tests (PR239); M7 relies on the shell setting neither `BOOKSMART_PROFILE` nor `RITHMIC_ROOT_SYMBOL` (PR240, PR246), and survives, which stops the unit, if one is set. After the deploy, U13's gate 13 checks every logged alert left a row (reworded for U13 after its dry run) | a surviving mutant stops the unit; a short row count after the deploy goes to `diagnose` before the batch's `Dnnn` row |
+| RK6 | Another session takes migration 0048 before the freeze | the number is allocated at the freeze, and U12's brief names the file by that number; the orchestrator re-globs `alembic/versions` before dispatch (U12 gate 2) and before batch 2's landing (gate 13), and the chain-head test fails any second head in the landing's full run, as the deploy's `alembic upgrade head` would (PR213; reworded for U12) | renumber in the brief before dispatch, never after; a second 0048 found at the landing stops the landing and goes to the planner |
+| RK7 | Another session edits Intel between `tower/integration`'s cut and U08's landing | the freeze check in the main tree (departure 16, W127): before U08's dispatch, with batch 1 on `main`, `@(git diff --name-only tower/integration main -- frontend/src/features/intel).Count` must print 0, and before batch 2's landing the same count against the sha U08 was cut from | a nonzero count before the dispatch sends U08 back to the planner, and before the landing stops the landing; either way the edit is carried into Tower first (design `:273`) |
+| RK8 | The Claude Code classifier refuses a Cline dispatch as an unsafe agent launch | the first leg waits for the operator's probe (ruling of 2026-09-25, 17:00Z) | hand the command to the operator; no fallback route |
+| RK9 | A cold vitest or eslint run in a fresh worktree times out a check (PR5) | the orchestrator's warm-up, step 2 of the protocol | a second timeout stops the unit |
+| RK10 | `.env.prod` staged for a recreate fires in a Tower deploy | before each deploy the orchestrator runs AGENTS.md's discriminator: `.env.prod`'s write time against each of the five `env_file` containers' create time | anything staged goes to the operator before the deploy |
+| RK11 | A backend unit's contract edit breaks the frontend contract test | each backend brief's red commit carries the contract entry with the Python tests that pin it, so both contract suites are red for that domain alone, and its green commit edits the normalizer and the kit's mock together (PR45, PR105, PD54; reworded for U09, which found the kit's types carry no columns, departure 17) | a red frontend contract test after green stops the unit |
 
 ## Working notes
 
@@ -782,4 +1816,1090 @@ wrong, never deleted.
   place: the phase table is `:382-391` (P0 `:384`, P3 `:387`, P5 `:389`), TD12's "main tree"
   sentence `:355`, the row 16 note `:393-394`, the UI passes `:338-339`. Departure 1's `:716`, `:769`
   and `:168` were already `0eba24bb` lines. Design text is quoted from `0eba24bb` throughout.
+
+Run 2 (the second planner, from `e27ca434`; main-tree HEAD `67081e5a` throughout, with only docs
+and task files changed since `e27ca434`). Scratch `towerdry/` gained `859bfa0`, the main tree's `U00-rules.md`
+and `U03-kit-move.md` (the scratch copies were older), on top of `fe01372`.
+
+- W91. U04 dry run on scratch branch `run2-u04` from `859bfa0`, 2026-09-25. Step C: `apply-edits`
+  227 ms, `APPLY C ok ops=48 files-written=48`; every copied blob equals its source blob
+  (`git ls-tree` per path, 0 mismatches); commit with hooks 3,649 ms (`a075eba`). Step K:
+  `APPLY K ok ops=5 files-written=4`; group 1 (11 files) `Tests  129 passed (129)` in 11,170 to
+  15,084 ms warm, and TIMED OUT at 25,000 ms on the first run after the tree sat idle about an hour;
+  group 2 (11 files) `Tests  88 passed (88)` in 16,300 ms; eslint on the two configs TIMED OUT cold,
+  then 6,257 and 2,512 ms (W45's warm-up rule, again); committed `ffd05a5`. Step R: the red run
+  printed `FAIL  |tower| apps/tower/src/app/TowerApp.test.tsx`, `Error: Failed to resolve import
+  "./TowerApp" from "apps/tower/src/app/TowerApp.test.tsx". Does the file exist?`, `Test Files  1
+  failed (1)`, `Tests  no tests`, exit 1, in 3,700 to 4,800 ms. Step G: the first green run failed
+  two tests with "Found multiple elements with the role banner": a copied page's ModuleCard
+  `<header>` is a banner in jsdom. Fix, now in the brief: the top bar carries
+  `aria-label="BookSmart Tower"` and the test finds the banner by that name (`topBar()`). After it,
+  `Tests  9 passed (9)` in about 12,000 ms, eslint on `apps/tower/src/app` exit 0 in 7,400 ms.
+  Step E (rerun after W92): eslint 2,811 ms, vitest 9 passed in 7,541 ms, `COMMIT E ok sha=61fd7f6
+  files=7`. Vitest prints a `stderr |` block with `[specialists] query failed` in the
+  SpecialistsPage copy (`message: 'ws cold start'`, on purpose) and, sometimes, in TowerApp's
+  tests (`MockDataSource disposed`, a query landing after unmount); the brief names both as noise.
+- W92. Supersedes W51's "and Tower's `index.html` entry" and the first U04 draft's E.6. With
+  `"entry": ["src/main.tsx", "apps/tower/src/main.tsx"]` knip printed W20's issue sets but
+  `Configuration hints (3)`: the react-markdown hint plus "Remove redundant entry pattern" for both
+  entries. Without the `entry` line it printed exactly W20's sets (1 file, 23 exports, 7 types, 1
+  hint) and no `apps/tower` file is reported unused, so knip reaches Tower's entry on its own.
+  DECISION: E.6 adds only the `apps/tower/src/**/*.{ts,tsx}` project glob. knip took 14,067 ms
+  cold and 2,344 to 2,515 ms warm.
+- W93. U04's orchestrator gates on scratch (tsc and lint at `a77163f`, the first E commit, whose
+  only difference from `61fd7f6` is the `entry` line in `knip.json`; the rest at `61fd7f6`):
+  `node node_modules/typescript/bin/tsc -b` exit 0 in 29,062 ms; a planted
+  `apps/tower/src/zzplant.ts` type error failed it with TS2322 in 24,859 ms and it passed again once
+  removed, so `tsconfig.tower.json` is load-bearing; `eslint .` exit 1 in 35,862 ms with exactly 12
+  errors, W20's 8 plus `apps/tower/src/case/SignalBoard.bias.test.tsx:125,136,137` and
+  `apps/tower/src/case/useSignalRange.ts:117` (W72); `run-knip.mjs` exit 1 with W20's sets (W92);
+  `node node_modules/vite/bin/vite.js build --config apps/tower/vite.config.ts` exit 0 in 2,118 ms,
+  and `apps/tower/dist/index.html` holds `<title>BookSmart Tower</title>` with every asset under
+  `/tower/assets/`; `vitest run --project terminal --project kit --reporter=json` exit 0 in
+  202,697 ms, and `titles.mjs titles-p0.json titles-u04-tk.json` printed `before=2697 after=2697
+  missing=0 added=0 duplicates-before=0 duplicates-after=0 not-passed-before=0 not-passed-after=0
+  IDENTICAL`, which settles W79: vitest 3.2.7 takes `--project` twice; `--project tower` exit 0 in
+  28,206 ms with 226 tests passed (129 + 88 + 9). The build's `apps/tower/dist` is in scratch only.
+- W94. The STATUS block sat inside the CONTRACT block. `scripts/contract_freeze.py:37-60` takes the
+  block from `## CONTRACT` to the next `#` or `##` heading, fenced lines included, so once the
+  block carries a FROZEN date the pre-commit hook would refuse every STATUS update. Moved to the top
+  of the file, above `## CONTRACT`.
+
+Run 3 (the third planner: run 2's session, continued from disk after a context compaction).
+
+- W95. PowerShell answered `git rev-parse HEAD` = `a04532e9bb15eae919d69547e75daf9902bb77f6` at
+  2026-09-25T21:30:06Z; Bash returned empty on the same command (not trusted). `git log --oneline
+  0eba24bb..HEAD -- frontend src tests scripts deploy alembic AGENTS.md .gitignore` still prints only
+  `7e19b7c2`, and `git status --short` over those paths counts 0, so PR1 holds at `a04532e9`.
+- W96. U05's first red draft asserted with `getByRole` and `findByRole` on the missing "Page tabs"
+  navigation. A failing `getByRole` prints every accessible role and the whole DOM, 4,311 lines in
+  7,429 ms; two other runs took 20,589 ms and TIMED OUT at 25,000 ms, because each failing `findBy*`
+  waits the kit's `asyncUtilTimeout` of 4,000 ms (`packages/kit/src/test/setup.ts:9`) before it
+  throws. DECISION, for every red test from U05 on: wait once, with `findBy*`, on something that is
+  there (Tower's rail), then look for what is missing with `queryBy*` and fail with a thrown `Error`
+  naming it, or with `expect(x, '<what should hold>').not.toBeNull()`. The red run then printed 75
+  lines in 5,884 ms (scratch `u05-r4.txt`).
+- W97. `U00-rules.md:31-33` makes any line the Expect doesn't name that reports a failure (`×`,
+  `FAIL`, `Error`, `error`, `problem`, `failed`) a STOP. A red Vitest run repeats each failure in a
+  `Failed Tests N` section (`FAIL  |<project>| ...` headings, `Error:` or `AssertionError:` lines),
+  and the copied SpecialistsPage logs a `stderr |` block holding `name: 'Error'`: `message: 'ws cold
+  start'` on purpose in its own test, and `message: 'MockDataSource disposed'` sometimes, when a query
+  lands after a test unmounted the page. So every Expect from U05 on names these blocks and says which
+  may be absent.
+- W98. U05 dry run on scratch branch `run2-u05` from `61fd7f6`, 2026-09-25, every step applied from
+  the brief by `apply-edits.mjs` and committed with the hooks. R `8759a0a`: the red run of W96. G
+  `6d196a2`: `APPLY G ok ops=9`, three files; `casePages` plus `TowerApp` 13 passed in 7,357 ms,
+  SpecialistsPage plus `IntelPage.summary` 6 passed in 5,436 ms, eslint on the four files 6,973 ms
+  (reruns 6,517 and 2,483 ms). G.4's first find left an orphan docstring line (` * modules; a 1s
+  clock advances the brief-age labels.`), so its find now ends on that line and G was redone from
+  `8759a0a`. S `fb594e3`: `APPLY S ok ops=21 files-written=2`; `git grep "font-size:
+  *0\.(5|4375|46875)rem" frontend/apps` matches=0, and `font-size: var\(--fs6\)` under
+  `apps/tower/src/case` matches=25 (the 20 new ones and the 5 intel.css already had). T `321ccd7`:
+  `uiScale.cssContract.test.ts` 6 passed in 2,857 ms, eslint 1,941 ms. H `be3a108`: `APPLY H ok
+  ops=2 files-written=2`; the applied script equals the scratchpad draft `headless-tower.draft.mjs`
+  (`git diff --no-index` exit 0); eslint 1,799 ms; the `package.json` grep matches=1.
+- W99. `headless-tower.mjs` (DECISION): p12's structure (`headless-p12.mjs`) on port 5230, which no
+  other script takes (grep of `frontend/scripts` for `5[12]nn`: 5188, 5197 to 5199, 5201 to 5204,
+  5213 to 5215, 5220, 5221, 5231), started with `vite --config apps/tower/vite.config.ts --port 5230
+  --strictPort` and `VITE_USE_MOCK=true`. 43 checks: the shell (root redirect, title, rail, crumb,
+  TERMINAL's href), CASE (strip, modules, tabs), SPECS (W80's p12 checks with 4 fusion pips and no
+  `.spc-conf`, time-travel, RANGE, the empty state), the tabs both ways, and the product switch.
+  First run 42 passed, 1 failed ("TERMINAL follows the product", scratch `u05-h1.txt`): the URL
+  changes before the shell re-renders, so the check now waits for
+  `.tw-products a[aria-current="page"][href="/tower/es/specialists"]` first. Then `TOWER HEADLESS
+  passed=43 failed=0 console-errors=0` in 9,731 ms, and 10,680 ms from the committed `be3a108`.
+- W100. Vite's `cacheDir` is `frontend/node_modules/.vite` for both apps, so each re-optimizes its
+  dependencies at start after the other ran (the configHash in `_metadata.json` went `99eefd0e` to
+  `da940165`). Scratchpad `probe-cachedir.mjs` ran the terminal on 5232 and Tower on 5233 at the same
+  time: 0 console or page errors over 4 loads. DECISION: no `cacheDir` change in Tower's
+  `vite.config.ts`; the cost is a re-optimize of a few seconds, which the 10,680 ms above includes.
+- W101. U05's orchestrator gates on scratch at `be3a108`, 2026-09-25: `tsc -b` exit 0 in 18,495 ms;
+  `--project tower` exit 0 in 24,059 ms, `Test Files  24 passed (24)`, `Tests  230 passed (230)`;
+  `eslint .` exit 1 in 25,457 ms with exactly W93's 12 errors, none in a file U05 touched;
+  `run-knip.mjs` exit 1 in 15,149 ms with W20's sets and no `apps/tower` file and no
+  `headless-tower.mjs` among the unused; `headless-tower.mjs` 43/0/0 (W99), and its four PNGs show
+  both pages rendered in both themes; the CONTRACT grep `git grep -n -E "font-size:
+  *0\.(5|4375|46875)rem" -- frontend/apps` exit 1 with no line; `vitest run --project terminal
+  --project kit --reporter=json` exit 0 in 135,878 ms, and `titles.mjs titles-p0.json
+  titles-u05-tk.json` printed `before=2697 after=2697 missing=0 added=0 duplicates-before=0
+  duplicates-after=0 not-passed-before=0 not-passed-after=0 IDENTICAL`. So T's guard, which sits
+  inside an existing `it`, changes no title.
+- W102. Mutations of step T's sweep on scratch at `be3a108`, each reverted and `check.mjs clean`
+  printing `lines=0` after: a `.zz-mutant { font-size: 10px; }` rule appended to Tower's
+  `intel.css` fails the sweep (`+ "case/intel.css :: .zz-mutant"`, exit 1, 2,819 ms); the same plant
+  with `CSS_ROOTS = [SRC, KIT_SRC]` passes 6 of 6, so the Tower root is what catches it; with
+  `TOWER_SRC` pointed at `packages/kit/src/test`, which exists and holds no stylesheet, the guard
+  fails (`stylesheets under packages\kit\src\test: expected 0 to be greater than 0`, 2,481 ms). A
+  root that doesn't exist fails earlier, with `ENOENT` from `readdirSync`.
+- W103. INCIDENT, this run, 2026-09-25T21:36:26Z. The first attempt at W102's second and third
+  mutants used `[IO.File]::ReadAllText`/`WriteAllText` with a relative path after `Set-Location` to
+  scratch. .NET resolves a relative path against the process's current directory, which was the
+  MAIN tree (`[Environment]::CurrentDirectory` printed it), not PowerShell's location. The
+  replacement text isn't in the main tree's file, so the write put the same content back into
+  `frontend/src/theme/uiScale.cssContract.test.ts` in the main tree: `git hash-object` on it equals
+  `HEAD:` (`c985e848`), `git status` prints nothing for it, and only its mtime moved (to 21:36:26Z).
+  No byte changed, but it was a write outside this run's scope. Both mutants were rerun with
+  absolute paths (W102). Rule for the rest of this run and for any brief: every `[IO.File]` call
+  takes an absolute path.
+- W104. CORRECTION to W36: `scripts/deploy.ps1` is 723 lines, not 719 (`(Get-Content).Count` 723
+  and 723 LF bytes on the main tree, 2026-09-25; last changed `7cf0ca7f`). W36's line anchors were
+  re-read this run and hold. After U06's G it is 775 lines.
+- W105. U06 step R (DECISION): the harness that runs one `deploy.ps1` function is a committed file,
+  `tests/scripts/deploy_function.ps1`, rather than text the test writes into each tmp tree, because
+  two orchestrator gates reuse it (Build-Spa, and Test-TowerEdge on the live edge). It parses
+  `deploy.ps1` with `Parser::ParseFile`, dot-sources each function and each assignment that holds
+  no command, stops at the first other statement (`if ($Rollback)`), then calls the function
+  named. It resolves `-Deploy` to an absolute path first (W103). Rejected: making `deploy.ps1`
+  dot-sourceable (a change to a deploy path for a test's sake, and its top level runs the deploy).
+  Red from the brief on scratch: `u06-r3.txt`, `FF.FF.`, 4 failed, 2 passed, 4,453 ms, 39 lines
+  (cold `u06-r1.txt` 16,489 ms, warm `u06-r2.txt` 4,417 ms, from the drafts); the edge test's
+  collection 1,999 ms; ruff 192 ms. R committed through commit-step as `2c0069c`; the hook printed
+  ruff's `All checks passed!`.
+- W106. U06 step G's shape (DECISIONS). Caddy: `redir /tower /tower/ 308` and `handle /tower/*`
+  with `uri strip_prefix /tower`, `root * /srv/tower-ui`, `try_files {path} /index.html`,
+  `file_server`, between the `/ws` handles and the catch-all, as TD5 writes it (design `:277-290`).
+  Rejected: `handle_path`, which the design rejects so both blocks are one directive. deploy.ps1: a
+  `$Spas` table of hashtables, the shape `$Services` already has, looped by `Build-Spa`,
+  `Swap-SpaDist` and `Restore-SpaDist`. Rejected: a copy of each function per app (twice the code),
+  and one per-app swap called twice (it can't check every build before any app moves).
+  `npm run $spa.Script -- --outDir dist.next --emptyOutDir` works inside a function through
+  `npm.ps1` (scratchpad `npmprobe/`), and Vite's `--outDir` is relative to the app's root, so
+  Tower's lands in `frontend/apps/tower/dist.next`. `Swap-SpaDist` checks every `dist.next` before
+  any move, so a missing Tower build leaves the terminal as it was. `Restore-SpaDist` skips an app
+  with no rollback (`continue`) and restores the rest: at the first deploy Tower has no previous
+  build, and a health-gate rollback then must still restore the terminal (Tower stays on its new
+  build, which reads only topics that exist today).
+- W107. U06's Tower smoke (DECISIONS). `Test-TowerEdge` asks the host's caddy by name on the
+  loopback, `curl.exe -s -k --max-time 10 --resolve <domain>:443:127.0.0.1`, for `/tower/` and
+  `/tower/gc/case` (the body must hold `<title>BookSmart Tower</title>`, because `/tower/` answers
+  200 today with the terminal's page, PR40) and `/tower` (`%{http_code} %{redirect_url}` must match
+  `^308 .*/tower/$`). It runs after the caddy edge check and is advisory like it: a failure prints
+  `TOWER SMOKE FAILED: ...` and the deploy goes on. Rejected: a blocking smoke that rolls back,
+  because `-Rollback` is stack-wide (images and both apps) and TD6 names no rollback on a smoke
+  failure (design `:304-305`); the operator decides (U06 gate 12). Rejected: an in-container
+  `wget` like the caddy check's, because the host's `curl.exe` reaches the site by its name and was
+  measured on both paths, and the in-container form was not measured. Rejected: a port parameter
+  for testability (configuration nobody asked for; the pass path was measured through a
+  text-substituted copy, W109). Rejected: a terminal path in this smoke; U07 adds it (RK3), and U06
+  gate 11 checks `/` once by hand.
+- W108. U06 G measured on scratch, 2026-09-25. G re-applied from the brief on `2c0069c`:
+  twelve `OP` lines, `APPLY G ok ops=12 files-written=5 moved=0 deleted=0`; medium 6 passed (3,871
+  and 4,147 ms); greps 33 to 49 ms; commit-step `7ffede9`, `5 files changed, 126 insertions(+), 60
+  deletions(-)`, hook silent (no Python staged). Edge test at G 6 passed (5,283 ms staged, 3,742 ms
+  committed), no `tower-edge-` container left. (The edge test ran here from `tests/e2e/` with `-m
+  large`; that path is superseded by W114, which re-measured it at `tests/integration/`.) At R in a detached worktree (`git worktree add
+  --detach`), 4 failed, 2 passed, 5,503 ms including the add and remove. `caddy validate` exit 0
+  (813 and 829 ms, `Valid configuration`); `caddy adapt --validate` exit 0 in 709 ms, and its JSON
+  puts the `/tower` `static_response` before `encode` and the `/tower/*` subroute before `/ws/es*`,
+  `/ws/gc*`, `/ws/nq*` and the catch-all. Build-Spa through the harness: exit 0 in 60,425 ms
+  (`npm ci` 25 s; Tower's Vite build 609 ms), `SPA build PASSED (frontend/dist.next and
+  frontend/apps/tower/dist.next present).`, scratchpad `u06-buildspa.txt`; Tower's `dist.next`
+  `index.html` holds the title and `/tower/assets/`; `git check-ignore -v` puts the two folders
+  under `.gitignore:60` and `:62`; the main tree had no `dist.next` before or after.
+  `.gitignore` is CRLF (571 CR, 571 LF), so a grep anchored with `$` found nothing (exit 1,
+  matches=0): no brief anchors `$` in a grep over a CRLF file.
+- W109. U06 smoke measured, 2026-09-25. Fail path on the live edge (GET only; `booksmart-caddy-1`
+  `Up 6 hours`, publishing 80 and 443): three lines, `/tower/ did not serve Tower's page`,
+  `/tower/gc/case did not serve Tower's page`, `/tower answered '200 ', not a 308 to /tower/`, 450
+  ms. Control: the live `/tower/` body is 484 characters holding `<title>BookSmart
+  Terminal</title>`. Pass path (scratchpad `u06-smoke-pass.ps1`): a throwaway caddy with
+  `CADDY_DOMAIN=localhost` on `127.0.0.1:59975` to 443, the scratch Caddyfile, and the two real
+  `dist.next` builds; the function's text taken from `deploy.ps1` with only the port substituted:
+  0 failures in 117 ms, `/tower` answering `308 https://localhost:59975/tower/`, nothing left.
+- W110. U06 mutations on scratch at `7ffede9` (scratchpad `u06-mutate.ps1`: exact-text mutation of
+  the committed file, one pytest run, then `git checkout --`, safe because the fix is committed;
+  status empty after each). M1 the swap's pre-check disabled (`if ($false) {`): 2 failed,
+  `missing[terminal]` and `missing[tower]`. M2 restore's `continue` made `return`: 1 failed,
+  `restore...[terminal]`. M3 the `redir` removed: `test_bare_tower_redirects_to_its_slash` fails.
+  M4 the Tower mount removed: 3 failed (both Tower routes and the asset). M5 `uri strip_prefix`
+  removed: the asset test fails. M6 Tower's `try_files` removed: `/tower/gc/case` fails. All six
+  killed. (M3 to M6 ran the edge test from `tests/e2e/` with `-m large`; W115 reruns them at
+  `tests/integration/`.)
+- W111. U06 prose. Vale on `AGENTS.md` at R and at G (the main tree's `.vale.ini`, `--output
+  line`): 3 alerts each, at `1:3`, `79:243`, `262:4`, 0 differences, so G adds none. The worktree
+  can't run `vale_changed.py` as is: `.vale/styles/Google/` is ignored (`.gitignore:300`) and
+  comes from `vale sync`. On the brief itself, `vale_changed.py` reports `Google.Headings` on the
+  machine-read `#### X.n KIND` headings and on `Run step X` (U05 has 9 of the same; `apply-edits`
+  reads those headings, so they stay), and one Oxford comma, fixed. U04 has one Oxford comma on a
+  changed line (`:251`) and U05 five (`:10`, `:27`, `:138`, `:650`, `:651`). (All fixed in W116.)
+- W112. Scratch for the backend units. The first full pytest on scratch at `7ffede9` errored at
+  collection (24 errors, `ValueError: no session profile declares ...`, `u06-fullsuite.txt`) and
+  ruff printed 3 I001 in files that import `signal_lab` (`u06-ruff.txt`), because scratch lacked
+  `config/`, `skills/` and `signal_lab/`. The three (with `data/`) were extracted from `git archive a04532e9` into scratch, untracked; nothing
+  was written under the main tree's `config/` or `skills/`.
+- W113. Record placement (DECISION). The implementer never edits `docs/work-inventory.md`. The
+  orchestrator allocates each `Dnnn` in the main tree, taking the next number immediately before
+  the edit and committing the append path-scoped straight away (AGENTS.md, D241): at U04's copy
+  commit, TD4's stopgap row (Intel exists twice; owner this plan; removal trigger the operator's
+  confirmation at P2's exit; the copy sha), which the design asks for at that commit (design
+  `:269-271`); and at each batch's landing, one row per phase in it that changes behaviour: P2
+  (U06), P3 (U07, U08), P4 (U09 to U11) and P6 (U12 to U17). P0 and P1 change no runtime
+  behaviour. The migration's number is RK6's, not a `Dnnn`. What the trader receives changes in P2
+  and P3, which the design already decided.
+- W114. U06's edge test moved from `tests/e2e/` to `tests/integration/` (DECISION; supersedes the
+  path in W105, W108 and W110). The full run at `7ffede9` (`u06-fullsuite2.txt`, after W112's
+  extraction) printed `1 failed, 8412 passed, 2 skipped, 32 deselected` in 241 s; ruff clean. The
+  one failure was U06's: `tests/test_suite_sizes.py::TestTheDefaultRunExcludesLarge::
+  test_nothing_else_under_e2e_is_deselected`, because a large test under `tests/e2e/` in a file
+  outside `LIVE_STACK` is deselected by the default `-m "not large"` and the arm refuses that
+  (`tests/test_suite_sizes.py:168-186`, PR75). The test now lives at
+  `tests/integration/test_edge_routes.py`, medium by directory (300 s budget), so the default run
+  collects it, and it skips when there is no Docker engine or when the pinned image isn't on the
+  host (`docker image inspect` exit 1), because it never pulls. Rejected: adding it to
+  `LIVE_STACK` (it needs no running stack, and the default gate would then never route a request
+  through Tower's block); an explicit `@pytest.mark.medium` in `tests/e2e/` (the directory would
+  then say large while the test says medium, and the e2e suite is what `-m large` is for).
+  Scratch base 2: branch `run3-u06b` from `a0386aa`, with `config/`, `skills/` and `signal_lab/`
+  from `git archive a04532e9` committed as `3a80ccd` (`--no-verify`, scratch only), so the backend
+  units' dry runs start from a committed tree. The brief was re-applied from its file: R through
+  commit-step `2ed33fa` (swap test red 4 failed, 2 passed, 3,678 ms; collect-only 6 tests, 1,903
+  ms; ruff 104 ms; `3 files changed, 266 insertions(+)`, three `create mode 100644` lines); the
+  edge test at R 4 failed, 2 passed, 4,176 ms. G through `apply-edits` and commit-step `ef3199a`
+  (`APPLY G ok ops=12 files-written=5`; swap test 6 passed, 3,692 ms; greps 34 to 37 ms; `5 files
+  changed, 126 insertions(+), 60 deletions(-)`); the edge test at G 6 passed, 3,621 ms; no
+  `tower-edge-` container after either run.
+- W115. U06 at `ef3199a`, 2026-09-25. Full run (`u06-fullsuite3.txt`): `8419 passed, 2 skipped, 26
+  deselected, 242 warnings in 239.57s`, pytest exit 0, 245,714 ms with start-up; ruff `All checks
+  passed!` in 393 ms (`u06-ruff3.txt`). Against W114's run at `7ffede9` (`1 failed, 8412 passed, 2
+  skipped, 32 deselected`), the suite-size arm now passes and the six edge tests moved from
+  deselected to passed (8412 + 1 + 6 = 8419; 32 - 6 = 26). M3 to M6 rerun at
+  `tests/integration/test_edge_routes.py` with no marker (`u06-mutate.ps1`): M3 `redir` made a
+  comment, `test_bare_tower_redirects_to_its_slash` fails (1 failed, 5 passed); M4 Tower's mount
+  made a comment, both Tower routes and the asset test fail (3 failed, 3 passed); M5 `uri
+  strip_prefix /tower` made a comment, the asset test fails (1 failed); M6 Tower's `try_files` made
+  a comment (the find anchored on the `root * /srv/tower-ui` line above it, because the catch-all
+  has the same `try_files` line), `[/tower/gc/case-tower]` fails (1 failed). Each reverted, `git
+  status` empty, no `tower-edge-` container after. M1 and M2 touch only `deploy.ps1` and the swap
+  test, which didn't move, so W110's results for them stand.
+- W116. Prose, 2026-09-25. `python scripts/vale_changed.py` from the main tree (vale on `PATH`
+  from `%APPDATA%\npm`, 913 ms) printed, besides headings, the Oxford-comma alerts in U04 (`:13`,
+  `:144`, `:251`) and U05 (`:10`, `:27`, `:138`, `:650`, `:651`), seven in this plan on lines run 3
+  changed, one `BookSmart.EnDash` in U06 (a code span broken across a line so a line began with
+  `-- frontend`), `Google.Spacing` on the bare word `Google.Headings`, and `Google.LyHyphens` on a
+  bare `apply-edits`. All fixed in wording only (commas added; U04 `:251` and plan PR13, PD15 and
+  the run 2 note reworded, being clauses, not lists; the U06 span unbroken; the two names put in
+  backticks). No line inside a `find`, `replace`, `file` or `message` block changed, so no dry run
+  is affected. Rerun: `vale_changed: 26 on changed lines`, every one a `Google.Headings` alert on a
+  heading holding an id or a product name (`Hosting (U06)`, `Run step R`, `#### R.1 CREATE ...`,
+  `Tower`), which stay: `apply-edits` and `commit-step` read the `####` headings, and the others
+  name ids. The plan's other Oxford-comma alerts are on lines committed before run 3 (`:30`,
+  `:950`, `:985`, `:1072`), so forward-only adoption leaves them.
+- W117. TO6 in Caddy (DECISION; departure 14). The design's block (`:690-696`) is a `route` holding
+  the two `path_regexp` matchers and their `redir`s, justified by "Caddy's default directive order
+  puts `route` ahead of every `handle`" (`:700-701`). Measured in the pinned image, 2026-09-25: with
+  that block beside TD5's (after the Tower `handle`, before the catch-all; scratchpad
+  `u07-design\Caddyfile`), `caddy adapt --validate` exits 0 and lists the site's routes as [0]
+  `vars`, [1] and [2] `headers`, [3] `/tower` `static_response`, [4] `encode`, [5] to [9] the
+  `group6` handles (`/tower/*`, `/ws/es*`, `/ws/gc*`, `/ws/nq*`, the catch-all, whose subroute ends
+  in `rewrite`, `file_server`), and [10] the `route`. The edge test with the design's block printed
+  4 failed, 6 passed: each Intel path answered 200 with Location `''`, the terminal's page. So
+  `route` sorts after `handle`, and the catch-all's `file_server` answers before the redirects run.
+  Two top-level `redir` lines with the same named matchers adapt (at `abc7f3f`, exit 0, 781 ms,
+  scratchpad `u07-adapt-g.json`) to [3] `/tower`, [4] `intelSpecs`, [5] `intel`, [6] `encode`, [7]
+  `/tower/*`, [8] to [10] the `/ws` handles, [11] the catch-all: every `redir` before `encode` and
+  every `handle`, in the order written (N1 in W119 shows the written order is kept: swapped, the
+  specialists paths go to CASE). Rejected: the design's `route` (never fires); a `handle` per
+  Intel path (its order inside `group6` among path and named matchers was not measured, and two
+  lines do it); one regex with a conditional target (Caddy has none). Placement: after the Tower
+  `handle` and before the SPA fallback comment, where the design puts it ("beside TD5's Tower
+  block", `:702`); a first placement straight after `redir /tower /tower/ 308` read as though it
+  belonged to the Tower block, so it moved. Caddy sorts the directives, so the placement is for the
+  reader only.
+- W118. U07 dry run on scratch, 2026-09-25: branch `run3-u07` from `run3-u06c` at `14dac96`
+  (`run3-u06b` with U06's R.3 hygiene comment corrected to `# hygiene: waits for the container this
+  test started`: base `3a80ccd`, R `7d2d09d`, G `14dac96`). R from the brief: `APPLY R ok ops=3
+  files-written=1`; collect-only 10 tests, 1,983 ms; ruff 116 ms; commit-step `8a37d67`, `1 file
+  changed, 19 insertions(+), 2 deletions(-)` (the brief first said 20; corrected), 1,131 ms. The
+  edge test at R: 4 failed, 6 passed, the four `test_intel_routes_redirect_to_tower` ids, each 200
+  with Location `''`. G from the brief: `APPLY G ok ops=4 files-written=2`; swap test 6 passed,
+  3,603 ms; grep `intel` over the Caddyfile `:98` to `:101`, matches=4, 39 ms; grep `intel|gc/chart`
+  over `deploy.ps1` at `:446`, `:447`, `:449`, `:450`, `:453`, `:455`, `:765`, matches=7, 36 ms;
+  commit-step `abc7f3f`, `2 files changed, 24 insertions(+), 5 deletions(-)`, hook silent (no
+  Python staged), 689 ms. The edge test at G: 10 passed, 3,632 ms.
+- W119. U07 mutations at `abc7f3f` (scratchpad `u06-mutate.ps1`, exact text in `deploy/Caddyfile`,
+  one run of `tests/integration/test_edge_routes.py`, then `git checkout --`; status empty and HEAD
+  `abc7f3f` after all five; no `tower-edge-` container). N1 the two matcher and `redir` pairs
+  swapped: 2 failed, `[/nq/intel/specialists-...]` and `[/gc/intel/specialists/-...]` (they went to
+  CASE). N2 `specialists/?$` made `specialists$`: 1 failed, `[/gc/intel/specialists/-...]`. N3
+  `intel(/.*)?$` made `intel/?$`: 1 failed, `[/es/intel/briefs-...]`. N4 CASE's `308` made `302`: 2
+  failed, `[/gc/intel-...]` and `[/es/intel/briefs-...]`. N5 the CASE regex widened to
+  `^/(gc|es|nq)/(.*)?$` (RK3's wrong regex): 1 failed, `test_each_route_serves_its_own_app[/gc/chart-terminal]`.
+  All five killed, 1.88 to 2.06 s each. N2 and N3 are each killed by one path alone (the slash and
+  the subpath), so those two paths aren't redundant; the other two are CONTRACT check 4's.
+- W120. U07's smoke measured, 2026-09-25. `Test-TowerEdge` at `abc7f3f` through
+  `tests/scripts/deploy_function.ps1`, `CADDY_DOMAIN=localhost`, against the live edge (GETs only):
+  five lines in 531 ms, `/tower/ did not serve Tower's page`, `/tower/gc/case did not serve Tower's
+  page`, `/tower answered '200 ', not a 308 to /tower/`, `/gc/intel answered '200 ', not a 308 to
+  /tower/gc/case`, `/nq/intel/specialists answered '200 ', not a 308 to /tower/nq/specialists`; no
+  `/gc/chart` line, because the live edge serves the terminal there. Pass path (scratchpad
+  `u06-smoke-pass.ps1`, the function's text with only the port substituted): a throwaway caddy on
+  `127.0.0.1:59977` with the scratch Caddyfile and title stand-ins (`u07-standin\terminal` and
+  `\tower`, each an `index.html` with its app's `<title>`): 0 failures in 207 ms, `/tower` answering
+  `308 https://localhost:59977/tower/`. With the terminal stand-in's title changed, the same run
+  printed `/gc/chart did not serve the terminal's page`, so that branch can fire.
+- W121. U07's orchestrator gates measured at `abc7f3f`, 2026-09-25. Full run (`u07-fullsuite.txt`):
+  `8423 passed, 2 skipped, 26 deselected, 242 warnings in 241.65s`, exit 0, 247,596 ms with
+  start-up; ruff `All checks passed!` (`u07-ruff.txt`). Against W115 (8419), the four new edge tests
+  are the difference. The red run in a detached worktree at `8a37d67` (`git worktree add --detach`,
+  pytest, `git worktree remove`): `4 failed, 6 passed in 1.81s`, the four
+  `test_intel_routes_redirect_to_tower` ids, each message `<path> answered 200 with Location '',
+  not a 308 to <target>`, 5,980 ms in all. At G: `10 passed in 1.70s`, 3,523 ms. No `tower-edge-`
+  container and no extra worktree after. `caddy adapt --validate` at G: W117. The changed paths and
+  the frontend control: PR84.
+- W122. U08's scope on scratch at `abc7f3f`, 2026-09-25/26. `git ls-files frontend/src/features/intel`
+  lists 48 files, 22 of them tests (F26's 52 and 24 less P0's moves to the kit); `git rev-list
+  --count a075eba..HEAD -- frontend/src/features/intel` prints 0 (`a075eba` is the copy commit,
+  `chore(tower): copy the intel pages into apps/tower`). A case-insensitive grep for `intel` over
+  `frontend/`, leaving out `node_modules`, `dist`, `.artifacts`, `apps` and `src/features/intel`,
+  finds: `src/app/sections.ts:13`, `:102-104`; `sectionTopics.ts:58`; `SectionRoute.tsx:11`, `:32`;
+  `DetailRoute.tsx:9`, `:13` (comment), `:24`; `App.tsx:40` (comment); `router.test.tsx:15-18`,
+  `:40`; `shellIntegration.test.tsx:33`; `packages/kit/src/store/signals.ts:3`, `:114-115`;
+  `packages/kit/src/services/mock/history.ts:96`, `:103`;
+  `packages/kit/src/services/datasource/connectionGate.ts:12` (all three comments);
+  `src/features/chart/chart.css:449` and `src/features/flow/regimeTransition.ts:146` (comments);
+  the two GPU lines; `scripts/headless-p9.mjs`, `p12`, `p13`, `p15`, `p3.mjs:93-94`,
+  `u3.mjs:47`, `:49`; and `bench-heatmap-rederive.mjs:40` (an anti-goal). F30 names two shell
+  tests, and a grep for `SECTIONS` over `src` finds a third assert that counts the sections:
+  `features/heatmap/heatmapDevRoute.test.tsx:117`, `expect(SECTIONS).toHaveLength(6)`, which fails
+  once Intel's entry goes, so the red commit carries it too. The count "six" also sits in
+  `sections.ts:11`, `shell/Rail.tsx:5` ("6 sections"), `shellIntegration.test.tsx:31` and
+  `router.test.tsx:16`, `:37`. `package.json:23`, `:24`, `:26`, `:28` name the four Intel scripts,
+  and `headless-tower.mjs:20` names `headless-p12.mjs` in a comment. The strip dot u3 measures is
+  drawn by the kit's `packages/kit/src/components/SummaryStrip.css:24`, which both apps load.
+- W123. U08's headless scripts (DECISION, TD11's rules applied script by script; supersedes W80's
+  last sentence for p3 and u3). p9, p13 and p15 each load only `/gc/intel`
+  (`headless-p9.mjs:60`, `headless-p13.mjs:60`, `headless-p15.mjs:60`), so every check they make
+  is an Intel surface: the checks move into `headless-tower.mjs` on `/tower/gc/case`, after its
+  CASE checks and before its CASE screenshots (WRONG on the placement: after the screenshots, W129),
+  and the three files go with their `package.json`
+  scripts. p9's strip title and its two module-presence checks are already in
+  `headless-tower.mjs:110-112` as CASE's, so they don't move twice. p12's checks moved in U05 (W80,
+  W99), so p12 goes with its script, and `headless-tower.mjs:20`'s pointer to it is reworded. p3's
+  rail list (`headless-p3.mjs:92-95`) reads `.rail-btn span`, which the TOWER link also carries, so
+  INTEL's entry is dropped and TOWER is the sixth label (TD11: an entry in a label list is dropped;
+  TO10: TOWER takes INTEL's slot). u3's `ROUTES` loses `intel` (`headless-u3.mjs:49`) and its
+  comment is rewritten: the rule it measures is the kit's, and four terminal routes still load it.
+  Rejected: re-pointing p9, p13 and p15 at Tower (three more scripts on Tower's server, where TD12
+  gives Tower one); porting u3's measurement to Tower (a fifth sample of the same kit rule, and
+  Tower has no `.stat-dot` for u3's ring comparison, W85); five labels in p3 (the TOWER link is a
+  `.rail-btn`, so the list would fail).
+- W124. The terminal's TOWER link and U08's red tests (DECISION). `Rail.tsx` renders the link after
+  the section NavLinks and before the `gap` div, as `<a className="rail-btn"
+  href={`/tower/${product}/case`}>` holding the `Sparkles` icon INTEL used and a `TOWER` label. So
+  the slot keeps INTEL's place and look (TO10); a plain `<a>` is a full page load into the other
+  app, as Tower's TERMINAL link is (W84); and `product` is the rail's own route product.
+  `Sparkles` moves from the import in `sections.ts` to the one in `Rail.tsx`. Rejected: a new icon
+  (a visual choice nobody asked for, which the UI passes may raise); a `NavLink` (it routes inside
+  the terminal); a `SECTIONS` entry (TOWER isn't a section, and `SectionId`, the topic table and
+  `SectionRoute` would each need a case for it). The red tests: `router.test.tsx` replaces the
+  Intel section test with an `it.each` over `/gc/intel` and `/gc/intel/specialists`, each
+  expecting the chart page (`#chartbar`), which pins both route removals; replaces the six-label
+  test with five labels, no INTEL, and a TOWER link to `/tower/gc/case`; and adds a test at
+  `/es/flow` expecting `/tower/es/case`, which pins the product in the link.
+  `shellIntegration.test.tsx` asserts the same five labels, no INTEL, and the TOWER link.
+  `heatmapDevRoute.test.tsx:117` expects 5. Each missing thing fails through `queryBy*` or a
+  `not.` assert with a short message (W96).
+- W125. The freeze check runs in the main tree against `main` (DECISION; RK7, design `:264`).
+  Other sessions commit to `main`, never to `tower/integration`, and TD14 lands U04's copy on
+  `main` as a new commit carrying the same message, so the integration branch's copy sha can't see
+  their changes. Before U08's dispatch the orchestrator finds the landed copy on `main` by its
+  subject, which must match exactly one commit, and `git rev-list --count <that sha>..main --
+  frontend/src/features/intel` must print 0. Rejected: running it on `tower/integration`, where it
+  prints 0 by construction, because no Tower unit touches `features/intel`.
+- W126. U08's R and G dry-run on scratch branch `run3-u08`, 2026-09-26 (host clock), from `abc7f3f`.
+  R (`705c8b1`): the three test files print `Tests  6 failed | 14 passed (20)` in 9,483 ms warm, and
+  each failure carries its own message (W124). The first run of the same command printed `CHECK
+  vitest TIMEOUT after 25000 ms`, after hours with no terminal-project run on scratch; the router
+  test imports every terminal page. The first `eslint` over thirteen files took 22,685 ms, and the
+  same files split into a terminal run and a kit run then took 2,083 ms and 1,850 ms; `chart.css`
+  is outside ESLint's configuration (`File ignored because no matching configuration was
+  supplied`), so it isn't linted. So U08's pre-dispatch warm-up adds one run of
+  `src/app/router.test.tsx` and one `eslint` of `src/shell/Rail.tsx`, each rerun once on `TIMEOUT`.
+  G (`24ee3d7`): `APPLY G ok ops=69 files-written=11 moved=0 deleted=48`; the three files print
+  `20 passed`, `sectionTopics.test.ts` and `providers.test.tsx` `11 passed`, both lint runs are
+  clean; `git grep -i -n intel -- frontend/src frontend/packages` prints four lines:
+  `router.test.tsx:15` and `:48` and the two GPU lines. The design's check (`:387`, "only the two
+  GPU lines") can't hold beside its own red test (`:350`, "no Intel route"): a test that pins a
+  route's absence names the route. Departure 15 makes the check four lines. Rejected: spelling the
+  paths without the word (`'/gc/' + 'int' + 'el'`), which hides the thing the test is about from
+  every reader and every grep; and dropping the rail's INTEL assert, which keeps the second line
+  out but leaves TO10's "takes the INTEL slot" pinned only indirectly.
+- W127. The freeze check is a tree comparison, not a commit count (DECISION; supersedes W125's
+  command, keeps its reason for running against `main`; departure 16). The design's form
+  (`:272`, `git rev-list --count <copy-sha>..HEAD -- frontend/src/features/intel`) and W125's
+  reading of it (the landed copy's sha on `main`) both miss an edit another session lands in the
+  Intel folder between `tower/integration`'s cut and batch 1's landing: on `main` that commit sits
+  before the landed copy, so `<landed copy>..main` never lists it, and if it touches a file P0
+  doesn't move, TD14's `git apply` lands P0 beside it without complaint. The check that sees both
+  windows compares trees: `git diff --name-only tower/integration main --
+  frontend/src/features/intel` lists nothing once batch 1 has landed, because TD14 lands the same
+  blobs, and no unit from U04 to U07 touches the folder. Measured on scratch: `git diff --stat
+  a075eba~1 abc7f3f -- frontend/src/features/intel` (the copy's parent against U07's G) prints
+  nothing, exit 0; the control over the range that holds P0, `b63ffcf~1 abc7f3f`, prints `41 files
+  changed, 138 insertions(+), 681 deletions(-)`, so the command does read the folder; and
+  `abc7f3f dfe0d5f` prints `48 files changed, 7631 deletions(-)`. On `main` today `git diff --stat
+  0eba24bb main -- frontend/src/features/intel` prints nothing: no session has touched the folder
+  since the plan's base. Before batch 1 lands, the same comparison lists P0's 41 files, so U08 is
+  dispatched only once batch 1 is on `main`, found by the copy's subject (`chore(tower): copy the
+  intel pages into apps/tower`, exactly one commit; `git log main` matches 0 today and `run3-u08`
+  on scratch matches 1, `a075eba`). The check runs again before batch 2's landing against the sha
+  U08 was cut from, because an edit made after the dispatch would be deleted by U08's patch or
+  left behind by it. TD4's removal trigger, the operator confirming Tower live (CONTRACT check 3),
+  is also checked before batch 2's landing: building U08 in a worktree changes nothing live, and
+  the removal reaches `main` only at that landing. Rejected: a two-state check that compares
+  against the merge base before batch 1 lands and against `tower/integration` after (more logic,
+  and U08 can't land before batch 1 in any case); gating the dispatch on the operator's
+  confirmation (it holds U09 to U17 behind a step only the landing needs).
+- W128. U08's step H and its orchestrator gates, dry-run on scratch branch `run3-u08` at H
+  `dfe0d5f`, 2026-09-25 UTC. The H find blocks were checked against `headless-tower.mjs:1-5`, `:20`
+  and `:114-115`, `headless-p3.mjs:93-94`, `headless-u3.mjs:47-49` and `package.json:23-28` at
+  `24ee3d7`; `apply-edits --check` printed `APPLY H CHECK ok ops=10 files-written=4`. The ported
+  checks are p9's 18 less the three `headless-tower.mjs:110-112` already makes (strip title, two
+  module-presence checks), p13's 15 and p15's 12, 42 in all beside U05's 43, with p9's live
+  `.dash` check last so the
+  expansions sit between its two reads. Apply 261 ms; `eslint` of the three scripts 1,580 ms,
+  clean; the leftover grep `headless-p(9|12|13|15)\b|headless:p(9|12|13|15)\b` over `frontend`
+  prints `matches=0` (at `24ee3d7`: five lines, `package.json:23`, `:24`, `:26`, `:28` and
+  `headless-tower.mjs:20`); commit-step 827 ms, `8 files changed, 117 insertions(+), 584
+  deletions(-)`. The first commit-step failed with `no message block`, because the brief's block
+  was fenced without `message`; fixed in the brief. Gates (`u08-gates.ps1`, times in
+  `u08-gates-times.txt`): `tsc -b` exit 0 in 12,924 ms; terminal and kit JSON report exit 0 in
+  87,975 ms; `titles.mjs titles-p0.json titles-u08-tk.json` exit 1, `before=2697 after=2482
+  missing=219 added=4 ... DIFFERENT`, the four ADDED being R's router titles; the new
+  `missing-by-file.mjs` groups the 219 as 2 in `src/app/router.test.tsx` and 217 across the 22
+  test files of `src/features/intel` (all 22 of them: `git ls-tree` at `abc7f3f` lists 22), and
+  against `titles-u05-tk.json` it prints `files=0 missing=0`; `--project tower` `24 passed`, `230
+  passed` in 19,672 ms; `eslint .` exit 1 in 18,413 ms with exactly 8 errors, W20's four outside
+  Intel (`packages/kit/src/components/RangePicker.tsx:20`, `src/features/chart/MarkerInfoCard.test.tsx:103`,
+  `src/features/chart/MarkerInfoCard.tsx:60`, `src/features/heatmap/chart/useChartHeatmap.ts:121`)
+  and Tower's four (`apps/tower/src/case/SignalBoard.bias.test.tsx:125`, `:136`, `:137`,
+  `apps/tower/src/case/useSignalRange.ts:117`); knip exit 1 in 14,417 ms, its 36 item names equal
+  to `knip-0925.log`'s (W20); `headless-tower.mjs` `passed=85 failed=0 console-errors=0` in
+  22,857 ms; `headless-p3.mjs` `P3 HEADLESS OK` in 7,555 ms with the TOWER label list;
+  `headless-u3.mjs` `U3 HEADLESS OK` with `measured 4/4 routes` in 8,687 ms. U08 changes 70 paths,
+  all under `frontend/`; `git diff --name-only abc7f3f..dfe0d5f -- src tests scripts alembic`
+  prints nothing, and its control `-- frontend/src/app` prints seven paths. Only `headless-p3.mjs`
+  reads the rail's labels among the scripts (grep `rail|sections` over `frontend/scripts`).
+- W129. The moved checks go after Tower's CASE screenshots, not before them (DECISION; corrects
+  W123's placement). With the block before `screenshots(page, 'case')` (H at `dfe0d5f`), the
+  run passed 85, but `tower-case-dark.png` showed the page scrolled to the last card's Placement
+  section with the briefs off screen, because Playwright scrolls to each element it clicks; the
+  SPECS screenshots were unaffected. With the block after the screenshots and a one-line comment
+  saying why (H redone at `908da3b` from `24ee3d7`: apply 315 ms, lint 1,721 ms, commit 843 ms,
+  `118 insertions(+), 584 deletions(-)`), the run printed 85 `ok` lines, no `FAIL`, `TOWER
+  HEADLESS passed=85 failed=0 console-errors=0` in 21,449 ms, and `tower-case-dark.png` shows
+  CASE from the top: the briefs list and reader, and the board's three columns. At `908da3b`
+  `eslint .` printed the same 8 errors (18,308 ms) and knip's output equals `dfe0d5f`'s line for
+  line (2,698 ms warm). Rejected: scrolling back to the top before the screenshots (it needs the
+  scroll container's name, and the screenshots would then show expanded panels the UI passes
+  don't start from).
+- W130. The freeze check's miss, measured, 2026-09-25 UTC (PR89). In a throwaway repo in the
+  scratchpad (`freeze-demo-u08b`): a base commit with `intel/a.txt` and `intel/b.txt`; branch
+  `integ` adds `tower/a.txt` as `chore(tower): copy`; `main` then edits `intel/b.txt`; the copy
+  lands on `main` by `git format-patch -1 integ` and `git am`, TD14's shape. `git rev-list --count
+  <landed copy>..main -- intel` prints `0`, and `git diff --name-only integ main -- intel` prints
+  `intel/b.txt`. At the same time: `git grep -i -n intel -- frontend/src frontend/packages` on
+  scratch at `908da3b` prints the four lines of PR87; `git diff --name-only abc7f3f..908da3b`
+  lists 70 paths, none outside `frontend/`, none under `src tests scripts alembic` (control
+  `frontend/src/app`: 7), none ending `.md` (the same filter over `b63ffcf~1..abc7f3f`: 40); on
+  `main` at `a04532e9`, `git diff --name-only 0eba24bb main -- frontend/src/features/intel` lists
+  nothing and the copy subject matches 0 commits. U08's rows are PR87 to PR103 and PD47 to PD53.
+- W131. U09's R and G dry-run on scratch branch `run3-u09` from `908da3b`, 2026-09-25 UTC. Before
+  R, an untracked dump test (`frontend/packages/kit/src/services/mock/zzMechDump.test.ts`) wrote
+  the seven old fields of every mock `mech_directives` row for `gc`, `es` and `nq` at `limit: 1000`
+  to `scratchpad/u09-mech-before.json` (59,891 bytes; 203, 213 and 213 rows; 7 keys; 2,739 ms).
+  `apply-edits.mjs ... R --check` and `G --check` both printed `ok` before anything was written.
+  R: `APPLY R ok ops=6 files-written=2`; the two-file pytest printed the three `FAILED` lines the
+  brief names, `3 failed, 85 passed` in 9,642 ms (the first pytest of the session), with the three
+  messages quoted in the brief; the kit contract test printed `× every mock history domain matches
+  the contract row keys (exact) > mech_directives` and `Tests  1 failed | 71 passed (72)` in 2,315
+  ms; ruff clean in 191 ms; committed `6822e5a` (`2 files changed, 46 insertions(+), 16
+  deletions(-)`, hook clean). G: `APPLY G ok ops=5 files-written=2`; pytest `88 passed` in 5,892 ms;
+  vitest over the contract test and Tower's `specialistCycle.test.ts` (which reads the mock's
+  `mech_directives` rows at `:187`) `Tests  100 passed (100)` in 2,508 ms; ruff 133 ms and eslint
+  1,663 ms clean; committed `321cb00` (`2 files changed, 69 insertions(+), 10 deletions(-)`). The
+  dump after G, compared per product as arrays: `same=True` for all three, keys 7 to 17. The dump
+  file was removed with `git clean -f --`, and `git status --short` then listed only the untracked
+  briefs. Database reads (the Premises rows PR107 to PR115) ran from the main tree between 23:55Z
+  and 23:59Z. `git show 975c346a -- frontend/contract/ws_contract.json` changes two field lists
+  and no version line (PD59). Rejected in this run, with reasons in PD54 to PD58: R as the contract
+  entry alone, a SQL-capture test, columns beyond TD9's list, parsing `rules_fired` on the server,
+  and rng draws in the mock.
+- W132. U09's orchestrator gates on scratch at `321cb00`, one background job (`brfn5tjb4`,
+  `scratchpad/u09-gates.ps1`), 2026-09-25T23:55:55Z to 2026-09-26T00:03:06Z: `tsc -b` exit 0 in
+  12,512 ms; the terminal and kit JSON report `titles-u09-tk.json` in 91,426 ms, and `titles.mjs
+  titles-u08-tk.json titles-u09-tk.json` printed `TITLES before=2482 after=2482 missing=0 added=0
+  ... IDENTICAL` in 132 ms; `--project tower` `24 passed` files and `230 passed` tests in 23,521 ms;
+  `eslint .` exit 1 with `8 problems (8 errors, 0 warnings)` at U08's eight places in 18,067 ms;
+  knip exit 1 in 4,177 ms with output equal to U08's line for line (`Compare-Object` over the two
+  files: 0 lines); `headless-tower.mjs` exit 0 in 21,626 ms, `TOWER HEADLESS passed=85 failed=0
+  console-errors=0`, with `ok timeline rows run FUSION, DIRECTIVE, MECH` and `ok timeline MECH row
+  marks a disagreement`; the full pytest `8424 passed, 2 skipped, 26 deselected, 242 warnings in
+  252.31s` (258,870 ms by the wrapper); ruff `All checks passed!` in 347 ms. On the same tree the
+  gate commands 4 to 6 of the brief printed what they name: the two subjects, R's and G's two paths
+  each, `4`, nothing for `'*.md'`, and `frontend/contract/ws_contract.json` for `'*.json'`.
+- W133. Python's cold cost, 2026-09-26 UTC. With `PYTHONPYCACHEPREFIX` pointed at an empty
+  scratchpad folder, which leaves the standard library and site-packages without bytecode as well
+  as the repo, R's two-file pytest printed `CHECK pytest TIMEOUT after 25000 ms`, and its rerun took
+  16,510 ms. That state follows a Python reinstall, not a new worktree. In a real new worktree
+  (`git worktree add --detach` at `321cb00`, `__pycache__` count 0 under `src` and `tests`) the same
+  command printed `88 passed` in 6,938 ms, so U09's brief adds no Python warm-up (PR126); the
+  worktree was removed with `git worktree remove --force`. The deploy check's two ends (PR127): the
+  import in a throwaway `docker run --rm` of `booksmart-booksmart` (created 2026-09-25T16:34:55Z)
+  ended `KeyError: 'mech_directives'` in 2,410 ms, and on scratch printed `17 False`. No running
+  container was touched.
+- W134. U10's research, 2026-09-26 UTC. Database, with the sanctioned `psql` probe from the main
+  tree, read-only, 00:12Z to 00:14Z: `information_schema.tables` puts `ledger_gate_decisions` in
+  `public`. `group by instrument`: `ESU6` 1,311 (09-02 to 09-18), `ESZ6` 1,095 (09-20 to 09-25),
+  `GCZ6` 1,068 (09-01 to 09-25), `NQU6` 545, `NQZ6` 429, so the stamp is the bare contract. Over 7
+  days (1,837 rows): every row `enabled=t`; the limbs fall in 12 groups, the largest `LONG` and
+  `SHORT` with `conviction_met=f` and no fresh confirmation (501 and 415), then below threshold with
+  one (347, 289), then emitting (`SHORT` 131, `LONG` 41), then met with nothing fresh (69, 14), then
+  met and already armed (18, 7); `fresh_type` null 999, `LOADING_AGGRESSIVE` 652, `BREAK_ACCEPT` 135,
+  `FLOW_ABSORPTION` 29, `LEVEL_RESOLUTION` 10, `STOP_RUN_RECLAIM` 6, `LOADING_PASSIVE` 6; conviction
+  0.000 to 0.880, raw -0.236 to 0.880, `fresh_age_s` 0.0 to 894.0; the reason shapes (digits
+  masked) are the five of `EmissionDecision.reason` bar "emission disabled"; per day ES 156.4, GC
+  44.7, NQ 61.3. Over all rows: `threshold` is 0.36 for GC (1,068), 0.4 for ES (2,406) and 0.32 for
+  NQ (974), all `enabled=t`, with `decay_half_life_s` 3600 and `freshness_window_s` 900 over 7 days.
+  `(instrument, at)` groups: 4,438 of one row and 5 of two. The fifteen wire fields average 413.1
+  bytes by `json_build_object`, the longest `reason` 78. Code, at scratch `321cb00`:
+  `GateDecisionLogModel` (`core/models.py:310-350`, 17 columns, `at` indexed at `:328`, no JSON
+  and no unbounded text column); `gate_decision_to_row_dict` (`:846-879`, 15 keys); `EmissionDecision`
+  and its `reason` (`episodes/ledger.py:242-283`) and `emission_check` (`:428-468`);
+  `history_api.py`: `_DomainSpec` `:813-826`, `DOMAINS["pattern_episodes"]` `:1001-1011`,
+  `_WIRE_COLUMNS` `:1014-1077`, the unknown-domain raise `:1146-1150`, `_resolve_key`'s optional
+  product-stamped prefix `:1355-1360`, `_load_rows`' projection `:1469-1478` and `select(model)`
+  otherwise; `server.py:273-297` `_HISTORY_TYPES` is keyed by live event type, so it is U11's and
+  not U10's; `packages/kit/src/services/ws/protocol.ts:89` and `lib/historyRow.ts:22`, `:29-35` (the
+  two coercions); the kit contract test's domain-set arm `contract.test.ts:48-51` and row-key arm
+  `:72-84`; the Python contract arms `test_frontend_contract.py:390-402` and fixtures `:230-387`;
+  the mock's `CURSOR_FIELD` `:34-66`, `ISO_CURSOR_DOMAINS` `:127-152`, `STEP` `:164-180`,
+  `ROW_BUILDERS` `:257` (a full `Record`, so a new name without a builder fails `tsc`), the
+  `pattern_episodes` builder `:808-812` and `getSeries` `:819-843`; `fixtures/events.ts`
+  `instrumentOf` `:89-91` (`MOCK_PRODUCT_FACTS` contracts `GCQ6`, `ESU6`, `NQU6` at `:47`, `:59`,
+  `:71`) and `episodeFields` `:1046-1071`; `scripts/comment_budget.py:71-80` tokenizes Python only.
+- W135. U10's dry run on scratch `towerdry/`, branch `run3-u10` cut at `321cb00`, 2026-09-26 UTC,
+  every command from the brief as written. R: `APPLY R ok ops=4 files-written=3`. The two-file
+  pytest was red with `6 failed, 65 passed` in 3,307 ms: `test_domain_reads_the_pg_store` on
+  `AssertionError: ledger_gate_decisions is not a history domain`; the other three new tests on
+  `booksmart.websocket.history_api.BadRequestError: unknown_domain`;
+  `test_every_contract_history_domain_is_registered` on `Extra items in the left set:
+  'ledger_gate_decisions'`; and `test_every_history_normalizer_emits_contract_fields[ledger_gate_decisions]`
+  on `KeyError: 'ledger_gate_decisions'`. The kit contract test failed `× contract enumerations
+  match ws_contract.json > history domains equal the contract history keys` (a 28-name set against
+  29, the diff line `-   "ledger_gate_decisions",`), `Tests  1 failed | 71 passed (72)` in 2,570 ms.
+  Ruff clean in 126 ms. Committed `bdeb93c` (`3 files changed, 154 insertions(+), 1 deletion(-)`,
+  `create mode 100644 tests/websocket/test_history_ledger_gate_decisions.py`, hook clean). G:
+  `APPLY G ok ops=11 files-written=4`; pytest `71 passed, 2 warnings` in 3,420 ms; the kit contract
+  test `Tests  73 passed (73)` in 2,388 ms; ruff 100 ms and eslint over the three kit files 1,860 ms
+  clean; the staged numstat added lines only (`75 0` `events.ts`, `17 0` `history.ts`, `3 0`
+  `types/history.ts`, `39 0` `history_api.py`); committed `f86a7f9` (`4 files changed, 134
+  insertions(+)`). A dump test, untracked, run once at `f86a7f9` in 2,409 ms and removed with `git
+  clean -f --`, printed for each of `gc`, `es` and `nq`: 240 rows, 15 keys on every row, 48 emits,
+  instruments `GCQ6`, `ESU6`, `NQU6`, `ts` from 2026-05-23T20:56:40.000Z to 2026-05-28T20:26:40.000Z,
+  and reasons such as `LOADING_AGGRESSIVE at 2026-05-28T18:19:00+00:00 has already armed LONG`, `no
+  confirming episode within 900s`, `conviction 0.67 confirmed by BREAK_ACCEPT` and `conviction 0.13
+  below 0.40`. Rejected in this run, with reasons in PD61 to PD67: the kit's name in R, `created_at`
+  as the cursor, `id` and `created_at` on the wire, a `_WIRE_COLUMNS` entry, `params` filters, a
+  builder inline in `history.ts`, a disabled mock case, a byte-budget test, a live-parity test, and
+  a version bump. `WS_CONTRACT_VERSION` was found at `hello.py:21` while checking PD59's premise:
+  the contract's `"ws_contract": 2` is the version PD59 means, and PD59 stands (PR147, PR148).
+- W136. U10's orchestrator gates and replays, 2026-09-26 UTC. The gate job (`bkxvqeuqe`,
+  `scratchpad/u10-gates.ps1`, U09's script with the `u10` names) ran at `f86a7f9` from 00:28:59Z to
+  00:36:19Z: `tsc -b` exit 0 in 13,350 ms; the terminal and kit JSON report `titles-u10-tk.json` in
+  100,875 ms, and `titles.mjs titles-u09-tk.json titles-u10-tk.json` exit 1 in 152 ms with `ADDED
+  every mock history domain matches the contract row keys (exact) ledger_gate_decisions` and
+  `TITLES before=2482 after=2483 missing=0 added=1 ... DIFFERENT`; `--project tower` `24 passed`
+  files and `230 passed` tests in 20,999 ms; `eslint .` exit 1 with `8 problems (8 errors, 0
+  warnings)` in 19,080 ms, its output equal to U09's line for line (`Compare-Object`: 0 lines);
+  knip exit 1 in 4,066 ms, equal to U08's (0 lines); `headless-tower.mjs` exit 0 in 22,789 ms,
+  `TOWER HEADLESS passed=85 failed=0 console-errors=0`; the full pytest `8429 passed, 2 skipped, 26
+  deselected, 242 warnings in 251.02s` (258,324 ms), which is U09's 8424 plus the four new tests and
+  the contract guard's new case; ruff clean in 438 ms. On the same tree the brief's gate commands 4
+  to 6 printed the two subjects, R's three paths and G's four, `7`, nothing for `'*.md'`, and
+  `frontend/contract/ws_contract.json` for `'*.json'`; gate 8's numstat printed the four `N 0`
+  lines. A new `git worktree add --detach` at `bdeb93c`, with 0 `__pycache__` under `src` and
+  `tests`, ran R's pytest to the same six failures in 3,707 ms, so there is no Python warm-up
+  (PR154); the worktree was removed with `git worktree remove --force`. The deploy check's two
+  ends (PR159): the image `booksmart-booksmart` was created 2026-09-25T16:34:55Z, and a throwaway
+  `docker run --rm --entrypoint python` of it ended `KeyError: 'ledger_gate_decisions'` in 4,807
+  ms; on scratch at `f86a7f9` the import printed `at pg optional True`. No running container was
+  touched. The brief's placeholders were then filled from two replays run by
+  `scratchpad/u10-redo.ps1`, each on a new branch cut at `321cb00`: `run3-u10b` (R `cbb93c2`, G
+  `17593d5`) with the brief before its placeholders were filled, and `run3-u10c` (R `18d5035`, G
+  `14c426f`) with the final brief. Both printed the lines the brief now quotes (`6 failed, 65
+  passed, 2 warnings`, `Tests  1 failed | 71 passed (72)`, `71 passed, 2 warnings`, `Tests  73
+  passed (73)`, the `STAGED` and `COMMIT` lines), and every command finished under 3,400 ms, the
+  commits at 1,224 to 1,370 ms. Their trees equal `run3-u10`'s (PR161). Scratch was switched back
+  to `run3-u10` at `f86a7f9`, clean apart from the untracked briefs; U11 is cut from there.
+- W137. U11's research, 2026-09-26 UTC, every file read on scratch at `f86a7f9`. The ledger
+  (`src/booksmart/episodes/ledger.py`): imports `:21-30`; `EvidenceContribution` `:205-239`
+  (frozen: `at`, `weight`, `episode_type`, `side`, `verdict`, `level_price`); `EmissionDecision`
+  `:242-283` with its `reason` property in five shapes; `EpisodeArmed` `:286-298`, the frozen event
+  `_arm` publishes, defined here to avoid an import cycle with `events.py`; `BiasLedger.__init__
+  (instrument, config=None)` `:318`. The runner (`episodes/runner.py`): imports `:85-87`;
+  `subscribe` `:301-323` is the only place `self._event_bus` is set; `_record` `:646-660` returns
+  early while `runtime_flags.SEEDING_ACTIVE`, so nothing reaches `_flush_ledger` during a seed;
+  `_broadcast` `:662-677` is an unguarded `publish_sync` ("Last of the three, because it is the
+  least durable"); `_flush_ledger` `:726-784`, whose try ends `self._store_gate_decision(decision)`
+  `:776` and `self._arm(self.ledger.instrument, decision, line)` `:777`, and whose except logs
+  `episodes.ledger_failed` `:778-784`; `_store_gate_decision` `:786-811` guards itself
+  (`episodes.gate_record_failed`); `_arm` `:813-828`, the file's end, publishes `EpisodeArmed`
+  only when `decision.emit` and a bus is held, unguarded. The bus (`core/event_bus.py`):
+  `publish_sync` `:88-98` wraps `get_running_loop()` and `create_task(self.publish(event))` in a
+  `try` that catches `RuntimeError` and logs a warning; `publish` `:60-86` catches a sync
+  handler's exception and awaits the async ones, catching theirs. So `publish_sync` has no raise
+  that reaches its caller in production, and a guard around the new publish would be dead code.
+  `main.py:2604-2630` builds the runner with `ledger=bias_ledger` always, and calls
+  `episode_runner.subscribe(event_bus)` only under `bias_ledger.config.log_enabled`; an
+  unsubscribed runner receives no event and writes no gate row, so W134's rows through 2026-09-25
+  for all three products put a bus in every product's runner, and LEDGER frames flow once the code
+  is deployed. The wire (`websocket/serializers.py`): imports `:8-43` (`to_local` `:16`,
+  `EpisodeEvent` `:37`); `register` `:50`; `serialize` `:60-69` raises `ValueError(f"No serializer
+  registered for {event_type.__name__}")`; `_serialize_datetime` `:81-85` returns `isoformat()`;
+  `serialize_episode` `:1093-1110` ends the file. `websocket/server.py`: imports `:25-56`
+  (`EpisodeEvent` `:45`); `EVENT_TYPES` `:110-142`, ending with EPISODE's three-line comment and
+  `EpisodeEvent,`; `VALID_TOPICS` `:149-184` (`"EPISODE"` `:177`, `"NEWS_STATE"` `:178`);
+  `_LATEST_ONLY_TYPES` `:250-271`; `_HISTORY_TYPES` `:274-297`, ending `"EPISODE": 50`;
+  `_install_subscriptions` `:460-463` subscribes `_on_event` to every type in `EVENT_TYPES`;
+  `_buffer_message` `:689-701` keeps a frame only when its type is in one of the two classes, and
+  drops it silently otherwise; `_on_event` `:1059-1087` serializes, buffers and broadcasts, catching
+  everything. `core/models.py:846-879` `gate_decision_to_row_dict(decision, *, instrument,
+  decay_half_life_s)` returns the fifteen stored keys with the stamp as `"at"`, and `store.py:14`
+  imports it; U10's `normalize_gate_decision_history` (`history_api.py:677-702`) sends the same
+  fifteen with `ts=_iso(row.at)` and `_f()` on the floats. The contract
+  (`frontend/contract/ws_contract.json`): `"ws_contract": 2`, 31 events, `"EPISODE"` `:34` then
+  `"NEWS_STATE"` `:35`. Tests: `test_frontend_contract.py` builds one payload per event in
+  `_serializer_event_payloads()` `:84-140` (EPISODE `:123`), parametrizes over
+  `sorted(CONTRACT["events"])` `:205-217` and compares the key sets in
+  `test_every_contract_event_has_a_fixture` `:220-222`; `tests/websocket/_events.py` `TS` `:48`,
+  `make_episode` `:353-380` last; `test_new_events.py` EPISODE section `:567-625`;
+  `test_subscriptions.py` `_make_server` `:18`, `_wire_client` `:29`, `test_episode_topic_is_registered`
+  `:154-180`, `_capture_reply` `:183-187`; `test_replay_persistence.py` `_server` `:25`, `_FakeWS`
+  `:36`, `_register` `:50`, `_replayed` `:57`, `_replayed_types` `:61`, the last test `:418-441`;
+  `tests/episodes/test_episode_runner.py` `_runner` `:97-119`, `_SANCTIONED_PUBLISH` `:387-392`
+  (holding `_broadcast` and `_arm`), compared by equality with every `publish`/`publish_sync` call
+  under `episodes/` at `:475-510`, `_BusSpy` `:2671-2684`, `_ArmedSpy` `:2858-2865`,
+  `_arming_runner(*, threshold, enabled)` `:2868-2885`, the arm tests `:2888-2991`, the gate-row
+  section `:3305-3468` with `_ArmHostileBus(EventBus)` `:3396-3408`, which overrides `publish_sync`
+  to raise on `EpisodeArmed`. The kit: `packages/kit/src/types/events.ts` `CONTRACT_EVENT_TYPES`
+  `:24-56`, `EpisodeEvent` `:490-526` (`ts: string`, `@public`), `WireEventMap` `:551-583`;
+  `services/mock/fixtures/events.ts` `MOCK_LIVE_BASE_S` `:1081`, `buildEpisode` `:1092-1100`,
+  U10's LEDGER section `:1102-1175` (`LEDGER_CASES` exported, `ledgerFields(product, gate, rng,
+  atS)` the fourteen non-`ts` fields), `EVENT_BUILDERS` `:1207-1239`; `services/mock/orchestrator.ts`
+  `SLOW_EVENTS` `:36-58`, and `rng()` `:83-91` seeds one stream per product and event, so a new
+  event moves no other event's draws; `services/ws/latestFrameCache.ts:28-41` lists the latest-only
+  types, and LEDGER, a ring, isn't one of them. `services/mock/fixtures/contract.test.ts` holds the
+  event-set arm `:34-37` and the per-event key loop `:54-62`. U00's rules forbid `git checkout --`,
+  `git restore`, `git reset` and `git stash`, and `apply-edits.mjs` accepts a step id such as `M1`
+  and stages what it writes, so a mutation's revert is a second apply step with find and replace
+  swapped, and `check.mjs clean` counts `lines=0` once the index is back at HEAD.
+- W138. U11's dry run on scratch `towerdry/`, branch `run3-u11` cut at `f86a7f9`, 2026-09-26 UTC,
+  every command from the brief as written, the brief copied untracked into
+  `towerdry/tasks/tower-plan/`. `--check` passed for P (1 op), R (14 ops, 7 files), G (15 ops, 5
+  files) and each of M1 to M13 against G. P: applied in 111 ms; the runner file `119 passed` in
+  4,978 ms, the count before the unit; ruff 197 ms; committed `a6315b8` (`1 file changed, 14
+  insertions(+)`, the hook clean). R: `APPLY R ok ops=14 files-written=7`; the runner file `5
+  failed, 118 passed` in 4,971 ms, the allowlist test on `Right contains one more item:
+  ('runner.py', '_publish_gate_decision', 'publish_sync')`, three new tests on `ValueError: not
+  enough values to unpack (expected 1, got 0)` and the hostile-bus test on `assert False` from its
+  `any(...)`, so its `(row,)` and `(armed,)` lines had already passed; the four websocket files `37
+  failed, 95 passed, 2 warnings` in 7,413 ms, 35 on `ValueError: No serializer registered for
+  GateDecisionLogged` (all 32 parametrized contract cases, because `_serializer_event_payloads()`
+  builds every fixture in one call, plus the fixture-set test and the two frame tests), the replay
+  test on `assert [] == ['LEDGER', 'LEDGER']` and the subscription test on a reply with `'unknown':
+  ['LEDGER']` and `'error': 'unknown_topic'`; the two warnings are `websockets` deprecations
+  raised by the import at `server.py:23` and by `websockets/legacy/__init__.py:6`, which no unit
+  touches; the kit contract test `Tests  1 failed | 72 passed (73)` in 3,386 ms, `event types equal
+  the contract event keys` with the diff line `-   "LEDGER",`; ruff 122 ms; committed `0f599fd`
+  (`7 files changed, 210 insertions(+), 3 deletions(-)`: the contract's `NEWS_STATE` line gains a
+  comma, and two import lines grow; the hook, test hygiene included, clean). G: `APPLY G ok ops=15
+  files-written=5`; the runner file `123 passed` in 4,372 ms; the websocket files `132 passed, 2
+  warnings` in 6,154 ms; the kit contract test `Tests  74 passed (74)` in 2,527 ms; ruff 119 ms and
+  eslint over the two kit files 2,403 ms clean; committed `56fd822` (`5 files changed, 82
+  insertions(+), 1 deletion(-)`, the deletion the runner's import line that G.1 replaces; the
+  comment-budget gate clean). M: the first run of the loop script `scratchpad/u11-mut.ps1` passed
+  the test paths as `@scope`, which PowerShell unrolled from a one-element array into a string, so
+  pytest got `t` and exited 4 with M1 applied; the script stopped there, M1R was applied by hand
+  and `check.mjs clean` printed `lines=0`, and the script was fixed to pass `$scope`. That was the
+  script's fault, not the brief's, and the brief's commands pass paths literally. The rerun killed
+  all thirteen, every revert ending `CHECK clean exit=0 lines=0`, the slowest mutant 7,403 ms
+  end to end and the slowest pytest 7,024 ms. M1 (no bus check) is killed by three tests that
+  exist before U11, `test_a_stub_ledger_is_not_silently_taking_the_failure_path`,
+  `test_a_runner_that_was_never_subscribed_arms_nothing_and_does_not_fault` and
+  `test_a_refused_gate_row_is_not_reported_as_a_ledger_failure`: a runner with no bus now raises
+  `AttributeError` on `None` inside the flush's try, which logs `episodes.ledger_failed`, and all
+  three assert that log is absent. M2 and M3 (publish only on `emit`, only on `enabled`) are killed
+  by the three spy tests; M4 by the instrument test alone; M5 by the half-life test alone; M6 and
+  M7 (the publish first, and between the row and the arm) by the hostile-bus test alone; M8, M9
+  and M10 (no subscription, no ring, latest-only) by the replay test alone; M11 by the subscription
+  test alone; M12 and M13 (the stamp as a `datetime`, the stamp under both names) by the two frame
+  tests and the replay test. The parametrized contract case doesn't catch M13 because it checks
+  that the contract's fields are a subset of the frame's (`test_frontend_contract.py:215-218`);
+  `test_ledger_frame_is_the_stored_row_under_the_contract_names` compares the key sets exactly.
+- W139. U11's orchestrator gates, greps and replay, 2026-09-26 UTC. The gate job (`bz32ih20r`,
+  `scratchpad/u11-gates.ps1`, U10's script with the `u11` names) ran at `56fd822` from 02:09:51Z to
+  02:17:16Z: `tsc -b` exit 0 in 14,325 ms; the terminal and kit JSON report `titles-u11-tk.json` in
+  100,230 ms, and `titles.mjs titles-u10-tk.json titles-u11-tk.json` exit 1 in 139 ms with `ADDED
+  every mock event fixture matches the contract top-level keys (exact) LEDGER` and `TITLES
+  before=2483 after=2484 missing=0 added=1 ... DIFFERENT`; against U09's report the same command
+  prints the two ADDED lines, U10's `ledger_gate_decisions` case and this one, with `before=2482
+  after=2484 added=2`; `--project tower` `24 passed` files and `230 passed` tests in 21,143 ms;
+  `eslint .` exit 1 with `8 problems (8 errors, 0 warnings)` in 20,225 ms, equal to U10's line for
+  line (`Compare-Object`: 0 lines); knip exit 1 in 3,672 ms, and `Compare-Object` against U10's
+  output prints exactly two lines, `<= LargeTradeFtEvent  interface
+  packages/kit/src/types/events.ts:352:18` and `=> ... :353:18`, because G adds `'LEDGER',` to
+  `CONTRACT_EVENT_TYPES` above that interface; `LedgerEvent` appears nowhere in knip's output, so
+  the new type is reached through `WireEventMap`; `headless-tower.mjs` exit 0 in 21,942 ms, `TOWER
+  HEADLESS passed=85 failed=0 console-errors=0`; the full pytest `8438 passed, 2 skipped, 26
+  deselected, 242 warnings in 256.74s` (262,628 ms), which is U10's 8429 plus nine: four new tests
+  in the runner file (119 at P, 123 at G; R's fifth failure is the allowlist test, which existed
+  before), and in the websocket files the contract's new parametrized LEDGER case, the two frame
+  tests, the replay test and the subscription test; ruff `All checks passed!` in 535 ms. A new
+  `git worktree add --detach` at R `0f599fd`, with 0 `__pycache__` under `src` and `tests`, ran R's
+  runner pytest in 6,131 ms and the four websocket files in 6,922 ms to the same failures, so there
+  is no Python warm-up; the worktree was removed with `git worktree remove --force`. The deploy
+  check's two ends: the image `booksmart-booksmart` was created 2026-09-25T16:34:55.918892341Z; a
+  throwaway `docker run --rm --entrypoint python` of it printed `False` in 1,800 ms for `'LEDGER' in
+  VALID_TOPICS` alone, and `False False` in 1,327 ms for the brief's two-part import; on scratch at
+  `56fd822` the same import printed `True True`. No running container was touched. The greps, at
+  `56fd822`: `git grep -n -e "'LEDGER'" -e '"LEDGER"' -e LedgerEvent -- frontend/src frontend/apps
+  frontend/packages` prints only `packages/kit/src/types/events.ts:56`, `:555`, `:556` and `:611`,
+  `services/mock/fixtures/events.ts` lines in `:1102-1249`, and `services/mock/history.ts:16`,
+  `:170`, `:189`, `:823` and `:827` (U10's history domain); the control `'EPISODE'` prints 35 lines,
+  so the command finds a subscribed topic when one exists. A search for `SLOW_EVENTS` over
+  `frontend/` without `node_modules` finds `orchestrator.ts:36` and `:118` only. The header of
+  `orchestrator.ts:2` says the mock emits EVERY contract event type, which was already untrue before
+  U11 (EPISODE and NEWS_STATE aren't in `SLOW_EVENTS`); pre-existing, mentioned and not touched. The
+  replay: `scratchpad/u11-redo.ps1 b` on a new branch `run3-u11b` cut at `f86a7f9`, from 02:19:24Z
+  to 02:21:27Z, ran P, R, G and M1 to M13 from the final brief: commits `4548f6b`, `0f3ae9d` and
+  `9167f59`, whose trees (`befb50b`, `1ae1b2c`, `ca311cf`) equal `run3-u11`'s; every red message
+  the brief names printed again (35 `No serializer registered for GateDecisionLogged` failures, each
+  printed twice by `--tb=line`, 37 `FAILED` lines, the three unpack errors, the allowlist line, the
+  kit diff line `-   "LEDGER",`); each mutant failed the same set as in W138 and each revert ended
+  `lines=0`; the slowest command was G's websocket pytest at 7,238 ms and the commits took 1,169,
+  2,051 and 1,447 ms. Scratch was switched back to `run3-u11` at `56fd822`, clean apart from the
+  untracked briefs and `missing-by-file.mjs`; U12 is cut from there.
+- W140. U12's research, 2026-09-26 UTC, at scratch `56fd822` unless a line says the main tree.
+  The alert seams: `MonitoringService._send_monitoring_alert(severity, text)`
+  (`monitoring/service.py:1291-1295`) has exactly two callers, `_evaluate_thresholds` (`:1253`) and
+  `_deliver_alert` (`:1299`), and `_deliver_alert` is reached only through `_safe_alert` (`:1283`)
+  from three sites: the reconnect rate (`:1332`, WARNING, a count in scope), the indicator reset
+  (`:1356`, INFO, no reading at all) and the pipeline duration (`:1388`, WARNING, `duration_ms` in
+  scope). In the threshold path the rule is `state_key = rule.get("id", key)` (`:1204`), the value
+  `snapshot.get(key)` (`:1213`), the message the rule's template (`:1250`), and `now` is the cycle's
+  wall clock, `datetime.now(timezone.utc)` at `:577` passed in at `:623`. The service's instrument
+  is `self._instrument = instrument or get_active_product().root_symbol` (`:423`), never `None`,
+  and `main.py:3574` passes `instrument=product_spec.root_symbol`; `_active_product_id()` (`:48-54`)
+  can return `None` and is used only for the rendered text. The bot's routing
+  (`telegram/bot.py:679-688`) sends a CRITICAL to `monitoring_critical_thread_id` when one is set
+  and everything else to the monitoring topic, so which topic an alert went to is a function of its
+  severity and the profile, not a fact the alert path holds. The mockup's MONITOR table
+  (`docs/tower-mockup.html:1249`) shows Severity, Rule, Value, Product, Fired and Sent to, and
+  marks some rows `shared`; its design note (`:1234`) says a row belongs to one product unless
+  marked shared. The live rates, from full captures of each product's docker log
+  (`scratchpad/u12-logall-<container>.txt`, each from the container's start at 16:35:33Z on
+  2026-09-25 to about 02:35:38Z on 2026-09-26, the newest stamp checked near now): GC 16
+  `monitoring.alert_fired`, 1 `monitoring.reconnect_rate_alert`, 3 `monitoring.indicator_reset`, 0
+  `monitoring.pipeline_duration_alert` and 0 `monitoring.alert_send_failed`; ES 15, 0, 2, 0, 0; NQ
+  14, 0, 2, 0, 0. The control, the scheduler's own lines in the same captures, counts 426, 478 and
+  476, so the captures are whole. That is 17 to 20 [WRONG: 16 to 20; NQ's 14 + 0 + 2 + 0 is 16,
+  W143] alerts per product in ten hours, about 40 to 50
+  a day. The fired keys were `bridge.heartbeat_rtt_ms` (WARNING), `bridge.feed_age_seconds.warning`
+  (WARNING), `bridge.feed_age_seconds` (CRITICAL), `event_loop.lag_ms` (WARNING), and on ES
+  `recorder.write_errors` and `recorder.ingest_loss_rows` (CRITICAL); each product fires its own
+  copy of a bridge rule. The migration chain: `alembic` 1.18.4; `ScriptDirectory` over
+  `alembic/versions` gives heads `['0047']` and 47 revisions in 773 ms; in the main tree at
+  `a04532e9`, `git log --all --name-only --format='' -- alembic/versions` names a `versions/0048`
+  path 0 times and `versions/0049` 0 times, and the control `versions/0047` 3 times. `alembic/env.py:26` sets `target_metadata =
+  Base.metadata` and `:22` mentions autogenerate; `core/models.py` carries no `__table_args__` and
+  no `Index(`, and `GateDecisionLogModel` declares only `index=True` on `at` (`:328`), whose default
+  name `ix_ledger_gate_decisions_at` is the one 0043 creates, while 0043's `(instrument, side, at)`
+  lookup index (`0043:56-59`) is in no model. Offline SQL works: `python -m alembic upgrade
+  0042:0043 --sql` exited 0 in 1,121 ms and printed `BEGIN;`, the DDL, `UPDATE alembic_version SET
+  version_num='0043' WHERE alembic_version.version_num = '0042';` and `COMMIT;`
+  (`scratchpad/u12-probe-sql.txt`). `scripts/deploy.ps1:572-575` runs `alembic upgrade head` and
+  aborts the deploy on a failure. Retention exists only on hypertables (0002, 0013, 0016, 0020,
+  0035); 0043's plain table has none. `system_metrics.value` is `Numeric(20, 4)` because
+  `numeric(14,4)` overflowed at 10^10 on 2026-07-24 and froze every metric write (0024,
+  `core/models.py:401-405`). The live database, main tree, read-only `psql`: `alembic_version` is
+  `0047`; `information_schema.tables` has no `monitoring_alerts`; `system_metrics.instrument` over
+  the last 15 minutes is `ES` 2112, `GC` 1968, `NQ` 2016 rows, so the monitoring rows carry the
+  root; `ledger_gate_decisions.instrument` carries `ESZ6`, `GCZ6`, `NQZ6`, the contract. The test
+  mechanics: `tests/episodes/ddl_reader.py` holds `VERSIONS`, `created_columns` (which raises
+  `AssertionError("no migration creates <table>")`), `shipped_columns`, `model_columns`, `reverses`
+  (the names a `downgrade` DROPs) and `chain_link`; `tests/` has no `__init__.py` and
+  `tests/episodes/` has one, so pytest's prepend mode puts `tests/` on `sys.path` and `from
+  episodes.ddl_reader import ...` resolves from a file at `tests/`; `import tests.episodes...`
+  fails because site-packages holds a regular `tests` package; ruff files `episodes` as third-party
+  and `alembic` and `booksmart` as first-party [WRONG for `alembic` from `tests/`, where ruff sorts
+  it as third-party, as W141's first dry run measured]. `tests/test_core_postgres_migration.py:67-77`
+  compares 0005's table list with every public model table not in `PREEXISTING_MIGRATION_TABLES`
+  (`:11-40`), so a new public model fails it unless that set names the table. Nine test modules
+  run `Base.metadata.create_all` over the whole metadata on SQLite (`test_settings_actions.py:22`
+  and eight `tests/websocket/test_history_*.py`, `test_history_ledger_gate_decisions.py:63` among
+  them), so a new model joins every one of those schemas; three more pass a filtered table list. Nothing under `tests/` loads `ScriptDirectory`. A
+  duplicate number, measured in `scratchpad/u12-dupchain-a/` (the 47 migrations plus two files
+  both declaring revision `0048` on `0047`): `ScriptDirectory(...).get_heads()` returned `['0048',
+  '0048']`, `walk_revisions` 48, with `UserWarning: Revision 0048 is present more than once`, exit
+  0 in 1,093 ms; so a head count catches a second 0048 as well as a fork. The pinned image
+  `timescale/timescaledb:2.26.1-pg16` (`docker-compose.yml:332`) is on the host, and scratch's
+  `core.hooksPath` is `scripts/hooks`, so a dry-run commit runs the pre-commit gates.
+- W141. U12's dry runs, replay, proof and gates, 2026-09-26 UTC, on scratch `towerdry/` branch
+  `run3-u12` cut at `56fd822`; outputs in `scratchpad/u12-*.txt`, `u12b-*.txt` and
+  `u12first-times.txt`. **W140's "ruff files ... `alembic` ... as first-party" is WRONG for
+  `tests/`**: the first dry run (03:04:02Z) applied R, got the four named failures, and then R's
+  `ruff` exited 1 with I001 on `tests/test_core_postgres_migration.py`, because from `tests/` ruff
+  sorts `alembic` as third-party beside `episodes` and `booksmart` as first-party, so `from
+  alembic.script import ScriptDirectory` needs a blank line before `from booksmart.core import
+  models`. Inside `alembic/` it is first-party: `env.py:8-11` keeps `from alembic import context`
+  in a block of its own after `sqlalchemy`'s. R's and G's commits both failed at the pre-commit hook
+  (`r4` and `g4` exit 1), while the six mutants on the uncommitted tree failed as predicted. R.2's
+  replacement text was fixed in the brief, scratch reset with `git reset -q --hard HEAD`, and the
+  second dry run (03:05:09Z, `u12-times.txt`) passed end to end: R `bc7776f` (`4 failed, 5 passed`
+  with the four named messages, ruff clean, hook passed), G `0e99fde` (`9 passed`, ruff clean, hook
+  passed), and M1 to M6 each failing exactly the tests the brief names (M1 the columns and model
+  tests, 2 failed 7 passed; M2 the model test, 1 and 8; M3 the chain-link and chain-head tests, 2
+  and 7; M4 the downgrade test, 1 and 8; M5 `test_0005_covers_all_core_model_tables_not_already_migrated`
+  alone, 1 and 8; M6 the columns and model tests, 2 and 7), each revert `CHECK clean exit=0
+  lines=0`. Times: R's pytest 2,788 ms, R's commit 1,533, G's pytest 2,794, G's commit 1,161, each
+  mutant's pytest 2,657 to 2,969. **The replay** (03:11:13Z, `u12b-times.txt`) ran the final brief
+  text in a new worktree at `56fd822` on branch `run3-u12b`, with no `frontend/node_modules` (the
+  log's `node_modules=False`): R `541bf47` and G `bf67969` have the same trees as the dry run's (R
+  `ea7a47b4083422eb7d9b55ec628ab1d60e1847ac`, G `3a4778f6e339c62d688dba870d3c2c8c82dc6be5`), every
+  mutant failed the same set, and the slowest command was R's pytest at 3,544 ms. A second new
+  worktree, `u12-cold-r` at `56fd822` with R applied and no bytecode, ran R's pytest to the same
+  four failures in 3,178 ms by `check.mjs` (3,273 by the wrapper) while the full suite ran beside
+  it, and ruff in 146 ms. `scripts/hooks/pre-commit` (90 lines) names `node`, `npm` or `frontend` 0
+  times and `python` 15 times, and the helpers ran with no `node_modules`, so U12 needs no `npm ci`
+  and no warm-up. **The full gates** at `0e99fde` (03:06:02Z to 03:10:27Z,
+  `u12-gates-times.txt`): `8443 passed, 2 skipped, 26 deselected, 242 warnings in 258.82s` (264,538
+  ms by the wrapper), five more than U11's 8438 (the four new tests and the chain-head test); ruff
+  `All checks passed!` in 322 ms. **The proof**, `tasks/tower-plan/U12-migration-proof.ps1`: its
+  first version printed the values without comparing them, so it proved nothing and was rewritten
+  to compare every result with its expected lines before any run was counted. Against `towerdry` at
+  `0e99fde` it printed `PROOF ok ms=11689` (11,911 ms wall), and again at 03:15Z `PROOF ok
+  ms=10223` (10,448 ms wall) with exactly the eighteen lines U12's gate 12 lists
+  (`u12-proof-run3.txt`); `alembic upgrade` and `downgrade` print nothing through `env.py`, and
+  `current` prints only `0048 (head)`. `docker ps -a --filter "name=u12-proof" -q` counted 0 after
+  each run. Two planted defects in a worktree `u12-neg`: N1, the index on `(at)` alone, failed at
+  `indexes`; N2, a downgrade of `pass`, failed at the second `objects` check, which printed `4`
+  again. In the same worktree, a duplicate `0048_dup.py` made `python -m alembic upgrade head --sql`
+  exit -1 with `UserWarning: Revision 0048 is present more than once` and `FAILED: Multiple head
+  revisions are present for given argument 'head'; please specify a specific target revision,
+  '<branchname>@head' to narrow to a specific head, or 'heads' for all heads` (1,194 ms,
+  `u12-dup-upgrade.txt`), and M3's fork on `0046` printed the same `FAILED` line (1,140 ms,
+  `u12-fork-upgrade.txt`); so the deploy's `alembic upgrade head` refuses both, and the chain-head
+  test catches both first. **The re-glob**, main tree at `a04532e9`, 03:09:08Z: `versions/0048` 0,
+  `versions/0049` 0 and the control `versions/0047` 3 in `git log --all --name-only`;
+  `Get-ChildItem alembic\versions -Filter '0048_*'` 0 against the control `0047_*` 1; `git ls-tree
+  --name-only HEAD alembic/versions/` ends at `alembic/versions/0047_narrative_shadow_envelope.py`.
+  **The live database**, sanctioned read-only `psql -At` at 03:12:14Z: `alembic_version` `0047`,
+  `monitoring_alerts` columns `0`, no index rows, exit 0 in 296 ms. **Autogenerate**: a grep for
+  `autogenerate` over scratch outside `frontend/` finds only the comment at `alembic/env.py:22`, so
+  nothing in the tree runs it; `env.py:31-36`'s `MIGRATION_MANAGED_INDEXES` names four indexes,
+  and 0043's `ix_ledger_gate_decisions_lookup` (`0043:56-59`), a migration-only index of the same
+  kind as 0048's, isn't among them. **The final brief**, 03:15Z: copied to scratch; on a new
+  worktree at `56fd822`, `apply-edits R --check` printed `APPLY R CHECK ok ops=4 files-written=2
+  (nothing written)` and G `APPLY G CHECK ok ops=2 files-written=2 (nothing written)`; on `0e99fde`,
+  M1 to M6 each `CHECK ok ops=1`; the worktree was removed with `git worktree remove --force`, as
+  were `u12-cold-r`, `u12-neg` and `u12-replay` before it. Scratch is left on `run3-u12` at
+  `0e99fde`, clean apart from eleven untracked files (the U04 to U12 briefs,
+  `U12-migration-proof.ps1` and `missing-by-file.mjs`).
+- W142. U13's research, 2026-09-26 UTC, every file read on scratch at `0e99fde` (U12's G) unless a
+  line says otherwise. **The send.** `MonitoringService._send_monitoring_alert(severity, text)`
+  (`monitoring/service.py:1291-1295`) renders with `format_monitoring_alert(severity, text,
+  instrument=_active_product_id())` and awaits `self._bot.broadcast_monitoring(rendered,
+  severity=severity)`. Its callers are the threshold path (`:1253`, awaited in
+  `_evaluate_thresholds` with no `try`) and `_deliver_alert` (`:1299`, which logs
+  `monitoring.alert_send_failed` on any exception); `_deliver_alert` is scheduled as a task only by
+  `_safe_alert` (`:1283`). **What each site holds.** Threshold (`:1249-1253`): `severity`,
+  `message` (the rule's template, `:1250`), `state_key = rule.get("id", key)` (`:1204`), `value =
+  snapshot.get(key)` (`:1213`, a float: the snapshot is built from `MetricPoint.value` at `:604`),
+  and `now`, the cycle's wall clock (`:577`, passed at `:623`). For a `delta_gt` rule `value` is
+  the cumulative gauge, which is also what its template formats (`:272-282`). Reconnect
+  (`:1331-1337`): WARNING, `now` in scope (`:1312`), the window's count `len(self._reconnect_window)`
+  in the text. Indicator reset (`:1356`): INFO, no reading and no `now`. Pipeline (`:1385-1388`):
+  WARNING, `now` (`:1372`) and `duration_ms`, whose gauge (`:1373`) and cooldown key (`:1378`) are
+  both named `options.pipeline_duration_ms`. **The writer.** The service keeps `batch_writer` as
+  `self._batch_writer` (`:419`); `main.py:3562-3575` passes it the recorder stack's writer object,
+  and `_collect_recorder_metric` (`:807-829`) publishes `recorder.enabled` as 1.0 and
+  `recorder.rows_written` only when that object isn't `None`. Live, sanctioned read-only `psql` from
+  the main tree at 03:33:36Z: over the last 15 minutes each of `ES`, `GC` and `NQ` has 24
+  `recorder.enabled` rows, all 1.0, and `rows_written` rising (ES 2470700 to 2471849, GC 441757 to
+  442905, NQ 2791605 to 2792755), so every product's monitoring service holds a writer that flushes;
+  `write_errors` sat flat at 5, 5 and 6. `BatchWriter.add` (`recorder/batch_writer.py:211-225`) is
+  synchronous: it appends under a lock and returns `False` on a full queue after calling `on_loss`,
+  and never awaits. `flush_once` (`:276-309`) catches per table, adds 1 to `write_errors` and calls
+  `on_loss(..., kind="flush_failure")`; `_write_with_retry` (`:311-346`) makes four attempts with
+  real sleeps of 0.05, 0.2 and 0.5 s between them; `_write_insert` (`:408-409`) looks the model up
+  as `_TABLES[table_key]`, so a key missing from `_TABLES` (`:84-115`) is accepted by `add` and
+  lost at the flush as a write error. `_session_scope` (`:517-529`) enters the injected factory's
+  return value as an async context manager, which `tests/test_recorder.py:46-68`'s
+  `_FakeSessionFactory` satisfies. **The loop a missing table would make.** `coverage.on_loss`
+  (`recorder/coverage.py:172-213`) records one generic ingest-loss event for a table it can't map,
+  the writer counts its `rows_lost` into `ingest_loss_rows` (`batch_writer.py:205-208`), and
+  `recorder.write_errors` and `recorder.ingest_loss_rows` are CRITICAL rules at `delta_gt 0` with
+  `sustain 0` (`service.py:272-305`). So if the image ran against a database without 0048, each
+  alert row would fail, fire those two CRITICALs, and queue two more rows that fail in turn,
+  bounded by each rule's 600 s cooldown (`_COOLDOWN_SECONDS`). `deploy.ps1` applies `alembic
+  upgrade head` before `up -d` and aborts if it fails (scratch `scripts/deploy.ps1:623-636`), so the
+  deploy path never runs the image without the table. **The deployed image**, built
+  2026-09-25T16:34:55Z: a throwaway `docker run --rm --entrypoint python booksmart-booksmart -c
+  "...print(hasattr(MonitoringService, '_record_alert'), 'monitoring_alerts' in _TABLES)"` printed
+  `False False`, exit 0 in 2,073 ms, and left no exited container. **The tests.** At `0e99fde`
+  `tests/test_monitoring.py` gives `106 passed` (9,796 ms by `check.mjs`). Its `:916` is the only
+  test line that calls `_deliver_alert`, and no test calls `_send_monitoring_alert` or
+  `_safe_alert` (a grep over `tests/`). `tests/test_monitoring_db_threshold.py:51-52` drives
+  `_evaluate_thresholds` twice, 121 s apart, as the threshold path's ACT; `_drain_alerts`
+  (`test_monitoring.py:976-980`) yields three times for `_safe_alert`'s tasks; the clock is patched
+  as `patch("booksmart.monitoring.service.datetime")` (`:872`, `:899`), the logger as
+  `_SERVICE_LOGGER = "booksmart.monitoring.service.logger"` (`:203`). `core/logging.py:55` sets
+  `cache_logger_on_first_use=True`, so an assertion through `structlog.testing.capture_logs` depends
+  on whether the module's logger was used first; patching the logger doesn't. Other constructions
+  with a writer (`tests/test_tape_persistence_guard.py:153-215`, writers with no `add`) call only
+  `_collect_recorder_metric` or pass `batch_writer=None` to the threshold path (`:236`). Ruff here
+  selects no `ARG` family (`pyproject.toml:93-104`, and `:122` says why), so a parameter P threads
+  and doesn't read yet fails no lint. `MonitoringAlertModel` (`core/models.py:409-423`) has the
+  seven columns U12 shipped.
+- W143. U13's dry run, replay and gates, 2026-09-26 UTC, on scratch `towerdry/` branch `run3-u13`
+  cut at `0e99fde`; outputs in `scratchpad/u13a-*.txt` and `u13b-*.txt`, run by
+  `scratchpad/u13-replay.ps1 -tag <a|b> -root <worktree>` (P, R and G each as apply, pytest, ruff,
+  commit, stopping at a failed commit; then M1 to M14 each as apply, pytest `--tb=no`, revert,
+  clean). **The dry run** (03:51:01Z to 03:52:26Z, `u13a-times.txt`) passed end to end on the
+  first attempt, with no brief edit: P `956c1f8` (`106 passed`, 8,690 ms by `check.mjs`; ruff clean;
+  hook passed; `2 files changed, 42 insertions(+), 9 deletions(-)`), R `a2d005e` (`9 failed, 1
+  passed in 1.40s`, the nine named `FAILED` lines, seven `E` lines `AssertionError: expected one
+  monitoring_alerts row, got []`, the failing-write test's `expected one write attempt, got []`, the
+  recorder test's `assert (0, 0) == (1, 0)`; the no-writer test passes; the failed-send test prints
+  a captured `monitoring.alert_send_failed` traceback ending `RuntimeError: telegram down`, which is
+  its planted fault; `1 file changed, 224 insertions(+)`), G `c30bc86` (`116 passed in 7.91s`,
+  10,021 ms; `2 files changed, 24 insertions(+)`). M1 to M14 each failed exactly the named set: M1
+  the nine (9 failed, 1 passed), M2 the failed-send test, M3 the failing-write test, M4 and M6 the
+  threshold test, M5 and M13 the reconnect test, M7 the threshold, reconnect, reset and pipeline
+  tests (4 failed, 6 passed), M8 the text-not-rendered test, M9 the recorder test, M10 the
+  no-writer test, M11 the reset test, M12 and M14 the pipeline test; each revert `APPLY M<i>R ok`
+  and each clean check `CHECK clean exit=0 lines=0`. Mutant pytests took 3,413 to 4,443 ms (M9's
+  includes the writer's 0.75 s of retries). Numstat: `<base>..P` `35 8 service.py` and `7 1
+  tests/test_monitoring.py`, the one deletion there the ACT line `await
+  svc._deliver_alert("Feed reconnect rate high", severity="CRITICAL")`; `P..R` `224 0`; `R..G` `22
+  0 service.py` and `2 0 batch_writer.py`. P's eight `service.py` deletions are the lines it replaced:
+  the threshold call, the three signatures, the `create_task` line, `_deliver_alert`'s send, and the
+  reset and pipeline `_safe_alert` calls (the reconnect call was multi-line and only gained lines).
+  The range touches four paths, none under `frontend/` and none Markdown, and the `'*.py'` control
+  prints the four. **The full gates** at `c30bc86` (background, finished about 03:55Z): `8453
+  passed, 2 skipped, 26 deselected, 242 warnings in 244.95s` (251,239 ms by the wrapper), ten more
+  than U12's 8443; ruff `All checks passed!` in 462 ms. **The replay** (03:58:00Z to 03:59:25Z,
+  `u13b-times.txt`) ran the brief (hash `4278...6978`, whose edit blocks are the final ones) in a
+  new worktree `u13b-wt` at `0e99fde` on branch `run3-u13b`, with `node_modules=False` and no
+  `__pycache__` under `src/` or `tests/`: commits `9439fa4`, `5f8109e`, `9304f60`, with the same
+  trees as the dry run's (P `7f8c4d235316c18a5eed86b3c952749869da65f0`, R
+  `3ba4b01190be8a16e841f5e82af4c1127a2b0367`, G `a39780764b0c905f3211e1ee1a5cf7221b3de324`), and
+  every pytest's `FAILED` lines, summary counts and clean checks equal to the dry run's (31 files
+  compared with the durations masked; the one difference was the local-time stamp on R's captured
+  `monitoring.alert_send_failed` line). Times cold: P's pytest 10,238 ms (the slowest), G's 9,993,
+  R's 4,485, the commits 1,065 to 1,429, the mutants 3,232 to 4,362; so U13 needs no `npm ci` and no
+  warm-up. The worktree was removed with `git worktree remove --force`. **The final brief** (after
+  the gates were written, hash `5C2C...9771`): copied to scratch; in a detached worktree at
+  `0e99fde`, `apply-edits P --check` printed `APPLY P CHECK ok ops=8 files-written=2 (nothing
+  written)` and R `ops=1 files-written=1`; at `956c1f8`, G `ops=3 files-written=2`; on scratch at
+  `c30bc86`, M1 to M14 each `CHECK ok ops=1 files-written=1`; the worktree was removed. **M7's
+  kill** rests on the tests' default product: with neither `BOOKSMART_PROFILE` nor
+  `RITHMIC_ROOT_SYMBOL` set, the active-instrument provider falls to `GC`
+  (`core/active_instrument.py:234`, `:244`, `:713-716`), while the tests build the service for `ES`;
+  this host's PowerShell has neither set (`[bool]` False for both, `PATH` True as the control).
+  **The deploy gates, measured before the deploy.** The image import (`docker run --rm --entrypoint
+  python booksmart-booksmart -c "..."`) printed `False False`, exit 0, 1,504 ms, against the image
+  built 2026-09-25T16:34:55Z, leaving no exited container; on scratch at `c30bc86` the same import
+  printed `True True`. U13's gate 13 ran verbatim from the main tree at 04:02Z in 1,142 ms:
+  `booksmart newest=2026-09-26T04:00:38.839492Z alerts=20 write_failed=0 record_failed=0`, ES 17,
+  NQ 16, each `newest=` 04:00:38Z (the scheduler's five-minute job, 90 s before the run), then
+  `ERROR:  relation "monitoring_alerts" does not exist`, exit 1, as expected before 0048. An earlier
+  capture at 04:00:40Z (`u13-gatelog-<service>.txt`, 206 to 252 ms each, 2,029, 4,321 and 3,534
+  lines) counted `monitoring.alert_fired` 16, 15, 14, `reconnect_rate_alert` 1, 0, 0,
+  `indicator_reset` 3, 2, 2, `pipeline_duration_alert` 0, 0, 0, `alert_no_loop` 0, and the
+  recorder's failure line for other tables as the literal `"event": "recorder.batch_write_failed
+  table=bbo_quotes rows=104"` 5, 5 and 6 times (the `write_errors` 5, 5, 6 W142 read), so the
+  gate's `table=monitoring_alerts` pattern counts a real line format. These are W140's counts:
+  no alert fired between 02:35Z and 04:00Z on a Saturday. **PR194 was wrong by one**: NQ's
+  14 + 0 + 2 + 0 is 16, so the ten-hour range is 16 to 20, not 17 to 20; marked in PR194 and W140.
+  Scratch is left on `run3-u13` at `c30bc86`, clean apart from twelve untracked files (the U04 to
+  U13 briefs, `U12-migration-proof.ps1` and `missing-by-file.mjs`), counted by `git status
+  --porcelain --untracked-files=all`.
+- W144. U14's research, 2026-09-26 UTC (04:14Z to 04:19Z), on scratch `towerdry/` at `c30bc86`
+  (U13's G; `git rev-parse HEAD` printed `c30bc8677c6854f91129697a5e7887f7293b2f6e`). Line numbers
+  are at that sha. **The history seam.** `get_history` (`websocket/history_api.py:1185-1235`)
+  resolves the key through `_resolve_key`; for `keying="product"` that is `return str(explicit or
+  self._active_root())` (`:1405-1406`), never `None`, so the empty-page branch at `:1209-1212`
+  can't fire for it. `_load_rows` filters `key_col == key` unless the key ends in `%` (`:1478-1483`),
+  orders by the spec's `ts_attr` descending with the limit (`:1519`), keeps a same-stamp boundary
+  group whole (`:1523-1531`), returns `[]` on any load exception (`:1532-1534`) and sorts ascending
+  by `ts_attr` (`:1535`). The reply's `instrument` is `(key or "").rstrip("%")` (`:1235`).
+  `_active_root` is a static method reading the active-instrument provider (`:1429-1433`).
+  `_DomainSpec` (`:842-855`) says `product_stamped` is for `optional` domains "whose
+  ``instrument`` the writer stamps with a contract". The one existing `product` domain is
+  `market_briefs` (`:957-963`). `DOMAINS` ends with `ledger_gate_decisions` (`:1041-1051`);
+  `normalize_gate_decision_history` is `:677-702`, followed by `normalize_market_brief_summary`
+  at `:705`; `_f` and `_iso` are `:104-105` and `:112-113`. `DEFAULT_LIMIT = 1000` (`:81`),
+  `PAGE_BYTE_BUDGET = 240 * 1024` (`:93`). The `booksmart.core.models` import block (`:44-64`)
+  is alphabetical and has `LiquidityRegimeModel,` then `SessionCVDModel,` (`:56-57`), the slot for
+  `MonitoringAlertModel,`. **The table and its writer.** `MonitoringAlertModel`
+  (`core/models.py:409-423`): `id` BigInteger autoincrement, `at`, `instrument`, `severity`,
+  `rule`, `value` DOUBLE PRECISION nullable, `message`; the same `id` type as
+  `GateDecisionLogModel` (`:324`), whose rows U10's tests insert on SQLite. `_record_alert`
+  (`monitoring/service.py:1306-1325`) queues `at`, `instrument=self._instrument`, `severity`,
+  `rule`, `value` and `message=text`, where `text` is the string before
+  `format_monitoring_alert` renders it for Telegram (`:1300-1303`). The rule table's five rules that
+  fired live (`service.py:184-282`): `bridge.heartbeat_rtt_ms` WARNING gt 5000;
+  `bridge.feed_age_seconds` CRITICAL gt 180; its WARNING tier, id
+  `bridge.feed_age_seconds.warning`, gt 60 with ceiling 180; `event_loop.lag_ms` WARNING gt 2000;
+  `recorder.write_errors` CRITICAL delta_gt 0; each template formats `{value:.0f}`. The reset site
+  stores `rule="indicator.reset"`, `value=None`, INFO, text `Indicator state reset ({reason})`
+  (`:1394-1398`). **What fired.** Re-tallied this run from the three `u13-gatelog-<service>.txt`
+  captures of W143 (PowerShell `Select-String -SimpleMatch 'monitoring.alert_fired'`, then a regex
+  on `"key": "...", "severity": "...", "message": "..."`): 45 lines parsed, matching W143's 16 +
+  15 + 14. By key and severity, with the reading each message quotes: `bridge.heartbeat_rtt_ms`
+  WARNING 19 (5073 to 21971), `bridge.feed_age_seconds.warning` WARNING 15 (68 to 137),
+  `bridge.feed_age_seconds` CRITICAL 7 (187 to 224), `event_loop.lag_ms` WARNING 2 (2554 to 7379),
+  `recorder.write_errors` CRITICAL 1 (5), `recorder.ingest_loss_rows` CRITICAL 1 (2325). The
+  log's field is `key` and carries the state key (the warning tier logs
+  `bridge.feed_age_seconds.warning`); an earlier regex on `"rule":` in this run matched nothing
+  for that reason, not for want of lines. The `indicator_reset` lines in the same captures: GC
+  reconnect 2 and daily 1, ES reconnect 1 and daily 1, NQ reconnect 1 and daily 1. **Retention.**
+  `websocket/hello.py:25-36` lists ten range-picker groups (`bars`, `volume_profile`, `delta`,
+  `svi`, `events`, `hedging`, `uoa`, `level_reactions`, `signal_events`, `options_strikes`); no
+  history domain added since, `ledger_gate_decisions` included, has an entry. **The contract and
+  its tests.** `frontend/contract/ws_contract.json:69` is the last history entry
+  (`ledger_gate_decisions`, no trailing comma), `:70` closes `history`. In
+  `tests/websocket/test_frontend_contract.py` the `core.models` import block (`:30-50`) has
+  `LiquidityRegimeModel,` then `SessionCVDModel,` (`:42-43`); the fixture dict ends with the
+  `ledger_gate_decisions` entry (`:389-396`); `:399-400` compares the contract's history keys with
+  `DOMAINS`, and `:403-411` is the parametrized normalizer check, whose `DOMAINS[domain]` raises
+  `KeyError` for a contract domain the backend lacks. No other Python test iterates `DOMAINS`
+  (a grep for `in DOMAINS\|DOMAINS\)\|DOMAINS\.items\|DOMAINS\.keys` over `tests/`: every other hit
+  names its own domain). **The kit.** `types/history.ts:59-62` ends the domain list with the
+  ledger's two comment lines and name. The mock (`services/mock/history.ts`): the `fixtures/events`
+  import block `:13-22` (`EPISODE_SHAPES,` first); `CURSOR_FIELD` `:36-70`, ending with the
+  ledger's comment and `ledger_gate_decisions: 'ts',`; `ISO_CURSOR_DOMAINS` `:131-157`, ending
+  `'ledger_gate_decisions',`; `LEDGER_STEP` and its two-line doc comment `:168-170`; `STEP`
+  `:173-190`, ending `ledger_gate_decisions: LEDGER_STEP,`; the ledger builder closes
+  `ROW_BUILDERS` at `:823-830`; `getSeries` (`:836-860`) draws from `seededStream(product,
+  domain)` and overwrites each row's cursor field with the cursor; `resolveInstrument`
+  (`:866-873`) gives the contract for every domain but the four options families, `market_briefs`
+  included. `fixtures/events.ts`: `facts` `:79-81`, `instrumentOf` (the contract) `:89-91`, the
+  prng import `:13` (`pick, randFloat, randInt, roundTo, roundToTick, type Rng`), the LEDGER section
+  `:1102-1185`, and `/* -- NEWS_STATE (the news store's window) ---...*/` at `:1187`, U10's
+  insertion anchor. `prng.ts:35-37`: `randInt` is inclusive at both ends. The kit's contract test
+  (`services/mock/fixtures/contract.test.ts`) compares the domain set with the contract's
+  (`:48-51`) and, per domain, `getMockHistory(domain, 'gc', { limit: 5 })`'s reply keys with
+  `{instrument, rows}`, `reply.instrument` only as a string, and every row's keys with the
+  contract's list (`:72-84`). **Readers and the comparison base.** `git grep -c monitoring_alerts
+  c30bc86 -- frontend/apps frontend/src` and `-- frontend/packages frontend/contract` print
+  nothing, against the control `git grep -c ledger_gate_decisions c30bc86 -- frontend/packages`
+  (`events.ts:1`, `history.ts:4`, `types/events.ts:1`, `types/history.ts:2`). `git diff
+  --name-only 56fd822 c30bc86 -- frontend` counts 0 against 8 paths unfiltered, so U12 and U13
+  changed no frontend file and U11's gate outputs are the base for U14's: scratch holds
+  `titles-u11-tk.json` (853,318 bytes), `u11-eslint.txt`, `u11-knip.txt` and
+  `u11-headless-tower.txt`. U11's knip output lists `LargeTradeFtEvent` at
+  `packages/kit/src/types/events.ts:353:18`, a file U14 doesn't touch.
 
