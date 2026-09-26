@@ -8842,3 +8842,43 @@ ahead after the fixes, on my recommendation** (D298), so the call and how it is 
 
 **Destination:** STATUS and step 6.2 of `tasks/first-screen-2026-09-25.md`, once the review-fix
 planner hands the file back.
+
+## 2026-09-26, the Tower plan's four open decisions go with my recommendations
+
+> ill go with your recommendations for the decisions
+
+Given to the Tower session at about 19:35Z, after I listed what remains of the Tower plan ranked by
+what each item blocks. Four items on that list were the operator's: TO13, TO12, and rows 16 and 7 of
+2.11 in `tasks/tower-autodesk-2026-09-23.md`. What is ruled: **each is taken as I recommended it.**
+The operator went with decisions I recommended (D298), so every one of them stays mine:
+
+1. **TO13, landing:** units build on the integration branch `tower/integration` and land on `main`
+   in three batches, each after one `opus-code-reviewer` review at `high` over its range: U01 to
+   U06 before the first deploy, U07 to U17 before the second, and the rest at the sprint's close.
+   A second blind leg only if the operator asks. This satisfies the plan's gate G4.
+2. **TO12, the edits the 2026-09-12 split kept off the weak implementer:** the 2026-09-23 routing
+   supersedes the split. The Caddyfile, compose and `deploy.ps1` edits, the Intel redirect, the
+   publish hook in `_flush_ledger` and the alert write each go to DeepSeek through Cline as their
+   own single-concern unit with a red test, and the batch review runs before the deploy that
+   carries them. `opus-implementer` isn't used for them. This satisfies gate G3.
+3. **2.11 row 16, Tower v1's scope:** the discretionary desk and the kit; the automated desk once n
+   exists; the chat after that. This satisfies gate G1, and under gate G2 P7 builds nothing in this
+   plan.
+4. **2.11 row 7, one performance definition, with the offline scorer as the instrument of record.**
+   I didn't restate this recommendation in the list the operator answered; it's the "Yes" in the
+   row itself.
+
+**My readings, recorded as mine (D298):**
+
+- **None of it is a go for product code** (2026-09-22). Plan review, worktrees and Cline dispatch
+  still wait for a go in words once the plan is complete.
+- **P5's four briefs (U18 to U21) are written now, by the planner already running**, instead of by
+  the later `opus-planner` revision gate G1 describes. The row 16 ruling is what that revision
+  waited for, the plan go of 2026-09-25 covers the plan, and one plan review can then cover all of
+  it. P5 carries TO1's redesign of CASE and SPECS.
+- **Row 7 binds the automated desk's plan, not this one**, since row 16 moves PERF there.
+
+**Destination:** the rows TO12 and TO13 in section 5 and the STATUS of
+`tasks/tower-design-2026-09-11.md`; 2.11 rows 7 and 16 of `tasks/tower-autodesk-2026-09-23.md`;
+the gates G1 to G4 and the STATUS of `tasks/tower-plan.md`, through the running planner, which owns
+that file until it returns.

@@ -2,10 +2,12 @@
 
 ## STATUS
 
-- **STATUS:** DESIGN WRITTEN AND DECIDED, except TO12, TO13, and 2.11 rows 7 and 16. PLAN BEING
-  WRITTEN: the operator's go of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief
-  dispatch, implementer, or plan review follows it without another go in words.
-- **LAST UPDATED:** 2026-09-26 18:05Z, session 338c365c: the second planner died on the account's
+- **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN BEING WRITTEN: the operator's go of 2026-09-25
+  16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan review follows
+  it without another go in words.
+- **LAST UPDATED:** 2026-09-26 19:40Z, session 338c365c: the operator went with my recommendations
+  on TO12, TO13, and 2.11 rows 7 and 16, and the running planner's scope grew to P5 (NEXT). Its
+  run had U13's gate fixed and U14 done at 19:09Z. 18:05Z: the second planner died on the account's
   weekly limit after its last plan write at 04:20Z, with U04 to U13 done; its work is committed and
   a third `opus-planner-xhigh` continues it (NEXT). 2026-09-25 20:35Z: the second planner
   dispatched, after the first died on the session limit after its last write at 19:38Z. 16:45Z: the
@@ -43,25 +45,29 @@
     working notes to W144) and briefs U04 to U13 with `U12-migration-proof.ps1` and
     `missing-by-file.mjs`, each brief dry-run on the scratch copy `towerdry/`. It died on the
     account's weekly limit with U14 researched (W144) and its Premises PR247 to PR260 written, but
-    no U14 Decisions and no U14 brief.
+    no U14 Decisions and no U14 brief. `c6ae922b`.
+  - In the commit that carries this block: the 2026-09-26 ruling on TO12, TO13, and 2.11 rows 7
+    and 16, in `tasks/operator-rulings.md`, section 5 here, and 2.11 of
+    `tasks/tower-autodesk-2026-09-23.md`.
 - **NEXT:** a third `opus-planner-xhigh` is RUNNING, dispatched 2026-09-26 about 18:05Z in the
   background, continuing the plan rather than resuming the dead leg. Report path: the same
-  `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit that carries this
-  block, whose parent is `a04532e9`; its line citations resolve with `git show <that sha>:<path>`.
-  Scope: check U13's gate 13 (the second planner's last words were that it would fix that gate's
-  newest-line extraction and alert count range), then finish U14 from W144 and PR247 to PR260 and
-  write U15 to U17, dry-running each on scratch `towerdry/` from `c30bc86`, and set the plan's STATUS to complete; Cline's 30,000 ms cap
-  binds every implementer command; it writes only those plan files and commits nothing. Check how
-  far it got: `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
-  `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit it
-  path-scoped, then bring TO12 and TO13 to the operator and stop. No plan review, worktree, or
-  implementer without a go in words.
+  `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at `c6ae922b` or later; its line
+  citations resolve with `git show <sha>:<path>` at the HEAD its STATUS TOOLS line records.
+  Scope: check U13's gate 13, finish U14, write U15 to U17, dry-running each on scratch
+  `towerdry/`; then, sent at about 19:40Z after the ruling, record the four rulings in the plan's
+  gates and STATUS, and write and dry-run P5's four briefs U18 to U21 (gate G1 is satisfied); then
+  set the plan's STATUS to complete. Cline's 30,000 ms cap binds every implementer command; it
+  writes only those plan files and commits nothing. Check how far it got:
+  `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
+  `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit
+  it path-scoped, and stop. No plan review, worktree, or implementer without a go in words.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
   (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
   `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10
   and TO14, 2026-09-25 (section 5): TO1 by the operator, the rest by me under their delegation.
-- **OPEN:** TO12 and TO13, after the plan is written. 2.11 rows 7 and 16 of
-  `tasks/tower-autodesk-2026-09-23.md`, which gate P5 and P7.
+  TO12, TO13, and 2.11 rows 7 and 16, 2026-09-26: the operator went with my recommendations. P7
+  builds nothing in this plan; PERF goes to the automated desk's plan.
+- **OPEN:** nothing the plan waits on. The go in words for plan review and implementation.
 - **ARTIFACT:** not published yet. The 2026-09-11 ruling asks for one ("you will show me an artefact
   of it"), and TO1's redesign is it.
 
@@ -410,7 +416,7 @@ These are build phases, not the performance definitions P1 to P10.
 If 2.11 row 16 is taken as recommended, Tower v1 is the discretionary desk and the kit, and P7's
 PERF moves to the automated desk, which follows once there's a population to show.
 
-## 5. Decisions taken on 2026-09-25, and the two still open
+## 5. Decisions taken on 2026-09-25 and 2026-09-26
 
 On 2026-09-25 the operator ruled TO1 a total redesign, left TO2 to me, relied on me for TO3 to
 TO10 and TO14, and deferred TO12 and TO13 until the plan is written (`tasks/operator-rulings.md`,
@@ -418,7 +424,8 @@ the entry "the Tower open decisions: TO1 redesigned, the rest delegated"). Every
 mine under D298, the operator can overrule any of them, and each one's reason is written beside it
 so an overrule knows what it's reversing. TO5 and TO7 are wording, which `AGENTS.md` otherwise
 sends back to the operator; the ruling handed over every decision but TO12 and TO13. TO11 was
-settled on 2026-09-24.
+settled on 2026-09-24. On 2026-09-26 the operator went with my recommendations on TO12 and TO13
+(the entry "the Tower plan's four open decisions go with my recommendations").
 
 | ID | Decision | Status | Gates |
 | --- | --- | --- | --- |
@@ -433,8 +440,8 @@ settled on 2026-09-24.
 | TO9 | **Accept the re-ask.** The session lives in `sessionStorage` on purpose (F25), so it ends with its tab. Moving it to `localStorage` would keep a session to the public edge alive across browser restarts, and sharing it between tabs needs a cross-tab protocol the kit doesn't have. TO10's link is same-tab, so the common path keeps the session. TD7's verification at P2 still runs | Decided 2026-09-25, mine | P2 exit |
 | TO10 | **A same-tab link in each rail, carrying the active product.** Tower's TERMINAL link sits above SETTINGS and lands in P1. The terminal's TOWER link takes the INTEL rail slot in P3, so the trader finds Tower where Intel was; a link before P2 would open nothing, and P1's exit gate keeps the terminal unchanged. Same tab, so TD7's session carries across. The terminal half changes TD11's red test: it expects the five sections and the TOWER link | Decided 2026-09-25, mine | P1 and P3 |
 | TO11 | Who writes the plan. **Settled 2026-09-24**: the ruling "cut the instruction and review overhead" sends a plan of four or more phases to `opus-planner-xhigh`, and P0 to P7 is eight. `fable-planner` stays defined and isn't routed to, so the 2026-09-11 council has one leg | Settled 2026-09-24 | The plan |
-| TO12 | Whether the 2026-09-12 split survives. It had Opus 5 at `xhigh` build the edits a gate can't catch: the publish hook in `_flush_ledger`, the alert write, the Caddyfile, compose and `deploy.ps1`. The 2026-09-23 routing sends all implementation to DeepSeek and doesn't say "split". My recommendation: the 2026-09-23 routing supersedes it, and each of those edits becomes its own single-concern unit with a red test and a review before the deploy that carries it. A third option since 2026-09-25: `opus-implementer`, Opus 5.5 at `medium`, which the operator named for the BOOK-1 census that day, could build those edits where the operator names it. Migration numbering and deploys were never implementer work and stay with the orchestrating session | **Open.** The operator takes it after the plan is written | The plan |
-| TO13 | How the three audit councils ruled on 2026-09-11 (at most two in the sprint, then one final) map onto the 2026-09-23 critical points, and when work lands on `main`. My recommendation: units build up on an integration branch and land on `main` at three points, each after one `opus-code-reviewer` review at `high` over the affected range: batch 1 (P0 to P2) before the first deploy, batch 2 (P3, P4, P6) before the second, and the whole sprint at its close. A second blind leg only if the operator asks, since a Fable leg needs a yes. Landing a batch rather than each unit also keeps a half-built phase out of another session's deploy (F8) | **Open.** The operator takes it after the plan is written | The plan |
+| TO12 | Whether the 2026-09-12 split survives. It had Opus 5 at `xhigh` build the edits a gate can't catch: the publish hook in `_flush_ledger`, the alert write, the Caddyfile, compose and `deploy.ps1`. The 2026-09-23 routing sends all implementation to DeepSeek and doesn't say "split". My recommendation: the 2026-09-23 routing supersedes it, and each of those edits becomes its own single-concern unit with a red test and a review before the deploy that carries it. A third option since 2026-09-25: `opus-implementer`, Opus 5.5 at `medium`, which the operator named for the BOOK-1 census that day, could build those edits where the operator names it. Migration numbering and deploys were never implementer work and stay with the orchestrating session | **Decided 2026-09-26**: the operator went with my recommendation (`tasks/operator-rulings.md`, "the Tower plan's four open decisions go with my recommendations"); `opus-implementer` isn't used for these edits | The plan |
+| TO13 | How the three audit councils ruled on 2026-09-11 (at most two in the sprint, then one final) map onto the 2026-09-23 critical points, and when work lands on `main`. My recommendation: units build up on an integration branch and land on `main` at three points, each after one `opus-code-reviewer` review at `high` over the affected range: batch 1 (P0 to P2) before the first deploy, batch 2 (P3, P4, P6) before the second, and the whole sprint at its close. A second blind leg only if the operator asks, since a Fable leg needs a yes. Landing a batch rather than each unit also keeps a half-built phase out of another session's deploy (F8) | **Decided 2026-09-26**: the operator went with my recommendation (same entry as TO12). The plan's gate G4 names the batches by unit: U01 to U06, then U07 to U17, then the rest | The plan |
 | TO14 | **The candles card has the dimension cards' shape, votes on the 30m lean, and shows the five timeframes, the deny gate's reading, and an absent state** (5.5) | Decided 2026-09-25, mine | P5 |
 
 ### 5.1 TO2: the display tier and the rounding rule
