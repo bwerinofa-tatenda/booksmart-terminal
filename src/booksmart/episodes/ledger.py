@@ -95,8 +95,8 @@ class LedgerConfig:
     fade_promoted_break_accept: bool = True
 
     # BREAK_ACCEPT files nothing while this is off (D581): no conviction and no
-    # confirmation. R6 turns it back on per product if its screen passes (D582).
-    file_break_accept: bool = False
+    # confirmation. On by default again (D602); a template may turn it off (D582).
+    file_break_accept: bool = True
 
     def __post_init__(self) -> None:
         """Refuse a prior outside its range, at construction.
