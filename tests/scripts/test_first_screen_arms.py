@@ -33,12 +33,32 @@ def _norms(d15=50.0, d60=100.0, r60=1.0, rng60=1.0, p90_d15=100.0):
     return Norms(median, p90)
 
 
-def _ctx(bars_by_minute, norms):
+def _session(day, bars_by_minute):
     grid = [None] * 1380
     for minute, bar in bars_by_minute.items():
         grid[minute] = bar
-    session = Session(date(2026, 7, 20), "GCZ6", START, tuple(grid))
-    return arms.Context(session, features_of(session), norms, None, 930, 0.1, 9.0)
+    return Session(day, "GCZ6", START, tuple(grid))
+
+
+def _ctx(bars_by_minute, norms, prior=None):
+    session = _session(date(2026, 7, 20), bars_by_minute)
+    before = None if prior is None else _session(date(2026, 7, 17), prior)
+    return arms.Context(session, features_of(session), norms, before, 930, 0.1, 9.0)
+
+
+def _flip(bars_by_minute):
+    """The session turned over about 100: its mirror, lifted back to positive prices."""
+    return {
+        m: replace(
+            bar,
+            open=200.0 - bar.open,
+            high=200.0 - bar.low,
+            low=200.0 - bar.high,
+            close=200.0 - bar.close,
+            delta=-bar.delta,
+        )
+        for m, bar in bars_by_minute.items()
+    }
 
 
 def _spoil(bars_by_minute, start):
@@ -115,6 +135,12 @@ def test_f1_needs_the_pause():
     assert arms.detect_f1(_ctx(bars, _norms())) == []
 
 
+def test_f1_needs_sellers_hitting_bids_on_the_trigger_candle():
+    bars = _f1_bars()
+    bars[675] = replace(bars[675], delta=50.0)
+    assert arms.detect_f1(_ctx(bars, _norms())) == []
+
+
 def test_f1_is_cancelled_by_a_higher_high_before_the_trigger_closes():
     bars = _f1_bars()
     bars[665] = _bar(665, 111.5, 112.5, 111.5, 111.5)
@@ -125,6 +151,14 @@ def test_f4_fires_short_on_the_first_lower_high_after_the_flow_ends():
     firings = arms.detect_f4(_ctx(_f4_bars(), _norms(d15=20.0)))
     assert [(f.arm, f.side, f.trigger_end, f.key) for f in firings] == [("F4", "SHORT", 645, 605)]
     assert (firings[0].stop_level, firings[0].target) == pytest.approx((105.3, 105.0 - 5.0 / 3))
+
+
+def test_f4_ends_the_episode_when_the_flow_falls_below_its_median():
+    bars = _f4_bars()
+    for m in range(610, 651):
+        bars[m] = replace(bars[m], delta=1.0)
+    firings = arms.detect_f4(_ctx(bars, _norms(d15=20.0)))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [("SHORT", 645, 605)]
 
 
 def test_f4_is_cancelled_by_a_new_episode_before_the_trigger_closes():
@@ -147,9 +181,31 @@ def test_a4_mirror_fires_short_on_a_seller_candle_paid_against():
     assert firings[0].stop_level == pytest.approx(100.2)
 
 
+def test_a4_fires_on_a_defended_low():
+    firings = arms.detect_a4(_ctx(_a4_bars(o=101.6, h=102.0, lo=100.0, c=101.9), _norms()))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [("LONG", 1005, 990)]
+    assert firings[0].stop_level == pytest.approx(99.9)
+
+
 @pytest.mark.parametrize(("delta", "flat"), [(10.0, 100.0), (-10.0, 97.0)])
 def test_a4_needs_flow_against_and_a_level_within_reach(delta, flat):
     assert arms.detect_a4(_ctx(_a4_bars(delta=delta, flat=flat), _norms())) == []
+
+
+@pytest.mark.parametrize(
+    ("candle", "prior_price", "side", "stop"),
+    [
+        ((100.0, 102.0, 99.9, 101.9, -10.0), 99.0, "LONG", 99.8),
+        ((100.0, 100.1, 98.0, 98.1, 10.0), 101.0, "SHORT", 100.2),
+    ],
+)
+def test_a4_reaches_the_prior_sessions_extremes_on_both_sides(candle, prior_price, side, stop):
+    o, h, lo, c, delta = candle
+    bars = _a4_bars(o=o, h=h, lo=lo, c=c, delta=delta, flat=97.0 if side == "LONG" else 103.0)
+    firings = arms.detect_a4(_ctx(bars, _norms(), prior=_flat(range(10), prior_price)))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [(side, 1005, 990)]
+    assert firings[0].stop_level == pytest.approx(stop)
+    assert arms.detect_a4(_ctx(bars, _norms())) == []
 
 
 def test_a5_fires_long_on_an_absorbed_dip_in_an_up_hour():
@@ -161,6 +217,23 @@ def test_a5_fires_long_on_an_absorbed_dip_in_an_up_hour():
 @pytest.mark.parametrize("norm_values", [{"r60": 7.0}, {"d15": 250.0}])
 def test_a5_needs_the_trend_and_a_pullback_of_size(norm_values):
     assert arms.detect_a5(_ctx(_a5_bars(), _norms(**norm_values))) == []
+
+
+def test_a5_reads_the_trend_at_the_pullback_high():
+    firings = arms.detect_a5(_ctx(_a5_bars(), _norms(r60=5.0)))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [("LONG", 975, 959)]
+
+
+def test_a5_fires_once_per_pullback_high():
+    bars = _a5_bars()
+    for m in range(975, 980):
+        o = 105.4 - 0.1 * (m - 975)
+        bars[m] = _bar(m, o, o, o - 0.1, o - 0.1, 20.0, -20.0)
+    for m in range(980, 985):
+        o = 104.9 + 0.1 * (m - 980)
+        bars[m] = _bar(m, o, o + 0.1, o, o + 0.1, 20.0, 10.0)
+    firings = arms.detect_a5(_ctx(bars, _norms()))
+    assert [(f.trigger_end, f.key) for f in firings] == [(975, 959)]
 
 
 @pytest.mark.parametrize(
@@ -177,3 +250,25 @@ def test_a_firing_survives_any_change_from_its_trigger_end(arm, make_bars, norm_
     (firing,) = detect(_ctx(make_bars(), _norms(**norm_values)))
     spoiled = _spoil(make_bars(), firing.trigger_end)
     assert firing in detect(_ctx(spoiled, _norms(**norm_values)))
+
+
+@pytest.mark.parametrize(
+    ("arm", "make_bars", "norm_values"),
+    [
+        ("F1", _f1_bars, {}),
+        ("F4", _f4_bars, {"d15": 20.0}),
+        ("A4", _a4_bars, {}),
+        ("A5", _a5_bars, {}),
+    ],
+)
+def test_the_flipped_session_fires_the_other_side_at_the_flipped_levels(
+    arm, make_bars, norm_values
+):
+    detect = arms.DETECTORS[arm]
+    (firing,) = detect(_ctx(make_bars(), _norms(**norm_values)))
+    (flipped,) = detect(_ctx(_flip(make_bars()), _norms(**norm_values)))
+    side = {"LONG": "SHORT", "SHORT": "LONG"}[firing.side]
+    assert (flipped.side, flipped.trigger_end, flipped.key) == (side, firing.trigger_end, firing.key)
+    assert flipped.stop_level == pytest.approx(200.0 - firing.stop_level)
+    target = None if firing.target is None else pytest.approx(200.0 - firing.target)
+    assert flipped.target == target
