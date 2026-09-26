@@ -12,7 +12,10 @@
   `tasks/ba-vote-off-2026-09-22.md`. Target: rows 1, 2 and 7 in one deploy before the Globex reopen,
   Sunday 2026-09-27 at 22:00Z. Rows 2 and 7 started the same evening, while row 1's plan was
   being written: their legs are logged in the STATUS of `tasks/plan-shutdown-feed-order-2026-09-22.md`,
-  `tasks/plan-bbo-sampling-2026-09-22.md` and `tasks/panel-unblind-2026-09-22.md`.
+  `tasks/plan-bbo-sampling-2026-09-22.md` and `tasks/panel-unblind-2026-09-22.md`. Row 3's plan
+  went to `opus-planner` at 20:02Z, reading main at `dc5db1eb`, scope the plan only, written to
+  `tasks/feed-age-gate-2026-09-26.md` (check: `Test-Path tasks/feed-age-gate-2026-09-26.md`). Its
+  build waits for your go after the plan, as the row says.
 - **Rulings it serves:** `tasks/operator-rulings.md`, 2026-09-25: "the week's priority is
   discretionary profitability", "the priority list's open decisions go with my recommendations", and
   "implementation runs on Cline with `deepseek-v4.1-flash`".
