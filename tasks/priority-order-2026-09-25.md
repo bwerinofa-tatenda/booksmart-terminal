@@ -7,15 +7,15 @@
   doesn't, because it's read-only.
 - **WORK STARTED 2026-09-26** on the operator's go ("start on implementing the first thing on the
   list", `tasks/operator-rulings.md`, 2026-09-26). Later rows start on the same words in list
-  order; that reading is mine (D298). Row 1: its plan is with `opus-planner`, and the workflow is
-  logged in `tasks/ledger-filing-2026-09-26.md` once it lands, dispatch facts in the NEXT of
-  `tasks/ba-vote-off-2026-09-22.md`. Target: rows 1, 2 and 7 in one deploy before the Globex reopen,
-  Sunday 2026-09-27 at 22:00Z. Rows 2 and 7 started the same evening, while row 1's plan was
-  being written: their legs are logged in the STATUS of `tasks/plan-shutdown-feed-order-2026-09-22.md`,
-  `tasks/plan-bbo-sampling-2026-09-22.md` and `tasks/panel-unblind-2026-09-22.md`. Row 3's plan
-  went to `opus-planner` at 20:02Z, reading main at `dc5db1eb`, scope the plan only, written to
-  `tasks/feed-age-gate-2026-09-26.md` (check: `Test-Path tasks/feed-age-gate-2026-09-26.md`). Its
-  build waits for your go after the plan, as the row says.
+  order; that reading is mine (D298). Target: rows 1, 2 and 7 in one deploy before the Globex
+  reopen, Sunday 2026-09-27 at 22:00Z. Rows 2 and 7 are built, mutation-pinned and merged into the
+  integration branch `batch-0927`; row 1's P1 and P2 leg is running. The batch's state is in
+  `tasks/deploy-batch-2026-09-27.md`, and each row's own STATUS carries its detail. Row 3's plan is
+  written (`tasks/feed-age-gate-2026-09-26.md`, `96039cc3`), and its build waits for your go, as
+  the row says.
+- **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
+  your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
+  120 s again, so the section below is history for this list.
 - **Rulings it serves:** `tasks/operator-rulings.md`, 2026-09-25: "the week's priority is
   discretionary profitability", "the priority list's open decisions go with my recommendations", and
   "implementation runs on Cline with `deepseek-v4.1-flash`".

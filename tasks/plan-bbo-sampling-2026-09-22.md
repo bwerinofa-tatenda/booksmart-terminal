@@ -2,7 +2,7 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 23:20Z
+**LAST UPDATED:** 2026-09-26 23:31Z
 **DONE:** steps 1 to 4 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`). Step 1 is `7a4dfba6`, from the Cline leg
 dispatched 20:08Z, which stopped at 20:10Z on Cline's daily free limit partway through step 2. The
@@ -11,8 +11,9 @@ step 2 as `a9458a39` (red: 5 failed, 45 passed and 1 failed, 35 passed, each on 
 and step 3 as `2d7b580a` (50, 36 and 2 passed). The session re-ran the three files at `2d7b580a`
 with the same counts, ruff clean, and killed all eight mutants of step 4 (table below). The
 decision row is D594, committed `f1e86cc5`.
-**NEXT:** merge `feed-lag` into `main` with rows 1 and 7, then the contract's full-suite check
-once on the merged tree, the batch review, and step 5 after the deploy.
+**NEXT:** `feed-lag` is merged into the integration branch `batch-0927` (`ded7854c`); the batch's
+full suite, review, merge to main and deploy are logged in `tasks/deploy-batch-2026-09-27.md`.
+Step 5 follows the deploy.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
 30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1

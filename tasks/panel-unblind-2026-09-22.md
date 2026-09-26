@@ -75,7 +75,7 @@ function defined at line 300 referring to `_logger` at line 999 works. Moving ei
 ```
 STATUS: IN PROGRESS. The go came on 2026-09-26 (tasks/operator-rulings.md, "go to implement the
   priority list", row 7 of tasks/priority-order-2026-09-25.md). Contract frozen 2026-09-22.
-LAST UPDATED: 2026-09-26 23:18Z, at the record of step 8.
+LAST UPDATED: 2026-09-26 23:31Z, at the merge into the batch branch.
 DONE: the mechanism of all four defects measured with pasted deciding lines (below); the options
   survey; the operator's ratification of C1-first; the consumer census for a new `agreement` member
   (P5, P7, P10); the correction of the D-section premise (P14).
@@ -86,9 +86,9 @@ DONE: the mechanism of all four defects measured with pasted deciding lines (bel
   The session re-ran the five step files at 78142d29: 98 passed, ruff clean.
   Step 8: all four mutants killed on 78142d29, each by exactly the test it names, every file restored
   to its committed bytes (the table under step 8).
-NEXT: merge branch panel-unblind into main in the one batch with feed-lag (row 2) and ledger-filing
-  (row 1), then on the merged tree run step 7's `cd frontend; npx tsc -b`, the full suite and
-  `ruff --no-cache` once, then the batch review (opus-code-reviewer) over rows 1, 2 and 7.
+NEXT: panel-unblind is merged into the integration branch batch-0927 (52b81eb1) with feed-lag
+  (row 2); ledger-filing (row 1) follows. Step 7's `cd frontend; npx tsc -b`, the full suite,
+  `ruff --no-cache`, the batch review and the deploy are logged in tasks/deploy-batch-2026-09-27.md.
 DECIDED: C1 taken, as the operator ratified on 2026-09-22 (D298: the recommendation stays mine).
   B-iii resolved to B1, count the tie and do not break it. D2 DECLINED rather than deferred, on
   P14, which refutes the premise the option was offered on. A and C2 wait for this plan's numbers.

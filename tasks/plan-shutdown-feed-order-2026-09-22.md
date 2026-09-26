@@ -2,16 +2,16 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 20:08Z
+**LAST UPDATED:** 2026-09-26 23:31Z
 **DONE:** steps 1 to 3 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched about
 20:00Z: `3b4dba33` prefactor, `00cd5351` red (2 failed on the stated messages), `3ea5ad02` green.
 The session re-ran them: the step 2 and step 1 files give 37 passed, and ruff on both files is
 clean. Step 4: M1 to M3 each killed as the table says, reverted, green again (results in the table).
 The decision row is D592, committed `f1e86cc5`.
-**NEXT:** nothing for this plan until D594's leg, now on the same branch, is verified. Then the
-branch merges to `main` with rows 1 and 7, the full suite and ruff run once on that tree, the batch
-review covers all three rows, and step 5 follows the deploy.
+**NEXT:** `feed-lag` is merged into the integration branch `batch-0927` (`ded7854c`), D594
+verified first; the batch's full suite, review, merge to main and deploy are logged in
+`tasks/deploy-batch-2026-09-27.md`. Step 5 follows the deploy.
 **DECIDED:** see Decisions. The fix is Python-only; owner-scoped bridge registries are a row with a
 trigger in D592, not part of this plan. Step 3's subject runs past the hook's 50-character summary
 budget, so the brief's message file uses `fix(shutdown): unsubscribe options before the client
