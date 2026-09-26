@@ -2001,6 +2001,41 @@ async def _stop_sampler(sampler_task) -> None:
         logger.warning("heatmap.sampler_shutdown_failed", exc_info=exc)
 
 
+async def _disconnect_feed_stack(feed, options_feed, uoa_tap_feed, *, reason: str) -> None:
+    """Disconnect options, then the UOA tap, then the futures feed that may own their client."""
+    from .options.feeds import NatsOptionsFeed
+
+    if options_feed:
+        try:
+            await options_feed.disconnect()
+        except Exception:
+            logger.exception("Failed to disconnect options feed (%s)", reason)
+        if isinstance(options_feed, NatsOptionsFeed):
+            options_feed._shared_nc = None
+    if uoa_tap_feed is not None:
+        try:
+            await uoa_tap_feed.disconnect()
+        except Exception:
+            logger.exception("Failed to disconnect UOA CME tap (%s)", reason)
+        uoa_tap_feed._shared_nc = None
+    try:
+        await feed.disconnect()
+    except Exception:
+        logger.exception("Failed to disconnect market feed (%s)", reason)
+
+
+async def _shutdown_market_feeds(feed, bar_feed, options_feed, uoa_tap_feed) -> None:
+    """Shutdown's feed teardown."""
+    await feed.disconnect()
+    if bar_feed:
+        try:
+            await bar_feed.disconnect()
+        except Exception:
+            logger.warning("bars.shutdown_failed", exc_info=True)
+    if options_feed:
+        await options_feed.disconnect()
+
+
 def _heatmap_emit(writer, instrument: str):
     """Return the sampler's ``emit(frame, ts_ms, tier)`` for one instrument.
 
@@ -6098,27 +6133,12 @@ async def main() -> None:
         reason: str, *, clear_delta_windows: bool = True
     ) -> None:
         nonlocal market_feeds_connected
+        await _disconnect_feed_stack(feed, options_feed, uoa_tap_feed, reason=reason)
         if options_feed:
-            try:
-                await options_feed.disconnect()
-            except Exception:
-                logger.exception("Failed to disconnect options feed (%s)", reason)
-            if NatsOptionsFeed is not None and isinstance(options_feed, NatsOptionsFeed):
-                options_feed._shared_nc = None
             _set_options_status(
                 False,
                 f"Options feed paused while {product_spec.root_symbol} market is closed",
             )
-        if uoa_tap_feed is not None:
-            try:
-                await uoa_tap_feed.disconnect()
-            except Exception:
-                logger.exception("Failed to disconnect UOA CME tap (%s)", reason)
-            uoa_tap_feed._shared_nc = None
-        try:
-            await feed.disconnect()
-        except Exception:
-            logger.exception("Failed to disconnect market feed (%s)", reason)
         market_feeds_connected = False
         # Clean market-close teardown, not a reconnect incident, so the
         # indicator-reset alert is suppressed. On the routine daily CME break the
@@ -6731,14 +6751,7 @@ async def main() -> None:
         await _stop_writer(writer, writer_task)
         uoa_signal_provider.stop()
         await monitoring.stop()
-        await feed.disconnect()
-        if bar_feed:
-            try:
-                await bar_feed.disconnect()
-            except Exception:
-                logger.warning("bars.shutdown_failed", exc_info=True)
-        if options_feed:
-            await options_feed.disconnect()
+        await _shutdown_market_feeds(feed, bar_feed, options_feed, uoa_tap_feed)
         await bot.stop()
         await scheduler.shutdown()
         from .core.booksmart_data import close_booksmart_data
