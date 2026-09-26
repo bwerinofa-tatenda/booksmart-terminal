@@ -2025,15 +2025,13 @@ async def _disconnect_feed_stack(feed, options_feed, uoa_tap_feed, *, reason: st
 
 
 async def _shutdown_market_feeds(feed, bar_feed, options_feed, uoa_tap_feed) -> None:
-    """Shutdown's feed teardown."""
-    await feed.disconnect()
+    """Shutdown's feed teardown, in the order that lets options unsubscribe."""
+    await _disconnect_feed_stack(feed, options_feed, uoa_tap_feed, reason="shutdown")
     if bar_feed:
         try:
             await bar_feed.disconnect()
         except Exception:
             logger.warning("bars.shutdown_failed", exc_info=True)
-    if options_feed:
-        await options_feed.disconnect()
 
 
 def _heatmap_emit(writer, instrument: str):
