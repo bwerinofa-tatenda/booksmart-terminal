@@ -1070,6 +1070,7 @@ class OptionsEngine:
         *,
         pre_enriched: bool = False,
         all_snapshot: dict | None = None,
+        all_hedging: dict | None = None,
     ) -> dict:
         """Compute per-expiry-filter GEX/hedging views over the chain.
 
@@ -1083,8 +1084,11 @@ class OptionsEngine:
             all_snapshot: the caller's own full-chain result. The ``all``
                 predicate admits every quote, so with pre-enriched quotes that
                 view IS the top-level pass and passing it in skips a second
-                zero-gamma profile. Its ``hedging`` is still computed here and
-                still WITHOUT ``oi_shift``. Omit it and the original five run.
+                zero-gamma profile. Omit it and the original five run.
+            all_hedging: the caller's composite, shallow-copied onto the
+                ``all`` view so it carries the same ``oi_shift`` (D-A2.1). The
+                copy matters: the caller then sets ``["buckets"]`` on the
+                original, which would otherwise make this a cycle.
         """
         predicates = {
             "0dte": lambda q: self._bucket_dte(q.expiration, now) == 0,
@@ -1115,9 +1119,13 @@ class OptionsEngine:
                     pre_enriched=pre_enriched,
                     compute_zero_gamma=name in self._ZERO_GAMMA_BUCKETS,
                 )
+            if name == "all" and all_hedging is not None:
+                hedging = dict(all_hedging)
+            else:
+                hedging = self._compute_hedging_pressure(snapshot)
             buckets[name] = {
                 "snapshot": snapshot,
-                "hedging": self._compute_hedging_pressure(snapshot),
+                "hedging": hedging,
                 "quote_count": len(subset),
             }
         return buckets
@@ -1301,6 +1309,7 @@ class OptionsEngine:
             now,
             pre_enriched=True,
             all_snapshot=snapshot,
+            all_hedging=hedging,
         )
         buckets_ms = (time.perf_counter() - stage_t0) * 1000.0
         hedging["buckets"] = buckets
