@@ -2,19 +2,25 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 20:14Z
+**LAST UPDATED:** 2026-09-26 20:36Z
 **DONE:** step 1, `7a4dfba6` on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched 20:08Z. Its
 log shows 43 and 35 passed and ruff clean; the session read the diff against the plan. The decision
-row is D594, committed `f1e86cc5`.
-**NEXT:** ⛔ the leg STOPPED at 20:10Z on Cline's daily free limit for DeepSeek V4.1 Flash ("Try
-again in 22h 6m", so about 18:17Z on 2026-09-27), partway through step 2. In the worktree,
-uncommitted: the `tests/test_recorder.py` edits, and two of the three
-`tests/heatmap/test_store_wiring.py` edits (the imports and `_settings`). The wiring test itself is
-not written. No fallback implementer is ruled, so the route is the operator's call, asked at 20:14Z.
-Whoever resumes: check the uncommitted edits against step 2, add the wiring test, run step 2's red
-check and commit with `d594-msg-2.txt`, then step 3. Log of the stopped leg:
-`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d594.log`.
+row is D594, committed `f1e86cc5`. That leg stopped at 20:10Z on Cline's daily free limit, partway
+through step 2 (log `feed-lag-leg-d594.log` in the scratchpad folder below).
+**NEXT:** the resume leg is RUNNING, dispatched 20:35Z in the background (task `b17bqghgd`) on
+`opencode/space-bunny-free` at `--variant max`, by the ruling of 2026-09-26 in
+`tasks/operator-rulings.md`. Brief: `feed-lag-brief-d594-resume.md`, untracked in the worktree
+root. Scope: the rest of step 2 (the wiring test, the red check, commit with `d594-msg-2.txt`),
+then step 3. It builds on `7a4dfba6` plus the stopped leg's uncommitted step 2 edits, which the
+session checked against the plan: `tests/test_recorder.py` complete, the wiring file with its
+imports and `_settings` but not the test. Log:
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d594b.log`;
+stderr in `tasks\b17bqghgd.output` in the same session folder. What it left:
+`git -C <worktree> log --format="%h %s" -7` and `git -C <worktree> status --porcelain`. A refused
+Zen leg hangs without exiting: the count of `level=ERROR` lines matching `limit|credit|funds` in
+`~/.local/share/opencode/log/opencode.log` was 692 at dispatch, so a higher count means a refusal.
+After it exits: re-run the three test files and ruff, then step 4's M1 to M8.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
 30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1

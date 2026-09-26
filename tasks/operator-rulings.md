@@ -8913,3 +8913,29 @@ Given at about 19:36Z to the session that wrote `tasks/priority-order-2026-09-25
 
 **Destination:** `tasks/ledger-filing-2026-09-26.md` (new); the STATUS of
 `tasks/ba-vote-off-2026-09-22.md` and of `tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-26, the rest of the list is implemented by Space Bunny through opencode Zen
+
+> use spacebunny from opencode zen at max effort
+
+Given at about 20:18Z, answering my question after the D594 leg on Cline stopped at 20:10Z on
+DeepSeek V4.1 Flash's daily free limit. What is ruled: the implementer is
+`opencode/space-bunny-free` at `--variant max`, through `opencode run`.
+
+**My readings, recorded as mine (D298):**
+
+- **It covers the rest of the priority list** (`tasks/priority-order-2026-09-25.md`), not the
+  standing routing in `AGENTS.md` and `~/.claude/CLAUDE.md` §5, which still names DeepSeek V4.1
+  Flash through Cline. I tell the operator this reading in the reply.
+- **Measured on opencode 1.18.32** (`opencode models opencode --verbose`): variants low to max,
+  cost 0, context 1,048,576. Zen's page (opencode.ai/docs/zen, read about 20:20Z): a stealth model,
+  free for a limited time, whose provider keeps zero retention and doesn't train on the data.
+- **The dispatch shape:** `opencode run --dir <worktree> -m opencode/space-bunny-free --variant max
+  --auto "<one-line prompt pointing at the brief file>"`, in the background. A leg's command caps
+  at 120,000 ms, not Cline's 30,000; briefs keep commands file-scoped anyway.
+- **A refused Zen leg hangs without exiting** and writes the refusal only to
+  `~/.local/share/opencode/log/opencode.log`, so each dispatch records a baseline count of that
+  log's `level=ERROR` lines naming a limit, credit or funds, and a resume compares against it.
+
+**Destination:** the STATUS of `tasks/plan-bbo-sampling-2026-09-22.md`, and the brief of each later
+leg on the list.
