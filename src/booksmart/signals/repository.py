@@ -676,7 +676,8 @@ async def save_staging_specialist_findings(
 # Bump when a change alters what a persisted ``agreement`` value MEANS, so rows
 # stay comparable (m6 of docs/standaside-f1-gate-opus.md). Absent = pre-F1, where a
 # healthy NEUTRAL leg vetoed its sibling; 2 = F1 + B1, where it abstains instead.
-_FLOW_DOCTRINE = 2
+# 3 = STALE_CLOCK split out of WARMING, so a WARMING row after this is a warm-up only.
+_FLOW_DOCTRINE = 3
 
 
 async def save_staging_fusion_panel(
