@@ -1,8 +1,24 @@
 # Options page, package A fix plan (2026-09-18)
 
 ```
-STATUS: complete (revision 3; every G1 to G10 edit is on disk, the instrument output is pasted,
-  and the close-check counts are re-run green. Not committed - the dispatching session commits)
+STATUS: implementing (priority row 4). S1 to S8 are dispatched to one leg; S9 to S13 are a second
+  leg in the same worktree. The CONTRACT is FROZEN 2026-09-26
+LAST UPDATED: 2026-09-26T23:44Z
+DONE:
+  - plan revision 3 closed at `8e2ce1af`; the DOWNSTREAM line at `793a64ca`
+  - worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, branch
+    `options-fixes` cut at `0f0f5e04`; `npm ci` in its `frontend/` (383 packages); vitest warmed
+  - baselines there: the four-file selection 121 passed; `tests/e2e/test_uoa_contract.py` 9
+    passed; S1's selector `5 passed, 75 deselected`; S6's four files 41 passed
+  - the FIND-count instrument at `0f0f5e04`: `rows=35`, `not_resolved=0`, exit 0
+NEXT: the S1 to S8 leg, dispatched 2026-09-26 at about 23:45Z on Space Bunny (Zen, max). Log:
+  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\oa-leg.log`.
+  It reads the worktree at `0f0f5e04`, brief `options-a-brief-s1-s8.md` (untracked, worktree
+  root). Scope: S1 to S8, eight commits, no mutation tables. Check:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes" log --format="%h %s" -10`
+  and an empty `status --porcelain --untracked-files=no`; a silent hang is a refusal if the
+  `small=false` limit count in `opencode.log` rises above 193. Then the session runs the mutation
+  tables of S2, S4, S6 and S8, and briefs S9 to S13
 REVISION 3: revised against the round-2 review
   `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` (verdict FIX-FIRST, 3 blockers, 3 majors,
   4 minors, 11 refuted), raw report committed at `8ddf4596`, adjudicated in
@@ -37,7 +53,7 @@ REVISION 2: revised against the round-1 review
   `tasks/options-bugs-2026-09-18.md` "Adjudication of leg 3". The disposition table for F1 to F12
   and Q1 to Q4 sits directly under the CONTRACT block. The CONTRACT stays UNFROZEN; this revision
   does not change its words.
-LAST UPDATED: on disk now - "A1 design, locked" rewritten on the decided rule; the stale `G5WN6`
+REVISION 2 LAST UPDATED: on disk now - "A1 design, locked" rewritten on the decided rule; the stale `G5WN6`
   working note corrected; the 11-row simulation table rewritten with a `discriminates?` column;
   the A1 Premises table rewritten with commands A, B and C quoted in full plus the Q1 follow-up
   and the Q3 rows; D-A1.1, D-A1.2 and D-A1.3 revised and D-A1.10 added; CONTRACT deliverable 1
@@ -102,8 +118,14 @@ DECIDED:
     interpolating the ORDINAL row axis, clamped. Measured 27 px / 26.6 points of error live.
   - A5: pin `timeZone: 'Africa/Harare'` in `fmtTs`. Nine consumers inherit the drift today.
   - The CONTRACT block ships UNFROZEN. The orchestrating session dates it after review.
-OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHING session, not to
-  the implementer, and all three are in Risks:
+  - (2026-09-26, dispatch) The implementer is Space Bunny through opencode Zen at max effort, the
+    operator's ruling for the priority list (`tasks/operator-rulings.md`, `4d058712`), so a leg's
+    command may run 120 s. S1 to S8 are one leg and S9 to S13 a second, both in the worktree.
+    Every mutation table is the session's, run after the leg, never the leg's. The commit
+    messages are files in the worktree root, `oa-msg-s1.txt` to `oa-msg-s8.txt`.
+OPEN: nothing about the design; no blocker. The three dispatching-session items below are
+  RESOLVED (2026-09-26): 1 in the worktree after `npm ci`, 2 warmed, 3 frozen at dispatch.
+  The original text:
   1. Decide where S9 to S13 run. A fresh worktree has no `frontend/node_modules`, and `npm install`
      is minutes against a 30 s per-command ceiling, so those five steps stall with nothing to show.
      Run them in the main checkout, or install into the worktree first.
@@ -118,7 +140,7 @@ DOWNSTREAM (2026-09-24): A1 changes GC's root anchoring, which feeds the options
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-26
 
 ### Deliverables
 
