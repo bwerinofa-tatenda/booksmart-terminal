@@ -16,12 +16,15 @@ enforces that the LLM's ``dimensions_aligned`` matches the code-owned count.
 
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from booksmart.ai.dimension_ledger import DIMENSION_ROWS
 from booksmart.ai.specialists.contract import Finding
+
+_logger = logging.getLogger(__name__)
 
 # The flow duo — two transforms of ONE signed-volume series; collapses to ONE
 # vote.
@@ -226,9 +229,18 @@ def fuse_flow_vote(
     svi = findings.get("svi")
     quality = _flow_quality(findings)
 
-    # Warming SVI (code-owned degraded state) ⇒ no flow vote, regardless of legs.
+    # Degraded SVI (code-owned) voids the flow vote regardless of legs. The CAUSE is
+    # reported: a stale clock is a feed fault, a warm-up clears itself (runtime.py:561).
     if svi is None or svi.degraded:
-        return FlowVote(direction="NEUTRAL", vote=0, agreement="WARMING", quality=quality)
+        stale = svi is not None and svi.failure_class == "stale_clock"
+        if stale:
+            _logger.info("panel.flow_blind_stale_clock quality=%s", quality)
+        return FlowVote(
+            direction="NEUTRAL",
+            vote=0,
+            agreement="STALE_CLOCK" if stale else "WARMING",
+            quality=quality,
+        )
 
     # A leg with NO finding is genuinely absent (absence ≠ NEUTRAL) and does not
     # break coherence. A present leg must be HEALTHY: a degraded (DEFER) leg is
