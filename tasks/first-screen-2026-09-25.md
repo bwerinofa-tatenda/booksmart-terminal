@@ -13,7 +13,7 @@ PHASE 4: `36f4078f` test, `9b5de810` feat; 6.1 item 5 passed: one file each, blo
 PHASE 5: `930755e7` test, `15412d95` feat; 6.1 item 5 passed: one file each, blobs `ed5830b0` and `d36fad37` equal the plan's, status empty, `37 passed in 13.90s`; the five test files together `124 passed in 18.34s`; no departure
 6.2 FIRST RUN: stopped by Claude Code for low host memory (2,481 MB free of 16,075 afterwards) after 54 of 89 mutants, all 54 KILLED, no SURVIVED, NOT APPLIED or ERROR (`<scratchpad>\first-screen-mutants.log`); it left the mutant "drop `and tc >= bar`" in `scripts/first_screen.py`, restored by 6.2's recovery, the file's hash now `d36fad37` again and the status empty; it reruns in full only at the operator's word
 6.3 REVIEW ROUND 1: `85a6f73c` report `docs/first-screen-code-review.md`: 0 blocker, 2 major (the tests can't see the wiring, 15 reviewer mutants survived; the P14 `CODE` guard misses the imported modules), 3 minor (`tc` omits the control pool's shared error, analytic; discovery exits read the first holdout session's bars; taste on three asserts); worktree left clean. Adjudicated into `tasks/first-screen-review-fixes-r1.md`
-R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; `### Phase R1: review fixes` is a placeholder above `## Risks and escalation`; Working notes 53 onward carry the run's findings; scratch clone `<scratchpad>\fsv\r1\tree` at `15412d95` built; `tc` simulation done (`5742bb83`, note 55); decisions for `CODE`, the holdout head, P7 and finding 4 in notes 56 to 59. Planner's next: the test and code blocks, validated one file at a time, then the new mutants, then the D-row and AMENDED line, then the measured step outputs
+R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; `### Phase R1: review fixes` is a placeholder above `## Risks and escalation`; Working notes 53 onward carry the run's findings; scratch clone `<scratchpad>\fsv\r1\tree` at `15412d95` built; `tc` simulation done (`5742bb83`, note 55); decisions for `CODE`, the holdout head, P7 and finding 4 in notes 56 to 59; all five files drafted and validated one at a time in scratch (arms 29, features 31, scoring 27 passed; stats 10 failed and 43 passed on the old module, 53 passed on the new), committed there as a draft `4bd0ec83`; 28 new mutants and 17 re-run KILLED (notes 60 to 63; `<scratchpad>\fsv\r1\r1_mutants.json`). Planner's next: the blocks into this plan, then the formal replay for the step outputs, then the D-row and AMENDED line, Phase R1, Phase 6 and Premises
 NEXT: the review-fix planning is DISPATCHED (`opus-planner`, one phase R1, in the background), reading `main` at the commit that adds the fix brief. Report: this plan file, section `### Phase R1: review fixes`, plus the edited blocks and counts; the planner owns this file until it returns. Scope: `tasks/first-screen-review-fixes-r1.md`, decisions 1 to 6. Check: `git log --oneline -5 -- tasks/first-screen-2026-09-25.md` shows its commits and `Select-String -Path tasks/first-screen-2026-09-25.md -Pattern '^### Phase R1:'` finds the section. Then merge `main` into the branch (6.3), 6.0 item 3 again, `python first_screen_brief.py R1`, the leg, and 6.2 in full at the operator's word Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
 DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17; phase 1's leg departed once and is accepted, not reset (2026-09-26): it sent `git add` and `git commit` in one call, the commit hit `index.lock`, and the leg checked the lock was gone, HEAD unmoved and only its file staged, then ran the commit alone; a reset and re-dispatch under 6.1 item 7 would rebuild the same two blobs, so it buys nothing; this counts as the one allowed departure, so the next goes to the operator, and each later brief carries a one-command-per-call line under its title; a leg leaves a `cline.exe --pathname /hub` server behind (pid 21744 from phase 1), which is not a running leg; the code review runs while the mutation rerun waits for the operator, since it reads the committed range and both lead to the same fix round (6.3); review round 1: findings 1, 2 and 4 fixed, 3 measured first and amended only if the null simulation shows `tc` materially anti-conservative, 5 not taken (`tasks/first-screen-review-fixes-r1.md`); the fix round is one phase, so `opus-planner` at high
 OPEN: (1) every library status is the operator's (Decision 18, 6.9); the ledger entry's and the library pointer's wording is mine (ruling 2026-09-26); (2) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (3) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10), noted by the operator; the `cline-free` tier's terms were accepted by the operator ("all good", R11); (4) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
@@ -4472,9 +4472,16 @@ re-argue.
     `SystemExit` on a mismatch; `score_sessions` calls it first and uses what it returns. Exact
     float equality is right here: the frozen values are the live values' own floats, and any
     change to a parameter is the event to refuse.
-59. **Finding 4: a discovery exit reads no holdout bar.** `score_sessions` builds its tapes from
-    the bars before `session_start(first holdout day)` when the half is discovery (before
-    `PULL_END` otherwise). `forward_window`'s existing hole rule then ends a window at the cut:
+59. **Finding 4: a discovery exit reads no holdout bar.** (Corrected in this run: the first
+    wording cut only the tapes.) When the half is discovery, `score_sessions` drops every bar at or
+    after `session_start(first holdout day)` before it groups sessions or builds tapes, so the
+    holdout sessions are built empty (`session_bars` creates a key for each admitted session) and
+    no feature, norm, context or tape reads a holdout bar; the holdout half reads to `PULL_END` as
+    before. The cut is on all bars, not only the tapes, because with a tape-only cut the existing
+    mutant "M2 contexts from both halves" builds holdout contexts on full bars against cut tapes,
+    and the module fixture raises an `IndexError` instead of failing the killer (an ERROR, never a
+    kill); with all bars cut it stays KILLED (note 63). `forward_window`'s existing hole
+    rule then ends a window at the cut:
     a touch before it scores, and a window that reaches the cut untouched is incomplete and
     dropped as unscorable, like a window reaching `PULL_END`. Controls read the same tapes, so
     they obey the same cut. The rejected alternative, capping `end` inside `forward_window`,
@@ -4482,3 +4489,37 @@ re-argue.
     rule (and P9's, which cites it) and adds the P7 mismatch to P15 E's guards, so the CONTRACT
     takes an `**AMENDED:**` line with a `Dnnn`, which supersedes the anti-goal "No `Dnnn` row"
     for this amendment only.
+60. **The wiring test asserts on the detectors' input, through a spy.**
+    `test_each_detector_sees_the_session_before_and_norms_of_the_twenty_before` replaces
+    `DETECTORS` with a function that records, for each context, the session's day, the prior's day
+    and one norm value (`median["d15"][30]`, which the fixture `LEAN` makes `15 * (k - 10)` for
+    session `k`), and returns no firing. The context is the detectors' whole input, so the
+    recorded call is the effect under test: mock only where the call is the effect. The review's
+    fix paragraph asked for a session whose prior-session extreme is the only level in reach; that
+    behaviour is A4's and is pinned in the arms file
+    (`test_a4_reaches_the_prior_sessions_extremes_on_both_sides`, both sides), so the stats file
+    pins only what `score_sessions` hands over. Rejected: a full A4 firing through
+    `score_sessions` with a hand-built prior extreme, which pins the same three mutants but needs
+    a 26-session tape shaped for A4, so a later change to A4's own rules would break a wiring test.
+61. **The three test-only files have no red state.** The arms, features and scoring additions pin
+    behaviour the code at `15412d95` already has (the review's 15 surviving mutants), so they pass
+    when committed; their evidence is the mutants they kill (fix brief decision 1). Rule 5's
+    `1 error in` red expectation doesn't apply to them, and R1's preamble says so. The stats file
+    is red against the old module (10 failed, 43 passed) and green after it (53 passed).
+62. **`holdout_gate`'s test fakes `git_lines`, our own wrapper, never `subprocess`.** The fake
+    answers `ls-files`, `status`, `log` and `diff` from the case's state, so the five
+    characterization cases (clean pass, output untracked, output dirty, code dirty, holdout spent)
+    pass on `15412d95`'s gate as well as the new one: they pin the `committed` computation before
+    anything edits it (fix brief decision 2). The since-run case and the six imported-module cases
+    fail on the old gate. Decision 6 of the fix brief (rows 63, 69 and 70: no test for the early
+    exits or the rendering) needs nothing beyond this.
+63. **Mutants, measured in the scratch clone at a draft commit of all five files.** The 28 new
+    mutants (the review's 15 plus 13 on the new guards: each of the six added `CODE` entries, the
+    diff base, the three `committed` and dirty-code reads of the gate, the P7 check and its call
+    site, and the discovery cut), run one at a time by `first_screen_mutate.py`: `killed 28 of 28;
+    worktree clean`, 163 s. The 17 existing mutants whose killing test changed (the 15 in
+    `first_screen_arms.py`, whose `_ctx` helper was rewritten, plus "M2 contexts from both halves"
+    and "trades kept without a control", which exercise the edited `score_sessions`): `killed 17
+    of 17`, 89 s. No mutant was judged equivalent. "mirror keeps the real features" fails the flip
+    test's F4 and A5 cases; its killer is the F4 case. Every other existing mutant targets a file
+    and a killing test this round doesn't change.
