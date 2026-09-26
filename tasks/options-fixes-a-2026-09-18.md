@@ -11,7 +11,7 @@ DONE:
   - baselines there: the four-file selection 121 passed; `tests/e2e/test_uoa_contract.py` 9
     passed; S1's selector `5 passed, 75 deselected`; S6's four files 41 passed
   - the FIND-count instrument at `0f0f5e04`: `rows=35`, `not_resolved=0`, exit 0
-NEXT: the S1 to S8 leg, dispatched 2026-09-26 at about 23:45Z on Space Bunny (Zen, max). Log:
+NEXT: the S1 to S8 leg, dispatched 2026-09-26T23:43:15Z on Space Bunny (Zen, max). Log:
   `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\oa-leg.log`.
   It reads the worktree at `0f0f5e04`, brief `options-a-brief-s1-s8.md` (untracked, worktree
   root). Scope: S1 to S8, eight commits, no mutation tables. Check:
