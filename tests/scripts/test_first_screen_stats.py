@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 from booksmart.products.registry import get_product
+from scripts.first_screen_arms import Firing
 from scripts.first_screen_data import MinuteBar, session_start
 from scripts.first_screen_scoring import Trade
 from scripts.score_state_expectancy import CellStats
@@ -36,6 +37,29 @@ def _weekdays(start, count):
 
 
 DAYS = _weekdays(date(2026, 6, 1), 26)
+ADMITTED = [(day, "GCQ6") for day in DAYS]
+RAN_AT, SHIPPED = "a" * 40, "b" * 40
+IMPORTED = (
+    "scripts/score_state_expectancy.py",
+    "scripts/replay_ledger.py",
+    "src/booksmart/research/signal_outcomes.py",
+    "src/booksmart/research/episode_outcomes.py",
+    "src/booksmart/signals/construction.py",
+    "src/booksmart/products/base.py",
+)
+
+
+def _flat_bars(day, minutes, delta=0.0):
+    start = session_start(day, TZ)
+    return [
+        MinuteBar(start + timedelta(minutes=m), "GCQ6", 100.0, 100.0, 100.0, 100.0, 10.0, delta)
+        for m in minutes
+    ]
+
+
+# Session k's |D15| in slot 30 is 15 * (k + 1), so its median over sessions k - 20 to k - 1 is
+# 15 * (k - 10): 16 values a session, and the nearest rank 160 of 320 falls in the tenth session.
+LEAN = [bar for k, day in enumerate(DAYS) for bar in _flat_bars(day, range(900, 930), k + 1.0)]
 
 
 def _trade(day, net, control=0.0, minute=950):
@@ -244,6 +268,65 @@ def test_the_holdout_runs_once_on_committed_discovery_results(
     assert fs.holdout_refusal(committed, changed, done, passed) == expected
 
 
+def _under(files, specs):
+    return [f for f in files if any(f == spec or f.startswith(spec + "/") for spec in specs)]
+
+
+def _gate(monkeypatch, tmp_path, tracked=2, dirty=(), since_run=(), since_csv=(), spent=False):
+    """``holdout_gate`` on a fake git: the discovery ran at RAN_AT and its CSV was committed at
+    SHIPPED; ``since_run`` and ``since_csv`` are the files changed from each to HEAD."""
+    tasks = tmp_path / "tasks"
+    tasks.mkdir()
+    results = f"# Results\n\n## Discovery\n\nCode at `{RAN_AT}`, bars written by then.\n"
+    (tasks / "first-screen-results.md").write_text(results, encoding="utf-8")
+    passed = fs.CellResult("A4", "GC", "ALL", _stats(), 4.0, 4.0, 3.9, True)
+    cells = fs.cells_csv("discovery", [passed])
+    (tasks / "first-screen-cells-discovery.csv").write_text(cells, encoding="utf-8")
+    if spent:
+        (tasks / "first-screen-cells-holdout.csv").write_text(cells, encoding="utf-8")
+
+    def git_lines(*args):
+        specs = args[args.index("--") + 1 :]
+        if args[0] == "ls-files":
+            return list(specs[:tracked])
+        if args[0] == "status":
+            return [f" M {f}" for f in _under(dirty, specs)]
+        if args[0] == "log":
+            return [SHIPPED]
+        return _under({RAN_AT: since_run, SHIPPED: since_csv}[args[2]], specs)
+
+    monkeypatch.setattr(fs, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(fs, "git_lines", git_lines)
+    return fs.holdout_gate()
+
+
+@pytest.mark.parametrize(
+    ("state", "expected", "passed"),
+    [
+        ({}, None, {KEY}),
+        ({"tracked": 1}, "discovery uncommitted", set()),
+        ({"dirty": ["tasks/first-screen-results.md"]}, "discovery uncommitted", set()),
+        ({"dirty": ["scripts/first_screen_arms.py"]}, "code changed", {KEY}),
+        ({"spent": True}, "holdout spent", {KEY}),
+    ],
+)
+def test_the_holdout_gate_reads_git_and_the_committed_csv(
+    monkeypatch, tmp_path, state, expected, passed
+):
+    assert _gate(monkeypatch, tmp_path, **state) == (expected, passed)
+
+
+def test_the_holdout_refuses_code_committed_after_the_discovery_ran(monkeypatch, tmp_path):
+    changed = ["scripts/first_screen_arms.py"]
+    assert _gate(monkeypatch, tmp_path, since_run=changed)[0] == "code changed"
+
+
+@pytest.mark.parametrize("path", IMPORTED)
+def test_the_holdout_refuses_a_change_to_code_the_screen_calls(monkeypatch, tmp_path, path):
+    refusal, _ = _gate(monkeypatch, tmp_path, since_run=[path], since_csv=[path])
+    assert refusal == "code changed", path
+
+
 def test_passed_cells_reads_back_what_the_csv_wrote():
     passed = fs.CellResult("A4", "GC", "ALL", _stats(), 4.0, 4.0, 3.9, True)
     failed = fs.CellResult("A5", "GC", "ALL", _stats(), 1.0, 1.0, 3.9, False)
@@ -292,3 +375,36 @@ def test_permutation_tests_run_in_discovery_on_eligible_all_cells_only(synthetic
     tested.clear()
     fs.screen("holdout", [synthetic["holdout"]], {KEY}, "abc1234")
     assert tested == []
+
+
+def test_each_detector_sees_the_session_before_and_norms_of_the_twenty_before(monkeypatch):
+    seen = []
+
+    def spy(ctx):
+        seen.append((ctx.session.day, ctx.prior.day, ctx.norms.median["d15"][30]))
+        return []
+
+    monkeypatch.setattr(fs, "DETECTORS", {"A4": spy})
+    fs.score_sessions("GC", LEAN, ADMITTED, "discovery")
+    assert seen == [(DAYS[k], DAYS[k - 1], 15.0 * (k - 10)) for k in range(20, 24)]
+
+
+def test_a_discovery_window_ends_where_the_holdout_begins(monkeypatch):
+    def late(ctx):
+        return [Firing("A4", "LONG", 1300, 90.0, None, 1285)] if ctx.session.day == DAYS[23] else []
+
+    bars = LEAN + _flat_bars(DAYS[23], range(1300, 1380)) + _flat_bars(DAYS[24], range(200))
+    monkeypatch.setattr(fs, "DETECTORS", {"A4": late})
+    drops = fs.score_sessions("GC", bars, ADMITTED, "discovery").drops["A4"]
+    assert (drops["unscorable"], drops["no control"]) == (1, 0)
+
+
+def test_p7_holds_the_live_tick_and_t3_of_each_product():
+    live = [fs.check_p7(product) for product in ("GC", "ES", "NQ")]
+    assert live == [(0.1, 9.0), (0.25, 7.5), (0.25, 56.25)]
+
+
+def test_a_run_stops_when_t3_differs_from_p7(monkeypatch):
+    monkeypatch.setattr(fs, "t3_distance", lambda product: 9.5)
+    with pytest.raises(SystemExit, match="GC: tick and T3"):
+        fs.score_sessions("GC", LEAN, ADMITTED, "discovery")
