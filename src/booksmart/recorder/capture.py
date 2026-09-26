@@ -54,6 +54,7 @@ class CaptureRecorder:
         *,
         mbp_sample_seconds: int = 1,
         mbp_enabled: bool = False,
+        bbo_size_sample_ms: int = 0,
         options_underlying: str = "",
         options_exchange: str = "",
         instrument_exchange: str = "",
@@ -66,6 +67,7 @@ class CaptureRecorder:
         self._nats_url = nats_url
         self._mbp_sample_seconds = int(mbp_sample_seconds)
         self._mbp_enabled = bool(mbp_enabled)
+        self._bbo_size_sample_ms = int(bbo_size_sample_ms)
         self._options_underlying = options_underlying
         # E2: exchange scope for the options-trade wildcard. With it set, the
         # capture subject pins the exchange token so a COMEX (GC) recorder never
@@ -303,8 +305,7 @@ class CaptureRecorder:
             row = self._bbo_row(tick)
             if row is None:
                 return
-            if self._batch_writer.add("bbo_quotes", row):
-                self._record_coverage("bbo", row["instrument"], row["ts"])
+            self._emit_bbo_row(row)
         except Exception:
             self.decode_errors += 1
             logger.warning("recorder.bbo_decode_failed", exc_info=True)
@@ -478,6 +479,10 @@ class CaptureRecorder:
     def _emit_mbp_row(self, row: dict) -> None:
         if self._batch_writer.add("mbp_snapshots", row):
             self._record_coverage("mbp", row["instrument"], row["ts"])
+
+    def _emit_bbo_row(self, row: dict) -> None:
+        if self._batch_writer.add("bbo_quotes", row):
+            self._record_coverage("bbo", row["instrument"], row["ts"])
 
     def _record_coverage(self, data_type: str, instrument: str, ts: datetime) -> None:
         if self._coverage_tracker is not None:
