@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import msgpack
 import nats
@@ -42,6 +42,8 @@ from ..feeds.nats_feed import (
 from ..options.feeds.config import parse_option_symbol
 
 logger = logging.getLogger(__name__)
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 class CaptureRecorder:
@@ -120,6 +122,8 @@ class CaptureRecorder:
         self._last_bbo_bid: dict[str, float] = {}
         self._last_bbo_ask: dict[str, float] = {}
         self._pending_mbp: dict[str, tuple[int, dict]] = {}
+        self._bbo_prices_seen: dict[str, tuple[float, float]] = {}
+        self._pending_bbo: dict[str, tuple[int, dict]] = {}
 
     def _tick_subject(self, data_type: str) -> str:
         """NATS subject for a futures tick stream, scoped to this instance.
@@ -278,6 +282,7 @@ class CaptureRecorder:
                 logger.warning("Recorder NATS drain failed", exc_info=True)
             self._nc = None
         self.flush_pending_mbp()
+        self.flush_pending_bbo()
         self._subscriptions.clear()
         self._connected = False
 
@@ -286,6 +291,27 @@ class CaptureRecorder:
         self._pending_mbp.clear()
         for _bucket, row in pending:
             self._emit_mbp_row(row)
+
+    def flush_pending_bbo(self) -> None:
+        pending = list(self._pending_bbo.values())
+        self._pending_bbo.clear()
+        for _bucket, row in pending:
+            self._emit_bbo_row(row)
+
+    def _sample_bbo_row(self, row: dict) -> None:
+        """D594: a price change goes out at once; size-only rows keep the last per bucket."""
+        instrument = row["instrument"]
+        bucket = (row["ts"] - _EPOCH) // timedelta(milliseconds=self._bbo_size_sample_ms)
+        pending = self._pending_bbo.get(instrument)
+        if pending is not None and pending[0] != bucket:
+            self._emit_bbo_row(self._pending_bbo.pop(instrument)[1])
+        prices = (row["bid"], row["ask"])
+        if self._bbo_prices_seen.get(instrument) != prices:
+            self._bbo_prices_seen[instrument] = prices
+            self._pending_bbo.pop(instrument, None)
+            self._emit_bbo_row(row)
+        else:
+            self._pending_bbo[instrument] = (bucket, row)
 
     async def _on_trade_message(self, msg) -> None:
         try:
@@ -305,7 +331,10 @@ class CaptureRecorder:
             row = self._bbo_row(tick)
             if row is None:
                 return
-            self._emit_bbo_row(row)
+            if self._bbo_size_sample_ms > 0:
+                self._sample_bbo_row(row)
+            else:
+                self._emit_bbo_row(row)
         except Exception:
             self.decode_errors += 1
             logger.warning("recorder.bbo_decode_failed", exc_info=True)

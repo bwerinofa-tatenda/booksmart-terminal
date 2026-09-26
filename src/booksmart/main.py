@@ -1927,6 +1927,7 @@ def _build_recorder_stack(
             nats_config.url,
             mbp_sample_seconds=settings.recorder_mbp_sample_seconds,
             mbp_enabled=settings.recorder_mbp_enabled,
+            bbo_size_sample_ms=settings.recorder_bbo_size_sample_ms,
             # B2: stamp options rows from the ACTIVE spec's UOA source (ES/NQ);
             # GC's spec underlying equals the env default — byte-identical. The
             # env setting stays the fallback for no-options products.
