@@ -75,17 +75,20 @@ function defined at line 300 referring to `_logger` at line 999 works. Moving ei
 ```
 STATUS: IN PROGRESS. The go came on 2026-09-26 (tasks/operator-rulings.md, "go to implement the
   priority list", row 7 of tasks/priority-order-2026-09-25.md). Contract frozen 2026-09-22.
-LAST UPDATED: 2026-09-26 ~20:10Z, at the dispatch of steps 1 to 7.
+LAST UPDATED: 2026-09-26 23:18Z, at the record of step 8.
 DONE: the mechanism of all four defects measured with pasted deciding lines (below); the options
   survey; the operator's ratification of C1-first; the consumer census for a new `agreement` member
   (P5, P7, P10); the correction of the D-section premise (P14).
-NEXT: 🚦 steps 1 to 7 are DISPATCHED (2026-09-26, about 20:10Z) to a Cline leg (DeepSeek V4.1
-  Flash) in the worktree C:\Users\Tatenda Bwerinofa\Projects\booksmart-panel-unblind, branch
-  panel-unblind, cut from main at the commit that records this line. Brief: panel-unblind-brief.md
-  in the worktree root, untracked. Log: panel-unblind-leg.log in this session's scratchpad,
-  C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\.
-  Scope: steps 1 to 7, eight commits; step 7's npx tsc -b and step 8 are the session's. Check:
-  git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-panel-unblind" log --format="%h %s" -9
+  Steps 1 to 7 on branch panel-unblind (worktree C:\Users\Tatenda Bwerinofa\Projects\booksmart-panel-unblind),
+  committed by the Cline leg (DeepSeek V4.1 Flash, dispatched about 20:00:32Z, last commit
+  20:08:12Z): a6804101 step 1 red, b1b940e5 step 2 green, 82129c27 step 3 doctrine 3, a137f289
+  step 4 red, db009c22 step 5 green, ba82843e step 6a red, 3bc0da0c step 6b green, 78142d29 step 7.
+  The session re-ran the five step files at 78142d29: 98 passed, ruff clean.
+  Step 8: all four mutants killed on 78142d29, each by exactly the test it names, every file restored
+  to its committed bytes (the table under step 8).
+NEXT: merge branch panel-unblind into main in the one batch with feed-lag (row 2) and ledger-filing
+  (row 1), then on the merged tree run step 7's `cd frontend; npx tsc -b`, the full suite and
+  `ruff --no-cache` once, then the batch review (opus-code-reviewer) over rows 1, 2 and 7.
 DECIDED: C1 taken, as the operator ratified on 2026-09-22 (D298: the recommendation stays mine).
   B-iii resolved to B1, count the tie and do not break it. D2 DECLINED rather than deferred, on
   P14, which refutes the premise the option was offered on. A and C2 wait for this plan's numbers.
@@ -390,6 +393,26 @@ mutants, each applied, run, killed, and reverted:
 ⚠️ A surviving mutant is not automatically a missing test. Prove the mutant actually RAN before
 concluding anything: the line-ending traps in this repo have produced a survivor that was never
 applied at all.
+
+**Result, 2026-09-26 23:16Z on `78142d29`.** One run per mutant over six files
+(`test_fusion_flow_collapse`, `test_specialist_degrade`, `test_specialist_shadow_lineage`,
+`test_specialist_digest`, `test_mech_dimensions_cumulative_delta`, `test_mech_directive`), baseline
+253 passed. Each mutant's regex matched exactly once, the file's SHA-256 changed before the run and
+matched the committed bytes after it. Step 1's two arms sit in one function, where pytest reports
+only the first failing assert, so a probe under the same mutant read each arm's `agreement` directly
+from the worktree's `fusion.py`.
+
+| Mutant | Failed (of 253) | Probe: warm-up arm, stale arm |
+|---|---|---|
+| 1. bare `"WARMING"` | `test_stale_clock_reports_its_own_cause_and_a_warmup_still_says_warming` only | WARMING, WARMING: arm one fails, the warm-up arm holds |
+| 2. compare against `"warmup"` | the same test only | STALE_CLOCK, WARMING: both arms fail |
+| 3. `if signs:` guard deleted | `test_no_driving_timeframe_logs_no_delta_tie` only | |
+| 4. count by `f.specialist_key` | `test_digest_counts_degraded_findings_by_failure_class` only | |
+
+Mutant 4 was applied at `repository.py:1146`, `cause = f.failure_class or "unlabelled"`, which feeds
+`by_class[cause]`. The key expression is the one this step names; the implementation split it onto its
+own line. The runner is `panel_mutants.py` in the dispatching session's scratchpad,
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\`.
 
 ## The mechanism, with the deciding lines
 
