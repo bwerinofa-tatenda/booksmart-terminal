@@ -6,6 +6,7 @@ The module is loaded with ``importlib`` so the red commit passes ruff's import s
 from __future__ import annotations
 
 import importlib
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -154,6 +155,19 @@ def test_bracket_scores_each_way_a_race_can_end(side, prices, kind, gross, exit_
     assert outcome.gross == pytest.approx(gross)
 
 
+@pytest.mark.parametrize(
+    ("reach", "touch", "kind", "gross"),
+    [
+        (3.0, (100.0, 103.5, 99.5, 101.0), "TARGET", 3.0),
+        (3.0, (100.0, 100.5, 98.5, 99.5), "STOP", -1.0),
+    ],
+)
+def test_bracket_exits_at_the_touch_and_scores_a_level_at_its_reach(reach, touch, kind, gross):
+    outcome = scoring.bracket("LONG", 100.0, 1.0, reach, _window(FLAT, touch, FLAT), True)
+    assert (outcome.kind, outcome.exit_at) == (kind, OPEN + timedelta(minutes=1))
+    assert outcome.gross == pytest.approx(gross)
+
+
 def test_bracket_is_unscorable_when_an_incomplete_window_touched_nothing():
     assert scoring.bracket("LONG", 100.0, 1.0, 2.0, _window(FLAT), False) is None
 
@@ -199,6 +213,12 @@ def test_pool_reads_the_trend_at_the_minute_before_each_bar():
 def test_control_is_drawn_only_from_other_sessions():
     pool = {28: _candidates(X_DAY, "UP") + _candidates(Y_DAY, "DN")}
     assert scoring.control_r(_trade(0, 30), pool, TAPES, HOURS, 0.1) == pytest.approx(-1.2)
+
+
+def test_control_races_the_trades_own_target_distance():
+    pool = {28: _candidates(Y_DAY, "UP")}
+    trade = replace(_trade(0, 30), reach=2.5)
+    assert scoring.control_r(trade, pool, TAPES, HOURS, 0.1) == pytest.approx(2.3)
 
 
 def test_a5_control_keeps_only_bars_whose_trend_is_the_trades_side():
