@@ -8939,3 +8939,24 @@ DeepSeek V4.1 Flash's daily free limit. What is ruled: the implementer is
 
 **Destination:** the STATUS of `tasks/plan-bbo-sampling-2026-09-22.md`, and the brief of each later
 leg on the list.
+
+## 2026-09-26, the first screen's R1 leg runs on Space Bunny through opencode Zen
+
+> use Space Bunny from opencode zen
+
+Given to the combinations session, answering my question after the R1 leg of
+`tasks/first-screen-2026-09-25.md` was refused on Cline at 20:13Z (`Daily free model limit
+reached`). I had offered three routes: this session runs the brief itself, `opus-implementer`, or
+waiting for the reset. What is ruled: **R1's leg runs on `opencode/space-bunny-free` through
+`opencode run`**, the same route the entry above set for the priority list.
+
+**My readings, recorded as mine (D298):**
+
+- **`--variant max`**, as in the entry above, since it is the model's top variant (measured again
+  23:01Z, opencode 1.18.32). Zen's page, read 23:02Z: zero retention, no training.
+- **It covers R1's leg and any later leg of this plan while Cline refuses**, not the standing
+  routing, which still names DeepSeek V4.1 Flash through Cline.
+- **The brief is unchanged.** Its 30-second cap is Cline's and stricter than opencode's 120 seconds,
+  so every command still fits.
+
+**Destination:** the STATUS of `tasks/first-screen-2026-09-25.md`.
