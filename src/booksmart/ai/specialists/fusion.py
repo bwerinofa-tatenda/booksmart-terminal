@@ -125,7 +125,7 @@ class FlowVote:
     """The collapsed flow duo — ONE vote, plus a non-voting quality descriptor.
 
     ``direction`` is LONG / SHORT / NEUTRAL; ``vote`` ∈ {-1, 0, +1}; ``agreement``
-    ∈ {COHERENT, INTERNAL_DISAGREE, INCONCLUSIVE, WARMING, EMERGING}.
+    ∈ {COHERENT, INTERNAL_DISAGREE, INCONCLUSIVE, WARMING, STALE_CLOCK, EMERGING}.
 
     ``COHERENT`` means at least one PRESENT leg carries a direction and no present
     leg contradicts it. Since F1 a healthy NEUTRAL leg abstains rather than vetoing;

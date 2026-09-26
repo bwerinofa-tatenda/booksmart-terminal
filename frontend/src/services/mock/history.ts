@@ -208,7 +208,7 @@ const SPECIALIST_STATES: Record<(typeof SPECIALIST_KEYS)[number], readonly strin
 };
 
 const SPECIALIST_BIASES = ['LONG', 'SHORT', 'NEUTRAL'] as const;
-const FLOW_AGREEMENTS = ['COHERENT', 'INTERNAL_DISAGREE', 'INCONCLUSIVE', 'WARMING', 'EMERGING'] as const;
+const FLOW_AGREEMENTS = ['COHERENT', 'INTERNAL_DISAGREE', 'INCONCLUSIVE', 'WARMING', 'STALE_CLOCK', 'EMERGING'] as const;
 // REAL writer vocabularies (parity with the backend so the gates exercise the values
 // the UI must render): dominant_side ← ai/specialists/fusion.py:164-169; flow_vote.quality
 // ← fusion.py:280-290 (_flow_quality bits); cycle_mode ← ai/orchestrator.py:1922,2026;
