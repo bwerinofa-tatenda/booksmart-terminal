@@ -1,17 +1,26 @@
 # Shutdown leaves option subscriptions on the bridge (D592)
 
-**STATUS:** PLANNED. Not started. Implementation waits for a go in words (ruling 2026-09-22).
-**LAST UPDATED:** 2026-09-22 ~21:10Z
-**DONE:** nothing yet. The decision row is D592, committed `f1e86cc5`.
-**NEXT:** on a go, date the `**FROZEN:**` line below, cut a worktree off `main`, and dispatch
-step 1 to the implementer with this file as the brief.
+**STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
+the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
+**LAST UPDATED:** 2026-09-26 ~20:10Z
+**DONE:** nothing in code yet. The decision row is D592, committed `f1e86cc5`.
+**NEXT:** 🚦 steps 1 to 3 are DISPATCHED (2026-09-26, about 20:10Z) to a Cline leg (DeepSeek V4.1
+Flash) in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`, branch `feed-lag`,
+cut from `main` at the commit that records this line. Brief: `feed-lag-brief-d592.md` in the
+worktree root, untracked. Log:
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d592.log`.
+Scope: steps 1 to 3 only. Check: `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag"
+log --format="%h %s" -4`. Then the session verifies, runs step 4, and dispatches D594's leg into the
+same worktree.
 **DECIDED:** see Decisions. The fix is Python-only; owner-scoped bridge registries are a row with a
-trigger in D592, not part of this plan.
+trigger in D592, not part of this plan. Step 3's subject runs past the hook's 50-character summary
+budget, so the brief's message file uses `fix(shutdown): unsubscribe options before the client
+drains`. Rows 1, 2 and 7 ship in one deploy after one batch review.
 **OPEN:** none that blocks.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-26
 
 Deliverables:
 

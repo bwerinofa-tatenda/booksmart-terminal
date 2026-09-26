@@ -10,7 +10,9 @@
   order; that reading is mine (D298). Row 1: its plan is with `opus-planner`, and the workflow is
   logged in `tasks/ledger-filing-2026-09-26.md` once it lands, dispatch facts in the NEXT of
   `tasks/ba-vote-off-2026-09-22.md`. Target: rows 1, 2 and 7 in one deploy before the Globex reopen,
-  Sunday 2026-09-27 at 22:00Z.
+  Sunday 2026-09-27 at 22:00Z. Rows 2 and 7 started the same evening, while row 1's plan was
+  being written: their legs are logged in the STATUS of `tasks/plan-shutdown-feed-order-2026-09-22.md`,
+  `tasks/plan-bbo-sampling-2026-09-22.md` and `tasks/panel-unblind-2026-09-22.md`.
 - **Rulings it serves:** `tasks/operator-rulings.md`, 2026-09-25: "the week's priority is
   discretionary profitability", "the priority list's open decisions go with my recommendations", and
   "implementation runs on Cline with `deepseek-v4.1-flash`".
@@ -23,10 +25,9 @@
 - **opencode Go refused on 2026-09-25 at 16:56Z** with `Insufficient account funds`. The operator
   then ruled Cline with DeepSeek V4.1 Flash:
   `cline -c <worktree> -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "<one line>"`.
-- **No leg has run on Cline yet.** The Claude Code classifier refused my probe as an unsafe agent
-  launch, so the first probe is yours:
-  `! cline -c <scratch dir> -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "Reply with the single word: ready"`,
-  or a permission rule that allows the command. Every build row below waits on it.
+- **Cline legs have run here since 2026-09-26**: the first screen's phases 1 to 5
+  (`tasks/first-screen-2026-09-25.md`). So the probe this line once asked of you isn't needed. If
+  the Claude Code classifier refuses one of my dispatches, the command comes to you.
 - **Cline stops any command its leg starts at 30 s**, where opencode allowed 120 s. The finished
   plans below were written for 120 s, so each one's commands are checked against 30 s at dispatch.
   The two planners still running, Tower's and the first screen's, were given the 30 s cap and the

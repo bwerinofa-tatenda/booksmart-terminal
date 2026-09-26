@@ -1,16 +1,21 @@
 # Sample size-only futures BBO rows in the recorder (D594)
 
-**STATUS:** PLANNED. Not started. Implementation waits for a go in words (ruling 2026-09-22).
-**LAST UPDATED:** 2026-09-22 ~21:20Z
-**DONE:** nothing yet. The decision row is D594, committed `f1e86cc5`.
-**NEXT:** on a go, date the `**FROZEN:**` line below, cut a worktree off `main`, and dispatch
-step 1 to the implementer with this file as the brief.
+**STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
+the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
+**LAST UPDATED:** 2026-09-26 ~20:10Z
+**DONE:** nothing in code yet. The decision row is D594, committed `f1e86cc5`.
+**NEXT:** steps 1 to 3 go to a Cline leg in the same worktree as D592
+(`C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`, branch `feed-lag`) once D592's leg is
+verified, with the brief `feed-lag-brief-d594.md` in the worktree root. That dispatch is logged here
+when it happens.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
+The leg runs the two test files as two commands, since together they come to about 18 s of the
+30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review.
 **OPEN:** none that blocks.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-26
 
 Deliverables:
 
