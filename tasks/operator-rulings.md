@@ -8960,3 +8960,15 @@ waiting for the reset. What is ruled: **R1's leg runs on `opencode/space-bunny-f
   so every command still fits.
 
 **Destination:** the STATUS of `tasks/first-screen-2026-09-25.md`.
+
+## 2026-09-26, R1.5 is re-dispatched in the foreground
+
+> go
+
+Given to the combinations session, answering my question after Claude Code's memory reaper stopped
+the Space Bunny leg at about 23:06Z with R1.1 to R1.4 committed and R1.5's file written but not
+tested or committed. What is ruled: **R1.5 alone goes back to Space Bunny as a foreground call**, as
+I recommended (D298), so the call stays mine. The other option I offered, a restart with
+`CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`, wasn't taken.
+
+**Destination:** the STATUS of `tasks/first-screen-2026-09-25.md`.
