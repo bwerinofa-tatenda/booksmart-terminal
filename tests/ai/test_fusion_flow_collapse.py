@@ -37,7 +37,7 @@ def _finding(key, bias, state, *, trajectory="STABLE", degraded=False):
     )
 
 
-def _defer(key, state):
+def _defer(key, state, *, failure_class="no_call"):
     return Finding(
         specialist_key=key,
         bias="NEUTRAL",
@@ -51,7 +51,7 @@ def _defer(key, state):
         degraded=True,
         missing_cross_inputs=(),
         retry_count=0,
-        failure_class="no_call",
+        failure_class=failure_class,
         raw="",
     )
 
@@ -471,3 +471,27 @@ def test_render_only_flag_reaches_no_emerging_branch_at_all():
     assert fv.agreement == "INCONCLUSIVE"
     assert fv.vote == 0
     assert fv.direction == "NEUTRAL"
+
+
+def test_stale_clock_reports_its_own_cause_and_a_warmup_still_says_warming(caplog):
+    caplog.set_level("INFO", logger="booksmart.ai.specialists.fusion")
+    delta = _finding("cumulative_delta", "LONG", "TRENDING")
+
+    def _blind_lines():
+        return [r for r in caplog.records if "panel.flow_blind_stale_clock" in r.getMessage()]
+
+    warm = fuse_flow_vote(
+        {"svi": _defer("svi", "NEUTRAL", failure_class="warmup"), "cumulative_delta": delta}
+    )
+    assert warm.agreement == "WARMING"
+    assert _blind_lines() == [], "a warm-up logged the stale-clock line"
+
+    stale = fuse_flow_vote(
+        {"svi": _defer("svi", "NEUTRAL", failure_class="stale_clock"), "cumulative_delta": delta}
+    )
+    assert stale.agreement == "STALE_CLOCK"
+    assert stale.vote == 0
+    assert stale.direction == "NEUTRAL"
+    assert len(_blind_lines()) == 1, (
+        f"a stale clock should log panel.flow_blind_stale_clock once; got {len(_blind_lines())}"
+    )
