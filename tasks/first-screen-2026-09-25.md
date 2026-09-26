@@ -13,7 +13,7 @@ PHASE 4: `36f4078f` test, `9b5de810` feat; 6.1 item 5 passed: one file each, blo
 PHASE 5: `930755e7` test, `15412d95` feat; 6.1 item 5 passed: one file each, blobs `ed5830b0` and `d36fad37` equal the plan's, status empty, `37 passed in 13.90s`; the five test files together `124 passed in 18.34s`; no departure
 6.2 FIRST RUN: stopped by Claude Code for low host memory (2,481 MB free of 16,075 afterwards) after 54 of 89 mutants, all 54 KILLED, no SURVIVED, NOT APPLIED or ERROR (`<scratchpad>\first-screen-mutants.log`); it left the mutant "drop `and tc >= bar`" in `scripts/first_screen.py`, restored by 6.2's recovery, the file's hash now `d36fad37` again and the status empty; it reruns in full only at the operator's word
 6.3 REVIEW ROUND 1: `85a6f73c` report `docs/first-screen-code-review.md`: 0 blocker, 2 major (the tests can't see the wiring, 15 reviewer mutants survived; the P14 `CODE` guard misses the imported modules), 3 minor (`tc` omits the control pool's shared error, analytic; discovery exits read the first holdout session's bars; taste on three asserts); worktree left clean. Adjudicated into `tasks/first-screen-review-fixes-r1.md`
-R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; `### Phase R1: review fixes` is a placeholder above `## Risks and escalation`; Working notes 53 onward carry the run's findings. Planner's next: scratch clone under `<scratchpad>\fsv\r1\`, then the `tc` null simulation, then the test and code blocks, then the measured step outputs
+R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; `### Phase R1: review fixes` is a placeholder above `## Risks and escalation`; Working notes 53 onward carry the run's findings; scratch clone `<scratchpad>\fsv\r1\tree` at `15412d95` built; `tc` simulation done (`5742bb83`, note 55); decisions for `CODE`, the holdout head, P7 and finding 4 in notes 56 to 59. Planner's next: the test and code blocks, validated one file at a time, then the new mutants, then the D-row and AMENDED line, then the measured step outputs
 NEXT: the review-fix planning is DISPATCHED (`opus-planner`, one phase R1, in the background), reading `main` at the commit that adds the fix brief. Report: this plan file, section `### Phase R1: review fixes`, plus the edited blocks and counts; the planner owns this file until it returns. Scope: `tasks/first-screen-review-fixes-r1.md`, decisions 1 to 6. Check: `git log --oneline -5 -- tasks/first-screen-2026-09-25.md` shows its commits and `Select-String -Path tasks/first-screen-2026-09-25.md -Pattern '^### Phase R1:'` finds the section. Then merge `main` into the branch (6.3), 6.0 item 3 again, `python first_screen_brief.py R1`, the leg, and 6.2 in full at the operator's word Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
 DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17; phase 1's leg departed once and is accepted, not reset (2026-09-26): it sent `git add` and `git commit` in one call, the commit hit `index.lock`, and the leg checked the lock was gone, HEAD unmoved and only its file staged, then ran the commit alone; a reset and re-dispatch under 6.1 item 7 would rebuild the same two blobs, so it buys nothing; this counts as the one allowed departure, so the next goes to the operator, and each later brief carries a one-command-per-call line under its title; a leg leaves a `cline.exe --pathname /hub` server behind (pid 21744 from phase 1), which is not a running leg; the code review runs while the mutation rerun waits for the operator, since it reads the committed range and both lead to the same fix round (6.3); review round 1: findings 1, 2 and 4 fixed, 3 measured first and amended only if the null simulation shows `tc` materially anti-conservative, 5 not taken (`tasks/first-screen-review-fixes-r1.md`); the fix round is one phase, so `opus-planner` at high
 OPEN: (1) every library status is the operator's (Decision 18, 6.9); the ledger entry's and the library pointer's wording is mine (ruling 2026-09-26); (2) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (3) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10), noted by the operator; the `cline-free` tier's terms were accepted by the operator ("all good", R11); (4) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
@@ -4449,3 +4449,36 @@ re-argue.
       as mine. The worst `tc` rate measured, 1.52 times at 400,000 draws, is under it, and an SE
       corrected for the pool term would move `tc` the wrong way for this excess, since the pool
       term is conservative. So no AMENDED line and no `Dnnn` for finding 3.
+56. **`CODE` widened (decision 2).** The five screen scripts plus every module whose code the
+    screen calls: `scripts/score_state_expectancy.py` (`cell_stats`, `clustered_se`, `eligible`,
+    `COST_TICKS`), `scripts/replay_ledger.py` (`PSQL`, `parse_stamp` through
+    `first_screen_data`), `src/booksmart/research/signal_outcomes.py`,
+    `src/booksmart/research/episode_outcomes.py` (`t3_distance`),
+    `src/booksmart/signals/construction.py` (`LOCKED_PRODUCT_PARAMS`), and the directory pathspec
+    `src/booksmart/products` (`get_product`, `MarketHoursSpec`). Excluded, with the reason:
+    `scripts/score_episode_outcomes.py` renders only, and the CSV P14 reads back is written without
+    it; modules reached only transitively through an import whose code the screen never calls
+    (episodes, killzones, config through `replay_ledger`, `score_dimension_states`) can't change a
+    number the screen writes. A wider `CODE` makes a "code changed" refusal likelier from another
+    session's edit on `main`; that is answer E (P15), not a defect, and is Risk R18.
+57. **`holdout_gate` diffs from the discovery's own head.** The first `Code at \`<sha>\`` line of
+    `RESULTS` is the head the discovery ran at; `render_section` writes it. Diffing from the last
+    commit of the discovery CSV (the shipped code) let an edit committed between the discovery run
+    and the CSV's commit through. With the head read from the results, 6.7's manual diff between
+    the two heads is the same check the code now makes, so 6.7 drops it and keeps the rest.
+58. **P7 is checked at run time (decision 2, answer E).** `check_p7(product)` compares the live
+    `(LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product))` with the values P7 froze
+    (GC 0.1 and 9.0, ES 0.25 and 7.5, NQ 0.25 and 56.25, the review's measured values) and raises
+    `SystemExit` on a mismatch; `score_sessions` calls it first and uses what it returns. Exact
+    float equality is right here: the frozen values are the live values' own floats, and any
+    change to a parameter is the event to refuse.
+59. **Finding 4: a discovery exit reads no holdout bar.** `score_sessions` builds its tapes from
+    the bars before `session_start(first holdout day)` when the half is discovery (before
+    `PULL_END` otherwise). `forward_window`'s existing hole rule then ends a window at the cut:
+    a touch before it scores, and a window that reaches the cut untouched is incomplete and
+    dropped as unscorable, like a window reaching `PULL_END`. Controls read the same tapes, so
+    they obey the same cut. The rejected alternative, capping `end` inside `forward_window`,
+    changes the scoring module and its phase 4 block for the same effect. This amends P8's exit
+    rule (and P9's, which cites it) and adds the P7 mismatch to P15 E's guards, so the CONTRACT
+    takes an `**AMENDED:**` line with a `Dnnn`, which supersedes the anti-goal "No `Dnnn` row"
+    for this amendment only.
