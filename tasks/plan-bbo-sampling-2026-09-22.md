@@ -2,15 +2,19 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 20:08Z
-**DONE:** nothing in code yet. The decision row is D594, committed `f1e86cc5`.
-**NEXT:** 🚦 steps 1 to 3 are DISPATCHED (2026-09-26 20:08Z) to a Cline leg (DeepSeek V4.1 Flash)
-in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`, branch `feed-lag`, on top
-of D592's verified commits at `3ea5ad02`. Brief: `feed-lag-brief-d594.md` in the worktree root,
-untracked. Log:
+**LAST UPDATED:** 2026-09-26 20:14Z
+**DONE:** step 1, `7a4dfba6` on branch `feed-lag` (worktree
+`C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched 20:08Z. Its
+log shows 43 and 35 passed and ruff clean; the session read the diff against the plan. The decision
+row is D594, committed `f1e86cc5`.
+**NEXT:** ⛔ the leg STOPPED at 20:10Z on Cline's daily free limit for DeepSeek V4.1 Flash ("Try
+again in 22h 6m", so about 18:17Z on 2026-09-27), partway through step 2. In the worktree,
+uncommitted: the `tests/test_recorder.py` edits, and two of the three
+`tests/heatmap/test_store_wiring.py` edits (the imports and `_settings`). The wiring test itself is
+not written. No fallback implementer is ruled, so the route is the operator's call, asked at 20:14Z.
+Whoever resumes: check the uncommitted edits against step 2, add the wiring test, run step 2's red
+check and commit with `d594-msg-2.txt`, then step 3. Log of the stopped leg:
 `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d594.log`.
-Scope: steps 1 to 3 only. Check: `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag"
-log --format="%h %s" -7`. Then the session verifies and runs step 4.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
 30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1
