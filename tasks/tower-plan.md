@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: 2026-09-26T04:05:11Z, U13 DONE. `tasks/tower-plan/U13-alert-write.md` is complete (P, R, G, the mutation step M with M1 to M14 and their reverts, Orchestrator gates 1 to 14, no placeholder and no planner note), dry-run on scratch branch `run3-u13` (base `0e99fde`, P `956c1f8`, R `a2d005e`, G `c30bc86`) on the first attempt with no brief edit, and replayed from the brief in a worktree with no `frontend/node_modules` and no bytecode with identical trees (`run3-u13b`, P `9439fa4`, R `5f8109e`, G `9304f60`): P 106 passed; R 9 failed 1 passed with the named messages; G 116 passed; all fourteen mutants killed, each revert `lines=0`; full pytest `8453 passed, 2 skipped, 26 deselected`, ruff clean; every edit block of the final text `--check`ed; deploy import `False False` before; gate 13's log counts and query run verbatim before the deploy (W143). Added this step: PR236 to PR246, PR194 and W140 marked wrong (16 to 20 alerts, not 17 to 20), RK5 reworded, PD93's measured note, W143. No departure. Before that, 2026-09-26T03:50:14Z, `tasks/tower-plan/U13-alert-write.md` written with P, R, G and M1 to M14's edit blocks and the three commit messages; its lines marked `MEASURE` and its Orchestrator gates wait for the dry run, and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet [since filled]. Nothing applied on scratch yet. Before that, U13's Premises PR221 to PR235 and Decisions PD87 to PD93 (stamp not pasted). Before that, 2026-09-26T03:38:41Z, U13's research recorded as W142. Before that, 2026-09-26T03:19:17Z, U12 DONE. `tasks/tower-plan/U12-alerts-table.md` is complete (R, G, the mutation step M with M1 to M6 and their reverts, Orchestrator gates 1 to 16, no placeholder and no planner note), with its proof script `tasks/tower-plan/U12-migration-proof.ps1`; dry-run on scratch branch `run3-u12` (base `56fd822`, R `bc7776f`, G `0e99fde`) after a first run that failed ruff's I001 on R.2 (fixed in the brief; W140's alembic sentence marked wrong), and replayed from the final text in a worktree with no `frontend/node_modules` with identical trees (`run3-u12b`, R `541bf47`, G `bf67969`): R 4 failed 5 passed with the named messages; G 9 passed; all six mutants killed, each revert `lines=0`; full pytest `8443 passed, 2 skipped, 26 deselected`, ruff clean; the proof `PROOF ok` twice (11,689 and 10,223 ms) with its two negative controls failing where named; `upgrade head` refuses a duplicate 0048 and a fork; re-glob 0048 free; live DB `0047` with no table (W141). Added this step: PR206 to PR220, PD80, PD82, PD85 and PD86 revised (PD86's offline SQL superseded by the online proof, and `npm ci` skipped too), RK6 reworded, W141. No departure. Before that, 2026-09-26T03:03:34Z, `tasks/tower-plan/U12-alerts-table.md` written with R, G and M1 to M6's edit blocks and both commit messages; its Run-step expectations, mutant runs and Orchestrator gates are the literal placeholders `MEASURED-R1` to `MEASURED-GATES` and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet; scratch branch `run3-u12` cut at `56fd822`, nothing applied. Before that, 2026-09-26T02:53:21Z, U12's Premises (PR187 to PR205, the pre-dry-run rows) and Decisions (PD78 to PD86) written; no brief yet, and PD82's and PD86's measured halves (the throwaway-Postgres proof, the warm-up and frontend-unchanged checks) wait for the dry run. Before that, 2026-09-26T02:49:49Z, U12's research recorded as W140. Before that, 2026-09-26T02:25:20Z, U11 DONE. `tasks/tower-plan/U11-ledger-topic.md` is complete (P, R, G, the mutation step M with M1 to M13 and their reverts, Orchestrator gates 1 to 19, no placeholder), dry-run on scratch branch `run3-u11` (base `f86a7f9`, P `a6315b8`, R `0f599fd`, G `56fd822`) and replayed once from the final text with identical trees and identical mutant failures (`run3-u11b`, P `4548f6b`, R `0f3ae9d`, G `9167f59`): P 119 passed; R 5 runner, 37 websocket and 1 kit contract failures with the named messages; G 123, 132 and 74 passed; all thirteen mutants killed, each revert `lines=0`; gates tsc, titles `added=1` (the mock's LEDGER case), tower 230, lint the 8-error set equal to U10's, knip equal to U10's but for one shifted line, headless-tower 85, full pytest `8438 passed, 2 skipped, 26 deselected`, ruff clean, deploy import `False False` before and `True True` after (W138, W139). Added this step: PR162 to PR186, PD69 to PD77, RK4 reworded, W137 to W139. No departure: the design sets no P4 commit count (PD69). Before that, 2026-09-26T02:04:30Z, the U11 brief written with its expectations as placeholders, since filled. Before that, 2026-09-26T01:07:39Z, U11's research recorded as W137; nothing else for U11 is on disk yet (no brief, no PR or PD rows, departure 18 not written, RK4 not reworded). Before that, 2026-09-26T00:39:20Z, U10 DONE. `tasks/tower-plan/U10-ledger-history.md` is complete (R, G, Orchestrator gates 1 to 17, no placeholder), dry-run on scratch branch `run3-u10` (base `321cb00`, R `bdeb93c`, G `f86a7f9`) and replayed twice from the final text with identical trees (`run3-u10b`, `run3-u10c`): R 6 pytest and 1 kit contract failures with the named messages; G 71 and 73 passed; G adds lines only; gates tsc, titles `added=1` (the ledger's row-key case), tower 230, lint the 8-error set, knip equal to U08's, headless-tower 85, full pytest `8429 passed, 2 skipped, 26 deselected`, ruff clean (W135, W136). Added this step: PR129 to PR161, PD61 to PD68, W135, W136. Before that, 2026-09-26T00:36:04Z, U10's Premises, Decisions and W135 written while the gate job ran. Before that, 2026-09-26T00:25:38Z, `tasks/tower-plan/U10-ledger-history.md` written with R and G's edit blocks and commit messages; its Run-step expectations and Orchestrator gates are the literal placeholders `MEASURED-R2` to `MEASURED-GATES` until the dry run fills them, so it is NOT dispatchable yet. Before that, 2026-09-26T00:15:07Z, U10's research recorded as W134. Before that, 2026-09-26T00:05:55Z, U09 DONE. `tasks/tower-plan/U09-mech-directives-wire.md` is complete (R, G, Orchestrator gates 1 to 16, no placeholder), dry-run on scratch branch `run3-u09` (base `908da3b`, R `6822e5a`, G `321cb00`): R 3 pytest and 1 kit contract failures with the named messages; G 88 and 100 passed; the mock's old fields identical on 629 rows; gates tsc, titles IDENTICAL against U08's report, tower 230, lint the 8-error set, knip equal to U08's, headless-tower 85, full pytest `8424 passed, 2 skipped, 26 deselected`, ruff clean (W131 to W133). Added this step: departure 17, PR104 to PR128, PD54 to PD60, RK11 reworded, W131 to W133. Before that, 2026-09-25T23:35:54Z, U08 DONE. `tasks/tower-plan/U08-intel-removal.md` is complete (R, G, H, Orchestrator gates 1 to 19, no placeholder), dry-run on scratch branch `run3-u08` (base `abc7f3f`, R `705c8b1`, G `24ee3d7`, H `908da3b`; H's first commit `dfe0d5f` was redone for the screenshot placement, W129): R 6 failed 14 passed; G's grep four lines; H 85 headless checks, p3 and u3 OK; tsc, titles (`missing=219 added=4`, grouped by the new `tasks/tower-plan/missing-by-file.mjs`), tower 230 passed, lint the 8-error set, knip W20's sets (W126, W128 to W130). The background gate job `bm2z93227` finished (times in scratchpad `u08-gates-times.txt`). Added this step: departures 15 and 16, CONTRACT check 4 amended, RK7 reworded, PR87 to PR103, PD47 to PD53, W122 to W130 (W123 and W125 marked where superseded). Before that, 2026-09-25T23:14:12Z, R and G written and dry-run, CONTRACT departure 15 and check 4 amended. Before that, 2026-09-25T22:52:22Z, U07 DONE. `tasks/tower-plan/U07-intel-redirect.md` is complete (R, G, Orchestrator gates 1 to 9, no placeholder), dry-run on scratch branch `run3-u07` (base `14dac96`, R `8a37d67`, G `abc7f3f`): edge test 4 failed 6 passed at R, 10 passed at G; adapt order measured; N1 to N5 killed; smoke both paths; full run `8423 passed, 2 skipped, 26 deselected`, ruff clean (W117 to W121). Added this step: departure 14 (TO6 as two top-level redirs), PR78 to PR86, PD43 to PD46, RK3 reworded. Before that, 2026-09-25T22:36:47Z, U06 DONE. `tasks/tower-plan/U06-hosting.md` is complete (R, G, Orchestrator gates 1 to 12, no placeholder) and dry-run twice on scratch `towerdry/`: branch `run3-u06` (R `2c0069c`, G `7ffede9`, edge test at `tests/e2e/`, superseded) and branch `run3-u06b` (base `3a80ccd`, R `2ed33fa`, G `ef3199a`, edge test at `tests/integration/`), with the full run at `ef3199a` `8419 passed, 2 skipped, 26 deselected` and ruff clean (W115), and M1 to M6 killed (W110, W115). On disk: this block; CONTRACT (unfrozen; Departures 1-13, 13 added for U06; gates G1-G4; deliverables 1-7, deliverable 3 and check 3 amended for U06); Premises PR1-PR77; Decisions PD1-PD42; Unit map with the protocol (step 5's frontend-gate skip and the batch-end `Dnnn` step added); Risks and escalation RK1-RK11 (RK1 reworded); Working notes W1-W116. Prose fixed in U04, U05 and this plan (W116). In tasks/tower-plan/: check.mjs, titles.mjs, kit-move.mjs, kit-manifest.json, apply-edits.mjs, commit-step.mjs, U00-rules.md, and briefs U01 to U06 (all dry-run on scratch)
-TOOLS: run 1: PowerShell answered `git rev-parse HEAD` = 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 2026-09-25T16:43Z, 27acda26 at 17:20Z, 6671fc1f at 17:43Z through 19:19Z (docs and task files only between; `git log 0eba24bb..HEAD -- frontend src tests scripts deploy` counts 0); Bash returned empty on the same command (not trusted). Run 2: Bash returned empty again; PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 2026-09-25T20:34:09Z and again at 20:54:21Z. Run 3: Bash returned empty; PowerShell answered a04532e9bb15eae919d69547e75daf9902bb77f6 at 2026-09-25T21:30:06Z
-DECIDED: alert row written in MonitoringService._send_monitoring_alert (W24); system_metrics domain requires component and metric_name (W25); LEDGER event GateDecisionLogged in episodes/ledger.py (W27); check runner (W46); layers L0-L5 (W47, counts W57); setup.ts include (W48); tsconfig.kit.json at L0 (W49); ESLint regex boundaries (W50, W64); knip project globs only, no entry list (W51, W92); P1 CSS adapt (W52); Popover stays terminal (W55); apply-edits (W60); guard in P1 (W61); commit-step and docs mode (W62); U03 one dispatch (W66); no kit env.d.ts (W67); title report per project from P1 (W79, W93); top bar found by name (W91); U05's shape (PD25-PD33); U06's shape, two commits, harness file, `$Spas` table, advisory Tower smoke, edge test medium in `tests/integration/`, no frontend gates, Vale R/G comparison (PD34-PD41); `Dnnn` rows the orchestrator's (PD42, W113); U07's shape, TO6 as two top-level redirs (departure 14), four edge-test paths, smoke extended with two redirects and `/gc/chart`, no frontend or Vale gates (PD43-PD46); U08's shape, three commits R/G/H, TOWER link as a plain `<a>` in INTEL's slot, the Intel grep four lines (departure 15), the freeze check as a tree diff with U08 dispatched after batch 1's landing (departure 16), missing titles grouped by file, the moved headless checks after Tower's CASE screenshots, no pytest, ruff or Vale for U08 (PD47-PD53); U09's shape, R the contract with the Python tests, G the code and the mock, the kit's types untouched (departure 17), the guard parametrized, TD9's ten fields only, `rules_fired` passed through as a string, the mock's new fields drawn from nothing, no version bump, headless-tower among the gates, no Python warm-up, the deploy check an import (PD54-PD60); U10's shape, R the contract with the Python fixture and a new test file, G the normalizer, the `DOMAINS` entry, the kit's name and the mock, the stamp `at` shipped as `ts` and used as the cursor, the fifteen stored fields only, `pg` with `optional` keying and `product_stamped`, no `_WIRE_COLUMNS`, `params` or `RETENTION_DAYS` entry, a shared `ledgerFields` and `LEDGER_CASES` in `fixtures/events.ts` for U11 to reuse, no byte-budget, live-parity or mock-consistency test, no version bump, PD60's gates with the title report expected at `added=1` (PD61-PD68); U11's shape, three commits P/R/G plus the mutation step M (P moves the runner's import so R collects), every gate decision published last in `_flush_ledger`'s `try` with no guard, the ledger's own instrument and half-life, the frame built by `gate_decision_to_row_dict` with `at` sent as `ts`, a replay ring of 50 in `_HISTORY_TYPES`, the kit's `LedgerEvent` and the mock's fixture with no `SLOW_EVENTS` or latest-frame change (superseding PD24's LEDGER half), no version bump, thirteen mutants at the observed seams, PD68's gates plus the mutation report, knip against U10's with one shifted line, and the deploy import `True True` (PD69-PD77); U12's shape, two commits R/G plus the mutation step M with no prefactor (R reaches the model inside test bodies), migration `0048_monitoring_alerts.py` on 0047 creating a plain seven-column `monitoring_alerts` (`id`, `at`, `instrument` the root, `severity`, `rule` NOT NULL, `value` nullable DOUBLE PRECISION, `message`) with one index `(instrument, at)` in the migration only, the downgrade one `DROP TABLE`, no `sent_to`, `created_at`, `shared`, threshold, CHECK, hypertable or retention, the tests on `episodes.ddl_reader` plus a chain-head test and the `PREEXISTING_MIGRATION_TABLES` entry, six mutants at the table's shape, and gates with the online migration proof through `env.py`, the re-globs before dispatch and landing, and no frontend gates, Vale, `npm ci` or warm-up (PD78-PD86); U13's shape, three commits P/R/G plus the mutation step M (P threads keyword-only `rule`, `value` and `at` with no defaults through `_safe_alert`, `_deliver_alert` and `_send_monitoring_alert`, and edits one test ACT), the row queued by `_record_alert` on the service's own recorder writer after rendering and before the broadcast, `"monitoring_alerts": MonitoringAlertModel` in `_TABLES`, `instrument` the service's own root, the message the unrendered text, rule names `state_key`, `feed.reconnect_rate`, `indicator.reset` and `options.pipeline_duration_ms`, ten tests in a new file through the service's entry points with the module logger patched, fourteen mutants, and gates with the image import and a rows-at-least-logged-alerts check after the deploy, no frontend gates, Vale, `npm ci` or warm-up (PD87-PD93)
-OPEN: 2026-09-26T04:19:09Z: U14's research is recorded as W144; no PR or PD rows and no brief for U14 are on disk yet. Next: PR247 onward under a new `### Alerts history (U14)` Premises heading, PD94 onward under `### Alerts history (U14)` Decisions, then the brief `tasks/tower-plan/U14-alerts-history.md` and its dry run on scratch branch `run3-u14` cut at `c30bc86`. [Superseded 04:19:09Z: "2026-09-26T04:05:11Z: U13 is done (W143). Next: U14, the `monitoring_alerts` history domain keyed `product`, researched and written from scratch branch `run3-u13` at `c30bc86` (make a new branch `run3-u14` there; scratch holds twelve untracked files, the U04 to U13 briefs, `U12-migration-proof.ps1` and `missing-by-file.mjs`), then U15 (the MONITORING_ALERT topic; PD24's topic half is U15's to decide), U16 (the `system_metrics` domain requiring `component` and `metric_name`, W25), U17 (the MONITOR page, "Sent to" derived from severity)."] [Superseded 04:05:11Z: "2026-09-26T03:50:14Z: U13's research (W142), Premises (PR221 to PR235), Decisions (PD87 to PD93) and the draft brief are on disk; RK5 not reworded, and the dry-run rows (PR236 onward, W143) not written. (The stamp `03:47Z` this line carried before was typed, not pasted, and was later than the clock at the time; this one is pasted.) Next: the dry run on scratch branch `run3-u13` cut at `0e99fde`, with a copy of the brief in `towerdry/tasks/tower-plan/`."] Run 3 order: (5) briefs U14 to U17 (U13 done), each dry-run on scratch `towerdry/` before the next; (6) STATUS complete. [Done at 04:05:11Z, W143: "U13 is next, from scratch branch `run3-u12` at `0e99fde` ... it decides the writer, the rule names at the three `_safe_alert` sites, and the message, from W140's seams."] G3/TO12 is still unruled (PR177), so U11 and every G3 unit stays gated at dispatch. Backend units follow PD54's shape and RK11's wording: the red commit carries the contract entry with the Python tests that pin it, the green commit the code and the kit's mock. W103 is an incident to report: a no-op write to the main tree's `frontend/src/theme/uiScale.cssContract.test.ts` (bytes unchanged)
+LAST UPDATED: 2026-09-26T20:11:17Z (run 4), `tasks/tower-plan/U15-alert-topic.md` written with P, R, G and M1 to M12's edit blocks and the three commit messages; its Run-step expectations, mutant runs and Orchestrator gates are the literal placeholder `MEASURE`, so it is NOT dispatchable yet; nothing applied on scratch yet. U11's and U13's gate 1 now say G3 was satisfied on 2026-09-26 (PR280); PR304's `pyproject.toml:85` marked wrong (`:87`). Before that, 2026-09-26T20:01:16Z (run 4), U15's Premises PR280 to PR305 and Decisions PD104 to PD114 written under `### Alert topic (U15)`, the unit map's U15 row (gate G3, high-risk), U15 in the Risks paragraph, RK13, W149's constructor claim marked wrong, and W150; no U15 brief yet, and W151 (cited by PD113 for the mutants' measured sets) is not written yet. Before that, 2026-09-26T19:40:26Z (run 4), the operator's rulings of 2026-09-26 recorded: CONTRACT gates G1 to G4 rewritten as satisfied (G3 names U15 and cites PD104, not yet written), the pages paragraph, deliverable 7 and check 7 amended, DECIDED extended. Before that, 2026-09-26T19:38:58Z (run 4), W149 written (U15's research); no other U15 section yet. Before that, 2026-09-26T19:09:19Z (run 4), U14 DONE. `tasks/tower-plan/U14-alerts-history.md` is complete (R, G, Orchestrator gates 1 to 17, no placeholder and no planner note), dry-run on scratch branch `run3-u14` (base `c30bc86`, R `b1c1922`, G `5d920c4`) after a first attempt with no warm-up timed out on vitest and eslint (W147), and replayed from the final text in a fresh worktree with identical trees (`run3-u14b`, R `40ba7e5`, G `000fbd3`): R 5 pytest and 1 kit contract failures with the named messages; G 72 and 75 passed; gates tsc, titles `added=1` (the mock's `monitoring_alerts` row-key case), tower 230, lint the 8-error set equal to U11's, knip equal to U11's, headless-tower 85, full pytest `8457 passed, 2 skipped, 26 deselected`, ruff clean; deploy import `KeyError` before and `at pg product False` on scratch (W147, W148). The replay found two protocol defects, both fixed in the plan: the capped warm-up timed out on both passes in a fresh worktree (protocol step 2 and RK9 revised, PD102), and G.2's pytest was killed as a `TIMEOUT` after printing `72 passed` and didn't recur in seven reruns (protocol step 4's one exception and RK12, PD103). Added this step: PR273 to PR279, PD101's measured note, PD102, PD103, RK9 reworded, RK12, W147, W148. No departure. Before that, 2026-09-26T18:34:31Z (run 4), `tasks/tower-plan/U14-alerts-history.md` written with R's and G's edit blocks and both commit messages; its Run-step expectations and Orchestrator gates are the literal placeholders `MEASURE-R1` to `MEASURE-GATES` and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet; nothing applied on scratch yet. Before that, 2026-09-26T18:29:18Z (run 4), W146 written (the row sizes, the capture counts, the schema, the mockup's table and main's HEAD); no U14 brief yet. Before that, 2026-09-26T18:25:33Z (run 4), U14's Premises PR265 to PR272 and Decisions PD94 to PD101 written under `### Alerts history (U14)`; no U14 brief yet, and W146 (cited by PR265, PR266 and PR269) was not written yet [since written]. Before that, 2026-09-26T18:09:27Z (run 4), U13's gate 13 corrected in `tasks/tower-plan/U13-alert-write.md`: the freshness check reads the capture's last stamped line and prints `newest_age_s=`, passing at no more than 360, and `alerts=` subtracts `monitoring.alert_no_loop` and `monitoring.alert_schedule_failed`; the 16-to-20 range was already right. Run verbatim from the main tree at 18:08:11Z against a stack stopped since 08:31Z: ages 34600, 34599, 34602 (a fail, as it must be), alerts 20, 17, 16, then `service "timescaledb" is not running`, exit 1. Added: W145, PR261 to PR264, PD93's run-4 note. Before that, 2026-09-26T04:05:11Z, U13 DONE. `tasks/tower-plan/U13-alert-write.md` is complete (P, R, G, the mutation step M with M1 to M14 and their reverts, Orchestrator gates 1 to 14, no placeholder and no planner note), dry-run on scratch branch `run3-u13` (base `0e99fde`, P `956c1f8`, R `a2d005e`, G `c30bc86`) on the first attempt with no brief edit, and replayed from the brief in a worktree with no `frontend/node_modules` and no bytecode with identical trees (`run3-u13b`, P `9439fa4`, R `5f8109e`, G `9304f60`): P 106 passed; R 9 failed 1 passed with the named messages; G 116 passed; all fourteen mutants killed, each revert `lines=0`; full pytest `8453 passed, 2 skipped, 26 deselected`, ruff clean; every edit block of the final text `--check`ed; deploy import `False False` before; gate 13's log counts and query run verbatim before the deploy (W143). Added this step: PR236 to PR246, PR194 and W140 marked wrong (16 to 20 alerts, not 17 to 20), RK5 reworded, PD93's measured note, W143. No departure. Before that, 2026-09-26T03:50:14Z, `tasks/tower-plan/U13-alert-write.md` written with P, R, G and M1 to M14's edit blocks and the three commit messages; its lines marked `MEASURE` and its Orchestrator gates wait for the dry run, and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet [since filled]. Nothing applied on scratch yet. Before that, U13's Premises PR221 to PR235 and Decisions PD87 to PD93 (stamp not pasted). Before that, 2026-09-26T03:38:41Z, U13's research recorded as W142. Before that, 2026-09-26T03:19:17Z, U12 DONE. `tasks/tower-plan/U12-alerts-table.md` is complete (R, G, the mutation step M with M1 to M6 and their reverts, Orchestrator gates 1 to 16, no placeholder and no planner note), with its proof script `tasks/tower-plan/U12-migration-proof.ps1`; dry-run on scratch branch `run3-u12` (base `56fd822`, R `bc7776f`, G `0e99fde`) after a first run that failed ruff's I001 on R.2 (fixed in the brief; W140's alembic sentence marked wrong), and replayed from the final text in a worktree with no `frontend/node_modules` with identical trees (`run3-u12b`, R `541bf47`, G `bf67969`): R 4 failed 5 passed with the named messages; G 9 passed; all six mutants killed, each revert `lines=0`; full pytest `8443 passed, 2 skipped, 26 deselected`, ruff clean; the proof `PROOF ok` twice (11,689 and 10,223 ms) with its two negative controls failing where named; `upgrade head` refuses a duplicate 0048 and a fork; re-glob 0048 free; live DB `0047` with no table (W141). Added this step: PR206 to PR220, PD80, PD82, PD85 and PD86 revised (PD86's offline SQL superseded by the online proof, and `npm ci` skipped too), RK6 reworded, W141. No departure. Before that, 2026-09-26T03:03:34Z, `tasks/tower-plan/U12-alerts-table.md` written with R, G and M1 to M6's edit blocks and both commit messages; its Run-step expectations, mutant runs and Orchestrator gates are the literal placeholders `MEASURED-R1` to `MEASURED-GATES` and it opens with a do-not-dispatch planner note, so it is NOT dispatchable yet; scratch branch `run3-u12` cut at `56fd822`, nothing applied. Before that, 2026-09-26T02:53:21Z, U12's Premises (PR187 to PR205, the pre-dry-run rows) and Decisions (PD78 to PD86) written; no brief yet, and PD82's and PD86's measured halves (the throwaway-Postgres proof, the warm-up and frontend-unchanged checks) wait for the dry run. Before that, 2026-09-26T02:49:49Z, U12's research recorded as W140. Before that, 2026-09-26T02:25:20Z, U11 DONE. `tasks/tower-plan/U11-ledger-topic.md` is complete (P, R, G, the mutation step M with M1 to M13 and their reverts, Orchestrator gates 1 to 19, no placeholder), dry-run on scratch branch `run3-u11` (base `f86a7f9`, P `a6315b8`, R `0f599fd`, G `56fd822`) and replayed once from the final text with identical trees and identical mutant failures (`run3-u11b`, P `4548f6b`, R `0f3ae9d`, G `9167f59`): P 119 passed; R 5 runner, 37 websocket and 1 kit contract failures with the named messages; G 123, 132 and 74 passed; all thirteen mutants killed, each revert `lines=0`; gates tsc, titles `added=1` (the mock's LEDGER case), tower 230, lint the 8-error set equal to U10's, knip equal to U10's but for one shifted line, headless-tower 85, full pytest `8438 passed, 2 skipped, 26 deselected`, ruff clean, deploy import `False False` before and `True True` after (W138, W139). Added this step: PR162 to PR186, PD69 to PD77, RK4 reworded, W137 to W139. No departure: the design sets no P4 commit count (PD69). Before that, 2026-09-26T02:04:30Z, the U11 brief written with its expectations as placeholders, since filled. Before that, 2026-09-26T01:07:39Z, U11's research recorded as W137; nothing else for U11 is on disk yet (no brief, no PR or PD rows, departure 18 not written, RK4 not reworded). Before that, 2026-09-26T00:39:20Z, U10 DONE. `tasks/tower-plan/U10-ledger-history.md` is complete (R, G, Orchestrator gates 1 to 17, no placeholder), dry-run on scratch branch `run3-u10` (base `321cb00`, R `bdeb93c`, G `f86a7f9`) and replayed twice from the final text with identical trees (`run3-u10b`, `run3-u10c`): R 6 pytest and 1 kit contract failures with the named messages; G 71 and 73 passed; G adds lines only; gates tsc, titles `added=1` (the ledger's row-key case), tower 230, lint the 8-error set, knip equal to U08's, headless-tower 85, full pytest `8429 passed, 2 skipped, 26 deselected`, ruff clean (W135, W136). Added this step: PR129 to PR161, PD61 to PD68, W135, W136. Before that, 2026-09-26T00:36:04Z, U10's Premises, Decisions and W135 written while the gate job ran. Before that, 2026-09-26T00:25:38Z, `tasks/tower-plan/U10-ledger-history.md` written with R and G's edit blocks and commit messages; its Run-step expectations and Orchestrator gates are the literal placeholders `MEASURED-R2` to `MEASURED-GATES` until the dry run fills them, so it is NOT dispatchable yet. Before that, 2026-09-26T00:15:07Z, U10's research recorded as W134. Before that, 2026-09-26T00:05:55Z, U09 DONE. `tasks/tower-plan/U09-mech-directives-wire.md` is complete (R, G, Orchestrator gates 1 to 16, no placeholder), dry-run on scratch branch `run3-u09` (base `908da3b`, R `6822e5a`, G `321cb00`): R 3 pytest and 1 kit contract failures with the named messages; G 88 and 100 passed; the mock's old fields identical on 629 rows; gates tsc, titles IDENTICAL against U08's report, tower 230, lint the 8-error set, knip equal to U08's, headless-tower 85, full pytest `8424 passed, 2 skipped, 26 deselected`, ruff clean (W131 to W133). Added this step: departure 17, PR104 to PR128, PD54 to PD60, RK11 reworded, W131 to W133. Before that, 2026-09-25T23:35:54Z, U08 DONE. `tasks/tower-plan/U08-intel-removal.md` is complete (R, G, H, Orchestrator gates 1 to 19, no placeholder), dry-run on scratch branch `run3-u08` (base `abc7f3f`, R `705c8b1`, G `24ee3d7`, H `908da3b`; H's first commit `dfe0d5f` was redone for the screenshot placement, W129): R 6 failed 14 passed; G's grep four lines; H 85 headless checks, p3 and u3 OK; tsc, titles (`missing=219 added=4`, grouped by the new `tasks/tower-plan/missing-by-file.mjs`), tower 230 passed, lint the 8-error set, knip W20's sets (W126, W128 to W130). The background gate job `bm2z93227` finished (times in scratchpad `u08-gates-times.txt`). Added this step: departures 15 and 16, CONTRACT check 4 amended, RK7 reworded, PR87 to PR103, PD47 to PD53, W122 to W130 (W123 and W125 marked where superseded). Before that, 2026-09-25T23:14:12Z, R and G written and dry-run, CONTRACT departure 15 and check 4 amended. Before that, 2026-09-25T22:52:22Z, U07 DONE. `tasks/tower-plan/U07-intel-redirect.md` is complete (R, G, Orchestrator gates 1 to 9, no placeholder), dry-run on scratch branch `run3-u07` (base `14dac96`, R `8a37d67`, G `abc7f3f`): edge test 4 failed 6 passed at R, 10 passed at G; adapt order measured; N1 to N5 killed; smoke both paths; full run `8423 passed, 2 skipped, 26 deselected`, ruff clean (W117 to W121). Added this step: departure 14 (TO6 as two top-level redirs), PR78 to PR86, PD43 to PD46, RK3 reworded. Before that, 2026-09-25T22:36:47Z, U06 DONE. `tasks/tower-plan/U06-hosting.md` is complete (R, G, Orchestrator gates 1 to 12, no placeholder) and dry-run twice on scratch `towerdry/`: branch `run3-u06` (R `2c0069c`, G `7ffede9`, edge test at `tests/e2e/`, superseded) and branch `run3-u06b` (base `3a80ccd`, R `2ed33fa`, G `ef3199a`, edge test at `tests/integration/`), with the full run at `ef3199a` `8419 passed, 2 skipped, 26 deselected` and ruff clean (W115), and M1 to M6 killed (W110, W115). On disk: this block; CONTRACT (unfrozen; Departures 1-13, 13 added for U06; gates G1-G4; deliverables 1-7, deliverable 3 and check 3 amended for U06); Premises PR1-PR77; Decisions PD1-PD42; Unit map with the protocol (step 5's frontend-gate skip and the batch-end `Dnnn` step added); Risks and escalation RK1-RK11 (RK1 reworded); Working notes W1-W116. Prose fixed in U04, U05 and this plan (W116). In tasks/tower-plan/: check.mjs, titles.mjs, kit-move.mjs, kit-manifest.json, apply-edits.mjs, commit-step.mjs, U00-rules.md, and briefs U01 to U06 (all dry-run on scratch)
+TOOLS: run 4 (the xhigh continuation after run 3 stopped on the weekly limit): Bash returned empty on `git rev-parse HEAD`; PowerShell answered 507a65cf2e31946c56dd822cec52a731f5b206f2 at 2026-09-26T19:35:44Z (after a6c04d00 at 19:14:36Z and 01c4d6c5ae73f3711d68e9fa632a04a202309559 at 19:24:34Z, all other sessions' `tasks(...)` commits; `git log --oneline f1a84682..HEAD -- src frontend config skills alembic services deploy` counts 0), 543a32df2a96bdab45040cffb318b6fb06f11630 at 2026-09-26T18:03:32Z, 4b31c1d2bca71a6add86e395fee8ceb4d67336d5 at 18:58:46Z and f1a8468253b50390d5caec65f51e9c8caece654a at 19:09:19Z (`git log --oneline 4b31c1d2..HEAD -- src tests frontend alembic scripts deploy config skills` counts 0), 2e95c89cf776dd6cb82aded6ef7ea8c1aab9d2b9 at 18:19:04Z and 82f85c9d8c33d9f3f069ecb3c007b126e97c8e95 at 18:25:33Z (other sessions' commits; `git log --oneline 543a32df..HEAD -- src tests frontend alembic scripts deploy` counts 0) (`543a32df` is another session's `tasks(screen)` commit on top of `c6ae922b`, touching `tasks/combination-ideas-2026-09-24.md`, `tasks/first-screen-2026-09-25.md` and `tasks/operator-rulings.md` only; `git log c6ae922b..HEAD -- src tests frontend alembic scripts deploy` counts 0). Run 1: PowerShell answered `git rev-parse HEAD` = 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 2026-09-25T16:43Z, 27acda26 at 17:20Z, 6671fc1f at 17:43Z through 19:19Z (docs and task files only between; `git log 0eba24bb..HEAD -- frontend src tests scripts deploy` counts 0); Bash returned empty on the same command (not trusted). Run 2: Bash returned empty again; PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 2026-09-25T20:34:09Z and again at 20:54:21Z. Run 3: Bash returned empty; PowerShell answered a04532e9bb15eae919d69547e75daf9902bb77f6 at 2026-09-25T21:30:06Z
+DECIDED: alert row written in MonitoringService._send_monitoring_alert (W24); system_metrics domain requires component and metric_name (W25); LEDGER event GateDecisionLogged in episodes/ledger.py (W27); check runner (W46); layers L0-L5 (W47, counts W57); setup.ts include (W48); tsconfig.kit.json at L0 (W49); ESLint regex boundaries (W50, W64); knip project globs only, no entry list (W51, W92); P1 CSS adapt (W52); Popover stays terminal (W55); apply-edits (W60); guard in P1 (W61); commit-step and docs mode (W62); U03 one dispatch (W66); no kit env.d.ts (W67); title report per project from P1 (W79, W93); top bar found by name (W91); U05's shape (PD25-PD33); U06's shape, two commits, harness file, `$Spas` table, advisory Tower smoke, edge test medium in `tests/integration/`, no frontend gates, Vale R/G comparison (PD34-PD41); `Dnnn` rows the orchestrator's (PD42, W113); U07's shape, TO6 as two top-level redirs (departure 14), four edge-test paths, smoke extended with two redirects and `/gc/chart`, no frontend or Vale gates (PD43-PD46); U08's shape, three commits R/G/H, TOWER link as a plain `<a>` in INTEL's slot, the Intel grep four lines (departure 15), the freeze check as a tree diff with U08 dispatched after batch 1's landing (departure 16), missing titles grouped by file, the moved headless checks after Tower's CASE screenshots, no pytest, ruff or Vale for U08 (PD47-PD53); U09's shape, R the contract with the Python tests, G the code and the mock, the kit's types untouched (departure 17), the guard parametrized, TD9's ten fields only, `rules_fired` passed through as a string, the mock's new fields drawn from nothing, no version bump, headless-tower among the gates, no Python warm-up, the deploy check an import (PD54-PD60); U10's shape, R the contract with the Python fixture and a new test file, G the normalizer, the `DOMAINS` entry, the kit's name and the mock, the stamp `at` shipped as `ts` and used as the cursor, the fifteen stored fields only, `pg` with `optional` keying and `product_stamped`, no `_WIRE_COLUMNS`, `params` or `RETENTION_DAYS` entry, a shared `ledgerFields` and `LEDGER_CASES` in `fixtures/events.ts` for U11 to reuse, no byte-budget, live-parity or mock-consistency test, no version bump, PD60's gates with the title report expected at `added=1` (PD61-PD68); U11's shape, three commits P/R/G plus the mutation step M (P moves the runner's import so R collects), every gate decision published last in `_flush_ledger`'s `try` with no guard, the ledger's own instrument and half-life, the frame built by `gate_decision_to_row_dict` with `at` sent as `ts`, a replay ring of 50 in `_HISTORY_TYPES`, the kit's `LedgerEvent` and the mock's fixture with no `SLOW_EVENTS` or latest-frame change (superseding PD24's LEDGER half), no version bump, thirteen mutants at the observed seams, PD68's gates plus the mutation report, knip against U10's with one shifted line, and the deploy import `True True` (PD69-PD77); U12's shape, two commits R/G plus the mutation step M with no prefactor (R reaches the model inside test bodies), migration `0048_monitoring_alerts.py` on 0047 creating a plain seven-column `monitoring_alerts` (`id`, `at`, `instrument` the root, `severity`, `rule` NOT NULL, `value` nullable DOUBLE PRECISION, `message`) with one index `(instrument, at)` in the migration only, the downgrade one `DROP TABLE`, no `sent_to`, `created_at`, `shared`, threshold, CHECK, hypertable or retention, the tests on `episodes.ddl_reader` plus a chain-head test and the `PREEXISTING_MIGRATION_TABLES` entry, six mutants at the table's shape, and gates with the online migration proof through `env.py`, the re-globs before dispatch and landing, and no frontend gates, Vale, `npm ci` or warm-up (PD78-PD86); U13's shape, three commits P/R/G plus the mutation step M (P threads keyword-only `rule`, `value` and `at` with no defaults through `_safe_alert`, `_deliver_alert` and `_send_monitoring_alert`, and edits one test ACT), the row queued by `_record_alert` on the service's own recorder writer after rendering and before the broadcast, `"monitoring_alerts": MonitoringAlertModel` in `_TABLES`, `instrument` the service's own root, the message the unrendered text, rule names `state_key`, `feed.reconnect_rate`, `indicator.reset` and `options.pipeline_duration_ms`, ten tests in a new file through the service's entry points with the module logger patched, fourteen mutants, and gates with the image import and a rows-at-least-logged-alerts check after the deploy, no frontend gates, Vale, `npm ci` or warm-up (PD87-PD93); U14's shape, two commits R/G in PD61's shape with no prefactor, the stamp `at` shipped as `ts` and used as the cursor, the six stored fields only (no `id`, no `sent_to`), `pg` keyed `product` with no `product_stamped`, `_WIRE_COLUMNS`, `params` or `RETENTION_DAYS` entry and the default cap, a shared `alertFields` and eight `ALERT_CASES` in `fixtures/events.ts` for U15 to reuse, three tests in a new file, no version bump, no mutation routine, PD68's gates against U11's reports with the title report at `added=1`, `npm ci` and the warm-up but no Python warm-up (PD94-PD101); the protocol's warm-up uncapped first, then confirmed through `check.mjs` (PD102); a `TIMEOUT` after a passing summary rerun by the orchestrator and re-dispatched once (PD103); TO12, TO13 and 2.11 rows 7 and 16 ruled as recommended on 2026-09-26 (`tasks/operator-rulings.md`, "2026-09-26, the Tower plan's four open decisions go with my recommendations", `cf75f408`; the operator went with recommendations, D298), so G1 to G4 are satisfied: TO12's edits, and U15's publish with them, go to DeepSeek through Cline as single-concern units with a red test and the batch review before their deploy; TO13's three landing batches on `tower/integration`, P5 in the third; P7 builds nothing here; row 7 binds the automated desk's plan; P5's four briefs (U18 to U21) are written in this plan by run 4, after U15 to U17 (the orchestrator's scope delta of 2026-09-26)
+OPEN: 2026-09-26T20:11:17Z, run 4. The U15 brief is on disk with `MEASURE` placeholders (not dispatchable). Next: its dry run on scratch branch `run3-u15` cut at `5d920c4`, filling the placeholders (W151), then its replay (W152); then U16, U17, and P5's U18 to U21 (read TO1 and section 4's P5 in `tasks/tower-design-2026-09-11.md` first); then STATUS complete. [Superseded 20:11:17Z: "2026-09-26T20:01:16Z, run 4. U15's Premises (PR280 to PR305), Decisions (PD104 to PD114), unit-map row, Risks paragraph, RK13 and W150 are on disk; PR51, PR52 and PR177 are marked. No U15 brief yet. Next: the brief `tasks/tower-plan/U15-alert-topic.md` and its dry run on scratch branch `run3-u15` cut at `5d920c4` (W151), then its replay; then U16, U17, and P5's U18 to U21 (read TO1 and section 4's P5 in `tasks/tower-design-2026-09-11.md` first); then STATUS complete."] [Superseded 20:01:16Z: "2026-09-26T19:40:26Z, run 4. The operator's rulings of 2026-09-26 are recorded in the CONTRACT (G1 to G4 satisfied, deliverable 7 and check 7 amended) and in DECIDED; PR280 (the ruling's evidence) and PD104 (cited by G3) are NOT on disk yet, and PR51, PR52 and PR177 are not yet marked expired [since marked]. U15's research is on disk as W149; nothing else for U15 is (no PR or PD rows, no unit-map or Risks change, no brief). Next: PR280 onward under a new `### Alert topic (U15)` heading, Decisions from PD104, the unit-map rows (U15, and U18 to U21 once written), RK13, then the brief `tasks/tower-plan/U15-alert-topic.md` and its dry run on scratch branch `run3-u15` cut at `5d920c4`; then U16, U17, and P5's U18 to U21 (read TO1 and section 4's P5 in `tasks/tower-design-2026-09-11.md` first); then STATUS complete."] [Superseded 19:40:26Z: "2026-09-26T19:38:58Z, run 4. U15's research is on disk as W149; nothing else for U15 is (no PR or PD rows, no G3 amendment, no unit-map or Risks change, no brief). Next: Premises from PR280 under a new `### Alert topic (U15)` heading, Decisions from PD104, the G3 amendment naming U15, the unit-map row and RK13 for a publish on the alert path, then the brief `tasks/tower-plan/U15-alert-topic.md` and its dry run on scratch branch `run3-u15` cut at `5d920c4`; then U16 and U17."] [Superseded 19:38:58Z: "2026-09-26T19:09:19Z, run 4. U14 is done (W147, W148). Next: U15, the MONITORING_ALERT topic, researched from scratch `towerdry/` at `5d920c4` (U14's G): its W note (W149), Premises from PR280 under a new `### Alert topic (U15)` heading, Decisions from PD104, the unit-map row and a Risks row for a publish on the alert path, then the brief `tasks/tower-plan/U15-alert-topic.md` and its dry run on scratch branch `run3-u15` cut at `5d920c4`; then U16 and U17."] [Superseded 19:09:19Z: "2026-09-26T18:25:33Z, run 4. U14's Premises (PR247 to PR272) and Decisions (PD94 to PD101) are on disk; the live stack is stopped (PR264). Next: W146 (the row-size and capture measurements), then the brief `tasks/tower-plan/U14-alerts-history.md` and its dry run on scratch branch `run3-u14` cut at `c30bc86`."] [Superseded 18:25:33Z: "2026-09-26T18:09:27Z, run 4. U13's gate 13 is corrected (W145). On disk from run 3 beyond the superseded line below: PR247 to PR260 under Premises `### Alerts history (U14)`. The live stack is stopped (PR264), so no live read is possible this run. Next: U14's Decisions PD94 onward under Decisions `### Alerts history (U14)` (not yet written), then the brief `tasks/tower-plan/U14-alerts-history.md` and its dry run on scratch branch `run3-u14` cut at `c30bc86`."] [Superseded 18:09:27Z: "2026-09-26T18:07:38Z, run 4 started. Nothing of run 4's is on disk yet. Next: U13's gate 13."] [Superseded 18:07:38Z: "2026-09-26T04:19:09Z: U14's research is recorded as W144; no PR or PD rows and no brief for U14 are on disk yet. Next: PR247 onward under a new `### Alerts history (U14)` Premises heading, PD94 onward under `### Alerts history (U14)` Decisions, then the brief `tasks/tower-plan/U14-alerts-history.md` and its dry run on scratch branch `run3-u14` cut at `c30bc86`."] [Superseded 04:19:09Z: "2026-09-26T04:05:11Z: U13 is done (W143). Next: U14, the `monitoring_alerts` history domain keyed `product`, researched and written from scratch branch `run3-u13` at `c30bc86` (make a new branch `run3-u14` there; scratch holds twelve untracked files, the U04 to U13 briefs, `U12-migration-proof.ps1` and `missing-by-file.mjs`), then U15 (the MONITORING_ALERT topic; PD24's topic half is U15's to decide), U16 (the `system_metrics` domain requiring `component` and `metric_name`, W25), U17 (the MONITOR page, "Sent to" derived from severity)."] [Superseded 04:05:11Z: "2026-09-26T03:50:14Z: U13's research (W142), Premises (PR221 to PR235), Decisions (PD87 to PD93) and the draft brief are on disk; RK5 not reworded, and the dry-run rows (PR236 onward, W143) not written. (The stamp `03:47Z` this line carried before was typed, not pasted, and was later than the clock at the time; this one is pasted.) Next: the dry run on scratch branch `run3-u13` cut at `0e99fde`, with a copy of the brief in `towerdry/tasks/tower-plan/`."] Run 3 order: (5) briefs U14 to U17 (U13 done), each dry-run on scratch `towerdry/` before the next; (6) STATUS complete. [Done at 04:05:11Z, W143: "U13 is next, from scratch branch `run3-u12` at `0e99fde` ... it decides the writer, the rule names at the three `_safe_alert` sites, and the message, from W140's seams."] [Superseded 19:40:26Z: "G3/TO12 is still unruled (PR177), so U11 and every G3 unit stays gated at dispatch." TO12, TO13 and 2.11 rows 7 and 16 were ruled on 2026-09-26 (PR280), so G1 to G4 are satisfied.] Backend units follow PD54's shape and RK11's wording: the red commit carries the contract entry with the Python tests that pin it, the green commit the code and the kit's mock. W103 is an incident to report: a no-op write to the main tree's `frontend/src/theme/uiScale.cssContract.test.ts` (bytes unchanged)
 ```
 
 ## CONTRACT
@@ -104,37 +104,51 @@ brief.
 
 - **Built by this plan:** CASE (`/tower/:product/case`, P1), SPECS (`/tower/:product/specialists`,
   P1), MONITOR (`/tower/:product/monitor`, P6), and the TERMINAL link at the rail's foot (TO10, P1).
-  CASE and SPECS are redesigned in P5, if its gate opens.
+  CASE and SPECS are redesigned in P5 (G1, satisfied 2026-09-26).
 - **JOURNAL:** not in this plan. No phase P0 to P7 builds it (W29), and what it scores, its
   checklist and its sizing are 2.11 rows 10, 12 and 13 of `tasks/tower-autodesk-2026-09-23.md`,
   none ruled.
 - **CHAT:** not in this plan. 2.10 row 9 puts it after its provider, data and cost are ruled (2.11
   row 11).
-- **LIBRARY, PERF and SIGNALS:** the automated desk, not in this plan if 2.11 row 16 is ruled as
-  recommended ("the automated desk once n exists"). PERF is P7, gated below.
+- **LIBRARY, PERF and SIGNALS:** the automated desk, not in this plan: 2.11 row 16 was ruled as
+  recommended on 2026-09-26 ("the automated desk once n exists"). PERF is P7, which builds nothing
+  here (G2).
 - **SETTINGS and top-bar prices:** not in v1 (departure 9; prices need PRICE_TICK for inactive
   products, which only the terminal's peek subscribes, W12).
 
 ### Gates, each written as the step it becomes
 
-- **G1, before P5 (U18 to U21): STOP unless 2.11 row 16 is ruled.** If it is ruled as recommended
-  ("The discretionary desk and the kit"), the orchestrator dispatches `opus-planner` (one phase) to
-  revise this plan with P5's four briefs, as the unit map names them, then runs U18 to U21. Any
-  other ruling sends the plan back for a revision of P5 itself.
-- **G2, before P7: STOP unless 2.11 rows 7 and 16 are both ruled.** If row 16 is ruled as
-  recommended, P7 builds nothing in this plan: PERF belongs to the automated desk, which follows
-  once n exists (design `:393-394`), and gets its own plan then. Any other ruling of row 16 sends the
-  plan back for a P7 revision written on row 7's definition.
-- **G3, before the first dispatch of U06, U07, U11 or U13: STOP unless TO12 is ruled.** Those four
-  carry the edits TO12 names (the Caddyfile, compose and `deploy.ps1`; the Intel redirect; the
-  publish hook in `_flush_ledger`; the alert write). If TO12 is ruled as recommended, each is
-  dispatched to DeepSeek through Cline like every other unit, as the single-concern unit its brief
-  already is, with its red test, and the batch review runs before the deploy that carries it.
-- **G4, before the first landing on `main`: STOP unless TO13 is ruled.** If TO13 is ruled as
-  recommended, units chain on the integration branch `tower/integration` and land on `main` in three
-  batches, each after one `opus-code-reviewer` review at `high` over its range: batch 1 is U01 to
-  U06 before the first deploy, batch 2 is U07 to U17 before the second, and the sprint close covers
-  the rest. Building units in worktrees doesn't wait for G4.
+All four gates were satisfied on 2026-09-26, when the operator went with the recommendation on TO12,
+TO13 and 2.11 rows 7 and 16 (`tasks/operator-rulings.md`, "2026-09-26, the Tower plan's four open
+decisions go with my recommendations", committed at `cf75f408`; D298 applies, since the operator
+took recommendations). Each gate below now states what the ruling makes its step. None of them is a
+go for product code: dispatch still waits for a go in words once the plan is complete.
+
+- **G1, P5 (U18 to U21): satisfied 2026-09-26.** 2.11 row 16 was ruled as recommended ("the
+  discretionary desk and the kit"), so P5's four briefs are written in this plan by run 4, as the
+  unit map names them, and U18 to U21 dispatch like every other unit. [Superseded run 4, 2026-09-26:
+  "STOP unless 2.11 row 16 is ruled. If it is ruled as recommended, the orchestrator dispatches
+  `opus-planner` (one phase) to revise this plan with P5's four briefs ... Any other ruling sends
+  the plan back for a revision of P5 itself." The orchestrator's scope delta of 2026-09-26 moved the
+  briefs into this run.]
+- **G2, P7: satisfied 2026-09-26.** Row 16 was ruled as recommended, so P7 builds nothing in this
+  plan: PERF belongs to the automated desk, which follows once n exists (design `:393-394`), and
+  gets its own plan then. Row 7 (one performance definition, the offline scorer as the instrument
+  of record) binds that plan, not this one.
+- **G3, the dispatch of U06, U07, U11, U13 and U15: satisfied 2026-09-26.** TO12 was ruled as
+  recommended: the 2026-09-23 routing supersedes the 2026-09-12 split. The Caddyfile, compose and
+  `deploy.ps1` edits (U06), the Intel redirect (U07), the publish hook in `_flush_ledger` (U11) and
+  the alert write (U13) each go to DeepSeek through Cline as their own single-concern unit with a
+  red test, and the batch review runs before the deploy that carries them; `opus-implementer` isn't
+  used. U15's publish on the alert path is the same kind of edit and is held to the same terms
+  (PD104). [Amended run 4, 2026-09-26: U15 added to the list, and "STOP unless TO12 is ruled"
+  replaced by the ruling.]
+- **G4, landing on `main`: satisfied 2026-09-26.** TO13 was ruled as recommended: units chain on
+  the integration branch `tower/integration` and land on `main` in three batches, each after one
+  `opus-code-reviewer` review at `high` over its range: batch 1 is U01 to U06 before the first
+  deploy, batch 2 is U07 to U17 before the second, and the sprint close covers the rest, P5
+  included. A second blind leg runs only if the operator asks. Building units in worktrees never
+  waited for G4.
 
 ### Deliverables
 
@@ -159,8 +173,12 @@ brief.
 6. **P6, MONITOR (U12 to U17):** the alerts table in the next free migration; its write in
    `_send_monitoring_alert`; the alerts history domain and the MONITORING_ALERT topic; the
    `system_metrics` domain; the MONITOR page.
-7. **P5 (U18 to U21)** behind G1, and **P7** behind G2. Their briefs are written by a revision of
-   this plan once the gate opens (the unit map says why).
+7. **P5 (U18 to U21):** the kit's new components (section 5.1, without `Popover`), CASE redesigned
+   on the LEDGER topic and the `ledger_gate_decisions` domain, SPECS redesigned on
+   `mech_directives`, and the `improve-ui` and UI passes, one brief each, written in this plan (G1).
+   **P7** builds nothing here (G2). [Amended run 4, 2026-09-26: this read "P5 (U18 to U21) behind
+   G1, and P7 behind G2. Their briefs are written by a revision of this plan once the gate opens";
+   the ruling of 2026-09-26 opened both gates.]
 
 ### Checks that decide done
 
@@ -187,7 +205,7 @@ brief.
 6. P6: the migration carries the number allocated at the freeze and `alembic current` in the
    container prints it after the deploy; the MONITOR page's tests pass and `headless-tower.mjs`
    covers it.
-7. G1 and G2 are each ruled before their phase starts, or the phase hasn't started.
+7. G1 to G4 are ruled (all four on 2026-09-26, `cf75f408`), and P7 has built nothing.
 
 ### Anti-goals
 
@@ -299,8 +317,8 @@ dry-run.
 
 | # | Claim | Label | Evidence | When |
 |---|---|---|---|---|
-| PR51 | TO12, TO13, and 2.11 rows 7 and 16 are unruled, so G1 to G4 are closed | measured | grep `TO12\|TO13\|row 16\|row 7` over `tasks/operator-rulings.md` (8,767 lines, last changed `7e19b7c2`): `:8521`, `:8531-8538` and `:8685` say they wait or stay the operator's; no line rules them | 2026-09-25 |
-| PR52 | P5's briefs can't be written today with find text that will still match (a reason not to write them) | mechanism | W87: the UI passes change P1's files between U05 and P5 (design `:338-339`), and G1 is closed (PR51) | 2026-09-25 |
+| PR51 | TO12, TO13, and 2.11 rows 7 and 16 are unruled, so G1 to G4 are closed [EXPIRED 2026-09-26: all four were ruled that day, PR280] | measured | grep `TO12\|TO13\|row 16\|row 7` over `tasks/operator-rulings.md` (8,767 lines, last changed `7e19b7c2`): `:8521`, `:8531-8538` and `:8685` say they wait or stay the operator's; no line rules them | 2026-09-25 |
+| PR52 | P5's briefs can't be written today with find text that will still match (a reason not to write them) [SUPERSEDED run 4: G1 is satisfied (PR280), and P5's briefs are written against the dry-run chain's tip, whose find text each dry run checks; the P5 rows say how the UI passes are ordered] | mechanism | W87: the UI passes change P1's files between U05 and P5 (design `:338-339`), and G1 is closed (PR51) | 2026-09-25 |
 | PR53 | P7 has no instrument under `src/` to build on (a reason for no P7 unit) | mechanism | W28: `scripts/replay_ledger.py:41`, `:66-72` | 2026-09-25 |
 
 ### The adapt (U05)
@@ -483,7 +501,7 @@ sanctioned `psql` probe from the main tree, read-only (W134).
 | PR174 | U11's red commit fails exactly 5 runner tests (118 pass), 37 websocket tests (95 pass) and 1 kit contract test (72 pass), each with the message the brief names | measured | W138, at `0f599fd` | 2026-09-26 |
 | PR175 | At G the runner file passes 123, the four websocket files 132, and the kit contract test 74 | measured | W138, at `56fd822` | 2026-09-26 |
 | PR176 | Each of the thirteen mutants fails exactly the tests the brief names, and each revert leaves the tree at G | measured | W138: every mutant `CHECK pytest exit=1` with the named `FAILED` lines, every revert `CHECK clean exit=0 lines=0` | 2026-09-26 |
-| PR177 | G3 is still closed: TO12 is unruled | measured | grep `TO12\|TO13` over `tasks/operator-rulings.md` (8,767 lines, last changed `7e19b7c2`): `:8521`, `:8538` and `:8685` say they wait or come back to the operator; no line rules them | 2026-09-26 |
+| PR177 | G3 is still closed: TO12 is unruled [EXPIRED 2026-09-26: TO12 was ruled that day, PR280] | measured | grep `TO12\|TO13` over `tasks/operator-rulings.md` (8,767 lines, last changed `7e19b7c2`): `:8521`, `:8538` and `:8685` say they wait or come back to the operator; no line rules them | 2026-09-26 |
 | PR178 | Every U11 implementer command finished under 25,000 ms; the longest single command was R's websocket pytest at 7,413 ms, and the longest mutant end to end 7,403 ms | measured | W138, W139 (the replay's slowest 7,238 ms) | 2026-09-26 |
 | PR179 | A fresh worktree needs no Python warm-up before U11's commands (a reason not to add one) | measured | W139: in a new `git worktree` at `0f599fd` with 0 `__pycache__`, R's runner pytest took 6,131 ms and the websocket files 6,922 ms, with the same failures | 2026-09-26 |
 | PR180 | After U11 `tsc -b` exits 0, the terminal and kit titles gain exactly one (`added=1`, the mock's LEDGER fixture case), the tower project passes 24 files and 230 tests, and `eslint .` prints the 8-error set equal to U10's line for line | measured | W139 | 2026-09-26 |
@@ -574,6 +592,10 @@ were read with the sanctioned `psql` probe from the main tree, read-only.
 | PR243 | A replay of the final brief makes the same three trees as the dry run | measured | W143: `rev-parse <sha>^{tree}` for `run3-u13~2..~0` and `run3-u13b~2..~0`, `7f8c4d23...`, `3ba4b011...`, `a3978076...` on both | 2026-09-26 |
 | PR244 | The live product logs carry each alert path's line and the recorder's failure line as literal text a capture can count | measured | W143: `docker compose ... logs --no-color` per product at 04:00Z, 206 to 252 ms, newest stamp 04:00:38Z; `alerts=` GC 20, ES 17, NQ 16; `recorder.batch_write_failed table=` 5, 5, 6 | 2026-09-26 |
 | PR245 | The image import that gates the deploy still prints `False False` | measured | W143: `docker run --rm --entrypoint python booksmart-booksmart -c "..."`, exit 0, 1,504 ms, image built 2026-09-25T16:34:55Z | 2026-09-26 |
+| PR261 | Reading the stamp from a capture's last line prints `none` when that line has no stamp, and the last stamped line doesn't (added in run 4, for gate 13) | measured | W145: a copy of `u13-gatelog-booksmart.txt` with a non-JSON last line, old `none`, new `2026-09-26T04:00:38.839492Z`; the unplanted captures give the same stamp both ways | 2026-09-26 |
+| PR262 | The widest gap between consecutive stamped lines in the three products' logs over 16 hours was 300 s, so a freshness limit of exactly 300 s can fail a healthy quiet product | measured | W145: today's captures, 2,235, 4,583 and 3,768 stamped lines, max gap 300 s each, 2, 3 and 0 gaps a fraction over 300 s | 2026-09-26 |
+| PR263 | A `_safe_alert` that can't schedule its send logs `monitoring.alert_no_loop` or `monitoring.alert_schedule_failed`, queues no row, and its site still logs its own line (a reason gate 13 subtracts those two) | mechanism | scratch `c30bc86`: `monitoring/service.py:1285-1295`, the site lines at `:1376`, `:1400`, `:1439` after the `_safe_alert` calls | 2026-09-26 |
+| PR264 | The live stack has been stopped since about 08:31Z on 2026-09-26, so run 4 can make no live database read | measured | W145: `docker ps -a` at 18:06Z, every container `Exited ... 10 hours ago`; gate 13's `psql` printed `service "timescaledb" is not running` | 2026-09-26 18:06Z |
 
 ### Alerts history (U14)
 
@@ -595,6 +617,54 @@ Line numbers are at scratch `c30bc86` (U13's G) unless a row says otherwise (W14
 | PR258 | The kit's contract test reads the mock reply's `instrument` only as a string, and the mock already replies with the contract for the one `product` domain it has, `market_briefs` (a reason not to change `resolveInstrument`) | mechanism | `packages/kit/src/services/mock/fixtures/contract.test.ts:78`; `packages/kit/src/services/mock/history.ts:866-873` | 2026-09-26 |
 | PR259 | U12 and U13 changed no frontend file, so U11's title report, lint and knip outputs are U14's comparison base | measured | W144: `git diff --name-only 56fd822 c30bc86 -- frontend` counts 0 against 8 paths unfiltered | 2026-09-26 |
 | PR260 | Only `test_frontend_contract.py` compares the whole domain set with the contract; no other Python test iterates `DOMAINS` | measured | W144: the grep over `tests/`, whose other hits each name one domain | 2026-09-26 |
+| PR265 | A stored alert, as the domain sends it, measures 179 to 419 bytes over the six rules that fired, so a 240 KiB page holds 586 to 1,372 of them (added in run 4) | measured | W146: `scratchpad/u14-rowsize.py` on scratch `c30bc86` with `PYTHONPATH=src`, each rule's template formatted at its highest measured reading: `rules 6 max 419 min 179 rows_per_240KiB_at_max 586 rows_per_240KiB_at_min 1372` | 2026-09-26 |
+| PR266 | At PR254's mix the mean row is 244.0 bytes and a page holds 1,007, so the default cap of 1,000 and the byte budget end a page at about the same row (a reason for no cap change) | measured | W146: `scratchpad/u14-rowsize-mix.py`, same tree: `rows 45 mean_bytes 244.0 budget 245760 rows_per_page_at_mean 1007` | 2026-09-26 |
+| PR267 | `monitoring_alerts` is created unqualified, as `ledger_gate_decisions` was, so it lives in `public` beside the table U10's `pg` domain reads (a reason for the `pg` store) | mechanism | scratch `c30bc86`: `alembic/versions/0048_monitoring_alerts.py:27` and `0043_ledger_gate_decisions.py:29`, each `CREATE TABLE IF NOT EXISTS <name> (`; `tasks/tower-plan/U12-migration-proof.ps1:53-54` expects `ON public.monitoring_alerts` | 2026-09-26 |
+| PR268 | The live alert path holds no `id`: `_record_alert` queues six fields, and the sequence gives the row its `id` when the recorder's flush inserts it (a reason `id` stays off the wire) | mechanism | scratch `c30bc86`: `monitoring/service.py:1313-1322`; `core/models.py:414` (`BigInteger, primary_key=True, autoincrement=True`) | 2026-09-26 |
+| PR269 | Beside PR254's 45, the same captures hold one reconnect-rate alert (window 2, total 2), seven indicator resets (reconnect 4, daily 3) and no pipeline alert (a reason the mock has no pipeline case) | measured | W146: `Select-String -SimpleMatch` over W143's three `u13-gatelog-<service>.txt`, GC `reconnect_rate=1 reset=3 pipeline=0`, ES `0 2 0`, NQ `0 2 0`, and GC's line `{"window_count": 2, "total": 2, "event": "monitoring.reconnect_rate_alert", ...}`; the reasons by product in W144 | 2026-09-26 |
+| PR270 | Tower's MONITOR mockup lists every product's alerts in one table, each row marked GC, ES, NQ or `shared` (a reason the explicit root is pinned: U17 asks for each product by its root) | mechanism | `git show b3dceb55:docs/tower-mockup.html`, saved as `scratchpad/mockup-b3dceb55.html`: `:1249` (the header `Severity`, `Rule`, `Value`, `Product`, `Fired`, `Sent to`), `:1251-1260` | 2026-09-26 |
+| PR271 | The kit's contract test makes one row-key test per name in `CONTRACT_HISTORY_DOMAINS`, so naming the domain adds exactly one test title | mechanism | scratch `c30bc86`: `packages/kit/src/services/mock/fixtures/contract.test.ts:72-84` | 2026-09-26 |
+| PR272 | Both `core.models` import blocks U14 edits sort names without regard to case (`SessionCVDModel` before `SVIAlertModel`), so `MonitoringAlertModel` goes between `LiquidityRegimeModel` and `SessionCVDModel` | mechanism | scratch `c30bc86`: `websocket/history_api.py:56-58`; `tests/websocket/test_frontend_contract.py:42-44` | 2026-09-26 |
+| PR273 | In a fresh worktree after `npm ci`, the capped warm-up (`check.mjs` vitest and eslint) timed out on both passes, so the old protocol step 2 stops the unit before dispatch | measured | W148: four `CHECK ... TIMEOUT` lines at 25,465 to 25,493 ms | 2026-09-26 |
+| PR274 | After one uncapped vitest and eslint run, the capped pair passed well inside the limit | measured | W148: uncapped 21,991 and 3,926 ms; then `check.mjs` 4,255 and 2,497 ms, and 4,049 and 2,673 ms | 2026-09-26 |
+| PR275 | U14's brief replays from its final text to the dry run's trees | measured | W148: R `dd0da476...` and G `8f227de3...` in `run3-u14b`, equal to `b1c1922^{tree}` and `5d920c4^{tree}` | 2026-09-26 |
+| PR276 | A `check.mjs` pytest can be killed as a `TIMEOUT` after pytest has printed its passing summary | measured | W148: G.2 printed `72 passed, 2 warnings in 5.63s`, then `CHECK pytest TIMEOUT after 25000 ms` | 2026-09-26 |
+| PR277 | PR276's linger is intermittent: the same command at the same tree passed in seven reruns | observed | W148: held on the 7 measured, 3,044 to 4,356 ms, three of them in a fresh worktree | 2026-09-26 |
+| PR278 | The linger is in the Python process, not in `check.mjs` | mechanism | `tasks/tower-plan/check.mjs:44-48` (`stdio: 'inherit'` for pytest, so no pipe outlives the child), `:72` (`close`) | 2026-09-26 |
+| PR279 | U14 needs no Python warm-up (a reason not to add one) | measured | W148: R's pytest with 0 `__pycache__` under `src` and `tests`, `5 failed, 67 passed` in 9,362 ms | 2026-09-26 |
+
+### Alert topic (U15)
+
+Line numbers are at scratch `5d920c4` (U14's G) unless a row says otherwise (W149, W150).
+
+| # | Claim | Label | Evidence | When |
+|---|---|---|---|---|
+| PR280 | TO12, TO13 and autodesk 2.11 rows 7 and 16 were ruled on 2026-09-26 as recommended, so gates G1 to G4 are satisfied | measured | `git grep -n --fixed-strings "the Tower plan's four open decisions go with my recommendations" cf75f408 -- tasks/operator-rulings.md` printed `cf75f408:tasks/operator-rulings.md:8846:## 2026-09-26, the Tower plan's four open decisions go with my recommendations`; the entry, `:8846-8884` at `cf75f408`, read in run 4 | 2026-09-26 |
+| PR281 | `_send_monitoring_alert` holds all six of the row's fields before it awaits the send | mechanism | `monitoring/service.py:1297-1304`: `severity`, `text`, `rule`, `value` and `at` are its arguments and `self._instrument` is the service's; `_record_alert` runs at `:1303` and the `await` is `:1304` | 2026-09-26 |
+| PR282 | The send can hold its caller for seconds: it waits on the rate limiter, then makes up to three attempts with a wait of up to 10 s between them (a reason the publish goes before it) | mechanism | `telegram/bot.py:679-688` (`broadcast_monitoring` awaits `_send_to_topic`), `:360` (`await self._rate_limiter.acquire`), `:348-398` (three attempts, `min(retry_after or attempt * 2, _MAX_SEND_RETRY_WAIT_S)`), `:45` (`_MAX_SEND_RETRY_WAIT_S = 10`) | 2026-09-26 |
+| PR283 | An exception from the send leaves `_send_monitoring_alert` before any line after the `await` runs: the threshold loop awaits it with no `try`, and `_deliver_alert` catches it only in its caller (a reason the publish goes before it) | mechanism | `service.py:1253-1255`, `:1327-1335` | 2026-09-26 |
+| PR284 | In observe mode the send returns False without sending, and `_send_monitoring_alert` doesn't read the return, so a published alert means the rule fired, not that Telegram received it | mechanism | `bot.py:330-331`; `service.py:1304` | 2026-09-26 |
+| PR285 | `publish_sync` schedules `publish` as a task and returns; its one failure, no running loop, is caught and logged, so it can't raise into `_send_monitoring_alert` or delay it | mechanism | `core/event_bus.py:88-98` | 2026-09-26 |
+| PR286 | `publish` runs a synchronous handler inline inside its own task and awaits each coroutine handler's task, logging what a handler raises | mechanism | `event_bus.py:60-86` | 2026-09-26 |
+| PR287 | `subscribe` appends with no check for a repeat, so a test that calls `_install_subscriptions` once gets one frame per publish | mechanism | `event_bus.py:41-49` | 2026-09-26 |
+| PR288 | The WebSocket server subscribes `_on_event` to each type in `EVENT_TYPES` in `_install_subscriptions`, which `start()` calls; the constructor doesn't, so a test calls it itself (this corrects W149, W150) | mechanism | `websocket/server.py:469-472`, `:479-497` | 2026-09-26 |
+| PR289 | `_on_event` serializes, encodes, buffers and broadcasts inside one `try` that logs, so a frame that can't be serialized or encoded is dropped with a log line and no caller sees an error | mechanism | `server.py:1068-1096` | 2026-09-26 |
+| PR290 | A type named in `_HISTORY_TYPES` is kept in a ring of that length, and every type but `DEPTH_SNAPSHOT` is persisted across a restart | mechanism | `server.py:279-306`, `:311`; `_buffer_message` `:698-710` (W149) | 2026-09-26 |
+| PR291 | `serialize` raises `ValueError("No serializer registered for ...")` for a type with no registered serializer | mechanism | `websocket/serializers.py:62-71` | 2026-09-26 |
+| PR292 | `src` builds exactly one `MonitoringService` | measured | `git grep -n --fixed-strings "MonitoringService(" 5d920c4 -- src` printed one line, `main.py:3562` | 2026-09-26 |
+| PR293 | That call is in `main()`, where `event_bus` is the bus `WebSocketServer` is given | mechanism | `main.py:2355` (`event_bus = EventBus()`, the one such assignment), `:3125` (`WebSocketServer(`), `:3562-3575`; `main` opens at `:2179` and the next top-level `def` is `run` at `:6752` (W149) | 2026-09-26 |
+| PR294 | The service takes no bus today | mechanism | `service.py:400-423` | 2026-09-26 |
+| PR295 | `booksmart/monitoring/__init__.py` is one docstring line, so `serializers.py` and `server.py` can import a new `monitoring/events.py` without loading `service.py` and its `telegram` imports | mechanism | W149's read of the file; `service.py:27-38` (its imports) | 2026-09-26 |
+| PR296 | U14's history row for an alert is `ts` (ISO), `instrument`, `severity`, `rule`, `value` (a `float` or null) and `message` | mechanism | `websocket/history_api.py:706-720`, `_f` `:105-106`, `_iso` `:113-114` | 2026-09-26 |
+| PR297 | Nothing in the frontend or in `src` reads MONITORING_ALERT before U15 (a reason for no version bump and no reader to change) | measured | `git grep -n --fixed-strings "MONITORING_ALERT" 5d920c4 -- frontend/apps frontend/src frontend/packages frontend/contract src` printed one line, the mock's section heading `packages/kit/src/services/mock/fixtures/events.ts:1187`; the control `git grep -c --fixed-strings "'LEDGER'" 5d920c4 -- frontend/packages frontend/apps frontend/src` printed two files | 2026-09-26 |
+| PR298 | 18 of the service's 56 `set_gauge` calls pass a value not written as `float(...)` or a float literal | measured | `scratchpad/u15-gauges.py` (an AST walk over `service.py`) printed `TOTAL 56 NOT_FLOAT_WRAPPED 18` with each site's line, key and expression | 2026-09-26 |
+| PR299 | Every value an alert can carry is a Python `float` or `None` (a reason for no coercion in the serializer) | mechanism | the threshold value is the gauge as set (`service.py:604`, `:1213`; `monitoring/registry.py:65-75` stores it as given); each of PR298's 18 sites that sets a thresholded key sets a float by its source line: `event_loop.lag_ms` `:593` (`:570` `max(0.0, ...)`, `:473`, `:594`), `process.memory_mb` `:639` (`:637` true division), `feed.connected` `:698` (`:695`, `:697`), `bridge.connected` `:749` (`:748`), `options.connected` `:803`, `db.healthy` `:866` (`:865`), `db.tape_stalled` `:926`, `db.tape_dark_against_peers` `:939`, `db.pgdata_growth_gb_per_day` `:1086` (`:1082`), `db.pgdata_days_to_full` `:1116` (`:389` `9999.0`) and `:1122` (`:1121`); the other twelve set keys no rule reads; the public passthrough `:514` is called only with `float(...)` or a literal for `specialist.*` and `seed.*` keys (`ai/orchestrator.py:2737-2745`, `:2826`, `:3068-3076`, `:3154`; `main.py:6328-6341`); the reconnect and pipeline sites pass `float(...)` (`service.py:1372`, `:1435`) and the reset `None` (`:1397`) | 2026-09-26 |
+| PR300 | `EVENT_BUILDERS` is the one map in the frontend typed over every contract event type, so a new type needs one builder there and no other map | measured | `git grep -n -E "Record<(WireEventType\|ContractEventType)\|in keyof WireEventMap\|\] as const satisfies" 5d920c4 -- frontend/packages frontend/apps frontend/src` printed `packages/kit/src/services/mock/fixtures/events.ts:1308` and two unrelated `satisfies` lines in `src/features/flow/regimeTransition.ts` | 2026-09-26 |
+| PR301 | `event_bus=event_bus,` appears three times in `main.py` outside the monitoring call, the last after it, so a test that slices the source from `MonitoringService(` to the next `event_bus=event_bus,` still passes with the call's own keyword removed (a reason the wiring test parses the AST) | measured | `git grep -n --fixed-strings "event_bus=event_bus," 5d920c4 -- src/booksmart/main.py` printed `:2400`, `:2916` and `:6623` | 2026-09-26 |
+| PR302 | The suite already reads `main.py` through `ast` to pin a wiring | mechanism | `tests/test_flow_absorption.py:725-770` | 2026-09-26 |
+| PR303 | The contract's field lists leave out `eventType`, and the kit's contract test makes one fixture test per name in `CONTRACT_EVENT_TYPES` and fails its enumeration test while the contract holds a name the kit lacks | mechanism | `frontend/contract/ws_contract.json:3` ("eventType is implicit, excluded"); `packages/kit/src/services/mock/fixtures/contract.test.ts:33-37`, `:54-62` | 2026-09-26 |
+| PR304 | The one-line forms of the two `test_new_events.py` imports U15 widens measure 103 and 111 characters, over the project's line length of 100, and the widened `_events` import in `test_replay_persistence.py` measures 86 | measured | W149: PowerShell `"<line>".Length` printed `103`, `111` and `86`; `pyproject.toml:85` [WRONG: `:87`, at `5d920c4` and on main, re-read in run 4] (`line-length = 100`), which ruff's isort rule `I` (selected at `:96`) wraps a long import at, though `E501` is not selected (`:120`) | 2026-09-26 |
+| PR305 | At PR194's corrected rate, 16 to 20 alerts per product in about ten hours, a ring of 50 holds 25 to 31 hours of one product's alerts | observed | held on the 3 products measured over the ten hours of W143's captures (50 / 2.0 and 50 / 1.6 per hour) | 2026-09-26 |
 
 ## Decisions
 
@@ -1104,7 +1174,168 @@ to U17 are added as each brief is written.
   measured by the dry run. [Measured, W143: neither. The replay ran with no `frontend/node_modules`
   and no bytecode, slowest command 10,238 ms (PR242). The row check after the deploy is an
   inequality, rows at least the logged alerts per product, because a failed send or a rotated log
-  can only make rows outnumber lines (U13's gate 13).]
+  can only make rows outnumber lines (U13's gate 13).] [Corrected in run 4, W145: gate 13's
+  freshness check is now the age of the capture's last stamped line, computed by the block and
+  passing at no more than 360 s (PR261, PR262), and its alert sum leaves out a `_safe_alert` that
+  couldn't schedule its send (PR263).]
+
+### Alerts history (U14)
+
+- **PD94. U14 is two commits in PD61's shape. R carries the contract entry, the Python contract
+  fixture and a new test file; G carries the normalizer, the `DOMAINS` entry, the kit's domain name
+  and the mock** (PR258, PR260, PR271). Seven paths, the same seven files U10 changed but for the
+  new test file's name. No prefactor: R's tests reach the model through `booksmart.core.models`,
+  which U12 already landed, so R collects. Rejected: the kit's name in R (the mock's `ROW_BUILDERS`
+  is a full `Record` over it, so R wouldn't compile, PD61); one commit (no red state in history).
+- **PD95. The stamp is the column `at`, shipped as `ts`, and `at` is the cursor** (PR252). It is the
+  one stamp the table has, the instant the rule fired, and it leads the lookup index `(instrument,
+  at)` U12 built for this read (PD80, PR197). `ts` because both kit coercions read it, as PD62 found
+  for the ledger, so U15's live frame can carry the same name. Rejected: shipping `at` under its own
+  name (neither coercion reads it).
+- **PD96. The row is `ts`, `instrument`, `severity`, `rule`, `value` and `message`, the six fields the
+  writer stores, and nothing else** (PR247, PR268). `message` is the unrendered text, so Tower shows
+  what the rule said and not Telegram's markup. `value` is `null` where the alert has no reading
+  (PR255). Rejected: `id` (the sequence gives it at the flush, so a live frame can't carry it, and
+  the history row and the frame would differ); a `sent_to` field (the bot decides the topic, PR192;
+  U17 derives "Sent to" from the severity).
+- **PD97. The domain is `pg`, keyed `product`, with no `product_stamped`, no `_WIRE_COLUMNS` entry,
+  no `params` filter, no `RETENTION_DAYS` entry and the default cap** (PR248 to PR251, PR256,
+  PR257, PR265 to PR267, PR270). The writer stamps its product's root, so `product` keying
+  matches it exactly: the default page is the process's own product, and an explicit root reads
+  another product's alerts from the shared table, which U17's one table across products needs. The
+  default cap of 1,000 and the 240 KiB budget end a page at about the same row at the measured mix,
+  so a different cap would buy nothing. Rejected: `optional` with `product_stamped` (reserved for
+  writers that stamp a contract, PR250; on roots it would only add a `LIKE` for the same rows);
+  `optional` alone (a request with no instrument would mix all three products, unlike every other
+  domain's default); `futures` (it resolves a contract, which no alert row carries, and without a
+  bar repository gives the empty reply); a `severity` filter (no reader, PR256; U17 draws every
+  severity); a `_WIRE_COLUMNS` entry (the table has no JSON or long column to keep out, PD64's
+  reason).
+- **PD98. The mock's fields come from a shared `alertFields` in `fixtures/events.ts`, cycling eight
+  cases `ALERT_CASES` by cursor index, one row per 30 minutes** (PR254, PR269, PR194 as corrected).
+  The cases are the eight alert kinds the captures hold: the six threshold rules that fired, each
+  with its severity, a reading drawn from its measured range and its template's text; the
+  reconnect-rate WARNING with window 2; and the INFO reset with no reading and one of the three
+  reasons. `instrument` is the product's root. U15's live frame reuses both, as U11 reused U10's.
+  The mock's reply `instrument` stays the contract, as it is for `market_briefs` (PR258): U17 reads
+  each row's `instrument`, never the reply's. Rejected: a builder inline in `history.ts` (U15 would
+  open with a move); a pipeline case (none in the captures, PR269); cases weighted to the measured
+  mix (any eight consecutive rows showing every kind is what a page drawn on the mock needs); a
+  root branch in `resolveInstrument` for this domain alone (it would leave `market_briefs`
+  answering differently, outside U14).
+- **PD99. The new file has three tests: the store on the spec; the fields, values, order and cut
+  through `get_history`; and the product keying, default and explicit.** The second inserts a
+  CRITICAL with a reading, an INFO reset with `value` null, and a later row past `before`, and
+  passes the root explicitly, so it doesn't lean on the test environment's product (PR240). The
+  third patches `_active_root` to `GC` and asserts the reply's `instrument` as well as the rows'.
+  Rejected: U10's separate cursor test (it told `at` from `created_at`, and this table has one
+  stamp; the cut is the second test's third row); a byte-budget or cap test (generic code, PD66);
+  a mutation routine (a read path, not a high-risk surface, PR158's reasoning).
+- **PD100. No contract version bump** (PD67).
+- **PD101. U14's gates are PD68's set: the protocol's backend gates plus `headless-tower.mjs`, the
+  title report compared with U11's, eslint compared with U11's, knip compared with U11's, no Vale
+  comparison, no mutation routine** (PR259). The title report is expected to differ by exactly the
+  one added title (PR271). At batch 2's deploy one import in the running product prints the
+  domain's spec, and the same import against the current image ends `KeyError` (measured by the
+  dry run). Whether the unit needs `npm ci` and the warm-up is measured by the replay. [Measured,
+  W148: it needs both, and the warm-up in PD102's uncapped form; no Python warm-up, PR279.]
+- **PD102. The protocol's warm-up runs uncapped first, then confirms through `check.mjs`** (PR273,
+  PR274). The orchestrator isn't under Cline's 30 s cap, so capping its own warm-up at 25 s only
+  kills the run that would warm the tree: the replay's capped pair timed out on both passes, and
+  one uncapped run let the pair pass at 4,255 and 2,497 ms. The confirming pair keeps the old
+  rule, one rerun and then a stop. This revises protocol step 2 and RK9 for every unit from U14
+  on; U08's extra warm-up (PD53) keeps its own capped files, run after this step. Rejected: a third
+  capped pass (it may pass or not, W148 doesn't separate why the uncapped run helped); raising
+  `check.mjs`'s limit (the implementer's commands must stay inside Cline's 30 s kill, PR2).
+- **PD103. A `TIMEOUT` whose tool had already printed the step's Expect is rerun by the
+  orchestrator and re-dispatched once** (PR276 to PR278). The implementer still stops on it, as
+  U00 says; the orchestrator then reruns the command three times, and if each passes with the
+  Expect's lines under 25,000 ms, re-cuts the worktree and dispatches the unit once more. Why:
+  one such linger in the thirteen `check.mjs` pytest runs of U14's dry runs, replay and reruns
+  (W147, W148) would otherwise cost a planner run for a unit whose code was right. Rejected: letting the implementer judge a timeout with a passing
+  summary (it moves a judgement to the weaker model, which U00 exists to prevent); a retry inside
+  `check.mjs` (it would hide a real hang that happens every time); finishing the unit by hand
+  (protocol step 4 forbids it). This revises protocol step 4 and adds RK12.
+
+### Alert topic (U15)
+
+- **PD104. U15 is a G3 unit under TO12's ruling, and three commits P/R/G plus the mutation step M,
+  U11's shape** (PR280). The publish on the alert path goes to DeepSeek through Cline as its own
+  single-concern unit with a red test, and batch 2's review runs before the deploy that carries it.
+  P adds the event type in a new `monitoring/events.py` and has `_record_alert` queue the row from
+  it; it changes no behaviour, and U13's ten tests and `tests/test_monitoring.py` pin that
+  unchanged. R carries the contract entry, the Python fixture and the tests that pin it, and
+  collects because P made the type importable (PD69's reason for U11's P). G carries the code and
+  the kit. Rejected: the type in `core/types.py` (every event of the system shares that module, and
+  a monitoring concern gets its own, per AGENTS.md's design principles); the type in `service.py`
+  (the serializers and the server would load `service.py` and its `telegram` imports to name it,
+  PR295); the type created in R (a source module in the red commit).
+- **PD105. The alert is published in `_send_monitoring_alert`, after `_record_alert` and before the
+  send, through a new `_publish_alert` that returns when the service has no bus and otherwise calls
+  `publish_sync` with no `try`** (PR281 to PR286). The send can wait seconds on the limiter and the
+  retries and can raise (PR282, PR283), and `publish_sync` can do neither (PR285), so both
+  non-blocking steps run before the one that can wait: record, publish, send. A frame means the rule
+  fired, not that Telegram received it (PR284, observe mode); U17 reads it that way. Rejected: the
+  publish after the send (a slow Telegram holds the MONITOR page back by the retries, and a raise
+  loses the frame; M2 is that mutant); a `try` around `publish_sync` (it has no raise path, the dead
+  guard PD70 declined for U11); publishing from `TelegramBot.broadcast_monitoring` (no severity or
+  rule there, departure 2); publishing inside `_record_alert` (it returns early when there's no
+  writer, so the frame would depend on the recorder).
+- **PD106. One object is the row and the frame. `MonitoringAlertFired` is a frozen dataclass of the
+  six stored fields; `_record_alert` queues `asdict(alert)`, and the serializer ships `asdict(alert)`
+  with `at` popped into `ts`** (PR296). So the frame equals U14's history row of the same alert, and
+  the contract lists `ts`, `instrument`, `severity`, `rule`, `value`, `message`, the history domain's
+  six. Rejected: a second dict built for the frame (two shapes that can drift; M4 is that mutant);
+  `id` or a `sent_to` field (PD96's reasons); the rendered text (Telegram's markup, PD96).
+- **PD107. The serializer doesn't coerce `value`** (PR289, PR297 to PR299). Every value an alert can
+  carry is already a Python `float` or `None`, JSON has one number type, and a value `json.dumps`
+  couldn't encode would drop only that frame with a log line, never the row or the Telegram alert.
+  Rejected: `float()` in the serializer to mirror history's `_f` (it changes nothing any sender
+  passes, and it makes the frame a second view of the object rather than the object).
+- **PD108. MONITORING_ALERT is a replay ring of 50 in `_HISTORY_TYPES`, persisted with every other
+  ring** (PR290, PR305). A reconnecting MONITOR page needs the recent alerts, not the newest one; 50
+  holds about a day of one product's alerts at the measured rate, and U14's domain serves anything
+  older. Mutants M7 and M8 pin the class. Rejected: latest-only (one alert after a reconnect); a
+  larger ring (nothing read says 50 is short); leaving it out of the persisted state (a restart would
+  blank the page's recent list, and a restored frame already carries `restored_from`).
+- **PD109. The topic joins `VALID_TOPICS`; the kit gains `'MONITORING_ALERT'` in
+  `CONTRACT_EVENT_TYPES`, a `MonitoringAlertEvent` in `WireEventMap`, and a mock builder
+  `buildMonitoringAlert` in `EVENT_BUILDERS` that reuses U14's `ALERT_CASES` and `alertFields`. The
+  mock orchestrator's `SLOW_EVENTS` doesn't change. This supersedes PD24's MONITORING_ALERT half,
+  as PD74 superseded its LEDGER half** (PR297, PR300, PR303). No page reads MONITORING_ALERT until
+  U17, and U17's brief adds the `SLOW_EVENTS` entry with its reader. Rejected: the entry now (a mock
+  emission every few seconds per product that nothing draws, PD74's reason).
+- **PD110. `event_bus` is the service's last keyword, defaulting to `None`, and `main.py` passes its
+  one bus** (PR292 to PR294). Rejected: a required argument (the suite builds the service 18 times in
+  16 files without a bus, `git grep -c --fixed-strings "MonitoringService(" 5d920c4 -- tests`, and
+  none of them is about the topic); a bus found through a module global (there is none; `main()`'s
+  bus is a local).
+- **PD111. No contract version bump** (PD67; PR297).
+- **PD112. The tests: five in a new `tests/test_monitoring_alert_publish.py` through the service's
+  entry points on a real `EventBus`, and the contract entry's pins in four websocket files**: the
+  fixture in `test_frontend_contract.py`; the frame's fields, and its equality with U14's history row
+  of the same alert, in `test_new_events.py`; the ring through a real publish and replay in
+  `test_replay_persistence.py`; the topic in `test_subscriptions.py`. The five are: the published
+  alert is the queued row; a failed send still publishes; a held send doesn't hold the alert back;
+  without a bus the alert still goes out; and `main.py`'s one `MonitoringService` call passes
+  `event_bus=event_bus`, read through `ast` (PR301, PR302). Rejected: slicing `main.py`'s text
+  (PR301: the "no bus in main" mutant survived it); starting `main()` (a large test for one keyword);
+  a mock bus (ours and cheap to run for real, and the real one also checks what a subscriber
+  receives).
+- **PD113. The mutation step has twelve mutants**, because the publish is on the alert path, a
+  surface this plan flags with U11 and U13: M1 the publish removed; M2 the publish after the send;
+  M3 no `None` check; M4 a second object built from the rendered text; M5 `main.py`'s `event_bus`
+  keyword removed; M6 the type out of `EVENT_TYPES`; M7 no ring; M8 the type also latest-only; M9 no
+  topic; M10 `ts` left a datetime; M11 `at` kept in the frame; M12 the row and the frame built with
+  `value=None`. The pytest set for each is U13's `tests/test_monitoring_alert_write.py`, the new
+  file, and the four websocket files; each mutant's `FAILED` set is the one the dry run measured
+  (W151; this said W150 until run 4 wrote W151, and W150 itself points there).
+- **PD114. U15's gates are PD101's set compared with U14's reports, plus the mutation report**:
+  the title report at `added=1` (the kit's new fixture test, PR303), eslint and knip against U14's
+  saved outputs (knip with the one line a kit type's move shifts), `headless-tower.mjs`, tower's
+  project, the full pytest and ruff; and at batch 2's deploy an import in the running product that
+  prints `True True`, against `False False` on the current image (measured by the dry run). `npm ci`
+  and PD102's warm-up; whether a Python warm-up is needed is measured by the replay.
 
 ## Unit map
 
@@ -1128,7 +1359,7 @@ its dispatch, and G4 before its batch lands on `main`.
 | U12 | P6 | the alerts table migration | none | 2 | `U12-alerts-table.md` | yes: schema migration |
 | U13 | P6 | the alert write in `_send_monitoring_alert` | G3 | 2 | `U13-alert-write.md` | yes: persistence on the alert path |
 | U14 | P6 | `monitoring_alerts` history domain | none | 2 | `U14-alerts-history.md` | no |
-| U15 | P6 | MONITORING_ALERT topic | none | 2 | `U15-alert-topic.md` | no |
+| U15 | P6 | MONITORING_ALERT topic published from `_send_monitoring_alert` | G3 | 2 | `U15-alert-topic.md` | yes: a publish on the alert path |
 | U16 | P6 | `system_metrics` history domain | none | 2 | `U16-metrics-history.md` | no |
 | U17 | P6 | the MONITOR page | none | 2 | `U17-monitor-page.md` | no |
 | U18 to U21 | P5 | kit additions, CASE, SPECS, the UI passes | G1 | 3 | none yet (W87) | no |
@@ -1143,16 +1374,25 @@ P5's four units, from design `:389` and 5.1 to 5.3 at `0eba24bb`: U18 the kit's 
 
 1. `git worktree add <path> -b tower/uNN tower/integration` (W86), then `npm ci` in
    `<path>/frontend`. No junction and no copy of another tree's `node_modules` (TD14).
-2. Warm the worktree from its root: `node tasks/tower-plan/check.mjs vitest
-   src/features/flow/axisR.test.ts` (a terminal file no unit moves or removes; 4,403 ms warm on
-   scratch) and `node tasks/tower-plan/check.mjs eslint eslint.config.js`. Rerun either once if it
-   printed `TIMEOUT`; a second timeout stops the unit (W45, W63, W91).
+2. Warm the worktree, first uncapped from `<path>/frontend`: `node node_modules/vitest/vitest.mjs
+   run src/features/flow/axisR.test.ts` (a terminal file no unit moves or removes; it prints
+   `Tests  9 passed (9)`) and `node node_modules/eslint/bin/eslint.js eslint.config.js` (exit 0, no
+   output). Then confirm from `<path>`: `node tasks/tower-plan/check.mjs vitest
+   src/features/flow/axisR.test.ts` and `node tasks/tower-plan/check.mjs eslint eslint.config.js`
+   each end `CHECK <kind> exit=0` (4,255 and 2,497 ms after the uncapped pair, W148). Rerun either
+   once if it printed `TIMEOUT`; a second timeout stops the unit (W45, W63, W91, W148). [Revised by
+   run 4, PD102: the capped pair alone timed out twice in a fresh worktree, W148.]
 3. Log the dispatch in STATUS (report path, the worktree's HEAD sha, the brief, and `git -C <path>
    status --short`), then dispatch: `cline -c <path> -m cline-free/deepseek-v4.1-flash --thinking
    xhigh --auto-approve true "Read tasks/tower-plan/U00-rules.md, then carry out
    tasks/tower-plan/<brief>."`
 4. Read the report against the brief. A STOP goes back to the planner with the report; the
-   orchestrator never finishes a unit by hand.
+   orchestrator never finishes a unit by hand. One exception (PD103): a STOP whose only difference
+   is a `CHECK <kind> TIMEOUT` line, where the output above it carries every line the step's
+   Expect names. Rerun that command from `<path>` three times; if each ends `CHECK <kind> exit=`
+   with the Expect's lines under 25,000 ms, remove the worktree, cut it again from
+   `tower/integration` (steps 1 and 2), and dispatch once more. A second STOP of any kind goes back
+   to the planner.
 5. Run the unit's exit gates, listed at the foot of its brief under "Orchestrator gates" (from U05;
    U01 to U04 end with a sentence and take the defaults here, PD33). For every unit they include,
    from `<path>/frontend`: `node node_modules/typescript/bin/tsc -b` (exit 0);
@@ -1185,8 +1425,9 @@ replaces, which is why P5's briefs wait (W87).
 **High-risk surfaces, flagged for literal steps and a closer review:** U06 (a deploy path:
 `scripts/deploy.ps1`, the Caddyfile and the compose mount), U07 (the public edge's routing), U11
 (the signal and emission path: a publish inside `_flush_ledger`), U12 (a schema migration on the live
-Timescale volume), and U13 (a persistence write on the alert path). U11 and U13 carry the full
-mutation routine in their briefs, and U12 its migration's.
+Timescale volume), U13 (a persistence write on the alert path), and U15 (a publish on the alert
+path, ahead of the Telegram send). U11, U13 and U15 carry the full mutation routine in their
+briefs, and U12 its migration's.
 
 | # | Risk | What stops it | Escalation |
 |---|---|---|---|
@@ -1198,7 +1439,9 @@ mutation routine in their briefs, and U12 its migration's.
 | RK6 | Another session takes migration 0048 before the freeze | the number is allocated at the freeze, and U12's brief names the file by that number; the orchestrator re-globs `alembic/versions` before dispatch (U12 gate 2) and before batch 2's landing (gate 13), and the chain-head test fails any second head in the landing's full run, as the deploy's `alembic upgrade head` would (PR213; reworded for U12) | renumber in the brief before dispatch, never after; a second 0048 found at the landing stops the landing and goes to the planner |
 | RK7 | Another session edits Intel between `tower/integration`'s cut and U08's landing | the freeze check in the main tree (departure 16, W127): before U08's dispatch, with batch 1 on `main`, `@(git diff --name-only tower/integration main -- frontend/src/features/intel).Count` must print 0, and before batch 2's landing the same count against the sha U08 was cut from | a nonzero count before the dispatch sends U08 back to the planner, and before the landing stops the landing; either way the edit is carried into Tower first (design `:273`) |
 | RK8 | The Claude Code classifier refuses a Cline dispatch as an unsafe agent launch | the first leg waits for the operator's probe (ruling of 2026-09-25, 17:00Z) | hand the command to the operator; no fallback route |
-| RK9 | A cold vitest or eslint run in a fresh worktree times out a check (PR5) | the orchestrator's warm-up, step 2 of the protocol | a second timeout stops the unit |
+| RK9 | A cold vitest or eslint run in a fresh worktree times out a check (PR5), and a capped warm-up can time out on both passes (PR273) | the orchestrator's warm-up, step 2 of the protocol, run uncapped first and then confirmed through `check.mjs` (PD102; reworded for U14) | a second timeout of the confirming pair stops the unit |
+| RK12 | A check whose tool has already printed its passing summary is killed as a `TIMEOUT` because the process lingered after it (PR276: once, in the replay of U14's G) | protocol step 4's one exception: the orchestrator reruns the command three times, and if each passes, re-cuts the worktree and dispatches once more (PD103) | a second STOP goes back to the planner |
+| RK13 | The alert publish loses or delays the alert it announces | U15 publishes through `publish_sync`, which only schedules the handlers and has no raise path into its caller (PR285), after the row is queued and before the send; with no bus it returns before touching one (PD105). A frame that can't be serialized is dropped inside `_on_event`'s `try` and never reaches the alert (PR289). Mutants M1 to M12 each fail exactly the named tests; M3 (no `None` check) fails U13's threshold tests as well as U15's, which is the proof that a bus-less service still alerts | a surviving mutant stops the unit |
 | RK10 | `.env.prod` staged for a recreate fires in a Tower deploy | before each deploy the orchestrator runs AGENTS.md's discriminator: `.env.prod`'s write time against each of the five `env_file` containers' create time | anything staged goes to the operator before the deploy |
 | RK11 | A backend unit's contract edit breaks the frontend contract test | each backend brief's red commit carries the contract entry with the Python tests that pin it, so both contract suites are red for that domain alone, and its green commit edits the normalizer and the kit's mock together (PR45, PR105, PD54; reworded for U09, which found the kit's types carry no columns, departure 17) | a red frontend contract test after green stops the unit |
 
@@ -2902,4 +3145,206 @@ Run 3 (the third planner: run 2's session, continued from disk after a context c
   `titles-u11-tk.json` (853,318 bytes), `u11-eslint.txt`, `u11-knip.txt` and
   `u11-headless-tower.txt`. U11's knip output lists `LargeTradeFtEvent` at
   `packages/kit/src/types/events.ts:353:18`, a file U14 doesn't touch.
+- W145. U13's gate 13 checked against W143, run 4, 2026-09-26 18:05Z to 18:10Z, from the main tree
+  at `543a32df`, read-only. **The range** is already right in the brief: gate 13 says "16 to 20
+  alerts in ten hours, PR194 as corrected", and no `17 to 20` is left in `tasks/tower-plan/`
+  (a grep; the plan's two are the marked-wrong PR194 and W140). **The newest-line extraction had
+  two defects.** (1) It read the stamp from the capture's last line (`Get-Content -Tail 1`), so a
+  last line with no stamp prints `newest=none` although the capture is fresh: on a copy of W143's
+  `u13-gatelog-booksmart.txt` with `Traceback (most recent call last):` appended, the old
+  extraction printed `none` and `Select-String ... | Select-Object -Last 1` printed
+  `2026-09-26T04:00:38.839492Z`; on the three unplanted captures both extractions print the same
+  stamp (04:00:38.839492Z, .824729Z, .829495Z), 81 s before 04:02:00Z. No capture line lacked a
+  stamp at 04:00Z (2,029, 4,321 and 3,534 lines, every one with `"timestamp": "`), so the defect
+  is latent. (2) Its pass rule, "no more than five minutes old", sat on the logs' own cadence and
+  was left to the reader to compute: over today's full captures (2,235, 4,583 and 3,768 stamped
+  lines from 2026-09-25T16:35:33Z to 08:31:31Z) the widest gap between consecutive stamps is 300 s
+  on all three, with 2, 3 and 0 gaps a fraction over 300 s and no stamp going backwards by more
+  than a second, so a gate run just before the scheduler's job could fail a healthy product. The
+  block now takes the last stamped line, prints `newest_age_s=` computed against the host's UTC
+  clock, and passes at no more than 360. **The alert sum** counted the site line of a
+  `_safe_alert` that couldn't schedule its send (`service.py:1285-1295` at `c30bc86`: the site's
+  own line at `:1376`, `:1400` or `:1439` comes after `_safe_alert` returns, and
+  `monitoring.alert_no_loop` or `monitoring.alert_schedule_failed` means no row was queued), which
+  would read as a lost row; the block now subtracts those two counts. Both counted 0 in W143's
+  captures and in today's. A grep over `src/` for the eight counted keys finds each logged at one
+  site only, and none is a prefix of another event name. **The run** (18:08:11Z, 1,915 ms,
+  `scratchpad/u13-gate13-v2.ps1` holds the block): `newest_age_s=` 34600, 34599 and 34602, alerts
+  20, 17 and 16, `write_failed=0 record_failed=0`, then `service "timescaledb" is not running`,
+  exit 1. The old block at 18:05:57Z printed `newest=` 08:31:31Z, 08:31:33Z and 08:31:30Z and the
+  same counts. **The live stack is stopped**: `docker ps -a` at 18:06Z lists every product,
+  caddy, nats, timescaledb, watchdog and the bridge as `Exited ... 10 hours ago`, the databases and
+  products with code 0, so run 4 can make no live `psql` read; rows measured earlier keep their
+  dates. The alert counts equal W143's, so no alert fired between 04:00Z and the stop.
+- W146. U14's measurements, run 4, 2026-09-26 18:15Z to 18:25Z, on scratch `towerdry/` at `c30bc86`
+  with `PYTHONPATH=src`, read-only. **Row size.** `scratchpad/u14-rowsize.py` imports
+  `_THRESHOLDS`, formats each of the six fired rules' templates at its highest measured reading
+  (PR254), builds the row the domain will send (`ts` a microsecond ISO stamp, `instrument` `GC`,
+  `severity`, `rule`, `value` as a float, `message`) and sizes it as `_apply_byte_budget` does,
+  `len(json.dumps(row, default=str)) + 1`: `bridge.heartbeat_rtt_ms` 188, `bridge.feed_age_seconds`
+  325, `bridge.feed_age_seconds.warning` 269, `event_loop.lag_ms` 179, `recorder.write_errors` 323,
+  `recorder.ingest_loss_rows` 419; last line `rules 6 max 419 min 179 rows_per_240KiB_at_max 586
+  rows_per_240KiB_at_min 1372`. `scratchpad/u14-rowsize-mix.py` weights the same rows by PR254's
+  counts and reads `PAGE_BYTE_BUDGET` from `history_api`: `rows 45 mean_bytes 244.0 budget 245760
+  rows_per_page_at_mean 1007`, exit 0. (A first attempt ran the script inline through PowerShell's
+  `python -c` and lost its inner double quotes, a SyntaxError; a script file fixed it.) **The other
+  alert kinds.** `Select-String -SimpleMatch` over W143's three captures counts
+  `monitoring.reconnect_rate_alert`, `monitoring.indicator_reset` and
+  `monitoring.pipeline_duration_alert`: GC 1, 3 and 0; ES 0, 2 and 0; NQ 0, 2 and 0, beside
+  `monitoring.alert_fired` 16, 15 and 14. GC's one reconnect-rate line is `{"window_count": 2,
+  "total": 2, "event": "monitoring.reconnect_rate_alert", ...}` at 2026-09-25T18:49:16Z. So the
+  captures hold eight alert kinds: the six threshold rules, the reconnect rate and the reset. **The
+  table's schema.** `0048_monitoring_alerts.py:27` and `0043_ledger_gate_decisions.py:29` both read
+  `CREATE TABLE IF NOT EXISTS <name> (` with no schema; U12's proof expects the index text `ON
+  public.monitoring_alerts`. **The mockup's table** (`scratchpad/mockup-b3dceb55.html`, from `git
+  show b3dceb55:docs/tower-mockup.html`, 208,763 bytes): `:1249` heads the columns `Severity`,
+  `Rule`, `Value`, `Product`, `Fired`, `Sent to`, and the ten rows at `:1251-1260` carry GC, ES, NQ
+  and `shared` in one list; the chart `#monSeverity` (`:1246`) stacks CRITICAL and WARNING per day.
+  **Main tree.** HEAD moved to `2e95c89c` and then `82f85c9d` (other sessions' `tasks(screen)`
+  commits); `git log --oneline 543a32df..HEAD -- src tests frontend alembic scripts deploy` counts
+  0, so nothing under the product paths moved on `main` during run 4.
+- W147. U14's dry run and gates, run 4, 2026-09-26 UTC, on scratch `towerdry/` with a copy of the
+  brief in `towerdry/tasks/tower-plan/` (untracked there). The runner is `scratchpad/u14-run.ps1`,
+  which runs every command of Run steps R and G through `cmd /c` and logs each exit and time.
+  **Attempt a** (18:34:57Z to 18:36:37Z), branch `run3-u14` cut at `c30bc86` (since renamed
+  `run3-u14a`, head `019a901`), no warm-up after hours with no frontend run on scratch: every
+  Python, apply and commit command passed (R's pytest 7,314 ms, G's 6,411), but R's vitest, G's
+  vitest and G's eslint printed `CHECK ... TIMEOUT` (25,528, 25,588 and 25,752 ms). **Warm-up**:
+  the protocol's two checks from the root, first pass `TIMEOUT` both (25,481 and 25,536 ms),
+  second pass `exit=0` (4,322 and 14,174 ms). **Attempt b** (18:38:20Z to 18:39:01Z), `run3-u14`
+  cut again at `c30bc86`: R.1 `APPLY R ok` 285 ms; R.2 the five `FAILED` lines named in the brief
+  and `5 failed, 67 passed` (9,625 ms); R.3 `Tests  1 failed | 73 passed (74)` with the title
+  `history domains equal the contract history keys` and the diff line `-   "monitoring_alerts",`
+  (5,761 ms); R.4 ruff clean (270 ms); R.5 `COMMIT R ok`, `3 files changed, 138 insertions(+), 1
+  deletion(-)`, sha `b1c1922` (2,450 ms). G.1 221 ms; G.2 `72 passed` (6,539 ms); G.3 `75 passed
+  (75)` (4,611 ms); G.4 ruff clean (308 ms); G.5 `CHECK eslint exit=0` with no problem line
+  (7,786 ms); G.6 `COMMIT G ok`, `4 files changed, 138 insertions(+)`, sha `5d920c4` (2,228 ms).
+  **Gates** at `5d920c4` (`scratchpad/u14-gates.ps1`, 18:39:28Z to 18:55:49Z): tsc exit 0
+  (43,797 ms); the terminal and kit title report exit 0 (174,833 ms), and `titles.mjs` against
+  U11's `titles-u11-tk.json` exit 1 with the two lines the brief's gate 11 quotes (201 ms); tower
+  `Test Files  24 passed (24)`, `Tests  230 passed (230)` (45,241 ms); eslint exit 1, `8 problems
+  (8 errors, 0 warnings)`, and `Compare-Object` against U11's saved output printed nothing
+  (56,315 ms); knip exit 1, `Compare-Object` against U11's printed nothing (35,070 ms); headless
+  `TOWER HEADLESS passed=85 failed=0 console-errors=0`, exit 0 (38,714 ms); full pytest `8457
+  passed, 2 skipped, 26 deselected, 242 warnings in 573.14s` (586,004 ms by the wrapper); ruff
+  `All checks passed!` (450 ms). Each gate ran 1.7 to 9.5 times as long as U11's same gate (U11's
+  brief, gates 11 to 17). **The deploy check's two ends**: the brief's gate 16 import in a
+  throwaway `docker run --rm --entrypoint python booksmart-booksmart` (image created
+  2026-09-25T16:34:55Z) ended `KeyError: 'monitoring_alerts'`, exit 1, 3,886 ms; the same import on
+  scratch at `5d920c4` printed `at pg product False`. No running container was touched.
+- W148. U14's replay from the final text, run 4, 2026-09-26 UTC. `git worktree add
+  scratchpad/u14replay -b run3-u14b c30bc86` from `towerdry/` (18:56:34Z), `frontend/node_modules`
+  absent before `npm ci`, 0 `__pycache__` under `src` and `tests`; `npm ci` exit 0 in 42,145 ms
+  (`added 383 packages`). The brief copied in, its SHA-256 equal to the main tree's
+  (`B69C0EB0...`). **The warm-up, as protocol step 2 then read**: pass 1 vitest `TIMEOUT` 25,493 ms
+  and eslint `TIMEOUT` 25,466 ms; pass 2 vitest `TIMEOUT` 25,465 ms and eslint `TIMEOUT` 25,483 ms.
+  The old step 2 stops the unit there. CPU load at 19:01Z read 41% (`Win32_Processor`
+  `LoadPercentage`), with 3,815 MB of 16,075 MB free. One uncapped run from `frontend/`: `node
+  node_modules/vitest/vitest.mjs run src/features/flow/axisR.test.ts` `Tests  9 passed (9)` in
+  21,991 ms (`setup 9.76s`, `environment 10.22s`), and `node node_modules/eslint/bin/eslint.js
+  eslint.config.js` exit 0, no output, 3,926 ms. Then the capped pair twice: 4,255 and 2,497 ms,
+  4,049 and 2,673 ms. Vitest wrote `node_modules/.vite/vitest/<hash>/results.json` only when a run
+  completed (19:02:05Z), which is the one on-disk trace of a finished run; a killed run leaves none.
+  Which of the two helped (the finished run or the reads the killed runs had already made) isn't
+  separated, and PD102 doesn't need it separated. **The run** (`u14-run.ps1 -tag c`, 19:03:19Z to
+  19:04:18Z): R.1 204 ms; R.2 the same five failures, `5 failed, 67 passed` (9,362 ms, the cold
+  Python time); R.3 `1 failed | 73 passed (74)`, same title and diff line (4,861 ms); R.4 267 ms;
+  R.5 `3 files changed, 138 insertions(+), 1 deletion(-)`, `40ba7e5`; G.1 228 ms; **G.2 printed
+  `72 passed, 2 warnings in 5.63s` and then `CHECK pytest TIMEOUT after 25000 ms`** (31,898 ms
+  by the runner, the kill included); G.3 `75 passed (75)` (3,487 ms); G.4 192 ms; G.5 `CHECK
+  eslint exit=0` (4,170 ms); G.6 `4 files changed, 138 insertions(+)`, `000fbd3`. **Trees**: R's
+  `dd0da47652ddef2c73b155611f411174103f9498` and G's `8f227de3470f973ff61ad0d8cd3cea97e7070b57`,
+  equal to `b1c1922`'s and `5d920c4`'s. Gates 4 to 8 on the replay printed what the brief names
+  (two subjects; R's three and G's four paths; `7`; nothing; the contract path; `91 0`, `16 0`,
+  `3 0`, `28 0`). **The G.2 timeout**: pytest had finished and the process lingered past 25 s.
+  G.2 rerun four times at the replay's G: 3,044 to 3,293 ms, each `72 passed`. In a second fresh
+  worktree at `40ba7e5` (`u14g2`, 0 bytecode for the new code), `APPLY G ok ops=11
+  files-written=4` and G.2 three times: 4,356, 3,610 and 3,573 ms, the index tree
+  `8f227de3...`. Not reproduced in seven runs. Ruled out: an exit hook in the code (`atexit`,
+  `pytest_unconfigure` and `pytest_sessionfinish` have no match under `src/`, `tests/**/conftest.py`
+  or `pyproject.toml`; no thread, executor or engine in the two test files, their conftests or
+  `history_api.py`), and cold bytecode (the fresh `u14g2` run took 4,356 ms). `check.mjs` inherits
+  the child's stdio, so its `close` is the child's exit (`check.mjs:44-48`, `:72`); the linger was
+  in the Python process. The tests themselves took 5.63 s against 1.05 to 1.84 s in the reruns, so
+  the host was slow at that moment; the cause is not found. PD103 is the response. Both worktrees
+  removed: `git worktree remove --force` unregistered `u14replay` but failed `Filename too long`
+  under `node_modules`, and `rmdir /s /q "\\?\<long path>"` removed it (6,658 ms).
+- W149. U15's research, run 4, 2026-09-26 UTC, from scratch `towerdry/` at `5d920c4` (U14's G;
+  every line number below is at that tree). **The alert path**: `_send_monitoring_alert`
+  (`monitoring/service.py:1297-1304`) renders the text, calls `_record_alert` (`:1306-1325`, which
+  queues the six-field dict on the batch writer inside its own `try`), then awaits
+  `self._bot.broadcast_monitoring`. It has two callers: the threshold loop awaits it with no `try`
+  (`:1253-1255`), and `_deliver_alert` (`:1327-1335`) wraps it and logs
+  `monitoring.alert_send_failed`; `_safe_alert` (`:1271-1295`) schedules `_deliver_alert` from
+  `record_feed_reconnect` (`:1366-1374`), `notify_indicator_reset` (`:1393-1399`, `value=None`,
+  `at=datetime.now(timezone.utc)`, so a test needs no clock) and `report_pipeline_duration_ms`
+  (`:1431-1437`). **The send's duration**: `broadcast_monitoring` (`telegram/bot.py:679-688`)
+  calls `_send_to_topic` (`:305-417`), which acquires the rate limiter (`:360`) and makes up to
+  three attempts, waiting `min(retry_after or attempt*2, _MAX_SEND_RETRY_WAIT_S)` between them
+  (`:45` sets 10, `:348-398`); in observe mode it returns False before sending (`:330-331`), and
+  `_send_monitoring_alert` doesn't read the return. So a publish placed after the `await` waits for
+  every retry and the limiter, and a send that raises skips it. **The bus**: `publish_sync`
+  (`core/event_bus.py:88-98`) takes the running loop and `create_task`s `publish`, catching the one
+  `RuntimeError` of no running loop and logging a warning; `publish` (`:60-86`) runs every handler
+  inside that task and logs a handler's exception there. The call returns before any handler runs
+  and has no raise path into its caller (PR162 held the same for U11). **The WebSocket side**:
+  `_install_subscriptions` (`websocket/server.py:469-472`) subscribes `_on_event` to each of
+  `EVENT_TYPES`, and runs from the constructor (`:497`) [WRONG: `:497` is inside `start()`
+  (`:479-497`); the constructor subscribes nothing, which is why the tests call it, W150];
+  `_on_event` (`:1068-1096`) serializes,
+  dumps, buffers and broadcasts inside one `try` that logs; `_buffer_message` (`:698-710`) keeps a
+  type named in `_HISTORY_TYPES` (`:302-306`, ending `"LEDGER": 50`) in a ring, a latest-only type
+  in `_latest_events`, and keeps nothing for any other type; `_PERSIST_EXCLUDED_TYPES` (`:311`) is
+  `{"DEPTH_SNAPSHOT"}` alone, so a ring is persisted across a restart; `serialize`
+  (`websocket/serializers.py:62-71`) raises `ValueError` for an unregistered type. **The wiring**:
+  `event_bus = EventBus()` at `main.py:2355` is the one plain assignment in `main()` (the other
+  two buses are `shadow_event_bus` `:3311` and `specialist_event_bus` `:3397`); `WebSocketServer(`
+  takes it at `:3125`; the only `MonitoringService(` call is at `:3562-3575`, in `main()`'s own
+  scope (`main` opens at `:2179`, the next top-level `def` is `run` at `:6752`), and the service
+  takes no bus today (`service.py:400-423`). `booksmart/monitoring/__init__.py` is one docstring
+  line, so a new `monitoring/events.py` imports into `serializers.py` and `server.py` without
+  loading `service.py` and its `telegram` imports. **The shape to match**: U14's
+  `normalize_monitoring_alert_history` (`websocket/history_api.py:706-720`) returns `ts` (ISO),
+  `instrument`, `severity`, `rule`, `value` and `message`, and `MonitoringAlertModel`
+  (`core/models.py:409-423`) holds those six and `id`. **The pattern**: U11's LEDGER builds the
+  frame from the row writer's own function and pops `at` into `ts` (`serializers.py:1115-1124`),
+  pinned by `tests/websocket/test_new_events.py:631-661` and
+  `tests/websocket/test_replay_persistence.py:444-464`, whose replay test calls
+  `server._install_subscriptions()` again and `await`s `server._event_bus.publish(...)`. **The
+  kit**: `CONTRACT_EVENT_TYPES` ends `'LEDGER',` (`packages/kit/src/types/events.ts:56-57`),
+  `LedgerEvent` is at `:547-572`, `WireEventMap` ends at `:611-612`; in the mock,
+  `EVENT_BUILDERS` ends at `services/mock/fixtures/events.ts:1339-1341`, and U14's `ALERT_CASES`
+  (`:1215-1266`) and `alertFields` (`:1269-1276`) are there for U15 to reuse; `SLOW_EVENTS` is at
+  `services/mock/orchestrator.ts:36`, emitted at `:118-142`. **The values**: the threshold
+  snapshot is `{component.metric_name: p.value}` (`service.py:604`) with no coercion in
+  `MetricsRegistry.set_gauge` (`monitoring/registry.py:65-75`), the reconnect and pipeline sites
+  pass `float(...)` (`:1372`, `:1435`), and the reset passes `None`; a value `json.dumps` can't
+  encode would raise inside `_on_event`'s `try`, dropping that frame with a log line and never the
+  alert. **Import lengths**: one-line forms of the two test imports U15 widens measure 103
+  (`from booksmart.core.models import GateDecisionLogModel, MonitoringAlertModel,
+  gate_decision_to_row_dict`) and 111 characters, over ruff's 100, so both are wrapped (PowerShell
+  `"<line>".Length` printed `103` and `111`; the widened `_events` import in
+  `test_replay_persistence.py` printed `86` and stays on one line).
+- W150. U15's decisions, run 4, 2026-09-26 UTC, same tree as W149. **A correction**: W149 said
+  `_install_subscriptions` runs from the constructor; it runs from `start()` (`server.py:479-497`),
+  so a test that wants frames buffered calls it itself, as U11's replay test does (PR288). **The
+  values**: `scratchpad/u15-gauges.py`, an AST walk over `service.py` that prints each `set_gauge`
+  call whose value is neither `float(...)` nor a float literal, printed `TOTAL 56
+  NOT_FLOAT_WRAPPED 18`. Read site by site, every one of the 18 that sets a key a threshold rule
+  reads sets a float (PR299 lists them); the rest set keys no rule reads (`process.cpu_pct`,
+  `recorder.enabled`, `recorder.decode_errors`, the three tape and bar ages), and the public
+  passthrough is called only with floats for `specialist.*` and `seed.*`. Hence PD107, no
+  coercion. **The send**: `_send_to_topic` catches every exception from `send_message` itself and
+  returns False (`bot.py:363-407`), so what can raise out of it is the limiter or `split_message`;
+  the tests model a raise as the bot's mock raising, which reaches the same line. **The wiring
+  test**: the first draft sliced `main.py`'s text from `MonitoringService(` to the next
+  `event_bus=event_bus,`; with the call's keyword removed the slice runs on to `:6623` and still
+  finds one (PR301), so the test now walks the AST for `ast.Call` nodes named `MonitoringService`
+  and reads the call's own keywords (PR302 is the suite's precedent). **The readers**: `git grep`
+  finds MONITORING_ALERT only in the mock's section heading, against two files for `'LEDGER'`
+  (PR297), and `EVENT_BUILDERS` is the one `Record<ContractEventType, ...>` (PR300). **The main
+  tree** moved to `dc5db1eb` (another session's `tasks(screen)` commit); `git log --oneline
+  3b522d13..HEAD -- src tests frontend alembic scripts deploy config skills services` printed
+  nothing, so scratch's `5d920c4` still carries the product tree U15 is written against. The
+  mutants' `FAILED` sets are measured by the dry run and recorded in W151.
 

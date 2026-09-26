@@ -5,9 +5,11 @@
 - **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN BEING WRITTEN: the operator's go of 2026-09-25
   16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan review follows
   it without another go in words.
-- **LAST UPDATED:** 2026-09-26 19:40Z, session 338c365c: the operator went with my recommendations
-  on TO12, TO13, and 2.11 rows 7 and 16, and the running planner's scope grew to P5 (NEXT). Its
-  run had U13's gate fixed and U14 done at 19:09Z. 18:05Z: the second planner died on the account's
+- **LAST UPDATED:** 2026-09-26 23:02Z, session 338c365c: the third planner died on the account's
+  session limit after its last plan write at 20:11Z, with U14 done and U15's brief written but not
+  dry-run; its work is committed and a fourth `opus-planner-xhigh` continues it (NEXT). 19:40Z: the
+  operator went with my recommendations on TO12, TO13, and 2.11 rows 7 and 16, and the running
+  planner's scope grew to P5. 18:05Z: the second planner died on the account's
   weekly limit after its last plan write at 04:20Z, with U04 to U13 done; its work is committed and
   a third `opus-planner-xhigh` continues it (NEXT). 2026-09-25 20:35Z: the second planner
   dispatched, after the first died on the session limit after its last write at 19:38Z. 16:45Z: the
@@ -46,18 +48,24 @@
     `missing-by-file.mjs`, each brief dry-run on the scratch copy `towerdry/`. It died on the
     account's weekly limit with U14 researched (W144) and its Premises PR247 to PR260 written, but
     no U14 Decisions and no U14 brief. `c6ae922b`.
-  - In the commit that carries this block: the 2026-09-26 ruling on TO12, TO13, and 2.11 rows 7
-    and 16, in `tasks/operator-rulings.md`, section 5 here, and 2.11 of
-    `tasks/tower-autodesk-2026-09-23.md`.
-- **NEXT:** a third `opus-planner-xhigh` is RUNNING, dispatched 2026-09-26 about 18:05Z in the
-  background, continuing the plan rather than resuming the dead leg. Report path: the same
-  `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at `c6ae922b` or later; its line
-  citations resolve with `git show <sha>:<path>` at the HEAD its STATUS TOOLS line records.
-  Scope: check U13's gate 13, finish U14, write U15 to U17, dry-running each on scratch
-  `towerdry/`; then, sent at about 19:40Z after the ruling, record the four rulings in the plan's
-  gates and STATUS, and write and dry-run P5's four briefs U18 to U21 (gate G1 is satisfied); then
-  set the plan's STATUS to complete. Cline's 30,000 ms cap binds every implementer command; it
-  writes only those plan files and commits nothing. Check how far it got:
+  - The 2026-09-26 ruling on TO12, TO13, and 2.11 rows 7 and 16, in `tasks/operator-rulings.md`,
+    section 5 here, and 2.11 of `tasks/tower-autodesk-2026-09-23.md`. `cf75f408`.
+  - In the commit that carries this block: the third planner's work (the plan's run 4),
+    `tasks/tower-plan.md` (U13's gate 13 corrected, U14's and U15's Premises to PR305 and
+    Decisions to PD114, the four rulings in gates G1 to G4, working notes to W150) with U11's and
+    U13's gate 1 amended and the new briefs U14 (dry-run and replayed) and U15 (its `MEASURE`
+    placeholders unfilled). It died on the account's session limit after its last plan write at
+    20:11Z; on scratch it had already cut `run3-u15` at `5d920c4` and committed P `d118979`, R
+    `e69f727` and G `d53e099`, which its STATUS doesn't record.
+- **NEXT:** a fourth `opus-planner-xhigh` (the plan's run 5) is RUNNING, dispatched 2026-09-26
+  about 23:05Z in the background, continuing the plan rather than resuming the dead leg. Report
+  path: the same `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit
+  that carries this block; its line citations resolve with `git show <sha>:<path>` at the HEAD its
+  STATUS TOOLS line records. Scope: U15's dry run and replay (deciding whether the unrecorded
+  scratch commits above can stand or `run3-u15` is re-cut from `5d920c4`), then U16, U17, and
+  P5's U18 to U21, each dry-run on scratch `towerdry/`; then the plan's STATUS set to complete.
+  Cline's 30,000 ms cap binds every implementer command; it writes only those plan files and
+  commits nothing. Check how far it got:
   `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
   `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit
   it path-scoped, and stop. No plan review, worktree, or implementer without a go in words.

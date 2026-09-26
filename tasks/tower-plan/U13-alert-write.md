@@ -1173,8 +1173,9 @@ W143). U13 is a high-risk unit: a persistence write on the alert path (unit map,
 
 **Before dispatch:**
 
-1. **G3 is open: TO12 has been ruled.** If it hasn't, STOP (CONTRACT, G3). On 2026-09-26 it
-   hadn't (PR177).
+1. **G3 is open: TO12 has been ruled.** If it hasn't, STOP (CONTRACT, G3). It was ruled as
+   recommended on 2026-09-26 (`tasks/operator-rulings.md` at `cf75f408`, PR280), so this gate is
+   satisfied; PR177's "it hadn't" expired that day.
 2. U13 chains on U12, so `tower/integration` holds U12's two commits: `git log --oneline -2
    tower/integration` prints `<G> feat(monitoring): add the monitoring alert table` and `<R>
    test(monitoring): pin the monitoring alert table`, in that order.
@@ -1250,26 +1251,40 @@ the new image, PR230):
     foreach ($s in 'booksmart', 'booksmart-es', 'booksmart-nq') {
       $f = "$env:TEMP\u13-gate-$s.txt"
       cmd /c "docker compose --env-file .env.prod -p booksmart logs --no-color $s > `"$f`" 2>&1"
-      $n = foreach ($k in 'monitoring.alert_fired', 'monitoring.reconnect_rate_alert', 'monitoring.indicator_reset', 'monitoring.pipeline_duration_alert', 'recorder.batch_write_failed table=monitoring_alerts', 'monitoring.alert_record_failed') { @(Select-String -LiteralPath $f -SimpleMatch $k).Count }
-      $ts = if ((Get-Content -LiteralPath $f -Tail 1) -match '"timestamp": "([^"]+)"') { $Matches[1] } else { 'none' }
-      "$s newest=$ts alerts=$($n[0] + $n[1] + $n[2] + $n[3]) write_failed=$($n[4]) record_failed=$($n[5])"
+      $n = foreach ($k in 'monitoring.alert_fired', 'monitoring.reconnect_rate_alert', 'monitoring.indicator_reset', 'monitoring.pipeline_duration_alert', 'monitoring.alert_no_loop', 'monitoring.alert_schedule_failed', 'recorder.batch_write_failed table=monitoring_alerts', 'monitoring.alert_record_failed') { @(Select-String -LiteralPath $f -SimpleMatch $k).Count }
+      $last = Select-String -LiteralPath $f -Pattern '"timestamp": "([^"]+)"' | Select-Object -Last 1
+      $age = if ($last) { [int]((Get-Date).ToUniversalTime() - [DateTimeOffset]::Parse($last.Matches[0].Groups[1].Value).UtcDateTime).TotalSeconds } else { 'none' }
+      "$s newest_age_s=$age alerts=$($n[0] + $n[1] + $n[2] + $n[3] - $n[4] - $n[5]) write_failed=$($n[6]) record_failed=$($n[7])"
     }
     docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -At -c "select instrument, count(*) from monitoring_alerts group by instrument order by instrument;"
     ```
-    Pass: each `newest=` stamp is UTC and no more than five minutes old (the stale-capture trap in
-    AGENTS.md; at a quiet hour the last line is the scheduler's five-minute job); `write_failed=0` and `record_failed=0` for all three; and the query's count for
-    `GC`, `ES` and `NQ` is at least the `alerts=` of `booksmart`, `booksmart-es` and `booksmart-nq`
-    respectively. Each alert path logs its own line when it fires, and its row is queued first, so
-    rows can outnumber the log lines (a failed send, a log rotated away) but never fall short. A row
-    reaches the table at the writer's next flush, within a second plus 0.75 s of retries (PR227), so
-    if a count is short, run the query once more; a count still short is a lost row, and it goes to
-    `diagnose` before the batch's `Dnnn` row is written. A product whose `alerts=` is 0 may have no
-    row, and that isn't a fault. The capture method was measured on the live products at 04:00Z on
-    2026-09-26, in 206 to 252 ms each, with `newest=` 04:00:38Z on all three: `alerts=` 20 (GC), 17
-    (ES) and 16 (NQ), and the recorder's failure line for other tables, `recorder.batch_write_failed
-    table=bbo_quotes rows=104`, is in the capture as that literal text 5, 5 and 6 times. The whole
-    block ran verbatim at 04:02Z in 1,142 ms: the three lines with `write_failed=0 record_failed=0`,
-    then, before the deploy, `ERROR:  relation "monitoring_alerts" does not exist` and exit 1.
+    Pass: each `newest_age_s=` is a number no greater than 360, so the capture reaches the present
+    (the stale-capture trap in AGENTS.md); `write_failed=0` and `record_failed=0` for all three; and
+    the query's count for `GC`, `ES` and `NQ` is at least the `alerts=` of `booksmart`,
+    `booksmart-es` and `booksmart-nq` respectively. The age is the newest line that carries a
+    stamp, measured against the host's UTC clock by the block itself; at a quiet hour that line is
+    the scheduler's job, and the widest gap between two stamped lines in 16 hours of the three
+    products' logs was 300 s, so 360 leaves a minute. An age over 360 on a product that is running
+    means the capture is stale or the container's clock has drifted from the host's: compare
+    `docker compose --env-file .env.prod -p booksmart exec -T booksmart date -u` with the host's
+    UTC clock before anything else. Each alert path logs its own line when it fires, and its row is
+    queued first, so rows can outnumber the log lines (a failed send, a log rotated away) but never
+    fall short. `alerts=` leaves out the lines of a `_safe_alert` that couldn't schedule its send
+    (`monitoring.alert_no_loop`, `monitoring.alert_schedule_failed`), because the site logs its own
+    line afterwards and no row was queued. A row reaches the table at the writer's next flush,
+    within a second plus 0.75 s of retries (PR227), so if a count is short, run the query once more;
+    a count still short is a lost row, and it goes to `diagnose` before the batch's `Dnnn` row is
+    written. A product whose `alerts=` is 0 may have no row, and that isn't a fault. The capture
+    method was measured on the live products at 04:00Z on 2026-09-26, in 206 to 252 ms each, with
+    the newest stamp 04:00:38Z on all three: alerts 20 (GC), 17 (ES) and 16 (NQ), no
+    `alert_no_loop` or `alert_schedule_failed` line, and the recorder's failure line for other
+    tables, `recorder.batch_write_failed table=bbo_quotes rows=104`, in the capture as that literal
+    text 5, 5 and 6 times. Its first text read the stamp from the capture's last line, which prints
+    `none` when that line carries no stamp (a planted non-JSON last line showed it), and left the
+    age to the reader; both were corrected on 2026-09-26 at 18:08Z (`tasks/tower-plan.md`, W145),
+    when this block ran verbatim with the whole stack stopped since 08:31Z: `newest_age_s=` 34600,
+    34599 and 34602, a fail, as it must be; alerts 20, 17 and 16 with `write_failed=0
+    record_failed=0`; then `service "timescaledb" is not running` and exit 1, in 1,915 ms.
 14. Batch 2's `Dnnn` row for P6 (protocol, batch end) names U13's change: each monitoring alert that
     fires, on the threshold, reconnect-rate, indicator-reset and slow-pipeline paths, queues one
     `monitoring_alerts` row on the recorder's writer before it is sent, with the time the rule fired,

@@ -1445,8 +1445,9 @@ U11 is a high-risk unit on the signal and emission path (unit map, RK4).
 
 **Before dispatch:**
 
-1. **G3 is open: TO12 has been ruled.** If it hasn't, STOP (CONTRACT, G3). On 2026-09-26 it
-   hadn't (PR177).
+1. **G3 is open: TO12 has been ruled.** If it hasn't, STOP (CONTRACT, G3). It was ruled as
+   recommended on 2026-09-26 (`tasks/operator-rulings.md` at `cf75f408`, PR280), so this gate is
+   satisfied; PR177's "it hadn't" expired that day.
 2. U11 chains on U10, so `tower/integration` holds U10's two commits: `git log --oneline -2
    tower/integration` prints `<G> feat(history): serve the ledger gate decisions` and `<R>
    test(history): pin the ledger gate decisions domain`, in that order.
