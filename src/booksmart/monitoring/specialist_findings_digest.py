@@ -72,6 +72,11 @@ async def build_digest_text(now: datetime | None = None) -> str:
         worst = ", ".join(f"{k}:{v}" for k, v in sorted(by_key.items()))
         lines.append(f"  degraded by key: {worst}")
 
+    by_class = summary.get("degraded_by_failure_class") or {}
+    if by_class:
+        classes = ", ".join(f"{k}:{v}" for k, v in sorted(by_class.items()))
+        lines.append(f"  degraded by cause: {classes}")
+
     # MECH DIRECTIVE diff (Plan 3 C.1) — same 24h window/thread.
     mech = await signal_repository.summarize_mech_directive_diff(since)
     lines.extend(_mech_directive_lines(mech))
