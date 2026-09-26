@@ -2,25 +2,17 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 20:36Z
-**DONE:** step 1, `7a4dfba6` on branch `feed-lag` (worktree
-`C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched 20:08Z. Its
-log shows 43 and 35 passed and ruff clean; the session read the diff against the plan. The decision
-row is D594, committed `f1e86cc5`. That leg stopped at 20:10Z on Cline's daily free limit, partway
-through step 2 (log `feed-lag-leg-d594.log` in the scratchpad folder below).
-**NEXT:** the resume leg is RUNNING, dispatched 20:35Z in the background (task `b17bqghgd`) on
-`opencode/space-bunny-free` at `--variant max`, by the ruling of 2026-09-26 in
-`tasks/operator-rulings.md`. Brief: `feed-lag-brief-d594-resume.md`, untracked in the worktree
-root. Scope: the rest of step 2 (the wiring test, the red check, commit with `d594-msg-2.txt`),
-then step 3. It builds on `7a4dfba6` plus the stopped leg's uncommitted step 2 edits, which the
-session checked against the plan: `tests/test_recorder.py` complete, the wiring file with its
-imports and `_settings` but not the test. Log:
-`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d594b.log`;
-stderr in `tasks\b17bqghgd.output` in the same session folder. What it left:
-`git -C <worktree> log --format="%h %s" -7` and `git -C <worktree> status --porcelain`. A refused
-Zen leg hangs without exiting: the count of `level=ERROR` lines matching `limit|credit|funds` in
-`~/.local/share/opencode/log/opencode.log` was 692 at dispatch, so a higher count means a refusal.
-After it exits: re-run the three test files and ruff, then step 4's M1 to M8.
+**LAST UPDATED:** 2026-09-26 23:20Z
+**DONE:** steps 1 to 4 on branch `feed-lag` (worktree
+`C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`). Step 1 is `7a4dfba6`, from the Cline leg
+dispatched 20:08Z, which stopped at 20:10Z on Cline's daily free limit partway through step 2. The
+resume leg on `opencode/space-bunny-free` at `--variant max` (dispatched 20:35Z, exit 0) finished
+step 2 as `a9458a39` (red: 5 failed, 45 passed and 1 failed, 35 passed, each on its own assertion)
+and step 3 as `2d7b580a` (50, 36 and 2 passed). The session re-ran the three files at `2d7b580a`
+with the same counts, ruff clean, and killed all eight mutants of step 4 (table below). The
+decision row is D594, committed `f1e86cc5`.
+**NEXT:** merge `feed-lag` into `main` with rows 1 and 7, then the contract's full-suite check
+once on the merged tree, the batch review, and step 5 after the deploy.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
 30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1
@@ -305,16 +297,21 @@ In `src/booksmart/main.py`'s `CaptureRecorder(` call (`:1925-1943`), add
 
 Each applied alone, run with the step 2 command, reverted, and recorded here:
 
-| id | mutation | must be killed by |
-|---|---|---|
-| M1 | treat every row as a price change (`if True:`), the red state restored | tests 2 to 6 |
-| M2 | read an absent side as unchanged, the realistic slip given how `_bbo_row` keeps `_last_bbo_*`: `seen = self._bbo_prices_seen.get(instrument, (0.0, 0.0))`, then `prices = (row["bid"] or seen[0], row["ask"] or seen[1])` | test 6 only |
-| M3 | key `_pending_bbo` and `_bbo_prices_seen` by a constant instead of `instrument` | test 5 only |
-| M4 | delete `self.flush_pending_bbo()` from `disconnect()` | tests 2 and 5 |
-| M5 | bucket from `int(row["ts"].timestamp() * 1000 + 1) // self._bbo_size_sample_ms` | test 4 only |
-| M6 | default `bbo_size_sample_ms: int = 1000` in `CaptureRecorder` | test 1 |
-| M7 | delete the `bbo_size_sample_ms=` line from `main.py` | the wiring test only |
-| M8 | default `recorder_bbo_size_sample_ms: int = 1000` in `Settings` | test 7 only |
+| id | mutation | must be killed by | result, 2026-09-26 on `2d7b580a` |
+|---|---|---|---|
+| M1 | treat every row as a price change (`if True:`), the red state restored | tests 2 to 6 | killed: tests 2 to 6 and the wiring test, 5 and 1 failed |
+| M2 | read an absent side as unchanged, the realistic slip given how `_bbo_row` keeps `_last_bbo_*`: `seen = self._bbo_prices_seen.get(instrument, (0.0, 0.0))`, then `prices = (row["bid"] or seen[0], row["ask"] or seen[1])` | test 6 only | killed: test 6 only |
+| M3 | key `_pending_bbo` and `_bbo_prices_seen` by a constant instead of `instrument` | test 5 only | killed: test 5 only |
+| M4 | delete `self.flush_pending_bbo()` from `disconnect()` | tests 2 and 5 | killed: tests 2 and 5 |
+| M5 | bucket from `int(row["ts"].timestamp() * 1000 + 1) // self._bbo_size_sample_ms` | test 4 only | killed: test 4 only |
+| M6 | default `bbo_size_sample_ms: int = 1000` in `CaptureRecorder` | test 1 | killed: test 1 only |
+| M7 | delete the `bbo_size_sample_ms=` line from `main.py` | the wiring test only | killed: the wiring test only |
+| M8 | default `recorder_bbo_size_sample_ms: int = 1000` in `Settings` | test 7 only | killed: test 7 only |
+
+Each mutant was applied by an exact-match substitution that had to match once, the file hash was
+checked changed before the run, and the original bytes were written back and their hash checked
+after (runner `d594_mutants.py` in the session scratchpad). The unmutated baseline in the same run
+was 50, 36 and 2 passed; the worktree was clean after, and ruff on the five files exits 0.
 
 Then the full gate: `$env:PYTHONPATH="src"; python -m pytest tests -q` (about 7 minutes, in the
 background) and `python -m ruff check --no-cache src scripts tests`.
