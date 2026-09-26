@@ -2,20 +2,22 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 ~20:10Z
-**DONE:** nothing in code yet. The decision row is D592, committed `f1e86cc5`.
-**NEXT:** 🚦 steps 1 to 3 are DISPATCHED (2026-09-26, about 20:10Z) to a Cline leg (DeepSeek V4.1
-Flash) in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`, branch `feed-lag`,
-cut from `main` at the commit that records this line. Brief: `feed-lag-brief-d592.md` in the
-worktree root, untracked. Log:
-`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d592.log`.
-Scope: steps 1 to 3 only. Check: `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag"
-log --format="%h %s" -4`. Then the session verifies, runs step 4, and dispatches D594's leg into the
-same worktree.
+**LAST UPDATED:** 2026-09-26 20:08Z
+**DONE:** steps 1 to 3 on branch `feed-lag` (worktree
+`C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched about
+20:00Z: `3b4dba33` prefactor, `00cd5351` red (2 failed on the stated messages), `3ea5ad02` green.
+The session re-ran them: the step 2 and step 1 files give 37 passed, and ruff on both files is
+clean. Step 4: M1 to M3 each killed as the table says, reverted, green again (results in the table).
+The decision row is D592, committed `f1e86cc5`.
+**NEXT:** nothing for this plan until D594's leg, now on the same branch, is verified. Then the
+branch merges to `main` with rows 1 and 7, the full suite and ruff run once on that tree, the batch
+review covers all three rows, and step 5 follows the deploy.
 **DECIDED:** see Decisions. The fix is Python-only; owner-scoped bridge registries are a row with a
 trigger in D592, not part of this plan. Step 3's subject runs past the hook's 50-character summary
 budget, so the brief's message file uses `fix(shutdown): unsubscribe options before the client
-drains`. Rows 1, 2 and 7 ship in one deploy after one batch review.
+drains`. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's full-suite check
+runs once, on the merged `main` that carries all three rows, rather than on `3ea5ad02` alone: every
+green commit is in that tree, and the host can't run the suite beside two legs.
 **OPEN:** none that blocks.
 
 ## CONTRACT
@@ -264,11 +266,14 @@ exception from the futures feed's disconnect no longer aborts the rest of shutdo
 
 Each applied alone, run with the step 2 command, reverted, and recorded here:
 
-| id | mutation | must be killed by |
-|---|---|---|
-| M1 | in `_disconnect_feed_stack`, move the `feed.disconnect()` block first | both tests |
-| M2 | delete the `uoa_tap_feed` block from `_disconnect_feed_stack` | `test_shutdown_unsubscribes_the_uoa_tap_chain` |
-| M3 | in `_shutdown_market_feeds`, call `feed.disconnect()` before `_disconnect_feed_stack` | both tests |
+| id | mutation | must be killed by | result, 2026-09-26 on `3ea5ad02` |
+|---|---|---|---|
+| M1 | in `_disconnect_feed_stack`, move the `feed.disconnect()` block first | both tests | killed: 2 failed |
+| M2 | delete the `uoa_tap_feed` block from `_disconnect_feed_stack` | `test_shutdown_unsubscribes_the_uoa_tap_chain` | killed: that test failed, the other passed |
+| M3 | in `_shutdown_market_feeds`, call `feed.disconnect()` before `_disconnect_feed_stack` | both tests | killed: 2 failed |
+
+Each mutant was reverted with `git checkout` on the committed file, and the step 2 command then gave
+2 passed.
 
 Then the full gate: `$env:PYTHONPATH="src"; python -m pytest tests -q` (about 7 minutes, run in
 the background) and `python -m ruff check --no-cache src scripts tests`.

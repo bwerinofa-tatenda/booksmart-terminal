@@ -2,15 +2,20 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 ~20:10Z
+**LAST UPDATED:** 2026-09-26 20:08Z
 **DONE:** nothing in code yet. The decision row is D594, committed `f1e86cc5`.
-**NEXT:** steps 1 to 3 go to a Cline leg in the same worktree as D592
-(`C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`, branch `feed-lag`) once D592's leg is
-verified, with the brief `feed-lag-brief-d594.md` in the worktree root. That dispatch is logged here
-when it happens.
+**NEXT:** 🚦 steps 1 to 3 are DISPATCHED (2026-09-26 20:08Z) to a Cline leg (DeepSeek V4.1 Flash)
+in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`, branch `feed-lag`, on top
+of D592's verified commits at `3ea5ad02`. Brief: `feed-lag-brief-d594.md` in the worktree root,
+untracked. Log:
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\feed-lag-leg-d594.log`.
+Scope: steps 1 to 3 only. Check: `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag"
+log --format="%h %s" -7`. Then the session verifies and runs step 4.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
-30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review.
+30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1
+to M7, but the step 4 table carries M8 as well; all eight run. The contract's full-suite check runs
+once, on the merged `main` that carries all three rows.
 **OPEN:** none that blocks.
 
 ## CONTRACT
