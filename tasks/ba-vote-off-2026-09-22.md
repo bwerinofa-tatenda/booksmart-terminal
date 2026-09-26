@@ -15,7 +15,8 @@
   (a) and Q1 no** (`tasks/operator-rulings.md`, 2026-09-25). (a) is a code change rather than a
   hold: `file_break_accept` defaults back to `True` in `ledger.py`, C4's shipped-default arm
   inverts in the same commit, and a rebuild ships it. That is `src/`, so it waits for a go in
-  words, after the replay in NEXT. 🟠 **The ledger filing-direction fix ships with (a) if one
+  words, after the replay in NEXT. **The go came on 2026-09-26** (`tasks/operator-rulings.md`),
+  and the work now runs from `tasks/ledger-filing-2026-09-26.md`. 🟠 **The ledger filing-direction fix ships with (a) if one
   replay scores the pair at or above (a) alone, and otherwise comes back to the operator.** The
   defect was found 2026-09-23: `BiasLedger.filing_side` files a confirmed FLOW_ABSORPTION for the absorbed side and
   a RESOLVED_HOLD for the trend it held against, so every replay figure in this file was measured
@@ -26,7 +27,8 @@
   code (C1, C3); C3, C4, C6 and C7 applied; C5 deferred with a trigger; C1 and Q1 the operator's,
   with the deploy held until they answered (D589); and, once the options were scored, my
   recommendation (a), which reverses the one the operator took at the top of this task.
-- **LAST UPDATED:** 2026-09-25, C1 and Q1 answered with my recommendations (D298); NEXT rewritten.
+- **LAST UPDATED:** 2026-09-26, the go given and row 1's plan dispatched; before that 2026-09-25, C1
+  and Q1 answered with my recommendations (D298).
 - **DONE:**
   - Operator ruling recorded, `b02521e5` (`tasks/operator-rulings.md`).
   - D581 and D582 allocated and recorded, `5fe0709f` (`docs/work-inventory.md`).
@@ -154,7 +156,14 @@
     actually ran. 🔑 **And the 4-failure main baseline is gone: main is now at the same 8262 as the
     branch**, so the other session's in-flight `tests/ai/` edits have been resolved. Their test ids
     are already counted in both figures, which is why the two numbers match.
-- **NEXT:** (1) The replay: `tasks/tower-autodesk-2026-09-23.md` 2.10 row 0, with the row-19 fix
+- **NEXT:** 🚦 **The plan for (1) and (2) below is DISPATCHED** (2026-09-26, about 19:50Z) to
+  `opus-planner` at high, in the background. Report: `tasks/ledger-filing-2026-09-26.md`, committed
+  by the planner, plus its return. It reads `main` at the commit that records this line. Scope: three
+  phases for the Cline implementer (the replay arm with C5, then (a), then the filing fix), with
+  the pair-against-(a) decision measured at planning time if the replay can run from a scratch
+  copy. Check: `git log --oneline -3 -- tasks/ledger-filing-2026-09-26.md`. Then the legs, run from
+  that plan's STATUS, which owns the workflow from here.
+  (1) The replay: `tasks/tower-autodesk-2026-09-23.md` 2.10 row 0, with the row-19 fix
   from 2.11. It is a `REGIMES` arm in `scripts/score_ledger_output.py` that flips the
   FLOW_ABSORPTION and RESOLVED_HOLD filing, crossed with (a) and (b). It is read-only investigation
   code, so it needs no go (the 2026-09-23 narrowing) and runs on the `AGENTS.md` implementer route.

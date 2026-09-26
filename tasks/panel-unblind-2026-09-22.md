@@ -73,18 +73,27 @@ function defined at line 300 referring to `_logger` at line 999 works. Moving ei
 ## STATUS
 
 ```
-STATUS: PLAN WRITTEN. Contract frozen. Nothing implemented, no worktree cut, no implementer
-  dispatched. The standing ruling of 2026-09-22 holds: a written plan ends the work and
-  implementation starts only on an explicit go in words.
-LAST UPDATED: 2026-09-22, at the rewrite of this file from design document to plan.
+STATUS: IN PROGRESS. The go came on 2026-09-26 (tasks/operator-rulings.md, "go to implement the
+  priority list", row 7 of tasks/priority-order-2026-09-25.md). Contract frozen 2026-09-22.
+LAST UPDATED: 2026-09-26 ~20:10Z, at the dispatch of steps 1 to 7.
 DONE: the mechanism of all four defects measured with pasted deciding lines (below); the options
   survey; the operator's ratification of C1-first; the consumer census for a new `agreement` member
   (P5, P7, P10); the correction of the D-section premise (P14).
-NEXT: nothing, by ruling. On an explicit go, step 1 below is the first command: write the red test
-  in tests/ai/test_fusion_flow_collapse.py and commit it alone.
+NEXT: 🚦 steps 1 to 7 are DISPATCHED (2026-09-26, about 20:10Z) to a Cline leg (DeepSeek V4.1
+  Flash) in the worktree C:\Users\Tatenda Bwerinofa\Projects\booksmart-panel-unblind, branch
+  panel-unblind, cut from main at the commit that records this line. Brief: panel-unblind-brief.md
+  in the worktree root, untracked. Log: panel-unblind-leg.log in this session's scratchpad,
+  C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\.
+  Scope: steps 1 to 7, eight commits; step 7's npx tsc -b and step 8 are the session's. Check:
+  git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-panel-unblind" log --format="%h %s" -9
 DECIDED: C1 taken, as the operator ratified on 2026-09-22 (D298: the recommendation stays mine).
   B-iii resolved to B1, count the tie and do not break it. D2 DECLINED rather than deferred, on
   P14, which refutes the premise the option was offered on. A and C2 wait for this plan's numbers.
+  At dispatch (2026-09-26) the brief adds two things the contract needs and the steps leave out.
+  Step 1's two arms also check the stale-clock log line (deliverable 3; no mutant covered it). And
+  step 6a adds a direct test of _majority_delta_bias({}, []), because no classifier input reaches
+  the empty case: a driving timeframe always carries a nonzero delta (mech_dimensions.py:295-298,
+  :360-375), so step 8's mutant 3 can only be killed at the helper.
 OPEN: nothing in this plan. A (should volume_profile vote) and C2 (let a healthy CVD vote alone)
   are open questions for a later task, gated on a week of the counts this plan installs.
 ```

@@ -8791,3 +8791,125 @@ plan (`a04532e9`). What is ruled:
 
 **Destination:** STATUS and step 6.0 of `tasks/first-screen-2026-09-25.md`; STATUS of
 `tasks/combination-ideas-2026-09-24.md`.
+
+## 2026-09-26, a walk-forward tuner for the first screen's arms gets a plan
+
+> yes, do this. i think the ultimate test of idea strength is going to be oos performance. but that
+> also depends on things like market conditions such as regimes for vol, hedging, returns etc(these
+> are just my thoughts not that im giving you something to action)
+
+Given after I assessed `karpathy/autoresearch` for the strategy work and offered a plan for a
+walk-forward tuner over the first screen's four arms. What is ruled: **a plan is written for a
+walk-forward tuner over F1, F4, A4 and A5.** The operator went with a recommendation of mine (D298),
+so the design stays mine.
+
+**My readings, recorded as mine (D298):**
+
+- **Planning only.** The build waits for its own go in words (2026-09-22); the first screen's go of
+  the same day doesn't extend to it.
+- **The planner is `opus-planner`** at high, handing to `opus-planner-xhigh` if it finds four or
+  more phases.
+- **The tuner is a fixed, deterministic procedure**, not an LLM loop: an LLM that has seen earlier
+  folds' out-of-sample results carries information across the train/test boundary.
+- **The first screen's holdout stays untouched** until that screen has spent it, and the tuner
+  reaches the first screen's harness through a prefactor after that harness is built.
+
+**Not a ruling:** the remark that out-of-sample performance also depends on volatility, hedging and
+return regimes. The operator gave it as a thought, explicitly not an action. It is recorded so it
+isn't lost; the plan builds nothing for it and keeps its out-of-sample rows per session, so a later
+regime split needs no re-run.
+
+**Destination:** `tasks/walk-forward-tuner-2026-09-26.md`.
+
+## 2026-09-26, the first screen's mutation run goes ahead after the review fixes
+
+> yes if you recommend it
+
+Given to the combinations session, answering whether step 6.2 of `tasks/first-screen-2026-09-25.md`
+(the full mutation table) may run once review round 1's fixes are built, after Claude Code stopped
+its first run for low host memory at 54 of 89 mutants. What is ruled: **the full mutation run goes
+ahead after the fixes, on my recommendation** (D298), so the call and how it is run stay mine.
+
+**My readings, recorded as mine (D298):**
+
+- **I recommend it.** CONTRACT check 3 makes every mutant killed a condition of done, and the review
+  showed the table is where the tests' blind spots surface. There is no done without it.
+- **It runs while the session is active, in parts that each finish inside one foreground call**,
+  so the idle-session memory reaper that stopped the first run doesn't meet it, and only after a
+  free-memory check. Each mutant is applied, tested and reverted on its own, so splitting the table
+  changes nothing about the evidence. A part that is stopped anyway goes through 6.2's recovery,
+  and the operator hears about it rather than a third attempt.
+
+**Destination:** STATUS and step 6.2 of `tasks/first-screen-2026-09-25.md`, once the review-fix
+planner hands the file back.
+
+## 2026-09-26, the Tower plan's four open decisions go with my recommendations
+
+> ill go with your recommendations for the decisions
+
+Given to the Tower session at about 19:35Z, after I listed what remains of the Tower plan ranked by
+what each item blocks. Four items on that list were the operator's: TO13, TO12, and rows 16 and 7 of
+2.11 in `tasks/tower-autodesk-2026-09-23.md`. What is ruled: **each is taken as I recommended it.**
+The operator went with decisions I recommended (D298), so every one of them stays mine:
+
+1. **TO13, landing:** units build on the integration branch `tower/integration` and land on `main`
+   in three batches, each after one `opus-code-reviewer` review at `high` over its range: U01 to
+   U06 before the first deploy, U07 to U17 before the second, and the rest at the sprint's close.
+   A second blind leg only if the operator asks. This satisfies the plan's gate G4.
+2. **TO12, the edits the 2026-09-12 split kept off the weak implementer:** the 2026-09-23 routing
+   supersedes the split. The Caddyfile, compose and `deploy.ps1` edits, the Intel redirect, the
+   publish hook in `_flush_ledger` and the alert write each go to DeepSeek through Cline as their
+   own single-concern unit with a red test, and the batch review runs before the deploy that
+   carries them. `opus-implementer` isn't used for them. This satisfies gate G3.
+3. **2.11 row 16, Tower v1's scope:** the discretionary desk and the kit; the automated desk once n
+   exists; the chat after that. This satisfies gate G1, and under gate G2 P7 builds nothing in this
+   plan.
+4. **2.11 row 7, one performance definition, with the offline scorer as the instrument of record.**
+   I didn't restate this recommendation in the list the operator answered; it's the "Yes" in the
+   row itself.
+
+**My readings, recorded as mine (D298):**
+
+- **None of it is a go for product code** (2026-09-22). Plan review, worktrees and Cline dispatch
+  still wait for a go in words once the plan is complete.
+- **P5's four briefs (U18 to U21) are written now, by the planner already running**, instead of by
+  the later `opus-planner` revision gate G1 describes. The row 16 ruling is what that revision
+  waited for, the plan go of 2026-09-25 covers the plan, and one plan review can then cover all of
+  it. P5 carries TO1's redesign of CASE and SPECS.
+- **Row 7 binds the automated desk's plan, not this one**, since row 16 moves PERF there.
+
+**Destination:** the rows TO12 and TO13 in section 5 and the STATUS of
+`tasks/tower-design-2026-09-11.md`; 2.11 rows 7 and 16 of `tasks/tower-autodesk-2026-09-23.md`;
+the gates G1 to G4 and the STATUS of `tasks/tower-plan.md`, through the running planner, which owns
+that file until it returns.
+
+## 2026-09-26, go to implement the priority list, row 1 first
+
+> start on implementing the first thing on the list. we are going to work down this list item by
+> item. hopefully we will be done before monday open
+
+Given at about 19:36Z to the session that wrote `tasks/priority-order-2026-09-25.md`. What is ruled:
+
+1. **A go in words for row 1**: D581's (a) and the ledger filing direction
+   (`tasks/ba-vote-off-2026-09-22.md`; `tasks/tower-autodesk-2026-09-23.md` 2.11 row 19), under the
+   rule of 2026-09-25: the filing fix ships with (a) if one replay scores the pair at or above (a)
+   alone, and otherwise comes back to the operator.
+2. **The list is worked in its order, row by row**, aiming to finish before Monday's open.
+
+**My readings, recorded as mine (D298):**
+
+- **Each later row starts on these words, in list order, without its own go.** A row still stops
+  for what only the operator can give: text a human reads, such as BOOK-1's card text and geometry,
+  or a decision its plan puts to the operator. I tell the operator this reading in the reply, so it
+  can be corrected before row 2 starts.
+- **A row may start while the one before it waits** on a planner, a leg, or a run. The order is the
+  order of starting, not a queue that idles.
+- **I read "Monday open" as the Globex reopen, Sunday 2026-09-27 at 22:00Z**, because a deploy after
+  it restarts the products on a live tape. Rows 1, 2 and 7 ship in one deploy inside the closure,
+  after one review over the batch, as the list recommends. A row that doesn't fit before the reopen
+  continues after it, in the same order.
+- **Row 1 gets an `opus-planner` plan first**, `tasks/ledger-filing-2026-09-26.md`, because no
+  implementer-ready text for it exists yet: the replay arm, (a) and the filing fix, three phases.
+
+**Destination:** `tasks/ledger-filing-2026-09-26.md` (new); the STATUS of
+`tasks/ba-vote-off-2026-09-22.md` and of `tasks/priority-order-2026-09-25.md`.
