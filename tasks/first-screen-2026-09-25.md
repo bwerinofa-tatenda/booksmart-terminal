@@ -4419,3 +4419,33 @@ re-argue.
 54. **Finding 5 is not taken** (fix brief decision 5): asserting on the rendered permutation rows
     is no stronger under the testing rules than the recorded calls, and the review keeps the SQL
     substrings itself.
+55. **Finding 3 measured: `tc` is not anti-conservative from the shared pool, so P11 stands and
+    row 32's reasoning is corrected.** `<scratchpad>\fsv\r1\simulate_tc.py` simulates one arm and
+    product under the null (every entry's net R is a session effect, a session-and-slot effect and
+    noise; a trade is an entry in its cell's sessions; its control is the mean of 20 entries from
+    the same slot of the half's other sessions, as P9 draws them), and computes `tc` exactly as the
+    screen does (`cell_stats`'s clustered SE, `cr1`, `t.isf(0.05 / 132, Gc - 1)`, one-sided,
+    eligible cells only). The grid: G 28 and 64, the cell's sessions all of the half or a fifth of
+    it (a weekday cell), n 30, 100 and 300, 1 or 8 slots in play, and session and session-slot
+    shares of the variance (0, 0), (0.1, 0.1), (0.3, 0), (0, 0.3) and (0.2, 0.2); 20,000 draws of
+    a cell each, 2.4 million in all. Results (rows 76 to 79):
+    - Pooled over the 96 configurations with a session effect, the rate at the bar is 0.60 times
+      nominal; over the 24 with none, 1.14 times. The shared pool term pushes `tc` DOWN.
+    - The mechanism, in algebra: a trade's difference carries `a_g * G / (G - 1) - S / (G - 1)`,
+      where `S` sums the half's session effects, so the pool's error is anti-correlated with the
+      trade's, and the clustered SE over-counts it by `G / (G - Gc)`. The review's `sqrt(2)` limit
+      assumed the pool's sessions independent of the trades' sessions; under P9 they are the same
+      half.
+    - The worst configurations, rerun at 400,000 draws: G 64, a fifth of the sessions (Gc median
+      12), n 30, 8 slots, session share 0.3: `tc` 1.52 times nominal, and 1.90 times with the
+      pool's shared term replaced by independent draws (the same variance); with no session effect
+      at all, 1.57 times. So the excess is the clustered SE's small-G tail with uneven clusters,
+      present without any pool term, and `t0` shows it too (2.12 times in the same run).
+    - The pass rule needs `t0` and `tc` both over the bar: in that run 158 of 400,000 draws passed
+      both, 1.04 times nominal. `tc` alone governs only where random entries are themselves
+      profitable, and there the worst measured is 1.52 times.
+    - Materiality: I took "materially above" as more than twice nominal; that threshold was set in
+      this run before the grid ran but was not written down before it, so a reader should weigh it
+      as mine. The worst `tc` rate measured, 1.52 times at 400,000 draws, is under it, and an SE
+      corrected for the pool term would move `tc` the wrong way for this excess, since the pool
+      term is conservative. So no AMENDED line and no `Dnnn` for finding 3.
