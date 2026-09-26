@@ -13,8 +13,8 @@ PHASE 4: `36f4078f` test, `9b5de810` feat; 6.1 item 5 passed: one file each, blo
 PHASE 5: `930755e7` test, `15412d95` feat; 6.1 item 5 passed: one file each, blobs `ed5830b0` and `d36fad37` equal the plan's, status empty, `37 passed in 13.90s`; the five test files together `124 passed in 18.34s`; no departure
 6.2 FIRST RUN: stopped by Claude Code for low host memory (2,481 MB free of 16,075 afterwards) after 54 of 89 mutants, all 54 KILLED, no SURVIVED, NOT APPLIED or ERROR (`<scratchpad>\first-screen-mutants.log`); it left the mutant "drop `and tc >= bar`" in `scripts/first_screen.py`, restored by 6.2's recovery, the file's hash now `d36fad37` again and the status empty; it reruns in full only at the operator's word
 6.3 REVIEW ROUND 1: `85a6f73c` report `docs/first-screen-code-review.md`: 0 blocker, 2 major (the tests can't see the wiring, 15 reviewer mutants survived; the P14 `CODE` guard misses the imported modules), 3 minor (`tc` omits the control pool's shared error, analytic; discovery exits read the first holdout session's bars; taste on three asserts); worktree left clean. Adjudicated into `tasks/first-screen-review-fixes-r1.md`
-R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; `### Phase R1: review fixes` is a placeholder above `## Risks and escalation`; Working notes 53 onward carry the run's findings; scratch clone `<scratchpad>\fsv\r1\tree` at `15412d95` built; `tc` simulation done (`5742bb83`, note 55); decisions for `CODE`, the holdout head, P7 and finding 4 in notes 56 to 59; all five files drafted and validated one at a time in scratch (arms 29, features 31, scoring 27 passed; stats 10 failed and 43 passed on the old module, 53 passed on the new), committed there as a draft `4bd0ec83`; 28 new mutants and 17 re-run KILLED (notes 60 to 63; `<scratchpad>\fsv\r1\r1_mutants.json`). Planner's next: the blocks into this plan, then the formal replay for the step outputs, then the D-row and AMENDED line, Phase R1, Phase 6 and Premises
-NEXT: the review-fix planning is DISPATCHED (`opus-planner`, one phase R1, in the background), reading `main` at the commit that adds the fix brief. Report: this plan file, section `### Phase R1: review fixes`, plus the edited blocks and counts; the planner owns this file until it returns. Scope: `tasks/first-screen-review-fixes-r1.md`, decisions 1 to 6. Check: `git log --oneline -5 -- tasks/first-screen-2026-09-25.md` shows its commits and `Select-String -Path tasks/first-screen-2026-09-25.md -Pattern '^### Phase R1:'` finds the section. Then merge `main` into the branch (6.3), 6.0 item 3 again, `python first_screen_brief.py R1`, the leg, and 6.2 in full at the operator's word Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
+R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; the Phase R1 section (heading "Phase R1: review fixes", above `## Risks and escalation`) is written, and its step outputs are the formal replay's; Working notes 53 onward carry the run's findings; scratch clone `<scratchpad>\fsv\r1\tree` at `15412d95` built; `tc` simulation done (`5742bb83`, note 55); decisions for `CODE`, the holdout head, P7 and finding 4 in notes 56 to 59; all five files drafted and validated one at a time in scratch (arms 29, features 31, scoring 27 passed; stats 10 failed and 43 passed on the old module, 53 passed on the new), committed there as a draft `4bd0ec83`; 28 new mutants and 17 re-run KILLED (notes 60 to 63; `<scratchpad>\fsv\r1\r1_mutants.json`). Planner's next: the blocks into this plan, then the formal replay for the step outputs, then the D-row and AMENDED line, Phase R1, Phase 6 and Premises
+NEXT: the review-fix planning is DISPATCHED (`opus-planner`, one phase R1, in the background), reading `main` at the commit that adds the fix brief. Report: this plan file, its Phase R1 section, plus the edited blocks and counts; the planner owns this file until it returns. Scope: `tasks/first-screen-review-fixes-r1.md`, decisions 1 to 6. Check: `git log --oneline -5 -- tasks/first-screen-2026-09-25.md` shows its commits and `python first_screen_brief.py R1` prints the line count 6.3 names (no line of this plan but the heading may carry the heading's literal text, because the brief writer cuts at its first occurrence, Working note 64). Then merge `main` into the branch (6.3), 6.0 item 3 again, `python first_screen_brief.py R1`, the leg, and 6.2 in full at the operator's word Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
 DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17; phase 1's leg departed once and is accepted, not reset (2026-09-26): it sent `git add` and `git commit` in one call, the commit hit `index.lock`, and the leg checked the lock was gone, HEAD unmoved and only its file staged, then ran the commit alone; a reset and re-dispatch under 6.1 item 7 would rebuild the same two blobs, so it buys nothing; this counts as the one allowed departure, so the next goes to the operator, and each later brief carries a one-command-per-call line under its title; a leg leaves a `cline.exe --pathname /hub` server behind (pid 21744 from phase 1), which is not a running leg; the code review runs while the mutation rerun waits for the operator, since it reads the committed range and both lead to the same fix round (6.3); review round 1: findings 1, 2 and 4 fixed, 3 measured first and amended only if the null simulation shows `tc` materially anti-conservative, 5 not taken (`tasks/first-screen-review-fixes-r1.md`); the fix round is one phase, so `opus-planner` at high
 OPEN: (1) every library status is the operator's (Decision 18, 6.9); the ledger entry's and the library pointer's wording is mine (ruling 2026-09-26); (2) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (3) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10), noted by the operator; the `cline-free` tier's terms were accepted by the operator ("all good", R11); (4) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
 ```
@@ -274,7 +274,8 @@ holdout. With `m = 0` the holdout is not run and stays unspent.
 Rows 1 to 46 were checked by the first planner leg and rows 47 to 75 by the second, each on the
 date in its last column; where the second leg's runs contradicted an earlier row, the row is
 annotated and a Working note says what replaced it (row 42, note 42). Rows 30 to 37 are reasons
-for NOT doing a piece of work, and so are rows 70 and 74.
+for NOT doing a piece of work, and so are rows 70, 74 and 79. Rows 76 to 86 were checked by the
+review round 1 planner run.
 
 | # | claim | label | evidence | when |
 |---|---|---|---|---|
@@ -309,7 +310,7 @@ for NOT doing a piece of work, and so are rows 70 and 74.
 | 29 | `table(rows: list[list[str]], headers: list[str]) -> str` renders a markdown table | mechanism | `scripts/score_episode_outcomes.py:268` | 2026-09-25 |
 | 30 | Not reusing the census's slot test: it weights slots equally, floors slots at 10 rows and runs 10,000 permutations, and importing it loads the stop-run detector | mechanism | `scripts/failed_auction_census.py:28-47`, `:61-63`, `:607-643` (note 28) | 2026-09-25 |
 | 31 | Not chunking the pull: the largest product parses to 93.8 MB at peak against 2,041 MB free | measured | rows 12 and 13; the session repeats the free-memory check | 2026-09-25 |
-| 32 | Not drawing more than 20 controls: with draws independent of the trade, 20 draws raise the paired difference's SE by at most `sqrt(1 + 1/20)` = 1.0247 over an unlimited control | measured | python; the independence is an assumption the pool's other-session rule supports | 2026-09-25 |
+| 32 | Not drawing more than 20 controls: with draws independent of the trade, 20 draws raise the paired difference's SE by at most `sqrt(1 + 1/20)` = 1.0247 over an unlimited control. **Review round 1** (finding 3) questioned the independence, since controls share one pool; rows 76 to 79 measure the pass rate with the shared pool modelled, and the 20 draws stand | measured | python; the independence is an assumption the pool's other-session rule supports | 2026-09-25 |
 | 33 | Not running fewer permutations: at 19,999 a pass at `0.05 / 132` allows up to 6 exceedances (10,000 allows 2), and 19,999 permutations of 1,000 trades take 2.6 s (3,000 trades: 8.6 s) | measured | python timing of the P12 loop with numpy 2.2.5 | 2026-09-25 |
 | 34 | Not writing a race function: row 14's stamps give the exit time P10 needs | mechanism | row 14 | 2026-09-25 |
 | 35 | Not using `_open_minutes_covered` for window completeness: it fails a window on one missing open minute | mechanism | `src/booksmart/research/episode_outcomes.py:188-207` | 2026-09-25 |
@@ -337,10 +338,10 @@ every command line of steps 1.1 to 5.2 as written. It ran from 20:40:20Z; its ou
 | 48 | In the replay, every other command of the steps took 0.1 to 2.8 s: the extractor 0.1 to 0.4 s, ruff 0.1 to 0.5 s, `git add` 0.1 to 0.3 s, and `git commit` through both hooks 1.2 to 2.8 s | measured | the same output | 2026-09-25 |
 | 49 | From a checkout's root with no `PYTHONPATH`, `import booksmart` loads `C:\Users\Tatenda Bwerinofa\Projects\booksmart\src\booksmart\__init__.py`, the sibling repo; with `src` first on the path it loads the checkout's own `src` | measured | `fsv/redcheck.py`: `python -c "import booksmart; print(booksmart.__file__)"` in a clone of the replay, then the same with `sys.path[:0] = ['src', '.']` | 2026-09-25 |
 | 50 | A probe test asserting that `booksmart` loads from the checkout's `src` passes under `python -m pytest -o "pythonpath=src ." <file>` in cmd, PowerShell and bash (1 passed each), and fails without the `-o` (1 failed) | measured | `fsv/simulate.py where`, `fsv/sim_run4.out.txt:2-5` | 2026-09-25 |
-| 51 | The helpers extract as 6.0 item 3 names: the extractor's blob is `447dffa417cd1978466f1749ec4be7c6c64202ad`, and it writes `first_screen_brief.py` (1504 bytes, `99e8ce6a…`), `first_screen_mutate.py` (3052, `abac564e…`) and `first_screen_mutants.json` (26852, `238ec061…`) | measured | `git hash-object --no-filters first_screen_extract.py` and the three extractor runs, in the replay's repo after step 5.2 | 2026-09-25 |
-| 52 | In the replay, each step printed what it names: the ten extractor lines with their ids; `1 error in` for each red run and 15, 30, 18, 24 and 37 passed for the green ones; for each commit `[first-screen <id>] <message>`, ` 1 file changed, <n> insertions(+)` with the step's `<n>`, and ` create mode 100644 <file>`; each committed blob equals the extractor's id; the five test files together gave `124 passed in 12.74s` (17.6 s wall) | measured | `fsv/sim_run4.out.txt:6-295`, including `git rev-parse <commit>:<file>` for each of the ten commits | 2026-09-25 |
+| 51 | The helpers extract as 6.0 item 3 names: the extractor's blob is `447dffa417cd1978466f1749ec4be7c6c64202ad`, and it writes `first_screen_brief.py` (1504 bytes, `99e8ce6a…`), `first_screen_mutate.py` (3052, `abac564e…`) and `first_screen_mutants.json` (26852, `238ec061…`). **Superseded for R1**: the mutants file is now 35323 bytes, `575355fc…` (row 80); the other three are unchanged | measured | `git hash-object --no-filters first_screen_extract.py` and the three extractor runs, in the replay's repo after step 5.2 | 2026-09-25 |
+| 52 | In the replay, each step printed what it names: the ten extractor lines with their ids; `1 error in` for each red run and 15, 30, 18, 24 and 37 passed for the green ones; for each commit `[first-screen <id>] <message>`, ` 1 file changed, <n> insertions(+)` with the step's `<n>`, and ` create mode 100644 <file>`; each committed blob equals the extractor's id; the five test files together gave `124 passed in 12.74s` (17.6 s wall). **Superseded for R1**: rows 80 to 82 and 86 give the four test files' and the module's new ids and counts | measured | `fsv/sim_run4.out.txt:6-295`, including `git rev-parse <commit>:<file>` for each of the ten commits | 2026-09-25 |
 | 53 | With the host CPU at 97% at the step's start, step 4.1's pytest command took 4.1 to 7.9 s of wall time | measured | `fsv/sim_run4.out.txt:165-179` | 2026-09-25 |
-| 54 | Step 6.2's command, run in the replay's tree after step 5.2 with the helpers extracted from this plan, printed 89 `KILLED` lines and `killed 89 of 89; worktree clean`, exited 0, and took 672.8 s of wall time (20:47:14.91Z to 20:58:27.72Z, host CPU 40% at the start and 48% at 20:55:44Z) | measured | `fsv/mutate_run4.out.txt` (90 lines, no line other than `KILLED` and the summary), `fsv/mutate_run4.time.txt` | 2026-09-25 |
+| 54 | Step 6.2's command, run in the replay's tree after step 5.2 with the helpers extracted from this plan, printed 89 `KILLED` lines and `killed 89 of 89; worktree clean`, exited 0, and took 672.8 s of wall time (20:47:14.91Z to 20:58:27.72Z, host CPU 40% at the start and 48% at 20:55:44Z). **Superseded for R1**: the table holds 117 mutants; the 28 added and the 17 R1 touched were run (row 84), the full 117 were not | measured | `fsv/mutate_run4.out.txt` (90 lines, no line other than `KILLED` and the summary), `fsv/mutate_run4.time.txt` | 2026-09-25 |
 | 55 | In a clone of the replay's tree with no results file, `python scripts/first_screen.py --half holdout` prints `refused: discovery uncommitted (P14)` and exits 1 | measured | `fsv/guards.py`, case A, run 20:59:07Z with Docker off `PATH` | 2026-09-25 |
 | 56 | The same command line refuses, exit 1 each time: discovery on an uncommitted change to a screen script, `refused: code uncommitted (P14)`; discovery with the cells file on disk, `refused: discovery spent (P14)`; holdout with the cells file uncommitted, `refused: discovery uncommitted (P14)`; holdout after a commit touching a screen script, `refused: code changed (P14)`; holdout when no discovery cell passed, `refused: nothing passed (P14)`; holdout with the holdout cells file on disk, `refused: holdout spent (P14)`. With discovery committed and one passed cell, the gate lets holdout through (it then failed at the pull, Docker being off `PATH`) | measured | `fsv/guards.py`, cases B to G | 2026-09-25 |
 | 57 | On the real pull, the screen's own functions (`pull_sql`, `parse_bars`, `admitted_sessions`, `check_admitted`, `score_sessions` on the discovery half) took 5.0, 2.1 and 2.2 s to pull and admit GC, ES and NQ, 24.9, 13.2 and 10.1 s to score their discovery sessions, 57.5 s in all, with a peak working set of 264 MB; `check_admitted` passed for all three, so P4 recomputed in Python equals P5 | measured | `fsv/blind2.py` on the replay's code (clone `fsv/redcheck`, commit `6ed7b97`), 21:05:03Z to 21:06:03Z, host 2,058 MB free and CPU 28% at the start; `fsv/blind2.out.txt:1-7`. It prints no count, no R and no cell, and never scores the holdout (Working note 45) | 2026-09-25 |
@@ -349,19 +350,39 @@ every command line of steps 1.1 to 5.2 as written. It ran from 20:40:20Z; its ou
 | 60 | `docs/first-screen-plan-review.md` and `docs/first-screen-code-review.md` are tracked through `.gitignore:225` (`!docs/*-review.md`); `tasks/first-screen-results.md`, both cells files, the five scripts and the five test files match no ignore rule | measured | the same command: `.gitignore:225:!docs/*-review.md` for the review path, `::` for the others | 2026-09-25 |
 | 61 | `core.hooksPath` is `scripts/hooks`, set in this repo's `.git/config`, and a worktree of this repo reads the same value | measured | `git config --show-origin core.hooksPath` prints `file:.git/config scripts/hooks`; in the existing worktree `booksmart-candles`, `git config --show-origin --get core.hooksPath` prints `file:C:/Users/Tatenda Bwerinofa/Projects/booksmart-terminal/.git/config scripts/hooks` | 2026-09-25 |
 | 62 | `core.autocrlf` is `true` on this host; the system git config and the global one each set it | measured | `git config --show-origin --get-all core.autocrlf`: `C:/Program Files/Git/etc/gitconfig true` and `C:/Users/Tatenda Bwerinofa/.gitconfig true`; the replay's `git add` printed the LF-to-CRLF warning (`fsv/sim_run4.out.txt:28`) | 2026-09-25 |
-| 63 | The five test files together leave these lines of the five modules unreached (line numbers of the files as the blocks extract them): `first_screen.py` 181 (a dropped firing counted), 465-466 (the slot table printed for a passed permutation test) and 493-548 (`git_lines`, `holdout_gate`, `main`); `first_screen_data.py` 135-146 (`run_psql`); `first_screen_arms.py` 103, 112, 123, 138, 178 and 223 (early exits of `_sigma`, `_paid_less`, `_paused`, `_f1_trigger`, `_f4_trigger` and `_a5`); `first_screen_features.py` 227 (`_extremes` of an empty grid); `first_screen_scoring.py` 179 and 184 (`score_firing` returning a geometry drop reason or `unscorable`) | measured | pytest-cov 7.0.0 over the five test files in `fsv/redcheck` at `6ed7b97`: `124 passed in 30.44s`, `fsv/cov.out.txt:37-41` | 2026-09-25 |
+| 63 | The five test files together leave these lines of the five modules unreached (line numbers of the files as the blocks extract them): `first_screen.py` 181 (a dropped firing counted), 465-466 (the slot table printed for a passed permutation test) and 493-548 (`git_lines`, `holdout_gate`, `main`); `first_screen_data.py` 135-146 (`run_psql`); `first_screen_arms.py` 103, 112, 123, 138, 178 and 223 (early exits of `_sigma`, `_paid_less`, `_paused`, `_f1_trigger`, `_f4_trigger` and `_a5`); `first_screen_features.py` 227 (`_extremes` of an empty grid); `first_screen_scoring.py` 179 and 184 (`score_firing` returning a geometry drop reason or `unscorable`). **After R1**, `holdout_gate` is reached by the stats tests through a fake `git_lines` (Working note 62); `git_lines` and `main` stay unreached, and line numbers of `first_screen.py` shift with R1's edits; coverage was not rerun | measured | pytest-cov 7.0.0 over the five test files in `fsv/redcheck` at `6ed7b97`: `124 passed in 30.44s`, `fsv/cov.out.txt:37-41` | 2026-09-25 |
 | 64 | Git refuses `git merge --no-ff` while the index holds a staged change, even in a file the merged branch never touches: exit 2, `error: Your local changes to the following files would be overwritten by merge`, HEAD unchanged and the change still staged; once that change is committed the same merge goes through | measured | `fsv/probes2.py`, scratch repo `mergeprobe2`, `fsv/probes2.out.txt:1-9` | 2026-09-25 |
 | 65 | With `core.hooksPath` pointing at this repo's hooks: a worktree reads the plan from its own branch until `merge main` brings the revised plan in; both of step 6.3's and 6.5's merge messages pass the commit-msg hook; the hook does run on a merge (a subject ending in a period is refused, exit 1, HEAD unchanged, and git leaves the merge in progress with `Not committing merge`); `git worktree remove` refuses while an untracked helper sits in the worktree and succeeds once it is gone, and `git branch -d` then deletes the merged branch. The `scripts/__pycache__/` the hooks write counts as untracked unless `.gitignore` covers it: a first run of the probe built without the repo's `.gitignore` had its remove refused after the helper was gone, with `git status --porcelain --ignored` listing only `?? scripts/__pycache__/`, which this repo's `.gitignore:2` (`__pycache__/`) covers | measured | `fsv/probes2.py` (scratch repo `fixprobe2` built from `git archive HEAD scripts .gitignore`), `fsv/probes2.out.txt:10-38`; `fsv/mergehook.py`, `fsv/mergehook.out.txt:1-14`; the first run at 21:01:26Z and its status line, and `git check-ignore -v --no-index` on `tests/scripts/__pycache__/x.pyc` printing `.gitignore:2:__pycache__/` | 2026-09-25 |
 | 66 | At each of the five red commits of the replay, the step's test file ends `1 error in` on `ModuleNotFoundError: No module named 'scripts.<that phase's module>'`, and on nothing else | measured | `fsv/redcheck.py`, `fsv/redcheck.out.txt:4-18` | 2026-09-25 |
 | 67 | In the replay each pytest and ruff line printed the same output in cmd, PowerShell and bash apart from the timings; a pytest run ending `1 error in` exited 2 in cmd and bash and 1 in PowerShell; the extractor, `git add` and `git commit` lines ran in cmd for phases 1 and 4, PowerShell for 2 and 5, and bash for 3 | measured | `fsv/sim_run4.out.txt:6-266` | 2026-09-25 |
 | 68 | At `67081e5a`, in a `git archive` extraction with `PYTHONPATH=src`, `python -m pytest tests -q -p no:cacheprovider` ended `8408 passed, 1 skipped, 26 deselected, 242 warnings in 274.28s (0:04:34)`, exit 0, no `FAILED` or `ERROR` line, in 283.8 s of wall time (host CPU 34% and 2,446 MB free at the start) | measured | `fsv/suite.out.txt` (146 lines), `fsv/suite.time.txt`: 21:14:47.74Z to 21:19:31.55Z | 2026-09-25 |
 | 69 | Row 57's discovery pass, run again under coverage, reaches row 63's `first_screen.py` 181, `first_screen_arms.py` 112, 123, 138 and 178, and `first_screen_scoring.py` 179 on the real pull and exits 0; it leaves `first_screen_arms.py` 103 and 223, `first_screen_features.py` 227 and `first_screen_scoring.py` 184 unreached, and by construction calls neither `run_psql` nor `main` | measured | `python -m coverage run` of `fsv/blind2.py`, 21:09:06Z to 21:13:15Z (P4 matched P5 again for all three), `fsv/blindcov.out.txt:8-16` | 2026-09-25 |
-| 70 | Not adding tests for row 63's lines in this revision: each is a `return None`, `return False`, `continue` or `return []` that makes a detector yield nothing at that minute (arms 103, 112, 123, 138, 178 and 223; features 227), a drop reason that `first_screen.py:180-181` counts into the results table's `dropped` column (scoring 179 and 184), or rendering (465-466); none computes a scored trade's entry, stop, target, or outcome. Arms 138 and 178 are the ordinary "no trigger in the window" exits, not a missing-data case | mechanism | the extracted files: `scripts/first_screen_arms.py:96-104`, `:107-117`, `:120-129`, `:132-138`, `:172-178`, `:212-223`; `scripts/first_screen_features.py:224-228`; `scripts/first_screen_scoring.py:169-184`; `scripts/first_screen.py:174-185`, `:460-466` | 2026-09-25 |
+| 70 | Not adding tests for row 63's lines in this revision: each is a `return None`, `return False`, `continue` or `return []` that makes a detector yield nothing at that minute (arms 103, 112, 123, 138, 178 and 223; features 227), a drop reason that `first_screen.py:180-181` counts into the results table's `dropped` column (scoring 179 and 184), or rendering (465-466); none computes a scored trade's entry, stop, target, or outcome. Arms 138 and 178 are the ordinary "no trigger in the window" exits, not a missing-data case. Review round 1 added tests elsewhere (fix brief decisions 1 to 4) and none for these lines; the reason stands. R1 leaves the arms, features and scoring modules unchanged; the cited `first_screen.py` lines shift with R1's edits to that file | mechanism | the extracted files: `scripts/first_screen_arms.py:96-104`, `:107-117`, `:120-129`, `:132-138`, `:172-178`, `:212-223`; `scripts/first_screen_features.py:224-228`; `scripts/first_screen_scoring.py:169-184`; `scripts/first_screen.py:174-185`, `:460-466` | 2026-09-25 |
 | 71 | In a `git archive 67081e5a` extraction, `tests/scripts/test_failed_auction_census.py` ran `66 passed in 1.82s` in 5.0 s of wall time (host CPU 67%) and `tests/test_state_expectancy.py` `56 passed in 2.35s` in 4.7 s (CPU 49%) | measured | `python -m pytest -o "pythonpath=src ." <file> -q -p no:cacheprovider` in `fsv/suite`, between 21:13:15Z and 21:14:47Z | 2026-09-25 |
 | 72 | At 21:17:08Z step 6.6's fingerprint query returned exactly P2's three rows: ES 107,724 `06d6ff193a41648440e6c0c4d59c5fd4`, GC 201,456 `3b4c9c56ea93e9c981e078003d8c61a6`, NQ 106,381 `812728b9ec4110291c6cb97d4f1273c8`. True only at that time | measured | the query as step 6.6 writes it, through the read-only compose `exec` from the repo root | 2026-09-25 |
 | 73 | The stored tape holds bars on the New York dates `is_open` closes whole or leaves open wrongly: 2026-07-03 (in the holiday table) 779 to 780 bars per product from 00:00 to 12:59; 2026-06-19 (Juneteenth, not in the table) 780 per product from 00:00 to 12:59; 2026-05-25 GC 2,321 bars over its contracts from 00:00 to 23:59, ES 231 and NQ 193; 2026-09-07 149 to 150 per product from 00:00 to 02:29; 2026-04-03 ES 49 and NQ 6 | measured | psql count, first and last New York time per product on those five dates, `created_at <= DATA_AS_OF`, 21:18Z | 2026-09-25 |
 | 74 | Not adding holiday handling to the screen: `_hole` is its only reader of `is_open`; no holiday of `CME_HOLIDAYS_2026` inside P1 (04-03, 05-25, 07-03, 09-07) is an admitted trading date; the only admitted session with minutes on a holiday's New York date is GC 05-26, whose minutes 0 to 359 fall on 05-25, and P4 admitted it, so no run of more than 15 missing minutes lies there for `_hole` to miss; a forward window of 240 minutes from an admitted session ends by 20:59 on that session's own New York date | mechanism | the extracted `scripts/first_screen_scoring.py:25`, `:117-135` (Grep for `is_open` over the five modules: that line only); `src/booksmart/products/cme_holidays.py:12-22`; P5 (Grep for `0403:`, `0525:`, `0703:` and `0907:` in this plan: 0 matches; `0526:M6` in GC's list; no `0908:`) | 2026-09-25 |
-| 75 | This plan, as finished by the second leg and copied with CRLF line endings, extracts all ten product files and all four helpers byte for byte equal to the replay's copies (so with the ids of rows 51 and 52), and `first_screen_brief.py N` then prints 110 lines for phases 1 to 4 and 112 for phase 5, each with 8 command blocks, no `python` fence and no `File:` line | measured | `fsv/ids3.py` at 21:24Z, comparing against `fsv/sim`: 14 lines ending `equals sim`, then `first-screen-brief-phaseN.md 110 lines, 8 command blocks` for N 1 to 4 and `112 lines` for 5 | 2026-09-25 |
+| 75 | This plan, as finished by the second leg and copied with CRLF line endings, extracts all ten product files and all four helpers byte for byte equal to the replay's copies (so with the ids of rows 51 and 52), and `first_screen_brief.py N` then prints 110 lines for phases 1 to 4 and 112 for phase 5, each with 8 command blocks, no `python` fence and no `File:` line | measured | `fsv/ids3.py` at 21:24Z, comparing against `fsv/sim`: 14 lines ending `equals sim`, then `first-screen-brief-phaseN.md 110 lines, 8 command blocks` for N 1 to 4 and `112 lines` for 5. **Superseded for R1** by rows 80 and 85 | 2026-09-25 |
+
+Rows 76 onward were checked by the review round 1 planner run on 2026-09-26. "The R1 replay" is
+the session scratchpad's `fsv/r1/tree`: a clone of the worktree's branch `first-screen` at
+`15412d95`, `core.hooksPath` set to `scripts/hooks`, with a stand-in commit of this plan's blocks
+(`74be41a2`), then every command line of steps R1.1 to R1.5 as written, in PowerShell. Where a
+row below supersedes an earlier one, the earlier row carries a note saying so.
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| 76 | Under P11's null, over a grid of 120 configurations (sessions G, trades per session, session effect, pool fraction, variance), 2,399,983 eligible draws, `tc` passed the bar at 0.60 times the nominal rate pooled over the 96 configurations with a session effect and 1.14 times over the 24 without | measured | `fsv/r1/simulate_tc.py grid`, output `fsv/r1/grid.out.txt` (120 lines), pooled by a `python -c` sum of `pass` over `eligible` per group (Working note 55) | 2026-09-26 |
+| 77 | The worst grid configuration (G 64, K 8, n 30, f 0.2, va 0.3), rerun at 400,000 draws, passed `tc` at 1.52 times nominal; with no pool term 1.90 times; with no session effect 1.57 times; `t0` in the same draws at 2.12 times | measured | `fsv/r1/simulate_tc.py large`, `fsv/r1/large.out.txt:2`, `:4`, `:6` | 2026-09-26 |
+| 78 | In the same 400,000 draws, a cell passing both `t0` and `tc` (P11's pass rule) occurred 158 times, 1.04 times nominal | measured | `fsv/r1/joint.out.txt:2` (`joint=158`) | 2026-09-26 |
+| 79 | Not amending P11 for finding 3: a cell passes only when `t0` and `tc` both reach the bar, so the false-pass rate a cell faces is the joint rate of row 78 (1.04 times nominal at the worst configuration), not the `tc` rate of row 77 | mechanism | `passes` at `scripts/first_screen.py:243-250` as step R1.5 extracts it (`t0 >= bar and tc >= bar`); the rates are rows 77 and 78 | 2026-09-26 |
+| 80 | This plan's blocks extract, from an LF copy and from a CRLF copy alike: `tests/scripts/test_first_screen_arms.py` 10154 bytes `ad30919dc3fed75a5d15dfaa6972eb64d8cd0892`; `tests/scripts/test_first_screen_features.py` 8122 `c7366378d72b200483cd2518b406ac99eab80245`; `tests/scripts/test_first_screen_scoring.py` 9386 `57265b30e3bc8da8ce1721b15358f6c5c67fdcb4`; `tests/scripts/test_first_screen_stats.py` 14939 `aaf203c9694fc812b3bf331238cefe023c17f9cd`; `scripts/first_screen.py` 20075 `250a190c9d3c9259b72b4bf2c24c20a300fb63fb`; `first_screen_mutants.json` 35323 `575355fcaee9c711281dd2a1287bb57ec4f64b71` (117 entries). The brief writer, the mutation runner and the extractor are unchanged | measured | `python first_screen_extract.py <path>` in the R1 replay and in `fsv/r1/briefdir` (CRLF copy); `git rev-parse <commit>:<path>` for each R1 commit equals the printed id | 2026-09-26 |
+| 81 | In the R1 replay, R1.1 to R1.3 each printed `N passed` on their file (arms 29, features 31, scoring 27), R1.4 printed `10 failed, 43 passed` naming the ten tests the Phase R1 section lists, and R1.5 printed `53 passed`; ruff printed `All checks passed!` at every step | measured | the replay's captured output per step | 2026-09-26 |
+| 82 | Each R1 commit passed both hooks and printed ` 1 file changed`: R1.1 `98 insertions(+), 3 deletions(-)`; R1.2 `5 insertions(+)`; R1.3 `20 insertions(+)`; R1.4 `116 insertions(+)`; R1.5 `29 insertions(+), 7 deletions(-)`; no `create mode` line; each `git add` printed the LF-to-CRLF warning | measured | the replay's commits `b3ba0d1d`, `c8f038d0`, `30eee92c`, `711d4f21`, `25ebf664` and their printed lines | 2026-09-26 |
+| 83 | Each R1 step's pytest command took 2.6 to 9.8 s of wall time: R1.1 4.7 s, R1.2 2.6 s, R1.3 4.4 s, R1.4 9.8 s, R1.5 9.0 s, each inside Cline's 30 s cap | measured | `Measure-Command` around each pytest line in the replay | 2026-09-26 |
+| 84 | The 28 new mutants were each killed by the test named for them (`killed 28 of 28; worktree clean`, 163 s), and the 17 earlier mutants whose file or killing test R1 changed were each killed again (`killed 17 of 17; worktree clean`, 89 s) | measured | `python first_screen_mutate.py` on `fsv/r1/r1_mutants.json` and `fsv/r1/rerun_mutants.json` at a draft commit of the five files, `fsv/r1/r1_mutants.out.txt:1-29`, `fsv/r1/rerun_mutants.out.txt:1-18` | 2026-09-26 |
+| 85 | With this plan copied with CRLF line endings, `python first_screen_brief.py R1` prints `first-screen-brief-phaseR1.md 227 lines, 20 command blocks`, and `python first_screen_brief.py 5` still prints `112 lines, 8 command blocks` | measured | the two runs in `fsv/r1/briefdir` after Working note 64's fix | 2026-09-26 |
+| 86 | After R1, the five test files run 15, 31, 29, 27 and 53 passed, 155 in all (124 before) | measured | one pytest run per file in the R1 replay at `25ebf664`; the total is their sum, the files having been run one at a time for host memory | 2026-09-26 |
 
 ## Decisions
 
@@ -1196,6 +1217,11 @@ def test_vwap_reads_only_bars_before_t0():
     assert features.references(_session(bars), None, 10, 930) == [100.0]
 
 
+def test_vwap_weights_the_typical_price_by_volume():
+    bars = {0: _bar(0, 100.0, 106.0, 100.0, 100.0), 1: _bar(1, 99.0, 99.0, 99.0, 99.0, volume=3.0)}
+    assert features.references(_session(bars), None, 2, 930) == [pytest.approx(99.75)]
+
+
 def test_overnight_and_ib_levels_appear_once_they_are_known():
     bars = {m: _bar(m, 100.0, 100.0, 100.0, 100.0) for m in range(1100)}
     bars[100] = _bar(100, 100.0, 105.0, 100.0, 100.0)
@@ -1610,12 +1636,32 @@ def _norms(d15=50.0, d60=100.0, r60=1.0, rng60=1.0, p90_d15=100.0):
     return Norms(median, p90)
 
 
-def _ctx(bars_by_minute, norms):
+def _session(day, bars_by_minute):
     grid = [None] * 1380
     for minute, bar in bars_by_minute.items():
         grid[minute] = bar
-    session = Session(date(2026, 7, 20), "GCZ6", START, tuple(grid))
-    return arms.Context(session, features_of(session), norms, None, 930, 0.1, 9.0)
+    return Session(day, "GCZ6", START, tuple(grid))
+
+
+def _ctx(bars_by_minute, norms, prior=None):
+    session = _session(date(2026, 7, 20), bars_by_minute)
+    before = None if prior is None else _session(date(2026, 7, 17), prior)
+    return arms.Context(session, features_of(session), norms, before, 930, 0.1, 9.0)
+
+
+def _flip(bars_by_minute):
+    """The session turned over about 100: its mirror, lifted back to positive prices."""
+    return {
+        m: replace(
+            bar,
+            open=200.0 - bar.open,
+            high=200.0 - bar.low,
+            low=200.0 - bar.high,
+            close=200.0 - bar.close,
+            delta=-bar.delta,
+        )
+        for m, bar in bars_by_minute.items()
+    }
 
 
 def _spoil(bars_by_minute, start):
@@ -1692,6 +1738,12 @@ def test_f1_needs_the_pause():
     assert arms.detect_f1(_ctx(bars, _norms())) == []
 
 
+def test_f1_needs_sellers_hitting_bids_on_the_trigger_candle():
+    bars = _f1_bars()
+    bars[675] = replace(bars[675], delta=50.0)
+    assert arms.detect_f1(_ctx(bars, _norms())) == []
+
+
 def test_f1_is_cancelled_by_a_higher_high_before_the_trigger_closes():
     bars = _f1_bars()
     bars[665] = _bar(665, 111.5, 112.5, 111.5, 111.5)
@@ -1702,6 +1754,14 @@ def test_f4_fires_short_on_the_first_lower_high_after_the_flow_ends():
     firings = arms.detect_f4(_ctx(_f4_bars(), _norms(d15=20.0)))
     assert [(f.arm, f.side, f.trigger_end, f.key) for f in firings] == [("F4", "SHORT", 645, 605)]
     assert (firings[0].stop_level, firings[0].target) == pytest.approx((105.3, 105.0 - 5.0 / 3))
+
+
+def test_f4_ends_the_episode_when_the_flow_falls_below_its_median():
+    bars = _f4_bars()
+    for m in range(610, 651):
+        bars[m] = replace(bars[m], delta=1.0)
+    firings = arms.detect_f4(_ctx(bars, _norms(d15=20.0)))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [("SHORT", 645, 605)]
 
 
 def test_f4_is_cancelled_by_a_new_episode_before_the_trigger_closes():
@@ -1724,9 +1784,31 @@ def test_a4_mirror_fires_short_on_a_seller_candle_paid_against():
     assert firings[0].stop_level == pytest.approx(100.2)
 
 
+def test_a4_fires_on_a_defended_low():
+    firings = arms.detect_a4(_ctx(_a4_bars(o=101.6, h=102.0, lo=100.0, c=101.9), _norms()))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [("LONG", 1005, 990)]
+    assert firings[0].stop_level == pytest.approx(99.9)
+
+
 @pytest.mark.parametrize(("delta", "flat"), [(10.0, 100.0), (-10.0, 97.0)])
 def test_a4_needs_flow_against_and_a_level_within_reach(delta, flat):
     assert arms.detect_a4(_ctx(_a4_bars(delta=delta, flat=flat), _norms())) == []
+
+
+@pytest.mark.parametrize(
+    ("candle", "prior_price", "side", "stop"),
+    [
+        ((100.0, 102.0, 99.9, 101.9, -10.0), 99.0, "LONG", 99.8),
+        ((100.0, 100.1, 98.0, 98.1, 10.0), 101.0, "SHORT", 100.2),
+    ],
+)
+def test_a4_reaches_the_prior_sessions_extremes_on_both_sides(candle, prior_price, side, stop):
+    o, h, lo, c, delta = candle
+    bars = _a4_bars(o=o, h=h, lo=lo, c=c, delta=delta, flat=97.0 if side == "LONG" else 103.0)
+    firings = arms.detect_a4(_ctx(bars, _norms(), prior=_flat(range(10), prior_price)))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [(side, 1005, 990)]
+    assert firings[0].stop_level == pytest.approx(stop)
+    assert arms.detect_a4(_ctx(bars, _norms())) == []
 
 
 def test_a5_fires_long_on_an_absorbed_dip_in_an_up_hour():
@@ -1738,6 +1820,23 @@ def test_a5_fires_long_on_an_absorbed_dip_in_an_up_hour():
 @pytest.mark.parametrize("norm_values", [{"r60": 7.0}, {"d15": 250.0}])
 def test_a5_needs_the_trend_and_a_pullback_of_size(norm_values):
     assert arms.detect_a5(_ctx(_a5_bars(), _norms(**norm_values))) == []
+
+
+def test_a5_reads_the_trend_at_the_pullback_high():
+    firings = arms.detect_a5(_ctx(_a5_bars(), _norms(r60=5.0)))
+    assert [(f.side, f.trigger_end, f.key) for f in firings] == [("LONG", 975, 959)]
+
+
+def test_a5_fires_once_per_pullback_high():
+    bars = _a5_bars()
+    for m in range(975, 980):
+        o = 105.4 - 0.1 * (m - 975)
+        bars[m] = _bar(m, o, o, o - 0.1, o - 0.1, 20.0, -20.0)
+    for m in range(980, 985):
+        o = 104.9 + 0.1 * (m - 980)
+        bars[m] = _bar(m, o, o + 0.1, o, o + 0.1, 20.0, 10.0)
+    firings = arms.detect_a5(_ctx(bars, _norms()))
+    assert [(f.trigger_end, f.key) for f in firings] == [(975, 959)]
 
 
 @pytest.mark.parametrize(
@@ -1754,6 +1853,28 @@ def test_a_firing_survives_any_change_from_its_trigger_end(arm, make_bars, norm_
     (firing,) = detect(_ctx(make_bars(), _norms(**norm_values)))
     spoiled = _spoil(make_bars(), firing.trigger_end)
     assert firing in detect(_ctx(spoiled, _norms(**norm_values)))
+
+
+@pytest.mark.parametrize(
+    ("arm", "make_bars", "norm_values"),
+    [
+        ("F1", _f1_bars, {}),
+        ("F4", _f4_bars, {"d15": 20.0}),
+        ("A4", _a4_bars, {}),
+        ("A5", _a5_bars, {}),
+    ],
+)
+def test_the_flipped_session_fires_the_other_side_at_the_flipped_levels(
+    arm, make_bars, norm_values
+):
+    detect = arms.DETECTORS[arm]
+    (firing,) = detect(_ctx(make_bars(), _norms(**norm_values)))
+    (flipped,) = detect(_ctx(_flip(make_bars()), _norms(**norm_values)))
+    side = {"LONG": "SHORT", "SHORT": "LONG"}[firing.side]
+    assert (flipped.side, flipped.trigger_end, flipped.key) == (side, firing.trigger_end, firing.key)
+    assert flipped.stop_level == pytest.approx(200.0 - firing.stop_level)
+    target = None if firing.target is None else pytest.approx(200.0 - firing.target)
+    assert flipped.target == target
 ```
 
 **Step 3.2 (green).** Write `scripts/first_screen_arms.py` from its block below:
@@ -2097,6 +2218,7 @@ The module is loaded with ``importlib`` so the red commit passes ruff's import s
 from __future__ import annotations
 
 import importlib
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -2245,6 +2367,19 @@ def test_bracket_scores_each_way_a_race_can_end(side, prices, kind, gross, exit_
     assert outcome.gross == pytest.approx(gross)
 
 
+@pytest.mark.parametrize(
+    ("reach", "touch", "kind", "gross"),
+    [
+        (3.0, (100.0, 103.5, 99.5, 101.0), "TARGET", 3.0),
+        (3.0, (100.0, 100.5, 98.5, 99.5), "STOP", -1.0),
+    ],
+)
+def test_bracket_exits_at_the_touch_and_scores_a_level_at_its_reach(reach, touch, kind, gross):
+    outcome = scoring.bracket("LONG", 100.0, 1.0, reach, _window(FLAT, touch, FLAT), True)
+    assert (outcome.kind, outcome.exit_at) == (kind, OPEN + timedelta(minutes=1))
+    assert outcome.gross == pytest.approx(gross)
+
+
 def test_bracket_is_unscorable_when_an_incomplete_window_touched_nothing():
     assert scoring.bracket("LONG", 100.0, 1.0, 2.0, _window(FLAT), False) is None
 
@@ -2290,6 +2425,12 @@ def test_pool_reads_the_trend_at_the_minute_before_each_bar():
 def test_control_is_drawn_only_from_other_sessions():
     pool = {28: _candidates(X_DAY, "UP") + _candidates(Y_DAY, "DN")}
     assert scoring.control_r(_trade(0, 30), pool, TAPES, HOURS, 0.1) == pytest.approx(-1.2)
+
+
+def test_control_races_the_trades_own_target_distance():
+    pool = {28: _candidates(Y_DAY, "UP")}
+    trade = replace(_trade(0, 30), reach=2.5)
+    assert scoring.control_r(trade, pool, TAPES, HOURS, 0.1) == pytest.approx(2.3)
 
 
 def test_a5_control_keeps_only_bars_whose_trend_is_the_trades_side():
@@ -2649,6 +2790,7 @@ import numpy as np
 import pytest
 
 from booksmart.products.registry import get_product
+from scripts.first_screen_arms import Firing
 from scripts.first_screen_data import MinuteBar, session_start
 from scripts.first_screen_scoring import Trade
 from scripts.score_state_expectancy import CellStats
@@ -2669,6 +2811,29 @@ def _weekdays(start, count):
 
 
 DAYS = _weekdays(date(2026, 6, 1), 26)
+ADMITTED = [(day, "GCQ6") for day in DAYS]
+RAN_AT, SHIPPED = "a" * 40, "b" * 40
+IMPORTED = (
+    "scripts/score_state_expectancy.py",
+    "scripts/replay_ledger.py",
+    "src/booksmart/research/signal_outcomes.py",
+    "src/booksmart/research/episode_outcomes.py",
+    "src/booksmart/signals/construction.py",
+    "src/booksmart/products/base.py",
+)
+
+
+def _flat_bars(day, minutes, delta=0.0):
+    start = session_start(day, TZ)
+    return [
+        MinuteBar(start + timedelta(minutes=m), "GCQ6", 100.0, 100.0, 100.0, 100.0, 10.0, delta)
+        for m in minutes
+    ]
+
+
+# Session k's |D15| in slot 30 is 15 * (k + 1), so its median over sessions k - 20 to k - 1 is
+# 15 * (k - 10): 16 values a session, and the nearest rank 160 of 320 falls in the tenth session.
+LEAN = [bar for k, day in enumerate(DAYS) for bar in _flat_bars(day, range(900, 930), k + 1.0)]
 
 
 def _trade(day, net, control=0.0, minute=950):
@@ -2877,6 +3042,65 @@ def test_the_holdout_runs_once_on_committed_discovery_results(
     assert fs.holdout_refusal(committed, changed, done, passed) == expected
 
 
+def _under(files, specs):
+    return [f for f in files if any(f == spec or f.startswith(spec + "/") for spec in specs)]
+
+
+def _gate(monkeypatch, tmp_path, tracked=2, dirty=(), since_run=(), since_csv=(), spent=False):
+    """``holdout_gate`` on a fake git: the discovery ran at RAN_AT and its CSV was committed at
+    SHIPPED; ``since_run`` and ``since_csv`` are the files changed from each to HEAD."""
+    tasks = tmp_path / "tasks"
+    tasks.mkdir()
+    results = f"# Results\n\n## Discovery\n\nCode at `{RAN_AT}`, bars written by then.\n"
+    (tasks / "first-screen-results.md").write_text(results, encoding="utf-8")
+    passed = fs.CellResult("A4", "GC", "ALL", _stats(), 4.0, 4.0, 3.9, True)
+    cells = fs.cells_csv("discovery", [passed])
+    (tasks / "first-screen-cells-discovery.csv").write_text(cells, encoding="utf-8")
+    if spent:
+        (tasks / "first-screen-cells-holdout.csv").write_text(cells, encoding="utf-8")
+
+    def git_lines(*args):
+        specs = args[args.index("--") + 1 :]
+        if args[0] == "ls-files":
+            return list(specs[:tracked])
+        if args[0] == "status":
+            return [f" M {f}" for f in _under(dirty, specs)]
+        if args[0] == "log":
+            return [SHIPPED]
+        return _under({RAN_AT: since_run, SHIPPED: since_csv}[args[2]], specs)
+
+    monkeypatch.setattr(fs, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(fs, "git_lines", git_lines)
+    return fs.holdout_gate()
+
+
+@pytest.mark.parametrize(
+    ("state", "expected", "passed"),
+    [
+        ({}, None, {KEY}),
+        ({"tracked": 1}, "discovery uncommitted", set()),
+        ({"dirty": ["tasks/first-screen-results.md"]}, "discovery uncommitted", set()),
+        ({"dirty": ["scripts/first_screen_arms.py"]}, "code changed", {KEY}),
+        ({"spent": True}, "holdout spent", {KEY}),
+    ],
+)
+def test_the_holdout_gate_reads_git_and_the_committed_csv(
+    monkeypatch, tmp_path, state, expected, passed
+):
+    assert _gate(monkeypatch, tmp_path, **state) == (expected, passed)
+
+
+def test_the_holdout_refuses_code_committed_after_the_discovery_ran(monkeypatch, tmp_path):
+    changed = ["scripts/first_screen_arms.py"]
+    assert _gate(monkeypatch, tmp_path, since_run=changed)[0] == "code changed"
+
+
+@pytest.mark.parametrize("path", IMPORTED)
+def test_the_holdout_refuses_a_change_to_code_the_screen_calls(monkeypatch, tmp_path, path):
+    refusal, _ = _gate(monkeypatch, tmp_path, since_run=[path], since_csv=[path])
+    assert refusal == "code changed", path
+
+
 def test_passed_cells_reads_back_what_the_csv_wrote():
     passed = fs.CellResult("A4", "GC", "ALL", _stats(), 4.0, 4.0, 3.9, True)
     failed = fs.CellResult("A5", "GC", "ALL", _stats(), 1.0, 1.0, 3.9, False)
@@ -2925,6 +3149,39 @@ def test_permutation_tests_run_in_discovery_on_eligible_all_cells_only(synthetic
     tested.clear()
     fs.screen("holdout", [synthetic["holdout"]], {KEY}, "abc1234")
     assert tested == []
+
+
+def test_each_detector_sees_the_session_before_and_norms_of_the_twenty_before(monkeypatch):
+    seen = []
+
+    def spy(ctx):
+        seen.append((ctx.session.day, ctx.prior.day, ctx.norms.median["d15"][30]))
+        return []
+
+    monkeypatch.setattr(fs, "DETECTORS", {"A4": spy})
+    fs.score_sessions("GC", LEAN, ADMITTED, "discovery")
+    assert seen == [(DAYS[k], DAYS[k - 1], 15.0 * (k - 10)) for k in range(20, 24)]
+
+
+def test_a_discovery_window_ends_where_the_holdout_begins(monkeypatch):
+    def late(ctx):
+        return [Firing("A4", "LONG", 1300, 90.0, None, 1285)] if ctx.session.day == DAYS[23] else []
+
+    bars = LEAN + _flat_bars(DAYS[23], range(1300, 1380)) + _flat_bars(DAYS[24], range(200))
+    monkeypatch.setattr(fs, "DETECTORS", {"A4": late})
+    drops = fs.score_sessions("GC", bars, ADMITTED, "discovery").drops["A4"]
+    assert (drops["unscorable"], drops["no control"]) == (1, 0)
+
+
+def test_p7_holds_the_live_tick_and_t3_of_each_product():
+    live = [fs.check_p7(product) for product in ("GC", "ES", "NQ")]
+    assert live == [(0.1, 9.0), (0.25, 7.5), (0.25, 56.25)]
+
+
+def test_a_run_stops_when_t3_differs_from_p7(monkeypatch):
+    monkeypatch.setattr(fs, "t3_distance", lambda product: 9.5)
+    with pytest.raises(SystemExit, match="GC: tick and T3"):
+        fs.score_sessions("GC", LEAN, ADMITTED, "discovery")
 ```
 
 **Step 5.2 (green).** Write `scripts/first_screen.py` from its block below:
@@ -2974,6 +3231,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
@@ -3005,6 +3263,7 @@ from scripts.first_screen_data import (  # noqa: E402
     pull_sql,
     run_psql,
     session_bars,
+    session_start,
     split_sessions,
 )
 from scripts.first_screen_features import (  # noqa: E402
@@ -3042,9 +3301,17 @@ MIN_SLOT_ROWS = 30
 HALVES = ("discovery", "holdout")
 RESULTS = "tasks/first-screen-results.md"
 CELLS_CSV = {half: f"tasks/first-screen-cells-{half}.csv" for half in HALVES}
-CODE = tuple(
-    f"scripts/first_screen{name}.py" for name in ("", "_data", "_features", "_arms", "_scoring")
+CODE = (
+    *(f"scripts/first_screen{name}.py" for name in ("", "_data", "_features", "_arms", "_scoring")),
+    "scripts/score_state_expectancy.py",
+    "scripts/replay_ledger.py",
+    "src/booksmart/research/signal_outcomes.py",
+    "src/booksmart/research/episode_outcomes.py",
+    "src/booksmart/signals/construction.py",
+    "src/booksmart/products",
 )
+RAN_AT = re.compile(r"^Code at `([0-9a-f]{40})`", re.MULTILINE)
+P7 = {"GC": (0.1, 9.0), "ES": (0.25, 7.5), "NQ": (0.25, 56.25)}
 CSV_FIELDS = (
     "half", "arm", "product", "cell", "n", "sessions", "win_rate", "e_gross", "e_net", "e_ctrl",
     "t0", "tc", "bar", "eligible", "passed",
@@ -3105,17 +3372,29 @@ class Runs:
     z: float | None
 
 
+def check_p7(product: str) -> tuple[float, float]:
+    """The live tick and T3, or a stop when either differs from P7's (P15 E)."""
+    live = (LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product))
+    if live != P7[product]:
+        raise SystemExit(f"{product}: tick and T3 {live} differ from P7's {P7[product]}")
+    return live
+
+
 def score_sessions(
     product: str, bars: list[MinuteBar], admitted: list[tuple[date, str]], half: str
 ) -> ProductRun:
     """Every arm's trades on one half of ``admitted``, each with its control (P6 to P10)."""
+    tick, t3 = check_p7(product)
     hours = get_product(product).market_hours
-    days = set(half_days(split_sessions([day for day, _ in admitted]), half))
+    split = split_sessions([day for day, _ in admitted])
+    days = set(half_days(split, half))
+    if half == "discovery":
+        cut = session_start(split.holdout[0], hours.tz)
+        bars = [bar for bar in bars if bar.at < cut]
     grouped = session_bars(bars, admitted, hours.tz)
     sessions = [build_session(day, name, grouped[(day, name)], hours.tz) for day, name in admitted]
     features = [features_of(session) for session in sessions]
     history = [slot_values(feats) for feats in features]
-    tick, t3 = LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product)
     contexts = [
         Context(
             sessions[k],
@@ -3465,15 +3744,15 @@ def git_lines(*args: str) -> list[str]:
 
 
 def holdout_gate() -> tuple[str | None, set[CellKey]]:
-    """The holdout's refusal, read from git and the committed discovery CSV (P14)."""
+    """The holdout's refusal: code changed since the head the discovery ran at, from git (P14)."""
     outputs = [RESULTS, CELLS_CSV["discovery"]]
     tracked = git_lines("ls-files", "--", *outputs)
     committed = len(tracked) == len(outputs) and not git_lines("status", "--porcelain", "--", *outputs)
     changed = git_lines("status", "--porcelain", "--", *CODE)
     passed: set[CellKey] = set()
     if committed:
-        (last,) = git_lines("log", "-1", "--format=%H", "--", CELLS_CSV["discovery"])
-        changed += git_lines("diff", "--name-only", last, "HEAD", "--", *CODE)
+        ran_at = RAN_AT.search((ROOT_DIR / RESULTS).read_text(encoding="utf-8"))[1]
+        changed += git_lines("diff", "--name-only", ran_at, "HEAD", "--", *CODE)
         passed = passed_cells((ROOT_DIR / CELLS_CSV["discovery"]).read_text(encoding="utf-8"))
     holdout_done = (ROOT_DIR / CELLS_CSV["holdout"]).exists()
     return holdout_refusal(committed, changed, holdout_done, passed), passed
@@ -3564,8 +3843,13 @@ Then, in order:
    ```text
    first_screen_brief.py 1504 bytes blob 99e8ce6a08bb4af2b459bbdc9a99a45b9de06637
    first_screen_mutate.py 3052 bytes blob abac564e12fe1ecec723c5f951ee5ae6dd879fe1
-   first_screen_mutants.json 26852 bytes blob 238ec061c41cf07cbd5e470b8c9e73b9e79971a0
+   first_screen_mutants.json 35323 bytes blob 575355fcaee9c711281dd2a1287bb57ec4f64b71
    ```
+
+   Review round 1 added 28 mutants to the table's block (117 in all, row 80), which supersedes
+   the table's first form, `first_screen_mutants.json 26852 bytes blob
+   238ec061c41cf07cbd5e470b8c9e73b9e79971a0` (89 mutants, the one 6.0 wrote on 2026-09-26). The
+   other three lines are unchanged.
 
 4. Measure the suite's baseline in the worktree, in the background (about five minutes: at
    `67081e5a` it ended `8408 passed, 1 skipped, 26 deselected, 242 warnings in 274.28s`, row 68;
@@ -3629,6 +3913,26 @@ Then, in order:
 
    After phase 5, the five test files run together give `124 passed` (row 52). Then write the
    two commits into STATUS's DONE.
+
+   **Phase R1 (6.3) differs.** Item 2 prints `first-screen-brief-phaseR1.md 227 lines, 20
+   command blocks` (row 85); item 3's scope is steps R1.1 to R1.5 and its check
+   `git -C $wt log --format="%h %s" -6`. The leg makes five commits, so item 5's checks are these,
+   each in `$wt`:
+
+   ```text
+   git log --format="%h %s" -6
+   git show --name-only --format= HEAD~4 HEAD~3 HEAD~2 HEAD~1 HEAD
+   git rev-parse HEAD~4:tests/scripts/test_first_screen_arms.py HEAD~3:tests/scripts/test_first_screen_features.py HEAD~2:tests/scripts/test_first_screen_scoring.py HEAD~1:tests/scripts/test_first_screen_stats.py HEAD:scripts/first_screen.py
+   git status --porcelain --untracked-files=no
+   python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_data.py tests/scripts/test_first_screen_features.py tests/scripts/test_first_screen_arms.py tests/scripts/test_first_screen_scoring.py tests/scripts/test_first_screen_stats.py -q -p no:cacheprovider
+   ```
+
+   The first shows the five R1 messages, R1.5's on top, over 6.3's merge commit. The second names
+   one file per commit, in the order of the third. The third prints `ad30919d…`, `c7366378…`,
+   `57265b30…`, `aaf203c9…` and `250a190c…`, the ids R1's steps name in full. The fourth prints
+   nothing. The last prints `155 passed`, the sum of the per-file runs 15, 31, 29, 27 and 53
+   (row 86; the planner ran the files one at a time, so this joint run is its first). Then write the five
+   commits into STATUS's DONE.
 6. When the leg reports a command killed at the 30-second cap, run that command from the session.
    If its output is what the step expects, add one line under the brief's title with the Edit
    tool, naming the steps already committed and the step to start from, and dispatch again (items
@@ -3649,9 +3953,10 @@ else writing to `$wt` (a concurrent writer once made two mutants read as errors,
 Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen"; python first_screen_mutate.py first_screen_mutants.json . > "<scratchpad>\first-screen-mutants.log"
 ```
 
-Run it in the background; the replay's run took 672.8 s with the host CPU at 40% to 48% (row
-54), so allow about 15 minutes. Its last line reads `killed 89 of 89; worktree clean`, and it
-exits 0. A `SURVIVED`, `NOT APPLIED` or `ERROR` line stops the task and goes back to the planner:
+Run it in the background; the replay's run of the first 89 took 672.8 s with the host CPU at 40%
+to 48% (row 54), and R1's 28 new mutants took 163 s in the planner's scratch clone (row 84), so
+allow about 20 minutes. Its last line reads `killed 117 of 117; worktree clean` (before review
+round 1, `killed 89 of 89`), and it exits 0. A `SURVIVED`, `NOT APPLIED` or `ERROR` line stops the task and goes back to the planner:
 a surviving mutant is a test to strengthen in this plan's blocks, never a mutant to delete.
 
 A run that is stopped before its last line leaves the mutant it was testing in the file, because
@@ -3681,8 +3986,9 @@ brief. The leg's extractor reads the plan from the branch, so once the revised p
 git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen" merge main -m "merge(screen): bring the revised plan into the branch"
 ```
 
-Then run 6.0 item 3's two commands, expecting the ids the revised plan gives. After any fix, 6.2
-runs again in full. From review
+Then run 6.0 item 3's two commands, expecting the ids the revised plan gives. For round 1, write
+the brief with `python first_screen_brief.py R1` and run 6.1 items 3 to 8 once for phase R1, with
+the R1 checks that 6.1 item 5 names. After any fix, 6.2 runs again in full. From review
 round three, a finding that isn't a blocker becomes a `docs/work-inventory.md` row with a trigger
 (D564); a blocker still blocks.
 
@@ -3693,8 +3999,12 @@ Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen"; $env:
 Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen"; python -m ruff check --no-cache src scripts tests
 ```
 
-The suite's last line is 6.0's baseline with 124 more passed and the same skipped and deselected
-counts. Ruff prints `All checks passed!`.
+The suite's last line names no failed and no error. Its passed count is 6.0's baseline with 155
+more (124 before review round 1), plus whatever tests 6.3's merge of `main` brought in, with the
+same skipped and deselected counts apart from those: when
+`git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen" diff --stat 543a32df HEAD -- tests ":!tests/scripts/test_first_screen_*"`
+prints nothing, the merge brought no test and the count is exactly the baseline plus 155. Ruff
+prints `All checks passed!`.
 
 **6.5 (session): merge into `main`.** Git refuses a merge while the index holds a staged change,
 even one in a file the branch doesn't touch (row 64), and another session shares `main`. So first,
@@ -3713,7 +4023,8 @@ python -m ruff check --no-cache src scripts tests
 $env:PYTHONPATH = "src"; python -m pytest tests/scripts/test_first_screen_data.py tests/scripts/test_first_screen_features.py tests/scripts/test_first_screen_arms.py tests/scripts/test_first_screen_scoring.py tests/scripts/test_first_screen_stats.py -q
 ```
 
-Ruff prints `All checks passed!` and the tests `124 passed`. When the merge line prints an error
+Ruff prints `All checks passed!` and the tests `155 passed` (`124 passed` before review round 1).
+When the merge line prints an error
 instead, or the commit-msg hook refuses the message, git can leave the merge in progress in the
 shared tree (row 65): run `git merge --abort`, check that `git status --porcelain
 --untracked-files=no` lists only the other session's files, and stop. Then take the helpers out
@@ -3747,11 +4058,12 @@ The runs below are made from `main`, never from the worktree: `run_psql` runs `d
 
    ```text
    python scripts/first_screen.py --half holdout
-   git status --porcelain -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py
+   git status --porcelain -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py scripts/score_state_expectancy.py scripts/replay_ledger.py src/booksmart/research/signal_outcomes.py src/booksmart/research/episode_outcomes.py src/booksmart/signals/construction.py src/booksmart/products
    ```
 
    The first prints `refused: discovery uncommitted (P14)` and exits 1 (row 55); the second prints
-   nothing.
+   nothing. Its paths are `CODE`'s eleven entries as review round 1 widened them (Working note
+   56); before the round it named the five screen scripts only.
 4. The host has at least 1,000 MB free and its CPU reads below 90%:
 
    ```text
@@ -3776,15 +4088,16 @@ git add tasks/first-screen-results.md tasks/first-screen-cells-discovery.csv
 git commit --only -m "tasks(screen): record the first screen's discovery" -- tasks/first-screen-results.md tasks/first-screen-cells-discovery.csv
 ```
 
-Then check that no code moved since `H0`, and that discovery can't run twice:
+Then check that discovery can't run twice:
 
 ```text
-git diff --name-only <H0> HEAD -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py
 python scripts/first_screen.py --half discovery
 ```
 
-The first prints nothing; the second prints `refused: discovery spent (P14)`. Write the commit into
-STATUS's DONE.
+It prints `refused: discovery spent (P14)`. Write the commit into STATUS's DONE. (Before review
+round 1 this step also ran `git diff --name-only <H0> HEAD` over the five scripts; the holdout
+gate now diffs from the head the discovery wrote into the results file, over all of `CODE`, so
+the manual diff is dropped: Working note 57.)
 
 **6.8 (session): the holdout, once, only after 6.7's commit.** The fingerprint query of 6.6 again
 returns P2's rows; a difference is answer E. Then, in the background:
@@ -4076,14 +4389,215 @@ File: `first_screen_mutants.json`
 {"name": "trades kept without a control", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "trades[arm], dropped[\"no control\"] = with_controls(taken, pool, tapes, hours, tick)", "replace": "trades[arm], dropped[\"no control\"] = taken, 0", "killer": "test_each_half_trades_only_its_own_sessions"},
 {"name": "holdout runs permutation tests", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    tests = []\n    if half == \"discovery\":\n", "replace": "    tests = []\n    if True:\n", "killer": "test_permutation_tests_run_in_discovery_on_eligible_all_cells_only"},
 {"name": "permutation tests on every cell", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "if r.cell == \"ALL\" and r.stats is not None and eligible(r.stats)", "replace": "if r.stats is not None and eligible(r.stats)", "killer": "test_permutation_tests_run_in_discovery_on_eligible_all_cells_only"},
-{"name": "permutation tests on ineligible cells", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "if r.cell == \"ALL\" and r.stats is not None and eligible(r.stats)", "replace": "if r.cell == \"ALL\" and r.stats is not None", "killer": "test_permutation_tests_run_in_discovery_on_eligible_all_cells_only"}
+{"name": "permutation tests on ineligible cells", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "if r.cell == \"ALL\" and r.stats is not None and eligible(r.stats)", "replace": "if r.cell == \"ALL\" and r.stats is not None", "killer": "test_permutation_tests_run_in_discovery_on_eligible_all_cells_only"},
+{"name": "prior is the session itself", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "            sessions[k - 1],\n", "replace": "            sessions[k],\n", "killer": "test_each_detector_sees_the_session_before_and_norms_of_the_twenty_before"},
+{"name": "prior is None", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "            sessions[k - 1],\n", "replace": "            None,\n", "killer": "test_each_detector_sees_the_session_before_and_norms_of_the_twenty_before"},
+{"name": "norms include session k at the call site", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "norms_for(prior_window(history, k))", "replace": "norms_for(prior_window(history, k + 1))", "killer": "test_each_detector_sees_the_session_before_and_norms_of_the_twenty_before"},
+{"name": "level target scored at 2R", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_first_screen_scoring.py", "find": "Outcome(\"TARGET\", reach / d, ", "replace": "Outcome(\"TARGET\", TARGET_R, ", "killer": "test_bracket_exits_at_the_touch_and_scores_a_level_at_its_reach[3.0-touch0"},
+{"name": "target exit at the window end", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_first_screen_scoring.py", "find": "reach / d, score.target_hit_at[0])", "replace": "reach / d, window[-1].at)", "killer": "test_bracket_exits_at_the_touch_and_scores_a_level_at_its_reach[3.0-touch0"},
+{"name": "stop exit at the window end", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_first_screen_scoring.py", "find": "return Outcome(kind, -1.0, score.stop_hit_at)", "replace": "return Outcome(kind, -1.0, window[-1].at)", "killer": "test_bracket_exits_at_the_touch_and_scores_a_level_at_its_reach[3.0-touch1"},
+{"name": "control ignores the trade's reach", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_first_screen_scoring.py", "find": "trade.side, trade.d, trade.reach, hours)", "replace": "trade.side, trade.d, 2 * trade.d, hours)", "killer": "test_control_races_the_trades_own_target_distance"},
+{"name": "mirror keeps the real prior", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "prior = None if ctx.prior is None else mirror(ctx.prior)", "replace": "prior = ctx.prior", "killer": "test_a4_reaches_the_prior_sessions_extremes_on_both_sides[candle1"},
+{"name": "mirror keeps the real features", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "features=features_of(session), prior=prior", "replace": "prior=prior", "killer": "test_the_flipped_session_fires_the_other_side_at_the_flipped_levels[F4"},
+{"name": "f1 trigger ignores the flow", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "shape(c) == \"SELLERS_IN_CONTROL\" and flow(c, \"SHORT\") == \"WITH\"", "replace": "shape(c) == \"SELLERS_IN_CONTROL\"", "killer": "test_f1_needs_sellers_hitting_bids_on_the_trigger_candle"},
+{"name": "a4 drops the defended low", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "A4_SHAPES = (\"BUYERS_IN_CONTROL\", \"BUYERS_DEFENDED_LOW\")", "replace": "A4_SHAPES = (\"BUYERS_IN_CONTROL\",)", "killer": "test_a4_fires_on_a_defended_low"},
+{"name": "a5 fires more than once per pullback high", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "if not (5 <= s - p <= 30) or p in fired:", "replace": "if not (5 <= s - p <= 30):", "killer": "test_a5_fires_once_per_pullback_high"},
+{"name": "f4 end ignores the median", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "(d15 <= 0 or (median is not None and d15 < median))", "replace": "(d15 <= 0)", "killer": "test_f4_ends_the_episode_when_the_flow_falls_below_its_median"},
+{"name": "a5 trend read at the trigger", "file": "scripts/first_screen_arms.py", "test": "tests/scripts/test_first_screen_arms.py", "find": "trend_side(ctx.features, ctx.norms, p) != \"LONG\"", "replace": "trend_side(ctx.features, ctx.norms, s - 1) != \"LONG\"", "killer": "test_a5_reads_the_trend_at_the_pullback_high"},
+{"name": "vwap from the close", "file": "scripts/first_screen_features.py", "test": "tests/scripts/test_first_screen_features.py", "find": "sum((bar.high + bar.low + bar.close) / 3 * bar.volume for bar in before)", "replace": "sum(bar.close * bar.volume for bar in before)", "killer": "test_vwap_weights_the_typical_price_by_volume"},
+{"name": "code list drops score_state_expectancy", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    \"scripts/score_state_expectancy.py\",\n", "replace": "", "killer": "calls[scripts/score_state_expectancy.py]"},
+{"name": "code list drops replay_ledger", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    \"scripts/replay_ledger.py\",\n", "replace": "", "killer": "calls[scripts/replay_ledger.py]"},
+{"name": "code list drops signal_outcomes", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    \"src/booksmart/research/signal_outcomes.py\",\n", "replace": "", "killer": "calls[src/booksmart/research/signal_outcomes.py]"},
+{"name": "code list drops episode_outcomes", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    \"src/booksmart/research/episode_outcomes.py\",\n", "replace": "", "killer": "calls[src/booksmart/research/episode_outcomes.py]"},
+{"name": "code list drops construction", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    \"src/booksmart/signals/construction.py\",\n", "replace": "", "killer": "calls[src/booksmart/signals/construction.py]"},
+{"name": "code list drops products", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    \"src/booksmart/products\",\n", "replace": "", "killer": "calls[src/booksmart/products/base.py]"},
+{"name": "holdout diffs from the csv commit", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "        ran_at = RAN_AT.search((ROOT_DIR / RESULTS).read_text(encoding=\"utf-8\"))[1]\n", "replace": "        (ran_at,) = git_lines(\"log\", \"-1\", \"--format=%H\", \"--\", CELLS_CSV[\"discovery\"])\n", "killer": "test_the_holdout_refuses_code_committed_after_the_discovery_ran"},
+{"name": "gate ignores untracked outputs", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "committed = len(tracked) == len(outputs) and not", "replace": "committed = not", "killer": "test_the_holdout_gate_reads_git_and_the_committed_csv[state1"},
+{"name": "gate ignores dirty outputs", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "committed = len(tracked) == len(outputs) and not git_lines(\"status\", \"--porcelain\", \"--\", *outputs)", "replace": "committed = len(tracked) == len(outputs)", "killer": "test_the_holdout_gate_reads_git_and_the_committed_csv[state2"},
+{"name": "gate ignores dirty code", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    changed = git_lines(\"status\", \"--porcelain\", \"--\", *CODE)\n    passed", "replace": "    changed = []\n    passed", "killer": "test_the_holdout_gate_reads_git_and_the_committed_csv[state3"},
+{"name": "p7 never stops", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    if live != P7[product]:\n", "replace": "    if False:\n", "killer": "test_a_run_stops_when_t3_differs_from_p7"},
+{"name": "p7 not checked by the run", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    tick, t3 = check_p7(product)\n", "replace": "    tick, t3 = LOCKED_PRODUCT_PARAMS[product][\"tick\"], t3_distance(product)\n", "killer": "test_a_run_stops_when_t3_differs_from_p7"},
+{"name": "discovery reads holdout bars", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "        bars = [bar for bar in bars if bar.at < cut]\n", "replace": "", "killer": "test_a_discovery_window_ends_where_the_holdout_begins"}
 ]
 ```
 
 ### Phase R1: review fixes
 
-Placeholder (2026-09-26, the R1 planner's run is in progress): the steps are not written yet. Don't
-brief a leg from this section until the STATUS block says the R1 planning is complete.
+This phase applies review round 1's fixes to the five files phases 2 to 5 wrote. Each file's block
+is still where its phase put it, now in its revised form, and the extractor finds it by its path,
+so every step below says "from its block in the plan". Rules 1 to 6 hold, with three differences,
+because this phase changes files that already exist:
+
+- **Commit output (rule 4).** Each commit prints the `[first-screen <short id>] <the message>` line
+  and then the exact changed line the step names, for example
+  ` 1 file changed, 98 insertions(+), 3 deletions(-)`. It prints no `create mode` line.
+- **Steps R1.1 to R1.3 have no red state (rule 5).** Their tests pin behaviour the code already
+  has, so the file passes as soon as it is written. The expected output is the count of passes the
+  step names, not `1 error in`.
+- **Step R1.4's red is a count of failures (rule 5).** The module it tests exists, so the run
+  collects and ends with `10 failed, 43 passed in`, and the ten `FAILED` lines name exactly the
+  tests the step lists.
+
+In a replay of these steps on this host, each pytest command took 2.6 to 9.8 seconds of wall time
+(Premises row 83). Five commits in all; after the last one, stop.
+
+**Step R1.1 (test only).** Write `tests/scripts/test_first_screen_arms.py` from its block in the
+plan:
+
+```text
+python first_screen_extract.py tests/scripts/test_first_screen_arms.py
+```
+
+Expected: `tests/scripts/test_first_screen_arms.py 10154 bytes blob ad30919dc3fed75a5d15dfaa6972eb64d8cd0892`.
+Verify:
+
+```text
+python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_arms.py -q -p no:cacheprovider
+```
+
+Expected: `29 passed`. Then:
+
+```text
+python -m ruff check --no-cache tests/scripts/test_first_screen_arms.py
+```
+
+Expected: `All checks passed!`. Commit:
+
+```text
+git add tests/scripts/test_first_screen_arms.py
+git commit -m "test(screen): pin the detector clauses and the mirror"
+```
+
+Expected: ` 1 file changed, 98 insertions(+), 3 deletions(-)` under the `[first-screen ...]` line.
+
+**Step R1.2 (test only).** Write `tests/scripts/test_first_screen_features.py` from its block in
+the plan:
+
+```text
+python first_screen_extract.py tests/scripts/test_first_screen_features.py
+```
+
+Expected: `tests/scripts/test_first_screen_features.py 8122 bytes blob c7366378d72b200483cd2518b406ac99eab80245`.
+Verify:
+
+```text
+python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_features.py -q -p no:cacheprovider
+```
+
+Expected: `31 passed`. Then:
+
+```text
+python -m ruff check --no-cache tests/scripts/test_first_screen_features.py
+```
+
+Expected: `All checks passed!`. Commit:
+
+```text
+git add tests/scripts/test_first_screen_features.py
+git commit -m "test(screen): pin vwap on the typical price"
+```
+
+Expected: ` 1 file changed, 5 insertions(+)` under the `[first-screen ...]` line.
+
+**Step R1.3 (test only).** Write `tests/scripts/test_first_screen_scoring.py` from its block in
+the plan:
+
+```text
+python first_screen_extract.py tests/scripts/test_first_screen_scoring.py
+```
+
+Expected: `tests/scripts/test_first_screen_scoring.py 9386 bytes blob 57265b30e3bc8da8ce1721b15358f6c5c67fdcb4`.
+Verify:
+
+```text
+python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_scoring.py -q -p no:cacheprovider
+```
+
+Expected: `27 passed`. Then:
+
+```text
+python -m ruff check --no-cache tests/scripts/test_first_screen_scoring.py
+```
+
+Expected: `All checks passed!`. Commit:
+
+```text
+git add tests/scripts/test_first_screen_scoring.py
+git commit -m "test(screen): pin bracket level exits and control reach"
+```
+
+Expected: ` 1 file changed, 20 insertions(+)` under the `[first-screen ...]` line.
+
+**Step R1.4 (red).** Write `tests/scripts/test_first_screen_stats.py` from its block in the plan:
+
+```text
+python first_screen_extract.py tests/scripts/test_first_screen_stats.py
+```
+
+Expected: `tests/scripts/test_first_screen_stats.py 14939 bytes blob aaf203c9694fc812b3bf331238cefe023c17f9cd`.
+Verify:
+
+```text
+python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_stats.py -q -p no:cacheprovider
+```
+
+Expected: the run ends with `10 failed, 43 passed in`, and the `FAILED` lines name these ten tests
+and no other:
+
+- `test_the_holdout_refuses_code_committed_after_the_discovery_ran`
+- `test_the_holdout_refuses_a_change_to_code_the_screen_calls`, six times, once for each of
+  `scripts/score_state_expectancy.py`, `scripts/replay_ledger.py`,
+  `src/booksmart/research/signal_outcomes.py`, `src/booksmart/research/episode_outcomes.py`,
+  `src/booksmart/signals/construction.py` and `src/booksmart/products/base.py`
+- `test_a_discovery_window_ends_where_the_holdout_begins`
+- `test_p7_holds_the_live_tick_and_t3_of_each_product`
+- `test_a_run_stops_when_t3_differs_from_p7`
+
+Then:
+
+```text
+python -m ruff check --no-cache tests/scripts/test_first_screen_stats.py
+```
+
+Expected: `All checks passed!`. Commit:
+
+```text
+git add tests/scripts/test_first_screen_stats.py
+git commit -m "test(screen): pin the screen wiring and its guards"
+```
+
+Expected: ` 1 file changed, 116 insertions(+)` under the `[first-screen ...]` line.
+
+**Step R1.5 (green).** Write `scripts/first_screen.py` from its block in the plan:
+
+```text
+python first_screen_extract.py scripts/first_screen.py
+```
+
+Expected: `scripts/first_screen.py 20075 bytes blob 250a190c9d3c9259b72b4bf2c24c20a300fb63fb`.
+Verify:
+
+```text
+python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_stats.py -q -p no:cacheprovider
+```
+
+Expected: `53 passed`. Then:
+
+```text
+python -m ruff check --no-cache scripts/first_screen.py tests/scripts/test_first_screen_stats.py
+```
+
+Expected: `All checks passed!`. Commit:
+
+```text
+git add scripts/first_screen.py
+git commit -m "fix(screen): close the guard and look-ahead gaps"
+```
+
+Expected: ` 1 file changed, 29 insertions(+), 7 deletions(-)` under the `[first-screen ...]` line.
+
+Do not run `scripts/first_screen.py` itself: it reaches the database, which is the session's
+(Phase 6). Stop here.
 
 ## Risks and escalation
 
@@ -4523,3 +5037,10 @@ re-argue.
     of 17`, 89 s. No mutant was judged equivalent. "mirror keeps the real features" fails the flip
     test's F4 and A5 cases; its killer is the F4 case. Every other existing mutant targets a file
     and a killing test this round doesn't change.
+64. **The brief writer cuts at the FIRST occurrence of its heading.** `first_screen_brief.py`'s
+    `section` uses `text.index("### Phase R1:")`, so a mention of that literal anywhere above the
+    heading (the STATUS block carried one, in a `Select-String` pattern) makes the brief a cut of
+    the STATUS block: a replay printed `first-screen-brief-phaseR1.md 55 lines, 0 command blocks`.
+    The STATUS lines now name the section without the literal, and 6.3 checks the brief's line
+    and block counts before a leg reads it. The helper itself is unchanged, so its blob stays
+    `99e8ce6a`.
