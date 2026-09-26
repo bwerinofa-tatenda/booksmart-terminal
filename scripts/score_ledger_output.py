@@ -107,6 +107,7 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
 
 
 def shipped_configs() -> dict[str, LedgerConfig]:
+    """Each profile's template with the fade off and filing on: not the live config (D585)."""
     # Fade off and filing on: each regime keeps the definition it was scored
     # under, ba_flip_promoted stands for the live fade (D565), and ba_off stays
     # the only arm that removes the type (D585).
@@ -227,7 +228,8 @@ def main() -> None:
         + f"; half-life {configs['GC'].decay_half_life_s:g}s; units are T3 distances"
     )
     print("emit = conviction met AND a fresh unspent confirmation; the session cap is downstream")
-    print("the D565 fade is off in every regime; ba_flip_promoted reproduces it")
+    print("each regime runs the D565 fade off and BREAK_ACCEPT filing on (D585) unless it")
+    print("overrides one; the d581_* arms set both, and ba_flip_promoted reproduces the fade")
     by_regime = {
         name: replay_regime(events, transform, overridden(configs, overrides))
         for name, (transform, overrides) in REGIMES.items()
