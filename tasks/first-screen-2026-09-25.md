@@ -3,7 +3,7 @@
 ```
 STATUS: in progress (build: the operator said go on 2026-09-26, with no plan review; the task completes at step 6.9)
 LAST UPDATED: 2026-09-26, review round 1 adjudicated and its fix planning dispatched; the mutation run stopped for memory at 54 of 89; 18:10Z, the go recorded and the CONTRACT frozen; before that 2026-09-25T21:27:45Z, prose check passed (vale_changed.py: 0 on changed lines) and extraction re-checked on the final text (row 75) (second leg); on disk: CONTRACT (unfrozen), Premises 1-75, Decisions 1-24, Steps preamble, Rules 1-6, Phases 1-6 with the helper files, Risks and escalation (R1-R17), Working notes 1-52
-TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run. Second planner leg (after the first died on a session limit): PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 20:35Z, 20:41:01Z, 20:55:16Z, 21:16:41Z, 21:22:32Z, 21:25:03Z and 21:25:57Z; Bash not used.
+TOOLS: PowerShell answered `git rev-parse HEAD` = b5e366f6c6a7ab5141853b2a8e59faee6d42de55 at 2026-09-25T16:30Z, 0eba24bb8aead90fc2bdd22b4c2daa4a5dfead89 at 16:58Z, 27acda261b502510dba7ba37e9f4b392d977a281 at 17:08Z, dd915095ade6e2f0055e5af1a6cb0d19976a52f8 at 17:32Z and 6671fc1f13508df8435f2eb6db27666ba8eb2bf3 at 17:51Z, 18:11Z, 18:47:56Z, 19:08:53Z and 19:23:15Z. Bash returned empty for the same command and is not trusted this run. Second planner leg (after the first died on a session limit): PowerShell answered 67081e5aeedb860fb7780cb42785c8506aa80c84 at 20:35Z, 20:41:01Z, 20:55:16Z, 21:16:41Z, 21:22:32Z, 21:25:03Z and 21:25:57Z; Bash not used. R1 planner (2026-09-26): Bash returned empty for `git rev-parse HEAD` and is not trusted this run; PowerShell answered f1a8468253b50390d5caec65f51e9c8caece654a at 19:04:11Z and 19:13:25Z (worktree at 15412d9597280316f19956ce55e09f3326ec10d2).
 DONE: `67081e5a` partial plan; `a04532e9` plan finished; the go (register, 2026-09-26), the plan review waived and the CONTRACT frozen, `543a32df`; 6.0 items 1 to 3 (2026-09-26, not commits): `cline --version` printed `3.0.64`, exit 0; worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-first-screen` on branch `first-screen` from `543a32df`, hooksPath `scripts/hooks`; the extractor's blob and the three helpers' lines all equal 6.0 item 3's
 6.0 item 4 BASELINE (rerun at the operator's word after Claude Code stopped the first run for low host memory): `8408 passed, 1 skipped, 26 deselected, 242 warnings in 460.65s`, exit 0, 471 s wall, worktree at `543a32df`
 PHASE 1 (branch `first-screen`): `c0281a0d` test, `400ec39a` feat; 6.1 item 5 passed: one file each, blobs `c78160c5` and `e4f39a00` equal the plan's, `git status --porcelain --untracked-files=no` empty, `15 passed in 0.78s`
@@ -13,6 +13,7 @@ PHASE 4: `36f4078f` test, `9b5de810` feat; 6.1 item 5 passed: one file each, blo
 PHASE 5: `930755e7` test, `15412d95` feat; 6.1 item 5 passed: one file each, blobs `ed5830b0` and `d36fad37` equal the plan's, status empty, `37 passed in 13.90s`; the five test files together `124 passed in 18.34s`; no departure
 6.2 FIRST RUN: stopped by Claude Code for low host memory (2,481 MB free of 16,075 afterwards) after 54 of 89 mutants, all 54 KILLED, no SURVIVED, NOT APPLIED or ERROR (`<scratchpad>\first-screen-mutants.log`); it left the mutant "drop `and tc >= bar`" in `scripts/first_screen.py`, restored by 6.2's recovery, the file's hash now `d36fad37` again and the status empty; it reruns in full only at the operator's word
 6.3 REVIEW ROUND 1: `85a6f73c` report `docs/first-screen-code-review.md`: 0 blocker, 2 major (the tests can't see the wiring, 15 reviewer mutants survived; the P14 `CODE` guard misses the imported modules), 3 minor (`tc` omits the control pool's shared error, analytic; discovery exits read the first holdout session's bars; taste on three asserts); worktree left clean. Adjudicated into `tasks/first-screen-review-fixes-r1.md`
+R1 PLANNING (opus-planner, 2026-09-26, in progress): reading done; `### Phase R1: review fixes` is a placeholder above `## Risks and escalation`; Working notes 53 onward carry the run's findings. Planner's next: scratch clone under `<scratchpad>\fsv\r1\`, then the `tc` null simulation, then the test and code blocks, then the measured step outputs
 NEXT: the review-fix planning is DISPATCHED (`opus-planner`, one phase R1, in the background), reading `main` at the commit that adds the fix brief. Report: this plan file, section `### Phase R1: review fixes`, plus the edited blocks and counts; the planner owns this file until it returns. Scope: `tasks/first-screen-review-fixes-r1.md`, decisions 1 to 6. Check: `git log --oneline -5 -- tasks/first-screen-2026-09-25.md` shows its commits and `Select-String -Path tasks/first-screen-2026-09-25.md -Pattern '^### Phase R1:'` finds the section. Then merge `main` into the branch (6.3), 6.0 item 3 again, `python first_screen_brief.py R1`, the leg, and 6.2 in full at the operator's word Watcher: `<scratchpad>\watch_leg.py`, which counts only non-hub `cline.exe` processes
 DECIDED: arms F1, F4, A4, A5 are fixed inputs (operator ruling 2026-09-25, my recommendation taken, D298); admission rule and the measured split (Working notes 16, 20); everything in the CONTRACT's P1 to P15; Decisions 1 to 24; review need check: a code review before discovery (Decision 17); no tests for the unreached lines, which go to the reviewer as a list (row 70); no holiday handling (row 74); the risks and escalations R1 to R17; phase 1's leg departed once and is accepted, not reset (2026-09-26): it sent `git add` and `git commit` in one call, the commit hit `index.lock`, and the leg checked the lock was gone, HEAD unmoved and only its file staged, then ran the commit alone; a reset and re-dispatch under 6.1 item 7 would rebuild the same two blobs, so it buys nothing; this counts as the one allowed departure, so the next goes to the operator, and each later brief carries a one-command-per-call line under its title; a leg leaves a `cline.exe --pathname /hub` server behind (pid 21744 from phase 1), which is not a running leg; the code review runs while the mutation rerun waits for the operator, since it reads the committed range and both lead to the same fix round (6.3); review round 1: findings 1, 2 and 4 fixed, 3 measured first and amended only if the null simulation shows `tc` materially anti-conservative, 5 not taken (`tasks/first-screen-review-fixes-r1.md`); the fix round is one phase, so `opus-planner` at high
 OPEN: (1) every library status is the operator's (Decision 18, 6.9); the ledger entry's and the library pointer's wording is mine (ruling 2026-09-26); (2) the Cline route has run no leg for this plan and which shell a leg gets is unknown: `cline --version` at 6.0 item 1 proves only that it starts, and phase 1 is its first real test (R7); (3) how Cline behaves on a refused or throttled model call is not measured (6.1 item 8, R10), noted by the operator; the `cline-free` tier's terms were accepted by the operator ("all good", R11); (4) the measurements that expire are taken again at their steps, not carried: the suite baseline in the worktree (6.0 item 4, row 68), the fingerprint (6.6 and 6.8, row 72), and free memory and CPU (6.6 item 4, 6.1 item 1)
@@ -4079,6 +4080,11 @@ File: `first_screen_mutants.json`
 ]
 ```
 
+### Phase R1: review fixes
+
+Placeholder (2026-09-26, the R1 planner's run is in progress): the steps are not written yet. Don't
+brief a leg from this section until the STATUS block says the R1 planning is complete.
+
 ## Risks and escalation
 
 **High-risk surface: none of the four, and two irreversible research steps.** The screen never
@@ -4398,3 +4404,18 @@ Notes 40 onward are the second planner leg's (from 20:35Z, HEAD `67081e5a`):
     anything reruns), and R2's claim that a stop inside the run writes nothing rests on `main`'s
     order in the extracted `scripts/first_screen.py:532-543`: every product is pulled, checked and
     scored before the first write.
+
+#### Review round 1 (the R1 planner, 2026-09-26)
+
+The code is `15412d95` on branch `first-screen`; the fix brief is
+`tasks/first-screen-review-fixes-r1.md`, whose six decisions this run implements and doesn't
+re-argue.
+
+53. **Where R1 sits.** `first_screen_brief.py` cuts `### Phase <id>:` up to the next `\n### ` or
+    `\n## `, and a `#### ` heading doesn't end the cut. So R1 is placed after the helper files'
+    `####` blocks and immediately before `## Risks and escalation`, and holds no `### ` heading of
+    its own. The files it changes keep one block each, where they stand in phases 1 to 5 and in the
+    helper files, edited in place; the extractor refuses a path with two blocks.
+54. **Finding 5 is not taken** (fix brief decision 5): asserting on the rendered permutation rows
+    is no stronger under the testing rules than the recorded calls, and the review keeps the SQL
+    substrings itself.
