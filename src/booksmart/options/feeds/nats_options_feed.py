@@ -162,6 +162,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._discovery_in_progress = False
         self._last_discovered_count: int | None = None
         self._last_matched_count: int | None = None
+        # Requested monthly roots the bridge answered for with nothing. Empty on
+        # a trade-only tap, which has no chain-completeness contract (D-A1.10).
+        self._missing_roots: list[str] = []
         self._awaiting_first_quote = False
         self._unsupported_symbols_logged: set[str] = set()
         self._unsupported_cap_hit = False
@@ -527,6 +530,14 @@ class NatsOptionsFeed(BaseOptionsFeed):
         if self._cached_chain_age_days is not None:
             return False, (
                 f"Serving cached options chain, {self._cached_chain_age_days:.1f} days old"
+            )
+
+        # Quotes are arriving, so every check above passes, but a monthly root
+        # the bridge never answered for means the chain has a hole nothing else
+        # can see: its symbols are absent, not wrong (D-A1.4).
+        if self._missing_roots:
+            return False, (
+                f"Options chain incomplete: no listings for {', '.join(self._missing_roots)}"
             )
 
         return True, ""
@@ -906,6 +917,22 @@ class NatsOptionsFeed(BaseOptionsFeed):
         try:
             discovered = await self._discover_listed_options(contract, exchange, spot)
             self._last_discovered_count = len(discovered)
+            if not self._trade_only:
+                requested = self._candidate_option_contracts()
+                returned = {
+                    self._root_of(str(item.get("symbol", ""))) for item in discovered
+                }
+                self._missing_roots = [r for r in requested if r not in returned]
+                if self._missing_roots and discovered:
+                    # A root the bridge never answered for leaves a partial chain
+                    # whose symbols are absent rather than wrong, so no
+                    # downstream check can notice it (D-A1.4).
+                    logger.warning(
+                        "Options discovery returned no listings for %s: asked %s, got %s",
+                        ", ".join(self._missing_roots),
+                        ", ".join(requested),
+                        ", ".join(sorted(returned)),
+                    )
             if not discovered:
                 logger.warning(
                     "No listed options discovered for contract=%s exchange=%s — "
