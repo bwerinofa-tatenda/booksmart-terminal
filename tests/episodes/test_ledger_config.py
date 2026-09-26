@@ -193,26 +193,26 @@ def test_a_template_that_omits_the_fade_key_keeps_the_fade_on(tmp_path):
     assert config.conviction_threshold == 0.75
 
 
-def test_break_accept_filing_defaults_off():
-    assert load_episodes_config(None).file_break_accept is False
+def test_break_accept_filing_defaults_on():
+    assert load_episodes_config(None).file_break_accept is True
 
 
-def test_the_template_can_turn_break_accept_filing_on(tmp_path):
-    path = tmp_path / "filing-on.yaml"
+def test_the_template_can_turn_break_accept_filing_off(tmp_path):
+    path = tmp_path / "filing-off.yaml"
     path.write_text(
-        "episodes:\n  file_break_accept: true\n  conviction_threshold: 0.75\n",
+        "episodes:\n  file_break_accept: false\n  conviction_threshold: 0.75\n",
         encoding="utf-8",
     )
     config = load_episodes_config(load_template(path))
-    assert config.file_break_accept is True
+    assert config.file_break_accept is False
     assert config.conviction_threshold == 0.75
 
 
-def test_a_template_that_omits_the_filing_key_keeps_filing_off(tmp_path):
+def test_a_template_that_omits_the_filing_key_keeps_filing_on(tmp_path):
     path = tmp_path / "filing-unset.yaml"
     path.write_text("episodes:\n  conviction_threshold: 0.75\n", encoding="utf-8")
     config = load_episodes_config(load_template(path))
-    assert config.file_break_accept is False
+    assert config.file_break_accept is True
     assert config.conviction_threshold == 0.75
 
 

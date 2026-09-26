@@ -1012,17 +1012,17 @@ def test_an_invalidated_break_accept_still_counts_against_its_own_case():
 # --- D581: BREAK_ACCEPT files nothing while `file_break_accept` is off ---
 
 
-def test_break_accept_files_nothing_by_default():
+def test_break_accept_files_nothing_when_filing_is_off():
     """Both sides are asserted: the fade is on by default, so a guard that
     only stopped the own-side filing would still score 0.10 on SHORT."""
-    ledger = BiasLedger("GCZ6")
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT"))
     assert ledger.score("LONG", T0) == 0.0
     assert ledger.score("SHORT", T0) == 0.0
 
 
-def test_break_accept_cannot_confirm_an_emission_by_default():
-    ledger = BiasLedger("GCZ6")
+def test_break_accept_cannot_confirm_an_emission_when_filing_is_off():
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     _stack(ledger, 6, side="SHORT")
     later = T0 + timedelta(seconds=60)
     ledger.observe(_event("LONG", episode_type="BREAK_ACCEPT", resolved_at=later))
@@ -1030,8 +1030,8 @@ def test_break_accept_cannot_confirm_an_emission_by_default():
     assert decision.emit is False
 
 
-def test_an_invalidated_break_accept_files_nothing_by_default():
-    ledger = BiasLedger("GCZ6")
+def test_an_invalidated_break_accept_files_nothing_when_filing_is_off():
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     ledger.observe(_event("LONG"))
     ledger.observe(
         _event("LONG", episode_type="BREAK_ACCEPT", verdict=EpisodeVerdict.INVALIDATED)
@@ -1051,7 +1051,7 @@ def test_an_invalidated_break_accept_files_nothing_by_default():
     ],
 )
 def test_no_other_episode_type_is_silenced(episode_type):
-    ledger = BiasLedger("GCZ6")
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     ledger.observe(_event("LONG", episode_type=episode_type))
     assert ledger.score("LONG", T0) == pytest.approx(ledger.config.weight_for(episode_type))
     assert ledger.score("SHORT", T0) == 0.0
@@ -1064,14 +1064,14 @@ def test_filing_switched_on_restores_the_faded_break():
     assert ledger.score("LONG", T0) == 0.0
 
 
-def test_an_invalidated_break_accept_no_longer_vetoes_by_default():
+def test_an_invalidated_break_accept_does_not_veto_when_filing_is_off():
     """The veto goes with the vote. A contradiction is a negative contribution
     sitting in the case, so a type that files nothing files no contradiction
     either and an emission it would have blocked now goes through.
 
     Seven, not six: six decays to 0.593 against the 0.6 threshold over the
     minute, so conviction would fail for a reason that is not the veto."""
-    ledger = BiasLedger("GCZ6")
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     _stack(ledger, 7, side="LONG")
     later = T0 + timedelta(seconds=60)
     ledger.observe(
@@ -1109,7 +1109,7 @@ def test_a_silenced_break_accept_never_reaches_the_changelog():
     reads names an episode the ledger was told to ignore. That line is the
     seam; the score is not.
     """
-    ledger = BiasLedger("GCZ6")
+    ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     _stack(ledger, 3, side="LONG")
     ledger.changelog("LONG", T0)
     later = T0 + timedelta(seconds=60)

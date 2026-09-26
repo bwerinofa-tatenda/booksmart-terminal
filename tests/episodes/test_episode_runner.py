@@ -2873,10 +2873,10 @@ def _arming_runner(*, threshold: float, enabled: bool):
     through the real gate; five hand-built events would only add a fixture that
     can drift away from the detector's own output.
 
-    ``file_break_accept`` is forced ON here and production has it OFF (D581), so
-    every BREAK_ACCEPT arm reached through this helper describes the R6 override
-    rather than the shipped default. The default is covered separately, by
-    ``test_a_promoted_break_accept_is_silenced_on_the_shipped_default``.
+    ``file_break_accept`` is passed explicitly so the BREAK_ACCEPT arms reached
+    through this helper keep filing if a template turns it off (D582). The
+    shipped default is covered separately, by
+    ``test_a_promoted_break_accept_arms_the_faded_case_on_the_shipped_default``.
     """
     ledger = BiasLedger(
         "GCZ6",
@@ -3231,12 +3231,12 @@ async def test_a_promoted_break_accept_is_evaluated_on_the_case_it_fades():
     assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
 
 
-async def test_a_promoted_break_accept_is_silenced_on_the_shipped_default():
-    """The runner seam on the config production actually runs, which no other arm reaches.
+async def test_a_promoted_break_accept_arms_the_faded_case_on_the_shipped_default():
+    """The runner seam on the config production runs, which no other arm reaches.
 
     The ledger is built inline rather than through ``_arming_runner`` because
-    that helper forces filing on, so the flag has to be visible at the call site
-    to be read as the shipped default at all.
+    that helper passes filing explicitly, so the shipped default has to reach
+    the call site untouched to be what this reads.
     """
     bus = EventBus()
     spy = _ArmedSpy()
@@ -3255,9 +3255,9 @@ async def test_a_promoted_break_accept_is_silenced_on_the_shipped_default():
         "filing_side runs whatever observe filed (runner.py:712-713), so the faded "
         f"case is still evaluated; got {[c['side'] for c in checks]!r}"
     )
-    assert spy.seen == [], (
-        "the episode filed nothing, so there was no conviction to arm on; "
-        f"armed {[a.decision.side for a in spy.seen]!r}"
+    assert [a.decision.side for a in spy.seen] == ["SHORT"], (
+        "a LONG promotion files its 0.10 into the SHORT case on the shipped default, "
+        f"over the 0.04 threshold, so SHORT arms; armed {[a.decision.side for a in spy.seen]!r}"
     )
     assert [e for e in logs if e["event"] == "episodes.ledger_failed"] == []
 

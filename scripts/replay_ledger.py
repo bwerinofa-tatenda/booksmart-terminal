@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import subprocess
 import sys
 from collections import defaultdict
@@ -46,7 +47,7 @@ EPISODES_SQL = """
 COPY (
     SELECT episode_type, instrument, side, verdict, level_price,
            opened_at, resolved_at, session_bucket, instant_regime,
-           confirmed_regime
+           confirmed_regime, transitions
     FROM public.pattern_episodes
     WHERE resolved_at IS NOT NULL {since}
     ORDER BY resolved_at
@@ -87,6 +88,11 @@ def parse_stamp(raw: str) -> datetime:
     return datetime.fromisoformat(raw.replace(" ", "T"))
 
 
+def parse_transitions(raw: str) -> tuple[tuple[str, datetime], ...]:
+    """The stored ``[[phase, iso], ...]``; a NULL column arrives as ``""``."""
+    return tuple((phase, parse_stamp(at)) for phase, at in json.loads(raw)) if raw else ()
+
+
 def product_of(instrument: str) -> str:
     """``GCZ6`` to ``GC``, for report grouping only."""
     return instrument.split(":", 1)[0].strip().upper()[:2]
@@ -115,6 +121,7 @@ def load_events(since: str | None = None) -> list[EpisodeEvent]:
                 session_bucket=row["session_bucket"] or "",
                 instant_regime=row["instant_regime"] or "",
                 confirmed_regime=row["confirmed_regime"] or "",
+                transitions=parse_transitions(row["transitions"]),
             )
         )
     print(f"episodes {len(events)}, unknown verdict {skipped}", file=sys.stderr)
