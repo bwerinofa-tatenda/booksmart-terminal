@@ -262,3 +262,48 @@ def test_a_threshold_override_keeps_the_products_it_does_not_name():
 def test_the_race_bets_the_side_the_ledger_files_for(episode_type, verdict, fade, expected):
     ledger = BiasLedger(GC, LedgerConfig(fade_promoted_break_accept=fade))
     assert R.bet_side(ledger, _event(episode_type, "LONG", verdict, T0)) == expected
+
+
+def _stored_row(transitions: str) -> dict[str, str]:
+    """One ``pattern_episodes`` row as ``query`` returns it: every value a CSV string."""
+    return {
+        "episode_type": "LEVEL_RESOLUTION",
+        "instrument": GC,
+        "side": "LONG",
+        "verdict": "PROMOTED",
+        "level_price": "3400.0",
+        "opened_at": "2026-09-01 11:55:00+00",
+        "resolved_at": "2026-09-01 12:00:00+00",
+        "session_bucket": "RTH",
+        "instant_regime": "BALANCED",
+        "confirmed_regime": "BALANCED",
+        "transitions": transitions,
+    }
+
+
+def _serve(monkeypatch, row):
+    def query(sql):
+        selected = sql.split("FROM", 1)[0]
+        assert "transitions" in selected, "EPISODES_SQL does not select transitions"
+        return [row]
+
+    monkeypatch.setattr(R, "query", query)
+
+
+def test_a_stored_hold_reaches_the_ledger_with_its_phases(monkeypatch):
+    stored = (
+        '[["CONTESTED", "2026-09-01T11:55:00+00:00"], '
+        '["RESOLVED_HOLD", "2026-09-01T12:00:00+00:00"]]'
+    )
+    _serve(monkeypatch, _stored_row(stored))
+    (event,) = R.load_events()
+    assert event.transitions == (
+        ("CONTESTED", T0 - timedelta(minutes=5)),
+        ("RESOLVED_HOLD", T0),
+    )
+
+
+def test_an_episode_stored_without_transitions_loads_with_none(monkeypatch):
+    _serve(monkeypatch, _stored_row(""))
+    (event,) = R.load_events()
+    assert event.transitions == ()

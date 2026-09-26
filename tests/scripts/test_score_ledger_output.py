@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -88,3 +89,37 @@ def test_the_fade_flag_replays_what_the_flip_transform_scored():
         f"two BREAK_ACCEPT-free replays; convictions were {[a.conviction for a in got]}"
     )
     assert got == flipped_got
+
+
+def _replay(name, events):
+    transform, overrides = S.REGIMES[name]
+    return S.replay_regime(events, transform, S.overridden(S.shipped_configs(), overrides))
+
+
+def test_the_d581_arms_fade_a_promoted_break_accept_with_filing_on_and_off():
+    events = [_event("BREAK_ACCEPT", "LONG", EpisodeVerdict.PROMOTED, T0)]
+    weight = S.shipped_configs()["GC"].weight_for("BREAK_ACCEPT")
+    (a,) = _replay("d581_a", events)
+    (b,) = _replay("d581_b", events)
+    assert (a.side, a.conviction) == ("SHORT", pytest.approx(weight)), "(a) files the fade"
+    assert (b.side, b.conviction) == ("SHORT", 0.0), "(b) evaluates the fade, files nothing"
+
+
+def test_the_fix_arm_files_absorption_and_a_held_level_against_their_side():
+    minute = timedelta(seconds=60)
+    held = replace(
+        _event("LEVEL_RESOLUTION", "LONG", EpisodeVerdict.PROMOTED, T0 + minute),
+        transitions=(("CONTESTED", T0), ("DEFENDED_ONCE", T0), ("RESOLVED_HOLD", T0 + minute)),
+    )
+    broken = replace(
+        _event("LEVEL_RESOLUTION", "SHORT", EpisodeVerdict.PROMOTED, T0 + 2 * minute),
+        transitions=(("CONTESTED", T0), ("RESOLVED_BREAK", T0 + 2 * minute)),
+    )
+    events = [
+        _event("FLOW_ABSORPTION", "SHORT", EpisodeVerdict.PROMOTED, T0),
+        held,
+        broken,
+        _event("FLOW_ABSORPTION", "LONG", EpisodeVerdict.INVALIDATED, T0 + 3 * minute),
+    ]
+    assert [a.side for a in _replay("d581_a", events)] == ["SHORT", "LONG", "SHORT", "LONG"]
+    assert [a.side for a in _replay("d581_a_fix", events)] == ["LONG", "SHORT", "SHORT", "SHORT"]
