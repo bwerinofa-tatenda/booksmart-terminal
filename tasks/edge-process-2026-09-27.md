@@ -1,11 +1,18 @@
 # Edge process, revision 1: minimum edge, pooled tests, and a ranking of strategies (plan)
 
 ```
-STATUS: planning. The inputs below are decided; the plan below them is not written yet.
-LAST UPDATED: 2026-09-27, seed written, planner not yet dispatched
-DONE: the ruling, `8b6b6e6c` and the entry's second half (register, "an edge screen states its
-  minimum edge first"); library section 1's edge track names the minimum edge.
-NEXT: dispatch `opus-planner-xhigh` on this file (phase count unknown).
+STATUS: planning. The inputs below are decided; the plan below them is being written.
+LAST UPDATED: 2026-09-27, `opus-planner-xhigh` dispatched on this file
+DONE: the ruling, `8b6b6e6c`; the answer, the library's edge track, the lesson and this seed,
+  `8f05d332`.
+NEXT: wait for `opus-planner-xhigh`, dispatched 2026-09-27 (phase count unknown). Report path:
+  this file, edited in place. It reads `main` at `8f05d332` plus the commit that logs this
+  dispatch (which changes only this block). Scope: plan only, no code, no scratch build, nothing
+  under `src/`, `scripts/`, `tests/`, `config/` or `skills/`, and no edit to the walk-forward
+  tuner's or the confirmation round's files. Check it left something:
+  `Select-String -Path tasks/edge-process-2026-09-27.md -Pattern '^STATUS:'` reads `complete`,
+  and `git status --short tasks/` shows no other file changed. When it returns: write out its
+  answer, report, and stop; implementation waits for a go in words (2026-09-22).
 DECIDED: see "Decided inputs".
 OPEN: none yet.
 ```
