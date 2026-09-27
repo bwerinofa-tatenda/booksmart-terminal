@@ -21,13 +21,19 @@ this module needs nothing but the tape it is handed.
 
 from __future__ import annotations
 
+import asyncio
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from ..core.event_bus import EventBus
+from ..core.types import Side, TradeEvent, ValueAreaAcceptanceEvent, ValueAreaExcursionEvent
+from ..episodes.detectors.break_accept import BreakAcceptDetector
 from ..episodes.events import EpisodeEvent
-from ..indicators.volume_profile.acceptance import COUNT_RULES
+from ..indicators.volume_profile.acceptance import COUNT_RULES, ValueAreaAcceptanceTracker
+from ..indicators.volume_profile.config import VolumeProfileConfig
 from ..indicators.volume_profile.tracker import VolumeProfileTracker
 
 NEW_YORK = ZoneInfo("America/New_York")
@@ -350,14 +356,282 @@ class ReplayMismatch(Exception):
     """An arm's own events disagree with the runs segmented from its judged minutes."""
 
 
+# The prior the arms count against, stated once because the arms and the
+# cross-check must judge the same runs by the same two numbers.
+_MIN_CLOSES = 2
+_MIN_VOLUME = 150
+_ACCEPTANCE_CONFIG = VolumeProfileConfig(
+    acceptance_min_closes=_MIN_CLOSES, acceptance_min_volume=_MIN_VOLUME
+)
+_LEVEL_NAMES = ("pvah", "pval", "pdh", "pdl")
+# The close a minute is stamped with, and the bar that follows it. Both sit
+# inside their own minute so a floored event and a bar close cannot collide.
+_CLOSE_OFFSET = timedelta(seconds=59)
+_BAR_OFFSET = timedelta(seconds=60)
+
+
+@dataclass
+class _Arm:
+    """One tracker with its own bus, and what that bus collected.
+
+    ``drained`` is how far the detector has read, because only arm 0 reaches
+    it and it must read each of its events exactly once.
+    """
+
+    kind: str
+    rule: str
+    tracker: ValueAreaAcceptanceTracker
+    collected: list[ValueAreaExcursionEvent | ValueAreaAcceptanceEvent] = field(
+        default_factory=list
+    )
+    drained: int = 0
+
+
+@dataclass
+class _Boundary:
+    """What every arm's value-area callable reads as a minute closes.
+
+    The session kind reads the settled pair and each fixed kind its own
+    level, and both are written once a minute rather than per trade, so a
+    close is judged against the value area it closed on.
+    """
+
+    value_area: tuple[float | None, float | None] = (None, None)
+    levels: dict[str, float | None] = field(default_factory=dict)
+
+
+def _arm_area(
+    boundary: _Boundary, kind: str
+) -> Callable[[], "tuple[float | None, float | None]"]:
+    if kind == "session":
+        return lambda: boundary.value_area
+
+    def fixed() -> tuple[float | None, float | None]:
+        level = boundary.levels.get(kind)
+        return (None, None) if level is None else (level, level)
+
+    return fixed
+
+
+def _build_arm(boundary: _Boundary, kind: str, rule: str) -> _Arm:
+    bus = EventBus()
+    arm = _Arm(
+        kind=kind,
+        rule=rule,
+        tracker=ValueAreaAcceptanceTracker(
+            _ACCEPTANCE_CONFIG, bus, value_area=_arm_area(boundary, kind), count_rule=rule
+        ),
+    )
+    # One list behind both collectors, so the events stay in the order the bus
+    # published them, which is the order the detector has to see them in.
+    bus.subscribe(ValueAreaExcursionEvent, arm.collected.append)
+    bus.subscribe(ValueAreaAcceptanceEvent, arm.collected.append)
+    return arm
+
+
+def _drain(detector: BreakAcceptDetector, arm: _Arm) -> list[EpisodeEvent]:
+    """Hand the session arm's new events to the detector, mapped as the runner maps them."""
+    resolved: list[EpisodeEvent] = []
+    for event in arm.collected[arm.drained :]:
+        if isinstance(event, ValueAreaAcceptanceEvent):
+            resolved.extend(
+                detector.on_acceptance(
+                    at=event.timestamp,
+                    side=event.side,
+                    consecutive_closes=event.consecutive_closes,
+                    volume_outside=event.volume_outside,
+                )
+            )
+        else:
+            resolved.extend(
+                detector.on_excursion(
+                    at=event.timestamp,
+                    kind=event.kind,
+                    side=event.side,
+                    edge_price=event.edge_price,
+                    closes=event.closes,
+                    volume_outside=event.volume_outside,
+                    min_closes=event.min_closes,
+                    min_volume=event.min_volume,
+                    instant_regime="UNKNOWN",
+                    confirmed_regime="UNKNOWN",
+                )
+            )
+    arm.drained = len(arm.collected)
+    return resolved
+
+
+def _arm_event(event: ValueAreaExcursionEvent | ValueAreaAcceptanceEvent) -> ArmEvent:
+    """One published event as the segmented half states it."""
+    minute = event.timestamp.replace(second=0, microsecond=0)
+    if isinstance(event, ValueAreaAcceptanceEvent):
+        return ArmEvent(
+            "ACCEPTED",
+            event.side,
+            event.edge_price,
+            event.consecutive_closes,
+            event.volume_outside,
+            minute,
+        )
+    return ArmEvent(
+        event.kind, event.side, event.edge_price, event.closes, event.volume_outside, minute
+    )
+
+
+def _judged(minute: TapeMinute, boundary: _Boundary, kind: str) -> Judged:
+    """The minute as this kind judged it, against the boundary it judged against."""
+    if kind == "session":
+        val, vah = boundary.value_area
+    else:
+        val = vah = boundary.levels.get(kind)
+    return Judged(start=minute.start, close=minute.close, val=val, vah=vah, prints=minute.prints)
+
+
+def _four_levels(snapshot: dict | None) -> dict[str, float | None]:
+    """The four fixed levels the next session of this contract runs against."""
+    if snapshot is None:
+        return dict.fromkeys(_LEVEL_NAMES, None)
+    return {
+        "pvah": snapshot["value_area_high"],
+        "pval": snapshot["value_area_low"],
+        "pdh": snapshot["session_high"],
+        "pdl": snapshot["session_low"],
+    }
+
+
 async def replay(
     sessions: Sequence[Session], profile_factory: Callable[[], VolumeProfileTracker]
 ) -> ReplayResult:
-    raise NotImplementedError
+    """Drive the live tracker over stored tape, once per kind and count rule.
+
+    Ten arms take the same trades, so the session value area and the four
+    prior levels are counted the way the product counts them rather than the
+    way this file segments them, and `cross_check` can hold the two against
+    each other. The profile is read back only after the arms have been fed,
+    which is what makes a close land on the value area it closed on.
+    """
+    profile = profile_factory()
+    boundary = _Boundary()
+    arms = {
+        (kind, rule): _build_arm(boundary, kind, rule) for kind in KINDS for rule in COUNT_RULES
+    }
+    result = ReplayResult(
+        judged={kind: [] for kind in KINDS},
+        events={key: [] for key in arms},
+        episodes=[],
+        levels=[],
+        profile_only=0,
+    )
+    # Rebuilt on the first session and on every roll, so it is never None
+    # anywhere inside the loop.
+    detector = None
+    previous_levels: dict[str, float | None] | None = None
+    previous_instrument: str | None = None
+
+    for session in sessions:
+        same_contract = previous_levels is not None and session.instrument == previous_instrument
+        if not same_contract:
+            detector = BreakAcceptDetector(instrument=session.instrument)
+        boundary.levels = (
+            dict(previous_levels) if same_contract else dict.fromkeys(_LEVEL_NAMES, None)
+        )
+        result.levels.append(boundary.levels)
+        judged: dict[str, list[Judged]] = {kind: [] for kind in KINDS}
+        last_fed: datetime | None = None
+
+        for minute in session.minutes:
+            trades = [
+                TradeEvent(
+                    instrument=session.instrument,
+                    exchange_timestamp=minute.start,
+                    price=printed.price,
+                    volume=printed.volume,
+                    side=Side.BUY,
+                )
+                for printed in minute.prints
+            ]
+            for trade in trades:
+                profile.on_trade(trade)
+            if minute.close is None:
+                result.profile_only += 1
+                continue
+            if last_fed is not None:
+                result.episodes.extend(detector.on_bar(closed_at=last_fed + _BAR_OFFSET))
+            closing = TradeEvent(
+                instrument=session.instrument,
+                exchange_timestamp=minute.start + _CLOSE_OFFSET,
+                price=minute.close,
+                volume=0,
+                side=Side.BUY,
+            )
+            for arm in arms.values():
+                for trade in trades:
+                    arm.tracker.on_trade(trade)
+                arm.tracker.on_trade(closing)
+            # The bus publishes sync by scheduling onto this loop, so the
+            # collectors have not run until control comes back here.
+            await asyncio.sleep(0)
+            result.episodes.extend(_drain(detector, arms[("session", "minute")]))
+            state = profile.get_state(session.instrument)
+            boundary.value_area = (state["value_area_low"], state["value_area_high"])
+            for kind in KINDS:
+                judged[kind].append(_judged(minute, boundary, kind))
+            last_fed = minute.start
+
+        for kind in KINDS:
+            result.judged[kind].append(judged[kind])
+        result.episodes.extend(
+            detector.reset(
+                at=last_fed + _CLOSE_OFFSET
+                if last_fed is not None
+                else session.minutes[0].start
+            )
+        )
+        previous_levels = _four_levels(profile.snapshot(session.day, session.instrument))
+        previous_instrument = session.instrument
+        profile.reset_session()
+        for arm in arms.values():
+            arm.tracker.reset_session()
+        boundary.value_area = (None, None)
+
+    for arm in arms.values():
+        result.events[(arm.kind, arm.rule)] = [_arm_event(event) for event in arm.collected]
+    return result
+
+
+def _first_difference(expected: Sequence[ArmEvent], published: Sequence[ArmEvent]) -> int:
+    """Where the two lists part company, which is the end of the shorter one."""
+    for index in range(min(len(expected), len(published))):
+        if expected[index] != published[index]:
+            return index
+    return min(len(expected), len(published))
+
+
+def _shown(events: Sequence[ArmEvent], index: int) -> str:
+    return str(events[index]) if index < len(events) else "no further event"
 
 
 def cross_check(result: ReplayResult) -> None:
-    raise NotImplementedError
+    """Raise unless every arm published exactly what its judged minutes segment into.
+
+    The two halves are built independently, so their agreement is the
+    evidence that the driver's feeding order and this module's segmentation
+    still describe one count rather than two.
+    """
+    for kind in KINDS:
+        for rule in COUNT_RULES:
+            expected = expected_events(
+                segment_runs(result.judged[kind], rule), _MIN_CLOSES, _MIN_VOLUME
+            )
+            published = result.events[(kind, rule)]
+            if expected == published:
+                continue
+            index = _first_difference(expected, published)
+            raise ReplayMismatch(
+                f"{kind}/{rule} differs at event {index}: segmented "
+                f"{_shown(expected, index)}, published {_shown(published, index)}; "
+                f"{len(expected)} segmented against {len(published)} published"
+            )
 
 
 @dataclass(frozen=True)
@@ -373,10 +647,50 @@ class EpisodeKey:
 def match_parity(
     stored: Sequence[EpisodeKey], replayed: Sequence[EpisodeKey]
 ) -> tuple[int, list[EpisodeKey], list[EpisodeKey]]:
-    raise NotImplementedError
+    """Match the stored rows against the replayed ones as multisets of whole keys.
+
+    Both unmatched lists keep their input order, so a caller can read the
+    first disagreement off the result without re-sorting anything.
+    """
+    pool: Counter[EpisodeKey] = Counter(replayed)
+    used: Counter[EpisodeKey] = Counter()
+    unmatched_stored: list[EpisodeKey] = []
+    for key in stored:
+        if pool[key] > 0:
+            pool[key] -= 1
+            used[key] += 1
+        else:
+            unmatched_stored.append(key)
+    seen: Counter[EpisodeKey] = Counter()
+    unmatched_replayed: list[EpisodeKey] = []
+    for key in replayed:
+        seen[key] += 1
+        if seen[key] > used[key]:
+            unmatched_replayed.append(key)
+    return sum(used.values()), unmatched_stored, unmatched_replayed
+
+
+def _one_minute_apart(stored: EpisodeKey, replayed: EpisodeKey) -> bool:
+    return (
+        replace(stored, minute=replayed.minute) == replayed
+        and (replayed.minute - stored.minute).total_seconds() == 60.0
+    )
 
 
 def near_matches(
     unmatched_stored: Sequence[EpisodeKey], unmatched_replayed: Sequence[EpisodeKey]
 ) -> int:
-    raise NotImplementedError
+    """Count the pairs agreeing on everything but a minute exactly one minute away.
+
+    Each key answers once, because one replayed row a minute out from two
+    stored rows is one disagreement described twice, not two.
+    """
+    remaining = list(unmatched_replayed)
+    pairs = 0
+    for key in unmatched_stored:
+        for index, other in enumerate(remaining):
+            if _one_minute_apart(key, other):
+                remaining.pop(index)
+                pairs += 1
+                break
+    return pairs
