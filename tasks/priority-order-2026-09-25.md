@@ -11,14 +11,17 @@
   within 24 hours**, by about 2026-09-28T05:15Z ("i want these plans all done in 24 hours",
   `tasks/operator-rulings.md`, 2026-09-27), with rows 1, 2, and 7 deployed before the Globex
   reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
-  2026-09-27, at 10:45Z:**
+  2026-09-27, at 16:10Z:**
   - Batch 1, rows 1 (P1 and P2), 2 and 7, is deployed and live since 05:29:01Z
     (`tasks/deploy-batch-2026-09-27.md`); its after-open checks wait for the 22:00Z open.
   - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is merged on the integration branch `batch-0927b` at
-    `7afe1380` and every gate passed there. Its review is running, and its deploy waits for the
-    review and for your go in words (`tasks/deploy-batch2-2026-09-27.md`).
-  - Row 8 is implementing: one leg on Steps 1 to 6 in its own worktree
-    (`tasks/divergence-gate-2026-09-22.md`).
+    `7afe1380`. Its review said ship after fixes (`26bb45a2`), and one leg is fixing findings 1, 2
+    and 4. Its deploy waits for those and for your go in words
+    (`tasks/deploy-batch2-2026-09-27.md`).
+  - Row 8 is implemented on branch `divergence-gate` (`57eb5075`) and goes into the next deploy
+    batch. Its emission floor count and the R3b note's wording come to you with that deploy; your
+    "noted" of about 15:53Z ruled neither (`tasks/operator-rulings.md`).
+  - Next in list order: row 9, the placement path.
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. **It's complete** (11:01Z): merged `021ccab2`, run once `acdcf82a`, recorded `f8d06ee1`.
     It passed nothing, so no arm goes to the holdout. Tower moved to last place, row 18, by your
