@@ -11,7 +11,7 @@
   within 24 hours**, by about 2026-09-28T05:15Z ("i want these plans all done in 24 hours",
   `tasks/operator-rulings.md`, 2026-09-27), with rows 1, 2, and 7 deployed before the Globex
   reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
-  2026-09-27, at 17:38Z:**
+  2026-09-27, at 17:38Z, with the 19:09:27Z additions marked:**
   - Batch 1, rows 1 (P1 and P2), 2 and 7, is deployed and live since 05:29:01Z
     (`tasks/deploy-batch-2026-09-27.md`); its after-open checks wait for the 22:00Z open.
   - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is fixed and gated on `batch-0927b` at `bb08f13e`
@@ -23,10 +23,24 @@
     count and the R3b note's wording come to you with that deploy; your "noted" of about 15:53Z
     ruled neither.
   - Row 14 (BOOK-1 route A): its plan is being written (`tasks/book1-screen-2026-09-24.md`).
+    **19:09Z:** the first planner died on an API rate limit with notes W1 to W50 on disk; a fresh
+    `opus-planner-xhigh` continues `tasks/book1-route-a-plan-2026-09-27.md` from those notes,
+    reading HEAD `4a288320`; it writes that file only and doesn't commit. Shows what it left: the
+    file's STATUS line.
   - Row 16 (VP upgrade): layer 1 is done and its full suite is green; layer 2's L2a is done, and
     L2b and L2c are running in parallel (`tasks/vp-upgrade-implementation-2026-09-22.md`).
+    **19:09Z:** legs L2a, L2b, L2c and L2e are done. The parity phase found two defects in L2e's
+    script before any verdict (a crash, and minutes out of order); a fix leg comes next, as that
+    plan's NEXT states. **19:24Z: STOPPED for you.** The fix leg's defects are pinned, and the real
+    parity run fails on NQ (recall 0.847, precision 0.809, against 0.90), so by the plan's rule no
+    fit runs (that plan's OPEN item 5).
   - Row 17 (candlestick specialist): package A is done and gated at `21d67961`; package B is next
-    (`tasks/candlestick-specialist-plan.md`).
+    (`tasks/candlestick-specialist-plan.md`). **19:09Z:** package B's leg stopped correctly at B3
+    on a parity total the plan missed (`0/6` to `0/7`); a resume leg on Space Bunny runs B3 to B7
+    from `f7fcf237` (`BRIEF-B-resume.md`, log `<scratchpad>\cs-b2-leg.log`). Shows what it left:
+    `git -C ..\booksmart-candles log --oneline f7fcf237..HEAD`. **19:31Z:** B3 to B7 are done
+    and B8's mutants, wording check and diff read pass; its full suite found one missed roster pin
+    (a test counting six specialists), which a small leg is moving to seven. Then PC.
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. **It's complete** (11:01Z): merged `021ccab2`, run once `acdcf82a`, recorded `f8d06ee1`.
     It passed nothing, so no arm goes to the holdout.

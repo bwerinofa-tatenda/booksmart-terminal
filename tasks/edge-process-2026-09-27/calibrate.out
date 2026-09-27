@@ -1,0 +1,38 @@
+== GC: discovery sessions 64, tick 0.1, T3 9.0
+F1 GC: fired 3, outcome-free 3, worst-case 3, scored 3, P10 3, kept 3
+   G 3, e_net +1.199481, iid sd 1.566, CR1 eff sd 1.918, design effect 1.50; mean T kept 2.233 (sqrt 1.494), mean T worst-case free 2.233 (sqrt 1.494); eff / sqrt(mean T kept) 1.284, eff / sqrt(mean T free) 1.284
+   worst-case per session 0.05; buckets {'overnight': 2, 'close': 1}; stop exits 1 of 3; slip R per stop 0.0041; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0014 R
+F4 GC: fired 800, outcome-free 266, worst-case 165, scored 266, P10 263, kept 263
+   G 63, e_net -0.057834, iid sd 0.885, CR1 eff sd 0.834, design effect 0.89; mean T kept 0.793 (sqrt 0.890), mean T worst-case free 0.829 (sqrt 0.910); eff / sqrt(mean T kept) 0.936, eff / sqrt(mean T free) 0.916
+   worst-case per session 2.58; buckets {'overnight': 111, 'midday': 34, 'cash_open': 10, 'close': 10}; stop exits 99 of 263; slip R per stop 0.0111; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0042 R
+A4 GC: fired 119, outcome-free 118, worst-case 88, scored 118, P10 106, kept 106
+   G 53, e_net +0.081516, iid sd 1.389, CR1 eff sd 1.374, design effect 0.98; mean T kept 2.000 (sqrt 1.414), mean T worst-case free 2.000 (sqrt 1.414); eff / sqrt(mean T kept) 0.972, eff / sqrt(mean T free) 0.972
+   worst-case per session 1.38; buckets {'cash_open': 3, 'overnight': 50, 'midday': 26, 'close': 9}; stop exits 60 of 106; slip R per stop 0.0107; gap R per stop mean 0.0003, gapped 1, max 0.017; charge per trade 0.0062 R
+A5 GC: fired 53, outcome-free 53, worst-case 46, scored 53, P10 51, kept 51
+   G 34, e_net +0.242184, iid sd 1.470, CR1 eff sd 1.694, design effect 1.33; mean T kept 2.000 (sqrt 1.414), mean T worst-case free 2.000 (sqrt 1.414); eff / sqrt(mean T kept) 1.198, eff / sqrt(mean T free) 1.198
+   worst-case per session 0.72; buckets {'midday': 12, 'overnight': 30, 'close': 4}; stop exits 29 of 51; slip R per stop 0.0113; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0064 R
+== ES: discovery sessions 28, tick 0.25, T3 7.5
+F1 ES: fired 4, outcome-free 4, worst-case 4, scored 4, P10 4, kept 4
+   G 3, e_net +0.757334, iid sd 1.219, CR1 eff sd 1.370, design effect 1.26; mean T kept 1.289 (sqrt 1.135), mean T worst-case free 1.289 (sqrt 1.135); eff / sqrt(mean T kept) 1.207, eff / sqrt(mean T free) 1.207
+   worst-case per session 0.14; buckets {'overnight': 4}; stop exits 1 of 4; slip R per stop 0.0020; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0005 R
+F4 ES: fired 318, outcome-free 106, worst-case 67, scored 106, P10 103, kept 103
+   G 28, e_net -0.179320, iid sd 0.855, CR1 eff sd 0.960, design effect 1.26; mean T kept 0.881 (sqrt 0.939), mean T worst-case free 0.751 (sqrt 0.867); eff / sqrt(mean T kept) 1.022, eff / sqrt(mean T free) 1.107
+   worst-case per session 2.39; buckets {'overnight': 40, 'midday': 17, 'cash_open': 7, 'close': 3}; stop exits 42 of 103; slip R per stop 0.0027; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0011 R
+A4 ES: fired 54, outcome-free 54, worst-case 37, scored 54, P10 46, kept 46
+   G 26, e_net -0.457157, iid sd 1.139, CR1 eff sd 1.097, design effect 0.93; mean T kept 2.000 (sqrt 1.414), mean T worst-case free 2.000 (sqrt 1.414); eff / sqrt(mean T kept) 0.776, eff / sqrt(mean T free) 0.776
+   worst-case per session 1.32; buckets {'overnight': 26, 'close': 3, 'midday': 5, 'cash_open': 3}; stop exits 33 of 46; slip R per stop 0.0025; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0018 R
+A5 ES: fired 38, outcome-free 38, worst-case 28, scored 38, P10 36, kept 36
+   G 21, e_net -0.086337, iid sd 1.413, CR1 eff sd 1.132, design effect 0.64; mean T kept 2.000 (sqrt 1.414), mean T worst-case free 2.000 (sqrt 1.414); eff / sqrt(mean T kept) 0.800, eff / sqrt(mean T free) 0.800
+   worst-case per session 1.00; buckets {'overnight': 18, 'midday': 9, 'cash_open': 1}; stop exits 24 of 36; slip R per stop 0.0025; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0017 R
+== NQ: discovery sessions 28, tick 0.25, T3 56.25
+F1 NQ: fired 1, outcome-free 1, worst-case 1, scored 1, P10 1, kept 1
+F4 NQ: fired 376, outcome-free 118, worst-case 79, scored 118, P10 117, kept 117
+   G 28, e_net -0.064687, iid sd 0.813, CR1 eff sd 0.663, design effect 0.67; mean T kept 0.793 (sqrt 0.891), mean T worst-case free 0.686 (sqrt 0.829); eff / sqrt(mean T kept) 0.745, eff / sqrt(mean T free) 0.800
+   worst-case per session 2.82; buckets {'overnight': 51, 'midday': 16, 'close': 7, 'cash_open': 5}; stop exits 41 of 117; slip R per stop 0.0077; gap R per stop mean 0.0421, gapped 1, max 1.727; charge per trade 0.0175 R
+A4 NQ: fired 40, outcome-free 40, worst-case 31, scored 40, P10 37, kept 37
+   G 18, e_net -0.201479, iid sd 1.332, CR1 eff sd 1.182, design effect 0.79; mean T kept 2.000 (sqrt 1.414), mean T worst-case free 2.000 (sqrt 1.414); eff / sqrt(mean T kept) 0.836, eff / sqrt(mean T free) 0.836
+   worst-case per session 1.11; buckets {'overnight': 19, 'midday': 7, 'close': 4, 'cash_open': 1}; stop exits 27 of 37; slip R per stop 0.0075; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0054 R
+A5 NQ: fired 51, outcome-free 51, worst-case 35, scored 51, P10 49, kept 49
+   G 20, e_net -0.359646, iid sd 1.220, CR1 eff sd 1.193, design effect 0.96; mean T kept 2.000 (sqrt 1.414), mean T worst-case free 2.000 (sqrt 1.414); eff / sqrt(mean T kept) 0.843, eff / sqrt(mean T free) 0.843
+   worst-case per session 1.25; buckets {'midday': 9, 'overnight': 22, 'cash_open': 2, 'close': 2}; stop exits 38 of 49; slip R per stop 0.0071; gap R per stop mean 0.0000, gapped 0, max 0.000; charge per trade 0.0055 R
+elapsed 54.9 s

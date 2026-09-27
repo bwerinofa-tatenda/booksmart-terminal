@@ -1,0 +1,13 @@
+GC: P5 115, causal 115, added [], lost []
+   whole-window rule cut at 2026-06-30: 61 admitted, flips vs full []
+   whole-window rule cut at 2026-07-31: 78 admitted, flips vs full []
+   whole-window rule cut at 2026-08-31: 99 admitted, flips vs full []
+ES: P5 61, causal 66, added [(datetime.date(2026, 6, 5), 'ESU6'), (datetime.date(2026, 6, 9), 'ESU6'), (datetime.date(2026, 6, 10), 'ESU6'), (datetime.date(2026, 6, 11), 'ESU6'), (datetime.date(2026, 6, 12), 'ESU6')], lost []
+   whole-window rule cut at 2026-06-30: 12 admitted, flips vs full [(datetime.date(2026, 6, 12), 'ESU6')]
+   whole-window rule cut at 2026-07-31: 29 admitted, flips vs full []
+   whole-window rule cut at 2026-08-31: 50 admitted, flips vs full []
+NQ: P5 62, causal 68, added [(datetime.date(2026, 6, 5), 'NQU6'), (datetime.date(2026, 6, 8), 'NQU6'), (datetime.date(2026, 6, 9), 'NQU6'), (datetime.date(2026, 6, 10), 'NQU6'), (datetime.date(2026, 6, 11), 'NQU6'), (datetime.date(2026, 6, 12), 'NQU6')], lost []
+   whole-window rule cut at 2026-06-30: 11 admitted, flips vs full []
+   whole-window rule cut at 2026-07-31: 30 admitted, flips vs full []
+   whole-window rule cut at 2026-08-31: 51 admitted, flips vs full []
+elapsed 12.6 s

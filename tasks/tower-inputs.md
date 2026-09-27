@@ -21,3 +21,7 @@ of it in the project somewhere so that the session thats planning booksmart towe
   The payload fields and the state vocabulary are in the plan's section "OPERATOR-EDITABLE" (V1 to
   V5): nine candle states per timeframe, three flow states, and nine relation states that are the
   specialist's STATE. The Tower session decides the card; the candles session builds none.
+- Added 2026-09-27: the vote makes the fused ledger FIVE dimensions (FLOW, BOOK-LIQUIDITY,
+  OPTIONS/GAMMA, LARGE-PRINTS, CANDLES), so `dimensions_aligned` can reach 5 from the deploy that
+  ships it. Any Tower surface that draws the count against a fixed maximum needs five, not four.
+  The terminal's own strip is corrected with that deploy (the plan's open item O9).

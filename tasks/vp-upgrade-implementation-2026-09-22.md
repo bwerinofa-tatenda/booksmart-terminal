@@ -6,10 +6,14 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
-  `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
-  check names.
-- **LAST UPDATED:** 2026-09-27T17:39Z, at the dispatch of legs L2b and L2c. Before that,
+- **STATUS:** STOPPED at the parity phase, which fails on NQ; waiting for the operator (priority
+  row 16 of `tasks/priority-order-2026-09-25.md`). Layer 1 is done on the branch and layer 2's code
+  is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
+- **LAST UPDATED:** 2026-09-27T19:23:43Z, at the parity result. Before that, 19:15:34Z at leg
+  L2e-fix's dispatch, 18:02:32Z at
+  leg L2e's dispatch, 17:52Z at leg L2c's
+  verification, and 17:39Z at the
+  dispatch of legs L2b and L2c, and before that,
   17:18Z at leg L2a's dispatch (first written as 17:24Z, a typed stamp; the launch log's start
   stamp is 17:18:38Z), and 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
   the candlestick specialist's H12 deny covers R7 option 1's situation (`tasks/operator-rulings.md`,
@@ -39,30 +43,58 @@ whose code is identical to `ecb4f21f` (premise 44).
   `70df26a2`, gives `8635 passed, 1 skipped, 26 deselected` (pytest rc 0) and ruff `All checks
   passed!`, ended 17:31:49Z; that worktree is removed. **Leg L2a**, 17:18Z to 17:31Z, exit 0:
   `abed7c7f` red, `9bd8b111` green, `bcff6b26` report. Its red re-run in a detached worktree gives
-  23 failed, each on `NotImplementedError`; `bcff6b26` gives 23 passed.
-- **NEXT:** RUNNING since 17:37Z, two Space Bunny legs in parallel, both reading `bcff6b26`:
-  - **L2b** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
-    `<scratchpad>\run_vp_l2b_leg.ps1` on `BRIEF-L2b.md` (untracked). Scope: this plan's L2b,
-    appended to `src/booksmart/research/acceptance_replay.py` and
-    `tests/research/test_acceptance_replay.py`, the five mutants, and
-    `tasks/vp-upgrade-legs/l2b-report.md`. Output `<scratchpad>\vp-l2b-leg.log`, exit code
-    `<scratchpad>\vp-l2b-leg.rc`. Shows what it left:
-    `git -C ..\bs-vp-upgrade log --oneline bcff6b26..vp-upgrade`.
-  - **L2c** in a second worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-vp-l2c` (branch
-    `vp-upgrade-l2c`, cut at `bcff6b26`), launched by `<scratchpad>\run_vp_l2c_leg.ps1` on
-    `BRIEF-L2c.md` (untracked). Scope: this plan's L2c, the new files
-    `src/booksmart/research/acceptance_scoring.py` and `tests/research/test_acceptance_scoring.py`,
-    the six mutants, and `tasks/vp-upgrade-legs/l2c-report.md`. Output
-    `<scratchpad>\vp-l2c-leg.log`, exit code `<scratchpad>\vp-l2c-leg.rc`. Shows what it left:
-    `git -C ..\bs-vp-l2c log --oneline bcff6b26..vp-upgrade-l2c`.
-
-  Then re-run each red in a detached worktree, merge `vp-upgrade-l2c` into `vp-upgrade`, and
-  brief L2e.
+  23 failed, each on `NotImplementedError`; `bcff6b26` gives 23 passed. **Leg L2c**, 17:37Z to
+  17:49:46Z, exit 0, on branch `vp-upgrade-l2c`: `09846b6d` red, `f9bd33f3` green, `3f11b9fd`
+  report (27 tests: the plan's 12 rows as 15, plus 12 on clauses of the plan's own behaviour text).
+  Its red re-run in a detached worktree gives 26 failed and 1 passed, each failure on
+  `NotImplementedError` (the pass is `Tally.rate`, which the plan lets the red module carry); the
+  session re-ran the six mutants at `3f11b9fd` with `<scratchpad>\l2c_mutants.py` (restores from
+  saved bytes) and each is killed by the tests the report names (M1 3, M2 1, M3 4, M4 1, M5 1,
+  M6 1), tree clean after. Its module defines its own `NEW_YORK`, a second copy of
+  `acceptance_replay`'s; L2e's step B folds it into the import. **Leg L2b**, 17:37:27Z to
+  17:58:03Z, exit 0: `2e506b94` red, `9bc32ca1` green, `8e2223c9` report. Its red re-run in a
+  detached worktree gives 8 failed and 23 passed, each failure on `NotImplementedError`; the session
+  re-ran the five mutants at `8e2223c9` with `<scratchpad>\l2b_mutants.py` (restores from saved
+  bytes) and each is killed (M1 2, M2 1, M3 1, M4 1, M5 1), tree clean after. Verifying it found
+  one defect: `near_matches` counts a replayed key one minute later but not one minute earlier,
+  where the plan's line 744 says "one minute away"; L2e's step A fixes it, red then green.
+  **Merge** `5d7b89ef` brings `vp-upgrade-l2c` onto `vp-upgrade`, clean; both research test files
+  give 58 passed and ruff is clean. **Leg L2e**, 18:02:05Z to 18:21:21Z, exit 0,
+  `28362def`..`bbd77c17` (steps A, B and C and the report); its reds re-run in the detached
+  `bs-vp-verify` worktree fail as the report says. **The parity phase then crashed** against
+  production: `TypeError: list indices must be integers or slices, not str` at
+  `assemble_sessions`, because `_replay` wraps each row list in a second list. A read-only probe
+  (`<scratchpad>\vp_probe.py`, patched in memory, output to the scratchpad, not a result) got past
+  it and hit the cross-check: GC published 27 events where its judged minutes segmented into
+  11001, because `assemble_sessions` iterates a `set`, so minutes reach the tracker in hash order
+  and it drops the late ones. With both patched, the probe's parity prints GC 0.926/0.926, ES
+  0.946/0.925, NQ 0.847/0.809 (recall/precision) and `PARITY: FAIL` on NQ; NQ's unmatched stored
+  rows cluster on 09-25 (15) and 09-04 (10). A third finding: the refusal test calls `main` for
+  real, so under mutant M4 it runs psql against production. **Leg L2e-fix**, 19:15:29Z to
+  19:20:03Z, exit 0: `b1d111f8` red, `7e0a5fe5` green, `d390e13e` the refusal test's subprocess
+  guard, `415530c0` report. It rewrapped step 2's commit body, whose lines ran 73 and 74 columns
+  past the hook's 72. Its red re-run in `bs-vp-verify` gives 3 failed and 11 passed on the causes
+  the brief names; at `d390e13e` the session's three mutants (`<scratchpad>\l2efix_mutants.py`,
+  restores from saved bytes) are each killed: the sort removed (2 failed), the brackets back
+  (`TypeError`), and M4 (the guard's "a subprocess ran" assert), tree restored. **Parity**, run
+  19:19:37Z to 19:22:38Z at `d390e13e`, committed as `05924dde`
+  (`tasks/vp-acceptance-replay/parity.md`, pushed): GC 0.926/0.926, ES 0.946/0.925, NQ
+  0.847/0.809, `PARITY: FAIL`, exit 1, the same numbers as the probe. Against process restarts
+  (the `seed`/`replay_rows` gauge in `system_metrics`, 09-01 to 09-26, read-only), the 8 CME days
+  holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
+  unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
+  against GC 14 and ES 8. The restarts are the same on all three products.
+- **NEXT:** nothing runs. The operator decides what follows the NQ parity failure; the plan's
+  rule is that no fit runs. `bs-vp-verify` stays until then.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
   the layer 2 close reviews and merges both layers. OPEN items 2 and 3 are design text for the
-  operator and don't block layers 1 and 2.
+  operator and don't block layers 1 and 2. **Mine, 2026-09-27T19:15Z:** the phases run from
+  `<scratchpad>\vp_phase.py`, which imports the worktree's code and points `replay_ledger.ROOT`
+  at the main tree, so `docker compose --env-file .env.prod` finds the file where it lives and
+  `.env.prod` is never copied into a worktree; `<scratchpad>\run_vp_phase.ps1 -Phase <name>`
+  launches it. The committed script is unchanged by this.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
@@ -76,6 +108,9 @@ whose code is identical to `ecb4f21f` (premise 44).
      filing guard that hold existed for, went live at the 2026-09-23 09:48:25Z recreate with C1 and
      Q1 still unanswered, so the hold no longer blocks anything. Any deploy waits for the
      operator's go. Nothing in layers 1 and 2 deploys.
+  5. **NQ fails parity (2026-09-27).** Recall 0.847 and precision 0.809 against the 0.90 bar
+     (contract check 7). The operator decides what follows; the fit, holdout, R8, and bar phases
+     don't run until then.
 
 ## CONTRACT
 

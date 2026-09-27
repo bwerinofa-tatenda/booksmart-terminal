@@ -1,0 +1,35 @@
+
+
+# ── H12: the closed 15m candle's deny, through the real adapter ─────────────
+
+_NEVER_STALE = 4_102_444_800  # 2100-01-01, so the wall clock never ages it out
+
+
+def _candles_ctx(state: str, as_of_epoch: int) -> dict:
+    return {
+        "delta": {"last_price": 3373.0},
+        "candles": {"as_of_epoch": as_of_epoch, "timeframes": {"15m": {"state": state}}},
+    }
+
+
+async def test_enforce_gates_a_long_a_sellers_in_control_candle_opposes(bd_session):
+    orch = _orchestrator(
+        mode="enforce", ctx=_candles_ctx("SELLERS_IN_CONTROL", _NEVER_STALE)
+    )
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
+
+    assert signal is None
+    rows = await _attempt_rows(bd_session)
+    assert len(rows) == 1
+    assert rows[0].outcome == "GATED"
+    assert rows[0].failed_gate == "H12_CANDLE_OPPOSES"
+
+
+async def test_a_stale_candle_state_does_not_gate(bd_session):
+    orch = _orchestrator(mode="enforce", ctx=_candles_ctx("SELLERS_IN_CONTROL", 0))
+
+    signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
+
+    assert signal is not None
+    assert signal["emission_decision"]["gates"]["H12"] == "PASS"

@@ -1,0 +1,7 @@
+test(candles): pin the candles vote as a fifth dimension
+
+A candles finding adds one weight-1.0 vote to its side, a neutral or
+degraded one adds nothing, and candles against three aligned dimensions
+does not flip the side. The count-following pins move from four
+dimensions to five, and the golden prompt hashes are re-pinned to the
+values the five-dimension text renders, with their provenance entries.

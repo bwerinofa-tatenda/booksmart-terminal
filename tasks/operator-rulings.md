@@ -9435,7 +9435,8 @@ the optimisation):
 
 - **The edge-process session is told about the 458 sessions, for awareness only.** Sent at about
   17:30Z to both peer sessions (`booksmart-terminal-12`, `booksmart-terminal-4a`), since which one
-  owns that plan isn't known here; the plan itself isn't edited.
+  owns that plan isn't known here; the plan itself isn't edited. `booksmart-terminal-4a` answered
+  as the owner and forwarded it to the planner, to be recorded as an OPEN item.
 - **Stop and target optimisation gets its own session later**, noted with its data question.
 
 **Destination:** the note is the "Stop and target optimisation for a confirmed edge" bullet under
@@ -9483,3 +9484,30 @@ What is ruled:
 (2026-09-22), and its code waits for a go in words.
 
 **Destination:** the plan's STATUS (DECIDED and OPEN) when the planner returns.
+
+## 2026-09-27, stop loss and take profit aren't optimised yet
+
+> no i didnt say they must be fixed, i said im not sure what aproach they use now but the intention
+> for now is not to optimise them that comes later
+
+> talking about stop loss and take profit
+
+> no need to change how you had set them up
+
+Given by 19:35Z, in answer to my status report, which had said the operator wanted the edge
+"confirmed first with a fixed stop and target". That word was mine, taken from the entry "confirm
+the edge first, then optimise stops and targets" above, and the operator didn't say it. What is
+ruled:
+
+- **Stop loss and take profit are not optimised in the edge process for now**; that comes later.
+
+**My reading, recorded as mine (D298):** "no need to change how you had set them up" means each
+setup keeps the stop loss and take profit the first screen gave it, and the best-conditions search
+varies only entry conditions. That rule is: the stop is the setup's own level, at least 2/3 of T3
+from entry, and that distance is 1 R; the take profit is the setup's own level where it names one
+and 2 R where it doesn't; a trade still open after 240 minutes closes at the market. So the search
+drops F1's stop floor, A4's and A5's target multiple, and F4's give-back fraction, which sets its
+take profit.
+
+**Destination:** the plan, `tasks/edge-process-2026-09-27.md` (Decisions D4 and D7 and batch 1's
+cards), through the running planner.
