@@ -13,7 +13,7 @@ early, and the ``VOLUME_PROFILE_`` refusal removed.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from booksmart.research.acceptance_replay import EpisodeKey, Session
 from scripts.replay_value_area_acceptance import (
@@ -26,6 +26,7 @@ from scripts.replay_value_area_acceptance import (
 )
 
 _STAMP = "2026-09-10 14:05:00+00"
+_SECOND_STAMP = "2026-09-10 14:06:00+00"
 _NEXT_STAMP = "2026-09-11 14:05:00+00"
 _DAY = date(2026, 9, 10)
 _NEXT_DAY = date(2026, 9, 11)
@@ -94,30 +95,39 @@ def test_a_close_only_minute_still_becomes_a_tape_minute():
 
 def test_the_busiest_instrument_keeps_the_day_and_a_tie_goes_to_the_last_name():
     prints = [
-        _print_row("GCZ6", _STAMP, 3400.0, 300),
-        _print_row("GCG7", _STAMP, 3600.0, 100),
-        _print_row("GCZ6", _NEXT_STAMP, 3400.0, 100),
+        _print_row("GCG7", _STAMP, 3600.0, 300),
+        _print_row("GCZ6", _STAMP, 3400.0, 100),
         _print_row("GCG7", _NEXT_STAMP, 3600.0, 100),
+        _print_row("GCH7", _NEXT_STAMP, 3500.0, 100),
     ]
 
     assert _sessions(assemble_sessions(prints, [], [])) == [
-        ("GCZ6", _DAY),
-        ("GCG7", _NEXT_DAY),
+        ("GCG7", _DAY),
+        ("GCH7", _NEXT_DAY),
     ]
 
 
 def test_a_bar_minute_becomes_prints_with_no_live_close():
     sessions = assemble_bar_sessions(
-        [_bar_row("GCZ6", _STAMP, 3400.2, 3400.0, 3400.1, 4)], 0.1
+        [
+            _bar_row("GCZ6", _STAMP, 3400.2, 3400.0, 3400.1, 4),
+            _bar_row("GCZ6", _SECOND_STAMP, 3400.4, 3400.0, 3400.1, 4),
+        ],
+        0.1,
     )
 
-    minute = sessions[0].minutes[0]
-    assert minute.live is False
-    assert minute.close == 3400.1
-    assert [(printed.price, printed.volume) for printed in minute.prints] == [
+    first, second = sessions[0].minutes
+    assert (first.live, first.close) == (False, 3400.1)
+    assert [(printed.price, printed.volume) for printed in first.prints] == [
+        (3400.0, 1),
+        (3400.1, 2),
+        (3400.2, 1),
+    ]
+    assert [(printed.price, printed.volume) for printed in second.prints] == [
         (3400.0, 1),
         (3400.1, 1),
-        (3400.2, 2),
+        (3400.2, 1),
+        (3400.3, 1),
     ]
 
 
@@ -156,13 +166,14 @@ def test_parity_universe_splits_on_the_replayed_cme_day_and_instrument():
 
 
 def test_precision_eligible_needs_the_stored_span_and_a_live_minute():
-    span = (datetime(2026, 9, 10, 14, 0, tzinfo=timezone.utc), datetime(2026, 9, 10, 16, 0, tzinfo=timezone.utc))
-    spans = {"GCZ6": span}
+    first = datetime(2026, 9, 10, 14, 0, tzinfo=timezone.utc)
+    last = datetime(2026, 9, 10, 16, 0, tzinfo=timezone.utc)
+    spans = {"GCZ6": (first, last)}
     live = {("GCZ6", _MINUTE)}
     key = EpisodeKey("GCZ6", "LONG", "PROMOTED", _MINUTE)
     quiet = EpisodeKey("GCZ6", "LONG", "PROMOTED", _NEXT_MINUTE)
-    before = EpisodeKey("GCZ6", "LONG", "PROMOTED", span[0] - _MINUTE)
-    foreign = EpisodeKey("GCZ7", "LONG", "PROMOTED", _MINUTE)
+    before = EpisodeKey("GCZ6", "LONG", "PROMOTED", first - timedelta(minutes=1))
+    foreign = EpisodeKey("GCG7", "LONG", "PROMOTED", _MINUTE)
 
     assert precision_eligible(key, spans, live) is True
     assert precision_eligible(quiet, spans, live) is False
