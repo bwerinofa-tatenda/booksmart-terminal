@@ -26,6 +26,8 @@ function source(o: Partial<OptionsSource> = {}): OptionsSource {
     zeroGamma: null,
     pcRatio: null,
     ts: null,
+    netGexPrev: null,
+    prevTs: null,
     status: 'done',
     ...o,
   };

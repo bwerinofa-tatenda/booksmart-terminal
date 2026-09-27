@@ -14,6 +14,7 @@ function bucket(over: Partial<LadderBucket>): LadderBucket {
     pc_ratio: 1,
     ladder: [],
     hedging: { score: 0, direction: 'NEUTRAL', regime: 'NEUTRAL', regime_intensity: 0, components: {} },
+    unavailable_reason: null,
     ...over,
   };
 }
