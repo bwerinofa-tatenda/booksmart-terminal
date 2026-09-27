@@ -79,7 +79,7 @@
 - The 30m vote lifts the tier clamp on 18 of 50 signals with a stored panel count (26 without one). E1, P1 and B1 also read the counts and are not replayed.
 - 4h with minus 4h against, right share, in binomial standard errors: -0.80.
 
-## pooled
+## Pooled
 
 | group | signals | right | wrong | right share of resolved |
 |---|---|---|---|---|
