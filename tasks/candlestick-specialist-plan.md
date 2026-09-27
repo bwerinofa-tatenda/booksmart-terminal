@@ -1579,7 +1579,7 @@ def test_each_candles_defer_states_its_own_reason(payload, now, failure_class):
 
 (rev 2: revision 1 closed this file with `test_a_candles_finding_of_any_bias_leaves_the_fusion_tally_unchanged`, three parametrized cases asserting that a candles finding moves no fusion tally. CS28 makes it vote, so the test asserts the opposite of the end state and step PC2 would only have to delete it. It is removed here instead, together with the `_finding`, `_six` and `_tally` helpers and the `SimpleNamespace`, `Finding` and `fuse_panel` imports it was the only user of; leaving them behind is a ruff `F401`. What still proves Package B touches no fusion file is B8 item 2's diff check, which is what that check is for. This step now writes 36 tests where revision 1 wrote 31: the nine-case lean parametrize and its two arms replace the three survivor cases, and the three tally cases go.)
 
-Part 2. File `tests/ai/test_specialist_registry.py`. Four exact replacements. Lines 1 and 4 of the docstring carry non-ASCII characters elsewhere on the line, so replace ONLY the ASCII substring given and leave the rest of each line alone.
+Part 2. File `tests/ai/test_specialist_registry.py`. Four exact replacements. Lines 1 and 5 of the docstring carry non-ASCII characters (corrected 2026-09-27 from "1 and 4", `tasks/candlestick-legs/b-pc-findtext-check-2026-09-27.md` item 10), so replace ONLY the ASCII substring given and leave the rest of each line alone.
 
 Find (substring of line 1): `the 6-key roster + label-collision guard.`
 Replace with: `the 7-key roster + label-collision guard.`
@@ -1900,7 +1900,17 @@ Replace with:
 }
 ```
 
-Part 3. File `src/booksmart/ai/mech_dimensions.py`. Five exact replacements.
+Part 3. File `src/booksmart/ai/mech_dimensions.py`. Six exact replacements. The first, the import, was added 2026-09-27: `classify_candles` calls `lean_of`, which only Package A's `model.py` defines (`tasks/candlestick-legs/b-pc-findtext-check-2026-09-27.md` item 1). `model.py` imports only the standard library at run time, so the import makes no cycle.
+
+Find:
+```python
+from booksmart.indicators.delta.reward import axis_r_verdict
+```
+Replace with:
+```python
+from booksmart.indicators.candles.model import lean_of
+from booksmart.indicators.delta.reward import axis_r_verdict
+```
 
 Find:
 ```python
