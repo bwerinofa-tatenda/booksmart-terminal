@@ -257,6 +257,17 @@ describe('UoaFeed', () => {
     expect(text).toContain('BULLISH');
   });
 
+  it('a row divides the numbers it shows, and dashes the ratio with no OI (B8)', () => {
+    const b8: UoaRow[] = [
+      { id: 'c', ts: 1_780_000_200, severity: 'HIGH', strikeDisplay: '2700', optionType: 'CALL', dte: 4, signalType: 'BLOCK', volume: 13, sessionVolume: 281, openInterest: 1, volumeOiRatio: 281, premium: 50_000, bias: 'BULLISH', moneyness: 'OTM' },
+      { id: 'd', ts: 1_780_000_300, severity: 'LOW', strikeDisplay: '2750', optionType: 'PUT', dte: 4, signalType: 'BLOCK', volume: 20, sessionVolume: 20, openInterest: 0, volumeOiRatio: null, premium: 40_000, bias: 'BEARISH', moneyness: 'OTM' },
+    ];
+    const { container } = inRouter(<UoaFeed rows={b8} emptyTitle="none" />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('13 lot · 281/1 (281.0×)');
+    expect(text).toContain('20 lot · 20/0 (—)');
+  });
+
   it('a severity chip filters the feed', () => {
     const { container } = inRouter(<UoaFeed rows={rows} emptyTitle="none" />);
     // click the SEV filter chip (a button), NOT the row's severity Badge (a span)
