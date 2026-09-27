@@ -52,7 +52,7 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 **Deliverables**
 
