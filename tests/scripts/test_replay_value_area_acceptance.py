@@ -13,8 +13,10 @@ early, and the ``VOLUME_PROFILE_`` refusal removed.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 
+import scripts.replay_value_area_acceptance as acceptance
 from booksmart.research.acceptance_replay import EpisodeKey, Session
 from scripts.replay_value_area_acceptance import (
     assemble_bar_sessions,
@@ -128,6 +130,58 @@ def test_a_bar_minute_becomes_prints_with_no_live_close():
         (3400.1, 1),
         (3400.2, 1),
         (3400.3, 1),
+    ]
+
+
+def test_a_session_keeps_its_minutes_in_time_order():
+    starts = [datetime(2026, 9, 10, 14, minute, tzinfo=timezone.utc) for minute in range(12)]
+    stamps = [start.strftime("%Y-%m-%d %H:%M:%S+00") for start in starts]
+
+    sessions = assemble_sessions(
+        [_print_row("GCZ6", stamp, 3400.0, 1) for stamp in reversed(stamps)], [], []
+    )
+
+    assert [minute.start for minute in sessions[0].minutes] == starts
+
+
+def test_a_bar_session_keeps_its_minutes_in_time_order():
+    sessions = assemble_bar_sessions(
+        [
+            _bar_row("GCZ6", _SECOND_STAMP, 3400.1, 3400.0, 3400.1, 2),
+            _bar_row("GCZ6", _STAMP, 3400.1, 3400.0, 3400.1, 2),
+        ],
+        0.1,
+    )
+
+    assert [minute.start for minute in sessions[0].minutes] == [
+        _MINUTE,
+        _MINUTE + timedelta(minutes=1),
+    ]
+
+
+def test_replay_reads_each_tape_as_a_flat_list_of_rows(monkeypatch):
+    stamps = (_STAMP, _SECOND_STAMP)
+    tapes = {
+        "sum(volume)": [_print_row("GCZ6", stamp, 3400.0, 5) for stamp in stamps],
+        "array_agg": [_close_row("GCZ6", stamp, 3400.0) for stamp in stamps],
+        "minute_bars": [],
+    }
+
+    def fake_query(sql: str) -> list[dict[str, str]]:
+        return next(rows for marker, rows in tapes.items() if marker in sql)
+
+    monkeypatch.setattr(acceptance, "query", fake_query)
+    window = (
+        datetime(2026, 9, 9, 21, 0, tzinfo=timezone.utc),
+        datetime(2026, 9, 10, 21, 0, tzinfo=timezone.utc),
+    )
+
+    sessions, _ = asyncio.run(acceptance._replay("GC", window, None))
+
+    assert [session.instrument for session in sessions] == ["GCZ6"]
+    assert [minute.start for minute in sessions[0].minutes] == [
+        _MINUTE,
+        _MINUTE + timedelta(minutes=1),
     ]
 
 
