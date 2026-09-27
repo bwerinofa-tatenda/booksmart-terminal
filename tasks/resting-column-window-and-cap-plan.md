@@ -6,25 +6,42 @@ question. This plan closes that question and adds the window, which the operator
 raised on 2026-08-31.
 
 ```
-STATUS: PLANNED, not implemented
-LAST UPDATED: 2026-09-25, the gear default decided with my recommendation
-  (D298) and NEXT moved to the current route. Before that: 2026-08-31
-  (planning session, Fable 5 max)
+STATUS: implementing (priority row 11)
+LAST UPDATED: 2026-09-27T16:55Z, at the implementer's dispatch. Before
+  that: 2026-09-25, the gear default decided with my recommendation (D298)
+  and NEXT moved to the current route; 2026-08-31 (planning session,
+  Fable 5 max)
 DONE:
   - D483 shipped in-tree (floor 1, cap 120), verified, NOT deployed
   - Book depth and daily range measured; see "Measurements"
   - Recommendation re-evaluated; nearest-to-mid REFUTED, see "Re-evaluation"
-NEXT: on a go in words, implement E1 below on the AGENTS.md implementer
-  route. This plan was written for Opus 5, so first check that E1 carries
-  what a weaker implementer needs: the exact text, the red test, and
-  commands inside Cline's 30 s cap. Red tests first, committed alone, then
-  the one-function change. Allocate the Dnnn immediately before the edit,
-  not now. Until 2026-09-25 this read "implement E1 below (Opus 5, high
-  effort)".
+  - 2026-09-27: D612 allocated and written (`9ffa36bc`), carrying the
+    tables, the rejected options and the pre-verification. Book depth
+    re-measured (ESZ6 max 1,373, GCZ6 1,896, NQZ6 2,016), so 6,000 still
+    never binds. E1 and the four tests pre-verified in scratch against
+    `4aadebb3`: red is 2 of 4 (T2a, T2b), not the three-of-four written
+    under "Tests"; T2c and T2d are green guards. M1 kills T2a only, M2
+    T2b only, M3 T2d only, M4 T2c and the D483 control
+NEXT: RUNNING, one Space Bunny leg (`opencode/space-bunny-free --variant
+  max`) in worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-cob`,
+  branch `resting-cob`, reading `4aadebb3`, on `row11-brief.md` there
+  (untracked, with `r11-msg-1.txt` and `r11-msg-2.txt`). Scope: the red
+  commit (four tests), the green commit (E1 citing D612) and mutants M1 to
+  M4. Output `<scratchpad>\r11-leg.log`, exit code `<scratchpad>\r11-leg.rc`,
+  report `row11-report.md` in the worktree. Show what it left with
+  `git -C <worktree> log --oneline 4aadebb3..resting-cob` (two commits
+  when done). Then this session: re-run the red and the mutants, the full
+  suite and ruff in the worktree, put the shas in D612, and batch the
+  review at the merge into main
 DECIDED: see "Locked decisions". Two numbers are fixed there and both are
   derived from a measurement in this file, not chosen. The overlay gear
   default is (a), shipping at 0 (2026-09-25; the operator went with my
-  recommendation, D298, tasks/operator-rulings.md).
+  recommendation, D298, tasks/operator-rulings.md). 2026-09-27, mine: the
+  go is my reading of "continue down the list"; the plan was re-checked
+  for a weaker implementer and the brief carries the exact text, the red
+  count and file-scoped commands. Review need check: needed, because the
+  change reaches the running system; one review at the merge into main,
+  batched with the other rows.
 OPEN: none. Until 2026-09-25 this held the gear default.
 ```
 
