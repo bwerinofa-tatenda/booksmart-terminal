@@ -323,6 +323,8 @@ docs/archive/*
 !docs/tower-p1-ui-passes-2026-09-27.md
 # The P6 UI passes over MONITOR, at fd70f529.
 !docs/tower-p6-ui-passes-2026-09-27.md
+# Tower batch 2's review, U07 to U17, at fd70f529.
+!docs/tower-batch2-review-2026-09-27.md
 # P0 measurement record for the signal-redesign sprint: the DE-9 queries, their
 # full output, and the P0.3 anchor sweep. Cited by ledger 6.7 and 6.8.
 !docs/de9-delta-floor-measurements-2026-08-23.md
