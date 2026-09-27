@@ -1499,7 +1499,9 @@ U11 is a high-risk unit on the signal and emission path (unit map, RK4).
 11. From `<path>`: `PYTHONPATH=src python -m pytest tests -q` ends `8438 passed, 2 skipped, 26
     deselected` (262,628 ms; U10's run was 8429, and U11 adds nine: four runner tests, the two
     frame tests, the replay test, the topic test, and the contract guard's `LEDGER` case), and
-    `python -m ruff check --no-cache src scripts tests` prints `All checks passed!` (535 ms).
+    `python -m ruff check --no-cache src scripts tests` prints `All checks passed!` (535 ms). The
+    count is scratch's. On `tower/integration` it is the plan's protocol step 5 (PD123): no
+    `failed` or `error`, and `passed` the last recorded run's plus 9.
 12. From `<path>/frontend`: `node node_modules/typescript/bin/tsc -b` exits 0 (14,325 ms).
 13. **The title report.** `node node_modules/vitest/vitest.mjs run --project terminal --project kit
     --reporter=json --outputFile=<absolute path>\titles-u11-tk.json` exits 0 (100,230 ms). Then,

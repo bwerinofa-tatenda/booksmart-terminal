@@ -1229,7 +1229,9 @@ W143). U13 is a high-risk unit: a persistence write on the alert path (unit map,
     other deletion goes back to the planner.
 11. From `<path>`: `PYTHONPATH=src python -m pytest tests -q` ends `8453 passed, 2 skipped, 26
     deselected` (251,239 ms; U12's run was 8443, and U13 adds the new file's ten), and `python -m
-    ruff check --no-cache src scripts tests` prints `All checks passed!` (462 ms).
+    ruff check --no-cache src scripts tests` prints `All checks passed!` (462 ms). The count is
+    scratch's. On `tower/integration` it is the plan's protocol step 5 (PD123): no `failed` or
+    `error`, and `passed` the last recorded run's plus 10.
 
 **At batch 2's deploy** (U12's gates 14 and 15 first: the table must exist before a product starts
 the new image, PR230):

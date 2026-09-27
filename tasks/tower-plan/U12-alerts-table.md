@@ -602,7 +602,8 @@ is a high-risk unit: a schema migration on the live Timescale volume (unit map, 
 11. From `<path>`: `PYTHONPATH=src python -m pytest tests -q` ends `8443 passed, 2 skipped, 26
     deselected` (264,538 ms; U11's run was 8438, and U12 adds five: the four in the new file and the
     chain-head test), and `python -m ruff check --no-cache src scripts tests` prints `All checks
-    passed!` (322 ms).
+    passed!` (322 ms). The count is scratch's. On `tower/integration` it is the plan's protocol
+    step 5 (PD123): no `failed` or `error`, and `passed` the last recorded run's plus 5.
 12. **The migration proof.** From `<main>` in PowerShell, with Docker up:
     ```powershell
     powershell -NoProfile -File tasks\tower-plan\U12-migration-proof.ps1 -Root <path>

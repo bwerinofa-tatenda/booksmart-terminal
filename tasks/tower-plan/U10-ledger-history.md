@@ -663,7 +663,8 @@ sha it was cut from (U09's last commit on `tower/integration`). Times are the dr
 9. From `<path>`: `PYTHONPATH=src python -m pytest tests -q` ends `8429 passed, 2 skipped, 26
    deselected` (258,324 ms; U09's run was 8424, and U10 adds four tests and the contract guard's
    `ledger_gate_decisions` case), and `python -m ruff check --no-cache src scripts tests` prints
-   `All checks passed!` (438 ms).
+   `All checks passed!` (438 ms). The count is scratch's. On `tower/integration` it is the plan's
+   protocol step 5 (PD123): no `failed` or `error`, and `passed` the last recorded run's plus 5.
 10. From `<path>/frontend`: `node node_modules/typescript/bin/tsc -b` exits 0 (13,350 ms).
 11. **The title report.** `node node_modules/vitest/vitest.mjs run --project terminal --project kit
     --reporter=json --outputFile=<absolute path>\titles-u10-tk.json` exits 0 (100,875 ms). Then,

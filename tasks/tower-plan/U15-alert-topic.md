@@ -1463,7 +1463,7 @@ These are the orchestrator's, not the implementer's. `<path>` is U15's worktree 
 sha it was cut from (U14's last commit on `tower/integration`). `<P>`, `<R>` and `<G>` are the
 unit's three commits. Times are the dry run's on scratch (`tasks/tower-plan.md`, W151 and W152); a
 time here is a record of one run, not a limit. U15 is a high-risk unit: it publishes on the
-monitoring alert path (unit map, RK4).
+monitoring alert path (unit map, RK13).
 
 **Before dispatch:**
 
@@ -1474,9 +1474,11 @@ monitoring alert path (unit map, RK4).
    tower/integration` prints `<G> feat(history): serve the stored monitoring alerts` and `<R>
    test(history): pin the monitoring alerts domain`, in that order.
 3. **The protocol's steps 1 and 2, the warm-up included, in its uncapped form (PD102).** On scratch
-   the first pass ran with no warm-up, and its two frontend checks printed `TIMEOUT` (R's vitest at
-   25,324 ms, G's eslint at 25,302 ms). One uncapped run of each then took 2,974 and 3,936 ms, after
-   which the same two checks passed through `check.mjs` in 3,099 and 2,016 ms.
+   the dry run had no warm-up, and its two frontend checks printed `TIMEOUT` (R's vitest at 25,324
+   ms, G's eslint at 25,302 ms). The replay's fresh worktree ran `npm ci` (25,831 ms), then the
+   uncapped pair (vitest `Tests  9 passed (9)` in 44,318 ms, eslint exit 0 with no output in 35,464
+   ms), then the confirming pair through `check.mjs` (2,411 and 1,618 ms); every command of the
+   run after that finished inside 14,000 ms.
 4. The protocol's step 3, the dispatch.
 
 **After the report** (protocol step 4 first):
@@ -1513,14 +1515,18 @@ monitoring alert path (unit map, RK4).
    exit=1` with exactly the `FAILED` lines the brief names, then `CHECK clean exit=0 lines=0`
    after its revert. Then `git -C <path> status --porcelain --untracked-files=no` prints nothing
    and `git -C <path> rev-parse HEAD` is `<G>`. A mutant reported as surviving, a missing mutant,
-   or a different `FAILED` set stops the unit and goes back to the planner (RK4). On scratch each
+   or a different `FAILED` set stops the unit and goes back to the planner (RK13). On scratch each
    mutant's test command took 9,478 to 11,786 ms.
 10. **G added lines only.** `git -C <path> diff --numstat <R> <G>` prints `11 0`, `19 0`, `1 0`,
     `10 0`, `10 0` and `8 0` against the mock's `events.ts`, the kit's `types/events.ts`,
     `main.py`, `service.py`, `serializers.py` and `server.py`. A nonzero second column goes back to
     the planner.
-11. From `<path>`: `PYTHONPATH=src python -m pytest tests -q` ends MEASURE, and `python -m ruff
-    check --no-cache src scripts tests` prints `All checks passed!` (MEASURE).
+11. From `<path>`: `PYTHONPATH=src python -m pytest tests -q` ends `8467 passed, 2 skipped, 26
+    deselected` with its warnings count (371,082 ms): U14's 8457 and this unit's ten new tests (the
+    five publish tests, two frame tests, the replay test, the topic test and the contract
+    fixture's `MONITORING_ALERT` case). `python -m ruff check --no-cache src scripts tests` prints
+    `All checks passed!` (975 ms). The count is scratch's. On `tower/integration` it is the plan's
+    protocol step 5 (PD123): no `failed` or `error`, and `passed` the last recorded run's plus 10.
 12. From `<path>/frontend`: `node node_modules/typescript/bin/tsc -b` exits 0 (18,056 ms).
 13. **The title report.** `node node_modules/vitest/vitest.mjs run --project terminal --project kit
     --reporter=json --outputFile=<absolute path>\titles-u15-tk.json` exits 0 (106,194 ms). Then,
@@ -1552,10 +1558,12 @@ monitoring alert path (unit map, RK4).
     docker compose --env-file .env.prod -p booksmart exec -T booksmart python -c "from booksmart.websocket.server import VALID_TOPICS; from booksmart.monitoring.service import MonitoringService; print('MONITORING_ALERT' in VALID_TOPICS, hasattr(MonitoringService, '_publish_alert'))"
     ```
     prints `True True`. Before the deploy the same import prints `False False`, so the printed line
-    is the new image's. Both ends were measured without touching a running container, with the
-    same two imports and `print` saved as a script: piped into a throwaway `docker run --rm -i
-    --entrypoint python booksmart-booksmart -` against the image built at 2026-09-25T16:34:55Z, it
-    printed `False False` in 3,065 ms, and on scratch at `d53e099` it printed `True True`.
+    is the new image's. The same two imports and `print`, saved as a script and piped into
+    `python -` with `PYTHONPATH=src`, printed `True True` on scratch at `d53e099` (1,473 ms). The
+    `False False` end follows from `main`: its `server.py` defines `VALID_TOPICS` and its
+    `service.py` defines `MonitoringService`, and neither `MONITORING_ALERT` nor `_publish_alert`
+    appears anywhere under `src/` on `main`, so an image built from `main` before batch 2 lands
+    imports both names and prints `False False` (W151).
 19. Batch 2's `Dnnn` row for P6 (protocol, batch end) names U15's change: every monitoring alert
     that fires is sent to WebSocket clients as a `MONITORING_ALERT` frame equal to its stored
     `monitoring_alerts` row, published after the row is queued and before the Telegram send, so a

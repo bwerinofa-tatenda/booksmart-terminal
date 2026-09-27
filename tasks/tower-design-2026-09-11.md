@@ -5,7 +5,10 @@
 - **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN BEING WRITTEN: the operator's go of 2026-09-25
   16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan review follows
   it without another go in words.
-- **LAST UPDATED:** 2026-09-26 23:02Z, session 338c365c: the third planner died on the account's
+- **LAST UPDATED:** 2026-09-27 05:15Z, session 338c365c: the fourth planner died on the account's
+  session limit after its last plan write at 00:44Z, with U15 and U16 done and U17 researched; its
+  work is committed and a fifth `opus-planner-xhigh` continues it (NEXT). 2026-09-26 23:02Z: the
+  third planner died on the account's
   session limit after its last plan write at 20:11Z, with U14 done and U15's brief written but not
   dry-run; its work is committed and a fourth `opus-planner-xhigh` continues it (NEXT). 19:40Z: the
   operator went with my recommendations on TO12, TO13, and 2.11 rows 7 and 16, and the running
@@ -56,14 +59,18 @@
     U13's gate 1 amended and the new briefs U14 (dry-run and replayed) and U15 (its `MEASURE`
     placeholders unfilled). It died on the account's session limit after its last plan write at
     20:11Z; on scratch it had already cut `run3-u15` at `5d920c4` and committed P `d118979`, R
-    `e69f727` and G `d53e099`, which its STATUS doesn't record.
-- **NEXT:** a fourth `opus-planner-xhigh` (the plan's run 5) is RUNNING, dispatched 2026-09-26
-  about 23:05Z in the background, continuing the plan rather than resuming the dead leg. Report
+    `e69f727` and G `d53e099`, which its STATUS doesn't record. `2a46baf9`.
+  - In the commit that carries this block: the fourth planner's work (the plan's run 5),
+    `tasks/tower-plan.md` (U15 and U16 done, each dry-run and replayed; U17's research as W156)
+    with small edits to briefs U07 and U09 to U15 and the new brief U16. It died on the account's
+    session limit after its last plan write at 00:44Z.
+- **NEXT:** a fifth `opus-planner-xhigh` (the plan's run 6) is RUNNING, dispatched 2026-09-27
+  about 05:20Z in the background, continuing the plan rather than resuming the dead leg. Report
   path: the same `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit
   that carries this block; its line citations resolve with `git show <sha>:<path>` at the HEAD its
-  STATUS TOOLS line records. Scope: U15's dry run and replay (deciding whether the unrecorded
-  scratch commits above can stand or `run3-u15` is re-cut from `5d920c4`), then U16, U17, and
-  P5's U18 to U21, each dry-run on scratch `towerdry/`; then the plan's STATUS set to complete.
+  STATUS TOOLS line records. Scope: from the plan's OPEN, U17 (research done as W156) and then
+  P5's U18 to U21, each dry-run on scratch `towerdry/` and replayed; then the plan's STATUS set to
+  complete.
   Cline's 30,000 ms cap binds every implementer command; it writes only those plan files and
   commits nothing. Check how far it got:
   `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus

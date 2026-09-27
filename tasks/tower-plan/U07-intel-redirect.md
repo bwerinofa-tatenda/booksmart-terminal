@@ -304,7 +304,8 @@ path `/etc/...`. Times are from the dry run on scratch (`8a37d67` and `abc7f3f`)
    `python -m ruff check --no-cache src scripts tests`. The run takes about four minutes. It must
    print no `failed` and no `error`, and ruff must print `All checks passed!`. On the dry run
    (scratch `abc7f3f`, main `a04532e9`'s tests) it printed `8423 passed, 2 skipped, 26
-   deselected` in 241.65 s: U06's 8419 and the four new edge tests.
+   deselected` in 241.65 s: U06's 8419 and the four new edge tests. On `tower/integration` the
+   count is the plan's protocol step 5 (PD123): `passed` is the last recorded run's plus 4.
 
 **At batch 2's deploy** (after G4's review and landing; the protocol's batch end):
 
