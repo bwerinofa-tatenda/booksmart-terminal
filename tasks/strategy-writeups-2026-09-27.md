@@ -2,9 +2,9 @@
 
 ```
 STATUS: in progress (operator request 2026-09-27; register entry "every strategy in the library gets a write-up")
-LAST UPDATED: 2026-09-27, spec written; pilot batch W1 next
-DONE: (none yet)
-NEXT: dispatch the pilot, batch W1 (A1 to A8 and A1r), as one general-purpose agent on Opus reading this file's "Brief for writers" and its W1 row; then review its files against the template and the sources before dispatching W2 to W10.
+LAST UPDATED: 2026-09-27, pilot batch W1 dispatched
+DONE: `359d65bb` this spec and the register entry
+NEXT: W1 is RUNNING (dispatched 2026-09-27 about 05:45Z): one general-purpose agent on Opus, scope the W1 row (A1 to A8 and A1r) under this file's brief, reading sources at `359d65bb`, writing only `docs/strategy-library/{A1,A2,A3,A4,A5,A6,A7,A8,A1r}.md`, no commit. Its report comes back to this session, not to a file; what it left shows with `Get-ChildItem docs/strategy-library`. On its return: review the nine files against the template and their sources, commit them path-scoped with the `.gitignore` line, then dispatch W2 to W10.
 DECIDED: scope, location and depth are the operator's answers (register, 2026-09-27; my recommendations, D298). The four live directive families (led by LARGE_TRADE, SVI_REGIME, SQUEEZE_SETUP and STACKING_AT_LEVEL) share one mechanism, so they get ONE write-up, `live-directive.md`, with a section per lead, rather than four files that repeat each other; the "no trigger recorded" row is not a strategy and gets none. The index links each Id to its write-up rather than gaining a new column, because the tables are already wide. Writers are Opus agents, not the DeepSeek implementer route: a write-up is judgment over many sources with evidence labels, and the routing's implementer route is for code (global CLAUDE.md section 5). The writers create files only; I review and commit each batch path-scoped. A pilot batch runs first, and the other nine are dispatched only after its files are reviewed (grow in layers).
 OPEN: (1) whether `scripts/vale_changed.py` lints an untracked file whole; the pilot measures it.
 ```
