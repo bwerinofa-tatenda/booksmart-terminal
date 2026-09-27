@@ -2,22 +2,31 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 23:31Z
+**LAST UPDATED:** 2026-09-27 05:55Z, deployed; the proof waits for the 22:00Z open
 **DONE:** steps 1 to 3 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched about
 20:00Z: `3b4dba33` prefactor, `00cd5351` red (2 failed on the stated messages), `3ea5ad02` green.
 The session re-ran them: the step 2 and step 1 files give 37 passed, and ruff on both files is
 clean. Step 4: M1 to M3 each killed as the table says, reverted, green again (results in the table).
-The decision row is D592, committed `f1e86cc5`.
-**NEXT:** `feed-lag` is merged into the integration branch `batch-0927` (`ded7854c`), D594
-verified first; the batch's full suite, review, merge to main and deploy are logged in
-`tasks/deploy-batch-2026-09-27.md`. Step 5 follows the deploy.
+The decision row is D592, committed `f1e86cc5`. Step 5's deploy: the batch 1 deploy,
+`05d97d24-dirty`, live at 05:29:01Z on 2026-09-27 (`tasks/deploy-batch-2026-09-27.md`).
+**NEXT:** after the 22:00Z open, once GC's options have subscribed (a `subscribe_options` command
+from GC in the bridge log, expected about 22:05Z or later), recreate GC alone with
+`docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --no-deps booksmart`
+(with `CADDY_DOMAIN=localhost`), then find `unsubscribe_options_symbols` from the stopping process
+in `docker logs booksmart-rithmic-bridge-1 --since <the recreate instant, with a Z>`. It costs
+about 15 s of GC tape. Record the line here and in D592.
 **DECIDED:** see Decisions. The fix is Python-only; owner-scoped bridge registries are a row with a
 trigger in D592, not part of this plan. Step 3's subject runs past the hook's 50-character summary
 budget, so the brief's message file uses `fix(shutdown): unsubscribe options before the client
 drains`. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's full-suite check
 runs once, on the merged `main` that carries all three rows, rather than on `3ea5ad02` alone: every
-green commit is in that tree, and the host can't run the suite beside two legs.
+green commit is in that tree, and the host can't run the suite beside two legs. Step 5's census
+is dropped for this deploy (2026-09-27, mine): the deploy recreated the bridge (created 05:26:49Z)
+while the market was shut, so the old code's leftover subscriptions died with the old bridge
+process (the new one logged `rithmic.subscriptions_cleared` at 05:26:54Z), and the new bridge's log from 05:26Z to 05:46Z holds no `subscribe` or
+`subscribe_options` command at all. For the same reason, D594's recreate of the three products at
+05:38Z, on the new code, isn't the proof: nothing was subscribed for their shutdown to release.
 **OPEN:** none that blocks.
 
 ## CONTRACT
