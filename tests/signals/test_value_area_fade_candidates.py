@@ -1115,16 +1115,18 @@ def test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam(
         "coverage_start": (real_now - timedelta(hours=6)).isoformat(),
         "coverage_end": (real_now - timedelta(seconds=1)).isoformat(),
     }
-    ctx = _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 0.50, **live_now)
+    # 12 ticks of retrace, so the fade's stop sits 13 ticks out, clear of ES's
+    # 10-tick minimum size (D603).
+    ctx = _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 3.00, **live_now)
 
     short_stops = AIOrchestrator._recipe_stops(None, ctx, "SHORT", params)
-    assert 5302.75 in short_stops
+    assert 5305.25 in short_stops
 
     # The direction filter is what stops a SHORT fade's stop landing on a LONG
     # signal. An above-value excursion offers a SHORT and nothing else, so the
     # opposite direction must come back with the fade's stop absent.
     long_stops = AIOrchestrator._recipe_stops(None, ctx, "LONG", params)
-    assert 5302.75 not in long_stops
+    assert 5305.25 not in long_stops
 
     # End to end, on the same ctx: the number above IS the emitted stop.
     plan = G.plan_trade_geometry(
@@ -1133,7 +1135,7 @@ def test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam(
     )
     assert plan is not None
     assert plan.stop_source == G.STOP_SOURCE_RECIPE
-    assert plan.stop_loss == 5302.75
+    assert plan.stop_loss == 5305.25
 
     # And the width floor reaches it too: a degenerate band yields no recipe
     # stop at this seam, which is what "the fade stops emitting" means upstream.

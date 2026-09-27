@@ -15,10 +15,12 @@ the real ``_parse_signal_response`` — and pin:
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from booksmart.ai.orchestrator import AIOrchestrator
 from booksmart.ai.providers import AIResponse, ProviderManager
 from booksmart.core.event_bus import EventBus
-from booksmart.signals.construction import locked_construction_params
+from booksmart.signals.construction import ConstructionParams, locked_construction_params
 from booksmart.signals.geometry import STOP_SOURCE_ATR, STOP_SOURCE_STRUCTURE
 
 GC = locked_construction_params("GC")
@@ -54,7 +56,9 @@ class _FixedATR:
         return self._points
 
 
-def _orchestrator(atr: float | None = None) -> AIOrchestrator:
+def _orchestrator(
+    atr: float | None = None, params: ConstructionParams | None = None
+) -> AIOrchestrator:
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", _StubProvider())
     return AIOrchestrator(
@@ -63,6 +67,7 @@ def _orchestrator(atr: float | None = None) -> AIOrchestrator:
         prompt_builder=_StubPromptBuilder(),
         event_bus=EventBus(),
         atr_provider=_FixedATR(atr) if atr is not None else None,
+        construction_params=params,
     )
 
 
@@ -153,12 +158,15 @@ _SHORT_BODY = _LONG_BODY.replace("SIGNAL TYPE: LONG", "SIGNAL TYPE: SHORT")
 def test_the_llm_stop_and_targets_are_ignored():
     """The prose asks for a 100-point stop and a 9999 target; neither survives."""
     orch = _orchestrator()
-    signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
+    ctx = _ctx(2000.0, levels=False)
+    # 40 ticks out, so the structural stop clears GC's 30-tick minimum size (D603).
+    ctx["volume_profile"] = {"value_area_low": 2000.0 - 40 * GC.tick}
+    signal = orch._parse_signal_response(_LONG_BODY, ctx)
 
     assert signal["signal_type"] == "LONG"
     assert signal["entry_price"] == 2000.0
     assert signal["stop_loss"] != 1900.00
-    assert signal["stop_loss"] == round(2000.0 - 0.3 - GC.stop_buffer_ticks * GC.tick, 2)
+    assert signal["stop_loss"] == round(2000.0 - 4.0 - GC.stop_buffer_ticks * GC.tick, 2)
     assert [t["price"] for t in signal["targets"]] != [9999.00]
     assert signal["stop_source"] == STOP_SOURCE_STRUCTURE
 
@@ -219,19 +227,21 @@ def test_an_over_cap_low_signal_still_emits_and_carries_the_breach_flag():
 
 
 def test_a_cap_compliant_low_signal_is_not_flagged():
-    """The inverse of the above: structure inside the cap leaves the flag clear.
+    """The inverse of the above: a stop inside the cap leaves the flag clear.
 
     Without this, ``stop_cap_exceeded is True`` above would also pass if the
-    field were hardcoded to the tier rather than to the measured breach.
+    field were hardcoded to the tier rather than to the measured breach. The
+    cap is lifted by ``min_t1_ticks`` so it stays servable once the stop floor
+    reaches that size, which sits above GC's locked LOW cap (D603).
     """
-    orch = _orchestrator()
-    # _ctx puts value edges 3 ticks out; +2 buffer = 5 ticks == GC's LOW cap.
+    cap = GC.min_t1_ticks + GC.low_risk_cap_ticks
+    orch = _orchestrator(params=replace(GC, low_risk_cap_ticks=cap))
     low = orch._parse_signal_response(
         _LONG_BODY.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: LOW"), _ctx(2000.0)
     )
     assert low["signal_type"] == "LONG"
-    assert low["stop_cap_ticks"] == GC.low_risk_cap_ticks
-    assert low["risk_ticks"] <= GC.low_risk_cap_ticks
+    assert low["stop_cap_ticks"] == cap
+    assert low["risk_ticks"] <= cap
     assert low["stop_cap_exceeded"] is False
 
 
@@ -249,21 +259,22 @@ def test_the_atr_provider_is_the_fallback_when_no_structure_exists():
 
 
 def test_the_stop_anchors_on_the_raw_level_not_its_front_run_placement():
-    """A Tier-A bid wall below entry: zone 1998.00, front-run placement 1998.20.
+    """A Tier-A bid wall below entry: zone 1995.00, front-run placement 1995.20.
 
     The placement is pulled TOWARD entry so a take-profit stalls in front of the
     wall — the wrong side for a stop, which has to sit beyond it. Anchoring on
-    the placement would give 1998.00; the raw zone gives 1997.80. The two differ
+    the placement would give 1995.00; the raw zone gives 1994.80. The two differ
     by exactly the front-run offset, so this fails the moment the catalogue's
-    ``price`` is read in place of its ``raw_price``.
+    ``price`` is read in place of its ``raw_price``. Both clear GC's 30-tick
+    minimum size, so structure is what places the stop (D603).
     """
     orch = _orchestrator()
     ctx = _ctx(2000.0, levels=False)
     ctx["heatmap_targets_ranked"] = [
         {
             "tier": "A",
-            "price_zone": 1998.00,
-            "placement_price": 1998.20,
+            "price_zone": 1995.00,
+            "placement_price": 1995.20,
             "above_price": False,
         }
     ]
@@ -271,25 +282,26 @@ def test_the_stop_anchors_on_the_raw_level_not_its_front_run_placement():
 
     assert signal["signal_type"] == "LONG"
     assert signal["stop_source"] == STOP_SOURCE_STRUCTURE
-    assert signal["stop_loss"] == round(1998.00 - GC.stop_buffer_ticks * GC.tick, 2)
-    assert signal["stop_loss"] != round(1998.20 - GC.stop_buffer_ticks * GC.tick, 2)
+    assert signal["stop_loss"] == round(1995.00 - GC.stop_buffer_ticks * GC.tick, 2)
+    assert signal["stop_loss"] != round(1995.20 - GC.stop_buffer_ticks * GC.tick, 2)
 
 
 def test_the_volatility_floor_is_recorded_on_the_payload():
     """``stop_floor_ticks`` is what makes a widened stop auditable after the fact.
 
     GC's value edges sit 3 ticks out, so structure would place the stop 5 ticks
-    from entry once the 2-tick buffer is added. A 2.0-point ATR floors that at
-    ``0.5 * 2.0 / 0.10`` = 10 ticks, so the structural candidate is refused and
-    the ATR stop takes it. Without the recorded floor, a reader of the payload
-    cannot tell that outcome from "no structure existed".
+    from entry once the 2-tick buffer is added. An 8.0-point ATR floors that at
+    ``0.5 * 8.0 / 0.10`` = 40 ticks, above GC's 30-tick minimum size, so the
+    structural candidate is refused and the ATR stop takes it. Without the
+    recorded floor, a reader of the payload cannot tell that outcome from "no
+    structure existed".
     """
-    orch = _orchestrator(atr=2.0)
+    orch = _orchestrator(atr=8.0)
     signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
 
-    assert signal["stop_floor_ticks"] == 10.0
+    assert signal["stop_floor_ticks"] == 40.0
     assert signal["stop_source"] == STOP_SOURCE_ATR
-    assert signal["stop_loss"] == 1997.0
+    assert signal["stop_loss"] == 1988.0
 
 
 def test_an_absent_atr_records_a_null_floor_and_still_emits():
@@ -354,17 +366,17 @@ def test_a_short_ladder_records_a_positive_achieved_multiple():
 
     A SHORT ladder sits BELOW entry, so the unsigned distance is what makes an
     achieved multiple comparable with the ``mechanical NR`` label beside it.
-    Dropping the ``abs()`` returns -6.0, which reads as a target behind the
+    Dropping the ``abs()`` returns -1.0, which reads as a target behind the
     entry. Found by the close review as F5: the mutant survived the whole
     suite, because every existing arm here is LONG.
     """
-    orch = _orchestrator()
+    orch = _orchestrator(atr=2.0)
     signal = orch._parse_signal_response(_SHORT_BODY, _ctx(2000.0))
 
     assert signal["signal_type"] == "SHORT"
-    assert signal["stop_loss"] - signal["entry_price"] == 0.5
-    assert [t["price"] for t in signal["targets"]] == [1997.0, 1996.5, 1996.0]
-    assert [t["achieved_r"] for t in signal["targets"]] == [6.0, 7.0, 8.0]
+    assert signal["stop_loss"] - signal["entry_price"] == 3.0
+    assert [t["price"] for t in signal["targets"]] == [1997.0, 1994.0, 1991.0]
+    assert [t["achieved_r"] for t in signal["targets"]] == [1.0, 2.0, 3.0]
 
 
 def test_a_no_signal_body_is_untouched_by_geometry():
