@@ -1,17 +1,21 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { differenceInCalendarDays, endOfDay, isValid, parseISO, startOfDay, subDays } from 'date-fns';
+import { ProductContext } from '../products/productContext';
+import { presetRange } from '../products/tradingCalendar';
 import { Chip } from './Chip';
 import { Seg, type SegOption } from './Seg';
 import './RangePicker.css';
 
 export type TimeContext = { mode: 'LIVE' } | { mode: 'RANGE'; start: Date; end: Date };
 
+// `days` is the CALENDAR span the retention bound is judged against; the range
+// itself is `tradingDays` sessions back, weekends and holidays skipped.
 const PRESETS = [
-  { label: '1D', days: 1 },
-  { label: '3D', days: 3 },
-  { label: '1W', days: 7 },
-  { label: '1M', days: 30 },
-  { label: '3M', days: 90 },
+  { label: '1D', days: 1, tradingDays: 1 },
+  { label: '3D', days: 3, tradingDays: 3 },
+  { label: '1W', days: 7, tradingDays: 5 },
+  { label: '1M', days: 30, tradingDays: 21 },
+  { label: '3M', days: 90, tradingDays: 63 },
 ] as const;
 
 /** A `TimeContext` as the `since`/`before` epoch seconds `get_history` takes; both null in LIVE.
@@ -30,8 +34,12 @@ export interface RangePickerProps {
 }
 
 /** Time-context picker (D13): LIVE + presets 1D/3D/1W/1M/3M + custom range.
- *  Presets beyond the domain's retention are disabled, and the bound is shown. */
+ *  Presets beyond the domain's retention are disabled, and the bound is shown.
+ *  A preset spans TRADING days off the product's HELLO calendar; with no
+ *  calendar on the context they are disabled rather than counting weekends. */
 export function RangePicker({ value, onChange, maxDays = null }: RangePickerProps) {
+  const ctx = useContext(ProductContext);
+  const cal = ctx ? (ctx.facts[ctx.active]?.market_hours ?? null) : null;
   const [preset, setPreset] = useState<string | null>(null);
   const [startInput, setStartInput] = useState('');
   const [endInput, setEndInput] = useState('');
@@ -44,8 +52,12 @@ export function RangePicker({ value, onChange, maxDays = null }: RangePickerProp
       return {
         value: p.label,
         label: p.label,
-        disabled: beyond,
-        title: beyond ? `beyond retention (${maxDays}d)` : undefined,
+        disabled: beyond || cal === null,
+        title: beyond
+          ? `beyond retention (${maxDays}d)`
+          : cal === null
+            ? 'market calendar not loaded'
+            : undefined,
       };
     }),
   ];
@@ -57,10 +69,16 @@ export function RangePicker({ value, onChange, maxDays = null }: RangePickerProp
       return;
     }
     const p = PRESETS.find((x) => x.label === v);
-    if (!p) return;
-    const end = new Date();
+    if (!p || cal === null) return;
+    const { start: from, end } = presetRange(cal, p.tradingDays, Date.now());
+    // A preset can overrun the honest retention bound this component prints:
+    // 1M is 21 sessions, which is 32 calendar days against a 30-day store.
+    const start =
+      maxDays !== null && differenceInCalendarDays(end, from) > maxDays
+        ? subDays(end, maxDays)
+        : from;
     setPreset(p.label);
-    onChange({ mode: 'RANGE', start: subDays(end, p.days), end });
+    onChange({ mode: 'RANGE', start, end });
   };
 
   const applyCustom = () => {
