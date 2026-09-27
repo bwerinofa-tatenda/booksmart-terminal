@@ -4,9 +4,18 @@
 
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
   CONTRACT is FROZEN 2026-09-27. S1 to S16 are committed, S8q included; S17, the session's
-  mutation pass, is running
-- **LAST UPDATED:** 2026-09-27T06:28:07Z, at the S17 harness start. Before that, 06:08:20Z when
-  S17 was planned, and about 05:34Z at leg 2's dispatch
+  mutation pass, is done: all 31 mutants killed by their named tests. S18 is next
+- **LAST UPDATED:** 2026-09-27T06:39:54Z, at the S17 close. Before that, 06:28:07Z at the S17
+  harness start, and about 05:34Z at leg 2's dispatch
+- **DONE (S17, 2026-09-27, the session):** `scratchpad\ob-mutants.out` at `eb525496`: M1 to M29
+  and M5b killed, each by its named test, except **M13**, which failed only the D-B7b arm. The
+  D-B7c arm was vacuous: `set_status_callback` publishes the current status at registration, so
+  `assert published != []` passed whatever the snapshot did (mechanism). `820e0ee5` rewrites the
+  arm to arrange a subscribed feed waiting for its first quote, assert registration reports that,
+  and assert the snapshot leaves `(True, "")`; `89 passed`, ruff clean. Re-run at `820e0ee5`
+  (`scratchpad\ob-mutants-m13.out`): M13 `2 failed` (D-B7b and D-B7c arms), and the new
+  **M13b** (`if self._awaiting_first_quote and not is_snapshot:`, the gate alone) fails only the
+  D-B7c arm, `1 failed, 136 passed`. Baselines `137`, `167`, `23`, `57` passed; tree clean after
 - **DONE (implementation, 2026-09-27):**
   - Leg 2 (Space Bunny, Zen, max), dispatched about 05:34Z, committed S8q and S9 to S15:
     `48b42147` S8q1, `a09ec22a` S8q2, `69ed05b2` S8q3, `324fbc81` S9, `45f03203` S10, `26844544`
@@ -103,15 +112,8 @@
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
 - **NEXT:** in order:
-  - S17 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
-    `eb525496`: `scratchpad\ob_mutants.py` applies M1 to M29 and M5b to the original bytes,
-    restores them in a `finally` with a SHA-256 check, and runs the plan's three commands; M5b
-    runs alone on its two files and must print `1 failed, 22 passed`. Started 06:28Z as a
-    background job reading `eb525496`; its output is `scratchpad\ob-mutants.out`, one line per
-    mutant, ending in `== after: status=''`. If it died, re-run the missing ids with
-    `python -u ob_mutants.py <ids>`, and check first that `git -C <worktree> status --porcelain`
-    is empty
-  - then S18: the eleven CONTRACT checks, the full suite, `npx tsc -b` (C7), the whole vitest
+  - S18, in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
+    `820e0ee5`: the eleven CONTRACT checks, the full suite, `npx tsc -b` (C7), the whole vitest
     run, and the bridge's xUnit run in the SDK container, because S14a and S14b edited C# (read
     `Memory\Available MBytes` first). Then the work-inventory rows for S8p and S18's four, and
     the pre-deploy `ADD COLUMN` probe. The untracked `oa-*`, `ob-*` and `options-*` files in the
