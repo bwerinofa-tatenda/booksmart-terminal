@@ -2,7 +2,8 @@
 
 WHAT this pins (per the WP shared contracts):
 - WEIGHT RULE (per quote, dte = engine._bucket_dte(q.expiration, NOW)):
-    dte <= 1 -> weight = volume if volume > 0 else open_interest
+    dte <= 0 -> weight = volume, full stop (OI is WITHHELD at/past expiry, B3)
+    dte == 1 -> weight = volume if volume > 0 else open_interest
                 (volume preferred; OI is structurally stale for 0/1DTE)
     dte >= 2 -> weight = open_interest if open_interest > 0 else
                 (volume if the chain-wide valve fired else 0)
@@ -35,8 +36,8 @@ from booksmart.options.engine import OptionsEngine
 from booksmart.options.gex import strike_gex
 from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
-# Fixed reference instant. DTE is a calendar-date diff, so expirations on 2026-06-05
-# read DTE0 and expirations on 2026-06-25 read DTE20 regardless of intraday time.
+# Fixed reference instant, a Friday. DTE counts sessions, so 2026-06-05 reads DTE0,
+# 2026-06-08 reads DTE1 and 2026-06-25 reads DTE14 regardless of intraday time.
 NOW = datetime(2026, 6, 5, 12, 0, tzinfo=timezone.utc)
 EXP_DTE0 = datetime(2026, 6, 5, 18, 0, tzinfo=timezone.utc)
 EXP_DTE20 = datetime(2026, 6, 25, 18, 0, tzinfo=timezone.utc)
@@ -110,19 +111,37 @@ def test_dte0_prefers_volume():
     assert snap["gex_basis"] == "oi"
 
 
-def test_dte0_volume_zero_falls_back_to_oi():
-    """DTE0 call OI=200/vol=0 -> volume preferred but zero, so weight = OI (200).
+def test_dte0_volume_zero_never_borrows_oi():
+    """DTE0 call OI=200/vol=0 -> weight 0: OI is withheld at expiry (B3).
 
-    total_gex == strike_gex(0.01, 200, 2000) == 200 * 40000 == 8_000_000.
+    total_gex == 0, and the bucket carrying it is published unavailable with
+    the ledger's reason rather than showing an OI-derived surface.
     """
     snap = _engine()._calculate_from_chain(
         _chain([_quote(2000.0, EXP_DTE0, OptionType.CALL, open_interest=200, volume=0)]),
         now=NOW,
     )
-    expected = strike_gex(GAMMA, 200, SPOT, multiplier=100, is_call=True)
-    assert expected == pytest.approx(8_000_000.0)
-    assert snap["total_gex"] == pytest.approx(expected)
+    assert snap["total_gex"] == pytest.approx(0.0)
     assert snap["gex_basis"] == "oi"
+
+
+def test_friday_read_of_monday_expiry_prefers_volume():
+    """A Monday expiry read on Friday is 1 session, so volume is the weight (B1).
+
+    NOW is Friday 2026-06-05 and the expiry is Monday 2026-06-08: three calendar
+    days, one session. OI=200/vol=100 therefore weights by volume (100), giving
+    strike_gex(0.01, 100, 2000) == 4_000_000. Under the calendar diff the same
+    quote reads DTE3, takes the OI-strict branch at weight 200, and doubles to
+    8_000_000. This is the only arm in the file that spans a weekend.
+    """
+    exp_mon = datetime(2026, 6, 8, 18, 0, tzinfo=timezone.utc)
+    snap = _engine()._calculate_from_chain(
+        _chain([_quote(2000.0, exp_mon, OptionType.CALL, open_interest=200, volume=100)]),
+        now=NOW,
+    )
+    expected = strike_gex(GAMMA, 100, SPOT, multiplier=100, is_call=True)
+    assert expected == pytest.approx(4_000_000.0)
+    assert snap["total_gex"] == pytest.approx(expected)
 
 
 # ── DTE>=2: OI-strict (no valve), with coverage decoupling ───────────────────

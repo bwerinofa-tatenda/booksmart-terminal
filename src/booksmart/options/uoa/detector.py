@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
+from ..trading_dte import trading_dte
 from .config import DEFAULT_UOA_CONFIG, UOAConfig
 from .types import (
     Moneyness,
@@ -24,19 +25,6 @@ if TYPE_CHECKING:
     from ..types import OptionQuote
 
 logger = logging.getLogger(__name__)
-
-
-def calendar_dte(expiry: datetime, now: datetime | None = None) -> int:
-    """Calendar-date days-to-expiry (``expiry.date() - now.date()``).
-
-    Matches the engine's ``_bucket_dte`` date-diff so an option keeps DTE==0 for
-    the whole expiry day regardless of intraday time, instead of the old
-    ``timedelta.days`` intraday floor. Naive expiries are assumed UTC.
-    """
-    ref = now or datetime.now(timezone.utc)
-    if expiry.tzinfo is None:
-        expiry = expiry.replace(tzinfo=timezone.utc)
-    return (expiry.date() - ref.date()).days
 
 
 # Replayed-print guard (#133/D143). A re-subscription republishes a symbol's
@@ -392,13 +380,13 @@ class UOADetector:
             state.underlying_price,
             state.option_type == OptionSide.CALL,
         )
-        vol_oi_ratio = (
-            state.session_volume / state.open_interest if state.open_interest > 0 else 0.0
+        vol_oi_ratio: float | None = (
+            state.session_volume / state.open_interest if state.open_interest > 0 else None
         )
 
         # OI dimension: a high volume/OI ratio means fresh positioning (not
         # rolls) — bump conviction one tier (single clamp at EXTREME).
-        if vol_oi_ratio > self._config.volume_oi_ratio_threshold:
+        if vol_oi_ratio is not None and vol_oi_ratio > self._config.volume_oi_ratio_threshold:
             severity = _bump_severity(severity)
 
         # Latch the volume tier + multiple that fired (pre-OI-bump).
@@ -417,6 +405,7 @@ class UOADetector:
             option_type=state.option_type,
             signal_type=UOASignalType.VOLUME_SPIKE,
             volume=state.session_volume,
+            session_volume=state.session_volume,
             open_interest=state.open_interest,
             volume_oi_ratio=vol_oi_ratio,
             volume_vs_adv=volume_ratio,
@@ -472,7 +461,7 @@ class UOADetector:
             trade.option_type == OptionSide.CALL,
         )
 
-        vol_oi_ratio = 0.0
+        vol_oi_ratio: float | None = None
         volume_vs_adv = 0.0
         if state:
             if state.open_interest > 0:
@@ -489,6 +478,7 @@ class UOADetector:
             option_type=trade.option_type,
             signal_type=UOASignalType.BLOCK_TRADE,
             volume=trade.size,
+            session_volume=state.session_volume if state else None,
             open_interest=state.open_interest if state else 0,
             volume_oi_ratio=vol_oi_ratio,
             volume_vs_adv=volume_vs_adv,
@@ -540,7 +530,7 @@ class UOADetector:
 
         state = self._symbol_states.get(trade.symbol)
 
-        vol_oi_ratio = 0.0
+        vol_oi_ratio: float | None = None
         volume_vs_adv = 0.0
         if state:
             if state.open_interest > 0:
@@ -548,11 +538,23 @@ class UOADetector:
             if state.adv > 0:
                 volume_vs_adv = state.session_volume / state.adv
 
-        # Short-dated OTM is inherently higher risk
-        if trade.premium >= self._config.block.min_premium_usd:
+        # Four levels on the product's own premium scale, the way VOLUME_SPIKE
+        # spreads over four (D-B5a). Absolute USD, not the rolling baseline, which
+        # is warm for under a third of short-dated symbol-days (D-B5b).
+        if trade.premium >= cfg.extreme_premium_usd:
+            severity = Severity.EXTREME
+        elif trade.premium >= cfg.high_premium_usd:
             severity = Severity.HIGH
-        else:
+        elif trade.premium >= cfg.medium_premium_usd:
             severity = Severity.MEDIUM
+        else:
+            severity = Severity.LOW
+
+        # Rolling premium-ADV conviction, the single clamp block trades apply.
+        if self._adv_fetcher is not None:
+            premium_adv = self._adv_fetcher._rolling_premium_adv(trade.symbol)
+            if premium_adv and premium_adv > 0 and trade.premium / premium_adv >= 5:
+                severity = _bump_severity(severity)
 
         return UOAEvent(
             timestamp=trade.timestamp,
@@ -563,6 +565,7 @@ class UOADetector:
             option_type=trade.option_type,
             signal_type=UOASignalType.SHORT_DATED_OTM,
             volume=trade.size,
+            session_volume=state.session_volume if state else None,
             open_interest=state.open_interest if state else 0,
             volume_oi_ratio=vol_oi_ratio,
             volume_vs_adv=volume_vs_adv,
@@ -700,5 +703,5 @@ class UOADetector:
         return Moneyness.ATM
 
     def _calculate_dte(self, expiry: datetime) -> int:
-        """Calendar days to expiration (delegates to the shared helper)."""
-        return calendar_dte(expiry)
+        """Trading days to expiration (delegates to the shared helper)."""
+        return trading_dte(expiry)

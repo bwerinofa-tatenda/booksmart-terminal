@@ -247,6 +247,13 @@ describe('object-of-rows guards — partial on missing rung, null on non-object'
     for (const bad of [undefined, null, 'x', 5, []]) expect(parseLadderBuckets(bad)).toBeNull();
   });
 
+  it('parseLadderBucket — a null pc_ratio is kept, not rejected', () => {
+    const allBucket = validBuckets.all as Record<string, unknown>;
+    const noCalls = { ...validBuckets, all: { ...allBucket, pc_ratio: null } };
+    expect(parseLadderBuckets(noCalls)?.all).not.toBeUndefined();
+    expect(parseLadderBuckets(noCalls)?.all?.pc_ratio).toBeNull();
+  });
+
   it('parseLadderBuckets — a zero-gamma status outside the set fails closed', () => {
     const allBucket = validBuckets.all as Record<string, unknown>;
     const withStatus = (s: unknown) =>

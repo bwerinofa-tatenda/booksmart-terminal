@@ -87,9 +87,17 @@ def build_uoa_config(uoa: "UOATemplate | None") -> UOAConfig:
         )
     sd = uoa.short_dated
     if sd:
+        defaults = ShortDatedThresholds()
         kwargs["short_dated"] = ShortDatedThresholds(
             max_dte=int(sd["max_dte"]),
             max_delta=float(sd["max_delta"]),
             min_contracts=int(sd["min_contracts"]),
+            medium_premium_usd=float(
+                sd.get("medium_premium_usd", defaults.medium_premium_usd)
+            ),
+            high_premium_usd=float(sd.get("high_premium_usd", defaults.high_premium_usd)),
+            extreme_premium_usd=float(
+                sd.get("extreme_premium_usd", defaults.extreme_premium_usd)
+            ),
         )
     return UOAConfig(**kwargs)

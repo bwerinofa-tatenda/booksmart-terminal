@@ -230,11 +230,46 @@ class TestUOAWebSocketContract:
         s2 = serialize(event)
         assert s1["event_id"] != s2["event_id"]
 
+    def test_short_dated_otm_has_its_own_wire_value(self):
+        """SHORT_DATED_OTM serializes as OTM, not folded into SPIKE.
+
+        Measured over 30 days of public.uoa_events: SHORT_DATED_OTM is 37.0%
+        of all rows and 39.0% of what the SPIKE chip renders, so folding it in
+        makes two different findings indistinguishable on the desk. The feed
+        renders the string verbatim, so the wire value IS the label (D-A3.1).
+        """
+        event = UOAEvent(
+            timestamp=datetime(2026, 3, 31, 14, 30, 0, tzinfo=timezone.utc),
+            symbol="OGJ6C2800",
+            underlying="GC",
+            strike=2800.0,
+            expiry=datetime(2026, 4, 15, tzinfo=timezone.utc),
+            option_type=OptionSide.CALL,
+            signal_type=UOASignalType.SHORT_DATED_OTM,
+            volume=500,
+            open_interest=1000,
+            volume_oi_ratio=0.5,
+            volume_vs_adv=5.0,
+            delta=0.45,
+            premium=50000.0,
+            trade_side=TradeSide.BUY,
+            dte=15,
+            moneyness=Moneyness.ATM,
+            severity=Severity.HIGH,
+        )
+
+        serialized = serialize(event)
+
+        assert serialized["signal_type"] == "OTM", (
+            f"SHORT_DATED_OTM serialized as {serialized['signal_type']!r}, so a "
+            f"short-dated OTM sweep and a volume spike render the same chip"
+        )
+
     def test_uoa_signal_type_mapping(self):
         """Test that all backend signal types map to valid frontend values."""
         from booksmart.websocket.serializers import _UOA_SIGNAL_TYPE_MAP
 
-        valid_frontend = {"BLOCK", "SPIKE", "UNUSUAL_RATIO", "ACCUMULATION"}
+        valid_frontend = {"BLOCK", "SPIKE", "OTM"}
 
         for backend_val, frontend_val in _UOA_SIGNAL_TYPE_MAP.items():
             assert frontend_val in valid_frontend, (

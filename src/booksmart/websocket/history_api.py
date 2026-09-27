@@ -63,6 +63,7 @@ from booksmart.core.models import (
 )
 from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
+from booksmart.options.trading_dte import trading_dte
 from booksmart.websocket.serializers import (
     _UOA_SIGNAL_TYPE_MAP,
     level_reaction_naked,
@@ -553,8 +554,15 @@ def normalize_uoa_history(row: UOAEventModel) -> dict:
         "option_type": option_type,
         "signal_type": _UOA_SIGNAL_TYPE_MAP.get(row.signal_type, row.signal_type),
         "volume": row.volume,
+        "session_volume": _i(row.session_volume),
         "open_interest": row.open_interest,
-        "volume_oi_ratio": round(_f(row.volume_oi_ratio) or 0.0, 2),
+        # A row written before B8 stores 0 where open interest was 0, which meant
+        # undefined rather than zero; read it back as absent (D-B8d).
+        "volume_oi_ratio": (
+            None
+            if not row.open_interest or row.volume_oi_ratio is None
+            else round(_f(row.volume_oi_ratio), 2)
+        ),
         "adv_multiple": round(_f(row.volume_vs_adv) or 0.0, 1),
         "delta": round(_f(row.delta) or 0.0, 2),
         "premium": round(_f(row.premium) or 0.0, 2),
@@ -1556,14 +1564,14 @@ class HistoryApi:
 
     @staticmethod
     def _strike_dte(expiration: str | None, fetched_at: datetime | None) -> int | None:
-        """Calendar-date DTE of a persisted strike row (mirrors ``_bucket_dte``)."""
+        """Trading-day DTE of a persisted strike row (mirrors ``_bucket_dte``)."""
         if not expiration or fetched_at is None:
             return None
         try:
             expiry = datetime.fromisoformat(str(expiration))
         except ValueError:
             return None
-        return (expiry.date() - fetched_at.date()).days
+        return trading_dte(expiry, fetched_at)
 
     # ── user settings (plan §4.6) ────────────────────────────────────────────
 

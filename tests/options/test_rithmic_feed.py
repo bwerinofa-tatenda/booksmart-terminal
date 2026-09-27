@@ -558,12 +558,12 @@ class TestNatsOptionsFeed:
         assert feed._root_of("OGJ6C3000") == "OGJ6"
 
     def test_underlying_for_root_monthly_uses_settlement_contract(self):
-        """A 4-char monthly root maps to its embedded settlement contract.
+        """A monthly root settles into the contract its own chain terminates in.
 
-        OGQ6 exercises into GCQ6 — date-independent. The real OGQ6 expiry
-        (2026-07-28) sits past GCQ6's 2026-06-30 first notice, so the
-        front-month calendar would wrongly answer GCV6; this is the regression
-        guard for the live monthly subscription (Phase-2 verified on GCQ6).
+        OGQ6 exercises into GCQ6. Not date-independent any more: the anchor is
+        computed from the expiry, and both dates below are on or before OGQ6's
+        2026-07-28 termination, so both land on GCQ6. The second is the
+        inclusive boundary and it is what kills the strict-comparator mutant.
         """
         feed = self._make_feed()
         for expiry in (
@@ -575,8 +575,9 @@ class TestNatsOptionsFeed:
     def test_underlying_for_root_weekly(self):
         """Weekly G1RM6 (expiry 2026-06-04) settles into GCQ6 (probe-pinned).
 
-        Anchored to the first discovered monthly expiry on/after the weekly's
-        own expiry (OGQ6, 2026-07-28).
+        ``calculate_option_expiry('M', 2026)`` is before this weekly's expiry
+        and ``calculate_option_expiry('Q', 2026)`` is on or after it, so GCQ6
+        is the anchor. The seeded map is now inert here.
         """
         feed = self._make_feed()
         feed._expiry_by_root["OGQ6"] = datetime(2026, 7, 28, tzinfo=timezone.utc)
@@ -586,11 +587,11 @@ class TestNatsOptionsFeed:
         assert underlying == "GCQ6"
 
     def test_underlying_for_root_weekly_back_half_of_monthly_window(self):
-        """A July-2 weekly still anchors to OGQ6 (expiry July 28) -> GCQ6.
+        """A July-2 weekly still anchors to GCQ6.
 
-        The front-month calendar would answer GCV6 here (it liquidity-rolls
-        off GCQ6 on 2026-06-30) — the monthly-expiry anchor is what keeps
-        late-window weeklies on the contract they actually settle into.
+        ``get_front_month`` would answer GCV6 here, because it rolls on first
+        notice (2026-06-30) while the OGQ6 chain runs to 2026-07-28. This is
+        the case that separates the calendar walk from the front month.
         """
         feed = self._make_feed()
         feed._expiry_by_root["OGQ6"] = datetime(2026, 7, 28, tzinfo=timezone.utc)
@@ -610,14 +611,101 @@ class TestNatsOptionsFeed:
         )
         assert underlying == "GCV6"
 
-    def test_underlying_for_root_weekly_falls_back_to_front_month(self):
-        """With no discovered monthlies, the calendar front month is used."""
+    def test_underlying_for_root_weekly_with_no_discovered_monthlies(self):
+        """Discovery is not consulted at all, so an empty map changes nothing."""
         feed = self._make_feed()
         assert feed._expiry_by_root == {}
         underlying = feed._underlying_for_root(
             "G1RM6", datetime(2026, 6, 4, tzinfo=timezone.utc)
         )
         assert underlying == "GCQ6"
+
+    def test_underlying_for_root_serial_monthly_anchors_to_a_cycle_month(self):
+        """A serial-month OG root settles into the next listed GC contract.
+
+        COMEX lists gold options on Jan/Mar/May/Jul/Sep/Nov as well, and there
+        is no GCU6 or GCX6 future for those to exercise into. Spelling the
+        underlying from the root's own letter therefore asks the bridge for a
+        contract that does not exist, and a template-105 subscription on one
+        returns no trades and no open interest while the per-symbol quotes
+        keep arriving (D-A1.1).
+
+        The last two cases pass before the fix as well as after. They are the
+        boundary: an option terminating on the same day as a cycle month's own
+        OG chain settles into that month, which is what makes the comparator
+        inclusive (D-A1.3).
+        """
+        feed = self._make_feed()
+        cases = [
+            ("OGU6", datetime(2026, 8, 25, tzinfo=timezone.utc), "GCV6"),
+            ("OGX6", datetime(2026, 10, 27, tzinfo=timezone.utc), "GCZ6"),
+            ("OGQ6", datetime(2026, 7, 28, tzinfo=timezone.utc), "GCQ6"),
+            ("OGV6", datetime(2026, 9, 24, tzinfo=timezone.utc), "GCV6"),
+        ]
+        for root, expiry, expected in cases:
+            got = feed._underlying_for_root(root, expiry)
+            assert got == expected, (
+                f"{root} expiring {expiry.date()} anchored to {got}, expected "
+                f"{expected}: the first listed GC contract whose own OG chain "
+                f"terminates on or after this option's expiry"
+            )
+
+    def test_underlying_for_root_weekly_ignores_the_discovered_monthlies(self):
+        """A weekly anchors on the calendar, not on what discovery returned.
+
+        The map below is this morning's live one: the September serial chain
+        timed out inside the bridge, so only OGV6 and the serial OGX6 came
+        back. The old rule read the letter of the nearest monthly ON or AFTER
+        the weekly, which made every weekly's anchor a function of the last
+        search rather than of the listing calendar.
+
+        The 2026-09-25 case is the one date where anchoring on the monthly OG
+        termination and anchoring on the calendar's futures date disagree:
+        OGV6 terminates 09-24, so a 09-25 weekly is past the October chain and
+        belongs to December, while GCV6's own ``expiry_date`` is 09-28. It is
+        the case with no tape behind it and it is the one to watch (D-A1.1).
+        """
+        feed = self._make_feed()
+        feed._expiry_by_root["OGV6"] = datetime(2026, 9, 24, tzinfo=timezone.utc)
+        feed._expiry_by_root["OGX6"] = datetime(2026, 10, 27, tzinfo=timezone.utc)
+        cases = [
+            (datetime(2026, 10, 1, tzinfo=timezone.utc), "GCZ6"),
+            (datetime(2026, 9, 25, tzinfo=timezone.utc), "GCZ6"),
+            (datetime(2026, 9, 18, tzinfo=timezone.utc), "GCV6"),
+        ]
+        for expiry, expected in cases:
+            got = feed._underlying_for_root("G1WV6", expiry)
+            assert got == expected, (
+                f"weekly expiring {expiry.date()} anchored to {got}, expected "
+                f"{expected}; _expiry_by_root held {sorted(feed._expiry_by_root)}"
+            )
+
+    def test_underlying_for_root_reads_no_other_root_from_the_payload(self):
+        """Deleting a monthly from the expiry map must move no anchor.
+
+        This is the defect stated as a property. On 2026-09-18 the bridge
+        answered without OGV6 and every weekly's anchor moved with it. The
+        anchor still reads the expiring instrument's OWN expiration; what it
+        stops reading is every OTHER root's, so the two answers below are
+        equal by construction (D-A1.1).
+        """
+        expiries = [
+            datetime(2026, 9, 18, tzinfo=timezone.utc),
+            datetime(2026, 9, 25, tzinfo=timezone.utc),
+            datetime(2026, 10, 1, tzinfo=timezone.utc),
+        ]
+        empty = self._make_feed()
+        seeded = self._make_feed()
+        seeded._expiry_by_root["OGV6"] = datetime(2026, 9, 24, tzinfo=timezone.utc)
+        seeded._expiry_by_root["OGX6"] = datetime(2026, 10, 27, tzinfo=timezone.utc)
+        for expiry in expiries:
+            without = empty._underlying_for_root("G1WV6", expiry)
+            with_map = seeded._underlying_for_root("G1WV6", expiry)
+            assert without == with_map, (
+                f"weekly expiring {expiry.date()} anchored to {without} with an "
+                f"empty expiry map and {with_map} with OGV6 and OGX6 in it; the "
+                f"anchor must not depend on what discovery returned"
+            )
 
     def test_filter_weekly_rejected_beyond_weekly_cap(self):
         """A weekly product at 15 DTE is dropped by the 14-day weekly cap."""
@@ -704,7 +792,7 @@ def _pack_tick(fields: dict[int, object]) -> bytes:
     """Pack a NormalizedTick as the MessagePack int-keyed array the C# bridge sends."""
     import msgpack
 
-    arr = [None] * 25
+    arr = [None] * max(25, max(fields) + 1)
     for key, value in fields.items():
         arr[key] = value
     return msgpack.packb(arr, use_bin_type=True)
@@ -760,6 +848,54 @@ class TestOptionTradeHandler:
             _Msg(_pack_tick({1: "OGQ6 C2650", 5: 13.25, 6: 5, 8: 5}))
         )
         assert feed._quotes["OGQ6 C2650"].last == 13.25
+
+    @pytest.mark.asyncio
+    async def test_snapshot_frame_is_not_delivered_as_a_print(self):
+        """A vendor snapshot restates a trade that already happened (B7/D-B7b)."""
+        captured = []
+        feed = self._make_feed()
+        feed.set_trade_callback(lambda t: captured.append(t) or _noop())
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 30, 8: 500, 26: True}))
+        )
+        assert captured == []
+        assert feed.snapshot_frames_skipped == 1
+
+    @pytest.mark.asyncio
+    async def test_snapshot_frame_moves_last_and_not_volume(self):
+        """The price is real information; the size and the session volume are not."""
+        feed = self._make_feed()
+        feed._connected = True  # arrange: fetch_chain returns None when disconnected
+        feed._streaming = True  # arrange: and subscribes, then sleeps, when not streaming
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 100, 8: 0}))
+        )
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.9, 6: 30, 8: 0, 26: True}))
+        )
+        chain = await feed.fetch_chain("GC")
+        quote = next(q for q in chain.quotes if q.symbol == "OGQ6 C2650")
+        assert quote.volume == 100
+        assert quote.last == 12.9
+
+    @pytest.mark.asyncio
+    async def test_snapshot_frame_still_clears_the_first_quote_gate(self):
+        """D-B7c: a snapshot IS the last known price, so it must not leave a symbol dark."""
+        feed = self._make_feed()
+        # arrange: connected and subscribed, so the gate is all that stands between the
+        # feed and a healthy status
+        feed._connected = True
+        feed._shared_nc = MagicMock(is_connected=True)
+        feed._subscribe_requested_underlying = "GC"
+        feed._subscribed_symbols = {"OGQ6 C2650"}
+        feed._awaiting_first_quote = True  # arrange: the state a resubscribe leaves
+        published = []
+        feed.set_status_callback(lambda ok, reason: published.append((ok, reason)))
+        assert published == [(False, "Waiting for first live options quote")]
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 30, 8: 500, 26: True}))
+        )
+        assert published[-1] == (True, ""), f"after the snapshot the feed said {published[-1]}"
 
     @pytest.mark.asyncio
     async def test_trade_uses_discovered_expiry(self):
@@ -964,11 +1100,14 @@ class TestOptionsCommandPayloads:
     class _FakeNats:
         """Captures published commands and subscribed subjects."""
 
-        def __init__(self, expiration: str = "20260728") -> None:
+        def __init__(
+            self, expiration: str = "20260728", symbol: str = "OGQ6 C2650"
+        ) -> None:
             self.is_connected = True
             self.published: list[tuple[str, dict]] = []
             self.subscribed: list[str] = []
             self.expiration = expiration
+            self.symbol = symbol
             self._reply_cb = None
             self._reply_subject = None
 
@@ -984,7 +1123,7 @@ class TestOptionsCommandPayloads:
                     {
                         "instruments": [
                             {
-                                "symbol": "OGQ6 C2650",
+                                "symbol": self.symbol,
                                 "put_call_indicator": "C",
                                 "product_code": "OG",
                                 "strike_price": 2650.0,
@@ -1048,9 +1187,8 @@ class TestOptionsCommandPayloads:
         # always keeps the instrument, regardless of the wall-clock date.
         exp_date = datetime.now(timezone.utc).date() + timedelta(days=54)
         exp = exp_date.strftime("%Y%m%d")
-        # Monthly root OGQ6 subscribes under its settlement contract,
-        # regardless of the expiry date.
-        expected_underlying = "GCQ6"
+        # The underlying is computed from the expiry (D-A1.1) and this expiry
+        # is relative to today, so no literal contract can be named here.
         fake = self._FakeNats(expiration=exp)
         feed = self._make_feed(fake)
 
@@ -1061,7 +1199,10 @@ class TestOptionsCommandPayloads:
         ]
         assert len(sub_cmds) == 1
         cmd = sub_cmds[0]
-        assert cmd["underlying"] == expected_underlying
+        assert cmd["underlying"][:2] == "GC" and cmd["underlying"][2] in "GJMQVZ", (
+            f"published underlying {cmd['underlying']!r} names a month COMEX "
+            f"lists no gold future for, for an option expiring {exp}"
+        )
         assert cmd["exchange"] == "COMEX"
         assert cmd["expiration_date"] == exp
         # No legacy per-symbol subscribe_options command is sent.
@@ -1071,6 +1212,101 @@ class TestOptionsCommandPayloads:
         assert "rithmic.options.trade.OGQ6_C2650.COMEX" in fake.subscribed
         # Raw (spaced) symbol stays the subscribed-symbols key.
         assert "OGQ6 C2650" in feed._subscribed_symbols
+
+    @pytest.mark.asyncio
+    async def test_subscribe_underlying_never_names_an_unlisted_contract(self):
+        """The published underlying is always a month COMEX lists a GC for.
+
+        Asserted on the wire rather than on the helper, because this payload
+        is what the bridge turns into a template-105 subscription. A relative
+        expiry keeps the discovery filter's DTE cap satisfied whatever the
+        wall-clock date, so the assertion is on the month LETTER rather than
+        on a literal contract that would rot (D-A1.2).
+        """
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGU6 C2650")
+        feed = self._make_feed(fake)
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+
+        sub_cmds = [
+            p for s, p in fake.published if p.get("action") == "subscribe_options_underlying"
+        ]
+        assert len(sub_cmds) == 1
+        underlying = sub_cmds[0]["underlying"]
+        assert underlying[2] in "GJMQVZ", (
+            f"published underlying {underlying!r} names a month COMEX lists no "
+            f"gold future for; the bridge answers a template-105 subscription "
+            f"on an unlisted contract with no trades and no open interest"
+        )
+
+    @pytest.mark.asyncio
+    async def test_status_degrades_when_a_requested_root_returned_nothing(self):
+        """A chain missing a root the bridge was asked for reports degraded.
+
+        Measured 2026-09-18 on the live GC feed: one requested root timed out
+        inside the bridge, discovery answered with the others, and every check
+        in the status ladder still passed because quotes for the roots that DID
+        come back kept arriving. The hole is invisible by construction, since
+        the missing symbols are absent rather than wrong (D-A1.4).
+        """
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGQ6 C2650")
+        feed = self._make_feed(fake)
+        feed._subscribe_requested_underlying = "GC"
+        feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
+
+        await feed._do_subscribe_chain("GC", spot=2650.0)
+        feed._quotes["OGQ6 C2650"] = MagicMock()
+        feed._awaiting_first_quote = False
+
+        ok, reason = feed.current_options_status()
+        assert ok is False, (
+            f"status reported healthy with reason={reason!r} while discovery "
+            f"returned no OGV6 listing at all"
+        )
+        assert "OGV6" in reason, (
+            f"degraded reason {reason!r} does not name the missing root, so the "
+            f"monitoring line cannot say which part of the chain is dark"
+        )
+
+    @pytest.mark.asyncio
+    async def test_trade_only_tap_never_reports_missing_roots(self, caplog):
+        """A UOA tap is exempt: its payload never carries a monthly root.
+
+        Measured 2026-09-18 on the persisted ES and NQ chains: every requested
+        monthly root is absent from both, 0 of 2,160 and 0 of 826 instruments,
+        so an unscoped check reports both products degraded on every discovery
+        cycle forever. The tap has no chain-completeness contract because
+        nothing consumes its snapshots (D-A1.10, D236).
+        """
+        import logging
+
+        from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
+
+        exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
+        fake = self._FakeNats(expiration=exp, symbol="OGQ6 C2650")
+        feed = NatsOptionsFeed(shared_nats_client=fake, trade_only=True)
+        feed._connected = True
+        feed._subscribe_requested_underlying = "GC"
+        feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
+
+        with caplog.at_level(logging.WARNING, logger="booksmart.options.feeds.nats_options_feed"):
+            await feed._do_subscribe_chain("GC", spot=2650.0)
+        feed._quotes["OGQ6 C2650"] = MagicMock()
+        feed._awaiting_first_quote = False
+
+        ok, reason = feed.current_options_status()
+        assert ok is True, (
+            f"trade-only tap reported degraded with reason={reason!r}; the ES "
+            f"and NQ taps never receive a monthly-rooted instrument, so this "
+            f"fires on every discovery cycle and reports nothing"
+        )
+        warned = [r.getMessage() for r in caplog.records if "returned no listings" in r.getMessage()]
+        assert warned == [], (
+            f"trade-only tap logged {warned!r}; a tap has no chain-completeness "
+            f"contract, so it must not warn about a root it never receives"
+        )
 
     @pytest.mark.asyncio
     async def test_disconnect_sends_unsubscribe_options_underlying(self):

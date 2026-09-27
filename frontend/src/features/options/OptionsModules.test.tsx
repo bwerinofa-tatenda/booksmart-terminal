@@ -26,6 +26,8 @@ function source(o: Partial<OptionsSource> = {}): OptionsSource {
     zeroGamma: null,
     pcRatio: null,
     ts: null,
+    netGexPrev: null,
+    prevTs: null,
     status: 'done',
     ...o,
   };
@@ -45,6 +47,7 @@ function bucket(o: Partial<LadderBucket> = {}): LadderBucket {
     pc_ratio: 1.2,
     ladder: [{ strike: 2660, gex: 30_000 }, { strike: 2640, gex: -20_000 }],
     hedging: hedging({ wall_gravity: 0.4, oi_shift_score: -0.3 }),
+    unavailable_reason: null,
     ...o,
   };
 }
@@ -101,6 +104,21 @@ describe('GexLadderModule (LIVE-only per DTE tab)', () => {
 });
 
 describe('ZeroDteModule', () => {
+  it('an unweighable 0dte bucket shows the empty state, not a zeroed ladder', () => {
+    const { container } = inRouter(
+      <ZeroDteModule
+        ladder={snap({
+          '0dte': bucket({
+            unavailable_reason: 'open_interest_structurally_stale_at_or_past_expiry',
+          }),
+        })}
+        decimals={1}
+      />,
+    );
+    expect(container.textContent).toContain('no 0DTE activity yet today');
+    expect(container.textContent).not.toContain('P/C');
+  });
+
   // Fri 29 May 2026 14:00Z — inside the trading day that opened 28 May 21:00Z.
   const NOW_MS = Date.UTC(2026, 4, 29, 14, 0, 0);
   const DAY_START_S = Date.UTC(2026, 4, 28, 21, 0, 0) / 1000;
@@ -226,8 +244,8 @@ describe('HealthModule', () => {
 
 describe('UoaFeed', () => {
   const rows: UoaRow[] = [
-    { id: 'a', ts: 1_780_000_000, severity: 'CRITICAL', strikeDisplay: '2650', optionType: 'CALL', dte: 0, signalType: 'SPIKE', volume: 4000, openInterest: 12_000, volumeOiRatio: 2.4, premium: 1_200_000, bias: 'BULLISH', moneyness: 'ATM' },
-    { id: 'b', ts: 1_780_000_100, severity: 'LOW', strikeDisplay: '2600', optionType: 'PUT', dte: 9, signalType: 'BLOCK', volume: 800, openInterest: 5000, volumeOiRatio: 0.6, premium: 90_000, bias: 'BEARISH', moneyness: 'OTM' },
+    { id: 'a', ts: 1_780_000_000, severity: 'CRITICAL', strikeDisplay: '2650', optionType: 'CALL', dte: 0, signalType: 'SPIKE', volume: 4000, sessionVolume: 4000, openInterest: 12_000, volumeOiRatio: 2.4, premium: 1_200_000, bias: 'BULLISH', moneyness: 'ATM' },
+    { id: 'b', ts: 1_780_000_100, severity: 'LOW', strikeDisplay: '2600', optionType: 'PUT', dte: 9, signalType: 'BLOCK', volume: 800, sessionVolume: 800, openInterest: 5000, volumeOiRatio: 0.6, premium: 90_000, bias: 'BEARISH', moneyness: 'OTM' },
   ];
 
   it('renders rows with the pinned fields + a filter chip per observed value', () => {
@@ -239,6 +257,17 @@ describe('UoaFeed', () => {
     expect(text).toContain('SPIKE');
     expect(text).toContain('$1.2M'); // premium compact
     expect(text).toContain('BULLISH');
+  });
+
+  it('a row divides the numbers it shows, and dashes the ratio with no OI (B8)', () => {
+    const b8: UoaRow[] = [
+      { id: 'c', ts: 1_780_000_200, severity: 'HIGH', strikeDisplay: '2700', optionType: 'CALL', dte: 4, signalType: 'BLOCK', volume: 13, sessionVolume: 281, openInterest: 1, volumeOiRatio: 281, premium: 50_000, bias: 'BULLISH', moneyness: 'OTM' },
+      { id: 'd', ts: 1_780_000_300, severity: 'LOW', strikeDisplay: '2750', optionType: 'PUT', dte: 4, signalType: 'BLOCK', volume: 20, sessionVolume: 20, openInterest: 0, volumeOiRatio: null, premium: 40_000, bias: 'BEARISH', moneyness: 'OTM' },
+    ];
+    const { container } = inRouter(<UoaFeed rows={b8} emptyTitle="none" />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('13 lot · 281/1 (281.0×)');
+    expect(text).toContain('20 lot · 20/0 (—)');
   });
 
   it('a severity chip filters the feed', () => {
@@ -265,6 +294,7 @@ describe('UoaFeed — row cap (dashboard module vs detail route)', () => {
       dte: 3,
       signalType: 'BLOCK',
       volume: 100,
+      sessionVolume: 100,
       openInterest: 1000,
       volumeOiRatio: 0.1,
       premium: 10_000,

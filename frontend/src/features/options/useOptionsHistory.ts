@@ -4,9 +4,10 @@
  * exclusion — so it has no hydrate):
  *  - `useHedgingScoreSeed` → `hedging` (limit 300): the score sparkline seed; the
  *    module live-appends the ALL bucket's `hedging.score` per OPTIONS_LADDER.
- *  - `useOptionsSource`    → `options_snapshots` (limit 1): Health SOURCE/PROVIDER =
+ *  - `useOptionsSource`    → `options_snapshots` (limit 2): Health SOURCE/PROVIDER =
  *    the newest row's `spot_source` + `provider` ("—" when none — the live event has
- *    no spot_source field).
+ *    no spot_source field). The second row is the NET GEX delta's base (B6/D-B6b); it
+ *    is the only reason the limit is 2 rather than 1.
  *  - `useUoaSeed`          → `uoa` (limit 250): the UOA feed + the UOA·8H chip. Added
  *    for B15b — the feed was live-only, so it was empty on every cold load.
  *
@@ -109,6 +110,10 @@ export interface OptionsSource {
   zeroGamma: number | null;
   pcRatio: number | null;
   ts: number | null;
+  /** Second-newest snapshot: the NET GEX delta's base and its tooltip time (B6). Both
+   *  null until a second row exists, which is what keeps the delta unrendered. */
+  netGexPrev: number | null;
+  prevTs: number | null;
   status: HydrateStatus;
 }
 
@@ -120,6 +125,8 @@ const EMPTY_OPTIONS_SOURCE: Omit<OptionsSource, 'status'> = {
   zeroGamma: null,
   pcRatio: null,
   ts: null,
+  netGexPrev: null,
+  prevTs: null,
 };
 
 /**
@@ -137,10 +144,11 @@ export function useOptionsSource(product: ProductId, enabled = true): OptionsSou
     let aborted = false;
     const run = async () => {
       try {
-        const raw = await fetchRows(ds, product, 'options_snapshots', 1);
+        const raw = await fetchRows(ds, product, 'options_snapshots', 2);
         if (aborted) return;
         const rows = normalizeHistoryRows(raw, 'ts'); // wire cursor = ts (DB fetched_at)
         const newest = rows.length > 0 ? rows[rows.length - 1] : null; // ascending
+        const prev = rows.length > 1 ? rows[rows.length - 2] : null;
         setState({
           spotSource: newest ? str(newest.spot_source) : null,
           provider: newest ? str(newest.provider) : null,
@@ -149,6 +157,8 @@ export function useOptionsSource(product: ProductId, enabled = true): OptionsSou
           zeroGamma: newest ? finiteNumber(newest.zero_gamma) : null,
           pcRatio: newest ? finiteNumber(newest.pc_ratio) : null,
           ts: newest ? finiteNumber(newest.ts) : null,
+          netGexPrev: prev ? finiteNumber(prev.total_gex_weighted) : null,
+          prevTs: prev ? finiteNumber(prev.ts) : null,
           status: 'done',
         });
       } catch {

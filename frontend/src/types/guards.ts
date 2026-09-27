@@ -311,7 +311,8 @@ function parseLadderBucket(v: unknown): LadderBucket | null {
   const gross_gex = finiteNumber(v.gross_gex);
   const pc_ratio = finiteNumber(v.pc_ratio);
   const hedging = parseHedging(v.hedging);
-  if (net_gex === null || gross_gex === null || pc_ratio === null || hedging === null) {
+  // pc_ratio is nullable from B2: absent means no call traded, not a bad payload.
+  if (net_gex === null || gross_gex === null || hedging === null) {
     return null;
   }
   return {
@@ -326,6 +327,8 @@ function parseLadderBucket(v: unknown): LadderBucket | null {
     pc_ratio,
     ladder: parseLadderRungs(v.ladder),
     hedging,
+    unavailable_reason:
+      typeof v.unavailable_reason === 'string' ? v.unavailable_reason : null,
   };
 }
 

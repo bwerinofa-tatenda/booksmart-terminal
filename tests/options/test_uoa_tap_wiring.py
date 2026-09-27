@@ -329,12 +329,13 @@ def test_feed_underlying_for_root_dispatches_to_symbology():
 
 def test_gc_underlying_for_root_unchanged():
     feed = NatsOptionsFeed(config=RithmicOptionsConfig())
-    # Monthly OG embed slice.
+    # A monthly OG option expiring on its own chain's termination date anchors
+    # to that chain's own month: the comparator is inclusive (D-A1.3).
     assert (
-        feed._underlying_for_root("OGQ6", datetime(2026, 8, 25, 17, 30, tzinfo=timezone.utc))
+        feed._underlying_for_root("OGQ6", datetime(2026, 7, 28, 17, 30, tzinfo=timezone.utc))
         == "GCQ6"
     )
-    # Weekly anchored to the discovery-seeded monthly expiry.
+    # The map below is seeded and inert: the anchor reads the calendar only.
     feed._expiry_by_root = {"OGQ6": datetime(2026, 7, 28, 17, 30, tzinfo=timezone.utc)}
     assert (
         feed._underlying_for_root("G1RM6", datetime(2026, 7, 2, 17, 30, tzinfo=timezone.utc))

@@ -382,7 +382,7 @@ class HedgingPressureUpdate:
     gex_regime_score: float = 0.0
     wall_gravity: float = 0.0
     zero_gamma_score: float = 0.0
-    pc_trend_score: float = 0.0
+    pc_trend_score: float | None = 0.0
     oi_shift_score: float = 0.0
 
 

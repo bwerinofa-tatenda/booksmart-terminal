@@ -16,6 +16,7 @@ import nats
 from nats.aio.client import Client as NatsClient
 from nats.errors import SlowConsumerError
 
+from ...products.base import GCOptionSymbology
 from ...products.gc import GC
 from ..types import FeedStatus, OptionQuote, OptionsChainSnapshot, OptionType
 from ..uoa.types import OptionSide, OptionTrade, TradeSide
@@ -46,6 +47,7 @@ _K_BID_SIZE = 10
 _K_ASK_PRICE = 11
 _K_ASK_SIZE = 12
 _K_OPEN_INTEREST = 24
+_K_IS_SNAPSHOT = 26
 
 # Rithmic UpdateBits. Every chain (template 105) takes LAST_TRADE|OPEN_INTEREST
 # because BBO is 99.99% of the traffic (tasks/feed-lag-2026-08-21.md); quotes are
@@ -69,6 +71,10 @@ _OPTIONS_PENDING_BYTES_LIMIT = 128 * 1024 * 1024  # 128 MiB
 # sequentially, so a timeout here is the expected outcome of a slow night
 # rather than an outage: a healthy walk used 140.7s (tasks/fix-plan-2026-08-20.md).
 _DISCOVERY_TIMEOUT_SECONDS = 150.0
+
+# Only the GC calendar implements calculate_option_expiry; this fallback
+# exists for a bare NatsOptionsFeed() in tests, which has no symbology.
+_GC_SYMBOLOGY = GCOptionSymbology()
 
 # Oldest persisted chain still worth serving. Not about expiry, which
 # _filter_discovered_options already handles on every reuse; about the strike
@@ -157,6 +163,9 @@ class NatsOptionsFeed(BaseOptionsFeed):
         self._discovery_in_progress = False
         self._last_discovered_count: int | None = None
         self._last_matched_count: int | None = None
+        # Requested monthly roots the bridge answered for with nothing. Empty on
+        # a trade-only tap, which has no chain-completeness contract (D-A1.10).
+        self._missing_roots: list[str] = []
         self._awaiting_first_quote = False
         self._unsupported_symbols_logged: set[str] = set()
         self._unsupported_cap_hit = False
@@ -206,6 +215,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # Stream queue for snapshot updates
         self._update_queue: asyncio.Queue[OptionsChainSnapshot] = asyncio.Queue(maxsize=100)
         self._queue_overflow_drops = 0
+        self._snapshot_frames_skipped = 0
 
         # Last update timestamp
         self._last_update: datetime | None = None
@@ -258,37 +268,16 @@ class NatsOptionsFeed(BaseOptionsFeed):
         return symbol[:4]
 
     def _underlying_for_root(self, root: str, expiry: datetime) -> str:
-        """Return the GC futures contract a chain settles into.
+        """Return the futures contract an option chain settles into.
 
-        Monthly OG roots (4 chars) embed their settlement contract month, so
-        ``OGQ6`` exercises into ``GCQ6``. The front-month calendar must NOT be
-        used here: ``get_front_month(2026-07-28)`` is GCV6, because the calendar
-        liquidity-rolls off GCQ6 on 2026-06-30, which would point the live
-        monthly subscription at a contract its chain never settles into.
-
-        Weekly roots (5 chars, e.g. ``G1RM6``) settle into the underlying of the
-        first monthly OG expiry on/after their own expiry (CME listing rule),
-        anchored to the real expiries discovery seeded into ``_expiry_by_root``
-        (probe-pinned 2026-06-04: GCQ6 streamed every weekly family). The
-        front-month calendar is only a fallback: its early roll would mis-anchor
-        a weekly in the back half of a monthly window (a July-2 weekly is GCQ6).
+        Delegated to the product symbology, which reads the listing CALENDAR:
+        the only payload value that reaches it is the expiring instrument's
+        own expiration, so which OTHER monthlies came back no longer moves any
+        anchor (D-A1.1). A feed built with no symbology falls back to the GC
+        rule, which is the only calendar implementing it.
         """
-        fn = getattr(self._symbology, "settlement_contract", None)
-        if fn is not None:
-            # Equity-index path (B1b): monthlies settle into the first quarterly
-            # future expiring ON/after the option, weeklies strictly AFTER. Never
-            # read the discovery payload's ``underlying``; it is informational.
-            return fn(root, expiry, self._calendar)
-        if len(root) == 4:
-            return "GC" + root[2:]
-        monthly_after = [
-            (exp, monthly_root)
-            for monthly_root, exp in self._expiry_by_root.items()
-            if len(monthly_root) == 4 and exp.date() >= expiry.date()
-        ]
-        if monthly_after:
-            return "GC" + min(monthly_after)[1][2:]
-        return self._calendar.get_front_month(expiry.date()).symbol
+        symbology = self._symbology if self._symbology is not None else _GC_SYMBOLOGY
+        return symbology.settlement_contract(root, expiry, self._calendar)
 
     def _wildcard_trade_subject(self) -> str:
         """Exchange-scoped wildcard for the UOA trade tap (E1).
@@ -543,6 +532,14 @@ class NatsOptionsFeed(BaseOptionsFeed):
         if self._cached_chain_age_days is not None:
             return False, (
                 f"Serving cached options chain, {self._cached_chain_age_days:.1f} days old"
+            )
+
+        # Quotes are arriving, so every check above passes, but a monthly root
+        # the bridge never answered for means the chain has a hole nothing else
+        # can see: its symbols are absent, not wrong (D-A1.4).
+        if self._missing_roots:
+            return False, (
+                f"Options chain incomplete: no listings for {', '.join(self._missing_roots)}"
             )
 
         return True, ""
@@ -922,6 +919,22 @@ class NatsOptionsFeed(BaseOptionsFeed):
         try:
             discovered = await self._discover_listed_options(contract, exchange, spot)
             self._last_discovered_count = len(discovered)
+            if not self._trade_only:
+                requested = self._candidate_option_contracts()
+                returned = {
+                    self._root_of(str(item.get("symbol", ""))) for item in discovered
+                }
+                self._missing_roots = [r for r in requested if r not in returned]
+                if self._missing_roots and discovered:
+                    # A root the bridge never answered for leaves a partial chain
+                    # whose symbols are absent rather than wrong, so no
+                    # downstream check can notice it (D-A1.4).
+                    logger.warning(
+                        "Options discovery returned no listings for %s: asked %s, got %s",
+                        ", ".join(self._missing_roots),
+                        ", ".join(requested),
+                        ", ".join(sorted(returned)),
+                    )
             if not discovered:
                 logger.warning(
                     "No listed options discovered for contract=%s exchange=%s — "
@@ -1688,7 +1701,13 @@ class NatsOptionsFeed(BaseOptionsFeed):
             # Rithmic key 8 is cumulative session volume when present; otherwise
             # accumulate locally from trade sizes.
             prior = self._quotes.get(symbol)
-            volume = trade_volume if trade_volume > 0 else ((prior.volume if prior else 0) + size)
+            is_snapshot = bool(g(_K_IS_SNAPSHOT, False))
+            if is_snapshot:
+                # A subscription snapshot restates a trade that already happened, so it
+                # moves last and nothing else (D-B7b).
+                volume = prior.volume if prior else 0
+            else:
+                volume = trade_volume if trade_volume > 0 else ((prior.volume if prior else 0) + size)
             incoming_oi = int(g(_K_OPEN_INTEREST, 0) or 0)
             prior_oi = prior.open_interest if prior else 0
             open_interest = incoming_oi if incoming_oi > 0 else prior_oi
@@ -1722,6 +1741,18 @@ class NatsOptionsFeed(BaseOptionsFeed):
 
         except Exception as e:
             logger.debug("Failed to handle option trade: %s", e)
+            return
+
+        if is_snapshot:
+            self._snapshot_frames_skipped += 1
+            if self._snapshot_frames_skipped in (1, 100) or (
+                self._snapshot_frames_skipped % 1000 == 0
+            ):
+                logger.info(
+                    "Skipped option snapshot frame for %s (%d this process)",
+                    symbol,
+                    self._snapshot_frames_skipped,
+                )
             return
 
         trade = self._build_option_trade(msg)
@@ -1950,3 +1981,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
     def queue_overflow_drops(self) -> int:
         """Number of snapshots dropped due to queue overflow."""
         return self._queue_overflow_drops
+
+    @property
+    def snapshot_frames_skipped(self) -> int:
+        """Vendor snapshot frames seen and not counted as prints (B7)."""
+        return self._snapshot_frames_skipped

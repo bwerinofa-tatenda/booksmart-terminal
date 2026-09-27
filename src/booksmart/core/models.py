@@ -665,6 +665,7 @@ class UOAEventModel(Base):
     signal_type = Column(Text, primary_key=True)
     severity = Column(Text)
     volume = Column(Integer)
+    session_volume = Column(Integer)
     open_interest = Column(Integer)
     volume_oi_ratio = Column(Numeric(12, 4))
     volume_vs_adv = Column(Numeric(12, 4))
@@ -1094,6 +1095,7 @@ def uoa_event_to_row_dict(event: UOAEvent) -> dict:
         "signal_type": event.signal_type.value,
         "severity": event.severity.value,
         "volume": event.volume,
+        "session_volume": event.session_volume,
         "open_interest": event.open_interest,
         "volume_oi_ratio": event.volume_oi_ratio,
         "volume_vs_adv": event.volume_vs_adv,

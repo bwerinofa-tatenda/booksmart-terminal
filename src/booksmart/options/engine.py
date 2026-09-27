@@ -19,6 +19,7 @@ from ..products.base import CboeIndexOptionsSpec, OptionsSpec
 from ..products.gc import GC
 from .config import OptionsEngineConfig
 from .expiration_ledger import (
+    OPEN_INTEREST_WITHHELD_REASON,
     LedgerQuote,
     build_expiration_ledger,
     derive_front_context,
@@ -29,6 +30,7 @@ from .expiration_ledger import (
 from .feeds.base import BaseOptionsFeed
 from .gex import strike_gex
 from .greeks import MIN_TIME_TO_EXPIRY_YEARS
+from .trading_dte import trading_dte
 from .types import OptionQuote, OptionsChainSnapshot
 
 if TYPE_CHECKING:
@@ -439,7 +441,7 @@ class OptionsEngine:
                 "put_wall_gex": 0.0,
                 "zero_gamma": None,
                 "zero_gamma_status": "bad_spot",
-                "pc_ratio": 1.0,
+                "pc_ratio": None,
                 "total_call_volume": 0,
                 "total_put_volume": 0,
                 "total_gex_oi": 0.0,
@@ -542,10 +544,12 @@ class OptionsEngine:
         weighted_records: list[tuple] = []
         for q, gamma, dte, oi, volume in records:
             strike = q.strike
-            # Weight rule: DTE<=1 prefers volume (OI is structurally stale for the
-            # front expiry); DTE>=2 is OI-strict and only borrows volume when the
-            # structural valve fired.
-            if dte <= self.DTE_VOLUME_PREFERRED_MAX:
+            # Weight rule: at or past expiry (DTE<=0) volume is the ONLY basis, because
+            # the ledger withholds OI as structurally stale there (B3); DTE==1 prefers
+            # volume and may still borrow OI; DTE>=2 is OI-strict unless the valve fired.
+            if dte <= 0:
+                weight = volume
+            elif dte <= self.DTE_VOLUME_PREFERRED_MAX:
                 weight = volume if volume > 0 else oi
             else:
                 weight = oi if oi > 0 else (volume if fallback else 0)
@@ -593,9 +597,9 @@ class OptionsEngine:
         # Strike-aggregated top-5 GEX (matches the wall surface): net per strike
         # over the mixed weighted call/put dicts, ranked by magnitude.
         top_5_gex = self._top_5_gex_by_strike(call_gex_by_strike, put_gex_by_strike)
-        # When call volume is zero, P/C is undefined; use 1.0 (neutral) rather than a
-        # directional value.
-        pc_ratio = total_put_volume / total_call_volume if total_call_volume > 0 else 1.0
+        # When call volume is zero, P/C is undefined and is published absent, not
+        # neutral: 1.0 reads as a measured balance that nothing measured (D-B2a).
+        pc_ratio = total_put_volume / total_call_volume if total_call_volume > 0 else None
 
         # Zero gamma: re-evaluate net GEX across hypothetical spot levels and
         # return the crossing nearest spot. Gated so it runs only for the views
@@ -887,7 +891,7 @@ class OptionsEngine:
         call_wall = snapshot.get("call_wall_strike", 0)
         put_wall = snapshot.get("put_wall_strike", 0)
         zero_gamma = snapshot.get("zero_gamma", 0)
-        pc_ratio = snapshot.get("pc_ratio", 1.0)
+        pc_ratio = snapshot.get("pc_ratio")
         oi_coverage = snapshot.get("oi_coverage", 0.0)
         gex_basis = snapshot.get("gex_basis", "oi")
 
@@ -934,8 +938,12 @@ class OptionsEngine:
             zero_gamma_score = 0.0
 
         # 3. Symmetric P/C trend: (1-pc)/(1+pc). pc=1 -> 0, pc=0 -> +1, pc=2 -> -1/3.
-        pc_trend_score = (1.0 - pc_ratio) / (1.0 + pc_ratio) if pc_ratio >= 0 else 0.0
-        pc_trend_score = min(max(pc_trend_score, -1.0), 1.0)
+        # None means no call traded, so the component is absent rather than zero.
+        if pc_ratio is None:
+            pc_trend_score: float | None = None
+        else:
+            raw = (1.0 - pc_ratio) / (1.0 + pc_ratio) if pc_ratio >= 0 else 0.0
+            pc_trend_score = min(max(raw, -1.0), 1.0)
 
         # 4. Near-spot OI-shift d/d: fresh call vs put positioning between the two
         # most recent EOD OI baselines (tanh-squashed). Zero when no oi_daily.
@@ -945,7 +953,7 @@ class OptionsEngine:
         score = (
             0.35 * wall_gravity
             + 0.25 * zero_gamma_score
-            + 0.25 * pc_trend_score
+            + 0.25 * (pc_trend_score or 0.0)
             + 0.15 * oi_shift_score
         )
         score = min(max(score, -1.0), 1.0)
@@ -980,10 +988,11 @@ class OptionsEngine:
             gex_phrase = "positive GEX"
         else:
             gex_phrase = "negative GEX"
+        pc_phrase = "unavailable (no call volume)" if pc_ratio is None else f"{pc_ratio:.2f}"
         narrative = (
             f"{regime} regime ({gex_phrase}, "
             f"intensity {regime_intensity:.2f}); {wall_phrase}. "
-            f"P/C ratio: {pc_ratio:.2f}."
+            f"P/C ratio: {pc_phrase}."
         )
         # Flag the structural volume fallback so the AI discounts the GEX surface.
         if gex_basis == "volume_fallback":
@@ -997,7 +1006,7 @@ class OptionsEngine:
             "gex_regime_score": round(gex_regime_score, 6),
             "wall_gravity": round(wall_gravity, 6),
             "zero_gamma_score": round(zero_gamma_score, 6),
-            "pc_trend_score": round(pc_trend_score, 6),
+            "pc_trend_score": None if pc_trend_score is None else round(pc_trend_score, 6),
             "oi_shift_score": round(oi_shift_score, 4),
             "oi_coverage": round(oi_coverage, 4) if oi_coverage is not None else None,
             "gex_basis": gex_basis,
@@ -1048,20 +1057,29 @@ class OptionsEngine:
 
     @staticmethod
     def _bucket_dte(expiration: datetime, now: datetime | None = None) -> int:
-        """Calendar-date days-to-expiry for bucket filtering.
+        """Trading-day days-to-expiry for bucket filtering.
 
-        Uses a calendar-date diff (``expiration.date() - now.date()``) rather than
-        ``timedelta.days`` flooring so an option keeps DTE==0 for the whole expiry
-        day regardless of intraday time — matching the discovery filter's DTE math.
-        The uoa ``calendar_dte`` helper shares this exact calendar-diff logic.
+        Sessions, not calendar days: a Friday read of a Monday expiry is 1, and an
+        option keeps DTE==0 for the whole expiry day whatever the intraday time.
+        The uoa detector and the history API delegate to the same helper.
         """
-        ref = now or datetime.now(timezone.utc)
-        return (expiration.date() - ref.date()).days
+        return trading_dte(expiration, now)
 
     # Bucket views that consume a zero-gamma flip (the only readers of per-bucket
     # zero_gamma: the 0DTE Telegram/context view + the "all" surface). All other
     # buckets skip the expensive profile (P9.17).
     _ZERO_GAMMA_BUCKETS = frozenset({"all", "0dte"})
+
+    @staticmethod
+    def _bucket_unavailable_reason(name: str, subset: list[OptionQuote]) -> str | None:
+        """Why a bucket has no weighable basis, or None when it has one.
+
+        At or past expiry the ledger withholds open interest as structurally
+        stale, so a 0DTE bucket with no session volume has nothing to weight.
+        """
+        if name != "0dte" or any(q.volume > 0 for q in subset):
+            return None
+        return OPEN_INTEREST_WITHHELD_REASON
 
     def _compute_buckets(
         self,
@@ -1070,12 +1088,14 @@ class OptionsEngine:
         *,
         pre_enriched: bool = False,
         all_snapshot: dict | None = None,
+        all_hedging: dict | None = None,
     ) -> dict:
         """Compute per-expiry-filter GEX/hedging views over the chain.
 
         Builds five OVERLAPPING views, not a partition: 0dte, 1dte, weekly,
         monthly and all. An empty bucket is OMITTED, and the absent ``0dte`` key
-        is the no-0DTE-expiration-today signal consumers rely on.
+        is the no-0DTE-expiration-today signal consumers rely on. A bucket that
+        exists but has no weighable basis is PRESENT with ``unavailable_reason``.
 
         Args:
             pre_enriched: quotes from the caller's single greeks pass, reused
@@ -1083,8 +1103,11 @@ class OptionsEngine:
             all_snapshot: the caller's own full-chain result. The ``all``
                 predicate admits every quote, so with pre-enriched quotes that
                 view IS the top-level pass and passing it in skips a second
-                zero-gamma profile. Its ``hedging`` is still computed here and
-                still WITHOUT ``oi_shift``. Omit it and the original five run.
+                zero-gamma profile. Omit it and the original five run.
+            all_hedging: the caller's composite, shallow-copied onto the
+                ``all`` view so it carries the same ``oi_shift`` (D-A2.1). The
+                copy matters: the caller then sets ``["buckets"]`` on the
+                original, which would otherwise make this a cycle.
         """
         predicates = {
             "0dte": lambda q: self._bucket_dte(q.expiration, now) == 0,
@@ -1115,10 +1138,15 @@ class OptionsEngine:
                     pre_enriched=pre_enriched,
                     compute_zero_gamma=name in self._ZERO_GAMMA_BUCKETS,
                 )
+            if name == "all" and all_hedging is not None:
+                hedging = dict(all_hedging)
+            else:
+                hedging = self._compute_hedging_pressure(snapshot)
             buckets[name] = {
                 "snapshot": snapshot,
-                "hedging": self._compute_hedging_pressure(snapshot),
+                "hedging": hedging,
                 "quote_count": len(subset),
+                "unavailable_reason": self._bucket_unavailable_reason(name, subset),
             }
         return buckets
 
@@ -1301,6 +1329,7 @@ class OptionsEngine:
             now,
             pre_enriched=True,
             all_snapshot=snapshot,
+            all_hedging=hedging,
         )
         buckets_ms = (time.perf_counter() - stage_t0) * 1000.0
         hedging["buckets"] = buckets

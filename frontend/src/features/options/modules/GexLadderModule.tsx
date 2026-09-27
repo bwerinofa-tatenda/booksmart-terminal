@@ -39,7 +39,7 @@ export function GexLadderModule({ ladder, decimals }: { ladder: LadderSnapshot; 
   const kv: [string, string][] = [
     ['NET GEX', bucket ? fmtDeltaCompact(bucket.net_gex) : EMDASH],
     ['GROSS', bucket ? fmtCompact(bucket.gross_gex) : EMDASH],
-    ['P/C', bucket ? bucket.pc_ratio.toFixed(2) : EMDASH],
+    ['P/C', bucket?.pc_ratio?.toFixed(2) ?? EMDASH],
     ['OI COV', pctLabel(ladder.oiCoverage)],
     ['GEX BASIS', ladder.gexBasis ?? EMDASH],
     ['BASIS', fmtPrice(ladder.basis, decimals)],

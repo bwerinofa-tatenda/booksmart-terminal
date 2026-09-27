@@ -76,10 +76,10 @@ describe('per-domain cursor: coercion + next-page advance use the SERIALIZED fie
 });
 
 describe('live-mock enum drift corrected to the real wire (P8 FORWARD-LOG d)', () => {
-  it('uoa history rows carry SPIKE/BLOCK/UNUSUAL_RATIO · BUY/SELL · string details', () => {
+  it('uoa history rows carry SPIKE/BLOCK/OTM · BUY/SELL · string details', () => {
     const { rows } = getMockHistory('uoa', 'gc', { limit: 40 });
     for (const r of rows) {
-      expect(['SPIKE', 'BLOCK', 'UNUSUAL_RATIO']).toContain(r.signal_type);
+      expect(['SPIKE', 'BLOCK', 'OTM']).toContain(r.signal_type);
       expect(['BUY', 'SELL']).toContain(r.trade_side);
       expect(typeof r.details).toBe('string'); // NOT { notes: ... }
     }
@@ -89,7 +89,7 @@ describe('live-mock enum drift corrected to the real wire (P8 FORWARD-LOG d)', (
     const rng = seededStream('gc', 'uoa-live');
     for (let i = 0; i < 40; i++) {
       const ev = EVENT_BUILDERS.UOA('gc', rng);
-      expect(['SPIKE', 'BLOCK', 'UNUSUAL_RATIO']).toContain(ev.signal_type);
+      expect(['SPIKE', 'BLOCK', 'OTM']).toContain(ev.signal_type);
       expect(['BUY', 'SELL']).toContain(ev.trade_side);
       expect(typeof ev.details).toBe('string');
     }
@@ -98,7 +98,7 @@ describe('live-mock enum drift corrected to the real wire (P8 FORWARD-LOG d)', (
   it('UOA_STATUS supported_signals uses the real signal vocabulary', () => {
     const ev = EVENT_BUILDERS.UOA_STATUS('gc', seededStream('gc', 'uoa-status'));
     for (const s of ev.supported_signals as string[]) {
-      expect(['SPIKE', 'BLOCK', 'UNUSUAL_RATIO']).toContain(s);
+      expect(['SPIKE', 'BLOCK', 'OTM']).toContain(s);
     }
   });
 
@@ -129,7 +129,7 @@ describe('live-mock enum drift corrected to the real wire (P8 FORWARD-LOG d)', (
     expect(ev.message).toBe('Volume-spike mode: block trades unavailable');
     expect(ev.supported_signals).toEqual(['SPIKE']);
     for (const s of ev.supported_signals as string[]) {
-      expect(['SPIKE', 'BLOCK', 'UNUSUAL_RATIO']).toContain(s); // real UOA vocabulary
+      expect(['SPIKE', 'BLOCK', 'OTM']).toContain(s); // real UOA vocabulary
     }
   });
 

@@ -24,8 +24,19 @@ import type { LadderSnapshot } from '../useOptionsLive';
 const VOLUME_BASIS = new Set(['volume', 'volume_fallback']);
 const EMDASH = '—';
 
-/** Copy for an absent 0dte bucket — the reason differs by what the ladder IS. */
-function emptyCopy(ts: number | null, past: boolean): { title: string; description: string } {
+/** Copy for an absent or unweighable 0dte bucket — the reason differs by why. */
+function emptyCopy(
+  ts: number | null,
+  past: boolean,
+  reason: string | null,
+): { title: string; description: string } {
+  if (reason !== null) {
+    return {
+      title: 'no 0DTE activity yet today',
+      description:
+        'open interest at or past expiry is structurally stale, and nothing has traded',
+    };
+  }
   if (ts === null) {
     return {
       title: 'no options ladder yet',
@@ -46,9 +57,10 @@ function emptyCopy(ts: number | null, past: boolean): { title: string; descripti
 
 export function ZeroDteModule({ ladder, decimals }: { ladder: LadderSnapshot; decimals: number }) {
   const bucket = ladder.buckets?.['0dte'];
+  const unavailable = bucket?.unavailable_reason ?? null;
   const volumeWeighted = ladder.gexBasis !== null && VOLUME_BASIS.has(ladder.gexBasis);
   const past = ladder.ts !== null && isPastSession(ladder.ts);
-  const empty = emptyCopy(ladder.ts, past);
+  const empty = emptyCopy(ladder.ts, past, unavailable);
 
   return (
     <ModuleCard
@@ -66,7 +78,7 @@ export function ZeroDteModule({ ladder, decimals }: { ladder: LadderSnapshot; de
       {volumeWeighted && (
         <div className="op-warnchip warn">GEX weighted by VOLUME (low OI coverage)</div>
       )}
-      {bucket ? (
+      {bucket && unavailable === null ? (
         <>
           <LadderBars
             rows={bucket.ladder.map((r) => ({ strike: r.strike, value: r.gex }))}
@@ -79,7 +91,7 @@ export function ZeroDteModule({ ladder, decimals }: { ladder: LadderSnapshot; de
           <div className="op-kv" style={{ marginTop: 8 }}>
             <div>
               <span>P/C</span>
-              <b className="num">{bucket.pc_ratio.toFixed(2)}</b>
+              <b className="num">{bucket.pc_ratio?.toFixed(2) ?? EMDASH}</b>
             </div>
           </div>
           <div style={{ marginTop: 8 }}>

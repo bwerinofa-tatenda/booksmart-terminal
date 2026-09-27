@@ -57,10 +57,13 @@ export function fmtPct(v: number | null | undefined, decimals = 2): string {
   return `${sign}${Math.abs(v).toFixed(decimals)}%`;
 }
 
-/** Epoch SECONDS → `HH:MM:SS` (24h). `—` if unavailable. */
+/** Epoch SECONDS → `HH:MM:SS` (24h, Africa/Harare). `—` if unavailable. */
 export function fmtTs(epochSeconds: number | null | undefined): string {
   if (epochSeconds == null || !Number.isFinite(epochSeconds)) return EMDASH;
-  return new Date(epochSeconds * 1000).toLocaleTimeString('en-GB', { hour12: false });
+  return new Date(epochSeconds * 1000).toLocaleTimeString('en-GB', {
+    hour12: false,
+    timeZone: 'Africa/Harare',
+  });
 }
 
 /**

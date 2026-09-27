@@ -227,6 +227,7 @@ public sealed class MessageRouter
                     ? (byte)(trade.Aggressor == LastTrade.Types.TransactionType.Buy ? 1 : 2)
                     : (byte)0,
                 TradeVolume = trade.HasVolume ? (ulong)trade.Volume : 0,
+                IsSnapshot = trade.HasIsSnapshot && trade.IsSnapshot,
             };
             _publisher.PublishTrade(tick);
         }

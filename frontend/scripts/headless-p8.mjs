@@ -93,7 +93,7 @@ try {
   check('UOA rows present', (await page.locator('#m-uoa .uoa-row').count()) > 0);
   check('UOA filter chips present', (await page.locator('#m-uoa .uoa-filters .chip').count()) > 0);
   const uoaText = await page.locator('#m-uoa').innerText();
-  check('UOA real signal_type vocabulary', /SPIKE|BLOCK|UNUSUAL_RATIO/.test(uoaText));
+  check('UOA real signal_type vocabulary', /SPIKE|BLOCK|OTM/.test(uoaText));
   const beforeFilter = await page.locator('#m-uoa .uoa-row').count();
   await page.locator('#m-uoa .uoa-filters .chip').first().click();
   await page.waitForTimeout(300);

@@ -92,6 +92,9 @@ _K_MBP_BID_SIZES = 20
 _K_MBP_ASK_PRICES = 21
 _K_MBP_ASK_SIZES = 22
 _K_MBP_UPDATE_TYPE = 23
+# 24 (open interest) and 25 (connection generation) are read by other modules; 26 is
+# the vendor snapshot flag, appended as the highest key so a shorter tick decodes.
+_K_IS_SNAPSHOT = 26
 
 # MBO action constants
 _MBO_NEW = 1
