@@ -9245,6 +9245,25 @@ a brief.
 
 **Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
 
+## 2026-09-27, an edge screen states its minimum edge first
+
+> i see, ok makes sense. I can get behind that. we can do that minimum edge size adjustment you
+> mentioned before
+
+> and any other effective adjustments to our process
+
+Given to the strategy-library session, after I showed that the first screen could only have seen an
+edge of about 0.18 R (F4 on gold) to 0.87 R (A5 on gold), and recommended fixing a minimum edge size
+and sizing the sample to it (my option 1 with option 4, so D298: the recommendation stays mine).
+What is ruled: **an edge screen names the smallest net edge per trade worth finding before it runs,
+and a setup whose sample can't see that edge isn't screened on its own.** The figure in the
+conversation was **+0.1 R net a trade**; the operator didn't state a number, so +0.1 R is my reading
+until they say otherwise. The second message asks me for further process adjustments; I proposed them
+in the same session, and which ones are adopted is recorded below this entry when answered.
+
+**Destination:** `docs/strategy-library.md` section 1 (what the edge track means) and the plan for
+the next screen's process, `tasks/edge-process-2026-09-27.md`, not yet written.
+
 ## 2026-09-27, the tuner's plan review is waived
 
 > skip it, continue
