@@ -11,17 +11,20 @@
   within 24 hours**, by about 2026-09-28T05:15Z ("i want these plans all done in 24 hours",
   `tasks/operator-rulings.md`, 2026-09-27), with rows 1, 2, and 7 deployed before the Globex
   reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
-  2026-09-27, at 16:10Z:**
+  2026-09-27, at 17:28Z:**
   - Batch 1, rows 1 (P1 and P2), 2 and 7, is deployed and live since 05:29:01Z
     (`tasks/deploy-batch-2026-09-27.md`); its after-open checks wait for the 22:00Z open.
-  - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is merged on the integration branch `batch-0927b` at
-    `7afe1380`. Its review said ship after fixes (`26bb45a2`), and one leg is fixing findings 1, 2
-    and 4. Its deploy waits for those and for your go in words
-    (`tasks/deploy-batch2-2026-09-27.md`).
-  - Row 8 is implemented on branch `divergence-gate` (`57eb5075`) and goes into the next deploy
-    batch. Its emission floor count and the R3b note's wording come to you with that deploy; your
-    "noted" of about 15:53Z ruled neither (`tasks/operator-rulings.md`).
-  - Next in list order: row 9, the placement path.
+  - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is fixed and gated on `batch-0927b` at `bb08f13e`
+    (migration 0048). Its deploy waits for your go in words (`tasks/deploy-batch2-2026-09-27.md`).
+  - Batch 3, rows 8 to 11, is merged on `batch-0927c` at `db67d85d`, cut from batch 2's head so
+    one image carries both. Its gates pass; its review is running
+    (`tasks/deploy-batch3-2026-09-27.md`). Row 8's emission floor count and the R3b note's
+    wording come to you with that deploy; your "noted" of about 15:53Z ruled neither.
+  - Row 14 (BOOK-1 route A): its plan is being written (`tasks/book1-screen-2026-09-24.md`).
+  - Row 16 (VP upgrade): layer 1 is done on its branch; layer 2's first leg is running
+    (`tasks/vp-upgrade-implementation-2026-09-22.md`).
+  - Row 17 (candlestick specialist): resumed; steps A2 to A4 are committed and A5 is running
+    (`tasks/candlestick-specialist-plan.md`).
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. **It's complete** (11:01Z): merged `021ccab2`, run once `acdcf82a`, recorded `f8d06ee1`.
     It passed nothing, so no arm goes to the holdout. Tower moved to last place, row 18, by your
@@ -30,9 +33,9 @@
     (`tasks/operator-rulings.md`): row 12, the replay view, is on hold for planning and for
     implementation, and row 13, the edge confirmation round, is run by another session. Neither
     counts toward this list's 24 hours.
-- **NEXT:** batch 2's review and then its deploy, as the NEXT of
-  `tasks/deploy-batch2-2026-09-27.md` states it, beside row 8's leg, as the NEXT of
-  `tasks/divergence-gate-2026-09-22.md` states it.
+- **NEXT:** batch 3's review, then one deploy question to you for batches 2 and 3 together, as
+  the NEXT of `tasks/deploy-batch3-2026-09-27.md` states it; beside it, the running legs of rows
+  14, 16 and 17, as each row's own NEXT states it.
 - **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
   your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
   120 s again, so the section below is history for this list.

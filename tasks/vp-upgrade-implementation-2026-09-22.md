@@ -33,8 +33,11 @@ whose code is identical to `ecb4f21f` (premise 44).
   `752a3116` report, `70df26a2` a report note (the report's own `git add`). M0 to M6 all killed,
   M5 by all five `beyond` tests. **Layer 1 close:** step 1, the red at `9c84223d` re-run in a
   detached worktree gives 5 failed, 25 passed, each `ValueError: unknown count rule 'beyond'`;
-  step 3, contract check 10 prints 0. Step 2, the full suite, runs after the batch 3 suite
-  finishes on this host.
+  step 3, contract check 10 prints 0. Step 2, the full suite and ruff, RUNNING since about
+  17:28Z in a detached worktree `C:\Users\Tatenda Bwerinofa\Projects\vp-l1` at `70df26a2`
+  (layer 1's head), so the running leg's edits don't reach it; launched by
+  `<scratchpad>\run_vp_l1_suite.ps1`, output `<scratchpad>\vp-l1-suite.log`, ending with
+  `pytest rc=`, `ruff rc=` and `end` lines. Remove the worktree after (`git worktree remove`).
 - **NEXT:** RUNNING since 17:18Z, leg L2a on Space Bunny, launched by
   `<scratchpad>\run_vp_l2a_leg.ps1`, on `BRIEF-L2a.md` in the worktree root (untracked), reading
   `70df26a2`. Scope: L2a's red (tests plus a `NotImplementedError` stub), green, the ten mutants,
