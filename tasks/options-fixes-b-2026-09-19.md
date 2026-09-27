@@ -4,8 +4,8 @@
 
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
   CONTRACT is FROZEN 2026-09-27. S1 to S8 are committed. S8q, found after S8, is written and
-  measured; S8q and S9 to S16 wait on the operator's go for leg 2
-- **LAST UPDATED:** 2026-09-27, after 02:27:43Z, when leg 2's files were written
+  measured; leg 2 (S8q, then S9 to S16) is dispatched
+- **LAST UPDATED:** 2026-09-27 at about 05:34Z, at leg 2's dispatch
 - **DONE (implementation, 2026-09-27):**
   - Leg 1 (Space Bunny, Zen, max), dispatched 01:47:56Z, committed all eight steps: `ab105392`
     S1, `340c7c66` S2, `41ebb245` S3, `35e26fa1` S4, `e32aaa47` S5, `b9872649` S6, `a4bc6dc0` S7,
@@ -94,11 +94,16 @@
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
 - **NEXT:** in order:
-  - the operator's go for leg 2: S8q1 to S8q3, then S9 to S16, on Space Bunny (Zen, max), in the
-    worktree at `78398e71`. Brief `options-b-brief-s9-s16.md`, which sends the leg to
-    `options-b-step-s8q.md` first; message files `ob-msg-s8q1.txt` to `ob-msg-s8q3.txt` and
-    `ob-msg-s9.txt` to `ob-msg-s16.txt`; all untracked in the worktree root. Not started, because
-    leg 1's kill notice says to start again only when asked
+  - read leg 2. The go is the operator's 05:15Z instruction to continue down the list
+    (`tasks/operator-rulings.md`, 2026-09-27). Dispatched at about 05:34Z on Space Bunny (Zen,
+    max) by `scratchpad\run_ob_leg2.ps1`, in the worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, reading `78398e71`. Scope:
+    S8q1 to S8q3, then S9 to S16, per the untracked brief `options-b-brief-s9-s16.md`, which
+    sends the leg to `options-b-step-s8q.md` first. Log `scratchpad\ob-leg2.log`, exit code
+    `scratchpad\ob-leg2.rc`. `git -C <worktree> log --format="%h %s" 78398e71..HEAD` shows what
+    it committed. Refusal baseline: 0 `level=ERROR` lines for `modelID=space-bunny-free` matching
+    limit, credit or funds in `~/.local/share/opencode/log/opencode.log`, at 86,661 lines
+  - then the bridge's xUnit run in the SDK container, S17 and S18
   - leg 1's log, for the record:
     `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
 - **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
