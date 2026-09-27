@@ -3,9 +3,9 @@
 ```
 STATUS: in progress. Phase 3 is under way: 3.5's review is in (round 1), and Phase R1 ports its
   fixes onto `tuner`; nothing of the tuner is on main yet
-LAST UPDATED: 2026-09-27T10:17:19Z (pasted), by the session: Phase R1 written, CONTRACT AMENDED
-  (D609), Premises 61 to 65, Decision 27, mutants 30 to 40, and 3.3 to 3.7 and 3.10 moved to the
-  round 1 counts. The stamps below that read "about 10:05Z" to "about 10:36Z" were typed and ran
+LAST UPDATED: 2026-09-27T10:51:01Z (pasted), by the session: R1.3 and 3.6 DONE. At 10:17:19Z:
+  Phase R1 written, CONTRACT AMENDED (D609), Premises 61 to 65, Decision 27, mutants 30 to 40, and
+  3.3 to 3.7 and 3.10 moved to the round 1 counts. The stamps below that read "about 10:05Z" to "about 10:36Z" were typed and ran
   about 50 minutes fast; the commit and log times are: port logged `ed8a6a12` 09:41:12Z, freeze
   `3ddaafa8` 09:43:49Z, baseline log written 09:45:19Z, mutants log 09:47:52Z
 REVISION 2 (2026-09-27T09:37:45Z, opus-planner): every section on disk then: CONTRACT (unfrozen,
@@ -56,15 +56,18 @@ R1 BUILT in scratch worktree <r1> (`<scratchpad>\r1`, detached from 2dc0367f), n
 R1.1 DONE: `tuner` fast-forwarded 2dc0367f..fa06a619; the three commits name the files Phase R1
   lists; the three blob ids match; status clean
 R1.2 DONE: `102 passed`, `53 passed`, `36 passed`, `12 passed`, ruff `All checks passed!`
-R1.3 STOPPED: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`; the 40-mutant
-  run in `$wt` at fa06a619 was reaped by Claude Code for low host memory, not by a failure. Its log
-  `<scratchpad>\tuner-mutants-r1.log` holds 24 `KILLED` lines (mutants 1 to 24) and no SURVIVED,
-  NOT APPLIED or ERROR line. It left mutant 25 ("stop floor not read") in
-  `scripts/first_screen_scoring.py`; restored with `git checkout --` per 3.4, blob `0aa5e6ac` again,
-  status clean. Free memory afterwards 2,302 MB
-NEXT: waits on the operator: the rerun of R1.3's 3.4 over all 40 mutants (3.4's command, log
-  `<scratchpad>\tuner-mutants-r1.log`), since a job reaped for memory isn't restarted without being
-  asked. Then 3.6 to 3.10
+R1.3 DONE: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`. The first
+  40-mutant run was reaped by Claude Code for low host memory at mutant 25 (24 killed; mutant 25
+  restored with `git checkout --`, blob `0aa5e6ac`). The operator then said "run the mutant chec
+  and the full suite" (register, "the tuner's mutation check and suite rerun"), and the rerun in
+  `$wt` at fa06a619, in the foreground, ended `killed 40 of 40; worktree clean`, exit 0, 262.1 s,
+  log `<scratchpad>\tuner-mutants-r1.log` written 10:44:45Z
+3.6 DONE: in `$wt` at fa06a619, `8629 passed, 1 skipped, 26 deselected, 242 warnings in 263.01s`,
+  exit 0, which is P.5's 8,581 plus exactly 48; ruff `All checks passed!`. Log
+  `<scratchpad>\tuner-suite.log` written 10:49:21Z
+NEXT: 3.7, the merge into main: `git diff --cached --name-only` prints nothing, then
+  `git merge --no-ff tuner`, ruff, and the seven test files expecting `203 passed`; then the helper
+  and worktree cleanup, <wf2> and <r1> included
 DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, which departs from the
   review-fix routing; G checked by arithmetic in 3.10; N2's figure in the records; N4 to N6 no
   change). The Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the

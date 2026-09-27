@@ -9302,6 +9302,23 @@ review only.
 
 **Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
 
+## 2026-09-27, the tuner's mutation check and suite rerun
+
+> run the mutant chec and the full suite, if the maintanance window isnt over whats the point of the
+> check?
+
+Given shortly before 10:40Z (the rerun's log closed at 10:44:45Z after 262.1 s), after Claude Code
+reaped two background jobs for low host memory: the tuner's 40-mutant run and a watcher on the
+Rithmic bridge. What is ruled:
+
+- **Rerun the tuner's mutation check (R1.3) and the full suite (3.6).** Both ran in the foreground
+  and passed.
+- **No bridge watcher during Rithmic's Sunday maintenance window**, since logins are refused until
+  it lifts. The bridge gets one check after the window instead.
+
+**Destination:** R1.3 and 3.6 in the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`; the bridge
+check in the NEXT of `tasks/rithmic-history-recheck-2026-09-27.md`.
+
 ## 2026-09-27, priority rows 12 and 13 leave this list's run; R7-1 takes my wording
 
 > 12 and 13 in the table are of debatable relevance. 12 has been put on hold in terms of both

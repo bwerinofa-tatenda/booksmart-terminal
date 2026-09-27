@@ -1,7 +1,7 @@
 # Rithmic history depth: recheck, 2026-09-27
 
 **STATUS:** in progress
-**LAST UPDATED:** 2026-09-27T09:15Z
+**LAST UPDATED:** 2026-09-27T10:51:01Z (pasted)
 **DONE:** task opened `97005170`; probe results recorded below (committed with this update).
 **NEXT:**
 - Sonnet research leg dispatched 2026-09-27T05:53Z (general-purpose, model sonnet, background).
@@ -19,6 +19,11 @@
   After it ends and before 22:00Z, rerun the depth probe command in that section. Check that
   logins are back first: `docker logs --since 2026-09-27T09:00:00Z booksmart-rithmic-bridge-1 2>&1
   | grep session_stable_backoff_reset`.
+- A background watcher on the bridge, started for that check, was reaped by Claude Code for low
+  host memory. At 10:19Z the bridge was still refused with `rp_code 13`. The operator ruled no
+  watcher while the maintenance window lasts ("if the maintanance window isnt over whats the point
+  of the check?", register, "the tuner's mutation check and suite rerun"): check the bridge once,
+  after 12:47Z, then probe.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").
