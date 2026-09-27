@@ -754,6 +754,17 @@ def synthesize_directive(
             "WAIT": "WAIT",
         }[conviction]
 
+    # R3b (D610): keeps the continuation and its side, one tier down; stays out of p -= 0.05.
+    if inputs.delta_divergent_timeframes and regime in {"CONTINUATION_UP", "CONTINUATION_DOWN"}:
+        conviction = {
+            "STRONG": "MODERATE",
+            "MODERATE": "WEAK",
+            "WEAK": "WEAK",
+            "WAIT": "WAIT",
+        }[conviction]
+        tfs = ", ".join(inputs.delta_divergent_timeframes)
+        fired.append(("R3b", f"delta and price disagree on {tfs} — downgrade one tier"))
+
     # ── primary_p (§1.5). ────────────────────────────────────────────────────
     base_p = {"STRONG": 0.65, "MODERATE": 0.55, "WEAK": 0.40, "WAIT": 0.30}[conviction]
     p = base_p
