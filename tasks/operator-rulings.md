@@ -9301,3 +9301,23 @@ the merge, the ledger row, and the tuner's one run with its records. The waiver 
 review only.
 
 **Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
+
+## 2026-09-27, priority rows 12 and 13 leave this list's run; R7-1 takes my wording
+
+> 12 and 13 in the table are of debatable relevance. 12 has been put on hold in terms of both
+> planning and implementation, 13 is being run in another session. for row 7 - ill go with your
+> recommendations on the wording, whats item 14 about?
+
+Given at about 09:56Z, answering the status table of the priority list. What is ruled:
+
+- **Row 12, the replay view (`tasks/replay-view-2026-09-25.md`), is on hold for planning and for
+  implementation.** No planner and no leg runs for it until the operator lifts the hold.
+- **Row 13, the edge confirmation round (`tasks/edge-confirmation-2026-09-23.md`), belongs to another
+  session.** This session doesn't run, dispatch, or edit it.
+- **R7-1's wording goes with my recommendation**, which is option (a), the prompt line in the three
+  `skills/{es,gc,nq}/trader_expert.md`, and not option (b), the narrative mapping. The recommendation
+  and the wording stay mine (D298). The last question asked for an explanation of row 14 and rules
+  nothing.
+
+**Destination:** rows 12 and 13 in the STATUS of `tasks/priority-order-2026-09-25.md`; R7-1 in the
+STATUS of `tasks/deploy-batch-2026-09-27.md`, where the option is written out.

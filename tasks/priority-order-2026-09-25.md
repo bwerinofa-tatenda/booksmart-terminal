@@ -24,6 +24,10 @@
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. Tower moved to last place, row 18, by your ruling of the same time, and its plan stays
     paused.
+  - **Rows 12 and 13 leave this session's run, by your ruling of about 09:56Z**
+    (`tasks/operator-rulings.md`): row 12, the replay view, is on hold for planning and for
+    implementation, and row 13, the edge confirmation round, is run by another session. Neither
+    counts toward this list's 24 hours.
 - **NEXT:** the deploy of batch 1, as the NEXT of `tasks/deploy-batch-2026-09-27.md` states it.
 - **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
   your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
