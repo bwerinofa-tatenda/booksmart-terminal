@@ -150,8 +150,37 @@ sits under the block, not inside it, so it stays editable after the freeze.
 ## STATUS
 
 ```
-STATUS: complete
-LAST UPDATED: 2026-09-25, NEXT (1) and (2) are done: the plan is committed and
+STATUS: in implementation. Step 0 is committed (D603); an implementer leg runs
+  Steps 1 to 4 in its own worktree; Steps 5 and 6 are the session's
+LAST UPDATED: 2026-09-27T00:24:02Z, at the dispatch of Steps 1 to 4.
+  IMPLEMENTATION: the go in words is the operator's of 2026-09-26 ("start on
+  implementing the first thing on the list. we are going to work down this list
+  item by item"), which I read as covering this row, priority row 6 (D298, my
+  reading). Step 0: D603 at 2f91dfe7 in the main tree. Worktree
+  `C:\Users\Tatenda Bwerinofa\Projects\booksmart-geometry`, branch
+  `geometry-floor`, cut at 2f91dfe7. Baselines there: trade_plan 39,
+  emission_decision 66, geometry_atr 12, mechanical_geometry 17, all passing.
+  The five red tests were run against that tree before dispatch in a throwaway
+  file (deleted), and each failed on its own assertion as the plan predicts.
+  LEG: Space Bunny at max (operator ruling 2026-09-26, tasks/operator-rulings.md),
+  dispatched 2026-09-27T00:24:02Z. Brief: `geometry-brief-s1-s4.md`, untracked in
+  the worktree root, with message files `geo-msg-1.txt` to `geo-msg-4.txt`. It
+  reads the branch at 2f91dfe7, so its line citations resolve with
+  `git show 2f91dfe7:<path>`. Scope: Steps 1 to 4 only, four commits, no
+  mutation. Log: `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\geo-leg1.log`.
+  Check: `git -C <worktree> log --oneline 2f91dfe7..HEAD` (four commits when
+  done) and the opencode refusal count (193 at dispatch). Then the session runs
+  Step 5 (mutants 5a to 5g) and Step 6, and the branch joins the second batch
+  (rows 4, 5 and 6) for one review before its deploy.
+  Corrections the brief makes to Steps 1 to 4, mine (coding decisions): (a) the
+  red's first test asserts `plan.stop_source == "min_size"` and imports no
+  constant, because Step 1 imports `STOP_SOURCE_MIN_SIZE`, which Step 2a creates,
+  so the red file would fail to collect, and a collection error is not a red;
+  the literal is also the value a persisted row carries. (b) The emission test's
+  two new imports merge into the existing construction import, because the
+  plan's two lines fail ruff's import order. (c) 2e's comment is at
+  `orchestrator.py:3971-3972`, moved by 6d933cb8; its text is unchanged.
+  Before that, 2026-09-25: NEXT (1) and (2) are done: the plan is committed and
   both operator items were answered with my recommendations (D298). Before
   that: revision 4, and every part of it named here is on disk. What it
   changed, in file order: the CONTRACT gained deliverable 3 (the H4 tolerance)
