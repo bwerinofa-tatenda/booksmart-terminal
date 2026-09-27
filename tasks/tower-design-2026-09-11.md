@@ -2,12 +2,13 @@
 
 ## STATUS
 
-- **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN PAUSED by the operator on 2026-09-27 at 05:28Z,
-  with U01 to U16 done and U17 researched (`tasks/operator-rulings.md`, "the Tower plan pauses
-  before U17"). The operator's go
-  of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan
-  review follows it without another go in words.
-- **LAST UPDATED:** 2026-09-27 05:31Z, session 338c365c: the operator paused the plan again at
+- **STATUS:** DESIGN WRITTEN AND DECIDED. IMPLEMENTING U01 to U17 by port, on the operator's go in
+  words of about 05:50Z on 2026-09-27 (`tasks/operator-rulings.md`, "Tower keeps the planner's
+  scratch builds and implements through U17"). The log is `tasks/tower-port-2026-09-27.md`. Tower
+  pauses after U17; U18 to U21 wait for the operator.
+- **LAST UPDATED:** 2026-09-27 06:00Z, session 338c365c: the operator went with my recommendation
+  to port the planner's scratch commits rather than rebuild them, and to build U17 directly. 05:31Z:
+  the operator paused the plan again at
   05:28Z, U17 included, and I stopped the U17-only run, which had rewritten only the plan's OPEN
   line. 05:21Z: the operator resumed the plan for U17 only, and a planner run for it was dispatched.
   05:17Z: the operator paused the planner work to
@@ -71,27 +72,17 @@
     `tasks/tower-plan.md` (U15 and U16 done, each dry-run and replayed; U17's research as W156)
     with small edits to briefs U07 and U09 to U15 and the new brief U16. It died on the account's
     session limit after its last plan write at 00:44Z.
-- **NEXT:** PAUSED; nothing is running. On the operator's word to resume, dispatch a fresh
-  `opus-planner-xhigh` in the background, reading the tree at the HEAD of that moment, and log the
-  dispatch here in the same turn. Report path: `tasks/tower-plan.md` and `tasks/tower-plan/`.
-  Scope: from the plan's OPEN, U17 (research done as W156): Premises, Decisions, the unit-map row,
-  the brief `tasks/tower-plan/U17-monitor-page.md`, its dry run on scratch branch `run3-u17` cut at
-  `3af8896` (towerdry is on `run3-u16` there, clean), and its replay; then P5's U18 to U21 unless
-  the operator scopes the resume narrower; then the plan's STATUS. It writes only those plan files
-  and the scratch copy, and commits nothing. Check how far it got:
-  `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
-  `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit
-  it path-scoped, and stop. No plan review, worktree, or implementer without a go in words. For
-  the record, two runs were stopped by the pauses: a fifth `opus-planner-xhigh`, dispatched at
-  about 05:14Z and stopped at 05:16Z before it wrote anything, and the U17-only run 6, dispatched
-  at about 05:22Z and stopped at 05:28Z after it had rewritten only the plan's OPEN line.
+- **NEXT:** the NEXT of `tasks/tower-port-2026-09-27.md`. No planner runs. For the record, two
+  planner runs were stopped by the pauses: a fifth `opus-planner-xhigh`, dispatched at about 05:14Z
+  and stopped at 05:16Z before it wrote anything, and the U17-only run 6, dispatched at about 05:22Z
+  and stopped at 05:28Z after it had rewritten only the plan's OPEN line.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
   (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
   `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10
   and TO14, 2026-09-25 (section 5): TO1 by the operator, the rest by me under their delegation.
   TO12, TO13, and 2.11 rows 7 and 16, 2026-09-26: the operator went with my recommendations. P7
   builds nothing in this plan; PERF goes to the automated desk's plan.
-- **OPEN:** nothing the plan waits on. The go in words for plan review and implementation.
+- **OPEN:** the operator's word on merging each reviewed batch into `main` and deploying it.
 - **ARTIFACT:** published. The 2026-09-11 ruling asks for one ("you will show me an artefact of
   it"), and TO1's redesign is it: the mockup at https://claude.ai/artifact/FsMvGBL4kYf3CJP4qqpJ8z
   (`b3dceb55`, `54b6b06f`, in DONE).

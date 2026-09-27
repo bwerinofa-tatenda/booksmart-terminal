@@ -9143,7 +9143,7 @@ stays mine:
 
 **Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and of `tasks/tower-plan.md`; a
 new port log, `tasks/tower-port-2026-09-27.md`; the check's findings, in
-`docs/scratch-builds-check-2026-09-27.md`.
+`tasks/scratch-builds-check-2026-09-27.md`.
 
 ## 2026-09-27, every strategy in the library gets a write-up
 
