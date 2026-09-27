@@ -972,6 +972,25 @@ def test_r6_value_arm_stands_down_under_a_labelled_trend():
     assert d.conviction != "WAIT"
 
 
+@pytest.mark.parametrize("case", [continuation_up, continuation_down], ids=["up", "down"])
+def test_r3b_drops_a_continuation_one_tier_and_keeps_its_side(case):
+    plain = synth(case(3))
+    flagged = synth(replace(case(3), delta_divergent_timeframes=("5m", "1h")))
+    assert plain.regime in {"CONTINUATION_UP", "CONTINUATION_DOWN"}
+    assert plain.conviction == "STRONG"
+    assert (flagged.regime, flagged.bias) == (plain.regime, plain.bias)
+    assert flagged.conviction == "MODERATE", f"{flagged.regime} kept {flagged.conviction}"
+    assert any(r.startswith("R3b ") for r in flagged.rules_fired), flagged.rules_fired
+
+
+def test_r3b_leaves_a_reversal_alone():
+    plain = synth(reversal_bottom())
+    flagged = synth(replace(reversal_bottom(), delta_divergent_timeframes=("5m",)))
+    assert plain.regime == "REVERSAL_BOTTOM"
+    assert (flagged.regime, flagged.conviction) == (plain.regime, plain.conviction)
+    assert not any(r.startswith("R3b") for r in flagged.rules_fired), flagged.rules_fired
+
+
 # ── squeeze_watch: arm / carry / supersede / NONE ────────────────────────────
 
 
