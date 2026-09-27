@@ -53,10 +53,14 @@ R1 BUILT in scratch worktree <r1> (`<scratchpad>\r1`, detached from 2dc0367f), n
   - fa06a619fd27b9671a7c87af5e858ce9ae92e574 fix(tuner): refuse a rerun once the trades csv exists
   Checked: 35 + 12, then the red `1 failed, 35 passed`, then 36 + 12 passed; 11 of 11 mutants
   killed (Premises rows 62 to 64). D609 allocated `ee0b8fdf`
-NEXT: Phase R1's R1.1 in `$wt`, the fast-forward to fa06a619 with the `LP` prefix:
-  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" merge --ff-only fa06a619fd27b9671a7c87af5e858ce9ae92e574`,
-  then R1.2, R1.3 (3.4 over 40 mutants, background, log `<scratchpad>\tuner-mutants-r1.log`),
-  3.6 to 3.10
+R1.1 DONE: `tuner` fast-forwarded 2dc0367f..fa06a619; the three commits name the files Phase R1
+  lists; the three blob ids match; status clean
+R1.2 DONE: `102 passed`, `53 passed`, `36 passed`, `12 passed`, ruff `All checks passed!`
+NEXT: one thing runs. R1.3's 3.4 over 40 mutants, started in the background in `$wt` at fa06a619
+  (after the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`). Log
+  `<scratchpad>\tuner-mutants-r1.log`; expected last line `killed 40 of 40; worktree clean`.
+  Check: `Get-Content <that log> -Tail 1`. Nothing else writes to `$wt` until it ends; then 3.6
+  to 3.10
 DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, which departs from the
   review-fix routing; G checked by arithmetic in 3.10; N2's figure in the records; N4 to N6 no
   change). The Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
