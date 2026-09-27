@@ -38,7 +38,9 @@
     (`tasks/candlestick-specialist-plan.md`). **19:09Z:** package B's leg stopped correctly at B3
     on a parity total the plan missed (`0/6` to `0/7`); a resume leg on Space Bunny runs B3 to B7
     from `f7fcf237` (`BRIEF-B-resume.md`, log `<scratchpad>\cs-b2-leg.log`). Shows what it left:
-    `git -C ..\booksmart-candles log --oneline f7fcf237..HEAD`.
+    `git -C ..\booksmart-candles log --oneline f7fcf237..HEAD`. **19:31Z:** B3 to B7 are done
+    and B8's mutants, wording check and diff read pass; its full suite found one missed roster pin
+    (a test counting six specialists), which a small leg is moving to seven. Then PC.
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. **It's complete** (11:01Z): merged `021ccab2`, run once `acdcf82a`, recorded `f8d06ee1`.
     It passed nothing, so no arm goes to the holdout.
