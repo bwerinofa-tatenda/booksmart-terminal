@@ -1,0 +1,6 @@
+feat(candles): count the closed 30m lean as a fifth dimension
+
+The candles specialist casts one weight-1.0 vote and its bias is the
+lean of the latest closed 30m candle, which is the timeframe an entry
+is taken on. The ledger, both rendered legends and every prose table
+that teaches the count move from four dimensions to five.

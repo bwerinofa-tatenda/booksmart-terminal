@@ -1,0 +1,7 @@
+feat(signals): deny a signal a strong 15m candle opposes
+
+A long is not emitted when the latest closed 15m candle is sellers in
+control, and a short is not emitted when it is buyers in control. It
+is a hard gate because the ruling is unconditional; the existing veto
+seam is soft and needs three opposed dimensions before it stops
+anything. A missing or stale candle state passes.

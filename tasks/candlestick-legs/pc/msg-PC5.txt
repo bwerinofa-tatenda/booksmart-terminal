@@ -1,0 +1,5 @@
+test(candles): pin the candle replay's scoring and its clock
+
+A second target is right, a stop is wrong and a lone first target is
+unresolved. The replay reads only candles that closed and settled
+before the signal, and splits the vote three ways.

@@ -1,0 +1,6 @@
+test(signals): pin the gate a strong 15m candle opposes
+
+A long is denied on a sellers-in-control 15m candle and a short on a
+buyers-in-control one, under the default and the enforced construction
+orders, while a lean, a missing state and a stale payload pass. Two
+wiring arms drive the orchestrator end to end.
