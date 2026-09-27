@@ -390,7 +390,7 @@ def trades_csv(run: TunerRun) -> str:
 
 
 def main() -> None:
-    done = (ROOT_DIR / RESULTS).exists()
+    done = any((ROOT_DIR / path).exists() for path in (RESULTS, TRADES_CSV))
     reason = refusal(done, fs.git_lines("status", "--porcelain", "--", *CODE))
     if reason is not None:
         raise SystemExit(f"refused: {reason}")
