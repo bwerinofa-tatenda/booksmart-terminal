@@ -421,3 +421,51 @@ def test_cob_context_keeps_the_locked_floor_and_cap() -> None:
     assert len(blocks) == 5
     assert all(b["size"] >= 300 for b in blocks)
     assert not _SMALL_PRICES & {b["price"] for b in blocks}
+
+
+# 130 bids inside the 100 window of mid 4496.0, all over the 300 floor, and one
+# level 400 away: enough for the old display cap and window both to bind.
+_FAR_PRICE = 4096.0
+_DEEP_BIDS = [(4495.0 - 0.25 * i, 400) for i in range(130)]
+
+
+def _heatmap_with_a_far_level_and_a_deep_book() -> LiquidityHeatmap:
+    hm = LiquidityHeatmap(
+        EventBus(),
+        HeatmapConfig(),
+        instrument="ESM6",
+        cob_config=CobConfig(block_min_size=300, block_window_dollars=100.0),
+    )
+    book = _book_with_bbo(bid=4495.0, ask=4497.0)
+    book.replace_mbp_levels(_DEEP_BIDS + [(_FAR_PRICE, 900)], [], update_type=7)
+    hm._order_book = book
+    return hm
+
+
+def test_display_snapshot_keeps_a_level_outside_the_signal_window() -> None:
+    snapshot = _heatmap_with_a_far_level_and_a_deep_book().get_cob_snapshot()
+    assert snapshot is not None
+    assert _FAR_PRICE in {block.price for block in snapshot.blocks}, (
+        f"level {_FAR_PRICE} is 400 from mid {snapshot.mid}; the display column dropped it"
+    )
+
+
+def test_display_snapshot_is_not_truncated_to_120() -> None:
+    snapshot = _heatmap_with_a_far_level_and_a_deep_book().get_cob_snapshot()
+    assert snapshot is not None
+    near = [b for b in snapshot.blocks if abs(b.price - snapshot.mid) <= 100.0]
+    assert len(near) == len(_DEEP_BIDS), (
+        f"{len(_DEEP_BIDS)} levels inside the window, {len(near)} reached the display column"
+    )
+
+
+def test_cob_context_keeps_the_locked_window() -> None:
+    blocks = _heatmap_with_a_far_level_and_a_deep_book().get_cob_context()["blocks"]
+    assert len(blocks) == 5
+    assert _FAR_PRICE not in {b["price"] for b in blocks}
+
+
+def test_display_snapshot_window_converts_to_an_integer() -> None:
+    snapshot = _heatmap_with_a_far_level_and_a_deep_book().get_cob_snapshot()
+    assert snapshot is not None
+    assert int(snapshot.block_window_dollars) > 0
