@@ -45,7 +45,7 @@
   charts function of rtrader, the account shows rithmic paper trading". Missing control: whether a
   live contract (`GCZ6`) shows history on the same chart. If it doesn't either, the test says
   nothing about expired contracts.
-- What is stored now, measured from `public.minute_bars` between 16:00Z and 16:19Z: GC 2026-03-04 to 2026-09-25
+- What is stored now, measured from `public.minute_bars` by 16:19Z: GC 2026-03-04 to 2026-09-25
   (`GCM6`, `GCQ6`, `GCZ6`), ES and NQ 2026-02-12 to 2026-09-25, about 150 weekdays each, with the
   bid and ask split on 89 to 100% of bars. The gap the research needs filled is the front month
   before that, with the split, because the arms read delta (`scripts/first_screen_arms.py:127, 139,
