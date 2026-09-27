@@ -9435,7 +9435,8 @@ the optimisation):
 
 - **The edge-process session is told about the 458 sessions, for awareness only.** Sent at about
   17:30Z to both peer sessions (`booksmart-terminal-12`, `booksmart-terminal-4a`), since which one
-  owns that plan isn't known here; the plan itself isn't edited.
+  owns that plan isn't known here; the plan itself isn't edited. `booksmart-terminal-4a` answered
+  as the owner and forwarded it to the planner, to be recorded as an OPEN item.
 - **Stop and target optimisation gets its own session later**, noted with its data question.
 
 **Destination:** the note is the "Stop and target optimisation for a confirmed edge" bullet under
