@@ -47,6 +47,7 @@ _K_BID_SIZE = 10
 _K_ASK_PRICE = 11
 _K_ASK_SIZE = 12
 _K_OPEN_INTEREST = 24
+_K_IS_SNAPSHOT = 26
 
 # Rithmic UpdateBits. Every chain (template 105) takes LAST_TRADE|OPEN_INTEREST
 # because BBO is 99.99% of the traffic (tasks/feed-lag-2026-08-21.md); quotes are
@@ -214,6 +215,7 @@ class NatsOptionsFeed(BaseOptionsFeed):
         # Stream queue for snapshot updates
         self._update_queue: asyncio.Queue[OptionsChainSnapshot] = asyncio.Queue(maxsize=100)
         self._queue_overflow_drops = 0
+        self._snapshot_frames_skipped = 0
 
         # Last update timestamp
         self._last_update: datetime | None = None
@@ -1699,7 +1701,13 @@ class NatsOptionsFeed(BaseOptionsFeed):
             # Rithmic key 8 is cumulative session volume when present; otherwise
             # accumulate locally from trade sizes.
             prior = self._quotes.get(symbol)
-            volume = trade_volume if trade_volume > 0 else ((prior.volume if prior else 0) + size)
+            is_snapshot = bool(g(_K_IS_SNAPSHOT, False))
+            if is_snapshot:
+                # A subscription snapshot restates a trade that already happened, so it
+                # moves last and nothing else (D-B7b).
+                volume = prior.volume if prior else 0
+            else:
+                volume = trade_volume if trade_volume > 0 else ((prior.volume if prior else 0) + size)
             incoming_oi = int(g(_K_OPEN_INTEREST, 0) or 0)
             prior_oi = prior.open_interest if prior else 0
             open_interest = incoming_oi if incoming_oi > 0 else prior_oi
@@ -1733,6 +1741,18 @@ class NatsOptionsFeed(BaseOptionsFeed):
 
         except Exception as e:
             logger.debug("Failed to handle option trade: %s", e)
+            return
+
+        if is_snapshot:
+            self._snapshot_frames_skipped += 1
+            if self._snapshot_frames_skipped in (1, 100) or (
+                self._snapshot_frames_skipped % 1000 == 0
+            ):
+                logger.info(
+                    "Skipped option snapshot frame for %s (%d this process)",
+                    symbol,
+                    self._snapshot_frames_skipped,
+                )
             return
 
         trade = self._build_option_trade(msg)
@@ -1961,3 +1981,8 @@ class NatsOptionsFeed(BaseOptionsFeed):
     def queue_overflow_drops(self) -> int:
         """Number of snapshots dropped due to queue overflow."""
         return self._queue_overflow_drops
+
+    @property
+    def snapshot_frames_skipped(self) -> int:
+        """Vendor snapshot frames seen and not counted as prints (B7)."""
+        return self._snapshot_frames_skipped
