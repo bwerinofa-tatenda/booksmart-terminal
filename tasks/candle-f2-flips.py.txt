@@ -1,0 +1,194 @@
+"""F2: how the 30m candles vote moves the stored mech directives since 2026-09-01.
+
+Read-only. Runs inside the booksmart container over the candles branch's code,
+next to ``candle_replay.py`` so it reads the payload the same way. Each stored
+``SynthInputs`` is re-synthesized twice: as stored (the control, which must
+reproduce the stored bias, conviction and count) and with the vote added to its
+side's count and ``dominant_side`` recomputed by fusion's rule. All fusion
+weights are 1.0, so the stored integer counts are the side scores.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+from collections import Counter, defaultdict
+from dataclasses import fields, replace
+from datetime import datetime, timezone
+
+from candle_replay import _at, payload_at
+from sqlalchemy import text
+
+from booksmart.ai.mech_dimensions import classify_candles
+from booksmart.ai.mech_directive import (
+    AbsorptionEvent,
+    CalendarNext,
+    SqueezeCarry,
+    SweepEvent,
+    SynthInputs,
+    SynthParams,
+    synthesize_directive,
+)
+from booksmart.ai.specialists.contract import Finding
+from booksmart.core.database import close_postgres, get_pg_session, init_postgres
+from booksmart.feeds.bars.repository import BarRepository
+from booksmart.indicators.candles.reader import LIVE_TRADING_DATES, load_days
+from booksmart.indicators.liquidity.historical_levels import _product_root
+from booksmart.products.registry import get_product_for_symbol
+
+SINCE = datetime(2026, 9, 1, tzinfo=timezone.utc)
+GRID = {"GC": 2.0, "ES": 4.0, "NQ": 15.0}
+CARRIES = (None, SqueezeCarry(direction="LONG"), SqueezeCarry(direction="SHORT"))
+
+_ROWS_SQL = """
+select id, instrument, created_at, generated_at, bias, conviction,
+       dimensions_aligned, inputs_json
+from booksmart_data.staging_mech_directives
+where created_at >= :since and brief_mode = 'mech' and inputs_json is not null
+order by created_at
+"""
+
+_FINDING_FIELDS = {f.name for f in fields(Finding)}
+_INPUT_FIELDS = {f.name for f in fields(SynthInputs)}
+
+
+def _finding(d):
+    if d is None:
+        return None
+    kw = {k: v for k, v in d.items() if k in _FINDING_FIELDS}
+    kw["missing_cross_inputs"] = tuple(kw.get("missing_cross_inputs") or ())
+    return Finding(**kw)
+
+
+def inputs_of(raw: str) -> SynthInputs:
+    d = json.loads(raw)
+    kw = {k: v for k, v in d.items() if k in _INPUT_FIELDS}
+    kw["findings"] = {k: _finding(v) for k, v in (d.get("findings") or {}).items()}
+    kw["absorption_events"] = tuple(AbsorptionEvent(**e) for e in d.get("absorption_events") or ())
+    kw["sweep_events"] = tuple(SweepEvent(**e) for e in d.get("sweep_events") or ())
+    cn = d.get("calendar_next")
+    kw["calendar_next"] = CalendarNext(**cn) if cn else None
+    kw["calendar_facts"] = None  # read by the digest text only
+    return SynthInputs(**kw)
+
+
+def dominant(long_s: int, short_s: int) -> str:
+    if long_s > short_s:
+        return "LONG"
+    if short_s > long_s:
+        return "SHORT"
+    return "TIE" if max(long_s, short_s) > 0 else "NONE"
+
+
+def with_vote(inp: SynthInputs, side: str) -> SynthInputs:
+    long_s = inp.long_dims + (side == "LONG")
+    short_s = inp.short_dims + (side == "SHORT")
+    return replace(inp, long_dims=long_s, short_dims=short_s, dominant_side=dominant(long_s, short_s))
+
+
+def vote_side(payload: dict, epoch: int) -> str | None:
+    finding = classify_candles({"candles": payload}, None, _at(epoch))
+    if finding is None or finding.degraded or finding.bias not in ("LONG", "SHORT"):
+        return None
+    return finding.bias
+
+
+def _key(d) -> tuple:
+    return (d.bias, d.conviction, d.dimensions_aligned)
+
+
+async def _load():
+    await init_postgres(os.environ["DATABASE_URL"])
+    try:
+        async with get_pg_session() as session:
+            await session.execute(text("set transaction read only"))
+            rows = (await session.execute(text(_ROWS_SQL), {"since": SINCE})).mappings().all()
+        repo = BarRepository(session_factory=get_pg_session)
+        by_root = defaultdict(list)
+        for r in rows:
+            by_root[_product_root(r["instrument"])].append(r)
+        days = {}
+        for root, group in by_root.items():
+            newest = max(r["created_at"] for r in group)
+            n_dates = (newest - SINCE).days + LIVE_TRADING_DATES + 2
+            hours = get_product_for_symbol(group[0]["instrument"]).market_hours
+            days[root] = await load_days(repo, root, newest, n_dates, hours)
+    finally:
+        await close_postgres()
+    return rows, days
+
+
+def main() -> None:
+    rows, days = asyncio.run(_load())
+    stats = defaultdict(Counter)
+    moves = defaultdict(Counter)
+    for r in rows:
+        root = _product_root(r["instrument"])
+        s = stats[root]
+        s["rows"] += 1
+        try:
+            inp = inputs_of(r["inputs_json"])
+        except Exception as exc:  # a snapshot shape older than today's SynthInputs
+            s[f"unparsed {type(exc).__name__}"] += 1
+            continue
+        if dominant(inp.long_dims, inp.short_dims) != inp.dominant_side:
+            s["fusion rule disagrees with stored dominant_side"] += 1
+        product = get_product_for_symbol(r["instrument"])
+        params = SynthParams(tick_size=product.tick_size, level_grid=GRID[root])
+        stored = (r["bias"], r["conviction"], r["dimensions_aligned"])
+        carry = next(
+            (c for c in CARRIES if _key(synthesize_directive(inp, params, c)) == stored), "miss"
+        )
+        if carry == "miss":
+            s["control miss"] += 1
+            continue
+        s["control reproduced" + ("" if carry is None else " (needs a carry)")] += 1
+        when = r["generated_at"] or r["created_at"]
+        epoch = int(when.timestamp())
+        side = vote_side(payload_at(days[root], epoch), epoch)
+        s[f"vote {side or 'none'}"] += 1
+        if side is None:
+            continue
+        before = synthesize_directive(inp, params, carry)
+        after = synthesize_directive(with_vote(inp, side), params, carry)
+        if before.bias in ("LONG", "SHORT"):
+            relation = "with" if before.bias == side else "against"
+        else:
+            relation = "on a NEUTRAL"
+        if (before.bias, before.conviction) == (after.bias, after.conviction):
+            s["unchanged"] += 1
+        else:
+            s["changed"] += 1
+            if before.conviction == "WAIT" and after.conviction != "WAIT":
+                s["WAIT to a tier"] += 1
+            if before.conviction != "WAIT" and after.conviction == "WAIT":
+                s["a tier to WAIT"] += 1
+            if before.bias != after.bias:
+                s["bias changed"] += 1
+            moves[root][
+                f"{before.bias} {before.conviction} -> {after.bias} {after.conviction}"
+                f" (vote {relation})"
+            ] += 1
+        if before.primary_p != after.primary_p:
+            s["primary_p changed"] += 1
+    pooled = Counter()
+    pooled_moves = Counter()
+    for root in stats:
+        pooled.update(stats[root])
+        pooled_moves.update(moves[root])
+    print("# F2: the 30m vote over the stored mech directives\n")
+    print(f"Rows: `brief_mode = 'mech'` with `inputs_json`, created since {SINCE:%Y-%m-%d}.\n")
+    for name, s, m in [*((k, stats[k], moves[k]) for k in sorted(stats)), ("Pooled", pooled, pooled_moves)]:
+        print(f"## {name}\n")
+        print("| count | n |\n|---|---|")
+        for k in sorted(s):
+            print(f"| {k} | {s[k]} |")
+        print("\n| transition | n |\n|---|---|")
+        for k, v in m.most_common():
+            print(f"| {k} | {v} |")
+        print()
+
+
+if __name__ == "__main__":
+    main()
