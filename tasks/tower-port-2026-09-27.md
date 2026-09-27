@@ -4,12 +4,35 @@
 
 - **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
   "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T06:00Z, session 338c365c: this log written; no worktree yet.
-- **DONE:** nothing ported yet.
-- **NEXT:** from PowerShell in the main tree:
-  `git worktree add "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower" -b tower/integration HEAD`,
-  then `git -C <that worktree> fetch <towerdry> run3-u16:refs/towerdry/run3-u16`, then cherry-pick
-  batch 1's commits (below) in order with `-x`.
+- **LAST UPDATED:** 2026-09-27T06:12:47Z, session 338c365c: batch 2 ported; its checks running.
+- **DONE:**
+  - Batch 1 (U01 to U06) on `tower/integration` in the worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower`, cut at `c57a6ab6`: 23 commits
+    `5cddee32..790c68be`, no conflict. Its `frontend/` differs from scratch `14dac96` in main's one
+    `history.ts` line only. Checks at `790c68be`: tsc 0; vitest `224 passed` files, `2927 passed`
+    tests; eslint 12 errors (P0's 8 plus the 4 copied Intel ones U05 expects); knip equal to P0;
+    headless Tower `passed=43 failed=0 console-errors=0`; pytest `8593 passed, 1 skipped, 26
+    deselected` (446 s, scratchpad `port-b1-pytest.txt`).
+  - Batch 2 (U07 to U16) on branch `tower/batch2` in a second worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower-b2`, cut at `790c68be`, so the batch 1
+    agents read an unchanged tree: 24 commits `0476bc47..da0b1d88`. One conflict, in the mock's
+    `history.ts` at U09's `321cb00`: main's panel-unblind added `STALE_CLOCK` to
+    `FLOW_AGREEMENTS` where U09 inserts `MECH_ACTIVATIONS`; kept both. The diff from scratch
+    `3af8896` to `da0b1d88` equals main's own `a04532e9..c57a6ab6` file for file (numstat), plus
+    that line at the kit path.
+- **NEXT:** wait for four things, then fast-forward `tower/integration` to `tower/batch2`'s tip and
+  build U17 there:
+  - The batch 1 review, `opus-code-reviewer`, dispatched about 06:09Z, reading `c57a6ab6..790c68be`
+    in the first worktree. Report: `docs/tower-batch1-review-2026-09-27.md` in the main tree.
+  - The P1 UI passes (`improve-ui`, `fixing-accessibility`), a general-purpose Opus agent,
+    dispatched about 06:09Z, reading `frontend/apps/tower/` at `790c68be` in the first worktree.
+    Report: `docs/tower-p1-ui-passes-2026-09-27.md` in the main tree.
+  - Batch 2's pytest and ruff, a background job in the second worktree; output in scratchpad
+    `port-b2-pytest.txt`.
+  - Batch 2's vitest, eslint, knip and headless Tower, a background job; outputs in scratchpad
+    `port-b2-*.txt`.
+  - What shows whether each left anything: `ls docs/tower-batch1-review-2026-09-27.md
+    docs/tower-p1-ui-passes-2026-09-27.md` and the four `port-b2-*.txt` files.
 - **DECIDED (mine, D298):**
   - The unit commits are cherry-picked one by one, so each red and green commit keeps its own
     history; the scratch-only commits are left out (list below).
@@ -21,6 +44,10 @@
     (the plan's departure 16 assumed batch 1 had landed).
   - The deploy-time gates of each brief (the image import checks, U13's row check) run at the
     deploy, not in the port.
+  - U12's migration is renumbered at Tower's landing, not now. Options fixes B (priority row 5,
+    branch `options-fixes`) carries `0048_uoa_events_session_volume.py`, U12 carries
+    `0048_monitoring_alerts.py`, and row 5 lands first; U12's brief already re-globs the chain
+    before landing. Renumbering now would chain on a revision `main` doesn't have yet.
 - **OPEN:** none.
 
 ## Source
