@@ -23,6 +23,7 @@ nothing switched off for it.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 
 import pytest
 
@@ -62,7 +63,12 @@ class _StubProvider:
         )
 
 
-def _orchestrator(*, mech_candidate_enabled: bool = True) -> AIOrchestrator:
+def _orchestrator(
+    *,
+    mech_candidate_enabled: bool = True,
+    archetype_construction_mode: str = "legacy",
+    construction_params=None,
+) -> AIOrchestrator:
     providers = ProviderManager(default="deepseek")
     providers.register("deepseek", _StubProvider())
     return AIOrchestrator(
@@ -77,6 +83,8 @@ def _orchestrator(*, mech_candidate_enabled: bool = True) -> AIOrchestrator:
         # now unconditional rather than an artefact of the harness.
         signal_veto_enabled=True,
         mech_candidate_enabled=mech_candidate_enabled,
+        archetype_construction_mode=archetype_construction_mode,
+        construction_params=construction_params,
     )
 
 
@@ -716,20 +724,10 @@ def test_a_declared_recipe_is_what_would_unblock_enforce():
 # ── F15 — the §1.11 placement observer under the mechanical producer ─────────
 
 
-def test_the_placement_observer_is_dark_for_a_mechanical_candidate():
-    """F15, and the same shape as F14: every downstream measurement layer parses
-    the MICRO's text, and the mechanical producer does not write it.
-
-    ``_init_placement_path`` re-parses the raw ``Entry Zone`` bounds because the
-    legacy parser keeps only the midpoint and the observer needs the real zone to
-    detect an activation. The mechanical candidate's ``raw_response`` IS the
-    synthesizer's ``<brief_directive>`` — regime / bias / conviction / primary_p
-    / dimensions_aligned / invalidation / squeeze_watch — with no entry line at
-    all, so the bounds come back None and no ``placement_path`` is ever attached.
-
-    Not a crash and not a dropped signal (the observer is measurement-inert by
-    design); the whole Plan-4 §1.11 telemetry simply reads empty for 100% of
-    mechanical emissions, which looks the same as "no signals were emitted".
+def test_the_prose_entry_parse_finds_no_zone_in_a_mechanical_directive():
+    """The directive block carries no ENTRY ZONE line, so the prose parse returns
+    None on a mechanical candidate. ``_init_placement_path`` then falls back to the
+    structured entry price, which the two tests below pin.
     """
     from booksmart.ai.orchestrator import _reparse_entry_zone_bounds
 
@@ -743,6 +741,62 @@ def test_the_placement_observer_is_dark_for_a_mechanical_candidate():
     # output format and not about the parser being broken.
     micro_text = "SIGNAL TYPE: LONG\nENTRY ZONE: 1999.5 - 2000.5\nCONFIDENCE: HIGH"
     assert _reparse_entry_zone_bounds(micro_text) == (1999.5, 2000.5)
+
+
+def test_a_mechanical_candidate_arms_the_placement_observer_on_its_entry_price(_init_bd):
+    o = _orchestrator(archetype_construction_mode="shadow", construction_params=GC)
+    parsed = _brief(bias="LONG", conviction="STRONG")
+    signal = asyncio.run(
+        o.generate_signal(
+            "GCZ6:COMEX",
+            macro_brief_override=(parsed.raw, parsed),
+            ctx_override=_ctx(),
+            brief_producer="mech",
+        )
+    )
+
+    assert signal is not None, "a STRONG LONG directive produced no mech candidate"
+    path = signal.get("placement_path")
+    assert path is not None, (
+        f"mech LONG at entry {signal['entry_price']}: no placement_path attached"
+    )
+    entry = signal["entry_price"]
+    zone = (path["state"], path["entry_zone_low"], path["entry_zone_high"])
+    assert zone == ("PENDING_ENTRY", entry, entry), (
+        f"mech LONG at entry {entry}: (state, zone low, zone high) was {zone}"
+    )
+    risk = abs(entry - signal["stop_loss"])
+    assert path["planned_risk_points"] == pytest.approx(risk), (
+        f"entry {entry}, stop {signal['stop_loss']}: planned risk was "
+        f"{path['planned_risk_points']}, not {risk}"
+    )
+    planned = [c["planned_price"] for c in path["target_crosses"]]
+    targets = [t["price"] for t in signal["targets"]]
+    assert planned == targets, f"path targets {planned}, signal targets {targets}"
+
+
+def test_the_point_zone_is_the_signals_entry_price_not_the_emission_print():
+    o = _orchestrator(archetype_construction_mode="shadow", construction_params=GC)
+    signal = {
+        "signal_type": "LONG",
+        "entry_price": 2000.0,
+        "stop_loss": 1997.0,
+        "targets": [{"price": 2003.0, "label": "T1"}],
+        "raw_response": "<brief_directive>\nbias: LONG\n</brief_directive>",
+    }
+    o._init_placement_path(
+        signal,
+        signal["raw_response"],
+        datetime(2026, 9, 7, 12, 0, tzinfo=timezone.utc),
+        emission_price=1999.0,
+    )
+
+    path = signal.get("placement_path")
+    assert path is not None, "directive with no ENTRY ZONE line, entry 2000.0: no path attached"
+    got = (path["entry_zone_low"], path["entry_zone_high"], path["emission_price"])
+    assert got == (2000.0, 2000.0, 1999.0), (
+        f"entry 2000.0, emitted at 1999.0: (zone low, zone high, emission) was {got}"
+    )
 
 
 @pytest.mark.medium
