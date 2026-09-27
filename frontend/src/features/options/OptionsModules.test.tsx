@@ -45,6 +45,7 @@ function bucket(o: Partial<LadderBucket> = {}): LadderBucket {
     pc_ratio: 1.2,
     ladder: [{ strike: 2660, gex: 30_000 }, { strike: 2640, gex: -20_000 }],
     hedging: hedging({ wall_gravity: 0.4, oi_shift_score: -0.3 }),
+    unavailable_reason: null,
     ...o,
   };
 }
@@ -101,6 +102,21 @@ describe('GexLadderModule (LIVE-only per DTE tab)', () => {
 });
 
 describe('ZeroDteModule', () => {
+  it('an unweighable 0dte bucket shows the empty state, not a zeroed ladder', () => {
+    const { container } = inRouter(
+      <ZeroDteModule
+        ladder={snap({
+          '0dte': bucket({
+            unavailable_reason: 'open_interest_structurally_stale_at_or_past_expiry',
+          }),
+        })}
+        decimals={1}
+      />,
+    );
+    expect(container.textContent).toContain('no 0DTE activity yet today');
+    expect(container.textContent).not.toContain('P/C');
+  });
+
   // Fri 29 May 2026 14:00Z — inside the trading day that opened 28 May 21:00Z.
   const NOW_MS = Date.UTC(2026, 4, 29, 14, 0, 0);
   const DAY_START_S = Date.UTC(2026, 4, 28, 21, 0, 0) / 1000;

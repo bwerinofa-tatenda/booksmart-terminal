@@ -327,6 +327,8 @@ function parseLadderBucket(v: unknown): LadderBucket | null {
     pc_ratio,
     ladder: parseLadderRungs(v.ladder),
     hedging,
+    unavailable_reason:
+      typeof v.unavailable_reason === 'string' ? v.unavailable_reason : null,
   };
 }
 

@@ -984,6 +984,7 @@ def serialize_options_ladder(
             "pc_ratio": bucket_snapshot.get("pc_ratio"),
             "ladder": _ladder_rows(bucket_snapshot.get("gex_ladder")),
             "hedging": _ladder_bucket_hedging(bucket.get("hedging") or {}),
+            "unavailable_reason": bucket.get("unavailable_reason"),
         }
     return {
         "eventType": "OPTIONS_LADDER",

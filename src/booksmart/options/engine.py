@@ -19,6 +19,7 @@ from ..products.base import CboeIndexOptionsSpec, OptionsSpec
 from ..products.gc import GC
 from .config import OptionsEngineConfig
 from .expiration_ledger import (
+    OPEN_INTEREST_WITHHELD_REASON,
     LedgerQuote,
     build_expiration_ledger,
     derive_front_context,
@@ -543,10 +544,12 @@ class OptionsEngine:
         weighted_records: list[tuple] = []
         for q, gamma, dte, oi, volume in records:
             strike = q.strike
-            # Weight rule: DTE<=1 prefers volume (OI is structurally stale for the
-            # front expiry); DTE>=2 is OI-strict and only borrows volume when the
-            # structural valve fired.
-            if dte <= self.DTE_VOLUME_PREFERRED_MAX:
+            # Weight rule: at or past expiry (DTE<=0) volume is the ONLY basis, because
+            # the ledger withholds OI as structurally stale there (B3); DTE==1 prefers
+            # volume and may still borrow OI; DTE>=2 is OI-strict unless the valve fired.
+            if dte <= 0:
+                weight = volume
+            elif dte <= self.DTE_VOLUME_PREFERRED_MAX:
                 weight = volume if volume > 0 else oi
             else:
                 weight = oi if oi > 0 else (volume if fallback else 0)
@@ -1067,6 +1070,17 @@ class OptionsEngine:
     # buckets skip the expensive profile (P9.17).
     _ZERO_GAMMA_BUCKETS = frozenset({"all", "0dte"})
 
+    @staticmethod
+    def _bucket_unavailable_reason(name: str, subset: list[OptionQuote]) -> str | None:
+        """Why a bucket has no weighable basis, or None when it has one.
+
+        At or past expiry the ledger withholds open interest as structurally
+        stale, so a 0DTE bucket with no session volume has nothing to weight.
+        """
+        if name != "0dte" or any(q.volume > 0 for q in subset):
+            return None
+        return OPEN_INTEREST_WITHHELD_REASON
+
     def _compute_buckets(
         self,
         chain: OptionsChainSnapshot,
@@ -1080,7 +1094,8 @@ class OptionsEngine:
 
         Builds five OVERLAPPING views, not a partition: 0dte, 1dte, weekly,
         monthly and all. An empty bucket is OMITTED, and the absent ``0dte`` key
-        is the no-0DTE-expiration-today signal consumers rely on.
+        is the no-0DTE-expiration-today signal consumers rely on. A bucket that
+        exists but has no weighable basis is PRESENT with ``unavailable_reason``.
 
         Args:
             pre_enriched: quotes from the caller's single greeks pass, reused
@@ -1131,6 +1146,7 @@ class OptionsEngine:
                 "snapshot": snapshot,
                 "hedging": hedging,
                 "quote_count": len(subset),
+                "unavailable_reason": self._bucket_unavailable_reason(name, subset),
             }
         return buckets
 

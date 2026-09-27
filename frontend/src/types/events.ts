@@ -752,6 +752,8 @@ export interface LadderBucket {
   pc_ratio: number | null;
   ladder: readonly LadderRung[];
   hedging: LadderHedging;
+  /** Non-null when the bucket has no weighable basis (B3); the page shows it. */
+  unavailable_reason: string | null;
 }
 
 /** Overlapping DTE scopes (§4.3); empty scopes are OMITTED (absent = honest "—"). */
