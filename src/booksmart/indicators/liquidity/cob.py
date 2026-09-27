@@ -53,17 +53,25 @@ def cob_config_from_template(cob) -> "CobConfig | None":
     return CobConfig(**kwargs)
 
 
-_DISPLAY_MAX_BLOCKS = 120
+_DISPLAY_MAX_BLOCKS = 6000
+_DISPLAY_BLOCK_WINDOW = 1_000_000.0
 
 
 def display_cob_config(config: CobConfig) -> CobConfig:
-    """Return ``config`` with the block floor and cap opened for display.
+    """Return ``config`` with the block floor, cap and window opened for display.
 
-    The chart's resting column shows the whole in-window book and filters it
-    client-side, so the size floor here is the product's signal floor and must
-    not gate what is drawn. The cap guards a pathological book only (D483).
+    The chart's resting column shows the whole book and filters it client-side,
+    so none of the three gates here may decide what is drawn: the floor is the
+    product's signal floor, and the cap and window were both selectors rather
+    than guards (D612). The window sentinel is finite because a formatter
+    calls ``int()`` on it.
     """
-    return replace(config, block_min_size=1, max_blocks=_DISPLAY_MAX_BLOCKS)
+    return replace(
+        config,
+        block_min_size=1,
+        max_blocks=_DISPLAY_MAX_BLOCKS,
+        block_window_dollars=_DISPLAY_BLOCK_WINDOW,
+    )
 
 
 @dataclass
