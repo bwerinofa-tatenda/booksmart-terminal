@@ -2,11 +2,12 @@
 
 ```
 STATUS: in progress (operator request 2026-09-27; register entry "every strategy in the library gets a write-up")
-LAST UPDATED: 2026-09-27, pilot batch W1 dispatched
-DONE: `359d65bb` this spec and the register entry
-NEXT: W1 is RUNNING (dispatched 2026-09-27 about 05:45Z): one general-purpose agent on Opus, scope the W1 row (A1 to A8 and A1r) under this file's brief, reading sources at `359d65bb`, writing only `docs/strategy-library/{A1,A2,A3,A4,A5,A6,A7,A8,A1r}.md`, no commit. Its report comes back to this session, not to a file; what it left shows with `Get-ChildItem docs/strategy-library`. On its return: review the nine files against the template and their sources, commit them path-scoped with the `.gitignore` line, then dispatch W2 to W10.
+LAST UPDATED: 2026-09-27, W1 committed; brief revised from the pilot
+DONE: `359d65bb` this spec and the register entry. `07953fcd` W1 (A1 to A8, A1r; 90 to 123 lines each) and the `.gitignore` line; dispatched about 05:58Z, reviewed by me (A4, A5 and A8 read in full, A4's and A5's result tables checked against `tasks/first-screen-results.md:46-104`), Vale 0 alerts across the nine.
+NEXT: dispatch W2 to W10 in parallel, one general-purpose agent on Opus per batch, each scoped to its batch row under this file's brief and reading sources at the commit that carries this line. Their reports come back to this session, not to files; what they left shows with `(Get-ChildItem docs/strategy-library).Count` (9 now, 95 when all are back). On each return: review, commit path-scoped. After all nine: link the Ids in `docs/strategy-library.md` sections 3 to 8 and update its two paragraphs (deliverable 3).
 DECIDED: scope, location and depth are the operator's answers (register, 2026-09-27; my recommendations, D298). The four live directive families (led by LARGE_TRADE, SVI_REGIME, SQUEEZE_SETUP and STACKING_AT_LEVEL) share one mechanism, so they get ONE write-up, `live-directive.md`, with a section per lead, rather than four files that repeat each other; the "no trigger recorded" row is not a strategy and gets none. The index links each Id to its write-up rather than gaining a new column, because the tables are already wide. Writers are Opus agents, not the DeepSeek implementer route: a write-up is judgment over many sources with evidence labels, and the routing's implementer route is for code (global CLAUDE.md section 5). The writers create files only; I review and commit each batch path-scoped. A pilot batch runs first, and the other nine are dispatched only after its files are reviewed (grow in layers).
-OPEN: (1) whether `scripts/vale_changed.py` lints an untracked file whole; the pilot measures it.
+From the pilot: the length band rises from 40 to 90 lines to about 60 to 130, because eight of nine pilot files exceeded 90 on substance (every source conflict shown both ways), not on padding; A4 and A8 become the worked examples in the brief.
+OPEN: none. The pilot answered the old (1): `vale_changed.py` lints an untracked file whole but skipped the pilot's files while `docs/*` ignored them; the `.gitignore` line in `07953fcd` fixed that, and a re-run read `0 on changed lines ... across 9 file(s)`.
 ```
 
 ## Request
@@ -155,11 +156,16 @@ and it matters*. A number always carries its source. A research claim keeps its 
    plain word, the direct sentence. The standard is Google's developer style guide. Em dashes only
    where nothing else works, with no spaces; never an en dash or a double hyphen. Semicolons are
    fine. No emoji.
-5. Length follows substance: about 40 to 90 lines. A thin idea gets a short write-up, not padding.
+5. Length follows substance: about 60 to 130 lines. A thin idea gets a short write-up, not padding.
 6. Check your prose from PowerShell, all your files in one call:
    `$env:Path = "$env:APPDATA\npm;$env:Path"; python scripts/vale_changed.py docs/strategy-library/<id>.md ...`
-   and fix every alert it reports.
-7. Return: the files written, each with its line count; any conflict between sources and how you
+   and fix every alert it reports. Use this script, not bare `vale`.
+7. Read two committed write-ups before you start, as worked examples: `docs/strategy-library/A4.md`
+   (a test-ready definition with a measured result) and `docs/strategy-library/A8.md` (an idea with
+   its open parameters listed and a source conflict shown both ways). Where a test form narrows the
+   catalog's sketch, say so in a short paragraph under Definition, as A5 does. Other batches are
+   being written at the same time, so cite another strategy by its library id, not by its file.
+8. Return, as the last thing you do: the files written, each with its line count; any conflict between sources and how you
    presented it; anything a source left undefined that the write-up had to leave open; and the Vale
    result line.
 
