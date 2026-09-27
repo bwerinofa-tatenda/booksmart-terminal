@@ -150,9 +150,11 @@ sits under the block, not inside it, so it stays editable after the freeze.
 ## STATUS
 
 ```
-STATUS: in implementation. Step 0 is committed (D603); an implementer leg runs
-  Steps 1 to 4 in its own worktree; Steps 5 and 6 are the session's
-LAST UPDATED: 2026-09-27T00:24:02Z, at the dispatch of Steps 1 to 4.
+STATUS: in implementation. Steps 0 to 4 are committed: D603 in main, the rest
+  on `geometry-floor` (84ebeabb to 39d3f2b9). The session's Step 5 mutation
+  pass is running; Step 6 follows it
+LAST UPDATED: 2026-09-27T01:31:00Z, at the close of the apply leg and the start
+  of Step 5.
   IMPLEMENTATION: the go in words is the operator's of 2026-09-26 ("start on
   implementing the first thing on the list. we are going to work down this list
   item by item"), which I read as covering this row, priority row 6 (D298, my
@@ -162,17 +164,70 @@ LAST UPDATED: 2026-09-27T00:24:02Z, at the dispatch of Steps 1 to 4.
   emission_decision 66, geometry_atr 12, mechanical_geometry 17, all passing.
   The five red tests were run against that tree before dispatch in a throwaway
   file (deleted), and each failed on its own assertion as the plan predicts.
-  LEG: Space Bunny at max (operator ruling 2026-09-26, tasks/operator-rulings.md),
-  dispatched 2026-09-27T00:24:02Z. Brief: `geometry-brief-s1-s4.md`, untracked in
-  the worktree root, with message files `geo-msg-1.txt` to `geo-msg-4.txt`. It
-  reads the branch at 2f91dfe7, so its line citations resolve with
-  `git show 2f91dfe7:<path>`. Scope: Steps 1 to 4 only, four commits, no
-  mutation. Log: `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\geo-leg1.log`.
-  Check: `git -C <worktree> log --oneline 2f91dfe7..HEAD` (four commits when
-  done) and the opencode refusal count (193 at dispatch). Then the session runs
-  Step 5 (mutants 5a to 5g) and Step 6, and the branch joins the second batch
-  (rows 4, 5 and 6) for one review before its deploy.
-  Corrections the brief makes to Steps 1 to 4, mine (coding decisions): (a) the
+  FIRST LEG: Space Bunny at max (operator ruling 2026-09-26,
+  tasks/operator-rulings.md), dispatched 2026-09-27T00:24:02Z with the brief
+  `geometry-brief-s1-s4.md` (since deleted), log `scratchpad\geo-leg1.log`. It
+  committed Step 1 at 84ebeabb. At Step 2 the trade_plan file went `16 failed,
+  25 passed` against the plan's `41 passed`, so it stopped as the brief told it
+  to and committed nothing more. The plan had five defects, found through that
+  stop and by building the rest in the scratch worktree
+  `C:\Users\Tatenda Bwerinofa\Projects\booksmart-geo-verify` (detached at
+  84ebeabb and built forward). Each fix is mine (coding decisions):
+  1. Fixtures in six test files arranged stops under min_t1_ticks with no ATR
+     and relied on the floor failing open. Fixed by a commit ahead of the next
+     red ("1b") that moves each level past the minimum size, or lifts the LOW
+     cap where a plan has to stay servable. Every test in it passes on the old
+     code, so what each one pins is unchanged.
+  2. Step 2b's `out and` let a sub-tick candidate, which the loop then skips,
+     license a min_size stop, so min_size could invent a plan out of nothing.
+     The condition is `any(abs(entry - round(placed, 2)) / params.tick >= 1.0 -
+     _EPS for _, placed, _ in out)`, pinned by the second half of C3
+     (`test_a_sub_tick_stop_is_skipped_for_the_next_source`) and by mutant 5h.
+  3. `tests/ai/test_mechanical_geometry.py`: test 5 becomes
+     `test_an_absent_atr_records_the_minimum_size_floor_and_still_emits`, and
+     `test_a_floored_target_records_the_multiple_it_actually_achieved` is
+     deleted, because with every stop at or past min_t1_ticks T1 is never
+     floored. The file goes from 17 tests to 16 and gains none, as the CONTRACT
+     requires.
+  4. Eight more failures outside Step 2's list, in the attempts, parse, wiring
+     and fade tests. The arranges moved in 1b; wiring (6) and fade (9) pin the
+     new behaviour in a second red ("red-2"), with the fail-open trade_plan
+     test deleted there.
+  5. Step 1's `decision["inputs"]["min_t1_ticks"] == 30` cannot pass: the
+     decision snapshot (`emission.py` `_SNAPSHOT_FIELDS`) has no such field,
+     and adding one breaks the emission anti-goal. Wiring (6) asserts the
+     emission and `decision["gates"]["H4"] == "PASS"` instead.
+  THE SERIES, in the scratch worktree: 84ebeabb red (the first leg's Step 1);
+  0e2acf3e 1b, 6 test files, +129/-94; 091d7f9d red-2, 4 test files, +35/-73;
+  c055c69e green, geometry.py and orchestrator.py, +29/-21; c2f5b93d the H4
+  tolerance, emission.py and its test, +25/-4; 5d590c0a Step 4's guard, +17.
+  Tree 9a2c501921baf77d41d4668704d8bdd03cc00d56. Full suite at 5d590c0a:
+  `8568 passed, 1 skipped, 26 deselected` in 295.80 s; ruff clean.
+  APPLY LEG: Space Bunny at max, dispatched 2026-09-27T01:26:14Z. Brief
+  `geometry-brief-apply.md`, patches `geo-p1.patch` to `geo-p5.patch` and
+  messages `geo-msg-p1.txt` to `geo-msg-p5.txt`, all untracked in the worktree
+  root. It reads the branch at 84ebeabb, so its citations resolve with
+  `git show 84ebeabb:<path>`. Scope: five `git apply --index` and
+  `git commit -F` pairs with the hooks running, and no edits. Report:
+  `geometry-report.md` in the worktree root. Log: `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\geo-leg2.log`.
+  Check: `git -C <worktree> rev-parse "HEAD^{tree}"` equals the tree above,
+  and the opencode refusal count stays at 193. The chain was applied to a
+  temporary index just before dispatch and gave that tree.
+  It ended 01:27:22Z, exit 0, report DONE: 3d691fbd 1b, 1f3bc9e7 red-2,
+  0867d921 green, 2a29cf6d H4, 39d3f2b9 guard, each hook printing `All checks
+  passed!`. Each commit's tree equals its scratch twin's (0e2acf3e, 091d7f9d,
+  c055c69e, c2f5b93d, 5d590c0a), the branch's tracked tree is clean, the
+  refusal count stayed 193, and every commit is devTate's with no attribution
+  line.
+  STEP 5, RUNNING since 01:30Z as a background job in the session: script
+  `scratchpad\geo_mutants.py`, output `scratchpad\geo-mutants.txt` (the
+  scratchpad is the one the log path above names). It checks
+  `booksmart-geo-verify` out detached at 39d3f2b9, so no mutant is ever on disk
+  in the branch worktree, and runs the twelve mutants of DECIDED G over the
+  eight test files the series touches, then walks 2f91dfe7 to 39d3f2b9 running
+  the same eight files at each commit, for the red-then-green record. Done
+  when the output's last line reads `== back at 39d3f2b9 status=''`.
+  Corrections the first brief made to Steps 1 to 4, mine (coding decisions): (a) the
   red's first test asserts `plan.stop_source == "min_size"` and imports no
   constant, because Step 1 imports `STOP_SOURCE_MIN_SIZE`, which Step 2a creates,
   so the red file would fail to collect, and a collection error is not a red;
@@ -201,32 +256,23 @@ LAST UPDATED: 2026-09-27T00:24:02Z, at the dispatch of Steps 1 to 4.
   current price rather than the domain; M18 records every measurement revision 4
   rests on. Revision 3 stands as written except where a line marks itself
   superseded, and nothing revision 2 or 3 recorded has been deleted.
-DONE: this plan is written and needs no further planning work. Revision 2 was
-  the first complete plan; revision 3 corrected it on four measured defects and
-  froze the contract; revision 4 reversed decision E on the coordinator's
-  refutation of P48, reproduced here rather than transcribed, and added
-  deliverable 3. NOTHING IS IMPLEMENTED and nothing is committed: the planner
-  writes only this file, and the operator's ruling of 2026-09-22 is that a
-  written plan ENDS the work and implementation starts only on an explicit go
-  in words. The dispatching session commits this file, and that first commit
-  arms the freeze.
-NEXT: for the dispatching session, not for a planner. (1) and (2) are DONE:
-  committed at 72541da7, and both items answered 2026-09-25 (wider stops
-  accepted; the feed-age gate goes to A6 of
-  tasks/ai-prompt-refresh-2026-09-06.md at 60 s). (3) is next, and waits for a
-  go in words; before dispatch, check each step's commands against Cline's
-  30 s cap (AGENTS.md, model routing). The text of (1) to (3) as written:
-  (1) Commit this file. That
-  first commit is what ARMS the freeze, and nothing was refused before it:
-  `scripts/contract_freeze.py` reads the block out of the HEAD blob, `findings`
-  skips a path the base revision does not hold, and `verdict` returns None when
-  the head text carries no frozen block. Every edit to the block after that
-  commit needs an `**AMENDED:** Dnnn` line inside it. (2) Put the two operator
-  items in front of the operator: the risk-appetite fact that this change makes
-  stops WIDER (Risks, first section), and the feed-age emission gate with its
-  measured cost (Risks, escalation 4). (3) On an explicit go, dispatch the
-  implementer against Steps 0-6. No worktree, no brief and no dispatch before
-  that go.
+DONE:
+  - the plan: revisions 2 to 4, committed at 72541da7, which armed the
+    CONTRACT's freeze; both operator items answered 2026-09-25 (wider stops
+    accepted; the feed-age gate goes to A6 of
+    tasks/ai-prompt-refresh-2026-09-06.md at 60 s)
+  - Step 0: D603 at 2f91dfe7 in main
+  - on `geometry-floor`: 84ebeabb red, 3d691fbd 1b, 1f3bc9e7 red-2, 0867d921
+    green, 2a29cf6d the H4 tolerance, 39d3f2b9 the guard. Full suite on the
+    same tree `8568 passed, 1 skipped, 26 deselected`; ruff clean
+NEXT: read `scratchpad\geo-mutants.txt` once its last line is the `== back at`
+  line. Every mutant with named killers must read KILLED and E1 and E2 must
+  read SURVIVED; a surprise is a finding to fix, not to record. Then Step 6
+  (its checks, with the deviations in DECIDED H), the D603 row brought up to
+  date with the branch's shas and the consequences in DECIDED I (which then
+  move there), and `git worktree remove ..\booksmart-geo-verify`. Then the
+  branch joins the second batch (rows 4, 5 and 6) for one review before its
+  deploy.
 TOOLS: PowerShell answered the three-part probe on 2026-09-22 and is the shell
   revisions 3 and 4 both ran on. Re-checked at the close of revision 4 on
   2026-09-23: `git rev-parse HEAD` returned
@@ -295,6 +341,50 @@ DECIDED (revision 4, measured this round and written into the sections):
      true in the strict sense (Step 3c). The cross-module boundary test that
      decision E already called for still goes in, and gains an arm at a binade
      edge, which is where the seam can actually break (P55, P56).
+DECIDED (implementation, 2026-09-27, mine; coding decisions):
+  G. Step 5's list changes with the code. 5c becomes "drop the `any(...)`
+     clause", since 2b's condition is no longer `out and` (defect 2). 5h is
+     new: `any(...)` back to `out`, killed by C3's second half. Two mutants
+     join at the orchestrator seam: A1, the H4 tick taken from
+     `product.tick_size`, killed by wiring (8)
+     (`test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with`),
+     and A2, the re-decision skipped, killed by wiring (7)
+     (`test_enforce_re_decides_the_geometry_the_re_tier_re_planned`). Two run
+     and are recorded as EQUIVALENT, because no public seam can see them
+     after D603: E1, the adapter's `min_t1_ticks` forced to 0 (defect 5;
+     every stop geometry builds already clears the floor, so H4's floor is a
+     backstop the orchestrator cannot reach), and E2, `achieved_r` replaced
+     by the rung's own multiple (T1 is never floored, so every rung sits at
+     its label). Every mutant runs over the eight test files the series
+     touches, so a kill is seen at the seam and not only in its own file.
+  H. Step 6's shape. The branch holds six commits on top of 2f91dfe7 (the
+     D603 row), where the plan named four: red, 1b, red-2, green, H4, guard.
+     1b is a fixture repair, not a prefactor: it moves test arranges and no
+     code, every test it touches passes on both sides of it, so it measures
+     no resilience and is offered as evidence of none. Red-2 is a second red
+     because defects 3 and 4 changed what existing tests must assert. The red
+     tests name the stop source by the literal "min_size" rather than
+     `STOP_SOURCE_MIN_SIZE`: the green creates the constant, so an import
+     would turn the red into a collection error, and the literal is also the
+     value a persisted row carries.
+  I. The consequences of D603, to move into the D603 row after Step 5:
+     - With the locked params every LOW plan has `cap_exceeded=True`: the LOW
+       cap (GC 5, ES 2, NQ 12 ticks) sits under min_t1_ticks (30, 10, 75), so
+       the cap-first pass never finds a candidate, and the tier can no longer
+       change which candidate is chosen.
+     - T1 is never floored, so every ladder is 1R/2R/3R and `achieved_r`
+       always equals the rung's multiple.
+     - The sub-tick `continue` in `plan_trade_geometry` is redundant whenever
+       min_t1_ticks is at least 1, which holds for all three products: the
+       floor's `continue` under it is stricter. Pre-existing; not removed.
+     - `stop_floor_ticks` has no reader; F6 counts a missing ATR through
+       `atr_points` (D377).
+     - `H4_RISK_UNDER_MIN_T1` cannot fire through the orchestrator, so H4's
+       floor is a backstop for any other caller.
+     - A value-area fade recipe stop under the minimum size is widened to it,
+       where before D603 H4 gated it in enforce mode (D548). How often GC and
+       NQ fade stops sit under the minimum size is not measured.
+     - The adapter's `min_t1_ticks` pass-through is unpinned (E1 above).
 OPEN: two items, both the operator's, neither a deliverable and neither blocking
   the implementer.
   1. NEW. An emission gate on bridge feed age. It is the only thing measured
