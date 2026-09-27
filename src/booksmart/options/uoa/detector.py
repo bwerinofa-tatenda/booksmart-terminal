@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
+from ..trading_dte import trading_dte
 from .config import DEFAULT_UOA_CONFIG, UOAConfig
 from .types import (
     Moneyness,
@@ -24,19 +25,6 @@ if TYPE_CHECKING:
     from ..types import OptionQuote
 
 logger = logging.getLogger(__name__)
-
-
-def calendar_dte(expiry: datetime, now: datetime | None = None) -> int:
-    """Calendar-date days-to-expiry (``expiry.date() - now.date()``).
-
-    Matches the engine's ``_bucket_dte`` date-diff so an option keeps DTE==0 for
-    the whole expiry day regardless of intraday time, instead of the old
-    ``timedelta.days`` intraday floor. Naive expiries are assumed UTC.
-    """
-    ref = now or datetime.now(timezone.utc)
-    if expiry.tzinfo is None:
-        expiry = expiry.replace(tzinfo=timezone.utc)
-    return (expiry.date() - ref.date()).days
 
 
 # Replayed-print guard (#133/D143). A re-subscription republishes a symbol's
@@ -701,4 +689,4 @@ class UOADetector:
 
     def _calculate_dte(self, expiry: datetime) -> int:
         """Calendar days to expiration (delegates to the shared helper)."""
-        return calendar_dte(expiry)
+        return trading_dte(expiry)

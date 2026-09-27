@@ -91,7 +91,7 @@ def _strip_timestamp(snapshot: dict) -> dict:
     return {k: v for k, v in snapshot.items() if k != "timestamp"}
 
 
-# ── _bucket_dte (calendar-date semantics, injected now) ──────────────────────
+# ── _bucket_dte (trading-day semantics, injected now) ───────────────────────
 
 
 def test_bucket_dte_evening_of_expiry_day_is_zero():

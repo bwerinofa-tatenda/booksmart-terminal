@@ -29,6 +29,7 @@ from .expiration_ledger import (
 from .feeds.base import BaseOptionsFeed
 from .gex import strike_gex
 from .greeks import MIN_TIME_TO_EXPIRY_YEARS
+from .trading_dte import trading_dte
 from .types import OptionQuote, OptionsChainSnapshot
 
 if TYPE_CHECKING:
@@ -1048,15 +1049,13 @@ class OptionsEngine:
 
     @staticmethod
     def _bucket_dte(expiration: datetime, now: datetime | None = None) -> int:
-        """Calendar-date days-to-expiry for bucket filtering.
+        """Trading-day days-to-expiry for bucket filtering.
 
-        Uses a calendar-date diff (``expiration.date() - now.date()``) rather than
-        ``timedelta.days`` flooring so an option keeps DTE==0 for the whole expiry
-        day regardless of intraday time — matching the discovery filter's DTE math.
-        The uoa ``calendar_dte`` helper shares this exact calendar-diff logic.
+        Sessions, not calendar days: a Friday read of a Monday expiry is 1, and an
+        option keeps DTE==0 for the whole expiry day whatever the intraday time.
+        The uoa detector and the history API delegate to the same helper.
         """
-        ref = now or datetime.now(timezone.utc)
-        return (expiration.date() - ref.date()).days
+        return trading_dte(expiration, now)
 
     # Bucket views that consume a zero-gamma flip (the only readers of per-bucket
     # zero_gamma: the 0DTE Telegram/context view + the "all" surface). All other

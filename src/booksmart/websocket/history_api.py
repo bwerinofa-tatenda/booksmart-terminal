@@ -63,6 +63,7 @@ from booksmart.core.models import (
 )
 from booksmart.feeds.bars.repository import MinuteBarModel
 from booksmart.feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
+from booksmart.options.trading_dte import trading_dte
 from booksmart.websocket.serializers import (
     _UOA_SIGNAL_TYPE_MAP,
     level_reaction_naked,
@@ -1556,14 +1557,14 @@ class HistoryApi:
 
     @staticmethod
     def _strike_dte(expiration: str | None, fetched_at: datetime | None) -> int | None:
-        """Calendar-date DTE of a persisted strike row (mirrors ``_bucket_dte``)."""
+        """Trading-day DTE of a persisted strike row (mirrors ``_bucket_dte``)."""
         if not expiration or fetched_at is None:
             return None
         try:
             expiry = datetime.fromisoformat(str(expiration))
         except ValueError:
             return None
-        return (expiry.date() - fetched_at.date()).days
+        return trading_dte(expiry, fetched_at)
 
     # ── user settings (plan §4.6) ────────────────────────────────────────────
 

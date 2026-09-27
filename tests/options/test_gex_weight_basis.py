@@ -35,8 +35,8 @@ from booksmart.options.engine import OptionsEngine
 from booksmart.options.gex import strike_gex
 from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 
-# Fixed reference instant. DTE is a calendar-date diff, so expirations on 2026-06-05
-# read DTE0 and expirations on 2026-06-25 read DTE20 regardless of intraday time.
+# Fixed reference instant, a Friday. DTE counts sessions, so 2026-06-05 reads DTE0,
+# 2026-06-08 reads DTE1 and 2026-06-25 reads DTE14 regardless of intraday time.
 NOW = datetime(2026, 6, 5, 12, 0, tzinfo=timezone.utc)
 EXP_DTE0 = datetime(2026, 6, 5, 18, 0, tzinfo=timezone.utc)
 EXP_DTE20 = datetime(2026, 6, 25, 18, 0, tzinfo=timezone.utc)
