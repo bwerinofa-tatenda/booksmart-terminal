@@ -4162,8 +4162,6 @@ class AIOrchestrator:
         sample_ts = exchange_timestamp if isinstance(exchange_timestamp, datetime) else now
         for signal in self._active_signals.values():
             try:
-                if signal.get("status") != "ACTIVE":
-                    continue
                 if signal.get("instrument") != instrument:
                     continue
                 signal_type = signal.get("signal_type")
@@ -4171,13 +4169,16 @@ class AIOrchestrator:
                     continue
                 is_long = signal_type == "LONG"
 
-                # Plan 4 §1.11: sample the price path BEFORE the stop-first logic.
-                # Telemetry only, never changing status or events. Persists at once on
-                # activation, a target cross or a terminal; extrema are coalesced.
+                # Plan 4 §1.11: sample the path BEFORE the stop-first logic, telemetry only.
+                # It runs to its own terminal, as the replay's does, so a stop or close
+                # production takes on an off-grid print doesn't strand it (D573 F1).
                 if self._path_sampler is not None and sample_path:
                     await self._sample_placement_path(
                         signal, last_price, sample_ts, signal_type
                     )
+
+                if signal.get("status") != "ACTIVE":
+                    continue
 
                 # Stop first — it wins ties on the same print and short-circuits
                 # target evaluation for this signal once hit.
