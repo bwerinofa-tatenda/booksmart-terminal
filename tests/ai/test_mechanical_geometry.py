@@ -304,21 +304,22 @@ def test_the_volatility_floor_is_recorded_on_the_payload():
     assert signal["stop_loss"] == 1988.0
 
 
-def test_an_absent_atr_records_a_null_floor_and_still_emits():
-    """The fail-open case, and the only one where a sub-noise stop can ship.
+def test_an_absent_atr_records_the_minimum_size_floor_and_still_emits():
+    """The floor no longer fails open: its minimum-size half needs no ATR.
 
-    ``None`` here is not "the floor bound on nothing" — it is "there was no
-    floor", which is the state F6 exists to count. Measured 2026-08-20: 16 of 27
-    live signals carried no ATR at all.
+    Measured 2026-08-20: 16 of 27 live signals carried no ATR at all, so this is
+    the common case. The 5-tick structural stop is refused and the minimum-size
+    stop takes it (D603). F6 counts the missing ATR through ``atr_points``,
+    which stays None.
     """
     orch = _orchestrator()
     signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
 
-    assert signal["stop_floor_ticks"] is None
+    assert signal["stop_floor_ticks"] == float(GC.min_t1_ticks)
     assert signal["atr_points"] is None
     assert signal["atr_reason"] == "NO_PROVIDER"
-    assert signal["stop_source"] == STOP_SOURCE_STRUCTURE
-    assert signal["stop_loss"] == round(2000.0 - 5 * GC.tick, 2)
+    assert signal["stop_source"] == "min_size"
+    assert signal["stop_loss"] == round(2000.0 - GC.min_t1_ticks * GC.tick, 2)
 
 
 def test_targets_carry_the_mechanical_source_label():
@@ -329,30 +330,11 @@ def test_targets_carry_the_mechanical_source_label():
     assert all(t["hit"] is False for t in signal["targets"])
 
 
-def test_a_floored_target_records_the_multiple_it_actually_achieved():
-    """GC's value edges give 5 ticks of risk against a 30-tick T1 floor.
-
-    So the ladder comes back sitting on the floor: ``source`` still says 1R
-    while T1 is 6R from entry. D548 (a) is that the payload has to say which,
-    because the two numbers are the difference between a plan and a lottery.
-    """
-    orch = _orchestrator()
-    signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))
-
-    assert signal["entry_price"] - signal["stop_loss"] == 0.5
-    assert [t["source"] for t in signal["targets"]] == [
-        "mechanical 1R",
-        "mechanical 2R",
-        "mechanical 3R",
-    ]
-    assert [t["achieved_r"] for t in signal["targets"]] == [6.0, 7.0, 8.0]
-
-
 def test_a_clean_ladder_records_the_multiple_its_label_claims():
-    """The control, and the reason the arm above is not satisfied by a constant.
+    """No rung is lifted off its label: the stop is never under ``min_t1_ticks``.
 
     A 2.0-point ATR gives 3.0 points of risk, which is exactly GC's 30-tick
-    floor, so nothing is lifted and the achieved multiples equal the labels.
+    floor, so the achieved multiples equal the labels (D603).
     """
     orch = _orchestrator(atr=2.0)
     signal = orch._parse_signal_response(_LONG_BODY, _ctx(2000.0))

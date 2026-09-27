@@ -523,26 +523,6 @@ def test_the_floor_applies_to_recipe_stops_too():
     assert plan.stop_source == STOP_SOURCE_ATR
 
 
-def test_the_floor_fails_open_when_no_atr_is_available():
-    """ATR absence is a data-quality state, not a reason to stop emitting."""
-    params, entry, near_level, _atr = _nq_floor_case()
-
-    plan = plan_trade_geometry(
-        direction="LONG",
-        entry=entry,
-        tier="LOW",
-        params=params,
-        structural_levels=[near_level],
-        atr_points=None,
-    )
-
-    assert plan is not None
-    assert plan.stop_source == STOP_SOURCE_STRUCTURE
-    assert plan.stop_loss == round(
-        near_level - params.stop_buffer_ticks * params.tick, 2
-    )
-
-
 def test_the_floor_multiple_is_pinned_and_sits_below_the_fallback():
     """The invariant that keeps a plan producible whenever an ATR exists."""
     from booksmart.signals.geometry import ATR_STOP_FLOOR_MULTIPLE

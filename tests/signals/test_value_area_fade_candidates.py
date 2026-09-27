@@ -645,13 +645,14 @@ def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> Non
     stops ahead of all structural and ATR stops. Every other test in this file
     stops at the construction seam, so nothing held the emitted number.
 
-    Two states, one fixture apart. At the floor the fade owns the emitted stop and
-    it is 3 ticks from entry, not 1. At the extreme there is no fade and so no
-    recipe stop, and with neither structure nor ATR the geometry declines the
-    signal outright: the degenerate stop is replaced by nothing, not by a better one.
+    Two states, one fixture apart. At the floor the fade offers a stop 3 ticks
+    from entry, under ES's 10-tick minimum size, so the plan is widened to that
+    size (D603). At the extreme there is no fade and so no recipe stop, and with
+    neither structure nor ATR the geometry declines the signal outright: the
+    degenerate stop is replaced by nothing, not by a better one.
 
-    ``cap_exceeded`` is True because 3 ticks breaches the ES LOW cap of 2. Recorded,
-    not enforced (ruling 4), and it is the honest cost of the floor.
+    ``cap_exceeded`` is True because 10 ticks breaches the ES LOW cap of 2.
+    Recorded, not enforced (ruling 4), and it is the honest cost of the floor.
     """
     params = _es()
     at_floor = C.build_construction_menu(
@@ -663,9 +664,9 @@ def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> Non
                       if c.required_stop is not None],
     )
     assert plan is not None
-    assert plan.stop_source == G.STOP_SOURCE_RECIPE
-    assert plan.stop_loss == 5302.75
-    assert plan.risk_ticks == 3.0
+    assert plan.stop_source == "min_size"
+    assert plan.stop_loss == 5304.5
+    assert plan.risk_ticks == 10.0
     assert plan.cap_exceeded is True
 
     at_extreme = C.build_construction_menu(
