@@ -684,6 +684,40 @@ async def _record_stale_feed_skip(
     return True
 
 
+async def _record_bridge_feed_age_skip(
+    *,
+    instrument: str,
+    slot_at: datetime,
+    feed,
+    record,
+) -> bool:
+    """Hold a slot while the bridge's own feed runs late. Returns True when held.
+
+    ``_record_stale_feed_skip`` cannot see this case: it measures arrival, and a
+    late tape still arrives. ``record`` is the same persistence callable, so a
+    held slot leaves an attempt row (tasks/feed-age-gate-2026-09-26.md).
+    """
+    from .signals import attempts as signal_attempts
+    from .signals.feed_age_gate import bridge_feed_age_hold
+
+    held = bridge_feed_age_hold(feed)
+    if held is None:
+        return False
+    logger.warning(
+        "Specialist live loop: slot HELD slot=%s reason=bridge_feed_stale %s",
+        slot_at.isoformat(),
+        held,
+    )
+    await record(
+        instrument=instrument,
+        slot_at=slot_at,
+        reason="BRIDGE_FEED_STALE",
+        outcome=signal_attempts.OUTCOME_SKIPPED,
+        error_message=held,
+    )
+    return True
+
+
 def _regime_tick_due(
     *,
     enabled: bool,
@@ -5845,6 +5879,15 @@ async def main() -> None:
                     market_hours=active_market_hours,
                     now=now,
                     process_started_at=_PROCESS_STARTED_AT,
+                ):
+                    continue
+
+                # A late tape still arrives, so the gate above reads it as live.
+                if await _record_bridge_feed_age_skip(
+                    instrument=active_instrument,
+                    slot_at=slot_at,
+                    feed=feed,
+                    record=_record_specialist_live_pipeline_skip,
                 ):
                     continue
 
