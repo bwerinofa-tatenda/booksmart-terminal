@@ -673,7 +673,7 @@ def match_parity(
 def _one_minute_apart(stored: EpisodeKey, replayed: EpisodeKey) -> bool:
     return (
         replace(stored, minute=replayed.minute) == replayed
-        and (replayed.minute - stored.minute).total_seconds() == 60.0
+        and abs((replayed.minute - stored.minute).total_seconds()) == 60.0
     )
 
 
