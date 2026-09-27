@@ -2,30 +2,154 @@
 """Replay the value-area acceptance tracker over stored tape. READ-ONLY.
 
 Layer 2, leg L2e of ``tasks/vp-upgrade-implementation-2026-09-22.md``. The
-measurement lives in two modules the script only drives: ``acceptance_replay``
+measurement lives in two modules this script only drives: ``acceptance_replay``
 segments and runs the real tracker over ``Session`` objects, and
 ``acceptance_scoring`` scores the runs against the tape that followed. Nothing
 here reimplements either half, and no phase writes to the database.
 
-The phases run in order, because each one's verdict is the next one's
-precondition: ``parity`` is the control that says the live code and the replay
-agree at all, ``fit`` may not start until parity passed, and ``holdout`` may not
-start until the fit is committed and unchanged. The refusals are the plan's
-I16, I17 and the frozen-contract rule, not politeness.
+The phases run in order because each one's verdict is the next one's
+precondition: ``parity`` says the live code and the replay agree at all, ``fit``
+may not start until parity passed, and ``holdout`` may not start until the fit
+is committed and unchanged. Those two refusals are I16 and I17, not politeness.
 """
 
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
-from datetime import datetime
+import asyncio
+import json
+import math
+import os
+import subprocess
+import sys
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import asdict, dataclass
+from datetime import date, datetime, time, timedelta, timezone
+from pathlib import Path
 
-from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker
-from booksmart.research.acceptance_replay import EpisodeKey, Session
+ROOT_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT_DIR / "src"))
+sys.path.insert(0, str(ROOT_DIR))
+
+from booksmart.config import load_heatmap_config, load_volume_profile_config  # noqa: E402
+from booksmart.indicators.volume_profile.acceptance import COUNT_RULES  # noqa: E402
+from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker  # noqa: E402
+from booksmart.products import get_product  # noqa: E402
+from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402
+from booksmart.research.acceptance_replay import (  # noqa: E402
+    NEW_YORK,
+    VERDICT_KINDS,
+    EpisodeKey,
+    Print,
+    ReplayMismatch,
+    ReplayResult,
+    Session,
+    TapeMinute,
+    accepted_at,
+    cme_day,
+    cross_check,
+    match_parity,
+    near_matches,
+    prints_from_bar,
+    replay,
+    segment_runs,
+)
+from booksmart.research.acceptance_scoring import (  # noqa: E402
+    DISTANCE,
+    GRID_CLOSES,
+    GRID_Q,
+    NQ_SENSITIVITY,
+    Cell,
+    Tally,
+    absolute_floors,
+    base_rate,
+    best_cell,
+    hourly_up_rate,
+    kind_verdict,
+    minute_volume_medians,
+    product_verdict,
+    race_table,
+    reclaims,
+    scored_runs,
+    share_floor_at,
+    tally,
+)
+from booksmart.research.episode_outcomes import Bar  # noqa: E402
+from scripts.replay_ledger import load_bars, parse_stamp, product_of, query  # noqa: E402
 
 PHASES = ("parity", "fit", "holdout", "r8", "bar")
 PRODUCTS = ("GC", "ES", "NQ")
+FORMS = ("absolute", "share")
 DEFAULT_OUT = "tasks/vp-acceptance-replay"
+
+PARITY_FIRST_DAY = date(2026, 9, 2)
+BAR_FIRST_DAY = date(2026, 7, 1)
+HOLDOUT_FIRST_DAY = date(2026, 9, 18)
+FIT_DAYS = {
+    "GC": (date(2026, 9, 2), date(2026, 9, 17)),
+    "ES": (date(2026, 9, 2), date(2026, 9, 11)),
+    "NQ": (date(2026, 9, 2), date(2026, 9, 11)),
+}
+FIT_CONTRACT = {"GC": None, "ES": "U6", "NQ": "U6"}
+HOLDOUT_CONTRACT = {"GC": None, "ES": "Z6", "NQ": "Z6"}
+ARM_CLOSES = 2
+ARM_FLOOR = 150
+MIN_DECIDED = 30
+PARITY_MARK = 0.90
+AGREEMENT_MARK = 0.90
+SIGNAL_WINDOW = timedelta(minutes=30)
+TOP_CELLS = 5
+
+PRINTS_SQL = """
+COPY (SELECT instrument, date_trunc('minute', ts) AS minute, price, sum(volume) AS volume
+      FROM public.trades
+      WHERE ts >= '{start}' AND ts < '{end}' AND volume > 0 AND left(instrument, 2) = '{root}'
+      GROUP BY 1, 2, 3 ORDER BY 1, 2, 3) TO STDOUT WITH CSV HEADER
+"""
+
+CLOSES_SQL = """
+COPY (SELECT instrument, date_trunc('minute', ts) AS minute,
+             (array_agg(price ORDER BY ts DESC,
+                CASE WHEN trade_id ~ '^[A-Z0-9]+:[0-9]+:[0-9]+$'
+                     THEN split_part(trade_id, ':', 3)::bigint END DESC NULLS LAST))[1] AS close
+      FROM public.trades
+      WHERE source = 'live' AND ts >= '{start}' AND ts < '{end}'
+        AND left(instrument, 2) = '{root}'
+      GROUP BY 1, 2 ORDER BY 1, 2) TO STDOUT WITH CSV HEADER
+"""
+
+BARS_SQL = """
+COPY (SELECT instrument, timestamp AS minute, high, low, close, volume
+      FROM public.minute_bars
+      WHERE timestamp >= '{start}' AND timestamp < '{end}' AND left(instrument, 2) = '{root}'
+      ORDER BY 1, 2) TO STDOUT WITH CSV HEADER
+"""
+
+STORED_EPISODES_SQL = """
+COPY (SELECT instrument, side, verdict, opened_at FROM public.pattern_episodes
+      WHERE episode_type = 'BREAK_ACCEPT' AND opened_at >= '2026-09-02T00:00Z'
+      ORDER BY opened_at) TO STDOUT WITH CSV HEADER
+"""
+
+WAITS_SQL = """
+COPY (SELECT instrument, generated_at FROM booksmart_data.staging_mech_directives
+      WHERE generated_at >= '2026-09-01T00:00Z'
+        AND rules_fired LIKE '%overextension from value%'
+      ORDER BY generated_at) TO STDOUT WITH CSV HEADER
+"""
+
+SIGNALS_SQL = """
+COPY (SELECT s.id, s.signal_code, s.instrument, s.signal_type, s.generated_at,
+             s.payload->>'entry_price' AS entry, s.payload->>'stop_loss' AS stop,
+             s.payload->'targets'->0->>'price' AS target1,
+             e.ts, e.update_type, e.target_index
+      FROM booksmart_data.signals s
+      JOIN booksmart_data.signal_events e
+        ON e.signal_id = s.signal_code AND e.instrument = s.instrument
+      WHERE s.generated_at >= '2026-09-01T00:00Z'
+      ORDER BY s.id, e.ts) TO STDOUT WITH CSV HEADER
+"""
 
 
 def assemble_sessions(
@@ -33,30 +157,133 @@ def assemble_sessions(
     close_rows: list[dict[str, str]],
     bar_rows: list[dict[str, str]],
 ) -> list[Session]:
-    """One CME day per kept instrument, with every minute of its tape."""
-    raise NotImplementedError
+    """One CME day per kept instrument, with every minute of its tape.
+
+    A minute's close is the live one where there is one and the bar's
+    otherwise, so a minute with no live trade is still judged, and a minute with
+    neither is profile-only.
+    """
+    printed: dict[tuple[str, datetime], list[Print]] = defaultdict(list)
+    for row in print_rows:
+        printed[(row["instrument"], parse_stamp(row["minute"]))].append(
+            Print(float(row["price"]), int(row["volume"]))
+        )
+    closes: dict[tuple[str, datetime], tuple[float, bool]] = {}
+    for row in bar_rows:
+        closes[(row["instrument"], parse_stamp(row["minute"]))] = (float(row["close"]), False)
+    for row in close_rows:
+        closes[(row["instrument"], parse_stamp(row["minute"]))] = (float(row["close"]), True)
+
+    groups: dict[tuple[date, str], dict[datetime, TapeMinute]] = defaultdict(dict)
+    for key in set(printed) | set(closes):
+        instrument, start = key
+        close, live = closes.get(key, (None, False))
+        groups[(cme_day(start), instrument)][start] = TapeMinute(
+            start, close, live, tuple(printed.get(key, ()))
+        )
+    sessions, dropped = _busiest_by_day(groups)
+    _report_dropped(sessions, dropped)
+    return sessions
 
 
 def assemble_bar_sessions(bar_rows: list[dict[str, str]], tick: float) -> list[Session]:
-    """The same sessions, with each bar's volume spread over its own tick grid."""
-    raise NotImplementedError
+    """The same sessions, with each bar's volume spread over its own tick grid.
+
+    Every minute is ``live=False``, so the bar tier judges bars and never claims
+    a live trade it cannot see.
+    """
+    groups: dict[tuple[date, str], dict[datetime, TapeMinute]] = defaultdict(dict)
+    for row in bar_rows:
+        start, close = parse_stamp(row["minute"]), float(row["close"])
+        groups[(cme_day(start), row["instrument"])][start] = TapeMinute(
+            start,
+            close,
+            False,
+            prints_from_bar(float(row["low"]), float(row["high"]), int(row["volume"]), close, tick),
+        )
+    sessions, dropped = _busiest_by_day(groups)
+    _report_dropped(sessions, dropped)
+    return sessions
+
+
+def _minute_volume(minutes: dict[datetime, TapeMinute]) -> int:
+    return sum(printed.volume for minute in minutes.values() for printed in minute.prints)
+
+
+def _busiest_by_day(
+    groups: dict[tuple[date, str], dict[datetime, TapeMinute]],
+) -> tuple[list[Session], int]:
+    """One session per CME day, on the instrument that traded the most that day.
+
+    ``max`` over ``(volume, instrument)`` is what sends a tie to the name that
+    sorts last, so two contracts of one day can never both be replayed. Bar
+    minutes carry their own volume into the prints, so the same total is the
+    bar tier's rule.
+    """
+    by_day: dict[date, list[tuple[int, str]]] = defaultdict(list)
+    for (day, instrument), minutes in groups.items():
+        by_day[day].append((_minute_volume(minutes), instrument))
+    sessions, dropped = [], 0
+    for day in sorted(by_day):
+        _, instrument = max(by_day[day])
+        dropped += len(by_day[day]) - 1
+        sessions.append(Session(instrument, day, tuple(groups[(day, instrument)].values())))
+    return sessions, dropped
+
+
+def _report_dropped(sessions: list[Session], dropped: int) -> None:
+    print(
+        f"{len(sessions)} sessions kept, {dropped} instrument-days dropped for volume",
+        file=sys.stderr,
+    )
 
 
 def current_cme_day_start(now: datetime) -> datetime:
-    """The last 17:00 New York at or before ``now``, in UTC."""
-    raise NotImplementedError
+    """The last 17:00 New York at or before ``now``, in UTC.
+
+    A phase ends its window there, so a run reads only CME days that closed
+    before it started and never scores a session still in progress.
+    """
+    local = now.astimezone(NEW_YORK)
+    start = datetime.combine(local.date(), time(17, 0), tzinfo=NEW_YORK)
+    if start > now:
+        start -= timedelta(days=1)
+    return start.astimezone(timezone.utc)
 
 
 def live_profile_factory(product_id: str) -> Callable[[], VolumeProfileTracker]:
-    """A tracker built exactly as the product's own service builds one."""
-    raise NotImplementedError
+    """A tracker built exactly as the product's own service builds one.
+
+    ``main.py`` reads the template off the profile, loads the heatmap with the
+    product's tick, and hands the profile config to the tracker. The parity
+    phase is only a control while that build is the shipped one.
+    """
+    spec = get_product(product_id)
+    template = load_template(template_path_by_product()[product_id])
+    heatmap = load_heatmap_config(template, tick_size=spec.tick_size)
+    profile = load_volume_profile_config(template)
+
+    def build() -> VolumeProfileTracker:
+        return VolumeProfileTracker.from_heatmap_config(heatmap, vp_config=profile, event_bus=None)
+
+    return build
 
 
 def parity_universe(
     stored: list[EpisodeKey], sessions: list[Session]
 ) -> tuple[list[EpisodeKey], list[EpisodeKey]]:
-    """The stored rows the replay covered, and the rest."""
-    raise NotImplementedError
+    """The stored rows the replay reached, and the rest.
+
+    Reached means the episode's own CME day was replayed on its own
+    instrument; a row on a day the replay never reached cannot be a miss.
+    """
+    reached = {(session.instrument, session.day) for session in sessions}
+    inside: list[EpisodeKey] = []
+    outside: list[EpisodeKey] = []
+    for key in stored:
+        hit = (key.instrument, cme_day(key.minute)) in reached
+        (inside if hit else outside).append(key)
+    return inside, outside
 
 
 def precision_eligible(
@@ -64,8 +291,970 @@ def precision_eligible(
     spans: dict[str, tuple[datetime, datetime]],
     live_minutes: set[tuple[str, datetime]],
 ) -> bool:
-    """Whether a replayed episode is inside the instrument's stored span."""
-    raise NotImplementedError
+    """Whether a replayed episode is inside the instrument's stored span.
+
+    Both halves are needed: outside the span the live code was not running for
+    that instrument, and a minute with no live trade is one it never judged.
+    """
+    span = spans.get(key.instrument)
+    if span is None or not span[0] <= key.minute <= span[1]:
+        return False
+    return (key.instrument, key.minute) in live_minutes
+
+
+# ------------------------------------------------------------------ windows
+
+
+def _day_start(day: date) -> datetime:
+    """The UTC instant a CME day opens, which is 17:00 New York the day before."""
+    local = datetime.combine(day - timedelta(days=1), time(17, 0), tzinfo=NEW_YORK)
+    return local.astimezone(timezone.utc)
+
+
+def _window(first: date, last: date) -> tuple[datetime, datetime]:
+    return _day_start(first), _day_start(last + timedelta(days=1))
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _floored(moment: datetime) -> datetime:
+    return moment.replace(second=0, microsecond=0)
+
+
+def _on_contract(instrument: str, contract: str | None) -> bool:
+    return contract is None or instrument.endswith(contract)
+
+
+def _for_contract(rows: list[dict[str, str]], contract: str | None) -> list[dict[str, str]]:
+    """The rows on the one contract a window is scoped to, or all of them."""
+    return rows if contract is None else [row for row in rows if _on_contract(row["instrument"], contract)]
+
+
+def _selected(args: argparse.Namespace) -> list[str]:
+    return list(PRODUCTS) if args.product == "all" else [args.product]
+
+
+# ------------------------------------------------------------------ loading
+
+
+def _tape(product: str, window: tuple[datetime, datetime]) -> tuple[list, list, list]:
+    filled = {
+        "root": product,
+        "start": _stamp(window[0]),
+        "end": _stamp(window[1]),
+    }
+    return (
+        query(PRINTS_SQL.format(**filled)),
+        query(CLOSES_SQL.format(**filled)),
+        query(BARS_SQL.format(**filled)),
+    )
+
+
+def _bar_rows(product: str, window: tuple[datetime, datetime]) -> list[dict[str, str]]:
+    filled = {
+        "root": product,
+        "start": _stamp(window[0]),
+        "end": _stamp(window[1]),
+    }
+    return query(BARS_SQL.format(**filled))
+
+
+async def _replay(
+    product: str, window: tuple[datetime, datetime], contract: str | None
+) -> tuple[list[Session], ReplayResult]:
+    """One product's sessions over one window, driven through the real tracker."""
+    prints, closes, bars = _tape(product, window)
+    sessions = assemble_sessions(
+        [_for_contract(prints, contract)],
+        [_for_contract(closes, contract)],
+        [_for_contract(bars, contract)],
+    )
+    return sessions, await replay(sessions, live_profile_factory(product))
+
+
+def _guard_cross_check(product: str, result: ReplayResult) -> None:
+    """Exit 1, naming the arm whose published events disagree with its minutes."""
+    try:
+        cross_check(result)
+    except ReplayMismatch as mismatch:
+        print(f"{product}: cross-check failed, {mismatch}")
+        raise SystemExit(1) from mismatch
+
+
+def _race_series(
+    bars: dict[str, list[Bar]], product: str, contract: str | None
+) -> tuple[list[Bar], list[datetime]]:
+    series = [
+        bar
+        for instrument, rows in bars.items()
+        if product_of(instrument) == product and _on_contract(instrument, contract)
+        for bar in rows
+    ]
+    series.sort(key=lambda bar: bar.at)
+    return series, [bar.at for bar in series]
+
+
+def _races(
+    product: str,
+    window: tuple[datetime, datetime],
+    minutes: Sequence,
+    distance: float,
+    contract: str | None,
+) -> dict:
+    """Every judged minute's race, on this product's own distance and hours."""
+    series, stamps = _race_series(load_bars(_stamp(window[0])), product, contract)
+    return race_table(
+        series,
+        stamps,
+        [minute.start for minute in minutes],
+        distance,
+        get_product(product).market_hours,
+    )
+
+
+# ------------------------------------------------------------------- report
+
+
+def _git(*arguments: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *arguments],
+        cwd=ROOT_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
+def _profile_config(product: str) -> str:
+    spec = get_product(product)
+    template = load_template(template_path_by_product()[product])
+    return json.dumps(
+        {
+            "tick_size": spec.tick_size,
+            "heatmap": asdict(load_heatmap_config(template, tick_size=spec.tick_size)),
+            "volume_profile": asdict(load_volume_profile_config(template)),
+        },
+        indent=2,
+        sort_keys=True,
+    )
+
+
+def _header(title: str, products: Sequence[str], window: tuple[datetime, datetime]) -> list[str]:
+    lines = [
+        f"# {title}",
+        "",
+        f"- run at: {datetime.now(timezone.utc).isoformat()}",
+        f"- commit: {_git('rev-parse', 'HEAD').stdout.strip() or 'unknown'}",
+        f"- window: {window[0].isoformat()} to {window[1].isoformat()}, the end exclusive",
+        "",
+        "## Loaded profile config per product",
+        "",
+    ]
+    for product in products:
+        lines += [f"### {product}", "", "```json", _profile_config(product), "```", ""]
+    return lines
+
+
+def _table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> list[str]:
+    lines = ["| " + " | ".join(headers) + " |", "| " + " | ".join("---" for _ in headers) + " |"]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return lines or ["", "_no rows_", ""]
+
+
+def _pct(rate: float | None) -> str:
+    return "n/a" if rate is None else f"{rate:.3f}"
+
+
+def _tally_text(tallied: Tally) -> str:
+    return f"{tallied.cont}/{tallied.decided} = {_pct(tallied.rate)}"
+
+
+def _spread(acc: Tally, rej: Tally) -> float | None:
+    return None if acc.rate is None or rej.rate is None else acc.rate - rej.rate
+
+
+def _spread_text(acc: Tally, rej: Tally) -> str:
+    gap = _spread(acc, rej)
+    return "n/a" if gap is None else f"{gap:.3f}"
+
+
+def _cell_text(cell: Cell) -> str:
+    gate = cell.floor if cell.form == "absolute" else f"q={cell.q}"
+    return f"{cell.rule}/{cell.form}/{cell.min_closes} closes/{gate}"
+
+
+def _write(path: Path, lines: Sequence[str]) -> None:
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote {path}")
+
+
+# -------------------------------------------------------------------- cells
+
+
+def _arm_cell(rule: str) -> Cell:
+    """The gates the live tracker runs under: two closes and 150 contracts.
+
+    ``q`` is 0.0 because an absolute cell is ranked on its floor, and ``Cell``
+    has no way to say "this floor did not come off a q".
+    """
+    return Cell(rule, "absolute", ARM_CLOSES, 0.0, ARM_FLOOR)
+
+
+def _grid(rule: str, overall: float) -> list[Cell]:
+    """Every cell of I14's grid, both forms, for one count rule."""
+    cells = []
+    for min_closes in GRID_CLOSES:
+        for floor in absolute_floors(overall):
+            q = next((q for q in GRID_Q if math.floor(q * overall + 0.5) == floor), 0.0)
+            cells.append(Cell(rule, "absolute", min_closes, q, floor))
+        cells += [Cell(rule, "share", min_closes, q, None) for q in GRID_Q]
+    return cells
+
+
+def _floor_at(cell: Cell, by_slot: dict[int, float], overall: float) -> Callable:
+    if cell.form == "absolute":
+        return lambda close: float(cell.floor)
+    return share_floor_at(cell.q, by_slot, overall)
+
+
+def _scored(runs, kind: str, cell: Cell, races, by_slot, overall):
+    """A cell's accepted and rejected events, and the two tallies over them."""
+    accepted, rejected = scored_runs(runs, kind, cell.min_closes, _floor_at(cell, by_slot, overall))
+    return accepted, rejected, tally(accepted, races), tally(rejected, races)
+
+
+def _score_grid(result: ReplayResult, races, overall: float, by_slot) -> dict:
+    """Every kind, rule and form scored over the whole grid."""
+    scored = {}
+    for kind in VERDICT_KINDS:
+        for rule in COUNT_RULES:
+            runs = segment_runs(result.judged[kind], rule)
+            for form in FORMS:
+                table = {}
+                for cell in _grid(rule, overall):
+                    if cell.form == form:
+                        _, _, acc, rej = _scored(runs, kind, cell, races, by_slot, overall)
+                        table[cell] = (acc, rej)
+                scored[(kind, rule, form)] = table
+    return scored
+
+
+def _cell_payload(cell: Cell, pair: tuple[Tally, Tally]) -> dict:
+    acc, rej = pair
+    return {
+        "cell": asdict(cell),
+        "fit": {
+            "accepted": {"decided": acc.decided, "cont": acc.cont, "rate": acc.rate},
+            "rejected": {"decided": rej.decided, "cont": rej.cont, "rate": rej.rate},
+        },
+    }
+
+
+def _fitted_cell(fitted: dict, product: str, kind: str, rule: str, form: str) -> Cell | None:
+    """The cell the fit chose, or None when it chose none for that key."""
+    raw = fitted.get(product, {}).get("cells", {}).get(f"{kind}|{rule}|{form}")
+    return None if raw is None else Cell(**raw["cell"])
+
+
+def _held_cell(fitted: dict, product: str, kind: str, rule: str, form: str) -> Cell:
+    """The fitted cell, falling back to the live tracker's own gates."""
+    return _fitted_cell(fitted, product, kind, rule, form) or _arm_cell(rule)
+
+
+def _ranked_cells(tables: Sequence[dict]) -> list[tuple[float, Cell, Tally, Tally]]:
+    """The eligible cells of several tables, widest spread first."""
+    rows = []
+    for table in tables:
+        for cell, (acc, rej) in table.items():
+            gap = _spread(acc, rej)
+            if gap is None or min(acc.decided, rej.decided) < MIN_DECIDED:
+                continue
+            rows.append((gap, cell, acc, rej))
+    rows.sort(key=lambda row: (-row[0], row[1].min_closes, row[1].form, str(row[1].q)))
+    return rows
+
+
+# ------------------------------------------------------------------- parity
+
+
+def _stored_keys() -> list[EpisodeKey]:
+    return [
+        EpisodeKey(
+            row["instrument"], row["side"], row["verdict"], _floored(parse_stamp(row["opened_at"]))
+        )
+        for row in query(STORED_EPISODES_SQL)
+    ]
+
+
+def _replayed_keys(result: ReplayResult) -> list[EpisodeKey]:
+    return [
+        EpisodeKey(event.instrument, event.side, event.verdict.value, _floored(event.opened_at))
+        for event in result.episodes
+    ]
+
+
+def _spans(stored: Sequence[EpisodeKey]) -> dict[str, tuple[datetime, datetime]]:
+    bounds: dict[str, list[datetime]] = {}
+    for key in stored:
+        held = bounds.setdefault(key.instrument, [key.minute, key.minute])
+        held[0], held[1] = min(held[0], key.minute), max(held[1], key.minute)
+    return {instrument: (held[0], held[1]) for instrument, held in bounds.items()}
+
+
+def _live_minutes(sessions: Sequence[Session]) -> set[tuple[str, datetime]]:
+    return {
+        (session.instrument, minute.start)
+        for session in sessions
+        for minute in session.minutes
+        if minute.live
+    }
+
+
+def _parity_precision(
+    replayed: Sequence[EpisodeKey], unmatched: Sequence[EpisodeKey], spans, live
+) -> tuple[list[EpisodeKey], float | None]:
+    eligible = [key for key in replayed if precision_eligible(key, spans, live)]
+    missed = set(unmatched)
+    wrong = [key for key in eligible if key in missed]
+    return eligible, 1.0 - len(wrong) / len(eligible) if eligible else None
+
+
+async def _parity_product(
+    product: str, window: tuple[datetime, datetime], stored: list[EpisodeKey]
+) -> tuple[list[str], bool]:
+    sessions, result = await _replay(product, window, None)
+    _guard_cross_check(product, result)
+    replayed = _replayed_keys(result)
+    mine = [key for key in stored if product_of(key.instrument) == product]
+    inside, outside = parity_universe(mine, sessions)
+    matched, unmatched_stored, unmatched_replayed = match_parity(inside, replayed)
+    eligible, precision = _parity_precision(
+        replayed, unmatched_replayed, _spans(mine), _live_minutes(sessions)
+    )
+    recall = matched / len(inside) if inside else None
+    passed = (
+        recall is not None
+        and precision is not None
+        and recall >= PARITY_MARK
+        and precision >= PARITY_MARK
+    )
+    per_day: dict[date, int] = defaultdict(int)
+    for key in unmatched_stored:
+        per_day[cme_day(key.minute)] += 1
+    missed = [f"- {day.isoformat()}: {count}" for day, count in sorted(per_day.items())]
+
+    print(f"{product}: recall {_pct(recall)}, precision {_pct(precision)}")
+    lines = [
+        f"## {product}",
+        "",
+        *_table(
+            ("stored in universe", "stored out", "replayed", "eligible", "matched"),
+            [
+                (
+                    str(len(inside)),
+                    str(len(outside)),
+                    str(len(replayed)),
+                    str(len(eligible)),
+                    str(matched),
+                )
+            ],
+        ),
+        "",
+        *_table(
+            ("recall", "precision", "near matches", "unmatched replayed", "profile-only minutes"),
+            [
+                (
+                    _pct(recall),
+                    _pct(precision),
+                    str(near_matches(unmatched_stored, unmatched_replayed)),
+                    str(len(unmatched_replayed)),
+                    str(result.profile_only),
+                )
+            ],
+        ),
+        "",
+        "Unmatched stored episodes per CME day:",
+        "",
+        *(missed or ["- none"]),
+        "",
+    ]
+    return lines, passed
+
+
+async def _phase_parity(args: argparse.Namespace, out: Path) -> int:
+    now = datetime.now(timezone.utc)
+    window = (_day_start(PARITY_FIRST_DAY), current_cme_day_start(now))
+    products = _selected(args)
+    stored = _stored_keys()
+    lines, passed = _header("Parity", products, window), True
+    for product in products:
+        rows, ok = await _parity_product(product, window, stored)
+        lines, passed = lines + rows, passed and ok
+    lines += [f"PARITY: {'PASS' if passed else 'FAIL'}", ""]
+    _write(out / "parity.md", lines)
+    return 0 if passed else 1
+
+
+# ---------------------------------------------------------------------- fit
+
+
+async def _fit_product(product: str, window: tuple[datetime, datetime]) -> dict:
+    _unused, result = await _replay(product, window, FIT_CONTRACT[product])
+    _guard_cross_check(product, result)
+    minutes = [minute for session in result.judged["session"] for minute in session]
+    races = _races(product, window, minutes, DISTANCE[product], FIT_CONTRACT[product])
+    overall, by_slot = minute_volume_medians(minutes)
+    scored = _score_grid(result, races, overall, by_slot)
+    chosen, tables = {}, {}
+    for kind in VERDICT_KINDS:
+        for rule in COUNT_RULES:
+            for form in FORMS:
+                table = scored[(kind, rule, form)]
+                tables[(kind, rule, form)] = table
+                cell = best_cell(table)
+                chosen[f"{kind}|{rule}|{form}"] = (
+                    None if cell is None else _cell_payload(cell, table[cell])
+                )
+    kinds = [
+        (
+            kind,
+            _ranked_cells([tables[(kind, rule, form)] for rule in COUNT_RULES for form in FORMS]),
+        )
+        for kind in VERDICT_KINDS
+    ]
+    return {
+        "median_minute_volume": overall,
+        "by_new_york_minute": {str(slot): value for slot, value in by_slot.items()},
+        "cells": chosen,
+        "_tables": tables,
+        "_kinds": kinds,
+    }
+
+
+def _fit_lines(fitted: dict[str, dict], products: Sequence[str]) -> list[str]:
+    lines = [f"# The top {TOP_CELLS} cells per kind, and the gates the live tracker runs under", ""]
+    for product in products:
+        entry = fitted[product]
+        slots = len(entry["by_new_york_minute"])
+        lines += [
+            f"## {product}",
+            "",
+            f"median judged-minute volume {entry['median_minute_volume']:.1f}, over "
+            f"{slots} New York minutes of day",
+            "",
+        ]
+        for kind, ranked in entry["_kinds"]:
+            lines += [f"### {kind}", ""]
+            lines += _table(
+                ("cell", "accepted", "rejected", "spread"),
+                [
+                    (_cell_text(cell), _tally_text(acc), _tally_text(rej), f"{gap:.3f}")
+                    for gap, cell, acc, rej in ranked[:TOP_CELLS]
+                ],
+            )
+            lines += [""]
+        lines += [f"### arm 0 at {ARM_CLOSES} closes and {ARM_FLOOR} contracts", ""]
+        rows = []
+        for kind in VERDICT_KINDS:
+            for rule in COUNT_RULES:
+                acc, rej = entry["_tables"][(kind, rule, "absolute")].get(
+                    _arm_cell(rule), (Tally(0, 0), Tally(0, 0))
+                )
+                rows.append((kind, rule, _tally_text(acc), _tally_text(rej), _spread_text(acc, rej)))
+        lines += _table(("kind", "rule", "accepted", "rejected", "spread"), rows)
+        lines += [""]
+    return lines
+
+
+async def _phase_fit(args: argparse.Namespace, out: Path) -> int:
+    parity = out / "parity.md"
+    verdict = parity.read_text(encoding="utf-8").rstrip() if parity.exists() else ""
+    if not verdict.endswith("PARITY: PASS"):
+        print(f"refusing to fit: {parity} does not end PARITY: PASS")
+        return 2
+    products = _selected(args)
+    fitted, windows = {}, {}
+    for product in products:
+        windows[product] = _window(*FIT_DAYS[product])
+        fitted[product] = await _fit_product(product, windows[product])
+    path = out / "fit.json"
+    path.write_text(
+        json.dumps(
+            {
+                product: {key: value for key, value in entry.items() if not key.startswith("_")}
+                for product, entry in fitted.items()
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(f"wrote {path}")
+    span = (min(w[0] for w in windows.values()), max(w[1] for w in windows.values()))
+    _write(out / "fit.md", _header("Fit", products, span) + _fit_lines(fitted, products))
+    return 0
+
+
+# ------------------------------------------------------------------ holdout
+
+
+def _fit_commit(out: Path) -> str | None:
+    """The sha ``fit.json`` is committed at, or None when it is not settled."""
+    relative = (out / "fit.json").as_posix()
+    logged = _git("log", "-1", "--format=%H", "--", relative).stdout.strip()
+    if not logged:
+        return None
+    return logged if _git("diff", "--quiet", "HEAD", "--", relative).returncode == 0 else None
+
+
+def _beats(gap: float | None, others: Sequence[float | None]) -> bool:
+    """Whether a spread is measured and beats every one it is measured against."""
+    return gap is not None and all(other is not None and gap > other for other in others)
+
+
+def _replacement_rows(
+    kind: str,
+    product: str,
+    runs_by_rule: dict,
+    races,
+    fitted: dict,
+    overall: float,
+    by_slot: dict,
+) -> list[tuple[str, ...]]:
+    """I15's two replacement tests, each as the pair of spreads it compares."""
+    rows = []
+    for rule in COUNT_RULES:
+        runs = runs_by_rule[rule]
+        _, _, arm_acc, arm_rej = _scored(runs, kind, _arm_cell(rule), races, by_slot, overall)
+        chosen = _fitted_cell(fitted, product, kind, rule, "absolute")
+        share = _fitted_cell(fitted, product, kind, rule, "share")
+        if chosen is None:
+            chosen_acc, chosen_rej = arm_acc, arm_rej
+        else:
+            _, _, chosen_acc, chosen_rej = _scored(runs, kind, chosen, races, by_slot, overall)
+        if share is None:
+            share_acc, share_rej = chosen_acc, chosen_rej
+        else:
+            _, _, share_acc, share_rej = _scored(runs, kind, share, races, by_slot, overall)
+        rows.append(
+            (
+                f"{rule}: fitted absolute vs {ARM_CLOSES}/{ARM_FLOOR}",
+                _spread_text(chosen_acc, chosen_rej),
+                _spread_text(arm_acc, arm_rej),
+                "replaces"
+                if chosen is not None
+                and _beats(_spread(chosen_acc, chosen_rej), [_spread(arm_acc, arm_rej)])
+                else "keeps arm 0",
+            )
+        )
+        rows.append(
+            (
+                f"{rule}: share vs absolute",
+                _spread_text(share_acc, share_rej),
+                _spread_text(chosen_acc, chosen_rej),
+                "replaces"
+                if share is not None
+                and _beats(_spread(share_acc, share_rej), [_spread(chosen_acc, chosen_rej)])
+                else "keeps absolute",
+            )
+        )
+    minute = runs_by_rule["minute"]
+    beyond = runs_by_rule["beyond"]
+    _, _, minute_arm, minute_arm_rej = _scored(minute, kind, _arm_cell("minute"), races, by_slot, overall)
+    _, _, beyond_arm, beyond_arm_rej = _scored(beyond, kind, _arm_cell("beyond"), races, by_slot, overall)
+    minute_fit = _fitted_cell(fitted, product, kind, "minute", "absolute")
+    if minute_fit is None:
+        minute_acc, minute_rej = minute_arm, minute_arm_rej
+    else:
+        _, _, minute_acc, minute_rej = _scored(minute, kind, minute_fit, races, by_slot, overall)
+    rows.append(
+        (
+            "minute: fitted vs beyond at 2/150",
+            _spread_text(minute_acc, minute_rej),
+            _spread_text(beyond_arm, beyond_arm_rej),
+            "minute wins"
+            if _beats(_spread(minute_acc, minute_rej), [_spread(beyond_arm, beyond_arm_rej)])
+            else "beyond wins",
+        )
+    )
+    rows.append(
+        (
+            "minute at 2/150 vs beyond at 2/150",
+            _spread_text(minute_arm, minute_arm_rej),
+            _spread_text(beyond_arm, beyond_arm_rej),
+            "minute wins"
+            if _beats(_spread(minute_arm, minute_arm_rej), [_spread(beyond_arm, beyond_arm_rej)])
+            else "beyond wins",
+        )
+    )
+    return rows
+
+
+def _holdout_kind(
+    kind: str,
+    product: str,
+    runs_by_rule: dict,
+    races,
+    sensitive: dict,
+    fitted: dict,
+    overall: float,
+    by_slot: dict,
+    hourly: dict,
+) -> tuple[list[str], str]:
+    """One kind's holdout tables, and the verdict the three products combine to."""
+    rows, verdicts = [], {}
+    for rule in COUNT_RULES:
+        runs = runs_by_rule[rule]
+        beyond = _held_cell(fitted, product, kind, rule, "absolute")
+        accepted, _, acc, rej = _scored(runs, kind, beyond, races, by_slot, overall)
+        base, skipped = base_rate(accepted, hourly)
+        verdicts[rule] = product_verdict(acc, rej, base)
+        rows.append(
+            (
+                rule,
+                _cell_text(beyond),
+                _tally_text(acc),
+                _tally_text(rej),
+                _spread_text(acc, rej),
+                _pct(base),
+                str(skipped),
+                verdicts[rule],
+                _tally_text(tally(reclaims(runs, kind), races)) if kind != "session" else "n/a",
+            )
+        )
+    lines = [
+        f"### {kind}: beyond verdict {verdicts['beyond']}",
+        "",
+        *_table(
+            (
+                "rule",
+                "fitted beyond cell",
+                "accepted",
+                "rejected",
+                "spread",
+                "base rate",
+                "events the base left out",
+                "product verdict",
+                "reclaims at 2/150",
+            ),
+            rows,
+        ),
+        "",
+        "I15's replacement tests, report-only:",
+        "",
+        *_table(
+            ("comparison", "spread", "against", "outcome"),
+            _replacement_rows(kind, product, runs_by_rule, races, fitted, overall, by_slot),
+        ),
+        "",
+    ]
+    if sensitive:
+        runs = runs_by_rule["beyond"]
+        beyond = _held_cell(fitted, product, kind, "beyond", "absolute")
+        accepted, _, acc, rej = _scored(runs, kind, beyond, sensitive, by_slot, overall)
+        base, skipped = base_rate(accepted, hourly)
+        lines += [
+            f"NQ sensitivity at {NQ_SENSITIVITY} instead of {DISTANCE['NQ']}: accepted "
+            f"{_tally_text(acc)}, rejected {_tally_text(rej)}, verdict "
+            f"{product_verdict(acc, rej, base)}, base {_pct(base)} over {skipped} events",
+            "",
+        ]
+    return lines, verdicts["beyond"]
+
+
+async def _holdout_product(
+    product: str, window: tuple[datetime, datetime], fitted: dict
+) -> tuple[list[str], dict[str, str]]:
+    contract = HOLDOUT_CONTRACT[product]
+    _unused, result = await _replay(product, window, contract)
+    _guard_cross_check(product, result)
+    windowed = {
+        kind: [
+            [minute for minute in session if cme_day(minute.start) >= HOLDOUT_FIRST_DAY]
+            for session in result.judged[kind]
+        ]
+        for kind in VERDICT_KINDS
+    }
+    minutes = [minute for session in windowed["session"] for minute in session]
+    series, stamps = _race_series(load_bars(_stamp(window[0])), product, contract)
+    starts = [minute.start for minute in minutes]
+    hours = get_product(product).market_hours
+    races = race_table(series, stamps, starts, DISTANCE[product], hours)
+    sensitive = race_table(series, stamps, starts, NQ_SENSITIVITY, hours) if product == "NQ" else {}
+    overall, by_slot = minute_volume_medians(minutes)
+    hourly = hourly_up_rate(races)
+
+    lines, verdicts = [f"## {product}", ""], {}
+    for kind in VERDICT_KINDS:
+        runs_by_rule = {rule: segment_runs(windowed[kind], rule) for rule in COUNT_RULES}
+        rows, verdict = _holdout_kind(
+            kind, product, runs_by_rule, races, sensitive, fitted, overall, by_slot, hourly
+        )
+        lines += [f"### {kind}", ""] + rows
+        verdicts[kind] = verdict
+    return lines, verdicts
+
+
+async def _phase_holdout(args: argparse.Namespace, out: Path) -> int:
+    commit = _fit_commit(out)
+    if commit is None:
+        print(f"refusing the holdout: {out / 'fit.json'} is not committed and unchanged")
+        return 2
+    now = datetime.now(timezone.utc)
+    window = (_day_start(HOLDOUT_FIRST_DAY - timedelta(days=1)), current_cme_day_start(now))
+    products = _selected(args)
+    fitted = json.loads((out / "fit.json").read_text(encoding="utf-8"))
+    lines = _header("Holdout", products, window) + [
+        f"fit.json commit: {commit}",
+        "",
+        f"Scored on CME days from {HOLDOUT_FIRST_DAY.isoformat()}, replayed from the "
+        "session before it so the first day has its priors.",
+        "",
+    ]
+    verdicts: dict[str, dict[str, str]] = {}
+    for product in products:
+        rows, verdicts[product] = await _holdout_product(product, window, fitted)
+        lines += rows
+    across = {kind: {p: verdicts.get(p, {}).get(kind, "not run") for p in products} for kind in VERDICT_KINDS}
+    lines += [
+        "## Kind verdicts",
+        "",
+        *_table(
+            ("kind", *products, "kind verdict"),
+            [
+                (kind, *(across[kind][p] for p in products), kind_verdict(across[kind]))
+                for kind in VERDICT_KINDS
+            ],
+        ),
+        "",
+    ]
+    _write(out / "holdout.md", lines)
+    return 0
+
+
+# ----------------------------------------------------------------------- r8
+
+
+@dataclass(frozen=True)
+class _Signal:
+    """One stored signal and whether its first target came before its stop."""
+
+    code: str
+    at: datetime
+    t1: bool | None
+
+
+def _target_one(rows: list[dict[str, str]]) -> bool | None:
+    stops = [parse_stamp(row["ts"]) for row in rows if row["update_type"] == "STOP_HIT"]
+    targets = [
+        parse_stamp(row["ts"])
+        for row in rows
+        if row["update_type"] == "TARGET_HIT" and row["target_index"] == "0"
+    ]
+    if targets and (not stops or min(targets) < min(stops)):
+        return True
+    return False if stops else None
+
+
+def _signals_by_product(rows: list[dict[str, str]]) -> dict[str, list[_Signal]]:
+    """One entry per signal, with the outcome rows of that signal folded in."""
+    grouped: dict[str, dict[str, list[dict[str, str]]]] = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        grouped[product_of(row["instrument"])][row["id"]].append(row)
+    return {
+        product: [
+            _Signal(
+                events[0]["signal_code"],
+                parse_stamp(events[0]["generated_at"]),
+                _target_one(events),
+            )
+            for events in signals.values()
+        ]
+        for product, signals in grouped.items()
+    }
+
+
+def _standing(products_of: Sequence[str], waits: Sequence[datetime], runs) -> list[tuple[str, ...]]:
+    """The acceptances still open at some WAIT, on the arm gates of the run.
+
+    A run that reset at its session end carries no end stamp, so it counts as
+    standing through the whole of that session, which is the reading of I20's
+    "its run had not ended before it".
+    """
+    lines = []
+    for run in runs:
+        hit = accepted_at(run, ARM_CLOSES, lambda close: float(ARM_FLOOR))
+        if hit is None:
+            continue
+        for wait in waits:
+            if hit.at <= wait and (run.ended_at is None or run.ended_at > wait):
+                lines.append(
+                    (
+                        wait.isoformat(),
+                        products_of[run.session],
+                        run.side,
+                        f"{run.edge:.2f}",
+                        hit.at.isoformat(),
+                    )
+                )
+                break
+    return lines
+
+
+async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
+    now = datetime.now(timezone.utc)
+    window = (_day_start(PARITY_FIRST_DAY), current_cme_day_start(now))
+    products = _selected(args)
+    waits: dict[str, list[datetime]] = defaultdict(list)
+    for row in query(WAITS_SQL):
+        waits[product_of(row["instrument"])].append(parse_stamp(row["generated_at"]))
+    signals = _signals_by_product(query(SIGNALS_SQL))
+
+    lines = _header("R8 overlap", products, window) + [
+        "Report-only. An acceptance stands at a WAIT when it was accepted at or "
+        "before the WAIT and its run had not ended before it. WAITs and signals "
+        "are grouped by product root, since both tables may name a contract "
+        "with or without its exchange.",
+        "",
+    ]
+    for product in products:
+        mine = sorted(waits.get(product, ()))
+        sessions, result = await _replay(product, window, None)
+        _guard_cross_check(product, result)
+        roots = [product_of(session.instrument) for session in sessions]
+        lines += [f"## {product}", "", f"{len(mine)} WAITs", ""]
+        for kind in VERDICT_KINDS:
+            for rule in COUNT_RULES:
+                standing = _standing(roots, mine, segment_runs(result.judged[kind], rule))
+                lines += [
+                    f"### {kind}/{rule}: {len(standing)} acceptances standing at some WAIT",
+                    "",
+                    *_table(
+                        ("wait", "instrument", "side", "edge", "accepted at"),
+                        standing[:20],
+                    ),
+                    "",
+                ]
+        rows = [
+            (wait.isoformat(), signal.code, str(signal.t1))
+            for wait in mine
+            for signal in signals.get(product, ())
+            if abs((signal.at - wait).total_seconds()) <= SIGNAL_WINDOW.total_seconds()
+        ]
+        lines += [
+            f"### signals within {int(SIGNAL_WINDOW.total_seconds() // 60)} minutes either side",
+            "",
+            *_table(("wait", "signal", "t1"), rows[:200]),
+            "",
+        ]
+    _write(out / "r8-overlap.md", lines)
+    return 0
+
+
+# ---------------------------------------------------------------------- bar
+
+
+def _run_keys(result: ReplayResult) -> set[tuple[str, str, str, datetime]]:
+    """Every run at the arm gates, keyed on what a bar tier can reproduce."""
+    keys = set()
+    for kind in VERDICT_KINDS:
+        for rule in COUNT_RULES:
+            for run in segment_runs(result.judged[kind], rule):
+                if run.closes:
+                    keys.add((kind, rule, run.side, run.closes[0].at))
+    return keys
+
+
+def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str]]:
+    counts: dict[date, int] = defaultdict(int)
+    for row in bars:
+        counts[cme_day(parse_stamp(row["minute"]))] += 1
+    return [(day.isoformat(), str(count)) for day, count in sorted(counts.items())]
+
+
+async def _rescore(product: str, window: tuple[datetime, datetime], cells: Sequence[Cell]) -> list[str]:
+    _unused, result = await _replay(product, window, None)
+    _guard_cross_check(product, result)
+    minutes = [minute for session in result.judged["session"] for minute in session]
+    races = _races(product, window, minutes, DISTANCE[product], None)
+    overall, by_slot = minute_volume_medians(minutes)
+    rows = []
+    for kind in VERDICT_KINDS:
+        for rule in COUNT_RULES:
+            runs = segment_runs(result.judged[kind], rule)
+            for cell in cells:
+                _, _, acc, rej = _scored(runs, kind, cell, races, by_slot, overall)
+                rows.append(
+                    (kind, _cell_text(cell), _tally_text(acc), _tally_text(rej), _spread_text(acc, rej))
+                )
+    return _table(("kind", "cell", "accepted", "rejected", "spread"), rows)
+
+
+async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
+    now = datetime.now(timezone.utc)
+    end = current_cme_day_start(now)
+    exact_window = (_day_start(PARITY_FIRST_DAY), end)
+    wide_window = (_day_start(BAR_FIRST_DAY), end)
+    products = _selected(args)
+    path = out / "fit.json"
+    fitted = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    lines = _header("Bar tier", products, wide_window) + ["## Bar minute coverage per CME day", ""]
+    for product in products:
+        lines += [f"### {product}", ""]
+        lines += _table(("CME day", "bar minutes"), _coverage(_bar_rows(product, wide_window)))
+        lines += [""]
+
+    lines += [
+        "## Agreement with the exact tier over the exact window",
+        "",
+        f"window {_stamp(exact_window[0])} to {_stamp(exact_window[1])}, the end exclusive",
+        "",
+    ]
+    for product in products:
+        _unused, exact = await _replay(product, exact_window, None)
+        _guard_cross_check(product, exact)
+        from_bars = await replay(
+            assemble_bar_sessions(
+                _bar_rows(product, exact_window), get_product(product).tick_size
+            ),
+            live_profile_factory(product),
+        )
+        _guard_cross_check(product, from_bars)
+        exact_keys, bar_keys = _run_keys(exact), _run_keys(from_bars)
+        shared = len(exact_keys & bar_keys)
+        agreement = shared / len(exact_keys) if exact_keys else None
+        lines += [
+            f"### {product}",
+            "",
+            f"runs at {ARM_CLOSES} closes and {ARM_FLOOR} contracts, matched on "
+            f"(kind, rule, side, first-close minute): {len(exact_keys)} from trades, "
+            f"{len(bar_keys)} from bars, {shared} shared, agreement {_pct(agreement)}",
+            "",
+        ]
+        if agreement is None or agreement < AGREEMENT_MARK:
+            lines += [f"Below {_pct(AGREEMENT_MARK)}, so no re-score. Report-only.", ""]
+            continue
+        cells = [_arm_cell(rule) for rule in COUNT_RULES]
+        for kind in VERDICT_KINDS:
+            for rule in COUNT_RULES:
+                for form in FORMS:
+                    fitted_cell = _fitted_cell(fitted, product, kind, rule, form)
+                    if fitted_cell is not None:
+                        cells.append(fitted_cell)
+        lines += [f"Re-score from {BAR_FIRST_DAY.isoformat()}, report-only", ""]
+        lines += await _rescore(product, wide_window, cells) + [""]
+
+    _write(out / "bar-tier.md", lines)
+    return 0
+
+
+# --------------------------------------------------------------------- main
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -78,10 +1267,38 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _refuses() -> list[str]:
+    """The ``VOLUME_PROFILE_`` names in the environment, which must be empty.
+
+    ``load_volume_profile_config`` reads the settings class, which reads the
+    environment and ``.env``, so a host variable would silently re-tier the
+    product the report claims to have measured.
+    """
+    return sorted(name for name in os.environ if name.startswith("VOLUME_PROFILE_"))
+
+
+async def _dispatch(args: argparse.Namespace, out: Path) -> int:
+    if args.phase == "parity":
+        return await _phase_parity(args, out)
+    if args.phase == "fit":
+        return await _phase_fit(args, out)
+    if args.phase == "holdout":
+        return await _phase_holdout(args, out)
+    if args.phase == "r8":
+        return await _phase_r8(args, out)
+    return await _phase_bar(args, out)
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Run one phase. The ``VOLUME_PROFILE_`` refusal is not wired up yet."""
-    _parser().parse_args(argv)
-    return 0
+    """Run one phase, refusing outright while the environment is not clean."""
+    args = _parser().parse_args(argv)
+    refusing = _refuses()
+    if refusing:
+        print("refusing to run: " + ", ".join(refusing) + " is set (I22)")
+        return 2
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    return asyncio.run(_dispatch(args, out))
 
 
 if __name__ == "__main__":
