@@ -9105,3 +9105,70 @@ The plan go of 2026-09-25 isn't withdrawn.
 
 **Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS and OPEN lines
 of `tasks/tower-plan.md`.
+
+## 2026-09-27, Tower keeps the planner's scratch builds and implements through U17
+
+> ill go with your recommendations but pause after u17 implementation. then i want you to check
+> which other plans took this approach - it could save us some work when its implementation time
+
+Given to the Tower session at about 05:50Z, after I explained that the Tower plan's protocol had the
+planner build each unit twice on a scratch copy and then brief DeepSeek to build it a third time,
+and recommended keeping those builds. The operator went with my recommendations (D298), so each
+stays mine:
+
+1. **U01 to U16 are ported, not rebuilt.** The commits on scratch branch `run3-u16` (`3af8896`,
+   built on main as of `a04532e9`) move onto current main on the integration branch
+   `tower/integration`, conflicts are resolved, and the checks run. TO13's batch reviews stand: one
+   `opus-code-reviewer` review at high over U01 to U06 before its merge and deploy, and one over U07
+   to U17.
+2. **U17 is built directly from its research (W156) and the mockup, with no brief.**
+3. **The porting and U17 are done in the Tower session**, not by DeepSeek, because the conflicts
+   take judgment. This departs from the 2026-09-25 routing for this work only.
+4. **Tower pauses after U17 is implemented.** P5's U18 to U21 wait for the operator.
+5. **A check of the other plans for the same pattern**: which plans built their units while
+   planning, and whether those builds can be kept at implementation time.
+
+**My readings, recorded as mine (D298):**
+
+- **This is the go in words for Tower's product code through U17** (the 2026-09-22 rule). It covers
+  the port, U17, the checks and the batch reviews. Merging to main and deploying still follow TO13's
+  batches, and I bring each deploy to the operator before it runs, since another session is
+  deploying batch 1 of the priority list today.
+- **The check runs first**, before the port. It takes minutes, and the other rows are being
+  implemented today, so a late answer would save less work. The operator put it second; the order
+  changes when the answer arrives, not what it covers.
+- **Tower works in parallel with the priority list, not after it.** The Tower session is a separate
+  worker, and this ruling came after the 05:20Z reorder that put Tower last. Where the two compete
+  for host memory, as full test runs do, the priority session's work goes first.
+
+**Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and of `tasks/tower-plan.md`; a
+new port log, `tasks/tower-port-2026-09-27.md`; the check's findings, in
+`docs/scratch-builds-check-2026-09-27.md`.
+
+## 2026-09-27, every strategy in the library gets a write-up
+
+> here what I want us to do: for every strategy - detail it, do a write up on it and save that to
+> the library(im assuming this hasnt already been done)
+
+Given to the first-screen session after the screen closed. I answered that it was partly done: the
+catalog holds short sketches for its 45 original ideas and one table row for each of the 18 the
+research added, only F1, F4, A4 and A5 have a test-ready definition, and the library holds none by
+design. I asked three questions, and the operator took my recommendation on each (D298, so each
+stays mine):
+
+1. **Scope: every tradeable entry.** The live families, the catalog ideas A to J, the variants and
+   the management rules each get a write-up; the 15 confirmation candidates get one grouped
+   write-up; a corpus flag folds into the entry it maps to, and a flag with no entry gets its own;
+   the ruled-out cells stay as rows.
+2. **One file per strategy**, `docs/strategy-library/<id>.md`, linked from the index. The write-up
+   becomes the definition's home and the sources become history, which reverses the library's
+   "cite, don't copy" rule.
+3. **Trader-level definitions with no invented numbers.** Full precision only where a plan or the
+   code already fixed it; elsewhere, the parameters a screen must still fix are listed, not chosen.
+
+**My readings, recorded as mine (D298):** this is documentation, not product code, so the
+2026-09-22 hold doesn't apply and the work starts now. A write-up's header carries the status line
+the operator saw in the preview, so a status change edits both the index row and that header line.
+
+**Destination:** the STATUS of `tasks/strategy-writeups-2026-09-27.md`, and the "What this file
+owns" paragraph of `docs/strategy-library.md`.
