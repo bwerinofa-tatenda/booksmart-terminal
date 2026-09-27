@@ -882,13 +882,20 @@ class TestOptionTradeHandler:
     async def test_snapshot_frame_still_clears_the_first_quote_gate(self):
         """D-B7c: a snapshot IS the last known price, so it must not leave a symbol dark."""
         feed = self._make_feed()
+        # arrange: connected and subscribed, so the gate is all that stands between the
+        # feed and a healthy status
+        feed._connected = True
+        feed._shared_nc = MagicMock(is_connected=True)
+        feed._subscribe_requested_underlying = "GC"
+        feed._subscribed_symbols = {"OGQ6 C2650"}
         feed._awaiting_first_quote = True  # arrange: the state a resubscribe leaves
         published = []
-        feed.set_status_callback(lambda ok, reason: published.append(ok))
+        feed.set_status_callback(lambda ok, reason: published.append((ok, reason)))
+        assert published == [(False, "Waiting for first live options quote")]
         await feed._on_option_trade(
             _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 30, 8: 500, 26: True}))
         )
-        assert published != []
+        assert published[-1] == (True, ""), f"after the snapshot the feed said {published[-1]}"
 
     @pytest.mark.asyncio
     async def test_trade_uses_discovered_expiry(self):
