@@ -1,6 +1,6 @@
 """Deterministic fusion — the single CODE-OWNED votable ledger (FORK 1).
 
-``fuse_panel(panel) -> FusionPanel`` collapses the 6 specialist findings into one
+``fuse_panel(panel) -> FusionPanel`` collapses the 7 specialist findings into one
 votable ledger the shadow brain consumes:
 
   * ``fuse_flow_vote`` collapses the flow duo (svi + cumulative_delta) to ONE vote.
@@ -8,7 +8,7 @@ votable ledger the shadow brain consumes:
   * ``fuse_shared_level(vp, liq)`` returns 1.5 for a co-located, agreeing VP and
     book-liquidity pair, else 1.0. An OBSERVABLE since A4, never a weight.
   * ``FusionPanel`` carries ``flow_vote``, the non-flow ``dim_votes``, the
-    ``alignment_score`` and the integer ``dimensions_aligned``, whose maximum is 4.
+    ``alignment_score`` and the integer ``dimensions_aligned``, whose maximum is 5.
 
 ``render_panel_block`` renders the ``<specialist_panel>``; ``validate_directive``
 enforces that the LLM's ``dimensions_aligned`` matches the code-owned count.
@@ -37,6 +37,7 @@ _DIM_OF_KEY = {
     "liquidity": "BOOK-LIQUIDITY",
     "options": "OPTIONS/GAMMA",
     "large_trades": "LARGE-PRINTS",
+    "candles": "CANDLES",
 }
 
 # Co-location grid DEFAULT — GC's $2.0 (cluster_ticks 20 × tick 0.10), used only by
@@ -44,7 +45,7 @@ _DIM_OF_KEY = {
 # spec.tick_size``, so ES/NQ join on their own grid ($4, $15) rather than GC's.
 _SHARED_LEVEL_GRID = 2.0
 
-# The collinearity legend, rendered VERBATIM into the panel. FOUR dimensions: the
+# The collinearity legend, rendered VERBATIM into the panel. FIVE dimensions: the
 # two absent keys are absorption-at-levels (already folded into the BOOK-LIQUIDITY
 # vote) and volume_profile (not votable, A4). Rows live in ``ai.dimension_ledger``.
 _COLLINEARITY_LEGEND = (
@@ -354,7 +355,7 @@ def fuse_panel(
     miscount where a 2-LONG / 2-SHORT panel reported 4 aligned dims rather than 2.
 
     Every votable dimension now carries weight 1.0, so the score is an integer and
-    the maximum is ``len(_DIM_OF_KEY) + 1`` = 4. The fractional 1.5 that used to
+    the maximum is ``len(_DIM_OF_KEY) + 1`` = 5. The fractional 1.5 that used to
     reach here came from the co-located VP+book pair, and volume_profile stopped
     being a votable dimension in A4.
     """

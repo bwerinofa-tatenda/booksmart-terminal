@@ -382,7 +382,7 @@ class PromptBuilder:
         Returns: (system_prompt, user_prompt)
         """
         system = self._load_skill("trader_expert")
-        # Restate the four-dimension ledger when (and only when) a panel is present
+        # Restate the five-dimension ledger when (and only when) a panel is present
         # — empty panel ⇒ system unchanged (prod byte-identity).
         system = self._with_panel_system_addendum(system, specialist_panel)
 
@@ -487,7 +487,7 @@ If no clear setup exists, state "NO SIGNAL" with reasoning about which framework
             cross_context: Cross-market sibling block (WP7d), ES/NQ only.
         """
         system = self._load_skill("market_macro")
-        # Restate the four-dimension ledger when (and only when) a panel is present
+        # Restate the five-dimension ledger when (and only when) a panel is present
         # — empty panel ⇒ system unchanged (prod byte-identity).
         system = self._with_panel_system_addendum(system, specialist_panel)
 
@@ -972,12 +972,12 @@ Be specific about what data supports your conclusion.
         "\n\n## SPECIALIST PANEL OVERRIDE (authoritative when present)\n"
         "A <specialist_panel> is present in the data below. It is the SOLE votable "
         "ledger and it SUPERSEDES any dimension table in this system prompt. "
-        "There are FOUR votable dimensions: FLOW (already collapsed to ONE "
+        "There are FIVE votable dimensions: FLOW (already collapsed to ONE "
         "<flow_vote>), BOOK-LIQUIDITY (which OWNS the absorption-at-level sub-stream "
         "— absorption is NOT a separate dimension; its HELD/BROKEN/REJECTED verdict "
-        "is ALREADY folded into the BOOK-LIQUIDITY vote), OPTIONS/GAMMA, and "
-        "LARGE-PRINTS. Volume Profile is NOT votable: read its value area as "
-        "context for those four rows, never as a vote of its own, and never let a "
+        "is ALREADY folded into the BOOK-LIQUIDITY vote), OPTIONS/GAMMA, "
+        "LARGE-PRINTS, and CANDLES. Volume Profile is NOT votable: read its value area as "
+        "context for those five rows, never as a vote of its own, and never let a "
         "shared level inflate the count. Do NOT count absorption-at-level as an "
         "independent dimension, and do NOT re-count the flow duo — read "
         "`long_dimensions_aligned` / `short_dimensions_aligned` from `<fusion>` and "
@@ -989,11 +989,11 @@ Be specific about what data supports your conclusion.
 
     @classmethod
     def _with_panel_system_addendum(cls, system: str, specialist_panel: str) -> str:
-        """Append the four-dimension override to ``system`` when a panel is present.
+        """Append the five-dimension override to ``system`` when a panel is present.
 
         Empty panel ⇒ ``system`` is returned UNCHANGED (prod byte-identity). The
         addendum outranks any dimension table the skills file carries, so neither
-        absorption nor volume profile can be counted as a peer of the four rows the
+        absorption nor volume profile can be counted as a peer of the five rows the
         panel actually tallies.
         """
         if not specialist_panel:
