@@ -2,7 +2,7 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-27 05:36Z, step 5.2's compose value committed, recreate next
+**LAST UPDATED:** 2026-09-27 05:47Z, steps 5.2 to 5.4 done; 5.5 waits for Monday's RTH
 **DONE:** steps 1 to 4 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`). Step 1 is `7a4dfba6`, from the Cline leg
 dispatched 20:08Z, which stopped at 20:10Z on Cline's daily free limit partway through step 2. The
@@ -12,12 +12,17 @@ and step 3 as `2d7b580a` (50, 36 and 2 passed). The session re-ran the three fil
 with the same counts, ruff clean, and killed all eight mutants of step 4 (table below). The
 decision row is D594, committed `f1e86cc5`. Step 5.1: the code shipped in the batch 1 deploy,
 `05d97d24-dirty`, live at 05:29:01Z on 2026-09-27 (`tasks/deploy-batch-2026-09-27.md`). Step
-5.2's `RECORDER_BBO_SIZE_SAMPLE_MS: "1000"` is in the compose `environment:` of the three
-products, in the commit that carries this line.
-**NEXT:** recreate the three products with step 5.2's command. The dry run at 05:34:16Z recreates
-only `booksmart`, `booksmart-es` and `booksmart-nq`, and `.env.prod` (written 2026-09-23) stages
-nothing on them. Then 5.3's check inside each container, 5.4's boundary, and 5.5's measurement at
-Monday's RTH.
+5.2: the compose value is `e6e7f89c`, and the three products were recreated from it, started
+05:38:17Z, restarts 0, no error in their start-up logs (their two warnings, the skipped hourly
+brief and the cold seed, match the 05:27Z deploy start). Step 5.3: each process read 1000 at
+05:41Z. Step 5.4: ledger 3.29, a pointer at the end of ledger 1.25, and D594's row, in the commit
+that carries this line.
+**NEXT:** after the 22:00Z open, confirm ledger 3.29's pending check:
+`select instrument, min(ts) from public.bbo_quotes where ts > '2026-09-25 21:01Z' group by 1;`
+returns times at or after 2026-09-27 22:00Z. Then step 5.5 at Monday's RTH, 2026-09-28: rows per
+second per instrument for 14:00Z to 14:10Z and for 13:00Z to 16:00Z, against the same windows on
+Friday 2026-09-25 (every tick), and `flush_ms_bbo_quotes` at the peak. Done at a cut of 60% or
+more overall; if the flush still exceeds 1 s at the peak, D594's COPY gate fires.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
 30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1

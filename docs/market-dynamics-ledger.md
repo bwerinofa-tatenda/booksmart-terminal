@@ -1350,6 +1350,9 @@ timestamp and an instrument (`recorder/batch_writer.py`, `_write_insert`), so th
 lower bound on what the exchange sent. The price-change share counts a side going to zero as a
 change, which matters only at the daily break.
 
+**Later, 2026-09-27:** rows from the Sunday open of 2026-09-27 on are sampled, so this entry's two
+queries measure the sampling rule on that side of the boundary, not the feed. See 3.29.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
@@ -3821,6 +3824,33 @@ so for all three products it reports the market open at 14:00 on Juneteenth, dur
 closed at 10:00 on 07-03, during the morning that traded. That table holds holidays as whole dates,
 so a 13:00 halt has no representation, and neither date can be fixed by adding or removing a row. The
 call to record this rather than fix it, and the gate that reopens it, are D562.
+
+## 3.29 From the Sunday open of 2026-09-27, the top-of-book table keeps every price change and at most one size-only update a second, so any count of quote updates splits there
+
+**Manual:** trader. **Evidence:** *measured* for the switch-over instant, *mechanism* for what the
+rows mean after it. **Source:** the three product services were recreated from commit `e6e7f89c`
+and started at 2026-09-27 05:38:17Z; the sampling interval read inside each running process at
+05:41Z was 1000 ms on all three; the newest `public.bbo_quotes` row for each of `GCZ6`, `ESZ6` and
+`NQZ6`, queried at 05:34:47Z, was the Friday close, 2026-09-25 21:00:00Z. The rule is D594, and its
+plan is `tasks/plan-bbo-sampling-2026-09-22.md`. **Date:** 2026-09-27.
+
+**What changed.** Up to the Friday close of 2026-09-25, `public.bbo_quotes` held a row for every
+top-of-book update the feed delivered, less the same-timestamp collapse that 1.25 describes. From
+the Globex open on Sunday 2026-09-27 at 22:00Z, it holds every update whose bid or ask price differs
+from the previous update for that contract. Of the updates that change only a size, it keeps at most
+one per contract per UTC second: the last update of that second, when that update changed only a
+size. The market was shut from the switch-over to the open, so no session straddles the boundary
+(*mechanism*; the first row after the Friday close should carry a timestamp at or after 22:00Z on
+2026-09-27, and that query has not been run yet).
+
+**What it means for a study.** Anything that counts rows, measures an update rate, or reads the size
+at the touch between price changes has to split at this boundary. 1.25's price-change share and its
+rates per second can't be re-measured on the rows after it: the share of price changes rises by
+construction and the row rate falls. Replaying one window through the rule, 14:00Z to 14:10Z on
+2026-09-22, cut the rows by 74.9% on the Nasdaq, 96.2% on the S&P and 66.6% on gold (*measured* on
+that one window only, D594). The bid and ask price path is complete on both sides of the boundary,
+because no price change is dropped. Undoing the switch is a configuration change with no code
+change, so a second boundary is possible later; D594's row records it if that happens.
 
 # 4. Open
 
