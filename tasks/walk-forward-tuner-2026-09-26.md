@@ -1,9 +1,10 @@
 # Walk-forward tuner for the first screen's arms (plan)
 
 ```
-STATUS: in progress. Phase 3 is under way: 3.5's review is in (round 1), and Phase R1 ports its
-  fixes onto `tuner`; nothing of the tuner is on main yet
-LAST UPDATED: 2026-09-27T10:51:01Z (pasted), by the session: R1.3 and 3.6 DONE. At 10:17:19Z:
+STATUS: in progress. The tuner is on main (`021ccab2`) and registered in the screen ledger
+  (`7906ed7d`); its one run (3.9) and the records (3.10) remain
+LAST UPDATED: 2026-09-27T10:53:27Z (pasted), by the session: 3.7 and 3.8 DONE, 3.9 next. At
+  10:51:01Z: R1.3 and 3.6 DONE. At 10:17:19Z:
   Phase R1 written, CONTRACT AMENDED (D609), Premises 61 to 65, Decision 27, mutants 30 to 40, and
   3.3 to 3.7 and 3.10 moved to the round 1 counts. The stamps below that read "about 10:05Z" to "about 10:36Z" were typed and ran
   about 50 minutes fast; the commit and log times are: port logged `ed8a6a12` 09:41:12Z, freeze
@@ -65,9 +66,19 @@ R1.3 DONE: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb.
 3.6 DONE: in `$wt` at fa06a619, `8629 passed, 1 skipped, 26 deselected, 242 warnings in 263.01s`,
   exit 0, which is P.5's 8,581 plus exactly 48; ruff `All checks passed!`. Log
   `<scratchpad>\tuner-suite.log` written 10:49:21Z
-NEXT: 3.7, the merge into main: `git diff --cached --name-only` prints nothing, then
-  `git merge --no-ff tuner`, ruff, and the seven test files expecting `203 passed`; then the helper
-  and worktree cleanup, <wf2> and <r1> included
+3.7 DONE: nothing staged; merge `021ccab2` onto 5a90db23; ruff `All checks passed!`; the seven
+  files `203 passed in 14.67s`. Helpers deleted, `booksmart-tuner` removed, `tuner` deleted (was
+  fa06a619), <wf2> and <r1> removed (both clean, both heads on main)
+3.8 DONE: ledger commit `7906ed7d` (Vale: no alert on the row; its 3 alerts were in another
+  session's uncommitted `tasks/edge-process-2026-09-27.md`). H0 = 7906ed7ddf48314def23aa6b4587a1f9e14f2973
+  (10:53:27Z). Fingerprint again ES 107724 `06d6ff193a41648440e6c0c4d59c5fd4`, GC 201456
+  `3b4c9c56ea93e9c981e078003d8c61a6`, NQ 106381 `812728b9ec4110291c6cb97d4f1273c8`, database
+  `Up 6 hours (healthy)`. Code paths clean; results file and trades CSV both absent. 2,842 MB free,
+  CPU 65%
+NEXT: 3.9, the one run, in the FOREGROUND (not 3.9's background, since Claude Code reaped two
+  background jobs for memory today): `cmd /c "python scripts/walk_forward_tuner.py >
+  <scratchpad>\tuner-run.log 2>&1"`, timeout 600 s. If it is cut off, the W15 guard decides what
+  follows: check `Test-Path` on both outputs before anything else
 DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, which departs from the
   review-fix routing; G checked by arithmetic in 3.10; N2's figure in the records; N4 to N6 no
   change). The Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
