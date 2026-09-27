@@ -1,10 +1,11 @@
 # Options page, package A fix plan (2026-09-18)
 
 ```
-STATUS: implemented (priority row 4). S1 to S13 are committed on `options-fixes`, with one
-  test fix of mine on top, and every CONTRACT check passes; the session's full Python suite is
-  running. The CONTRACT is FROZEN 2026-09-26
-LAST UPDATED: 2026-09-27T01:35:59Z, at the start of the full Python suite
+STATUS: implemented and verified on its branch (priority row 4). S1 to S13 are committed on
+  `options-fixes`, with one test fix of mine on top; every CONTRACT check and the full Python
+  suite pass. The branch waits for package B and then the second batch's review and deploy. The
+  CONTRACT is FROZEN 2026-09-26
+LAST UPDATED: 2026-09-27T01:41:29Z, at the full suite's result
 DONE:
   - plan revision 3 closed at `8e2ce1af`; the DOWNSTREAM line at `793a64ca`
   - worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, branch
@@ -39,10 +40,11 @@ DONE:
     S2e `underlying` assertion, base `test_rithmic_feed.py:1064`; the A1.2b rename, base `:613`),
     S2f moves the one OGQ6 date (base `test_uoa_tap_wiring.py:334`), and the six assertions at
     base `test_rithmic_feed.py:560-620` are present verbatim at `1f898b90`
-NEXT: the full Python suite, a background job since 2026-09-27T01:35:26Z in the worktree at
-  `1f898b90`, output `scratchpad\oa-full-suite.txt`; done when that file ends in pytest's summary
-  line with 0 failed. Then `git worktree remove ..\booksmart-oa-mut`, and row 5 (package B,
-  `tasks/options-fixes-b-2026-09-19.md`) on the same branch
+  - the session's full Python suite at `1f898b90` (01:35:26Z to 01:40:43Z): `8417 passed, 1
+    skipped, 26 deselected`, exit 0 (`scratchpad\oa-full-suite.txt`); the mutation worktree
+    `booksmart-oa-mut` is removed
+NEXT: nothing in this package. Package B (`tasks/options-fixes-b-2026-09-19.md`) goes on the same
+  branch, and its record owns what happens next
 REVISION 3: revised against the round-2 review
   `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` (verdict FIX-FIRST, 3 blockers, 3 majors,
   4 minors, 11 refuted), raw report committed at `8ddf4596`, adjudicated in
