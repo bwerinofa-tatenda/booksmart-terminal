@@ -1,0 +1,17 @@
+F1 GC: n 3, skipped
+F4 GC: n 263, G 63, eff sd net 0.834, eff sd net-ctrl 0.913, ratio 1.095, net/sqrtT 0.936, net-ctrl/sqrtT 1.025
+A4 GC: n 106, G 53, eff sd net 1.374, eff sd net-ctrl 1.328, ratio 0.967, net/sqrtT 0.972, net-ctrl/sqrtT 0.939
+A5 GC: n 51, G 34, eff sd net 1.694, eff sd net-ctrl 1.756, ratio 1.037, net/sqrtT 1.198, net-ctrl/sqrtT 1.242
+F1 ES: n 4, skipped
+F4 ES: n 103, G 28, eff sd net 0.960, eff sd net-ctrl 0.987, ratio 1.028, net/sqrtT 1.022, net-ctrl/sqrtT 1.051
+A4 ES: n 46, G 26, eff sd net 1.097, eff sd net-ctrl 1.047, ratio 0.955, net/sqrtT 0.776, net-ctrl/sqrtT 0.740
+A5 ES: n 36, G 21, eff sd net 1.132, eff sd net-ctrl 1.223, ratio 1.081, net/sqrtT 0.800, net-ctrl/sqrtT 0.865
+F1 NQ: n 1, skipped
+F4 NQ: n 117, G 28, eff sd net 0.663, eff sd net-ctrl 0.740, ratio 1.117, net/sqrtT 0.745, net-ctrl/sqrtT 0.831
+A4 NQ: n 37, G 18, eff sd net 1.182, eff sd net-ctrl 1.238, ratio 1.047, net/sqrtT 0.836, net-ctrl/sqrtT 0.875
+A5 NQ: n 49, G 20, eff sd net 1.193, eff sd net-ctrl 1.372, ratio 1.150, net/sqrtT 0.843, net-ctrl/sqrtT 0.970
+F1 pooled: n 8, skipped
+F4 pooled: n 483, G 79, eff sd net 0.797, eff sd net-ctrl 0.857, ratio 1.075, net/sqrtT 0.885, net-ctrl/sqrtT 0.952
+A4 pooled: n 189, G 70, eff sd net 1.314, eff sd net-ctrl 1.288, ratio 0.980, net/sqrtT 0.929, net-ctrl/sqrtT 0.911
+A5 pooled: n 136, G 51, eff sd net 1.518, eff sd net-ctrl 1.634, ratio 1.077, net/sqrtT 1.073, net-ctrl/sqrtT 1.155
+elapsed 49.6 s

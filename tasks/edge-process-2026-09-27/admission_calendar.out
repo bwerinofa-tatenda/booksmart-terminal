@@ -1,0 +1,20 @@
+GC: P5 115, calendar-week rule 115, identical True
+ES: P5 61, calendar-week rule 61, identical True
+   2026-09-10 front ESU6, calendar week drops it False
+   2026-09-11 front ESU6, calendar week drops it False
+   2026-09-14 front ESU6, calendar week drops it True
+   2026-09-15 front ESU6, calendar week drops it True
+   2026-09-16 front ESU6, calendar week drops it True
+   2026-09-17 front ESU6, calendar week drops it True
+   2026-09-18 front ESZ6, calendar week drops it False
+   2026-09-21 front ESZ6, calendar week drops it False
+NQ: P5 62, calendar-week rule 62, identical True
+   2026-09-10 front NQU6, calendar week drops it False
+   2026-09-11 front NQU6, calendar week drops it False
+   2026-09-14 front NQU6, calendar week drops it True
+   2026-09-15 front NQU6, calendar week drops it True
+   2026-09-16 front NQU6, calendar week drops it True
+   2026-09-17 front NQU6, calendar week drops it True
+   2026-09-18 front NQZ6, calendar week drops it False
+   2026-09-21 front NQZ6, calendar week drops it False
+elapsed 6.9 s

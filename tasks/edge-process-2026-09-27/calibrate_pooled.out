@@ -1,0 +1,11 @@
+GC: discovery trade dates 2026-05-01 to 2026-08-10
+ES: discovery trade dates 2026-07-20 to 2026-08-27
+NQ: discovery trade dates 2026-07-20 to 2026-08-26
+F1 pooled: n 8, skipped
+F4 pooled: n 483, G 79, dates with 2+ products 27, e_net -0.0854, iid sd 0.863, CR1 eff sd 0.797, design effect 0.85, mean T 0.812, eff / sqrt(mean T) 0.885
+   ES+NQ only: n 220, G 29, iid sd 0.835, eff sd 0.834, design effect 1.00, eff / sqrt(mean T) 0.913
+A4 pooled: n 189, G 70, dates with 2+ products 21, e_net -0.1050, iid sd 1.340, CR1 eff sd 1.314, design effect 0.96, mean T 2.000, eff / sqrt(mean T) 0.929
+   ES+NQ only: n 83, G 28, iid sd 1.235, eff sd 1.292, design effect 1.09, eff / sqrt(mean T) 0.914
+A5 pooled: n 136, G 51, dates with 2+ products 18, e_net -0.0616, iid sd 1.393, CR1 eff sd 1.518, design effect 1.19, mean T 2.000, eff / sqrt(mean T) 1.073
+   ES+NQ only: n 85, G 27, iid sd 1.312, eff sd 1.144, design effect 0.76, eff / sqrt(mean T) 0.809
+elapsed 43.3 s
