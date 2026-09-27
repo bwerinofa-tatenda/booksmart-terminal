@@ -4,9 +4,21 @@
 
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
   CONTRACT is FROZEN 2026-09-27. S1 to S16 are committed, S8q included; S17, the session's
-  mutation pass, is done: all 31 mutants killed by their named tests. S18 is next
-- **LAST UPDATED:** 2026-09-27T06:39:54Z, at the S17 close. Before that, 06:28:07Z at the S17
-  harness start, and about 05:34Z at leg 2's dispatch
+  mutation pass, is done: all 31 mutants killed by their named tests. S18, the close, is running
+- **LAST UPDATED:** 2026-09-27T09:27:05Z, at the full suite's start. Before that, 06:39:54Z at
+  the S17 close, and 06:28:07Z at the S17 harness start
+- **DONE (S18 so far, 2026-09-27, the session, in the worktree):** at `820e0ee5`, C1 `41 passed`,
+  C2 `19`, C3 `15`, C4 `33`, C5 `116`, C8 `93`, C11 `102 passed, 2 warnings`, C9 `All checks
+  passed!`, C10 `rows=116`, `not_resolved=0`, exit 0; C6 `68 passed`. **C7 was red**: `tsc -b`
+  exit 2 on two TS2322 errors, `gex.test.ts(7,3)` (`unavailable_reason` missing from the
+  `bucket()` helper) and `OptionsModules.test.tsx(21,3)` (`netGexPrev` and `prevTs` missing from
+  `source()`). Root cause: B3 and B6 made those fields required as the plan's REPLACE text says
+  (lines 1876 and 3131), and no step edits either helper; the plan never names `gex.test.ts`.
+  Not pre-existing, because the fields exist only on this branch. `eb10f5af` adds the three
+  fields as `null`; nothing under those tests tells `null` from a missing field (`composeGex`
+  never reads it, `ZeroDteModule.tsx:60` reads `?? null`, and only `OptionsPage` reads
+  `netGexPrev`). After it: C7 exit 0 with no output, the five options and chart files `79
+  passed`, and the whole `npx vitest run` `200` files, `2708 passed`, in 126 s
 - **DONE (S17, 2026-09-27, the session):** `scratchpad\ob-mutants.out` at `eb525496`: M1 to M29
   and M5b killed, each by its named test, except **M13**, which failed only the D-B7b arm. The
   D-B7c arm was vacuous: `set_status_callback` publishes the current status at registration, so
@@ -112,12 +124,15 @@
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
 - **NEXT:** in order:
-  - S18, in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
-    `820e0ee5`: the eleven CONTRACT checks, the full suite, `npx tsc -b` (C7), the whole vitest
-    run, and the bridge's xUnit run in the SDK container, because S14a and S14b edited C# (read
-    `Memory\Available MBytes` first). Then the work-inventory rows for S8p and S18's four, and
-    the pre-deploy `ADD COLUMN` probe. The untracked `oa-*`, `ob-*` and `options-*` files in the
-    worktree root are spent and go when S18 closes
+  - **Running since about 09:26Z:** the full suite, `PYTHONPATH=src python -m pytest tests -q`, in
+    the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at `eb10f5af`,
+    launched by `scratchpad\ob_suite.cmd`. Its output is `scratchpad\ob-suite.out`: first line
+    the head, last line `EXIT=<code>`. If that line is missing, the run died; re-run the script.
+    Package A's suite was `8417 passed`
+  - then the bridge's xUnit run in the SDK container, because S14a and S14b edited C# (read
+    `Memory\Available MBytes` first; it read 2,963 MB just before C6). Then the work-inventory rows
+    for S8p and S18's four, and the pre-deploy `ADD COLUMN` probe. The untracked `oa-*`, `ob-*`
+    and `options-*` files in the worktree root are spent and go when S18 closes
   - leg 1's log, for the record:
     `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
 - **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
