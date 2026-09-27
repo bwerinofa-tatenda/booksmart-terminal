@@ -26,11 +26,15 @@ HELD: 2026-09-26T19:16Z the operator asked whether this is the best next step or
 RULED 2026-09-27 about 09:00Z (register, "the tuner's scratch build ships instead of being
   rebuilt"): revision 2 brings scratch commit 79f3f68 up to main and that build ships; no leg
   rebuilds it
-NEXT: the session commits this plan path-scoped, then runs Steps P.1 from the main tree (its
-  second line, `git -C <wf2> log --format="%H %s" -4`, shows the three commits above), then P.2:
-  `git branch tuner 2dc0367fb2945ced3295e9deb1fdf1415457ee7a` and
-  `git -c core.longpaths=true worktree add "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" tuner`,
-  then P.3 to P.5, then brings step 3.0's plan review or waiver to the operator
+PORT (session, 2026-09-27 about 10:05Z to 10:15Z): revision 2 committed e96a4b5b. P.1 passed
+  (ancestor=True, nothing under scripts or tests/scripts moved since 5a74b1f1). P.2: branch
+  `tuner` at 2dc0367f, worktree `booksmart-tuner`, status clean, hooks `scripts/hooks`, the three
+  commits name the expected files, the seven blob ids match. P.3: 102, 53, 32 and 7 passed, ruff
+  `All checks passed!`. P.4: `a5127a87`, and the three helpers' ids match
+NEXT: P.5 is running in the background (started about 10:15Z) in `booksmart-tuner` at 2dc0367f,
+  scope the whole suite minus the tuner's two files, log `<scratchpad 35333c95>\tuner-baseline.log`.
+  Check: the log's last line holds `passed`. Then write the baseline here and bring step 3.0's
+  plan review or waiver to the operator
 DECIDED: the Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
   session, no leg (Decision 1 as superseded); GC discovery only, anchored folds 20 + 5 = 9 folds,
   44 out-of-sample sessions; a 3 x 3 grid per arm centred on the frozen values; J = sum / (n + 30),
