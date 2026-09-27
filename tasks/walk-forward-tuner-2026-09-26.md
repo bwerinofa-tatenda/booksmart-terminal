@@ -37,11 +37,9 @@ PORT (session, 2026-09-27 about 10:05Z to 10:15Z): revision 2 committed e96a4b5b
   under scripts or tests/scripts
 P.5 BASELINE (about 10:30Z, `booksmart-tuner` at 2dc0367f, without the tuner's two files):
   `8581 passed, 1 skipped, 26 deselected, 242 warnings in 254.88s`, exit 0, no failure or error
-NEXT: two things run.
-  - 3.4's mutation routine in the background (started about 10:32Z) in `booksmart-tuner` at
-    2dc0367f, all 29 mutants of `tuner_mutants.json` (`ea2f3f20`), log
-    `<scratchpad 35333c95>\tuner-mutants.log`. Check: its last line reads `killed 29 of 29;
-    worktree clean`. If it died early, 3.4's recovery paragraph first.
+3.4 DONE (about 10:36Z, `booksmart-tuner` at 2dc0367f): `killed 29 of 29; worktree clean`, exit 0,
+  no SURVIVED, NOT APPLIED or ERROR line; `git status --untracked-files=no` clean after
+NEXT: one thing runs.
   - 3.5's review dispatched about 10:25Z to opus-code-reviewer (high, background). Report
     `docs/walk-forward-tuner-code-review.md`. Reads branch `tuner` at 2dc0367f against main at
     5a74b1f1 (cite with `git show 2dc0367f:<path>`). Scope: the prefactor's diff, the tuner module,
