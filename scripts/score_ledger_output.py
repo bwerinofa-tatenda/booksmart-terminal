@@ -8,8 +8,10 @@ against the same +/-60 min local control. A regime rewrites the event stream
 before the ledger sees it, or overrides a positive weight, so the ledger's
 arithmetic is never reimplemented: ``ba_off`` and ``la_off`` never file that
 type, ``ba_flip`` files BREAK_ACCEPT on the opposite side (``ba_flip_promoted``
-only its PROMOTED rows), ``la_half`` halves LOADING_AGGRESSIVE's weight. Run
-from the host:
+only its PROMOTED rows), ``la_half`` halves LOADING_AGGRESSIVE's weight.
+``d581_a`` and ``d581_b`` are D581's options (a) and (b), the fade on with
+BREAK_ACCEPT filing on and off; a ``_fix`` suffix also files FLOW_ABSORPTION
+and a held LEVEL_RESOLUTION on the opposite side. Run from the host:
 
     python scripts/score_ledger_output.py --horizons 15,60
 """
@@ -75,7 +77,18 @@ def _flip_break_accept_drop_loading(event: EpisodeEvent) -> EpisodeEvent | None:
     return None if event.episode_type == "LOADING_AGGRESSIVE" else _flip_break_accept(event)
 
 
+def _fix_filing(event: EpisodeEvent) -> EpisodeEvent:
+    held = bool(event.transitions) and event.transitions[-1][0] == "RESOLVED_HOLD"
+    if event.episode_type == "FLOW_ABSORPTION" or (
+        event.episode_type == "LEVEL_RESOLUTION" and held
+    ):
+        return _flip(event)
+    return event
+
+
 LA_HALF = {"weight_loading_aggressive": 0.04}
+FADE_ON = {"fade_promoted_break_accept": True}
+FADE_ON_FILING_OFF = {**FADE_ON, "file_break_accept": False}
 
 REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
     "shipped": (lambda event: event, {}),
@@ -86,10 +99,15 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
     "la_half": (lambda event: event, LA_HALF),
     "ba_flip_la_off": (_flip_break_accept_drop_loading, {}),
     "ba_flip_la_half": (_flip_break_accept, LA_HALF),
+    "d581_a": (lambda event: event, FADE_ON),
+    "d581_a_fix": (_fix_filing, FADE_ON),
+    "d581_b": (lambda event: event, FADE_ON_FILING_OFF),
+    "d581_b_fix": (_fix_filing, FADE_ON_FILING_OFF),
 }
 
 
 def shipped_configs() -> dict[str, LedgerConfig]:
+    """Each profile's template with the fade off and filing on: not the live config (D585)."""
     # Fade off and filing on: each regime keeps the definition it was scored
     # under, ba_flip_promoted stands for the live fade (D565), and ba_off stays
     # the only arm that removes the type (D585).
@@ -210,7 +228,8 @@ def main() -> None:
         + f"; half-life {configs['GC'].decay_half_life_s:g}s; units are T3 distances"
     )
     print("emit = conviction met AND a fresh unspent confirmation; the session cap is downstream")
-    print("the D565 fade is off in every regime; ba_flip_promoted reproduces it")
+    print("each regime runs the D565 fade off and BREAK_ACCEPT filing on (D585) unless it")
+    print("overrides one; the d581_* arms set both, and ba_flip_promoted reproduces the fade")
     by_regime = {
         name: replay_regime(events, transform, overridden(configs, overrides))
         for name, (transform, overrides) in REGIMES.items()
@@ -231,6 +250,9 @@ def main() -> None:
                 continue
             by_break_accept = [s for s in scored if s.episode.episode_type == "BREAK_ACCEPT"]
             print(f"with-side, all emits: {with_side(scored)}")
+            for product in sorted({product_of(s.episode.instrument) for s in scored}):
+                subset = [s for s in scored if product_of(s.episode.instrument) == product]
+                print(f"with-side, {product}: {with_side(subset)}")
             if by_break_accept:
                 print(f"with-side, BREAK_ACCEPT-confirmed: {with_side(by_break_accept)}")
             print_groups("## all emits", scored, lambda e: ("ALL",), ["set"], 1)

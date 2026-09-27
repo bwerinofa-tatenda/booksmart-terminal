@@ -33,9 +33,21 @@ import logging
 from contextlib import asynccontextmanager, suppress
 from types import SimpleNamespace
 
+import msgpack
 import pytest
 
 from booksmart.config import FeedMode
+from booksmart.feeds.nats_feed import (
+    _K_ASK_PRICE,
+    _K_ASK_SIZE,
+    _K_BID_PRICE,
+    _K_BID_SIZE,
+    _K_SSBOE,
+    _K_SYMBOL,
+    _K_TYPE,
+    _K_USECS,
+    _TICK_BBO,
+)
 from booksmart.heatmap.column import decode_column, encode_column
 
 # The bound test drives a deliberately wedged double that swallows every cancel
@@ -45,12 +57,18 @@ from booksmart.heatmap.column import decode_column, encode_column
 pytestmark = pytest.mark.timeout(60)
 
 
-def _settings(*, recorder_enabled: bool, heatmap_store_enabled: bool):
+def _settings(
+    *,
+    recorder_enabled: bool,
+    heatmap_store_enabled: bool,
+    recorder_bbo_size_sample_ms: int = 0,
+):
     """Only what the construction block reads, so a new read shows up as an error."""
     return SimpleNamespace(
         feed_mode=FeedMode.NATS,
         recorder_enabled=recorder_enabled,
         heatmap_store_enabled=heatmap_store_enabled,
+        recorder_bbo_size_sample_ms=recorder_bbo_size_sample_ms,
         # flush_rows=1 so a single row flushes without waiting out the interval.
         recorder_flush_rows=1,
         recorder_flush_interval_ms=10,
@@ -193,6 +211,32 @@ def test_nothing_is_constructed_when_both_flags_are_off() -> None:
     assert stack.writer is None
     assert stack.batch_writer is None
     assert stack.heatmap_writer is None
+
+
+async def test_recorder_samples_bbo_at_the_configured_interval() -> None:
+    stack = _build(
+        _settings(
+            recorder_enabled=True,
+            heatmap_store_enabled=False,
+            recorder_bbo_size_sample_ms=1000,
+        ),
+        _session_factory(_RecordingSession()),
+    )
+    for usecs, bid_size in ((100_000, 10), (400_000, 11), (800_000, 13)):
+        tick = [0] * 25
+        tick[_K_TYPE] = _TICK_BBO
+        tick[_K_SYMBOL] = "GCZ6"
+        tick[_K_SSBOE] = 1_700_000_000
+        tick[_K_USECS] = usecs
+        tick[_K_BID_PRICE] = 4400.0
+        tick[_K_BID_SIZE] = bid_size
+        tick[_K_ASK_PRICE] = 4400.1
+        tick[_K_ASK_SIZE] = 5
+        msg = SimpleNamespace(subject="rithmic.bbo.GCZ6.COMEX", data=msgpack.packb(tick))
+        await stack.capture_recorder._on_bbo_message(msg)
+
+    depth = stack.batch_writer.queue_depths["bbo_quotes"]
+    assert depth == 1, f"the setting did not reach the recorder: {depth} BBO rows queued, want 1"
 
 
 def test_sampler_not_started_when_store_disabled() -> None:
