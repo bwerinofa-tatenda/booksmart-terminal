@@ -5,8 +5,17 @@
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
   CONTRACT is FROZEN 2026-09-27. S1 to S16 are committed, S8q included; S17, the session's
   mutation pass, is done: all 31 mutants killed by their named tests. S18, the close, is running
-- **LAST UPDATED:** 2026-09-27T09:27:05Z, at the full suite's start. Before that, 06:39:54Z at
-  the S17 close, and 06:28:07Z at the S17 harness start
+- **LAST UPDATED:** 2026-09-27T09:33:59Z, at the full suite's re-run. Before that, 09:27:05Z at
+  its first run, 06:39:54Z at the S17 close, and 06:28:07Z at the S17 harness start
+- **DONE (S18, the full suite's first run, 2026-09-27):** at `eb10f5af`, `1 failed, 8453 passed,
+  1 skipped, 26 deselected` in 219 s. The failure was
+  `test_indicator_event_persistence_uses_single_batch_writer_path`: S16l adds `session_volume` to
+  the `uoa_events` row and the test's expected row lacked the key. The plan's S16 checks never
+  run that file. Control: the test passes on `main` at `97c18838`. `69520ad6` gives the UOA
+  fixture `session_volume=400` with `open_interest=160` (the 2.5 ratio still holds) and expects
+  both; the file `9 passed`, ruff clean. Mutants on `core/models.py`'s row write
+  (`scratchpad\ob_persist_mutants.py`): P1 `None`, P2 `event.volume`, P3 `event.open_interest`,
+  each `1 failed`; restored by SHA-256, tree clean
 - **DONE (S18 so far, 2026-09-27, the session, in the worktree):** at `820e0ee5`, C1 `41 passed`,
   C2 `19`, C3 `15`, C4 `33`, C5 `116`, C8 `93`, C11 `102 passed, 2 warnings`, C9 `All checks
   passed!`, C10 `rows=116`, `not_resolved=0`, exit 0; C6 `68 passed`. **C7 was red**: `tsc -b`
@@ -124,11 +133,11 @@
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
 - **NEXT:** in order:
-  - **Running since about 09:26Z:** the full suite, `PYTHONPATH=src python -m pytest tests -q`, in
-    the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at `eb10f5af`,
-    launched by `scratchpad\ob_suite.cmd`. Its output is `scratchpad\ob-suite.out`: first line
-    the head, last line `EXIT=<code>`. If that line is missing, the run died; re-run the script.
-    Package A's suite was `8417 passed`
+  - **Running since 09:33:59Z:** the full suite's re-run, `PYTHONPATH=src python -m pytest tests
+    -q`, in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
+    `69520ad6`, launched by `scratchpad\ob_suite.cmd`. Its output is `scratchpad\ob-suite.out`:
+    first line the head, last line `EXIT=<code>`. If that line is missing, the run died; re-run
+    the script. Expected `8454 passed`, the first run's count plus the fixed test
   - then the bridge's xUnit run in the SDK container, because S14a and S14b edited C# (read
     `Memory\Available MBytes` first; it read 2,963 MB just before C6). Then the work-inventory rows
     for S8p and S18's four, and the pre-deploy `ADD COLUMN` probe. The untracked `oa-*`, `ob-*`
