@@ -6,7 +6,7 @@
   2026-09-25 the operator went with that recommendation (D298, `tasks/operator-rulings.md`). The
   earlier go of 2026-09-25 reached the census and this file's recommendation only. Route A is
   product code, so its build still needs a go in words.
-- **LAST UPDATED:** 2026-09-25, route A chosen; NEXT and OPEN updated.
+- **LAST UPDATED:** 2026-09-27T17:11Z, route A's planner dispatched (NEXT).
 - **DONE:**
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
@@ -42,10 +42,13 @@
     clock and 50 s by the shell's, every query under `statement_timeout` 2min as the results page
     records), with `tasks/book1-census-results.md` and `tasks/book1-census-events.csv`; section 8,
     the verdict, which closes deliverable 4; and ledger entry 8.71.
-- **NEXT:** route A's plan, from section 8, by `opus-planner-xhigh` if it has four or more phases.
-  It proposes the card text and the stop and target geometry (DIR-4, OPS-2), which come back to the
-  operator there. The build needs a go in words. Until 2026-09-25 this line waited on the choice of
-  route.
+- **NEXT:** RUNNING since 2026-09-27T17:11Z: `opus-planner-xhigh` writes route A's plan, from
+  section 8, as row 14 of `tasks/priority-order-2026-09-25.md` under the operator's "continue down
+  the list" (my reading that it reaches row 14's plan, D298). Report path
+  `tasks/book1-route-a-plan-2026-09-27.md`; it reads `main` at `a74ecb5f`; scope is the plan only,
+  no product code, no database write; check with `ls tasks/book1-route-a-plan-2026-09-27.md`. The
+  plan proposes the card text and the stop and target geometry (DIR-4, OPS-2), which come back to
+  the operator, and the build needs a go in words after that.
 - **DECIDED:**
   - Checks, not a screen. Under the 2026-09-24 ruling, outcome figures here are integration
     parameters and ES-to-GC transfer information. They are never a pass or fail on the concept.
