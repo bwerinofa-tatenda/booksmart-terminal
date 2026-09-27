@@ -4,7 +4,7 @@
 
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
   CONTRACT is FROZEN 2026-09-27
-- **LAST UPDATED:** 2026-09-27T01:47:21Z, at the freeze, before the S1 to S8 dispatch
+- **LAST UPDATED:** 2026-09-27T01:47:56Z, at the S1 to S8 dispatch
 - **DONE (implementation, 2026-09-27):**
   - Gate 0 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
     `1f898b90`: `rows=116`, `not_resolved=0`, exit 0. Because that instrument scores `412d7e88`, the
@@ -63,9 +63,15 @@
   `412d7e88` on 2026-09-20 rather than predicted. **2026-09-25: the eight choices in
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
-- **NEXT:** the S1 to S8 leg on Space Bunny (Zen, max), brief `options-b-brief-s1-s8.md`
-  (untracked, worktree root) reading the worktree at `1f898b90`; its dispatch time and log path
-  land here in the dispatch's own commit.
+- **NEXT:** the S1 to S8 leg, dispatched 2026-09-27T01:47:56Z on Space Bunny (Zen, max). Log:
+  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`.
+  It reads the worktree at `1f898b90`, brief `options-b-brief-s1-s8.md` and message files
+  `ob-msg-s1.txt` to `ob-msg-s16.txt` (all untracked, worktree root). Scope: S1 to S8, eight
+  commits, S8p skipped, no mutation. Check:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes" log --format="%h %s" -10`
+  and an empty `status --porcelain --untracked-files=no`; a silent hang is a refusal if the
+  `small=false` limit count in `opencode.log` rises above 193. Meanwhile the session writes S8p's
+  row in `main`
 - **DECIDED (implementation, 2026-09-27, mine):** S8p's work-inventory row and S18's four rows are
   written by the session in `main`, not by a leg on the branch: the branch's copy of
   `docs/work-inventory.md` predates D603, and the allocator rule reads the highest number from
