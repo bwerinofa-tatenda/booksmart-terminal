@@ -67,7 +67,7 @@ def events():
     """
     return [
         _event("LEVEL_RESOLUTION", "LONG", EpisodeVerdict.EXPIRED, T0 + FULL),
-        _event("FLOW_ABSORPTION", "LONG", EpisodeVerdict.PROMOTED, T0),
+        _event("LOADING_AGGRESSIVE", "LONG", EpisodeVerdict.PROMOTED, T0),
         _event("BREAK_ACCEPT", "SHORT", EpisodeVerdict.PROMOTED,
                T0 + timedelta(seconds=300), instrument=NQ),
         _event("STOP_RUN_RECLAIM", "LONG", EpisodeVerdict.INVALIDATED, T0 + HALF),
@@ -254,7 +254,8 @@ def test_a_threshold_override_keeps_the_products_it_does_not_name():
     [
         ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, True, "SHORT"),
         ("BREAK_ACCEPT", EpisodeVerdict.INVALIDATED, True, "SHORT"),
-        ("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, True, "LONG"),
+        ("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, True, "SHORT"),
+        ("LOADING_AGGRESSIVE", EpisodeVerdict.PROMOTED, True, "LONG"),
         ("BREAK_ACCEPT", EpisodeVerdict.EXPIRED, True, "LONG"),
         ("BREAK_ACCEPT", EpisodeVerdict.PROMOTED, False, "LONG"),
     ],
