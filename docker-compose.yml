@@ -27,6 +27,8 @@ services:
       # D590: link-headroom stopgap, default 200. Delete this line and recreate
       # to restore. GC's options feed reads RITHMIC_* env, never the template.
       RITHMIC_STRIKE_BAND_DOLLARS: "120"
+      # D594: one size-only BBO row per 1 s. Delete and recreate for every tick.
+      RECORDER_BBO_SIZE_SAMPLE_MS: "1000"
       TELEGRAM_BOT_TOKEN: "${GC_TELEGRAM_BOT_TOKEN:?set GC_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -109,6 +111,8 @@ services:
       # stopped at 13:29Z. ES has no armed roll gate, so nothing could move it
       # and the product went dark for three days. Remove when the gate arms.
       RITHMIC_CONTRACT_OVERRIDE: "ESZ6:CME"
+      # D594: one size-only BBO row per 1 s. Delete and recreate for every tick.
+      RECORDER_BBO_SIZE_SAMPLE_MS: "1000"
       TELEGRAM_BOT_TOKEN: "${ES_TELEGRAM_BOT_TOKEN:?set ES_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""
@@ -170,6 +174,8 @@ services:
       # stopped at 13:29Z. NQ has no armed roll gate, so nothing could move it
       # and the product went dark for three days. Remove when the gate arms.
       RITHMIC_CONTRACT_OVERRIDE: "NQZ6:CME"
+      # D594: one size-only BBO row per 1 s. Delete and recreate for every tick.
+      RECORDER_BBO_SIZE_SAMPLE_MS: "1000"
       TELEGRAM_BOT_TOKEN: "${NQ_TELEGRAM_BOT_TOKEN:?set NQ_TELEGRAM_BOT_TOKEN in .env.prod}"
       GC_TELEGRAM_BOT_TOKEN: ""
       ES_TELEGRAM_BOT_TOKEN: ""

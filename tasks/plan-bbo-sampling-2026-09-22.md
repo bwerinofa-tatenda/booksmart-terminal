@@ -2,7 +2,7 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-26 23:31Z
+**LAST UPDATED:** 2026-09-27 05:36Z, step 5.2's compose value committed, recreate next
 **DONE:** steps 1 to 4 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`). Step 1 is `7a4dfba6`, from the Cline leg
 dispatched 20:08Z, which stopped at 20:10Z on Cline's daily free limit partway through step 2. The
@@ -10,15 +10,24 @@ resume leg on `opencode/space-bunny-free` at `--variant max` (dispatched 20:35Z,
 step 2 as `a9458a39` (red: 5 failed, 45 passed and 1 failed, 35 passed, each on its own assertion)
 and step 3 as `2d7b580a` (50, 36 and 2 passed). The session re-ran the three files at `2d7b580a`
 with the same counts, ruff clean, and killed all eight mutants of step 4 (table below). The
-decision row is D594, committed `f1e86cc5`.
-**NEXT:** `feed-lag` is merged into the integration branch `batch-0927` (`ded7854c`); the batch's
-full suite, review, merge to main and deploy are logged in `tasks/deploy-batch-2026-09-27.md`.
-Step 5 follows the deploy.
+decision row is D594, committed `f1e86cc5`. Step 5.1: the code shipped in the batch 1 deploy,
+`05d97d24-dirty`, live at 05:29:01Z on 2026-09-27 (`tasks/deploy-batch-2026-09-27.md`). Step
+5.2's `RECORDER_BBO_SIZE_SAMPLE_MS: "1000"` is in the compose `environment:` of the three
+products, in the commit that carries this line.
+**NEXT:** recreate the three products with step 5.2's command. The dry run at 05:34:16Z recreates
+only `booksmart`, `booksmart-es` and `booksmart-nq`, and `.env.prod` (written 2026-09-23) stages
+nothing on them. Then 5.3's check inside each container, 5.4's boundary, and 5.5's measurement at
+Monday's RTH.
 **DECIDED:** see Decisions. One value, 1000 ms, for all three products; prices are never sampled.
 The leg runs the two test files as two commands, since together they come to about 18 s of the
 30 s cap. Rows 1, 2 and 7 ship in one deploy after one batch review. The contract's check names M1
 to M7, but the step 4 table carries M8 as well; all eight run. The contract's full-suite check runs
-once, on the merged `main` that carries all three rows.
+once, on the merged `main` that carries all three rows. Step 5.1's reading at the default 0 is
+dropped (2026-09-27, mine): the market is shut from the deploy to the switch, so the new image
+writes no BBO row at 0 (the newest `public.bbo_quotes` row at 05:34:47Z was the Friday close,
+2026-09-25 21:00:00Z, against 1.09 to 8.01 million rows per instrument in that Friday session),
+and step 2's tests pin the 0 path. Switching while the market is shut puts the boundary between
+two sessions, so the whole week from the 22:00Z open is sampled.
 **OPEN:** none that blocks.
 
 ## CONTRACT
