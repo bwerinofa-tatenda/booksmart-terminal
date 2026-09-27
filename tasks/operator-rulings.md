@@ -9352,3 +9352,18 @@ Given before 14:01Z, after the namesake probes of 11:04Z to 11:07Z. What is rule
   touched, in the task file.
 
 **Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.
+
+## 2026-09-27, "noted", and the list continues
+
+> noted, lets continue down the list with whats still to do
+
+Given at about 15:53Z, answering the report that closed row 8 on its branch and put two things to
+the operator: row 8's emission floor count (R3b would have stopped 1 of 36 continuation emits) and
+the wording of the R3b note. What is ruled:
+
+- **The list continues**, the standing instruction of 2026-09-27, read as before (D298).
+- **"Noted" rules neither item.** It isn't a go for the batch 2 deploy or for row 8's, and it
+  doesn't approve the R3b wording. My reading, under D298: all three stay open and come back with
+  the deploy question.
+
+**Destination:** the STATUS of `tasks/priority-order-2026-09-25.md`.
