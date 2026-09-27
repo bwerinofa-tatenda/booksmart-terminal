@@ -105,6 +105,19 @@ STATE_ENUMS: dict[str, frozenset[str]] = {
         {"CONTINUATION", "ABSORBED", "CLIMAX", "TWO_SIDED", "NEUTRAL"}
     ),
     "options": frozenset({"CONTINUATION", "REVERSAL", "BALANCE"}),
+    "candles": frozenset(
+        {
+            "BUYERS_HOLD_BOTH",
+            "SELLERS_HOLD_BOTH",
+            "CORRECTION_AGAINST_BUYERS",
+            "CORRECTION_AGAINST_SELLERS",
+            "PAUSE_UNDER_BUYERS",
+            "PAUSE_UNDER_SELLERS",
+            "BUYERS_STEPPING_IN",
+            "SELLERS_STEPPING_IN",
+            "NO_CONTROL",
+        }
+    ),
 }
 
 # Each key's NEUTRAL-equivalent STATE — the balanced / no-edge / warming member of
@@ -117,6 +130,7 @@ DEFER_STATE: dict[str, str] = {
     "volume_profile": "BALANCE",
     "large_trades": "NEUTRAL",
     "options": "BALANCE",
+    "candles": "NO_CONTROL",
 }
 
 

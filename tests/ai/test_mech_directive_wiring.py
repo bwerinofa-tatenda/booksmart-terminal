@@ -774,9 +774,9 @@ def test_parity_scores_state_and_degraded_as_a_pair(caplog):
         mech_inputs.log_findings_parity(parity)
 
     line = next(r.getMessage() for r in caplog.records if "mech-findings parity" in r.getMessage())
-    # 0/6: volume_profile disagrees on ``degraded`` despite the identical STATE,
-    # and the other five are present-vs-absent.
-    assert "parity 0/6" in line
+    # 0/7: volume_profile disagrees on ``degraded`` despite the identical STATE,
+    # and the other six are present-vs-absent.
+    assert "parity 0/7" in line
     assert "volume_profile=BALANCE|BALANCE* X" in line
 
 
