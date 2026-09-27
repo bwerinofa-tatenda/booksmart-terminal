@@ -148,7 +148,8 @@ def prior_window(history: list[SlotValues], k: int) -> list[SlotValues]:
     return history[k - NORM_SESSIONS : k]
 
 
-def norms_for(window: list[SlotValues]) -> Norms:
+def norms_for(window: list[SlotValues], upper: int = 90) -> Norms:
+    """Per slot, the median and the ``upper`` percentile, which ``Norms.p90`` holds."""
     median: dict[str, Series] = {}
     p90: dict[str, Series] = {}
     for metric in METRICS:
@@ -156,7 +157,7 @@ def norms_for(window: list[SlotValues]) -> Norms:
             [value for values in window for value in values[metric][slot]] for slot in range(SLOTS)
         ]
         median[metric] = [nearest_rank(values, 50) for values in pooled]
-        p90[metric] = [nearest_rank(values, 90) for values in pooled]
+        p90[metric] = [nearest_rank(values, upper) for values in pooled]
     return Norms(median, p90)
 
 
