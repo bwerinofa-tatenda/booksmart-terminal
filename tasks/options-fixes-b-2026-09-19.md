@@ -5,7 +5,7 @@
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
   CONTRACT is FROZEN 2026-09-27. S1 to S8 are committed. S8q, found after S8, is written and
   measured; S8q and S9 to S16 wait on the operator's go for leg 2
-- **LAST UPDATED:** 2026-09-27T02:27:43Z, after leg 1, S8q's measurement and the full suite
+- **LAST UPDATED:** 2026-09-27, after 02:27:43Z, when leg 1's red commits were re-run
 - **DONE (implementation, 2026-09-27):**
   - Leg 1 (Space Bunny, Zen, max), dispatched 01:47:56Z, committed all eight steps: `ab105392`
     S1, `340c7c66` S2, `41ebb245` S3, `35e26fa1` S4, `e32aaa47` S5, `b9872649` S6, `a4bc6dc0` S7,
@@ -22,6 +22,14 @@
   - The full suite on `bs-pcred` (S1 to S8 plus S8q), 02:20:06Z to 02:25:34Z: `8433 passed, 1
     skipped, 26 deselected`, 0 failed, against package A's `8417 passed`. No leg 1 regression
     outside `tests/options`
+  - Leg 1's red commits re-run alone in `bs-pcred`: S1 `4 failed, 1 passed` and `1 failed, 8
+    passed`; S3 `2 failed, 1 passed` and vitest `2 failed | 37 passed`; S5 `2 failed` on
+    `KeyError: 'unavailable_reason'`; S7 `2 failed` and vitest `2 failed | 18 passed`. Each fails
+    for the reason its step states. Two differ in shape only: S3's splitter test compares the
+    whole row, so it reads as an array diff whose one changed field is `"null"` against `"n/a"`;
+    S7's vitest has two failures where the plan predicted one, because the history mock and the
+    live event builder both still emit `UNUSUAL_RATIO`, and the leg's edit matches S7b exactly.
+    After S8, vitest over `src/types/guards.test.ts src/features/options`: `89 passed`
   - Gate 0 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
     `1f898b90`: `rows=116`, `not_resolved=0`, exit 0. Because that instrument scores `412d7e88`, the
     same 116 blocks were also scored against the branch's working tree
@@ -85,8 +93,12 @@
     `options-b-step-s8q.md` first; message files `ob-msg-s8q1.txt` to `ob-msg-s8q3.txt` and
     `ob-msg-s9.txt` to `ob-msg-s16.txt`; all untracked in the worktree root. Not started, because
     leg 1's kill notice says to start again only when asked
-  - the session's owed checks on leg 1: the four red commits run alone at their shas, and the
-    after-S8 vitest line over `src/types/guards.test.ts src/features/options`
+  - before the go, the session writes `ob-msg-s8q1.txt` to `ob-msg-s8q3.txt` and
+    `options-b-step-s8q.md` (a verbatim copy of S8q) in the worktree root, and points the brief
+    at them
+  - **`bs-pcred` holds a junction, `frontend\node_modules`, into the `booksmart-options-fixes`
+    worktree's `frontend\node_modules`.** Remove it with `cmd /c rmdir` before
+    `git worktree remove --force`, or the removal can delete through it
   - leg 1's log, for the record:
     `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
 - **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
