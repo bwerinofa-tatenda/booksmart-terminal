@@ -80,8 +80,8 @@ async def test_digest_text_summarises_seeded_findings(_init_bd):
     assert "Specialist runtime digest" in text
     assert f"findings: {len(panel.findings)}" in text
     assert "degraded 1" in text
-    # one degraded of six ⇒ 83.3% well-formed ⇒ below the 90% NO-GO floor.
-    assert "G1 well-formed: 83.3%" in text
+    # one degraded of seven ⇒ 85.7% well-formed ⇒ below the 90% NO-GO floor.
+    assert "G1 well-formed: 85.7%" in text
     assert "[NO-GO]" in text
     assert "options:1" in text
 
@@ -186,7 +186,7 @@ async def test_digest_counts_only_its_own_product(_init_bd):
     assert "Specialist runtime digest — GC (last 24h)" in text
     panel_size = len(_seed_panel().findings)
     assert f"findings: {panel_size} (degraded 1)" in text
-    assert "G1 well-formed: 83.3%" in text
+    assert "G1 well-formed: 85.7%" in text
     assert f"briefs: {1}" in text
     assert "G2 directive-match: 100.0%" in text
     # One GC panel, not the two that exist — this kills the "unscope panels only" mutant.
@@ -241,7 +241,7 @@ async def test_digest_excludes_unattributable_rows(_init_bd):
     text = await build_digest_text()
     panel_size = len(_seed_panel().findings)
     assert f"findings: {panel_size} (degraded 1)" in text
-    assert "G1 well-formed: 83.3%" in text
+    assert "G1 well-formed: 85.7%" in text
 
     # The unscoped view (instrument=None) still reaches them, so the rows are excluded
     # from the per-product digest rather than unreachable.
