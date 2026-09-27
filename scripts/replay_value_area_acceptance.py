@@ -227,7 +227,9 @@ def _busiest_by_day(
     for day in sorted(by_day):
         _, instrument = max(by_day[day])
         dropped += len(by_day[day]) - 1
-        sessions.append(Session(instrument, day, tuple(groups[(day, instrument)].values())))
+        minutes = groups[(day, instrument)]
+        ordered = tuple(minutes[start] for start in sorted(minutes))
+        sessions.append(Session(instrument, day, ordered))
     return sessions, dropped
 
 
@@ -367,9 +369,9 @@ async def _replay(
     """One product's sessions over one window, driven through the real tracker."""
     prints, closes, bars = _tape(product, window)
     sessions = assemble_sessions(
-        [_for_contract(prints, contract)],
-        [_for_contract(closes, contract)],
-        [_for_contract(bars, contract)],
+        _for_contract(prints, contract),
+        _for_contract(closes, contract),
+        _for_contract(bars, contract),
     )
     return sessions, await replay(sessions, live_profile_factory(product))
 
