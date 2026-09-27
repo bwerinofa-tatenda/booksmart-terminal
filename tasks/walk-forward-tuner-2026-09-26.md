@@ -1,11 +1,14 @@
 # Walk-forward tuner for the first screen's arms (plan)
 
 ```
-STATUS: in progress. Phase 3 is under way: 3.5's review is in (round 1), and Phase R1 ports its
-  fixes onto `tuner`; nothing of the tuner is on main yet
-LAST UPDATED: 2026-09-27T10:17:19Z (pasted), by the session: Phase R1 written, CONTRACT AMENDED
-  (D609), Premises 61 to 65, Decision 27, mutants 30 to 40, and 3.3 to 3.7 and 3.10 moved to the
-  round 1 counts. The stamps below that read "about 10:05Z" to "about 10:36Z" were typed and ran
+STATUS: complete. The tuner ran once and passed nothing: reading C for all four arms, 0 of 15
+  eligible tests against a chance expectation of 0.016, and retuning beat the fixed parameters in
+  no arm (results `acdcf82a`, ledger 8.73 and the Result cell `f8d06ee1`). Any library status is
+  the operator's
+LAST UPDATED: 2026-09-27T11:01:37Z (pasted), by the session: 3.9 and 3.10 DONE. At 10:53:27Z: 3.7
+  and 3.8 DONE. At 10:51:01Z: R1.3 and 3.6 DONE. At 10:17:19Z:
+  Phase R1 written, CONTRACT AMENDED (D609), Premises 61 to 65, Decision 27, mutants 30 to 40, and
+  3.3 to 3.7 and 3.10 moved to the round 1 counts. The stamps below that read "about 10:05Z" to "about 10:36Z" were typed and ran
   about 50 minutes fast; the commit and log times are: port logged `ed8a6a12` 09:41:12Z, freeze
   `3ddaafa8` 09:43:49Z, baseline log written 09:45:19Z, mutants log 09:47:52Z
 REVISION 2 (2026-09-27T09:37:45Z, opus-planner): every section on disk then: CONTRACT (unfrozen,
@@ -56,15 +59,42 @@ R1 BUILT in scratch worktree <r1> (`<scratchpad>\r1`, detached from 2dc0367f), n
 R1.1 DONE: `tuner` fast-forwarded 2dc0367f..fa06a619; the three commits name the files Phase R1
   lists; the three blob ids match; status clean
 R1.2 DONE: `102 passed`, `53 passed`, `36 passed`, `12 passed`, ruff `All checks passed!`
-R1.3 STOPPED: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`; the 40-mutant
-  run in `$wt` at fa06a619 was reaped by Claude Code for low host memory, not by a failure. Its log
-  `<scratchpad>\tuner-mutants-r1.log` holds 24 `KILLED` lines (mutants 1 to 24) and no SURVIVED,
-  NOT APPLIED or ERROR line. It left mutant 25 ("stop floor not read") in
-  `scripts/first_screen_scoring.py`; restored with `git checkout --` per 3.4, blob `0aa5e6ac` again,
-  status clean. Free memory afterwards 2,302 MB
-NEXT: waits on the operator: the rerun of R1.3's 3.4 over all 40 mutants (3.4's command, log
-  `<scratchpad>\tuner-mutants-r1.log`), since a job reaped for memory isn't restarted without being
-  asked. Then 3.6 to 3.10
+R1.3 DONE: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`. The first
+  40-mutant run was reaped by Claude Code for low host memory at mutant 25 (24 killed; mutant 25
+  restored with `git checkout --`, blob `0aa5e6ac`). The operator then said "run the mutant chec
+  and the full suite" (register, "the tuner's mutation check and suite rerun"), and the rerun in
+  `$wt` at fa06a619, in the foreground, ended `killed 40 of 40; worktree clean`, exit 0, 262.1 s,
+  log `<scratchpad>\tuner-mutants-r1.log` written 10:44:45Z
+3.6 DONE: in `$wt` at fa06a619, `8629 passed, 1 skipped, 26 deselected, 242 warnings in 263.01s`,
+  exit 0, which is P.5's 8,581 plus exactly 48; ruff `All checks passed!`. Log
+  `<scratchpad>\tuner-suite.log` written 10:49:21Z
+3.7 DONE: nothing staged; merge `021ccab2` onto 5a90db23; ruff `All checks passed!`; the seven
+  files `203 passed in 14.67s`. Helpers deleted, `booksmart-tuner` removed, `tuner` deleted (was
+  fa06a619), <wf2> and <r1> removed (both clean, both heads on main)
+3.8 DONE: ledger commit `7906ed7d` (Vale: no alert on the row; its 3 alerts were in another
+  session's uncommitted `tasks/edge-process-2026-09-27.md`). H0 = 7906ed7ddf48314def23aa6b4587a1f9e14f2973
+  (10:53:27Z). Fingerprint again ES 107724 `06d6ff193a41648440e6c0c4d59c5fd4`, GC 201456
+  `3b4c9c56ea93e9c981e078003d8c61a6`, NQ 106381 `812728b9ec4110291c6cb97d4f1273c8`, database
+  `Up 6 hours (healthy)`. Code paths clean; results file and trades CSV both absent. 2,842 MB free,
+  CPU 65%
+3.9 DONE: run in the foreground (not 3.9's background, since Claude Code reaped two background
+  jobs for memory today) from 10:54:24Z to 10:57:25Z, 181 s, exit 0, at code `1dc03056`; both
+  outputs written and committed `acdcf82a`. `git diff --name-only` H0..HEAD over the code paths
+  printed nothing; the second run printed `refused: tuner spent` (exit 1); the ledger commit is an
+  ancestor of HEAD (`0`)
+3.10 DONE: the results line's chance expectation checked by hand, (9 cells + 3 slot tests + 3
+  difference tests) x 0.05 / 48 = 0.0156, printed 0.016. Every arm reads C (W14); F1 had 2 trades
+  on 2 sessions, so no test of it could run. The edge the test could see half the time, bar x 1.41
+  / sqrt(n) at the tuned `ALL` count: F4 0.405 R (bar 3.287, n 131), A4 0.523 R (3.341, 81), A5
+  0.607 R (3.333, 60), with the run's own standard errors beside them in 8.73. Records `f8d06ee1`
+  (Vale: no alert on the added lines; the alerts it printed were in other sessions' uncommitted
+  files)
+ALL COMMITS ON MAIN for this plan: e3b9598e, 01c4d6c5, abc446f7, 5a74b1f1, 2dc0367f (with
+  a39eafae and 20446e0e), e96a4b5b, ed8a6a12, 3ddaafa8, 0019a88f, 105c8184, 1614d0dc, ee0b8fdf
+  (D609), a6d89259, 51bab58d, fa06a619, f7caa920, cb2993bd, ba2fc2ad, 5a90db23, 021ccab2 (merge),
+  7906ed7d (ledger), 1dc03056, acdcf82a (run), f8d06ee1 (records), and this STATUS
+NEXT: none. A candidate would have gone to the first screen's unspent GC holdout (Decision 25);
+  with none, the holdout stays unspent
 DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, which departs from the
   review-fix routing; G checked by arithmetic in 3.10; N2's figure in the records; N4 to N6 no
   change). The Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
@@ -77,10 +107,8 @@ DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, whic
   25); `check_p7` moves into `half_contexts` (Decision 26); 29 mutants (Decision 21); review need
   check: still needed (Decision 20, its scope now includes `half_tape`)
 OPEN: 1. Closed: the operator waived the plan review (3.0 HOLDS above).
-  2. Measured only at run time: the tuner's real runtime (3.9); the synthetic run tuned in 527.6 s
-  and 533.1 s, and real discovery scoring took 49.2 s for three products (Premises row 41).
-  3. <wf2> and <r1> stay registered in `git worktree list` until 3.7's last two lines remove them;
-  round 1's three commits have no ref but <r1>'s HEAD until R1.1
+  2. Closed: the real runtime is 181 s (3.9 DONE); the synthetic run tuned in 527.6 s and 533.1 s.
+  3. Closed: <wf2> and <r1> were removed in 3.7, and round 1's commits are on main
 ```
 
 ## Request

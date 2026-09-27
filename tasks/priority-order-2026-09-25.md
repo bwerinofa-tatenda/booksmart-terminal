@@ -11,24 +11,28 @@
   within 24 hours**, by about 2026-09-28T05:15Z ("i want these plans all done in 24 hours",
   `tasks/operator-rulings.md`, 2026-09-27), with rows 1, 2, and 7 deployed before the Globex
   reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
-  2026-09-27, after 05:20Z:**
-  - Rows 1 (P1 and P2), 2 and 7 are merged into `main` at `464fc1bb` and green there. You said to
-    bring the stack up at about 05:15Z, so they deploy now (`tasks/deploy-batch-2026-09-27.md`).
-  - Row 3's plan is written (`tasks/feed-age-gate-2026-09-26.md`, `96039cc3`), and its build has
-    your go (the same words).
-  - Row 4 is done on branch `options-fixes`. Row 5 is built through S8 on top of it; its second
-    leg (S8q, a crash found after S8, then S9 to S16) has your go
-    (`tasks/options-fixes-b-2026-09-19.md`).
-  - Row 6 is done on branch `geometry-floor` at `39d3f2b9` (D603).
-  - Rows 3 to 6 deploy together once row 5 is done, reviewed, and merged.
+  2026-09-27, at 16:10Z:**
+  - Batch 1, rows 1 (P1 and P2), 2 and 7, is deployed and live since 05:29:01Z
+    (`tasks/deploy-batch-2026-09-27.md`); its after-open checks wait for the 22:00Z open.
+  - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is merged on the integration branch `batch-0927b` at
+    `7afe1380`. Its review said ship after fixes (`26bb45a2`), and one leg is fixing findings 1, 2
+    and 4. Its deploy waits for those and for your go in words
+    (`tasks/deploy-batch2-2026-09-27.md`).
+  - Row 8 is implemented on branch `divergence-gate` (`57eb5075`) and goes into the next deploy
+    batch. Its emission floor count and the R3b note's wording come to you with that deploy; your
+    "noted" of about 15:53Z ruled neither (`tasks/operator-rulings.md`).
+  - Next in list order: row 9, the placement path.
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
-    mine. Tower moved to last place, row 18, by your ruling of the same time, and its plan stays
-    paused.
+    mine. **It's complete** (11:01Z): merged `021ccab2`, run once `acdcf82a`, recorded `f8d06ee1`.
+    It passed nothing, so no arm goes to the holdout. Tower moved to last place, row 18, by your
+    ruling of about 05:20Z, and its plan stays paused.
   - **Rows 12 and 13 leave this session's run, by your ruling of about 09:56Z**
     (`tasks/operator-rulings.md`): row 12, the replay view, is on hold for planning and for
     implementation, and row 13, the edge confirmation round, is run by another session. Neither
     counts toward this list's 24 hours.
-- **NEXT:** the deploy of batch 1, as the NEXT of `tasks/deploy-batch-2026-09-27.md` states it.
+- **NEXT:** batch 2's review and then its deploy, as the NEXT of
+  `tasks/deploy-batch2-2026-09-27.md` states it, beside row 8's leg, as the NEXT of
+  `tasks/divergence-gate-2026-09-22.md` states it.
 - **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
   your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
   120 s again, so the section below is history for this list.
@@ -81,7 +85,7 @@
 | 12 | Replay view, route A's recording half: `tasks/replay-view-2026-09-25.md` | Usability | An "as of T" view fills the four panels that are broadcast and never stored: COB, REGIME, the intraday volume profile and the GEX ladder, for the last 7 days | Lets you see what the platform showed at a past time, which a trade review needs. Below the live-read rows because it changes nothing you see in real time | A 7-day window, your ruling earlier the same day. Route A and no order-book recording are my readings of it | A go for its plan (`opus-planner`), then a go to build | M (not measured) | A deploy with a migration (one new table) |
 | 13 | Edge confirmation round: `tasks/edge-confirmation-2026-09-23.md` | Edge | A read-only script scores the 15 discovery candidates on fresh sessions; its looks fall at 16 and 32 sessions | The only route in flight to a setup with a proven edge. Cheap, and the 10-03 interim needs the script. Nothing reaches your trading this week: look 1 is projected for 10-17 | The 09-24 no-build hold is lifted for this round's read-only script | Only the Cline probe (above); no go | S | Nothing ships; a host script |
 | 14 | BOOK-1 route A, FAILED_AUCTION episodes: `tasks/book1-screen-2026-09-24.md` section 8 | Edge | A new episode type for failed auctions at the prior RTH (GC: the pit window), overnight and prior-week references, promoted on the reclaim | The setup closest to discretionary practice, and the census passed its value check on ES (2.54 a session). But the ES fade-side move was negative in 6 of the last 7 weeks, there is no holdout, and it needs its own multi-phase plan | Route A | The card text and the stop and target geometry when route A's plan proposes them, then a go | L | A deploy, image before the template key |
-| 15 | Walk-forward tuner for the first screen's arms: `tasks/walk-forward-tuner-2026-09-26.md` (added 2026-09-27) | Edge research | A read-only tuner re-fits F1, F4, A4 and A5 on a training window and scores them only on the sessions after it, so what is tested is the tuning procedure, one test per arm | It measures ideas out of sample, the test you named on 09-26. Below BOOK-1 because it ships nothing, and the first screen's discovery (`9bc7fa1e`, 09-27 05:17Z) passed none of its 25 cells and none of its 9 permutation tests at the arms' fixed values, so tuning near those values has a low chance of finding an edge | Its plan's decisions of 09-26: GC discovery sessions, 9 anchored folds, 44 out-of-sample sessions, a 3 x 3 grid per arm around the fixed values | Plan review or a waiver (its step 3.0); I recommend the waiver, as the first screen had. Revision 2 by `opus-planner` comes first, because the first screen changed after revision 1 | M | Nothing ships; a host script |
+| 15 | Walk-forward tuner for the first screen's arms: `tasks/walk-forward-tuner-2026-09-26.md` (added 2026-09-27) | Edge research | A read-only tuner re-fits F1, F4, A4 and A5 on a training window and scores them only on the sessions after it, so what is tested is the tuning procedure, one test per arm | It measures ideas out of sample, the test you named on 09-26. Below BOOK-1 because it ships nothing, and the first screen's discovery (`9bc7fa1e`, 09-27 05:17Z) passed none of its 25 cells and none of its 9 permutation tests at the arms' fixed values, so tuning near those values has a low chance of finding an edge | Its plan's decisions of 09-26: GC discovery sessions, 9 anchored folds, 44 out-of-sample sessions, a 3 x 3 grid per arm around the fixed values | Done 2026-09-27: plan review waived, code review round 1 fixed, run once; 0 of 15 eligible tests passed (ledger 8.73) | M | Nothing ships; a host script |
 | 16 | VP upgrade, layers 1 and 2: `tasks/vp-upgrade-implementation-2026-09-22.md` | Edge research | Research code toward the volume_profile card, which defers on every row today | Layers 1 and 2 change nothing you see; the visible layers (3 and F8b) need further plans and gos | Nothing was open. Dating the contract is mine, at dispatch | A go | M | Nothing ships |
 | 17 | Candlestick specialist: `tasks/candlestick-specialist-plan.md` | Signal | A seventh specialist that votes on the 30m lean and denies a signal against a controlling 15m candle (H12) | Large, and it adds a vote to a stack with no measured edge, reading candles already on your chart. H12's deny is the part worth having; its replay is inside the plan | Nothing was open | A go to resume from A2 | L | A rebuild |
 | 18 | Tower, the discretionary desk: `tasks/tower-design-2026-09-11.md` | Usability | The redesigned desk | Last by your ruling of 2026-09-27 (it was row 15). Eight phases (P0 to P7), so no build reaches your screen this week. Its plan (`tasks/tower-plan.md`) is paused at U16 by your ruling of 05:16Z the same day | Your go for the plan and its effort level, 09-25 16:40Z | A resume of its paused plan, in the Tower session | L | A later sprint |

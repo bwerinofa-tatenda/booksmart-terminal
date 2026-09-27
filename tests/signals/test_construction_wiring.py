@@ -210,6 +210,23 @@ async def test_shadow_prompt_and_ctx_unchanged(bd_session):
     assert "construction_recipes" not in shadow_ctx_engine.last_ctx
 
 
+async def test_the_llm_path_keeps_its_parsed_entry_range(bd_session):
+    orch, _, _ = _orchestrator(
+        construction_mode="shadow",
+        construction_params=_gc_params(),
+        ctx={"delta": {"last_price": 3373.0}},
+    )
+    signal = await orch.generate_signal("GCM6")
+
+    assert signal is not None, "the scripted LLM LONG produced no signal"
+    path = signal.get("placement_path") or {}
+    zone = (path.get("entry_zone_low"), path.get("entry_zone_high"))
+    assert zone == (3372.0, 3373.0), (
+        f"LLM LONG with 'Entry Zone: 3372.0 - 3373.0': placement zone was {zone}, "
+        f"entry_price {signal['entry_price']}"
+    )
+
+
 # ── shadow nesting / persistence ─────────────────────────────────────────────
 
 

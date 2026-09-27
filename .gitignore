@@ -111,6 +111,7 @@ docs/*
 !docs/deploy-notes.md
 !docs/deploy-batch-review-2026-09-01-opus.md
 !docs/deploy-batch-review-2026-09-01-codex.md
+!docs/deploy-batch2-2026-09-27-review.md
 !docs/o4-plan-review-codex-2026-09-08.md
 !docs/o4-plan-review-fable-2026-09-08.md
 !docs/o4-plan-review-adjudication-2026-09-08.md

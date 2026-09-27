@@ -106,13 +106,35 @@ Everything else held. The anchors at `mech_dimensions.py:246-256` and `:278-290`
 
 ## STATUS
 
-**STATUS:** READY. The contract is frozen at 2026-09-22 and the plan is implementation-ready.
-Nothing is implemented, no worktree is cut and no agent is running. The operator asked for the plan
-to be made ready and to pause there, so the go covers readiness only and not implementation.
-**LAST UPDATED:** 2026-09-23, NEXT moved to the current implementation route; state unchanged, and
-measured on 2026-09-23, `git worktree list` shows no divergence worktree while `reward.py`'s last commit is
-`29e90e46`, an ancestor of `bb43882d`.
+**STATUS:** IMPLEMENTED on branch `divergence-gate`, priority row 8. Steps 1 to 8 are done. Not on
+`main` and not deployed: `src/` needs the rebuild in `scripts/deploy.ps1`.
+**LAST UPDATED:** 2026-09-27T13:10Z, at the close.
 **DONE:**
+- Steps 1 to 6, one Space Bunny leg, branch `divergence-gate` at `d3c3eae5`: `6f30be32` guard,
+  `dd4f2393` prefactor (no test file touched), `77f99a00` red, `3a78d6c9` green, `c48d42dc` red,
+  `d3c3eae5` green.
+- Step 8.1: both reds fail for their stated reason in a detached worktree. `77f99a00` gives 5 failed,
+  45 passed, each `AttributeError: 'SynthInputs' object has no attribute
+  'delta_divergent_timeframes'`; `c48d42dc` gives 2 failed, 156 passed, the two R3b arms, confirmed
+  under `--tb=short`.
+- Step 8.2: all six mutants killed at the caller's seam and reverted, tree clean after: below-floor
+  out of the comprehension 9 failed, `1h` out 2, `4h` in 1, floor inside `divergent_timeframes` 3,
+  downgrade map deleted 2, regime condition dropped 1.
+- Step 8.3 on `d3c3eae5`: 8594 passed, 1 skipped, 26 deselected; ruff clean.
+- Step 8.4 and 8.5: `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`, the re-run and the
+  emission floor. The same window reproduces 16 of 31; the open window flags 34 of 60. R3b would
+  have stopped 0 of 22 continuation emits in the week to 09-22 and 1 of 36 to the 09-25 close.
+- Step 7: the finding under Step 7. No SVI defect.
+- Step 8.6: D610 carries the shas and both measurements.
+- The go to implement: "continue to work down the list" (2026-09-27, `tasks/operator-rulings.md`),
+  read as the go for each row in list order. That reading is mine, under D298, and this is row 8.
+- Worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-divergence`, branch `divergence-gate`,
+  cut from `main` at `592bb0c4`.
+- Baselines at `592bb0c4`, each file on its own, every one green and none over 10 s:
+  `tests/ai/test_mech_dimensions_cumulative_delta.py` 37, `tests/ai/test_mech_inputs.py` 45,
+  `tests/ai/test_mech_directive.py` 155, `tests/ai/test_mech_directive_wiring.py` 48,
+  `tests/ai/test_mech_directive_flow_seam.py` 11, `tests/indicators/test_delta_reward.py` 27.
+- D610 allocated in `docs/work-inventory.md` for this row's coding decisions, commit `471594b7`.
 - Ruling recorded, `tasks/operator-rulings.md`, commit `c2ea7f57`.
 - Replay written and run: `tasks/signal-diagnosis-2026-09-20/divergence_replay.sql`, report at
   `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`.
@@ -127,16 +149,9 @@ measured on 2026-09-23, `git worktree list` shows no divergence worktree while `
   table and the Steps was checked against the code rather than accepted. Three were wrong and are
   corrected: the `fusion.py` path, all four test-file paths, and the one-site reading of the
   `SynthInputs` precedent. The contract is frozen unchanged; everything learned sits below it.
-**NEXT:** await the operator's go **to implement**, which has not been given. On that go, and not
-before: cut a worktree, then step 1 below, dispatching under the 2026-09-23 routing ruling:
-`opencode run --dir <worktree> -m opencode-go/deepseek-v4.1-flash --variant max "<one-line prompt
-pointing at the brief file>"`, with the brief copied into the worktree as an untracked file. Before
-reading a silent leg as slow, check `~/.local/share/opencode/log/opencode.log` for `Go usage limit
-exceeded`. The review goes to `opus-code-reviewer` at a critical point, not per step. Nothing is
-dispatched now, no worktree is cut, and no report path exists yet. Until 2026-09-23 this named
-`z-ai/glm-5.3-flash` through Cline, a route retired that day. The one command that shows whether anything was started anyway is
-`git worktree list` plus `git log --oneline -3 -- src/booksmart/indicators/delta/reward.py`; both
-should show nothing newer than `bb43882d`.
+**NEXT:** Merge `divergence-gate` into the next deploy batch, whose review covers it, and put the
+deploy question to the operator with the floor count (1 of 36) and the R3b note's wording. Nothing
+here ships before a go in words.
 **DECIDED:**
 - The five decisions of 2026-09-22, recorded in full in `tasks/operator-rulings.md`. In short: a
   below-floor timeframe may say DIVERGENT and nothing else; a fired divergence keeps the emission
@@ -160,128 +175,449 @@ should show nothing newer than `bb43882d`.
   primary_p is a calibrated number and moving it is a third effect nobody asked for. Coding
   decision, taken in the readiness pass, and the cheapest one to reverse if the operator wants R5's
   shape copied whole.
+- **The Steps were restructured on 2026-09-27, before the dispatch** (coding decisions, mine,
+  recorded in D610). Three reasons, each checked against the code at `592bb0c4`:
+  1. The old step 2 could not go red. The renderer already drops every below-floor row, so "a
+     payload of below-floor rows never yields TRENDING" passes at HEAD, and the swap in the old
+     step 3 is behaviour-preserving. That swap is a prefactor, so it now goes first, as a guard
+     that passes at HEAD, then the prefactor with no test file touched.
+  2. The old step 5 asked for a `fired` line naming which timeframes disagreed, and a `bool` field
+     can't carry names. The field is `delta_divergent_timeframes: tuple[str, ...] = ()`, a tuple
+     because `SynthInputs` is frozen and its other sequences are tuples, and in window order
+     (`5m, 1h`), which reads better in the digest than `sorted`'s `1h, 5m`.
+  3. `divergent_timeframes` lands in the same commit as its first caller, so no step adds a
+     function nothing calls.
+- **The rule is named R3b** and fires on `CONTINUATION_UP` and `CONTINUATION_DOWN` only. A reversal
+  already reads against the trend, and deliverable 5 names continuations. Its note must never
+  contain the word `WAIT`: `scripts/probe_a2_reachability.sql` reads `rules_fired NOT LIKE
+  '%WAIT%'` as "reached regime selection".
+- **The prefactor also deletes `import re` and `from booksmart.ai import prompt_builder`** from
+  `mech_dimensions.py`, orphans the swap makes (grep at `592bb0c4`: the regex and `_reward_verdicts`
+  were their only users).
 **OPEN:**
 - Whether 80% is reachable at the current ladder at all. Unchanged, and it belongs to the work
   order rather than to this plan.
-- The SVI residual's cause. Step 6 measures it; nothing is assumed about it here.
+- **The emission floor, measured, and it goes to the operator with the deploy.** A tier down also
+  lowers the emission score in `signals/emission.py`: `conv_mult` and `declared_conf` together cost
+  1.0 from STRONG to MODERATE and 0.75 from MODERATE to WEAK, against a floor of 2.5. On the stored
+  record R3b would have stopped 0 of 22 continuation emits in the week to 09-22 and 1 of 36 to the
+  09-25 close (attempt 23520, GC LONG, 2026-09-23T08:10Z, MODERATE at net 3.0). The ruling says a
+  divergence keeps the emission; one in 36 doesn't.
+- **The R3b note is text a trader reads** (the digest's KEY EVIDENCE renders it as `[CONFLICT
+  R3b]`), so its wording goes to the operator: `delta and price disagree on 5m, 1h — downgrade one
+  tier`, modelled on R5's.
 
 ## Steps
 
-Each step names its verification. No command handed to an implementer runs longer than 30 seconds.
-That bound was set for Cline's 30 s kill; the opencode leg's cap is 120 s, so the bound now leaves
-margin rather than being the limit. The whole-suite run and the lint belong to the dispatching
-session.
+Revised 2026-09-27 before the dispatch; the reasons are in DECIDED. Steps 1 to 6 are the leg's,
+one commit each. Steps 7 and 8 belong to the dispatching session.
 
-Every path below was checked against the tree on 2026-09-22 and the four test paths are measured,
-not guessed. Each verification command is prefixed `PYTHONPATH=src` because the editable install
-resolves `booksmart` to the sibling repo; in PowerShell that is `$env:PYTHONPATH="src"` first.
-Timings at HEAD: reward 6.4 s, cumulative_delta 12.7 s, mech_inputs 15.0 s, mech_directive 16.4 s.
+Every command handed to the leg finishes inside 120 seconds, opencode's cap, and each file set
+below runs in 10 s or less. The whole-suite run and the lint belong to the dispatching session.
+In the worktree, run pytest only as `python -m pytest -o "pythonpath=src ." <files> -q -p
+no:cacheprovider` with `PYTHONPATH` unset: the editable install resolves `booksmart` to the sibling
+repo, and the `-o` form puts this tree first.
 
-1. **Prefactor.** Add to `src/booksmart/indicators/delta/reward.py`, below `axis_r_verdict`:
+The code blocks below are at their real indentation in the file, so copy them as written. Every
+find text appears once in its file at `592bb0c4`.
 
-   ```python
-   def divergent_timeframes(timeframes: dict, windows: tuple[str, ...]) -> list[str]:
-       """Sorted names in ``windows`` whose delta and price disagree.
+| Set | Files | At `592bb0c4` |
+|---|---|---|
+| `CD` | `tests/ai/test_mech_dimensions_cumulative_delta.py` | 37 passed |
+| `MI` | `tests/ai/test_mech_inputs.py` | 45 passed |
+| `MD` | `tests/ai/test_mech_directive.py` | 155 passed |
+| `SEAM` | `tests/ai/test_mech_directive_wiring.py tests/ai/test_mech_directive_flow_seam.py tests/indicators/test_delta_reward.py` | 86 passed |
 
-       Reads the verdict rather than the floor: a below-floor row is a small
-       reading, not a false one (see ``AxisR``), so it can carry a divergence.
-       """
-       out = []
-       for name in windows:
-           tf = timeframes.get(name)
-           if not isinstance(tf, dict):
-               continue
-           v = axis_r_verdict(name, tf)
-           if v is not None and v.verdict == "DIVERGENT":
-               out.append(name)
-       return sorted(out)
-   ```
+### Step 1: guard, a test that passes now
 
-   It must call `axis_r_verdict`, never import `REWARD_DELTA_FLOOR` itself: `configure_reward_floors`
-   rebinds that dict per product, and a copy taken at import time freezes gold's defaults into
-   whichever product loads next. `reward.py:13-18` says so in its own words.
-   `reward.py` is where a doctrine classifier over the delta payload belongs, by its own module
-   docstring, and it is already outside the AI layer, so `mech_inputs` can import it without
-   reaching into the dimension classifier. Behaviour preserving: the function is new and nothing
-   calls it yet. Touch no test file.
-   Verify: `PYTHONPATH=src python -m pytest tests/indicators/test_delta_reward.py -q`, and
-   `git diff --stat` shows no file under `tests/` changed.
-2. **Red.** In `tests/indicators/test_delta_reward.py`, a test that a timeframe whose `abs(delta)`
-   is under `REWARD_DELTA_FLOOR[name]` and whose `returns_points` has the opposite sign is returned
-   by `divergent_timeframes`. In `tests/ai/test_mech_dimensions_cumulative_delta.py`, a test that a
-   payload whose only above-floor row is below-floor after the change never yields `state ==
-   "TRENDING"` and never yields a non-NEUTRAL bias.
-   The assertion that must fail before step 3: `assert finding.state != "TRENDING"` on a payload
-   built of below-floor rows. Commit the failing tests alone, with the pytest output showing that
-   each fails for its stated reason and not on an import or a fixture.
-3. **Green.** In `src/booksmart/ai/mech_dimensions.py`, replace the single line
+`tests/ai/test_mech_dimensions_cumulative_delta.py` only. Find this line:
 
-   ```python
-       verdicts = _reward_verdicts(timeframes)
-   ```
+```python
+# ── the per-TF layer resolves through the production renderer ────────────────
+```
 
-   with a direct read that is exactly equivalent to what the renderer produced:
+Replace it with this block, which ends with the same line:
 
-   ```python
-       verdicts = {
-           name: v.verdict
-           for name, tf in timeframes.items()
-           if isinstance(tf, dict)
-           and (v := axis_r_verdict(name, tf)) is not None
-           and not v.below_floor
-           and v.verdict != "FLAT"
-       }
-   ```
+```python
+# ── a below-floor row sets no state (D610) ───────────────────────────────────
 
-   Those four conditions are the renderer's own, at `ai/prompt_builder.py:2033-2038`, in that
-   order. Nothing else in `classify_cumulative_delta` moves: above-floor verdicts drive `state` and
-   `bias` exactly as they do now, and the below-floor divergence reaches the directive through step
-   4's input rather than through this function. `_reward_verdicts` and `_REWARD_VERDICT_RE` are
-   deleted in the same commit, since nothing else uses them; confirm with
-   `grep -rn "_reward_verdicts\|_REWARD_VERDICT_RE" src tests` returning only the deletions.
-   Verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_dimensions_cumulative_delta.py -q`.
-4. **Red, then green, for the new input.** `SynthInputs` gains `delta_price_divergence: bool =
-   False`. The precedent `svi_pressure_price_divergence` is **four** sites and all four are
-   needed, or the constructor raises `TypeError`:
-   - `src/booksmart/ai/mech_directive.py:322`, the field declaration, next to the precedent.
-   - `src/booksmart/ai/mech_inputs.py:105`, the provenance map, as
-     `"delta_price_divergence": "ctx['delta']['timeframes']"`.
-   - `src/booksmart/ai/mech_inputs.py:446-448`, the computation, next to the `svi_div` block:
-     `delta_div = bool(divergent_timeframes(_section(ctx, "delta").get("timeframes") or {},
-     ("5m", "10m", "15m", "30m", "1h")))`.
-   - `src/booksmart/ai/mech_inputs.py:529`, the kwarg at the construction site.
 
-   The leg's `state` does not change, so `_COUNTER_STATES` sees exactly what it sees today.
-   Red first: an arm asserting `inputs.delta_price_divergence is True` on a ctx whose only
-   divergent row is below its floor.
-   Verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_inputs.py -q`.
-5. **Red, then green, for the conviction modifier.** `mech_directive` reads the new input. It does
-   **not** join `r3_raw`, because `r3_raw` blocks the continuation and the ruling forbids that.
-   It copies two of R5's three sites and not the third, per DECIDED above: a `fired.append(...)`
-   line beside `:684-685` naming which timeframes disagreed, and the same one-tier downgrade map as
-   `:741-747`: STRONG to MODERATE and MODERATE to WEAK; WEAK and WAIT unchanged. It does **not** join
-   the `p -= 0.05` at `:763-764`. There is no plan-width value to set: a wider plan follows from
-   the lower conviction tier, so do not add one.
-   The assertion that must fail: a continuation panel with `delta_price_divergence=True` still
-   returns `CONTINUATION_UP` **and** its conviction is one tier below the same panel with the flag
-   off. Both arms in the same test, because the first alone passes vacuously if the modifier is
-   never wired.
-   Verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q`.
-6. **The SVI residual, measurement first.** Why `ESZ6:CME` still reports `stale_clock` on 15 of 39
-   panels after the repoint. `diagnose` binds: phase 0 is a grep for `stale_clock` across `tasks/`
-   and `docs/`, phase 1 is one command with its output pasted, and the control is why NQ at 13% and
-   GC at 10% do not have the same cause. No change is made until that returns. If the residual is
-   a property of ES's volume rather than a defect, that is the finding and it is recorded rather
-   than fixed.
-7. **Close.** Mutation first, by the dispatching session, on each guard steps 2 to 5 added, applied
-   at the seam the caller observes and not at the line the test names: invert the `not v.below_floor`
-   filter of step 3, drop `"1h"` from step 4's window tuple, and delete the downgrade map of step 5.
-   Each mutant is applied, confirmed to kill its test, and reverted. Then the full suite
-   (`PYTHONPATH=src python -m pytest tests -q`) and the lint
-   (`python -m ruff check --no-cache src scripts tests`), both shown. Re-run the replay SQL and
-   record the new counts beside the old ones in
-   `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`. Allocate the next `Dnnn` from
-   `docs/work-inventory.md` for the two coding decisions in DECIDED above, and open a row there for
-   the forward test of the emission count, with its trigger set at one week after the deploy.
-   `src/` needs a rebuild, so none of this is live until `scripts/deploy.ps1` runs; say so in the
-   close rather than reporting the change as shipped.
+@pytest.mark.parametrize(
+    ("sign", "scale"),
+    [(1, 1.5), (-1, 1.5), (1, 0.5)],
+    ids=["rewarded", "divergent", "unrewarded"],
+)
+def test_below_floor_rows_alone_read_balanced_whatever_their_verdict(sign, scale):
+    ctx = _ctx({
+        name: _tf(_floor(name) * 0.5, sign * _returns_floor(name) * scale)
+        for name in ("5m", "1h")
+    })
+    f = classify_cumulative_delta(ctx, None, NOW)
+    got = (f.state, f.bias, f.degraded)
+    assert got == ("BALANCED", "NEUTRAL", False), f"below-floor rows set {got}"
+
+
+@pytest.mark.parametrize("sign", [1, -1], ids=["unrewarded", "divergent"])
+def test_below_floor_rows_cannot_outvote_an_above_floor_verdict(sign):
+    ctx = _ctx({
+        "5m": _tf(_floor("5m") + 100, _returns_floor("5m") + 1),
+        "10m": _tf(_floor("10m") * 0.5, sign * (_returns_floor("10m") - 1)),
+        "15m": _tf(_floor("15m") * 0.5, sign * (_returns_floor("15m") - 1)),
+    })
+    f = classify_cumulative_delta(ctx, None, NOW)
+    got = (f.state, f.bias)
+    assert got == ("TRENDING", "LONG"), f"two below-floor rows outvoted 5m: {got}"
+
+
+# ── the per-TF layer resolves through the production renderer ────────────────
+```
+
+Expect `CD` 42 passed. These pass at HEAD because the renderer already drops below-floor rows; they
+exist to hold Step 2 to the same behaviour, and Step 8's first mutant proves they can fail. Commit
+message: `dg-msg-1.txt`.
+
+### Step 2: prefactor, read the verdicts without the renderer
+
+`src/booksmart/ai/mech_dimensions.py` only. Touch no test file.
+
+2a. Find:
+
+```python
+    verdicts = _reward_verdicts(timeframes)
+```
+
+Replace it with:
+
+```python
+    verdicts = {
+        name: v.verdict
+        for name, tf in timeframes.items()
+        if isinstance(tf, dict)
+        and (v := axis_r_verdict(name, tf)) is not None
+        and not v.below_floor
+        and v.verdict != "FLAT"
+    }
+```
+
+Those four conditions are the renderer's own (`ai/prompt_builder.py:2033-2038` at `592bb0c4`), in
+the same order, over the same iteration, so the result is the same dict.
+
+2b. Delete this block and the two blank lines after it, so `def _has_below_floor_timeframe` follows
+the `# ── cumulative_delta` comment after two blank lines:
+
+```python
+_REWARD_VERDICT_RE = re.compile(
+    r"(\S+?)=(REWARDED|UNREWARDED|DIVERGENT)(?:\((BUY|SELL)\))?"
+)
+
+
+def _reward_verdicts(timeframes: dict) -> dict[str, str]:
+    """``{timeframe: REWARDED|UNREWARDED|DIVERGENT}`` via the production renderer.
+
+    Parses ``PromptBuilder._format_reward_check``'s own output. Going through the
+    renderer — rather than re-implementing its predicate — is what keeps the
+    classifier on the product-scoped floors and immune to a floor-table change.
+    """
+    line = prompt_builder.PromptBuilder._format_reward_check(timeframes)
+    if not line:
+        return {}
+    return {m.group(1): m.group(2) for m in _REWARD_VERDICT_RE.finditer(line)}
+```
+
+2c. Delete the line `import re` and the line `from booksmart.ai import prompt_builder`. Nothing else
+in the file uses either.
+
+Expect `CD` 42, `MI` 45, `MD` 155 and `SEAM` 86 passed, and a search of the file for
+`_reward_verdicts`, `_REWARD_VERDICT_RE` and `prompt_builder` finds nothing. Commit message:
+`dg-msg-2.txt`.
+
+### Step 3: red, the published input
+
+`tests/ai/test_mech_inputs.py` only.
+
+3a. Find `from booksmart.core import market_holidays` and replace it with:
+
+```python
+from booksmart.core import market_holidays
+from booksmart.indicators.delta import reward
+```
+
+3b. Append at the end of the file, after two blank lines:
+
+```python
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("signs", "expected"),
+    [
+        ({"5m": -1}, ("5m",)),
+        ({"1h": -1}, ("1h",)),
+        ({"1h": -1, "5m": -1}, ("5m", "1h")),
+        ({"4h": -1, "8h": -1}, ()),
+        ({"5m": 1}, ()),
+    ],
+    ids=["5m", "1h", "window_order", "4h_8h_excluded", "same_sign"],
+)
+def test_a_below_floor_delta_divergence_is_published_in_window_order(
+    signs: dict[str, int], expected: tuple[str, ...]
+) -> None:
+    timeframes = {
+        name: {
+            "delta": reward.REWARD_DELTA_FLOOR[name] * 0.5,
+            "returns_points": sign * (reward.REWARD_RETURNS_FLOOR_POINTS[name] + 1),
+            "window_fill_pct": 0.9,
+        }
+        for name, sign in signs.items()
+    }
+    inputs = _inputs({"delta": {"timeframes": timeframes}}, GC, _THURSDAY)
+    got = inputs.delta_divergent_timeframes
+    assert got == expected, f"rows {signs} published {got}"
+```
+
+Expect `MI` `5 failed, 45 passed`, every failure `AttributeError: 'SynthInputs' object has no
+attribute 'delta_divergent_timeframes'` raised at the `got =` line. That is the stated reason: the
+input doesn't exist yet. An import, fixture or collection error is not red. Commit message:
+`dg-msg-3.txt`.
+
+### Step 4: green, the published input
+
+4a. `src/booksmart/indicators/delta/reward.py`. Find:
+
+```python
+    # Same sign below the returns floor, or exactly flat returns.
+    return AxisR("UNREWARDED", side, below_floor)
+```
+
+Replace it with:
+
+```python
+    # Same sign below the returns floor, or exactly flat returns.
+    return AxisR("UNREWARDED", side, below_floor)
+
+
+def divergent_timeframes(timeframes: dict, windows: tuple[str, ...]) -> tuple[str, ...]:
+    """The names in ``windows``, in that order, whose delta and price disagree.
+
+    Reads the verdict and not the floor: a below-floor row is a small reading,
+    not a false one (see ``AxisR``), so it can carry a divergence.
+    """
+    out = []
+    for name in windows:
+        tf = timeframes.get(name)
+        if not isinstance(tf, dict):
+            continue
+        v = axis_r_verdict(name, tf)
+        if v is not None and v.verdict == "DIVERGENT":
+            out.append(name)
+    return tuple(out)
+```
+
+It calls `axis_r_verdict` and never copies `REWARD_DELTA_FLOOR`: `configure_reward_floors`
+rewrites that dict per product, and `reward.py:16-18` says why a copy freezes gold's floors.
+
+4b. `src/booksmart/ai/mech_directive.py`. Find `    svi_pressure_price_divergence: bool = False`
+and replace it with:
+
+```python
+    svi_pressure_price_divergence: bool = False
+    delta_divergent_timeframes: tuple[str, ...] = ()
+```
+
+4c. `src/booksmart/ai/mech_inputs.py`, four edits.
+
+The import. Find `from booksmart.core.market_hours import ET_TZ` and replace it with:
+
+```python
+from booksmart.core.market_hours import ET_TZ
+from booksmart.indicators.delta.reward import divergent_timeframes
+```
+
+The provenance map. Find the `"svi_pressure_price_divergence"` line of `KEYMAP` and replace it with:
+
+```python
+    "svi_pressure_price_divergence": "ctx['svi']['pressure_price_divergence']",
+    "delta_divergent_timeframes": "ctx['delta']['timeframes'] via reward.divergent_timeframes, 5m to 1h",
+```
+
+The windows. Find the end of `KEYMAP`:
+
+```python
+    "vol_30m": "ladder['30m']['vol_regime']",
+}
+```
+
+and replace it with:
+
+```python
+    "vol_30m": "ladder['30m']['vol_regime']",
+}
+
+# 4h and 8h survive the daily CME reset, so a gap there is expected and not a
+# divergence (skills/specialists/cumulative_delta.md:84-86, D610).
+_DIVERGENCE_WINDOWS = ("5m", "10m", "15m", "30m", "1h")
+```
+
+The computation. Find `    svi_div = bool(svi.get("pressure_price_divergence"))` and replace it
+with:
+
+```python
+    svi_div = bool(svi.get("pressure_price_divergence"))
+
+    # ── ctx: below-floor delta divergence, 5m to 1h (D610) ──────────────────────
+    delta_tfs = _section(ctx, "delta").get("timeframes")
+    delta_divergent = divergent_timeframes(
+        delta_tfs if isinstance(delta_tfs, dict) else {}, _DIVERGENCE_WINDOWS
+    )
+```
+
+The kwarg. Find `        svi_pressure_price_divergence=svi_div,` and replace it with:
+
+```python
+        svi_pressure_price_divergence=svi_div,
+        delta_divergent_timeframes=delta_divergent,
+```
+
+The leg's `state` doesn't change, so `_COUNTER_STATES` sees exactly what it sees today. Expect `MI`
+50, `CD` 42, `MD` 155 and `SEAM` 86 passed. Commit message: `dg-msg-4.txt`.
+
+### Step 5: red, the downgrade
+
+`tests/ai/test_mech_directive.py` only. Find this line:
+
+```python
+# ── squeeze_watch: arm / carry / supersede / NONE ────────────────────────────
+```
+
+Replace it with this block, which ends with the same line:
+
+```python
+@pytest.mark.parametrize("case", [continuation_up, continuation_down], ids=["up", "down"])
+def test_r3b_drops_a_continuation_one_tier_and_keeps_its_side(case):
+    plain = synth(case(3))
+    flagged = synth(replace(case(3), delta_divergent_timeframes=("5m", "1h")))
+    assert plain.regime in {"CONTINUATION_UP", "CONTINUATION_DOWN"}
+    assert plain.conviction == "STRONG"
+    assert (flagged.regime, flagged.bias) == (plain.regime, plain.bias)
+    assert flagged.conviction == "MODERATE", f"{flagged.regime} kept {flagged.conviction}"
+    assert any(r.startswith("R3b ") for r in flagged.rules_fired), flagged.rules_fired
+
+
+def test_r3b_leaves_a_reversal_alone():
+    plain = synth(reversal_bottom())
+    flagged = synth(replace(reversal_bottom(), delta_divergent_timeframes=("5m",)))
+    assert plain.regime == "REVERSAL_BOTTOM"
+    assert (flagged.regime, flagged.conviction) == (plain.regime, plain.conviction)
+    assert not any(r.startswith("R3b") for r in flagged.rules_fired), flagged.rules_fired
+
+
+# ── squeeze_watch: arm / carry / supersede / NONE ────────────────────────────
+```
+
+Expect `MD` `2 failed, 156 passed`: both arms of the first test fail on the `flagged.conviction ==
+"MODERATE"` line, reading `STRONG`. The second test passes now; it is the declared control, and
+Step 8's last mutant proves it can fail. Commit message: `dg-msg-5.txt`.
+
+### Step 6: green, the downgrade
+
+`src/booksmart/ai/mech_directive.py` only. Find:
+
+```python
+    if r7:
+        conviction = {
+            "STRONG": "WEAK",
+            "MODERATE": "WEAK",
+            "WEAK": "WEAK",
+            "WAIT": "WAIT",
+        }[conviction]
+```
+
+Replace it with:
+
+```python
+    if r7:
+        conviction = {
+            "STRONG": "WEAK",
+            "MODERATE": "WEAK",
+            "WEAK": "WEAK",
+            "WAIT": "WAIT",
+        }[conviction]
+
+    # R3b (D610): keeps the continuation and its side, one tier down; stays out of p -= 0.05.
+    if inputs.delta_divergent_timeframes and regime in {"CONTINUATION_UP", "CONTINUATION_DOWN"}:
+        conviction = {
+            "STRONG": "MODERATE",
+            "MODERATE": "WEAK",
+            "WEAK": "WEAK",
+            "WAIT": "WAIT",
+        }[conviction]
+        tfs = ", ".join(inputs.delta_divergent_timeframes)
+        fired.append(("R3b", f"delta and price disagree on {tfs} — downgrade one tier"))
+```
+
+It never joins `r3_raw`, which blocks the continuation, and there is no plan-width value to set: a
+wider plan follows from the lower tier. Expect `MD` 158, `MI` 50, `CD` 42 and `SEAM` 86 passed.
+Commit message: `dg-msg-6.txt`.
+
+### Step 7: the SVI residual, measurement first
+
+The dispatching session's. Why `ESZ6:CME` still reports `stale_clock` on 15 of 39 panels after the
+repoint. `diagnose` binds: phase 0 is a grep for `stale_clock` across `tasks/` and `docs/`, phase 1
+is one command with its output pasted, and the control is why NQ at 13% and GC at 10% do not have
+the same cause. No change is made until that returns. If the residual is a property of ES's volume
+rather than a defect, that is the finding and it is recorded rather than fixed.
+
+**Finding, 2026-09-27: no SVI defect; ES's residual is its volume.** Every `stale_clock` panel from
+the repoint (2026-09-20T21:00Z) to the 09-25 close, sorted into one cause each by
+`svi_probe5.sql` (saved beside the replay as `tasks/signal-diagnosis-2026-09-20/svi_stale_causes.sql`):
+
+| Product | Panels | Bridge feed late | Process freeze, 09-22 | Quiet tape | Stale |
+|---|---|---|---|---|---|
+| ES | 123 | 10 | 2 | 30 | 42 |
+| NQ | 123 | 10 | 2 | 2 | 14 |
+| GC | 126 | 10 | 2 | 0 | 12 |
+
+- **Bridge feed late** is `bridge.feed_age_seconds` over 60 s in the two minutes before the panel,
+  the same ten panels on every product. Six are the 22:00Z reopens of 09-21, 09-22 and 09-23 at
+  about 3,600 s, which is the daily halt and correct. Four are on 09-24, at 19:00Z (4,185 s),
+  20:00Z (7,115 s) and the 22:00Z reopen twice (12,943 s); the GC trade-id lag reached 44 minutes
+  at 18:23Z that day. Late-feed panels are the subject of `tasks/feed-age-gate-2026-09-26.md`.
+- **Process freeze** is the two 09-22 wedge windows, 09:0xZ and 11:2xZ, where the GC log has the
+  heatmap grid 3,239.5 s and 3,813.1 s off the wall clock and scheduled jobs missed.
+- **Quiet tape** on ES is 24 panels with less than one 4,000-lot bucket traded in the 30 minutes
+  before, 5 whose last bucket took over 30 minutes to fill, and 1 at the Sunday open before the
+  first bucket. ES's overnight median bucket takes 1,277 s, against NQ's 861 s on a 1,500-lot
+  bucket and GC's 350 s on 400 lots, so ES is the product whose tail crosses the 1,800 s gate.
+
+The gate reads `trade.exchange_timestamp`, so a late feed or a frozen process correctly reads
+stale; every stale panel has a cause that isn't SVI. Ruled out for the 09-24 lateness: a
+per-trade exception (no error lines in `booksmart.log.1`), an SVI tracker stall (it closed buckets
+#585 at 19:03:20Z and #590 in memory), and aggressor loss. Recorded, not fixed, as the step says.
+Whether ES's bucket size should change is a calibration question this plan doesn't own.
+
+### Step 8: close
+
+The dispatching session's.
+
+1. Check each red commit fails for its stated reason: check out Step 3's and Step 5's commits in a
+   detached worktree and run `MI` and `MD` there.
+2. Mutation, at the seam the caller observes. Each mutant is applied, confirmed to fail the named
+   test, and reverted:
+   - drop `and not v.below_floor` from Step 2's comprehension: Step 1's tests fail;
+   - drop `"1h"` from `_DIVERGENCE_WINDOWS`: Step 3's `1h` and `window_order` arms fail;
+   - add `"4h"` to `_DIVERGENCE_WINDOWS`: the `4h_8h_excluded` arm fails;
+   - require `not v.below_floor` inside `divergent_timeframes`: every non-empty Step 3 arm fails;
+   - delete Step 6's downgrade map: Step 5's first test fails;
+   - drop Step 6's regime condition: Step 5's second test fails.
+3. The full suite (`PYTHONPATH=src python -m pytest tests -q`) and the lint
+   (`python -m ruff check --no-cache src scripts tests`), both shown.
+4. Re-run `tasks/signal-diagnosis-2026-09-20/divergence_replay.sql` and record the counts beside
+   the old ones in `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`.
+5. The emission floor (OPEN): from the stored emission decisions of the week to 2026-09-22, count
+   the continuation emissions whose score sits within the tier-down cost of the 2.5 floor, 1.0 for
+   STRONG and 0.75 for MODERATE. Find the table through `information_schema`, never by assuming it.
+   The count goes to the operator with the deploy question.
+6. D610 gets the six shas. Its forward test is already in the row: the continuation count, one
+   week after the deploy, against 31.
+
+`src/` needs a rebuild, so none of this is live until `scripts/deploy.ps1` runs. The branch merges
+into the next deploy batch, whose review covers it; say so in the close rather than reporting the
+change as shipped.

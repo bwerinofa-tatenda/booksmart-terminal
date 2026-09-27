@@ -115,3 +115,50 @@ The dying U6 contract stalled the volume clock on 76% and 79% of panels. After t
 is 38% on ES, 13% on NQ and 10% on GC. What is left is a residual on ES, not the systemic defect
 item 4 described, and it is small enough that its cause has to be measured before anything is
 changed.
+
+## Re-run at the close of the divergence gate, 2026-09-27
+
+Step 8.4 of `tasks/divergence-gate-2026-09-22.md`, run 2026-09-27 against the stored panels. The
+script has no upper bound on `generated_at`, so it was run twice: cut at the original window
+(`generated_at < 2026-09-22T12:00:00Z`) and open, which now ends at the market close on
+2026-09-25 (last panel 20:00:00Z).
+
+| Configuration | Original window, 2026-09-22 | Same window, re-run | Open window, to 2026-09-25 |
+|---|---|---|---|
+| Control, today's rules: floor on, 5m to 8h | 2 of 31 | 2 of 31 | 4 of 60 |
+| (a) floor off, 5m to 8h | 21 | 21 | 44 |
+| (b) floor on, 5m to 30m | 1 | 1 | 2 |
+| (c) floor off, 5m to 30m | 14 | 14 | 30 |
+| (c) plus 1h, the shipped configuration | **16** | **16** | **34** |
+| Timeframe rows evaluable / above floor | 217 / 47 | 217 / 47 | 420 / 66 |
+
+The same window reproduces every count, so the reconstruction is deterministic over stored tape.
+Over the open window the shipped configuration flags 34 of 60 continuation panels (57%), against
+16 of 31 (52%). The control disagrees on 4 of 60 (3151, 3212, 3251 and 3388), which is the same
+error bar of about 6.5%, so every count is still an upper bound.
+
+**What this can and can't show.** The stored panels were produced by the code before the change,
+and the branch isn't deployed, so the replay predicts what the new read would flag; it can't show
+live panels moving. That is the forward check in D610: the continuation count, one week after the
+deploy, against the 31 of the week to 2026-09-22.
+
+### The emission floor (Step 8.5)
+
+Stored decisions are `booksmart_data.signal_attempts.decision_json` (`emit`, `net`), found through
+`information_schema`. Each attempt is joined to the directive in force, which is the latest
+`staging_mech_directives` row for its instrument at or before `created_at`. The stored
+`brief_conviction` matches that panel's conviction on every one of the 148 attempts under a
+continuation. Scripts, in this directory: `emission_floor.sql` runs alone; `emission_floor_join.sql`
+is appended to `divergence_replay.sql` cut before its `with agg as` query, because it reads the
+replay's temp table `v`.
+
+| | Week to 2026-09-22 (since 09-14T16:35Z) | 2026-09-22T12:00Z to the 09-25 close |
+|---|---|---|
+| Continuation emits | 22 (21 MODERATE, 1 STRONG) | 14 (10 MODERATE, 3 STRONG, 1 WEAK) |
+| Within the tier-down cost of 2.5 (1.0 STRONG, 0.75 MODERATE) | 8, all MODERATE, net 2.5 to 3.0 | 3, all MODERATE |
+| Whose panel carries a 5m to 1h divergence, so R3b fires | 10 | 7 |
+| Both, so the emit would have stopped | **0** | **1** |
+
+The one is attempt 23520, `GCZ6:COMEX` LONG at 2026-09-23T08:10Z, MODERATE at net 3.0, with every
+window from 5m to 1h divergent. Over all 36 continuation emits, R3b fires on 17 and would have
+taken one under the floor.

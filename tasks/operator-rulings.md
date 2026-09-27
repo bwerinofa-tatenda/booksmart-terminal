@@ -9302,6 +9302,23 @@ review only.
 
 **Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
 
+## 2026-09-27, the tuner's mutation check and suite rerun
+
+> run the mutant chec and the full suite, if the maintanance window isnt over whats the point of the
+> check?
+
+Given shortly before 10:40Z (the rerun's log closed at 10:44:45Z after 262.1 s), after Claude Code
+reaped two background jobs for low host memory: the tuner's 40-mutant run and a watcher on the
+Rithmic bridge. What is ruled:
+
+- **Rerun the tuner's mutation check (R1.3) and the full suite (3.6).** Both ran in the foreground
+  and passed.
+- **No bridge watcher during Rithmic's Sunday maintenance window**, since logins are refused until
+  it lifts. The bridge gets one check after the window instead.
+
+**Destination:** R1.3 and 3.6 in the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`; the bridge
+check in the NEXT of `tasks/rithmic-history-recheck-2026-09-27.md`.
+
 ## 2026-09-27, priority rows 12 and 13 leave this list's run; R7-1 takes my wording
 
 > 12 and 13 in the table are of debatable relevance. 12 has been put on hold in terms of both
@@ -9321,3 +9338,45 @@ Given at about 09:56Z, answering the status table of the priority list. What is 
 
 **Destination:** rows 12 and 13 in the STATUS of `tasks/priority-order-2026-09-25.md`; R7-1 in the
 STATUS of `tasks/deploy-batch-2026-09-27.md`, where the option is written out.
+
+## 2026-09-27, the Rithmic history investigation is paused
+
+> pause this investigation, did you consider that rithmic is down because its going through
+> maintanace right now? hence you may not get the history
+
+Given before 14:01Z, after the namesake probes of 11:04Z to 11:07Z. What is ruled:
+
+- **The Rithmic history investigation is paused.** No probe, login or research leg runs for it until
+  the operator lifts the pause.
+- The question rules nothing. Its answer is the table of which results the maintenance could have
+  touched, in the task file.
+
+**Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.
+
+## 2026-09-27, the bridge is stopped for the operator's R|Trader Pro login
+
+> can you shut down the container thats maintaining a rithmic connection so i can login on rtrader
+> pro
+
+Given shortly before 15:58Z. What is ruled:
+
+- **Stop `rithmic-bridge`** so the operator's R|Trader Pro login isn't fought by the bridge's
+  reconnects. Stopped at 15:58:44Z, with Globex shut until 22:00Z.
+
+**Destination:** the NEXT of `tasks/rithmic-history-recheck-2026-09-27.md`, which carries the
+restart command and the 22:00Z deadline.
+
+## 2026-09-27, "noted", and the list continues
+
+> noted, lets continue down the list with whats still to do
+
+Given at about 15:53Z, answering the report that closed row 8 on its branch and put two things to
+the operator: row 8's emission floor count (R3b would have stopped 1 of 36 continuation emits) and
+the wording of the R3b note. What is ruled:
+
+- **The list continues**, the standing instruction of 2026-09-27, read as before (D298).
+- **"Noted" rules neither item.** It isn't a go for the batch 2 deploy or for row 8's, and it
+  doesn't approve the R3b wording. My reading, under D298: all three stay open and come back with
+  the deploy question.
+
+**Destination:** the STATUS of `tasks/priority-order-2026-09-25.md`.

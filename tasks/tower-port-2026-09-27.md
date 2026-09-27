@@ -2,9 +2,14 @@
 
 ## STATUS
 
-- **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
-  "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T09:47Z (pasted), session 338c365c: both agents returned, both
+- **STATUS:** PAUSED 2026-09-27T10:41Z on the operator's word ("if you have gone past dont discard
+  the work, just commit it and pause"). U17 is built, reviewed and checked; nothing of U18 is
+  written, applied or dispatched, and every Tower worktree is clean at `fd70f529` bar U17's own
+  untracked run captures in `booksmart-tower-u17`. STARTED 2026-09-27 on the operator's go in words
+  (`tasks/operator-rulings.md`, "Tower keeps the planner's scratch builds and implements through
+  U17").
+- **LAST UPDATED:** 2026-09-27T10:41Z (pasted), session 338c365c: paused before the U18 brief was
+  written; its source text was read at `fd70f529` and nothing is on disk. At 09:47Z both agents returned, both
   reports are committed, the review's findings are adjudicated (DECIDED), and the one fix brief is
   next. At 09:20Z: U17's follow-up returned green
   at `fd70f529`, the full checks passed there, `tower/integration` is fast-forwarded to it, and the
@@ -57,7 +62,7 @@
   - The batch 2 review returned MERGE AFTER FIXES: `docs/tower-batch2-review-2026-09-27.md`,
     committed `57e5613a`. 46 mutants applied, 44 killed (A8 and D4 survived). Seven findings, F1 to
     F7; the adjudication is under DECIDED.
-- **NEXT:** write ONE fix brief, `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, in
+- **NEXT:** on the operator's go to resume, write ONE fix brief, `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, in
   U00's format (find and replace blocks, Expect lines, a red commit then a green one, CSS-only
   steps exempt from red). It carries the P1 rows below, the P6 rows, the review's F1, F2, F3, F5,
   F6 and F7, the unitless-value fix (the alerts table shows `5.0` for a count and `0.0` or `1.0`

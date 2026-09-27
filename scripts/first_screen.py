@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT_DIR))
 import numpy as np  # noqa: E402
 from scipy.stats import t as student_t  # noqa: E402
 
+from booksmart.products.base import MarketHoursSpec  # noqa: E402
 from booksmart.products.registry import get_product  # noqa: E402
 from booksmart.research.episode_outcomes import t3_distance  # noqa: E402
 from booksmart.signals.construction import LOCKED_PRODUCT_PARAMS  # noqa: E402
@@ -57,6 +58,7 @@ from scripts.first_screen_features import (  # noqa: E402
     slot_values,
 )
 from scripts.first_screen_scoring import (  # noqa: E402
+    Tape,
     Trade,
     build_pool,
     score_firing,
@@ -161,26 +163,37 @@ def check_p7(product: str) -> tuple[float, float]:
     return live
 
 
-def score_sessions(
+def half_tape(
     product: str, bars: list[MinuteBar], admitted: list[tuple[date, str]], half: str
-) -> ProductRun:
-    """Every arm's trades on one half of ``admitted``, each with its control (P6 to P10)."""
+) -> list[MinuteBar]:
+    """The bars a half may read: discovery's stop where the holdout's first session starts."""
+    if half != "discovery":
+        return bars
+    split = split_sessions([day for day, _ in admitted])
+    cut = session_start(split.holdout[0], get_product(product).market_hours.tz)
+    return [bar for bar in bars if bar.at < cut]
+
+
+def half_contexts(
+    product: str,
+    bars: list[MinuteBar],
+    admitted: list[tuple[date, str]],
+    half: str,
+    upper: int = 90,
+) -> list[Context]:
+    """One Context per session of the half, its norms from the 20 sessions before it (P6)."""
     tick, t3 = check_p7(product)
     hours = get_product(product).market_hours
-    split = split_sessions([day for day, _ in admitted])
-    days = set(half_days(split, half))
-    if half == "discovery":
-        cut = session_start(split.holdout[0], hours.tz)
-        bars = [bar for bar in bars if bar.at < cut]
+    days = set(half_days(split_sessions([day for day, _ in admitted]), half))
     grouped = session_bars(bars, admitted, hours.tz)
     sessions = [build_session(day, name, grouped[(day, name)], hours.tz) for day, name in admitted]
     features = [features_of(session) for session in sessions]
     history = [slot_values(feats) for feats in features]
-    contexts = [
+    return [
         Context(
             sessions[k],
             features[k],
-            norms_for(prior_window(history, k)),
+            norms_for(prior_window(history, k), upper),
             sessions[k - 1],
             cash_open_minute(hours),
             tick,
@@ -189,25 +202,47 @@ def score_sessions(
         for k in range(len(sessions))
         if sessions[k].day in days
     ]
+
+
+def scored_trades(
+    arm: str,
+    contexts: list[Context],
+    tapes: dict[str, Tape],
+    hours: MarketHoursSpec,
+    product: str,
+) -> tuple[list[Trade], Counter[str]]:
+    """Every firing of ``arm`` scored by P8, before P10, and the reasons for the drops."""
+    dropped: Counter[str] = Counter()
+    scored = []
+    for ctx in contexts:
+        for firing in DETECTORS[arm](ctx):
+            result = score_firing(firing, ctx, tapes, hours, product)
+            if isinstance(result, str):
+                dropped[result] += 1
+            else:
+                scored.append(result)
+    return scored, dropped
+
+
+def score_sessions(
+    product: str, bars: list[MinuteBar], admitted: list[tuple[date, str]], half: str
+) -> ProductRun:
+    """Every arm's trades on one half of ``admitted``, each with its control (P6 to P10)."""
+    hours = get_product(product).market_hours
+    bars = half_tape(product, bars, admitted, half)
+    contexts = half_contexts(product, bars, admitted, half)
+    tick = LOCKED_PRODUCT_PARAMS[product]["tick"]
     tapes = tapes_of(bars)
     pool = build_pool(contexts, tapes)
     trades: dict[str, list[Trade]] = {}
     drops: dict[str, Counter[str]] = {}
-    for arm, detect in DETECTORS.items():
-        dropped: Counter[str] = Counter()
-        scored = []
-        for ctx in contexts:
-            for firing in detect(ctx):
-                result = score_firing(firing, ctx, tapes, hours, product)
-                if isinstance(result, str):
-                    dropped[result] += 1
-                else:
-                    scored.append(result)
+    for arm in DETECTORS:
+        scored, dropped = scored_trades(arm, contexts, tapes, hours, product)
         taken = take_non_overlapping(scored)
         dropped["overlap"] = len(scored) - len(taken)
         trades[arm], dropped["no control"] = with_controls(taken, pool, tapes, hours, tick)
         drops[arm] = dropped
-    return ProductRun(product, len(days), trades, drops)
+    return ProductRun(product, len(contexts), trades, drops)
 
 
 def bucket(minute: int) -> str:

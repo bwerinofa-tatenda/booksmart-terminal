@@ -8300,3 +8300,101 @@ half the time is the bar times the standard error, and the standard error is the
 the table: about 0.2 R for F4 on gold and the Nasdaq, 0.36 R for F4 on the S&P, and 0.5 to 0.9 R for
 A4 and A5. So these setups carry no edge that large in this window, which is not the same as none.
 It is also one summer: gold from May, the index products from late July.
+
+## 8.73 Retuning the four minute-bar setups on a walk-forward schedule finds no out-of-sample edge on gold, and the retuned parameters did no better than the fixed ones
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`scripts/walk_forward_tuner.py` run once from `main` at `1dc03056`; tables in
+`tasks/walk-forward-tuner-results.md` and `tasks/walk-forward-tuner-trades.csv`, committed at
+`acdcf82a`; every rule was fixed before any trade was scored, in
+`tasks/walk-forward-tuner-2026-09-26.md`. **Date:** 2026-09-27.
+
+*measured*, on gold's 64 discovery sessions of 8.72 (2026-05-01 to 2026-08-10), the same bars
+(fingerprint unchanged). Each of the four setups of 8.72 got a 3 x 3 grid of two parameters
+centred on its fixed values. The tuner chose a point on the first 20 sessions, traded the next 5
+at that point, then refitted on everything before and moved on: 9 folds, 44 sessions traded out
+of sample (2026-06-01 to 2026-08-10). Two comparisons per setup, in one family of 48 tests with a
+bar near 3.3: the retuned trades against their random-entry control (8.72's cells, its slot
+permutation test, and its runs), and the retuned trades against the fixed parameters' trades on the
+same 44 sessions. The gold holdout of 8.72 was not touched.
+
+*measured*: nothing passed. That's the plan's reading C for all four setups. 15 of the 48 tests had
+enough trades to run, and about 0.016 would have passed by chance.
+
+| Setup | Trades | Sessions | Won | Net R a trade | Control | `t0` | `tc` | Bar | Slot `p` |
+|---|---|---|---|---|---|---|---|---|---|
+| F1 | 2 | 2 | 100% | +2.305 | -0.105 | | | too few | not run |
+| F4 | 131 | 42 | 56% | -0.188 | -0.031 | -2.97 | -2.44 | 3.29 | 0.996 |
+| A4 | 81 | 34 | 37% | -0.029 | -0.035 | -0.22 | 0.04 | 3.34 | 0.543 |
+| A5 | 60 | 35 | 38% | +0.231 | -0.023 | 1.04 | 1.08 | 3.33 | 0.233 |
+
+*measured*, same run: the retuned parameters against the fixed ones, as the difference in net R a
+trade with its `t` clustered by session date:
+
+| Setup | Retuned | Fixed | Difference | `t` | Bar |
+|---|---|---|---|---|---|
+| F1 | +2.305 (2) | +2.305 (2) | 0.000 | | too few |
+| F4 | -0.188 (131) | -0.123 (169) | -0.065 | -2.10 | 3.28 |
+| A4 | -0.029 (81) | +0.082 (70) | -0.111 | -0.80 | 3.32 |
+| A5 | +0.231 (60) | +0.200 (43) | +0.031 | 0.14 | 3.33 |
+
+Retuning made F4 and A4 worse on these sessions and A5 no better. A5's fixed parameters earned
++0.20 R on these 44 sessions, close to the +0.24 R they earned over all 64 in 8.72, and still far
+under the bar.
+
+*measured*, same run, the timing component: of the 36 bucket and weekday cells, 6 had enough trades
+to test and none passed. The best was A5 overnight, +0.52 R over 36 trades on 23 sessions with `t0`
+1.63 and `tc` 2.22 against a bar of 3.49; A5 in the cash open, midday, and on Mondays lost. F4 lost
+in every bucket and on every weekday, worst on Fridays (-0.53 R over 12 trades) and Wednesdays
+(-0.31 R over 36, won 39%). The three slot permutation tests found no dependence on the half-hour
+slot. The winning and losing sessions ran in what looks like a random order: z 0.24 for F4, -0.17
+for A4 and 1.35 for A5; the longest losing runs were 5, 6, and 3 sessions.
+
+*measured*, same run, stability: every setup's choice counts as stable under the plan's rule
+(moved at no more than half of the 8 refits). F1 never moved, because no grid point ever had the 10
+training trades needed to be scored, so it traded its fixed values throughout. F4 moved twice and
+settled on a higher episode threshold (95th percentile). A4 moved 4 times, the most allowed, and
+never chose its fixed point. A5 moved 3 times and mostly chose a wider reach to the reference (half
+a T3) and a 3 R target.
+
+This is the sixth instrument to find no edge, after 8.61, 8.63, 8.69, 8.70 and 8.72, and the first
+to let the parameters move with the data.
+
+*not measured and it matters*: a smaller edge. Under the strategy library's standard-error model
+of 1.41 R over the square root of the trade count, the true edge that would clear the bar half the
+time is 0.41 R for F4, 0.52 R for A4 and 0.61 R for A5, at their out-of-sample trade counts. The
+standard errors this run measured give 0.21 R for F4 and 0.74 R for A5 (A4's `t0` is too near zero
+to give one). F1 fired too rarely to test at any size. So retuning found no edge that large on 44
+sessions of one summer, which is not the same as none.
+
+## 8.74 Overnight S&P tape often trades less than one SVI bucket in 30 minutes, so its SVI reads stale on quiet tape where the Nasdaq's and gold's almost never do
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`tasks/signal-diagnosis-2026-09-20/svi_stale_causes.sql`, run 2026-09-27 over every mech panel since
+2026-09-20T21:00Z, up to the 2026-09-25 close; the finding is under Step 7 of
+`tasks/divergence-gate-2026-09-22.md`. **Date:** 2026-09-27.
+
+*mechanism*: the SVI clock marks itself stale when its latest volume bucket took more than 1,800 s
+to fill, or closed more than 1,800 s ago, on exchange time. The bucket is 4,000 lots on ES, 1,500
+on NQ and 400 on GC.
+
+*measured*, the median fill time of the latest bucket at a panel outside the cash session
+(08:30 to 15:15 Chicago, weekdays): 1,277 s on ES, 861 s on NQ, 350 s on GC. ES's median sits
+within about 9 minutes of the gate, so its tail crosses it.
+
+*measured*, stale panels by cause over the five sessions:
+
+| Product | Panels | Feed late | Process freeze | Quiet tape |
+|---|---|---|---|---|
+| ES | 123 | 10 | 2 | 30 |
+| NQ | 123 | 10 | 2 | 2 |
+| GC | 126 | 10 | 2 | 0 |
+
+The late-feed and freeze panels are the same events on every product. Quiet tape is ES's alone:
+24 panels with less than one 4,000-lot bucket traded in the 30 minutes before, 5 whose last bucket
+took over 30 minutes, and 1 at the Sunday open before the first bucket. So about one ES panel in
+four has no SVI reading because the overnight S&P doesn't trade 4,000 lots in half an hour, not
+because anything failed.
+
+*not measured and it matters*: whether a smaller ES bucket would give an SVI reading worth having
+on that tape, or only a noisier one. Five sessions of one week in late September.
