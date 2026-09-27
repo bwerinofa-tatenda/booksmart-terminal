@@ -1,16 +1,16 @@
 # Feed-age emission gate (priority row 3), plan
 
-STATUS: complete
-LAST UPDATED: 2026-09-26T20:31:36Z, all sections written: CONTRACT, Premises, Decisions, Steps with the mutation table, Risks and escalation, Open items, Working notes; `vale_changed.py` 0 alerts
+STATUS: implementing (priority row 3). The CONTRACT is FROZEN 2026-09-27 at the base `f297eb8a`; Steps 1 to 4 go to the implementer next
+LAST UPDATED: 2026-09-27T05:55:19Z at the freeze, after O1 to O3 ran. Before that, 2026-09-26T20:31:36Z, all sections written: CONTRACT, Premises, Decisions, Steps with the mutation table, Risks and escalation, Open items, Working notes; `vale_changed.py` 0 alerts
 TOOLS: Bash answered `git rev-parse HEAD` with dc5db1eb569e35eec7ec096cf24657e9c2b9aba3 at 2026-09-26T20:02:15Z, and with ed356e52695f001fb49f7d56448eb5487185e045 at 2026-09-26T20:16:52Z (no `src`, `tests` or `services` change between the two)
-DONE: nothing committed
-NEXT: the plan ends here (a written plan ends the work). On the operator's go in words, the dispatching session dates `**FROZEN:**`, records D14's review need check here, and dispatches Steps 1 to 4 to the implementer in a worktree based on `ed356e52` or later
-DECIDED: D1 to D17 in Decisions. In short: hold when `bridge.feed_age_seconds` > 60 s (the operator went with the dispatching session's recommendation on 2026-09-25, D298 attribution); read `get_status()` at the check; unmeasured holds, an absent key (synthetic, replay) passes; the live-loop hold goes after the tick gate and before the bias read; both emission paths, the episode path as a separable phase 2; one predicate module; no bridge change, no template key, ships in the image; review needed
-OPEN: O1 to O3 in Open items, none blocking and all needing the database, which was down this run. O1 (the episode path's cost) and the operator's go settle whether phase 2 ships
+DONE: nothing implemented. The go is the operator's instruction of 2026-09-27, about 05:15Z, to continue down the list (`tasks/operator-rulings.md`). The worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-age` (branch `feed-age`) is cut at `f297eb8a`, and the base is re-measured there (P41 to P43). O1 to O3 are measured (P44 to P47)
+NEXT: write the brief and the four message files into the worktree, fast-forward `feed-age` to the commit that carries this line, log the dispatch here, then dispatch Steps 1 to 4 on Space Bunny (opencode Zen, max)
+DECIDED: D1 to D17 in Decisions. In short: hold when `bridge.feed_age_seconds` > 60 s (the operator went with the dispatching session's recommendation on 2026-09-25, D298 attribution); read `get_status()` at the check; unmeasured holds, an absent key (synthetic, replay) passes; the live-loop hold goes after the tick gate and before the bias read; both emission paths, the episode path as a separable phase 2; one predicate module; no bridge change, no template key, ships in the image; review needed. Added 2026-09-27, all mine: (a) D14's need check: a review IS needed, scoped to the four files in the CONTRACT's diff check and their direct callers. It runs on the batch 2 integration branch before main takes the code, so one review covers rows 3 to 6 (reviews at critical points, 2026-09-23). (b) The CONTRACT's base moved from `dc5db1eb` to `f297eb8a` before the freeze, because rows 1, 2 and 7 merged into main in between. Its counts were re-measured there (P41, P42), and the diff check now excludes `docs/` and `tasks/`, where this session and the peer sessions write, instead of naming this plan and `docs/work-inventory.md`. (c) The implementer is Space Bunny on opencode Zen at max effort (operator, 2026-09-27). Its command cap is 120 s, not Cline's 30 s, so the brief overrides the Steps' 30 s wording; D16's split stands. (d) The session writes the four commit messages into untracked files `fa-msg-s1.txt` to `fa-msg-s4.txt`, copied from Steps, in place of the implementer writing `feed-age-commit-msg.txt`. (e) Phase 2 ships. The go doesn't name the live loop only, so D7 stands, and O1 now prices it: 29 of 100 September episode emissions would have been held, all while the bridge feed was 61 s to 9,560 s late (P44, P45). It stays separable until the deploy: if the operator names the live loop only, the batch reverts Steps 3 and 4's commits
+OPEN: none. O1 to O3 are measured (P44 to P47), and O2 needs no second read
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 Deliverables:
 
@@ -23,11 +23,11 @@ Deliverables:
 Done when (each check is yes or no):
 
 - `python -m pytest -o "pythonpath=src ." tests/signals/test_feed_age_gate.py -q -p no:cacheprovider` reports `14 passed`.
-- The same command on `tests/test_specialist_live_runtime.py`, `tests/signals/test_episode_emission.py` and `tests/episodes/test_ledger_config.py` reports `40 passed`, `42 passed` and `48 passed` (all three unchanged from `dc5db1eb`).
+- The same command on `tests/test_specialist_live_runtime.py`, `tests/signals/test_episode_emission.py` and `tests/episodes/test_ledger_config.py` reports `40 passed`, `42 passed` and `48 passed` (all three as measured at the base, `f297eb8a`, and unchanged from `dc5db1eb`).
 - Each red commit, checked out alone, fails exactly the tests Steps names for it, with the error Steps names.
 - Every mutant in the Steps mutation table is killed by the test named against it.
-- `PYTHONPATH=src python -m pytest tests -q` shows no failure that the `dc5db1eb` baseline did not show, and `python -m ruff check --no-cache src scripts tests` is clean.
-- `git diff dc5db1eb --stat` after the four commits names only `src/booksmart/signals/feed_age_gate.py`, `src/booksmart/main.py`, `src/booksmart/signals/episode_emission.py` and `tests/signals/test_feed_age_gate.py` (plus this plan and `docs/work-inventory.md` from the dispatching session). Every test lives in the one new test file, so this diff shares no file with row 1's (`tasks/ledger-filing-2026-09-26.md`, CONTRACT check 8).
+- `PYTHONPATH=src python -m pytest tests -q` shows no failure, as the base's tree showed none (`8581 passed, 1 skipped, 26 deselected`), and `python -m ruff check --no-cache src scripts tests` is clean.
+- `git diff f297eb8a --stat -- . ":(exclude)docs" ":(exclude)tasks"` after the four commits names only `src/booksmart/signals/feed_age_gate.py`, `src/booksmart/main.py`, `src/booksmart/signals/episode_emission.py` and `tests/signals/test_feed_age_gate.py`. Every test lives in the one new test file, so this diff shares no file with row 1's (`tasks/ledger-filing-2026-09-26.md`, CONTRACT check 8).
 
 Anti-goals:
 
@@ -82,6 +82,13 @@ Anti-goals:
 | P38. The new test file passes `scripts/test_hygiene.py` and the new files pass `scripts/comment_budget.py` (no violation; commentary 25 of 270 and 14 of 38 lines) | measured | `test_hygiene.findings_for_source(...)` returned `[]`; `comment_budget.violations(...)` returned `[]` for both | 2026-09-26 |
 | P39. The files this plan edits are CRLF in the working tree and LF in the index (`core.autocrlf=true`) | measured | `git ls-files --eol src/booksmart/main.py src/booksmart/signals/episode_emission.py`: `i/lf w/crlf`; `grep -c $'\r$'` equals the line count for both | 2026-09-26 |
 | P40. Wall time of the file-scoped pytest runs rises under host load: on the loaded host `tests/signals/test_feed_age_gate.py` took 13.7 s wall and `tests/signals/test_episode_emission.py` 28.1 s wall, against 5.3 s for the latter earlier the same evening (P30) | measured | `date +%s%N` either side of each run in the sandbox | 2026-09-26 |
+| P41. At the base `f297eb8a` (main after rows 1, 2 and 7 merged) the neighbour files give the counts they gave at `dc5db1eb`: 40, 42, 48, and 41 for `tests/integration/test_nats_feed_status.py` | measured | `python -m pytest -o "pythonpath=src ." <file> -q -p no:cacheprovider` in the worktree at `f297eb8a`: `40 passed in 4.96s`, `42 passed in 1.85s`, `48 passed in 1.34s`, `41 passed in 1.05s` | 2026-09-27 |
+| P42. The tree under `src` and `tests` at `f297eb8a` is the one whose full suite showed no failure | measured | `git diff --stat 464fc1bb f297eb8a -- src tests pyproject.toml` printed nothing; `PYTHONPATH=src python -m pytest tests -q` on `464fc1bb`, 2026-09-27 00:25:12Z to 00:31:05Z: `8581 passed, 1 skipped, 26 deselected, 242 warnings in 344.47s` | 2026-09-27 |
+| P43. Each FIND anchor of Steps 2 and 4 matches exactly once at `f297eb8a` | measured | scratchpad `fag_anchor_check.py f297eb8a`: `count=1` for 2b, 2c, 4a, 4b, 4c, and 4d | 2026-09-27 |
+| P44. O1: of the 100 episode emissions of September, up to 2026-09-25, all 100 have the metric in their window; 30 read over 60 s on the two-minute maximum, and 29 on the latest value at or before `generated_at`, which is what the gate reads | measured | O1's query as written below: `100 \| 100 \| 30`. The same rows with the latest value in the 10 minutes up to `generated_at` (`order by time desc limit 1`): `held_instant 29`, `unmeasured_inst 0` | 2026-09-27 |
+| P45. The 30 fall on 12 dates, 2026-09-02 to 2026-09-24, at two-minute maximum ages of 61 s to 9,560 s. Twenty-eight are between 12:43Z and 16:54Z and the other two at 20:01Z and 20:57Z, so none is a 22:00Z reopen slot | measured | the per-row listing of O1's rows with `mx.age > 60`, product, `generated_at`, both ages | 2026-09-27 |
+| P46. O2: 185 EMITTED attempts since 2026-09-01; `latency_ms` 63 at the median, 219 at p90, 2,379 at p99 | measured | O2's query as written below: `185 \| {63,218.6,2379.159999999991}` | 2026-09-27 |
+| P47. O3: on M14's population, the 141 non-episode signals of 2026-09-01 to 2026-09-22, the gate's instant reading holds 31, against 32 on the two-minute maximum, and no row is unmeasured | measured | `signal_code not like 'EP%' and generated_at >= '2026-09-01' and generated_at < '2026-09-23'` returns 141, and its two-minute maximum reproduces M14's 32; the instant lateral as in P44: `held_instant 31`, `unmeasured_inst 0` | 2026-09-27 |
 
 ## Decisions
 
@@ -764,6 +771,8 @@ Merge and deploy:
 - **No C# change and no .NET SDK needed** (D11).
 
 ## Open items
+
+**Measured 2026-09-27, with the database up:** O1 is P44 and P45, O2 is P46, and O3 is P47. O2's p99 is 2.4 s, far under 30 s, so no second read is needed. The texts below are kept as the queries that were run.
 
 None blocks implementation. O1 to O3 need the database, which was down for this whole run (P32). Before each, confirm the schemas: `select table_schema, table_name from information_schema.tables where table_name in ('signals', 'signal_attempts', 'system_metrics');` (expected `booksmart_data.signals`, `booksmart_data.signal_attempts`, `public.system_metrics`). Run through `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -c "..."`.
 
