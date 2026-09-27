@@ -440,7 +440,7 @@ class OptionsEngine:
                 "put_wall_gex": 0.0,
                 "zero_gamma": None,
                 "zero_gamma_status": "bad_spot",
-                "pc_ratio": 1.0,
+                "pc_ratio": None,
                 "total_call_volume": 0,
                 "total_put_volume": 0,
                 "total_gex_oi": 0.0,
@@ -594,9 +594,9 @@ class OptionsEngine:
         # Strike-aggregated top-5 GEX (matches the wall surface): net per strike
         # over the mixed weighted call/put dicts, ranked by magnitude.
         top_5_gex = self._top_5_gex_by_strike(call_gex_by_strike, put_gex_by_strike)
-        # When call volume is zero, P/C is undefined; use 1.0 (neutral) rather than a
-        # directional value.
-        pc_ratio = total_put_volume / total_call_volume if total_call_volume > 0 else 1.0
+        # When call volume is zero, P/C is undefined and is published absent, not
+        # neutral: 1.0 reads as a measured balance that nothing measured (D-B2a).
+        pc_ratio = total_put_volume / total_call_volume if total_call_volume > 0 else None
 
         # Zero gamma: re-evaluate net GEX across hypothetical spot levels and
         # return the crossing nearest spot. Gated so it runs only for the views
@@ -888,7 +888,7 @@ class OptionsEngine:
         call_wall = snapshot.get("call_wall_strike", 0)
         put_wall = snapshot.get("put_wall_strike", 0)
         zero_gamma = snapshot.get("zero_gamma", 0)
-        pc_ratio = snapshot.get("pc_ratio", 1.0)
+        pc_ratio = snapshot.get("pc_ratio")
         oi_coverage = snapshot.get("oi_coverage", 0.0)
         gex_basis = snapshot.get("gex_basis", "oi")
 
@@ -935,8 +935,12 @@ class OptionsEngine:
             zero_gamma_score = 0.0
 
         # 3. Symmetric P/C trend: (1-pc)/(1+pc). pc=1 -> 0, pc=0 -> +1, pc=2 -> -1/3.
-        pc_trend_score = (1.0 - pc_ratio) / (1.0 + pc_ratio) if pc_ratio >= 0 else 0.0
-        pc_trend_score = min(max(pc_trend_score, -1.0), 1.0)
+        # None means no call traded, so the component is absent rather than zero.
+        if pc_ratio is None:
+            pc_trend_score: float | None = None
+        else:
+            raw = (1.0 - pc_ratio) / (1.0 + pc_ratio) if pc_ratio >= 0 else 0.0
+            pc_trend_score = min(max(raw, -1.0), 1.0)
 
         # 4. Near-spot OI-shift d/d: fresh call vs put positioning between the two
         # most recent EOD OI baselines (tanh-squashed). Zero when no oi_daily.
@@ -946,7 +950,7 @@ class OptionsEngine:
         score = (
             0.35 * wall_gravity
             + 0.25 * zero_gamma_score
-            + 0.25 * pc_trend_score
+            + 0.25 * (pc_trend_score or 0.0)
             + 0.15 * oi_shift_score
         )
         score = min(max(score, -1.0), 1.0)
@@ -981,10 +985,11 @@ class OptionsEngine:
             gex_phrase = "positive GEX"
         else:
             gex_phrase = "negative GEX"
+        pc_phrase = "unavailable (no call volume)" if pc_ratio is None else f"{pc_ratio:.2f}"
         narrative = (
             f"{regime} regime ({gex_phrase}, "
             f"intensity {regime_intensity:.2f}); {wall_phrase}. "
-            f"P/C ratio: {pc_ratio:.2f}."
+            f"P/C ratio: {pc_phrase}."
         )
         # Flag the structural volume fallback so the AI discounts the GEX surface.
         if gex_basis == "volume_fallback":
@@ -998,7 +1003,7 @@ class OptionsEngine:
             "gex_regime_score": round(gex_regime_score, 6),
             "wall_gravity": round(wall_gravity, 6),
             "zero_gamma_score": round(zero_gamma_score, 6),
-            "pc_trend_score": round(pc_trend_score, 6),
+            "pc_trend_score": None if pc_trend_score is None else round(pc_trend_score, 6),
             "oi_shift_score": round(oi_shift_score, 4),
             "oi_coverage": round(oi_coverage, 4) if oi_coverage is not None else None,
             "gex_basis": gex_basis,

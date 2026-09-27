@@ -79,7 +79,7 @@ export function ZeroDteModule({ ladder, decimals }: { ladder: LadderSnapshot; de
           <div className="op-kv" style={{ marginTop: 8 }}>
             <div>
               <span>P/C</span>
-              <b className="num">{bucket.pc_ratio.toFixed(2)}</b>
+              <b className="num">{bucket.pc_ratio?.toFixed(2) ?? EMDASH}</b>
             </div>
           </div>
           <div style={{ marginTop: 8 }}>

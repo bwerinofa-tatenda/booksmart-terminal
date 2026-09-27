@@ -55,7 +55,7 @@ function OptionsDashboard({ product }: { product: ProductId }) {
         ? fmtPrice(headerBucket.zero_gamma, decimals)
         : fmtPrice(source.zeroGamma, decimals);
   const pcRatio = headerBucket
-    ? headerBucket.pc_ratio.toFixed(2)
+    ? (headerBucket.pc_ratio?.toFixed(2) ?? EMDASH)
     : source.pcRatio !== null
       ? source.pcRatio.toFixed(2)
       : EMDASH;

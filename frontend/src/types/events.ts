@@ -749,7 +749,7 @@ export interface LadderBucket {
   put_wall: WallRef | null;
   zero_gamma: number | null;
   zero_gamma_status: ZeroGammaStatus | null;
-  pc_ratio: number;
+  pc_ratio: number | null;
   ladder: readonly LadderRung[];
   hedging: LadderHedging;
 }

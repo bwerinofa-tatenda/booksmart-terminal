@@ -54,7 +54,9 @@ export function splitComponents(components: Record<string, unknown>): {
     const v = finiteNumber(components[key]);
     const label = prettyComponentLabel(key);
     if (v === null) {
-      rows.push({ key, label, text: String(components[key]) });
+      // An absent component reads n/a; String(null) printed the word "null".
+      const raw = components[key];
+      rows.push({ key, label, text: raw === null ? 'n/a' : String(raw) });
       continue;
     }
     const clamped = Math.max(-1, Math.min(1, v));
