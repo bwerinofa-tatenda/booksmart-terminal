@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
+from booksmart.telegram.formatters import format_hedging_pressure_0dte
 
 NOW = datetime(2026, 6, 4, 12, 0, tzinfo=timezone.utc)
 EXP = datetime(2026, 6, 25, 18, 0, tzinfo=timezone.utc)
@@ -65,3 +67,22 @@ def test_composite_score_is_unchanged_by_the_absent_component() -> None:
     absent = engine._compute_hedging_pressure(snap)
     neutral = engine._compute_hedging_pressure({**snap, "pc_ratio": 1.0})
     assert absent["score"] == neutral["score"]
+
+
+def test_prompt_options_block_reads_na_for_absent_pc_ratio() -> None:
+    out = PromptBuilder()._format_context_sections({"options": _snapshot()})
+    assert "- P/C Ratio: n/a (" in out
+
+
+def test_prompt_hedging_block_reads_na_for_absent_pc_trend() -> None:
+    engine = OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+    hedging = engine._compute_hedging_pressure(_snapshot())
+    out = PromptBuilder()._format_context_sections({"hedging_pressure": hedging})
+    assert "pc_trend=n/a" in out
+
+
+def test_hedging_card_reads_na_for_absent_pc_trend() -> None:
+    engine = OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+    hedging = engine._compute_hedging_pressure(_snapshot())
+    card = format_hedging_pressure_0dte({"snapshot": {}, "hedging": hedging}, "GC", NOW)
+    assert "| pc n/a" in card.text
