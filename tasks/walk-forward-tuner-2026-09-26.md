@@ -16,9 +16,20 @@ HELD: 2026-09-26T19:16Z the operator asked whether this is the best next step or
   `tasks/priority-order-2026-09-25.md` as row 15 and is built in list order, which is the go in
   words 3.0 asks for (register, same date). The first screen's discovery (`9bc7fa1e`) named no arm,
   and the operator is told so
-NEXT: the caller commits this file path-scoped; then the operator rules on OPEN 2 and 3. After the
-  first screen's review round 1 is on main and its step 6.8 is recorded, a planner run makes
-  revision 2 (OPEN 1), then the build waits for its go in words
+RULED 2026-09-27 about 09:00Z (register, "the tuner's scratch build ships instead of being
+  rebuilt"): revision 2 brings scratch commit 79f3f68 up to main and that build ships; no leg
+  rebuilds it. The first screen is closed (6.8 at 05:18Z, holdout unspent) and its scripts haven't
+  changed since its merge bff7dee8
+NEXT: revision 2 dispatched 2026-09-27 about 09:20Z to opus-planner (high, background).
+  - Report: this file (revision 2 rewrites STATUS and adds a working note), plus the scratch
+    worktree `<scratchpad 35333c95>/wf2`, detached, holding three commits (prefactor, red, green).
+  - Reads main at 8ec2649a (its line citations resolve with `git show 8ec2649a:<path>`).
+  - Scope: OPEN 1 only (ids, counts, prefactor edits, the tape cap, the holdout question), the
+    rebuild in wf2, and Steps rewritten as a port. No merge, no branch, no real-data run.
+  - Check: `git worktree list` shows wf2, and `git -C <wf2> log --oneline 8ec2649a..HEAD` shows
+    the three commits.
+  Then this session ports (branch `tuner` at wf2's last commit, worktree `booksmart-tuner`), runs
+  the checks, and brings step 3.0 to the operator
 DECIDED: the Brief's four decisions; three phases (prefactor leg, tuner leg, session steps); GC
   discovery only, anchored folds 20 + 5 = 9 folds, 44 out-of-sample sessions; a 3 x 3 grid per arm
   centred on the frozen values; J = sum / (n + 30), n >= 10, neighbour smoothing; C1 and C2 in one

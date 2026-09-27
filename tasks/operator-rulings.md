@@ -9215,3 +9215,32 @@ The second half is the go to dispatch U17 to `opus-implementer-high`, which the 
 
 **Destination:** the STATUS of `tasks/tower-port-2026-09-27.md`; the three items join the P1 and P6
 fix brief after U17.
+
+## 2026-09-27, the tuner's scratch build ships instead of being rebuilt
+
+> Walk-forward tuner (row 15): the only one with work to save. Its tuner and prefactor already
+> exist as scratch commit 79f3f68. Revision 2 can update that commit and ship it instead of having
+> it rebuilt.
+
+Given at about 09:00Z to the session that planned the tuner and holds its scratch repo
+(`35333c95-.../scratchpad/wf`), quoting the tuner's row of `tasks/scratch-builds-check-2026-09-27.md`.
+What is ruled: **revision 2 of `tasks/walk-forward-tuner-2026-09-26.md` brings the scratch build
+`79f3f68` up to current `main`, and that build is what ships.** No implementer leg rebuilds it from
+a brief.
+
+**My readings, recorded as mine (D298):**
+
+- **Revision 2 stays with `opus-planner` at high**, as the 05:20Z reading put it. It rebuilds the
+  prefactor and the tuner as three commits (prefactor, red, green) in a detached scratch worktree
+  cut from `main`, so shipping is a branch at its last commit, and the plan's phases 1 and 2 become
+  a port and the checks.
+- **The port, the checks and the run are this session's**, as Tower's port was the Tower
+  session's (ruling of 05:50Z). This departs from the implementation routing for this work only.
+- **Revision 2 runs now, beside rows 1 to 14.** It is planning and scratch work, the tuner is a
+  read-only measurement script under `scripts/` (the 2026-09-23 narrowing), and the 24-hour target
+  needs rows in parallel. The first screen is closed (its 6.8 printed `refused: nothing passed`), so
+  the plan's start condition (its Decision 16) holds.
+- **Step 3.0 stays the operator's**: `opus-plan-reviewer` or a waiver. My recommendation stays the
+  waiver. Nothing merges into `main` or runs on real data before it.
+
+**Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
