@@ -703,5 +703,5 @@ class UOADetector:
         return Moneyness.ATM
 
     def _calculate_dte(self, expiry: datetime) -> int:
-        """Calendar days to expiration (delegates to the shared helper)."""
+        """Trading days to expiration (delegates to the shared helper)."""
         return trading_dte(expiry)
