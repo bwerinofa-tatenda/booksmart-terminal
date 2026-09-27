@@ -1,7 +1,7 @@
 # Rithmic history depth: recheck, 2026-09-27
 
 **STATUS:** in progress
-**LAST UPDATED:** 2026-09-27T05:55Z
+**LAST UPDATED:** 2026-09-27T09:15Z
 **DONE:** task opened `97005170`; probe results recorded below (committed with this update).
 **NEXT:**
 - Sonnet research leg dispatched 2026-09-27T05:53Z (general-purpose, model sonnet, background).
@@ -14,11 +14,11 @@
   - Check: `ls tasks/historical-data-research-2026-09-27.md`.
 - Research leg returned 06:10Z; report committed with its verification below. Waiting on the
   operator for the live-system test (see "Research leg, and what I verified from it").
-- A background wait (started 06:02Z, up to 60 min) polls the bridge log for
-  `rithmic.session_stable_backoff_reset` after 06:00:30Z, the sign that Rithmic's gateway is back.
-  Check: `docker logs --since 2026-09-27T06:00:30Z booksmart-rithmic-bridge-1 2>&1 | grep
-  session_stable_backoff_reset`. When it's back, rerun the depth probe command in the section at
-  the bottom.
+- The 06:02Z background wait died with the session. The login failures are Rithmic's weekly Sunday
+  maintenance (section at the bottom), which ended between 10:27Z and 12:47Z on earlier Sundays.
+  After it ends and before 22:00Z, rerun the depth probe command in that section. Check that
+  logins are back first: `docker logs --since 2026-09-27T09:00:00Z booksmart-rithmic-bridge-1 2>&1
+  | grep session_stable_backoff_reset`.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").
@@ -136,7 +136,7 @@ Readings:
   documented route: $36 to $46 a month for tick data from 2011 with the aggressor split, in a file
   format whose bid and ask volume columns map straight onto `minute_bars`.
 
-## Depth probe of live contracts, 06:00Z: failed on a gateway outage
+## Depth probe of live contracts, 06:00Z: failed on Rithmic's Sunday maintenance
 
 `scripts/probe_history_depth.py --symbol GCZ6 --exchange COMEX --extra-symbols GCZ7,GCZ8
 --lookback-hours 4 --skip-live` at 06:00:05Z: every request ended `ConnectionClosedError: no close
@@ -146,3 +146,13 @@ at 06:00:04Z, one second before the probe started, with "The remote party closed
 connection without completing the close handshake". A history-plant login can't close a
 ticker-plant socket, so the gateway `rprotocol-nyc.rithmic.com` was dropping connections from
 06:00:04Z.
+
+**Cause, measured 09:10Z: Rithmic's weekly Sunday maintenance, not a fault.** From 07:41Z the
+gateway stopped closing the sockets and answered every bridge login with `rp_code 13, permission
+denied` (bridge log, `rithmic.login_response`); the system list kept loading. The bridge's
+`connected` metric in `system_metrics` shows the same window on every Sunday on record: down from
+06:00:45Z to 10:27Z on 09-06, from 06:00:21Z to 11:03Z on 09-13, and until 12:47Z on 09-20 (the
+stack came up at 08:04Z that day). Ruled out: the probes of 05:53Z to 06:00Z (the window opens at
+06:00Z on Sundays when nothing probed), and a credential change at the 05:26Z bridge recreate (the
+bridge logged in after it, last at 05:54:10Z). `RITHMIC_MAINTENANCE_WINDOWS` doesn't list this
+window; with the market shut it costs no tape.
