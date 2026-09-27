@@ -320,6 +320,7 @@ class SynthInputs:
     val: float | None = None
     poc: float | None = None
     svi_pressure_price_divergence: bool = False
+    delta_divergent_timeframes: tuple[str, ...] = ()
     absorption_events: tuple[AbsorptionEvent, ...] = ()
     sweep_events: tuple[SweepEvent, ...] = ()
     options_regime: str | None = None  # MOMENTUM / MEAN_REVERSION / None

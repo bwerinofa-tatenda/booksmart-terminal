@@ -73,6 +73,7 @@ from booksmart.core.market_holidays import (
     validate_coverage,
 )
 from booksmart.core.market_hours import ET_TZ
+from booksmart.indicators.delta.reward import divergent_timeframes
 from booksmart.killzones.scheduler import KillzoneScheduler
 from booksmart.options.expiration_ledger import (
     CHAIN_VOLUME_ZERO,
@@ -103,6 +104,7 @@ KEYMAP: dict[str, str] = {
     "val": "ctx['volume_profile']['value_area_low']",
     "poc": "ctx['volume_profile']['poc']",
     "svi_pressure_price_divergence": "ctx['svi']['pressure_price_divergence']",
+    "delta_divergent_timeframes": "ctx['delta']['timeframes'] via reward.divergent_timeframes, 5m to 1h",
     "absorption_events": (
         "ctx['absorption_at_levels'][*]: side / (level_price_zone|price_level) / "
         "level_role / timestamp / level_outcome"
@@ -127,6 +129,10 @@ KEYMAP: dict[str, str] = {
     "trend_30m": "ladder['30m']['price_regime']",
     "vol_30m": "ladder['30m']['vol_regime']",
 }
+
+# 4h and 8h survive the daily CME reset, so a gap there is expected and not a
+# divergence (skills/specialists/cumulative_delta.md:84-86, D610).
+_DIVERGENCE_WINDOWS = ("5m", "10m", "15m", "30m", "1h")
 
 
 def _as_float(x: object) -> float | None:
@@ -447,6 +453,12 @@ def build_synth_inputs(
     svi = _section(ctx, "svi")
     svi_div = bool(svi.get("pressure_price_divergence"))
 
+    # ── ctx: below-floor delta divergence, 5m to 1h (D610) ──────────────────────
+    delta_tfs = _section(ctx, "delta").get("timeframes")
+    delta_divergent = divergent_timeframes(
+        delta_tfs if isinstance(delta_tfs, dict) else {}, _DIVERGENCE_WINDOWS
+    )
+
     # ── ctx: absorption-at-levels events (liquidity-owned) ──────────────────────
     absorption_events = tuple(
         AbsorptionEvent(
@@ -527,6 +539,7 @@ def build_synth_inputs(
         val=val,
         poc=poc,
         svi_pressure_price_divergence=svi_div,
+        delta_divergent_timeframes=delta_divergent,
         absorption_events=absorption_events,
         sweep_events=sweep_events,
         options_regime=options_regime,
