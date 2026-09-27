@@ -8,11 +8,18 @@
 - **WORK STARTED 2026-09-26** on the operator's go ("start on implementing the first thing on the
   list", `tasks/operator-rulings.md`, 2026-09-26). Later rows start on the same words in list
   order; that reading is mine (D298). Target: rows 1, 2 and 7 in one deploy before the Globex
-  reopen, Sunday 2026-09-27 at 22:00Z. Rows 2 and 7 are built, mutation-pinned and merged into the
-  integration branch `batch-0927`; row 1's P1 and P2 leg is running. The batch's state is in
-  `tasks/deploy-batch-2026-09-27.md`, and each row's own STATUS carries its detail. Row 3's plan is
-  written (`tasks/feed-age-gate-2026-09-26.md`, `96039cc3`), and its build waits for your go, as
-  the row says.
+  reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
+  2026-09-27, after 02:27Z:**
+  - Rows 1 (P1 and P2), 2 and 7 are merged into `main` at `464fc1bb` and green there. Their deploy
+    waits on the stack, down since 2026-09-26 19:40Z, whose start is your call
+    (`tasks/deploy-batch-2026-09-27.md`).
+  - Row 3's plan is written (`tasks/feed-age-gate-2026-09-26.md`, `96039cc3`), and its build waits
+    for your go, as the row says.
+  - Row 4 is done on branch `options-fixes`. Row 5 is built through S8 on top of it; S8q, a crash
+    found after S8, and S9 to S16 wait for your go on its second leg
+    (`tasks/options-fixes-b-2026-09-19.md`).
+  - Row 6 is done on branch `geometry-floor` at `39d3f2b9` (D603).
+  - Rows 4, 5 and 6 deploy together once row 5 is done, reviewed, and merged.
 - **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
   your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
   120 s again, so the section below is history for this list.
