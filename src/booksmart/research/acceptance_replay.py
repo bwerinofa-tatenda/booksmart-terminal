@@ -7,6 +7,14 @@ from minutes read out of storage and the events it would have published are
 derived from the segmented run afterwards, which is what lets a scored replay
 be compared against the stored ledger instead of re-running the tape.
 
+The second half of this module drives the real tracker rather than segmenting.
+``replay`` feeds stored tape through a live ``VolumeProfileTracker`` and ten
+``ValueAreaAcceptanceTracker`` arms, one per kind and count rule, and collects
+what they publish, so a replayed episode can be matched against the stored
+ledger instead of only against the pure half above. That half needs more than
+the tape, because its question is whether the live code and this file still
+agree.
+
 Every input arrives as an argument and every output is a value, so a test of
 this module needs nothing but the tape it is handed.
 """
@@ -18,7 +26,9 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from ..episodes.events import EpisodeEvent
 from ..indicators.volume_profile.acceptance import COUNT_RULES
+from ..indicators.volume_profile.tracker import VolumeProfileTracker
 
 NEW_YORK = ZoneInfo("America/New_York")
 KINDS = ("session", "pvah", "pval", "pdh", "pdl")
@@ -303,3 +313,70 @@ def prints_from_bar(low: float, high: float, volume: int, close: float, tick: fl
     for price in sorted(prices, key=lambda p: (abs(p - close), p))[: volume - count * each]:
         spread[price] += 1
     return tuple(Print(price, spread[price]) for price in prices if spread[price] > 0)
+
+
+@dataclass(frozen=True)
+class Session:
+    """One CME day of stored tape for one contract.
+
+    ``minutes`` ascends by ``start``, and a minute whose ``close`` is None is
+    profile-only: it builds volume but closes nothing to be judged.
+    """
+
+    instrument: str
+    day: date
+    minutes: tuple[TapeMinute, ...]
+
+
+@dataclass
+class ReplayResult:
+    """What one replay produced, in the four shapes a caller compares.
+
+    ``judged`` holds one list of judged minutes per session for each kind, and
+    ``events`` the events each kind and count rule published at two closes and
+    150 contracts. ``episodes`` is what the BREAK_ACCEPT detector resolved off
+    the session arm, ``levels`` the four fixed levels every session ran
+    against, and ``profile_only`` the minutes skipped for want of a close.
+    """
+
+    judged: dict[str, list[list[Judged]]]
+    events: dict[tuple[str, str], list[ArmEvent]]
+    episodes: list[EpisodeEvent]
+    levels: list[dict[str, float | None]]
+    profile_only: int
+
+
+class ReplayMismatch(Exception):
+    """An arm's own events disagree with the runs segmented from its judged minutes."""
+
+
+async def replay(
+    sessions: Sequence[Session], profile_factory: Callable[[], VolumeProfileTracker]
+) -> ReplayResult:
+    raise NotImplementedError
+
+
+def cross_check(result: ReplayResult) -> None:
+    raise NotImplementedError
+
+
+@dataclass(frozen=True)
+class EpisodeKey:
+    """The four fields of an episode row a parity comparison reads."""
+
+    instrument: str
+    side: str
+    verdict: str
+    minute: datetime
+
+
+def match_parity(
+    stored: Sequence[EpisodeKey], replayed: Sequence[EpisodeKey]
+) -> tuple[int, list[EpisodeKey], list[EpisodeKey]]:
+    raise NotImplementedError
+
+
+def near_matches(
+    unmatched_stored: Sequence[EpisodeKey], unmatched_replayed: Sequence[EpisodeKey]
+) -> int:
+    raise NotImplementedError
