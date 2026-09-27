@@ -521,3 +521,4 @@ def test_a_key_one_minute_away_is_a_near_match_and_its_partner_answers_once():
 
     assert near_matches([b], [c]) == 1
     assert near_matches([b, b], [c]) == 1
+    assert near_matches([c], [b]) == 1
