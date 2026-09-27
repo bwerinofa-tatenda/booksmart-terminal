@@ -4,9 +4,10 @@
 
 - **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
   "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T09:03Z (pasted), session 338c365c: U17 returned green (red
-  `fdb986f6`, green `2c995d57`) and was sent back to the same agent for two defects in my brief (its
-  OPEN 1 and 2, below). Before that, 06:36Z: U17 dispatched to `opus-implementer-high`, which the
+- **LAST UPDATED:** 2026-09-27T09:20Z (pasted), session 338c365c: U17's follow-up returned green
+  at `fd70f529`, the full checks passed there, `tower/integration` is fast-forwarded to it, and the
+  batch 2 review and the P6 UI passes are dispatched (NEXT). At 09:03Z U17 returned green (red
+  `fdb986f6`, green `2c995d57`) and went back to the same agent for two defects in my brief. At 06:36Z: U17 dispatched to `opus-implementer-high`, which the
   restart loaded; the batch 1 review and the P1 UI passes committed (`f35bb84e`), the review's F1 row
   is D606 (`494dcb8a`), U17's brief and the agent definition committed (`b7c7577d`), and the
   operator went with my three P1 recommendations. (The 06:40Z to 07:05Z stamps of earlier updates
@@ -26,36 +27,47 @@
     `FLOW_AGREEMENTS` where U09 inserts `MECH_ACTIVATIONS`; kept both. The diff from scratch
     `3af8896` to `da0b1d88` equals main's own `a04532e9..c57a6ab6` file for file (numstat), plus
     that line at the kit path.
-  - Batch 2's checks at `da0b1d88`: vitest `202 passed` files, `2717 passed` tests (the terminal
-    and kit projects; tower's ran in batch 1's run); eslint the 8-error set, equal file for file to
+  - Batch 2's checks at `da0b1d88`: vitest `202 passed` files, `2717 passed` tests (all three
+    projects: terminal 144 files, kit 34, tower 24, counted from `port-b2-vitest.txt`; an earlier
+    line here said tower was left out, which was wrong); eslint the 8-error set, equal file for file to
     scratch U16's; knip equal to scratch U16's bar PowerShell's stderr wrapper; headless Tower
     `passed=85 failed=0 console-errors=0`; ruff clean; pytest `1 failed, 8648 passed, 1 skipped,
     26 deselected` (481 s). 8649 run = batch 1's 8593 plus the 56 the units add (PD123's table).
     The one failure is `test_one_timeout_defers_and_other_six_succeed`, D348's known intermittent
     (a 50 ms wall-clock timeout, run while two agents and vitest loaded the host): it passed 3 of 3
     alone, and batch 2 changes nothing under `src/booksmart/ai` or `tests/ai`.
-- **NEXT:** wait for U17's follow-up, then fast-forward `tower/integration` to `tower/u17`'s tip:
-  - U17's first pass returned at about 09:00Z: red `fdb986f6` (44 tower and 1 kit test failing
-    for the stated reasons), green `2c995d57` (tower 274 passed, kit services 190, headless Tower
-    `passed=92 failed=0`, tsc 0, eslint and knip equal to base), 22 files, all under `frontend/`.
-    Its report: `tasks/tower-plan/U17-report.md` in the worktree.
-  - The follow-up, sent to the same agent at 09:03Z, reading `2c995d57`, scope: (1) the Components
-    table polls every 30 s in both modes, since brief item 10 says it's always "now" and its
-    "In LIVE" line was my error; (2) the Recorder row asks for `limit: 2` and judges a rise between
-    the two newest readings, as `service.py`'s `delta_gt` rule does, instead of `no line`. Red
-    `test(tower):` then green `fix(tower):`, the gates re-run, the report updated. Check:
-    `git -C ../booksmart-tower-u17 log --oneline 2c995d57..`.
-  - U17, `opus-implementer-high`, dispatched at about 06:35Z in the background, in a third worktree
-    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower-u17`, branch `tower/u17` cut at
-    `da0b1d88` with `npm ci` run. Brief: `tasks/tower-plan/U17-monitor-page.md` (main tree).
-    Scope: the MONITOR page, the mock's `instrument` branch and `SLOW_EVENTS` entry, the
-    MONITORING_ALERT topic in Tower, and `headless-tower.mjs`; only `frontend/`. Report:
-    `tasks/tower-plan/U17-report.md` in that worktree, untracked.
-  - What shows whether it left anything: `ls ../booksmart-tower-u17/tasks/tower-plan/U17-report.md`
-    and `git -C ../booksmart-tower-u17 log --oneline da0b1d88..`.
-  - After U17: the full vitest, eslint, knip, headless Tower and pytest on its tip, then the batch
-    2 review over `790c68be..<U17's green>` and the P6 UI passes, then ONE fix brief carrying the
-    P1 and P6 passes' coding fixes (below), a need check on it, then the pause.
+  - U17 by `opus-implementer-high` on branch `tower/u17` in the third worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower-u17`, cut at `da0b1d88`: red `fdb986f6`,
+    green `2c995d57`, then a follow-up for two defects in my brief (the Components table polls
+    every 30 s in both modes; the Recorder row asks `limit: 2` and judges a rise, as `service.py`'s
+    `delta_gt` does): red `f2a7b279`, green `fd70f529`. All under `frontend/`. Its report is
+    `tasks/tower-plan/U17-report.md`, committed in the main tree (`e3879146`); its Base cell said
+    25 tower files where it was 24, corrected in place.
+  - Checks at `fd70f529`: tsc 0; vitest `206 passed` files, `2771 passed` tests (202 plus U17's 4
+    files, 2717 plus its 54 tests; scratchpad `u17-tip-vitest.txt`); eslint the same 8 lines as at
+    `da0b1d88`, knip equal, headless Tower `passed=92 failed=0 console-errors=0` (U17's own runs,
+    `U17-fix-*.txt` in its worktree); ruff clean; pytest `8649 passed, 1 skipped, 26 deselected`
+    (302.85 s, `u17-tip-pytest.txt`), the expected count with no failure;
+    `tests/integration/test_edge_routes.py -rs` `10 passed`, none skipped.
+  - `tower/integration` fast-forwarded `790c68be..fd70f529` (28 commits) at about 09:18Z.
+- **NEXT:** wait for the two agents dispatched at 09:19Z, both reading `fd70f529`, and write each
+  returned report as a tracked file (a `!docs/...` line in `.gitignore`, then commit):
+  - The batch 2 review, `opus-code-reviewer` at high. Range `790c68be..fd70f529` in the worktree
+    `booksmart-tower`. Scope: the range's files and their direct callers and callees, weighted to
+    the five high-risk units (U07, U11, U12, U13, U15, with applied mutants in the idle
+    `booksmart-tower-u17` worktree), then U17 against its brief, the history domains, and U08's
+    removal. Report: `docs/tower-batch2-review-2026-09-27.md` (main tree). Check:
+    `ls docs/tower-batch2-review-2026-09-27.md` and `git -C ../booksmart-tower-u17 status --short`
+    (no modified tracked file).
+  - The P6 UI passes, a general-purpose Opus agent, read-only: `improve-ui` and
+    `fixing-accessibility` over `apps/tower/src/monitor/` and the rail's "Both desks" group.
+    Report: `docs/tower-p6-ui-passes-2026-09-27.md` (main tree). Check: `ls` of that path and
+    `git -C ../booksmart-tower status --short` (empty).
+  - Then ONE fix brief carrying the P1 and P6 passes' coding fixes (below), the review's findings,
+    and the unitless-value formatting fix (the alerts table shows `5.0` for a count and `0.0` or
+    `1.0` for a flag; a count or flag should read as a whole number), a need check on it, then the
+    pause. The P1 rows' `file:line` still hold at `fd70f529`: batch 2 and U17 change nothing in
+    `apps/tower/src/case/`, `TowerShell.tsx` or `tower.css`.
 - **Batch 1 review and P1 passes, both at `790c68be`:**
   - The review (`docs/tower-batch1-review-2026-09-27.md`) returns MERGE. F1, TD4's stopgap row, is
     D606. F2 (no test runs `Build-Spa`) and F3 (`redir /tower` drops the query string, which only
@@ -83,7 +95,10 @@
     branch `options-fixes`) carries `0048_uoa_events_session_volume.py`, U12 carries
     `0048_monitoring_alerts.py`, and row 5 lands first; U12's brief already re-globs the chain
     before landing. Renumbering now would chain on a revision `main` doesn't have yet.
-- **OPEN:** none.
+- **OPEN:** one operator question, blocking nothing: whether MONITOR gains the mockup's Pinned
+  contracts and Feed lag rows (`docs/tower-mockup.html:1282,1285`), which U17's brief didn't list.
+  My recommendation is no: Pinned contracts would hardcode symbols that go stale at each roll, and
+  the Bridge row already shows feed age.
 
 ## Source
 

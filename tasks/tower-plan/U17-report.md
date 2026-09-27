@@ -19,7 +19,7 @@
 | Gate | Base | At 2c995d57 | At fd70f529 |
 |---|---|---|---|
 | `node node_modules/typescript/bin/tsc -b` | exit 0 | exit 0 | exit 0 |
-| `vitest run --project tower` | 25 files, 230 tests | 28 files, 274 passed | 28 files, 282 passed |
+| `vitest run --project tower` | 24 files, 230 tests (corrected by the coordinator from 25: the red run's 28 total less its 4 new files, and the batch 2 runs' 24) | 28 files, 274 passed | 28 files, 282 passed |
 | `vitest run packages/kit/src/services` | 13 files, 188 tests | 13 files, 190 passed | 13 files, 190 passed |
 | eslint `.` | 8 errors | same 8 lines | same 8 lines (compared line by line), none in U17 files |
 | `node scripts/run-knip.mjs` | `U17-knip-base.txt` | identical but for PowerShell's echo lines | identical but for PowerShell's echo lines |
