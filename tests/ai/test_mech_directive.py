@@ -994,6 +994,25 @@ def test_r3b_drops_a_moderate_continuation_to_weak(case):
     assert any(r.startswith("R3b ") for r in flagged.rules_fired), flagged.rules_fired
 
 
+@pytest.mark.parametrize("case", [continuation_up, continuation_down], ids=["up", "down"])
+def test_r3b_leaves_primary_p_at_its_new_tier(case):
+    flagged_in = replace(case(3), delta_divergent_timeframes=("5m",))
+    plain_in = case(2)
+    assert flagged_in.flow_agreement == plain_in.flow_agreement
+    for inp in (flagged_in, plain_in):
+        side_dims = {"LONG": inp.long_dims, "SHORT": inp.short_dims}
+        n = side_dims[inp.dominant_side]
+        assert n < 4, f"{inp.dominant_side} carries {n} dominant dimensions"
+
+    flagged = synth(flagged_in)
+    plain = synth(plain_in)
+    assert flagged.conviction == "MODERATE"
+    assert plain.conviction == "MODERATE"
+    assert flagged.primary_p == plain.primary_p, (
+        f"divergent {flagged.primary_p} against plain {plain.primary_p}"
+    )
+
+
 def test_r3b_leaves_a_reversal_alone():
     plain = synth(reversal_bottom())
     flagged = synth(replace(reversal_bottom(), delta_divergent_timeframes=("5m",)))
