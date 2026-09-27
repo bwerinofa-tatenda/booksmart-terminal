@@ -3,9 +3,25 @@
 ## STATUS
 
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
-  CONTRACT is FROZEN 2026-09-27
-- **LAST UPDATED:** 2026-09-27T01:47:56Z, at the S1 to S8 dispatch
+  CONTRACT is FROZEN 2026-09-27. S1 to S8 are committed. S8q, found after S8, is written and
+  measured; S8q and S9 to S16 wait on the operator's go for leg 2
+- **LAST UPDATED:** 2026-09-27T02:27:43Z, after leg 1, S8q's measurement and the full suite
 - **DONE (implementation, 2026-09-27):**
+  - Leg 1 (Space Bunny, Zen, max), dispatched 01:47:56Z, committed all eight steps: `ab105392`
+    S1, `340c7c66` S2, `41ebb245` S3, `35e26fa1` S4, `e32aaa47` S5, `b9872649` S6, `a4bc6dc0` S7,
+    `78398e71` S8, tree clean. Its last command, `tests/options -q`, printed `2 failed, 621 passed`
+    (P95); the log was last written 02:07:57Z. The harness then killed the leg's shell for low
+    memory, before the leg's after-S8 vitest run and its report, and it was not restarted
+  - S8q written into this file (after S8p; P91 to P95, P92b; M23 to M29). Measured in the scratch
+    worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-pcred` at `78398e71`: red `3 failed, 19
+    passed` on the three `TypeError`s; green `231 passed` on the five-file line and `626 passed`
+    on `tests/options`; ruff clean; M23 to M29 killed. Each of the 14 FINDs matches once at
+    `78398e71` (`scratchpad\ob_s8q_findcount.py`: `rows=14 not_once=0`), and applying the 14
+    pairs reproduces the tested files byte for byte (`scratchpad\ob_s8q_apply_compare.py`:
+    `differ=0`)
+  - The full suite on `bs-pcred` (S1 to S8 plus S8q), 02:20:06Z to 02:25:34Z: `8433 passed, 1
+    skipped, 26 deselected`, 0 failed, against package A's `8417 passed`. No leg 1 regression
+    outside `tests/options`
   - Gate 0 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
     `1f898b90`: `rows=116`, `not_resolved=0`, exit 0. Because that instrument scores `412d7e88`, the
     same 116 blocks were also scored against the branch's working tree
@@ -63,15 +79,22 @@
   `412d7e88` on 2026-09-20 rather than predicted. **2026-09-25: the eight choices in
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
-- **NEXT:** the S1 to S8 leg, dispatched 2026-09-27T01:47:56Z on Space Bunny (Zen, max). Log:
-  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`.
-  It reads the worktree at `1f898b90`, brief `options-b-brief-s1-s8.md` and message files
-  `ob-msg-s1.txt` to `ob-msg-s16.txt` (all untracked, worktree root). Scope: S1 to S8, eight
-  commits, S8p skipped, no mutation. Check:
-  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes" log --format="%h %s" -10`
-  and an empty `status --porcelain --untracked-files=no`; a silent hang is a refusal if the
-  `small=false` limit count in `opencode.log` rises above 193. Meanwhile the session writes S8p's
-  row in `main`
+- **NEXT:** in order:
+  - the operator's go for leg 2: S8q1 to S8q3, then S9 to S16, on Space Bunny (Zen, max), in the
+    worktree at `78398e71`. Brief `options-b-brief-s9-s16.md`, which sends the leg to
+    `options-b-step-s8q.md` first; message files `ob-msg-s8q1.txt` to `ob-msg-s8q3.txt` and
+    `ob-msg-s9.txt` to `ob-msg-s16.txt`; all untracked in the worktree root. Not started, because
+    leg 1's kill notice says to start again only when asked
+  - the session's owed checks on leg 1: the four red commits run alone at their shas, and the
+    after-S8 vitest line over `src/types/guards.test.ts src/features/options`
+  - leg 1's log, for the record:
+    `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
+- **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
+  (P94), fixed inside this task. `n/a` is the sentinel, because the prompt builder and the card
+  already print it for an absent OI coverage, zero gamma, and zero delta; the page's em dash is
+  unchanged. S8q runs before S9, because S10's `tests/options` verify is red without S8q1. It goes
+  to the leg like every other step, and S18's B2 row carries it: it never reached production, so
+  it gets no row of its own.
 - **DECIDED (implementation, 2026-09-27, mine):** S8p's work-inventory row and S18's four rows are
   written by the session in `main`, not by a leg on the branch: the branch's copy of
   `docs/work-inventory.md` predates D603, and the allocator rule reads the highest number from
@@ -443,6 +466,13 @@ One claim per row. A reason for NOT doing work is a row too.
 | P88 Adding a column to `uoa_events` does not break the model-column test, which checks a subset | mechanism | `tests/test_migration_0013.py:96-99` `actual = set(model.__table__.columns.keys()); missing = cols - actual; assert not missing`, so an extra column is invisible to it; the `uoa_events` spec is at `:57-60` | 2026-09-20 |
 | P89 A stored zero-OI row cannot have its session volume reconstructed, which is why D-B8c stores it rather than deriving it | mechanism | The only relation between the stored columns is `session_volume = volume_oi_ratio * open_interest` (`detector.py:395-397`), and where `open_interest` is 0 both factors are 0, so the product is 0 for every possible session volume. P74 puts that population at 97.5% of 14 days of events | 2026-09-20 |
 | P90 A failed `0048` stops the deploy with production untouched, because the migration gate runs before `up -d` and from a one-shot container | mechanism | `scripts/deploy.ps1:572-573` runs `docker compose ... run --rm --no-deps booksmart alembic upgrade head`, `:574-578` exits 1 on a non-zero code printing "The live app is UNTOUCHED (still on the previous image)", and `up -d` is at `:585`, after that gate. AGENTS.md cites this block as `:477-559`, which has drifted; anchor on the `Migration gate:` string | 2026-09-20 |
+| **S8q, B2's text readers (found in implementation, after S8)** ||||
+| P91 After S4, three text readers crash on an absent P/C, and each raises `TypeError: unsupported format string passed to NoneType.__format__` | measured | Scratch worktree `bs-pcred` at `78398e71` with S8q's three new tests: `python -m pytest -o "pythonpath=src ." tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py -q -p no:cacheprovider` -> `3 failed, 19 passed`, raising at `src\booksmart\ai\prompt_builder.py:1794`, `:1825` and `src\booksmart\telegram\formatters.py:834` | 2026-09-27 |
+| P92 The Telegram reader receives None because both hedging events copy the key with a default that only covers a missing key | mechanism | `options/engine.py:262` and `:1477` pass `pc_trend_score=hedging.get("pc_trend_score", 0.0)` into `HedgingPressureUpdate`, and `telegram/formatters.py:892` does the same for the 0DTE card; S4's `engine.py:1009` stores the key as `None`, so `.get` returns `None`. `main.py:5628` formats the "all" card in a loop whose `except Exception` logs and retries every 30 s, so the card would stop posting for as long as no call has traded | 2026-09-27 |
+| P92b The prompt crash reaches every AI prompt, because all five builders render the options and hedging blocks through the one method | mechanism | `ai/prompt_builder.py` calls `_format_context_sections` from `build_signal_prompt` (`:394`), `build_brief_prompt` (`:504`), `build_daily_brief_prompt` (`:599`), `build_weekly_brief_prompt` (`:658`) and `build_confirmation_prompt` (`:715`), and `ai/context_engine.py:229-231` fills `context["options"]` and `context["hedging_pressure"]` from the engine's latest snapshot and hedging dict | 2026-09-27 |
+| P93 No other reader in `src/` formats either value | measured | `Grep 'pc_ratio\|pc_trend_score\|pc_trend'` over `src/` at `78398e71` returns 24 lines. The only format specs are the three in P91 and `engine.py:991`, which S4 guards. The rest pass the value through: `websocket/serializers.py:983`, `history_api.py:493` (`_f`, which maps None to None at `:104-105`), `options/repository.py:124` and `:196` into `pc_ratio = Column(Float, nullable=True)` (`core/booksmart_data_models.py:435`), and `core/models.py:953` into `pc_trend_score NUMERIC(5, 4)` with no `NOT NULL` (`alembic/versions/0005_add_core_postgres_tables.py:354`) | 2026-09-27 |
+| P94 The plan's census missed them because P20 to P22 and D-B2a to D-B2c trace the value to the engine and the frontend, and not to the Python formatters | mechanism | Lines 333 to 335 and 467 to 479 of this file name `engine.py`, `guards.ts` and the page modules, and no `ai/` or `telegram/` path | 2026-09-27 |
+| P95 Two existing tests still assert the P/C that S4 removed, so `tests/options` is red at `78398e71` | measured | Leg 1's last command, `tests/options -q`, printed `2 failed, 621 passed`: `test_options_audit_phase1.py::TestCallsOnlyChainA3A4::test_no_calls_gives_neutral_pc_ratio` (`== pytest.approx(1.0)`) and `::TestSpotGuard::test_non_positive_spot_safe_dict` (`== 1.0`). With S8q applied in `bs-pcred`: `tests/options` -> `626 passed in 13.11s` | 2026-09-27 |
 
 ## Decisions
 
@@ -2344,6 +2374,294 @@ python -m ruff check --no-cache src/booksmart/options/uoa tests/options/test_uoa
 **Expected: `All checks passed!`**
 
 **Commit:** `fix(options): delete the skew detector and its dead labels`
+
+---
+
+### B2 follow-on - the text readers of an absent P/C (S8q)
+
+Found after S8 landed (P91 to P95). S4 made `pc_ratio` and `pc_trend_score` absent, and three Python
+formatters still format them as numbers, so each raises on `None`. They now print `n/a`, the
+sentinel the same two files already print for an absent OI coverage, zero gamma, and zero delta.
+S8q runs before S9, because S10's `tests/options` verify stays red until S8q1 lands. Every FIND
+below was counted against `78398e71` and appears exactly once in its file.
+
+#### S8q1 - move two audit tests onto the absent P/C
+
+In `tests/options/test_options_audit_phase1.py`, five edits.
+
+FIND:
+
+```python
+- A3/A4: a calls-only / no-crossing chain yields zero_gamma is None and pc_ratio 1.0
+  (no phantom bullish P/C, no spot fallback for zero gamma).
+```
+
+REPLACE:
+
+```python
+- A3/A4: a no-crossing chain yields zero_gamma None, and a chain with no call volume
+  yields pc_ratio None (no phantom bullish P/C, no spot fallback for zero gamma).
+```
+
+FIND:
+
+```python
+    """A3: pc_ratio neutral (1.0) when no calls/puts to ratio; A4: zero_gamma None."""
+```
+
+REPLACE:
+
+```python
+    """A3: pc_ratio absent (None) when no call traded; A4: zero_gamma None."""
+```
+
+FIND:
+
+```python
+    def test_no_calls_gives_neutral_pc_ratio(self) -> None:
+        """A4 sibling of A3: with zero call volume, pc_ratio is 1.0 (neutral)."""
+        engine = _engine()
+        # Hand-built snapshot path: spot guard returns pc_ratio 1.0 on bad spot,
+```
+
+REPLACE:
+
+```python
+    def test_no_calls_gives_absent_pc_ratio(self) -> None:
+        """A4 sibling of A3: with zero call volume, pc_ratio is None (D-B2a)."""
+        engine = _engine()
+        # Hand-built snapshot path: spot guard returns pc_ratio None on bad spot,
+```
+
+FIND:
+
+```python
+        # A3: undefined P/C (no calls) -> neutral 1.0, never a directional value.
+        assert snap["pc_ratio"] == pytest.approx(1.0)
+```
+
+REPLACE:
+
+```python
+        # D-B2a: undefined P/C (no calls) -> absent, never a directional value.
+        assert snap["pc_ratio"] is None
+```
+
+FIND:
+
+```python
+        assert snap["zero_gamma"] is None
+        assert snap["pc_ratio"] == 1.0
+```
+
+REPLACE:
+
+```python
+        assert snap["zero_gamma"] is None
+        assert snap["pc_ratio"] is None
+```
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_options_audit_phase1.py -q
+```
+
+**Expected: `16 passed`.**
+
+**Commit:** `test(options): move two audit tests onto the absent p/c`
+
+#### S8q2 - red: the three readers meet an absent P/C
+
+In `tests/options/test_pc_ratio_unavailable.py`, two edits.
+
+FIND:
+
+```python
+from booksmart.options.config import OptionsEngineConfig
+from booksmart.options.engine import OptionsEngine
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
+```
+
+REPLACE:
+
+```python
+from booksmart.ai.prompt_builder import PromptBuilder
+from booksmart.options.config import OptionsEngineConfig
+from booksmart.options.engine import OptionsEngine
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
+from booksmart.telegram.formatters import format_hedging_pressure_0dte
+```
+
+FIND:
+
+```python
+    neutral = engine._compute_hedging_pressure({**snap, "pc_ratio": 1.0})
+    assert absent["score"] == neutral["score"]
+```
+
+REPLACE:
+
+```python
+    neutral = engine._compute_hedging_pressure({**snap, "pc_ratio": 1.0})
+    assert absent["score"] == neutral["score"]
+
+
+def test_prompt_options_block_reads_na_for_absent_pc_ratio() -> None:
+    out = PromptBuilder()._format_context_sections({"options": _snapshot()})
+    assert "- P/C Ratio: n/a (" in out
+
+
+def test_prompt_hedging_block_reads_na_for_absent_pc_trend() -> None:
+    engine = OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+    hedging = engine._compute_hedging_pressure(_snapshot())
+    out = PromptBuilder()._format_context_sections({"hedging_pressure": hedging})
+    assert "pc_trend=n/a" in out
+
+
+def test_hedging_card_reads_na_for_absent_pc_trend() -> None:
+    engine = OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+    hedging = engine._compute_hedging_pressure(_snapshot())
+    card = format_hedging_pressure_0dte({"snapshot": {}, "hedging": hedging}, "GC", NOW)
+    assert "| pc n/a" in card.text
+```
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_pc_ratio_unavailable.py -q
+```
+
+**Expected: `3 failed, 3 passed`**, the three new tests, each raising `TypeError: unsupported format
+string passed to NoneType.__format__`: the options-block test at `prompt_builder.py:1794`, the
+hedging-block test at `prompt_builder.py:1825`, and the card test at `formatters.py:834` (P91).
+
+**Commit:** `test(options): pin the absent p/c in its text readers`
+
+#### S8q3 - green: format an absent P/C as n/a
+
+Six edits in three files.
+
+In `src/booksmart/ai/prompt_builder.py`, FIND:
+
+```python
+            oi_coverage_str = f"{oi_coverage:.0%}" if oi_coverage is not None else "n/a"
+            body = (
+```
+
+REPLACE:
+
+```python
+            oi_coverage_str = f"{oi_coverage:.0%}" if oi_coverage is not None else "n/a"
+            pc_ratio = options.get("pc_ratio", 0)
+            pc_ratio_str = f"{pc_ratio:.2f}" if pc_ratio is not None else "n/a"
+            body = (
+```
+
+FIND:
+
+```python
+                f"- P/C Ratio: {options.get('pc_ratio', 0):.2f} "
+```
+
+REPLACE:
+
+```python
+                f"- P/C Ratio: {pc_ratio_str} "
+```
+
+FIND:
+
+```python
+            hpm = meta.get("hedging_pressure", {})
+            body = (
+```
+
+REPLACE:
+
+```python
+            hpm = meta.get("hedging_pressure", {})
+            pc_trend = hp.get("pc_trend_score", 0)
+            pc_trend_str = f"{pc_trend:+.4f}" if pc_trend is not None else "n/a"
+            body = (
+```
+
+FIND:
+
+```python
+                f"pc_trend={hp.get('pc_trend_score', 0):+.4f}\n"
+```
+
+REPLACE:
+
+```python
+                f"pc_trend={pc_trend_str}\n"
+```
+
+In `src/booksmart/telegram/formatters.py`, FIND:
+
+```python
+) -> TelegramMessage:
+    lines = [
+        bold(f"{title} - {event.symbol}"),
+```
+
+REPLACE:
+
+```python
+) -> TelegramMessage:
+    pc_str = f"{event.pc_trend_score:+.2f}" if event.pc_trend_score is not None else "n/a"
+    lines = [
+        bold(f"{title} - {event.symbol}"),
+```
+
+FIND:
+
+```python
+            f"zg {event.zero_gamma_score:+.2f} | pc {event.pc_trend_score:+.2f}",
+```
+
+REPLACE:
+
+```python
+            f"zg {event.zero_gamma_score:+.2f} | pc {pc_str}",
+```
+
+In `src/booksmart/core/types.py`, FIND:
+
+```python
+    zero_gamma_score: float = 0.0
+    pc_trend_score: float = 0.0
+```
+
+REPLACE:
+
+```python
+    zero_gamma_score: float = 0.0
+    pc_trend_score: float | None = 0.0
+```
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py tests/test_telegram_formatters.py tests/test_prompt_builder_render_fields.py tests/options/test_dealer_flow_engine.py -q
+```
+
+**Expected: 0 failed** (`231 passed`, measured in `bs-pcred`).
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options -q
+```
+
+**Expected: 0 failed** (`626 passed`, P95).
+
+```powershell
+python -m ruff check --no-cache src/booksmart/ai/prompt_builder.py src/booksmart/telegram/formatters.py src/booksmart/core/types.py tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py
+```
+
+**Expected: `All checks passed!`**
+
+**Commit:** `fix(options): format an absent p/c as n/a`
 
 ---
 
@@ -4438,6 +4756,20 @@ added in front of another can revive a mutant that was killed earlier.
 | M20 | `src/booksmart/websocket/serializers.py` | collapse the branch to `round(event.volume_oi_ratio or 0.0, 2)` | `test_uoa_ratio_undefined.py::test_the_wire_sends_null_rather_than_rounding_it` |
 | M21 | `src/booksmart/websocket/history_api.py` | drop `not row.open_interest or` from the read-side repair | `test_uoa_ratio_undefined.py::test_history_reads_a_stored_zero_oi_ratio_as_absent` |
 | M22 | `frontend/src/features/options/UoaFeed.tsx` | put the row span back to `{fmtCompact(row.volume)}/{fmtCompact(row.openInterest)} ({ratio})` | `src/features/options/OptionsModules.test.tsx` B8 arm, and only that arm |
+| M23 | `src/booksmart/ai/prompt_builder.py` | `pc_ratio_str = f"{pc_ratio:.2f}"`, dropping the None branch | `test_pc_ratio_unavailable.py::test_prompt_options_block_reads_na_for_absent_pc_ratio`, and only that arm |
+| M24 | `src/booksmart/ai/prompt_builder.py` | `pc_ratio_str = f"{pc_ratio or 0:.2f}"`, the silent zero | the same arm, and only that arm |
+| M25 | `src/booksmart/ai/prompt_builder.py` | `pc_trend_str = f"{pc_trend:+.4f}"`, dropping the None branch | `test_pc_ratio_unavailable.py::test_prompt_hedging_block_reads_na_for_absent_pc_trend`, and only that arm |
+| M26 | `src/booksmart/ai/prompt_builder.py` | `pc_trend_str = f"{pc_trend or 0:+.4f}"`, the silent zero | the same arm, and only that arm |
+| M27 | `src/booksmart/telegram/formatters.py` | `pc_str = f"{event.pc_trend_score:+.2f}"`, dropping the None branch | `test_pc_ratio_unavailable.py::test_hedging_card_reads_na_for_absent_pc_trend`, and only that arm |
+| M28 | `src/booksmart/telegram/formatters.py` | `pc_str = f"{event.pc_trend_score or 0:+.2f}"`, the silent zero | the same arm, and only that arm |
+| M29 | `src/booksmart/options/engine.py` | in the non-positive-spot dict, `"pc_ratio": None,` back to `1.0` | `test_options_audit_phase1.py::TestSpotGuard::test_non_positive_spot_safe_dict`, and only that arm |
+
+⚠️ **M23 to M29 were applied and run on 2026-09-27 and all seven were killed**, each by the arm named
+above and by no other, over `tests/options/test_pc_ratio_unavailable.py` and
+`tests/options/test_options_audit_phase1.py` (`1 failed, 21 passed` each; `22 passed` before and
+after), in the scratch worktree `bs-pcred` at `78398e71` with S8q applied uncommitted
+(`scratchpad\ob_pc_mutants.py`). The silent-zero rows exist because `or 0` is the plausible wrong
+fix, as M20 explains; a crash only proves the branch exists.
 
 ⚠️ **M15 to M22 were applied and run on 2026-09-20, and all eight were killed**, against a clean
 `412d7e88` extract carrying S16's edits and against an isolated copy of the frontend. The "must
@@ -4460,7 +4792,7 @@ reviewer would wave through, so it is the mutant worth killing.
 **Commands.** Each is file-scoped and returns in seconds:
 
 ```powershell
-$env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py tests/options/test_pc_ratio_unavailable.py tests/options/test_gex_weight_basis.py tests/options/test_zero_dte_unavailable.py tests/options/test_uoa_vocabulary.py tests/options/test_short_dated_severity.py tests/options/test_rithmic_feed.py tests/test_recorder_options_parse_gate.py -q
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py tests/options/test_gex_weight_basis.py tests/options/test_zero_dte_unavailable.py tests/options/test_uoa_vocabulary.py tests/options/test_short_dated_severity.py tests/options/test_rithmic_feed.py tests/test_recorder_options_parse_gate.py -q
 ```
 
 ```powershell
