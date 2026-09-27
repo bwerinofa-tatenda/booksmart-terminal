@@ -80,6 +80,8 @@ session-relevant timeframes}.
   direction.
 - Flow only votes at all if SVI is past `WARMING_UP` (5 or more buckets in this prompt).
   Otherwise Flow vote = 0 (never a vote, see the data-quality gates).
+- `agreement="STALE_CLOCK"` on `<flow_vote>` means SVI's volume clock has stopped
+  advancing, so its label is stale. Flow does not vote, the same as while SVI is warming.
 
 **One directional leg is a real vote, and it is still exactly one vote.** It counts 1
 toward `dimensions_aligned` like any other dimension. It does not count double for being
