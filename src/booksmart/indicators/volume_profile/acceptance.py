@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 
 _ValueArea = Callable[[], "tuple[float | None, float | None]"]
 
+COUNT_RULES = ("minute",)
+
 
 class ValueAreaAcceptanceTracker:
     """Counts consecutive minute closes outside one value-area edge."""
@@ -36,7 +38,11 @@ class ValueAreaAcceptanceTracker:
         event_bus: EventBus | None = None,
         *,
         value_area: _ValueArea,
+        count_rule: str = "minute",
     ) -> None:
+        if count_rule not in COUNT_RULES:
+            raise ValueError(f"unknown count rule {count_rule!r}")
+        self._count_rule = count_rule
         self._config = config
         self._event_bus = event_bus
         # Resolved once per minute close rather than once per trade, which is
@@ -150,7 +156,7 @@ class ValueAreaAcceptanceTracker:
             self._side = side
             self._edge = edge
         self._closes += 1
-        self._volume_outside += self._minute_volume
+        self._volume_outside += self._counted_volume(side, self._edge)
         if started:
             # After the counters, because the first close IS one close and some
             # volume, and a start reporting zero of each would describe a run
@@ -166,6 +172,10 @@ class ValueAreaAcceptanceTracker:
 
         self._emitted = True
         self._publish(instrument, side, edge, close, val, vah)
+
+    def _counted_volume(self, side: str, edge: float) -> int:
+        """The minute's volume that counts toward the run's floor."""
+        return self._minute_volume
 
     def _publish_excursion(
         self,
