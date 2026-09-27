@@ -1223,7 +1223,7 @@ class TestOptionsCommandPayloads:
         )
 
     @pytest.mark.asyncio
-    async def test_trade_only_tap_never_reports_missing_roots(self):
+    async def test_trade_only_tap_never_reports_missing_roots(self, caplog):
         """A UOA tap is exempt: its payload never carries a monthly root.
 
         Measured 2026-09-18 on the persisted ES and NQ chains: every requested
@@ -1232,6 +1232,8 @@ class TestOptionsCommandPayloads:
         cycle forever. The tap has no chain-completeness contract because
         nothing consumes its snapshots (D-A1.10, D236).
         """
+        import logging
+
         from booksmart.options.feeds.nats_options_feed import NatsOptionsFeed
 
         exp = (datetime.now(timezone.utc).date() + timedelta(days=54)).strftime("%Y%m%d")
@@ -1241,7 +1243,8 @@ class TestOptionsCommandPayloads:
         feed._subscribe_requested_underlying = "GC"
         feed._candidate_option_contracts = lambda: ["OGQ6", "OGV6"]
 
-        await feed._do_subscribe_chain("GC", spot=2650.0)
+        with caplog.at_level(logging.WARNING, logger="booksmart.options.feeds.nats_options_feed"):
+            await feed._do_subscribe_chain("GC", spot=2650.0)
         feed._quotes["OGQ6 C2650"] = MagicMock()
         feed._awaiting_first_quote = False
 
@@ -1251,10 +1254,10 @@ class TestOptionsCommandPayloads:
             f"and NQ taps never receive a monthly-rooted instrument, so this "
             f"fires on every discovery cycle and reports nothing"
         )
-        # hygiene: no seam exposes this; the status branch is inert on a tap by construction
-        assert feed._missing_roots == [], (
-            f"trade-only tap computed _missing_roots={feed._missing_roots!r}; "
-            f"the field must stay empty on a tap so no warning is logged either"
+        warned = [r.getMessage() for r in caplog.records if "returned no listings" in r.getMessage()]
+        assert warned == [], (
+            f"trade-only tap logged {warned!r}; a tap has no chain-completeness "
+            f"contract, so it must not warn about a root it never receives"
         )
 
     @pytest.mark.asyncio
