@@ -44,7 +44,7 @@ gets a row in the section of its source and a write-up of its own. An id is neve
 
 | Track | Rule |
 |---|---|
-| **edge** | Net expectancy per trade after costs against a control, with every variant counted in the multiple-comparison bar (catalog X3). A result can pass or fail the strategy |
+| **edge** | Net expectancy per trade after costs against a control, with every variant counted in the multiple-comparison bar (catalog X3). Before a screen runs it names the smallest net edge worth finding, +0.1 R a trade, and checks that the sample can see it; a setup whose sample can't isn't screened on its own (ruling 2026-09-27; the process is being replanned in `tasks/edge-process-2026-09-27.md`). A result can pass or fail the strategy |
 | **flag** | The three checks of the 2026-09-24 ruling: data, value against complexity, and integration. An outcome sets a parameter of the integration; it never passes or fails the concept |
 | **review** | Live: the weekly signal review judges it (D506) |
 | **confirmation** | Scored only on sessions a discovery round never saw |

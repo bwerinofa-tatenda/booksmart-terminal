@@ -10659,3 +10659,17 @@ Related: [[check-the-model-line-before-claiming-it]].
   building. Count the builds in the protocol and name who does each.
 - **The tell.** A plan step called dry run, rehearsal or replay that commits code, or a planner run
   that takes longer than implementing the unit would.
+
+---
+
+## 2026-09-27: a screen answers "which strategy, and how good", not only "did it pass"
+
+- **What happened.** I proposed process changes for the edge screens, each about the pass rule's
+  power and bar. The operator's reply: *"Remember our goal is to find how well a strategy would work
+  given all the best conditions for it to work - and deciding which ones are the most viable or
+  profitable"*. A screen that answers only pass or fail says nothing about the strategies that
+  missed the bar, which after the first screen was all of them.
+- **The rule.** An edge process reports every strategy's estimated edge under its best conditions,
+  with an interval, on sessions the condition search never saw, and ranks them by net R a session.
+  The significance bar decides what is confirmed; it doesn't replace the ranking.
+- **The tell.** A results section whose only verdict is "no cell passed".

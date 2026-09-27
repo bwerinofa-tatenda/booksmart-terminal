@@ -9264,6 +9264,27 @@ in the same session, and which ones are adopted is recorded below this entry whe
 **Destination:** `docs/strategy-library.md` section 1 (what the edge track means) and the plan for
 the next screen's process, `tasks/edge-process-2026-09-27.md`, not yet written.
 
+**The answer, same session.** The operator took all four adjustments I proposed, each my
+recommendation (D298, so they stay mine): pool the three products into one test per setup, with each
+product reported; a smaller test family, counting only the timing buckets eligible on outcome-free
+counts fixed before scoring, **which amends the 2026-09-24 timing ruling's "every bucket counts"**;
+forward accrual with pre-registered looks; and a measured stop slippage charged in net R. The
+minimum edge at 80% power and one reusable screen harness were in either way. With it, in the
+operator's words:
+
+> Remember our goal is to find how well a strategy would work given all the best conditions for it
+> to work - and deciding which ones are the most viable or profitable
+
+What is ruled: **the process's output is a ranking of strategies by how viable and profitable each
+is under the conditions that suit it best**; a verdict of pass or fail alone isn't enough. My reading, recorded as mine:
+the best conditions are searched on one stretch of sessions and scored on sessions the search never
+saw, because the best conditions picked and scored on the same data overstate the edge (round two:
+15 discovery passes, 0 in its holdout); and profitability ranks by net R a session (edge per trade
+times trades a session), with viability meaning the unseen-data edge clears +0.1 R.
+
+**Destination:** the same plan, `tasks/edge-process-2026-09-27.md`; the amended timing rule goes
+into `AGENTS.md`'s timing bullet when the plan is approved.
+
 ## 2026-09-27, the tuner's plan review is waived
 
 > skip it, continue
