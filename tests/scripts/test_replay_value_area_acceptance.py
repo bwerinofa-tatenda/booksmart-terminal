@@ -1,0 +1,177 @@
+"""The acceptance replay script's own tests.
+
+Only the six pure helpers are covered, and every input is a hand-built row
+dictionary of strings, which is the shape ``scripts.replay_ledger.query``
+returns. Nothing here reads the database, starts docker, or replays a phase: the
+tests are the leg's whole run.
+
+The four mutants the plan names are the four rows that carry the behaviour they
+break: a live close preferred over a bar close, a tie in the per-day volume
+rule going to the name that sorts first, ``current_cme_day_start`` an hour
+early, and the ``VOLUME_PROFILE_`` refusal removed.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from booksmart.research.acceptance_replay import EpisodeKey, Session
+from scripts.replay_value_area_acceptance import (
+    assemble_bar_sessions,
+    assemble_sessions,
+    current_cme_day_start,
+    main,
+    parity_universe,
+    precision_eligible,
+)
+
+_STAMP = "2026-09-10 14:05:00+00"
+_NEXT_STAMP = "2026-09-11 14:05:00+00"
+_DAY = date(2026, 9, 10)
+_NEXT_DAY = date(2026, 9, 11)
+_MINUTE = datetime(2026, 9, 10, 14, 5, tzinfo=timezone.utc)
+_NEXT_MINUTE = datetime(2026, 9, 11, 14, 5, tzinfo=timezone.utc)
+
+
+def _print_row(instrument: str, minute: str, price: float, volume: int) -> dict[str, str]:
+    return {"instrument": instrument, "minute": minute, "price": str(price), "volume": str(volume)}
+
+
+def _close_row(instrument: str, minute: str, close: float) -> dict[str, str]:
+    return {"instrument": instrument, "minute": minute, "close": str(close)}
+
+
+def _bar_row(
+    instrument: str, minute: str, high: float, low: float, close: float, volume: int
+) -> dict[str, str]:
+    return {
+        "instrument": instrument,
+        "minute": minute,
+        "high": str(high),
+        "low": str(low),
+        "close": str(close),
+        "volume": str(volume),
+    }
+
+
+def _sessions(sessions) -> list[tuple[str, date]]:
+    return [(session.instrument, session.day) for session in sessions]
+
+
+def test_a_live_close_is_preferred_over_the_bar_close():
+    sessions = assemble_sessions(
+        [_print_row("GCZ6", _STAMP, 3400.0, 10)],
+        [_close_row("GCZ6", _STAMP, 3401.0)],
+        [_bar_row("GCZ6", _STAMP, 3402.0, 3399.0, 3400.5, 40)],
+    )
+
+    assert [(minute.close, minute.live) for minute in sessions[0].minutes] == [(3401.0, True)]
+
+
+def test_a_minute_with_no_live_trade_closes_on_the_bar_close():
+    sessions = assemble_sessions(
+        [_print_row("GCZ6", _STAMP, 3400.0, 10)],
+        [],
+        [_bar_row("GCZ6", _STAMP, 3402.0, 3399.0, 3400.5, 40)],
+    )
+
+    assert [(minute.close, minute.live) for minute in sessions[0].minutes] == [(3400.5, False)]
+
+
+def test_a_minute_with_neither_close_is_profile_only():
+    sessions = assemble_sessions([_print_row("GCZ6", _STAMP, 3400.0, 10)], [], [])
+
+    assert [(minute.close, minute.live) for minute in sessions[0].minutes] == [(None, False)]
+
+
+def test_a_close_only_minute_still_becomes_a_tape_minute():
+    sessions = assemble_sessions([], [_close_row("GCZ6", _STAMP, 3401.0)], [])
+
+    assert len(sessions[0].minutes) == 1
+    assert sessions[0].minutes[0].prints == ()
+    assert sessions[0].minutes[0].close == 3401.0
+
+
+def test_the_busiest_instrument_keeps_the_day_and_a_tie_goes_to_the_last_name():
+    prints = [
+        _print_row("GCZ6", _STAMP, 3400.0, 300),
+        _print_row("GCG7", _STAMP, 3600.0, 100),
+        _print_row("GCZ6", _NEXT_STAMP, 3400.0, 100),
+        _print_row("GCG7", _NEXT_STAMP, 3600.0, 100),
+    ]
+
+    assert _sessions(assemble_sessions(prints, [], [])) == [
+        ("GCZ6", _DAY),
+        ("GCG7", _NEXT_DAY),
+    ]
+
+
+def test_a_bar_minute_becomes_prints_with_no_live_close():
+    sessions = assemble_bar_sessions(
+        [_bar_row("GCZ6", _STAMP, 3400.2, 3400.0, 3400.1, 4)], 0.1
+    )
+
+    minute = sessions[0].minutes[0]
+    assert minute.live is False
+    assert minute.close == 3400.1
+    assert [(printed.price, printed.volume) for printed in minute.prints] == [
+        (3400.0, 1),
+        (3400.1, 1),
+        (3400.2, 2),
+    ]
+
+
+def test_current_cme_day_start_reads_summer_and_winter():
+    summer = current_cme_day_start(datetime(2026, 7, 15, 12, 0, tzinfo=timezone.utc))
+    winter = current_cme_day_start(datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc))
+
+    assert summer == datetime(2026, 7, 14, 21, 0, tzinfo=timezone.utc)
+    assert winter == datetime(2026, 1, 14, 22, 0, tzinfo=timezone.utc)
+
+
+def test_current_cme_day_start_keeps_the_boundary_minute_inclusive():
+    at_five = current_cme_day_start(datetime(2026, 7, 14, 21, 0, tzinfo=timezone.utc))
+    after = current_cme_day_start(datetime(2026, 7, 14, 21, 1, tzinfo=timezone.utc))
+    before = current_cme_day_start(datetime(2026, 7, 14, 20, 59, tzinfo=timezone.utc))
+
+    assert at_five == datetime(2026, 7, 14, 21, 0, tzinfo=timezone.utc)
+    assert after == at_five
+    assert before == datetime(2026, 7, 13, 21, 0, tzinfo=timezone.utc)
+
+
+def test_parity_universe_splits_on_the_replayed_cme_day_and_instrument():
+    a = EpisodeKey("GCZ6", "LONG", "PROMOTED", _MINUTE)
+    b = EpisodeKey("GCG7", "LONG", "PROMOTED", _MINUTE)
+    c = EpisodeKey("GCZ6", "LONG", "PROMOTED", _NEXT_MINUTE)
+    d = EpisodeKey("GCG7", "LONG", "PROMOTED", _NEXT_MINUTE)
+    sessions = [
+        Session("GCZ6", _DAY, ()),
+        Session("GCG7", _NEXT_DAY, ()),
+    ]
+
+    stored_in, stored_out = parity_universe([a, b, c, d], sessions)
+
+    assert stored_in == [a, d]
+    assert stored_out == [b, c]
+
+
+def test_precision_eligible_needs_the_stored_span_and_a_live_minute():
+    span = (datetime(2026, 9, 10, 14, 0, tzinfo=timezone.utc), datetime(2026, 9, 10, 16, 0, tzinfo=timezone.utc))
+    spans = {"GCZ6": span}
+    live = {("GCZ6", _MINUTE)}
+    key = EpisodeKey("GCZ6", "LONG", "PROMOTED", _MINUTE)
+    quiet = EpisodeKey("GCZ6", "LONG", "PROMOTED", _NEXT_MINUTE)
+    before = EpisodeKey("GCZ6", "LONG", "PROMOTED", span[0] - _MINUTE)
+    foreign = EpisodeKey("GCZ7", "LONG", "PROMOTED", _MINUTE)
+
+    assert precision_eligible(key, spans, live) is True
+    assert precision_eligible(quiet, spans, live) is False
+    assert precision_eligible(before, spans, live) is False
+    assert precision_eligible(foreign, spans, live) is False
+
+
+def test_main_refuses_to_run_with_a_volume_profile_variable_set(monkeypatch, capsys):
+    monkeypatch.setenv("VOLUME_PROFILE_X", "1")
+
+    assert main(["--phase", "parity", "--product", "GC"]) == 2
+    assert "VOLUME_PROFILE_X" in capsys.readouterr().out
