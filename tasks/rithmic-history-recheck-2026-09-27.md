@@ -67,3 +67,40 @@ Cost to the running bridge: each probe login evicted the live-bar session (`live
 at 05:53:42, 05:53:48 and 05:54:05Z), and it logged back in within 5 s each time (05:54:10Z last).
 `rithmic.live_bar_session_stable_backoff_reset` followed at 05:55:10Z, so the bridge is recovered.
 The market is closed, so no bars were lost.
+
+## What the R|Protocol 0.89 docs say
+
+Source: `docs/RProtocolAPI.0.89.0.0/0.89.0.0/` (the reference guide PDF, its text dump
+`doc/rg_dump.txt`, the `proto/` files and `samples/`), read 2026-09-27. The guide is 20 pages,
+mostly a template table and login and market-data examples.
+
+- **Nothing about expired contracts, retention, or depth by system.** No proto field, template,
+  release note or change-log entry mentions expiry, a history horizon, or an archive request
+  (grep for `expir`, `histor`, `retention` over the whole folder).
+- **The history-plant templates** are time-bar replay (202: second, minute, daily and weekly bars,
+  with `bid_volume` and `ask_volume`), tick-bar replay (206: tick, range and volume bars, also with
+  `bid_volume` and `ask_volume`, so a 1-tick bar is one trade with its aggressor side), volume
+  profile minute bars (208), and resume bars (210). Every replay request is keyed by `symbol` and
+  `exchange` alone, so an expired contract can only be asked for by its own symbol, which is what
+  the probes did.
+- **Truncation, stated in the guide** (`rg_dump.txt:1888`, section 4): "if the number of returned
+  bars is a round number (such as 10000), then it is possible that the request was truncated. One
+  can request the missing bars by shifting the time period of the original request". This matches
+  the 10,000-bar cap measured above.
+- **Paging the protos offer and the guide doesn't explain:** a replay request carries
+  `resume_bars` (153642), its response carries `request_key` (132758), and `RequestResumeBars`
+  (210) takes that `request_key`. Neither `HistoryPlantClient.cs` nor
+  `scripts/backfill_minute_bars.py` uses them; both shift the window instead, as the guide says.
+- `samples/samples.py/SampleBar.py:411` replays tick bars for 2020-07-20, but the symbol comes from
+  the command line, so it shows the request shape and nothing about how deep the plant goes.
+
+## Depth probe of live contracts, 06:00Z: failed on a gateway outage
+
+`scripts/probe_history_depth.py --symbol GCZ6 --exchange COMEX --extra-symbols GCZ7,GCZ8
+--lookback-hours 4 --skip-live` at 06:00:05Z: every request ended `ConnectionClosedError: no close
+frame received or sent`. **Not caused by the probe**: the bridge's ticker-plant connection
+(`rithmic.reconnecting reason=connection_lost`) and its live-bar connection both lost their sockets
+at 06:00:04Z, one second before the probe started, with "The remote party closed the WebSocket
+connection without completing the close handshake". A history-plant login can't close a
+ticker-plant socket, so the gateway `rprotocol-nyc.rithmic.com` was dropping connections from
+06:00:04Z.
