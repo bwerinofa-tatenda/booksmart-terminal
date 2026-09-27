@@ -9397,3 +9397,16 @@ a live Rithmic account). What is ruled:
   namesake depth probe waits for a go.
 
 **Destination:** the STATUS and NEXT of `tasks/rithmic-history-recheck-2026-09-27.md`.
+
+## 2026-09-27, the namesake depth probe runs
+
+> run the probe, use a token efficient approach. also explain why we need 1400 to 3600 trades to
+> confirm an edge
+
+Given by 16:46Z. What is ruled:
+
+- **Run the namesake depth probe**, which lifts the 14:01Z pause for that probe only. It ran 16:46Z
+  to 16:48Z, one hourly-bar request per contract, and the bridge was restarted after it.
+- The second half asks for an explanation and rules nothing.
+
+**Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.

@@ -1,12 +1,11 @@
 # Rithmic history depth: recheck, 2026-09-27
 
-**STATUS:** paused by the operator at 14:01Z ("pause this investigation"). Ruled 16:40Z: no paid
-  data; history comes from Rithmic, and if that is absolutely insufficient the operator may email
-  Rithmic on Monday 2026-09-28 (register, "history comes from Rithmic only"). The depth probe ran at
-  11:04Z, in the tail of the Sunday maintenance; the namesake finding at the bottom replaces the
-  "expired contracts are deleted" reading, and its last section says which results the
-  maintenance could have touched
-**LAST UPDATED:** 2026-09-27T14:01:51Z
+**STATUS:** measured; waiting on the operator. Ruled 16:40Z: no paid data; history comes from
+  Rithmic, and if that is absolutely insufficient the operator may email Rithmic on Monday
+  2026-09-28 (register, "history comes from Rithmic only"). The namesake depth probe ran at 16:46Z
+  on the operator's go: Rithmic serves 458 gold front-month sessions with the split, 2018 to 2022
+  (last section). The bridge was restarted and logged in at 16:49:08Z
+**LAST UPDATED:** 2026-09-27T16:49:43Z
 **DONE:** task opened `97005170`; probe results recorded below (committed with this update).
 **NEXT:**
 - Sonnet research leg dispatched 2026-09-27T05:53Z (general-purpose, model sonnet, background).
@@ -63,17 +62,22 @@
   about four to five times their projected trades. The probe that settles it: minute bars for each gold namesake across
   its whole front-month life, with the bid and ask sums per session, run while the bridge is down
   and on a go.
+- **Probe run 16:46Z on the operator's go; bridge restarted.** 458 sessions with the split (last
+  section). `docker start booksmart-rithmic-bridge-1` at 16:49Z; `rithmic.login_response rp_code 0`
+  and `rithmic.connected` at 16:49:08Z. Next is the operator's: the Monday email, and a go for a
+  loading plan if the 458 sessions are to be used.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").
 - Probe now, while Globex is closed until 22:00Z: the probe's login evicts the bridge's live-bar
   history session (one session per login), which costs no bars with the market shut and heals on
   its own (`rithmic.live_bar_session_stable_backoff_reset`).
-**OPEN:** reframed by the namesake finding below. The paper system does keep expired contracts; the
-  question is now whether any symbol form, or the operator's platform, reaches an expired contract
-  whose single-digit symbol isn't listed again (for gold, December 2022 to 2025). Two results were
-  taken in the maintenance tail and need the recheck before either is relied on: the `GCZ2`
-  `rp_code 7` and the missing 2016 aggressor split.
+**OPEN:** whether to email Rithmic on Monday for what the namesakes can't reach (gold's February,
+  April and August contracts from 2019, everything from July 2022, and ES and NQ before February
+  2026), which is the operator's call. Loading the 458 sessions is a separate plan and needs a go,
+  because those symbols trade live again from 2028 and `minute_bars` keys on the symbol. The two
+  maintenance-tail results are settled outside the window: `GCZ2` is `rp_code 7` and 2016 has no
+  split.
 
 ## What was already measured
 
@@ -271,3 +275,38 @@ login.
 
 - **mechanism**: the two exposed results are the `GCZ2` miss and the 2016 split. Neither is relied
   on until the recheck in NEXT repeats them outside the window.
+
+## Namesake depth, 16:46Z: 458 gold sessions with the split
+
+On the operator's go ("run the probe"), with the bridge stopped and Globex shut.
+`<scratchpad>\namesake_depth.py`, read-only, 16:46:24Z to 16:48:22Z: for each gold contract month G,
+J, M, Q and Z of 2016 to 2022, one request for hourly bars (minute type, period 60) across the
+month's front window, from the 25th of its first month to the 25th of its last (G Nov to Jan, J Jan
+to Mar, M Mar to May, Q May to Jul, Z Jul to Nov). A session is an ET date
+shifted 6 hours with at least 10 hourly bars; it carries the split when bid plus ask volume is at
+least 90% of volume. Control: `GCZ6` 2026-07-25 to 09-26 gave 45 sessions, 42 with the split.
+
+| Year | Reachable (sessions) | With the split | Refused, `rp_code 7` |
+| --- | --- | --- | --- |
+| 2016 | Z 89 | 0 | G, J, M, Q |
+| 2017 | G 41, J 43, M 42, Q 43, Z 89 | 0 | none |
+| 2018 | G 41, J 42, M 43, Q 43, Z 88 | Z 43 | none |
+| 2019 | M 44, Z 87 | M 42, Z 85 | G, J, Q |
+| 2020 | M 42, Z 87 | M 40, Z 84 | G, J, Q |
+| 2021 | M 42, Z 88 | M 40, Z 85 | G, J, Q |
+| 2022 | M 42 | M 39 | G, J, Q, Z |
+
+Readings:
+
+- **measured**: 458 front-month gold sessions carry the split: `GCZ8` from about the middle of its
+  window, then the June and December windows of 2019 to 2021, and June 2022. The median session
+  volume runs 139,765 to 330,835 contracts, so these are front-month sessions.
+- **measured**: the split starts in the second half of 2018. No 2016 or 2017 session carries it, and
+  no 2018 session before the December window does.
+- **measured, outside the maintenance window**: `GCZ2` is refused with `rp_code 7`, and 2016 carries
+  no split. That settles the two maintenance-tail results above.
+- **mechanism**: what is reachable follows the listing: every 2027 and 2028 month is listed now, and
+  from 2029 only June and December are, so 2019 to 2022 reach June and December alone.
+- **observed**: the sessions come in two patches a year, late March to late May and late July to
+  late November, at gold prices far below today's: $1,505 to $1,897 on the 2019 to 2021 days
+  measured at 11:05Z, against about $4,300 now.
