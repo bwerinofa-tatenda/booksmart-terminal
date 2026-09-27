@@ -91,6 +91,7 @@ opencode.json
 .opencode/
 
 docs/*
+!docs/strategy-library/
 !docs/prompt-hash-provenance.md
 !docs/golden-config-provenance.md
 !docs/vp-dp-phase-b-v7-v8-review.md
