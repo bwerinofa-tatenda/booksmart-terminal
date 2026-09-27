@@ -792,7 +792,7 @@ def _pack_tick(fields: dict[int, object]) -> bytes:
     """Pack a NormalizedTick as the MessagePack int-keyed array the C# bridge sends."""
     import msgpack
 
-    arr = [None] * 25
+    arr = [None] * max(25, max(fields) + 1)
     for key, value in fields.items():
         arr[key] = value
     return msgpack.packb(arr, use_bin_type=True)
@@ -848,6 +848,47 @@ class TestOptionTradeHandler:
             _Msg(_pack_tick({1: "OGQ6 C2650", 5: 13.25, 6: 5, 8: 5}))
         )
         assert feed._quotes["OGQ6 C2650"].last == 13.25
+
+    @pytest.mark.asyncio
+    async def test_snapshot_frame_is_not_delivered_as_a_print(self):
+        """A vendor snapshot restates a trade that already happened (B7/D-B7b)."""
+        captured = []
+        feed = self._make_feed()
+        feed.set_trade_callback(lambda t: captured.append(t) or _noop())
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 30, 8: 500, 26: True}))
+        )
+        assert captured == []
+        assert feed.snapshot_frames_skipped == 1
+
+    @pytest.mark.asyncio
+    async def test_snapshot_frame_moves_last_and_not_volume(self):
+        """The price is real information; the size and the session volume are not."""
+        feed = self._make_feed()
+        feed._connected = True  # arrange: fetch_chain returns None when disconnected
+        feed._streaming = True  # arrange: and subscribes, then sleeps, when not streaming
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 100, 8: 0}))
+        )
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.9, 6: 30, 8: 0, 26: True}))
+        )
+        chain = await feed.fetch_chain("GC")
+        quote = next(q for q in chain.quotes if q.symbol == "OGQ6 C2650")
+        assert quote.volume == 100
+        assert quote.last == 12.9
+
+    @pytest.mark.asyncio
+    async def test_snapshot_frame_still_clears_the_first_quote_gate(self):
+        """D-B7c: a snapshot IS the last known price, so it must not leave a symbol dark."""
+        feed = self._make_feed()
+        feed._awaiting_first_quote = True  # arrange: the state a resubscribe leaves
+        published = []
+        feed.set_status_callback(lambda ok, reason: published.append(ok))
+        await feed._on_option_trade(
+            _Msg(_pack_tick({1: "OGQ6 C2650", 5: 12.5, 6: 30, 8: 500, 26: True}))
+        )
+        assert published != []
 
     @pytest.mark.asyncio
     async def test_trade_uses_discovered_expiry(self):
