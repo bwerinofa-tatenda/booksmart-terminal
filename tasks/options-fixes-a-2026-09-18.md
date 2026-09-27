@@ -1,8 +1,55 @@
 # Options page, package A fix plan (2026-09-18)
 
 ```
-STATUS: complete (revision 3; every G1 to G10 edit is on disk, the instrument output is pasted,
-  and the close-check counts are re-run green. Not committed - the dispatching session commits)
+STATUS: implemented and verified on its branch (priority row 4). S1 to S13 are committed on
+  `options-fixes`, with one test fix of mine on top; every CONTRACT check and the full Python
+  suite pass. The branch waits for package B and then the second batch's review and deploy. The
+  CONTRACT is FROZEN 2026-09-26
+LAST UPDATED: 2026-09-27T09:50:16Z, the two promised rows settled. Before that, 01:41:29Z at
+  the full suite's result
+DONE:
+  - plan revision 3 closed at `8e2ce1af`; the DOWNSTREAM line at `793a64ca`
+  - worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, branch
+    `options-fixes` cut at `0f0f5e04`; `npm ci` in its `frontend/` (383 packages); vitest warmed
+  - baselines there: the four-file selection 121 passed; `tests/e2e/test_uoa_contract.py` 9
+    passed; S1's selector `5 passed, 75 deselected`; S6's four files 41 passed
+  - the FIND-count instrument at `0f0f5e04`: `rows=35`, `not_resolved=0`, exit 0
+  - the S1 to S8 leg (dispatched 23:43:15Z, log `scratchpad\oa-leg.log`) ended 23:55:09Z, exit 0,
+    every count as planned, tree clean: S1 `741199c8`, S2 `ac834edf`, S3 `c89eae79`, S4
+    `1fdf9a48`, S5 `596b5878`, S6 `bb4636d2`, S7 `5e91742c`, S8 `4b483e47`; the CONTRACT's
+    four-file selection `130 passed`. It reported two things: test_hygiene refused S3's
+    `assert feed._missing_roots == []` and the leg added a one-line `# hygiene:` reason above it;
+    and S5b's FIND text is not the file's last assertion, so the two new tests sit mid-file under
+    the `#68` banner
+  - the S9 to S13 leg (dispatched 2026-09-26T23:58:10Z on Space Bunny, log
+    `scratchpad\oa-leg2.log`, last written 00:01:26Z) committed all five as planned: S9
+    `1f4b06fa`, S10 `8e016676`, S11 `32530a1b`, S12 `916594fa`, S13 `ebb1c243`
+  - the mutation tables, the session's: S2 (4 mutants), S4 (5), S6 (3) and S8 (3) at `4b483e47`
+    in the detached worktree `booksmart-oa-mut` (`scratchpad\oa-mutants-2.txt`), and S11 (4) and
+    S13 (3) at `ebb1c243` (`scratchpad\oa-fe-mutants.txt`). All 22 KILLED by their named tests,
+    every file restored. Each red commit run alone failed with exactly its named tests: S1 `4
+    failed, 5 passed, 75 deselected`, S3 `2 failed, 84 deselected`, S5 `2 failed, 12 passed`, S7
+    `1 failed, 9 passed`, S10 `3 failed | 11 passed`, S12 `1 failed | 12 passed`
+  - `1f898b90`, mine: the S3 tap test asserted on the feed's private `_missing_roots` behind the
+    leg's `# hygiene:` pragma. It now asserts through the log, and a two-site mutant only the new
+    assertion can see (`scratchpad\oa_tap_probe.py`) is KILLED
+  - the CONTRACT checks at `1f898b90`: the four-file selection `130 passed`; ruff clean; `npx tsc
+    -b` exit 0; the two vitest files `14 passed` and `13 passed`; the session's whole
+    `npx vitest run` `200 passed` files and `2702 passed` tests (`scratchpad\oa-vitest.log`).
+    Resilience: the only removed assert, expect or test-name lines in the diff from `0f0f5e04` are
+    the anti-goals' allowances (the fmtTs shape assertion and its test name, replaced by S12; the
+    S2e `underlying` assertion, base `test_rithmic_feed.py:1064`; the A1.2b rename, base `:613`),
+    S2f moves the one OGQ6 date (base `test_uoa_tap_wiring.py:334`), and the six assertions at
+    base `test_rithmic_feed.py:560-620` are present verbatim at `1f898b90`
+  - the session's full Python suite at `1f898b90` (01:35:26Z to 01:40:43Z): `8417 passed, 1
+    skipped, 26 deselected`, exit 0 (`scratchpad\oa-full-suite.txt`); the mutation worktree
+    `booksmart-oa-mut` is removed
+  - the two `docs/work-inventory.md` rows this plan promised, settled at package B's close
+    (2026-09-27): D-A1.10's is **DE-81** (`4ab3be94`). D-A3.4's is not written, because its
+    exposure is gone: package B's `78398e71` moved both mocks to the wire vocabulary,
+    `['SPIKE', 'BLOCK', 'OTM']` (`services/mock/history.ts:549`, `mock/fixtures/events.ts:479`)
+NEXT: nothing in this package. Package B (`tasks/options-fixes-b-2026-09-19.md`) goes on the same
+  branch, and its record owns what happens next
 REVISION 3: revised against the round-2 review
   `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` (verdict FIX-FIRST, 3 blockers, 3 majors,
   4 minors, 11 refuted), raw report committed at `8ddf4596`, adjudicated in
@@ -37,7 +84,7 @@ REVISION 2: revised against the round-1 review
   `tasks/options-bugs-2026-09-18.md` "Adjudication of leg 3". The disposition table for F1 to F12
   and Q1 to Q4 sits directly under the CONTRACT block. The CONTRACT stays UNFROZEN; this revision
   does not change its words.
-LAST UPDATED: on disk now - "A1 design, locked" rewritten on the decided rule; the stale `G5WN6`
+REVISION 2 LAST UPDATED: on disk now - "A1 design, locked" rewritten on the decided rule; the stale `G5WN6`
   working note corrected; the 11-row simulation table rewritten with a `discriminates?` column;
   the A1 Premises table rewritten with commands A, B and C quoted in full plus the Q1 follow-up
   and the Q3 rows; D-A1.1, D-A1.2 and D-A1.3 revised and D-A1.10 added; CONTRACT deliverable 1
@@ -102,8 +149,14 @@ DECIDED:
     interpolating the ORDINAL row axis, clamped. Measured 27 px / 26.6 points of error live.
   - A5: pin `timeZone: 'Africa/Harare'` in `fmtTs`. Nine consumers inherit the drift today.
   - The CONTRACT block ships UNFROZEN. The orchestrating session dates it after review.
-OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHING session, not to
-  the implementer, and all three are in Risks:
+  - (2026-09-26, dispatch) The implementer is Space Bunny through opencode Zen at max effort, the
+    operator's ruling for the priority list (`tasks/operator-rulings.md`, `4d058712`), so a leg's
+    command may run 120 s. S1 to S8 are one leg and S9 to S13 a second, both in the worktree.
+    Every mutation table is the session's, run after the leg, never the leg's. The commit
+    messages are files in the worktree root, `oa-msg-s1.txt` to `oa-msg-s8.txt`.
+OPEN: nothing about the design; no blocker. The three dispatching-session items below are
+  RESOLVED (2026-09-26): 1 in the worktree after `npm ci`, 2 warmed, 3 frozen at dispatch.
+  The original text:
   1. Decide where S9 to S13 run. A fresh worktree has no `frontend/node_modules`, and `npm install`
      is minutes against a 30 s per-command ceiling, so those five steps stall with nothing to show.
      Run them in the main checkout, or install into the worktree first.
@@ -111,11 +164,14 @@ OPEN: nothing about the design; no blocker. Three items belong to the DISPATCHIN
      2.5 s.
   3. Freeze the CONTRACT block by dating its `**FROZEN:**` line after review, before the first
      implementation commit.
+DOWNSTREAM (2026-09-24): A1 changes GC's root anchoring, which feeds the options regime and walls.
+  `tasks/options-reversal-2026-09-24.md` Phase 2 restarts its session count at this package's
+  deploy, so record the deploy time in that file's STATUS.
 ```
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-26
 
 ### Deliverables
 

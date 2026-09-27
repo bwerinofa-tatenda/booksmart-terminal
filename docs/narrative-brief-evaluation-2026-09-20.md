@@ -7,6 +7,19 @@ informative or more actionable than the mech brief?
 less informative. Measurements below; every figure is from the live production database and the
 running containers, not from a plan.
 
+⚠️ **Scope correction, 2026-09-22, and it narrows that answer rather than reversing it.** This
+document measures the 84 ACCEPTED envelopes. `narrative_validator.validate` runs `regime_mismatch`
+and `lean_contradicts_bias` LAST, so an accepted narrative cannot disagree with the mech: the
+accepted population is filtered to agreement by construction, which §6 states for the "was it more
+right" question and which applies to the headline verdict as well. **So what is measured here is
+closer to "prose that agrees with the mech adds little" than to "the narrative layer is worse than
+the mech".** The briefs the operator read and found useful were rejected on `numeral` (D586), which
+fires ahead of both of those checks, so they were never tested for disagreement at all. The verdict
+stands for what it covers and is not evidence about the rejected 76%. Before the swap is judged
+again, re-run this evaluation on an unfiltered population. D586 is applied as of 2026-09-22, so a
+re-enabled layer would produce one; the flag stays off until the signal itself has a measured edge
+(`tasks/operator-rulings.md`, 2026-09-22).
+
 ---
 
 ## 1. The window and the instrument
@@ -113,8 +126,12 @@ The clearest one is the second brief the layer ever delivered, ES 2026-09-14T17:
 
 Others of the same shape: NQ 09-14T18:01 "a break **toward 29334.04**" (call wall, where the mech
 labels 29305 as RESISTANCE); GC 09-17T13:00 "**The trade is therefore short against 4400**", which
-is an entry and a stop the mech never issued; GC 09-16T02:00 and GC 09-18T05:00 both extrapolate a
-target from a wall.
+is an entry and a stop the mech never issued; GC 09-17T02:00 extrapolates a target from the call
+wall ("a push above VAH may extend toward 4400"), and GC 09-18T05:00 sends a long "higher toward"
+VAH, which sat nine points below price. *(Corrected 2026-09-23 against the rows, `staging_mech_directives`
+ids 2981 and 3064: this read "GC 09-16T02:00 and GC 09-18T05:00 both extrapolate a target from a
+wall". There is no accepted GC narrative at 09-16T02:00, and the 09-18 one uses VAH, not a wall, so
+four of the five use a wall.)*
 
 Separately, 9 of 63 carry a visible substitution defect, where the placeholder is dropped into the
 sentence as a word and the result is garbled rather than wrong: "Cumulative NEUTRAL is neutral",
@@ -177,7 +194,9 @@ The product of this decision is text a human reads, so it comes back rather than
    property of the layer, and the operator called the output useful. **Read it as a pause with the
    defect unrepaired**, which is why D586 stays open rather than closing as moot, and why turning
    the layer back on without deciding D586 first would return it at the same 20.7% for the same
-   wrong reason. `.env.prod:219` is `false` and the three product containers were recreated to read
+   wrong reason. ✅ **D586 was then decided and applied, 2026-09-22**, with the flag left off, so a
+   re-enable now returns the layer at up to 89.4% rather than 20.7%; the pause itself is unchanged.
+   `.env.prod:219` is `false` and the three product containers were recreated to read
    it; the content half of this paragraph, the levels and alternates the swap removes, is untouched
    by the correction and still stands.
 2. **If the prose layer is wanted, make it additive rather than substitutive**: narrative paragraph
@@ -190,11 +209,13 @@ The product of this decision is text a human reads, so it comes back rather than
 4. ⚠️ **INVERTED, corrected 2026-09-22, D586.** This read *"The `numeral` rejection rate is a prompt
    problem, not a validator problem. Worth one pass at the system prompt if the layer survives 1."*
    It is a validator problem and the prompt is innocent: check 2 counts the digits in the placeholder
-   name. The one-line fix is in D586, written and red-tested and deliberately **not applied**,
-   because applying it takes acceptance from 20.7% to at most 89.4% and the product of that decision
-   is text a trader reads. It is only worth applying **if** recommendation 1 is declined, and
-   recommendation 2 is the safe shape for it: additive, so the fix restores a paragraph rather than
-   swapping the whole brief four times as often.
+   name. ✅ **The one-line fix was APPLIED 2026-09-22**, red `5be4eff2`, green `bb43882d`. It was
+   held back while the flag was on, because it takes acceptance from 20.7% to at most 89.4% and the
+   product of that decision is text a trader reads; recommendation 1 removed that precondition, so
+   landing it now changes nothing a trader sees and leaves nothing to re-derive later. It reaches no
+   container until the next image build. **Recommendation 2 is still the shape any re-enable has to
+   take**: additive, so the fix restores a paragraph rather than swapping the whole brief four times
+   as often.
 
 **Not recommended:** scoring the envelope's 30 and 60 minute target as a narrative evaluation. See
 section 6; it measures the mech.

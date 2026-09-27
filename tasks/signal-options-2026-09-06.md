@@ -15,8 +15,15 @@ semantics, came back settled the same day and is registered in `tasks/operator-r
 1; the adjudication is at `docs/o4-plan-review-adjudication-2026-09-08.md` (`112b9c9e`), and
 `opus-planner` at max effort rewrote the plan against it. Rev 2 is `532d8516`, 3,139 lines against
 rev 1's 793, written for `muse-spark-1.3` rather than for a strong implementer. All four operator
-decisions are closed. ⛔ **Rev 2 is REJECTed by the leg that finished, so rev 3 is expected and NO
-implementation starts against `532d8516`.** Leg C is in flight; see NEXT for the three-leg table.
+decisions are closed.
+🔀 **SUPERSEDED 2026-09-22, and the superseded wording is kept visible because it is what a cold
+reader would otherwise act on. This line read: "⛔ Rev 2 is REJECTed by the leg that finished, so rev
+3 is expected and NO implementation starts against `532d8516`. Leg C is in flight; see NEXT for the
+three-leg table."** Rev 3 was written, and the plan went on to **Revision 7**
+(`tasks/o4-reemission-split-plan.md:3`, 2026-09-09). **O4 IS BUILT AND MERGED.** That file's own
+status at `:298` reads "THE BRANCH IS MERGED AND PUSHED. STEPS 0 TO 11a ARE DONE AND THE CODE IS ON
+`main`", with only step 11b, the deploy, deliberately held. The three-leg table in NEXT is the record
+of a council that closed, not a gate that is still open.
 ⚠️ **This line read "BLOCKED ON A SESSION RESTART" for about two hours and that was FALSE.** The
 agent registered on its own with nothing done to it. The correction is kept visible rather than
 applied silently, because it was the second time I made this exact claim and the refutation of the
@@ -26,9 +33,12 @@ first was already on disk in this file's own DECIDED list.
 (O1), Q2 the terminal status (O2), Q3 the `trend_1h` term (O7)**. In conversation I numbered the
 operator's two open questions 1 and 2, and their "question 2" is **Q3**, not Q2. **Q2 is not
 retired; it is one of the two things being built.**
-**LAST UPDATED:** 2026-09-09, after leg C returned REJECT and the three-leg council on plan rev 2 was
-adjudicated: `docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, 9 blockers, 10 majors, 10 minors,
-with an ordered rev 3 scope. Rev 3 is unwritten.
+**LAST UPDATED:** 2026-09-22, a record correction and nothing else: the two sites in this file that
+still claimed rev 3 was unwritten and unstarted are marked superseded, here and in DECIDED. No
+substantive state moved. The last substantive entry was 2026-09-09, after leg C returned REJECT and
+the three-leg council on plan rev 2 was adjudicated:
+`docs/o4-plan-rev2-council-adjudication-2026-09-09.md`, 9 blockers, 10 majors, 10 minors, with an
+ordered rev 3 scope.
 **DONE:**
 - **Q1 settled.** The operator went with a decision I recommended (D298): the reason column first
   and alone, not Fable's pooling. The column is the instrument that makes the pooling question
@@ -133,8 +143,10 @@ numbers against that revision; resolve one with
   2026-08-01, so the false STOP S6 is latent rather than immediate; and PowerShell's `>` writes UTF-8
   with BOM on this host, so step 8b's `utf-8-sig` reader is correct - the one finding that resolved
   in the plan's favour.
-- ⛔ **NOTHING starts against rev 2. Rev 3 is unwritten and unstarted, and it is a spend worth naming
-  before incurring.** The adjudication's §"Rev 3 scope, in order" is the work list.
+- 🔀 **SUPERSEDED 2026-09-22. This read: "⛔ NOTHING starts against rev 2. Rev 3 is unwritten and
+  unstarted, and it is a spend worth naming before incurring."** The adjudication's §"Rev 3 scope, in
+  order" was the work list, and it was worked: the plan reached revision 7 and the code is merged to
+  `main`. See the STATUS block above.
 
 ⚠️ **Rev 1 is `fc68947d`, and both council reports plus the adjudication cite line numbers against
 it.** Resolve any of their citations with `git show fc68947d:<path>`; the working copy has moved

@@ -1,0 +1,277 @@
+rows with prose: 375 {'accepted': 85, 'rejected': 290}
+echo    accepted  7
+echo    rejected  47
+empty   accepted  2
+empty   rejected  16
+pair    accepted  4
+pair    rejected  20
+timing  accepted  8
+timing  rejected  8
+
+[echo] 2837 GCZ6:COMEX rejected: trend_30m=BALANCED: Price sits between [[put_wall]] and [[call_wall]], with [[trend_1h]] and [[trend_30m]] both balanced.
+
+[echo] 2838 NQU6:CME rejected: invalidation=VALUE_ACCEPT:ABOVE@VAH: The primary read is [[conviction]] until [[invalidation]] fires; above that, the [[alt1_bias]] case is stronger than the [[alt2_bias]] case.
+
+[echo] 2845 NQU6:CME rejected: dominant_side=NONE: [[flow_direction]] is neutral and [[dominant_side]] is none, so there is no labelled trend to chase.
+
+[echo] 2845 NQU6:CME rejected: flow_direction=NEUTRAL: [[flow_direction]] is neutral and [[dominant_side]] is none, so there is no labelled trend to chase.
+
+[echo] 2856 GCZ6:COMEX rejected: invalidation=VALUE_ACCEPT:ABOVE@VAH: It waits for [[invalidation]] above [[vah]] before considering a long, or for [[alt2_activation]] before considering a short.
+
+[echo] 2857 NQU6:CME rejected: alt1_activation=VALUE_ACCEPT:ABOVE@VAH: If value accepts above VAH, the alternative [[alt1_bias]] case activates on [[alt1_activation]]; if value accepts below VAL, the alternative [[alt2_bias]] case activates on [[alt2_activation]].
+
+[echo] 2870 ESU6:CME rejected: bias=NEUTRAL: With [[regime]] in force and [[bias]] leaning neutral, price action is unresolved inside the value area.
+
+[echo] 2870 ESU6:CME rejected: flow_agreement=INCONCLUSIVE: The dominant side reads [[dominant_side]] but [[flow_agreement]] remains inconclusive, so the trade is to wait.
+
+[echo] 2886 ESU6:CME rejected: conviction=WAIT: The market remains in [[regime]] with a [[bias]] lean and [[conviction]] to wait.
+
+[echo] 2893 ESU6:CME rejected: flow_direction=NEUTRAL: Price is rotating around [[poc]] with [[trend_1h]] and [[trend_30m]] both balanced, while [[flow_direction]] stays neutral and large prints are two-sided.
+
+[echo] 2893 ESU6:CME rejected: trend_30m=BALANCED: Price is rotating around [[poc]] with [[trend_1h]] and [[trend_30m]] both balanced, while [[flow_direction]] stays neutral and large prints are two-sided.
+
+[echo] 2901 NQU6:CME accepted: flow_direction=NEUTRAL: Price sits between the [[put_wall]] and [[call_wall]] while [[flow_direction]] flow is neutral and cumulative delta shows no sustained aggressive side.
+
+[echo] 2904 NQU6:CME rejected: trend_30m=BALANCED: Price is in [[regime]] with [[trend_1h]] and [[trend_30m]] both balanced while cumulative delta stays [[flow_direction]].
+
+[echo] 2917 ESU6:CME rejected: conviction=WAIT: [[price]] is near [[vah]] while [[regime]] persists and [[conviction]] stays wait; no value accept above [[vah]] or below [[val]] has fired.
+
+[echo] 2917 ESU6:CME rejected: flow_direction=NEUTRAL: Flow and book evidence show no [[dominant_side]], with [[flow_direction]] neutral and options positioning balanced.
+
+[echo] 2920 ESU6:CME rejected: trend_30m=BALANCED: The regime is [[regime]], with [[trend_1h]] and [[trend_30m]] both balanced and no dominant flow direction.
+
+[echo] 2925 NQU6:CME rejected: trend_30m=BALANCED: The tape is in [[regime]], with [[trend_1h]] and [[trend_30m]] both balanced.
+
+[echo] 2928 ESU6:CME rejected: alt2_activation=VALUE_ACCEPT:ABOVE@VAH: The short alternative activates on [[invalidation]], while the long alternative needs acceptance above [[vah]] via [[alt2_activation]].
+
+[echo] 2931 ESU6:CME accepted: flow_direction=NEUTRAL: Cumulative [[flow_direction]] is neutral and the dominant side reads [[dominant_side]], yet no value acceptance has triggered either alternative.
+
+[echo] 2933 NQU6:CME rejected: trend_30m=BALANCED: Conviction is [[conviction]] with a neutral lean while [[trend_1h]] and [[trend_30m]] remain balanced.
+
+[echo] 2937 ESU6:CME rejected: flow_direction=NEUTRAL: Price is near [[vah]] and [[poc]] with no labelled trend across [[trend_1h]] and [[trend_30m]], while [[flow_direction]] stays neutral.
+
+[echo] 2941 ESU6:CME accepted: dominant_side=LONG: The book is two-sided and large prints show no net follow-through, while [[options_regime]] bias and [[dominant_side]] read long but lack confirmation.
+
+[echo] 2941 ESU6:CME accepted: invalidation=VALUE_ACCEPT:ABOVE@VAH: Stand aside until [[invalidation]] fires or value acceptance below [[val]] appears.
+
+[echo] 2942 NQU6:CME rejected: alt1_activation=VALUE_ACCEPT:ABOVE@VAH: This is a [[regime]] condition, so the lean is [[bias]] and [[conviction]] until a value accept fires, either [[alt1_activation]] for long or [[alt2_activation]] for short.
+
+[echo] 2949 NQU6:CME rejected: flow_direction=NEUTRAL: With [[price]] near [[poc]] and [[flow_direction]] neutral, the tape is in [[regime]]; no side has control.
+
+[echo] 2950 GCZ6:COMEX rejected: flow_agreement=INCONCLUSIVE: Price is drifting up toward [[vah]] while [[flow_direction]] is neutral and [[flow_agreement]] is inconclusive.
+
+[echo] 2950 GCZ6:COMEX rejected: flow_direction=NEUTRAL: Price is drifting up toward [[vah]] while [[flow_direction]] is neutral and [[flow_agreement]] is inconclusive.
+
+[echo] 2953 NQU6:CME rejected: conviction=WAIT: With [[dimensions_aligned]] dimensions aligned and [[conviction]] conviction, we wait for [[alt1_activation]] to consider long or [[alt2_activation]] to consider short.
+
+[echo] 2968 ESU6:CME accepted: flow_agreement=WARMING: No qualifying large prints are present, leaving flow direction [[flow_direction]] despite [[flow_agreement]] warming.
+
+[echo] 2977 GCZ6:COMEX rejected: alt1_activation=VALUE_ACCEPT:ABOVE@VAH: The long alternative activates on [[alt1_activation]] above [[vah]], while the short alternative activates on [[alt2_activation]] below [[val]].
+
+[echo] 2977 GCZ6:COMEX rejected: alt2_activation=VALUE_ACCEPT:BELOW@VAL: The long alternative activates on [[alt1_activation]] above [[vah]], while the short alternative activates on [[alt2_activation]] below [[val]].
+
+[echo] 2977 GCZ6:COMEX rejected: conviction=WAIT: Liquidity and options posture are balanced, and [[conviction]] is to wait for acceptance.
+
+[echo] 2982 NQU6:CME rejected: alt1_bias=LONG: The proper action is to stand aside until [[invalidation]] fires; the alternative long is [[alt1_bias]] on [[alt1_activation]] and the alternative short is [[alt2_bias]] on [[alt2_activation]].
+
+[echo] 2982 NQU6:CME rejected: alt2_bias=SHORT: The proper action is to stand aside until [[invalidation]] fires; the alternative long is [[alt1_bias]] on [[alt1_activation]] and the alternative short is [[alt2_bias]] on [[alt2_activation]].
+
+[echo] 2987 ESU6:CME rejected: flow_direction=NEUTRAL: Price is hovering near [[vah]] with no labelled trend, and [[flow_direction]] is neutral on balanced cumulative delta.
+
+[echo] 2989 NQU6:CME rejected: conviction=WAIT: With [[conviction]] at wait, stand aside until [[alt1_activation]] or [[alt2_activation]] resolves the range.
+
+[echo] 2989 NQU6:CME rejected: flow_direction=NEUTRAL: [[flow_direction]] is neutral and cumulative delta shows no sustained aggressive side.
+
+[echo] 2994 ESU6:CME accepted: conviction=WAIT: Options positioning is balanced, so the read is [[regime]] with a [[bias]] lean and [[conviction]] wait.
+
+[echo] 2996 GCZ6:COMEX rejected: flow_direction=LONG: [[flow_direction]] leans long but is not confirmed by acceptance above [[vah]].
+
+[echo] 2996 GCZ6:COMEX rejected: options_regime=MEAN_REVERSION: Price sits near [[vah]] with [[trend_1h]] and [[trend_30m]] balanced while [[options_regime]] is mean reversion, leaving no directional edge.
+
+[echo] 2996 GCZ6:COMEX rejected: trend_1h=BALANCED: Price sits near [[vah]] with [[trend_1h]] and [[trend_30m]] balanced while [[options_regime]] is mean reversion, leaving no directional edge.
+
+[echo] 2996 GCZ6:COMEX rejected: trend_30m=BALANCED: Price sits near [[vah]] with [[trend_1h]] and [[trend_30m]] balanced while [[options_regime]] is mean reversion, leaving no directional edge.
+
+[echo] 2999 NQU6:CME rejected: trend_30m=BALANCED: Flow is [[flow_direction]] with [[trend_1h]] and [[trend_30m]] both balanced, leaving no directional edge.
+
+[echo] 3000 GCZ6:COMEX rejected: invalidation=VALUE_ACCEPT:ABOVE@VAH: Stand aside until [[invalidation]] proves acceptance above the high volume area.
+
+[echo] 3003 GCZ6:COMEX rejected: flow_direction=SHORT: The book leans short and [[flow_direction]] pressure is steady, though cumulative delta is balanced.
+
+[echo] 3033 NQU6:CME rejected: conviction=WAIT: Cumulative delta is balanced and no side is dominant, so the lean stays neutral while [[conviction]] is wait.
+
+[echo] 3035 ESU6:CME rejected: alt2_activation=VALUE_ACCEPT:BELOW@VAL: The next scheduled read is roughly sixty minutes out; wait for [[invalidation]] above [[vah]] or [[alt2_activation]] below [[val]].
+
+[echo] 3035 ESU6:CME rejected: invalidation=VALUE_ACCEPT:ABOVE@VAH: The next scheduled read is roughly sixty minutes out; wait for [[invalidation]] above [[vah]] or [[alt2_activation]] below [[val]].
+
+[echo] 3037 GCZ6:COMEX rejected: flow_direction=NEUTRAL: With [[flow_direction]] neutral and [[options_regime]] in place, the book offers no edge to press.
+
+[echo] 3045 GCZ6:COMEX rejected: conviction=WAIT: The [[conviction]] remains to wait.
+
+[echo] 3045 GCZ6:COMEX rejected: flow_direction=NEUTRAL: Price is holding under [[call_wall]] and [[put_wall]], while [[flow_direction]] is neutral and [[trend_30m]] is balanced, so there is no trigger to act.
+
+[echo] 3045 GCZ6:COMEX rejected: trend_30m=BALANCED: Price is holding under [[call_wall]] and [[put_wall]], while [[flow_direction]] is neutral and [[trend_30m]] is balanced, so there is no trigger to act.
+
+[echo] 3063 NQU6:CME rejected: alt2_activation=VALUE_ACCEPT:BELOW@VAL: The primary stance is to stand aside until either [[alt1_activation]] or [[alt2_activation]] confirms a value-accept directional break.
+
+[echo] 3090 ESU6:CME rejected: alt2_activation=VALUE_ACCEPT:BELOW@VAL: Stand aside until either [[alt1_activation]] or [[alt2_activation]] confirms value acceptance outside the balance.
+
+[echo] 3102 GCZ6:COMEX rejected: options_regime=MEAN_REVERSION: Price is near [[vah]] while [[trend_1h]] remains up but [[options_regime]] points to mean reversion, so the tape has not resolved.
+
+[echo] 3130 GCZ6:COMEX rejected: flow_direction=NEUTRAL: Current [[flow_direction]] flow is neutral and [[options_regime]] supports mean reversion, not a breakout.
+
+[echo] 3130 GCZ6:COMEX rejected: options_regime=MEAN_REVERSION: Current [[flow_direction]] flow is neutral and [[options_regime]] supports mean reversion, not a breakout.
+
+[echo] 3131 GCZ6:COMEX rejected: conviction=WAIT: With [[trend_1h]] and [[trend_30m]] both balanced and [[conviction]] at wait, there is no edge to lean on.
+
+[echo] 3131 GCZ6:COMEX rejected: trend_30m=BALANCED: With [[trend_1h]] and [[trend_30m]] both balanced and [[conviction]] at wait, there is no edge to lean on.
+
+[echo] 3134 NQZ6:CME rejected: trend_30m=BALANCED: The [[trend_1h]] and [[trend_30m]] posture is balanced, while [[flow_direction]] flow and [[flow_agreement]] internals give no decisive edge.
+
+[echo] 3142 GCZ6:COMEX rejected: flow_agreement=INCONCLUSIVE: The primary read is [[regime]] with a [[bias]] lean, while [[flow_agreement]] is inconclusive.
+
+[echo] 3155 ESZ6:CME rejected: bias=NEUTRAL: Price is rotating inside value with no acceptance beyond [[vah]] or below [[val]], so [[regime]] remains and [[bias]] is neutral.
+
+[echo] 3162 GCZ6:COMEX rejected: alt1_activation=VALUE_ACCEPT:ABOVE@VAH: Stand aside unless [[alt1_activation]] confirms above value or [[alt2_activation]] confirms below value.
+
+[echo] 3162 GCZ6:COMEX rejected: alt2_activation=VALUE_ACCEPT:BELOW@VAL: Stand aside unless [[alt1_activation]] confirms above value or [[alt2_activation]] confirms below value.
+
+[echo] 3166 ESZ6:CME rejected: trend_30m=BALANCED: Price sits near [[poc]] inside the [[val]] to [[vah]] value area, while [[trend_1h]] and [[trend_30m]] remain balanced and [[vol_30m]] is quiet.
+
+[echo] 3166 ESZ6:CME rejected: vol_30m=QUIET: Price sits near [[poc]] inside the [[val]] to [[vah]] value area, while [[trend_1h]] and [[trend_30m]] remain balanced and [[vol_30m]] is quiet.
+
+[echo] 3168 GCZ6:COMEX accepted: flow_agreement=INCONCLUSIVE: Directional evidence remains unresolved as [[flow_agreement]] is inconclusive and price is drifting down toward [[val]].
+
+[echo] 3182 ESZ6:CME rejected: trend_30m=BALANCED: The tape is two-sided and [[trend_30m]] is balanced, with [[flow_direction]] flow and [[options_regime]] conditions offering no directional edge.
+
+[echo] 3197 GCZ6:COMEX rejected: trend_1h=BALANCED: Price sits near [[vah]] while [[flow_direction]] and [[trend_1h]] remain balanced.
+
+[echo] 3198 NQZ6:CME rejected: conviction=WAIT: Current [[conviction]] is wait, with the primary hypothesis holding at [[primary_p]] probability and flow agreement [[flow_agreement]].
+
+[echo] 3202 ESZ6:CME accepted: conviction=WAIT: The tape is in [[regime]] with a [[bias]] stance and [[conviction]] wait; no directional trigger has activated.
+
+[echo] 3216 GCZ6:COMEX rejected: trend_1h=DRIFT_DOWN: Directional evidence is unresolved even though [[trend_1h]] is drifting down and price sits below [[val]] and [[poc]].
+
+[echo] 3221 GCZ6:COMEX rejected: invalidation=VALUE_ACCEPT:ABOVE@VAH: Waiting for [[invalidation]] to fire; above value would favor [[alt1_bias]], below value would favor [[alt2_bias]].
+
+[echo] 3225 NQZ6:CME rejected: alt1_activation=VALUE_ACCEPT:ABOVE@VAH: A move and hold above [[alt1_activation]] would activate the long alternative, while acceptance below [[alt2_activation]] would activate the short alternative.
+
+[echo] 3225 NQZ6:CME rejected: alt2_activation=VALUE_ACCEPT:BELOW@VAL: A move and hold above [[alt1_activation]] would activate the long alternative, while acceptance below [[alt2_activation]] would activate the short alternative.
+
+[empty] 2833 ESU6:CME rejected: dominant_side=NONE: No qualifying large prints leave [[flow_direction]] flow and [[dominant_side]] dominance, so conviction is [[conviction]].
+
+[empty] 2835 ESU6:CME rejected: dominant_side=NONE: Flow direction is [[flow_direction]] and options regime reads [[options_regime]], but dominant side is [[dominant_side]], so directional evidence stays neutral.
+
+[empty] 2845 NQU6:CME rejected: dominant_side=NONE: [[flow_direction]] is neutral and [[dominant_side]] is none, so there is no labelled trend to chase.
+
+[empty] 2910 NQU6:CME accepted: dominant_side=NONE: The book and cumulative delta are balanced, with [[dominant_side]] controlling flow and no qualifying large prints.
+
+[empty] 2917 ESU6:CME rejected: dominant_side=NONE: Flow and book evidence show no [[dominant_side]], with [[flow_direction]] neutral and options positioning balanced.
+
+[empty] 2919 GCZ6:COMEX accepted: squeeze_watch=NONE: Squeeze watch is [[squeeze_watch]].
+
+[empty] 2930 NQU6:CME rejected: dominant_side=NONE: Price sits near [[poc]] inside the range from [[val]] to [[vah]], with no clear [[dominant_side]] and no decisive flow or large-print follow-through.
+
+[empty] 2942 NQU6:CME rejected: dominant_side=NONE: The tape is unresolved with [[flow_direction]] flow and no sustained aggressive side; [[dominant_side]] is absent while price holds above [[vah]].
+
+[empty] 2962 ESU6:CME rejected: dominant_side=NONE: Price is near [[price]], with near-term trends still down, yet flow is [[flow_direction]] and the dominant side is [[dominant_side]], so the tape is best treated as [[regime]].
+
+[empty] 2970 ESU6:CME rejected: dominant_side=NONE: The call wall and put wall both sit near [[call_wall]] and [[put_wall]], while flow direction is [[flow_direction]] and dominant side is [[dominant_side]].
+
+[empty] 2983 ESU6:CME rejected: squeeze_watch=NONE: The long alternative waits on [[alt1_activation]] while the short alternative waits on [[alt2_activation]]; squeeze watch is [[squeeze_watch]].
+
+[empty] 3021 ESU6:CME rejected: dominant_side=NONE: With [[flow_direction]] and [[dominant_side]] both unresolved, the zone between [[val]] and [[vah]] remains the balancing range.
+
+[empty] 3025 NQU6:CME rejected: dominant_side=NONE: Chop and rotation inside value keep the tape unresolved; [[flow_direction]] is [[flow_direction]] and [[dominant_side]] is [[dominant_side]].
+
+[empty] 3025 NQU6:CME rejected: dominant_side=NONE: Chop and rotation inside value keep the tape unresolved; [[flow_direction]] is [[flow_direction]] and [[dominant_side]] is [[dominant_side]].
+
+[empty] 3050 ESU6:CME rejected: dominant_side=NONE: Price is in [[regime]] with a [[bias]] stance, as [[flow_direction]] and [[dominant_side]] show no committed edge.
+
+[empty] 3100 ESU6:CME rejected: dominant_side=NONE: Book liquidity and large prints are two-sided, keeping [[flow_direction]] [[dominant_side]] and conviction at [[conviction]].
+
+[empty] 3121 NQU6:CME rejected: dominant_side=NONE: The tape sits near [[put_wall]], while the options regime is [[options_regime]] with [[dominant_side]] dominant side.
+
+[empty] 3129 ESZ6:CME rejected: dominant_side=NONE: Price sits near [[poc]] inside value between [[val]] and [[vah]], while [[flow_direction]] order flow and [[dominant_side]] participation keep direction unresolved.
+
+[empty] 3235 GCZ6:COMEX rejected: dominant_side=NONE: Flow is [[flow_direction]] and the dominant side is [[dominant_side]], so there is no directional edge.
+
+[pair] 2817 ESU6:CME rejected: call_wall=put_wall=7601: Stand aside until [[alt1_activation]] or [[alt2_activation]] fires; both walls sit at [[call_wall]] and [[put_wall]] with no dominant side.
+
+[pair] 2833 ESU6:CME rejected: call_wall=put_wall=7624.93: The primary stand-aside holds until [[invalidation]] fires; the long alternative requires [[alt1_activation]], while the short alternative requires [[alt2_activation]] near the shared [[call_wall]] and [[put_wall]] level.
+
+[pair] 2834 NQU6:CME rejected: call_wall=put_wall=29198.7: Price sits near [[price]] with the call wall and put wall both stacked at [[call_wall]] and [[put_wall]], leaving no directional edge.
+
+[pair] 2835 ESU6:CME rejected: call_wall=put_wall=7624.93: The tape is unresolved near matching option walls at [[call_wall]] and [[put_wall]], with spot at [[price]] and no qualifying large prints to tilt the picture.
+
+[pair] 2838 NQU6:CME rejected: call_wall=put_wall=29198.7: The tape is in [[regime]] with a [[bias]] lean as price sits near the shared [[call_wall]] and [[put_wall]].
+
+[pair] 2880 GCZ6:COMEX rejected: call_wall=put_wall=4350: Overhead resistance includes [[call_wall]] and [[put_wall]], while support sits near [[val]].
+
+[pair] 2897 ESU6:CME accepted: call_wall=put_wall=7596.5: Price sits near [[call_wall]] and [[put_wall]], leaving no dominant side or clear flow direction.
+
+[pair] 2931 ESU6:CME accepted: call_wall=put_wall=7603.93: Price sits near [[price]], with value defined by [[vah]] above and [[val]] below; the point of control at [[poc]] and overlapping walls [[call_wall]] and [[put_wall]] reinforce a two-sided, rotational tape.
+
+[pair] 2937 ESU6:CME rejected: vah=poc=7606: Price is near [[vah]] and [[poc]] with no labelled trend across [[trend_1h]] and [[trend_30m]], while [[flow_direction]] stays neutral.
+
+[pair] 2970 ESU6:CME rejected: call_wall=put_wall=7551.83: The call wall and put wall both sit near [[call_wall]] and [[put_wall]], while flow direction is [[flow_direction]] and dominant side is [[dominant_side]].
+
+[pair] 3039 NQU6:CME rejected: call_wall=put_wall=29475.7: Price sits near overlapping [[call_wall]] and [[put_wall]] with no labelled trend, so [[regime]] is the working state.
+
+[pair] 3040 GCZ6:COMEX accepted: call_wall=put_wall=4400: Key walls sit at [[call_wall]] and [[put_wall]], and no qualifying large prints add conviction.
+
+[pair] 3041 NQU6:CME rejected: call_wall=put_wall=29475.7: Price is hovering near the shared wall level with [[price]] just below [[call_wall]] and [[put_wall]], while large prints carry no directional signal.
+
+[pair] 3043 GCZ6:COMEX rejected: call_wall=put_wall=4400: Price at [[price]] is pinned near the [[call_wall]] and [[put_wall]], while [[options_regime]] keeps the read tilted toward mean reversion.
+
+[pair] 3045 GCZ6:COMEX rejected: call_wall=put_wall=4400: Price is holding under [[call_wall]] and [[put_wall]], while [[flow_direction]] is neutral and [[trend_30m]] is balanced, so there is no trigger to act.
+
+[pair] 3046 NQU6:CME rejected: call_wall=put_wall=29475.7: Price sits near [[call_wall]] and [[put_wall]], keeping the bracket unresolved, so standing aside is appropriate.
+
+[pair] 3054 NQU6:CME rejected: call_wall=put_wall=29475.7: Stand aside until either [[alt1_activation]] opens the long alternative or [[alt2_activation]] opens the short alternative, while stacked walls at [[call_wall]] and [[put_wall]] frame a quiet [[session]] balance.
+
+[pair] 3058 NQU6:CME rejected: call_wall=put_wall=29475.7: Price is near [[price]] with overlapping walls at [[call_wall]] and [[put_wall]], so the tape is in [[regime]] and [[bias]].
+
+[pair] 3122 GCZ6:COMEX rejected: call_wall=put_wall=4400: Price near [[price]] is wedged at the [[call_wall]] and [[put_wall]] cluster, while flow is [[flow_direction]] and cumulative agreement is [[flow_agreement]].
+
+[pair] 3188 NQZ6:CME rejected: call_wall=put_wall=30800.05: Price holds near [[call_wall]] and [[put_wall]] with no labelled trend, so the directive is [[regime]] and the lean is [[bias]].
+
+[pair] 3189 GCZ6:COMEX rejected: call_wall=put_wall=4400: Directional evidence is unresolved with price near [[call_wall]] and [[put_wall]], and no qualifying large prints to carry a signal.
+
+[pair] 3190 ESZ6:CME accepted: call_wall=put_wall=7834.38: Order flow is neutral and option posture points to mean reversion, leaving price coiled near [[call_wall]] and [[put_wall]].
+
+[pair] 3192 GCZ6:COMEX rejected: call_wall=put_wall=4400: Price near [[call_wall]] and [[put_wall]] reflects a balanced, unresolved tape with no qualifying large prints and no aligned directional dimensions.
+
+[pair] 3199 ESZ6:CME rejected: call_wall=put_wall=7835.3: Price sits near the overlapping walls at [[call_wall]] and [[put_wall]], while flow and options carry no edge.
+
+[timing] 2849 NQU6:CME rejected: Volatility is [[vol_30m]] and the next scheduled read follows in roughly an hour.
+
+[timing] 2877 NQU6:CME accepted: The next scheduled read will look for value acceptance to resolve the balance.
+
+[timing] 2930 NQU6:CME rejected: The next scheduled event is [[next_event_name]] in [[next_event_minutes]] minutes, so standing aside until either [[alt1_activation]] or [[alt2_activation]] fires is prudent.
+
+[timing] 2957 GCZ6:COMEX accepted: The next scheduled read comes in about an hour.
+
+[timing] 2958 NQU6:CME rejected: Front expiry [[front_expiration]] carries [[front_dte]] days to settlement on light volume, so the next scheduled read is the event that matters.
+
+[timing] 2959 ESU6:CME rejected: Stand aside until value accepts beyond the range edge; the next scheduled read lands in roughly an hour, ahead of [[next_event_name]].
+
+[timing] 2968 ESU6:CME accepted: The next scheduled event is [[next_event_name]] in [[next_event_minutes]] minutes with impact [[next_event_impact]], so stand down into the print.
+
+[timing] 3035 ESU6:CME rejected: The next scheduled read is roughly sixty minutes out; wait for [[invalidation]] above [[vah]] or [[alt2_activation]] below [[val]].
+
+[timing] 3040 GCZ6:COMEX accepted: Confidence is [[conviction]] ahead of the next scheduled read.
+
+[timing] 3043 GCZ6:COMEX rejected: A [[conviction]] stance persists into the next scheduled read.
+
+[timing] 3075 GCZ6:COMEX accepted: The next scheduled read is after the [[next_event_name]] window, so remain neutral.
+
+[timing] 3097 ESU6:CME rejected: The next scheduled read arrives in about an hour.
+
+[timing] 3169 NQZ6:CME accepted: Stay neutral into the next read.
+
+[timing] 3177 GCZ6:COMEX accepted: The next scheduled read is in roughly an hour, with no squeeze trigger in view.
+
+[timing] 3187 NQZ6:CME accepted: The book's edge is not yet actionable, and the next scheduled read is roughly an hour out.
+
+[timing] 3189 GCZ6:COMEX rejected: The next read comes after the scheduled window, with no squeeze watch active.

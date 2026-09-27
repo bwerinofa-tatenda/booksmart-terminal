@@ -676,7 +676,8 @@ async def save_staging_specialist_findings(
 # Bump when a change alters what a persisted ``agreement`` value MEANS, so rows
 # stay comparable (m6 of docs/standaside-f1-gate-opus.md). Absent = pre-F1, where a
 # healthy NEUTRAL leg vetoed its sibling; 2 = F1 + B1, where it abstains instead.
-_FLOW_DOCTRINE = 2
+# 3 = STALE_CLOCK split out of WARMING, so a WARMING row after this is a warm-up only.
+_FLOW_DOCTRINE = 3
 
 
 async def save_staging_fusion_panel(
@@ -1104,6 +1105,7 @@ async def summarize_staging_specialist_findings(
         "findings_degraded": 0,
         "well_formed_rate": 0.0,
         "degraded_by_key": {},
+        "degraded_by_failure_class": {},
         "panels": 0,
         "complete_cycles": 0,
         "briefs": 0,
@@ -1127,6 +1129,7 @@ async def summarize_staging_specialist_findings(
             total = 0
             degraded = 0
             by_key: dict[str, int] = {}
+            by_class: dict[str, int] = {}
             async for f in _iter_by_id(
                 db,
                 StagingSpecialistFindingModel,
@@ -1140,10 +1143,13 @@ async def summarize_staging_specialist_findings(
                 if f.degraded:
                     degraded += 1
                     by_key[f.specialist_key] = by_key.get(f.specialist_key, 0) + 1
+                    cause = f.failure_class or "unlabelled"
+                    by_class[cause] = by_class.get(cause, 0) + 1
             out["findings_total"] = total
             out["findings_degraded"] = degraded
             out["well_formed_rate"] = (1.0 - degraded / total) if total else 0.0
             out["degraded_by_key"] = by_key
+            out["degraded_by_failure_class"] = by_class
 
             out["panels"] = int(
                 (

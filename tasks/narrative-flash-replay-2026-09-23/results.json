@@ -1,0 +1,2923 @@
+[
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2770,
+  "usage": {
+   "prompt_tokens": 1074,
+   "completion_tokens": 952,
+   "total_tokens": 2026,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 701
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 178
+  },
+  "seconds": 4.7,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted into the prior uptrend and sellers have taken control, so the read is a [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the primary read is voided by [[invalidation]], while the alternate paths are [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Price [[price]] sits above value at [[vah]], [[poc]] and [[val]], bracketed by the call wall [[call_wall]] and put wall [[put_wall]], with flow direction [[flow_direction]] and agreement [[flow_agreement]]. Front expiry [[front_expiration]] carries [[front_dte]] DTE on [[front_root]] with volume running [[front_volume_ratio]] times its norm and gamma volume [[front_abs_gex_vol_ratio]] times its norm, and the next scheduled read lands in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted into the prior uptrend and sellers have taken control, so the read is a [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the primary read is voided by [[invalidation]], while the alternate paths are [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Price [[price]] sits above value at [[vah]], [[poc]] and [[val]], bracketed by the call wall [[call_wall]] and put wall [[put_wall]], with flow direction [[flow_direction]] and agreement [[flow_agreement]]. Front expiry [[front_expiration]] carries [[front_dte]] DTE on [[front_root]] with volume running [[front_volume_ratio]] times its norm and gamma volume [[front_abs_gex_vol_ratio]] times its norm, and the next scheduled read lands in about an hour.",
+  "level_sentences": [
+   "Price [[price]] sits above value at [[vah]], [[poc]] and [[val]], bracketed by the call wall [[call_wall]] and put wall [[put_wall]], with flow direction [[flow_direction]] and agreement [[flow_agreement]]."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1734,
+  "usage": {
+   "prompt_tokens": 1074,
+   "completion_tokens": 667,
+   "total_tokens": 1741,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 446
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 178
+  },
+  "seconds": 3.3,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the read is [[regime]] with a [[bias]] lean at [[conviction]] conviction. Price holds [[price]] between [[vah]] above and [[val]] below, with [[poc]] as the point of control, the call wall at [[call_wall]] overhead and the put wall at [[put_wall]] beneath; the book leans short and cumulative delta refuses to reward aggression. The primary case carries probability [[primary_p]] with only [[dimensions_aligned]] dimension aligned, and it stands while [[invalidation]] does not fire; the alternative is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Squeeze watch reads [[squeeze_watch]], and the next scheduled read comes in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the read is [[regime]] with a [[bias]] lean at [[conviction]] conviction. Price holds [[price]] between [[vah]] above and [[val]] below, with [[poc]] as the point of control, the call wall at [[call_wall]] overhead and the put wall at [[put_wall]] beneath; the book leans short and cumulative delta refuses to reward aggression. The primary case carries probability [[primary_p]] with only [[dimensions_aligned]] dimension aligned, and it stands while [[invalidation]] does not fire; the alternative is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Squeeze watch reads [[squeeze_watch]], and the next scheduled read comes in about an hour.",
+  "level_sentences": [
+   "Price holds [[price]] between [[vah]] above and [[val]] below, with [[poc]] as the point of control, the call wall at [[call_wall]] overhead and the put wall at [[put_wall]] beneath; the book leans short and cumulative delta refuses to reward aggression."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1133,
+  "usage": {
+   "prompt_tokens": 1074,
+   "completion_tokens": 471,
+   "total_tokens": 1545,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 286
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 178
+  },
+  "seconds": 2.9,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive holds a [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. The reversal case dies only if [[invalidation]] fires, while the alternate long path carries [[alt1_p]] and the neutral path [[alt2_p]]. Price sits at [[price]] between value area high [[vah]] and value area low [[val]], with point of control [[poc]], call wall [[call_wall]] and put wall [[put_wall]] framing the field. Flow direction reads [[flow_direction]] with [[flow_agreement]] agreement, options positioning reads [[options_regime]], and the next scheduled read arrives in roughly an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive holds a [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. The reversal case dies only if [[invalidation]] fires, while the alternate long path carries [[alt1_p]] and the neutral path [[alt2_p]]. Price sits at [[price]] between value area high [[vah]] and value area low [[val]], with point of control [[poc]], call wall [[call_wall]] and put wall [[put_wall]] framing the field. Flow direction reads [[flow_direction]] with [[flow_agreement]] agreement, options positioning reads [[options_regime]], and the next scheduled read arrives in roughly an hour.",
+  "level_sentences": [
+   "Price sits at [[price]] between value area high [[vah]] and value area low [[val]], with point of control [[poc]], call wall [[call_wall]] and put wall [[put_wall]] framing the field."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1555,
+  "usage": {
+   "prompt_tokens": 1074,
+   "completion_tokens": 541,
+   "total_tokens": 1615,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 381
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 178
+  },
+  "seconds": 3.2,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean and [[conviction]] conviction. The primary path expects a reversal lower while [[invalidation]] does not fire, carrying [[primary_p]] probability with only [[dimensions_aligned]] dimension aligned. Reference levels sit at [[price]] as support, framed by [[vah]] above and [[val]] below, with [[poc]] as the volume point of control. The alternative path is [[alt1_bias]] on [[alt1_activation]], while a neutral outcome waits on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean and [[conviction]] conviction. The primary path expects a reversal lower while [[invalidation]] does not fire, carrying [[primary_p]] probability with only [[dimensions_aligned]] dimension aligned. Reference levels sit at [[price]] as support, framed by [[vah]] above and [[val]] below, with [[poc]] as the volume point of control. The alternative path is [[alt1_bias]] on [[alt1_activation]], while a neutral outcome waits on [[alt2_activation]].",
+  "level_sentences": [
+   "Reference levels sit at [[price]] as support, framed by [[vah]] above and [[val]] below, with [[poc]] as the volume point of control."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2181,
+  "usage": {
+   "prompt_tokens": 1074,
+   "completion_tokens": 766,
+   "total_tokens": 1840,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 553
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 178
+  },
+  "seconds": 4.0,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns with that call, and the thesis is invalidated by [[invalidation]], leaving [[alt1_bias]] at [[alt1_p]] and [[alt2_bias]] at [[alt2_p]] as the live alternatives. Price holds [[price]] between [[val]] and [[vah]] with [[poc]] as the volume point of control, [[call_wall]] overhead and [[put_wall]] beneath, while options positioning reads [[options_regime]] and flow direction is [[flow_direction]]. Context is a [[weekday]] [[session]] session with front expiry [[front_expiration]] at [[front_dte]] days and no scheduled holiday semantics.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns with that call, and the thesis is invalidated by [[invalidation]], leaving [[alt1_bias]] at [[alt1_p]] and [[alt2_bias]] at [[alt2_p]] as the live alternatives. Price holds [[price]] between [[val]] and [[vah]] with [[poc]] as the volume point of control, [[call_wall]] overhead and [[put_wall]] beneath, while options positioning reads [[options_regime]] and flow direction is [[flow_direction]]. Context is a [[weekday]] [[session]] session with front expiry [[front_expiration]] at [[front_dte]] days and no scheduled holiday semantics.",
+  "level_sentences": [
+   "Price holds [[price]] between [[val]] and [[vah]] with [[poc]] as the volume point of control, [[call_wall]] overhead and [[put_wall]] beneath, while options positioning reads [[options_regime]] and flow direction is [[flow_direction]]."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 929,
+  "usage": {
+   "prompt_tokens": 1086,
+   "completion_tokens": 417,
+   "total_tokens": 1503,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 241
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1086
+  },
+  "seconds": 2.9,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Signed volume imbalance drifts long and the book keeps yielding, so the desk's own read stays [[regime]] with a [[bias]] lean, though only at [[conviction]] conviction. Just [[dimensions_aligned]] dimensions are genuinely aligned and the primary path carries [[primary_p]], so this is a hand to hold lightly rather than press. The thesis dies on [[invalidation]]; below there the tape flips to [[alt1_bias]] at [[alt1_p]], and a [[alt2_activation]] read would leave it [[alt2_bias]] at [[alt2_p]]. Price sits at [[price]] between [[poc]] and [[call_wall]], with the next scheduled read in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Signed volume imbalance drifts long and the book keeps yielding, so the desk's own read stays [[regime]] with a [[bias]] lean, though only at [[conviction]] conviction. Just [[dimensions_aligned]] dimensions are genuinely aligned and the primary path carries [[primary_p]], so this is a hand to hold lightly rather than press. The thesis dies on [[invalidation]]; below there the tape flips to [[alt1_bias]] at [[alt1_p]], and a [[alt2_activation]] read would leave it [[alt2_bias]] at [[alt2_p]]. Price sits at [[price]] between [[poc]] and [[call_wall]], with the next scheduled read in about an hour.",
+  "level_sentences": [
+   "Price sits at [[price]] between [[poc]] and [[call_wall]], with the next scheduled read in about an hour."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1126,
+  "usage": {
+   "prompt_tokens": 1086,
+   "completion_tokens": 489,
+   "total_tokens": 1575,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 286
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 3.1,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction while [[invalidation]] does not fire. Price trades near [[price]], above the point of control at [[poc]] and the value area low at [[val]], with the value area high at [[vah]] and the call wall at [[call_wall]] overhead. Flow is [[flow_agreement]] and [[dominant_side]], yet options positioning sits in [[options_regime]] and the conflict note trims conviction a tier, leaving the primary path at [[primary_p]]. Should [[invalidation]] print, the alternate path flips to [[alt1_bias]] at [[alt1_p]], and a shift to [[alt2_activation]] would turn things [[alt2_bias]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction while [[invalidation]] does not fire. Price trades near [[price]], above the point of control at [[poc]] and the value area low at [[val]], with the value area high at [[vah]] and the call wall at [[call_wall]] overhead. Flow is [[flow_agreement]] and [[dominant_side]], yet options positioning sits in [[options_regime]] and the conflict note trims conviction a tier, leaving the primary path at [[primary_p]]. Should [[invalidation]] print, the alternate path flips to [[alt1_bias]] at [[alt1_p]], and a shift to [[alt2_activation]] would turn things [[alt2_bias]].",
+  "level_sentences": [
+   "Price trades near [[price]], above the point of control at [[poc]] and the value area low at [[val]], with the value area high at [[vah]] and the call wall at [[call_wall]] overhead."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1301,
+  "usage": {
+   "prompt_tokens": 1086,
+   "completion_tokens": 513,
+   "total_tokens": 1599,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 311
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 3.4,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive stays with [[regime]] and a [[bias]] lean, though conviction is only [[conviction]] at [[primary_p]]. Price sits at [[price]], pinned between the put wall at [[put_wall]] and the call wall at [[call_wall]], with the value area high at [[vah]] and the point of control at [[poc]] beneath it. The thesis holds while [[invalidation]] does not fire; a close through that level hands the tape to the [[alt1_bias]] alternative, and a choppy SVI reading would shift it to [[alt2_bias]]. With [[front_dte]] days to the [[front_root]] expiry and options positioned in [[options_regime]], the edge is thin and only [[dimensions_aligned]] dimensions align.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive stays with [[regime]] and a [[bias]] lean, though conviction is only [[conviction]] at [[primary_p]]. Price sits at [[price]], pinned between the put wall at [[put_wall]] and the call wall at [[call_wall]], with the value area high at [[vah]] and the point of control at [[poc]] beneath it. The thesis holds while [[invalidation]] does not fire; a close through that level hands the tape to the [[alt1_bias]] alternative, and a choppy SVI reading would shift it to [[alt2_bias]]. With [[front_dte]] days to the [[front_root]] expiry and options positioned in [[options_regime]], the edge is thin and only [[dimensions_aligned]] dimensions align.",
+  "level_sentences": [
+   "Price sits at [[price]], pinned between the put wall at [[put_wall]] and the call wall at [[call_wall]], with the value area high at [[vah]] and the point of control at [[poc]] beneath it."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 939,
+  "usage": {
+   "prompt_tokens": 1086,
+   "completion_tokens": 434,
+   "total_tokens": 1520,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 222
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 3.0,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding to the long side, so the working expectation is continuation higher while [[invalidation]] does not fire; conviction is [[conviction]] with only [[dimensions_aligned]] dimensions aligned and a primary probability of [[primary_p]]. Price sits at [[price]], above value area high at [[vah]] and well clear of value area low at [[val]], with the point of control at [[poc]] and the call wall at [[call_wall]] overhead as the nearest liquidity to test. The counter-case is a close below [[invalidation]], which would hand the tape to the [[alt1_bias]] scenario, while a shift to choppy regime conditions would favor the [[alt2_bias]] read. Options positioning reads [[options_regime]] and the flow fades nearer the wall, which is why this lean is held at reduced size rather than pressed.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding to the long side, so the working expectation is continuation higher while [[invalidation]] does not fire; conviction is [[conviction]] with only [[dimensions_aligned]] dimensions aligned and a primary probability of [[primary_p]]. Price sits at [[price]], above value area high at [[vah]] and well clear of value area low at [[val]], with the point of control at [[poc]] and the call wall at [[call_wall]] overhead as the nearest liquidity to test. The counter-case is a close below [[invalidation]], which would hand the tape to the [[alt1_bias]] scenario, while a shift to choppy regime conditions would favor the [[alt2_bias]] read. Options positioning reads [[options_regime]] and the flow fades nearer the wall, which is why this lean is held at reduced size rather than pressed.",
+  "level_sentences": [
+   "Price sits at [[price]], above value area high at [[vah]] and well clear of value area low at [[val]], with the point of control at [[poc]] and the call wall at [[call_wall]] overhead as the nearest liquidity to test."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1185,
+  "usage": {
+   "prompt_tokens": 1086,
+   "completion_tokens": 469,
+   "total_tokens": 1555,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 278
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 3.4,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book leans [[dominant_side]], so the directive holds [[regime]] with a [[bias]] lean for as long as [[invalidation]] does not fire. Conviction is only [[conviction]] at [[primary_p]], with [[dimensions_aligned]] dimensions aligned and options sitting in [[options_regime]] against the flow, so the higher path is favored rather than assured. Price trades near [[price]], above [[vah]] and [[poc]], with [[call_wall]] overhead as the next liquidity shelf and [[val]] as the line that would hand the read to [[alt1_bias]]. A shift to choppy conditions would instead open the [[alt2_bias]] case, and the next scheduled read comes in about [[session]] time.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book leans [[dominant_side]], so the directive holds [[regime]] with a [[bias]] lean for as long as [[invalidation]] does not fire. Conviction is only [[conviction]] at [[primary_p]], with [[dimensions_aligned]] dimensions aligned and options sitting in [[options_regime]] against the flow, so the higher path is favored rather than assured. Price trades near [[price]], above [[vah]] and [[poc]], with [[call_wall]] overhead as the next liquidity shelf and [[val]] as the line that would hand the read to [[alt1_bias]]. A shift to choppy conditions would instead open the [[alt2_bias]] case, and the next scheduled read comes in about [[session]] time.",
+  "level_sentences": [
+   "Price trades near [[price]], above [[vah]] and [[poc]], with [[call_wall]] overhead as the next liquidity shelf and [[val]] as the line that would hand the read to [[alt1_bias]]."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1650,
+  "usage": {
+   "prompt_tokens": 1095,
+   "completion_tokens": 619,
+   "total_tokens": 1714,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 427
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1095
+  },
+  "seconds": 3.3,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the primary read stays [[regime]] with a [[bias]] lean at [[conviction]] conviction. The only thing that voids this is [[invalidation]]; until it fires, the drift is expected to press toward [[vah]] and the [[call_wall]] above. Dimensions aligned stand at [[dimensions_aligned]], flow reads [[flow_direction]] and [[flow_agreement]], while the alternatives are [[alt1_bias]] on [[alt1_activation]] or [[alt2_bias]] on [[alt2_activation]]. Front expiry [[front_expiration]] carries [[front_dte]] days to its settle at [[front_settles_utc]], with traded volume running [[front_volume_ratio]] times normal.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the primary read stays [[regime]] with a [[bias]] lean at [[conviction]] conviction. The only thing that voids this is [[invalidation]]; until it fires, the drift is expected to press toward [[vah]] and the [[call_wall]] above. Dimensions aligned stand at [[dimensions_aligned]], flow reads [[flow_direction]] and [[flow_agreement]], while the alternatives are [[alt1_bias]] on [[alt1_activation]] or [[alt2_bias]] on [[alt2_activation]]. Front expiry [[front_expiration]] carries [[front_dte]] days to its settle at [[front_settles_utc]], with traded volume running [[front_volume_ratio]] times normal.",
+  "level_sentences": [
+   "The only thing that voids this is [[invalidation]]; until it fires, the drift is expected to press toward [[vah]] and the [[call_wall]] above."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2194,
+  "usage": {
+   "prompt_tokens": 1095,
+   "completion_tokens": 739,
+   "total_tokens": 1834,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 558
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1095
+  },
+  "seconds": 4.2,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the tape remains a [[regime]] with a [[bias]] lean and [[conviction]] conviction, supported by coherent [[flow_direction]] flow and a [[dominant_side]] book. Options positioning is balanced and carries no directional edge, so the level work matters more than gamma: [[price]] trades between [[val]] and [[vah]], with [[call_wall]] the upside magnet and [[put_wall]] the lower marker. The one thing that flips this is [[invalidation]]; while it holds, the [[alt1_bias]] case at [[alt1_p]] and the [[alt2_bias]] case at [[alt2_p]] stay the minority outcomes.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the tape remains a [[regime]] with a [[bias]] lean and [[conviction]] conviction, supported by coherent [[flow_direction]] flow and a [[dominant_side]] book. Options positioning is balanced and carries no directional edge, so the level work matters more than gamma: [[price]] trades between [[val]] and [[vah]], with [[call_wall]] the upside magnet and [[put_wall]] the lower marker. The one thing that flips this is [[invalidation]]; while it holds, the [[alt1_bias]] case at [[alt1_p]] and the [[alt2_bias]] case at [[alt2_p]] stay the minority outcomes.",
+  "level_sentences": [
+   "Options positioning is balanced and carries no directional edge, so the level work matters more than gamma: [[price]] trades between [[val]] and [[vah]], with [[call_wall]] the upside magnet and [[put_wall]] the lower marker."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 125,
+  "usage": {
+   "prompt_tokens": 1095,
+   "completion_tokens": 299,
+   "total_tokens": 1394,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 31
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 199
+  },
+  "seconds": 2.2,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive's own stance is [[regime]] with a [[bias]] lean at [[conviction]] conviction, carried by [[dimensions_aligned]] aligned dimensions and coherent [[flow_direction]] flow during the [[session]] session on [[weekday]]. The line in the sand is [[invalidation]]; while that does not fire, price around [[price]] works toward [[vah]] and the liquidity shelf above, with [[poc]] and [[val]] framing the balance beneath and [[call_wall]] and [[put_wall]] marking the wider extremes. The alternative reads are [[alt1_bias]] at [[alt1_p]] if [[alt1_activation]] triggers, and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. The front block [[front_root]] expires [[front_expiration]] at [[front_dte]] days, settling [[front_settles_utc]], with volume running [[front_volume_ratio]] times norm and gamma at [[front_abs_gex_vol_ratio]]; the next scheduled read arrives in about one hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive's own stance is [[regime]] with a [[bias]] lean at [[conviction]] conviction, carried by [[dimensions_aligned]] aligned dimensions and coherent [[flow_direction]] flow during the [[session]] session on [[weekday]]. The line in the sand is [[invalidation]]; while that does not fire, price around [[price]] works toward [[vah]] and the liquidity shelf above, with [[poc]] and [[val]] framing the balance beneath and [[call_wall]] and [[put_wall]] marking the wider extremes. The alternative reads are [[alt1_bias]] at [[alt1_p]] if [[alt1_activation]] triggers, and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. The front block [[front_root]] expires [[front_expiration]] at [[front_dte]] days, settling [[front_settles_utc]], with volume running [[front_volume_ratio]] times norm and gamma at [[front_abs_gex_vol_ratio]]; the next scheduled read arrives in about one hour.",
+  "level_sentences": [
+   "The line in the sand is [[invalidation]]; while that does not fire, price around [[price]] works toward [[vah]] and the liquidity shelf above, with [[poc]] and [[val]] framing the balance beneath and [[call_wall]] and [[put_wall]] marking the wider extremes."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 3002,
+  "usage": {
+   "prompt_tokens": 1095,
+   "completion_tokens": 950,
+   "total_tokens": 2045,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 795
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 199
+  },
+  "seconds": 5.4,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. The line in the sand is [[invalidation]]; while that close does not print, the path of least resistance stays upward toward [[vah]] and beyond, with [[poc]] and [[val]] framing the value shelf beneath. Options positioning is balanced and carries no directional edge, while flow reads [[flow_direction]] with [[flow_agreement]] agreement into the [[session]] session. The next scheduled read arrives in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. The line in the sand is [[invalidation]]; while that close does not print, the path of least resistance stays upward toward [[vah]] and beyond, with [[poc]] and [[val]] framing the value shelf beneath. Options positioning is balanced and carries no directional edge, while flow reads [[flow_direction]] with [[flow_agreement]] agreement into the [[session]] session. The next scheduled read arrives in about an hour.",
+  "level_sentences": [
+   "The line in the sand is [[invalidation]]; while that close does not print, the path of least resistance stays upward toward [[vah]] and beyond, with [[poc]] and [[val]] framing the value shelf beneath."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2473,
+  "usage": {
+   "prompt_tokens": 1095,
+   "completion_tokens": 839,
+   "total_tokens": 1934,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 619
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 199
+  },
+  "seconds": 4.9,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book yields, with signed volume imbalance, cumulative delta and liquidity all leaning [[dominant_side]], so the directive reads [[regime]] and the lean stays long. Price sits at [[price]] just above value-area high [[vah]], with value-area low [[val]] marking [[invalidation]] as the single trigger that would void this read; conviction is [[conviction]] at probability [[primary_p]]. The front block expires [[front_expiration]] at [[front_dte]] days to expiry, trading at [[front_volume_ratio]] times its norm, while the largest listed block sits at [[largest_block_expiration]] holding [[largest_block_oi_share]] of open interest. Off-setting paths are [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book yields, with signed volume imbalance, cumulative delta and liquidity all leaning [[dominant_side]], so the directive reads [[regime]] and the lean stays long. Price sits at [[price]] just above value-area high [[vah]], with value-area low [[val]] marking [[invalidation]] as the single trigger that would void this read; conviction is [[conviction]] at probability [[primary_p]]. The front block expires [[front_expiration]] at [[front_dte]] days to expiry, trading at [[front_volume_ratio]] times its norm, while the largest listed block sits at [[largest_block_expiration]] holding [[largest_block_oi_share]] of open interest. Off-setting paths are [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]].",
+  "level_sentences": [
+   "Price sits at [[price]] just above value-area high [[vah]], with value-area low [[val]] marking [[invalidation]] as the single trigger that would void this read; conviction is [[conviction]] at probability [[primary_p]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 0,
+  "usage": {
+   "prompt_tokens": 1160,
+   "completion_tokens": 189,
+   "total_tokens": 1349,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1032
+  },
+  "seconds": 1.8,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive's own regime is [[regime]] with a [[bias]] bias and [[conviction]] conviction at probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the invalidation is [[invalidation]]; flow reads [[flow_direction]] with [[flow_agreement]] agreement, and the book leans [[dominant_side]]. Price sits at [[price]] above the value area high of [[vah]] while the point of control is [[poc]] and the value area low is [[val]], with both call wall and put wall at [[put_wall]]. Next scheduled read in about one hour, ahead of [[next_event_name]] in [[next_event_minutes]] minutes.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive's own regime is [[regime]] with a [[bias]] bias and [[conviction]] conviction at probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the invalidation is [[invalidation]]; flow reads [[flow_direction]] with [[flow_agreement]] agreement, and the book leans [[dominant_side]]. Price sits at [[price]] above the value area high of [[vah]] while the point of control is [[poc]] and the value area low is [[val]], with both call wall and put wall at [[put_wall]]. Next scheduled read in about one hour, ahead of [[next_event_name]] in [[next_event_minutes]] minutes.",
+  "level_sentences": [
+   "Price sits at [[price]] above the value area high of [[vah]] while the point of control is [[poc]] and the value area low is [[val]], with both call wall and put wall at [[put_wall]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1233,
+  "usage": {
+   "prompt_tokens": 1160,
+   "completion_tokens": 459,
+   "total_tokens": 1619,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 278
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1032
+  },
+  "seconds": 3.0,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the read is [[regime]] with a [[bias]] lean at [[conviction]] conviction and a primary probability of [[primary_p]]. Flow is neutral and inconclusive while the book leans [[dominant_side]] and steady, leaving price at [[price]] pressed under the [[call_wall]] wall with the [[poc]] as the pivot between [[val]] and [[vah]]. This reversal case stands down only on [[invalidation]], whereas the long alternative needs [[alt1_activation]] and the neutral path needs [[alt2_activation]]. Options positioning is balanced into a [[front_dte]] day front expiry, so the next scheduled read arrives in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the read is [[regime]] with a [[bias]] lean at [[conviction]] conviction and a primary probability of [[primary_p]]. Flow is neutral and inconclusive while the book leans [[dominant_side]] and steady, leaving price at [[price]] pressed under the [[call_wall]] wall with the [[poc]] as the pivot between [[val]] and [[vah]]. This reversal case stands down only on [[invalidation]], whereas the long alternative needs [[alt1_activation]] and the neutral path needs [[alt2_activation]]. Options positioning is balanced into a [[front_dte]] day front expiry, so the next scheduled read arrives in about an hour.",
+  "level_sentences": [
+   "Flow is neutral and inconclusive while the book leans [[dominant_side]] and steady, leaving price at [[price]] pressed under the [[call_wall]] wall with the [[poc]] as the pivot between [[val]] and [[vah]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 213,
+  "usage": {
+   "prompt_tokens": 1160,
+   "completion_tokens": 284,
+   "total_tokens": 1444,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 58
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 136
+  },
+  "seconds": 2.1,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying looks exhausted against the prior uptrend and sellers have taken control, so the directive calls for a reversal lower while [[invalidation]] does not fire; conviction is [[conviction]] with only [[dimensions_aligned]] dimension aligned and a primary probability of [[primary_p]]. Price sits at [[price]], just above the call and put walls at [[call_wall]], with the value area running from [[val]] through [[poc]] to [[vah]] and the book leaning [[dominant_side]]. Flow is [[flow_direction]] and agreement is [[flow_agreement]], while the one-hour trend still reads [[trend_1h]] and options positioning resolves to [[options_regime]]. The alternative path is [[alt1_bias]] at [[alt1_p]] if [[alt1_activation]] fires, with [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]], and the next scheduled read comes in about sixty minutes.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying looks exhausted against the prior uptrend and sellers have taken control, so the directive calls for a reversal lower while [[invalidation]] does not fire; conviction is [[conviction]] with only [[dimensions_aligned]] dimension aligned and a primary probability of [[primary_p]]. Price sits at [[price]], just above the call and put walls at [[call_wall]], with the value area running from [[val]] through [[poc]] to [[vah]] and the book leaning [[dominant_side]]. Flow is [[flow_direction]] and agreement is [[flow_agreement]], while the one-hour trend still reads [[trend_1h]] and options positioning resolves to [[options_regime]]. The alternative path is [[alt1_bias]] at [[alt1_p]] if [[alt1_activation]] fires, with [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]], and the next scheduled read comes in about sixty minutes.",
+  "level_sentences": [
+   "Price sits at [[price]], just above the call and put walls at [[call_wall]], with the value area running from [[val]] through [[poc]] to [[vah]] and the book leaning [[dominant_side]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 0,
+  "usage": {
+   "prompt_tokens": 1160,
+   "completion_tokens": 204,
+   "total_tokens": 1364,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 136
+  },
+  "seconds": 2.1,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the tape is a reversal candidate with [[dimensions_aligned]] dimension aligned and conviction [[conviction]]; the primary read is [[bias]] at [[primary_p]] while [[invalidation]] does not fire. Price sits at [[price]], just above the call wall and put wall at [[call_wall]], with the value area running from [[val]] through [[poc]] to [[vah]] and the book leaning short. Options positioning is balanced with [[options_regime]] as the read, and the one-hour trend still shows [[trend_1h]] against a [[trend_30m]] half-hour, so the downside lean is a fade rather than a confirmed break. Watch the [[next_event_name]] in [[next_event_minutes]] minutes as the next scheduled catalyst.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the tape is a reversal candidate with [[dimensions_aligned]] dimension aligned and conviction [[conviction]]; the primary read is [[bias]] at [[primary_p]] while [[invalidation]] does not fire. Price sits at [[price]], just above the call wall and put wall at [[call_wall]], with the value area running from [[val]] through [[poc]] to [[vah]] and the book leaning short. Options positioning is balanced with [[options_regime]] as the read, and the one-hour trend still shows [[trend_1h]] against a [[trend_30m]] half-hour, so the downside lean is a fade rather than a confirmed break. Watch the [[next_event_name]] in [[next_event_minutes]] minutes as the next scheduled catalyst.",
+  "level_sentences": [
+   "Price sits at [[price]], just above the call wall and put wall at [[call_wall]], with the value area running from [[val]] through [[poc]] to [[vah]] and the book leaning short."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 128,
+  "usage": {
+   "prompt_tokens": 1160,
+   "completion_tokens": 274,
+   "total_tokens": 1434,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 35
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 136
+  },
+  "seconds": 2.2,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction, primary probability [[primary_p]] and only [[dimensions_aligned]] dimension aligned. Price at [[price]] sits above the value area high [[vah]] and well above the point of control [[poc]] and value area low [[val]], while both the call wall and put wall rest at [[put_wall]] and options positioning reads [[options_regime]]. The hypothesis dies on [[invalidation]], with the alternative [[alt1_bias]] case at [[alt1_p]] activating there and the [[alt2_bias]] case at [[alt2_p]] on [[alt2_activation]]. Next scheduled read comes in about an hour, ahead of [[next_event_name]] in [[next_event_minutes]] minutes, with front expiry [[front_expiration]] at [[front_dte]] days and the largest listed block rolling to [[largest_block_expiration]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction, primary probability [[primary_p]] and only [[dimensions_aligned]] dimension aligned. Price at [[price]] sits above the value area high [[vah]] and well above the point of control [[poc]] and value area low [[val]], while both the call wall and put wall rest at [[put_wall]] and options positioning reads [[options_regime]]. The hypothesis dies on [[invalidation]], with the alternative [[alt1_bias]] case at [[alt1_p]] activating there and the [[alt2_bias]] case at [[alt2_p]] on [[alt2_activation]]. Next scheduled read comes in about an hour, ahead of [[next_event_name]] in [[next_event_minutes]] minutes, with front expiry [[front_expiration]] at [[front_dte]] days and the largest listed block rolling to [[largest_block_expiration]].",
+  "level_sentences": [
+   "Price at [[price]] sits above the value area high [[vah]] and well above the point of control [[poc]] and value area low [[val]], while both the call wall and put wall rest at [[put_wall]] and options positioning reads [[options_regime]]."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2141,
+  "usage": {
+   "prompt_tokens": 1118,
+   "completion_tokens": 727,
+   "total_tokens": 1845,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 542
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1118
+  },
+  "seconds": 4.2,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying continues to arrive and the book is yielding, so the directive reads [[regime]] with a [[bias]] lean and [[conviction]] conviction at probability [[primary_p]]. Price sits at [[price]], holding above the value area high at [[vah]] with [[dimensions_aligned]] dimensions aligned and flow [[flow_agreement]] to the [[dominant_side]] side. The read survives unless [[invalidation]] fires, which would open the [[alt1_bias]] path at [[alt1_p]], while a choppy tape would instead hand the [[alt2_bias]] case its [[alt2_p]] chance. [[next_event_name]] lands in about [[next_event_minutes]] minutes, so the window stays open into that print.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying continues to arrive and the book is yielding, so the directive reads [[regime]] with a [[bias]] lean and [[conviction]] conviction at probability [[primary_p]]. Price sits at [[price]], holding above the value area high at [[vah]] with [[dimensions_aligned]] dimensions aligned and flow [[flow_agreement]] to the [[dominant_side]] side. The read survives unless [[invalidation]] fires, which would open the [[alt1_bias]] path at [[alt1_p]], while a choppy tape would instead hand the [[alt2_bias]] case its [[alt2_p]] chance. [[next_event_name]] lands in about [[next_event_minutes]] minutes, so the window stays open into that print.",
+  "level_sentences": [
+   "Price sits at [[price]], holding above the value area high at [[vah]] with [[dimensions_aligned]] dimensions aligned and flow [[flow_agreement]] to the [[dominant_side]] side."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 877,
+  "usage": {
+   "prompt_tokens": 1118,
+   "completion_tokens": 415,
+   "total_tokens": 1533,
+   "prompt_tokens_details": {
+    "cached_tokens": 384
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 222
+   },
+   "prompt_cache_hit_tokens": 384,
+   "prompt_cache_miss_tokens": 734
+  },
+  "seconds": 2.6,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so this reads as [[regime]] with a [[bias]] lean at [[conviction]] conviction while [[invalidation]] does not fire. Price trades near [[price]], above the value-area high at [[vah]] and clear of the point of control at [[poc]] and the value-area low at [[val]], with the walls both resting at [[call_wall]] and [[put_wall]]. Options positioning is [[options_regime]] and contributes no directional edge, while flow is [[flow_agreement]] and [[dominant_side]]-leaning. The residual risks are the alternative [[alt1_bias]] case on [[alt1_activation]] and a shift to [[alt2_bias]] on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so this reads as [[regime]] with a [[bias]] lean at [[conviction]] conviction while [[invalidation]] does not fire. Price trades near [[price]], above the value-area high at [[vah]] and clear of the point of control at [[poc]] and the value-area low at [[val]], with the walls both resting at [[call_wall]] and [[put_wall]]. Options positioning is [[options_regime]] and contributes no directional edge, while flow is [[flow_agreement]] and [[dominant_side]]-leaning. The residual risks are the alternative [[alt1_bias]] case on [[alt1_activation]] and a shift to [[alt2_bias]] on [[alt2_activation]].",
+  "level_sentences": [
+   "Price trades near [[price]], above the value-area high at [[vah]] and clear of the point of control at [[poc]] and the value-area low at [[val]], with the walls both resting at [[call_wall]] and [[put_wall]]."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2072,
+  "usage": {
+   "prompt_tokens": 1118,
+   "completion_tokens": 725,
+   "total_tokens": 1843,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 512
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 222
+  },
+  "seconds": 4.2,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Bias is [[bias]] with [[conviction]] conviction: initiative buying keeps arriving and the book yields, so the lean is continuation higher while [[invalidation]] does not fire. Price sits at [[price]], above the value area low [[val]] and the point of control [[poc]], with the value area high [[vah]] and the paired walls at [[call_wall]] and [[put_wall]] framing the near term. Flow direction is [[flow_direction]] and agreement is [[flow_agreement]], options positioning reads [[options_regime]], and the shorter trends are [[trend_1h]] and [[trend_30m]] in [[vol_30m]] conditions. The alternative paths are [[alt1_bias]] on [[alt1_activation]] and [[alt2_bias]] on [[alt2_activation]], with [[next_event_name]] still ahead on the calendar.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Bias is [[bias]] with [[conviction]] conviction: initiative buying keeps arriving and the book yields, so the lean is continuation higher while [[invalidation]] does not fire. Price sits at [[price]], above the value area low [[val]] and the point of control [[poc]], with the value area high [[vah]] and the paired walls at [[call_wall]] and [[put_wall]] framing the near term. Flow direction is [[flow_direction]] and agreement is [[flow_agreement]], options positioning reads [[options_regime]], and the shorter trends are [[trend_1h]] and [[trend_30m]] in [[vol_30m]] conditions. The alternative paths are [[alt1_bias]] on [[alt1_activation]] and [[alt2_bias]] on [[alt2_activation]], with [[next_event_name]] still ahead on the calendar.",
+  "level_sentences": [
+   "Price sits at [[price]], above the value area low [[val]] and the point of control [[poc]], with the value area high [[vah]] and the paired walls at [[call_wall]] and [[put_wall]] framing the near term."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1189,
+  "usage": {
+   "prompt_tokens": 1118,
+   "completion_tokens": 444,
+   "total_tokens": 1562,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 281
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 222
+  },
+  "seconds": 2.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the path of least resistance stays higher for as long as [[invalidation]] does not fire. Cumulative delta is balanced and options positioning carries no directional edge, yet signed volume imbalance shows a modest long drift and the book leans long, leaving [[dimensions_aligned]] dimensions aligned at [[primary_p]] with [[conviction]] conviction. The competing reads are a [[alt1_bias]] case that activates on [[alt1_activation]] and a [[alt2_bias]] case that activates on [[alt2_activation]]. The next scheduled read lands in roughly an hour, with [[next_event_name]] further out.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the path of least resistance stays higher for as long as [[invalidation]] does not fire. Cumulative delta is balanced and options positioning carries no directional edge, yet signed volume imbalance shows a modest long drift and the book leans long, leaving [[dimensions_aligned]] dimensions aligned at [[primary_p]] with [[conviction]] conviction. The competing reads are a [[alt1_bias]] case that activates on [[alt1_activation]] and a [[alt2_bias]] case that activates on [[alt2_activation]]. The next scheduled read lands in roughly an hour, with [[next_event_name]] further out.",
+  "level_sentences": []
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1649,
+  "usage": {
+   "prompt_tokens": 1118,
+   "completion_tokens": 599,
+   "total_tokens": 1717,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 429
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 222
+  },
+  "seconds": 3.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book keeps yielding, so the primary read holds as [[regime]] with [[dimensions_aligned]] dimensions aligned, [[conviction]] conviction, and a [[bias]] lean. Price sits near [[price]], pressed beneath the [[call_wall]] call wall and holding above the value-area high at [[vah]], with the value-area low at [[val]] marking the line in the sand. Only [[invalidation]] would turn the tape toward [[alt1_bias]], and a shift into a choppy regime would hand it to [[alt2_bias]]. The next scheduled read arrives shortly, ahead of [[next_event_name]] during the [[session]] session.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book keeps yielding, so the primary read holds as [[regime]] with [[dimensions_aligned]] dimensions aligned, [[conviction]] conviction, and a [[bias]] lean. Price sits near [[price]], pressed beneath the [[call_wall]] call wall and holding above the value-area high at [[vah]], with the value-area low at [[val]] marking the line in the sand. Only [[invalidation]] would turn the tape toward [[alt1_bias]], and a shift into a choppy regime would hand it to [[alt2_bias]]. The next scheduled read arrives shortly, ahead of [[next_event_name]] during the [[session]] session.",
+  "level_sentences": [
+   "Price sits near [[price]], pressed beneath the [[call_wall]] call wall and holding above the value-area high at [[vah]], with the value-area low at [[val]] marking the line in the sand."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash+guidance",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2490,
+  "usage": {
+   "prompt_tokens": 1128,
+   "completion_tokens": 840,
+   "total_tokens": 1968,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 612
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1128
+  },
+  "seconds": 4.8,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"The prior uptrend has run out of buyers and sellers have taken control, so the tape carries [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the thesis dies on [[invalidation]]; that same trigger would hand the tape to [[alt1_bias]] at [[alt1_p]], while [[alt2_activation]] points to [[alt2_bias]] at [[alt2_p]]. Flow is [[flow_direction]] and [[flow_agreement]], the dominant side is [[dominant_side]], and options positioning reads [[options_regime]] with no directional edge. The [[front_root]] front block expires [[front_expiration]] at [[front_dte]] days out with volume running [[front_volume_ratio]] times its norm, and the next scheduled read arrives in about an hour; [[call_wall]] and [[put_wall]] remain reference levels only.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The prior uptrend has run out of buyers and sellers have taken control, so the tape carries [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the thesis dies on [[invalidation]]; that same trigger would hand the tape to [[alt1_bias]] at [[alt1_p]], while [[alt2_activation]] points to [[alt2_bias]] at [[alt2_p]]. Flow is [[flow_direction]] and [[flow_agreement]], the dominant side is [[dominant_side]], and options positioning reads [[options_regime]] with no directional edge. The [[front_root]] front block expires [[front_expiration]] at [[front_dte]] days out with volume running [[front_volume_ratio]] times its norm, and the next scheduled read arrives in about an hour; [[call_wall]] and [[put_wall]] remain reference levels only.",
+  "level_sentences": [
+   "The [[front_root]] front block expires [[front_expiration]] at [[front_dte]] days out with volume running [[front_volume_ratio]] times its norm, and the next scheduled read arrives in about an hour; [[call_wall]] and [[put_wall]] remain reference levels only."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash+guidance",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1128,
+  "usage": {
+   "prompt_tokens": 1128,
+   "completion_tokens": 385,
+   "total_tokens": 1513,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 256
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 232
+  },
+  "seconds": 2.9,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive expects a reversal lower for as long as [[invalidation]] does not fire. Conviction is [[conviction]] at a primary probability of [[primary_p]], with only [[dimensions_aligned]] dimension aligned and the dominant side reading [[dominant_side]]. The alternate long path activates on [[alt1_activation]], while the neutral path activates on [[alt2_activation]]. Next scheduled read arrives in roughly an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive expects a reversal lower for as long as [[invalidation]] does not fire. Conviction is [[conviction]] at a primary probability of [[primary_p]], with only [[dimensions_aligned]] dimension aligned and the dominant side reading [[dominant_side]]. The alternate long path activates on [[alt1_activation]], while the neutral path activates on [[alt2_activation]]. Next scheduled read arrives in roughly an hour.",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash+guidance",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2308,
+  "usage": {
+   "prompt_tokens": 1128,
+   "completion_tokens": 781,
+   "total_tokens": 1909,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 576
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 232
+  },
+  "seconds": 4.6,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the tape reads [[regime]] with a [[bias]] lean and [[conviction]] conviction, probability [[primary_p]] on only [[dimensions_aligned]] aligned dimension. The call wall, put wall, VAH, VAL and POC serve strictly as reference levels; price at [[price]] sits above the value area while [[dominant_side]] pressure holds and flow reads [[flow_direction]]. Invalidation arrives with [[invalidation]], which would shift the odds toward the [[alt1_bias]] alternative at [[alt1_p]], while [[alt2_activation]] opens the [[alt2_bias]] path at [[alt2_p]]. Squeeze watch stands at [[squeeze_watch]], and the next scheduled read comes in about an hour during the [[session]] session.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the tape reads [[regime]] with a [[bias]] lean and [[conviction]] conviction, probability [[primary_p]] on only [[dimensions_aligned]] aligned dimension. The call wall, put wall, VAH, VAL and POC serve strictly as reference levels; price at [[price]] sits above the value area while [[dominant_side]] pressure holds and flow reads [[flow_direction]]. Invalidation arrives with [[invalidation]], which would shift the odds toward the [[alt1_bias]] alternative at [[alt1_p]], while [[alt2_activation]] opens the [[alt2_bias]] path at [[alt2_p]]. Squeeze watch stands at [[squeeze_watch]], and the next scheduled read comes in about an hour during the [[session]] session.",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash+guidance",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1172,
+  "usage": {
+   "prompt_tokens": 1128,
+   "completion_tokens": 491,
+   "total_tokens": 1619,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 280
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 232
+  },
+  "seconds": 3.3,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the lean is [[bias]] with [[conviction]] conviction and the regime reads [[regime]] for as long as [[invalidation]] does not fire. The evidence is split: signed volume shows a modest long drift while cumulative delta diverges from price, leaving flow direction [[flow_direction]] and agreement [[flow_agreement]], and options positioning carries no directional edge. The counter-path is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with a neutral outcome at [[alt2_p]] on [[alt2_activation]]. Reference levels cluster between [[val]] and [[vah]] around the [[poc]], with the [[put_wall]] and [[call_wall]] framing the range and [[price]] marked as support, and the next scheduled read arrives in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the lean is [[bias]] with [[conviction]] conviction and the regime reads [[regime]] for as long as [[invalidation]] does not fire. The evidence is split: signed volume shows a modest long drift while cumulative delta diverges from price, leaving flow direction [[flow_direction]] and agreement [[flow_agreement]], and options positioning carries no directional edge. The counter-path is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with a neutral outcome at [[alt2_p]] on [[alt2_activation]]. Reference levels cluster between [[val]] and [[vah]] around the [[poc]], with the [[put_wall]] and [[call_wall]] framing the range and [[price]] marked as support, and the next scheduled read arrives in about an hour.",
+  "level_sentences": [
+   "Reference levels cluster between [[val]] and [[vah]] around the [[poc]], with the [[put_wall]] and [[call_wall]] framing the range and [[price]] marked as support, and the next scheduled read arrives in about an hour."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "flash+guidance",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1896,
+  "usage": {
+   "prompt_tokens": 1128,
+   "completion_tokens": 676,
+   "total_tokens": 1804,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 473
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 232
+  },
+  "seconds": 4.4,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and the dominant side has turned short, so the directive's own regime is [[regime]] with a [[bias]] lean and only [[conviction]] conviction; the primary read carries probability [[primary_p]] and is voided if [[invalidation]] fires. The competing [[alt1_bias]] case at [[alt1_p]] activates on [[alt1_activation]], while the [[alt2_bias]] case at [[alt2_p]] waits on [[alt2_activation]]. Levels such as [[price]], [[vah]], [[poc]], [[val]], [[call_wall]] and [[put_wall]] stand as reference only, and the flow reads [[flow_direction]] with [[flow_agreement]] agreement, so nothing here sharpens the edge. The next scheduled read comes in roughly an hour.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and the dominant side has turned short, so the directive's own regime is [[regime]] with a [[bias]] lean and only [[conviction]] conviction; the primary read carries probability [[primary_p]] and is voided if [[invalidation]] fires. The competing [[alt1_bias]] case at [[alt1_p]] activates on [[alt1_activation]], while the [[alt2_bias]] case at [[alt2_p]] waits on [[alt2_activation]]. Levels such as [[price]], [[vah]], [[poc]], [[val]], [[call_wall]] and [[put_wall]] stand as reference only, and the flow reads [[flow_direction]] with [[flow_agreement]] agreement, so nothing here sharpens the edge. The next scheduled read comes in roughly an hour.",
+  "level_sentences": [
+   "Levels such as [[price]], [[vah]], [[poc]], [[val]], [[call_wall]] and [[put_wall]] stand as reference only, and the flow reads [[flow_direction]] with [[flow_agreement]] agreement, so nothing here sharpens the edge."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash+guidance",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1152,
+  "usage": {
+   "prompt_tokens": 1140,
+   "completion_tokens": 468,
+   "total_tokens": 1608,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 290
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1012
+  },
+  "seconds": 3.4,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"The tape reads [[regime]] with a [[bias]] lean of [[conviction]] conviction, as initiative buying keeps arriving while price trades at [[price]]. Only [[dimensions_aligned]] dimensions align, so the edge is thin, and the thesis stands only while [[invalidation]] does not fire. The alternative path is [[alt1_bias]] at [[alt1_p]] on that same trigger, with [[alt2_bias]] at [[alt2_p]] should [[alt2_activation]] take hold. Reference levels only, never destinations: [[vah]], [[poc]] and [[val]] bracket the range, the call wall and put wall sit above as overhead references, and the next scheduled read arrives in roughly an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The tape reads [[regime]] with a [[bias]] lean of [[conviction]] conviction, as initiative buying keeps arriving while price trades at [[price]]. Only [[dimensions_aligned]] dimensions align, so the edge is thin, and the thesis stands only while [[invalidation]] does not fire. The alternative path is [[alt1_bias]] at [[alt1_p]] on that same trigger, with [[alt2_bias]] at [[alt2_p]] should [[alt2_activation]] take hold. Reference levels only, never destinations: [[vah]], [[poc]] and [[val]] bracket the range, the call wall and put wall sit above as overhead references, and the next scheduled read arrives in roughly an hour.",
+  "level_sentences": [
+   "Reference levels only, never destinations: [[vah]], [[poc]] and [[val]] bracket the range, the call wall and put wall sit above as overhead references, and the next scheduled read arrives in roughly an hour."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash+guidance",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1827,
+  "usage": {
+   "prompt_tokens": 1140,
+   "completion_tokens": 582,
+   "total_tokens": 1722,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 427
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 244
+  },
+  "seconds": 3.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the path of least resistance stays higher while [[invalidation]] does not fire; conviction is [[conviction]] at [[primary_p]], with only [[dimensions_aligned]] dimensions aligned. The [[alt1_bias]] alternative takes over only if that same invalidation prints, while the [[alt2_bias]] read waits on [[alt2_activation]]. Options positioning reads [[options_regime]] and flow fades nearer the wall, which downgrades this one tier, so treat it as continuation rather than a fresh thrust. Next scheduled read arrives in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the path of least resistance stays higher while [[invalidation]] does not fire; conviction is [[conviction]] at [[primary_p]], with only [[dimensions_aligned]] dimensions aligned. The [[alt1_bias]] alternative takes over only if that same invalidation prints, while the [[alt2_bias]] read waits on [[alt2_activation]]. Options positioning reads [[options_regime]] and flow fades nearer the wall, which downgrades this one tier, so treat it as continuation rather than a fresh thrust. Next scheduled read arrives in about an hour.",
+  "level_sentences": []
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash+guidance",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1675,
+  "usage": {
+   "prompt_tokens": 1140,
+   "completion_tokens": 561,
+   "total_tokens": 1701,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 394
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 244
+  },
+  "seconds": 4.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book keeps yielding, so the read stays [[regime]] with a long lean while [[invalidation]] does not fire. Conviction is [[conviction]] at [[primary_p]], with only [[dimensions_aligned]] dimensions aligned, and the opposing case is [[alt1_bias]] at [[alt1_p]] on that same trigger while a [[alt2_bias]] outcome at [[alt2_p]] would need [[alt2_activation]]. Flow and cumulative delta lean long yet stay modest, and the options read is [[options_regime]], which is why the conflict downgrades the call a tier. The next scheduled read arrives in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book keeps yielding, so the read stays [[regime]] with a long lean while [[invalidation]] does not fire. Conviction is [[conviction]] at [[primary_p]], with only [[dimensions_aligned]] dimensions aligned, and the opposing case is [[alt1_bias]] at [[alt1_p]] on that same trigger while a [[alt2_bias]] outcome at [[alt2_p]] would need [[alt2_activation]]. Flow and cumulative delta lean long yet stay modest, and the options read is [[options_regime]], which is why the conflict downgrades the call a tier. The next scheduled read arrives in about an hour.",
+  "level_sentences": []
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash+guidance",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2688,
+  "usage": {
+   "prompt_tokens": 1140,
+   "completion_tokens": 937,
+   "total_tokens": 2077,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 682
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 244
+  },
+  "seconds": 6.2,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Regime reads [[regime]] with a [[bias]] lean of [[conviction]] conviction: initiative buying keeps arriving and the book keeps yielding, so the path of least resistance stays higher as long as [[invalidation]] does not fire. Underneath, [[flow_direction]] flow is [[flow_agreement]] and the dominant side is [[dominant_side]], yet cumulative delta sits balanced and options positioning is [[options_regime]], which caps this at a modest edge on a [[weekday]] [[session]] tape. The alternative map holds [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with [[alt2_bias]] at [[alt2_p]] should [[alt2_activation]] appear, and the next scheduled read comes in roughly an hour. The reference levels [[val]], [[poc]], [[vah]], the put wall and the call wall merely bracket the current [[price]] area, while front expiry [[front_expiration]] on root [[front_root]] carries [[front_dte]] days with volume near [[front_volume_ratio]] times its norm.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Regime reads [[regime]] with a [[bias]] lean of [[conviction]] conviction: initiative buying keeps arriving and the book keeps yielding, so the path of least resistance stays higher as long as [[invalidation]] does not fire. Underneath, [[flow_direction]] flow is [[flow_agreement]] and the dominant side is [[dominant_side]], yet cumulative delta sits balanced and options positioning is [[options_regime]], which caps this at a modest edge on a [[weekday]] [[session]] tape. The alternative map holds [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with [[alt2_bias]] at [[alt2_p]] should [[alt2_activation]] appear, and the next scheduled read comes in roughly an hour. The reference levels [[val]], [[poc]], [[vah]], the put wall and the call wall merely bracket the current [[price]] area, while front expiry [[front_expiration]] on root [[front_root]] carries [[front_dte]] days with volume near [[front_volume_ratio]] times its norm.",
+  "level_sentences": [
+   "The reference levels [[val]], [[poc]], [[vah]], the put wall and the call wall merely bracket the current [[price]] area, while front expiry [[front_expiration]] on root [[front_root]] carries [[front_dte]] days with volume near [[front_volume_ratio]] times its norm."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "flash+guidance",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1921,
+  "usage": {
+   "prompt_tokens": 1140,
+   "completion_tokens": 652,
+   "total_tokens": 1792,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 464
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 244
+  },
+  "seconds": 4.4,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"The directive's own regime is [[regime]] with a [[bias]] lean, and initiative buying keeps arriving while the book yields, so continuation higher is favored as long as [[invalidation]] does not fire. Conviction is only [[conviction]] at [[primary_p]], with the alternative [[alt1_bias]] at [[alt1_p]] activating on that same invalidation and a [[alt2_bias]] fallback at [[alt2_p]] should [[alt2_activation]] appear. Price trades at [[price]], and the reference levels [[call_wall]], [[put_wall]], [[vah]], [[poc]] and [[val]] merely frame the book rather than name a destination, while [[options_regime]] positioning and two-sided large prints keep the edge thin.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The directive's own regime is [[regime]] with a [[bias]] lean, and initiative buying keeps arriving while the book yields, so continuation higher is favored as long as [[invalidation]] does not fire. Conviction is only [[conviction]] at [[primary_p]], with the alternative [[alt1_bias]] at [[alt1_p]] activating on that same invalidation and a [[alt2_bias]] fallback at [[alt2_p]] should [[alt2_activation]] appear. Price trades at [[price]], and the reference levels [[call_wall]], [[put_wall]], [[vah]], [[poc]] and [[val]] merely frame the book rather than name a destination, while [[options_regime]] positioning and two-sided large prints keep the edge thin.",
+  "level_sentences": [
+   "Price trades at [[price]], and the reference levels [[call_wall]], [[put_wall]], [[vah]], [[poc]] and [[val]] merely frame the book rather than name a destination, while [[options_regime]] positioning and two-sided large prints keep the edge thin."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2248,
+  "usage": {
+   "prompt_tokens": 1149,
+   "completion_tokens": 788,
+   "total_tokens": 1937,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 571
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1021
+  },
+  "seconds": 4.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction while [[dimensions_aligned]] dimensions align. Price trades just above the VAH reference [[vah]], with the POC [[poc]] and VAL [[val]] beneath and the call wall [[call_wall]] and put wall [[put_wall]] framing the wider range. The thesis holds while [[invalidation]] does not fire; below it the [[alt1_bias]] case at [[alt1_p]] takes over, and a shift to [[alt2_activation]] would hand the tape to the [[alt2_bias]] scenario at [[alt2_p]]. The front block [[front_root]] carries [[front_dte]] days to expiry with volume running [[front_volume_ratio]] times its norm, and the next scheduled read arrives in about an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction while [[dimensions_aligned]] dimensions align. Price trades just above the VAH reference [[vah]], with the POC [[poc]] and VAL [[val]] beneath and the call wall [[call_wall]] and put wall [[put_wall]] framing the wider range. The thesis holds while [[invalidation]] does not fire; below it the [[alt1_bias]] case at [[alt1_p]] takes over, and a shift to [[alt2_activation]] would hand the tape to the [[alt2_bias]] scenario at [[alt2_p]]. The front block [[front_root]] carries [[front_dte]] days to expiry with volume running [[front_volume_ratio]] times its norm, and the next scheduled read arrives in about an hour.",
+  "level_sentences": [
+   "Price trades just above the VAH reference [[vah]], with the POC [[poc]] and VAL [[val]] beneath and the call wall [[call_wall]] and put wall [[put_wall]] framing the wider range."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2303,
+  "usage": {
+   "prompt_tokens": 1149,
+   "completion_tokens": 761,
+   "total_tokens": 1910,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 569
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1021
+  },
+  "seconds": 5.1,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Flow and book both read to the long side with [[flow_agreement]] agreement, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and [[primary_p]] probability. Initiative buying keeps arriving and the book keeps yielding, so continuation higher stands while [[invalidation]] does not fire, with [[dimensions_aligned]] dimensions aligned behind it. The competing path is [[alt1_bias]] at [[alt1_p]] on that very trigger, with a [[alt2_bias]] outcome at [[alt2_p]] should [[alt2_activation]] appear. The front block runs to [[front_expiration]] at [[front_dte]] days to expiry, settling [[front_settles_utc]], and the next scheduled read comes in roughly an hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Flow and book both read to the long side with [[flow_agreement]] agreement, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and [[primary_p]] probability. Initiative buying keeps arriving and the book keeps yielding, so continuation higher stands while [[invalidation]] does not fire, with [[dimensions_aligned]] dimensions aligned behind it. The competing path is [[alt1_bias]] at [[alt1_p]] on that very trigger, with a [[alt2_bias]] outcome at [[alt2_p]] should [[alt2_activation]] appear. The front block runs to [[front_expiration]] at [[front_dte]] days to expiry, settling [[front_settles_utc]], and the next scheduled read comes in roughly an hour.",
+  "level_sentences": []
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1513,
+  "usage": {
+   "prompt_tokens": 1149,
+   "completion_tokens": 595,
+   "total_tokens": 1744,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 378
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 253
+  },
+  "seconds": 4.3,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Signed volume imbalance and cumulative delta both lean long while the book yields, so the directive holds [[regime]] with a [[bias]] stance at [[conviction]] conviction and [[primary_p]] probability, with [[dimensions_aligned]] dimensions aligned. The thesis survives as long as [[invalidation]] does not fire; should it fire, the [[alt1_bias]] alternative at [[alt1_p]] takes over, while the [[alt2_bias]] case at [[alt2_p]] is reserved for [[alt2_activation]]. Reference levels are [[vah]] as VAH, [[poc]] as POC, [[val]] as VAL, [[call_wall]] as the call wall and [[put_wall]] as the put wall, none of them a destination or an entry. Options positioning is balanced and reads [[options_regime]], so it adds no directional edge to the [[dominant_side]] side.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Signed volume imbalance and cumulative delta both lean long while the book yields, so the directive holds [[regime]] with a [[bias]] stance at [[conviction]] conviction and [[primary_p]] probability, with [[dimensions_aligned]] dimensions aligned. The thesis survives as long as [[invalidation]] does not fire; should it fire, the [[alt1_bias]] alternative at [[alt1_p]] takes over, while the [[alt2_bias]] case at [[alt2_p]] is reserved for [[alt2_activation]]. Reference levels are [[vah]] as VAH, [[poc]] as POC, [[val]] as VAL, [[call_wall]] as the call wall and [[put_wall]] as the put wall, none of them a destination or an entry. Options positioning is balanced and reads [[options_regime]], so it adds no directional edge to the [[dominant_side]] side.",
+  "level_sentences": [
+   "Reference levels are [[vah]] as VAH, [[poc]] as POC, [[val]] as VAL, [[call_wall]] as the call wall and [[put_wall]] as the put wall, none of them a destination or an entry."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1655,
+  "usage": {
+   "prompt_tokens": 1149,
+   "completion_tokens": 557,
+   "total_tokens": 1706,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 395
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 253
+  },
+  "seconds": 3.6,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive's own read is [[regime]] with a [[bias]] lean at [[conviction]] conviction. That primary case carries probability [[primary_p]] and holds while [[invalidation]] does not fire, with the next scheduled read due in roughly an hour. The leading alternative is [[alt1_bias]] at [[alt1_p]], activating on [[alt1_activation]], with a secondary [[alt2_bias]] case at [[alt2_p]] on [[alt2_activation]]. Options positioning stays balanced and lends no directional edge, so nothing there overrides the steady long pressure from flow.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive's own read is [[regime]] with a [[bias]] lean at [[conviction]] conviction. That primary case carries probability [[primary_p]] and holds while [[invalidation]] does not fire, with the next scheduled read due in roughly an hour. The leading alternative is [[alt1_bias]] at [[alt1_p]], activating on [[alt1_activation]], with a secondary [[alt2_bias]] case at [[alt2_p]] on [[alt2_activation]]. Options positioning stays balanced and lends no directional edge, so nothing there overrides the steady long pressure from flow.",
+  "level_sentences": []
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "length",
+  "reasoning_chars": 4012,
+  "usage": {
+   "prompt_tokens": 1149,
+   "completion_tokens": 1024,
+   "total_tokens": 2173,
+   "prompt_tokens_details": {
+    "cached_tokens": 896
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 896,
+   "prompt_cache_miss_tokens": 253
+  },
+  "seconds": 6.4,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2492,
+  "usage": {
+   "prompt_tokens": 1214,
+   "completion_tokens": 867,
+   "total_tokens": 2081,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 632
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 958
+  },
+  "seconds": 5.3,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the mechanical read is [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, the call is void if [[invalidation]] fires, and the alternate paths are [[alt1_bias]] on [[alt1_activation]] or [[alt2_bias]] on [[alt2_activation]]. Price trades at [[price]], with [[vah]], [[poc]] and [[val]] standing as reference levels and the walls paired at [[call_wall]] and [[put_wall]], while the book leans [[dominant_side]] and flow reads [[flow_direction]] with [[flow_agreement]] agreement; squeeze watch is [[squeeze_watch]]. The next scheduled read arrives in roughly an hour, with the [[next_event_name]] still [[next_event_minutes]] minutes out during the [[session]] session on [[weekday]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the mechanical read is [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, the call is void if [[invalidation]] fires, and the alternate paths are [[alt1_bias]] on [[alt1_activation]] or [[alt2_bias]] on [[alt2_activation]]. Price trades at [[price]], with [[vah]], [[poc]] and [[val]] standing as reference levels and the walls paired at [[call_wall]] and [[put_wall]], while the book leans [[dominant_side]] and flow reads [[flow_direction]] with [[flow_agreement]] agreement; squeeze watch is [[squeeze_watch]]. The next scheduled read arrives in roughly an hour, with the [[next_event_name]] still [[next_event_minutes]] minutes out during the [[session]] session on [[weekday]].",
+  "level_sentences": [
+   "Price trades at [[price]], with [[vah]], [[poc]] and [[val]] standing as reference levels and the walls paired at [[call_wall]] and [[put_wall]], while the book leans [[dominant_side]] and flow reads [[flow_direction]] with [[flow_agreement]] agreement; squeeze watch is [[squeeze_watch]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1475,
+  "usage": {
+   "prompt_tokens": 1214,
+   "completion_tokens": 596,
+   "total_tokens": 1810,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 375
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 3.8,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the call fails if [[invalidation]] fires, while the alternate path is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Price sits at [[price]] above the reference levels [[vah]] and [[poc]], with [[val]] beneath, the book leaning [[dominant_side]] while flow reads [[flow_direction]] and options positioning is [[options_regime]]. The next scheduled read comes in about an hour, with the [[next_event_name]] landing in [[next_event_minutes]] minutes during the [[session]] session on [[weekday]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction and probability [[primary_p]]. Only [[dimensions_aligned]] dimension aligns, and the call fails if [[invalidation]] fires, while the alternate path is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Price sits at [[price]] above the reference levels [[vah]] and [[poc]], with [[val]] beneath, the book leaning [[dominant_side]] while flow reads [[flow_direction]] and options positioning is [[options_regime]]. The next scheduled read comes in about an hour, with the [[next_event_name]] landing in [[next_event_minutes]] minutes during the [[session]] session on [[weekday]].",
+  "level_sentences": [
+   "Price sits at [[price]] above the reference levels [[vah]] and [[poc]], with [[val]] beneath, the book leaning [[dominant_side]] while flow reads [[flow_direction]] and options positioning is [[options_regime]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "length",
+  "reasoning_chars": 3425,
+  "usage": {
+   "prompt_tokens": 1214,
+   "completion_tokens": 1024,
+   "total_tokens": 2238,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 888
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 6.4,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive holds a [[regime]] read with a [[bias]] lean, [[conviction]] conviction and probability [[primary_p]], standing down only if [[invalidation]] fires. Flow offers little support: signed volume imbalance is neutral and lagging, cumulative delta diverges from price, large prints are two-sided, and the book leans short while steady, leaving [[dimensions_aligned]] dimension aligned and squeeze watch at [[squeeze_watch]]. Price sits near",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1257,
+  "usage": {
+   "prompt_tokens": 1214,
+   "completion_tokens": 503,
+   "total_tokens": 1717,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 319
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 3.4,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the mechanical read is [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. Only [[dimensions_aligned]] dimension is aligned, and the call is invalidated if [[invalidation]] fires, with [[alt1_bias]] as the alternative at [[alt1_p]] and [[alt2_bias]] at [[alt2_p]]. Price sits at [[price]], above the [[vah]] and [[poc]] reference levels, with [[call_wall]] and [[put_wall]] coincident and options positioning reading [[options_regime]]. The next scheduled read comes in roughly an hour, ahead of the [[next_event_name]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the mechanical read is [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. Only [[dimensions_aligned]] dimension is aligned, and the call is invalidated if [[invalidation]] fires, with [[alt1_bias]] as the alternative at [[alt1_p]] and [[alt2_bias]] at [[alt2_p]]. Price sits at [[price]], above the [[vah]] and [[poc]] reference levels, with [[call_wall]] and [[put_wall]] coincident and options positioning reading [[options_regime]]. The next scheduled read comes in roughly an hour, ahead of the [[next_event_name]].",
+  "level_sentences": [
+   "Price sits at [[price]], above the [[vah]] and [[poc]] reference levels, with [[call_wall]] and [[put_wall]] coincident and options positioning reading [[options_regime]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2820,
+  "usage": {
+   "prompt_tokens": 1214,
+   "completion_tokens": 907,
+   "total_tokens": 2121,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 708
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 190
+  },
+  "seconds": 5.2,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. That case survives only while [[invalidation]] does not fire, and the standing alternative is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Flow is [[flow_direction]] with [[flow_agreement]] agreement, the dominant side is [[dominant_side]], and options positioning is [[options_regime]] with no directional edge. The levels — [[vah]], [[poc]], [[val]], and the walls at [[call_wall]] and [[put_wall]] — are reference only.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted against the prior uptrend and sellers have taken control, so the directive reads [[regime]] with a [[bias]] lean at [[conviction]] conviction and primary probability [[primary_p]]. That case survives only while [[invalidation]] does not fire, and the standing alternative is [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]], with [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]]. Flow is [[flow_direction]] with [[flow_agreement]] agreement, the dominant side is [[dominant_side]], and options positioning is [[options_regime]] with no directional edge. The levels — [[vah]], [[poc]], [[val]], and the walls at [[call_wall]] and [[put_wall]] — are reference only.",
+  "level_sentences": [
+   "The levels — [[vah]], [[poc]], [[val]], and the walls at [[call_wall]] and [[put_wall]] — are reference only."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 0,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1324,
+  "usage": {
+   "prompt_tokens": 1172,
+   "completion_tokens": 498,
+   "total_tokens": 1670,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 313
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1044
+  },
+  "seconds": 3.6,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book keeps yielding, so the lean stays long while [[invalidation]] has not fired; conviction reads [[conviction]] with [[dimensions_aligned]] dimensions aligned. Price trades at [[price]], with [[vah]], [[poc]] and [[val]] as the reference shelf beneath and the [[call_wall]] and [[put_wall]] sitting together as reference overhead. The opposing reads are a turn lower on [[alt1_activation]] and a choppy tape on [[alt2_activation]], and the front block carries [[front_dte]] days to expiry with volume at [[front_volume_ratio]] of its norm. The next scheduled read lands in about [[next_event_minutes]] minutes, before [[next_event_name]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book keeps yielding, so the lean stays long while [[invalidation]] has not fired; conviction reads [[conviction]] with [[dimensions_aligned]] dimensions aligned. Price trades at [[price]], with [[vah]], [[poc]] and [[val]] as the reference shelf beneath and the [[call_wall]] and [[put_wall]] sitting together as reference overhead. The opposing reads are a turn lower on [[alt1_activation]] and a choppy tape on [[alt2_activation]], and the front block carries [[front_dte]] days to expiry with volume at [[front_volume_ratio]] of its norm. The next scheduled read lands in about [[next_event_minutes]] minutes, before [[next_event_name]].",
+  "level_sentences": [
+   "Price trades at [[price]], with [[vah]], [[poc]] and [[val]] as the reference shelf beneath and the [[call_wall]] and [[put_wall]] sitting together as reference overhead."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 1,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 1220,
+  "usage": {
+   "prompt_tokens": 1172,
+   "completion_tokens": 503,
+   "total_tokens": 1675,
+   "prompt_tokens_details": {
+    "cached_tokens": 128
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 312
+   },
+   "prompt_cache_hit_tokens": 128,
+   "prompt_cache_miss_tokens": 1044
+  },
+  "seconds": 3.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and [[primary_p]] probability for as long as [[invalidation]] does not fire. Signed flow shows a steady, modest long drift and the stacked book leans [[dominant_side]], while options positioning is balanced and carries no directional edge, leaving [[vah]], [[poc]], [[val]] and the call wall at [[call_wall]] as reference levels only. A close below [[invalidation]] would hand the odds to the [[alt1_bias]] case, and a choppy read would shift matters to the [[alt2_bias]] alternative. The next scheduled read arrives in roughly an hour, ahead of [[next_event_name]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and [[primary_p]] probability for as long as [[invalidation]] does not fire. Signed flow shows a steady, modest long drift and the stacked book leans [[dominant_side]], while options positioning is balanced and carries no directional edge, leaving [[vah]], [[poc]], [[val]] and the call wall at [[call_wall]] as reference levels only. A close below [[invalidation]] would hand the odds to the [[alt1_bias]] case, and a choppy read would shift matters to the [[alt2_bias]] alternative. The next scheduled read arrives in roughly an hour, ahead of [[next_event_name]].",
+  "level_sentences": [
+   "Signed flow shows a steady, modest long drift and the stacked book leans [[dominant_side]], while options positioning is balanced and carries no directional edge, leaving [[vah]], [[poc]], [[val]] and the call wall at [[call_wall]] as reference levels only."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 2,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2500,
+  "usage": {
+   "prompt_tokens": 1172,
+   "completion_tokens": 765,
+   "total_tokens": 1937,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 574
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 148
+  },
+  "seconds": 5.0,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying continues to arrive and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and [[primary_p]] probability. The read stays intact while [[invalidation]] does not fire; the alternative is [[alt1_bias]] at [[alt1_p]] if that trigger activates, with a [[alt2_bias]] fallback at [[alt2_p]] on [[alt2_activation]]. Signed flow and the book both lean [[dominant_side]], and the dimensions aligned read [[dimensions_aligned]], even though cumulative delta is balanced and options positioning offers no directional edge. The next scheduled event is [[next_event_name]] in about [[next_event_minutes]] minutes, and the next read arrives in roughly that same window.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying continues to arrive and the book is yielding, so the directive holds [[regime]] with a [[bias]] lean at [[conviction]] conviction and [[primary_p]] probability. The read stays intact while [[invalidation]] does not fire; the alternative is [[alt1_bias]] at [[alt1_p]] if that trigger activates, with a [[alt2_bias]] fallback at [[alt2_p]] on [[alt2_activation]]. Signed flow and the book both lean [[dominant_side]], and the dimensions aligned read [[dimensions_aligned]], even though cumulative delta is balanced and options positioning offers no directional edge. The next scheduled event is [[next_event_name]] in about [[next_event_minutes]] minutes, and the next read arrives in roughly that same window.",
+  "level_sentences": []
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 3,
+  "served_model": "deepseek-flash",
+  "finish_reason": "stop",
+  "reasoning_chars": 2804,
+  "usage": {
+   "prompt_tokens": 1172,
+   "completion_tokens": 848,
+   "total_tokens": 2020,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 656
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 148
+  },
+  "seconds": 4.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying keeps arriving and the book is yielding, so the path of least resistance stays higher while [[invalidation]] does not fire; conviction is [[conviction]] at [[primary_p]] with [[dimensions_aligned]] dimensions aligned. Flow reads coherent toward the [[dominant_side]] side, yet cumulative delta sits balanced and options positioning carries no directional edge, so the drift is steady rather than urgent. The calendar brings [[next_event_name]] roughly [[next_event_minutes]] minutes out, and front expiry [[front_expiration]] is already at [[front_dte]] days with traded volume at [[front_volume_ratio]] of its norm. The opposing cases are [[alt1_bias]] on [[alt1_activation]] and [[alt2_bias]] on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying keeps arriving and the book is yielding, so the path of least resistance stays higher while [[invalidation]] does not fire; conviction is [[conviction]] at [[primary_p]] with [[dimensions_aligned]] dimensions aligned. Flow reads coherent toward the [[dominant_side]] side, yet cumulative delta sits balanced and options positioning carries no directional edge, so the drift is steady rather than urgent. The calendar brings [[next_event_name]] roughly [[next_event_minutes]] minutes out, and front expiry [[front_expiration]] is already at [[front_dte]] days with traded volume at [[front_volume_ratio]] of its norm. The opposing cases are [[alt1_bias]] on [[alt1_activation]] and [[alt2_bias]] on [[alt2_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "flash+guidance",
+  "sample": 4,
+  "served_model": "deepseek-flash",
+  "finish_reason": "length",
+  "reasoning_chars": 4273,
+  "usage": {
+   "prompt_tokens": 1172,
+   "completion_tokens": 1024,
+   "total_tokens": 2196,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 148
+  },
+  "seconds": 6.5,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2078,
+  "usage": {
+   "prompt_tokens": 1127,
+   "completion_tokens": 583,
+   "total_tokens": 1710,
+   "prompt_tokens_details": {
+    "cached_tokens": 384
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 475
+   },
+   "prompt_cache_hit_tokens": 384,
+   "prompt_cache_miss_tokens": 743
+  },
+  "seconds": 150.8,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"The regime is [[regime]] with a [[bias]] lean and [[conviction]] conviction. Buying looks exhausted against the prior uptrend while the book leans [[dominant_side]] and flow reads [[flow_direction]], so the bias is short unless [[invalidation]] fires. Options positioning is balanced and the primary probability is only [[primary_p]], making this a tentative fade near [[price]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The regime is [[regime]] with a [[bias]] lean and [[conviction]] conviction. Buying looks exhausted against the prior uptrend while the book leans [[dominant_side]] and flow reads [[flow_direction]], so the bias is short unless [[invalidation]] fires. Options positioning is balanced and the primary probability is only [[primary_p]], making this a tentative fade near [[price]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3274,
+  "usage": {
+   "prompt_tokens": 1127,
+   "completion_tokens": 859,
+   "total_tokens": 1986,
+   "prompt_tokens_details": {
+    "cached_tokens": 384
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 762
+   },
+   "prompt_cache_hit_tokens": 384,
+   "prompt_cache_miss_tokens": 743
+  },
+  "seconds": 155.6,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"The directive reads as [[regime]] with a [[bias]] lean, though confidence is [[conviction]] and only [[dimensions_aligned]] aligned dimension supports the reversal. Selling pressure appears to have taken control, so the expected path is lower unless [[invalidation]] fires. Alternative views remain possible but do not override the short lean while price sits near [[price]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The directive reads as [[regime]] with a [[bias]] lean, though confidence is [[conviction]] and only [[dimensions_aligned]] aligned dimension supports the reversal. Selling pressure appears to have taken control, so the expected path is lower unless [[invalidation]] fires. Alternative views remain possible but do not override the short lean while price sits near [[price]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3149,
+  "usage": {
+   "prompt_tokens": 1127,
+   "completion_tokens": 881,
+   "total_tokens": 2008,
+   "prompt_tokens_details": {
+    "cached_tokens": 384
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 778
+   },
+   "prompt_cache_hit_tokens": 384,
+   "prompt_cache_miss_tokens": 743
+  },
+  "seconds": 132.9,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"The regime is [[regime]] with a [[bias]] bias and [[conviction]] conviction. The primary case carries probability [[primary_p]], while the alternative long case would activate only on [[invalidation]]. The book leans [[dominant_side]] and flow reads [[flow_direction]], so the short side is preferred toward [[vah]] unless [[invalidation]] fires.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The regime is [[regime]] with a [[bias]] bias and [[conviction]] conviction. The primary case carries probability [[primary_p]], while the alternative long case would activate only on [[invalidation]]. The book leans [[dominant_side]] and flow reads [[flow_direction]], so the short side is preferred toward [[vah]] unless [[invalidation]] fires.",
+  "level_sentences": [
+   "The book leans [[dominant_side]] and flow reads [[flow_direction]], so the short side is preferred toward [[vah]] unless [[invalidation]] fires."
+  ]
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 1999,
+  "usage": {
+   "prompt_tokens": 1127,
+   "completion_tokens": 558,
+   "total_tokens": 1685,
+   "prompt_tokens_details": {
+    "cached_tokens": 384
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 460
+   },
+   "prompt_cache_hit_tokens": 384,
+   "prompt_cache_miss_tokens": 743
+  },
+  "seconds": 147.8,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"The directive reads [[regime]] with a [[bias]] lean; conviction is [[conviction]] and primary probability is [[primary_p]]. Buying exhaustion against the prior uptrend leaves sellers in control, while liquidity and book pressure support the downside. The alternate long path activates on [[invalidation]], and the neutral path activates on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The directive reads [[regime]] with a [[bias]] lean; conviction is [[conviction]] and primary probability is [[primary_p]]. Buying exhaustion against the prior uptrend leaves sellers in control, while liquidity and book pressure support the downside. The alternate long path activates on [[invalidation]], and the neutral path activates on [[alt2_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2573,
+  "usage": {
+   "prompt_tokens": 1127,
+   "completion_tokens": 751,
+   "total_tokens": 1878,
+   "prompt_tokens_details": {
+    "cached_tokens": 384
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 607
+   },
+   "prompt_cache_hit_tokens": 384,
+   "prompt_cache_miss_tokens": 743
+  },
+  "seconds": 152.2,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"The tape is resolving as a [[regime]] with a [[bias]] bias, though the read is [[conviction]] because only [[dimensions_aligned]] supporting dimension is aligned. Price is hovering near [[price]], just above the [[vah]] and below the [[call_wall]], while the book leans [[dominant_side]] and flow direction is [[flow_direction]]. Under this scenario, the reversal stays intact unless [[invalidation]] fires; the long alternative only activates on [[alt1_activation]] and the neutral one on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The tape is resolving as a [[regime]] with a [[bias]] bias, though the read is [[conviction]] because only [[dimensions_aligned]] supporting dimension is aligned. Price is hovering near [[price]], just above the [[vah]] and below the [[call_wall]], while the book leans [[dominant_side]] and flow direction is [[flow_direction]]. Under this scenario, the reversal stays intact unless [[invalidation]] fires; the long alternative only activates on [[alt1_activation]] and the neutral one on [[alt2_activation]].",
+  "level_sentences": [
+   "Price is hovering near [[price]], just above the [[vah]] and below the [[call_wall]], while the book leans [[dominant_side]] and flow direction is [[flow_direction]]."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2411,
+  "usage": {
+   "prompt_tokens": 1139,
+   "completion_tokens": 701,
+   "total_tokens": 1840,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 561
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 883
+  },
+  "seconds": 151.0,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"The book is yielding to steady initiative buying, so the directive's regime is [[regime]] with a [[bias]] lean. The view holds only while [[invalidation]] does not fire, and conviction is [[conviction]] at [[primary_p]]. Signed volume imbalance shows a modest long drift while cumulative delta is balanced, and options positioning is [[options_regime]], so the continuation edge is thin. With price near [[price]] and value area low at [[val]], a break below [[invalidation]] would flip the bias to [[alt1_bias]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The book is yielding to steady initiative buying, so the directive's regime is [[regime]] with a [[bias]] lean. The view holds only while [[invalidation]] does not fire, and conviction is [[conviction]] at [[primary_p]]. Signed volume imbalance shows a modest long drift while cumulative delta is balanced, and options positioning is [[options_regime]], so the continuation edge is thin. With price near [[price]] and value area low at [[val]], a break below [[invalidation]] would flip the bias to [[alt1_bias]].",
+  "level_sentences": [
+   "With price near [[price]] and value area low at [[val]], a break below [[invalidation]] would flip the bias to [[alt1_bias]]."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4113,
+  "usage": {
+   "prompt_tokens": 1139,
+   "completion_tokens": 1024,
+   "total_tokens": 2163,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 883
+  },
+  "seconds": 27.9,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2852,
+  "usage": {
+   "prompt_tokens": 1139,
+   "completion_tokens": 805,
+   "total_tokens": 1944,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 671
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 23.6,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The regime is [[regime]] with a [[bias]] lean, but conviction is [[conviction]] because only [[dimensions_aligned]] dimensions support it. Initiative buying is steady and the book leans [[dominant_side]] while price holds above [[invalidation]]. Options are in [[options_regime]] and front expiry is [[front_dte]] day, so follow-through may be limited. The alternative [[alt1_bias]] activates on [[alt1_activation]], while [[alt2_bias]] activates on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The regime is [[regime]] with a [[bias]] lean, but conviction is [[conviction]] because only [[dimensions_aligned]] dimensions support it. Initiative buying is steady and the book leans [[dominant_side]] while price holds above [[invalidation]]. Options are in [[options_regime]] and front expiry is [[front_dte]] day, so follow-through may be limited. The alternative [[alt1_bias]] activates on [[alt1_activation]], while [[alt2_bias]] activates on [[alt2_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3243,
+  "usage": {
+   "prompt_tokens": 1139,
+   "completion_tokens": 865,
+   "total_tokens": 2004,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 753
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 23.7,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The directive remains [[regime]] with a [[bias]] lean at [[conviction]] conviction; primary probability stands at [[primary_p]]. Initiative buying continues while [[invalidation]] has not fired, and price near [[price]] is expected to extend higher. The alternative short path activates on [[alt1_activation]], while the neutral path activates on [[alt2_activation]]. Book liquidity and steady flow support the upside, but options positioning is balanced.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The directive remains [[regime]] with a [[bias]] lean at [[conviction]] conviction; primary probability stands at [[primary_p]]. Initiative buying continues while [[invalidation]] has not fired, and price near [[price]] is expected to extend higher. The alternative short path activates on [[alt1_activation]], while the neutral path activates on [[alt2_activation]]. Book liquidity and steady flow support the upside, but options positioning is balanced.",
+  "level_sentences": []
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3323,
+  "usage": {
+   "prompt_tokens": 1139,
+   "completion_tokens": 930,
+   "total_tokens": 2069,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 801
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 25.9,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"This is a [[regime]] setup with a [[bias]] lean and [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire, and the book leans [[dominant_side]] with signed flow reading [[flow_direction]]. The primary case holds at [[primary_p]] probability, while the short alternative stands at [[alt1_p]] on [[alt1_activation]] and the neutral alternative at [[alt2_p]] on [[alt2_activation]]. Watch extension risk near [[call_wall]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "This is a [[regime]] setup with a [[bias]] lean and [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire, and the book leans [[dominant_side]] with signed flow reading [[flow_direction]]. The primary case holds at [[primary_p]] probability, while the short alternative stands at [[alt1_p]] on [[alt1_activation]] and the neutral alternative at [[alt2_p]] on [[alt2_activation]]. Watch extension risk near [[call_wall]].",
+  "level_sentences": [
+   "Watch extension risk near [[call_wall]]."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3169,
+  "usage": {
+   "prompt_tokens": 1148,
+   "completion_tokens": 898,
+   "total_tokens": 2046,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 789
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 892
+  },
+  "seconds": 24.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"[[regime]] bias is [[bias]] with [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire; flow and book lean [[dominant_side]] with [[flow_agreement]] signals. The path of least resistance is toward [[vah]] and the [[call_wall]] zone, though options positioning is [[options_regime]] and adds no strong directional edge.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "[[regime]] bias is [[bias]] with [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire; flow and book lean [[dominant_side]] with [[flow_agreement]] signals. The path of least resistance is toward [[vah]] and the [[call_wall]] zone, though options positioning is [[options_regime]] and adds no strong directional edge.",
+  "level_sentences": [
+   "The path of least resistance is toward [[vah]] and the [[call_wall]] zone, though options positioning is [[options_regime]] and adds no strong directional edge."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2255,
+  "usage": {
+   "prompt_tokens": 1148,
+   "completion_tokens": 602,
+   "total_tokens": 1750,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 514
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 124
+  },
+  "seconds": 17.6,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The flow and book evidence align with a [[bias]] continuation. Initiative buying is expected to persist while [[invalidation]] does not fire, keeping the directive as [[regime]]. The primary case holds a [[primary_p]] probability with [[conviction]] conviction, while the short alternative only activates on [[alt1_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The flow and book evidence align with a [[bias]] continuation. Initiative buying is expected to persist while [[invalidation]] does not fire, keeping the directive as [[regime]]. The primary case holds a [[primary_p]] probability with [[conviction]] conviction, while the short alternative only activates on [[alt1_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4160,
+  "usage": {
+   "prompt_tokens": 1148,
+   "completion_tokens": 1024,
+   "total_tokens": 2172,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 959
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 124
+  },
+  "seconds": 33.4,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Book liquidity and cumulative delta agree on a [[dominant_side]] lean, with [[flow_direction]] pressure supporting [[regime]] while price holds above [[val]]. The primary invalidation is a close below [[in",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2626,
+  "usage": {
+   "prompt_tokens": 1148,
+   "completion_tokens": 719,
+   "total_tokens": 1867,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 605
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 124
+  },
+  "seconds": 23.6,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Initiative buying continues as the book yields, with price near [[vah]] and above [[val]]; expect continuation higher while [[invalidation]] does not fire. Flow is [[flow_direction]] and the dominant side is [[dominant_side]], giving a coherent long drift. Confidence is [[conviction]] with primary probability [[primary_p]]. The session is [[session]], so watch [[call_wall]] and [[poc]] as nearby references.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying continues as the book yields, with price near [[vah]] and above [[val]]; expect continuation higher while [[invalidation]] does not fire. Flow is [[flow_direction]] and the dominant side is [[dominant_side]], giving a coherent long drift. Confidence is [[conviction]] with primary probability [[primary_p]]. The session is [[session]], so watch [[call_wall]] and [[poc]] as nearby references.",
+  "level_sentences": [
+   "Initiative buying continues as the book yields, with price near [[vah]] and above [[val]]; expect continuation higher while [[invalidation]] does not fire.",
+   "The session is [[session]], so watch [[call_wall]] and [[poc]] as nearby references."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4237,
+  "usage": {
+   "prompt_tokens": 1148,
+   "completion_tokens": 1024,
+   "total_tokens": 2172,
+   "prompt_tokens_details": {
+    "cached_tokens": 1024
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 979
+   },
+   "prompt_cache_hit_tokens": 1024,
+   "prompt_cache_miss_tokens": 124
+  },
+  "seconds": 33.6,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Initiative buying persists while [[invalidation]] has not fired. Flow agreement is [[flow_agreement]] with the dominant",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2710,
+  "usage": {
+   "prompt_tokens": 1213,
+   "completion_tokens": 780,
+   "total_tokens": 1993,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 638
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 61
+  },
+  "seconds": 28.1,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"The tape leans [[bias]] under a [[regime]] read, though conviction is [[conviction]] with only [[dimensions_aligned]] dimension aligned. Buying looks exhausted against [[trend_1h]] while [[flow_direction]] and [[dominant_side]] pressure favor a lower path. Invalidation is [[invalidation]]; the long alternative requires [[alt1_activation]] and the neutral alternative requires [[alt2_activation]]. Front expiry at [[front_dte]] and the next scheduled event, [[next_event_name]], arrive in roughly [[next_event_minutes]] minutes.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The tape leans [[bias]] under a [[regime]] read, though conviction is [[conviction]] with only [[dimensions_aligned]] dimension aligned. Buying looks exhausted against [[trend_1h]] while [[flow_direction]] and [[dominant_side]] pressure favor a lower path. Invalidation is [[invalidation]]; the long alternative requires [[alt1_activation]] and the neutral alternative requires [[alt2_activation]]. Front expiry at [[front_dte]] and the next scheduled event, [[next_event_name]], arrive in roughly [[next_event_minutes]] minutes.",
+  "level_sentences": []
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3327,
+  "usage": {
+   "prompt_tokens": 1213,
+   "completion_tokens": 923,
+   "total_tokens": 2136,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 795
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 61
+  },
+  "seconds": 29.4,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"The tape is now a [[regime]] setup with a [[bias]] lean; conviction is [[conviction]] and the primary case carries [[primary_p]] probability. The short remains valid while [[invalidation]] does not fire, and a move to [[alt1_activation]] would flip the bias to [[alt1_bias]]. With flow reading [[flow_direction]] and the book leaning [[dominant_side]], lower levels [[poc]] and [[val]] are the natural downside magnets beneath [[vah]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The tape is now a [[regime]] setup with a [[bias]] lean; conviction is [[conviction]] and the primary case carries [[primary_p]] probability. The short remains valid while [[invalidation]] does not fire, and a move to [[alt1_activation]] would flip the bias to [[alt1_bias]]. With flow reading [[flow_direction]] and the book leaning [[dominant_side]], lower levels [[poc]] and [[val]] are the natural downside magnets beneath [[vah]].",
+  "level_sentences": [
+   "With flow reading [[flow_direction]] and the book leaning [[dominant_side]], lower levels [[poc]] and [[val]] are the natural downside magnets beneath [[vah]]."
+  ]
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4236,
+  "usage": {
+   "prompt_tokens": 1213,
+   "completion_tokens": 1024,
+   "total_tokens": 2237,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 61
+  },
+  "seconds": 33.6,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4329,
+  "usage": {
+   "prompt_tokens": 1213,
+   "completion_tokens": 1024,
+   "total_tokens": 2237,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 61
+  },
+  "seconds": 34.2,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4205,
+  "usage": {
+   "prompt_tokens": 1213,
+   "completion_tokens": 1024,
+   "total_tokens": 2237,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 61
+  },
+  "seconds": 35.3,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2801,
+  "usage": {
+   "prompt_tokens": 1171,
+   "completion_tokens": 769,
+   "total_tokens": 1940,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 654
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 19
+  },
+  "seconds": 27.9,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying remains intact and the book is yielding, so the directive stays aligned with a [[regime]] and a [[bias]] lean. The primary case holds while [[invalidation]] does not fire, with [[conviction]] confidence from [[dimensions_aligned]] supporting evidence streams. Price is above [[poc]] and near [[vah]], keeping the upside path favored as long as [[invalidation]] is not triggered.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying remains intact and the book is yielding, so the directive stays aligned with a [[regime]] and a [[bias]] lean. The primary case holds while [[invalidation]] does not fire, with [[conviction]] confidence from [[dimensions_aligned]] supporting evidence streams. Price is above [[poc]] and near [[vah]], keeping the upside path favored as long as [[invalidation]] is not triggered.",
+  "level_sentences": [
+   "Price is above [[poc]] and near [[vah]], keeping the upside path favored as long as [[invalidation]] is not triggered."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3156,
+  "usage": {
+   "prompt_tokens": 1171,
+   "completion_tokens": 854,
+   "total_tokens": 2025,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 726
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 19
+  },
+  "seconds": 27.9,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"With [[dominant_side]] initiative and [[flow_agreement]] flow, the path of least resistance remains [[regime]] and the lean is [[bias]]. The primary case holds while [[invalidation]] does not fire; conviction is [[conviction]] with probability [[primary_p]] and [[dimensions_aligned]] dimensions aligned. [[options_regime]] options posture and [[trend_1h]] trend argue for patience, but the push above [[call_wall]] keeps continuation favored.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "With [[dominant_side]] initiative and [[flow_agreement]] flow, the path of least resistance remains [[regime]] and the lean is [[bias]]. The primary case holds while [[invalidation]] does not fire; conviction is [[conviction]] with probability [[primary_p]] and [[dimensions_aligned]] dimensions aligned. [[options_regime]] options posture and [[trend_1h]] trend argue for patience, but the push above [[call_wall]] keeps continuation favored.",
+  "level_sentences": [
+   "[[options_regime]] options posture and [[trend_1h]] trend argue for patience, but the push above [[call_wall]] keeps continuation favored."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2612,
+  "usage": {
+   "prompt_tokens": 1171,
+   "completion_tokens": 767,
+   "total_tokens": 1938,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 640
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 19
+  },
+  "seconds": 23.9,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"Initiative buying remains intact and the book is yielding, so the long bias holds while [[invalidation]] does not fire. Price is above [[vah]] and near the option walls at [[call_wall]], with steady long flow despite quiet volatility. A break under [[val]] would shift the alternate short view, and a choppy SVI regime would shift to neutral. With front expiration at [[front_dte]] to settle and thin volume, expect two-sided noise but a continuing upward drift.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying remains intact and the book is yielding, so the long bias holds while [[invalidation]] does not fire. Price is above [[vah]] and near the option walls at [[call_wall]], with steady long flow despite quiet volatility. A break under [[val]] would shift the alternate short view, and a choppy SVI regime would shift to neutral. With front expiration at [[front_dte]] to settle and thin volume, expect two-sided noise but a continuing upward drift.",
+  "level_sentences": [
+   "Price is above [[vah]] and near the option walls at [[call_wall]], with steady long flow despite quiet volatility.",
+   "A break under [[val]] would shift the alternate short view, and a choppy SVI regime would shift to neutral."
+  ]
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2544,
+  "usage": {
+   "prompt_tokens": 1171,
+   "completion_tokens": 701,
+   "total_tokens": 1872,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 592
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 19
+  },
+  "seconds": 24.7,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The tape is in [[regime]] with a [[bias]] lean and [[conviction]] conviction, as initiative buying persists and the book yields. Expect continuation higher while [[invalidation]] does not fire; the alternative short activates only on [[alt1_activation]]. Flow evidence points [[flow_direction]] with [[flow_agreement]] agreement, supporting the primary hypothesis. A neutral state would require [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The tape is in [[regime]] with a [[bias]] lean and [[conviction]] conviction, as initiative buying persists and the book yields. Expect continuation higher while [[invalidation]] does not fire; the alternative short activates only on [[alt1_activation]]. Flow evidence points [[flow_direction]] with [[flow_agreement]] agreement, supporting the primary hypothesis. A neutral state would require [[alt2_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3329,
+  "usage": {
+   "prompt_tokens": 1171,
+   "completion_tokens": 861,
+   "total_tokens": 2032,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 761
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 19
+  },
+  "seconds": 24.2,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Price action extends as [[regime]] with a [[bias]] lean and [[conviction]] conviction. Initiative buyers remain in control and the book is yielding, so continuation higher holds while [[invalidation]] does not fire. The alternative short bias only activates on [[invalidation]], while the neutral bias waits for [[alt2_activation]]. Flow and book evidence stay coherent to the long side.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Price action extends as [[regime]] with a [[bias]] lean and [[conviction]] conviction. Initiative buyers remain in control and the book is yielding, so continuation higher holds while [[invalidation]] does not fire. The alternative short bias only activates on [[invalidation]], while the neutral bias waits for [[alt2_activation]]. Flow and book evidence stay coherent to the long side.",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro+guidance",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2379,
+  "usage": {
+   "prompt_tokens": 1181,
+   "completion_tokens": 706,
+   "total_tokens": 1887,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 571
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1181
+  },
+  "seconds": 22.9,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"The tape is [[regime]] with a [[bias]] lean on [[conviction]] conviction; the primary scenario expects sellers to keep control while [[invalidation]] stays absent. Flow is [[flow_direction]], and options positioning is [[options_regime]], so the downside bias is modest rather than aggressive. The prior drift is [[trend_1h]] and [[trend_30m]], which makes this a fade candidate rather than a breakout short. If [[alt1_activation]] fires, the alternative [[alt1_bias]] view takes over.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The tape is [[regime]] with a [[bias]] lean on [[conviction]] conviction; the primary scenario expects sellers to keep control while [[invalidation]] stays absent. Flow is [[flow_direction]], and options positioning is [[options_regime]], so the downside bias is modest rather than aggressive. The prior drift is [[trend_1h]] and [[trend_30m]], which makes this a fade candidate rather than a breakout short. If [[alt1_activation]] fires, the alternative [[alt1_bias]] view takes over.",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro+guidance",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3104,
+  "usage": {
+   "prompt_tokens": 1181,
+   "completion_tokens": 795,
+   "total_tokens": 1976,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 687
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1181
+  },
+  "seconds": 24.3,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"Buying looks exhausted against the prior uptrend and sellers have taken control, so the directive expects a reversal lower while [[invalidation]] does not fire. Conviction is [[conviction]] with primary probability [[primary_p]], and the book leans [[dominant_side]] while flow reads [[flow_direction]]. The options regime is [[options_regime]] with no directional edge. The call wall and put wall remain reference levels only.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying looks exhausted against the prior uptrend and sellers have taken control, so the directive expects a reversal lower while [[invalidation]] does not fire. Conviction is [[conviction]] with primary probability [[primary_p]], and the book leans [[dominant_side]] while flow reads [[flow_direction]]. The options regime is [[options_regime]] with no directional edge. The call wall and put wall remain reference levels only.",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro+guidance",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4119,
+  "usage": {
+   "prompt_tokens": 1181,
+   "completion_tokens": 1024,
+   "total_tokens": 2205,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 984
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1181
+  },
+  "seconds": 33.9,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"The directive labels the tape [[regime]], leaving a [[bias]] lean with [[conviction]]",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro+guidance",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2415,
+  "usage": {
+   "prompt_tokens": 1181,
+   "completion_tokens": 676,
+   "total_tokens": 1857,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 564
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1181
+  },
+  "seconds": 20.1,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"The market is in a [[regime]] and the lean is [[bias]] on [[conviction]] conviction. Primary probability is [[primary_p]] with [[dimensions_aligned]] aligned dimension; the view stays valid unless [[invalidation]] fires. Alternative longs sit at [[alt1_p]] activation on [[alt1_activation]], while the neutral case is [[alt2_p]] on [[alt2_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The market is in a [[regime]] and the lean is [[bias]] on [[conviction]] conviction. Primary probability is [[primary_p]] with [[dimensions_aligned]] aligned dimension; the view stays valid unless [[invalidation]] fires. Alternative longs sit at [[alt1_p]] activation on [[alt1_activation]], while the neutral case is [[alt2_p]] on [[alt2_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2820,
+  "instrument": "ESU6:CME",
+  "arm": "pro+guidance",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2447,
+  "usage": {
+   "prompt_tokens": 1181,
+   "completion_tokens": 648,
+   "total_tokens": 1829,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 552
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 29
+  },
+  "seconds": 19.3,
+  "raw": "{\"regime\":\"REVERSAL_TOP\",\"lean\":\"short\",\"prose\":\"The tape reads as [[regime]] with a [[bias]] lean, albeit on [[conviction]] conviction. Buying looks exhausted against the prior uptrend and sellers have taken control, so the bias is lower while [[invalidation]] does not fire. The primary case carries probability [[primary_p]], and the long alternative would activate only on [[alt1_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "The tape reads as [[regime]] with a [[bias]] lean, albeit on [[conviction]] conviction. Buying looks exhausted against the prior uptrend and sellers have taken control, so the bias is lower while [[invalidation]] does not fire. The primary case carries probability [[primary_p]], and the long alternative would activate only on [[alt1_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro+guidance",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4465,
+  "usage": {
+   "prompt_tokens": 1193,
+   "completion_tokens": 1024,
+   "total_tokens": 2217,
+   "prompt_tokens_details": {
+    "cached_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 0,
+   "prompt_cache_miss_tokens": 1193
+  },
+  "seconds": 31.6,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro+guidance",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4484,
+  "usage": {
+   "prompt_tokens": 1193,
+   "completion_tokens": 1024,
+   "total_tokens": 2217,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 41
+  },
+  "seconds": 31.8,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro+guidance",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4330,
+  "usage": {
+   "prompt_tokens": 1193,
+   "completion_tokens": 1024,
+   "total_tokens": 2217,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1010
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 41
+  },
+  "seconds": 33.1,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro+guidance",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3388,
+  "usage": {
+   "prompt_tokens": 1193,
+   "completion_tokens": 954,
+   "total_tokens": 2147,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 811
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 41
+  },
+  "seconds": 25.3,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The regime is [[regime]] with a [[bias]] lean, held on [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire, and the book leans [[dominant_side]] with [[flow_direction]] flow. Options positioning is [[options_regime]], however, so the primary probability is only [[primary_p]] against an alternative [[alt1_bias]] case at [[alt1_p]]. Reference levels are [[vah]], [[poc]], and [[val]], with the call and put walls at [[call_wall]] and [[put_wall]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The regime is [[regime]] with a [[bias]] lean, held on [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire, and the book leans [[dominant_side]] with [[flow_direction]] flow. Options positioning is [[options_regime]], however, so the primary probability is only [[primary_p]] against an alternative [[alt1_bias]] case at [[alt1_p]]. Reference levels are [[vah]], [[poc]], and [[val]], with the call and put walls at [[call_wall]] and [[put_wall]].",
+  "level_sentences": [
+   "Reference levels are [[vah]], [[poc]], and [[val]], with the call and put walls at [[call_wall]] and [[put_wall]]."
+  ]
+ },
+ {
+  "row": 2823,
+  "instrument": "NQU6:CME",
+  "arm": "pro+guidance",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3486,
+  "usage": {
+   "prompt_tokens": 1193,
+   "completion_tokens": 910,
+   "total_tokens": 2103,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 802
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 41
+  },
+  "seconds": 28.3,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Flow is [[dominant_side]] and [[flow_agreement]], supporting the [[regime]] read with a [[bias]] lean. Confidence is [[conviction]] because only [[dimensions_aligned]] dimensions align and the options regime is [[options_regime]]. The continuation view remains intact while [[invalidation]] does not fire; the alternative [[alt1_bias]] case waits for [[alt1_activation]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Flow is [[dominant_side]] and [[flow_agreement]], supporting the [[regime]] read with a [[bias]] lean. Confidence is [[conviction]] because only [[dimensions_aligned]] dimensions align and the options regime is [[options_regime]]. The continuation view remains intact while [[invalidation]] does not fire; the alternative [[alt1_bias]] case waits for [[alt1_activation]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4200,
+  "usage": {
+   "prompt_tokens": 1202,
+   "completion_tokens": 1024,
+   "total_tokens": 2226,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 998
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 946
+  },
+  "seconds": 31.5,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Initiative buying has a steady",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3371,
+  "usage": {
+   "prompt_tokens": 1202,
+   "completion_tokens": 863,
+   "total_tokens": 2065,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 767
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 50
+  },
+  "seconds": 26.0,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The directive reads as [[regime]] with a [[bias]] lean and [[conviction]] conviction. The primary case remains intact while [[invalidation]] does not fire, supported by [[flow_direction]] flow and [[flow_agreement]] signals. Options positioning is balanced, so the continuation is steady but not accelerating. The next scheduled read arrives within the hour.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The directive reads as [[regime]] with a [[bias]] lean and [[conviction]] conviction. The primary case remains intact while [[invalidation]] does not fire, supported by [[flow_direction]] flow and [[flow_agreement]] signals. Options positioning is balanced, so the continuation is steady but not accelerating. The next scheduled read arrives within the hour.",
+  "level_sentences": []
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3687,
+  "usage": {
+   "prompt_tokens": 1202,
+   "completion_tokens": 1015,
+   "total_tokens": 2217,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 875
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 50
+  },
+  "seconds": 30.8,
+  "raw": "{\"regime\": \"CONTINUATION_UP\", \"lean\": \"long\", \"prose\": \"The tape continues to lean [[bias]] within a [[regime]] posture, with [[flow_direction]] pressure steady and only [[dimensions_aligned]] aligned dimensions. Confidence is [[conviction]], anchored by a primary probability of [[primary_p]]. The active invalidation line is [[invalidation]], so a close below that would shift the bias toward the [[alt1_bias]] alternative; reference levels include [[vah]], [[poc]] and [[val]], with [[call_wall]] and [[put_wall]] framing the wider options structure.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "The tape continues to lean [[bias]] within a [[regime]] posture, with [[flow_direction]] pressure steady and only [[dimensions_aligned]] aligned dimensions. Confidence is [[conviction]], anchored by a primary probability of [[primary_p]]. The active invalidation line is [[invalidation]], so a close below that would shift the bias toward the [[alt1_bias]] alternative; reference levels include [[vah]], [[poc]] and [[val]], with [[call_wall]] and [[put_wall]] framing the wider options structure.",
+  "level_sentences": [
+   "The active invalidation line is [[invalidation]], so a close below that would shift the bias toward the [[alt1_bias]] alternative; reference levels include [[vah]], [[poc]] and [[val]], with [[call_wall]] and [[put_wall]] framing the wider options structure."
+  ]
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3654,
+  "usage": {
+   "prompt_tokens": 1202,
+   "completion_tokens": 930,
+   "total_tokens": 2132,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 829
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 50
+  },
+  "seconds": 29.1,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Initiative buying continues with [[flow_direction]] pressure steady and the book leaning long, so continuation higher remains the primary path while [[invalidation]] does not fire. The options surface is balanced, making conviction [[conviction]]. If [[invalidation]] fires, the alternative view shifts to [[alt1_bias]], while [[alt2_activation]] would favor [[alt2_bias]].\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Initiative buying continues with [[flow_direction]] pressure steady and the book leaning long, so continuation higher remains the primary path while [[invalidation]] does not fire. The options surface is balanced, making conviction [[conviction]]. If [[invalidation]] fires, the alternative view shifts to [[alt1_bias]], while [[alt2_activation]] would favor [[alt2_bias]].",
+  "level_sentences": []
+ },
+ {
+  "row": 2981,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4337,
+  "usage": {
+   "prompt_tokens": 1202,
+   "completion_tokens": 1024,
+   "total_tokens": 2226,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 50
+  },
+  "seconds": 35.6,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2053,
+  "usage": {
+   "prompt_tokens": 1267,
+   "completion_tokens": 548,
+   "total_tokens": 1815,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 453
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 1011
+  },
+  "seconds": 21.6,
+  "raw": "{\"regime\": \"REVERSAL_TOP\", \"lean\": \"short\", \"prose\": \"Buying is exhausted and sellers have taken control, so the directive calls for a short lean while [[invalidation]] does not fire. Conviction is weak because cumulative delta and signed volume are neutral, and options positioning offers no directional edge. The book's steady short posture and liquidity stacking support the reversal candidate, though price sits near a support reference.\"}",
+  "outcome": "accepted",
+  "regime": "REVERSAL_TOP",
+  "lean": "short",
+  "prose": "Buying is exhausted and sellers have taken control, so the directive calls for a short lean while [[invalidation]] does not fire. Conviction is weak because cumulative delta and signed volume are neutral, and options positioning offers no directional edge. The book's steady short posture and liquidity stacking support the reversal candidate, though price sits near a support reference.",
+  "level_sentences": []
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4281,
+  "usage": {
+   "prompt_tokens": 1267,
+   "completion_tokens": 1024,
+   "total_tokens": 2291,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 30.5,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4229,
+  "usage": {
+   "prompt_tokens": 1267,
+   "completion_tokens": 1024,
+   "total_tokens": 2291,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 35.5,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4417,
+  "usage": {
+   "prompt_tokens": 1267,
+   "completion_tokens": 1024,
+   "total_tokens": 2291,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 37.7,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3015,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4455,
+  "usage": {
+   "prompt_tokens": 1267,
+   "completion_tokens": 1024,
+   "total_tokens": 2291,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 115
+  },
+  "seconds": 38.4,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 0,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 3417,
+  "usage": {
+   "prompt_tokens": 1225,
+   "completion_tokens": 886,
+   "total_tokens": 2111,
+   "prompt_tokens_details": {
+    "cached_tokens": 256
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 812
+   },
+   "prompt_cache_hit_tokens": 256,
+   "prompt_cache_miss_tokens": 969
+  },
+  "seconds": 29.1,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Regime is [[regime]] with a [[bias]] lean and [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire. Signed volume and book liquidity lean [[dominant_side]], while cumulative delta and options posture remain balanced.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Regime is [[regime]] with a [[bias]] lean and [[conviction]] conviction. Initiative buying continues while [[invalidation]] does not fire. Signed volume and book liquidity lean [[dominant_side]], while cumulative delta and options posture remain balanced.",
+  "level_sentences": []
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 1,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4664,
+  "usage": {
+   "prompt_tokens": 1225,
+   "completion_tokens": 1024,
+   "total_tokens": 2249,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 73
+  },
+  "seconds": 35.4,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 2,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4106,
+  "usage": {
+   "prompt_tokens": 1225,
+   "completion_tokens": 1024,
+   "total_tokens": 2249,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 955
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 73
+  },
+  "seconds": 38.7,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"The regime reads [[regime]] with a long lean and [[conviction]] conviction, while the primary probability sits at [[primary_p]]. Initiative buying remains the working view, supported by [[dominant_side]] and [[flow_direction]] flow",
+  "outcome": "unparseable",
+  "detail": "narrative reply carries no JSON object"
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 3,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "length",
+  "reasoning_chars": 4549,
+  "usage": {
+   "prompt_tokens": 1225,
+   "completion_tokens": 1024,
+   "total_tokens": 2249,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 1024
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 73
+  },
+  "seconds": 34.7,
+  "raw": "",
+  "outcome": "empty"
+ },
+ {
+  "row": 3064,
+  "instrument": "GCZ6:COMEX",
+  "arm": "pro+guidance",
+  "sample": 4,
+  "served_model": "deepseek-v4-pro",
+  "finish_reason": "stop",
+  "reasoning_chars": 2439,
+  "usage": {
+   "prompt_tokens": 1225,
+   "completion_tokens": 681,
+   "total_tokens": 1906,
+   "prompt_tokens_details": {
+    "cached_tokens": 1152
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 563
+   },
+   "prompt_cache_hit_tokens": 1152,
+   "prompt_cache_miss_tokens": 73
+  },
+  "seconds": 25.6,
+  "raw": "{\"regime\":\"CONTINUATION_UP\",\"lean\":\"long\",\"prose\":\"Steady [[flow_direction]] pressure and [[flow_agreement]] order flow support the [[regime]] scenario, while [[dominant_side]] activity keeps the [[bias]] lean intact. As long as [[invalidation]] does not fire, the read calls for continuation higher rather than fading the drift. The options board remains [[options_regime]], so follow-through may be deliberate rather than explosive. The next scheduled read arrives near the [[next_event_name]] window.\"}",
+  "outcome": "accepted",
+  "regime": "CONTINUATION_UP",
+  "lean": "long",
+  "prose": "Steady [[flow_direction]] pressure and [[flow_agreement]] order flow support the [[regime]] scenario, while [[dominant_side]] activity keeps the [[bias]] lean intact. As long as [[invalidation]] does not fire, the read calls for continuation higher rather than fading the drift. The options board remains [[options_regime]], so follow-through may be deliberate rather than explosive. The next scheduled read arrives near the [[next_event_name]] window.",
+  "level_sentences": []
+ }
+]

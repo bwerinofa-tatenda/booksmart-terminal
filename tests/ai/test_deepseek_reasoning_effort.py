@@ -4,7 +4,8 @@ Pins the fix for the deterministic veto bug: the DeepSeek API 400s on
 ``reasoning_effort=none`` ("unknown variant `none`, expected one of high, low,
 medium, max, xhigh"), and ``max`` exhausts the max_tokens budget on the pro
 reasoning model, yielding empty content. The provider must therefore OMIT the
-field unless given a value DeepSeek accepts, and only for deepseek-v4 models.
+field unless given a value DeepSeek accepts, and only for deepseek-v4 models and
+deepseek-flash.
 
 Regression guard: ``_deepseek_reasoning_effort`` + the request-body behaviour of
 ``DeepSeekProvider.generate`` (httpx monkeypatched, no real API calls).
@@ -34,6 +35,8 @@ from booksmart.ai.providers import DeepSeekProvider, _deepseek_reasoning_effort
         # The v4-flash model also accepts reasoning_effort.
         ("high", "deepseek-v4-flash", "high"),
         ("medium", "deepseek-v4-flash", "medium"),
+        # V4.1 Flash on the DeepSeek API is named deepseek-flash.
+        ("high", "deepseek-flash", "high"),
         # Whitespace/case tolerated.
         ("  HIGH  ", "deepseek-v4-pro", "high"),
     ],
@@ -48,6 +51,7 @@ def test_valid_levels_pass_through(effort, model, expected):
         # "none" MUST map to omit — sending it 400s the API.
         ("none", "deepseek-v4-pro"),
         ("none", "deepseek-v4-flash"),
+        ("none", "deepseek-flash"),
         # None/empty/disabled variants also omit.
         (None, "deepseek-v4-pro"),
         ("", "deepseek-v4-pro"),
@@ -64,10 +68,11 @@ def test_none_and_unknown_omit(effort, model):
 
 
 @pytest.mark.parametrize(
-    "model", ["deepseek-chat", "deepseek-reasoner", "deepseek-coder"]
+    "model",
+    ["deepseek-chat", "deepseek-reasoner", "deepseek-coder", "deepseek-flash-lite"],
 )
 def test_non_v4_models_never_send_effort(model):
-    """Only deepseek-v4-* reasoning models honour reasoning_effort. Older
+    """Only deepseek-v4-* and deepseek-flash honour reasoning_effort. Other
     models ignore or reject it, so it is never returned for them."""
     assert _deepseek_reasoning_effort("high", model) is None
     assert _deepseek_reasoning_effort("none", model) is None
@@ -134,6 +139,21 @@ async def test_body_sends_reasoning_effort_when_valid(monkeypatch):
         reasoning_effort="high",
     )
     assert fake.captured_payload["reasoning_effort"] == "high"
+
+
+async def test_body_sends_reasoning_effort_for_v41_flash(monkeypatch):
+    fake = _FakeClient()
+    _patch(monkeypatch, fake)
+    provider = DeepSeekProvider("key")
+    await provider.generate(
+        "SYS", "USR", model="deepseek-flash", max_tokens=512,
+        reasoning_effort="high",
+    )
+    assert fake.captured_payload.get("reasoning_effort") == "high", (
+        f"deepseek-flash request body sent reasoning_effort="
+        f"{fake.captured_payload.get('reasoning_effort')!r}, expected 'high'"
+    )
+    assert fake.captured_payload["model"] == "deepseek-flash"
 
 
 async def test_body_omits_for_non_v4_model_even_with_valid_effort(monkeypatch):

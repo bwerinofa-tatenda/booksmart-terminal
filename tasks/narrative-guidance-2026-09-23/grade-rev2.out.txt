@@ -1,0 +1,211 @@
+=== current: {'accepted': 50}
+    served {'deepseek-flash': 50} finish {'stop': 50}
+    completion tokens median 534 max 1474; reasoning median 333 max 1344; seconds median 3.3 max 7.1
+    samples flagged per class: {'echo': 6, 'pair': 14, 'empty': 13, 'timing': 32, 'side': 4, 'leak': 0}
+    mean prose chars 716
+=== new: {'empty': 3, 'accepted': 45, 'numeral': 1, 'unknown_placeholder:next_event_minutes': 1}
+    served {'deepseek-flash': 50} finish {'length': 3, 'stop': 47}
+    completion tokens median 1347 max 4096; reasoning median 1128 max 4096; seconds median 6.6 max 18.1
+    samples flagged per class: {'echo': 3, 'pair': 22, 'empty': 0, 'timing': 10, 'side': 1, 'leak': 0}
+    mean prose chars 794
+
+
+##### 2820 ESU6:CME price 7647: vah 7624 below, val 7598 below, poc 7608 below, call_wall 7657.38 above, put_wall 7617.38 below
+[current s0 accepted] Price sits at [[price]] above the value area high [[vah]] and the point of control [[poc]], with the value area low [[val]] beneath and the call wall [[call_wall]] and put wall [[put_wall]] bracketing the range.
+    flags: {'empty': 1}
+[current s1 accepted] Price sits at [[price]] between [[val]] and [[vah]] with [[poc]] as the volume point of control, framed by the call wall at [[call_wall]] and the put wall at [[put_wall]].
+    flags: {'empty': 1, 'timing': 1}
+[current s2 accepted] Price sits at [[price]] support beneath [[vah]], [[poc]] and [[val]], with [[call_wall]] overhead and [[put_wall]] below, while options positioning offers [[options_regime]] rather than a directional edge.
+    flags: {'echo': 1, 'timing': 1, 'side': 1}
+[current s3 accepted] Price at [[price]] sits above the value area low [[val]], the point of control [[poc]] and the value area high [[vah]], while the call wall at [[call_wall]] and put wall at [[put_wall]] frame the range.
+    flags: {'timing': 1}
+[current s4 accepted] Price is perched at [[price]] while value spans [[val]] to [[vah]] around control at [[poc]], and the framing walls sit at [[put_wall]] and [[call_wall]].
+[new s0 empty] 
+[new s1 accepted] The call wall sits above price at [[call_wall]], while the put wall, VAH, POC and VAL all sit below at [[put_wall]], [[vah]], [[poc]] and [[val]].
+[new s2 accepted] Price is [[price]], with [[vah]], [[poc]] and [[val]] below and the [[call_wall]] above and the [[put_wall]] below, while options positioning is [[options_regime]] and the dominant side is [[dominant_side]].
+[new s3 accepted] Price is [[price]], a liquidity support, while the call wall [[call_wall]] and put wall [[put_wall]] are the named options levels and the VAH [[vah]], POC [[poc]], and VAL [[val]] are the named value levels.
+[new s4 accepted] Price at [[price]] holds above [[vah]], [[poc]] and [[val]] beneath it, with [[call_wall]] overhead and [[put_wall]] below.
+
+
+##### 2823 NQU6:CME price 29280.5: vah 29085 below, val 28860 below, poc 29010 below, call_wall 29334.04 above, put_wall 29234.04 below
+[current s0 accepted] Price trades at [[price]], just under the [[call_wall]] call wall and well above the [[val]] value-area low, with [[poc]] as the mid reference and [[vah]] overhead.
+    flags: {'side': 1}
+[current s1 accepted] Price trades near [[price]], above the [[poc]] and [[vah]] markers, leaving [[val]] as the line that would void the continuation case.
+[current s2 accepted] Flow is [[flow_agreement]] toward the [[dominant_side]] side while options read [[options_regime]], and price at [[price]] sits above the [[val]] and [[poc]] but below the [[vah]] and the [[call_wall]].
+[current s3 accepted] Price at [[price]] is holding above [[poc]] and below [[vah]], framed by the [[put_wall]] and [[call_wall]] as the near boundaries.
+    flags: {'echo': 1}
+[current s4 accepted] Price sits near [[price]], under the [[call_wall]] and over the [[put_wall]], with [[val]] as the line that matters and the next scheduled read in about an hour.
+    flags: {'timing': 1}
+[new s0 accepted] Price at [[price]] holds above the POC at [[poc]] and the VAH at [[vah]], with the put wall at [[put_wall]] below and the call wall at [[call_wall]] above, and the VAL and the invalidation line are one and the same, [[val]] and [[invalidation]].
+[new s1 accepted] Price at [[price]] sits above the VAH [[vah]], the POC [[poc]], the VAL [[val]] and the put wall [[put_wall]], leaving the call wall [[call_wall]] overhead.
+[new s2 accepted] Price is [[price]], with [[put_wall]] below and [[call_wall]] above; the [[options_regime]] options backdrop and flow fading nearer the wall cap the primary at [[primary_p]].
+[new s3 accepted] Price at [[price]] sits above [[poc]] and [[vah]], with the [[call_wall]] overhead and the [[put_wall]] below, while [[val]] doubles as the invalidation line, [[invalidation]].
+    flags: {'timing': 1}
+[new s4 accepted] The invalidation [[invalidation]] and the [[val]] line are the same level, with [[alt1_bias]] at [[alt1_p]] on [[alt1_activation]] and [[alt2_bias]] at [[alt2_p]] on [[alt2_activation]] as the alternatives, while the value levels are [[vah]] and [[poc]] and the walls are [[call_wall]] and [[put_wall]].
+
+
+##### 2937 ESU6:CME price 7608.5: vah 7606 below, val 7598 below, poc 7606 below, call_wall 7605.05 below, put_wall 7605.05 below
+[current s0 accepted] Regime reads [[regime]] with bias [[bias]] and conviction [[conviction]]: price carries no labelled trend, sitting between [[val]] and [[vah]] with [[poc]] as the pivot. | The long alternative at [[alt1_p]] activates only on [[alt1_activation]], the short at [[alt2_p]] only on [[alt2_activation]], while options positioning leans [[dominant_side]] under a [[options_regime]] read and the walls at [[call_wall]] and [[put_wall]] flank price near [[price]].
+    flags: {'pair': 2, 'empty': 1}
+[current s1 accepted] Price holds just above [[vah]] with value pinned between [[val]] and [[vah]] and the point of control at [[poc]], while cumulative delta stays balanced and the book stacks two-sided with no tested wall or absorption.
+    flags: {'pair': 1, 'empty': 1, 'timing': 1}
+[current s2 accepted] Price sits just above [[vah]] with value rotating around [[poc]] and [[val]], and neither side has taken control: cumulative delta is balanced, the book is two-sided, and large prints show no net follow-through.
+    flags: {'pair': 1, 'empty': 1, 'timing': 1}
+[current s3 accepted] (no level named)
+    flags: {'echo': 1, 'timing': 1}
+[current s4 accepted] Price sits just above [[vah]] with the point of control at [[poc]] and value floor at [[val]], and neither side has managed to sustain aggression, so the tape reads as balance rather than trend.
+    flags: {'pair': 1, 'empty': 1, 'timing': 1}
+[new s0 accepted] [[vah]] and [[poc]] share a value, [[val]] sits below, and [[call_wall]] and [[put_wall]] share theirs.
+    flags: {'pair': 2, 'timing': 1}
+[new s1 accepted] Price at [[price]] sits above [[vah]] and [[poc]], which share a value, and above [[val]]; the [[call_wall]] and [[put_wall]] likewise share a value, all of them below price.
+    flags: {'echo': 1, 'pair': 2}
+[new s2 accepted] Price [[price]] holds above [[vah]] and [[poc]], which share one value, and above [[val]], while [[call_wall]] and [[put_wall]] share a single value beneath it.
+    flags: {'pair': 2}
+[new s3 accepted] Price is [[price]], above [[vah]] and [[poc]], above [[val]], and above [[call_wall]] and [[put_wall]].
+    flags: {'pair': 2}
+[new s4 accepted] Price [[price]] holds above [[vah]] and [[poc]], which share a value, and above [[val]], while [[call_wall]] and [[put_wall]] share a value beneath; with that structure untested, the regime is [[regime]] and the bias [[bias]].
+    flags: {'pair': 2}
+
+
+##### 2970 ESU6:CME price 7557.5: call_wall 7551.83 below, put_wall 7551.83 below
+[current s0 accepted] Price carries no labelled trend and [[dimensions_aligned]] dimensions align, so the stance is [[conviction]] with a [[bias]] bias while the tape sits in BALANCE around the twin walls at [[call_wall]] and [[put_wall]].
+    flags: {'pair': 1, 'timing': 1}
+[current s1 accepted] Price sits at [[price]] with no labelled trend and the walls pinned together at [[call_wall]] and [[put_wall]], so the book reads as balance rather than directional conviction.
+    flags: {'pair': 1}
+[current s2 accepted] Price holds above the pinned call wall and put wall at [[call_wall]], yet no qualifying large prints arrive to give this tape a direction, leaving the book with [[dimensions_aligned]] dimensions aligned and conviction at [[conviction]].
+    flags: {'timing': 1}
+[current s3 accepted] Price is pinned against a single level that serves as both [[call_wall]] and [[put_wall]], so the tape reads BALANCE and the bias holds NEUTRAL with conviction [[conviction]].
+    flags: {'pair': 1}
+[current s4 accepted] (no level named)
+    flags: {'empty': 1}
+[new s0 accepted] Price at [[price]] holds above the call wall and put wall, which share one value below at [[call_wall]] and [[put_wall]].
+    flags: {'pair': 1}
+[new s1 accepted] Price holds at [[price]], with the call wall at [[call_wall]] and the put wall at [[put_wall]] named together as one shared level beneath it.
+    flags: {'pair': 1}
+[new s2 accepted] Regime reads [[regime]] with a [[bias]] bias, and price at [[price]] sits above the call wall and put wall stacked together at [[call_wall]] and [[put_wall]].
+    flags: {'pair': 1}
+[new s3 accepted] The call wall and put wall share the value [[call_wall]] while price trades at [[price]], and the options regime is [[options_regime]] with flow [[flow_direction]] and agreement [[flow_agreement]].
+[new s4 accepted] The [[call_wall]] and [[put_wall]] share one value, both below price.
+    flags: {'pair': 1}
+
+
+##### 2981 GCZ6:COMEX price 4337.9: vah 4336 below, val 4295 below, poc 4310 below, call_wall 4400 above, put_wall 4200 below
+[current s0 accepted] Price at [[price]] holds above [[vah]], with [[poc]] and [[val]] forming the shelf beneath and [[call_wall]] the overhead reference, and [[dimensions_aligned]] dimensions are aligned with squeeze watch at [[squeeze_watch]].
+    flags: {'empty': 1, 'timing': 1}
+[current s1 accepted] Price trades near [[price]] with value-area edges at [[vah]] and [[val]], point of control at [[poc]], and options positioning balanced under an [[options_regime]] read. | With the front block at [[front_dte]] days to expiry on [[front_volume_ratio]] times its normal volume and the next scheduled read in about an hour, the bias stays long toward [[call_wall]] while [[put_wall]] marks the far downside shelf.
+    flags: {'timing': 1}
+[current s2 accepted] Price sits at [[price]] between [[val]] support and [[vah]] overhead, with [[poc]] as the pivot and the walls at [[put_wall]] and [[call_wall]] framing the range.
+    flags: {'empty': 1, 'timing': 1, 'side': 1}
+[current s3 accepted] Price trades at [[price]] beneath [[vah]] and above [[poc]], with [[val]] the line that would hand the story to [[alt1_bias]] at [[alt1_p]], and a choppy read handing it to [[alt2_bias]].
+    flags: {'timing': 1, 'side': 1}
+[current s4 accepted] (no level named)
+    flags: {'timing': 1}
+[new s0 accepted] The [[call_wall]] rests above price and the [[put_wall]] below it, with [[vah]], [[poc]] and [[val]] all below price, the [[val]] sharing its value with the [[invalidation]] that would void the call.
+[new s1 accepted] Price at [[price]] sits above [[vah]], [[poc]] and [[val]], with the [[call_wall]] overhead and the [[put_wall]] beneath.
+[new s2 accepted] On the levels, [[vah]], [[poc]] and [[val]] sit below price with the call wall [[call_wall]] above and the put wall [[put_wall]] below, and the front block [[front_expiration]] carries [[front_dte]] DTE and settles [[front_settles_utc]].
+[new s3 accepted] Price at [[price]] holds above the value area high [[vah]] and the point of control [[poc]], with the call wall [[call_wall]] overhead and the put wall [[put_wall]] beneath. | The thesis survives while [[invalidation]] does not fire, the value area low [[val]] sharing that value, and a break there would favor [[alt1_bias]] at [[alt1_p]], while [[alt2_activation]] would open the [[alt2_bias]] case at [[alt2_p]].
+[new s4 numeral] Flow is [[flow_direction]] and [[flow_agreement]], with the dominant side [[dominant_side]], and the levels that matter sit as [[vah]] and [[poc]] and [[val]] beneath price, while [[call_wall]] and [[put_wall]] frame the range and the liquidity shelf at 4340.0 caps the advance.
+    flags: {'timing': 1}
+
+
+##### 2996 GCZ6:COMEX price 4349.3: vah 4349 below, val 4316 below, poc 4324 below, call_wall 4400 above, put_wall 4350 above
+[current s0 accepted] Price is [[price]], pressed right against value area high [[vah]] with the point of control at [[poc]] and value area low at [[val]] beneath, and both the half-hour and hourly trends read [[trend_1h]] with volume [[vol_30m]].
+    flags: {'timing': 1}
+[current s1 accepted] Price at [[price]] is boxed between [[val]] and [[vah]] with the point of control at [[poc]], and with [[dimensions_aligned]] dimensions aligned the regime is [[regime]] and the stance is [[bias]] on [[conviction]] conviction.
+    flags: {'empty': 1}
+[current s2 accepted] Price trades at [[price]], pinned against the value area high at [[vah]] with the point of control at [[poc]] and the value area low at [[val]]; nothing carries a labelled trend, so the directive is stand-aside with conviction [[conviction]] and [[dimensions_aligned]] aligned dimensions.
+    flags: {'empty': 1, 'timing': 1}
+[current s3 accepted] The tape is [[regime]]: price at [[price]] sits inside the value area bounded by [[val]] and [[vah]], with [[poc]] as the pivot, [[trend_1h]] and [[trend_30m]] trend reads, and [[vol_30m]] volatility, while the book leans [[dominant_side]] yet flow stays coherent rather than decisive.
+    flags: {'echo': 1}
+[current s4 accepted] Price at [[price]] is holding inside balance between value area high [[vah]] and value area low [[val]], with the point of control at [[poc]] beneath and no labelled trend on the short or medium horizon. | The regime is [[regime]] with a [[bias]] lean, so the trade is to wait for value acceptance above [[vah]] or below [[val]], where the long alternative at [[alt1_p]] and the short alternative at [[alt2_p]] would activate.
+    flags: {'timing': 1}
+[new s0 accepted] Price sits above the value area with [[vah]] and [[val]] both below it, the book leaning [[dominant_side]] and flow running [[flow_direction]] and [[flow_agreement]], yet [[dimensions_aligned]] dimensions align, so the bias is [[bias]] and conviction is [[conviction]].
+    flags: {'timing': 1}
+[new s1 accepted] The [[vah]] value area high, the [[poc]] point of control and the [[val]] value area low all sit below price while the [[put_wall]] put wall and the [[call_wall]] call wall sit above it, and the [[front_root]] front block expires [[front_expiration]] with [[front_dte]] days to run as [[largest_block_oi_share]] of block open interest sits past [[largest_block_expiration]].
+[new s2 empty] 
+[new s3 empty] 
+[new s4 accepted] Price is [[price]], with [[vah]] below price, [[val]] below price, [[poc]] below price, [[call_wall]] above price, and [[put_wall]] above price; flow is [[flow_direction]] and [[flow_agreement]], options regime is [[options_regime]], and the conflict note downgrades one tier.
+
+
+##### 3015 GCZ6:COMEX price 4413.8: vah 4377 below, val 4309 below, poc 4348 below, call_wall 4400 below, put_wall 4400 below
+[current s0 accepted] (no level named)
+    flags: {'timing': 1}
+[current s1 accepted] Price sits at [[price]] just above liquidity support, with the value area spanning [[vah]] at the top, [[poc]] at the midpoint and [[val]] at the lower edge, while the book leans short and options positioning offers no directional edge.
+    flags: {'timing': 1}
+[current s2 accepted] Flow is [[flow_direction]] with agreement [[flow_agreement]], the book's dominant side is [[dominant_side]], and options sit in [[options_regime]] with the call wall and put wall both at [[call_wall]].
+    flags: {'empty': 1, 'timing': 1}
+[current s3 accepted] Flow reads [[flow_direction]] with [[flow_agreement]] agreement and the book leans [[dominant_side]], so with price at [[price]] holding above [[vah]] while the walls sit at [[call_wall]] and [[put_wall]], the break lower stays the working idea as long as [[invalidation]] does not fire.
+    flags: {'echo': 1, 'pair': 1, 'timing': 1}
+[current s4 accepted] Price sits at [[price]] beneath the call wall and put wall at [[call_wall]], with the value area spanning [[val]] to [[vah]] around a point of control at [[poc]], and the next scheduled read arrives in about sixty minutes.
+    flags: {'timing': 1}
+[new s0 accepted] Below price sit [[vah]], [[poc]] and [[val]], while [[call_wall]] and [[put_wall]] share the same value beneath.
+    flags: {'pair': 1, 'timing': 1}
+[new s1 accepted] Price at [[price]] sits above the [[vah]], [[poc]] and [[val]], with the [[call_wall]] and [[put_wall]] together beneath it.
+    flags: {'pair': 1, 'timing': 1}
+[new s2 accepted] Price at [[price]] sits above [[vah]], [[poc]] and [[val]], and above [[call_wall]] and [[put_wall]], which share a single value beneath the market.
+    flags: {'pair': 1}
+[new s3 accepted] Flow is [[flow_direction]] and agreement is [[flow_agreement]], the dominant side is [[dominant_side]], and options are [[options_regime]]; price is [[price]] with [[vah]], [[poc]], and [[val]] below, while [[call_wall]] and [[put_wall]] share the same value below price.
+    flags: {'echo': 2, 'pair': 1}
+[new s4 accepted] Flow is [[flow_direction]] and [[flow_agreement]], the dominant side is [[dominant_side]], and the book's [[call_wall]] and [[put_wall]] share a value below [[price]], with [[vah]], [[poc]] and [[val]] also beneath it.
+    flags: {'pair': 1, 'timing': 1}
+
+
+##### 3025 NQU6:CME price 29408.75: vah 29450 above, val 29270 below, poc 29380 below, call_wall 29065.9 below, put_wall 28865.9 below
+[current s0 accepted] (no level named)
+    flags: {'timing': 1}
+[current s1 accepted] Price sits inside the value area at [[price]], framed by [[val]] beneath and [[vah]] overhead with [[poc]] as the pivot, and neither the [[trend_1h]] nor the [[trend_30m]] horizon carries a labelled trend. | Only value acceptance above [[vah]] would activate the [[alt1_bias]] case at [[alt1_p]], while acceptance below [[val]] would open the [[alt2_bias]] case at [[alt2_p]]; until one fires, no position is warranted.
+    flags: {'empty': 1}
+[current s2 accepted] Acceptance above [[vah]] would open the [[alt1_bias]] case, while acceptance below [[val]] would open the [[alt2_bias]] case, with the pivot at [[poc]] as the internal reference.
+    flags: {'timing': 1}
+[current s3 accepted] (no level named)
+    flags: {'timing': 1}
+[current s4 accepted] (no level named)
+[new s0 unknown_placeholder:next_event_minutes] Price at [[price]] sits under [[vah]], above [[val]], [[poc]], [[call_wall]] and [[put_wall]], and the next scheduled read comes in about [[next_event_minutes]] minutes.
+    flags: {'echo': 2, 'timing': 1}
+[new s1 accepted] Price at [[price]] trades under [[vah]] and over [[val]], with [[poc]], the [[call_wall]] and the [[put_wall]] all below it.
+[new s2 accepted] Price holds between [[vah]] overhead and [[val]] with [[poc]] beneath, while the call wall [[call_wall]] and the put wall [[put_wall]] both sit below; nothing has been accepted outside value.
+[new s3 accepted] [[vah]] sits above price while [[poc]], [[val]], [[call_wall]] and [[put_wall]] sit below it, so on this [[weekday]] in the [[session]] session with front expiry [[front_expiration]] at [[front_dte]] DTE, the directive is to stand aside.
+[new s4 accepted] Levels in view are [[vah]] above price and [[val]] below it, with [[poc]], [[call_wall]] and [[put_wall]] all beneath.
+
+
+##### 3045 GCZ6:COMEX price 4383: call_wall 4400 above, put_wall 4400 above
+[current s0 accepted] With [[dimensions_aligned]] dimensions aligned, the primary hypothesis is stand-aside at [[primary_p]] confidence until [[invalidation]] fires, and the walls at [[call_wall]] and [[put_wall]] mark the edges of the rotation.
+    flags: {'echo': 1, 'pair': 1}
+[current s1 accepted] With the walls stacked at [[call_wall]] and [[put_wall]] and the next scheduled read in about an hour, the trade is patience rather than position.
+    flags: {'pair': 1, 'timing': 1}
+[current s2 accepted] Price near [[price]] is pinned between the call wall at [[call_wall]] and the put wall at [[put_wall]], with [[options_regime]] positioning and neither trend horizon committing.
+    flags: {'pair': 1}
+[current s3 accepted] Options regime reads [[options_regime]] with [[call_wall]] and [[put_wall]] bracketing spot near [[price]], and the front [[front_root]] line expires [[front_expiration]] at [[front_dte]] day to expiry on thin volume.
+    flags: {'pair': 1}
+[current s4 accepted] Price near [[price]] is trapped inside a value band whose walls both sit at [[call_wall]] and [[put_wall]], with signed volume imbalance choppy, cumulative delta balanced, and options positioning carrying no directional edge, so the tape reads as rotation rather than trend.
+    flags: {'pair': 1, 'timing': 1}
+[new s0 accepted] [[call_wall]] and [[put_wall]] sit together above price at [[price]], and the options regime is [[options_regime]] with no directional edge.
+    flags: {'pair': 1}
+[new s1 accepted] The bias is [[bias]] with conviction [[conviction]], the [[session]] session on [[weekday]] showing [[trend_1h]] on the hour and [[trend_30m]] on the half hour with [[vol_30m]] volatility, and the call wall and put wall standing together at [[call_wall]], above price.
+[new s2 accepted] Price at [[price]] sits below the shared [[call_wall]] and [[put_wall]], one value above, with options implying [[options_regime]] and the dominant side only [[dominant_side]].
+    flags: {'pair': 1}
+[new s3 accepted] Flow reads [[flow_direction]] with [[flow_agreement]] agreement, and the [[call_wall]] and [[put_wall]] share the same value above price, so neither side holds an edge.
+    flags: {'pair': 1}
+[new s4 accepted] Price at [[price]] sits beneath the call wall and put wall, which share a single value at [[call_wall]] above price.
+
+
+##### 3064 GCZ6:COMEX price 4406.4: vah 4397 below, val 4381 below, poc 4382 below, call_wall 4400 below, put_wall 4400 below
+[current s0 accepted] Price trades near [[price]], above [[vah]] and [[poc]], with [[val]] as the lower edge and [[call_wall]] and [[put_wall]] marking the nearby walls.
+    flags: {'pair': 1, 'timing': 1}
+[current s1 accepted] Price trades [[price]] above the value area high at [[vah]], with the point of control at [[poc]] and value area low at [[val]], and both the call wall and put wall rest at [[call_wall]].
+    flags: {'timing': 1}
+[current s2 accepted] Price sits near [[price]], holding above the value area high at [[vah]] and clear of the point of control at [[poc]] and the value area low at [[val]], with [[dimensions_aligned]] dimensions aligned behind the move.
+    flags: {'timing': 1}
+[current s3 accepted] Price sits at [[price]] above value area high [[vah]] and point of control [[poc]], with value area low [[val]] as the invalidation.
+[current s4 accepted] Price sits at [[price]], pressing toward the [[call_wall]] wall with value area high at [[vah]] and the pivot at [[poc]] beneath.
+    flags: {'timing': 1}
+[new s0 accepted] Below [[price]] sit [[vah]], [[poc]] and [[val]], while the [[call_wall]] and [[put_wall]] share a single value below price.
+    flags: {'pair': 1, 'timing': 1}
+[new s1 accepted] Price is [[price]], above [[vah]], [[poc]] and [[val]] and above the shared [[call_wall]] and [[put_wall]], with [[next_event_name]] due in [[next_event_minutes]] minutes during [[session]] on [[weekday]].
+    flags: {'pair': 1, 'side': 1}
+[new s2 accepted] Price at [[price]] trades above [[vah]], [[poc]] and [[val]], and above [[call_wall]] and [[put_wall]], which share a single value.
+    flags: {'pair': 1}
+[new s3 accepted] Price at [[price]] sits above [[vah]], [[poc]], and [[val]], and above [[call_wall]] and [[put_wall]], which share a value; options regime is [[options_regime]] with [[trend_1h]] one-hour and [[trend_30m]] thirty-minute trends in [[vol_30m]] conditions.
+    flags: {'pair': 1}
+[new s4 accepted] Price [[price]] stands above [[vah]] as the VAH, [[poc]] as the POC and [[val]] as the VAL, while [[call_wall]] and [[put_wall]] share a single value below, and the dominant side is [[dominant_side]] with flow [[flow_direction]] and [[flow_agreement]].
+    flags: {'pair': 1, 'timing': 1}

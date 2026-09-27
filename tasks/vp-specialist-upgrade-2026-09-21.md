@@ -5,14 +5,136 @@
 - **STATUS:** Phases 1, 3a, 3b, 3c, and 3d CLOSED. **Layer 0 of section 14.9 is CLOSED: all four
   screens ran, and three of the four send their candidate back** (section 15). Concept register v2
   is written: 88 concepts in 9 families, residual 2,014 sentences (4.6%). Phases 4, 5, and 6 at
-  draft 1. **Phase 2b, the image capture, is the last research step, and it is stopped at 628 of
-  1,643 because the harness killed it for host memory pressure. Its restart is the operator's call,
-  so the research half of this task is at a halt and not at a pause.** Muse serves again through
-  opencode. Synthesis, the final writeup, and the implementation plan are **reserved
-  for Fable** by the ruling of 2026-09-22 and are not started here. The implementation hold is
-  unchanged: no edit to `skills/`, `config/`, `src/` or `tests/`. VIX is deferred with a trigger
-  (D577, section 9).
-- **LAST UPDATED:** 2026-09-22, after the harness killed the capture run.
+  draft 1. **Phase 2b, the image capture, is CLOSED at 1,357 of 1,643** by the ruling of
+  2026-09-23 (last entry of that day in `tasks/operator-rulings.md`), on my recommendation in
+  section 22.3. Nothing capture-related is running; the resume command stays in NEXT. **The
+  synthesis, the final writeup, and the implementation plan are being FINISHED on Opus 5.5 at max
+  effort** under the same ruling, against the closed capture. Its route was
+  `opencode-go/deepseek-v4-flash-vision-exp` under the memory gate of section 19, falling back to
+  Muse when the Go quota refuses. That model is confirmed against `deepseek-v4.1-flash`, which ties it on
+  every scoreable digit, runs two to three times faster, and fabricates whole table rows that drift
+  between runs of the same image (section 19.7). **Synthesis, the final writeup, and the
+  implementation plan are STARTED, on Opus 5.5 in the main thread**, by the ruling of 2026-09-22
+  (third entry of that day in `tasks/operator-rulings.md`), which replaces the earlier reservation
+  for Fable. The implementation hold is unchanged: the plan ends the work, and no edit to
+  `skills/`, `config/`, `src/` or `tests/` follows without a go in words. VIX is deferred with a
+  trigger (D577, section 9). **The pivot census is read in full and H7 is recounted (section
+  23); the cross-specialist flag register is DONE (section 23.6, `908df105`); the doctrine,
+  register, gap analysis, design, and implementation plan passes are DONE, and so is the
+  synthesis on where else the corpus serves operations. The final passes are complete.**
+- **LAST UPDATED:** 2026-09-23T19:14:00Z. **The synthesis is the flag register's section 11**,
+  one list rather than a second one here. Its first use is new: the author's dated ES pivots are
+  a forecast record we can score on our own tape, on the same contract in July and August 2026
+  only (45 pivots, register P31 to P34). Previous update, 18:59:54Z: **The implementation plan answers the signal diagnosis
+  handoff, and R7's screen judges net R after costs** under the operator's ruling of the same
+  day, with 30 calls a group, so its first run reads insufficient. Previous update, 18:50:53Z:
+  **The design no longer ranks R8's pivot types by the census.** The pooled order describes 2024 (the spike base's share fell from 54/212 to 11/174,
+  Fisher p 2.6e-07), and 2026's seven leading types can't be told apart (p 0.82), so neither
+  reading can order them. R3's return-response screen does it instead, per product. The absorption
+  price is placed with `BOOK-2` in section 6. Premises 75 to 75b. Previous update, 18:46:55Z:
+  **The gap analysis carries the read census**: 9.9% of
+  666 for the static levels, 8.7% for the afternoon correction, and R4's types at 242 of 666, a
+  share that holds in 2026 while the spike base's falls (premise 74). Demand 4 now names the
+  carried absorption price as BOOK-2's, and the R8 overlap is bounded by premise 58 where it had
+  said only *not measured*. Previous update, 18:45:10Z: **The doctrine and the register now carry
+  section 23**:
+  the read's 666-post census split by year, the order flow level as a pivot type, H7 on its text
+  alone, A1's lifecycle, and D11's P-shape clause. The year split is new and matters to R8: the
+  spike base leads the pool on 2024 and is seventh in 2026 (premises 72 and 72a). The register's
+  reason for the 272 posts with no pivot sentence is half right: they are early (250 of 272 from
+  2022 and 2023), but their plan isn't in the chart (premise 73). Previous update, 18:38:35Z:
+  **The flag register is committed (`908df105`), and
+  section 23.6 records its results: 35 flags, no concept first seen after capture 1,200, so the
+  capture's close covers the flags.** D581 went live at the 09:48:25Z recreate with D589's C1 and
+  Q1 unanswered, so the D589 deploy hold in the design and both plans, and the implementation plan's
+  Cline and GLM routing, are corrected in `1225edb5`. Previous update, 07:34:48Z: **Section 23: the G1 census is read in full, and the
+  spike base, not the prior day, is the most common pivot origin (108 of 666).** The charts can't
+  type the pivots the text leaves untyped, on the exact slug join, and H7's image support is 2
+  captures of one level, since 180 of 183 imbalance captures use the auction sense. The flag
+  register is next. Previous update, 06:30:33Z: **The capture stops at 1,357, and the rest of the
+  work runs on Opus 5.5 at max.** Section 22's premises are renumbered 60 to 60h, because `33542f89`
+  gave them ids 51a to 51h and two of those already existed; two misquoted ranges are corrected
+  there, and its two scripts now live in `D:\vpx-work` rather than the session scratchpad.
+  Previous update, 06:17:25Z: **The operator's check is answered in section 22: the
+  captures past about 1,000 add phrasings, not concepts.** Recurring uncovered phrases added per 50
+  images reached 0, and the 74 recurring phrases unique to the later 729 all land on existing v2
+  rows. Previous update, 05:46:47Z: **The capture is PAUSED at 1,357 of 1,643, on the
+  operator's request** to let the legs in flight finish and then stop, so they can check something.
+  Supervisor PID 16612 was stopped at 05:45:52Z. The nine legs in flight at 05:44:12Z had all
+  finished by 05:46:26Z, and runner 20856 was stopped at 05:46:32Z together with the nine legs it
+  had admitted after that snapshot. Those nine wrote no `.md`, so a resume re-queues them. At
+  05:46:34Z no `capture_run.py`, `opencode.exe` or supervisor process was left. Muse made 61
+  captures in the 15 minutes after 05:31Z, about four a minute.
+  Previous update, 05:29:42Z: **The capture now falls back to Muse when the Go quota
+  refuses.** The Go quota ran out again at 05:19Z after 124 images. Muse answered a probe through
+  opencode at 05:27Z, and its last logged refusal was 16:23:33Z on 09-22, so it may well have been
+  free for much of the night; nobody tried it. The supervisor tries deepseek first and Muse second
+  on every cycle, and it was restarted on that as **PID 16612** at 05:29:01Z. The runner was
+  started on Muse directly as **PID 20856** at 05:29:42Z, stdout
+  `D:\vpx-work\capture_stdout_20260923T052942_manual.txt`, at 1,295 of 1,643. Cline is not a
+  capture route: its Muse is refused on credit (the entry of 09-22 06:19Z below), it has no
+  image attachment flag, and its output does not fit the runner (premise 46b).
+  Previous update, 05:09:04Z: **The capture is RUNNING, at 1,283 of 1,643.** The Go
+  quota refused it from 20:48Z; the opencode log shows refusals again at 22:23Z and 00:33Z, and
+  the supervisor's fifth relaunch at 03:42:50Z got through. **Up to 3 h 10 min of that night was
+  lost to the supervisor's own schedule, not to the quota**: its wait grew to 3 h, so nothing
+  tried between 00:33Z and 03:42Z while the quota came back somewhere inside that span. The
+  schedule is now a flat 10 min wait after a 5 min poll, and the supervisor was restarted on it
+  as PID 22608 at 05:08:51Z. Runner PID 25904.
+  Previous update, 22:48:43Z: ✅ **Synthesis step (4) is DONE: the implementation
+  plan, `tasks/vp-upgrade-implementation-2026-09-22.md`, is committed together with this line, and
+  the research work STOPS here until the operator's go.** Re-measuring the anchors for it found
+  that the live daily reset runs at 17:00 New York, which is 21:00 UTC in summer and not the fixed
+  22:00 UTC premise 56a stated, so the design's section 4.1 wording and premise 56a are corrected
+  in the same commit. ⚠️ **The capture is still stopped at
+  1,171 of 1,643**: the supervisor's relaunch at 22:22:48Z was throttled at once, and supervisor PID
+  20356 is backing off 7,200 s from 22:32:48Z, so its next relaunch is about 00:33Z on 09-23.
+  Previous update, 21:15:00Z: ✅ **Synthesis step (3) is DONE: the upgrade design,
+  `docs/vp-upgrade-design-2026-09.md`, is committed together with this line, and section 14 is
+  marked superseded by it.** Researching it found that the shipped acceptance rule judges the
+  current session's own value area and never the prior day's (premises 56 to 56c), so D582's
+  screen and section 14.4's option 1 describe a rule that doesn't exist; both now carry a pointer.
+  It also measured the replay window (premises 53 to 53c and 59) and bounded F8b's exposure at 15
+  R8 WAITs (premise 58). The gap analysis's section 2 acceptance row is corrected in the same
+  commit. ⚠️ **The capture STOPPED itself at 20:48Z on the Go quota again**: 1,171 of 1,643, 472
+  left, every last row `throttled`. Runner PID 2784 is gone; supervisor PID 20356 is alive and
+  backing off 5,400 s from 20:52:47Z, so its next relaunch is about 22:22Z.
+  Previous update, 20:44:25Z: ✅ **Synthesis step (2) is DONE: the final gap analysis,
+  `docs/vp-gap-analysis-2026-09.md`, is committed together with this line.** Its final order is R6,
+  R7 option 1, R3, R4, R1 as context, R8, R10, R9, R5, R14, R12, R13, R11. R2 and R7 option 2 are
+  not built. Draft 1's order is kept beside it. It adds W14 (inside volume counted), W15 (the
+  inert deadline), and W16 (the directive sites F8b wakes). ⚠️ **As first committed in
+  `f93db8b7` it called R7 option 1 "the price response at a reference" and gave it G8's role.
+  Both were wrong, corrected in the follow-up commit:** section 13's 30-minute price response reads
+  no reference, and section 14.5 already defines option 1 as a repeat-call run breaker. G8's role
+  of confirming a level break now rests on R6, the instrument's own acceptance beyond the level.
+  The doctrine's section 9 row and its section 10.2 limit are corrected the same way. The capture is
+  at 1,155 of 1,643. Runner PID 2784 is alive, and so is supervisor PID 20356.
+  Previous update, 20:37:07Z: ✅ **Synthesis step (1) is DONE: the final doctrine,
+  `docs/vp-doctrine-2026-09.md`, is committed together with this line.** Writing it against the
+  sources found two defects of mine, both now fixed and recorded: the G1 census over-counted
+  balance edges and prior-day extremes (premises 52 and 52a), and premise 18 missed three places
+  the directive reads a profile state, which puts F8b under the more-active flag (premises 18a to
+  18f). The capture is at 1,127 of 1,643, runner PID 2784 alive with 6 legs.
+  Previous update, 19:52:15Z: ✅ **The Go quota has RESET and the capture is RUNNING
+  again: PID 2784, 733 to do, supervisor PID 20356.** The operator reported the reset, and a
+  single-leg probe on `opencode-go/deepseek-v4-flash-vision-exp` confirmed it before any relaunch:
+  49 s, 2,347 characters, `=== END IMAGE ===` present. The runner was started by hand rather than
+  left to the supervisor, whose backoff ladder reaches 4 hours.
+  ⚠️ **MEMORY IS THE BINDING CONSTRAINT AGAIN, not the route.** 1,059 MB free against the 1,500 MB
+  the gate needs, so only the 2 legs admitted at launch are running and nothing more will admit
+  until memory frees. Chrome is back at about 1,186 MB across 3 processes, which is the same lever
+  section 20 measured. Premise 51.
+  ✅ **The guard fix of section 21 is VALIDATED IN THE WILD.** While the route was dead the
+  supervisor relaunched once at 18:32:15Z, and the run stopped itself in 241 to 257 s: 19 legs
+  logged `throttled` against the 35 `timeout` rows, and every one of those 35 predates the fix.
+  The same failure that cost 40 minutes now costs 4.
+  History: the capture was stopped at 909 of 1,643 from 16:27Z to 19:52Z with both opencode routes
+  quota-dead, `opencode-go` answering `Go usage limit exceeded` on the vision model AND on
+  `deepseek-v4.1-flash` (the limit is provider-wide rather than per-model) and
+  `opencode/muse-spark-1.3-contributor-free` answering `Rate limit exceeded`. Section 21, premises
+  50 to 50d. Closing Chrome that morning worked exactly as section 20 measured, taking legs from
+  2 to 10.
 - **DONE:**
   - Corpus census, body-text check, model routing probes, code map. No repo file changed by them.
   - Rulings recorded in `tasks/operator-rulings.md` (2026-09-21, volume profile specialist).
@@ -143,7 +265,10 @@
   - The pattern is in `tasks/lessons.md`, `2971506e`: a justification written into a STATUS block is
     outside the `## Premises` table by construction, because nobody audits a progress log for
     premises, and a resume reads STATUS before anything else.
-- **RUNNING: nothing. Phase 2b was KILLED BY THE HARNESS, and its restart waits on the operator.**
+- **HISTORY, and it is no longer the state: Phase 2b was KILLED BY THE HARNESS on 2026-09-22 and its
+  restart then waited on the operator.** The operator restarted it the same day and it is running
+  now, under the `RUNNING` bullet below; read that one for the live figures. This bullet is kept for
+  the kill itself and the resume mechanics, which still hold.
   It was dispatched 2026-09-22 as background `bbtlmnvx9`, `python D:\vpx-work\capture_run.py 1643`
   with the working directory `D:\vpx-work`. The harness stopped it because the host was running low
   on memory, and its notice says not to start it again unattended, because memory may still be
@@ -198,38 +323,182 @@
     `in_NN.raw.txt`. To see how far it got: `ls D:\vpx-work\harvest\muse`. One GLM test batch
     (`D:\vpx-work\harvest\out_01.tsv`, through Cline) is an agreement check and nothing more; the
     operator asked for Muse as the bulk model.
-  - Phase 2b, STOPPED at 628 of 1,643: `python D:\vpx-work\capture_run.py <max_images> [width]`
-    (Muse, 12 wide by default, stride order so any prefix spans all years). Output
-    `docs/volumeprofiledocs/capture/`, log `D:\vpx-work\capture_log.jsonl`. To see how far it
-    got: `ls docs/volumeprofiledocs/capture | wc -l`.
-- **NEXT: the operator's word on whether to restart the capture, and my recommendation is not to.**
-  Section 18 tests both reasons this plan gave for finishing it, against the 628 images already on
-  disk, and neither survives. The callout novelty rate is down to 4.0% with one repeating uncovered
-  phrase added by the last 50 images, so a register row is not what the other 1,015 would buy. And
-  **the pivot census reason is refuted outright** (18.3): the chart labels the pivot with a price
-  rather than with the reference it is taken from, 431 of 496 captures have no second label at that
-  price, so the type cannot be recovered from a chart however sharp it is. That claim was mine and
-  it sat in this field untested for two days.
-  - If the operator wants it finished anyway, the command is
-    `python D:\vpx-work\capture_run.py 1643` with the working directory `D:\vpx-work`, 1,015 images
-    left, and the runner skips what is already captured. **Wait for that word**: the harness stopped
-    it for host memory and said not to restart it unattended.
+  - Phase 2b, RUNNING again from 628 of 1,643: `python D:\vpx-work\capture_run.py <max_images>
+    [ceiling]` (Muse, stride order so any prefix spans all years, concurrency set by the memory
+    gate of section 19). Output `docs/volumeprofiledocs/capture/`, log
+    `D:\vpx-work\capture_log.jsonl`. To see how far it got:
+    `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`.
+  - Synthesis step (1): the final doctrine, `docs/vp-doctrine-2026-09.md`, from register v2 and
+    sections 15 to 18. `31cfe99b`. The register's G1 census table is corrected in the same commit
+    (premise 52), and the census script fix is in `D:\vpx-work\pivot_census.py`, outside the repo.
+  - Synthesis step (2): the final gap analysis, `docs/vp-gap-analysis-2026-09.md`, from draft 1,
+    sections 15 to 17, and premises 18a to 18f, plus the doctrine's section 9 cross-market row.
+    `f93db8b7`, corrected in `5561a616`.
+  - Synthesis step (3): the upgrade design, `docs/vp-upgrade-design-2026-09.md`, premises 53 to 59,
+    and the D582 pointers in sections 14.4 and 15.4. `ccc2cf13`.
+  - Synthesis step (4): the implementation plan, `tasks/vp-upgrade-implementation-2026-09-22.md`,
+    with the corrected premise 56a. Committed with this line;
+    `git log -1 --format=%h -- tasks/vp-upgrade-implementation-2026-09-22.md` gives the sha.
+  - Capture paused at 1,357, `3a73ad8f`. Saturation check answered, section 22, `33542f89`.
+  - Capture closed at 1,357 and section 22's premises renumbered, `d4d99d19`. Rulings recorded:
+    the design calls are mine, `fb0f2134`; the corpus is read for the other specialists,
+    `d2a3caf6`.
+  - Section 23: the pivot census read in full, the charts rerun as a second source on the slug
+    join, and H7 recounted. Committed with this line;
+    `git log -1 --format=%h -S "## 23. The pivot census" -- tasks/vp-specialist-upgrade-2026-09-21.md`
+    gives the sha.
+  - The cross-specialist flag register, `908df105`. The D589 hold and the leg routing corrected in
+    the design and both plans, `1225edb5`. Section 23.6, committed with this line;
+    `git log -1 --format=%h -S "### 23.6 The flag register: results" -- tasks/vp-specialist-upgrade-2026-09-21.md`
+    gives the sha.
+  - The doctrine and register final pass against section 23, with premises 72 to 73 and their two
+    scripts, `D:\vpx-work\census_by_year.py` and `D:\vpx-work\nodef_by_year.py`. Committed with
+    this line; `git log -1 --format=%h -S "| 72a |" -- tasks/vp-specialist-upgrade-2026-09-21.md`
+    gives the sha. `29f0319c`.
+  - The gap analysis final pass, with premise 74. Committed with this line;
+    `git log -1 --format=%h -S "| 74 |" -- tasks/vp-specialist-upgrade-2026-09-21.md` gives the sha.
+    `c72b3c2b`.
+  - The design final pass, with premises 75 to 75b and `D:\vpx-work\census_rank_test.py`: R8 orders
+    pivot types by R3's screen, and the absorption price is `BOOK-2`'s. Committed with this line;
+    `git log -1 --format=%h -S "| 75b |" -- tasks/vp-specialist-upgrade-2026-09-21.md` gives the sha.
+    `1abf57c3`.
+  - The implementation plan's final pass: the signal diagnosis handoff answered (its I27 and a
+    section of that name), and R7's screen moved to net R after costs with 30 calls a group (its
+    I26, premises 55 to 60), with the design's section 5 to match. Committed with this line;
+    `git log -1 --format=%h -S "| 60 | Of the 147" -- tasks/vp-upgrade-implementation-2026-09-22.md`
+    gives the sha. `4c63dff6`.
+  - The synthesis: the flag register's section 11 rewritten as one ranked list, with premises P31
+    to P34 and three scripts in `D:\vpx-work` (`overlap_census.py`, `overlap_sample.py`,
+    `overlap_scale.py`), and the design's section 9 item 9 pointing to it. Committed with this
+    line; `git log -1 --format=%h -S "| P34 |" -- docs/trader-corpus-specialist-flags-2026-09.md`
+    gives the sha.
+- **NEXT (2026-09-23): the final passes, in this order.** All five are done.
+  1. ~~The doctrine and the register against section 23.~~ Done.
+  2. ~~The gap analysis.~~ Done.
+  3. ~~The design.~~ Done. R8 ranks on neither the pool nor recent years: the pool describes 2024
+     and 2026's leading types can't be told apart (premises 75, 75a), so R3's screen orders them.
+  4. ~~The implementation plan, with the signal diagnosis handoff folded in.~~ Done. R7's first
+     screen reads insufficient by arithmetic: 45 repeats can't fill two groups of 30.
+  5. ~~A synthesis section on where else the corpus serves operations.~~ Done, as the flag
+     register's section 11.
+
+  ~~Then reply to peer session booksmart-terminal-4a.~~ Sent 2026-09-23T19:20Z: each handoff item
+  answered, and da158c63's narrative entry isn't this session's. Nothing is running. Implementation
+  still waits for a go in words. The read-only pivot test is new work outside this task: it needs its
+  own short plan (what counts as a response, the matched level, the post-to-session mapping)
+  before it runs, and a read-only script doesn't need a go once that plan is written.
+- 🔀 **History: the NEXT fields before 2026-09-23, kept for the dispatch record.**
+  **NEXT: the capture is RUNNING again, restarted on the operator's instruction of 2026-09-22 and
+  against my recommendation. That is their call, and this field records it as theirs rather than
+  as a conclusion of section 18.** The instruction was "I want all of the images captured if
+  possible". Section 18 still stands and is still the reason I advised otherwise: the novelty rate
+  is 4.0%, and the pivot reason is refuted (18.3). What the restart buys is completeness of the
+  record, not a register row.
+  - **Dispatch, 2026-09-22 12:12Z (14:12 local, the host runs UTC+2).** PID 14056, detached with
+    `Start-Process` so it is not tied to a tool call this time. Command
+    `python D:\vpx-work\capture_run.py 1643 8`, working directory `D:\vpx-work`, `todo=1015`.
+    Scope: every uncaptured image, Muse at xhigh, stride order. Output
+    `docs/volumeprofiledocs/capture/`; run log `D:\vpx-work\capture_log.jsonl`; process stdout
+    `D:\vpx-work\capture_stdout.txt`. The commit it runs against is `319193a4`.
+    **To see how far it got:** `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
+    against 1,643, and `Get-Process -Id 14056` to see whether it is still alive.
+  - ⚠️ **The 12:12Z dispatch above is DEAD.** Muse throttled it at 664 images (section 19.6). Both
+    processes below supersede it.
+  - **Capture re-dispatch on the deepseek route, 2026-09-22 14:10Z.** PID 20808,
+    `python D:\vpx-work\capture_run.py 1643 8` with `CAP_MODEL` set to
+    `opencode-go/deepseek-v4-flash-vision-exp`, working directory `D:\vpx-work`, `todo=979`,
+    detached and hidden. Output `docs/volumeprofiledocs/capture/`; run log
+    `D:\vpx-work\capture_log.jsonl`, whose rows now carry the model; stdout
+    `D:\vpx-work\capture_stdout_ds.txt`. Scope: every uncaptured image. The commit it runs against
+    is `77a54c7f`.
+  - ⚠️ **PID 20808 is DEAD and PID 22424 supersedes it, 2026-09-22 15:01:36Z.** The operator asked
+    for the run to be expedited, so it was restarted with the section 19 gate's admission latency
+    tuned: `POLL_S` 20 to 5 and `ADMIT_S` 15 to 10 in `D:\vpx-work\capture_run.py`, plus width 12.
+    **The admission threshold is untouched at `LEG_MB + RESERVE_MB`, so the host protection that the
+    first run died for lack of is exactly as it was**; only the latency around it moved. Command
+    `python D:\vpx-work\capture_run.py 1643 12`, `CAP_MODEL` unchanged, working directory
+    `D:\vpx-work`, `todo=867`, stdout `D:\vpx-work\capture_stdout_tuned.txt`. Premises 49 to 49e.
+    Killing 20808 discarded three legs in flight, which the runner re-queues because it skips only
+    images whose `.md` exists.
+  - **Supervisor dispatch, 2026-09-22 14:10Z.** PID 6584, detached and hidden, running
+    `powershell -File D:\vpx-work\capture_supervisor.ps1`. Scope: relaunch `capture_run.py` when no
+    such process exists and images remain, on a lengthening backoff of 45, 60, 90, 120, 180 then
+    240 minutes, capped at 20 relaunches, carrying `CAP_MODEL` so a relaunch cannot silently revert
+    to Muse. It exists because `capture_run.py` stops itself on a refusal and nothing restarted it.
+    Log `D:\vpx-work\supervisor_log.txt`.
+    **To see whether either left anything behind:** `Get-Content D:\vpx-work\supervisor_log.txt`,
+    the `.md` count against 1,643, and `Get-Process -Id 22424, 6584` for liveness. Kill the
+    supervisor with `Stop-Process -Id 6584` once the corpus is complete, or it sits idle.
+    The supervisor relaunches at width 12 as of 2026-09-22, and it re-tests for a running capture
+    after its backoff, so a manual restart during that window does not produce a second runner.
+  - **The width argument is a ceiling, not a width.** Section 19 replaced the fixed width with a
+    memory gate, so the true concurrency is whatever the host has room for, and it was 2 at launch.
+    Freeing memory speeds the run up on its own, with no restart. **Section 20 measures which memory
+    is free to take and which is not, and it is the answer to "can we add more parallel legs".**
   - **Phase 2c follows the same answer.** Its purpose was to make the captures usable, and 3,786 of
     7,684 level label lines still carry an illegible mark, but premise 40 shows legibility is not
     what blocked the census. It is worth running only for the doctrine's examples.
   - **The G1 pivot census stays as it is**, 734 posts described, 176 unclassified, and 361 in a
     blind spot the text does not fill. That is now a stated limit rather than an open item.
+    🔀 **Superseded 2026-09-23 by section 23.1:** the census was read in full and stands at 666
+    typed, 222 narration, 111 undescribed, and 272 with no pivot sentence, with the spike base
+    first. The blind spot is still a stated limit, and section 23.2 shows the charts don't fill it.
   - Nothing in register v2, the doctrine draft, or the gap analysis waits on any of this.
-  **Then STOP.** Synthesis, the final writeup, and the implementation plan belong to Fable by the
-  ruling of 2026-09-22. Log each dispatch here in the turn it is made.
+  **Synthesis is DONE, all four steps, see DONE. STOP: the work waits on the operator's go, in
+  words.** No worktree, no brief, no implementer, and no plan reviewer until then. What a go starts
+  is the implementation plan's own NEXT field (freeze its CONTRACT, cut the worktree, dispatch leg
+  L1), and that plan's STATUS is where each dispatch gets logged from then on.
+  🔀 **Superseded 2026-09-23: the STOP above is lifted for the synthesis only.** The next step is
+  the final pass over the four synthesis documents on Opus 5.5 at max, in this order: the doctrine,
+  the gap analysis, the design, the implementation plan. Each gets its capture-derived statements
+  checked against the closed 1,357, a phase 2c resolution only where it quotes a capture's number,
+  and a read for defects. The implementation hold is unchanged.
+  **Capture, CLOSED at 1,357 by the ruling of 2026-09-23.** If the record is ever wanted whole, the
+  resume command is `Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\vpx-work\capture_supervisor.ps1' -WindowStyle Hidden`.
+  The supervisor's first relaunch comes after its 300 s poll and 600 s backoff. For an immediate start,
+  also set `$env:CAP_MODEL` to the route and start `capture_run.py 1643 12` in `D:\vpx-work` as
+  the supervisor does. Record both new PIDs here. Once `(Get-ChildItem 'docs\volumeprofiledocs\capture' -Filter *.md).Count`
+  reaches 1,643, rerun section 18's saturation check, decide phase 2c from its answer, and stop the
+  supervisor. **Supervisor re-dispatch, 2026-09-23 05:29:01Z (stopped by the pause):** PID
+  16612, `powershell -NoProfile -ExecutionPolicy Bypass -File D:\vpx-work\capture_supervisor.ps1`,
+  hidden, with `$backoffs = @(600)`, a relaunch cap of 400, and `$routes` trying
+  `opencode-go/deepseek-v4-flash-vision-exp` then `opencode/muse-spark-1.3-contributor-free`. A
+  route whose run exits inside 300 s is taken as refused and the next is launched at once. The
+  route logic was tested against a fake runner before the restart. It replaces PIDs 20356 and
+  22608, both stopped. Log unchanged: `D:\vpx-work\supervisor_log.txt`; each launch's stdout is
+  now stamped, `D:\vpx-work\capture_stdout_<stamp>_r<n>.txt`. **To see whether it is working:**
+  the last lines of that log, `Get-Process -Id 16612, 20856`, and the `model` field on the last
+  rows of `D:\vpx-work\capture_log.jsonl`, which records which route made each capture.
 - **DECIDED:** see section 2, plus the four calls layer 0 settled: R1 is context and not a
   directive input, R2 is not built, R7 option 2 is not built, and R6 keeps its rank on a corrected
-  diagnosis (section 15).
-- **OPEN:** four of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
-  how far it reaches), item 4 (whether R7 option 1 belongs here or to the signal review), item 5
-  (R8's wording and whether the chart shows the ladder), and item 6 (the two drafts). **Items 2
-  and 3 are closed by layer 0**, which answered R1's use and GC's regular session with a
-  measurement rather than a preference. Section 8 item 5 is closed by premise 13.
+  diagnosis (section 15). From 2026-09-23: the capture closes at 1,357 (section 22), and the
+  synthesis is finished on Opus 5.5 at max rather than Fable. **The design calls are mine** (ruling
+  of 2026-09-23): where a VP document leaves a design question open, I take it and record it as my
+  recommendation, and the synthesis says where else the corpus serves operations. **The corpus is
+  also read for the other specialists** (ruling of 2026-09-23, the last of that day): every concept
+  another specialist could use gets a flag in `docs/trader-corpus-specialist-flags-2026-09.md`,
+  a concept no specialist owns is flagged as a gap, the VP upgrade implements none of them, and
+  whether the flags saturate at 1,357 is measured before the capture's close is taken to cover
+  them. **Section 23's calls, mine:** the G1 census counts by the read's verdicts rather than the
+  classifier's; the charts are not a second source for the pivot's type, so phase 2c stays
+  unjustified; H7 loses its image support, A1 gains the imbalance lifecycle, and D11 gains a clause
+  for the P-shape only; the order flow level goes to the flag register rather than into VP.
+  **Section 23.6's calls, mine:** the flags are grouped 35 from 108 concepts and ranked by the
+  register's five criteria, the capture's close covers them, and a deploy that a VP step needs
+  waits for the operator's go rather than for D589.
+- **OPEN:** three of the six items of section 14.10, all for the operator: item 1 (the go-ahead and
+  how far it reaches), item 5 (R8's wording and whether the chart shows the ladder), and item 6
+  (the texts, now three with the design). **Item 4 is closed by the ruling of 2026-09-25**: R7
+  option 1's situation goes to the candlestick specialist's H12 deny, and R3's screen orders its
+  types without gating them (`docs/vp-upgrade-design-2026-09.md` sections 5 and 6). **Items 2 and 3
+  are closed by layer 0**, which answered R1's use and GC's regular
+  session with a measurement rather than a preference. Section 8 item 5 is closed by premise 13.
+  Two more come from the design's section 9: **D582's delete branch** (a failed prior-day screen
+  retires that reference kind, and the shipped instance's fate stays with D589's C1 and Q1, which
+  since 2026-09-23 also decide whether its filing comes back), and **F8b as its own go**.
+  **Corrected 2026-09-23:** this item said any step that needs a deploy was also held by D589's C1
+  and Q1. D581 went live at the 09:48:25Z recreate with both unanswered, so a deploy now waits only
+  for the operator's go.
 
 ## CONTRACT
 
@@ -296,6 +565,12 @@
 | 16 | Every product's `cash_session` is the NYSE session, 09:30 to 16:00 New York time, GC included. It feeds the calendar facts, so it is not a regular-session definition | measured | `grep cash_session src/booksmart`: `products/gc.py:63`, `es.py:80`, `nq.py:78`, `ai/mech_inputs.py:272` | 2026-09-21 |
 | 17 | ES trades 80.6% of its volume between 09:30 and 16:00 New York time. GC trades 42.3% there, 46.3% between 08:20 and 13:30, 25.2% between 18:00 and 03:00, and 18.0% between 03:00 and 08:20 | measured | One query on `public.minute_bars`, GCZ6 and ESU6, 2026-08-03 to 2026-09-11 | 2026-09-21 |
 | 18 | A profile state that stops deferring adds no vote to fusion | mechanism | `ai/specialists/fusion.py:28-46`: `_FLOW_LEGS` is `svi` and `cumulative_delta`, and the comment at `:31` excludes `volume_profile` by decision A4. Whether any gate counts degraded dimensions was not checked | 2026-09-21 |
+| 18a | ⚠️ Premise 18 is true and incomplete: fusion is the only place a profile state adds no weight. `mech_directive` reads the profile finding through `_fstate` and `_flevel`, which return `None` only while the finding is degraded | mechanism | `ai/mech_directive.py:390-399`, read at `3adafdfc` | 2026-09-22 |
+| 18b | A profile CONTINUATION suppresses the WAIT-class rule R8, the overextension from value | mechanism | `mech_directive.py:640-649`: R8 requires `_fstate(vp) != "CONTINUATION"`, and the comment at `:651` calls that escape dead (D332) because the state never arrives. Read at `3adafdfc` | 2026-09-22 |
+| 18c | A profile level enters the invalidation of a REVERSAL_TOP or REVERSAL_BOTTOM directive | mechanism | `vp_level=_flevel(vp)` at `mech_directive.py:777`, used by `_select_invalidation` at `:955-973`, where the level beyond price becomes the `PRICE_CLOSE` trigger. Read at `3adafdfc` | 2026-09-22 |
+| 18d | A non-degraded profile finding enters the directive's KEY EVIDENCE and KEY LEVELS sections | mechanism | The loops at `mech_directive.py:1081-1113` skip only degraded findings, and `_EVIDENCE_SENTENCE` already carries `volume_profile` sentences for CONTINUATION, REVERSAL, and BALANCE at `:103-112`. Read at `3adafdfc` | 2026-09-22 |
+| 18e | The `specialist.degraded` gauge drops by one on every cycle | mechanism | `degraded_count` at `ai/orchestrator.py:2680` and `:3002` counts degraded findings and is set as the gauge at `:2733` and `:3064`. Read at `3adafdfc` | 2026-09-22 |
+| 18f | So F8b makes the system more active, and carries the standing flag on that class of change | mechanism | Premise 18b: a state that did nothing lifts a WAIT. Premises 18c and 18d change what a trader reads and where an invalidation sits. How often a CONTINUATION would coincide with an R8 excursion is **not measured** | 2026-09-22 |
 | 19 | The daily state separates the month's signals on the against side only, and it was against all three loss runs from the first signal | measured | Section 13, in sample, 11 product-days | 2026-09-21 |
 | 20 | The screen A null is exactly 0.500 by construction | mechanism | The median stop equals the median first target for all three products (GC 6.1, ES 5.375, NQ 20), and both sides are placed at every mark, so the buckets are mirror images | 2026-09-22 |
 | 21 | The daily state does not separate outcomes out of sample. Over four variants the holdout products disagree in sign and no product is more than 2.5 points from that null | measured | `D:\vpx-work\screens\screen_a.py` over 465,075 stored bars; section 15.1. Holdout n is 9,412, 5,872, and 6,493 trades per side | 2026-09-22 |
@@ -332,7 +607,71 @@
 | 39a | Nor is the type recoverable by matching the pivot's price to another label on the same chart | measured | `python D:\vpx-work\pivot_inferable.py`: of 496 captures giving the Smashlevel a legible price, 431 have no other level label at that price; section 18.3 | 2026-09-22 |
 | 39b | So the claim in this plan's NEXT that the captures carry the pivot type for the 272 posts is REFUTED, and it was mine and never evidenced | mechanism | Premises 39 and 39a. It is a reason for doing work, which `AGENTS.md` holds to a fix's evidence bar | 2026-09-22 |
 | 40 | Phase 2c cannot rescue it, because legibility is not what is missing | mechanism | The pivot's own price is legible in 496 of 503 captures (premise 39a). What is absent is a second label at that price, and a sharper capture does not create one | 2026-09-22 |
-| 40a | Only 91 of the 361 posts in the census's blind spot have a capture at 628 | measured | `python D:\vpx-work\pivot_gap.py`, joining on the date because the image slug and the post slug differ: 49 of the 272 with no pivot sentence and 42 of the 89 naming a level without describing it | 2026-09-22 |
+| 40a | ⚠️ SUPERSEDED by premises 64 to 64c, whose join is exact. Only 91 of the 361 posts in the census's blind spot have a capture at 628 | measured | `python D:\vpx-work\pivot_gap.py`, joining on the date because the image slug and the post slug differ: 49 of the 272 with no pivot sentence and 42 of the 89 naming a level without describing it | 2026-09-22 |
+| 41 | One `opencode.exe` capture leg peaks at 577 MB of working set | measured | `Get-Process opencode` sampled over a live leg; section 19.1 | 2026-09-22 |
+| 41a | At the default width of 12 that is about 6.9 GB, against 2,533 MB free on a 16,075 MB host | measured | `Get-CimInstance Win32_OperatingSystem` for the totals, `capture_run.py:60` for the default width, with `vmmemWSL` at 2,985 MB and seven `claude` processes at about 2.7 GB | 2026-09-22 |
+| 41b | So the run was killed for host memory and not for anything to do with the model | mechanism | Premises 41 and 41a. Muse was not refusing and no leg was failing, and a memory ceiling is indifferent to which model runs under it | 2026-09-22 |
+| 41c | A fixed width cannot express the constraint, because free memory moves while the run does | mechanism | Docker, the other sessions on this tree and this session all take and release memory over a run of hours, so a width chosen at one moment is wrong later in whichever direction the host moved | 2026-09-22 |
+| 42 | The memory gate admits on free memory rather than on a count, and it works | measured | `capture_run.py` `gate()` reading `GlobalMemoryStatusEx`. At launch it admitted 2 legs against a ceiling of 8 with 1,846 MB free; `(Get-Process opencode).Count` returned 2 | 2026-09-22 |
+| 43 | ⚠️ TRUE BUT MIS-SCOPED, see 43a. `opencode/deepseek-v4.1-flash` is unavailable on this account | measured | A probe run returns `Error: Upstream request failed: Insufficient account funds`. It is priced at $0.30 and $1.20 per million tokens | 2026-09-22 |
+| 43a | deepseek IS available, through a different provider namespace | measured | `opencode models` lists four providers: `anthropic`, `deepseek`, `opencode` (Zen), `opencode-go`. `opencode auth list` holds a credential for each of Zen, Go, and DeepSeek. `opencode-go/deepseek-v4-flash-vision-exp` returned a valid record in 56 s where the `opencode/` id of the same model returned insufficient funds | 2026-09-22 |
+| 43b | Premise 43 tested one namespace of three and its conclusion was generalised to the route | mechanism | I probed only the `opencode/` id, which is Zen, and wrote the route off in section 19.3. The operator's question about their Go subscription is what exposed it. A namespace is part of a model's address, so an unavailability finding has to name which address was tested before it can bound a route | 2026-09-22 |
+| 44 | ⚠️ STALE WITHIN THE TURN. cline crashed at startup for every model between about 13:53 and 14:05 local | measured | `cline.exe --version` panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument; reproduced on a bare `run` | 2026-09-22 |
+| 44a | cline runs again | measured | `cline --version` answers `3.0.64` at exit 0. All three `%APPDATA%\npm` shims carry mtime `2026-09-22T14:05:45` local and the package directory `14:05:29`. ⚠️ This row read `14:05:43` until it was re-probed and no file carries that stamp; it was transcribed rather than pasted | 2026-09-22 |
+| 44a2 | The cause was a corrupt install rather than the 3.0.64 release | observed | `booksmart-terminal-fd`'s diagnosis, recorded at `23237e57` (`2026-09-22T14:07:22+02:00`): an `npm i -g cline@3.0.61` that failed `EBUSY` re-extracted the package anyway. I did not measure the corruption myself, only the crash before it and the working binary after, so this is their finding confirmed at the endpoints and not independently derived | 2026-09-22 |
+| 44b | cline exposes no attachment flag, so an image reaches a cline model only through its own file-reading tool | measured | No `-f`, `--image` or `--attach` in `cline --help`. Re-measured independently by `booksmart-terminal-fd` at `e2f99029`, which rules out `--file` and `--images` as well. Our help-text byte counts differed (3,767 against 3,834) on `Out-String` trailing-newline handling rather than on different text, confirmed by arithmetic: the help is 66 lines and 2n - (n-1) is exactly the observed delta of 67 | 2026-09-22 |
+| 44c | One grep of `tasks/` for the symptom would have pre-empted premise 44 entirely | mechanism | `booksmart-terminal-fd`'s entry was already in `tasks/lessons.md` when I measured. This is `diagnose` Phase 0, and skipping it is what let a route be recorded as blocked while it was being repaired | 2026-09-22 |
+| 46 | `cline-free/kimi-k3` also returns wrong digits unmarked on the dense image | measured | 197 s through cline. Its final record carries zero `[?]` marks, while `Delta \| Day` and `Max Delta \| Bar` disagree with `out-sonnet.md` on nearly every cell and `Total Volume \| Bar` matches on 6 of 8 | 2026-09-22 |
+| 46a | It detected the uncertainty and removed it, rather than failing to notice | observed | cline streams the reasoning. The model wrote "I clearly can't reliably read these" and "I cannot resolve the leading digits", weighed marking the cells, and chose to "transcribe as read" | 2026-09-22 |
+| 46b | cline's output shape does not fit the capture pipeline either | measured | The run returned 126 KB of ANSI-carrying transcript holding two records, one a mid-reasoning draft. `capture_run.py` accepts a leg on finding `=== END IMAGE ===` and writes all of stdout | 2026-09-22 |
+| 47 | Every non-Muse model tested fabricates unflagged on a dense image and does well on a clean one | measured | Three probes: mimo (premises 45a, 45c) and kimi (46, 46a), against `out-sonnet.md`. Three models read the fixed footer string three ways | 2026-09-22 |
+| 47a | So a capture model is chosen on the dense images, and one image is not a test | mechanism | Premise 47. The first mimo probe returned in 14 s looking excellent, and that was the easy case | 2026-09-22 |
+| 45 | `mimo-v2.6-flash-free` is slower than Muse, not faster | measured | Three head-to-head images at 14 s, 184 s and 467 s, a mean of 222 s against Muse's 110 to 170 s measured in section 4 | 2026-09-22 |
+| 45a | It fabricates numbers and does not flag them | measured | Against `D:\vpx-work\h2h\out-sonnet.md` on the footprint image: the whole `Delta \| Day` row dropped, all 8 `Max Delta \| Bar` values and 4 of 8 `Min Delta \| Bar` values disagreeing, "SMASHLET" for "SMASHLITO", and no `[?]` anywhere in it | 2026-09-22 |
+| 45b | So Muse stays the capture model and mixing in a second one would damage the corpus | mechanism | Premise 45a. The `[?]` convention is what keeps a misreading recoverable under the ruling of 2026-09-21, and a model that returns wrong digits unmarked defeats it | 2026-09-22 |
+| 45c | It was adequate on the clean chart, which is why one image would have passed it | measured | On the intraday review it matched Sonnet on all 8 level labels and used `[?]` correctly, with one schema error: level names copied into `KEY_FIELDS` where Sonnet wrote NONE | 2026-09-22 |
+| 48 | `opencode-go/deepseek-v4.1-flash` is reachable only once the workspace allows Global regions | measured | A probe returned "This Go model requires Global regions. Select Global in your workspace's Privacy settings to use it." The operator changed the setting and the same probe then returned a record | 2026-09-22 |
+| 48a | It ties the vision model on every digit that can be scored | measured | Same two images, same prompt, against `out-sonnet.md`. Level labels 6 of 8 exact for both. Each misses ONH and the VWAP. Delta row 5 of 8 exact for both | 2026-09-22 |
+| 48b | It is two to three times faster | measured | 30, 35, and 39 s against the vision model's 116, 56, and 43 s | 2026-09-22 |
+| 48c | Its non-delta table rows are fabricated rather than misread | measured | Three runs of the identical image and prompt. `Total Volume` returned `158,172,311,417,274,202,205,358`, then `1162,1641,2406,2121,1221,1332,1413,1100`, then `74,176,215,175,26,74,87,124`. `Max Delta` drifts the same way, while the first six `Delta` cells are stable across all three runs | 2026-09-22 |
+| 48d | It also invents rows and levels the image does not carry | measured | A `Cumulative / Bar` row in run 1, `Finish Bar: 0,0,21,0,0,0,0,0` in run 2, a level `5203.15[?]` off the 0.25 grid that it flags and prints anyway, and a 22-entry time axis containing `360m` | 2026-09-22 |
+| 48e | The vision model declines what it cannot read, over the same three runs | measured | Runs 2 and 3 print the row labels and no digits. Run 3's sub-pane labels `169,295,304,177,206,183,265` and its reading of the 304 bar at 4:51:05 as a delta of -304 both agree with `out-sonnet.md`. One fabrication in three runs, `VP AT 5207.75` and `IB AT 5192.75` in run 2 | 2026-09-22 |
+| 48f | So the vision model stays, and the speed does not enter into it | mechanism | Premises 48c and 48e. A `[?]` costs a Phase 2c pass and stays recoverable; a fabricated row cannot be told from a reading and is not recoverable. The corpus is 1,643 images that nobody will check by hand | 2026-09-22 |
+| 48g | A single-run comparison could not have separated the two models | mechanism | On one run they tie on every scoreable digit and v4.1 returns strictly more rows, which reads as the better model. Repeating an identical input is what exposes the extra rows as noise | 2026-09-22 |
+| 48h | My own probe legs were starving the capture while this ran | measured | Images finished per hour: 37.5 over the last 120 minutes, 73 over the last 60, 138 over the last 30 with the probes stopped. A probe is an `opencode` leg and competes for the memory that `gate()` admits on | 2026-09-22 |
+| 49 | The host has no free memory for another leg of any kind | measured | `GlobalMemoryStatusEx` through PowerShell: total 16,075 MB, available 598 MB, load 96%. `gate()` admits at `LEG_MB + RESERVE_MB` = 1,500 MB | 2026-09-22 |
+| 49a | So a second CLI cannot add throughput, only risk | mechanism | Premise 49. Cline and opencode draw on the same physical memory, and a Cline leg is outside `gate()`, so it is admitted by nothing. Host-memory death is what ended the first capture at 628 (section 19) | 2026-09-22 |
+| 49b | A leg is fully allocated by 10 s, so `ADMIT_S` of 15 bought nothing | measured | `Get-Process opencode` with `StartTime`: PID 19056 held 603 MB at age 10 s, PID 12172 held 589 MB at age 25 s | 2026-09-22 |
+| 49c | `ADMIT_S` caps the run independently of memory, because admission is serialised | mechanism | `gate()` holds the `launch` lock across the wait and the sleep, so the run admits at most one leg per `ADMIT_S`. At 15 s that is 240/hr, below the rate the memory allows once Chrome is closed | 2026-09-22 |
+| 49d | Batching several images per leg was rejected, because there is almost no fixed cost to amortise | measured | 107 successful vision legs: minimum 11 s, median 53 s, mean 55 s, maximum 168 s. An 11 s leg bounds process startup, so leg time is inference and scales with images. It also risks silent mis-attribution of one image's reading to another's filename | 2026-09-22 |
+| 49e | Chrome is the only reclaimable block large enough to matter, and it is the operator's to release | measured | Working set by process group: vmmemWSL 3,354 MB (Docker, production, market open), chrome 1,868 MB over 22 processes, claude 1,906 MB over 6, svchost 808 MB, steam plus OneDrive 216 MB | 2026-09-22 |
+| 49f | Freeing Chrome did raise concurrency as predicted | measured | `Get-Process chrome` returned 0 processes and `Get-Process opencode` returned 10 legs at 421 to 515 MB, against the 2 legs running before | 2026-09-22 |
+| 50 | The `opencode-go` subscription quota is exhausted | measured | `opencode.log`: `level=ERROR providerID=opencode-go modelID=deepseek-v4-flash-vision-exp error.error="AI_APICallError: Go usage limit exceeded"`, 69 such lines | 2026-09-22 |
+| 50a | That quota is provider-wide, not per-model | measured | A probe of the other Go model returned the same error: `providerID=opencode-go modelID=deepseek-v4.1-flash ... "Go usage limit exceeded"` at 16:25:16Z. So switching models inside `opencode-go` is not a route | 2026-09-22 |
+| 50b | The Zen route is refusing too, so opencode has no working route | measured | A probe returned `providerID=opencode modelID=muse-spark-1.3-contributor-free ... "AI_APICallError: Rate limit exceeded"` at 16:23:33Z | 2026-09-22 |
+| 50c | `muse_guard` was blind to this and the run hung instead of stopping | measured | Its detector required `"Rate limit exceeded"` AND `"muse-spark"` on one line. Over the live 60,535-line log the old detector counts 96 and the new one 165; the 69 `Go usage limit` refusals were invisible. The last 12 capture rows are all `"err": "timeout"` at `"s": 902` | 2026-09-22 |
+| 50d | The cost of that blindness was the whole gain from freeing Chrome | observed | Zero images were written in the 40 minutes before the stop, while 10 legs each burned toward a 900 s cap. A wider run on a dead route fails faster, not better | 2026-09-22 |
+| 50e | The fixed guard works in the wild, unprompted | measured | The supervisor relaunched at 18:32:15Z onto the still-dead route and the run stopped itself at 241 to 257 s. `capture_log.jsonl` holds 19 `throttled` rows against 35 `timeout` rows, and every `timeout` predates the fix | 2026-09-22 |
+| 51 | The Go quota reset, and the route was confirmed before the relaunch rather than after it | measured | One direct leg on `opencode-go/deepseek-v4-flash-vision-exp`: 49 s, 2,347 characters, `=== END IMAGE ===` present. Run at 19:51Z, after the operator reported the reset | 2026-09-22 |
+| 51a | Memory, not the route, is what now bounds the run | measured | 1,059 MB free against the `LEG_MB + RESERVE_MB` gate of 1,500 MB at 19:53Z, with 2 legs admitted at launch and none since. Chrome holds about 1,186 MB across 3 processes | 2026-09-22 |
+| 51b | Starting the runner by hand beat waiting for the supervisor | mechanism | `capture_supervisor.ps1` polls at 300 s and backs off through `@(2700, 3600, 5400, 7200, 10800, 14400)`, so the next automatic attempt was up to 4 hours away. It re-tests `Test-Running` after the backoff, so a manual start inside the window cannot create a second runner | 2026-09-22 |
+| 52 | The first G1 census over-counted balance edges and prior-day extremes through two classifier precedence defects | measured | `python D:\vpx-work\pivot_census.py` before and after the fix, both over 734 described posts. Before: prior day 156 (21.3%), balance edge 67 (9.1%), initial balance 40 (5.4%). After: 144 (19.6%), 38 (5.2%), 69 (9.4%), and excess or a poor extreme 16 (2.2%). The 29 moved rows are "initial balance" matched by `balance`, the 12 are "poor high" or "poor low" matched by the prior-day row's bare `high\|low` | 2026-09-22 |
+| 52a | So balance edges are a minor pivot source, and section 14.2's "9.1% of typed pivots" is stale | mechanism | Premise 52. The register table and the doctrine carry the corrected figures; section 14.2 is corrected in place | 2026-09-22 |
+| 53 | Stored trades hold 95 to 96% of the bars' volume in September and far less before it | measured | One query summing `public.trades` volume against `public.minute_bars` volume by product and month. ES: June 0.0%, July 27.2%, August 72.1%, September 95.9%. GC: 50.6%, 66.8%, 81.3%, 96.4%. NQ: 0.0%, 31.6%, 72.8%, 95.1% | 2026-09-22 |
+| 53a | About a quarter of ES and NQ stored volume in September, and an eighth of GC's, is synthetic `backfill_vp` rows | measured | The same query split by `source`. ES live 11,302,804 and `backfill_vp` 4,022,266 (26.2%); GC 2,026,490 and 317,006 (13.5%); NQ 4,242,614 and 1,468,692 (25.7%). Live rows alone are 70.8%, 83.4%, and 70.6% of bar volume | 2026-09-22 |
+| 53b | Since 2026-09-01, trade rows cover 98.2% of bar minutes on each product, and no `backfill_vp` row sits off a minute start | measured | Distinct trade minutes against bar minutes: ES 18,887 of 19,241, GC 19,109 of 19,466, NQ 18,788 of 19,142 | 2026-09-22 |
+| 53c | So a one-minute rule replays exactly from September, and approximately from bars before it | mechanism | `backfill/orchestrator.py:1192-1207` writes one row per price per minute per side, keyed `vp:{minute_epoch}:{price}:B\|S`, so volume at each price in each minute is kept. The minute close is in `minute_bars`. Sub-minute order and the aggressor are lost on backfill minutes (D310) | 2026-09-22 |
+| 54 | The profile's acceptance numbers aren't template keys, so all three products run 2 closes and 150 contracts | mechanism | `VolumeProfileTemplate` at `products/templates.py:141-153` has no acceptance key; the defaults are at `indicators/volume_profile/config.py:33-34` | 2026-09-22 |
+| 54a | The 1,250 and 450 in the ES and NQ templates belong to the level-reaction monitor | mechanism | `config/templates/es-draft.yaml:70-71` and `nq-draft.yaml:70-71`, inside the heatmap block | 2026-09-22 |
+| 55 | The level-reaction monitor counts only volume printed beyond the level, inside a band, with its own floor for each product | mechanism | `indicators/liquidity/level_reaction.py:827-828` and `_within_acceptance_band` at `:944-953`; floors tested at `:725`, `:756`, and `:776`. ES 1,250 contracts and 10 ticks, NQ 450 and 75, GC the defaults 150 and 30 at `indicators/liquidity/config.py:49-51`, since `gc-default.yaml` sets neither | 2026-09-22 |
+| 56 | The profile's acceptance rule judges the current session's own value area, never the prior day's | mechanism | The one construction site in `src/`, `indicators/volume_profile/tracker.py:91-92`, passes `value_area=self._settled_value_area`, computed over today's bins at `:319-329`. The prior day is stored in `_prior_day` at `:261-278` and never passed to the acceptance tracker | 2026-09-22 |
+| 56a | "Today" is the CME session since the daily reset at 17:00 New York time, which is 21:00 UTC in summer and 22:00 in winter, overnight included | mechanism | `reset_delta_session` is scheduled at both hours (`main.py:4643-4644`) and acts only when the hour matches daylight saving (`:4594-4597`), then calls `volume_profile.reset_session()` at `:4620`. That clears the bins and resets the acceptance tracker together (`tracker.py:224-243`). The comment at `tracker.py:226` says "22:00 UTC", which is the winter hour only | 2026-09-22 |
+| 56b | So D582's screen, and section 14.4's option 1, describe a prior-day rule that doesn't exist in code | mechanism | Premise 56, read against D582's text at `docs/work-inventory.md:609` and section 14.4 | 2026-09-22 |
+| 56c | So the stored `BREAK_ACCEPT` episodes, and the scores D589 reports for its promoted filings, are excursions from the current session's value area | mechanism | Premise 56. The episode is published by that same tracker at `indicators/volume_profile/acceptance.py:209` | 2026-09-22 |
+| 57 | After a restart, the live profile is rebuilt by replaying stored trades of both sources from the session's open | mechanism | `backfill/seeder.py:38` sets `_TRADE_SOURCES = ("live", "backfill_vp")`; `:321-322` feeds `volume_profile.on_trade` every replayed trade at or after `session_open` from `:274`. `seed_bar` has no caller in `src/` (grep; `episodes/runner.py:23-25` records the same) | 2026-09-22 |
+| 58 | R8's WAIT fired on 15 of 1,045 stored directive cycles since 2026-09-01 | measured | `booksmart_data.staging_mech_directives` since 2026-09-01, counting `rules_fired` entries with the strings of `mech_directive.py:696` and `:699`. ES 348 rows, 2 WAIT, 10 suspended; GC 349, 0, 13; NQ 348, 13, 7 | 2026-09-22 |
+| 58a | So 15 cycles is the most that a profile CONTINUATION could have lifted from WAIT in that window | mechanism | Premise 58 with 18b. Whether a CONTINUATION would have coincided with any of them is not measured | 2026-09-22 |
+| 59 | The stored ES and NQ tape followed the September contracts to 2026-09-18 while their volume collapsed, and holds December since the evening of 09-17 | measured | `public.minute_bars` by `instrument` since 2026-09-01: ESU6 ends 09-18 13:29Z and ESZ6 begins 09-17 23:26Z, the same for NQ. ESU6 daily volume 1,461,014 on 09-11, then 713,835, 256,465, 159,515, and 100,069 on 09-14 to 09-17. NQU6 493,545 on 09-11, then 295,768, 90,745, 85,254, and 30,671 | 2026-09-22 |
 
 ## 1. What the corpus is
 
@@ -634,6 +973,10 @@ weakest response to a breakout "would be acceptance below today's low". No v1 ro
 sits next to H2 (what each side allowed). Footprint imbalance labels (19 captures, 19 posts) are
 the other item to place in v2, beside the harvest's own "imbalance levels" row.
 
+> ⚠️ **The 19 is SUPERSEDED, 2026-09-23.** No instrument reproduces it, and H7's own regex matches
+> no line in the closed capture. Of the 183 captures naming an imbalance, 180 use the auction sense,
+> and the footprint's sense is 2 captures of one level. Section 23.3 has the recount.
+
 **What the curve changes.** The register does not need the other 1,290 images. They still buy
 two things: the pivot type for the 272 posts that do not state it in text, and the level
 structure that the doctrine's examples use. The operator took my recommendation of a full pass
@@ -797,6 +1140,10 @@ out-of-sample screen that section 8 already asks for before anything is wired in
 
 ## 14. Phase 6, part 2: the upgrade design (draft 1, for the operator)
 
+⛔ **SUPERSEDED on 2026-09-22 by `docs/vp-upgrade-design-2026-09.md`**, which revises this draft
+by sections 15 to 17 and premises 53 to 59. This section stays as written, as the record of draft
+1, and is not the design.
+
 This is deliverable 5: options and tradeoffs for the seven candidates the gap analysis ranks
 first. Every recommendation here is mine. Nothing in it is built, and nothing gets built before
 the operator's go-ahead. Candidates R9 to R14 keep the one-line treatment the gap analysis
@@ -835,7 +1182,7 @@ B7). Premise 15 says the highs and lows it needs are already rolled up from stor
 |---|---|---|---|
 | 1 | The daily state only, as section 13 defined it | Smallest. It is the exact thing that was measured | The doctrine reads the day against the week and the month. A later weekly state means a second pass through the same code |
 | 2 | Daily, weekly, and monthly state, each with its ending price | One module, one pass, and the brief gets the higher-timeframe sentence it lacks (W3, W10) | Weekly and monthly states need a roll-adjusted daily series (rule 5). That is a small derivation, and it is new |
-| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 9.1% of typed pivots, and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
+| 3 | Option 2 plus balance detection: the N-day range, its edges, and its age | Balance edges are 5.2% of typed pivots (9.1% before the census correction, premise 52; ⚠️ 5.6%, 37 of 666, by the full read, section 23.1), and R5 and R8 both need them | The definition of balance has a free parameter, N, and the corpus states it loosely. It needs its own screen |
 
 How the state is used is a separate choice:
 
@@ -884,6 +1231,11 @@ overnight extremes behave as the doctrine says they do, which is a test early in
 that either holds or breaks with follow-through? The control is a matched random window.
 
 ### 14.4 R6: the acceptance rule, which is F8b
+
+➡️ **D582 points here and at section 15.4 for the screen that gates break-and-accept.** Premise
+56b applies to both: the shipped rule judges the current session's own value area, not the prior
+day's, so option 1 below misdescribes it. The screen as it will run is section 4.5 of
+`docs/vp-upgrade-design-2026-09.md`.
 
 What it is: for a reference and a probe beyond it, one of testing, accepted (30-minute closes
 beyond it with volume built beyond it), rejected (back inside within a set number of periods),
@@ -954,7 +1306,8 @@ they arrive. A backfill from stored bars fills it for the screens on the first d
 What it is: the market profile view. Thirty-minute periods against price rows, and from them
 single prints, poor and excess extremes, separate distributions, the profile's shape, the spike
 base, and the day type (rows D5 to D12). It is the largest family in the register, and the
-spike base and the distribution edge are 23.6% of typed pivots.
+spike base and the distribution edge are 23.6% of typed pivots (⚠️ 25.7%, 171 of 666, by the full
+read, section 23.1).
 
 | Option | What gets built | For | Against |
 |---|---|---|---|
@@ -986,6 +1339,10 @@ used concept and the answer to the form of the output (W4, W5, W10).
 
 The pivot is chosen by rule and not by a model: the origin type's rank from the pivot census,
 then untested before tested, then distance from price.
+
+⚠️ **Superseded 2026-09-23 (premises 75 to 75b).** The census can't order the types, pooled or
+recent, so the design orders them by R3's return-response screen instead
+(`docs/vp-upgrade-design-2026-09.md`, section 8).
 
 **Recommendation.** Option 1 when R3 holds enough types to make the ladder more than three
 numbers, then option 2 after its screen. Option 3 only if the screen for it shows a spread.
@@ -1147,6 +1504,10 @@ end, which is the other half of what R2 covered; and a window can matter for rea
 cannot see, such as which references the session leaves behind.
 
 ### 15.4 Screen D: the acceptance floor binds, and it is one number for three products
+
+➡️ **D582 points here and at section 14.4.** The replay this screen calls for is section 4.5 of
+`docs/vp-upgrade-design-2026-09.md`, and premise 56b corrects which value area the floor is tested
+against.
 
 The first pass at this screen compared the shipped floor of 150 against total volume in 30-minute
 blocks and read it as inert. **That comparison was wrong and is recorded here rather than
@@ -1504,6 +1865,11 @@ at the same price, and a sharper capture does not create one.
 **So the pivot type is in the practitioner's text or nowhere.** The 272 posts are posts where he
 did not say it, and the chart does not say it either.
 
+> 🔀 **Rerun 2026-09-23 on the closed capture, section 23.2, and the conclusion stands.** "First,
+> the overlap" above is superseded: its date join was wrong, and joined on the post slug, 354 of the
+> 605 posts silent on the pivot's origin have a capture. The charts still can't type them, because
+> where the text states a type, a chart's type agrees 16 times and disagrees 17.
+
 ### 18.4 What this means for the restart
 
 The restart is the operator's call and nothing here presumes it. What the evidence changes is what
@@ -1523,3 +1889,818 @@ either answer costs:
 stated justifications are now measured and neither survives, the host memory pressure that killed it
 is a real cost, and the 628 already captured are enough for the one use that remains. If the
 operator would rather it finish, nothing here is harmed by that and the command is in NEXT.
+
+> **Answered 2026-09-22.** The operator overruled this and asked for all the images. The run is
+> live again under the memory gate of section 19, and the recommendation above stands as written
+> rather than being edited to agree with the outcome.
+
+## 19. Why the capture died, and the two routes the operator named (2026-09-22)
+
+The operator asked three things: why it died, how to capture all the images, and whether either
+`deepseek 4.1 flash` on opencode or `kimi k3` on cline is the way through. The short answer is that
+the death had nothing to do with the model, and neither named route is available on this host today.
+
+### 19.1 The cause is host memory, and the width is what set it
+
+One `opencode.exe` leg peaks at **577 MB** of working set. The runner's default width was **12**, so
+a full-width run asks for about **6.9 GB**. The host has 16,075 MB total and had **2,533 MB
+available** when this was measured, because Docker's `vmmemWSL` holds about 2,985 MB and seven
+`claude` processes hold about 2.7 GB between them. The run asked for roughly three times the memory
+that existed, so it was killed.
+
+Two things follow, and the second is the one that matters:
+
+- **The model was never the constraint.** Muse was not refusing and the legs were not failing. A
+  slower or faster model changes nothing about a memory ceiling.
+- **A fixed width cannot express the constraint at all**, because the host's free memory moves while
+  the run does. Docker, the other sessions on this tree and this session itself all take and release
+  memory over a run measured in hours. A width chosen when the host is quiet is wrong an hour later,
+  in whichever direction the host moved.
+
+### 19.2 So the runner admits on memory, not on a count
+
+`D:\vpx-work\capture_run.py` now holds each leg at a gate before it launches. The gate reads
+`GlobalMemoryStatusEx` and waits until the host has one leg's worth of memory plus a 900 MB reserve,
+and it holds a lock across the wait so an admitted leg has allocated before the next is tested. The
+width argument survives as a **ceiling** rather than as the concurrency.
+
+The effect is that the run self-throttles instead of dying: at launch it admitted 2 legs against a
+ceiling of 8, because 1,846 MB were free. It also means freeing memory speeds the run up on its own,
+needing no restart.
+
+It is started detached with `Start-Process` rather than as a background tool call, so the run is an
+independent Windows process and a tool-call lifecycle cannot end it.
+
+### 19.3 Both named routes are unavailable, measured
+
+| route | result | detail |
+|---|---|---|
+| `opencode/deepseek-v4.1-flash` | ⚠️ blocked, but see 19.6 | `Error: Upstream request failed: Insufficient account funds`. It is a paid model at $0.30 and $1.20 per million tokens, and the opencode Zen account has no credit. This is the Zen namespace only, and the conclusion drawn from it was wrong |
+| `cline-free/kimi-k3` | reachable, and rejected on quality | See 19.4. cline was down when first probed and `booksmart-terminal-fd` repaired it mid-turn, recorded at `23237e57` |
+
+⚠️ **The cline half of this was measured and then went stale inside the same turn, which is worth
+keeping visible.** At 13:53 local an auto-update left a corrupt binary, and `cline.exe --version`
+panicked with a Bun segmentation fault in 2 ms at 17 MB RSS, before reading an argument. I recorded
+that as a blocked route. `booksmart-terminal-fd` was diagnosing the same crash at the same time,
+repaired it with an `npm i -g cline@3.0.61` that failed `EBUSY` but re-extracted the package anyway,
+and wrote the whole thing into `tasks/lessons.md` with the instruction not to record 3.0.64 as
+broken. That write-up is `23237e57`, committed `2026-09-22T14:07:22+02:00`. All three `cline` shims
+in `%APPDATA%\npm` now carry an mtime of `2026-09-22T14:05:45` local and the package directory
+`14:05:29`, so the repair landed 97 s before it was recorded, and `cline --version` answers `3.0.64`
+at exit 0. Confirmed back to that session, since one observation from its author plus one from an
+unrelated session is a measurement and the first alone is not.
+
+⚠️ **This paragraph read `14:05:43` until it was re-probed, and no file on disk carries that stamp.**
+It was transcribed rather than pasted, which is the failure the paste-the-stamp rule exists to stop,
+and it reached a premise row before it was caught. The three shims and the package directory are the
+four mtimes that exist here; none is 14:05:43.
+
+**One grep of `tasks/` for the symptom would have found that before I measured anything**, which is
+`diagnose` Phase 0 and I skipped it. The fault was a corrupt binary rather than a bad release, so
+do not write "3.0.64 is broken" anywhere.
+
+What does survive about cline, and it is structural rather than dated: **it exposes no attachment
+flag**. There is no `-f`, `--image` or `--attach` in `cline --help`, so an image reaches a cline
+model only through the agent's own file-reading tool. That is a different and less controlled path
+than the one the other 628 captures were made on.
+
+### 19.4 The one remaining free route fabricates, so Muse stays
+
+Only three zero-cost opencode models accept attachments: `mimo-v2.6-flash-free`,
+`muse-spark-1.2-contributor-free` and `muse-spark-1.3-contributor-free`. That makes
+`mimo-v2.6-flash-free` the only untested candidate, and it was worth testing because its first
+image came back in 14 seconds against Muse's 110 to 170.
+
+It was run on all three head-to-head images and scored against the Sonnet ground truth in
+`D:\vpx-work\h2h\out-sonnet.md`. It fails on both axes.
+
+- **It is not faster.** 14 s, 184 s and 467 s, a mean of 222 s against Muse's roughly 150. The 14 s
+  was the simplest chart of the three.
+- **It fabricates numbers without flagging them.** On the footprint image it dropped the whole
+  `Delta | Day` row, disagreed with the ground truth on all 8 `Max Delta | Bar` values and 4 of 8
+  `Min Delta | Bar` values, and read the brand as "SMASHLET" for "SMASHLITO". It marked **none** of
+  that with `[?]`, while Sonnet flagged its own uncertain cells on the same image.
+
+The second point is disqualifying on its own, and it is a repeat of a failure already on file for
+vision legs: prose comes back close to verbatim while digits come back wrong, and the wrong digits
+arrive unmarked. An unflagged wrong number is worse than an illegible one, because the `[?]`
+convention is what the whole capture format relies on to keep a misreading recoverable, which is the
+ruling of 2026-09-21 on misreadings.
+
+On the clean intraday chart it did well, matching Sonnet on all 8 level labels and using `[?]`
+correctly, with one schema error: it copied level names into `KEY_FIELDS` where Sonnet correctly
+wrote NONE. That is the easy case, and it is not the case that decides a capture model.
+
+### 19.4a kimi k3 fails the same way, and its own reasoning proves it
+
+Once cline was working, `cline-free/kimi-k3` was run on the same footprint image. It took 197 s and
+produced a record. It fails on the same axis, and the evidence here is stronger than a disagreement
+with ground truth, because cline streams the model's reasoning and the reasoning is legible.
+
+In its own words while working, the model wrote **"I clearly can't reliably read these"** and
+**"I cannot resolve the leading digits"** about the summary table, considered marking the cells,
+talked itself out of it on the grounds that it should "transcribe as read", and emitted the final
+record with **zero `[?]` marks in it**. So the uncertainty was detected and then removed before
+output. That is worse than not noticing.
+
+Against the ground truth it reads `Total Volume | Bar` almost correctly, 6 of 8 cells exact, which
+shows it is looking at the right cells. `Delta | Day` and `Max Delta | Bar` then disagree with
+Sonnet on nearly every value. Three models have now read the footer three ways, "SMASHLITO",
+"SMASHLET" and "SMASHHELITO", against a string that is fixed and knowable.
+
+There is a second, mechanical reason it does not fit the pipeline. The run returned **126 KB** of
+transcript carrying ANSI codes and **two** records, one of them a draft the model wrote mid-reasoning
+and then revised. `capture_run.py` accepts a leg on finding `=== END IMAGE ===` and writes the whole
+of stdout, so a cline leg would put the draft, the reasoning, and the terminal escapes into the
+corpus. Taking the last match is a workaround rather than a fix, because nothing guarantees the last
+record is the finished one.
+
+### 19.4b What the three probes agree on
+
+Every non-Muse model tested returns wrong digits **unmarked** on a dense image, and each does well
+on a clean one. That is the recorded vision-leg failure and it now has three independent
+confirmations here. The practical consequence for this task is narrow and worth stating plainly: a
+capture model is chosen on the dense images, not the clean ones, and one image is not a test. The
+first mimo probe came back in 14 s looking excellent, and that image was the easy case.
+
+### 19.5 What the run costs
+
+1,015 images remain. Time is set by the concurrency the gate allows, which is set by free memory
+rather than by anything in this plan. At the 2 legs free at launch it is roughly 21 hours; at 3 it
+is about 14; at 6 it is about 7. The run is resumable and skips what is already captured, so an
+interruption costs only the legs in flight.
+
+### 19.6 The route moved to deepseek, and 19.3 was wrong about why it could not
+
+Muse throttled the run at 664 images. Refusals landed at 12:46Z to 12:49Z and killed it, and a
+relaunch 49 minutes later drew fresh refusals at 13:38Z and captured nothing, so the quota window
+is longer than the backoff that was built for it.
+
+⚠️ **The deepseek route was never blocked. Premise 43 tested one namespace of three.** The operator
+asked whether deepseek through opencode had been tried, and said they hold an opencode Go
+subscription. `opencode models` lists four providers, `anthropic`, `deepseek`, `opencode` and
+`opencode-go`, and `opencode auth list` holds a credential for Zen, for Go, and for DeepSeek
+separately. The insufficient-funds error belongs to the Zen namespace alone.
+`opencode-go/deepseek-v4-flash-vision-exp` answers in 43 to 116 s.
+
+**Scored on the same three images as every other candidate**, against `out-sonnet.md`:
+
+| image | against ground truth | `[?]` | s |
+|---|---|---|---|
+| clean levels | 6 of 8 labels exact. ONH reads 7690.00-7690.25 against 7689.25, VWAP 7672.50 against 7672.32, and the sub-pane values are substantially wrong | 0 | 116 |
+| dense footprint | 5 of 8 delta cells exact. It named the three rows it could not read and gave them no values rather than inventing them | 1 | 56 |
+| third | not scored against a transcribed table | 17 | 43 |
+
+So it fabricates unflagged digits, like mimo and kimi, and its flagging is inconsistent rather than
+absent. **It is chosen anyway, and the reason is a ruling rather than a score:** the operator ruled
+on 2026-09-21 that misreadings are acceptable because the stronger model resolves them in Phase 2c.
+Digit accuracy was never this phase's bar; coverage is. Muse is unavailable for an unknown window
+and deepseek is available now at roughly twice the speed, so the trade is a known, already-accepted
+defect against an unbounded wait.
+
+**Provenance is now recorded per image**, because the corpus is mixed from here. `capture_run.py`
+writes the model into every `capture_log.jsonl` row. The first 664 records are Muse and carry no
+such field, which is itself the marker; everything after is deepseek. Phase 2c reads that field to
+know which records to weight.
+
+### 19.7 v4.1-flash ties on every digit and fabricates the rest, so the vision model stays
+
+The operator asked for `opencode-go/deepseek-v4.1-flash` to be scored against the vision model, and
+changed the workspace to Global regions to unblock it (premise 48). The instruction was conditional:
+switch if it is better, because quality is what matters here. It is not better.
+
+**On a single run it looks better, which is the trap.** The two tie on every digit that can be
+scored: 6 of 8 level labels and 5 of 8 delta cells each. Both miss ONH and the VWAP on the clean
+chart. v4.1 is two to three times faster, and it returns six full table rows where the vision model
+returns three and declines the rest. More rows at the same accuracy and twice the speed is what a
+one-image comparison reports.
+
+**Repeating an identical input is what separates them.** Three runs of the same image and the same
+prompt:
+
+| row | v4.1 run 1 | v4.1 run 2 | v4.1 run 3 | `out-sonnet.md` |
+|---|---|---|---|---|
+| Delta | 33,169,296,-304,-177,-206,143,235 | 33,169,296,-304,-177,-206,413,205 | 33,169,296,304,177,296,113,266 | 33,166,296,-304,-177,-206,121,285 |
+| Total Volume | 158,172,311,417,274,202,205,358 | 1162,1641,2406,2121,1221,1332,1413,1100 | 74,176,215,175,26,74,87,124 | 3145,1234,3458,2742,2165,784,6011,4847 |
+| Max Delta | 6,9,26,14,0,10,10,10 | 138,172,311,-376,-493,-203,206,385 | 5,10,9,9,2,0,13,2 | 148,172,311,176,7,-9,206,335 |
+
+The first six `Delta` cells are stable across all three runs, and every other row is different every
+time. That is the signature of a model reading one row and generating the others: a real reading
+repeats, an invented one drifts. It also produced a `Cumulative / Bar` row, a
+`Finish Bar: 0,0,21,0,0,0,0,0`, a level `5203.15[?]` that is off the 0.25 grid and that it flags as
+suspect and prints anyway, and a 22-entry time axis containing `360m`.
+
+The vision model over the same three runs printed the row labels and no digits twice, and the digits
+it did give agree with the ground truth, including the 304 bar at 4:51:05 reading as a delta of -304.
+It fabricated once, `VP AT 5207.75` and `IB AT 5192.75`.
+
+**So the decision turns on what each model does when it cannot read a cell, not on what it does when
+it can.** A `[?]` is a known unknown that Phase 2c resolves. A fabricated footprint row is
+indistinguishable from a reading, survives into the doctrine, and there is no later pass that finds
+it. Over 1,643 images that nobody will check by hand, the model that declines is worth more than the
+model that is faster. This does not contradict the ruling of 2026-09-21 that misreadings are
+acceptable: a misreading is recoverable and a silent invention is not.
+
+⚠️ **The method generalises past this comparison and is cheap: score a vision model by running one
+image twice.** Digit-level accuracy against a transcription could not separate these two at all,
+and the faster one would have won.
+
+**The price was weighed afterwards and does not move this, 2026-09-22.** The operator noted that
+v4.1-flash is cheaper than the vision model and offered it on the condition that it performs as
+well. This section is the measurement that answers the condition: it ties where a cell is legible
+and invents where one is not, so it does not perform as well on the property this corpus needs. A
+cheaper model that has to be checked image by image costs more than the one it replaces, because
+the check is the expensive part. The ruling is the third of 2026-09-22 in
+`tasks/operator-rulings.md`.
+
+**One measurement that came out of running the probes at all (premise 48h):** a probe leg is an
+`opencode` leg and competes for the memory the capture's `gate()` admits on, so this comparison was
+throttling the run it was meant to serve. Images finished per hour read 37.5 over the two hours the
+probes ran, 73 over the last hour, and 138 over the half hour after they stopped. The capture is
+already parallel with a ceiling of 8, but the ceiling never binds: at 442 MB per leg and 1,500 MB
+required to admit one, free memory sets an effective concurrency near 2. Run nothing else through
+`opencode` while a capture is live.
+
+## 20. Can the capture be made to run wider? The operator's question of 2026-09-22
+
+The operator asked to expedite the capture, and offered to run Cline beside opencode to do it. The
+answer is that the run is already as wide as the host allows, that a second CLI cannot change that,
+and that one real improvement was available in the runner and has been made. Premises 49 to 49e.
+
+### 20.1 The constraint is physical memory rather than the width argument or the API
+
+The width argument has been a ceiling rather than a width since section 19 replaced the fixed pool
+size with a memory gate. `gate()` admits a leg only when the host reports `LEG_MB + RESERVE_MB`, or
+1,500 MB, free. Measured while the question was asked: total 16,075 MB, **available 598 MB, memory
+load 96%** (premise 49). At that reading the gate is refusing, and the two legs then alive were
+admitted earlier when more was free.
+
+So raising the width argument does nothing, and **adding Cline beside opencode does nothing either,
+for a reason that is worth stating plainly: it does not add memory.** Both CLIs draw on the same
+16 GB. A Cline leg would take its ~550 MB from the same 598 MB the gate is already refusing to
+allocate, and it would take it *outside* the gate, because `gate()` only governs legs the runner
+launches. That is precisely the condition that killed the first capture at 628 images, which is
+recorded in section 19 as host-memory death. The offer is a reasonable one and the measurement is
+what refuses it (premise 49a).
+
+### 20.2 What the memory is actually spent on, and which of it is takeable
+
+Working set by process group, measured the same minute (premise 49e):
+
+| Group | MB | Takeable? |
+|---|---|---|
+| vmmemWSL (Docker, the production stack) | 3,354 | **No.** It is the live system and the market is open |
+| chrome, 22 processes | 1,868 | **Yes, and it is the one that matters.** Operator's to close |
+| claude, 6 processes | 1,906 | Partly, if a peer session is idle. Not mine to judge |
+| svchost, 96 processes | 808 | No |
+| steam and OneDrive | 216 | Yes, but it is a third of one leg |
+
+Chrome is the whole of the available headroom. At ~553 MB per leg it is worth about **3.4 more
+legs**, which takes effective concurrency from the measured 2.6 to roughly 6. Against a mean leg of
+58 s that is about 370 images per hour rather than the 160 per hour measured over the half hour
+before the restart, and it turns the remaining 867 images from about 5.5 hours into about 2.5.
+
+This is the operator's action, not mine: closing 22 Chrome processes discards whatever is open in
+them, and nothing about this task justifies spending someone else's browser session.
+
+### 20.3 What was changed in the runner, and why the threshold was not touched
+
+Two latency constants around the gate were wrong, and both were costing throughput without buying
+any protection.
+
+- **`POLL_S`, 20 s to 5 s.** A leg waiting for memory re-tested every 20 s, so a slot that freed
+  sat idle for 10 s on average against a 58 s leg.
+- **`ADMIT_S`, 15 s to 10 s.** This one is the more important, and it is invisible until memory is
+  freed. `gate()` holds the `launch` lock across both the wait and the sleep, so the run admits at
+  most one leg per `ADMIT_S` whatever the memory says. At 15 s that is a hard ceiling of **240
+  images per hour**, which is *below* the ~370 that closing Chrome would otherwise allow (premise
+  49c). Closing Chrome without this change would have bought about two thirds of the improvement it
+  looks like it buys. The new value is measured rather than guessed: a leg held 603 MB at age 10 s
+  and 589 MB at 25 s, so it is fully allocated by 10 s and the extra 5 s protected nothing
+  (premise 49b).
+
+🔑 **The admission threshold itself, `LEG_MB + RESERVE_MB`, is unchanged.** That is the guard whose
+absence killed the first run, and it is the one number here that must not be traded for speed. What
+moved is only how quickly the gate notices, not what it will allow.
+
+The supervisor's relaunch width went from 8 to 12 to match. It is a ceiling again rather than a
+width.
+
+### 20.4 Batching several images per leg was considered and rejected
+
+The obvious way to beat a memory ceiling is to do more work inside each ~553 MB process. It does not
+pay here, and the measurement says why: over 107 successful vision legs the minimum is **11 s**,
+against a median of 53 s and a mean of 55 s (premise 49d). An 11 s leg bounds the fixed process
+cost, so almost all of a leg's time is inference, and inference scales with the number of images.
+Three images in one leg would take about three times as long and return about the same rate.
+
+It also carries a failure this task cannot absorb. A batched leg returns several `=== IMAGE: ===`
+blocks, and a name check catches a hallucinated filename but *not* a swapped one: the reading of
+image B written under image A's name is indistinguishable from a correct capture, and nothing
+downstream would ever find it. That is the same argument section 19.7 used to reject v4.1-flash, and
+it applies with more force to a change that would need its own control run to trust.
+
+### 20.5 What was done
+
+The capture was restarted with the tuned constants as PID 22424, `todo=867`, width 12, model
+unchanged. Killing PID 20808 discarded three legs in flight; the runner re-queues them, because it
+skips only images whose `.md` already exists. A stale Muse probe shell from the earlier comparison
+was still holding an opencode slot and was stopped in the same pass.
+
+The one lever with real payoff is still sitting with the operator, and it is one click: **close
+Chrome.**
+
+## 21. The capture stopped on a provider quota, and the guard did not see it (2026-09-22)
+
+The operator closed Chrome. Section 20's prediction held: legs went from 2 to 10 (premise 49f). The
+run then produced **nothing for 40 minutes**, and the reason was not memory.
+
+### 21.1 Root cause
+
+Every leg was hanging to its 900 s cap. The last twelve rows of `D:\vpx-work\capture_log.jsonl` are
+identical in shape:
+
+```
+{"file": "...", "ok": false, "s": 902, "model": "opencode-go/deepseek-v4-flash-vision-exp",
+ "err": "timeout"}
+```
+
+`opencode.log` carries the cause, which never reaches the leg's own output:
+
+```
+level=ERROR providerID=opencode-go modelID=deepseek-v4-flash-vision-exp
+error.error="AI_APICallError: Go usage limit exceeded"
+```
+
+**The Go subscription's quota is exhausted, and it is provider-wide.** A probe of the other Go model
+returned the same error, so `deepseek-v4.1-flash` is not an escape route (premise 50a). That is worth
+noting, because it was the obvious fallback and section 19.7 had already rejected it on quality. The
+Zen route is refusing separately with `Rate limit exceeded` (premise 50b), so opencode has no working
+route at all right now.
+
+### 21.2 The defect this exposed, which is the part worth keeping
+
+`muse_guard` exists precisely so a refused run stops instead of hanging, because a refused opencode
+leg never exits and prints nothing. It did not fire. Its detector required **two** substrings on one
+line, `"Rate limit exceeded"` and `"muse-spark"`, so it could only ever see a refusal from one
+provider. Measured over the live 60,535-line log: the old detector counts **96**, the new
+route-agnostic one counts **165**, and the 69 `Go usage limit` lines sitting in the same file were
+invisible to it (premise 50c).
+
+🔑 **The general form: a guard written against one provider's wording is a guard against one
+provider.** The refusal wording is the provider's to change and not something this file should have
+to know, so the detector now matches any `level=ERROR` line carrying a limit or credit phrase. The
+baseline-snapshot design is unchanged and is what makes a broader match safe: `start_watch` records
+the count at launch and fires only on an increase, so the 165 historical lines are a baseline rather
+than a stop signal.
+
+⚠️ **And the interaction with section 20 is the uncomfortable half: widening the run made the
+failure more expensive, not less.** Two legs burning 900 s on a dead route wastes 30 minutes of leg
+time; ten legs waste two and a half hours of it. Capacity multiplies whatever the run is doing,
+including nothing. The guard is what makes added width safe, which is an argument for fixing it
+before widening rather than after.
+
+### 21.3 State, and what resumes it
+
+909 of 1,643 captured, 733 left. No runner is alive. The supervisor was restarted as **PID 20356**
+and polls every 300 s, so the run resumes on its own when a quota resets, and a relaunch onto a
+still-dead route now costs about four minutes of grace rather than twelve legs at 900 s.
+
+The routes, and none of them is free of a decision:
+
+| route | state | what it needs |
+|---|---|---|
+| `opencode-go/deepseek-v4-flash-vision-exp` | quota exhausted | a reset, or more Go quota |
+| `opencode-go/deepseek-v4.1-flash` | same quota, and rejected in 19.7 | not a route |
+| `opencode/muse-spark-1.3-contributor-free` | rate limited | a reset |
+| Cline with a free model | unverified | it is an implementer route here, and no listed model is known to read images. A new capture model needs the section 19.7 repeat-run test before it touches 733 images |
+
+**What is not in doubt is that this is optional work.** Section 18 measured the novelty rate of the
+captures at 4.0% against register v2, and section 18.3 refuted the reason the capture was being run
+at all. The restart was the operator's call for completeness of the record, and it remains a
+reasonable one; but at 909 images it has already bought most of what it can buy, and waiting for a
+free quota costs nothing while a new unvalidated vision model costs a fabrication risk across 733
+images that nobody will check by hand.
+
+## 22. Whether the captures past 1,000 still teach anything (2026-09-23)
+
+The operator paused the run at 1,357 on the suspicion that the later images repeat what the earlier
+ones already showed, and asked for that to be checked before deciding whether to finish. Two
+instruments, both read-only: section 18's `D:\vpx-work\callout_saturation.py 50` rerun unchanged,
+and a split of the captures in the order they were made, with the first 628 (section 18's set) as
+the reference (`D:\vpx-work\novelty_split.py`, `novelty_controls.py`). Both use section 18's parse
+and the register v2 regexes as they stand.
+
+**Answer: the suspicion holds. The later captures add phrasings, not concepts.**
+
+### 22.1 What the curves show
+
+| images | recurring uncovered phrases added, per 50 (shuffled, 25 seeds) |
+|---|---|
+| 600 | 13 |
+| 750 | 9 |
+| 900 | 5 |
+| 1,000 | 4 |
+| 1,100 to 1,200 | 2 each |
+| 1,250 | 1 |
+| 1,300 and 1,350 | 0 |
+
+The count plateaus at 431. In capture order, uncovered phrases that were new to their block **and
+recur in at least one other image** ran 119, 84, 68, 43, 23, 19 and 17 over the first seven blocks
+of 100, then 24, 8, 14, 8, 1, 3, and 0. What keeps arriving is singletons: held-out novelty sits
+flat at about 6% from 700 images to 1,357, and almost none of it ever appears a second time.
+
+⚠️ **One stretch looks like a rebound and is not one.** Raw novelty climbs back to 8 to 12% over
+blocks 701 to 1,300, which is exactly the stretch `deepseek-v4-flash-vision-exp` captured. Within
+the later 729 images, that model's callouts are 12.5% unseen and uncovered, against 4.5% for Muse
+and 4.0% for the 36 made before the log carried a model field. It also writes more colour
+annotations (5.2% of callouts against 2.2% and 3.4%). The model and the image set differ between
+those groups, so this split alone cannot separate transcription style from content. What separates
+them is that the same stretch produced the fewest recurring new phrases of the whole run.
+
+### 22.2 Every recurring phrase the later images added, read
+
+74 uncovered phrases appear in two or more of the later 729 captures and in none of the first 628.
+Read one by one:
+
+| kind | count | where it lands |
+|---|---|---|
+| furniture: author-name misreadings (six spellings), headings, legends, profile settings, dates | 30 | nothing |
+| level labels, most carrying a colour note: "UT1 intraday bullish above X", "DT1 intraday bearish below X", support in blue, resistance in red | 25 | G1, the pivot ("above it favours strength, below it weakness") |
+| concept phrasings the regexes miss: "look above and fall" (a misreading of *fail*), LAF, LAAP | 4 | C2 |
+| "prior area of balance", "prior day balance", "short term balance with unchanged value" | 4 | B2, A7 |
+| "poor week high" | 1 | D8 |
+| "p shaped profile" | 1 | D11 |
+| "end of one auction and the beginning of another" | 1 | D9, nearly word for word |
+| "consolidation at higher prices is bullish" | 1 | A6 |
+| "breakout attempt", "bull and hold above" | 2 | C1, C5 |
+| fills and "lack of interest" (four phrasings) | 4 | H2, D5 |
+| "whether the market has to break before it can rally" | 1 | C6 |
+
+None is a concept absent from register v2. The three that are not plainly a row's own wording were
+checked against the text corpus with `afternoon_pullback.py`: "intraday bullish or bearish above or
+below" is 7 sentences, all 7 claimed by v2; "has to break before it can rally" is 6, 5 claimed, by
+C6 each time; "lack of interest" is 24, 18 claimed. So the text pass had already seen them.
+
+### 22.3 Where the remaining 286 sit
+
+All 286 are in stride class 3 (`i % 4 == 3` in `capture_run.py`'s order), and **every one has both
+of its index neighbours captured**, which in this index is usually another image of the same post or
+the next post. By year, left of total: 2023 0 of 378, 2024 53 of 333, 2025 126 of 501, 2026 107 of
+431. So no period is unsampled: the thinnest year is 75% captured.
+
+Finishing costs about 70 to 75 minutes on Muse at section 21's measured four a minute, if its quota
+holds, and nothing else. Nothing downstream is waiting on it: the register, the design, and the
+implementation plan were all written from what is already captured.
+
+**My recommendation is to stop here.** Three measurements agree: the recurring-novelty curve is at
+zero, the last 74 recurring phrases all land on existing rows, and the images left sit between
+captured neighbours in every year. The run resumes with the command in NEXT if the record is ever
+wanted whole. Whether to finish is the operator's call.
+
+### 22.4 Premises
+
+| # | claim | label | evidence | run |
+|---|---|---|---|---|
+| 60 | Recurring uncovered phrases added per 50 images fell from 13 at 600 to 0 at 1,300 and 1,350; plateau 431 | measured | `python D:\vpx-work\callout_saturation.py 50` | 2026-09-23 |
+| 60a | Held-out novelty is flat at 5.6% to 6.7% from 700 to 1,350 images | measured | same run | 2026-09-23 |
+| 60b | Recurring new phrases per block of 100, in capture order: 119, 84, 68, 43, 23, 19, 17, 24, 8, 14, 8, 1, 3, 0 | measured | `python D:\vpx-work\novelty_split.py` | 2026-09-23 |
+| 60c | Blocks 701 to 1,300 were captured by `deepseek-v4-flash-vision-exp`; its later-set novelty is 12.5%, Muse's 4.5%, the pre-field group's 4.0% | measured | `python D:\vpx-work\novelty_controls.py`, which joins `capture_log.jsonl` | 2026-09-23 |
+| 60d | The rebound in 60c is transcription style rather than content | mechanism | inferred from 60b falling through the same stretch and from 60f; model and image set are not separated | 2026-09-23 |
+| 60e | 74 recurring uncovered phrases are unique to the later 729 | measured | the list printed by `novelty_split.py` | 2026-09-23 |
+| 60f | None of the 74 is a concept absent from v2 | observed | the same list, read by hand in 22.2 | 2026-09-23 |
+| 60g | The three non-obvious phrases are in the text corpus and mostly claimed by v2 (7/7, 5/6, 18/24) | measured | `python D:\vpx-work\afternoon_pullback.py "<term>"`, three terms | 2026-09-23 |
+| 60h | All 286 remaining images are stride class 3 and each has both index neighbours captured; no year is under 75% captured | measured | `novelty_controls.py` against `index.json` | 2026-09-23 |
+
+Premises 60 to 60h were first committed as 51a to 51h in `33542f89`, which collided with the
+existing 51a and 51b in the main table; they are renumbered here. The same commit gave 60a's range
+as 5.6% to 6.3% and 22.1's rebound as 10 to 12%; the runs read 5.6% to 6.7% (6.4% at 700, 6.7% at
+850) and 8.0% to 12.4% per block.
+
+## 23. The pivot census read in full, the charts as a second source, and the imbalance labels (2026-09-23)
+
+Three statements in this plan rested on instruments that nobody had re-run against the closed
+capture: the G1 pivot census, whose ranking the doctrine and R8 use; section 18.3's finding that the
+charts can't type the pivots the text leaves untyped, which was measured at 628 captures on a date
+join; and section 12's "19 captures" of footprint imbalance labels, which is H7's image support.
+Each was re-run against the 1,357 closed captures and the 1,271 posts, and every description the
+census reads was read by hand. The answers:
+
+- **Spike base is the most common pivot origin**, at 108 of 666 typed pivots (16.2%). The prior
+  day's extreme is second at 94 (14.1%), not first at 144.
+- **The charts can't type what the text leaves untyped.** Where both give a type, the chart agrees
+  with the text 16 times and disagrees 17 times.
+- **180 of the 183 captures that name an imbalance use Market Profile's auction sense.** Two use
+  the footprint's, and both show one level in February 2023.
+
+### 23.1 The census, read in full
+
+The read found five defects in the classifier, `D:\vpx-work\pivot_census.py`, and all five are
+fixed in that file.
+
+| Lines | What the classifier did | What it does now |
+|---|---|---|
+| `:22-25` | Took a period named as a time ("during the b-period", "during the initial balance") for an initial balance or period extreme | Matches an extreme only: `IBH`, "IB high", "D-period high", "high of the D-period" |
+| `:30-33` | Matched `high`, `low` and `close` inside "below", "flow", "highlighted" and "closely", which sent those descriptions to the prior-day row | Whole words only |
+| `:41-44` | Took "acting as support" and a bare "pivot" for a named level | "support" and "resistance" count only when "as" or "as a" doesn't precede them, and "pivot" only as a weekly, monthly, or yearly pivot |
+| `:48-49`, `:68-69` | Where the price ended its sentence, took the next sentence as the description ("subscribe now", "high of the day was at 3976.50.") | Skips that sentence unless it opens with "this level is", "it marks", or a similar form |
+| `:37-40` | Had no row for a level defined by what order flow did there, so those fell to unclassified or to the first other type they named | A row matching the description's opening clause, such as "where notable order flow activity was observed today" |
+
+Only the sentence-end rule changes which bucket a post lands in, so only its effect can be measured
+on its own. It moves exactly 22 posts from described to undescribed, and none of the 22 describes
+the level. `python D:\vpx-work\census_skip_effect.py` gives 888 described against 111 undescribed
+with the rule. Without it the split is 910 to 89. The other four change the type a post gets, and their effect
+is measured together, as the difference between the first census and this one.
+
+The read's verdicts are in `D:\vpx-work\census_verdicts.py`, which loads `census_audit_read1.tsv`
+and the corrections made while reading. `python D:\vpx-work\census_adjudicate.py` scores the
+classifier against them and gives the census the read supports: each post counted once, under the
+first type its description names, or as narration where the description states no type. Of the
+1,271 posts, 272 have no pivot sentence, 111 give the level with no description, and 888 describe
+it. The read types 666 of the 888 and finds 222 narration, and 330 descriptions match two or more
+rows. The classifier is right on 817 of the 888, and no description lacks a verdict. Two
+descriptions changed type after the read, 2024-06-17 ("the j-period pullback that was breached
+during the m-period") and 2025-05-19 ("trapped inventory above friday's initial balance"); both now
+fall to unclassified, and the census counts both by the read's verdict.
+
+| Type | Posts, by the read | Share of 666 | First census, by the classifier (share of 734) | Classifier now | Correct | Precision |
+|---|---|---|---|---|---|---|
+| Spike base | 108 | 16.2% | 98 (13.4%) | 108 | 108 | 100% |
+| Prior day or week high, low, close, or settlement | 94 | 14.1% | 144 (19.6%) | 101 | 77 | 76% |
+| Edge of a distribution | 63 | 9.5% | 75 (10.2%) | 75 | 71 | 95% |
+| Afternoon pullback low or rally high | 58 | 8.7% | 52 (7.1%) | 60 | 60 | 100% |
+| Value area high or low | 49 | 7.4% | 47 (6.4%) | 57 | 55 | 96% |
+| Initial balance or a period extreme | 47 | 7.1% | 69 (9.4%) | 46 | 45 | 98% |
+| Low volume node | 38 | 5.7% | 41 (5.6%) | 44 | 44 | 100% |
+| Edge of a balance | 37 | 5.6% | 38 (5.2%) | 38 | 34 | 89% |
+| Order flow level | 32 | 4.8% | no row | 30 | 29 | 97% |
+| Higher-timeframe or other named level | 29 | 4.4% | 40 (5.4%) | 25 | 22 | 88% |
+| All-time high | 20 | 3.0% | 18 (2.5%) | 18 | 18 | 100% |
+| High volume node or VPOC | 17 | 2.6% | 27 (3.7%) | 25 | 21 | 84% |
+| Weekly, monthly, or yearly extreme | 14 | 2.1% | 13 (1.8%) | 16 | 16 | 100% |
+| Single prints | 13 | 2.0% | 20 (2.7%) | 18 | 14 | 78% |
+| Opening level | 12 | 1.8% | 7 (1.0%) | 8 | 8 | 100% |
+| Where change took place | 12 | 1.8% | 11 (1.5%) | 13 | 11 | 85% |
+| Gap | 11 | 1.7% | 16 (2.2%) | 14 | 11 | 79% |
+| Excess or a poor extreme | 11 | 1.7% | 16 (2.2%) | 17 | 8 | 47% |
+| VWAP | 1 | 0.2% | 2 (0.3%) | 2 | 1 | 50% |
+| No type stated | 222 | | 176 unclassified | 173 | 164 | |
+
+The read counts each post under its first-named type, so a description naming two types is right
+for the classifier if either is its answer, and the two columns can differ for that reason as well
+as for the classifier's errors. The first census's figures are the register's G1 table as corrected
+in `31cfe99b`.
+
+What changes:
+
+- **Spike base comes first.** With the distribution edge it makes 171 of 666 (25.7%), against
+  23.6% before. R8's pivot rule ranks origin types by this census (section 14.8), so the rank it
+  inherits starts with the spike base.
+- **The first census's 144 prior-day pivots were inflated by the classifier.** The substring defect
+  sent "below" and "flow" to that row, and the sentence-end rule's 22 include "high of the day was
+  at 3976.50.". The corrected classifier gives 101, of which the read confirms 77, and the read's
+  own count is 94.
+- **Order flow levels are a type of their own**, at 32 posts (4.8%): a level named for what order
+  flow did there, stated as the description's opening clause. "Where notable order flow activity
+  was observed today" appears in six posts from 2023 to 2026; others read "the level at which
+  aggressive buyers were absorbed and trapped during friday's pm session" (2024-01-28) and "where
+  notable aggressive selling was absorbed by passive buyers on monday" (2025-10-07). VP computes
+  nothing that finds such a level, and section 23.3 comes back to it.
+- **Static profile levels stay a small share.** Value area edges plus HVN and VPOC are 66 of 666
+  (9.9%), against 74 of 734 (10.1%) before.
+- **The initial balance and period extremes are sixth, not fourth**, at 47 (7.1%). The first
+  census's 69 counted periods named as times.
+- **A third of the named pivots are untyped in text.** Of the 999 posts that name the pivot, 333
+  don't type it (222 narration, 111 undescribed). With the 272 that have no pivot sentence, 605
+  posts are silent on where the pivot comes from.
+
+### 23.2 The charts are not a second source
+
+Section 18.3 joined captures to posts on the date and found that only 91 of 361 untyped posts had a
+capture at 628. That join was wrong. An image's filename carries the plan's date, and its post's
+filename carries the publication date, usually the day before:
+`2023-02-08_february-8-2023_img0.png` belongs to `2023-02-07_es-daily-plan-february-8-2023.md`.
+`index.json` gives every image its post's slug, so `python D:\vpx-work\pivot_chart_infer.py` joins
+on the slug, which is exact.
+
+| Text's answer | Posts | With images | With a capture | Every image captured |
+|---|---|---|---|---|
+| States a type | 666 | 527 | 492 | 342 |
+| Narration | 222 | 204 | 200 | 149 |
+| Level with no description | 111 | 110 | 95 | 70 |
+| No pivot sentence | 272 | 59 | 59 | 57 |
+
+So 354 of the 605 posts silent on the pivot's origin have a capture, not 91 of 361. Only 59 of the
+272 posts with no pivot sentence carry an image at all, which the register's reason for them
+("mostly early posts whose plan is in the chart image") doesn't fit; the register's final pass
+checks it.
+
+Two routes try to read a type off the chart. Route A matches the Smashlevel label's price against
+every other level label on the same chart and types a label at that price with the census's own
+classifier. Route B reads the early charts' "I'm observing X short term" box the same way.
+
+| Text's answer | Captured | No Smashlevel label | Its price illegible | Typed | Untyped | Untyped, an illegible label could hide a match |
+|---|---|---|---|---|---|---|
+| States a type | 492 | 14 | 2 | 33 | 132 | 311 |
+| Narration | 200 | 6 | 1 | 12 | 43 | 138 |
+| Level with no description | 95 | 1 | 0 | 4 | 28 | 62 |
+| No pivot sentence | 59 | 0 | 2 | 8 | 14 | 35 |
+
+**The control fails.** Where the text states a type and route A finds one, they agree 16 times and
+disagree 17 times, over 16 distinct pairs of text type and chart type. Only one pair repeats, a
+prior-day pivot whose chart label is an HVN, twice. A label at the pivot's price marks a level that
+coincides with the pivot, not the level the pivot was taken from: a prior day's high that also sits
+on a VPOC gets the VPOC's label. So a route A answer can't stand in where the text is silent, and
+the 24 silent posts it would type (9 of them as HVN) aren't counted. Route B has no control at all.
+Its box appears on exactly five captures, the `_img0` of 2023-01-19, 01-23, 01-24, 01-25 and 01-27;
+none of their posts states a type, and the 4 posts it types aren't counted either. Together the two
+routes would type 27 silent posts: 11 with no pivot sentence, 12 narration, and 4 undescribed.
+
+**Phase 2c stays unjustified.** 311 of the 492 captured posts that state a type have an illegible
+label that could hide a match, so resolving the labels would add chart answers. It can't make them
+worth more, because the control fails on what a label at the pivot's price means, not on legibility.
+
+**Section 18.3's conclusion stands on the exact join and the closed capture: the pivot's type is in
+the text or nowhere.**
+
+### 23.3 H7: the imbalance labels are auction labels
+
+Section 12 gave H7 (footprint imbalances as standing intraday references) "19 captures, 19 posts"
+of support from the images. No instrument reproduces the 19, and H7's own regex,
+`imbalance level|stacked imbalance|footprint imbalance|(buy|sell)(ing)? imbalance`, matches no line
+in the 1,357 captures. So the recount starts from every capture line naming an imbalance
+(`python D:\vpx-work\h7_recount.py --senses`). Its senses were defined by reading the phrase list
+that the script's first pass prints, and the second pass applies them.
+
+| Sense | Captures | Posts |
+|---|---|---|
+| Any line naming an imbalance | 183 | 183 |
+| Auction: a one-sided phase or profile that the auction later resolves | 180 | 180 |
+| Order flow: `ORDERFLOW IMBALANCE` | 2 | 2 |
+| Per-price delta values printed beside a profile | 1 | 1 |
+
+The three don't overlap: neither order flow capture nor the delta capture carries an auction line.
+The auction pattern (`bull`, `bear`, `upside`, `phase`, `resolv`, `complete`, and a few more)
+catches 163 captures outright. The 53 lines it leaves over, in 47 captures, were read one by one,
+and only 3 aren't the auction sense. The other 50 are short forms of it: `IMBALANCE AT ~4185`,
+`INSIDE DAY IMBALANCE AT 5884-5896`, `Build-imb`, `Imbalance?`.
+
+**The order flow sense is one level.** The chart for 2023-02-08 labels
+`ORDERFLOW IMBALANCE AT [illegible]` and carries a callout, `Passive buyer absorbing.`, pointing at
+a footprint pane. Its post says: "As the new daily low was established, a significant passive buyer
+was observed at 4100, as indicated by the delta profile and the snapshot of the footprint to the
+right. That is a lot of selling effort that failed to push price lower, leading to a massive
+reversal." The next day's chart labels `ORDERFLOW IMBALANCE AT 4104.00`, and its post doesn't
+mention it. That the two labels are one level carried forward a day is my reading of 4100 in the
+first post against 4104.00 on the second chart. The next post's "textbook example of an order flow
+reversal" is a different thing: the F-period's retest of Smashlevel 4141 from below.
+
+**The delta capture is evidence for H4 and F3, not H7.** `2024-05-21_may-21-2024_img0.png` prints
+values from 691 to -1062 beside its leftmost profile, and its callout reads "Aggressive buyers
+absorbed at the balance high. AT 5348.50".
+
+**The auction sense has a lifecycle, and the labels show it.** A phase is named when it starts
+("DAILY OTFU IMBALANCE INITIATED", 2023-11-02; "NEW IMBALANCE: BREAK GAP UP TO 5883.25",
+2024-10-11; "BREAKDOWN NOW IMPLIES NEW IMBALANCE 5836", 2024-10-24), carried while it holds
+("Build-imb", 2025-10-21; "BUILT IMB", 2025-12-05), and closed when it resolves ("Imbalance
+resolved.", "Upside imbalance resolved after-hours.", "The poor structure is cleaned up and the
+imbalance profile resolved. AT 3985"). 31 captures mark one resolved or complete, and 14 name a
+target on the same line, such as "Break and hold above 4547, indicating a continuation of this
+imbalance phase, would target 4556" (2023-07-14). The auction pattern's 163 captures run 56, 14, 62
+and 31 by year from 2023 to 2026.
+
+**The text says the same.** `python D:\vpx-work\afternoon_pullback.py "imbalance"` finds 291
+sentences in 210 posts, of which register v2 claims 249 (85.6%), A1 the most with 91. Twenty
+evenly spaced sentences, all read, are all the auction sense: "the daily upside imbalance phase
+initiated on Thursday remains intact" (2024-05-12), "Reaching that weekly resistance area would
+complete the bullish imbalance in the YTD profile" (2026-02-01), "a transition from balance to
+imbalance in auction terms" (2026-06-25). A P-shape shares a sentence with "imbalance" in 11 of the
+84 posts that name one ("imbalanced to the upside, forming a 'P-shape', meaning we have unfinished
+business at the highs", 2022-12-26; "P-shape—a bullish imbalance until proven otherwise",
+2026-02-01). A b-shape does in none of the 55 that name one.
+
+**My recommendations**, which are mine to make under the ruling of 2026-09-23 and are recorded as
+mine (D298):
+
+1. **H7 keeps its definition and its text count, and loses its image support.** The images give it
+   2 captures, one level, in February 2023. The weight for levels that order flow made comes from
+   the census instead: 32 posts pivot on one, which is evidence for G1 and for R7.
+2. **A1 gains the lifecycle.** An imbalance phase is named when it starts, carried while it holds,
+   and closed when it completes or resolves. That is D10's carry-forward applied to a phase instead
+   of a level.
+3. **D11 gains a clause for the P-shape only:** the practitioner reads a P-shape as a bullish
+   imbalance until proven otherwise, in 11 of 84 posts. The b-shape keeps its reading as long
+   liquidation, since none of its 55 posts calls it an imbalance.
+4. **What these change in R7 and R8 is left to the design's final pass.**
+5. **The order flow level goes to the flag register.** VP can't see it, and the nearest thing in
+   the code is BOOK-LIQUIDITY's absorption wall, `_absorption_wall` at
+   `src/booksmart/ai/mech_dimensions.py:436`.
+
+### 23.4 The flag register: method
+
+The ruling of 2026-09-23 asks for every concept in the corpus that another specialist could use to
+be flagged, and for a concept no specialist owns to be flagged as a gap. The register is
+`docs/trader-corpus-specialist-flags-2026-09.md`, and the VP upgrade implements none of its flags.
+
+1. **The specialist map comes from the code**, not from memory: the classifiers in
+   `ai/mech_dimensions.py` (`classify_svi`, `classify_cumulative_delta`, `classify_liquidity`,
+   `classify_options`, `classify_large_trades`, `classify_volume_profile`), the dimension names in
+   `ai/specialists/fusion.py`'s `_DIM_OF_KEY`, the news calendar's path into the directive
+   (`CalendarNext` and `CalendarFacts` in `ai/mech_directive.py`), and the planned candlestick
+   specialist. A concept none of them owns is a gap.
+2. **Discovery reads the charts the VP pass read least**: all 139 FOOTPRINT captures, a sample of
+   the 393 INTRADAY_REVIEW captures, and the seeds the VP pass already met: VIX confirmation
+   levels, CPI and FOMC days, anchored VWAPs, moving averages, price gaps, one-time framing,
+   footprint phrasings, the liquidity chart, the Market Profile periods, the target ladder, failed
+   auctions, Renko charts, and the 5-day and 20-day VPOCs.
+3. **A lexicon census** counts each concept over the captures and the text, reusing
+   `h7_recount.py`'s `sections()` and `captures()`, and a seeded sample of each concept's hits is
+   read for precision before its count is used.
+4. **One flag per concept**, giving the specialist, the concept, what the trader does with it, the
+   measured count with its precision sample, where it occurs (years, chart types, and example
+   captures and posts), and what the specialist does today, read from the code.
+5. **Saturation is measured the way section 22 measured it**, as new flags per block of captures in
+   capture order. If flags are still arriving at 1,357, the recommendation to resume the capture
+   goes back to the operator.
+
+### 23.5 Premises
+
+| # | claim | label | evidence | run |
+|---|---|---|---|---|
+| 61 | Of 1,271 posts, 272 have no pivot sentence, 111 give the level with no description, and 888 describe it | measured | `python D:\vpx-work\census_adjudicate.py`, its `buckets` line | 2026-09-23 |
+| 61a | The sentence-end rule moves exactly 22 posts from described to undescribed; without it the buckets read 910 and 89 | measured | `python D:\vpx-work\census_skip_effect.py` | 2026-09-23 |
+| 61b | None of those 22 describes the level | observed | the 22 descriptions that run prints, read | 2026-09-23 |
+| 62 | The read types 666 of the 888 described posts and finds 222 narration; 330 descriptions match two or more rows | measured | `census_adjudicate.py` | 2026-09-23 |
+| 62a | The classifier is right on 817 of the 888, and every description has a verdict | measured | same run: "descriptions the read never saw: 0" | 2026-09-23 |
+| 62b | Spike base is first at 108 (16.2%) and the prior day second at 94 (14.1%) | measured | same run | 2026-09-23 |
+| 62c | The first census's 144 prior-day pivots were inflated by the classifier's defects | mechanism | `pivot_census.py:30-33` and `:68-69` as fixed, against the corrected classifier's 101 (77 confirmed) and the read's 94. The 144 is in `git show 31cfe99b:tasks/vp-concept-register-2026-09-21.md` | 2026-09-23 |
+| 63 | 32 posts pivot on a level named for what order flow did there | measured | `census_adjudicate.py`, the order flow level row | 2026-09-23 |
+| 63a | Value area edges plus HVN and VPOC are 66 of 666 (9.9%), against 74 of 734 (10.1%) in the first census | measured | same run for 66; the first census's rows as in 62c | 2026-09-23 |
+| 63b | Initial balance and period extremes rank sixth, at 47 (7.1%) | measured | same run | 2026-09-23 |
+| 64 | Captures join to posts exactly on `index.json`'s `slug` | mechanism | `index.json` records the post's slug on every image record; `pivot_chart_infer.py` joins on it | 2026-09-23 |
+| 64a | The date join behind premise 40a mismatched, because an image carries the plan's date and its post the publication date | observed | `2023-02-08_february-8-2023_img0.png` has slug `es-daily-plan-february-8-2023`, whose post is `2023-02-07_es-daily-plan-february-8-2023.md` | 2026-09-23 |
+| 64b | 59 of the 272 posts with no pivot sentence carry an image | measured | `python D:\vpx-work\pivot_chart_infer.py`, coverage table | 2026-09-23 |
+| 64c | 354 of the 605 posts silent on the pivot's origin have a capture | measured | same run: 59 + 95 + 200 | 2026-09-23 |
+| 64d | Where the text states a type, route A agrees 16 times and disagrees 17, over 16 distinct pairs | measured | the route A control and its disagreement list in the same run | 2026-09-23 |
+| 64e | A chart label at the pivot's price gives a coinciding level, not the pivot's origin | mechanism | 64d, and the repeated pair: prior-day pivots whose chart label is an HVN | 2026-09-23 |
+| 64f | The two routes together would type 27 silent posts (11, 12, and 4) | measured | same run, "posts the text leaves untyped that a chart types" | 2026-09-23 |
+| 64g | Route B's box is on exactly five captures, all January 2023, and has no control | measured | same run; the five are the `_img0` of 2023-01-19, 01-23, 01-24, 01-25 and 01-27 | 2026-09-23 |
+| 64h | Phase 2c can't change 64e | mechanism | 311 of 492 captured type-stating posts could gain a chart answer, but 64e is about what a label at that price means, not about legibility | 2026-09-23 |
+| 65 | The 183 captures naming an imbalance split 180 auction, 2 order flow, and 1 per-price delta, with no overlap | measured | `python D:\vpx-work\h7_recount.py --senses` | 2026-09-23 |
+| 65a | Only 3 of the 53 lines the auction pattern leaves over aren't the auction sense | observed | the 53 lines that run prints, read one by one | 2026-09-23 |
+| 65b | The 2023-02-08 post describes a passive buyer at 4100 that the delta profile and the footprint showed | observed | `docs/volumeprofiledocs/text/2023-02-07_es-daily-plan-february-8-2023.md:23` | 2026-09-23 |
+| 65c | The two `ORDERFLOW IMBALANCE` labels mark that one level, carried forward a day | observed | my reading of 4100 against `ORDERFLOW IMBALANCE AT 4104.00` in `capture/2023-02-09_february-9-2023_img0.png.md:25`; the 02-08 label's price is illegible (`capture/2023-02-08_february-8-2023_img0.png.md:25`) | 2026-09-23 |
+| 65d | The 2023-02-10 post's "order flow reversal" is the retest of 4141, not that level | observed | `text/2023-02-09_es-daily-plan-february-10-2023.md:23` | 2026-09-23 |
+| 65e | Section 12's "19 captures" has no instrument that reproduces it | observed | section 12 names no command for it, and neither H7's regex (0 lines) nor the imbalance lines (183 captures) give 19 | 2026-09-23 |
+| 65f | H7's regex matches no line in the 1,357 captures | measured | Grep, case-insensitive, `imbalance level\|stacked imbalance\|footprint imbalance\|(buy\|sell)(ing)? imbalance` over `docs/volumeprofiledocs/capture` | 2026-09-23 |
+| 65g | 31 captures mark an imbalance resolved or complete, and 14 name a target on the same line | measured | `h7_recount.py --senses` | 2026-09-23 |
+| 65h | The auction pattern's 163 captures run 56, 14, 62 and 31 by year, 2023 to 2026 | measured | same run | 2026-09-23 |
+| 66 | "Imbalance" is in 291 sentences in 210 posts; v2 claims 249 (85.6%), A1 the most with 91 | measured | `python D:\vpx-work\afternoon_pullback.py "imbalance"` | 2026-09-23 |
+| 66a | All 20 sentences that run prints are the auction sense | observed | read | 2026-09-23 |
+| 66b | A P-shape shares a sentence with "imbalance" in 11 of the 84 posts naming one; a b-shape in 0 of 55 | measured | Grep, case-insensitive, over `docs/volumeprofiledocs/text`: `\bp[- ]shape` (84 files, 91 lines), `\bb[- ]shape` (55, 62), and `\bp[- ]shape[^.]{0,120}imbalanc\|imbalanc[^.]{0,120}\bp[- ]shape` and its b-shape twin (11 files and 0) | 2026-09-23 |
+
+### 23.6 The flag register: results
+
+The register is `docs/trader-corpus-specialist-flags-2026-09.md`, committed in `908df105`. It
+holds 35 flags in nine groups, drawn from a census of 108 concepts over the 1,357 captures and the
+post text (premises 67 and 67a). The VP upgrade implements none of them.
+
+1. **The capture's close covers the flags too.** No concept is first seen after capture 1,200, and
+   of the 11 first seen after capture 700, 10 were already in the post text and the eleventh is a
+   misread (premises 68 and 68a). That meets DECIDED's condition that saturation is measured before
+   the close is taken to cover the flags, so my recommendation stands: don't resume the capture.
+   Completeness is still the operator's call.
+2. **The top five**, in order: BOOK-1 (a failed auction at a named extreme, with DIR-4, FLOW-3, and
+   OPS-2 as splits of one replay), DIR-1 (the target ladder and its chase limit), VIX-1, CON-1 (the
+   family of VWAPs), and FLOW-1 (absorption followed by the other side initiating). DIR-1 needs VP
+   R8's pivot first, so it follows this upgrade.
+3. **Premise 63's order flow level is BOOK-2**, as DECIDED says, and not a VP reference. Nothing
+   in `src/` names a carried order flow level; the only hits are the LLM brief's carry-forward
+   section (premise 69).
+4. **Iceberg refill gets no flag.** D358's refill episodes already carry the idea, and they are
+   logged and persisted without changing what is emitted (premise 70).
+5. **D581 went live undecided.** While the register was checked, the Tower session found that the
+   2026-09-23 09:48:25Z recreate carried D581, so the filing D589 scored best has been off in
+   production since then, with C1 and Q1 unanswered (premises 71 and 71a). `1225edb5` corrects the
+   design and both plans: a deploy waits for the operator's go, and C1 and Q1 decide whether the
+   filing comes back, which a template key does without a rebuild.
+
+| # | claim | label | evidence | run |
+|---|---|---|---|---|
+| 67 | The census counts 108 concepts | measured | `python D:\vpx-work\flag_census.py`, output SHA-256 `E1A7E57C28013EFA245E063F4DBCF00597C3734D6C9FAB075B12561FBF39C7C5` | 2026-09-23 |
+| 67a | The register carries 35 flags | measured | Grep, `` ^### `[A-Z]+-[0-9]+` `` over the register, count mode: 35 | 2026-09-23 |
+| 68 | No concept is first seen after capture 1,200 | measured | the census output's SATURATION block | 2026-09-23 |
+| 68a | Of the 11 concepts first seen after capture 700, 10 are in the post text and X-CRYPTO is a misread | observed | the same block's text counts, and X-CRYPTO's one capture read by hand | 2026-09-23 |
+| 69 | No identifier in `src/` names a carried order flow level | measured | Grep, `(?i)order_?flow_level\|orderflow\|carried_level\|carry_forward` over `src`: 4 hits in `ai/prompt_builder.py` and 1 in `ai/output_quality.py`, all the brief's `CARRY_FORWARD` section | 2026-09-23 |
+| 70 | Refill episodes are published and persisted with no influence on emission | mechanism | `src/booksmart/indicators/liquidity/refill.py:25-26` | 2026-09-23 |
+| 71 | `file_break_accept` read False in all three products | measured | `docker compose --env-file .env.prod -p booksmart exec -T <svc> python -c "from booksmart.config import load_episodes_config as f; print(f().file_break_accept)"` for booksmart, booksmart-es, and booksmart-nq | 2026-09-23T18:01:41Z |
+| 71a | The field first appears in D581's own commit, so a process that reads it runs D581 | mechanism | `git log --reverse -S "file_break_accept" -- src/booksmart/episodes/ledger.py src/booksmart/config.py` lists `76bbc7f6` first, merged by `d138f098` | 2026-09-23T18:37Z |
+| 72 | By the read's census, the spike base is 54 of 212 typed posts in 2024 and 11 of 174 in 2026; low volume nodes 6 in 2025 and 17 in 2026; the initial balance 12 and 19; value area edges 16 and 15 | measured | `python D:\vpx-work\census_by_year.py` | 2026-09-23 |
+| 72a | In 2026 the spike base is seventh, behind the initial balance and the prior day (19 each), the distribution edge (18), low volume nodes and the afternoon pullback (17 each), and value area edges (15) | measured | same run | 2026-09-23 |
+| 73 | 250 of the 272 posts with no pivot sentence are from 2022 and 2023, and none of the 111 from 2022 carries an image | measured | `python D:\vpx-work\nodef_by_year.py`: 111, 139, 5, 15, 2 by year; images 0, 54, 2, 2, 1 | 2026-09-23 |
+| 74 | The types R4 computes (spike base, distribution edge, initial balance or period extreme, single prints, excess) are 242 of 666 pooled (36.3%), 89 of 212 in 2024, 65 of 193 in 2025, and 59 of 174 in 2026 (33.9%) | measured | `python D:\vpx-work\census_by_year.py`, the five rows summed per year | 2026-09-23 |
+| 75 | The seven types that lead 2026 can't be told apart: uniformity over their counts gives chi-squared 2.88, p 0.824, and each one's bootstrap rank (2,000 resamples, 5th to 95th percentile) spans 1-7, 1-6, 1-7, 1-7, 1-8, 2-8, and 4-12. Pooled, 2024, and 2025 each reject uniformity at p < 0.001 | measured | `python D:\vpx-work\census_rank_test.py` | 2026-09-23 |
+| 75a | The spike base's share fell from 54 of 212 typed posts in 2024 to 11 of 174 in 2026: odds ratio 5.06, Fisher p 2.6e-07 | measured | same run | 2026-09-23 |
+| 75b | The census records the type of the pivot the post names, primary first, and nothing about the other levels on that day's chart | mechanism | `D:\vpx-work\census_verdicts.py:1-6`; the rank test reads `stated[0]` | 2026-09-23 |
+
+The next free premise id is 76.

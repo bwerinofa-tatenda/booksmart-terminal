@@ -1,6 +1,6 @@
 ---
 name: fable-designer
-description: "One blind leg of a two-model DESIGN council, on Fable 5.1 at xhigh. Decides the open design questions a plan will be built on, before any plan exists. Writes a design report, never a plan and never code. Use when the caller is running a second leg concurrently and will adjudicate the disagreements."
+description: "One blind leg of a two-model DESIGN council, on Fable 5.1 at xhigh. Decides the open design questions a plan will be built on, before any plan exists. Writes a design report, never a plan and never code. Use when the caller is running a second leg concurrently and will adjudicate the disagreements. Not for the signal-evaluation council, which runs as one opus-designer leg since operator ruling 2026-09-24; ask before dispatching any Fable leg."
 model: claude-fable-5-1
 effort: xhigh
 tools: Glob, Grep, Read, Write, Bash, PowerShell

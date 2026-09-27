@@ -89,10 +89,40 @@ Takes effect at the source immediately; NATS shows it once the backlog drains. I
 a bridge, `booksmart-es` or `booksmart-nq` container restart re-subscribes. Do not use it on
 `COMEX` unless GC options analytics can go without quotes: GC greeks and GEX read them.
 
-**Narrow the GC band** if `options.bbo.COMEX` is the big line: `strike_band_dollars` (200) or
-`max_days_to_expiry` (75) in `config/templates/gc-default.yaml`. `config/` is live-mounted and read
-once, so the edit takes effect at the next `booksmart` restart. Check first that the running image
-reads the key (AGENTS.md, the `config/` bullet).
+**Narrow the GC band** if `options.bbo.COMEX` is the big line. ⚠️ **Not in the template**: GC's
+options feed reads `RITHMIC_*` env (`options/feeds/factory.py:118`), so `options_policy` in
+`config/templates/gc-default.yaml` is inert for GC and a template edit changes nothing (D590 made
+that mistake). Set `RITHMIC_STRIKE_BAND_DOLLARS` (default 200) or `RITHMIC_MAX_DAYS_TO_EXPIRY`
+(default 75) in the `booksmart` service's compose `environment:` block and **recreate**:
+
+```powershell
+docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --no-deps booksmart
+```
+
+Both `-f` files are required: the overlay sets `WS_HOST=0.0.0.0` on this service, and a recreate
+without it leaves the WebSocket server unreachable from caddy. A plain `restart` does not re-read
+compose `environment:`. Confirm the value from inside the container, not from the file.
+
+**Then clear the old band off the bridge.** A stopped process leaves its option subscriptions
+on the bridge (D592), so after the recreate the wire still carries the old band's strikes.
+Census first, with the spot the new process subscribed around, then send:
+
+```powershell
+docker compose -p booksmart cp scripts/option_orphan_census.py booksmart:/tmp/
+docker compose -p booksmart exec -T booksmart python /tmp/option_orphan_census.py <spot> <band> 20
+docker compose -p booksmart exec -T booksmart python /tmp/option_orphan_census.py <spot> <band> 20 --send
+```
+
+One census only sees symbols that quote inside its window, so a single 20 s pass misses the rare
+quoters. Repeat `--send` with windows of 20, then 60, then 120 s until a dry 120 s census shows a
+negligible residual. On 2026-09-23 that took three passes (253, 80 and 31 symbols) and left 21
+far-out weeklies at about 0.4 msg/s. `/tmp/orphans.json` is overwritten on every run; each sent
+list is in the bridge log as `nats.command_received`, and each ack as
+`option_symbols_market_data` with `known` equal to `count`.
+
+Do not use `option_bbo_unsubscribe.py` for this: it unsubscribes every quoting symbol on the
+exchange, the in-band strikes GC reads included. Once D592 ships, a stop releases its own subscriptions and
+this step is no longer needed.
 
 ### 4b. Drain the queue now
 

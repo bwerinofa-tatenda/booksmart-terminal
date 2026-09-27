@@ -2,8 +2,119 @@
 
 ## STATUS
 
-- **STATUS:** plan complete, review round 1 applied; implementation not started
-- **LAST UPDATED:** review round 1 applied in full, down to the disposition table. Counted on disk
+- **STATUS:** implemented and verified (priority row 5), on branch `options-fixes` at `3a42646f`
+  on top of package A, not yet in `main`. The CONTRACT is FROZEN 2026-09-27. S1 to S18 are done,
+  and every check is green. It waits for the batch 2 integration branch, the review, and the
+  operator's go in words for the deploy
+- **LAST UPDATED:** 2026-09-27T09:50:16Z, at S18's close. Before that, 09:33:59Z at the full
+  suite's re-run, 09:27:05Z at its first run, 06:39:54Z at the S17 close, and 06:28:07Z at the
+  S17 harness start
+- **DONE (S18, the close, 2026-09-27, the session):**
+  - The full suite's re-run at `69520ad6`, 09:33:59Z to 09:38:14Z: `8454 passed, 1 skipped, 26
+    deselected, 242 warnings in 248.74s`, `EXIT=0`
+  - `3a42646f` corrects `_calculate_dte`'s docstring in `options/uoa/detector.py` to trading
+    days: B1 pointed the method at `trading_dte` and left "Calendar days", the name-versus-body
+    mismatch D-B1d deleted `calendar_dte` to avoid. `tests/options/test_uoa_detector.py` `70
+    passed`, ruff clean
+  - The bridge's xUnit in the SDK container at `3a42646f` (`scratchpad\ob-xunit.out`, 09:41:24Z
+    to 09:42:16Z, 2,974 MB available against the 1,800 floor): `Passed! - Failed: 0, Passed:
+    276, Skipped: 0, Total: 276`, `EXIT=0`
+  - The pre-deploy `ADD COLUMN` probe (`## Risks and escalation` item 4), 09:42:45Z, with
+    `set local lock_timeout = '5s'` added so it can't queue behind a writer: `BEGIN`, `SET`,
+    `ALTER TABLE`, `ROLLBACK`, and no `probe%` column left. The live head is `0047`
+  - `4ab3be94` in `main` writes the rows: S8p's is D604, now carrying its measured
+    `SKEW_SHIFT` count, **0**; D607 is D-B8d's stopgap (owner B8, trigger measured at 156,559 rows
+    today); DE-78 is B1 with B5, DE-79 the holiday horizon, DE-80 the dead `snapshot_adapter`
+    DTE. DE-81 is package A's D-A1.10
+  - The 38 untracked `oa-*`, `ob-*` and `options-*` files in the worktree root are removed, with
+    the bridge's `bin/` and `obj/` from the xUnit run; `git status` there prints nothing
+- **DONE (S18, the full suite's first run, 2026-09-27):** at `eb10f5af`, `1 failed, 8453 passed,
+  1 skipped, 26 deselected` in 219 s. The failure was
+  `test_indicator_event_persistence_uses_single_batch_writer_path`: S16l adds `session_volume` to
+  the `uoa_events` row and the test's expected row lacked the key. The plan's S16 checks never
+  run that file. Control: the test passes on `main` at `97c18838`. `69520ad6` gives the UOA
+  fixture `session_volume=400` with `open_interest=160` (the 2.5 ratio still holds) and expects
+  both; the file `9 passed`, ruff clean. Mutants on `core/models.py`'s row write
+  (`scratchpad\ob_persist_mutants.py`): P1 `None`, P2 `event.volume`, P3 `event.open_interest`,
+  each `1 failed`; restored by SHA-256, tree clean
+- **DONE (S18 so far, 2026-09-27, the session, in the worktree):** at `820e0ee5`, C1 `41 passed`,
+  C2 `19`, C3 `15`, C4 `33`, C5 `116`, C8 `93`, C11 `102 passed, 2 warnings`, C9 `All checks
+  passed!`, C10 `rows=116`, `not_resolved=0`, exit 0; C6 `68 passed`. **C7 was red**: `tsc -b`
+  exit 2 on two TS2322 errors, `gex.test.ts(7,3)` (`unavailable_reason` missing from the
+  `bucket()` helper) and `OptionsModules.test.tsx(21,3)` (`netGexPrev` and `prevTs` missing from
+  `source()`). Root cause: B3 and B6 made those fields required as the plan's REPLACE text says
+  (lines 1876 and 3131), and no step edits either helper; the plan never names `gex.test.ts`.
+  Not pre-existing, because the fields exist only on this branch. `eb10f5af` adds the three
+  fields as `null`; nothing under those tests tells `null` from a missing field (`composeGex`
+  never reads it, `ZeroDteModule.tsx:60` reads `?? null`, and only `OptionsPage` reads
+  `netGexPrev`). After it: C7 exit 0 with no output, the five options and chart files `79
+  passed`, and the whole `npx vitest run` `200` files, `2708 passed`, in 126 s
+- **DONE (S17, 2026-09-27, the session):** `scratchpad\ob-mutants.out` at `eb525496`: M1 to M29
+  and M5b killed, each by its named test, except **M13**, which failed only the D-B7b arm. The
+  D-B7c arm was vacuous: `set_status_callback` publishes the current status at registration, so
+  `assert published != []` passed whatever the snapshot did (mechanism). `820e0ee5` rewrites the
+  arm to arrange a subscribed feed waiting for its first quote, assert registration reports that,
+  and assert the snapshot leaves `(True, "")`; `89 passed`, ruff clean. Re-run at `820e0ee5`
+  (`scratchpad\ob-mutants-m13.out`): M13 `2 failed` (D-B7b and D-B7c arms), and the new
+  **M13b** (`if self._awaiting_first_quote and not is_snapshot:`, the gate alone) fails only the
+  D-B7c arm, `1 failed, 136 passed`. Baselines `137`, `167`, `23`, `57` passed; tree clean after
+- **DONE (implementation, 2026-09-27):**
+  - Leg 2 (Space Bunny, Zen, max), dispatched about 05:34Z, committed S8q and S9 to S15:
+    `48b42147` S8q1, `a09ec22a` S8q2, `69ed05b2` S8q3, `324fbc81` S9, `45f03203` S10, `26844544`
+    S11, `2ff437e9` S12, `acdecfe3` S13, `d8e8a1e5` S14, `7d2b761f` S15. The pre-commit hook
+    refused S16, because `scripts/comment_budget.py` scored the new migration's docstring at 16
+    lines against a cap of 15, and the leg stopped as its brief said. The session joined two
+    docstring lines of `alembic/versions/0048_uoa_events_session_volume.py` into one, re-ran the
+    step's tests (`5 passed`) and ruff (clean), and committed `eb525496` S16. Log
+    `scratchpad\ob-leg2.log`
+  - Leg 1 (Space Bunny, Zen, max), dispatched 01:47:56Z, committed all eight steps: `ab105392`
+    S1, `340c7c66` S2, `41ebb245` S3, `35e26fa1` S4, `e32aaa47` S5, `b9872649` S6, `a4bc6dc0` S7,
+    `78398e71` S8, tree clean. Its last command, `tests/options -q`, printed `2 failed, 621 passed`
+    (P95); the log was last written 02:07:57Z. The harness then killed the leg's shell for low
+    memory, before the leg's after-S8 vitest run and its report, and it was not restarted
+  - S8q written into this file (after S8p; P91 to P95, P92b; M23 to M29). Measured in the scratch
+    worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-pcred` at `78398e71`: red `3 failed, 19
+    passed` on the three `TypeError`s; green `231 passed` on the five-file line and `626 passed`
+    on `tests/options`; ruff clean; M23 to M29 killed. Each of the 14 FINDs matches once at
+    `78398e71` (`scratchpad\ob_s8q_findcount.py`: `rows=14 not_once=0`), and applying the 14
+    pairs reproduces the tested files byte for byte (`scratchpad\ob_s8q_apply_compare.py`:
+    `differ=0`)
+  - The full suite on `bs-pcred` (S1 to S8 plus S8q), 02:20:06Z to 02:25:34Z: `8433 passed, 1
+    skipped, 26 deselected`, 0 failed, against package A's `8417 passed`. No leg 1 regression
+    outside `tests/options`
+  - Leg 1's red commits re-run alone in `bs-pcred`: S1 `4 failed, 1 passed` and `1 failed, 8
+    passed`; S3 `2 failed, 1 passed` and vitest `2 failed | 37 passed`; S5 `2 failed` on
+    `KeyError: 'unavailable_reason'`; S7 `2 failed` and vitest `2 failed | 18 passed`. Each fails
+    for the reason its step states. Two differ in shape only: S3's splitter test compares the
+    whole row, so it reads as an array diff whose one changed field is `"null"` against `"n/a"`;
+    S7's vitest has two failures where the plan predicted one, because the history mock and the
+    live event builder both still emit `UNUSUAL_RATIO`, and the leg's edit matches S7b exactly.
+    After S8, vitest over `src/types/guards.test.ts src/features/options`: `89 passed`
+  - Leg 2's files are in the worktree root, untracked: `options-b-step-s8q.md`, a verbatim copy of
+    S8q written by `scratchpad\ob_s8q_stepfile.py` from this file at `fa1d7e0c`
+    (`identical=True`), whose 14 FINDs still match once at `78398e71`; `ob-msg-s8q1.txt` to
+    `ob-msg-s8q3.txt`, each passing `commit_msg_check.py`; and the brief, now carrying S8q first.
+    `bs-pcred` is removed, its `node_modules` junction first (`298` entries in the real
+    `node_modules` before and after)
+  - Gate 0 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
+    `1f898b90`: `rows=116`, `not_resolved=0`, exit 0. Because that instrument scores `412d7e88`, the
+    same 116 blocks were also scored against the branch's working tree
+    (`scratchpad\ob_find_count_head.py`): every one matches exactly once, the three AFTER-A rows
+    included, and S8o's needle reads `es=1 gc=1 nq=1`
+  - S0: `1` and `1`
+  - P68 and P69 re-measured, because the image was rebuilt: `booksmart-booksmart` is now
+    `2026-09-25T16:34:55Z`. Read from inside that image (`docker run --rm --network none
+    --entrypoint sh booksmart-booksmart`), `calibration.py:88-94` still indexes `sd["max_dte"]`,
+    `sd["max_delta"]` and `sd["min_contracts"]` by name, and `products/templates.py:160` still types
+    `short_dated: dict[str, float] | None`. Both files are unchanged from the image's `main`
+    revision to `1f898b90`, so the deployed image ignores the three new template keys
+  - `0048` is free: no `alembic/versions/0048*` on any ref or in any worktree
+  - baselines at `1f898b90`: package A's full suite `8417 passed`; `tests/options` `610 passed` in
+    9.19 s; vitest warmed (5 s), the five options files `86 passed`. Package A added six tests to
+    `test_rithmic_feed.py` (86, where the plan counted 80) and two to `test_gex_buckets.py` (14, not
+    12), so S13's first verify is `2 failed, 87 passed`, S14's first is `93 passed`, and S17's M5b
+    is `1 failed, 22 passed`. No other verify file moved since `412d7e88`
+- **LAST UPDATED (plan, before implementation):** review round 1 applied in full, down to the disposition table. Counted on disk
   now: `## CONTRACT` (**8 deliverables**, **11 checks**, **9 anti-goals**, `**FROZEN:**` left
   undated), `## Read this first` (**8 operator-facing choices**), `## The 173-row burst`,
   `## Premises` **P1 to P90**, `## Decisions` (D-B1a to D-B7f, then D-B8a to D-B8g), the steps
@@ -39,30 +150,63 @@
   record moved when this block was rewritten. **K9's conditional fired**, so S13b's assert moved to
   the public `fetch_chain` seam (P70 to P72). **K12 came back as deliverable B8**, whose red,
   green, 27 FIND blocks and eight mutants were all applied and measured in a scratch copy of
-  `412d7e88` on 2026-09-20 rather than predicted.
-- **NEXT:** nothing in this file is left to write. The plan is ready to dispatch, and the
+  `412d7e88` on 2026-09-20 rather than predicted. **2026-09-25: the eight choices in
+  `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
+  the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
+- **NEXT:** nothing in this file. The branch goes into the batch 2 integration branch with rows 3,
+  4 and 6, as `tasks/priority-order-2026-09-25.md` states; the review and the deploy are that
+  batch's. After the deploy, two reads belong to this package: the `is_snapshot` counter read in
+  `## Risks and escalation` (OPEN 1), and the deploy time written into
+  `tasks/options-reversal-2026-09-24.md`'s STATUS (DOWNSTREAM). Leg 1's log, for the record:
+  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
+- **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
+  (P94), fixed inside this task. `n/a` is the sentinel, because the prompt builder and the card
+  already print it for an absent OI coverage, zero gamma, and zero delta; the page's em dash is
+  unchanged. S8q runs before S9, because S10's `tests/options` verify is red without S8q1. It goes
+  to the leg like every other step, and S18's B2 row carries it: it never reached production, so
+  it gets no row of its own.
+- **DECIDED (implementation, 2026-09-27, mine):** S8p's work-inventory row and S18's four rows are
+  written by the session in `main`, not by a leg on the branch: the branch's copy of
+  `docs/work-inventory.md` predates D603, and the allocator rule reads the highest number from
+  `main`'s copy. S17, the mutation pass, is the session's, as in package A. The session dated
+  `**FROZEN:**`.
+- **DECIDED (implementation, 2026-09-27, mine):** the session made S16's docstring fix and
+  committed S16 itself rather than re-dispatching. The leg stopped on the hook's refusal as its
+  brief said, and the fix joins two lines of a docstring, which changes no behaviour.
+- **NEXT (plan, before implementation):** nothing in this file is left to write. The plan is ready to dispatch, and the
   dispatching session owns the four things no step may run: the whole-suite
   `PYTHONPATH=src python -m pytest tests -q`, `cd frontend; npx tsc -b` (C7), the dotnet SDK
   container for B7's bridge edits, and the pre-deploy `ADD COLUMN` probe in
   `## Risks and escalation` item 4. It also runs one warm-up `npx vitest run` before dispatching,
-  per `## Conventions`. The operator dates `**FROZEN:**` before the first implementation commit.
+  per `## Conventions`, and checks each step's commands against Cline's 30 s cap (`AGENTS.md`,
+  model routing). On a go in words, the dispatching session dates `**FROZEN:**` before the first
+  implementation commit. Until 2026-09-25 this read "The operator dates `**FROZEN:**`".
 - **OPEN:** four items, and none of them blocks writing the code.
   (1) Whether Rithmic populates `is_snapshot` cannot be observed until the bridge forwards it. B7
   is written so a flag that is never true leaves behaviour unchanged, and `## Risks and escalation`
   carries both branches of the post-deploy counter read.
   (2) Whether `ADD COLUMN` succeeds against the compressed `uoa_events` chunks **today**. P83 is a
   precedent from `0015`, not a measurement of the current chunks; the probe, and the hard stop if
-  it errors, are in `## Risks and escalation` item 4.
+  it errors, are in `## Risks and escalation` item 4. **Closed 2026-09-27T09:42:45Z**: the probe
+  returned `ALTER TABLE` and rolled back (DONE, S18).
   (3) P68 and P69 expire on a rebuild. If `docker image inspect booksmart-booksmart --format
   '{{.Created}}'` no longer returns `2026-09-14T16:34:44Z` when package B lands, re-run the
-  container-side read before the first `config/` or `skills/` edit.
+  container-side read before the first `config/` or `skills/` edit. **Closed 2026-09-27**: it
+  returned `2026-09-25T16:34:55Z`, the read was re-run against that image, and it holds (DONE).
+  **Re-measured the same day after the batch 1 rebuild**: the image now reads
+  `2026-09-27T05:26:38Z`, and inside it `calibration.py:91-93` still indexes the three keys by
+  name and `products/templates.py:160` still types `short_dated: dict[str, float] | None`, so the
+  deployed image still ignores the new template keys.
   (4) **B8 is new in this plan and no reviewer has read it.** Review stops at two rounds and this
   was round 1, whose blocker the reviewer verified itself, so B8 is covered by the per-phase review
   at implementation rather than by a round 2. The handover says so.
+- **DOWNSTREAM (2026-09-24):** the GEX weight change moves `total_gex`, the regime, and the walls on
+  all three products. `tasks/options-reversal-2026-09-24.md` Phase 2 restarts its session count at
+  this package's deploy, so record the deploy time in that file's STATUS.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 ### Deliverables
 
@@ -148,7 +292,7 @@ column; the other six are small. Read these before the steps.
 **Package A must land first.** Two of B4's FIND blocks are text package A writes. Step S0 is a gate
 that refuses to start if it has not.
 
-The closed-time range-preset work is a separate plan: `tasks/range-presets-market-time-2026-09-21.md`. It shares no file with this package.
+The closed-time range-preset work is a separate plan: `tasks/range-presets-market-time-2026-09-21.md`. It shares three files with this package (`guards.ts`, `guards.test.ts` and the mock events fixture), in hunks disjoint from this package's.
 
 **Eight choices are mine, and they are about what you see on the page. Each is one word to
 overrule.** They are marked **operator-facing** in `## Decisions`. Three of the eight came out of
@@ -400,6 +544,13 @@ One claim per row. A reason for NOT doing work is a row too.
 | P88 Adding a column to `uoa_events` does not break the model-column test, which checks a subset | mechanism | `tests/test_migration_0013.py:96-99` `actual = set(model.__table__.columns.keys()); missing = cols - actual; assert not missing`, so an extra column is invisible to it; the `uoa_events` spec is at `:57-60` | 2026-09-20 |
 | P89 A stored zero-OI row cannot have its session volume reconstructed, which is why D-B8c stores it rather than deriving it | mechanism | The only relation between the stored columns is `session_volume = volume_oi_ratio * open_interest` (`detector.py:395-397`), and where `open_interest` is 0 both factors are 0, so the product is 0 for every possible session volume. P74 puts that population at 97.5% of 14 days of events | 2026-09-20 |
 | P90 A failed `0048` stops the deploy with production untouched, because the migration gate runs before `up -d` and from a one-shot container | mechanism | `scripts/deploy.ps1:572-573` runs `docker compose ... run --rm --no-deps booksmart alembic upgrade head`, `:574-578` exits 1 on a non-zero code printing "The live app is UNTOUCHED (still on the previous image)", and `up -d` is at `:585`, after that gate. AGENTS.md cites this block as `:477-559`, which has drifted; anchor on the `Migration gate:` string | 2026-09-20 |
+| **S8q, B2's text readers (found in implementation, after S8)** ||||
+| P91 After S4, three text readers crash on an absent P/C, and each raises `TypeError: unsupported format string passed to NoneType.__format__` | measured | Scratch worktree `bs-pcred` at `78398e71` with S8q's three new tests: `python -m pytest -o "pythonpath=src ." tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py -q -p no:cacheprovider` -> `3 failed, 19 passed`, raising at `src\booksmart\ai\prompt_builder.py:1794`, `:1825` and `src\booksmart\telegram\formatters.py:834` | 2026-09-27 |
+| P92 The Telegram reader receives None because both hedging events copy the key with a default that only covers a missing key | mechanism | `options/engine.py:262` and `:1477` pass `pc_trend_score=hedging.get("pc_trend_score", 0.0)` into `HedgingPressureUpdate`, and `telegram/formatters.py:892` does the same for the 0DTE card; S4's `engine.py:1009` stores the key as `None`, so `.get` returns `None`. `main.py:5628` formats the "all" card in a loop whose `except Exception` logs and retries every 30 s, so the card would stop posting for as long as no call has traded | 2026-09-27 |
+| P92b The prompt crash reaches every AI prompt, because all five builders render the options and hedging blocks through the one method | mechanism | `ai/prompt_builder.py` calls `_format_context_sections` from `build_signal_prompt` (`:394`), `build_brief_prompt` (`:504`), `build_daily_brief_prompt` (`:599`), `build_weekly_brief_prompt` (`:658`) and `build_confirmation_prompt` (`:715`), and `ai/context_engine.py:229-231` fills `context["options"]` and `context["hedging_pressure"]` from the engine's latest snapshot and hedging dict | 2026-09-27 |
+| P93 No other reader in `src/` formats either value | measured | `Grep 'pc_ratio\|pc_trend_score\|pc_trend'` over `src/` at `78398e71` returns 24 lines. The only format specs are the three in P91 and `engine.py:991`, which S4 guards. The rest pass the value through: `websocket/serializers.py:983`, `history_api.py:493` (`_f`, which maps None to None at `:104-105`), `options/repository.py:124` and `:196` into `pc_ratio = Column(Float, nullable=True)` (`core/booksmart_data_models.py:435`), and `core/models.py:953` into `pc_trend_score NUMERIC(5, 4)` with no `NOT NULL` (`alembic/versions/0005_add_core_postgres_tables.py:354`) | 2026-09-27 |
+| P94 The plan's census missed them because P20 to P22 and D-B2a to D-B2c trace the value to the engine and the frontend, and not to the Python formatters | mechanism | Lines 333 to 335 and 467 to 479 of this file name `engine.py`, `guards.ts` and the page modules, and no `ai/` or `telegram/` path | 2026-09-27 |
+| P95 Two existing tests still assert the P/C that S4 removed, so `tests/options` is red at `78398e71` | measured | Leg 1's last command, `tests/options -q`, printed `2 failed, 621 passed`: `test_options_audit_phase1.py::TestCallsOnlyChainA3A4::test_no_calls_gives_neutral_pc_ratio` (`== pytest.approx(1.0)`) and `::TestSpotGuard::test_non_positive_spot_safe_dict` (`== 1.0`). With S8q applied in `bs-pcred`: `tests/options` -> `626 passed in 13.11s` | 2026-09-27 |
 
 ## Decisions
 
@@ -2301,6 +2452,294 @@ python -m ruff check --no-cache src/booksmart/options/uoa tests/options/test_uoa
 **Expected: `All checks passed!`**
 
 **Commit:** `fix(options): delete the skew detector and its dead labels`
+
+---
+
+### B2 follow-on - the text readers of an absent P/C (S8q)
+
+Found after S8 landed (P91 to P95). S4 made `pc_ratio` and `pc_trend_score` absent, and three Python
+formatters still format them as numbers, so each raises on `None`. They now print `n/a`, the
+sentinel the same two files already print for an absent OI coverage, zero gamma, and zero delta.
+S8q runs before S9, because S10's `tests/options` verify stays red until S8q1 lands. Every FIND
+below was counted against `78398e71` and appears exactly once in its file.
+
+#### S8q1 - move two audit tests onto the absent P/C
+
+In `tests/options/test_options_audit_phase1.py`, five edits.
+
+FIND:
+
+```python
+- A3/A4: a calls-only / no-crossing chain yields zero_gamma is None and pc_ratio 1.0
+  (no phantom bullish P/C, no spot fallback for zero gamma).
+```
+
+REPLACE:
+
+```python
+- A3/A4: a no-crossing chain yields zero_gamma None, and a chain with no call volume
+  yields pc_ratio None (no phantom bullish P/C, no spot fallback for zero gamma).
+```
+
+FIND:
+
+```python
+    """A3: pc_ratio neutral (1.0) when no calls/puts to ratio; A4: zero_gamma None."""
+```
+
+REPLACE:
+
+```python
+    """A3: pc_ratio absent (None) when no call traded; A4: zero_gamma None."""
+```
+
+FIND:
+
+```python
+    def test_no_calls_gives_neutral_pc_ratio(self) -> None:
+        """A4 sibling of A3: with zero call volume, pc_ratio is 1.0 (neutral)."""
+        engine = _engine()
+        # Hand-built snapshot path: spot guard returns pc_ratio 1.0 on bad spot,
+```
+
+REPLACE:
+
+```python
+    def test_no_calls_gives_absent_pc_ratio(self) -> None:
+        """A4 sibling of A3: with zero call volume, pc_ratio is None (D-B2a)."""
+        engine = _engine()
+        # Hand-built snapshot path: spot guard returns pc_ratio None on bad spot,
+```
+
+FIND:
+
+```python
+        # A3: undefined P/C (no calls) -> neutral 1.0, never a directional value.
+        assert snap["pc_ratio"] == pytest.approx(1.0)
+```
+
+REPLACE:
+
+```python
+        # D-B2a: undefined P/C (no calls) -> absent, never a directional value.
+        assert snap["pc_ratio"] is None
+```
+
+FIND:
+
+```python
+        assert snap["zero_gamma"] is None
+        assert snap["pc_ratio"] == 1.0
+```
+
+REPLACE:
+
+```python
+        assert snap["zero_gamma"] is None
+        assert snap["pc_ratio"] is None
+```
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_options_audit_phase1.py -q
+```
+
+**Expected: `16 passed`.**
+
+**Commit:** `test(options): move two audit tests onto the absent p/c`
+
+#### S8q2 - red: the three readers meet an absent P/C
+
+In `tests/options/test_pc_ratio_unavailable.py`, two edits.
+
+FIND:
+
+```python
+from booksmart.options.config import OptionsEngineConfig
+from booksmart.options.engine import OptionsEngine
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
+```
+
+REPLACE:
+
+```python
+from booksmart.ai.prompt_builder import PromptBuilder
+from booksmart.options.config import OptionsEngineConfig
+from booksmart.options.engine import OptionsEngine
+from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
+from booksmart.telegram.formatters import format_hedging_pressure_0dte
+```
+
+FIND:
+
+```python
+    neutral = engine._compute_hedging_pressure({**snap, "pc_ratio": 1.0})
+    assert absent["score"] == neutral["score"]
+```
+
+REPLACE:
+
+```python
+    neutral = engine._compute_hedging_pressure({**snap, "pc_ratio": 1.0})
+    assert absent["score"] == neutral["score"]
+
+
+def test_prompt_options_block_reads_na_for_absent_pc_ratio() -> None:
+    out = PromptBuilder()._format_context_sections({"options": _snapshot()})
+    assert "- P/C Ratio: n/a (" in out
+
+
+def test_prompt_hedging_block_reads_na_for_absent_pc_trend() -> None:
+    engine = OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+    hedging = engine._compute_hedging_pressure(_snapshot())
+    out = PromptBuilder()._format_context_sections({"hedging_pressure": hedging})
+    assert "pc_trend=n/a" in out
+
+
+def test_hedging_card_reads_na_for_absent_pc_trend() -> None:
+    engine = OptionsEngine(feed=_GreeksFeed(), config=OptionsEngineConfig(symbol="GC"))
+    hedging = engine._compute_hedging_pressure(_snapshot())
+    card = format_hedging_pressure_0dte({"snapshot": {}, "hedging": hedging}, "GC", NOW)
+    assert "| pc n/a" in card.text
+```
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_pc_ratio_unavailable.py -q
+```
+
+**Expected: `3 failed, 3 passed`**, the three new tests, each raising `TypeError: unsupported format
+string passed to NoneType.__format__`: the options-block test at `prompt_builder.py:1794`, the
+hedging-block test at `prompt_builder.py:1825`, and the card test at `formatters.py:834` (P91).
+
+**Commit:** `test(options): pin the absent p/c in its text readers`
+
+#### S8q3 - green: format an absent P/C as n/a
+
+Six edits in three files.
+
+In `src/booksmart/ai/prompt_builder.py`, FIND:
+
+```python
+            oi_coverage_str = f"{oi_coverage:.0%}" if oi_coverage is not None else "n/a"
+            body = (
+```
+
+REPLACE:
+
+```python
+            oi_coverage_str = f"{oi_coverage:.0%}" if oi_coverage is not None else "n/a"
+            pc_ratio = options.get("pc_ratio", 0)
+            pc_ratio_str = f"{pc_ratio:.2f}" if pc_ratio is not None else "n/a"
+            body = (
+```
+
+FIND:
+
+```python
+                f"- P/C Ratio: {options.get('pc_ratio', 0):.2f} "
+```
+
+REPLACE:
+
+```python
+                f"- P/C Ratio: {pc_ratio_str} "
+```
+
+FIND:
+
+```python
+            hpm = meta.get("hedging_pressure", {})
+            body = (
+```
+
+REPLACE:
+
+```python
+            hpm = meta.get("hedging_pressure", {})
+            pc_trend = hp.get("pc_trend_score", 0)
+            pc_trend_str = f"{pc_trend:+.4f}" if pc_trend is not None else "n/a"
+            body = (
+```
+
+FIND:
+
+```python
+                f"pc_trend={hp.get('pc_trend_score', 0):+.4f}\n"
+```
+
+REPLACE:
+
+```python
+                f"pc_trend={pc_trend_str}\n"
+```
+
+In `src/booksmart/telegram/formatters.py`, FIND:
+
+```python
+) -> TelegramMessage:
+    lines = [
+        bold(f"{title} - {event.symbol}"),
+```
+
+REPLACE:
+
+```python
+) -> TelegramMessage:
+    pc_str = f"{event.pc_trend_score:+.2f}" if event.pc_trend_score is not None else "n/a"
+    lines = [
+        bold(f"{title} - {event.symbol}"),
+```
+
+FIND:
+
+```python
+            f"zg {event.zero_gamma_score:+.2f} | pc {event.pc_trend_score:+.2f}",
+```
+
+REPLACE:
+
+```python
+            f"zg {event.zero_gamma_score:+.2f} | pc {pc_str}",
+```
+
+In `src/booksmart/core/types.py`, FIND:
+
+```python
+    zero_gamma_score: float = 0.0
+    pc_trend_score: float = 0.0
+```
+
+REPLACE:
+
+```python
+    zero_gamma_score: float = 0.0
+    pc_trend_score: float | None = 0.0
+```
+
+**Verify:**
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py tests/test_telegram_formatters.py tests/test_prompt_builder_render_fields.py tests/options/test_dealer_flow_engine.py -q
+```
+
+**Expected: 0 failed** (`231 passed`, measured in `bs-pcred`).
+
+```powershell
+$env:PYTHONPATH="src"; python -m pytest tests/options -q
+```
+
+**Expected: 0 failed** (`626 passed`, P95).
+
+```powershell
+python -m ruff check --no-cache src/booksmart/ai/prompt_builder.py src/booksmart/telegram/formatters.py src/booksmart/core/types.py tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py
+```
+
+**Expected: `All checks passed!`**
+
+**Commit:** `fix(options): format an absent p/c as n/a`
 
 ---
 
@@ -4395,6 +4834,20 @@ added in front of another can revive a mutant that was killed earlier.
 | M20 | `src/booksmart/websocket/serializers.py` | collapse the branch to `round(event.volume_oi_ratio or 0.0, 2)` | `test_uoa_ratio_undefined.py::test_the_wire_sends_null_rather_than_rounding_it` |
 | M21 | `src/booksmart/websocket/history_api.py` | drop `not row.open_interest or` from the read-side repair | `test_uoa_ratio_undefined.py::test_history_reads_a_stored_zero_oi_ratio_as_absent` |
 | M22 | `frontend/src/features/options/UoaFeed.tsx` | put the row span back to `{fmtCompact(row.volume)}/{fmtCompact(row.openInterest)} ({ratio})` | `src/features/options/OptionsModules.test.tsx` B8 arm, and only that arm |
+| M23 | `src/booksmart/ai/prompt_builder.py` | `pc_ratio_str = f"{pc_ratio:.2f}"`, dropping the None branch | `test_pc_ratio_unavailable.py::test_prompt_options_block_reads_na_for_absent_pc_ratio`, and only that arm |
+| M24 | `src/booksmart/ai/prompt_builder.py` | `pc_ratio_str = f"{pc_ratio or 0:.2f}"`, the silent zero | the same arm, and only that arm |
+| M25 | `src/booksmart/ai/prompt_builder.py` | `pc_trend_str = f"{pc_trend:+.4f}"`, dropping the None branch | `test_pc_ratio_unavailable.py::test_prompt_hedging_block_reads_na_for_absent_pc_trend`, and only that arm |
+| M26 | `src/booksmart/ai/prompt_builder.py` | `pc_trend_str = f"{pc_trend or 0:+.4f}"`, the silent zero | the same arm, and only that arm |
+| M27 | `src/booksmart/telegram/formatters.py` | `pc_str = f"{event.pc_trend_score:+.2f}"`, dropping the None branch | `test_pc_ratio_unavailable.py::test_hedging_card_reads_na_for_absent_pc_trend`, and only that arm |
+| M28 | `src/booksmart/telegram/formatters.py` | `pc_str = f"{event.pc_trend_score or 0:+.2f}"`, the silent zero | the same arm, and only that arm |
+| M29 | `src/booksmart/options/engine.py` | in the non-positive-spot dict, `"pc_ratio": None,` back to `1.0` | `test_options_audit_phase1.py::TestSpotGuard::test_non_positive_spot_safe_dict`, and only that arm |
+
+⚠️ **M23 to M29 were applied and run on 2026-09-27 and all seven were killed**, each by the arm named
+above and by no other, over `tests/options/test_pc_ratio_unavailable.py` and
+`tests/options/test_options_audit_phase1.py` (`1 failed, 21 passed` each; `22 passed` before and
+after), in the scratch worktree `bs-pcred` at `78398e71` with S8q applied uncommitted
+(`scratchpad\ob_pc_mutants.py`). The silent-zero rows exist because `or 0` is the plausible wrong
+fix, as M20 explains; a crash only proves the branch exists.
 
 ⚠️ **M15 to M22 were applied and run on 2026-09-20, and all eight were killed**, against a clean
 `412d7e88` extract carrying S16's edits and against an isolated copy of the frontend. The "must
@@ -4417,7 +4870,7 @@ reviewer would wave through, so it is the mutant worth killing.
 **Commands.** Each is file-scoped and returns in seconds:
 
 ```powershell
-$env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py tests/options/test_pc_ratio_unavailable.py tests/options/test_gex_weight_basis.py tests/options/test_zero_dte_unavailable.py tests/options/test_uoa_vocabulary.py tests/options/test_short_dated_severity.py tests/options/test_rithmic_feed.py tests/test_recorder_options_parse_gate.py -q
+$env:PYTHONPATH="src"; python -m pytest tests/options/test_trading_dte.py tests/options/test_pc_ratio_unavailable.py tests/options/test_options_audit_phase1.py tests/options/test_gex_weight_basis.py tests/options/test_zero_dte_unavailable.py tests/options/test_uoa_vocabulary.py tests/options/test_short_dated_severity.py tests/options/test_rithmic_feed.py tests/test_recorder_options_parse_gate.py -q
 ```
 
 ```powershell
@@ -4584,6 +5037,11 @@ cited but never written is the cheapest way to delete the knowledge.
   the calendar-counted population, so the mix shifts after B1 lands. The direction is fewer and more
   concentrated events, not different money, so the cut points stand; re-measure the distribution
   after 30 days and adjust in a separate change.
+  🔀 **Corrected 2026-09-27 at S18, in `docs/work-inventory.md` DE-78:** the direction is more
+  events, not fewer. `check_short_dated_otm` bounds DTE from above only (`dte > cfg.max_dte`),
+  and a session count never exceeds the calendar count, so the Friday print on a Monday expiry
+  is newly admitted rather than removed. The premium of the added prints is not measured, so
+  "not different money" is open too; DE-78 carries the 30-day re-measure and its decision rule.
 - **B8 leaves a repair branch on the read side, and it is a recorded stopgap (D-B8d).**
   `normalize_uoa_history` reads a stored `volume_oi_ratio` of 0 on a zero-OI row back as `None`, so
   rows written before B8 render the same dash as rows written after. **Owner:** whoever closes B8.

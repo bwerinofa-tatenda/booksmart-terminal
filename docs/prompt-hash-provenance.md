@@ -353,6 +353,24 @@ is). BOTH USR hashes move, NEITHER SYS:
 
 <!-- vale on -->
 
+Re-pinned 2026-09-27 (R7-1 of `docs/deploy-batch-2026-09-27-review.md`: the
+signal prompt says what `STALE_CLOCK` means). SIGNAL_SYS moves; the other three
+don't.
+
+- SIGNAL_SYS. Row 7 of `tasks/priority-order-2026-09-25.md` split a stalled SVI
+  clock out of `WARMING` into its own flow agreement code, `STALE_CLOCK`, and
+  the prompt named every other code but that one. `trader_expert.md` gains two
+  lines after the `WARMING_UP` bullet saying that Flow doesn't vote on it,
+  identical in the gc, es, and nq forks. The render grew from 88,954 to 89,126
+  characters, which is exactly the 172 characters inserted.
+- All four hashes were computed by hand through the builder, since a failing
+  assert hides its neighbour. BRIEF_SYS, BRIEF_USR and SIGNAL_USR hold, which is
+  the check: the text lands in the signal skill only and reaches no render.
+- The ordering is safe. The running image, deployed 2026-09-27 at 05:29Z,
+  already emits the code (`fusion.py:241` inside the `booksmart` container), so
+  the line describes something the producer sends. `_load_skill` caches per
+  process, so each product reads the line at its next process start.
+
 ---
 
 ## Specialist hashes

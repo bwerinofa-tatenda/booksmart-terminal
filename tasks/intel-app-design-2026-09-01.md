@@ -3,6 +3,9 @@
 ```
 STATUS        MOCKUP DELIVERED. Awaiting the operator's read of it. No implementation.
 LAST UPDATED  2026-09-02 (session 2d38f8b0, planning only)
+SUPERSEDED    2026-09-11: sections 1 to 3 by tasks/tower-design-2026-09-11.md. The section 3
+              rulings and the P1 to P10 locked in section 3.1 carry over there; the section
+              3.2 routing does not.
 DONE          - Read docs/regime-cascade.html (prose + structure), the signal-redesign plan
                 status (P0 to P7 shipped, P8 pending), the bias-surface plan (closed), the
                 frontend design system, the v2 mockup memory, the deploy batch of 2026-09-01.

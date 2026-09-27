@@ -2,8 +2,11 @@
 
 ## STATUS
 
-- **STATUS:** complete (plan written; **not implemented**)
-- **LAST UPDATED:** every section is on disk: `## CONTRACT`, `## Read this first`, `## Premises`
+- **STATUS:** complete on branch `range-presets` (priority row 10); not in main and not deployed.
+  The contract is frozen 2026-09-27, in the same commit that corrected its package B sentence:
+  package B does share three files (see Anti-goals).
+- **LAST UPDATED:** 2026-09-27T16:59Z, at S8. Before that, 16:40Z at the second leg's dispatch, and 2026-09-25: D-RP1 to D-RP3 decided (see DECIDED) and NEXT rewritten. Before
+  that: every section is on disk: `## CONTRACT`, `## Read this first`, `## Premises`
   (41 rows), `## Decisions` (RP-D1 to RP-D13), `## Conventions`, `## Steps` (Gate 0 and S1 to S8),
   `## Instrument output`, `## Risks and escalation`, `## Working notes` (W1 to W13). The instrument
   `tasks/range-presets-find-count.py` was run against base `120f205d` and its output is recorded in
@@ -20,20 +23,43 @@
   settled upstream and are not re-argued here. Ruling 4's open half, how the frontend gets the
   calendar, is decided in `## Decisions` as **HELLO carries the product's `MarketHoursSpec` and the
   picker reads it off `ProductContext`**; W9 to W11 in `## Working notes` carry the two rejected
-  alternatives with their reasons.
-- **NEXT:** the operator rules on the three `D-RP*` choices in `## Read this first`, dates the
-  `**FROZEN:**` line in `## CONTRACT`, then the dispatching session warms the frontend vitest cache
-  (`cd frontend; npx vitest run src/components/RangePicker.test.tsx`, see `## Conventions`) and
-  dispatches the implementer at Gate 0.
-- **OPEN:** nothing blocks the implementation. One thing this leg could not settle is R2 in
-  `## Risks and escalation`, the DST straddle: whether "the same offset into the trading day" means
-  the same elapsed time or the same ET wall clock across a clock change. It is a doctrinal call, it
-  is worth one hour at the far edge of a range on two days a year, and the plan implements the
-  elapsed-time reading.
+  alternatives with their reasons. **2026-09-25: D-RP1 to D-RP3 stand as `## Read this first`
+  writes them** (presets count sessions, `1M` is clamped on the two 30-day pickers, and the presets
+  are greyed out before HELLO). The operator went with my recommendations (D298,
+  `tasks/operator-rulings.md`). That isn't a go. **2026-09-27, mine:** the go is my reading of
+  "continue down the list" (2026-09-27). The worktree is cut from main rather than from package B's
+  branch, because package B's hunks in the three shared files are disjoint from this plan's, so this
+  work doesn't wait on package B's deploy. Review need check: needed, because HELLO and the picker
+  reach the running system; one review covers it at the merge into main, batched with the other rows.
+  **2026-09-27, S8:** R2, the DST straddle, is closed as the elapsed-time reading the code
+  implements, recorded in D613 beside ruling 7. It is worth one hour at the far edge of a range on
+  two days a year, and a ruling for the ET wall-clock reading would change only `presetRange`.
+- **DONE (branch `range-presets`, cut at `65cf4bda`):** Gate 0 (23 rows of 1); S1 `60706f82` red,
+  S2 `334ae0f0`, S3 `db6aad7c` red, S4 `924e10d7`, S5 `36d65440` red, then `964cd18b` (the test
+  calendar gets the nine 2026 holidays HELLO sends; the first leg's S6 failure was the test's
+  Labor-Day-only calendar, refuted by this session against P22's real table, where the 63rd session
+  before 2026-09-21 is 2026-06-22), S6 `b3d3919b`, and `974e9868` (this session's arrange fix, below).
+  S8: D613 (`1456e1ed`) and the package B line (same commit). This session re-verified at
+  `b3d3919b`: the three reds fail for their stated reasons, all 11 mutants are killed and restored,
+  pytest 8,630 passed, ruff clean, `npx tsc -b` clean. The whole vitest run then failed 4 of 2,714,
+  all passing at the control `65cf4bda`. Three were consumer tests that click a preset with no
+  calendar in `ProductContext` (`RegimeTransitionsRibbon.test.tsx` twice, `SignalBoard.range.test.tsx`),
+  which RP4 disables by design; the fourth, `TapePage.test.tsx`'s RANGE test, clicked 1D over a row
+  two day boundaries back, which a one-trading-day 1D reaches on a weekend or a Monday (it failed on
+  Sunday 2026-09-27). `974e9868` changes arranges only: the three helpers carry the mock GC facts,
+  and the Tape test's row moves six days back. After it: vitest 2,714 passed, `npx tsc -b` clean,
+  `range-presets-find-count.py` 23 rows, `not_resolved=0`. **The census gap:** P31 and P33 checked
+  KitchenSink only, and P34 listed the nine picker call sites without asking which of their tests
+  click a preset; that question would have found all four.
+- **NEXT:** the batched review at the merge into main (`opus-code-reviewer`, range
+  `65cf4bda..974e9868` with this plan and D613), then the merge, then the deploy on the operator's
+  go in words. The deploy ships a HELLO change and a frontend change, so it needs the image rebuild
+  and `scripts/deploy.ps1`'s frontend swap.
+- **OPEN:** nothing.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 ### Deliverables
 
@@ -88,7 +114,9 @@ to the session that dispatches the implementer, never to a step in this plan.
 - **No change to which presets are disabled by retention.** The `days` field stays and stays the
   thing `maxDays` is compared against, so that set is provably identical (P20).
 - **Nothing in `tasks/options-fixes-a-2026-09-18.md` or `tasks/options-fixes-b-2026-09-19.md`**
-  beyond the single pointer line ruling 6 asks for. This plan and package B touch no file in common.
+  beyond the single pointer line ruling 6 asks for. Package B also edits `guards.ts`,
+  `guards.test.ts` and the mock events fixture, in hunks disjoint from this plan's (UOA and ladder
+  buckets); every FIND block resolves at both `a1ccef5c` and package B's `bb08f13e`.
 - **No Alembic migration, no `config/` or `skills/` edit, no deploy.**
 
 ## Read this first

@@ -1,6 +1,6 @@
 ---
 name: opus-reviewer
-description: "FINAL adversarial review gate for high-risk work, run as a two-model COUNCIL: Opus 5 at max plus Codex gpt-5.6-sol at xhigh. Composed by the caller, which launches both legs concurrently so blindness is a property of the harness. Invoke ONLY at high blast radius: irreversible operations, the live trading/emission path, or a whole-plan/multi-commit close. Routine per-phase review belongs to opus-phase-reviewer. Returns findings, not edits."
+description: "NOT ROUTED TO since operator ruling 2026-09-23: reviews, the final gate included, run on opus-code-reviewer and opus-plan-reviewer, Opus 5.5 at high. Use this older Opus 5 max gate only when the operator asks for it by name. Its Codex leg is dormant, since Codex has been gone since 2026-09-12. Returns findings, not edits."
 model: claude-opus-5
 effort: max
 tools: Glob, Grep, Read, Write, Bash, PowerShell, WebFetch, Skill

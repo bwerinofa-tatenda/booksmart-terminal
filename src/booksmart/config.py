@@ -465,6 +465,8 @@ class Settings(BaseSettings):
     recorder_mbp_sample_seconds: int = 1
     # MBP snapshots are unconsumed (AG-10): capture only when explicitly enabled.
     recorder_mbp_enabled: bool = False
+    # D594: 0 writes every futures BBO row; above 0, size-only rows keep the last per bucket.
+    recorder_bbo_size_sample_ms: int = 0
     seed_timeout_seconds: int = 120
     # D291: at 8 the SVI bucket target was met in 58.8% of ES windows and 74.0%
     # of NQ ones; 16 moves those to 77.9% and 87.8%, and the curve is flat past

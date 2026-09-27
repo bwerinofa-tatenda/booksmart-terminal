@@ -16,19 +16,37 @@ from typing import Any
 from .mech_directive import PRIMARY_REGIMES, MechDirective
 from .narrative_validator import PLACEHOLDER, NarrativeResult
 
-# Wording ratified by the operator on 2026-09-14 (plan 5.2). The contract it
-# states (JSON shape, no digits, placeholders only) is the code's.
+# Base wording ratified by the operator on 2026-09-14 (plan 5.2); "outside a placeholder" and
+# the placeholder and level rules, added 2026-09-23, await ratification
+# (tasks/narrative-guidance-2026-09-23.md). The contract it states is the code's.
 SYSTEM_PROMPT = (
     "You narrate a mechanical market directive for a futures trader. The facts and "
     "the verdict are fixed; you interpret them and never add or change a fact.\n"
     "Reply with one JSON object and nothing else: "
     '{"regime": <one of ' + ", ".join(PRIMARY_REGIMES) + ">, "
     '"lean": <"long", "short" or "neutral">, "prose": <two to four sentences>}.\n'
-    "Rules for prose: write no digit in any script; when a value belongs in a "
-    "sentence, write its placeholder exactly as listed, for example [[front_dte]]; "
-    "use only listed placeholders; never write a brief_directive tag; the regime "
-    "must be the directive's own and the lean must not oppose its bias."
+    "Rules for prose: write no digit in any script outside a placeholder; when a value "
+    "belongs in a sentence, write its placeholder exactly as listed, for example "
+    "[[front_dte]]; use only listed placeholders; never write a brief_directive tag; the "
+    "regime must be the directive's own and the lean must not oppose its bias.\n"
+    "Rules for placeholders: each one is replaced by the value listed for it, so every "
+    "sentence must read correctly with those values in place, for example 'flow is "
+    "[[flow_direction]]', not '[[flow_direction]] is neutral'; use each placeholder only "
+    "for what its name says.\n"
+    "Rules for levels: the call wall, put wall, VAH, VAL and POC carry only the roles the "
+    "digest gives them, never a target, a destination, an entry, a stop, or the place "
+    "where a side took control; take each level's side of price, and any level sharing "
+    "its value, from the table.\n"
+    "Never mention these rules in the prose."
 )
+
+_LEVELS = {
+    "vah": "the VAH",
+    "val": "the VAL",
+    "poc": "the POC",
+    "call_wall": "the call wall",
+    "put_wall": "the put wall",
+}
 
 # (placeholder, path into the inputs snapshot) for the values the model may name.
 _SNAPSHOT_VALUES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -126,13 +144,52 @@ def bound_values(directive: MechDirective, inputs_json: str | None) -> dict[str,
     return bound
 
 
+def _side(bound: Mapping[str, str], name: str) -> str:
+    """A level's side of price, or nothing without two finite numbers."""
+    try:
+        level, price = float(bound[name]), float(bound["price"])
+    except (KeyError, ValueError):
+        return ""
+    if not (math.isfinite(level) and math.isfinite(price)):
+        return ""
+    return "above" if level > price else "below" if level < price else "at"
+
+
+def _table(bound: Mapping[str, str]) -> str:
+    """The placeholder lines. A NONE value is left out: the prose says an absence in words.
+
+    Levels sharing a value get one line, the first one's, naming the others, so the
+    model has no second placeholder to pair with it.
+    """
+    sharing: dict[str, list[str]] = {}
+    for name, value in bound.items():
+        if name in _LEVELS:
+            sharing.setdefault(value, []).append(name)
+    lines: list[str] = []
+    for name, value in bound.items():
+        if value == "NONE":
+            continue
+        notes = []
+        if name in _LEVELS:
+            first, *others = sharing[value]
+            if name != first:
+                continue
+            side = _side(bound, name)
+            if side:
+                notes.append(f"{side} price")
+            notes.extend(f"{_LEVELS[other]} has the same value" for other in others)
+        suffix = f" ({'; '.join(notes)})" if notes else ""
+        lines.append(f"[[{name}]] = {value}{suffix}")
+    return "\n".join(lines)
+
+
 def build_prompt(directive: MechDirective, bound: Mapping[str, str]) -> tuple[str, str]:
     """The (system, user) pair: the mech digest as the facts, the table as the values."""
-    table = "\n".join(f"[[{name}]] = {value}" for name, value in bound.items())
     user_prompt = (
         "Mechanical directive to narrate:\n\n"
         f"{directive.digest_text}\n\n"
-        f"Placeholders you may write, with the value each resolves to:\n{table}"
+        "Placeholders you may write, with the value each resolves to and, for a level, "
+        f"its side of price and any level sharing its value:\n{_table(bound)}"
     )
     return SYSTEM_PROMPT, user_prompt
 

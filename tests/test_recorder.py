@@ -1183,6 +1183,143 @@ async def test_bbo_decode_updates_context_for_trade_inference():
     assert fake_writer.rows[-1][1]["side"] == _AGGRESSOR_BUY
 
 
+def _bbo_msg(at_us, bid, bid_size, *, ask=2401.0, ask_size=12, symbol="GCM6"):
+    tick = _tick()
+    tick[_K_TYPE] = _TICK_BBO
+    tick[_K_SYMBOL] = symbol
+    tick[_K_SSBOE] = 1_700_000_000 + at_us // 1_000_000
+    tick[_K_USECS] = at_us % 1_000_000
+    tick[_K_BID_PRICE] = bid
+    tick[_K_BID_SIZE] = bid_size
+    tick[_K_ASK_PRICE] = ask
+    tick[_K_ASK_SIZE] = ask_size
+    return _FakeMsg(f"rithmic.bbo.{symbol}.COMEX", _pack(tick))
+
+
+def _bbo_written(writer) -> list[tuple[str, float, int, int]]:
+    return [
+        (row["instrument"], row["bid"], row["bid_size"], row["ask_size"])
+        for table_key, row in writer.rows
+        if table_key == "bbo_quotes"
+    ]
+
+
+async def test_bbo_sampling_off_writes_every_row():
+    writer = _FakeWriter()
+    recorder = _recorder(writer)
+
+    await recorder._on_bbo_message(_bbo_msg(100_000, 2399.0, 10))
+    await recorder._on_bbo_message(_bbo_msg(400_000, 2399.0, 11))
+    await recorder._on_bbo_message(_bbo_msg(800_000, 2399.0, 13))
+
+    assert _bbo_written(writer) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 2399.0, 11, 12),
+        ("GCM6", 2399.0, 13, 12),
+    ], f"sampling off must write every row; wrote {_bbo_written(writer)}"
+
+
+async def test_bbo_sampling_keeps_the_last_size_only_row_of_each_second():
+    writer = _FakeWriter()
+    recorder = CaptureRecorder(writer, "nats://test:4222", bbo_size_sample_ms=1000)
+
+    await recorder._on_bbo_message(_bbo_msg(100_000, 2399.0, 10))
+    await recorder._on_bbo_message(_bbo_msg(400_000, 2399.0, 11))
+    await recorder._on_bbo_message(_bbo_msg(800_000, 2399.0, 13))
+    await recorder.disconnect()
+
+    assert _bbo_written(writer) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 2399.0, 13, 12),
+    ], f"size-only rows in one second should collapse to the last; wrote {_bbo_written(writer)}"
+
+
+async def test_bbo_price_change_is_written_at_once_and_drops_the_pending_size_row():
+    writer = _FakeWriter()
+    recorder = CaptureRecorder(writer, "nats://test:4222", bbo_size_sample_ms=1000)
+
+    await recorder._on_bbo_message(_bbo_msg(100_000, 2399.0, 10))
+    await recorder._on_bbo_message(_bbo_msg(300_000, 2399.0, 14))
+    await recorder._on_bbo_message(_bbo_msg(600_000, 2399.1, 15))
+
+    assert _bbo_written(writer) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 2399.1, 15, 12),
+    ], f"a price change should write at once; wrote {_bbo_written(writer)}"
+
+    await recorder.disconnect()
+
+    assert _bbo_written(writer) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 2399.1, 15, 12),
+    ], f"disconnect must not resurrect a dropped size row; wrote {_bbo_written(writer)}"
+
+
+async def test_bbo_pending_size_row_is_written_when_its_bucket_ends():
+    writer = _FakeWriter()
+    recorder = CaptureRecorder(writer, "nats://test:4222", bbo_size_sample_ms=1000)
+
+    await recorder._on_bbo_message(_bbo_msg(100_000, 2399.0, 10))
+    await recorder._on_bbo_message(_bbo_msg(999_999, 2399.0, 16))
+    await recorder._on_bbo_message(_bbo_msg(1_000_000, 2399.0, 17))
+
+    assert _bbo_written(writer) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 2399.0, 16, 12),
+    ], f"a size-only row should be written when its bucket ends; wrote {_bbo_written(writer)}"
+
+
+async def test_bbo_sampling_is_per_instrument():
+    writer = _FakeWriter()
+    recorder = CaptureRecorder(writer, "nats://test:4222", bbo_size_sample_ms=1000)
+
+    await recorder._on_bbo_message(_bbo_msg(100_000, 2399.0, 10))
+    await recorder._on_bbo_message(_bbo_msg(150_000, 2410.0, 20, ask=2411.0, symbol="GCQ6"))
+    await recorder._on_bbo_message(_bbo_msg(300_000, 2399.0, 11))
+    await recorder._on_bbo_message(_bbo_msg(350_000, 2410.0, 21, ask=2411.0, symbol="GCQ6"))
+
+    assert sorted(_bbo_written(writer)) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCQ6", 2410.0, 20, 12),
+    ], f"one instrument's pending row must not ride another's bucket; wrote {_bbo_written(writer)}"
+
+    await recorder.disconnect()
+
+    assert sorted(_bbo_written(writer)) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 2399.0, 11, 12),
+        ("GCQ6", 2410.0, 20, 12),
+        ("GCQ6", 2410.0, 21, 12),
+    ], f"each instrument's pending row should be written on disconnect; wrote {_bbo_written(writer)}"
+
+
+async def test_bbo_one_sided_quote_compares_against_the_previous_row():
+    writer = _FakeWriter()
+    recorder = CaptureRecorder(writer, "nats://test:4222", bbo_size_sample_ms=1000)
+
+    await recorder._on_bbo_message(_bbo_msg(100_000, 2399.0, 10))
+    await recorder._on_bbo_message(_bbo_msg(200_000, 0.0, 0, ask_size=13))
+    await recorder._on_bbo_message(_bbo_msg(300_000, 0.0, 0, ask_size=18))
+
+    assert _bbo_written(writer) == [
+        ("GCM6", 2399.0, 10, 12),
+        ("GCM6", 0.0, 0, 13),
+    ], f"a one-sided quote must compare against the previous row; wrote {_bbo_written(writer)}"
+
+
+def test_bbo_sample_setting_binds_its_env_name_and_defaults_off(monkeypatch, tmp_path):
+    from booksmart.config import Settings
+
+    monkeypatch.chdir(tmp_path)  # keep the repo's own .env out of it
+    monkeypatch.delenv("RECORDER_BBO_SIZE_SAMPLE_MS", raising=False)
+
+    assert Settings().recorder_bbo_size_sample_ms == 0, "the setting must default off"
+
+    monkeypatch.setenv("RECORDER_BBO_SIZE_SAMPLE_MS", "1000")
+
+    assert Settings().recorder_bbo_size_sample_ms == 1000, "the env name must bind the field"
+
+
 def _trade_row(trade_id: str) -> dict:
     return {
         "ts": datetime.now(timezone.utc),

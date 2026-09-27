@@ -307,7 +307,7 @@ class SynthInputs:
     dominant_side: str  # LONG / SHORT / TIE / NONE
     long_dims: int
     short_dims: int
-    flow_agreement: str  # COHERENT / INTERNAL_DISAGREE / INCONCLUSIVE / WARMING / EMERGING
+    flow_agreement: str  # COHERENT / INTERNAL_DISAGREE / INCONCLUSIVE / WARMING / STALE_CLOCK / EMERGING
     flow_direction: str  # LONG / SHORT / NEUTRAL
     flow_quality: str
 

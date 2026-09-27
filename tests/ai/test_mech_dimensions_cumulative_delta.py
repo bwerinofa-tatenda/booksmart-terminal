@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from booksmart.ai.mech_dimensions import classify_cumulative_delta
+from booksmart.ai.mech_dimensions import _majority_delta_bias, classify_cumulative_delta
 from booksmart.ai.prompt_builder import PromptBuilder
 from booksmart.ai.specialists.contract import DEFER_STATE, STATE_ENUMS
 from booksmart.ai.specialists.fusion import _bias_sign
@@ -209,6 +209,34 @@ def test_opposed_driving_timeframes_tie_to_neutral_never_a_coin_flip():
     f = classify_cumulative_delta(ctx, None, NOW)
     assert f.state == "TRENDING"
     assert f.bias == "NEUTRAL"
+
+
+def test_a_driving_tie_logs_panel_delta_tie_and_stays_neutral(caplog):
+    caplog.set_level("INFO", logger="booksmart.ai.mech_dimensions")
+    ctx = _ctx({
+        "5m": _tf(_floor("5m") + 100, _returns_floor("5m") + 1),
+        "1h": _tf(-(_floor("1h") + 100), -(_returns_floor("1h") + 1)),
+    })
+
+    f = classify_cumulative_delta(ctx, None, NOW)
+
+    ties = [r for r in caplog.records if "panel.delta_tie" in r.getMessage()]
+    assert f.bias == "NEUTRAL"
+    assert len(ties) == 1, (
+        f"a one-to-one driving tie should log panel.delta_tie once; got {len(ties)}"
+    )
+
+
+def test_no_driving_timeframe_logs_no_delta_tie(caplog):
+    caplog.set_level("INFO", logger="booksmart.ai.mech_dimensions")
+
+    bias = _majority_delta_bias({}, [])
+
+    ties = [r for r in caplog.records if "panel.delta_tie" in r.getMessage()]
+    assert bias == "NEUTRAL"
+    assert ties == [], (
+        "no driving timeframe is an absence, not a tie, and it logged panel.delta_tie"
+    )
 
 
 def test_a_non_driving_timeframe_cannot_break_a_driving_tie():

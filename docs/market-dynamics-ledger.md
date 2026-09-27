@@ -1307,6 +1307,52 @@ The size figures are also weaker than the level counts: §1.19 has already found
 from updates alone shows about a third of the resting depth near price, and a snapshot image is a
 different instrument again.
 
+## 1.25 On the S&P, 97 of every 100 top-of-book updates change only the size, while gold changes price on about one in three
+
+**Manual:** trader. **Evidence:** *measured*. **Source:** two queries over `public.bbo_quotes` for
+the front months `GCZ6`, `ESZ6` and `NQZ6` on 2026-09-22, run from `timescaledb` with `psql`. The
+price-change share compares each row with the previous row for its instrument (`lag()` over
+`partition by instrument order by ts`) between 14:00Z and 14:10Z, and counts a row as a price change
+when its bid or its ask differs. The rates are a per-second `count(*)` between 13:00Z and 16:00Z.
+Recorded for D594 in `tasks/plan-bbo-sampling-2026-09-22.md`. **Date:** 2026-09-22.
+
+**The measurement.** In the ten minutes from 14:00Z, the share of top-of-book updates that moved the
+bid or the ask price was:
+
+| front month | rows | price changed | size only |
+|---|---|---|---|
+| GCZ6 | 43,731 | 32.3% | 67.7% |
+| NQZ6 | 300,842 | 25.0% | 75.0% |
+| ESZ6 | 134,569 | 3.4% | 96.6% |
+
+Over the three hours from 13:00Z, the rows per second were:
+
+| front month | mean | p95 | max |
+|---|---|---|---|
+| NQZ6 | 351 | 674 | 2,712 |
+| ESZ6 | 200 | 449 | 5,132 |
+| GCZ6 | 64 | 158 | 2,187 |
+
+**What a trader takes from it.** The S&P's touch price almost never moves between one update and
+the next, and what does move is the size queued at the same two prices. That fits 1.10 and 1.16 (*mechanism*): the
+S&P rests far more size at the touch than the other two, so a price change needs that queue to be
+worked through, while the queue itself changes all the time. On the S&P, reading the touch means
+reading its size, and a quote screen that seems busy is mostly re-sizing a price that has not
+changed. Gold is the opposite case, with the fewest updates and the largest share that change price,
+which fits its one-contract touch in 1.11 (*mechanism*, not tested here). The S&P's busiest second,
+at 5,132 rows, is the highest of the three and 26 times its own mean. Gold's peak is 34 times its
+mean and the Nasdaq's 8, so gold and the S&P quote in sharp bursts while the Nasdaq runs steadier.
+
+*Not measured and it matters:* the share is one ten-minute window in US cash on one day, so it is a
+single sample and not a distribution, and it has not been checked overnight, at the open, or around a
+release. The rows are as stored, and the recorder keeps only the last quote when two share a
+timestamp and an instrument (`recorder/batch_writer.py`, `_write_insert`), so these counts are a
+lower bound on what the exchange sent. The price-change share counts a side going to zero as a
+change, which matters only at the daily break.
+
+**Later, 2026-09-27:** rows from the Sunday open of 2026-09-27 on are sampled, so this entry's two
+queries measure the sampling rule on that side of the boundary, not the feed. See 3.29.
+
 # 2. Flow and the volume clock
 
 ## 2.1 A volume bucket is not a unit of time, and it is not the same size on each product
@@ -3778,6 +3824,33 @@ so for all three products it reports the market open at 14:00 on Juneteenth, dur
 closed at 10:00 on 07-03, during the morning that traded. That table holds holidays as whole dates,
 so a 13:00 halt has no representation, and neither date can be fixed by adding or removing a row. The
 call to record this rather than fix it, and the gate that reopens it, are D562.
+
+## 3.29 From the Sunday open of 2026-09-27, the top-of-book table keeps every price change and at most one size-only update a second, so any count of quote updates splits there
+
+**Manual:** trader. **Evidence:** *measured* for the switch-over instant, *mechanism* for what the
+rows mean after it. **Source:** the three product services were recreated from commit `e6e7f89c`
+and started at 2026-09-27 05:38:17Z; the sampling interval read inside each running process at
+05:41Z was 1000 ms on all three; the newest `public.bbo_quotes` row for each of `GCZ6`, `ESZ6` and
+`NQZ6`, queried at 05:34:47Z, was the Friday close, 2026-09-25 21:00:00Z. The rule is D594, and its
+plan is `tasks/plan-bbo-sampling-2026-09-22.md`. **Date:** 2026-09-27.
+
+**What changed.** Up to the Friday close of 2026-09-25, `public.bbo_quotes` held a row for every
+top-of-book update the feed delivered, less the same-timestamp collapse that 1.25 describes. From
+the Globex open on Sunday 2026-09-27 at 22:00Z, it holds every update whose bid or ask price differs
+from the previous update for that contract. Of the updates that change only a size, it keeps at most
+one per contract per UTC second: the last update of that second, when that update changed only a
+size. The market was shut from the switch-over to the open, so no session straddles the boundary
+(*mechanism*; the first row after the Friday close should carry a timestamp at or after 22:00Z on
+2026-09-27, and that query has not been run yet).
+
+**What it means for a study.** Anything that counts rows, measures an update rate, or reads the size
+at the touch between price changes has to split at this boundary. 1.25's price-change share and its
+rates per second can't be re-measured on the rows after it: the share of price changes rises by
+construction and the row rate falls. Replaying one window through the rule, 14:00Z to 14:10Z on
+2026-09-22, cut the rows by 74.9% on the Nasdaq, 96.2% on the S&P and 66.6% on gold (*measured* on
+that one window only, D594). The bid and ask price path is complete on both sides of the boundary,
+because no price change is dropped. Undoing the switch is a configuration change with no code
+change, so a second boundary is possible later; D594's row records it if that happens.
 
 # 4. Open
 
@@ -7915,13 +7988,48 @@ the two regimes is what the ruling turns on, and it is 0.13 T3 on the old window
 new one. Both z scores grew with the sample, which is what a stable effect does as n rises. So the
 decision to stop BREAK_ACCEPT voting does not rest on where 8.62's window happened to stop.
 
-*mechanism*: `ba_off` evaluates the same 4,971 anchors as `shipped` by construction, and `ba_flip`
+*mechanism*, and ⚠️ **it holds only inside this section's regimes, which all run the fade OFF; see
+the correction two paragraphs down before carrying it anywhere else**: `ba_off` evaluates the same
+4,971 anchors as `shipped` by construction, and `ba_flip`
 evaluates 4,969. `score_ledger_output.py:128` reads `side = event.side if seen is None else
 ledger.filing_side(seen)`, so a dropped event still evaluates the side it would have filed on, which
 is what keeps the anchor cadence identical under `ba_off`. A flipped event is not dropped, so it
 evaluates the other side instead, and a cycle whose two events collapse onto one side after the flip
 produces one anchor where the shipped stream produced two. The docstring at `:112` states the first
 half of this as the intended behaviour.
+
+⚠️ *measured*, **2026-09-22, correcting the scope of the paragraph above.** Raised as C6 by the close
+council on D581 and re-measured here rather than taken on its report. The sentence "a dropped event
+still evaluates the side it would have filed on" is an identity between `ba_off` and the config that
+ships, and it is true for every regime this section scores, because all of them force
+`fade_promoted_break_accept=False`. It is **false for production**, which runs the fade ON. With the
+fade on, a PROMOTED BREAK_ACCEPT is not dropped, so `filing_side` runs and returns the **opposite**
+case, while a dropped event evaluates its own side. So `ba_off` is not a model of the post-D581
+routing, however closely its emit counts match.
+
+Replaying both over the same 5,034 episodes since 08-25, `ba_off` against a regime built with the
+fade on and filing off: both produce 5,022 anchors, `conviction_met` differs **544 against 519**,
+and **875 anchor keys are present in one and absent in the other, each way**. The emit set is
+**identical**, 324 either way, side included. 🔑 **The one field that agrees is the one the decision
+was read off, and that is what got the generalisation believed.** The 875 disagreeing keys are all
+non-emitting by construction: a silenced BREAK_ACCEPT files nothing, so the faded-side anchor it
+creates carries no new conviction, and `ba_off`'s own-side anchor carries none either. Two ways of
+producing nothing, on different sides. The safe reading is the narrow one: `ba_off` reproduces the
+shipped stream's anchor CADENCE under a fade-off definition, and nothing here licenses reading it as
+what production will do. The council measured 873 keys and the same 544 against 519 over 5,023
+episodes ten minutes earlier; the difference is 11 episodes of live tape, which is this section's
+own +36-per-4h49m cadence.
+
+*measured*, 2026-09-22, and it upgrades the paragraph above from a reading of `:128` to an
+observation: the same command was re-run 4 h 49 m later from the merged tree, as the after-side of
+D581's parity check. The scorer read **4983 episodes before and 5019 after**, and **all eight arms
+gained exactly 36 anchors** (`shipped` 4971 to 5007, `ba_flip` 4969 to 5005). So the anchor cadence
+is identical across regimes in the increment as well as in the level, which is what the mechanism
+predicts and what makes a before-and-after over a growing window readable at all. `shipped` and
+`ba_off` held **every** scored figure to the digit across those five hours, conviction met, emits and
+the whole 60-minute row. 🔑 **The only arms that moved an emit count are the three `ba_flip*` ones**,
+so the fade is what kept the new rows below threshold on the shipped definition. Read that last
+clause as one afternoon and 36 episodes, not as a finding.
 
 *mechanism*, and this one is arithmetic on rounded figures rather than a second measurement: the 53
 additional scored emits run at about -0.51 T3, from `(506 * -0.42 - 453 * -0.41) / 53`, which the
@@ -7937,3 +8045,356 @@ substitutes for it. The scorer takes `--since` and has no `--until` (`scripts/sc
 so a window starting after 09-12 cannot be asked for without adding the flag, which is why the
 decomposition here is arithmetic over two runs instead of a third run. The test that settles it is
 this scorer over rows resolved after D581 ships, against a tree where BREAK_ACCEPT no longer files.
+
+## 8.68 The faded break-and-accept is the only confirmation in the ledger that beats its control, and most of what it contributes is carried on OTHER episodes
+
+*measured*, 2026-09-22, over 5,051 episodes resolved since 2026-08-25, giving 5,039 anchors. The
+three candidate configurations were driven through `replay_regime` as real `LedgerConfig` objects
+rather than selected by a regime name, which is the correction 8.67 records: the scorer's `shipped`
+regime forces the D565 fade off and is not a state any image runs. At the gate, with the 60-minute
+with-side statistic against the same plus or minus 60-minute local control:
+
+| configuration | gate emits | GC / ES / NQ | with-side, all emits |
+|---|---|---|---|
+| fade ON, BREAK_ACCEPT files (what runs today) | 595 | 49 / 459 / 87 | -0.01 T3 (z -0.1) on 530 |
+| fade ON, BREAK_ACCEPT files nothing | 324 | 3 / 311 / 10 | -0.30 T3 (z -3.0) on 288 |
+| fade ON, only PROMOTED silenced | 275 | - | -0.28 T3 (z -2.6) on 243 |
+
+*measured*, and it is the part worth carrying. A gate emit at the same instant on the same side
+scores identically in both arms, so the difference between those two rows decomposes exactly.
+**The 294 emits common to both score -0.32 T3 (z -3.0). The 301 that only the filing arm produces
+score +0.30 (z +3.2) on 270. The 30 that appear only when BREAK_ACCEPT stops filing score -0.12
+(z -0.4) on 28, and every one of them is LOADING_AGGRESSIVE.** So the ledger's aggregate is flat
+today because one group is carrying it, and that group is the one a removal takes out.
+
+*measured*: **the carried group is mostly not BREAK_ACCEPT's own rows.** Of those 301, 132 are
+BREAK_ACCEPT-confirmed at +0.41 T3 (z +3.4) and **127 are LOADING_AGGRESSIVE** at +0.20 (z +1.5),
+and the remaining rows are FLOW_ABSORPTION or STOP_RUN_RECLAIM. The direction is the same on all three products,
+GC +0.29 (z +1.0, n=44), ES +0.38 (z +3.1, n=153) and NQ +0.14 (z +1.0, n=73), so only ES reaches
+significance on its own while none of the three points the other way.
+
+*mechanism*: a faded PROMOTED break files 0.1 of conviction on the side opposite the break. That is
+large against thresholds of 0.32 to 0.40, so it is often the increment that lifts a
+LOADING_AGGRESSIVE or FLOW_ABSORPTION confirmation over the line. Read the episode as a conviction
+multiplier on other evidence rather than as a signal generator: its own 132 rows are the best group
+in the measurement, and the 127 it lifts are better than the 294 that never needed it.
+
+*not measured and it matters*: all of the above is the gate, and the three-per-session cap sits
+downstream, so none of it states what a trader receives. It is one instrument over one four-week
+window. And it sits awkwardly beside the standing result that the signal side has no edge, which is
+measured on delivered direction rather than on excursion against a local control; the two are not
+the same claim and no run has yet put them in the same frame.
+
+## 8.69 No dimension state precedes movement on its own side beyond the local control, and the flow states lean slightly against the side they name
+
+**Manual:** both. **Evidence:** *measured* for the tables, *not measured and it matters* for the
+side lean. **Source:** `scripts/score_dimension_states.py` run from `main` at `cff3d527` with its
+defaults; output and reading in `tasks/dimension-edge-results.md`; D595. **Date:** 2026-09-23.
+
+*measured*, over every non-degraded specialist finding since 2026-09-01, 4,062 of 6,450, scored at
+15 minutes (3,888 rows) and 60 minutes (3,613). Each finding's forward range, favourable excursion
+and adverse excursion, in T3 units, is set against every tape minute within plus or minus 60 minutes
+on the same contract. No directional state reaches an action bin at 60 minutes in the pooled table
+or in any product. At 15 minutes one per-product cell does: options CONTINUATION on GC, 44 rows, range 0.09
+T3 above its control at z +2.0, and it is gone at 60 minutes.
+
+*measured*, same run. The side columns are small beside the range they sit in, which is about 0.9
+T3 at 15 minutes and 1.8 at 60. At 60 minutes, pooled, favourable minus adverse excursion against
+the control is liquidity BREAKOUT +0.02, options BALANCE -0.01, options CONTINUATION -0.05, svi
+DRIFT_SHORT -0.15, cumulative delta UNREWARDED -0.18 and svi DRIFT_LONG -0.22. The three flow
+states lean against the side they name, at both horizons.
+
+*measured*: one state sits outside flat, and it has no side. Large trades NEUTRAL shows more range
+than its control, +0.13 T3 (z +4.3, n=124) at 15 minutes and +0.09 (z +3.1, n=110) at 60, on ES and
+NQ separately and not on GC. Its control is low, 0.55 T3 at 15 minutes against about 0.86 across
+the table, so it marks a quiet stretch that then gets busier. It cannot vote a side.
+
+*mechanism*: findings arrive every few minutes, so neighbouring rows share most of a forward window
+and every z here overstates independence. That weakens the large trades result. It cannot move a
+flat cell out of flat.
+
+⚠️ **The paragraph above has the cadence wrong, corrected 2026-09-23 the same day.** *measured*:
+findings are hourly per instrument and specialist, with a median gap of 60.0 minutes over 6,438
+gaps and 504 gaps under 50 minutes (premise 1 of `tasks/edge-screen-round-two-2026-09-23.md`).
+*mechanism*: so rows of one cell on one contract share no 15 minute window, and at 60 minutes
+adjacent rows abut rather than overlap. The dependence left is ES and NQ at the same hour moving
+together, which inflates only the pooled z. The large trades result per product, z +3.3 on ES and
+on NQ at 15 minutes, stands and is stronger than the paragraph said.
+
+This is a third instrument returning the answer of 8.61 and 8.63. Those measured episodes against
+the hour's movement and dimension biases against the close-to-close sign; this one measures every
+state against a local control, and none of the three finds a state that leads price on its own side.
+
+*not measured and it matters*: whether the against-side lean is real. The screen tests range and not
+side, so the leans carry no z, and the largest is about an eighth of the hour's range. Volume
+profile could not be screened at all, since every one of its 1,075 findings in the window is
+degraded while its developing value area is unimplemented. And it is one three-week window in one
+regime.
+
+⚠️ **The lean was tested as a trade later the same day, in 8.70, and it does not survive a
+holdout.**
+
+## 8.70 A bracket trade on any specialist state earns nothing out of sample, and what paid on the discovery dates was going with the last hour, whatever the state
+
+**Manual:** both. **Evidence:** *measured* for the tables, *mechanism* for the cost figure.
+**Source:** `scripts/score_state_expectancy.py` run from `main` at `4816b501`; output and reading in
+`tasks/state-expectancy-results.md`; D597. **Date:** 2026-09-23.
+
+*measured*, over every non-degraded specialist finding since 2026-09-01, up to 2026-09-23, 3,327 of
+6,486, each taken as a bracket trade: a stop of one third or two thirds of a T3, a target of half to
+three times the stop, and a one or four hour limit, scored in units of the stop after a two-tick
+round trip. Directional states were traded with and against the side they name. Neutral states, and
+every panel time regardless of state, were traded with and against the last hour's move. Alternate
+session dates chose the best geometry and the other dates tested it, so the two halves below are
+interleaved days across the same three weeks rather than the two halves of the month. Fifteen
+states and rules passed the first half and none passed the second, where about one would pass by
+chance.
+
+*measured*, same run. Going with the last hour, at a stop of two thirds of a T3 and a target of
+twice that, earned +0.15 R a trade over 393 panel times in the first half and -0.04 R over 398 in
+the second. Fourteen of the fifteen first-half passes were that same momentum trade on a subset of
+the panel times, and none beat the plain version by more than noise in the second half. The two S&P
+states that beat the S&P's plain momentum most in the first half, balanced cumulative delta and
+balanced options, were the two worst in the second, at -0.25 and -0.27 R.
+
+*measured*: the lean against the side that 8.69 observed on the flow states does not make a trade.
+Fading an svi long drift at a two-thirds-T3 stop and a 3 R target earned +0.48 R over 46 trades in
+the first half and -0.07 R over 40 in the second. Fading an svi short drift or an unrewarded
+cumulative delta did not pass the first half. Trading with the side a directional state names did
+not pass anywhere.
+
+*mechanism*, and measured on the same rows: a two-tick round trip is a different share of the stop
+on each product, because the stop is set in T3 units and T3 is a different number of ticks. At two
+thirds of a T3 it is 0.10 R on the S&P, 0.03 on gold and 0.01 on the Nasdaq, and 0.20 R on the S&P
+at one third. An S&P edge has to clear three times gold's cost before it shows.
+
+This is the fourth instrument to find no state that leads price, after 8.61, 8.63 and 8.69, and the
+first to score what a trade on it would earn.
+
+*not measured and it matters*: an edge smaller than about a quarter of R. With eight sessions a
+half, that is roughly the smallest the first half could see, so this says no state carries an edge
+that large in this window, not that none carries a smaller one. It is also three weeks in one
+regime, with volume profile absent again because all its findings were degraded. The fifteen first
+half passes are fixed as candidates and are scored on later sessions only.
+
+## 8.71 A failed auction at a session reference happens two to four times a session, two in three come back inside within three minutes, and almost none has an absorbing wall behind it
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`scripts/failed_auction_census.py` run from `main` at `7274d856`; tables in
+`tasks/book1-census-results.md`, events in `tasks/book1-census-events.csv`, reading in
+`tasks/book1-screen-2026-09-24.md` section 8. **Date:** 2026-09-25.
+
+*measured*, on the one-minute bars of 2026-06-01 to 2026-09-24 for the S&P and the Nasdaq (83
+sessions), and on gold's since 2026-04-01 (126). A failed auction here is a bar whose high or low
+trades past a session reference by a small margin (1.6 ticks on the S&P, 5 on gold, 12.5 on the
+Nasdaq), followed by a close back inside within three bars. The references are the prior cash
+session's high and low, the overnight high and low (from the cash open on), the prior full day's,
+and the prior week's. Counting only the first at each reference and side in a session, there are 2.5
+a session on the S&P and the Nasdaq and 4.1 on gold. The prior week's high and low fail least, each
+about one S&P session in ten.
+
+*measured*: of the probes that come back inside within thirty minutes, about two in three do it
+within three bars on all three products, four in five within five on the S&P, and nine in ten
+within ten. About one probe in six or seven doesn't come back within thirty
+minutes.
+
+*measured*: most failed auctions are shallow. Only about one in six of the S&P's went past the
+reference by the distance that marks a sweep as an impact move (18 ticks).
+
+*measured*, since 2026-08-25 only: an absorption on the defending side, near the reference and
+within five minutes of the reclaim, came with 4.5% of the S&P's failed auctions and 2% of the
+Nasdaq's and gold's. The failed auction and the absorbing wall are mostly separate events, which
+fits 2.33's finding that absorption at a level is rare.
+
+*measured*, same window: a signal on the fade side had already been sent within the hour for 8% of
+the S&P's events.
+
+*observed*: against nine dated examples from a practising trader's posts, this definition finds
+five. On three of the other four days our tape lacks the reference, and on the fourth the price came
+back inside on the seventh bar.
+
+*observed, not tested*: the signed move toward the fade side one hour after the close back inside,
+in T3 units, was positive on the S&P in every week from mid-June to mid-August, and negative in six
+of the seven weeks since. The split was chosen after reading the weekly table, so it is a candidate
+and not a finding; a random sequence runs too.
+
+*not measured and it matters*: whether fading a failed auction pays after costs. This census counted
+and located the events; it scored no trade.
+
+## 8.72 Four setups built from minute bars earn nothing measurable after costs, and the flow give-back has usually happened before a trader could enter it
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`scripts/first_screen.py --half discovery` run from `main` at `08307cb3`; tables in
+`tasks/first-screen-results.md` and `tasks/first-screen-cells-discovery.csv`, committed at
+`9bc7fa1e`; every rule was fixed before any trade was scored, in `tasks/first-screen-2026-09-25.md`.
+**Date:** 2026-09-27.
+
+*measured*, on the one-minute bars of gold's 64 discovery sessions (2026-05-01 to 2026-08-10) and 28
+each on the S&P and the Nasdaq (2026-07-20 to late August). Four setups from the combination
+catalog, each traded on both sides:
+
+- **F1**: fade a move of three hourly standard deviations whose second half was bought less than
+  its first, after a quiet hour, on a 15-minute candle where sellers are in control.
+- **F4**: fade a one-sided flow episode (the 15-minute delta beyond its half-hour slot's 90th
+  percentile, with price going the same way) at the first 5-minute lower high 15 to 55 minutes after
+  the episode ends, for a give-back of a third of its move.
+- **A4**: buy a 15-minute buyer candle whose delta ran against it, with its low within a quarter of
+  a T3 of a session reference (the session VWAP, the prior session's high or low, the overnight high
+  or low, or the initial balance's), for 2 R.
+- **A5**: in a one-hour trend, buy the first 5-minute candle with buying delta after a 5 to 30-minute
+  pullback on selling delta whose low held near such a reference, for 2 R.
+
+The stop sits beyond the setup's extreme and never closer than two thirds of a T3, a trade has four
+hours, and it pays a two-tick round trip. Each trade's control is 20 random entries on its side and
+at its distances, drawn from its half-hour slot in other sessions.
+
+*measured*: no cell passed, which is P15's answer C, so the holdout sessions stay unspent for a
+later round: 31 on gold starting 2026-08-11, 13 on the S&P starting 08-28 and 14 on the Nasdaq
+starting 08-27.
+Of 120 cells (each setup and product whole, and split by four clock buckets and five weekdays), 25
+had the 30 trades on 5 sessions needed to be tested, and none cleared the bar of the 132-test family;
+about 0.013 would have by chance. The whole-sample cells, where `t0` tests net R against zero and
+`tc` tests it against the control, both with standard errors clustered by session date:
+
+| Setup | Product | Trades | Sessions | Net R a trade | `t0` | `tc` | Bar |
+|---|---|---|---|---|---|---|---|
+| F1 | gold | 3 | 3 | +1.20 | 1.08 | 1.06 | too few |
+| F4 | gold | 263 | 63 | -0.06 | -1.13 | -0.51 | 3.54 |
+| A4 | gold | 106 | 53 | +0.08 | 0.61 | 0.53 | 3.58 |
+| A5 | gold | 51 | 34 | +0.24 | 1.02 | 1.64 | 3.71 |
+| F1 | S&P | 4 | 3 | +0.76 | 1.11 | 0.89 | too few |
+| F4 | S&P | 103 | 28 | -0.18 | -1.90 | -1.12 | 3.80 |
+| A4 | S&P | 46 | 26 | -0.46 | -2.83 | -2.56 | 3.83 |
+| A5 | S&P | 36 | 21 | -0.09 | -0.46 | 0.48 | 3.97 |
+| F1 | Nasdaq | 1 | 1 | -0.26 | 0.00 | 0.00 | too few |
+| F4 | Nasdaq | 117 | 28 | -0.07 | -1.06 | -0.68 | 3.80 |
+| A4 | Nasdaq | 37 | 18 | -0.20 | -1.04 | -0.54 | 4.09 |
+| A5 | Nasdaq | 49 | 20 | -0.36 | -2.11 | -1.76 | 4.00 |
+
+*measured*, same run: F1's four conditions together fired 8 times in 120 sessions, too rarely to
+test at all.
+
+*measured*, same run: nine permutation tests asked whether net R depends on the half-hour slot of the
+entry, shuffling outcomes within each session date. The smallest p was 0.106 (A4 on gold), against
+a pass at 0.00038. The winning and losing sessions ran in what looks like a random order: every
+Wald-Wolfowitz z lies between -1.35 and 1.27. The longest losing run was 14 sessions of A4 on the
+S&P, which won on 5 of its 26.
+
+*measured*, same run: on two F4 firings in three (533 of 800 on gold, 209 of 318 on the S&P, 257 of
+376 on the Nasdaq), the price had already given back a third of the episode's move when the lower
+high allowed an entry, so there was no trade. The F4 trades that remained won 59% to 64% of the time
+and still lost 0.06 to 0.18 R a trade after costs.
+
+*measured*, same run: the round trip cost about 0.09 R a trade on the S&P, 0.03 on gold and 0.01 on
+the Nasdaq, close to what 8.70 found at a stop of two thirds of a T3.
+
+The best numbers were A5 on gold, +0.24 R over 51 trades with `t0` 1.02 against a bar of 3.71, and
+A4 on gold overnight, +0.19 R over 60. The worst was A4 on the S&P, -0.46 R over 46 trades with
+`t0` -2.83, short of the -3.83 at which even the reversed trade would be recorded as a candidate.
+
+This is the fifth instrument to find no edge, after 8.61, 8.63, 8.69 and 8.70, and the first on
+setups defined from bars alone and scored against a random entry at the same time of day.
+
+*not measured and it matters*: a smaller edge. The smallest true edge that would clear the `t0` bar
+half the time is the bar times the standard error, and the standard error is the mean over `t0` in
+the table: about 0.2 R for F4 on gold and the Nasdaq, 0.36 R for F4 on the S&P, and 0.5 to 0.9 R for
+A4 and A5. So these setups carry no edge that large in this window, which is not the same as none.
+It is also one summer: gold from May, the index products from late July.
+
+## 8.73 Retuning the four minute-bar setups on a walk-forward schedule finds no out-of-sample edge on gold, and the retuned parameters did no better than the fixed ones
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`scripts/walk_forward_tuner.py` run once from `main` at `1dc03056`; tables in
+`tasks/walk-forward-tuner-results.md` and `tasks/walk-forward-tuner-trades.csv`, committed at
+`acdcf82a`; every rule was fixed before any trade was scored, in
+`tasks/walk-forward-tuner-2026-09-26.md`. **Date:** 2026-09-27.
+
+*measured*, on gold's 64 discovery sessions of 8.72 (2026-05-01 to 2026-08-10), the same bars
+(fingerprint unchanged). Each of the four setups of 8.72 got a 3 x 3 grid of two parameters
+centred on its fixed values. The tuner chose a point on the first 20 sessions, traded the next 5
+at that point, then refitted on everything before and moved on: 9 folds, 44 sessions traded out
+of sample (2026-06-01 to 2026-08-10). Two comparisons per setup, in one family of 48 tests with a
+bar near 3.3: the retuned trades against their random-entry control (8.72's cells, its slot
+permutation test, and its runs), and the retuned trades against the fixed parameters' trades on the
+same 44 sessions. The gold holdout of 8.72 was not touched.
+
+*measured*: nothing passed. That's the plan's reading C for all four setups. 15 of the 48 tests had
+enough trades to run, and about 0.016 would have passed by chance.
+
+| Setup | Trades | Sessions | Won | Net R a trade | Control | `t0` | `tc` | Bar | Slot `p` |
+|---|---|---|---|---|---|---|---|---|---|
+| F1 | 2 | 2 | 100% | +2.305 | -0.105 | | | too few | not run |
+| F4 | 131 | 42 | 56% | -0.188 | -0.031 | -2.97 | -2.44 | 3.29 | 0.996 |
+| A4 | 81 | 34 | 37% | -0.029 | -0.035 | -0.22 | 0.04 | 3.34 | 0.543 |
+| A5 | 60 | 35 | 38% | +0.231 | -0.023 | 1.04 | 1.08 | 3.33 | 0.233 |
+
+*measured*, same run: the retuned parameters against the fixed ones, as the difference in net R a
+trade with its `t` clustered by session date:
+
+| Setup | Retuned | Fixed | Difference | `t` | Bar |
+|---|---|---|---|---|---|
+| F1 | +2.305 (2) | +2.305 (2) | 0.000 | | too few |
+| F4 | -0.188 (131) | -0.123 (169) | -0.065 | -2.10 | 3.28 |
+| A4 | -0.029 (81) | +0.082 (70) | -0.111 | -0.80 | 3.32 |
+| A5 | +0.231 (60) | +0.200 (43) | +0.031 | 0.14 | 3.33 |
+
+Retuning made F4 and A4 worse on these sessions and A5 no better. A5's fixed parameters earned
++0.20 R on these 44 sessions, close to the +0.24 R they earned over all 64 in 8.72, and still far
+under the bar.
+
+*measured*, same run, the timing component: of the 36 bucket and weekday cells, 6 had enough trades
+to test and none passed. The best was A5 overnight, +0.52 R over 36 trades on 23 sessions with `t0`
+1.63 and `tc` 2.22 against a bar of 3.49; A5 in the cash open, midday, and on Mondays lost. F4 lost
+in every bucket and on every weekday, worst on Fridays (-0.53 R over 12 trades) and Wednesdays
+(-0.31 R over 36, won 39%). The three slot permutation tests found no dependence on the half-hour
+slot. The winning and losing sessions ran in what looks like a random order: z 0.24 for F4, -0.17
+for A4 and 1.35 for A5; the longest losing runs were 5, 6, and 3 sessions.
+
+*measured*, same run, stability: every setup's choice counts as stable under the plan's rule
+(moved at no more than half of the 8 refits). F1 never moved, because no grid point ever had the 10
+training trades needed to be scored, so it traded its fixed values throughout. F4 moved twice and
+settled on a higher episode threshold (95th percentile). A4 moved 4 times, the most allowed, and
+never chose its fixed point. A5 moved 3 times and mostly chose a wider reach to the reference (half
+a T3) and a 3 R target.
+
+This is the sixth instrument to find no edge, after 8.61, 8.63, 8.69, 8.70 and 8.72, and the first
+to let the parameters move with the data.
+
+*not measured and it matters*: a smaller edge. Under the strategy library's standard-error model
+of 1.41 R over the square root of the trade count, the true edge that would clear the bar half the
+time is 0.41 R for F4, 0.52 R for A4 and 0.61 R for A5, at their out-of-sample trade counts. The
+standard errors this run measured give 0.21 R for F4 and 0.74 R for A5 (A4's `t0` is too near zero
+to give one). F1 fired too rarely to test at any size. So retuning found no edge that large on 44
+sessions of one summer, which is not the same as none.
+
+## 8.74 Overnight S&P tape often trades less than one SVI bucket in 30 minutes, so its SVI reads stale on quiet tape where the Nasdaq's and gold's almost never do
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`tasks/signal-diagnosis-2026-09-20/svi_stale_causes.sql`, run 2026-09-27 over every mech panel since
+2026-09-20T21:00Z, up to the 2026-09-25 close; the finding is under Step 7 of
+`tasks/divergence-gate-2026-09-22.md`. **Date:** 2026-09-27.
+
+*mechanism*: the SVI clock marks itself stale when its latest volume bucket took more than 1,800 s
+to fill, or closed more than 1,800 s ago, on exchange time. The bucket is 4,000 lots on ES, 1,500
+on NQ and 400 on GC.
+
+*measured*, the median fill time of the latest bucket at a panel outside the cash session
+(08:30 to 15:15 Chicago, weekdays): 1,277 s on ES, 861 s on NQ, 350 s on GC. ES's median sits
+within about 9 minutes of the gate, so its tail crosses it.
+
+*measured*, stale panels by cause over the five sessions:
+
+| Product | Panels | Feed late | Process freeze | Quiet tape |
+|---|---|---|---|---|
+| ES | 123 | 10 | 2 | 30 |
+| NQ | 123 | 10 | 2 | 2 |
+| GC | 126 | 10 | 2 | 0 |
+
+The late-feed and freeze panels are the same events on every product. Quiet tape is ES's alone:
+24 panels with less than one 4,000-lot bucket traded in the 30 minutes before, 5 whose last bucket
+took over 30 minutes, and 1 at the Sunday open before the first bucket. So about one ES panel in
+four has no SVI reading because the overnight S&P doesn't trade 4,000 lots in half an hour, not
+because anything failed.
+
+*not measured and it matters*: whether a smaller ES bucket would give an SVI reading worth having
+on that tape, or only a noisier one. Five sessions of one week in late September.

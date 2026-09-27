@@ -91,6 +91,7 @@ opencode.json
 .opencode/
 
 docs/*
+!docs/strategy-library/
 !docs/prompt-hash-provenance.md
 !docs/golden-config-provenance.md
 !docs/vp-dp-phase-b-v7-v8-review.md
@@ -110,6 +111,8 @@ docs/*
 !docs/deploy-notes.md
 !docs/deploy-batch-review-2026-09-01-opus.md
 !docs/deploy-batch-review-2026-09-01-codex.md
+!docs/deploy-batch2-2026-09-27-review.md
+!docs/deploy-batch3-2026-09-27-review.md
 !docs/o4-plan-review-codex-2026-09-08.md
 !docs/o4-plan-review-fable-2026-09-08.md
 !docs/o4-plan-review-adjudication-2026-09-08.md
@@ -255,6 +258,9 @@ docs/archive/*
 !docs/archive/sprint-eval-harness-extension.md
 !docs/archive/sprint-specialist-runtime.md
 !docs/archive/ste-open-work-sweep-2026-08-07.md
+# The full AGENTS.md as it stood before the 2026-09-24 trim, verbatim. The
+# trimmed file points here for the history and measurements behind its rules.
+!docs/archive/agents-md-2026-09-24.md
 !docs/book-persistence-plan-council-2-review.md
 !docs/book-persistence-plan-council-3-review.md
 !docs/book-persistence-plan-council-4-review.md
@@ -314,6 +320,13 @@ docs/archive/*
 # of the app split out of the Intel tab. Same reason as the file above: the
 # artifact is a copy, not a backup, and a redeploy reads this path.
 !docs/tower-mockup.html
+# Tower batch 1's review and the P1 UI passes, both at 790c68be.
+!docs/tower-batch1-review-2026-09-27.md
+!docs/tower-p1-ui-passes-2026-09-27.md
+# The P6 UI passes over MONITOR, at fd70f529.
+!docs/tower-p6-ui-passes-2026-09-27.md
+# Tower batch 2's review, U07 to U17, at fd70f529.
+!docs/tower-batch2-review-2026-09-27.md
 # P0 measurement record for the signal-redesign sprint: the DE-9 queries, their
 # full output, and the P0.3 anchor sweep. Cited by ledger 6.7 and 6.8.
 !docs/de9-delta-floor-measurements-2026-08-23.md
@@ -532,6 +545,13 @@ docs/signal-review/**/*.json
 # products. Answers the operator question of 2026-09-22.
 !docs/narrative-p99-moves-2026-09-22.md
 
+# The wall-failure narratives replayed on V4.1 Flash, with and without
+# guidance. Answers the operator question of 2026-09-23.
+!docs/narrative-flash-replay-2026-09-23.md
+
+# The scoped review of the brief model's switch to V4.1 Flash.
+!docs/brief-flash-switch-review-2026-09-23.md
+
 # D586's raw export. The .sql beside it regenerates it in one command, so the
 # reproducible pair is tracked and the half-megabyte of model prose is not.
 tasks/p99-move-briefs-2026-09-22/envelope_census.json
@@ -542,6 +562,18 @@ tasks/p99-move-briefs-2026-09-22/envelope_census.json
 !docs/candlestick/
 
 # Volume profile specialist upgrade (tasks/vp-specialist-upgrade-2026-09-21.md):
-# the doctrine and the gap analysis. The corpus itself stays untracked.
+# the doctrine, the gap analysis, the upgrade design, and the flag register for
+# other specialists. The corpus itself stays untracked.
 !docs/vp-doctrine-2026-09.md
 !docs/vp-gap-analysis-2026-09.md
+!docs/vp-upgrade-design-2026-09.md
+!docs/trader-corpus-specialist-flags-2026-09.md
+
+# The strategy library (operator ruling 2026-09-25): every strategy and its status.
+!docs/strategy-library.md
+
+# BREAK_ACCEPT vote-off (tasks/ba-vote-off-2026-09-22.md): the close council.
+# Its codex leg is quoted verbatim inside the report, so the raw 14,475-line
+# transcript stays untracked; it is partly mojibake and check_encoding refuses
+# it. D588, and the report says so where a reader would look for it.
+!docs/ba-vote-off-review-2026-09-22.md

@@ -32,7 +32,9 @@ def validate(result: NarrativeResult, directive: MechDirective, bound: Mapping[s
     prose = result.prose
     if _DIRECTIVE_DELIMITER.search(prose):
         return Verdict(False, "directive_delimiter")
-    if any(ch.isnumeric() for ch in prose):
+    # The gate is on digits the MODEL wrote. A bound token's own name may carry one
+    # (alt2_activation, trend_30m), so the tokens come out before the scan (D586).
+    if any(ch.isnumeric() for ch in PLACEHOLDER.sub("", prose)):
         return Verdict(False, "numeral")
     for name in PLACEHOLDER.findall(prose):
         if name not in bound:

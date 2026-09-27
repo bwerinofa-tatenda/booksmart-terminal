@@ -11,8 +11,17 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
 
 ## STATUS
 
-**STATUS:** FINDINGS WRITTEN, awaiting the operator's decisions on the change list.
-**LAST UPDATED:** 2026-09-06, fourth pass, adjudication done.
+**STATUS:** DECIDED, NOT STARTED. The operator took the whole change list as recommended on
+2026-09-07 (`tasks/operator-rulings.md:4741-4744`): A1 to A6 with A6 (feed age) first and as its
+own plan, B1 to B21, and C1 to C9 each at my recommended option. Per D298 every one of those
+options is mine, ratified. Nothing on the list is applied: the last commit under `skills/` is
+`2006322e` of 2026-09-04, so ruling 1's `trader_expert.md` update is not applied either. No plan
+exists for A6 or for the batches, and no `docs/work-inventory.md` row names this task, which the
+ruling writes "when the plan is written" (`:4761-4762`). The calendar half of the same ruling
+shipped separately, through `tasks/mech-calendar-plan-2026-09-08.md`.
+**LAST UPDATED:** 2026-09-25, A6's gate threshold decided with my recommendation (D298), and NEXT
+names the planner. On 2026-09-23, STATUS, NEXT and OPEN were brought up to the 2026-09-07 ruling;
+until then this block read "FINDINGS WRITTEN, awaiting the operator's decisions on the change list".
 **DONE:**
 - **`findings.md` written**, `docs/ai-prompt-refresh/2026-09-06/findings.md`: seven cross-leg
   adjudications (X1 to X7), 34 distinct stale claims ranked, 21 gaps ranked, 3 ledger-versus-prose
@@ -58,19 +67,34 @@ operator. Nothing under `skills/`, `config/` or `src/booksmart/ai/` is edited by
   Their counts are read off the files during adjudication rather than off a summary.
 - A-macro reported the Docker daemon unreachable during its run (`npipe` connect failure). Checked
   from this session after the reports landed; result in the adjudication file.
-**NEXT:** the operator reads `findings.md` section 5 and answers 5.0 (which LLM surfaces come back,
-narrative or directive) and marks each of A1-A6, B1-B21, C1-C9 apply / edit / reject. On the first
-"apply", allocate a `Dnnn` (D522 or above: `ea` took D519 and D520, `99` took D521; grep again
-first with `grep -o "\*\*D[0-9]*\*\*" docs/work-inventory.md | sort -V | tail -1`), then the byte-identity re-pin per `docs/prompt-hash-provenance.md` with one
-provenance row per prose file. `skills/` is a live mount: each edit goes live on the next process
-start per product, so the re-pin and the edit land in one commit.
+**NEXT:** `opus-planner` at high writes A6's plan (feed age, findings A6, with the gate under
+DECIDED), which the ruling puts first and alone, and
+allocate its `Dnnn` when it is written, taking the next number after
+`grep -o "\*\*D[0-9]*\*\*" docs/work-inventory.md | sort -V | tail -1`. A plan ends the work, so
+implementation waits for a go in words. The batches follow as their own plans, each prose edit
+carrying the byte-identity re-pin per `docs/prompt-hash-provenance.md` with one provenance row per
+prose file. `skills/` is a live mount: each edit goes live on the next process start per product,
+so the re-pin and the edit land in one commit.
+Until 2026-09-23 this read: the operator answers 5.0 and marks each item apply, edit or reject, and
+the first `Dnnn` is D522 or above. The ruling answered both, and D522 is long taken.
 **DECIDED:**
 - Read-only. No prose is changed by this task (reason above).
 - Four legs, all Opus at high: three staleness legs split by skill family, one gap leg over the
   ledger. Judging whether a claim is stale is reasoning, not extraction, so no Sonnet leg.
 - Legs read the GC fork and diff to ES and NQ, rather than reading three near-copies (section 1,
   fork drift).
+- **A6 gates emission at 60 s on the bridge's `feed_age_seconds`** (2026-09-25; the operator went
+  with my recommendation, D298, `tasks/operator-rulings.md`). Findings A6 is "render a feed-age
+  field into the prompt, or gate emission on it" (`findings.md:165`); this takes the gate. At 60 s
+  it would have held back 32 of 141 month-to-date signals, all 11 born-decided ones among them,
+  and 21 that were fine (`tasks/plan-geometry-2026-09-22.md`, Risks, escalation 4). It isn't a
+  go: implementation still waits for one in words.
 **OPEN:**
+- ✅ **Closed 2026-09-23: "back online" means the narrative, not the directive.** Ruling 3 of
+  2026-09-07 (`tasks/operator-rulings.md:4745-4753`) splits the brief into a mech half and a
+  narrator half, and the LLM invents no number and no fact. The narrator is paused today: at
+  2026-09-23T20:15:42Z all three product containers read `AI_BRIEF_MODE=mech` and
+  `AI_NARRATIVE_ENABLED=false`, the latter by operator ruling (D587). The original entry follows.
 - **What "back online" means.** DE-59 (D515) measured the reference LLM's DIRECTIVE as worse than
   mech on held-out skill. If the LLM returns to write the narrative brief while mech keeps the
   directive, nothing here conflicts with D515. If it returns to write the directive, D515 says the
@@ -78,6 +102,9 @@ start per product, so the re-pin and the edit land in one commit.
   needed either way, because the specialists (`AI_SPECIALIST_ENABLED=false` today) read the same
   prose.
 - ~~Whether the product skills are loaded at boot in `mech` mode.~~ Closed: no, see DONE.
+- ✅ **Closed 2026-09-23, measured at 20:12:44Z: both flags read `true` in all three product
+  containers.** VALUE_REJECT being on does not mean it fires: `level_reactions` holds no VALUE_*
+  row, which `tasks/tower-autodesk-2026-09-23.md` OPEN carries. The original entry follows.
 - `AI_VALUE_REJECT_ENABLED` and `AI_MECH_CANDIDATE_ENABLED` in the running containers today. Both
   need the daemon; the 2026-09-04 diagnosis recorded the mech candidate as `true`, and a session
   memory says VALUE_REJECT is on. Findings X3, X6, section 7.

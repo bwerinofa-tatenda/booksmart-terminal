@@ -102,6 +102,8 @@ uoa:                               # options/uoa/calibration.py (calibrated 2026
   options_adv_seed_per_strike: 500 # today GC_OPTIONS_ADV_SEED_PER_STRIKE (uoa/config.py:151)
 
 options_policy:                    # RithmicOptionsConfig policy fields (chain-structure facts → spec)
+  # Inert for GC: its feed reads RITHMIC_* env, so GC's live band is set in
+  # docker-compose.yml. This section is live only in the ES/NQ templates (D590).
   strike_band_dollars: 200.0
   max_days_to_expiry: 75
   weekly_max_days_to_expiry: 14

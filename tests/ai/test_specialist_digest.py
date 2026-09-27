@@ -39,7 +39,7 @@ def _pin_active_root(monkeypatch):
     monkeypatch.setattr(active_instrument, "_provider", SimpleNamespace(root_symbol="GC"))
 
 
-def _finding(key: str, *, degraded: bool) -> Finding:
+def _finding(key: str, *, degraded: bool, failure_class: str = "empty") -> Finding:
     return Finding(
         specialist_key=key,
         bias="NEUTRAL" if degraded else "LONG",
@@ -53,14 +53,16 @@ def _finding(key: str, *, degraded: bool) -> Finding:
         degraded=degraded,
         missing_cross_inputs=(),
         retry_count=0,
-        failure_class="empty" if degraded else None,
+        failure_class=failure_class if degraded else None,
         raw="",
     )
 
 
-def _seed_panel(*, degraded_keys=()) -> SpecialistPanel:
+def _seed_panel(*, degraded_keys=(), failure_class: str = "empty") -> SpecialistPanel:
     keys = sorted(STATE_ENUMS)
-    findings = {k: _finding(k, degraded=k in degraded_keys) for k in keys}
+    findings = {
+        k: _finding(k, degraded=k in degraded_keys, failure_class=failure_class) for k in keys
+    }
     invoked = tuple(k for k in keys if k not in degraded_keys)
     return SpecialistPanel(
         findings=findings, generated_at=0.0, cycle_id="c-digest", panel_id="p-digest",
@@ -82,6 +84,19 @@ async def test_digest_text_summarises_seeded_findings(_init_bd):
     assert "G1 well-formed: 83.3%" in text
     assert "[NO-GO]" in text
     assert "options:1" in text
+
+
+async def test_digest_counts_degraded_findings_by_failure_class(_init_bd):
+    for failure_class in ("stale_clock", "warmup"):
+        await signal_repository.save_staging_specialist_findings(
+            _seed_panel(degraded_keys={"svi"}, failure_class=failure_class),
+            latency_ms=20,
+            instrument="GCQ6:COMEX",
+        )
+
+    text = await build_digest_text()
+    assert "stale_clock:1" in text, f"digest has no stale_clock cause count:\n{text}"
+    assert "warmup:1" in text, f"digest has no warmup cause count:\n{text}"
 
 
 async def test_digest_includes_mech_directive_section(_init_bd):

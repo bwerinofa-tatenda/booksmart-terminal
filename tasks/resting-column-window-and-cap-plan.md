@@ -6,19 +6,46 @@ question. This plan closes that question and adds the window, which the operator
 raised on 2026-08-31.
 
 ```
-STATUS: PLANNED, not implemented
-LAST UPDATED: 2026-08-31 (planning session, Fable 5 max)
+STATUS: complete on branch `resting-cob` (priority row 11); not in main
+  and not deployed
+LAST UPDATED: 2026-09-27T17:00Z, after this session's re-verification.
+  Before that: 16:55Z at the implementer's dispatch; 2026-09-25, the gear
+  default decided with my recommendation (D298)
+  and NEXT moved to the current route; 2026-08-31 (planning session,
+  Fable 5 max)
 DONE:
   - D483 shipped in-tree (floor 1, cap 120), verified, NOT deployed
   - Book depth and daily range measured; see "Measurements"
   - Recommendation re-evaluated; nearest-to-mid REFUTED, see "Re-evaluation"
-NEXT: implement E1 below (Opus 5, high effort). Red tests first, committed
-  alone, then the one-function change. Allocate the Dnnn immediately before
-  the edit, not now.
+  - 2026-09-27: D612 allocated and written (`9ffa36bc`), carrying the
+    tables, the rejected options and the pre-verification. Book depth
+    re-measured (ESZ6 max 1,373, GCZ6 1,896, NQZ6 2,016), so 6,000 still
+    never binds. E1 and the four tests pre-verified in scratch against
+    `4aadebb3`: red is 2 of 4 (T2a, T2b), not the three-of-four written
+    under "Tests"; T2c and T2d are green guards. M1 kills T2a only, M2
+    T2b only, M3 T2d only, M4 T2c and the D483 control
+  - Branch `resting-cob` in worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-cob`: `39a76ff0` red
+    (2 failed, 29 passed), `26bee813` E1 (31 passed), `a1a309e7` this
+    session's `get_cob_snapshot` docstring fix (it still said in-window).
+    Re-verified by this session at `a1a309e7`: red as stated, M1 to M4
+    each kill exactly their tests, ruff clean, pytest 8,632 passed with
+    only D348's intermittent failing under concurrent load (5 of 5 alone;
+    D438 reads that as green). Shas recorded in D612
+NEXT: the batched review at the merge into main (`opus-code-reviewer`,
+  range `4aadebb3..a1a309e7` with this plan and D612), then the merge, then
+  the deploy on the operator's go in words (image rebuild), then D612's
+  post-deploy check
 DECIDED: see "Locked decisions". Two numbers are fixed there and both are
-  derived from a measurement in this file, not chosen.
-OPEN: one, and it is the operator's: the overlay gear default (see
-  "Operator decision pending"). It does not block E1.
+  derived from a measurement in this file, not chosen. The overlay gear
+  default is (a), shipping at 0 (2026-09-25; the operator went with my
+  recommendation, D298, tasks/operator-rulings.md). 2026-09-27, mine: the
+  go is my reading of "continue down the list"; the plan was re-checked
+  for a weaker implementer and the brief carries the exact text, the red
+  count and file-scoped commands. Review need check: needed, because the
+  change reaches the running system; one review at the merge into main,
+  batched with the other rows.
+OPEN: none. Until 2026-09-25 this held the gear default.
 ```
 
 ## Request (trace-to-request)
@@ -291,6 +318,8 @@ This is a UI design call, so it is the operator's rather than mine. Two options:
 **Recommended: (a).** It is what the operator asked for, it needs no code, and
 (b) can be added later without undoing it. Recorded as a recommendation of mine
 so that if it is taken it stays mine.
+
+**Decided 2026-09-25: (a).** The operator went with my recommendation (D298).
 
 ## Mention, not fix
 

@@ -303,6 +303,8 @@ def _majority_delta_bias(timeframes: dict, driving: list[str]) -> str:
         return "LONG"
     if shorts > longs:
         return "SHORT"
+    if signs:
+        _logger.info("panel.delta_tie longs=%d shorts=%d", longs, shorts)
     return "NEUTRAL"
 
 

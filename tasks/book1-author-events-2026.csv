@@ -1,0 +1,10 @@
+date,product,reference,side,price,source,note
+2026-06-08,ES,prior_day_low,LONG,,docs/volumeprofiledocs/text/2026-06-08_es-daily-plan-june-9-2026.md:23,"Overnight; the post names Friday's after-hours low; that is the census's prior-day low only if the after-hours hour made Friday's session low; 7355.50 is the overnight low; the probe's extreme; not the reference"
+2026-06-22,ES,prior_rth_high,SHORT,,docs/volumeprofiledocs/text/2026-06-22_es-daily-plan-june-23-2026.md:25,"Cash open (Initial Balance); the post names Thursday's inside-day high; Friday 2026-06-19 (Juneteenth) is not in CME_HOLIDAYS_2026; so the census's prior RTH is Friday's and may be short; line 32 calls it a Look Above and Fail"
+2026-07-16,ES,overnight_low,LONG,7580.50,docs/volumeprofiledocs/text/2026-07-16_es-daily-plan-july-17-2026.md:25,"Cash open; together with 7578 (the author's DT1)"
+2026-08-03,ES,overnight_low,LONG,,docs/volumeprofiledocs/text/2026-08-03_es-daily-plan-august-4-2026.md:25,"Cash open; after a true gap up"
+2026-08-06,ES,prior_day_low,LONG,,docs/volumeprofiledocs/text/2026-08-06_es-daily-plan-august-7-2026.md:25,"Cash open; 'the previous day's low'; RTH or full session unstated; so compare with prior_rth_low too"
+2026-08-06,ES,overnight_low,LONG,,docs/volumeprofiledocs/text/2026-08-06_es-daily-plan-august-7-2026.md:25,"Cash open; the same probe as the row above"
+2026-08-10,ES,prior_day_high,SHORT,,docs/volumeprofiledocs/text/2026-08-10_es-daily-plan-august-11-2026.md:23,"Overnight; together with 7784 (the author's Smashlevel); the post names Friday's high"
+2026-08-24,ES,prior_week_low,LONG,7659,docs/volumeprofiledocs/text/2026-08-24_es-daily-plan-august-25-2026.md:25,"Cash session (D period); the weekly recap docs/volumeprofiledocs/text/2026-08-30_es-weekly-plan-aug-31-sep-4-2026.md:38 names it a Look Below and Fail"
+2026-09-02,ES,prior_day_low,LONG,,docs/volumeprofiledocs/text/2026-09-02_es-daily-plan-september-3-2026.md:23,"European session; the post names Tuesday's low; the weekly recap docs/volumeprofiledocs/text/2026-09-05_es-weekly-plan-september-7-11-2026.md:62 is the same event"
