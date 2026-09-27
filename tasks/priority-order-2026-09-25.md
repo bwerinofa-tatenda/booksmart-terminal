@@ -31,7 +31,9 @@
     L2b and L2c are running in parallel (`tasks/vp-upgrade-implementation-2026-09-22.md`).
     **19:09Z:** legs L2a, L2b, L2c and L2e are done. The parity phase found two defects in L2e's
     script before any verdict (a crash, and minutes out of order); a fix leg comes next, as that
-    plan's NEXT states.
+    plan's NEXT states. **19:24Z: STOPPED for you.** The fix leg's defects are pinned, and the real
+    parity run fails on NQ (recall 0.847, precision 0.809, against 0.90), so by the plan's rule no
+    fit runs (that plan's OPEN item 5).
   - Row 17 (candlestick specialist): package A is done and gated at `21d67961`; package B is next
     (`tasks/candlestick-specialist-plan.md`). **19:09Z:** package B's leg stopped correctly at B3
     on a parity total the plan missed (`0/6` to `0/7`); a resume leg on Space Bunny runs B3 to B7

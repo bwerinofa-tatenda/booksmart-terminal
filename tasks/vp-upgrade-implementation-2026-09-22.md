@@ -6,10 +6,11 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
-  `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
-  check names.
-- **LAST UPDATED:** 2026-09-27T19:15:34Z, at leg L2e-fix's dispatch. Before that, 18:02:32Z at
+- **STATUS:** STOPPED at the parity phase, which fails on NQ; waiting for the operator (priority
+  row 16 of `tasks/priority-order-2026-09-25.md`). Layer 1 is done on the branch and layer 2's code
+  is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
+- **LAST UPDATED:** 2026-09-27T19:23:43Z, at the parity result. Before that, 19:15:34Z at leg
+  L2e-fix's dispatch, 18:02:32Z at
   leg L2e's dispatch, 17:52Z at leg L2c's
   verification, and 17:39Z at the
   dispatch of legs L2b and L2c, and before that,
@@ -69,22 +70,22 @@ whose code is identical to `ecb4f21f` (premise 44).
   and it drops the late ones. With both patched, the probe's parity prints GC 0.926/0.926, ES
   0.946/0.925, NQ 0.847/0.809 (recall/precision) and `PARITY: FAIL` on NQ; NQ's unmatched stored
   rows cluster on 09-25 (15) and 09-04 (10). A third finding: the refusal test calls `main` for
-  real, so under mutant M4 it runs psql against production.
-- **NEXT:** RUNNING since 19:15:29Z, leg L2e-fix, reading `bbd77c17`:
-  - **L2e-fix** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
-    `<scratchpad>\run_vp_l2efix_leg.ps1` on `BRIEF-L2e-fix.md` (untracked, dry-run by the session
-    in `bs-vp-verify` at `bbd77c17` and restored: 3 failed and 11 passed, then 14 passed, ruff
-    clean). Scope: step 1, three red tests (minute order in `assemble_sessions` and
-    `assemble_bar_sessions`, flat row lists in `_replay`); step 2, the sort in `_busiest_by_day`
-    and the brackets removed in `_replay`; step 3, the refusal test fails on any subprocess; the
-    report `tasks/vp-upgrade-legs/l2e-fix-report.md`. It runs no phase and no mutant. Output
-    `<scratchpad>\vp-l2efix-leg.log`, exit code `<scratchpad>\vp-l2efix-leg.rc`. Shows what it
-    left: `git -C ..\bs-vp-upgrade log --oneline bbd77c17..vp-upgrade`.
-
-  Then verify its red, run three mutants (the sort removed, the brackets back, M4 now stopped by
-  the subprocess guard), and run the real parity with `<scratchpad>\run_vp_phase.ps1 -Phase
-  parity`. On `PARITY: FAIL`, stop and report to the operator with NQ's misses measured against
-  process restarts; no fit runs.
+  real, so under mutant M4 it runs psql against production. **Leg L2e-fix**, 19:15:29Z to
+  19:20:03Z, exit 0: `b1d111f8` red, `7e0a5fe5` green, `d390e13e` the refusal test's subprocess
+  guard, `415530c0` report. It rewrapped step 2's commit body, whose lines ran 73 and 74 columns
+  past the hook's 72. Its red re-run in `bs-vp-verify` gives 3 failed and 11 passed on the causes
+  the brief names; at `d390e13e` the session's three mutants (`<scratchpad>\l2efix_mutants.py`,
+  restores from saved bytes) are each killed: the sort removed (2 failed), the brackets back
+  (`TypeError`), and M4 (the guard's "a subprocess ran" assert), tree restored. **Parity**, run
+  19:19:37Z to 19:22:38Z at `d390e13e`, committed as `05924dde`
+  (`tasks/vp-acceptance-replay/parity.md`, pushed): GC 0.926/0.926, ES 0.946/0.925, NQ
+  0.847/0.809, `PARITY: FAIL`, exit 1, the same numbers as the probe. Against process restarts
+  (the `seed`/`replay_rows` gauge in `system_metrics`, 09-01 to 09-26, read-only), the 8 CME days
+  holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
+  unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
+  against GC 14 and ES 8. The restarts are the same on all three products.
+- **NEXT:** nothing runs. The operator decides what follows the NQ parity failure; the plan's
+  rule is that no fit runs. `bs-vp-verify` stays until then.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
@@ -107,6 +108,9 @@ whose code is identical to `ecb4f21f` (premise 44).
      filing guard that hold existed for, went live at the 2026-09-23 09:48:25Z recreate with C1 and
      Q1 still unanswered, so the hold no longer blocks anything. Any deploy waits for the
      operator's go. Nothing in layers 1 and 2 deploys.
+  5. **NQ fails parity (2026-09-27).** Recall 0.847 and precision 0.809 against the 0.90 bar
+     (contract check 7). The operator decides what follows; the fit, holdout, R8, and bar phases
+     don't run until then.
 
 ## CONTRACT
 
