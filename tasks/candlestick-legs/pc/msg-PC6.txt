@@ -3,3 +3,6 @@ feat(candles): replay the vote and the deny over stored signals
 A read-only script scores every signal since 2026-09-01 against the
 candle payload the live reader held at its time, through the live
 loader and the gate's own reader, so the replay and the gate agree.
+
+The replay test's import block moves two lines, because ruff sorts
+scripts.candle_replay as first-party only once the module exists.
