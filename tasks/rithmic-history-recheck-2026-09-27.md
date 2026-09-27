@@ -12,8 +12,8 @@
     GC, ES and NQ minute or tick data with aggressor side. No repo edits except its report, no
     `.env`, no database, no Rithmic login, no docker.
   - Check: `ls tasks/historical-data-research-2026-09-27.md`.
-- When the research report lands, read it, add its answer on the paper-versus-live-system question
-  to the readings below, and commit both files path-scoped.
+- Research leg returned 06:10Z; report committed with its verification below. Waiting on the
+  operator for the live-system test (see "Research leg, and what I verified from it").
 - A background wait (started 06:02Z, up to 60 min) polls the bridge log for
   `rithmic.session_stable_backoff_reset` after 06:00:30Z, the sign that Rithmic's gateway is back.
   Check: `docker logs --since 2026-09-27T06:00:30Z booksmart-rithmic-bridge-1 2>&1 | grep
@@ -25,7 +25,7 @@
 - Probe now, while Globex is closed until 22:00Z: the probe's login evicts the bridge's live-bar
   history session (one session per login), which costs no bars with the market shut and heals on
   its own (`rithmic.live_bar_session_stable_backoff_reset`).
-**OPEN:** whether expired contracts are queryable at all, and for how long after expiry.
+**OPEN:** whether a live Rithmic system serves expired contracts, which the paper system does not.
 
 ## What was already measured
 
@@ -98,6 +98,38 @@ mostly a template table and login and market-data examples.
   `scripts/backfill_minute_bars.py` uses them; both shift the window instead, as the guide says.
 - `samples/samples.py/SampleBar.py:411` replays tick bars for 2020-07-20, but the symbol comes from
   the command line, so it shows the request shape and nothing about how deep the plant goes.
+
+## Research leg, and what I verified from it
+
+The Sonnet leg's report is `tasks/historical-data-research-2026-09-27.md`. I re-read the claims a
+decision rests on, 2026-09-27 06:10Z to 06:25Z:
+
+| Claim | Verified how | Result |
+| --- | --- | --- |
+| Rithmic history starts at each contract's creation, expired contracts included | Optimus Futures moderator, 2019-11-11, page read directly | **vendor-stated**: "the data provided by Rithmic starts from the creation date of each corresponding contract" and "For regular futures contracts, their historical data extends to the creation date of the contract" |
+| Rithmic tick data back to December 2011, 40 GB per user per week | Search-engine summaries attributing it to rithmic.com and AMP's FAQ; rithmic.com renders only in a browser and never finished loading in Chrome, AMP returns 403 | **unread**: repeated across summaries, not read on a page |
+| Sierra Chart Denali: CME tick data from 2011, 1-minute from June 2008, bid and ask trade volume "100% accurate" for CME | Sierra Chart's Denali page, read directly | **documented**; the aggressor split reaches back only as far as the tick data, so 2011 |
+| Denali needs an Integrated package | Sierra Chart's packages page | **documented**: package 10 $36, 11 $46, 12 $56 a month, plus a CME exchange fee of $2 to $145 a month |
+| Sierra's `.scid` files carry `BidVolume` and `AskVolume` and can be read outside Sierra | Sierra Chart's intraday file format page | **documented**: the record is DateTime, Open, High, Low, Close, NumTrades, TotalVolume, BidVolume, AskVolume, "so that you can read the data in other programs" |
+| Databento Standard $199 a month gives 12 months of trades; more history is pay-as-you-go | Databento pricing page | **documented**: OHLCV 16+ years on every plan, trades and TBBO last 12 months on Standard, 16+ years on Plus ($1,750 a month, annual); $125 free credit for 6 months; the per-GB rate is behind the calculator |
+
+Readings:
+
+- **observed, and it contradicts our measurement**: Rithmic's resellers say the plant serves an
+  expired contract back to its creation. Our R|Protocol probes on `Rithmic Paper Trading` get
+  `rp_code 7` for every expired contract. **The leading explanation is the system**: the reseller
+  statements come from live brokerage customers, and every probe we ran used the paper system. Not
+  tested, and it matters.
+- **The discriminating test is the operator's**, since it needs their subscription's login:
+  open a chart of an expired contract (`ESU6` or `GCQ6`) in R|Trader Pro or any Rithmic platform
+  on that login and see whether history loads; or say which Rithmic system the subscription runs
+  on, so a probe can be pointed at it.
+- **vendor-stated**: Rithmic warns that heavy history requests can suspend a login's history-plant
+  access (Jigsaw blog, quoted in the report). Five years of minute bars for three products is far
+  below 40 GB, but a tick-level pull is not.
+- If Rithmic's live system also refuses expired contracts, Sierra Chart Denali is the cheapest
+  documented route: $36 to $46 a month for tick data from 2011 with the aggressor split, in a file
+  format whose bid and ask volume columns map straight onto `minute_bars`.
 
 ## Depth probe of live contracts, 06:00Z: failed on a gateway outage
 
