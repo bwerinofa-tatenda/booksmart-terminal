@@ -1,10 +1,12 @@
 # Walk-forward tuner for the first screen's arms (plan)
 
 ```
-STATUS: in progress. The tuner is on main (`021ccab2`) and registered in the screen ledger
-  (`7906ed7d`); its one run (3.9) and the records (3.10) remain
-LAST UPDATED: 2026-09-27T10:53:27Z (pasted), by the session: 3.7 and 3.8 DONE, 3.9 next. At
-  10:51:01Z: R1.3 and 3.6 DONE. At 10:17:19Z:
+STATUS: complete. The tuner ran once and passed nothing: reading C for all four arms, 0 of 15
+  eligible tests against a chance expectation of 0.016, and retuning beat the fixed parameters in
+  no arm (results `acdcf82a`, ledger 8.73 and the Result cell `f8d06ee1`). Any library status is
+  the operator's
+LAST UPDATED: 2026-09-27T11:01:37Z (pasted), by the session: 3.9 and 3.10 DONE. At 10:53:27Z: 3.7
+  and 3.8 DONE. At 10:51:01Z: R1.3 and 3.6 DONE. At 10:17:19Z:
   Phase R1 written, CONTRACT AMENDED (D609), Premises 61 to 65, Decision 27, mutants 30 to 40, and
   3.3 to 3.7 and 3.10 moved to the round 1 counts. The stamps below that read "about 10:05Z" to "about 10:36Z" were typed and ran
   about 50 minutes fast; the commit and log times are: port logged `ed8a6a12` 09:41:12Z, freeze
@@ -75,10 +77,24 @@ R1.3 DONE: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb.
   `3b4c9c56ea93e9c981e078003d8c61a6`, NQ 106381 `812728b9ec4110291c6cb97d4f1273c8`, database
   `Up 6 hours (healthy)`. Code paths clean; results file and trades CSV both absent. 2,842 MB free,
   CPU 65%
-NEXT: 3.9, the one run, in the FOREGROUND (not 3.9's background, since Claude Code reaped two
-  background jobs for memory today): `cmd /c "python scripts/walk_forward_tuner.py >
-  <scratchpad>\tuner-run.log 2>&1"`, timeout 600 s. If it is cut off, the W15 guard decides what
-  follows: check `Test-Path` on both outputs before anything else
+3.9 DONE: run in the foreground (not 3.9's background, since Claude Code reaped two background
+  jobs for memory today) from 10:54:24Z to 10:57:25Z, 181 s, exit 0, at code `1dc03056`; both
+  outputs written and committed `acdcf82a`. `git diff --name-only` H0..HEAD over the code paths
+  printed nothing; the second run printed `refused: tuner spent` (exit 1); the ledger commit is an
+  ancestor of HEAD (`0`)
+3.10 DONE: the results line's chance expectation checked by hand, (9 cells + 3 slot tests + 3
+  difference tests) x 0.05 / 48 = 0.0156, printed 0.016. Every arm reads C (W14); F1 had 2 trades
+  on 2 sessions, so no test of it could run. The edge the test could see half the time, bar x 1.41
+  / sqrt(n) at the tuned `ALL` count: F4 0.405 R (bar 3.287, n 131), A4 0.523 R (3.341, 81), A5
+  0.607 R (3.333, 60), with the run's own standard errors beside them in 8.73. Records `f8d06ee1`
+  (Vale: no alert on the added lines; the alerts it printed were in other sessions' uncommitted
+  files)
+ALL COMMITS ON MAIN for this plan: e3b9598e, 01c4d6c5, abc446f7, 5a74b1f1, 2dc0367f (with
+  a39eafae and 20446e0e), e96a4b5b, ed8a6a12, 3ddaafa8, 0019a88f, 105c8184, 1614d0dc, ee0b8fdf
+  (D609), a6d89259, 51bab58d, fa06a619, f7caa920, cb2993bd, ba2fc2ad, 5a90db23, 021ccab2 (merge),
+  7906ed7d (ledger), 1dc03056, acdcf82a (run), f8d06ee1 (records), and this STATUS
+NEXT: none. A candidate would have gone to the first screen's unspent GC holdout (Decision 25);
+  with none, the holdout stays unspent
 DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, which departs from the
   review-fix routing; G checked by arithmetic in 3.10; N2's figure in the records; N4 to N6 no
   change). The Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
@@ -91,10 +107,8 @@ DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, whic
   25); `check_p7` moves into `half_contexts` (Decision 26); 29 mutants (Decision 21); review need
   check: still needed (Decision 20, its scope now includes `half_tape`)
 OPEN: 1. Closed: the operator waived the plan review (3.0 HOLDS above).
-  2. Measured only at run time: the tuner's real runtime (3.9); the synthetic run tuned in 527.6 s
-  and 533.1 s, and real discovery scoring took 49.2 s for three products (Premises row 41).
-  3. <wf2> and <r1> stay registered in `git worktree list` until 3.7's last two lines remove them;
-  round 1's three commits have no ref but <r1>'s HEAD until R1.1
+  2. Closed: the real runtime is 181 s (3.9 DONE); the synthetic run tuned in 527.6 s and 533.1 s.
+  3. Closed: <wf2> and <r1> were removed in 3.7, and round 1's commits are on main
 ```
 
 ## Request
