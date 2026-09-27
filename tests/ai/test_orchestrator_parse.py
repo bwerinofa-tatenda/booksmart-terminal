@@ -58,13 +58,14 @@ def _make_orchestrator() -> AIOrchestrator:
 
 
 def _ctx(around: float) -> dict:
-    """Structural levels 3 ticks either side of ``around`` (inside the LOW cap)."""
+    """Structural levels 33 ticks either side of ``around``: with the 2-tick
+    buffer the stop clears GC's 30-tick minimum size (D603)."""
     return {
         "instrument": "GCZ6:COMEX",
         "delta": {"last_price": around},
         "volume_profile": {
-            "value_area_high": around + 3 * GC.tick,
-            "value_area_low": around - 3 * GC.tick,
+            "value_area_high": around + 33 * GC.tick,
+            "value_area_low": around - 33 * GC.tick,
         },
     }
 
@@ -151,7 +152,7 @@ def test_stop_and_targets_do_not_come_from_the_body():
         "  T3: 4460.00 (tier:C, options call wall)\n"
     )
     assert sig["signal_type"] == "LONG"
-    assert sig["stop_loss"] == 4449.50  # VAL 4449.70 minus the 2-tick buffer
+    assert sig["stop_loss"] == 4446.50  # VAL 4446.70 minus the 2-tick buffer
     assert [t["price"] for t in sig["targets"]] != [4453.00, 4456.50, 4460.00]
     assert all(t["tier"] is None for t in sig["targets"])
 
@@ -159,7 +160,7 @@ def test_stop_and_targets_do_not_come_from_the_body():
 def test_a_body_with_no_plan_lines_at_all_still_gets_geometry():
     sig = _parse("SIGNAL TYPE: SHORT\nCONFIDENCE: HIGH\n", 4450.0)
     assert sig["signal_type"] == "SHORT"
-    assert sig["stop_loss"] == 4450.50  # VAH 4450.30 plus the 2-tick buffer
+    assert sig["stop_loss"] == 4453.50  # VAH 4453.30 plus the 2-tick buffer
     assert len(sig["targets"]) == 3
 
 

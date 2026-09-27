@@ -645,13 +645,14 @@ def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> Non
     stops ahead of all structural and ATR stops. Every other test in this file
     stops at the construction seam, so nothing held the emitted number.
 
-    Two states, one fixture apart. At the floor the fade owns the emitted stop and
-    it is 3 ticks from entry, not 1. At the extreme there is no fade and so no
-    recipe stop, and with neither structure nor ATR the geometry declines the
-    signal outright: the degenerate stop is replaced by nothing, not by a better one.
+    Two states, one fixture apart. At the floor the fade offers a stop 3 ticks
+    from entry, under ES's 10-tick minimum size, so the plan is widened to that
+    size (D603). At the extreme there is no fade and so no recipe stop, and with
+    neither structure nor ATR the geometry declines the signal outright: the
+    degenerate stop is replaced by nothing, not by a better one.
 
-    ``cap_exceeded`` is True because 3 ticks breaches the ES LOW cap of 2. Recorded,
-    not enforced (ruling 4), and it is the honest cost of the floor.
+    ``cap_exceeded`` is True because 10 ticks breaches the ES LOW cap of 2.
+    Recorded, not enforced (ruling 4), and it is the honest cost of the floor.
     """
     params = _es()
     at_floor = C.build_construction_menu(
@@ -663,9 +664,9 @@ def test_the_floor_reaches_the_emitted_stop_through_plan_trade_geometry() -> Non
                       if c.required_stop is not None],
     )
     assert plan is not None
-    assert plan.stop_source == G.STOP_SOURCE_RECIPE
-    assert plan.stop_loss == 5302.75
-    assert plan.risk_ticks == 3.0
+    assert plan.stop_source == "min_size"
+    assert plan.stop_loss == 5304.5
+    assert plan.risk_ticks == 10.0
     assert plan.cap_exceeded is True
 
     at_extreme = C.build_construction_menu(
@@ -1115,16 +1116,18 @@ def test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam(
         "coverage_start": (real_now - timedelta(hours=6)).isoformat(),
         "coverage_end": (real_now - timedelta(seconds=1)).isoformat(),
     }
-    ctx = _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 0.50, **live_now)
+    # 12 ticks of retrace, so the fade's stop sits 13 ticks out, clear of ES's
+    # 10-tick minimum size (D603).
+    ctx = _ctx(live=POKE_ABOVE, extreme=POKE_ABOVE + 3.00, **live_now)
 
     short_stops = AIOrchestrator._recipe_stops(None, ctx, "SHORT", params)
-    assert 5302.75 in short_stops
+    assert 5305.25 in short_stops
 
     # The direction filter is what stops a SHORT fade's stop landing on a LONG
     # signal. An above-value excursion offers a SHORT and nothing else, so the
     # opposite direction must come back with the fade's stop absent.
     long_stops = AIOrchestrator._recipe_stops(None, ctx, "LONG", params)
-    assert 5302.75 not in long_stops
+    assert 5305.25 not in long_stops
 
     # End to end, on the same ctx: the number above IS the emitted stop.
     plan = G.plan_trade_geometry(
@@ -1133,7 +1136,7 @@ def test_the_fades_required_stop_reaches_geometry_through_the_orchestrator_seam(
     )
     assert plan is not None
     assert plan.stop_source == G.STOP_SOURCE_RECIPE
-    assert plan.stop_loss == 5302.75
+    assert plan.stop_loss == 5305.25
 
     # And the width floor reaches it too: a degenerate band yields no recipe
     # stop at this seam, which is what "the fade stops emitting" means upstream.

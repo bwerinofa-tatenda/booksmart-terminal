@@ -277,14 +277,13 @@ async def test_enforce_blocked_returns_none_records_gated_no_event(bd_session):
     assert json.loads(rows[0].decision_json)["primary_reason"] == "H2_NO_LIVE_PRICE"
 
 
-async def test_enforce_gates_a_floored_ladder_through_the_real_adapter(bd_session):
+async def test_enforce_emits_a_sub_minimum_structural_stop_at_the_minimum_size(bd_session):
     """The value area this once carried, kept on purpose: VAL 3 ticks under the
-    3372.5 entry gives a 5-tick GC stop against a 30-tick minimum-T1 floor.
+    3372.5 entry gives a 5-tick GC stop, under the 30-tick minimum size.
 
-    Pins the ADAPTER, which the predicate tests cannot reach. min_t1_ticks
-    defaults to 0 and _decide_emission_safely swallows every exception, so an
-    orchestrator that stopped passing the product's real floor would gate
-    nothing and say nothing (D548).
+    H4 used to gate that ladder here. Geometry now refuses the stop and plans at
+    the minimum size instead, so the signal emits and H4 passes it (D603). The
+    widened stop has to survive the whole path to the published signal.
     """
     orch = _orchestrator(
         mode="enforce",
@@ -298,17 +297,17 @@ async def test_enforce_gates_a_floored_ladder_through_the_real_adapter(bd_sessio
 
     signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
 
-    assert signal is None
-    assert published == []
+    assert signal is not None
+    assert signal["stop_source"] == "min_size"
+    assert signal["stop_loss"] == 3369.5
+    assert len(published) == 1
 
     rows = await _attempt_rows(bd_session)
     assert len(rows) == 1
-    assert rows[0].outcome == "GATED"
-    assert rows[0].failed_gate == "H4_RISK_UNDER_MIN_T1"
-    # D545: the geometry that was rejected survives only here, on the snapshot.
-    persisted = json.loads(rows[0].decision_json)["inputs"]
-    assert persisted["entry"] == 3372.5
-    assert persisted["stop"] == 3372.0
+    assert rows[0].outcome == "EMITTED"
+    decision = json.loads(rows[0].decision_json)
+    assert decision["gates"]["H4"] == "PASS"
+    assert decision["inputs"]["stop"] == 3369.5
 
 
 async def test_enforce_emit_uses_code_owned_tier(bd_session):
@@ -431,11 +430,12 @@ async def test_enforce_re_tier_re_plans_the_stop_and_gates_when_it_cannot(bd_ses
 async def test_enforce_re_decides_the_geometry_the_re_tier_re_planned(bd_session):
     """The re-planned ladder is DECIDED, not published against the old verdict.
 
-    The declared HIGH plans on the only structural level, 35 ticks out and clear
-    of the 30-tick minimum-T1 floor, so H4 passes. Three aligned dimensions pull
-    the code-owned tier to LOW, whose 5-tick cap the walk can serve only from the
-    ATR candidate at 4.5 ticks — the floored ladder D548 rejects. That ladder is
-    what emits, so the H4 on the record has to be the H4 it answers.
+    The declared HIGH plans on the only structural level, 45 ticks out. Three
+    aligned dimensions pull the code-owned tier to LOW, whose cap is lifted to 35
+    ticks here: the locked 5-tick cap sits under the 30-tick minimum size, so no
+    re-plan could move the stop (D603). The walk serves the lifted cap from the
+    ATR candidate at 33 ticks. That ladder is what emits, so the decision on the
+    record has to be the one made on it.
 
     One structural level cannot express this: the wide candidate must OUTRANK the
     tight one, which needs either a recipe stop or the ATR's last-resort slot.
@@ -444,27 +444,28 @@ async def test_enforce_re_decides_the_geometry_the_re_tier_re_planned(bd_session
         mode="enforce",
         ctx={
             "delta": {"last_price": 3372.5},
-            "volume_profile": {"value_area_low": 3369.20},  # stop 3369.00 = 35 ticks
+            "volume_profile": {"value_area_low": 3368.20},  # stop 3368.00 = 45 ticks
         },
         responses=["macro brief", _LONG_SIGNAL.replace("CONFIDENCE: MEDIUM", "CONFIDENCE: HIGH")],
-        atr=_StubATR(0.30),  # 1.5 ATRs = 4.5 ticks, inside the LOW cap
+        atr=_StubATR(2.2),  # 1.5 ATRs = 33 ticks, inside the lifted cap
+        params=replace(locked_construction_params("GC"), low_risk_cap_ticks=35),
     )
     published: list[SignalGenerated] = []
     orch.event_bus.subscribe(SignalGenerated, published.append)
 
     signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 3, "SHORT": 0}))
 
-    assert signal is None
-    assert published == []
+    assert signal is not None
+    assert signal["confidence"] == "LOW"
+    assert signal["stop_loss"] == 3369.2
+    assert len(published) == 1
 
     rows = await _attempt_rows(bd_session)
     assert len(rows) == 1
-    assert rows[0].outcome == "GATED"
-    assert rows[0].failed_gate == "H4_RISK_UNDER_MIN_T1"
+    assert rows[0].outcome == "EMITTED"
     decision = json.loads(rows[0].decision_json)
-    assert decision["gates"]["H4"] == "FAIL"
-    # the re-planned stop, not the 3369.00 the declared HIGH was decided on
-    assert decision["inputs"]["stop"] == 3372.05
+    # the re-planned stop, not the 3368.00 the declared HIGH was decided on
+    assert decision["inputs"]["stop"] == 3369.2
 
 
 async def test_enforce_leaves_the_plan_alone_when_the_re_tier_moves_no_cap(bd_session):
@@ -585,26 +586,26 @@ async def test_h4_measures_the_floor_in_the_tick_the_ladder_was_built_with(bd_se
 
     Geometry read ConstructionParams while H4 read the ProductSpec. The two agree
     on all three products today, so the copies were free to drift with nothing
-    measuring it. Planned in 0.25 ticks this 4.00-point stop sits under the
-    7.50-point floor and its T1 is floored; read in GC's 0.10 ProductSpec tick the
-    floor is 3.00 and the same floored ladder emits.
+    measuring it. Planned in 0.05 ticks this 2.00-point stop clears the
+    1.50-point floor, so it emits; read in GC's 0.10 ProductSpec tick the floor
+    would be 3.00 and the same ladder would be gated.
     """
     orch = _orchestrator(
         mode="enforce",
         ctx={
             "delta": {"last_price": 3373.0},
-            "volume_profile": {"value_area_low": 3369.0},  # stop 3368.50 = 4.00 pts
+            "volume_profile": {"value_area_low": 3370.60},  # stop 3370.50 = 2.00 pts
         },
-        params=replace(locked_construction_params("GC"), tick=0.25),
+        params=replace(locked_construction_params("GC"), tick=0.05),
     )
 
     signal = await orch.generate_signal("GCM6", fusion_panel=_StubPanel({"LONG": 5, "SHORT": 0}))
 
-    assert signal is None
+    assert signal is not None
+    assert signal["stop_loss"] == 3370.5
     rows = await _attempt_rows(bd_session)
     assert len(rows) == 1
-    assert rows[0].failed_gate == "H4_RISK_UNDER_MIN_T1"
-    assert json.loads(rows[0].decision_json)["inputs"]["stop"] == 3368.5
+    assert rows[0].outcome == "EMITTED"
 
 
 # ── Plan 2 §D.2/§D.3: TRANSITION_ALIGN wiring ────────────────────────────────

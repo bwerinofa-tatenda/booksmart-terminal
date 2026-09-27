@@ -22,6 +22,8 @@ Product values come from ``LOCKED_PRODUCT_PARAMS`` via
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from booksmart.signals.construction import (
@@ -46,6 +48,17 @@ def _params(product: str = "GC"):
     return params
 
 
+def _params_with_a_servable_cap(product: str):
+    """Locked params with the LOW cap lifted clear of the floor (D603).
+
+    The floor never drops below ``min_t1_ticks``, which sits above the locked
+    LOW cap on every product, so no LOW candidate can serve that cap. Lifting
+    it by ``min_t1_ticks`` keeps the preference itself pinned.
+    """
+    params = _params(product)
+    return replace(params, low_risk_cap_ticks=params.min_t1_ticks + params.low_risk_cap_ticks)
+
+
 def _risk_ticks(entry: float, stop: float, params) -> float:
     return abs(entry - stop) / params.tick
 
@@ -54,13 +67,13 @@ def _risk_ticks(entry: float, stop: float, params) -> float:
 @pytest.mark.parametrize("product", PRODUCTS)
 @pytest.mark.parametrize("direction", ["LONG", "SHORT"])
 def test_a_low_tier_plan_stays_inside_the_cap_when_it_can(product, direction):
-    """Levels are offered at every distance from 1 to 40 ticks; LOW must land
+    """Levels are offered at every distance from 1 to 100 ticks; LOW must land
     inside the cap for ANY product, and the plan it returns must be a real
     structural stop rather than a number invented to fit."""
-    params = _params(product)
+    params = _params_with_a_servable_cap(product)
     entry = 1000.0
     sign = -1.0 if direction == "LONG" else 1.0
-    levels = [entry + sign * n * params.tick for n in range(1, 41)]
+    levels = [entry + sign * n * params.tick for n in range(1, 101)]
 
     plan = plan_trade_geometry(
         direction=direction,
@@ -91,11 +104,11 @@ def test_a_cap_compliant_candidate_beats_a_higher_priority_breach(product):
     and the structural one does not, so structure must win — and the plan must
     come back clean. Deleting the cap pass makes the recipe win and this fails.
     """
-    params = _params(product)
+    params = _params_with_a_servable_cap(product)
     entry = 1000.0
     # The structural stop lands ``stop_buffer_ticks`` BEYOND its level, so the
     # level has to sit that much inside the cap for the stop to land exactly on
-    # it. (GC 5-2=3, ES 2-1=1, NQ 12-4=8 ticks out.)
+    # it. (GC 35-2=33, ES 12-1=11, NQ 87-4=83 ticks out.)
     inside = entry - (params.low_risk_cap_ticks - params.stop_buffer_ticks) * params.tick
     outside = entry - (params.low_risk_cap_ticks + 30) * params.tick
 
@@ -127,7 +140,9 @@ def test_no_structure_inside_the_cap_records_the_breach_and_still_plans(product)
     """
     params = _params(product)
     entry = 1000.0
-    far = entry - (params.low_risk_cap_ticks + 25) * params.tick
+    # Past the floor as well as the cap: the floor never drops below
+    # ``min_t1_ticks`` (D603).
+    far = entry - (params.min_t1_ticks + 25) * params.tick
 
     low = plan_trade_geometry(
         direction="LONG", entry=entry, tier="LOW", params=params,
@@ -155,12 +170,13 @@ def test_no_structure_inside_the_cap_records_the_breach_and_still_plans(product)
 def test_an_over_cap_atr_is_flagged_not_refused_at_low(product):
     """1.5 ATR is one to two orders of magnitude past every product's LOW cap.
 
-    An ATR of 40 ticks is far outside the cap for GC/ES/NQ alike. LOW takes it
-    with the breach recorded; MEDIUM takes the identical stop unflagged.
+    An ATR of 60 ticks is far outside the cap for GC/ES/NQ alike, and 1.5 of
+    it clears NQ's 75-tick minimum size. LOW takes it with the breach
+    recorded; MEDIUM takes the identical stop unflagged.
     """
     params = _params(product)
     entry = 1000.0
-    atr = 40 * params.tick
+    atr = 60 * params.tick
 
     low = plan_trade_geometry(
         direction="LONG", entry=entry, tier="LOW", params=params, atr_points=atr
@@ -168,7 +184,7 @@ def test_an_over_cap_atr_is_flagged_not_refused_at_low(product):
     assert low is not None
     assert low.stop_source == STOP_SOURCE_ATR
     assert low.cap_exceeded is True
-    assert low.risk_ticks == pytest.approx(ATR_STOP_MULTIPLE * 40, abs=1e-6)
+    assert low.risk_ticks == pytest.approx(ATR_STOP_MULTIPLE * 60, abs=1e-6)
 
     medium = plan_trade_geometry(
         direction="LONG", entry=entry, tier="MEDIUM", params=params, atr_points=atr
@@ -176,7 +192,7 @@ def test_an_over_cap_atr_is_flagged_not_refused_at_low(product):
     assert medium is not None
     assert medium.stop_source == STOP_SOURCE_ATR
     assert medium.cap_exceeded is False
-    assert medium.risk_ticks == pytest.approx(ATR_STOP_MULTIPLE * 40, abs=1e-6)
+    assert medium.risk_ticks == pytest.approx(ATR_STOP_MULTIPLE * 60, abs=1e-6)
 
 
 @pytest.mark.parametrize("product", PRODUCTS)
@@ -190,9 +206,10 @@ def test_an_all_breaching_field_falls_back_on_priority_not_distance(product):
     """
     params = _params(product)
     entry = 1000.0
-    cap = params.low_risk_cap_ticks
-    nearer_structure = entry - (cap + 10) * params.tick
-    further_recipe = entry - (cap + 30) * params.tick
+    # Both clear the floor, so the cap is the only thing either one fails.
+    floor = params.min_t1_ticks
+    nearer_structure = entry - (floor + 10) * params.tick
+    further_recipe = entry - (floor + 30) * params.tick
 
     plan = plan_trade_geometry(
         direction="LONG",
@@ -254,20 +271,20 @@ def test_a_recipe_stop_outranks_a_nearer_structural_level():
         entry=entry,
         tier="MEDIUM",
         params=params,
-        structural_levels=[entry - 0.5],
-        recipe_stops=[entry - 2.0],
+        structural_levels=[entry - 3.5],
+        recipe_stops=[entry - 5.0],
     )
     assert plan is not None
     assert plan.stop_source == STOP_SOURCE_RECIPE
-    assert plan.stop_loss == 998.0
+    assert plan.stop_loss == 995.0
 
 
 def test_an_over_cap_recipe_stop_falls_through_to_structure_inside_the_cap():
     """"Clamp to a structural level inside the cap" — the recipe is not widened
     to, and not shrunk; the next source down is consulted instead."""
-    params = _params("GC")
+    params = _params_with_a_servable_cap("GC")
     entry = 1000.0
-    inside = entry - 0.1  # 1 tick away; +2 ticks buffer = 3 ticks risk, cap 5
+    inside = entry - 3.0  # 30 ticks away; +2 ticks buffer = 32 ticks risk, cap 35
     plan = plan_trade_geometry(
         direction="LONG",
         entry=entry,
@@ -278,7 +295,7 @@ def test_an_over_cap_recipe_stop_falls_through_to_structure_inside_the_cap():
     )
     assert plan is not None
     assert plan.stop_source == STOP_SOURCE_STRUCTURE
-    assert plan.risk_ticks == pytest.approx(3.0, abs=1e-6)
+    assert plan.risk_ticks == pytest.approx(32.0, abs=1e-6)
 
 
 def test_the_nearest_qualifying_level_is_chosen_not_the_first_listed():
@@ -289,10 +306,10 @@ def test_the_nearest_qualifying_level_is_chosen_not_the_first_listed():
         entry=entry,
         tier="MEDIUM",
         params=params,
-        structural_levels=[entry - 9.0, entry - 2.0, entry - 5.0],
+        structural_levels=[entry - 9.0, entry - 4.0, entry - 5.0],
     )
     assert plan is not None
-    assert plan.stop_loss == round(entry - 2.0 - params.stop_buffer_ticks * params.tick, 2)
+    assert plan.stop_loss == round(entry - 4.0 - params.stop_buffer_ticks * params.tick, 2)
 
 
 def test_levels_on_the_wrong_side_of_entry_are_ignored():
@@ -313,8 +330,8 @@ def test_a_sub_tick_stop_is_skipped_for_the_next_source():
     ``emission._geometry_fails`` rejects ``abs(entry - stop) < tick`` outright,
     so a plan built on one would be silently unemittable. A recipe stop already
     carries its own buffer, so it CAN land half a tick from entry — here it does
-    (0.05 on a 0.10 tick) and the structural level 2.00 out is taken instead.
-    The recipe otherwise outranks structure, so only the sub-tick rule can
+    (0.05 on a 0.10 tick) and the structural level 4.00 out is taken instead.
+    The recipe otherwise outranks structure, so only a rule that drops it can
     explain the choice.
     """
     params = _params("GC")
@@ -324,15 +341,16 @@ def test_a_sub_tick_stop_is_skipped_for_the_next_source():
         entry=entry,
         tier="MEDIUM",
         params=params,
-        structural_levels=[entry - 2.0],
+        structural_levels=[entry - 4.0],
         recipe_stops=[entry - 0.05],
     )
     assert plan is not None
     assert plan.stop_source == STOP_SOURCE_STRUCTURE
-    assert plan.stop_loss == round(entry - 2.0 - params.stop_buffer_ticks * params.tick, 2)
+    assert plan.stop_loss == round(entry - 4.0 - params.stop_buffer_ticks * params.tick, 2)
     assert plan.risk_ticks >= 1.0
 
-    # The same sub-tick recipe with NO other source is a decline, not a rounding.
+    # The same sub-tick recipe with NO other source is a decline: not a
+    # rounding, and not a minimum-size plan either (D603).
     assert (
         plan_trade_geometry(
             direction="LONG", entry=entry, tier="MEDIUM", params=params,
@@ -505,8 +523,15 @@ def test_the_floor_applies_to_recipe_stops_too():
     assert plan.stop_source == STOP_SOURCE_ATR
 
 
-def test_the_floor_fails_open_when_no_atr_is_available():
-    """ATR absence is a data-quality state, not a reason to stop emitting."""
+def test_the_floor_multiple_is_pinned_and_sits_below_the_fallback():
+    """The invariant that keeps a plan producible whenever an ATR exists."""
+    from booksmart.signals.geometry import ATR_STOP_FLOOR_MULTIPLE
+
+    assert ATR_STOP_FLOOR_MULTIPLE == _FLOOR
+    assert ATR_STOP_FLOOR_MULTIPLE < ATR_STOP_MULTIPLE
+
+
+def test_the_floor_is_the_minimum_tradeable_size_when_no_atr():
     params, entry, near_level, _atr = _nq_floor_case()
 
     plan = plan_trade_geometry(
@@ -519,15 +544,60 @@ def test_the_floor_fails_open_when_no_atr_is_available():
     )
 
     assert plan is not None
-    assert plan.stop_source == STOP_SOURCE_STRUCTURE
-    assert plan.stop_loss == round(
-        near_level - params.stop_buffer_ticks * params.tick, 2
+    assert plan.floor_ticks == 75.0
+    assert plan.stop_source == "min_size"
+    assert plan.stop_loss == 29552.25
+
+
+def test_a_sub_minimum_stop_gets_a_proportional_ladder():
+    params, entry, near_level, _atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[near_level],
+        atr_points=None,
     )
 
+    assert plan is not None
+    risk = entry - plan.stop_loss
+    assert plan.targets[0] - entry == pytest.approx(risk)
+    assert plan.targets[1] - entry == pytest.approx(2 * risk)
+    assert plan.targets[2] - entry == pytest.approx(3 * risk)
 
-def test_the_floor_multiple_is_pinned_and_sits_below_the_fallback():
-    """The invariant that keeps a plan producible whenever an ATR exists."""
-    from booksmart.signals.geometry import ATR_STOP_FLOOR_MULTIPLE
 
-    assert ATR_STOP_FLOOR_MULTIPLE == _FLOOR
-    assert ATR_STOP_FLOOR_MULTIPLE < ATR_STOP_MULTIPLE
+def test_the_minimum_size_outranks_a_level_that_only_clears_the_noise_floor():
+    params, entry, _near, atr = _nq_floor_case()
+    between = entry - 17.0
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[between],
+        atr_points=atr,
+    )
+
+    assert plan is not None
+    assert plan.floor_ticks == 75.0
+    assert plan.stop_source == STOP_SOURCE_ATR
+
+
+def test_no_candidate_and_no_atr_still_yields_no_plan():
+    """The minimum-size candidate widens a plan; it never invents one."""
+    params, entry, _near, _atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[],
+        recipe_stops=[],
+        atr_points=None,
+    )
+
+    assert plan is None

@@ -3968,8 +3968,8 @@ class AIOrchestrator:
             signal["atr_reason"] = reading.reason
             signal["stop_cap_ticks"] = plan.cap_ticks
             signal["stop_cap_exceeded"] = plan.cap_exceeded
-            # None here means the volatility floor failed open for want of an
-            # ATR, which is the one case where a sub-noise stop can still ship.
+            # Never None for an emitted plan now: the floor's minimum-size half
+            # needs no ATR. The guard covers the dataclass default only (D603).
             signal["stop_floor_ticks"] = (
                 round(plan.floor_ticks, 2) if plan.floor_ticks is not None else None
             )
