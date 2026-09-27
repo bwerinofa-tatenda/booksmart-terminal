@@ -34,6 +34,21 @@ gate (8), placement path (9), range presets (10), resting column (11), edge conf
 upgrade (16), candlestick specialist (17). Replay view (12) and BOOK-1 route A (14) have no plan
 yet. These cost a normal implementation.
 
+## Update, 2026-09-27T10:41Z
+
+Read from each plan's STATUS. No plan has an unused scratch build left:
+
+- **Walk-forward tuner:** took the saving. Revision 2 shipped the scratch build as the
+  implementation (`5a74b1f1`, port logged `ed8a6a12`), and review round 1's fixes are being ported
+  onto `tuner`.
+- **Feed-age gate:** built by its leg on `feed-age` and verified (`362fea40`, D605), as the table
+  expected.
+- **Options fixes B:** S1 to S18 done on `options-fixes` at `3a42646f`.
+- **Tower:** U01 to U16 ported, U17 built; paused before the U18 fix brief.
+
+So the saving is now only available to plans that haven't been written yet, if their planners
+commit the measured copy as the branch.
+
 ## The pattern, for the plans still to be written
 
 The double build comes from a planning rule that a brief is ready only when its edits have been
