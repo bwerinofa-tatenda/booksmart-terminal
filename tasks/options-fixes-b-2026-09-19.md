@@ -2,8 +2,29 @@
 
 ## STATUS
 
-- **STATUS:** plan complete, review round 1 applied; implementation not started
-- **LAST UPDATED:** review round 1 applied in full, down to the disposition table. Counted on disk
+- **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
+  CONTRACT is FROZEN 2026-09-27
+- **LAST UPDATED:** 2026-09-27T01:47:21Z, at the freeze, before the S1 to S8 dispatch
+- **DONE (implementation, 2026-09-27):**
+  - Gate 0 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
+    `1f898b90`: `rows=116`, `not_resolved=0`, exit 0. Because that instrument scores `412d7e88`, the
+    same 116 blocks were also scored against the branch's working tree
+    (`scratchpad\ob_find_count_head.py`): every one matches exactly once, the three AFTER-A rows
+    included, and S8o's needle reads `es=1 gc=1 nq=1`
+  - S0: `1` and `1`
+  - P68 and P69 re-measured, because the image was rebuilt: `booksmart-booksmart` is now
+    `2026-09-25T16:34:55Z`. Read from inside that image (`docker run --rm --network none
+    --entrypoint sh booksmart-booksmart`), `calibration.py:88-94` still indexes `sd["max_dte"]`,
+    `sd["max_delta"]` and `sd["min_contracts"]` by name, and `products/templates.py:160` still types
+    `short_dated: dict[str, float] | None`. Both files are unchanged from the image's `main`
+    revision to `1f898b90`, so the deployed image ignores the three new template keys
+  - `0048` is free: no `alembic/versions/0048*` on any ref or in any worktree
+  - baselines at `1f898b90`: package A's full suite `8417 passed`; `tests/options` `610 passed` in
+    9.19 s; vitest warmed (5 s), the five options files `86 passed`. Package A added six tests to
+    `test_rithmic_feed.py` (86, where the plan counted 80) and two to `test_gex_buckets.py` (14, not
+    12), so S13's first verify is `2 failed, 87 passed`, S14's first is `93 passed`, and S17's M5b
+    is `1 failed, 22 passed`. No other verify file moved since `412d7e88`
+- **LAST UPDATED (plan, before implementation):** review round 1 applied in full, down to the disposition table. Counted on disk
   now: `## CONTRACT` (**8 deliverables**, **11 checks**, **9 anti-goals**, `**FROZEN:**` left
   undated), `## Read this first` (**8 operator-facing choices**), `## The 173-row burst`,
   `## Premises` **P1 to P90**, `## Decisions` (D-B1a to D-B7f, then D-B8a to D-B8g), the steps
@@ -42,7 +63,15 @@
   `412d7e88` on 2026-09-20 rather than predicted. **2026-09-25: the eight choices in
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
-- **NEXT:** nothing in this file is left to write. The plan is ready to dispatch, and the
+- **NEXT:** the S1 to S8 leg on Space Bunny (Zen, max), brief `options-b-brief-s1-s8.md`
+  (untracked, worktree root) reading the worktree at `1f898b90`; its dispatch time and log path
+  land here in the dispatch's own commit.
+- **DECIDED (implementation, 2026-09-27, mine):** S8p's work-inventory row and S18's four rows are
+  written by the session in `main`, not by a leg on the branch: the branch's copy of
+  `docs/work-inventory.md` predates D603, and the allocator rule reads the highest number from
+  `main`'s copy. S17, the mutation pass, is the session's, as in package A. The session dated
+  `**FROZEN:**`.
+- **NEXT (plan, before implementation):** nothing in this file is left to write. The plan is ready to dispatch, and the
   dispatching session owns the four things no step may run: the whole-suite
   `PYTHONPATH=src python -m pytest tests -q`, `cd frontend; npx tsc -b` (C7), the dotnet SDK
   container for B7's bridge edits, and the pre-deploy `ADD COLUMN` probe in
@@ -59,7 +88,8 @@
   it errors, are in `## Risks and escalation` item 4.
   (3) P68 and P69 expire on a rebuild. If `docker image inspect booksmart-booksmart --format
   '{{.Created}}'` no longer returns `2026-09-14T16:34:44Z` when package B lands, re-run the
-  container-side read before the first `config/` or `skills/` edit.
+  container-side read before the first `config/` or `skills/` edit. **Closed 2026-09-27**: it
+  returned `2026-09-25T16:34:55Z`, the read was re-run against that image, and it holds (DONE).
   (4) **B8 is new in this plan and no reviewer has read it.** Review stops at two rounds and this
   was round 1, whose blocker the reviewer verified itself, so B8 is covered by the per-phase review
   at implementation rather than by a round 2. The handover says so.
@@ -69,7 +99,7 @@
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 ### Deliverables
 
