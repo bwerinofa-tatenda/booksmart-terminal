@@ -4,7 +4,9 @@
 
 - **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
   "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T09:20Z (pasted), session 338c365c: U17's follow-up returned green
+- **LAST UPDATED:** 2026-09-27T09:47Z (pasted), session 338c365c: both agents returned, both
+  reports are committed, the review's findings are adjudicated (DECIDED), and the one fix brief is
+  next. At 09:20Z: U17's follow-up returned green
   at `fd70f529`, the full checks passed there, `tower/integration` is fast-forwarded to it, and the
   batch 2 review and the P6 UI passes are dispatched (NEXT). At 09:03Z U17 returned green (red
   `fdb986f6`, green `2c995d57`) and went back to the same agent for two defects in my brief. At 06:36Z: U17 dispatched to `opus-implementer-high`, which the
@@ -50,24 +52,21 @@
     (302.85 s, `u17-tip-pytest.txt`), the expected count with no failure;
     `tests/integration/test_edge_routes.py -rs` `10 passed`, none skipped.
   - `tower/integration` fast-forwarded `790c68be..fd70f529` (28 commits) at about 09:18Z.
-- **NEXT:** wait for the two agents dispatched at 09:19Z, both reading `fd70f529`, and write each
-  returned report as a tracked file (a `!docs/...` line in `.gitignore`, then commit):
-  - The batch 2 review, `opus-code-reviewer` at high. Range `790c68be..fd70f529` in the worktree
-    `booksmart-tower`. Scope: the range's files and their direct callers and callees, weighted to
-    the five high-risk units (U07, U11, U12, U13, U15, with applied mutants in the idle
-    `booksmart-tower-u17` worktree), then U17 against its brief, the history domains, and U08's
-    removal. Report: `docs/tower-batch2-review-2026-09-27.md` (main tree). Check:
-    `ls docs/tower-batch2-review-2026-09-27.md` and `git -C ../booksmart-tower-u17 status --short`
-    (no modified tracked file).
-  - The P6 UI passes, a general-purpose Opus agent, read-only: `improve-ui` and
-    `fixing-accessibility` over `apps/tower/src/monitor/` and the rail's "Both desks" group.
-    Report: `docs/tower-p6-ui-passes-2026-09-27.md` (main tree). Check: `ls` of that path and
-    `git -C ../booksmart-tower status --short` (empty).
-  - Then ONE fix brief carrying the P1 and P6 passes' coding fixes (below), the review's findings,
-    and the unitless-value formatting fix (the alerts table shows `5.0` for a count and `0.0` or
-    `1.0` for a flag; a count or flag should read as a whole number), a need check on it, then the
-    pause. The P1 rows' `file:line` still hold at `fd70f529`: batch 2 and U17 change nothing in
-    `apps/tower/src/case/`, `TowerShell.tsx` or `tower.css`.
+  - The P6 UI passes returned: `docs/tower-p6-ui-passes-2026-09-27.md`, three improve-ui findings
+    and seven accessibility rows at `fd70f529`, committed with its `.gitignore` line.
+  - The batch 2 review returned MERGE AFTER FIXES: `docs/tower-batch2-review-2026-09-27.md`,
+    committed `57e5613a`. 46 mutants applied, 44 killed (A8 and D4 survived). Seven findings, F1 to
+    F7; the adjudication is under DECIDED.
+- **NEXT:** write ONE fix brief, `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, in
+  U00's format (find and replace blocks, Expect lines, a red commit then a green one, CSS-only
+  steps exempt from red). It carries the P1 rows below, the P6 rows, the review's F1, F2, F3, F5,
+  F6 and F7, the unitless-value fix (the alerts table shows `5.0` for a count and `0.0` or `1.0`
+  for a flag; a count or flag should read as a whole number, and `format.test.ts:18` changes to
+  `'2'`), and the soft-refetch rule. Dry-run it on a throwaway branch in the idle
+  `booksmart-tower-u17` worktree to measure every Expect line, then a need check in DECIDED, then
+  the Cline leg on a fresh branch cut at `fd70f529`, then the pause. The P1 rows' `file:line` still
+  hold at `fd70f529`: batch 2 and U17 change nothing in `apps/tower/src/case/`, `TowerShell.tsx`
+  or `tower.css`.
 - **Batch 1 review and P1 passes, both at `790c68be`:**
   - The review (`docs/tower-batch1-review-2026-09-27.md`) returns MERGE. F1, TD4's stopgap row, is
     D606. F2 (no test runs `Build-Spa`) and F3 (`redir /tower` drops the query string, which only
@@ -95,6 +94,35 @@
     branch `options-fixes`) carries `0048_uoa_events_session_volume.py`, U12 carries
     `0048_monitoring_alerts.py`, and row 5 lands first; U12's brief already re-globs the chain
     before landing. Renumbering now would chain on a revision `main` doesn't have yet.
+  - The batch 2 review's findings, all coding decisions, all into the one brief:
+    - F1: RANGE pages each product serially the way SPECS' `pageRange` does (`before` is the
+      oldest row's `at`, until an empty page or no new row, a page cap, `truncated` at the cap),
+      with a red test where a short reply is followed by an older non-empty page.
+    - F2: a named constant for the products whose options feed writes `options.connected` (GC only;
+      ES and NQ run CBOE), which filters both the hook's asks and the Options row's roots; the row's
+      note says so, and the kit mock serves the metric for GC only.
+    - F3: add `db.pgdata_growth_gb_per_day` and `db.hypertable_size.heatmap_columns` to
+      `isSharedRule`, with a collapse test.
+    - F4: measured, no code change. 2026-09-27 about 09:44Z on `public.system_metrics`: ES
+      `options.connected` 1,058 ms execution (1,045 ms of it a backward index scan on the
+      uncompressed current chunk), GC's 0.025 ms. An absent or stale series costs about 1 s and a
+      present one is fast. Over 2 hours every metric exists for all three products except
+      `options.connected` (GC only) and `bridge.feed_age_seconds` (no row since 2026-09-26 08:30Z;
+      the service writes it only when the bridge reports one). F2 removes two of the slow asks, and
+      the rest are well under the 15 s timeout, so the asks stay parallel.
+    - F5: the test records one reconnect more than 30 minutes before the two, so the lifetime and
+      window counts differ.
+    - F6: an index reader in `episodes/ddl_reader.py` and one assert, since verified means fixed.
+    - F7: `_load_rows` re-raises for `monitoring_alerts` and `system_metrics` after its warning, so
+      a database outage reaches MONITOR as an error rather than "no alerts stored"; a red test in
+      each history test file.
+    - Soft refetch: both MONITOR hooks keep the last good data when a soft run fails, as SPECS'
+      `useSpecialistCycles` does.
+    - Bridge feed age reads stale over a weekend, as U17's brief item 10 asks ("reports the
+      reading"). No change.
+    - The kit's pre-existing P1 rows (ModuleCard `h2`, the collapse button's name, EmptyState `h3`,
+      SummaryStrip, accent contrast) change the terminal too, so they stay out of this brief and
+      are listed in it as out of scope.
 - **OPEN:** one operator question, blocking nothing: whether MONITOR gains the mockup's Pinned
   contracts and Feed lag rows (`docs/tower-mockup.html:1282,1285`), which U17's brief didn't list.
   My recommendation is no: Pinned contracts would hardcode symbols that go stale at each roll, and
