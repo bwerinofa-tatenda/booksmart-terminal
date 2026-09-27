@@ -1783,6 +1783,8 @@ Be specific about what data supports your conclusion.
             )
             oi_coverage = options.get("oi_coverage", 0)
             oi_coverage_str = f"{oi_coverage:.0%}" if oi_coverage is not None else "n/a"
+            pc_ratio = options.get("pc_ratio", 0)
+            pc_ratio_str = f"{pc_ratio:.2f}" if pc_ratio is not None else "n/a"
             body = (
                 f"- Total GEX: {options.get('total_gex', 0):,.0f} "
                 f"(gross {options.get('gross_gex', 0):,.0f})\n"
@@ -1791,7 +1793,7 @@ Be specific about what data supports your conclusion.
                 f"- Put Wall: ${options.get('put_wall_strike', 0):.2f} "
                 f"(GEX {options.get('put_wall_gex', 0):,.0f})\n"
                 f"- Zero Gamma: {zero_gamma_str}\n"
-                f"- P/C Ratio: {options.get('pc_ratio', 0):.2f} "
+                f"- P/C Ratio: {pc_ratio_str} "
                 f"(call vol {options.get('total_call_volume', 0)} / "
                 f"put vol {options.get('total_put_volume', 0)})\n"
                 f"- Spot: ${options.get('spot_price', 0):.2f}\n"
@@ -1814,6 +1816,8 @@ Be specific about what data supports your conclusion.
         hp = context.get("hedging_pressure")
         if hp:
             hpm = meta.get("hedging_pressure", {})
+            pc_trend = hp.get("pc_trend_score", 0)
+            pc_trend_str = f"{pc_trend:+.4f}" if pc_trend is not None else "n/a"
             body = (
                 f"- Score: {hp.get('score', 0):+.4f}\n"
                 f"- Direction: **{hp.get('direction', 'N/A')}**\n"
@@ -1822,7 +1826,7 @@ Be specific about what data supports your conclusion.
                 f"- Components: gex_regime={hp.get('gex_regime_score', 0):+.4f}, "
                 f"wall_gravity={hp.get('wall_gravity', 0):+.4f}, "
                 f"zero_gamma={hp.get('zero_gamma_score', 0):+.4f}, "
-                f"pc_trend={hp.get('pc_trend_score', 0):+.4f}\n"
+                f"pc_trend={pc_trend_str}\n"
                 f"- Narrative: {hp.get('narrative', 'N/A')}"
             )
             # WP7c dealer-flow line (CBOE analytics path only), rendered ONLY when

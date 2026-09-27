@@ -822,6 +822,7 @@ def format_hedging_pressure(
     gex_basis: str | None = None,
     dealer_flow: dict[str, Any] | None = None,
 ) -> TelegramMessage:
+    pc_str = f"{event.pc_trend_score:+.2f}" if event.pc_trend_score is not None else "n/a"
     lines = [
         bold(f"{title} - {event.symbol}"),
         field("Direction", _clean_label(event.direction)),
@@ -831,7 +832,7 @@ def format_hedging_pressure(
         field(
             "Components",
             f"gex {event.gex_regime_score:+.2f} | wall {event.wall_gravity:+.2f} | "
-            f"zg {event.zero_gamma_score:+.2f} | pc {event.pc_trend_score:+.2f}",
+            f"zg {event.zero_gamma_score:+.2f} | pc {pc_str}",
         ),
     ]
     # WP7c dealer-flow digest line (CBOE analytics path only): rendered ONLY when
