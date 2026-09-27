@@ -33,6 +33,11 @@ describe('presetRange', () => {
     expect(r.end.toISOString()).toBe('2026-09-18T21:00:00.000Z');
   });
 
+  it('clamps an end on Sunday before the open back to the Friday close', () => {
+    const r = range(1, '2026-09-20T16:00:00Z');
+    expect(r.end.toISOString()).toBe('2026-09-18T21:00:00.000Z');
+  });
+
   it('keeps an end inside the open Sunday-evening session', () => {
     const r = range(1, '2026-09-20T23:00:00Z');
     expect(r.end.toISOString()).toBe('2026-09-20T23:00:00.000Z');
