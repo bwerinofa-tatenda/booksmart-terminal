@@ -45,6 +45,7 @@ def test_build_hello_shape() -> None:
         "contract",
         "roll_epoch",
         "sessions",
+        "market_hours",
     }
     # Default (no BOOKSMART_PROFILE) resolves to GC.
     assert product["product_id"] == "GC"
@@ -54,6 +55,23 @@ def test_build_hello_shape() -> None:
     assert product["tick_size"] == 0.1
     # Front-month contract from the active-instrument provider.
     assert isinstance(product["contract"], str) and product["contract"].startswith("GC")
+
+
+def test_hello_carries_the_exchange_calendar() -> None:
+    """The client resolves its range presets off this block and nothing else.
+
+    Only the four fields a trading-day walk-back reads are sent. The daily
+    maintenance break and ES/NQ's extra halt are deliberately absent: a break
+    does not close a trading DAY, so it cannot move a preset boundary.
+    """
+    cal = build_hello()["data"]["product"]["market_hours"]
+    assert set(cal.keys()) == {"tz", "open", "close", "holidays"}
+    assert cal["tz"] == "America/New_York"
+    assert cal["open"] == "18:00"
+    assert cal["close"] == "17:00"
+    assert cal["holidays"][0] == "2026-01-01"
+    assert "2026-09-07" in cal["holidays"]
+    assert len(cal["holidays"]) == 9
 
 
 def test_roll_epoch_is_null_until_something_rolls() -> None:

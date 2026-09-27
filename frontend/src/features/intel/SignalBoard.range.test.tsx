@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { useSignalStore, type SignalCard } from '../../store/signals';
+import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
 import { createFakeDataSource, renderShell } from '../../test/shellHarness';
 import { type TimeContext } from '../../components/RangePicker';
 import { EMPTY_RANGE, RANGE_CARD_CAP, type SignalRangeResult } from './useSignalRange';
@@ -46,7 +47,8 @@ function board(ctx: TimeContext, range: SignalRangeResult, onCtxChange = () => {
       onCtxChange={onCtxChange}
       range={range}
     />,
-    { ds: createFakeDataSource() },
+    // The presets need the product's HELLO calendar in context.
+    { ds: createFakeDataSource(), product: { facts: { gc: MOCK_PRODUCT_FACTS.gc } } },
   );
 }
 
