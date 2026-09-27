@@ -10689,3 +10689,18 @@ Related: [[check-the-model-line-before-claiming-it]].
   with an interval, on sessions the condition search never saw, and ranks them by net R a session.
   The significance bar decides what is confirmed; it doesn't replace the ranking.
 - **The tell.** A results section whose only verdict is "no cell passed".
+
+---
+
+## 2026-09-27: thinking aloud is not a ruling
+
+- **What happened.** The operator explained how they see the edge work ("we want to confirm the
+  edge first ... once that is done we will work on optimising the stops and targets"). I registered
+  it as a ruling routed to another session's plan. The operator: *"this session is just chatting
+  through my thoughts if anything here is genuinely useful to the other side we can discuss adding
+  it"*.
+- **The rule.** A message that explains the operator's thinking, with no instruction in it, is
+  recorded as their thinking, rules nothing, and goes to no other session's plan. What might be
+  useful elsewhere is offered, and moves only when the operator agrees.
+- **The tell.** A register entry whose "What is ruled" restates a view, with no verb the operator
+  asked me to act on.

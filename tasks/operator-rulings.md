@@ -9411,20 +9411,19 @@ Given by 16:46Z. What is ruled:
 
 **Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.
 
-## 2026-09-27, confirm the edge first, then optimise stops and targets
+## 2026-09-27, confirm the edge first, then optimise stops and targets: thinking aloud, not a ruling
 
 > from the way im thinking about it we want to confirm the edge first which is why we are starting
 > with a small edge, once that is done we will work on optimising the stops and targets
 
-Given by 17:15Z, after my explanation of why a +0.1 R edge needs about 1,400 to 3,600 trades. What
-is ruled:
+> this session is just chatting through my thoughts if anything here is genuinely useful to the
+> other side we can discuss adding it
 
-- **The order is confirmation, then optimisation.** A setup's edge is confirmed at its frozen stop
-  and target first; stops and targets are optimised only on a confirmed edge.
-- **The small minimum edge is the operator's.** The 2026-09-27 entry "an edge screen states its
-  minimum edge first" recorded +0.1 R as my reading "until they say otherwise"; this confirms a
-  small edge as intended, and +0.1 R was the figure under discussion.
+Given by 17:15Z, after my explanation of why a +0.1 R edge needs about 1,400 to 3,600 trades; I first
+recorded it as a ruling, and the operator's second message corrected that. **It rules nothing.** It
+records the operator's current thinking: confirm a setup's edge at a fixed stop and target, with a
+small minimum edge, then optimise stops and targets. Nothing from this session goes to the
+edge-process plan unless the operator agrees to it.
 
-**Destination:** `tasks/edge-process-2026-09-27.md`, which owns the minimum edge and the process
-order. It is another session's live plan, so it isn't edited from here; that session takes the
-ruling from this entry.
+**Destination:** none, by the second message. The +0.1 R reading in the entry "an edge screen states
+its minimum edge first" is unchanged.
