@@ -554,8 +554,15 @@ def normalize_uoa_history(row: UOAEventModel) -> dict:
         "option_type": option_type,
         "signal_type": _UOA_SIGNAL_TYPE_MAP.get(row.signal_type, row.signal_type),
         "volume": row.volume,
+        "session_volume": _i(row.session_volume),
         "open_interest": row.open_interest,
-        "volume_oi_ratio": round(_f(row.volume_oi_ratio) or 0.0, 2),
+        # A row written before B8 stores 0 where open interest was 0, which meant
+        # undefined rather than zero; read it back as absent (D-B8d).
+        "volume_oi_ratio": (
+            None
+            if not row.open_interest or row.volume_oi_ratio is None
+            else round(_f(row.volume_oi_ratio), 2)
+        ),
         "adv_multiple": round(_f(row.volume_vs_adv) or 0.0, 1),
         "delta": round(_f(row.delta) or 0.0, 2),
         "premium": round(_f(row.premium) or 0.0, 2),

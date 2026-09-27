@@ -478,6 +478,7 @@ function buildUoa(product: ProductId, rng: Rng): Record<string, unknown> {
     option_type: optionType,
     signal_type: pick(rng, ['SPIKE', 'BLOCK', 'OTM'] as const),
     volume: randInt(rng, 200, 8000),
+    session_volume: randInt(rng, 200, 8000),
     open_interest: randInt(rng, 100, 20000),
     volume_oi_ratio: roundTo(randFloat(rng, 0.1, 8), 2),
     adv_multiple: roundTo(randFloat(rng, 1, 20), 1),

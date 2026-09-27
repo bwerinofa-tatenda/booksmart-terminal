@@ -658,8 +658,11 @@ def serialize_uoa_event(event: UOAEvent) -> dict:
         "option_type": event.option_type.value,
         "signal_type": frontend_signal_type,
         "volume": event.volume,
+        "session_volume": event.session_volume,
         "open_interest": event.open_interest,
-        "volume_oi_ratio": round(event.volume_oi_ratio, 2),
+        "volume_oi_ratio": (
+            None if event.volume_oi_ratio is None else round(event.volume_oi_ratio, 2)
+        ),
         "adv_multiple": round(event.volume_vs_adv, 1),
         "delta": round(event.delta, 2),
         "premium": round(event.premium, 2),

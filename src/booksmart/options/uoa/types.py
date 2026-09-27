@@ -65,7 +65,8 @@ class UOAEvent:
     signal_type: UOASignalType
     volume: int
     open_interest: int
-    volume_oi_ratio: float
+    # None where open_interest is 0: volume over 0 is undefined, not zero (B8).
+    volume_oi_ratio: float | None
     volume_vs_adv: float
     delta: float
     premium: float
@@ -78,6 +79,9 @@ class UOAEvent:
     # so colliding events at the same instant persist as distinct rows.
     source_trade_id: str | None = None
     event_seq: int = 0
+    # The volume volume_oi_ratio divides. On a block or short-dated event
+    # `volume` is one print's size instead, so the two differ (B8).
+    session_volume: int | None = None
 
 
 @dataclass(slots=True)

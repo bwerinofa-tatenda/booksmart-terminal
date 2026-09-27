@@ -242,8 +242,8 @@ describe('HealthModule', () => {
 
 describe('UoaFeed', () => {
   const rows: UoaRow[] = [
-    { id: 'a', ts: 1_780_000_000, severity: 'CRITICAL', strikeDisplay: '2650', optionType: 'CALL', dte: 0, signalType: 'SPIKE', volume: 4000, openInterest: 12_000, volumeOiRatio: 2.4, premium: 1_200_000, bias: 'BULLISH', moneyness: 'ATM' },
-    { id: 'b', ts: 1_780_000_100, severity: 'LOW', strikeDisplay: '2600', optionType: 'PUT', dte: 9, signalType: 'BLOCK', volume: 800, openInterest: 5000, volumeOiRatio: 0.6, premium: 90_000, bias: 'BEARISH', moneyness: 'OTM' },
+    { id: 'a', ts: 1_780_000_000, severity: 'CRITICAL', strikeDisplay: '2650', optionType: 'CALL', dte: 0, signalType: 'SPIKE', volume: 4000, sessionVolume: 4000, openInterest: 12_000, volumeOiRatio: 2.4, premium: 1_200_000, bias: 'BULLISH', moneyness: 'ATM' },
+    { id: 'b', ts: 1_780_000_100, severity: 'LOW', strikeDisplay: '2600', optionType: 'PUT', dte: 9, signalType: 'BLOCK', volume: 800, sessionVolume: 800, openInterest: 5000, volumeOiRatio: 0.6, premium: 90_000, bias: 'BEARISH', moneyness: 'OTM' },
   ];
 
   it('renders rows with the pinned fields + a filter chip per observed value', () => {
@@ -292,6 +292,7 @@ describe('UoaFeed — row cap (dashboard module vs detail route)', () => {
       dte: 3,
       signalType: 'BLOCK',
       volume: 100,
+      sessionVolume: 100,
       openInterest: 1000,
       volumeOiRatio: 0.1,
       premium: 10_000,

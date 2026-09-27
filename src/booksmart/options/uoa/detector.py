@@ -380,13 +380,13 @@ class UOADetector:
             state.underlying_price,
             state.option_type == OptionSide.CALL,
         )
-        vol_oi_ratio = (
-            state.session_volume / state.open_interest if state.open_interest > 0 else 0.0
+        vol_oi_ratio: float | None = (
+            state.session_volume / state.open_interest if state.open_interest > 0 else None
         )
 
         # OI dimension: a high volume/OI ratio means fresh positioning (not
         # rolls) — bump conviction one tier (single clamp at EXTREME).
-        if vol_oi_ratio > self._config.volume_oi_ratio_threshold:
+        if vol_oi_ratio is not None and vol_oi_ratio > self._config.volume_oi_ratio_threshold:
             severity = _bump_severity(severity)
 
         # Latch the volume tier + multiple that fired (pre-OI-bump).
@@ -405,6 +405,7 @@ class UOADetector:
             option_type=state.option_type,
             signal_type=UOASignalType.VOLUME_SPIKE,
             volume=state.session_volume,
+            session_volume=state.session_volume,
             open_interest=state.open_interest,
             volume_oi_ratio=vol_oi_ratio,
             volume_vs_adv=volume_ratio,
@@ -460,7 +461,7 @@ class UOADetector:
             trade.option_type == OptionSide.CALL,
         )
 
-        vol_oi_ratio = 0.0
+        vol_oi_ratio: float | None = None
         volume_vs_adv = 0.0
         if state:
             if state.open_interest > 0:
@@ -477,6 +478,7 @@ class UOADetector:
             option_type=trade.option_type,
             signal_type=UOASignalType.BLOCK_TRADE,
             volume=trade.size,
+            session_volume=state.session_volume if state else None,
             open_interest=state.open_interest if state else 0,
             volume_oi_ratio=vol_oi_ratio,
             volume_vs_adv=volume_vs_adv,
@@ -528,7 +530,7 @@ class UOADetector:
 
         state = self._symbol_states.get(trade.symbol)
 
-        vol_oi_ratio = 0.0
+        vol_oi_ratio: float | None = None
         volume_vs_adv = 0.0
         if state:
             if state.open_interest > 0:
@@ -563,6 +565,7 @@ class UOADetector:
             option_type=trade.option_type,
             signal_type=UOASignalType.SHORT_DATED_OTM,
             volume=trade.size,
+            session_volume=state.session_volume if state else None,
             open_interest=state.open_interest if state else 0,
             volume_oi_ratio=vol_oi_ratio,
             volume_vs_adv=volume_vs_adv,

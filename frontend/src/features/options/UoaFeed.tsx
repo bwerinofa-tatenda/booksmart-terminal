@@ -2,7 +2,8 @@
  * UOA feed body (§5 P8) — shared by UoaFeedModule (live) + /options/uoa (ranged).
  *
  * Row (pin): ts · severity Badge (verbatim) · "{strike_display} {option_type} {dte}d" ·
- * signal_type · "{volume}/{open_interest} ({volume_oi_ratio}×)" · premium compact ·
+ * signal_type · "{volume} lot · {session_volume}/{open_interest} ({volume_oi_ratio}×)" ·
+ * premium compact ·
  * bias Badge. Filter chips: severity (OBSERVED values), dte 0/≤1/≤7/>7, moneyness
  * (OBSERVED values) — the chip set is derived from the rows, not hardcoded. An active
  * facet is highlighted; an empty facet imposes no filter. Rows are already source-local
@@ -53,7 +54,7 @@ function UoaRowView({ row }: { row: UoaRow }) {
       </span>
       <span className="uoa-sig">{row.signalType}</span>
       <span className="uoa-vol num">
-        {fmtCompact(row.volume)}/{fmtCompact(row.openInterest)} ({ratio})
+        {fmtCompact(row.volume)} lot · {fmtCompact(row.sessionVolume)}/{fmtCompact(row.openInterest)} ({ratio})
       </span>
       <span className="uoa-prem num">{fmtPremium(row.premium)}</span>
       <span className="uoa-bias">

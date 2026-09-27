@@ -93,6 +93,7 @@ export interface UoaRow {
   dte: number | null;
   signalType: string;
   volume: number | null;
+  sessionVolume: number | null;
   openInterest: number | null;
   volumeOiRatio: number | null;
   premium: number | null;
@@ -116,6 +117,7 @@ export function parseUoaRow(ev: unknown): UoaRow | null {
     dte: finiteNumber(ev.dte),
     signalType: str(ev.signal_type) ?? EMDASH,
     volume: finiteNumber(ev.volume),
+    sessionVolume: finiteNumber(ev.session_volume),
     openInterest: finiteNumber(ev.open_interest),
     volumeOiRatio: finiteNumber(ev.volume_oi_ratio),
     premium: finiteNumber(ev.premium),

@@ -126,7 +126,8 @@ describe('dte buckets + filters', () => {
   it('uoaMatchesFilters: empty facet = no filter; active facets AND together', () => {
     const row: UoaRow = {
       id: 'x', ts: 1, severity: 'HIGH', strikeDisplay: '2650', optionType: 'CALL',
-      dte: 3, signalType: 'SPIKE', volume: 1, openInterest: 1, volumeOiRatio: 1,
+      dte: 3, signalType: 'SPIKE', volume: 1, sessionVolume: 1, openInterest: 1,
+      volumeOiRatio: 1,
       premium: 1, bias: 'BULLISH', moneyness: 'ATM',
     };
     expect(uoaMatchesFilters(row, { severity: new Set(), dte: new Set(), moneyness: new Set() })).toBe(true);

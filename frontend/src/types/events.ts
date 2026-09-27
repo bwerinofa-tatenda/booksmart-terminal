@@ -299,8 +299,9 @@ export interface UoaEvent {
   option_type: string;
   signal_type: string;
   volume: number;
+  session_volume: number | null;
   open_interest: number;
-  volume_oi_ratio: number;
+  volume_oi_ratio: number | null;
   adv_multiple: number;
   delta: number;
   premium: number;
