@@ -106,10 +106,26 @@ Everything else held. The anchors at `mech_dimensions.py:246-256` and `:278-290`
 
 ## STATUS
 
-**STATUS:** IMPLEMENTING, priority row 8. The worktree is cut and the baselines are measured; Steps
-1 to 6 are being dispatched as one leg. Nothing is on `main` yet and nothing is deployed.
-**LAST UPDATED:** 2026-09-27T10:40Z, at the leg's dispatch.
+**STATUS:** IMPLEMENTED on branch `divergence-gate`, priority row 8. Steps 1 to 8 are done. Not on
+`main` and not deployed: `src/` needs the rebuild in `scripts/deploy.ps1`.
+**LAST UPDATED:** 2026-09-27T13:10Z, at the close.
 **DONE:**
+- Steps 1 to 6, one Space Bunny leg, branch `divergence-gate` at `d3c3eae5`: `6f30be32` guard,
+  `dd4f2393` prefactor (no test file touched), `77f99a00` red, `3a78d6c9` green, `c48d42dc` red,
+  `d3c3eae5` green.
+- Step 8.1: both reds fail for their stated reason in a detached worktree. `77f99a00` gives 5 failed,
+  45 passed, each `AttributeError: 'SynthInputs' object has no attribute
+  'delta_divergent_timeframes'`; `c48d42dc` gives 2 failed, 156 passed, the two R3b arms, confirmed
+  under `--tb=short`.
+- Step 8.2: all six mutants killed at the caller's seam and reverted, tree clean after: below-floor
+  out of the comprehension 9 failed, `1h` out 2, `4h` in 1, floor inside `divergent_timeframes` 3,
+  downgrade map deleted 2, regime condition dropped 1.
+- Step 8.3 on `d3c3eae5`: 8594 passed, 1 skipped, 26 deselected; ruff clean.
+- Step 8.4 and 8.5: `tasks/signal-diagnosis-2026-09-20/divergence-replay.md`, the re-run and the
+  emission floor. The same window reproduces 16 of 31; the open window flags 34 of 60. R3b would
+  have stopped 0 of 22 continuation emits in the week to 09-22 and 1 of 36 to the 09-25 close.
+- Step 7: the finding under Step 7. No SVI defect.
+- Step 8.6: D610 carries the shas and both measurements.
 - The go to implement: "continue to work down the list" (2026-09-27, `tasks/operator-rulings.md`),
   read as the go for each row in list order. That reading is mine, under D298, and this is row 8.
 - Worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-divergence`, branch `divergence-gate`,
@@ -133,15 +149,9 @@ Everything else held. The anchors at `mech_dimensions.py:246-256` and `:278-290`
   table and the Steps was checked against the code rather than accepted. Three were wrong and are
   corrected: the `fusion.py` path, all four test-file paths, and the one-site reading of the
   `SynthInputs` precedent. The contract is frozen unchanged; everything learned sits below it.
-**NEXT:** RUNNING since 2026-09-27T10:40Z, one Space Bunny leg (`opencode/space-bunny-free`,
-`--variant max`, by the operator's instruction of 2026-09-26) on Steps 1 to 6, in the worktree
-above at `592bb0c4`. Its brief is `divergence-brief.md` in the worktree root, untracked, with the
-commit messages beside it as `dg-msg-1.txt` to `dg-msg-6.txt` and this plan beside it as
-`divergence-plan.md` (the worktree's tracked copy predates the restructure). Its output goes to
-`<scratchpad>\dg-leg1.log` and its exit code to `<scratchpad>\dg-leg1.rc`, where `<scratchpad>` is
-this session's scratchpad directory. What it left: `git -C <worktree> log --oneline 592bb0c4..HEAD`,
-six commits when it finished. Then this session checks each red commit fails for its stated reason,
-runs the mutants of Step 8, and does Steps 7 and 8.
+**NEXT:** Merge `divergence-gate` into the next deploy batch, whose review covers it, and put the
+deploy question to the operator with the floor count (1 of 36) and the R3b note's wording. Nothing
+here ships before a go in words.
 **DECIDED:**
 - The five decisions of 2026-09-22, recorded in full in `tasks/operator-rulings.md`. In short: a
   below-floor timeframe may say DIVERGENT and nothing else; a fired divergence keeps the emission
@@ -187,14 +197,12 @@ runs the mutants of Step 8, and does Steps 7 and 8.
 **OPEN:**
 - Whether 80% is reachable at the current ladder at all. Unchanged, and it belongs to the work
   order rather than to this plan.
-- The SVI residual's cause. Step 7 measures it; nothing is assumed about it here.
-- **The emission floor, and it decides the deploy.** A tier down also lowers the emission score in
-  `signals/emission.py`: `conv_mult` and `declared_conf` together cost 1.0 from STRONG to MODERATE
-  and 0.75 from MODERATE to WEAK, against a floor of 2.5. A continuation within
-  that margin of the floor would stop emitting, which the ruling's "keeps the emission, at lower
-  conviction" and the standing instruction both forbid. The contract's check counts continuation
-  panels and can't see this. Step 8 measures it from stored emission decisions, and the count goes
-  to the operator before any deploy of this row.
+- **The emission floor, measured, and it goes to the operator with the deploy.** A tier down also
+  lowers the emission score in `signals/emission.py`: `conv_mult` and `declared_conf` together cost
+  1.0 from STRONG to MODERATE and 0.75 from MODERATE to WEAK, against a floor of 2.5. On the stored
+  record R3b would have stopped 0 of 22 continuation emits in the week to 09-22 and 1 of 36 to the
+  09-25 close (attempt 23520, GC LONG, 2026-09-23T08:10Z, MODERATE at net 3.0). The ruling says a
+  divergence keeps the emission; one in 36 doesn't.
 - **The R3b note is text a trader reads** (the digest's KEY EVIDENCE renders it as `[CONFLICT
   R3b]`), so its wording goes to the operator: `delta and price disagree on 5m, 1h — downgrade one
   tier`, modelled on R5's.
@@ -556,6 +564,34 @@ repoint. `diagnose` binds: phase 0 is a grep for `stale_clock` across `tasks/` a
 is one command with its output pasted, and the control is why NQ at 13% and GC at 10% do not have
 the same cause. No change is made until that returns. If the residual is a property of ES's volume
 rather than a defect, that is the finding and it is recorded rather than fixed.
+
+**Finding, 2026-09-27: no SVI defect; ES's residual is its volume.** Every `stale_clock` panel from
+the repoint (2026-09-20T21:00Z) to the 09-25 close, sorted into one cause each by
+`svi_probe5.sql` (saved beside the replay as `tasks/signal-diagnosis-2026-09-20/svi_stale_causes.sql`):
+
+| Product | Panels | Bridge feed late | Process freeze, 09-22 | Quiet tape | Stale |
+|---|---|---|---|---|---|
+| ES | 123 | 10 | 2 | 30 | 42 |
+| NQ | 123 | 10 | 2 | 2 | 14 |
+| GC | 126 | 10 | 2 | 0 | 12 |
+
+- **Bridge feed late** is `bridge.feed_age_seconds` over 60 s in the two minutes before the panel,
+  the same ten panels on every product. Six are the 22:00Z reopens of 09-21, 09-22 and 09-23 at
+  about 3,600 s, which is the daily halt and correct. Four are on 09-24, at 19:00Z (4,185 s),
+  20:00Z (7,115 s) and the 22:00Z reopen twice (12,943 s); the GC trade-id lag reached 44 minutes
+  at 18:23Z that day. Late-feed panels are the subject of `tasks/feed-age-gate-2026-09-26.md`.
+- **Process freeze** is the two 09-22 wedge windows, 09:0xZ and 11:2xZ, where the GC log has the
+  heatmap grid 3,239.5 s and 3,813.1 s off the wall clock and scheduled jobs missed.
+- **Quiet tape** on ES is 24 panels with less than one 4,000-lot bucket traded in the 30 minutes
+  before, 5 whose last bucket took over 30 minutes to fill, and 1 at the Sunday open before the
+  first bucket. ES's overnight median bucket takes 1,277 s, against NQ's 861 s on a 1,500-lot
+  bucket and GC's 350 s on 400 lots, so ES is the product whose tail crosses the 1,800 s gate.
+
+The gate reads `trade.exchange_timestamp`, so a late feed or a frozen process correctly reads
+stale; every stale panel has a cause that isn't SVI. Ruled out for the 09-24 lateness: a
+per-trade exception (no error lines in `booksmart.log.1`), an SVI tracker stall (it closed buckets
+#585 at 19:03:20Z and #590 in memory), and aggressor loss. Recorded, not fixed, as the step says.
+Whether ES's bucket size should change is a calibration question this plan doesn't own.
 
 ### Step 8: close
 
