@@ -18,6 +18,7 @@ case falls on, and only an arm ON the boundary pins where the boundary is.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -73,9 +74,9 @@ def test_contributions_accumulate_additively():
     """Section 5.3's three magnitudes, at one instant so decay is not in play."""
     ledger = BiasLedger("GCZ6")
     ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))  # +0.10
-    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))  # +0.08
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION"))  # +0.08
     ledger.observe(  # -0.04, half of FLOW_ABSORPTION's 0.08
-        _event(episode_type="FLOW_ABSORPTION", verdict=EpisodeVerdict.INVALIDATED)
+        _event("SHORT", episode_type="FLOW_ABSORPTION", verdict=EpisodeVerdict.INVALIDATED)
     )
     assert ledger.score("LONG", T0) == pytest.approx(0.14)
 
@@ -231,7 +232,7 @@ def _reach_048(ledger: BiasLedger) -> None:
     """0.10 x 4 + 0.08 = 0.48, the worked example's starting score."""
     for _ in range(4):
         ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
-    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION"))
 
 
 def test_the_changelog_reproduces_the_worked_examples_arithmetic():
@@ -240,15 +241,15 @@ def test_the_changelog_reproduces_the_worked_examples_arithmetic():
     assert ledger.changelog("LONG", T0).startswith("long case 0.48, up from 0.00: ")
 
     ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
-    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION"))
     ledger.observe(
-        _event(episode_type="FLOW_ABSORPTION", verdict=EpisodeVerdict.INVALIDATED)
+        _event("SHORT", episode_type="FLOW_ABSORPTION", verdict=EpisodeVerdict.INVALIDATED)
     )
     assert ledger.changelog("LONG", T0) == (
         "long case 0.62, up from 0.48: "
         "STOP_RUN_RECLAIM PROMOTED at 3400 (+0.10), "
-        "FLOW_ABSORPTION PROMOTED at 3400 (+0.08), "
-        "FLOW_ABSORPTION INVALIDATED at 3400 (-0.04)"
+        "FLOW_ABSORPTION PROMOTED (SHORT, counted for LONG) at 3400 (+0.08), "
+        "FLOW_ABSORPTION INVALIDATED (SHORT, counted for LONG) at 3400 (-0.04)"
     )
 
 
@@ -287,7 +288,7 @@ def test_a_reported_contribution_is_not_listed_twice():
     ledger = BiasLedger("GCZ6")
     ledger.observe(_event(episode_type="STOP_RUN_RECLAIM"))
     ledger.changelog("LONG", T0)
-    ledger.observe(_event(episode_type="FLOW_ABSORPTION"))
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION"))
     line = ledger.changelog("LONG", T0)
     assert line.count("STOP_RUN_RECLAIM") == 0
     assert line.count("FLOW_ABSORPTION") == 1
@@ -504,6 +505,7 @@ def test_a_contradiction_from_the_future_still_blocks_a_confirmation():
     _stack(ledger, 7)
     ledger.observe(
         _event(
+            "SHORT",
             episode_type="FLOW_ABSORPTION",
             verdict=EpisodeVerdict.INVALIDATED,
             resolved_at=T0 + timedelta(seconds=30),
@@ -671,7 +673,7 @@ def test_the_confirmation_named_is_the_freshest_one():
     ledger = BiasLedger("GCZ6")
     _stack(ledger, 7)  # STOP_RUN_RECLAIM x7, all at T0
     later = T0 + timedelta(seconds=60)
-    ledger.observe(_event(episode_type="FLOW_ABSORPTION", resolved_at=later))
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION", resolved_at=later))
 
     decision = ledger.emission_check("LONG", later, enabled=True)
 
@@ -770,10 +772,10 @@ def test_the_changelog_names_the_decay_that_moved_the_case():
     assert ledger.changelog("LONG", T0) is not None
 
     later = T0 + HALF_LIFE
-    ledger.observe(_event(episode_type="FLOW_ABSORPTION", resolved_at=later))
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION", resolved_at=later))
     line = ledger.changelog("LONG", later)
 
-    assert "FLOW_ABSORPTION PROMOTED at 3400 (+0.08)" in line
+    assert "FLOW_ABSORPTION PROMOTED (SHORT, counted for LONG) at 3400 (+0.08)" in line
     assert "decay (-0.05)" in line
 
 
@@ -984,14 +986,13 @@ def test_the_fade_switched_off_files_on_the_episodes_own_side():
 @pytest.mark.parametrize(
     "episode_type",
     [
-        "FLOW_ABSORPTION",
         "LOADING_AGGRESSIVE",
         "LOADING_PASSIVE",
         "LEVEL_RESOLUTION",
         "STOP_RUN_RECLAIM",
     ],
 )
-def test_no_other_promoted_episode_is_faded(episode_type):
+def test_the_other_promoted_types_file_on_their_own_side(episode_type):
     ledger = BiasLedger("GCZ6")
     ledger.observe(_event("LONG", episode_type=episode_type))
     assert ledger.score("LONG", T0) == pytest.approx(ledger.config.weight_for(episode_type))
@@ -1053,8 +1054,8 @@ def test_an_invalidated_break_accept_files_nothing_when_filing_is_off():
 def test_no_other_episode_type_is_silenced(episode_type):
     ledger = BiasLedger("GCZ6", LedgerConfig(file_break_accept=False))
     ledger.observe(_event("LONG", episode_type=episode_type))
-    assert ledger.score("LONG", T0) == pytest.approx(ledger.config.weight_for(episode_type))
-    assert ledger.score("SHORT", T0) == 0.0
+    filed = ledger.score("LONG", T0) + ledger.score("SHORT", T0)
+    assert filed == pytest.approx(ledger.config.weight_for(episode_type))
 
 
 def test_filing_switched_on_restores_the_faded_break():
@@ -1125,3 +1126,71 @@ def test_a_silenced_break_accept_never_reaches_the_changelog():
     assert line is not None, "the case decayed past epsilon, so a line was due"
     assert "decay" in line, f"expected the move attributed to decay, got {line!r}"
     assert "BREAK_ACCEPT" not in line, f"a silenced episode reached the log: {line!r}"
+
+
+# --- D608: absorption and a held level file for the side they argue for ---
+
+
+def _level(side: str, last_phase: str, *, resolved_at: datetime = T0) -> EpisodeEvent:
+    """A LEVEL_RESOLUTION whose phase history ends in ``last_phase``."""
+    return replace(
+        _event(side, episode_type="LEVEL_RESOLUTION", resolved_at=resolved_at),
+        transitions=(
+            ("CONTESTED", resolved_at - timedelta(minutes=5)),
+            ("DEFENDED_ONCE", resolved_at - timedelta(minutes=2)),
+            (last_phase, resolved_at),
+        ),
+    )
+
+
+@pytest.mark.parametrize(("side", "opposite"), [("LONG", "SHORT"), ("SHORT", "LONG")])
+def test_a_promoted_absorption_files_for_the_side_the_aggressor_ran_into(side, opposite):
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event(side, episode_type="FLOW_ABSORPTION"))
+    assert ledger.score(opposite, T0) == pytest.approx(0.08), (
+        f"a {side} aggressor absorbed is evidence for {opposite}"
+    )
+    assert ledger.score(side, T0) == 0.0
+
+
+def test_an_invalidated_absorption_counts_against_the_absorbed_side():
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_event("SHORT"))
+    ledger.observe(
+        _event("LONG", episode_type="FLOW_ABSORPTION", verdict=EpisodeVerdict.INVALIDATED)
+    )
+    assert ledger.score("SHORT", T0) == pytest.approx(0.06), (
+        "a LONG aggressor that was not absorbed takes 0.04 off the SHORT case"
+    )
+    assert ledger.score("LONG", T0) == 0.0
+
+
+@pytest.mark.parametrize(("side", "opposite"), [("LONG", "SHORT"), ("SHORT", "LONG")])
+def test_a_held_level_files_against_the_trend_it_held_against(side, opposite):
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_level(side, "RESOLVED_HOLD"))
+    assert ledger.score(opposite, T0) == pytest.approx(0.08), (
+        f"a level that held against a {side} trend is evidence for {opposite}"
+    )
+    assert ledger.score(side, T0) == 0.0
+
+
+def test_a_broken_level_still_files_with_the_trend():
+    """A CONTROL: it passes before and after the fix, and guards the hold test
+    against a fix that flips every LEVEL_RESOLUTION."""
+    ledger = BiasLedger("GCZ6")
+    ledger.observe(_level("LONG", "RESOLVED_BREAK"))
+    assert ledger.score("LONG", T0) == pytest.approx(0.08)
+    assert ledger.score("SHORT", T0) == 0.0
+
+
+def test_a_held_level_confirms_the_case_it_files_into():
+    """Six at 0.10 decay to 0.586 over the minute; the hold's 0.08 lifts it to 0.666."""
+    ledger = BiasLedger("GCZ6")
+    _stack(ledger, 6, side="SHORT")
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_level("LONG", "RESOLVED_HOLD", resolved_at=later))
+    decision = ledger.emission_check("SHORT", later, enabled=True)
+    assert decision.emit, f"a held LONG-trend level should confirm SHORT: {decision.reason}"
+    assert decision.fresh_confirmation.episode_type == "LEVEL_RESOLUTION"
+    assert decision.fresh_confirmation.side == "LONG"

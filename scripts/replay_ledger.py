@@ -366,6 +366,7 @@ def _report_verdict_races(
     print("INVALIDATED is raced on the OPPOSITE side, which is what the ledger bets")
     if config.fade_promoted_break_accept:
         print("PROMOTED BREAK_ACCEPT is raced on the OPPOSITE side too, where it files")
+    print("FLOW_ABSORPTION and a held LEVEL_RESOLUTION file on the OPPOSITE side too (D608)")
     ledger = BiasLedger("verdict-races", config)
     for product in sorted({product_of(e.instrument) for e in events}):
         distance = t3_distance(product)
