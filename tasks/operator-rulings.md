@@ -9428,6 +9428,19 @@ edge-process plan unless the operator agrees to it.
 **Destination:** none, by the second message. The +0.1 R reading in the entry "an edge screen states
 its minimum edge first" is unchanged.
 
+**Answered the same hour**, to my two offers (the 458 historical sessions; reserving sessions for
+the optimisation):
+
+> 1. make it aware, 2. this deserves its own sessions, lets make a note of it somewhere
+
+- **The edge-process session is told about the 458 sessions, for awareness only.** Sent at about
+  17:30Z to both peer sessions (`booksmart-terminal-12`, `booksmart-terminal-4a`), since which one
+  owns that plan isn't known here; the plan itself isn't edited.
+- **Stop and target optimisation gets its own session later**, noted with its data question.
+
+**Destination:** the note is the "Stop and target optimisation for a confirmed edge" bullet under
+Future / not scheduled in `docs/work-inventory.md` (`6b5d7627`).
+
 ## 2026-09-27, Tower is unpaused and done last
 
 > unpause the tower work, the pause was just meant to prioritize other work. you can do it last
@@ -9453,3 +9466,20 @@ running. What is ruled:
 
 **Destination:** the STATUS of `tasks/priority-order-2026-09-25.md` (row 18) and the STATUS of
 `tasks/tower-port-2026-09-27.md`.
+
+## 2026-09-27, the edge plan's decisions go with my recommendations
+
+> go with your recommendations for the decisions but present the open questions
+
+Given by 17:44Z, while the second planner run was still writing `tasks/edge-process-2026-09-27.md`.
+What is ruled:
+
+- **The plan's design decisions are settled by my recommendation.** Where I agree with a decision
+  the planner locked, it stands; where I'd change one, my change stands. Each is my recommendation
+  taken by the operator (D298), not the operator's decision.
+- **The plan's open questions go to the operator**, not decided by me.
+
+**My reading, recorded as mine:** this isn't a go for implementation. The plan still ends the work
+(2026-09-22), and its code waits for a go in words.
+
+**Destination:** the plan's STATUS (DECIDED and OPEN) when the planner returns.
