@@ -12,7 +12,10 @@ TOOLS: Bash answered `git rev-parse HEAD` = e3b9598ea68d8ae5c7edc55dacc1c1686019
 DONE: none (the planner commits nothing; the caller commits this plan path-scoped)
 HELD: 2026-09-26T19:16Z the operator asked whether this is the best next step or only built because
   they asked. My recommendation: shelve the build until the first screen's discovery result names
-  an arm worth tuning, or more history exists; awaiting the operator's answer.
+  an arm worth tuning, or more history exists. ANSWERED 2026-09-27 at about 05:20Z: the tuner joins
+  `tasks/priority-order-2026-09-25.md` as row 15 and is built in list order, which is the go in
+  words 3.0 asks for (register, same date). The first screen's discovery (`9bc7fa1e`) named no arm,
+  and the operator is told so
 NEXT: the caller commits this file path-scoped; then the operator rules on OPEN 2 and 3. After the
   first screen's review round 1 is on main and its step 6.8 is recorded, a planner run makes
   revision 2 (OPEN 1), then the build waits for its go in words
