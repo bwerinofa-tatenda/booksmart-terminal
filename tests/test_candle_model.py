@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+
+from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
 from booksmart.indicators.candles.model import (
     Candle,
     aggregate,
@@ -16,8 +18,6 @@ from booksmart.indicators.candles.model import (
     shape_of,
     size_ratio,
 )
-
-from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
 
 
 def _candle(o, hi, lo, c, *, volume=1000, delta=0):
