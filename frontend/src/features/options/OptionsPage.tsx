@@ -15,7 +15,7 @@ import { Chip } from '../../components/Chip';
 import { SummaryStrip } from '../../components/SummaryStrip';
 import { marketStripProps, useMarketState } from '../../shell/useMarketState';
 import { KillzoneChip } from '../../shell/KillzoneChip';
-import { fmtDeltaCompact, fmtPrice } from '../../products/format';
+import { fmtDeltaCompact, fmtPrice, fmtTs } from '../../products/format';
 import { useProduct, useProductFacts } from '../../products/productContext';
 import type { ProductId } from '../../products/registry';
 import { GexLadderModule } from './modules/GexLadderModule';
@@ -45,7 +45,12 @@ function OptionsDashboard({ product }: { product: ProductId }) {
   // Live ALL bucket wins; a closed-market cold start (no live ladder) falls back
   // per-cell to the persisted options_snapshots seed (net GEX = total_gex_weighted).
   const headerBucket = live.ladder.buckets?.all;
-  const netGex = headerBucket ? fmtDeltaCompact(headerBucket.net_gex) : fmtDeltaCompact(source.netGex);
+  const netGexValue = headerBucket ? headerBucket.net_gex : source.netGex;
+  const netGex = fmtDeltaCompact(netGexValue);
+  // D-B6b: the delta is what is PRINTED minus the second-newest persisted snapshot, so the
+  // two numbers in the chip always belong to each other.
+  const netGexDelta =
+    netGexValue !== null && source.netGexPrev !== null ? netGexValue - source.netGexPrev : null;
   // A one-sided book measured no flip, which is not the same unknown as the seed
   // path having nothing to show. See HedgingStrip for why the width is omitted.
   const zeroGamma =
@@ -79,6 +84,11 @@ function OptionsDashboard({ product }: { product: ProductId }) {
         <SummaryStrip title="OPTIONS" {...marketStripProps(market)}>
           <Chip k="NET GEX" goto="m-gex">
             {netGex}
+            {netGexDelta === null ? null : (
+              <span className="muted" title={`since ${fmtTs(source.prevTs)}`}>
+                {` Δ ${fmtDeltaCompact(netGexDelta)}`}
+              </span>
+            )}
           </Chip>
           <Chip k="ZERO-Γ" goto="m-gex">
             {zeroGamma}
