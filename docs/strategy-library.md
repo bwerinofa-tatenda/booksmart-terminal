@@ -425,7 +425,7 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
 | Round two, state expectancy | run 2026-09-23 | edge | 164 condition-rules, 66 with an eligible geometry; 5,344 cells over both halves | 15 pass discovery, 0 pass the holdout, against a chance expectation of 1.05 (D597) | Round two; ledger 8.70 |
 | Edge confirmation | frozen 2026-09-23, not built | confirmation | 30: 15 candidates at 2 looks | Pending | Confirmation |
 | BREAK_ACCEPT, traded both ways | before 2026-09-24 | edge | Not recorded here | -0.41 with its side (z -5.8); +0.41 faded (z +3.4) | Ledger 8.67, 8.68 |
-| First screen: F1, F4, A4, A5 | arms selected 2026-09-25; plan written, not run | edge | 132 (section 2), fixed by the plan | | `tasks/first-screen-2026-09-25.md` |
+| First screen: F1, F4, A4, A5 | discovery run 2026-09-27 | edge | 132 (section 2), fixed by the plan | 0 of 25 eligible cells and 0 of 9 permutation tests pass discovery, against a chance expectation of 0.013; the holdout is unspent | `tasks/first-screen-2026-09-25.md`; `tasks/first-screen-results.md`; ledger 8.72 |
 | BOOK-1 census | go 2026-09-25 | flag | None: a census scores no pass or fail | | Census |
 | Tower breakout replay | planned | edge | Its own family, not yet written; it holds B1, B1t, B1d, and C1 | | Tower |
 
@@ -438,6 +438,8 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
   the family falls from six arms to four.
 - **2026-09-25:** the operator selected F1, F4, A4 and A5 for the first screen, and asked for its
   plan (ruling in the register).
+- **2026-09-27:** the first screen's discovery ran and no cell passed (ledger 8.72). The four arms'
+  statuses are unchanged, since a status is the operator's.
 
 ## 12. Measurements behind this file
 
