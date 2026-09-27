@@ -9005,3 +9005,21 @@ The scratch copy `towerdry/` and its two replay worktrees stay in place for the 
 
 **Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS line of
 `tasks/tower-plan.md`.
+
+## 2026-09-27, the Tower plan resumes for U17 only
+
+> finish off U17 then stop after it
+
+Given to the Tower session at about 05:20Z, four minutes after the pause above. What is ruled:
+**one planner run writes U17, the MONITOR page, and the plan pauses again after it.** P5's U18 to
+U21 stay paused. This narrows the 05:16Z pause for U17 alone; the priority session's readings that
+Tower's row stays paused (row 15, and row 18 after the reorder below) hold again once U17 is done.
+It doesn't touch the reorder: Tower's implementation still comes last.
+
+**My readings, recorded as mine (D298):** the run is `opus-planner-xhigh`, as the operator asked on
+2026-09-26 for this planner work. U17 gets the same bar as U16: brief, dry run, and replay. The run
+also moves the plan's OPEN line's superseded entries into a working note, because every resume
+reads that line.
+
+**Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS line of
+`tasks/tower-plan.md`.
