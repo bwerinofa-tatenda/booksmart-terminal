@@ -8972,3 +8972,19 @@ I recommended (D298), so the call stays mine. The other option I offered, a rest
 `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`, wasn't taken.
 
 **Destination:** the STATUS of `tasks/first-screen-2026-09-25.md`.
+
+## 2026-09-26, the database is started for the first screen's discovery
+
+> yes
+
+Given to the combinations session at about 23:36Z, answering whether I may run
+`docker start booksmart-timescaledb-1` for step 6.6 of `tasks/first-screen-2026-09-25.md`, with
+every booksmart container Exited since about 19:30Z. What is ruled: **the database alone is
+started**: no product, no bridge, no NATS, and no `.env.prod` change. It's my request, so the call
+stays mine (D298).
+
+**My readings, recorded as mine (D298):** discovery (6.7) runs in the foreground, since it takes
+about two minutes and the memory reaper takes only background tasks. Whether the database stays up
+after 6.8 isn't ruled; I tell the operator when the screen no longer needs it.
+
+**Destination:** the STATUS of `tasks/first-screen-2026-09-25.md`.
