@@ -4,10 +4,11 @@
 
 - **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
   "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T06:50Z, session 338c365c: batch 2 checked; U17's brief and the
-  `opus-implementer-high` definition written for the operator's ruling "U17 is built by Opus 5.5 at
-  high", but the dispatch was refused (`Agent type 'opus-implementer-high' not found`): a definition
-  written mid-session doesn't load until the session restarts.
+- **LAST UPDATED:** 2026-09-27T07:05Z, session 338c365c: the batch 1 review and the P1 UI passes are
+  in and committed (`f35bb84e`), and the review's F1 row is D606 (`494dcb8a`). U17's brief and the
+  `opus-implementer-high` definition are committed (`b7c7577d`) for the operator's ruling "U17 is
+  built by Opus 5.5 at high", but the dispatch was refused (`Agent type 'opus-implementer-high' not
+  found`): a definition written mid-session doesn't load until the session restarts.
 - **DONE:**
   - Batch 1 (U01 to U06) on `tower/integration` in the worktree
     `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower`, cut at `c57a6ab6`: 23 commits
@@ -33,24 +34,29 @@
     alone, and batch 2 changes nothing under `src/booksmart/ai` or `tests/ai`.
 - **NEXT:** dispatch U17 to `opus-implementer-high` once the Agent tool lists it (after a session
   restart), with the brief, worktree and report named below; until then it waits on the operator.
-  Then wait for the three agents, and fast-forward `tower/integration` to `tower/u17`'s tip:
-  - The batch 1 review, `opus-code-reviewer`, dispatched about 06:09Z, reading `c57a6ab6..790c68be`
-    in the first worktree. Report: `docs/tower-batch1-review-2026-09-27.md` in the main tree.
-  - The P1 UI passes (`improve-ui`, `fixing-accessibility`), a general-purpose Opus agent,
-    dispatched about 06:09Z, reading `frontend/apps/tower/` at `790c68be` in the first worktree.
-    Report: `docs/tower-p1-ui-passes-2026-09-27.md` in the main tree.
+  When it returns, fast-forward `tower/integration` to `tower/u17`'s tip:
   - U17, `opus-implementer-high`, NOT dispatched yet, in a third worktree
     `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower-u17`, branch `tower/u17` cut at
     `da0b1d88` with `npm ci` run. Brief: `tasks/tower-plan/U17-monitor-page.md` (main tree).
     Scope: the MONITOR page, the mock's `instrument` branch and `SLOW_EVENTS` entry, the
     MONITORING_ALERT topic in Tower, and `headless-tower.mjs`; only `frontend/`. Report:
     `tasks/tower-plan/U17-report.md` in that worktree, untracked.
-  - What shows whether each left anything: `ls docs/tower-batch1-review-2026-09-27.md
-    docs/tower-p1-ui-passes-2026-09-27.md
-    ../booksmart-tower-u17/tasks/tower-plan/U17-report.md` and
-    `git -C ../booksmart-tower-u17 log --oneline da0b1d88..`.
+  - What shows whether it left anything: `ls ../booksmart-tower-u17/tasks/tower-plan/U17-report.md`
+    and `git -C ../booksmart-tower-u17 log --oneline da0b1d88..`.
   - After U17: the full vitest, eslint, knip, headless Tower and pytest on its tip, then the batch
-    2 review over `790c68be..<U17's green>` and the P6 UI passes, then the pause.
+    2 review over `790c68be..<U17's green>` and the P6 UI passes, then ONE fix brief carrying the
+    P1 and P6 passes' coding fixes (below), a need check on it, then the pause.
+- **Batch 1 review and P1 passes, both at `790c68be`:**
+  - The review (`docs/tower-batch1-review-2026-09-27.md`) returns MERGE. F1, TD4's stopgap row, is
+    D606. F2 (no test runs `Build-Spa`) and F3 (`redir /tower` drops the query string, which only
+    the mock reads) need nothing now. Its one open condition, `tests/integration/test_edge_routes.py`
+    showing 6 passed and not skipped, holds: `6 passed in 3.93s` at `790c68be`, run 2026-09-27.
+  - The P1 passes (`docs/tower-p1-ui-passes-2026-09-27.md`): accessibility rows 1 to 8 and 10 to 16
+    are coding fixes and mine; they wait to join P6's in the one brief after U17, since TD10 batches
+    both passes' fixes. Three items are the operator's: improve-ui finding 1 (SPECS shows `LIVE`
+    in RANGE mode; the passes propose `NEWEST` in the idle style, and row 2's wording follows it),
+    row 9 (how a degraded card is dimmed without fading its text), and the kit's `--ink-low`
+    contrast, which DESIGN.md forbids fixing through the palette.
 - **DECIDED (mine, D298):**
   - The unit commits are cherry-picked one by one, so each red and green commit keeps its own
     history; the scratch-only commits are left out (list below).
@@ -66,8 +72,10 @@
     branch `options-fixes`) carries `0048_uoa_events_session_volume.py`, U12 carries
     `0048_monitoring_alerts.py`, and row 5 lands first; U12's brief already re-globs the chain
     before landing. Renumbering now would chain on a revision `main` doesn't have yet.
-- **OPEN:** U17's dispatch route. The ruled route needs a session restart to load
-  `opus-implementer-high`; the operator decides between that and another route.
+- **OPEN:**
+  - U17's dispatch route. The ruled route needs a session restart to load `opus-implementer-high`;
+    the operator decides between that and another route.
+  - The three operator items from the P1 passes, above.
 
 ## Source
 
