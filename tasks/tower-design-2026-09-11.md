@@ -2,10 +2,13 @@
 
 ## STATUS
 
-- **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN BEING WRITTEN: the operator's go of 2026-09-25
-  16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan review follows
-  it without another go in words.
-- **LAST UPDATED:** 2026-09-27 05:15Z, session 338c365c: the fourth planner died on the account's
+- **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN PAUSED by the operator on 2026-09-27 at 05:16Z,
+  with U01 to U16 done (`tasks/operator-rulings.md`, "the Tower plan is paused"). The operator's go
+  of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan
+  review follows it without another go in words.
+- **LAST UPDATED:** 2026-09-27 05:17Z, session 338c365c: the operator paused the planner work to
+  save usage for more important items; I stopped the fifth planner at 05:16Z before it wrote
+  anything. 05:15Z: the fourth planner died on the account's
   session limit after its last plan write at 00:44Z, with U15 and U16 done and U17 researched; its
   work is committed and a fifth `opus-planner-xhigh` continues it (NEXT). 2026-09-26 23:02Z: the
   third planner died on the account's
@@ -64,18 +67,19 @@
     `tasks/tower-plan.md` (U15 and U16 done, each dry-run and replayed; U17's research as W156)
     with small edits to briefs U07 and U09 to U15 and the new brief U16. It died on the account's
     session limit after its last plan write at 00:44Z.
-- **NEXT:** a fifth `opus-planner-xhigh` (the plan's run 6) is RUNNING, dispatched 2026-09-27
-  at about 05:14Z (clock read 05:14:49Z just after) in the background, continuing the plan rather than resuming the dead leg. Report
-  path: the same `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit
-  that carries this block; its line citations resolve with `git show <sha>:<path>` at the HEAD its
-  STATUS TOOLS line records. Scope: from the plan's OPEN, U17 (research done as W156) and then
-  P5's U18 to U21, each dry-run on scratch `towerdry/` and replayed; then the plan's STATUS set to
-  complete.
-  Cline's 30,000 ms cap binds every implementer command; it writes only those plan files and
-  commits nothing. Check how far it got:
+- **NEXT:** PAUSED; nothing is running. On the operator's word to resume, dispatch a fresh
+  `opus-planner-xhigh` in the background, as run 6, reading the tree at the HEAD of that moment.
+  Report path: `tasks/tower-plan.md` and `tasks/tower-plan/`. Scope: from the plan's OPEN, U17
+  (research done as W156) and then P5's U18 to U21, each dry-run on scratch `towerdry/` (branch
+  `run3-u16` at `3af8896`) and replayed; then the plan's STATUS set to complete, and its OPEN line's
+  superseded entries moved into a working note. Cline's 30,000 ms cap binds every implementer
+  command; it writes only those plan files and the scratch copy, and commits nothing. Log the
+  dispatch here in the same turn. Check how far it got:
   `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
   `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit
-  it path-scoped, and stop. No plan review, worktree, or implementer without a go in words.
+  it path-scoped, and stop. No plan review, worktree, or implementer without a go in words. The
+  paused run, for the record: a fifth `opus-planner-xhigh`, dispatched at about 05:14Z (the clock
+  read 05:14:49Z just after) and stopped at 05:16Z before it wrote anything.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
   (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
   `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10

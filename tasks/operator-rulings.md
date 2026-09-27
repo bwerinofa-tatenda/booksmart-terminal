@@ -8988,3 +8988,20 @@ about two minutes and the memory reaper takes only background tasks. Whether the
 after 6.8 isn't ruled; I tell the operator when the screen no longer needs it.
 
 **Destination:** the STATUS of `tasks/first-screen-2026-09-25.md`.
+
+## 2026-09-27, the Tower plan is paused
+
+> lets pause this planner work. its eating our usage and there are more important work items to
+> implement
+
+Given to the Tower session at about 05:16Z, a minute after the fifth `opus-planner-xhigh` was
+dispatched. What is ruled: **the Tower planner work pauses.** I stopped the running leg at 05:16Z,
+before it wrote anything; the plan stands at `c8b13de9`, with U01 to U16 done and U17 researched
+(W156). Nothing is dispatched for Tower until the operator resumes it.
+
+**My readings, recorded as mine (D298):** the pause covers the plan's remaining U17 and P5's U18 to
+U21, and it doesn't withdraw the plan go of 2026-09-25, so a resume needs only the word to continue.
+The scratch copy `towerdry/` and its two replay worktrees stay in place for the resume.
+
+**Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS line of
+`tasks/tower-plan.md`.
