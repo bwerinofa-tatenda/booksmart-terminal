@@ -45,7 +45,7 @@
 - **NEXT:** RUNNING since 2026-09-27T17:11Z: `opus-planner-xhigh` writes route A's plan, from
   section 8, as row 14 of `tasks/priority-order-2026-09-25.md` under the operator's "continue down
   the list" (my reading that it reaches row 14's plan, D298). Report path
-  `tasks/book1-route-a-plan-2026-09-27.md`; it reads `main` at `a74ecb5f`; scope is the plan only,
+  `tasks/book1-route-a-plan-2026-09-27.md`; it reads `main` at `56cfc7aa` (this line first named `a74ecb5f`, which is not the revision the planner was given); scope is the plan only,
   no product code, no database write; check with `ls tasks/book1-route-a-plan-2026-09-27.md`. The
   plan proposes the card text and the stop and target geometry (DIR-4, OPS-2), which come back to
   the operator, and the build needs a go in words after that.

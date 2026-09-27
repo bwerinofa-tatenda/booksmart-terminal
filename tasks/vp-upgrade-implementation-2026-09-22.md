@@ -9,7 +9,7 @@ whose code is identical to `ecb4f21f` (premise 44).
 - **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
   `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
   check names.
-- **LAST UPDATED:** 2026-09-27T17:24Z, at leg L2a's dispatch. Before that, 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
+- **LAST UPDATED:** 2026-09-27T17:18Z, at leg L2a's dispatch (first written as 17:24Z, a typed stamp; the launch log's start stamp is 17:18:38Z). Before that, 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
   the candlestick specialist's H12 deny covers R7 option 1's situation (`tasks/operator-rulings.md`,
   2026-09-25). Deliverables 6 and 8, check 9, legs L2d and L2f, and the screen's run are marked
   withdrawn in place, so the numbering holds. The 2026-09-23T18:59:54Z update: the signal diagnosis handoff is answered (I27 and its
@@ -35,7 +35,7 @@ whose code is identical to `ecb4f21f` (premise 44).
   detached worktree gives 5 failed, 25 passed, each `ValueError: unknown count rule 'beyond'`;
   step 3, contract check 10 prints 0. Step 2, the full suite, runs after the batch 3 suite
   finishes on this host.
-- **NEXT:** RUNNING since 17:24Z, leg L2a on Space Bunny, launched by
+- **NEXT:** RUNNING since 17:18Z, leg L2a on Space Bunny, launched by
   `<scratchpad>\run_vp_l2a_leg.ps1`, on `BRIEF-L2a.md` in the worktree root (untracked), reading
   `70df26a2`. Scope: L2a's red (tests plus a `NotImplementedError` stub), green, the ten mutants,
   and the report; the files are `src/booksmart/research/acceptance_replay.py`,
