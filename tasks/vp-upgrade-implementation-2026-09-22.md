@@ -9,7 +9,8 @@ whose code is identical to `ecb4f21f` (premise 44).
 - **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
   `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
   check names.
-- **LAST UPDATED:** 2026-09-27T17:52Z, at leg L2c's verification. Before that, 17:39Z at the
+- **LAST UPDATED:** 2026-09-27T18:02:32Z, at leg L2e's dispatch. Before that, 17:52Z at leg L2c's
+  verification, and 17:39Z at the
   dispatch of legs L2b and L2c, and before that,
   17:18Z at leg L2a's dispatch (first written as 17:24Z, a typed stamp; the launch log's start
   stamp is 17:18:38Z), and 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
@@ -48,18 +49,26 @@ whose code is identical to `ecb4f21f` (premise 44).
   session re-ran the six mutants at `3f11b9fd` with `<scratchpad>\l2c_mutants.py` (restores from
   saved bytes) and each is killed by the tests the report names (M1 3, M2 1, M3 4, M4 1, M5 1,
   M6 1), tree clean after. Its module defines its own `NEW_YORK`, a second copy of
-  `acceptance_replay`'s; fold it into the import at the merge.
-- **NEXT:** RUNNING since 17:37Z, leg L2b, reading `bcff6b26`:
-  - **L2b** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
-    `<scratchpad>\run_vp_l2b_leg.ps1` on `BRIEF-L2b.md` (untracked). Scope: this plan's L2b,
-    appended to `src/booksmart/research/acceptance_replay.py` and
-    `tests/research/test_acceptance_replay.py`, the five mutants, and
-    `tasks/vp-upgrade-legs/l2b-report.md`. Output `<scratchpad>\vp-l2b-leg.log`, exit code
-    `<scratchpad>\vp-l2b-leg.rc`. Shows what it left:
-    `git -C ..\bs-vp-upgrade log --oneline bcff6b26..vp-upgrade`.
+  `acceptance_replay`'s; L2e's step B folds it into the import. **Leg L2b**, 17:37:27Z to
+  17:58:03Z, exit 0: `2e506b94` red, `9bc32ca1` green, `8e2223c9` report. Its red re-run in a
+  detached worktree gives 8 failed and 23 passed, each failure on `NotImplementedError`; the session
+  re-ran the five mutants at `8e2223c9` with `<scratchpad>\l2b_mutants.py` (restores from saved
+  bytes) and each is killed (M1 2, M2 1, M3 1, M4 1, M5 1), tree clean after. Verifying it found
+  one defect: `near_matches` counts a replayed key one minute later but not one minute earlier,
+  where the plan's line 744 says "one minute away"; L2e's step A fixes it, red then green.
+  **Merge** `5d7b89ef` brings `vp-upgrade-l2c` onto `vp-upgrade`, clean; both research test files
+  give 58 passed and ruff is clean.
+- **NEXT:** RUNNING since 18:02:05Z, leg L2e, reading `5d7b89ef`:
+  - **L2e** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
+    `<scratchpad>\run_vp_l2e_leg.ps1` on `BRIEF-L2e.md` (untracked). Scope: step A, the
+    `near_matches` direction fix (red then green); step B, the `NEW_YORK` fold in
+    `acceptance_scoring.py`; step C, this plan's L2e (`scripts/replay_value_area_acceptance.py`,
+    its test file, the four mutants, `tasks/vp-upgrade-legs/l2e-report.md`). It runs no phase.
+    Output `<scratchpad>\vp-l2e-leg.log`, exit code `<scratchpad>\vp-l2e-leg.rc`. Shows what it
+    left: `git -C ..\bs-vp-upgrade log --oneline 5d7b89ef..vp-upgrade`.
 
-  Then re-run L2b's red in a detached worktree, merge `vp-upgrade-l2c` (at `3f11b9fd`, worktree
-  `C:\Users\Tatenda Bwerinofa\Projects\bs-vp-l2c`) into `vp-upgrade`, and brief L2e.
+  Then verify L2e (its reds re-run in a detached worktree, its four mutants), remove the
+  `bs-vp-l2c` worktree, and run "Layer 2 runs" in this session.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
