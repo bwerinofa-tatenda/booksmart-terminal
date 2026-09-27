@@ -259,11 +259,15 @@ class EpisodeEmissionService:
         *,
         max_per_session: int = DEFAULT_MAX_PER_SESSION,
         deliver: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+        feed_age_hold: Callable[[], str | None] | None = None,
     ) -> None:
         self.max_per_session = max_per_session
         # None persists and sends nothing, which is what the store-only arms
         # exercise. The running process always passes one.
         self._deliver = deliver
+        # None holds nothing. The running process passes the bridge feed-age
+        # gate, whose reason string is logged (tasks/feed-age-gate-2026-09-26.md).
+        self._feed_age_hold = feed_age_hold
         # Held across count-then-insert, which is one allocation and not two
         # awaits. publish_sync schedules arms without awaiting them, so a
         # detector pass resolving two episodes puts two in flight at once.
@@ -279,6 +283,16 @@ class EpisodeEmissionService:
         P8 nothing, so the store comes before anything a trader sees, and a
         store that answered no stops the send (P7-2).
         """
+        held = self._feed_age_hold() if self._feed_age_hold is not None else None
+        if held is not None:
+            logger.warning(
+                "episodes.emission_held_feed_stale",
+                instrument=event.instrument,
+                side=event.decision.side,
+                at=event.decision.at.isoformat(),
+                reason=held,
+            )
+            return
         emitter = EpisodeEmitter(
             event.instrument, max_per_session=self.max_per_session
         )

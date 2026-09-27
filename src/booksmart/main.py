@@ -3597,6 +3597,7 @@ async def main() -> None:
     # publishes one already carries the breaker.
     from .core.types import SignalGenerated
     from .signals.episode_emission import fan_out
+    from .signals.feed_age_gate import bridge_feed_age_hold
     from .websocket.serializers import serialize_signal_generated
 
     # Best-effort by construction: broadcast_payload swallows everything it is
@@ -3620,6 +3621,7 @@ async def main() -> None:
     emission_service = EpisodeEmissionService(
         max_per_session=bias_ledger.config.max_emissions_per_session,
         deliver=fan_out(("telegram", bot.broadcast_signal), ("ws", _ws_deliver)),
+        feed_age_hold=lambda: bridge_feed_age_hold(feed),
     )
     emission_service.subscribe(event_bus)
 
