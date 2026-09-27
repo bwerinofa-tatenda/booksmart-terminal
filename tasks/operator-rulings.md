@@ -9172,3 +9172,26 @@ the operator saw in the preview, so a status change edits both the index row and
 
 **Destination:** the STATUS of `tasks/strategy-writeups-2026-09-27.md`, and the "What this file
 owns" paragraph of `docs/strategy-library.md`.
+
+## 2026-09-27, U17 is built by Opus 5.5 at high
+
+> build that u17 using opus 5.5 high
+
+Given to the Tower session at about 06:30Z, while I was reading U17's research to build it myself
+(item 3 of "Tower keeps the planner's scratch builds and implements through U17"). It replaces that
+item for U17: an Opus 5.5 agent at high effort builds the MONITOR page from a brief I write, and the
+Tower session reviews its report, runs the checks and keeps the port log. It names a model for one
+unit and changes no routing: the default implementer stays DeepSeek V4.1 Flash through Cline.
+
+**My readings, recorded as mine (D298):**
+
+- **A second implementer definition, `opus-implementer-high`**, because effort is set in an agent's
+  frontmatter and `opus-implementer` is fixed at medium by the 2026-09-25 ruling. The body is
+  `opus-implementer`'s; only the name, the effort and the description change. It runs only where the
+  operator names Opus 5.5 at high for a task.
+- **The brief carries the design decisions W156 left open** (what the page draws, the data path, the
+  live refresh), since the plan has no U17 brief. They are coding decisions and mine; the page's
+  look is the approved mockup's, and anything the mockup leaves undecided comes back to the operator.
+
+**Destination:** `.claude/agents/opus-implementer-high.md`; the brief
+`tasks/tower-plan/U17-monitor-page.md`; the STATUS of `tasks/tower-port-2026-09-27.md`.

@@ -4,7 +4,10 @@
 
 - **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
   "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T06:12:47Z, session 338c365c: batch 2 ported; its checks running.
+- **LAST UPDATED:** 2026-09-27T06:50Z, session 338c365c: batch 2 checked; U17's brief and the
+  `opus-implementer-high` definition written for the operator's ruling "U17 is built by Opus 5.5 at
+  high", but the dispatch was refused (`Agent type 'opus-implementer-high' not found`): a definition
+  written mid-session doesn't load until the session restarts.
 - **DONE:**
   - Batch 1 (U01 to U06) on `tower/integration` in the worktree
     `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower`, cut at `c57a6ab6`: 23 commits
@@ -20,19 +23,34 @@
     `FLOW_AGREEMENTS` where U09 inserts `MECH_ACTIVATIONS`; kept both. The diff from scratch
     `3af8896` to `da0b1d88` equals main's own `a04532e9..c57a6ab6` file for file (numstat), plus
     that line at the kit path.
-- **NEXT:** wait for four things, then fast-forward `tower/integration` to `tower/batch2`'s tip and
-  build U17 there:
+  - Batch 2's checks at `da0b1d88`: vitest `202 passed` files, `2717 passed` tests (the terminal
+    and kit projects; tower's ran in batch 1's run); eslint the 8-error set, equal file for file to
+    scratch U16's; knip equal to scratch U16's bar PowerShell's stderr wrapper; headless Tower
+    `passed=85 failed=0 console-errors=0`; ruff clean; pytest `1 failed, 8648 passed, 1 skipped,
+    26 deselected` (481 s). 8649 run = batch 1's 8593 plus the 56 the units add (PD123's table).
+    The one failure is `test_one_timeout_defers_and_other_six_succeed`, D348's known intermittent
+    (a 50 ms wall-clock timeout, run while two agents and vitest loaded the host): it passed 3 of 3
+    alone, and batch 2 changes nothing under `src/booksmart/ai` or `tests/ai`.
+- **NEXT:** dispatch U17 to `opus-implementer-high` once the Agent tool lists it (after a session
+  restart), with the brief, worktree and report named below; until then it waits on the operator.
+  Then wait for the three agents, and fast-forward `tower/integration` to `tower/u17`'s tip:
   - The batch 1 review, `opus-code-reviewer`, dispatched about 06:09Z, reading `c57a6ab6..790c68be`
     in the first worktree. Report: `docs/tower-batch1-review-2026-09-27.md` in the main tree.
   - The P1 UI passes (`improve-ui`, `fixing-accessibility`), a general-purpose Opus agent,
     dispatched about 06:09Z, reading `frontend/apps/tower/` at `790c68be` in the first worktree.
     Report: `docs/tower-p1-ui-passes-2026-09-27.md` in the main tree.
-  - Batch 2's pytest and ruff, a background job in the second worktree; output in scratchpad
-    `port-b2-pytest.txt`.
-  - Batch 2's vitest, eslint, knip and headless Tower, a background job; outputs in scratchpad
-    `port-b2-*.txt`.
+  - U17, `opus-implementer-high`, NOT dispatched yet, in a third worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower-u17`, branch `tower/u17` cut at
+    `da0b1d88` with `npm ci` run. Brief: `tasks/tower-plan/U17-monitor-page.md` (main tree).
+    Scope: the MONITOR page, the mock's `instrument` branch and `SLOW_EVENTS` entry, the
+    MONITORING_ALERT topic in Tower, and `headless-tower.mjs`; only `frontend/`. Report:
+    `tasks/tower-plan/U17-report.md` in that worktree, untracked.
   - What shows whether each left anything: `ls docs/tower-batch1-review-2026-09-27.md
-    docs/tower-p1-ui-passes-2026-09-27.md` and the four `port-b2-*.txt` files.
+    docs/tower-p1-ui-passes-2026-09-27.md
+    ../booksmart-tower-u17/tasks/tower-plan/U17-report.md` and
+    `git -C ../booksmart-tower-u17 log --oneline da0b1d88..`.
+  - After U17: the full vitest, eslint, knip, headless Tower and pytest on its tip, then the batch
+    2 review over `790c68be..<U17's green>` and the P6 UI passes, then the pause.
 - **DECIDED (mine, D298):**
   - The unit commits are cherry-picked one by one, so each red and green commit keeps its own
     history; the scratch-only commits are left out (list below).
@@ -48,7 +66,8 @@
     branch `options-fixes`) carries `0048_uoa_events_session_volume.py`, U12 carries
     `0048_monitoring_alerts.py`, and row 5 lands first; U12's brief already re-globs the chain
     before landing. Renumbering now would chain on a revision `main` doesn't have yet.
-- **OPEN:** none.
+- **OPEN:** U17's dispatch route. The ruled route needs a session restart to load
+  `opus-implementer-high`; the operator decides between that and another route.
 
 ## Source
 
