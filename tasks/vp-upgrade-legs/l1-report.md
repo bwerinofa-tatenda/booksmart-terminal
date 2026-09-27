@@ -143,11 +143,26 @@ None in the code. Three points of record:
 - **Line length.** The new line in `on_trade` is 101 characters, past the 100 in `pyproject.toml`.
   `E501` is not in ruff's `select` list, and `python -m ruff check --no-cache` passes, so the line was
   left as written rather than reflowed.
+- **One `git add` the brief did not sanction, on the report alone.** The brief's commit form,
+  `git commit --only -F l1-msg-4.txt -- tasks/vp-upgrade-legs/l1-report.md`, cannot take a path git
+  does not already track, so the first attempt failed:
+
+  ```
+  error: pathspec 'tasks/vp-upgrade-legs/l1-report.md' did not match any file(s) known to git
+  ```
+
+  `git add -- tasks/vp-upgrade-legs/l1-report.md` put that one file in the index, and the brief's
+  commit form then worked unchanged. Nothing else was staged at any point, so no `-A` was implied and
+  no other session's work could ride along. The other three commits needed no `add`, because those
+  files were already tracked.
 
 `scripts/score_ledger_output.py` was not touched: step S1b is done on main by `80928a9b`, so it was
 skipped as the brief directs.
 
 ## 6. The tree at the end
+
+Taken after the mutation pass and before this report was committed, which is the only state at which
+the report's own commit does not appear in the log.
 
 ```
 PS> git log --oneline 102db4a3..HEAD
