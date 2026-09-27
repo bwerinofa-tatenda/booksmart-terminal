@@ -9088,3 +9088,20 @@ ruled:
 
 **Destination:** the table and STATUS of `tasks/priority-order-2026-09-25.md`, and the HELD line
 of `tasks/walk-forward-tuner-2026-09-26.md`.
+
+## 2026-09-27, the Tower plan pauses before U17
+
+> ok no, that plan takes too long, pause here
+
+Given to the Tower session at about 05:28Z, about six minutes after the U17-only run was
+dispatched. What is ruled: **the Tower plan pauses now, U17 included.** This withdraws the U17-only
+resume above. I stopped the run at 05:28Z; it had rewritten only the plan's OPEN line, which I
+corrected. The plan stands at U01 to U16 done and U17 researched (W156), and the priority session's
+reading that Tower's row stays paused holds again.
+
+**My readings, recorded as mine (D298):** "that plan takes too long" is about the time and usage
+of a unit, not a change to the plan's design or its bar, so a resume continues from OPEN as before.
+The plan go of 2026-09-25 isn't withdrawn.
+
+**Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS and OPEN lines
+of `tasks/tower-plan.md`.

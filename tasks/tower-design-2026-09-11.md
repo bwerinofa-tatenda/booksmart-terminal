@@ -2,13 +2,15 @@
 
 ## STATUS
 
-- **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN BEING WRITTEN FOR U17 ONLY: paused by the operator
-  on 2026-09-27 at 05:16Z with U01 to U16 done, then resumed at about 05:20Z for U17 alone, to pause
-  again after it (`tasks/operator-rulings.md`, "the Tower plan resumes for U17 only"). The operator's go
+- **STATUS:** DESIGN WRITTEN AND DECIDED. PLAN PAUSED by the operator on 2026-09-27 at 05:28Z,
+  with U01 to U16 done and U17 researched (`tasks/operator-rulings.md`, "the Tower plan pauses
+  before U17"). The operator's go
   of 2026-09-25 16:40Z reaches the plan only, so no worktree, brief dispatch, implementer, or plan
   review follows it without another go in words.
-- **LAST UPDATED:** 2026-09-27 05:21Z, session 338c365c: the operator resumed the plan for U17
-  only, and a planner run for it is dispatched (NEXT). 05:17Z: the operator paused the planner work to
+- **LAST UPDATED:** 2026-09-27 05:31Z, session 338c365c: the operator paused the plan again at
+  05:28Z, U17 included, and I stopped the U17-only run, which had rewritten only the plan's OPEN
+  line. 05:21Z: the operator resumed the plan for U17 only, and a planner run for it was dispatched.
+  05:17Z: the operator paused the planner work to
   save usage for more important items; I stopped the fifth planner at 05:16Z before it wrote
   anything. 05:15Z: the fourth planner died on the account's
   session limit after its last plan write at 00:44Z, with U15 and U16 done and U17 researched; its
@@ -69,20 +71,20 @@
     `tasks/tower-plan.md` (U15 and U16 done, each dry-run and replayed; U17's research as W156)
     with small edits to briefs U07 and U09 to U15 and the new brief U16. It died on the account's
     session limit after its last plan write at 00:44Z.
-- **NEXT:** an `opus-planner-xhigh` (the plan's run 6) is RUNNING for U17 only, dispatched
-  2026-09-27 at about 05:22Z in the background. Report path: `tasks/tower-plan.md` and
-  `tasks/tower-plan/`. It reads the tree at the commit that carries this block. Scope: from the
-  plan's OPEN, U17 (research done as W156): Premises, Decisions, the unit-map row, the brief
-  `tasks/tower-plan/U17-monitor-page.md`, its dry run on scratch branch `run3-u17` cut at `3af8896`,
-  and its replay; the OPEN line's superseded entries moved into a working note; then the plan's
-  STATUS line set to PAUSED after U17. It doesn't start U18. It writes only those plan files and
-  the scratch copy, and commits nothing. Check how far it got:
+- **NEXT:** PAUSED; nothing is running. On the operator's word to resume, dispatch a fresh
+  `opus-planner-xhigh` in the background, reading the tree at the HEAD of that moment, and log the
+  dispatch here in the same turn. Report path: `tasks/tower-plan.md` and `tasks/tower-plan/`.
+  Scope: from the plan's OPEN, U17 (research done as W156): Premises, Decisions, the unit-map row,
+  the brief `tasks/tower-plan/U17-monitor-page.md`, its dry run on scratch branch `run3-u17` cut at
+  `3af8896` (towerdry is on `run3-u16` there, clean), and its replay; then P5's U18 to U21 unless
+  the operator scopes the resume narrower; then the plan's STATUS. It writes only those plan files
+  and the scratch copy, and commits nothing. Check how far it got:
   `git diff --stat HEAD -- tasks/tower-plan.md tasks/tower-plan/` plus
-  `git status --short -- tasks/tower-plan/` for the new brief. When it returns: read the plan,
-  commit it path-scoped, and stop. P5's U18 to U21 wait for the operator's word to resume; no plan
-  review, worktree, or implementer without a go in words. For the record: a fifth
-  `opus-planner-xhigh` was dispatched at about 05:14Z (the clock read 05:14:49Z just after) and
-  stopped at 05:16Z by the pause, before it wrote anything.
+  `git status --short -- tasks/tower-plan/` for new briefs. When it returns: read the plan, commit
+  it path-scoped, and stop. No plan review, worktree, or implementer without a go in words. For
+  the record, two runs were stopped by the pauses: a fifth `opus-planner-xhigh`, dispatched at
+  about 05:14Z and stopped at 05:16Z before it wrote anything, and the U17-only run 6, dispatched
+  at about 05:22Z and stopped at 05:28Z after it had rewritten only the plan's OPEN line.
 - **DECIDED:** TD1 to TD14 (section 3), the phases P0 to P7 (section 4), and the plan contract
   (section 6). TO11: the 2026-09-24 ruling routes a plan of four or more phases to
   `opus-planner-xhigh`, P0 to P7 is eight, and `fable-planner` is no longer routed to. TO1 to TO10
