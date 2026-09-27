@@ -76,8 +76,16 @@ describe('fmtTs', () => {
   it('renders — for null', () => {
     expect(fmtTs(null)).toBe(EM);
   });
-  it('formats an epoch (seconds) to a time string', () => {
-    // 24h HH:MM:SS shape; exact value is TZ-dependent, so just assert the shape.
-    expect(fmtTs(1_700_000_000)).toMatch(/^\d{2}:\d{2}:\d{2}$/);
+  it('renders CAT regardless of the host timezone', () => {
+    // Same arm as SignalBoard.test.tsx:216. 1_789_000_000 is
+    // 2026-09-10T00:26:40Z, so a host in New York must still read the CAT
+    // 02:26:40 rather than 20:26:40.
+    const hostZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    try {
+      process.env.TZ = 'America/New_York';
+      expect(fmtTs(1_789_000_000)).toBe('02:26:40');
+    } finally {
+      process.env.TZ = hostZone;
+    }
   });
 });
