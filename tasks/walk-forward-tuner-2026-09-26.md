@@ -31,10 +31,20 @@ PORT (session, 2026-09-27 about 10:05Z to 10:15Z): revision 2 committed e96a4b5b
   `tuner` at 2dc0367f, worktree `booksmart-tuner`, status clean, hooks `scripts/hooks`, the three
   commits name the expected files, the seven blob ids match. P.3: 102, 53, 32 and 7 passed, ruff
   `All checks passed!`. P.4: `a5127a87`, and the three helpers' ids match
-NEXT: P.5 is running in the background (started about 10:15Z) in `booksmart-tuner` at 2dc0367f,
-  scope the whole suite minus the tuner's two files, log `<scratchpad 35333c95>\tuner-baseline.log`.
-  Check: the log's last line holds `passed`. Then write the baseline here and bring step 3.0's
-  plan review or waiver to the operator
+3.0 HOLDS (about 10:25Z): the go (HELD and RULED above); the plan review WAIVED by the operator,
+  "skip it, continue" (register, "the tuner's plan review is waived"); CONTRACT FROZEN 2026-09-27;
+  this plan committed with the freeze; P.1's diff from 5a74b1f1 to main (57e5613a) prints nothing
+  under scripts or tests/scripts
+NEXT: two things run.
+  - P.5 in the background (started about 10:15Z) in `booksmart-tuner` at 2dc0367f, scope the whole
+    suite minus the tuner's two files, log `<scratchpad 35333c95>\tuner-baseline.log`. Check: the
+    log's last line holds `passed`. Then write the baseline here and run 3.4 (it edits `$wt`, so
+    not before P.5 ends).
+  - 3.5's review dispatched about 10:25Z to opus-code-reviewer (high, background). Report
+    `docs/walk-forward-tuner-code-review.md`. Reads branch `tuner` at 2dc0367f against main at
+    5a74b1f1 (cite with `git show 2dc0367f:<path>`). Scope: the prefactor's diff, the tuner module,
+    its two test files, and the first-screen functions the tuner calls; it runs any test in its
+    own detached worktree, never in `$wt`. Check: `Test-Path docs/walk-forward-tuner-code-review.md`
 DECIDED: the Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
   session, no leg (Decision 1 as superseded); GC discovery only, anchored folds 20 + 5 = 9 folds,
   44 out-of-sample sessions; a 3 x 3 grid per arm centred on the frozen values; J = sum / (n + 30),
@@ -151,7 +161,7 @@ however many variants it tries inside a window.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 Revision 2 (2026-09-27, unfrozen, so edited in place): deliverables 1 to 3 are now the three
 commits built in the scratch worktree `wf2` and ported, not code a leg applies from blocks; the

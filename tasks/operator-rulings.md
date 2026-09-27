@@ -9244,3 +9244,20 @@ a brief.
   waiver. Nothing merges into `main` or runs on real data before it.
 
 **Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
+
+## 2026-09-27, the tuner's plan review is waived
+
+> skip it, continue
+
+Given at about 10:20Z, answering my question whether revision 2 of
+`tasks/walk-forward-tuner-2026-09-26.md` gets an `opus-plan-reviewer` review or a waiver before
+anything merges or runs on real data (its step 3.0). What is ruled: **the plan review is waived**,
+and the plan's remaining steps continue. The waiver was my recommendation, as for the first screen
+(D298).
+
+**My reading, recorded as mine (D298):** "continue" covers the rest of phase 3 as written: the
+mutation routine, the `opus-code-reviewer` review over `main..tuner` (Decision 20, still needed),
+the merge, the ledger row, and the tuner's one run with its records. The waiver covers the plan
+review only.
+
+**Destination:** the STATUS of `tasks/walk-forward-tuner-2026-09-26.md`.
