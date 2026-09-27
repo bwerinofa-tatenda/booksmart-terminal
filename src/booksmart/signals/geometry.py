@@ -52,6 +52,7 @@ TARGET_R_MULTIPLES: tuple[float, ...] = (1.0, 2.0, 3.0)
 STOP_SOURCE_RECIPE = "recipe"
 STOP_SOURCE_STRUCTURE = "structure"
 STOP_SOURCE_ATR = "atr"
+STOP_SOURCE_MIN_SIZE = "min_size"
 
 # Why an ATR read produced no number, persisted on the attempt row as
 # ``atr_reason``. A closed vocabulary with one home, so a count over the
@@ -114,11 +115,10 @@ class TradePlan:
     instead. It is a flag, not a refusal — see the module docstring for why.
     ``cap_ticks`` is the cap that was applied, or ``None`` for an uncapped tier.
 
-    ``floor_ticks`` is the volatility floor every candidate had to clear, or
-    ``None`` when no ATR was available and the floor failed open. It is recorded
-    so a plan can be audited against the stop it did NOT take, and so the
-    fail-open case is legible rather than indistinguishable from a floor that
-    happened to bind on nothing.
+    ``floor_ticks`` is the floor every candidate had to clear: the larger of
+    ``ATR_STOP_FLOOR_MULTIPLE`` ATRs and ``min_t1_ticks``, so it is set even
+    when no ATR was available. ``None`` is the dataclass default only (D603).
+    It is recorded so a plan can be audited against the stop it did NOT take.
     """
 
     stop_loss: float
@@ -399,12 +399,13 @@ def _stop_candidates(
        ``ctx``, which is what the LOW-tier doctrine names.
     2. ``structure`` — the nearest opposing canonical level, offset through
        ``construction._away`` with the params ``_finalize_candidate`` uses.
-    3. ``atr`` — ``ATR_STOP_MULTIPLE`` ATRs from entry. Last resort only.
+    3. ``atr`` — ``ATR_STOP_MULTIPLE`` ATRs from entry.
+    4. ``min_size`` — ``min_t1_ticks`` from entry. Last resort only (D603).
 
     Within 1 and 2 the nearest to entry comes first, so a caller taking the
     first entry that serves the cap gets the tightest stop still beyond real
-    structure. ``plan_trade_geometry`` drops candidates under
-    ``ATR_STOP_FLOOR_MULTIPLE`` ATRs before that walk.
+    structure. ``plan_trade_geometry`` drops candidates under its floor before
+    that walk.
     """
     out: list[tuple[str, float, float | None]] = []
 
@@ -434,6 +435,15 @@ def _stop_candidates(
         stop = _away(direction, entry, ATR_STOP_MULTIPLE * atr / params.tick, params.tick)
         if _beyond(direction, stop, entry):
             out.append((STOP_SOURCE_ATR, stop, None))
+
+    # Only beside a candidate at least a tick from entry: this widens a plan
+    # to a tradeable size, it never manufactures one out of nothing (D603).
+    if params.min_t1_ticks > 0 and params.tick > 0 and any(
+        abs(entry - round(placed, 2)) / params.tick >= 1.0 - _EPS for _, placed, _ in out
+    ):
+        stop = _away(direction, entry, float(params.min_t1_ticks), params.tick)
+        if _beyond(direction, stop, entry):
+            out.append((STOP_SOURCE_MIN_SIZE, stop, None))
 
     return out
 
@@ -472,11 +482,10 @@ def plan_trade_geometry(
     """The mechanical plan for one directional signal, or ``None``.
 
     ``None`` means **no directional signal**, and it has one cause: no stop
-    source could be placed beyond real structure at least one tick from entry
-    AND clear of the volatility floor. A tier-cap breach is not a cause, and
-    neither is the floor alone: whenever an ATR exists the ATR candidate
-    clears it by construction, so the floor changes WHICH stop is chosen and
-    never whether one is.
+    source could be placed beyond real structure at least one tick from entry.
+    A tier-cap breach is not a cause, and neither is the floor: the ATR or the
+    minimum-size candidate sits at or past whichever half of it is larger, so
+    the floor changes WHICH stop is chosen and never whether one is (D603).
 
     Selection is two-pass over the same ladder, the highest-priority
     candidate that serves the cap winning and the highest-priority candidate
@@ -495,13 +504,12 @@ def plan_trade_geometry(
     entry_price = round(entry_price, 2)
     cap = tier_cap_ticks(tier, params)
 
-    # The volatility floor, in ticks, or ``None`` when no ATR is available. An
-    # absent ATR is a data-quality state rather than a reason to stop emitting,
-    # so the floor fails open and the pre-floor behaviour stands.
+    # The floor never fails open: its minimum-size half needs no market data,
+    # so an absent ATR costs the noise half only (D603).
     atr = _finite(atr_points)
-    floor_ticks: float | None = None
+    floor_ticks = float(params.min_t1_ticks)
     if atr is not None and atr > 0:
-        floor_ticks = ATR_STOP_FLOOR_MULTIPLE * atr / params.tick
+        floor_ticks = max(floor_ticks, ATR_STOP_FLOOR_MULTIPLE * atr / params.tick)
 
     # Ticks are measured on the ROUNDED prices, the two values that get
     # persisted and that ``construction._assess_construction`` re-measures. A
@@ -514,7 +522,7 @@ def plan_trade_geometry(
         risk_ticks = abs(entry_price - stop) / params.tick
         if risk_ticks < 1.0 - _EPS:
             continue
-        if floor_ticks is not None and risk_ticks < floor_ticks - _EPS:
+        if risk_ticks < floor_ticks - _EPS:
             continue
         viable.append((source, stop, reference, risk_ticks))
 
