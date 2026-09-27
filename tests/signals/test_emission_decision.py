@@ -12,13 +12,14 @@ from dataclasses import replace
 import pytest
 
 from booksmart.signals.bias_tracker import parse_brief_directive
-from booksmart.signals.construction import ConstructionAssessment
+from booksmart.signals.construction import ConstructionAssessment, locked_construction_params
 from booksmart.signals.emission import (
     EmissionInputs,
     EmissionParams,
     decide_emission,
     snapshot_inputs,
 )
+from booksmart.signals.geometry import plan_trade_geometry
 
 P = EmissionParams()
 
@@ -1037,3 +1038,54 @@ def test_construction_preserves_transition_align():
     assert d.components["TRANSITION_ALIGN"] == 1.0
     assert d.net == pytest.approx(9.0)  # base 8.0 + TRANSITION_ALIGN 1.0
     assert d.counterfactual_net == pytest.approx(9.0)  # zero penalties
+
+
+def test_h4_passes_at_a_binade_edge_where_risk_is_inexact():
+    """GC at 4096.4: the 30-tick stop measures 2.9999999999995453, not 3.0.
+
+    Float spacing doubles at each power of two, so a subtraction that
+    straddles 4096 loses the last place. The gate must read that as the
+    minimum size it is.
+    """
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4096.4,
+            stop=4093.4,
+            targets=[4099.4, 4102.4, 4105.4],
+            live_price=4096.4,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "PASS"
+
+
+def test_a_minimum_size_plan_from_geometry_clears_the_h4_floor():
+    """The two modules must agree at the boundary geometry now lands on."""
+    params = locked_construction_params("GC")
+    entry = 4096.4
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="MEDIUM",
+        params=params,
+        structural_levels=[4096.0],
+        atr_points=None,
+    )
+
+    assert plan is not None
+    assert plan.stop_loss == 4093.4
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=entry,
+            stop=plan.stop_loss,
+            targets=list(plan.targets),
+            live_price=entry,
+            tick_size=params.tick,
+            min_t1_ticks=params.min_t1_ticks,
+        )
+    )
+    assert d.gates["H4"] == "PASS"

@@ -531,3 +531,58 @@ def test_the_floor_multiple_is_pinned_and_sits_below_the_fallback():
 
     assert ATR_STOP_FLOOR_MULTIPLE == _FLOOR
     assert ATR_STOP_FLOOR_MULTIPLE < ATR_STOP_MULTIPLE
+
+
+def test_the_floor_is_the_minimum_tradeable_size_when_no_atr():
+    params, entry, near_level, _atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[near_level],
+        atr_points=None,
+    )
+
+    assert plan is not None
+    assert plan.floor_ticks == 75.0
+    assert plan.stop_source == "min_size"
+    assert plan.stop_loss == 29552.25
+
+
+def test_a_sub_minimum_stop_gets_a_proportional_ladder():
+    params, entry, near_level, _atr = _nq_floor_case()
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[near_level],
+        atr_points=None,
+    )
+
+    assert plan is not None
+    risk = entry - plan.stop_loss
+    assert plan.targets[0] - entry == pytest.approx(risk)
+    assert plan.targets[1] - entry == pytest.approx(2 * risk)
+    assert plan.targets[2] - entry == pytest.approx(3 * risk)
+
+
+def test_the_minimum_size_outranks_a_level_that_only_clears_the_noise_floor():
+    params, entry, _near, atr = _nq_floor_case()
+    between = entry - 17.0
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="LOW",
+        params=params,
+        structural_levels=[between],
+        atr_points=atr,
+    )
+
+    assert plan is not None
+    assert plan.floor_ticks == 75.0
+    assert plan.stop_source == STOP_SOURCE_ATR
