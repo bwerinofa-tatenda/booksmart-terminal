@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ...feeds.bars.series import Bar
 
-TIMEFRAMES = ("30m", "1h", "4h", "daily")
-STEP_SECONDS = {"30m": 1800, "1h": 3600, "4h": 14400}
+TIMEFRAMES = ("15m", "30m", "1h", "4h", "daily")
+STEP_SECONDS = {"15m": 900, "30m": 1800, "1h": 3600, "4h": 14400}
 
 STRONG_BODY_SHARE = 0.60
 SMALL_BODY_SHARE = 0.25
