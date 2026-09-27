@@ -2,11 +2,32 @@
 
 ## STATUS
 
-- **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
-  CONTRACT is FROZEN 2026-09-27. S1 to S16 are committed, S8q included; S17, the session's
-  mutation pass, is done: all 31 mutants killed by their named tests. S18, the close, is running
-- **LAST UPDATED:** 2026-09-27T09:33:59Z, at the full suite's re-run. Before that, 09:27:05Z at
-  its first run, 06:39:54Z at the S17 close, and 06:28:07Z at the S17 harness start
+- **STATUS:** implemented and verified (priority row 5), on branch `options-fixes` at `3a42646f`
+  on top of package A, not yet in `main`. The CONTRACT is FROZEN 2026-09-27. S1 to S18 are done,
+  and every check is green. It waits for the batch 2 integration branch, the review, and the
+  operator's go in words for the deploy
+- **LAST UPDATED:** 2026-09-27T09:50:16Z, at S18's close. Before that, 09:33:59Z at the full
+  suite's re-run, 09:27:05Z at its first run, 06:39:54Z at the S17 close, and 06:28:07Z at the
+  S17 harness start
+- **DONE (S18, the close, 2026-09-27, the session):**
+  - The full suite's re-run at `69520ad6`, 09:33:59Z to 09:38:14Z: `8454 passed, 1 skipped, 26
+    deselected, 242 warnings in 248.74s`, `EXIT=0`
+  - `3a42646f` corrects `_calculate_dte`'s docstring in `options/uoa/detector.py` to trading
+    days: B1 pointed the method at `trading_dte` and left "Calendar days", the name-versus-body
+    mismatch D-B1d deleted `calendar_dte` to avoid. `tests/options/test_uoa_detector.py` `70
+    passed`, ruff clean
+  - The bridge's xUnit in the SDK container at `3a42646f` (`scratchpad\ob-xunit.out`, 09:41:24Z
+    to 09:42:16Z, 2,974 MB available against the 1,800 floor): `Passed! - Failed: 0, Passed:
+    276, Skipped: 0, Total: 276`, `EXIT=0`
+  - The pre-deploy `ADD COLUMN` probe (`## Risks and escalation` item 4), 09:42:45Z, with
+    `set local lock_timeout = '5s'` added so it can't queue behind a writer: `BEGIN`, `SET`,
+    `ALTER TABLE`, `ROLLBACK`, and no `probe%` column left. The live head is `0047`
+  - `4ab3be94` in `main` writes the rows: S8p's is D604, now carrying its measured
+    `SKEW_SHIFT` count, **0**; D607 is D-B8d's stopgap (owner B8, trigger measured at 156,559 rows
+    today); DE-78 is B1 with B5, DE-79 the holiday horizon, DE-80 the dead `snapshot_adapter`
+    DTE. DE-81 is package A's D-A1.10
+  - The 38 untracked `oa-*`, `ob-*` and `options-*` files in the worktree root are removed, with
+    the bridge's `bin/` and `obj/` from the xUnit run; `git status` there prints nothing
 - **DONE (S18, the full suite's first run, 2026-09-27):** at `eb10f5af`, `1 failed, 8453 passed,
   1 skipped, 26 deselected` in 219 s. The failure was
   `test_indicator_event_persistence_uses_single_batch_writer_path`: S16l adds `session_volume` to
@@ -132,18 +153,12 @@
   `412d7e88` on 2026-09-20 rather than predicted. **2026-09-25: the eight choices in
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
-- **NEXT:** in order:
-  - **Running since 09:33:59Z:** the full suite's re-run, `PYTHONPATH=src python -m pytest tests
-    -q`, in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
-    `69520ad6`, launched by `scratchpad\ob_suite.cmd`. Its output is `scratchpad\ob-suite.out`:
-    first line the head, last line `EXIT=<code>`. If that line is missing, the run died; re-run
-    the script. Expected `8454 passed`, the first run's count plus the fixed test
-  - then the bridge's xUnit run in the SDK container, because S14a and S14b edited C# (read
-    `Memory\Available MBytes` first; it read 2,963 MB just before C6). Then the work-inventory rows
-    for S8p and S18's four, and the pre-deploy `ADD COLUMN` probe. The untracked `oa-*`, `ob-*`
-    and `options-*` files in the worktree root are spent and go when S18 closes
-  - leg 1's log, for the record:
-    `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
+- **NEXT:** nothing in this file. The branch goes into the batch 2 integration branch with rows 3,
+  4 and 6, as `tasks/priority-order-2026-09-25.md` states; the review and the deploy are that
+  batch's. After the deploy, two reads belong to this package: the `is_snapshot` counter read in
+  `## Risks and escalation` (OPEN 1), and the deploy time written into
+  `tasks/options-reversal-2026-09-24.md`'s STATUS (DOWNSTREAM). Leg 1's log, for the record:
+  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
 - **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
   (P94), fixed inside this task. `n/a` is the sentinel, because the prompt builder and the card
   already print it for an absent OI coverage, zero gamma, and zero delta; the page's em dash is
@@ -172,7 +187,8 @@
   carries both branches of the post-deploy counter read.
   (2) Whether `ADD COLUMN` succeeds against the compressed `uoa_events` chunks **today**. P83 is a
   precedent from `0015`, not a measurement of the current chunks; the probe, and the hard stop if
-  it errors, are in `## Risks and escalation` item 4.
+  it errors, are in `## Risks and escalation` item 4. **Closed 2026-09-27T09:42:45Z**: the probe
+  returned `ALTER TABLE` and rolled back (DONE, S18).
   (3) P68 and P69 expire on a rebuild. If `docker image inspect booksmart-booksmart --format
   '{{.Created}}'` no longer returns `2026-09-14T16:34:44Z` when package B lands, re-run the
   container-side read before the first `config/` or `skills/` edit. **Closed 2026-09-27**: it
@@ -5021,6 +5037,11 @@ cited but never written is the cheapest way to delete the knowledge.
   the calendar-counted population, so the mix shifts after B1 lands. The direction is fewer and more
   concentrated events, not different money, so the cut points stand; re-measure the distribution
   after 30 days and adjust in a separate change.
+  🔀 **Corrected 2026-09-27 at S18, in `docs/work-inventory.md` DE-78:** the direction is more
+  events, not fewer. `check_short_dated_otm` bounds DTE from above only (`dte > cfg.max_dte`),
+  and a session count never exceeds the calendar count, so the Friday print on a Monday expiry
+  is newly admitted rather than removed. The premium of the added prints is not measured, so
+  "not different money" is open too; DE-78 carries the 30-day re-measure and its decision rule.
 - **B8 leaves a repair branch on the read side, and it is a recorded stopgap (D-B8d).**
   `normalize_uoa_history` reads a stored `volume_oi_ratio` of 0 on a zero-OI row back as `None`, so
   rows written before B8 render the same dash as rows written after. **Owner:** whoever closes B8.

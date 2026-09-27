@@ -5,7 +5,8 @@ STATUS: implemented and verified on its branch (priority row 4). S1 to S13 are c
   `options-fixes`, with one test fix of mine on top; every CONTRACT check and the full Python
   suite pass. The branch waits for package B and then the second batch's review and deploy. The
   CONTRACT is FROZEN 2026-09-26
-LAST UPDATED: 2026-09-27T01:41:29Z, at the full suite's result
+LAST UPDATED: 2026-09-27T09:50:16Z, the two promised rows settled. Before that, 01:41:29Z at
+  the full suite's result
 DONE:
   - plan revision 3 closed at `8e2ce1af`; the DOWNSTREAM line at `793a64ca`
   - worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, branch
@@ -43,6 +44,10 @@ DONE:
   - the session's full Python suite at `1f898b90` (01:35:26Z to 01:40:43Z): `8417 passed, 1
     skipped, 26 deselected`, exit 0 (`scratchpad\oa-full-suite.txt`); the mutation worktree
     `booksmart-oa-mut` is removed
+  - the two `docs/work-inventory.md` rows this plan promised, settled at package B's close
+    (2026-09-27): D-A1.10's is **DE-81** (`4ab3be94`). D-A3.4's is not written, because its
+    exposure is gone: package B's `78398e71` moved both mocks to the wire vocabulary,
+    `['SPIKE', 'BLOCK', 'OTM']` (`services/mock/history.ts:549`, `mock/fixtures/events.ts:479`)
 NEXT: nothing in this package. Package B (`tasks/options-fixes-b-2026-09-19.md`) goes on the same
   branch, and its record owns what happens next
 REVISION 3: revised against the round-2 review
