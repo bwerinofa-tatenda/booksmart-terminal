@@ -65,7 +65,7 @@
     with small edits to briefs U07 and U09 to U15 and the new brief U16. It died on the account's
     session limit after its last plan write at 00:44Z.
 - **NEXT:** a fifth `opus-planner-xhigh` (the plan's run 6) is RUNNING, dispatched 2026-09-27
-  about 05:20Z in the background, continuing the plan rather than resuming the dead leg. Report
+  at about 05:14Z (clock read 05:14:49Z just after) in the background, continuing the plan rather than resuming the dead leg. Report
   path: the same `tasks/tower-plan.md` and `tasks/tower-plan/`. It reads the tree at the commit
   that carries this block; its line citations resolve with `git show <sha>:<path>` at the HEAD its
   STATUS TOOLS line records. Scope: from the plan's OPEN, U17 (research done as W156) and then
@@ -83,8 +83,9 @@
   TO12, TO13, and 2.11 rows 7 and 16, 2026-09-26: the operator went with my recommendations. P7
   builds nothing in this plan; PERF goes to the automated desk's plan.
 - **OPEN:** nothing the plan waits on. The go in words for plan review and implementation.
-- **ARTIFACT:** not published yet. The 2026-09-11 ruling asks for one ("you will show me an artefact
-  of it"), and TO1's redesign is it.
+- **ARTIFACT:** published. The 2026-09-11 ruling asks for one ("you will show me an artefact of
+  it"), and TO1's redesign is it: the mockup at https://claude.ai/artifact/FsMvGBL4kYf3CJP4qqpJ8z
+  (`b3dceb55`, `54b6b06f`, in DONE).
 
 > ⚠️ **TD1 revises item 2 of the 2026-09-02 rulings, and that item was my recommendation.** Item 2
 > put Tower in the same repo as an npm workspace, `apps/tower` plus `packages/kit`
