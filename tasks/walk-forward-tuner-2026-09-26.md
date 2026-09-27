@@ -1,47 +1,50 @@
 # Walk-forward tuner for the first screen's arms (plan)
 
 ```
-STATUS: complete (revision 1, written against the first screen at 15412d95; a revision 2 is
-  required before step 3.0 can pass, OPEN 1). No code may start: plan hold of 2026-09-22
-LAST UPDATED: 2026-09-26T19:14:10Z, every section on disk: CONTRACT (unfrozen), Premises 1 to 34,
-  Decisions 1 to 23, Steps (Rules, phases 1 to 3), Blocks, Risks, Working notes 1 to 22
-TOOLS: Bash answered `git rev-parse HEAD` = e3b9598ea68d8ae5c7edc55dacc1c1686019ba7c at 18:04:22Z;
-  PowerShell answered 2e95c89cf776dd6cb82aded6ef7ea8c1aab9d2b9 at 18:21:41Z,
-  4b31c1d2bca71a6add86e395fee8ceb4d67336d5 at 18:44:32Z, 18:48:13Z and 18:59:48Z, and
-  a6c04d00df6015caae5e15ea4a106343667da5cd at 19:14:10Z
-DONE: none (the planner commits nothing; the caller commits this plan path-scoped)
+STATUS: complete (revision 2, 2026-09-27, opus-planner). No product code on main yet; the port
+  (Steps P.1 to P.5) is the session's next act, then step 3.0 waits on the operator
+LAST UPDATED: 2026-09-27T09:37:45Z, every section on disk: CONTRACT (unfrozen, revision 2 note),
+  Premises 1 to 60 (13 of 1 to 34 superseded in place), Decisions 1 to 26, Steps (conventions,
+  P.1 to P.5, phase 3 with 3.1 retired and 3.3 folded into P.3), Blocks (3 helpers, 29 mutants),
+  Risks W1 to W10, Working notes 1 to 23
+TOOLS: revision 2: Bash answered `git rev-parse HEAD` = 5a74b1f1 at 09:07:48Z; PowerShell
+  answered 97c18838b65a8b6b9ce424ef2e40f7753a9b036e at 09:29Z and
+  d0d1b2f535337701b0a68c84436c0b4f64ac19d6 at 09:37:45Z. Revision 1's: e3b9598e (Bash, 18:04Z),
+  2e95c89c, 4b31c1d2 and a6c04d00 (PowerShell, 2026-09-26)
+DONE: in the scratch worktree <wf2> (Premises, revision 2's rows), detached on 5a74b1f1, on no
+  branch:
+  - a39eafaec3f5b5e2112e2d9c6d38d8899e9fae22 refactor(screen): let the tuner pass parameters to the arms
+  - 20446e0e0b4ab7154f4a1f5d84fdb9841a3e3963 test(tuner): pin the walk-forward tuner's rules
+  - 2dc0367fb2945ced3295e9deb1fdf1415457ee7a feat(tuner): walk the four arms forward on gc discovery
+  Checked: first screen 102 + 53 passed unchanged; real-data reproduction identical twice (49.2 s);
+  tuner 32 + 7 passed; mutants killed 29 of 29 (Premises rows 35 to 54). Nothing on main from the
+  planner; the caller commits this plan path-scoped
 HELD: 2026-09-26T19:16Z the operator asked whether this is the best next step or only built because
-  they asked. My recommendation: shelve the build until the first screen's discovery result names
-  an arm worth tuning, or more history exists. ANSWERED 2026-09-27 at about 05:20Z: the tuner joins
-  `tasks/priority-order-2026-09-25.md` as row 15 and is built in list order, which is the go in
-  words 3.0 asks for (register, same date). The first screen's discovery (`9bc7fa1e`) named no arm,
-  and the operator is told so
+  they asked. ANSWERED 2026-09-27 at about 05:20Z: the tuner joins
+  `tasks/priority-order-2026-09-25.md` as row 15 and is built in list order, the go in words
+  (register, same date). The first screen's discovery (`9bc7fa1e`) named no arm
 RULED 2026-09-27 about 09:00Z (register, "the tuner's scratch build ships instead of being
   rebuilt"): revision 2 brings scratch commit 79f3f68 up to main and that build ships; no leg
-  rebuilds it. The first screen is closed (6.8 at 05:18Z, holdout unspent) and its scripts haven't
-  changed since its merge bff7dee8
-NEXT: revision 2 dispatched 2026-09-27 about 09:20Z to opus-planner (high, background).
-  - Report: this file (revision 2 rewrites STATUS and adds a working note), plus the scratch
-    worktree `<scratchpad 35333c95>/wf2`, detached, holding three commits (prefactor, red, green).
-  - Reads main at 8ec2649a (its line citations resolve with `git show 8ec2649a:<path>`).
-  - Scope: OPEN 1 only (ids, counts, prefactor edits, the tape cap, the holdout question), the
-    rebuild in wf2, and Steps rewritten as a port. No merge, no branch, no real-data run.
-  - Check: `git worktree list` shows wf2, and `git -C <wf2> log --oneline 8ec2649a..HEAD` shows
-    the three commits.
-  Then this session ports (branch `tuner` at wf2's last commit, worktree `booksmart-tuner`), runs
-  the checks, and brings step 3.0 to the operator
-DECIDED: the Brief's four decisions; three phases (prefactor leg, tuner leg, session steps); GC
-  discovery only, anchored folds 20 + 5 = 9 folds, 44 out-of-sample sessions; a 3 x 3 grid per arm
-  centred on the frozen values; J = sum / (n + 30), n >= 10, neighbour smoothing; C1 and C2 in one
-  family of 48, bar t.isf(0.05 / 48, G - 1) = 3.276 at 44 sessions; start after the first screen's
-  step 6.8 (Decision 16); review need check: needed (Decision 20)
-OPEN: 1. Revision 2 against the first screen's review round 1 (Working note 22, Risk W3): new ids,
-  counts, prefactor edits and the tuner's tape cap; the planner's, once round 1 is on main.
-  2. The operator: the go in words for the build, and whether this plan gets `opus-plan-reviewer`
-  or a waiver (step 3.0). 3. The operator: the database stack is down (Premises row 22); steps 3.2
-  and 3.8 to 3.9 need it up. 4. Measured only at run time: the real scoring time (3.2) and the
-  tuner's real runtime (3.9); the synthetic run tuned in 527.6 s and 533.1 s. 5. The Cline route
-  hasn't run a leg of this plan; refusal and throttling behaviour unmeasured (Risk W6)
+  rebuilds it
+NEXT: the session commits this plan path-scoped, then runs Steps P.1 from the main tree (its
+  second line, `git -C <wf2> log --format="%H %s" -4`, shows the three commits above), then P.2:
+  `git branch tuner 2dc0367fb2945ced3295e9deb1fdf1415457ee7a` and
+  `git -c core.longpaths=true worktree add "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" tuner`,
+  then P.3 to P.5, then brings step 3.0's plan review or waiver to the operator
+DECIDED: the Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
+  session, no leg (Decision 1 as superseded); GC discovery only, anchored folds 20 + 5 = 9 folds,
+  44 out-of-sample sessions; a 3 x 3 grid per arm centred on the frozen values; J = sum / (n + 30),
+  n >= 10, neighbour smoothing; C1 and C2 in one family of 48, bar t.isf(0.05 / 48, G - 1) = 3.276
+  at 44 sessions; the tape is cut at the first holdout session by the first screen's `half_tape`,
+  and W6's purge by exit is the fold-boundary cap (Decision 24); the first screen's unspent GC
+  holdout is reserved as the confirmation set for any tuner candidate, never tuned on (Decision
+  25); `check_p7` moves into `half_contexts` (Decision 26); 29 mutants (Decision 21); review need
+  check: still needed (Decision 20, its scope now includes `half_tape`)
+OPEN: 1. The operator: whether this plan gets `opus-plan-reviewer` or a waiver (step 3.0).
+  2. Measured only at run time: the tuner's real runtime (3.9); the synthetic run tuned in 527.6 s
+  and 533.1 s, and real discovery scoring took 49.2 s for three products (Premises row 41).
+  3. <wf2> stays registered in `git worktree list` until 3.7's last line removes it, and the three
+  commits have no ref but <wf2> until P.2 (Risk W10)
 ```
 
 ## Request
@@ -146,18 +149,25 @@ however many variants it tries inside a window.
 
 **FROZEN:** YYYY-MM-DD
 
+Revision 2 (2026-09-27, unfrozen, so edited in place): deliverables 1 to 3 are now the three
+commits built in the scratch worktree `wf2` and ported, not code a leg applies from blocks; the
+counts in deliverable 3 and checks 2, 3, 5, 6 and 7 moved; W1 gained the tape cap. Revision 1's
+text: `git show 5a74b1f1:tasks/walk-forward-tuner-2026-09-26.md`.
+
 ### Deliverables
 
-1. **The prefactor** (phase 1): the 16 edits of "Prefactor edit 1" to "Prefactor edit 16" in the
-   Blocks section, applied to `scripts/first_screen_arms.py`, `scripts/first_screen_features.py`,
-   `scripts/first_screen_scoring.py` and `scripts/first_screen.py` in one commit that touches no
-   other file. It adds `ArmParams` and the optional `Context.params`, `GIVE_BACK_PARTS`,
-   `norms_for(window, upper=90)`, `geometry(..., floor_t3=STOP_FLOOR_T3, target_r=TARGET_R)`,
-   `half_contexts` and `scored_trades`. Every default is the first screen's frozen value, so the
-   first screen's behaviour doesn't change.
-2. **`scripts/walk_forward_tuner.py`** (phase 2), the tuner, from its block.
+1. **The prefactor** (phase 1): commit `a39eafaec3f5b5e2112e2d9c6d38d8899e9fae22`, which touches
+   `scripts/first_screen_arms.py`, `scripts/first_screen_features.py`,
+   `scripts/first_screen_scoring.py` and `scripts/first_screen.py` and no other file. It adds
+   `ArmParams` and the optional `Context.params`, `GIVE_BACK_PARTS`, `norms_for(window, upper=90)`,
+   `geometry(..., floor_t3=STOP_FLOOR_T3, target_r=TARGET_R)`, `half_tape`, `half_contexts` (which
+   now runs `check_p7`) and `scored_trades`. Every default is the first screen's frozen value, so
+   the first screen's behaviour doesn't change.
+2. **`scripts/walk_forward_tuner.py`** (phase 2), the tuner: commit
+   `2dc0367fb2945ced3295e9deb1fdf1415457ee7a`.
 3. **`tests/scripts/test_walk_forward_tuner.py`** (32 tests) and
-   **`tests/scripts/test_walk_forward_tuner_run.py`** (6 tests), committed before the module.
+   **`tests/scripts/test_walk_forward_tuner_run.py`** (7 tests), committed before the module:
+   commit `20446e0e0b4ab7154f4a1f5d84fdb9841a3e3963`.
 4. **The screen-ledger row** in `docs/strategy-library.md` section 11, committed before the run.
 5. **One run's outputs**, `tasks/walk-forward-tuner-results.md` and
    `tasks/walk-forward-tuner-trades.csv`, committed together.
@@ -171,7 +181,9 @@ frozen CONTRACT in `tasks/first-screen-2026-09-25.md`.
 - **W1, data and sessions.** GC only. The bars, the admitted sessions and their check are the first
   screen's P2 to P5 (`pull_sql`, `DATA_AS_OF`, `admitted_sessions`, `check_admitted`). The tuner
   reads the **discovery** half of the first screen's P6 split: 64 sessions, 2026-05-01 to
-  2026-08-10. It never scores a holdout session, and never ES or NQ.
+  2026-08-10. It never scores a holdout session, and never ES or NQ. It reads no bar at or after
+  the start of the first holdout session: the first screen's `half_tape` cuts the tape there before
+  any context or trade is built.
 - **W2, the grid.** Two parameters per arm, three values each, nine points per arm, 36 in all. The
   middle value of each axis is the first screen's frozen value.
 
@@ -248,14 +260,16 @@ frozen CONTRACT in `tasks/first-screen-2026-09-25.md`.
 
 1. `git show --name-only --format= <prefactor commit>` lists exactly the four scripts of
    deliverable 1, and no path under `tests/`.
-2. After the prefactor, the first screen's five test files print `124 passed`.
-3. Step 3.2's reproduction prints `cells csv identical` and `results section identical`.
+2. After the prefactor, the first screen's data, features, arms and scoring test files print
+   `102 passed`, and `tests/scripts/test_first_screen_stats.py` prints `53 passed`.
+3. The real-data reproduction on the prefactor commit (`tuner_repro.py`, run in revision 2 and
+   repeatable at step 3.2) prints `cells csv identical` and `results section identical`.
 4. The red commit holds the two test files and nothing else; the green commit holds the module and
    nothing else; the red commit is the green commit's parent.
 5. `tests/scripts/test_walk_forward_tuner.py` prints `32 passed` and
-   `tests/scripts/test_walk_forward_tuner_run.py` prints `6 passed`.
-6. The mutation run's last line is `killed 26 of 26; worktree clean`.
-7. On `main` after the merge, the suite ends with the baseline's passed count plus 38, and the same
+   `tests/scripts/test_walk_forward_tuner_run.py` prints `7 passed`.
+6. The mutation run's last line is `killed 29 of 29; worktree clean`.
+7. On `main` after the merge, the suite ends with the baseline's passed count plus 39, and the same
    skipped and deselected counts, and ruff prints `All checks passed!`.
 8. The ledger row's commit is an ancestor of the results commit (`git merge-base --is-ancestor`
    exits 0).
@@ -285,12 +299,12 @@ Line numbers are against those revisions.
 
 | # | claim | label | evidence | when |
 |---|---|---|---|---|
-| 1 | The first screen's harness is not on `main` at `4b31c1d2` | measured | `git ls-files scripts/first_screen*.py tests/scripts/test_first_screen*.py tasks/first-screen-cells-discovery.csv tasks/first-screen-results.md` printed nothing | 2026-09-26 |
-| 2 | The harness is built on branch `first-screen` at `15412d95`, with module blobs `68b3af9c` (arms), `4da8fb81` (features), `78e25447` (scoring), `d36fad37` (`first_screen.py`), `e4f39a00` (data) | measured | `git -C <wt1> rev-parse HEAD` and `git -C <wt1> rev-parse HEAD:<path>` for each | 2026-09-26 |
-| 3 | Those five blobs equal the scratch base's, so every anchor validated in `<wf>` is an anchor in the built code | measured | `git -C <wf> rev-parse 784e9286:<path>` printed the same five ids | 2026-09-26 |
-| 4 | The 16 prefactor edits, applied by `tuner_apply.py` to those blobs, give `847ca02a` (arms, 9,711 bytes), `8120eb28` (features, 9,007), `0aa5e6ac` (scoring, 9,022) and `a2f459f1` (`first_screen.py`, 20,027) | measured | `python tuner_apply.py <path>` in `<wf>`, per file (Working note 11) | 2026-09-26 |
-| 5 | After the prefactor the first screen's five test files still pass, with their count unchanged | measured | `python -m pytest -o "pythonpath=src ." <the five files> -q -p no:cacheprovider` in `<wf>`: `124 passed in 18.07s` | 2026-09-26 |
-| 6 | The prefactor leaves `score_sessions` and `screen` output unchanged on 45 synthetic sessions, both halves | measured | `<wf>/repro_synth.py` before and after: sha256 `e7481e04...cf91b` both times (Working note 12) | 2026-09-26 |
+| 1 | **Superseded by row 36 (revision 2).** The first screen's harness is not on `main` at `4b31c1d2` | measured | `git ls-files scripts/first_screen*.py tests/scripts/test_first_screen*.py tasks/first-screen-cells-discovery.csv tasks/first-screen-results.md` printed nothing | 2026-09-26 |
+| 2 | **Superseded by row 36 (revision 2).** The harness is built on branch `first-screen` at `15412d95`, with module blobs `68b3af9c` (arms), `4da8fb81` (features), `78e25447` (scoring), `d36fad37` (`first_screen.py`), `e4f39a00` (data) | measured | `git -C <wt1> rev-parse HEAD` and `git -C <wt1> rev-parse HEAD:<path>` for each | 2026-09-26 |
+| 3 | **Superseded by rows 36 and 38 (revision 2): `first_screen.py` no longer equals the scratch base's.** Those five blobs equal the scratch base's, so every anchor validated in `<wf>` is an anchor in the built code | measured | `git -C <wf> rev-parse 784e9286:<path>` printed the same five ids | 2026-09-26 |
+| 4 | **Superseded by row 38 (revision 2).** The 16 prefactor edits, applied by `tuner_apply.py` to those blobs, give `847ca02a` (arms, 9,711 bytes), `8120eb28` (features, 9,007), `0aa5e6ac` (scoring, 9,022) and `a2f459f1` (`first_screen.py`, 20,027) | measured | `python tuner_apply.py <path>` in `<wf>`, per file (Working note 11) | 2026-09-26 |
+| 5 | **Superseded by row 39 (revision 2).** After the prefactor the first screen's five test files still pass, with their count unchanged | measured | `python -m pytest -o "pythonpath=src ." <the five files> -q -p no:cacheprovider` in `<wf>`: `124 passed in 18.07s` | 2026-09-26 |
+| 6 | **Superseded by row 40 (revision 2).** The prefactor leaves `score_sessions` and `screen` output unchanged on 45 synthetic sessions, both halves | measured | `<wf>/repro_synth.py` before and after: sha256 `e7481e04...cf91b` both times (Working note 12) | 2026-09-26 |
 | 7 | The first screen's holdout refuses (`code changed`) when any of its five scripts differs between the discovery CSV's commit and `HEAD` | mechanism | `<wt1>` `scripts/first_screen.py:510-514` and `:360-361` | 2026-09-26 |
 | 8 | `run_psql` runs with `cwd` set to the tree its own file sits in, and `PSQL` names `--env-file .env.prod` relative to it, so worktree code can't pull | mechanism | `<wt1>` `scripts/first_screen_data.py:133-137`; `scripts/replay_ledger.py:40-43` | 2026-09-26 |
 | 9 | `mirrored` copies the context with `replace`, so `Context.params` reaches the mirrored side | mechanism | `<wt1>` `scripts/first_screen_arms.py:61-64` | 2026-09-26 |
@@ -306,24 +320,62 @@ Line numbers are against those revisions.
 | 19 | Under the library's model of SE = 1.41 R / sqrt(n), the edge that passes half the time at family 48 and 44 sessions is 0.696 R at n = 44 and 0.402 R at n = 132 | measured | arithmetic, bar times 1.41 / sqrt(n) (Working note 6); the model itself is the library's input, not checked here | 2026-09-26 |
 | 20 | The whole tuner on 115 synthetic sessions (64 discovery) took 527.6 s to tune and 7.9 s to report, peak working set 257 MB, host CPU 100% at the start with two other jobs running | measured | `<wf>/bench_tuner.py`, 18:42:28Z to 18:51:39Z, `bench_tuner.log` | 2026-09-26 |
 | 21 | Real GC data scored about 2.8 times faster than the synthetic sessions | observed | held on the 1 pair measured: the first screen's real discovery `score_sessions` (its row 57, 24.9 s) against Working note 5's synthetic 70 s | 2026-09-26 |
-| 22 | The database is down: `booksmart-timescaledb-1 Exited (0) 10 hours ago` | measured | `docker ps -a --format "{{.Names}} {{.Status}}"` at 18:47Z | 2026-09-26 |
-| 23 | The first screen's plan blocks give `first_screen_extract.py` blob `447dffa4` and `first_screen_mutate.py` blob `abac564e` | measured | its own extraction regex run over `tasks/first-screen-2026-09-25.md` at `4b31c1d2` | 2026-09-26 |
-| 24 | The first screen's CODE tuple is its five scripts | mechanism | `<wt1>` `scripts/first_screen.py:83-85` | 2026-09-26 |
+| 22 | **Superseded by row 44 (revision 2).** The database is down: `booksmart-timescaledb-1 Exited (0) 10 hours ago` | measured | `docker ps -a --format "{{.Names}} {{.Status}}"` at 18:47Z | 2026-09-26 |
+| 23 | The first screen's plan blocks give `first_screen_extract.py` blob `447dffa4` and `first_screen_mutate.py` blob `abac564e` | measured | its own extraction regex run over `tasks/first-screen-2026-09-25.md` at `4b31c1d2`; revision 2 re-ran it for `first_screen_mutate.py` at `5a74b1f1` (`<scratchpad>/blob_of_block.py`: 3,052 bytes, `abac564e`) | 2026-09-26, 2026-09-27 |
+| 24 | **Superseded by row 45 (revision 2).** The first screen's CODE tuple is its five scripts | mechanism | `<wt1>` `scripts/first_screen.py:83-85` | 2026-09-26 |
 | 25 | Library section 11's table has the columns Screen, Date, Track, Tests counted, Result, Source, and its first-screen row is at line 425 | mechanism | `docs/strategy-library.md:419-425` | 2026-09-26 |
 | 26 | The planner saw no real firing count, trade count, or R of any arm before fixing W1 to W16 | observed | the database was down all run (row 22), and the first screen's blind pass printed none by design (its row 57) | 2026-09-26 |
 | 27 | Host free memory was 4,009 MB with the benchmark running | measured | `(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory` at 18:45Z | 2026-09-26 |
-| 28 | The blocks of this file extract to the ids the steps name: `tuner_extract.py` `a5127a87`, the four other helpers, `first_screen_mutate.py` `abac564e` from the first screen's plan, the two test files, and the module | measured | `<scratchpad>/rehearse.ps1` over a copy of this file (Working note 21) | 2026-09-26 |
-| 29 | The three commits of phases 1 and 2 pass the repo's pre-commit and commit-msg hooks with the messages given, with the changed-files lines the steps name | measured | the same replay, `core.hooksPath` = `scripts/hooks` (Working note 21) | 2026-09-26 |
-| 30 | Every leg command of phases 1 and 2 took at most 12.6 s of wall time | measured | two timed replays, host CPU 16% to 68% (Working notes 17 and 21) | 2026-09-26 |
-| 31 | Each of the 26 mutants is killed by the test it names | measured | `first_screen_mutate.py tuner_mutants.json wf`: `killed 26 of 26; worktree clean` (Working note 18) | 2026-09-26 |
+| 28 | **Superseded by row 57 (revision 2): only three helper blocks remain.** The blocks of this file extract to the ids the steps name: `tuner_extract.py` `a5127a87`, the four other helpers, `first_screen_mutate.py` `abac564e` from the first screen's plan, the two test files, and the module | measured | `<scratchpad>/rehearse.ps1` over a copy of this file (Working note 21) | 2026-09-26 |
+| 29 | **Superseded by row 53 (revision 2).** The three commits of phases 1 and 2 pass the repo's pre-commit and commit-msg hooks with the messages given, with the changed-files lines the steps name | measured | the same replay, `core.hooksPath` = `scripts/hooks` (Working note 21) | 2026-09-26 |
+| 30 | **Superseded by row 52 (revision 2): no leg runs.** Every leg command of phases 1 and 2 took at most 12.6 s of wall time | measured | two timed replays, host CPU 16% to 68% (Working notes 17 and 21) | 2026-09-26 |
+| 31 | **Superseded by row 54 (revision 2).** Each of the 26 mutants is killed by the test it names | measured | `first_screen_mutate.py tuner_mutants.json wf`: `killed 26 of 26; worktree clean` (Working note 18) | 2026-09-26 |
 | 32 | `tuner_repro.py` prints `identical` twice for an unchanged output, CRLF line ends and an appended holdout section included, and `DIFFER` for a one-byte change in the CSV | measured | `<wf>/repro_plumbing.py` (Working note 20) | 2026-09-26 |
 | 33 | The main repo's `core.hooksPath` is `scripts/hooks`; the two output files under `tasks/` are not ignored; `docs/walk-forward-tuner-code-review.md` is un-ignored by `.gitignore:225` | measured | `git config --get core.hooksPath`; `git check-ignore -v --no-index <paths>` | 2026-09-26 |
-| 34 | The first screen's five test files at `15412d95` equal the scratch base's, blob for blob | measured | `git -C <wt1> rev-parse HEAD:<path>` against `git -C <wf> rev-parse 784e9286:<path>` | 2026-09-26 |
+| 34 | **Superseded by row 39 (revision 2): the tests ran in wf2 itself, on main's test files.** The first screen's five test files at `15412d95` equal the scratch base's, blob for blob | measured | `git -C <wt1> rev-parse HEAD:<path>` against `git -C <wf> rev-parse 784e9286:<path>` | 2026-09-26 |
+
+Revision 2's rows. `<wf2>` is the scratch worktree
+`C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\35333c95-c6b1-47c7-9b72-3f7b34e2e1d1\scratchpad\wf2`,
+detached at `5a74b1f1`; `<sp>` is its parent directory. Line numbers in these rows are against
+`<wf2>` at `2dc0367f`, which carries `5a74b1f1`'s files wherever the three commits don't touch.
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| 35 | `<wf2>` holds three commits on `5a74b1f1`: `a39eafae` (4 files, 89 insertions, 30 deletions), `20446e0e` (2 files, 477 insertions) and `2dc0367f` (1 file, 408 insertions), in that order | measured | `git -C <wf2> log --oneline -4` and each commit's `--stat` | 2026-09-27 |
+| 36 | `main` at `5a74b1f1` holds the first screen's scripts, with blobs arms `68b3af9c`, features `4da8fb81`, scoring `78e25447`, data `e4f39a00` (all as at `15412d95`) and `first_screen.py` `250a190c` (changed) | measured | `git rev-parse 5a74b1f1:<path>` per file | 2026-09-27 |
+| 37 | Nothing under `scripts/` or `tests/scripts/` changed between `5a74b1f1` and `main` at `97c18838`, and `5a74b1f1` is an ancestor of `97c18838` | measured | `git diff --stat 5a74b1f1 97c18838 -- scripts tests/scripts` printed nothing in a command whose other lines printed; `git merge-base --is-ancestor` exit 0 | 2026-09-27 |
+| 38 | The prefactor commit's blobs are arms `847ca02a`, features `8120eb28`, scoring `0aa5e6ac` (revision 1's ids, copied byte for byte from `79f3f68` because their bases are unchanged) and `first_screen.py` `07392e52` | measured | `git -C <wf2> rev-parse a39eafae:<path>` per file | 2026-09-27 |
+| 39 | With the prefactor applied, the first screen's data, features, arms and scoring test files print `102 passed` and its stats file `53 passed`, the same counts as `main` before it | measured | `python -m pytest <files> -q` in the main tree (`102 passed in 16.62s`, `53 passed in 18.30s`) and in `<wf2>` (`102 passed in 10.63s`, `53 passed in 6.15s`) | 2026-09-27 |
+| 40 | On synthetic sessions, `score_sessions` and `screen` give the same output before and after the prefactor, both halves (17 discovery sessions with 204 trades, 8 holdout sessions with 100 trades) | measured | `<sp>/repro_synth2.py` on the main tree and on `<wf2>`, 09:13:54Z to 09:14:29Z: sha256 `22719c04...5156b` both times | 2026-09-27 |
+| 41 | On real data, the prefactor commit reproduces the first screen's committed discovery cell CSV byte for byte and its discovery section | measured | `python <sp>\wf\tuner_repro.py <wf2>` from the main tree, 09:21:00Z to 09:21:49Z: `cells csv identical`, `results section identical`, 49.23 s | 2026-09-27 |
+| 42 | The committed discovery ran at `08307cb3`, which contains `932e87ea`, and no CODE path changed between `08307cb3` and `5a74b1f1` | measured | `tasks/first-screen-results.md:7` (`Code at 08307cb3...`); `git merge-base --is-ancestor 932e87ea 08307cb3` exit 0; `git diff --stat 08307cb3 5a74b1f1 -- <CODE paths>` empty | 2026-09-27 |
+| 43 | The fingerprint matches the first screen's P2: ES 107,724 rows `06d6ff19...`, GC 201,456 `3b4c9c56...`, NQ 106,381 `812728b9...` | measured | the first screen's fingerprint query at 09:20:47Z | 2026-09-27 |
+| 44 | The database is up: `timescaledb` "Up 4 hours (healthy)" | measured | `docker ps --format "{{.Names}} {{.Status}}"` at about 09:20Z | 2026-09-27 |
+| 45 | The first screen's CODE tuple is its five scripts plus `score_state_expectancy.py`, `replay_ledger.py`, `signal_outcomes.py`, `episode_outcomes.py`, `construction.py` and `src/booksmart/products` (11 entries) | mechanism | `<wf2>` `scripts/first_screen.py:87-95` | 2026-09-27 |
+| 46 | `half_tape` returns only the bars before the start of the first holdout session for the discovery half, and every bar for the holdout half | mechanism | `<wf2>` `scripts/first_screen.py:166-174` | 2026-09-27 |
+| 47 | The tuner cuts its tape with `half_tape` before it builds any context or trade | mechanism | `<wf2>` `scripts/walk_forward_tuner.py:255` | 2026-09-27 |
+| 48 | A trade's exit is the first bar that touches its stop or target; with no touch it's the last bar of the forward window, and the window's completeness is read from the market calendar, not from a later bar | mechanism | `<wf2>` `src/booksmart/research/signal_outcomes.py:113-133`; `scripts/first_screen_scoring.py:131-141` (`forward_window`, `_hole` at `:123-128` uses `hours.is_open`) and `:144-159` (`bracket`) | 2026-09-27 |
+| 49 | So a training trade that W6's purge keeps (`exit_at < cutoff`) read no bar at or after the cutoff; the purge drops exactly the trades a hard cap would have cut | mechanism | row 48 with `<wf2>` `scripts/walk_forward_tuner.py:194-200` | 2026-09-27 |
+| 50 | Revision 1's tuner, run on the prefactor, scores a discovery trade on the first holdout session's bars | measured | the new test `test_a_discovery_trade_cannot_read_the_first_holdout_session` against `79f3f68`'s module: `1 failed, 38 passed`, the series held `date(2026, 7, 2)` | 2026-09-27 |
+| 51 | At the red commit each test file fails at collection on the missing module | measured | `python -m pytest <file> -q` in `<wf2>` at `20446e0e`, per file: `ModuleNotFoundError: No module named 'scripts.walk_forward_tuner'`, `1 error in` | 2026-09-27 |
+| 52 | At the green commit the pure file prints `32 passed in 1.53s` (3.4 s wall) and the end-to-end file `7 passed in 4.09s` (6.0 s wall); ruff prints `All checks passed!` on the touched files | measured | file-scoped `pytest` and `python -m ruff check --no-cache` in `<wf2>` | 2026-09-27 |
+| 53 | Each of the three commits passed the repo's hooks | measured | each `git commit` in `<wf2>` printed the pre-commit hook's `All checks passed!` and was not refused | 2026-09-27 |
+| 54 | Each of the 29 mutants of `tuner_mutants.json` is killed by the test it names | measured | `first_screen_mutate.py` over `<wf2>`, 09:22:11Z to 09:24:49Z: `killed 29 of 29; worktree clean`, exit 0 (`<sp>/mutants_rev2.log`) | 2026-09-27 |
+| 55 | The first screen's holdout is unspent: `main` holds only its discovery CSV and its results file only a Discovery section, which ends "No cell passed discovery, so the holdout stays unspent (P14)" | measured | `git ls-files "tasks/first-screen-cells-*.csv"`; `git grep -n "^## " 97c18838 -- tasks/first-screen-results.md`; `tasks/first-screen-results.md:7, 174` | 2026-09-27 |
+| 56 | At family 48 the bar is 3.276 at 43 degrees of freedom and 3.191 at 74; the edge that passes half the time under the library's SE model is 0.696 R at n = 44 and 0.519 R at n = 75 | measured | `scipy.stats.t.isf(0.05 / 48, df)`, scipy 1.17.0, 09:26:42Z, and bar times 1.41 / sqrt(n) | 2026-09-27 |
+| 57 | This file's helper blocks extract to `tuner_extract.py` 754 bytes `a5127a87`, `tuner_repro.py` 2,103 bytes `8f471c67`, `tuner_mutants.json` 8,986 bytes `ea2f3f20` | measured | `<sp>/blob_of_block_wt.py` over this file after revision 2's block rewrite | 2026-09-27 |
+| 58 | Once the prefactor is on `main`, the first screen's own holdout path refuses with `code changed`, because `first_screen.py` is in CODE and differs from `08307cb3` | mechanism | `<wf2>` `scripts/first_screen.py:418` and `:562-564` (`holdout_gate`), with row 45 | 2026-09-27 |
+| 59 | On this repo a worktree needs `core.longpaths`: `git worktree add` without it failed with `Filename too long` on a `docs/candlestick/` path, succeeded with `-c core.longpaths=true`, and `git status` in the result lists two ` D docs/candlestick/...` lines unless the value is set for that command | measured | the creation of `<wf2>` and its `git status` with and without `GIT_CONFIG_COUNT=1`, `GIT_CONFIG_KEY_0=core.longpaths`, `GIT_CONFIG_VALUE_0=true` | 2026-09-27 |
+| 60 | No Python file names `first_screen` except `first_screen.py`, `first_screen_arms.py`, `first_screen_features.py`, `first_screen_scoring.py`, the first screen's five test files, the tuner module and its two test files | measured | `Grep` for `first_screen` over `<wf2>`, `*.py`: exactly those 12 files | 2026-09-27 |
+
 ## Decisions
 
 Each is mine (D298 for the go on the plan; the Brief's four are fixed inputs).
 
-1. **Three phases.** Phase 1 is the prefactor, one leg and one commit. Phase 2 is the tuner, one leg
+1. **Superseded in revision 2 by the operator's ruling of 2026-09-27 (the scratch build ships):**
+   phases 1 and 2 are now a port of `<wf2>`'s three commits by the session (Steps), and no leg
+   runs. The three-commit shape and the reasons below for it still hold. Revision 1's text:
+   **Three phases.** Phase 1 is the prefactor, one leg and one commit. Phase 2 is the tuner, one leg
    with a red commit and a green commit. Phase 3 is the session's: proof, review, mutation, merge,
    the ledger row, the run, and the records. *Rejected*: folding the prefactor into phase 2, because
    the prefactor is the resilience instrument and its proof (a commit touching no test file, then
@@ -371,7 +423,8 @@ Each is mine (D298 for the go on the plan; the Brief's four are fixed inputs).
    the holdout stays untouched until spent (the Brief's decision 3) and whether it's spent depends
    on the first screen's answer (a run on 75 GC sessions, row 17, is a later plan); forward
    sessions, of which there are none admitted yet and about five a week to come, which needs the
-   admitted list extended past 2026-09-24 (a later plan).
+   admitted list extended past 2026-09-24 (a later plan). Revision 2: the first screen refused its
+   holdout, so "until spent" never comes; Decision 25 settles what the holdout is for.
 10. **Two comparisons in one family of 48 (W10 to W12).** *Rejected*: counting the grid variants
     (the point of walk-forward is that only out-of-sample trades are tested); a family per
     comparison (the operator asked one question per arm, and one family keeps the chance
@@ -392,33 +445,47 @@ Each is mine (D298 for the go on the plan; the Brief's four are fixed inputs).
     as unstable, which answers the Brief's worry that a jumpy tuner fits noise.
 15. **The run happens once, from `main` (W15).** `run_psql` needs the main tree's `.env.prod` (row
     8), and the first screen's once-only gate is the model.
-16. **The worktree is `booksmart-tuner` on branch `tuner`, created from `main` only after the first
+16. **Revision 2: the condition holds.** The first screen's 6.8 is done (`refused: nothing passed`,
+    row 55), so a changed script can't lock a holdout that will never run; the port creates the
+    worktree now. Revision 1's text:
+    **The worktree is `booksmart-tuner` on branch `tuner`, created from `main` only after the first
     screen's STATUS records step 6.8** (its holdout committed, or `refused: nothing passed`), because
     a changed script before then locks that screen's holdout (row 7). *Rejected*: building earlier
     and holding the merge, which saves minutes (6.7 and 6.8 run back to back) and adds a condition a
     cold reader can miss.
-17. **The prefactor is proven on real data from the main tree.** `tuner_repro.py` imports the
+17. **Revision 2: done.** The proof ran on commit `a39eafae` in `<wf2>` and printed `identical`
+    twice (row 41); step 3.2 may repeat it on the ported commit. The design below stands:
+    **The prefactor is proven on real data from the main tree.** `tuner_repro.py` imports the
     worktree's first screen, pulls through the main tree's container (row 8), scores discovery as
     that screen's `main` does, and compares the cell CSV byte for byte and the results section as a
     substring of the committed file, with the head read from it (row 14). *Rejected*: copying
     `.env.prod` into the worktree (forbidden), and the synthetic hash alone (row 6), which is
     supporting evidence, not the proof the Brief asks for.
-18. **Helpers.** `tuner_extract.py` (the first screen's extractor with this plan's path, and an
+18. **Superseded in revision 2.** `tuner_apply.py` and `tuner_brief.py` are retired with the
+    legs, and their blocks removed (Blocks). The helpers left are `tuner_extract.py`,
+    `tuner_repro.py`, `tuner_mutants.json` (29 mutants) and the first screen's
+    `first_screen_mutate.py`, untracked in the worktree's root as before. Revision 1's text:
+    **Helpers.** `tuner_extract.py` (the first screen's extractor with this plan's path, and an
     optional second argument naming another plan), `tuner_apply.py`, `tuner_brief.py`,
     `tuner_repro.py` and `tuner_mutants.json` sit untracked in the worktree's root; the mutation
     runner is the first screen's `first_screen_mutate.py`, extracted from that plan's block by
     `tuner_extract.py` with the plan named (rows 23 and 28), not copied or rewritten. Every code block of this plan sits in
     the Blocks section, outside the phase sections, so a brief holds no code without a stripping
     step.
-19. **The leg runs the pure test file and ruff; the session runs the end-to-end file.** The
+19. **Superseded in revision 2: no leg; the session runs both files** (32 and 7 tests, 3.4 s and
+    6.0 s of wall time, row 52). Revision 1's text:
+    **The leg runs the pure test file and ruff; the session runs the end-to-end file.** The
     end-to-end file ran in 17.79 s inside pytest with other jobs running (Working note 17), too
     close to Cline's 30 s cap on a loaded host. *Rejected*: a lighter fixture, because about 70% of
     its time is `mirrored` (Working note 13), harness code this plan doesn't change.
 20. **Review need check: needed.** `opus-code-reviewer` reads the branch before the merge. The run
     is a one-shot measurement, expensive to undo (a result seen can't be unseen), and C2's error
     model carries correctness tests show only in part. Scope: the prefactor's diff, the tuner module,
-    its two test files, and the first-screen functions it calls.
-21. **The mutation routine runs (26 mutants),** though the tuner isn't on the signal, sizing or
+    its two test files, and the first-screen functions it calls. Revision 2: still needed, for the
+    same reasons; the scope now includes `half_tape` and `check_p7`'s move into `half_contexts`.
+21. **Superseded in revision 2: 29 mutants,** revision 1's 26 plus three for the tape cap and the
+    P7 guard (27 to 29 in `tuner_mutants.json`), all killed on `<wf2>` (row 54). Revision 1's text:
+    **The mutation routine runs (26 mutants),** though the tuner isn't on the signal, sizing or
     persistence paths: the purge, the halves, the once-only guard and the pass rules decide whether
     the one number means anything. The table was run in scratch before this plan was written
     (Working note 18).
@@ -428,301 +495,198 @@ Each is mine (D298 for the go on the plan; the Brief's four are fixed inputs).
 23. **The ledger row (Q9)**, added under the first-screen row:
     `| Walk-forward tuner: F1, F4, A4, A5 on GC | <commit date> | edge | 48: C1 44 (40 cells, 4 slot tests), C2 4; out-of-sample only, the 36 grid points tried inside the windows uncounted by design | | tasks/walk-forward-tuner-2026-09-26.md |`
     with the Source in backticks as the other rows have it.
+24. **Revision 2: the tape cap.** At the holdout boundary the tuner cuts its tape with the first
+    screen's own `half_tape` (rows 46 and 47), the function the first screen's discovery uses since
+    `932e87ea`'s fix, so the tuner wraps the cut rather than forking it. Without it, revision 1's
+    tuner scored a discovery trade on the first holdout session's bars (row 50); the new end-to-end
+    test pins that, and mutant 27 shows the test is what fails. At each fold boundary no cap is
+    added: W6's purge by exit is equivalent to one (rows 48 and 49), because an exit is a first
+    touch and a kept trade's exit comes before the cutoff. *Rejected*: a tape cap per fold, which
+    means scoring every grid point once per fold, nine times the cost, for the same trades
+    (Decision 8); and a copy of the cut inside the tuner, which forks the harness (the Brief's
+    decision 2) and could drift from it.
+25. **Revision 2: the holdout.** The tuner stays on GC discovery (W1 unchanged). The first screen's
+    unspent GC holdout (31 sessions, row 17's 75 less 44) is reserved as the confirmation set for
+    any tuner candidate (readings A, B or D), in a later plan written before it is opened. This is
+    a research-design call, so it's mine and not a product call for the operator: it changes
+    nothing a trader receives. Reasons:
+    - It is the only block of history nobody has scored, and round two already showed discovery
+      passes that don't survive a holdout (15 passed discovery, none the holdout).
+    - Forward sessions come at about five a week, so an equal confirmation set would take about six
+      weeks to accrue.
+    - The first screen passed nothing on discovery (row 55), so reading C is the likely answer here
+      too, and a holdout spent on a likely C buys nothing.
+
+    *Rejected*: tuning on discovery plus the holdout for 75 out-of-sample sessions, which lowers the
+    edge that passes half the time from 0.696 R to 0.519 R (row 56) but leaves no unseen data to
+    confirm a pass on, the failure round two measured. The Brief's decision 3 ("untouched until
+    spent") is replaced by this: the first screen's own holdout path refuses once the prefactor is on
+    `main` (row 58), so "spent" can no longer happen through it.
+26. **Revision 2: the prefactor's shape.** Against revision 1 it adds `half_tape` (the discovery cut,
+    lifted out of `score_sessions` so the tuner can call it) and moves `check_p7` from
+    `score_sessions` into `half_contexts`, so the tuner, which calls `half_contexts` directly,
+    inherits the P7 guard; mutants 28 and 29 pin both through the first screen's own tests. Proven
+    behaviour-preserving by rows 39 to 41. *Rejected*: calling `check_p7` from the tuner as well,
+    a second copy of a guard the harness already owns.
 
 ## Steps
 
-**Dependency.** Nothing below starts before two things hold: the first screen's harness is merged
-into `main` (its step 6.5), and its STATUS records its step 6.8 done, the holdout committed or
-`refused: nothing passed` (Decision 16, Premises row 7). Phases 1 and 2 are for the implementer,
-one Cline leg each. Phase 3 is the session's, and it dispatches the legs (step 3.1), so the session
-reads phase 3 first. The order is 3.0, 3.1 for phase 1, 3.2, 3.1 for phase 2, then 3.3 to 3.10.
+**Revision 2.** Phases 1 and 2 are a port of the three commits the planner built and checked in
+`<wf2>` (Premises rows 35 to 54), by the dispatching session; no implementer leg runs (the
+operator's ruling of 2026-09-27, Decision 1). Revision 1's leg rules, phase 1 and phase 2 are
+superseded and stay readable at `git show 5a74b1f1:tasks/walk-forward-tuner-2026-09-26.md`. The
+order is P.1 to P.5, then 3.0, then 3.2 to 3.10; 3.1 is retired.
 
-### Rules for every implementer phase
+**Dependency.** The first screen's harness is on `main` and its step 6.8 is done with the holdout
+unspent (Premises rows 36 and 55), so Decision 16's condition holds.
 
-1. Work only in the worktree the session names, on branch `tuner`.
-2. Never type or edit code. Phase 1's changes come out of `python tuner_apply.py <path>`, which
-   applies that file's edits from the plan and prints one line,
-   `<path> edits [<numbers>], <bytes> bytes, blob <id>`. Phase 2's files come out of
-   `python tuner_extract.py <path>`, which copies the file out of the plan byte for byte and prints
-   one line, `<path> <bytes> bytes blob <id>`. When a line differs from the one the step expects,
-   stop and report it. A line such as `edit 4 found 0 times; nothing written` means the code has
-   moved since this plan was checked: stop and report it. Do not change a test to make it pass, and
-   do not edit code to fix a failure. When any command prints something other than what the step
-   expects, stop and report the whole output.
-3. Each line of a command block is one command. Run each on its own, from the worktree root, in
-   whichever shell you have. Read the printed output, never the exit code. `-o "pythonpath=src ."`
-   makes pytest import `booksmart` from this worktree's `src`; without it Python imports the copy in
-   the sibling repo, so never drop it and never replace it with an environment variable. Every
-   command must finish inside 30 seconds, because Cline kills a command at 30,000 ms. In a
-   rehearsal of these steps each pytest line took 3.6 to 12.6 seconds of wall time and every other
-   line under 2 seconds (Working note 21). If a command is killed at the cap, stop and report it;
-   do not retry it and do not split it. Never run the whole suite, never run ruff over a whole
-   directory, and never run anything that reaches the database or Docker.
-   `tests/scripts/test_walk_forward_tuner_run.py` runs only where step 2.1 names it; the session
-   runs it after that (Decision 19).
-4. Stage only the files the step names, with `git add`, then commit with `git commit -m` and the
-   message given, exactly, with no attribution line. `git add` may print `warning: in the working
-   copy of '<file>', LF will be replaced by CRLF the next time Git touches it`; that is expected
-   on this host. The hooks check the staged files (ruff, the frozen contract, the comment budget and
-   test hygiene) and then the message. A commit that went through prints `All checks passed!` (the
-   hook's ruff; PowerShell may show it wrapped as an error record, which is not a failure), then a
-   line `[tuner <short id>] <the message>`, then the changed-files line the step names. If a hook
-   refuses, stop and report its output. Never use `--no-verify`, never amend, and never stage any
-   other file.
-5. Baselines, measured 2026-09-26 in the rehearsal: the first screen's four test files of step 1.2's
-   first command run 87 tests and `tests/scripts/test_first_screen_stats.py` runs 37. The tuner's
-   two test files exist nowhere yet, so step 2.1's expected output is `1 error in`, never a count of
-   failures: the test files can't import a module that doesn't exist yet.
-6. Leave the untracked helper files in the worktree root (`tuner_extract.py`, `tuner_apply.py`,
-   `tuner_brief.py`, `tuner_repro.py`, `tuner_mutants.json`, `first_screen_mutate.py` and this
-   brief) where they are: never stage, edit, or delete them. Run only `tuner_apply.py` and
-   `tuner_extract.py`, and only as the steps say.
+**Conventions for these steps.** The commands are for the PowerShell tool, one line per command,
+each path written in full, because PowerShell keeps no variable between calls. In the prose, `$wt`
+stands for `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner` and `<scratchpad>` for the
+session's scratchpad. `LP` stands for the prefix
+`$env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "core.longpaths"; $env:GIT_CONFIG_VALUE_0 = "true";`,
+which a command writes out in full before any `git` it runs in `$wt` and before the mutation
+runner: without `core.longpaths`, git can't check out one long path under `docs/candlestick/`, and
+`git status` in the worktree then lists it as deleted (Premises row 59), which every clean-tree
+check below would read as dirt. It sets the value for that one command's process only and writes
+no config.
 
-### Phase 1: prefactor
+### Phase 1 and 2: the port (session)
 
-**Step 1.1 (prefactor).** Apply the plan's sixteen edits to the first screen's four scripts:
+**P.1 (check).** From the main tree:
 
 ```text
-python tuner_apply.py scripts/first_screen_arms.py
-python tuner_apply.py scripts/first_screen_features.py
-python tuner_apply.py scripts/first_screen_scoring.py
-python tuner_apply.py scripts/first_screen.py
+git rev-parse HEAD
+git -C "C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\35333c95-c6b1-47c7-9b72-3f7b34e2e1d1\scratchpad\wf2" log --format="%H %s" -4
+git merge-base --is-ancestor 5a74b1f1 HEAD; "ancestor=$?"
+git diff --stat 5a74b1f1 HEAD -- scripts tests/scripts; "diff done"
 ```
 
-Expected, one line per command, in order:
+Expected: a 40-character sha; the three commits of Premises row 35 with their full ids
+(`2dc0367fb2945ced3295e9deb1fdf1415457ee7a`, `20446e0e0b4ab7154f4a1f5d84fdb9841a3e3963`,
+`a39eafaec3f5b5e2112e2d9c6d38d8899e9fae22`, newest first) and then `5a74b1f1`; `ancestor=True`;
+and `diff done` alone on its line. Any file listed above `diff done` means `main` moved under the
+prefactor since the planner checked it: stop, and the planner revises before anything else. When
+`<wf2>` is gone, the commits may still be in the main repo's objects:
+`git log --format="%H %s" -3 2dc0367fb2945ced3295e9deb1fdf1415457ee7a` then prints the same three
+(Risk W10).
 
-- `scripts/first_screen_arms.py edits [1, 2, 3, 4, 5, 6, 7, 8], 9711 bytes, blob 847ca02a1d03207ca8114c10ff5072a9426fbb5e`
-- `scripts/first_screen_features.py edits [9, 10], 9007 bytes, blob 8120eb28b5f81484aa85652e73dc652f3cf890ce`
-- `scripts/first_screen_scoring.py edits [11, 12, 13], 9022 bytes, blob 0aa5e6ac83510df28d3a349b67af0ce703081956`
-- `scripts/first_screen.py edits [14, 15, 16], 20027 bytes, blob a2f459f1406c1cdf96888887b66d8b66dc2665b9`
-
-**Step 1.2 (verify).** The first screen's own tests still pass, with their counts unchanged, and no
-test file was touched:
+**P.2 (branch and worktree).**
 
 ```text
-python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_data.py tests/scripts/test_first_screen_features.py tests/scripts/test_first_screen_arms.py tests/scripts/test_first_screen_scoring.py -q -p no:cacheprovider
-python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_stats.py -q -p no:cacheprovider
-python -m ruff check --no-cache scripts/first_screen_arms.py scripts/first_screen_features.py scripts/first_screen_scoring.py scripts/first_screen.py
-git status --porcelain --untracked-files=no
+git branch tuner 2dc0367fb2945ced3295e9deb1fdf1415457ee7a
+git -c core.longpaths=true worktree add "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" tuner
+$env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "core.longpaths"; $env:GIT_CONFIG_VALUE_0 = "true"; git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" status --porcelain; "status done"
+git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" config --get core.hooksPath
+git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" show --name-only --format="%h %s" HEAD~2 HEAD~1 HEAD
+git rev-parse tuner:scripts/first_screen_arms.py tuner:scripts/first_screen_features.py tuner:scripts/first_screen_scoring.py tuner:scripts/first_screen.py tuner:tests/scripts/test_walk_forward_tuner.py tuner:tests/scripts/test_walk_forward_tuner_run.py tuner:scripts/walk_forward_tuner.py
 ```
 
-Expected: the first ends with `87 passed`, the second with `37 passed`, the third prints `All checks
-passed!`, and the fourth lists exactly the four scripts of step 1.1, each with `M`, and no path
-under `tests/`.
+Expected: the branch is created silently; the worktree add ends `HEAD is now at 2dc0367f feat(tuner): walk the four arms forward on gc
+discovery`; `status done` alone; `scripts/hooks`; the prefactor naming the four
+`scripts/first_screen*.py` files and nothing under `tests/` (check 1), the red commit naming the
+two test files and nothing else, the green commit naming `scripts/walk_forward_tuner.py` and
+nothing else (check 4); and the seven ids, in order:
 
-**Step 1.3 (commit).**
+- `847ca02a1d03207ca8114c10ff5072a9426fbb5e`
+- `8120eb28b5f81484aa85652e73dc652f3cf890ce`
+- `0aa5e6ac83510df28d3a349b67af0ce703081956`
+- `07392e52584403b3ff2f1e918e27945172c33069`
+- `3401d628a3b38044a5c4c8091161446f0869ad3d`
+- `c66257bbc489195e60e898db1ef3ef92517a1874`
+- `19ebc493ca1139c81a8e97ced47638126d01fe14`
+
+Write the three commits into STATUS's DONE. The red state isn't re-shown here: the commits are the
+ones whose red was measured (Premises row 51), and the ids prove it.
+
+**P.3 (file-scoped tests and ruff),** in `$wt`, each line on its own:
 
 ```text
-git add scripts/first_screen_arms.py scripts/first_screen_features.py scripts/first_screen_scoring.py scripts/first_screen.py
-git commit -m "refactor(screen): let the tuner pass parameters to the arms"
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_data.py tests/scripts/test_first_screen_features.py tests/scripts/test_first_screen_arms.py tests/scripts/test_first_screen_scoring.py -q -p no:cacheprovider
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python -m pytest -o "pythonpath=src ." tests/scripts/test_first_screen_stats.py -q -p no:cacheprovider
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner.py -q -p no:cacheprovider
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner_run.py -q -p no:cacheprovider
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python -m ruff check --no-cache scripts/first_screen_arms.py scripts/first_screen_features.py scripts/first_screen_scoring.py scripts/first_screen.py scripts/walk_forward_tuner.py tests/scripts/test_walk_forward_tuner.py tests/scripts/test_walk_forward_tuner_run.py
 ```
 
-Expected: `[tuner <short id>] refactor(screen): let the tuner pass parameters to the arms`, then
-` 4 files changed, 77 insertions(+), 26 deletions(-)`. Then stop: phase 1 is done.
+Expected: `102 passed`, `53 passed` (check 2), `32 passed`, `7 passed` (check 5), and
+`All checks passed!`. `-o "pythonpath=src ."` makes pytest import `booksmart` from the worktree's
+`src`; without it Python imports the sibling repo's copy. Any other output stops the port: read it,
+and the planner revises.
 
-### Phase 2: tuner
-
-**Step 2.1 (red).** Write the two test files from the plan:
+**P.4 (helpers).** Write `tuner_extract.py` into `$wt` from its block (Blocks) with the Write tool,
+then:
 
 ```text
-python tuner_extract.py tests/scripts/test_walk_forward_tuner.py
-python tuner_extract.py tests/scripts/test_walk_forward_tuner_run.py
+git hash-object --no-filters "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner_extract.py"
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python tuner_extract.py tuner_repro.py "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\tasks\walk-forward-tuner-2026-09-26.md"; python tuner_extract.py tuner_mutants.json "C:\Users\Tatenda Bwerinofa\Projects\booksmart-terminal\tasks\walk-forward-tuner-2026-09-26.md"; python tuner_extract.py first_screen_mutate.py tasks/first-screen-2026-09-25.md
 ```
 
-Expected:
+The helpers read this plan from the main tree, by its full path, because the branch carries the
+plan as it stood at `5a74b1f1`, with revision 1's 26-mutant table. The first command prints
+`a5127a877fbcb1257c4cf2a30f6df38f31209fdd`; any other id means the Write tool changed the text,
+so write it again. The second prints three lines (Premises rows 57 and 23):
 
-- `tests/scripts/test_walk_forward_tuner.py 11474 bytes blob 2d3eaea2e13b3584049fcd0d4953c78d69557c0b`
-- `tests/scripts/test_walk_forward_tuner_run.py 4938 bytes blob a31d3b00471e968eb805291cb587023a131f62ab`
+- `tuner_repro.py 2103 bytes blob 8f471c67d2cedd9ec971a128ba1439552e6b8543`
+- `tuner_mutants.json 8986 bytes blob ea2f3f207b4853a29e55311308f96f4d62129a70`
+- `first_screen_mutate.py 3052 bytes blob abac564e12fe1ecec723c5f951ee5ae6dd879fe1`
 
-Verify that both fail for the stated reason, the tuner module not existing yet:
+Leave the helpers untracked in the worktree root; never stage them.
+
+**P.5 (the suite baseline, session, in the background).** The prefactor changes only modules that
+no test outside the first screen's five files and the tuner's two imports (Premises row 60), so the
+suite in `$wt` without the tuner's two files is the baseline:
 
 ```text
-python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner.py -q -p no:cacheprovider
-python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner_run.py -q -p no:cacheprovider
-python -m ruff check --no-cache tests/scripts/test_walk_forward_tuner.py tests/scripts/test_walk_forward_tuner_run.py
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; $env:PYTHONPATH = "src"; python -m pytest tests -q -p no:cacheprovider --ignore=tests/scripts/test_walk_forward_tuner.py --ignore=tests/scripts/test_walk_forward_tuner_run.py > "<scratchpad>\tuner-baseline.log"
 ```
 
-Expected: each pytest run stops at collection with `ModuleNotFoundError: No module named
-'scripts.walk_forward_tuner'` and ends with `1 error in`; ruff prints `All checks passed!`. Commit:
-
-```text
-git add tests/scripts/test_walk_forward_tuner.py tests/scripts/test_walk_forward_tuner_run.py
-git commit -m "test(tuner): pin the walk-forward tuner's rules"
-```
-
-Expected: `[tuner <short id>] test(tuner): pin the walk-forward tuner's rules`, then ` 2 files
-changed, 444 insertions(+)` and two `create mode 100644` lines naming the two files.
-
-**Step 2.2 (green).** Write the tuner from the plan:
-
-```text
-python tuner_extract.py scripts/walk_forward_tuner.py
-```
-
-Expected: `scripts/walk_forward_tuner.py 15505 bytes blob 8a9e61dc79a2e74fe09d0b5c9a27dc7806c1d3dc`.
-Verify:
-
-```text
-python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner.py -q -p no:cacheprovider
-python -m ruff check --no-cache scripts/walk_forward_tuner.py
-```
-
-Expected: `32 passed`, then `All checks passed!`. Commit:
-
-```text
-git add scripts/walk_forward_tuner.py
-git commit -m "feat(tuner): walk the four arms forward on gc discovery"
-```
-
-Expected: `[tuner <short id>] feat(tuner): walk the four arms forward on gc discovery`, then
-` 1 file changed, 404 insertions(+)` and `create mode 100644 scripts/walk_forward_tuner.py`. Then
-stop: phase 2 is done.
+Write its last line into STATUS as the baseline: its passed, skipped and deselected counts. A
+failure or an error in it outside the first screen's five files is a STOP condition (a test already
+failing before the changes): report it to the operator and wait. One inside those five files
+contradicts P.3: stop, and the planner revises.
 
 ### Phase 3: the session's steps
 
-Every step here is the dispatching session's, never an implementer's. The commands are for the
-PowerShell tool and write every path in full, apart from `<scratchpad>`, which the session replaces
-with its scratchpad directory. In the prose, `$wt` stands for
-`C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner`; write it out in full in a command, because
-PowerShell keeps no variable between calls. `CODE` stands for the six files
-`scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py
-scripts/first_screen_arms.py scripts/first_screen_scoring.py scripts/walk_forward_tuner.py`,
-written out in full in a command.
+Every step here is the dispatching session's, never an implementer's, under the conventions of the
+Steps' opening (`$wt`, `<scratchpad>`, the `LP` prefix). `CODE` stands for the tuner's twelve
+paths (`<wf2>` `scripts/walk_forward_tuner.py:76`, the first screen's eleven of Premises row 45
+plus the tuner): `scripts/first_screen.py scripts/first_screen_data.py
+scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py
+scripts/score_state_expectancy.py scripts/replay_ledger.py src/booksmart/research/signal_outcomes.py
+src/booksmart/research/episode_outcomes.py src/booksmart/signals/construction.py
+src/booksmart/products scripts/walk_forward_tuner.py`, written out in full in a command. Revision
+1 named six; revision 2 widened it with the first screen's CODE (`932e87ea`).
 
-**3.0 (session, once).** Nothing below starts until all of these hold, each recorded in STATUS:
+**3.0 (session, once, after P.1 to P.5).** Nothing below starts until all of these hold, each
+recorded in STATUS:
 
-- the operator has said to build the tuner, in words; the first screen's go doesn't extend to it
-  (the Brief's decision 4), and an approved plan or a taken recommendation is not a go;
+- the operator has said to build the tuner, in words (STATUS records the go of 2026-09-27, the
+  tuner's place in `tasks/priority-order-2026-09-25.md`, and the ruling that the scratch build
+  ships);
 - the plan review: `opus-plan-reviewer` has passed this plan, or the operator has waived it in
-  words, as for the first screen (OPEN);
+  words, as for the first screen (OPEN; the operator's call);
 - the CONTRACT's FROZEN line carries a date;
-- this plan is committed on `main` and unchanged since, because the worktree's helpers read it
-  from the branch: `git status --porcelain -- tasks/walk-forward-tuner-2026-09-26.md` prints nothing;
-- the Dependency above holds: `git ls-files scripts/first_screen.py tasks/first-screen-cells-discovery.csv`
-  prints both paths, and the first screen's STATUS records its step 6.8;
-- the first screen's files on `main` are the ones this plan was checked against (Premises rows 2,
-  3, and 34):
-
-  ```text
-  git rev-parse HEAD:scripts/first_screen_arms.py HEAD:scripts/first_screen_features.py HEAD:scripts/first_screen_scoring.py HEAD:scripts/first_screen.py HEAD:scripts/first_screen_data.py
-  git rev-parse HEAD:tests/scripts/test_first_screen_data.py HEAD:tests/scripts/test_first_screen_features.py HEAD:tests/scripts/test_first_screen_arms.py HEAD:tests/scripts/test_first_screen_scoring.py HEAD:tests/scripts/test_first_screen_stats.py
-  ```
-
-  The first prints `68b3af9c682b9e0383d23804461f9372f399535e`,
-  `4da8fb814c7e999082214c0c458b4bb3279e22a5`, `78e2544708266bc63828a6edcf62b2c4e4b7bfad`,
-  `d36fad37e98de33973ac351ea3c0cb8d553b7f5c` and `e4f39a00e3022d5f63c6286db5feb99b4db8caef`; the
-  second `c78160c59bd512be284a1fb5e7cb63f74381d8d4`, `0180db4cbb4e92f25573d37e965d81b7075bb8bd`,
-  `50032405efbb7dac0be28215ca229b2e5fdd8e5f`, `9c2076670a44f029a74d95d19714b1a603885111` and
-  `ed5830b0de8b7810e7b96ab8813de94d9bd28dcd`. Any other id means a review fix of the first screen
-  moved its code or its tests: the planner revises the prefactor edits, their ids, and the counts
+- this plan is committed on `main` and unchanged since, because P.4's helpers and the review read
+  it: `git status --porcelain -- tasks/walk-forward-tuner-2026-09-26.md` prints nothing;
+- the first screen's files on `main` are still the ones the port was checked against: P.1's
+  `git diff --stat 5a74b1f1 HEAD -- scripts tests/scripts` still prints nothing above its marker.
+  A listed file means a later change moved the first screen under the branch: the planner revises
   before anything else (Risk W3).
 
-Then, in order:
+Revision 1's items here (the Cline probe, the worktree from `main`, the five helpers of revision 1,
+the baseline) are superseded by P.1 to P.5.
 
-1. Probe the implementer: `cline --version` prints a version and exits 0. Anything else stops the
-   task here and goes to the operator.
-2. Create the worktree from `main` and check that it carries the hooks:
+**3.1: retired in revision 2.** No leg runs (Decision 1); revision 1's dispatch procedure is at
+`git show 5a74b1f1:tasks/walk-forward-tuner-2026-09-26.md`. A review fix in 3.5 has its own
+dispatch there.
 
-   ```text
-   git worktree add "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" -b tuner main
-   git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" config --get core.hooksPath
-   ```
-
-   The second prints `scripts/hooks`.
-3. Write `tuner_extract.py` into `$wt` from its block with the Write tool, and check it; then let it
-   write the other helpers, the mutation runner coming from the first screen's plan:
-
-   ```text
-   git hash-object --no-filters "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner_extract.py"
-   Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python tuner_extract.py tuner_apply.py; python tuner_extract.py tuner_brief.py; python tuner_extract.py tuner_repro.py; python tuner_extract.py tuner_mutants.json; python tuner_extract.py first_screen_mutate.py tasks/first-screen-2026-09-25.md
-   ```
-
-   The first prints `a5127a877fbcb1257c4cf2a30f6df38f31209fdd`; any other id means the Write tool
-   changed the text, so write it again. The second prints these five lines (Working note 21):
-
-   - `tuner_apply.py 1365 bytes blob 34f95db5ee8a85795bdc7ed081e22a1890bfbeea`
-   - `tuner_brief.py 1387 bytes blob f137ce7568329a9646a1371684fbd381414395ad`
-   - `tuner_repro.py 2103 bytes blob 8f471c67d2cedd9ec971a128ba1439552e6b8543`
-   - `tuner_mutants.json 8074 bytes blob 151ad8f759d49ae8126df81bd6a14cb45c585538`
-   - `first_screen_mutate.py 3052 bytes blob abac564e12fe1ecec723c5f951ee5ae6dd879fe1`
-4. Measure the suite's baseline in the worktree, in the background (about five minutes):
-
-   ```text
-   Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; $env:PYTHONPATH = "src"; python -m pytest tests -q -p no:cacheprovider > "<scratchpad>\tuner-baseline.log"
-   ```
-
-   Write its last line into STATUS as the baseline: its passed, skipped and deselected counts. A
-   failure or an error in it is a STOP condition (a test already failing before the changes):
-   report it to the operator and wait.
-
-**3.1 (session, once per phase `N`, 1 and then 2).**
-
-1. The previous step passed its checks, no other leg is running, and the host CPU reads below 90%
-   (`(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average`).
-2. Write the brief:
-
-   ```text
-   Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python tuner_brief.py N
-   ```
-
-   It prints `tuner-brief-phaseN.md <lines> lines, <blocks> command blocks`, with the numbers of the
-   table in item 5.
-3. Before the dispatch, write into STATUS's NEXT: the leg's log `<scratchpad>\tuner-leg-N.log`, the
-   commit it starts from (`git -C $wt rev-parse HEAD`), its scope (phase N only), and the check that
-   shows what it left behind (`git -C $wt log --format="%h %s" -3`).
-4. Dispatch the leg in the background, with no double quote inside the prompt:
-
-   ```text
-   Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; cline -c "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "Read tuner-brief-phaseN.md in this directory and carry out every step in it in order, exactly as written, then stop." > "<scratchpad>\tuner-leg-N.log"
-   ```
-
-5. When the leg exits, check its work from the session, each line in `$wt`. After phase 1:
-
-   ```text
-   git log --format="%h %s" -2
-   git show --name-only --format= HEAD
-   git rev-parse HEAD:scripts/first_screen_arms.py HEAD:scripts/first_screen_features.py HEAD:scripts/first_screen_scoring.py HEAD:scripts/first_screen.py
-   git status --porcelain --untracked-files=no
-   ```
-
-   The first shows the prefactor's message on top; the second names the four scripts and nothing
-   under `tests/` (check 1); the third prints the four ids of step 1.1; the fourth prints nothing.
-   After phase 2:
-
-   ```text
-   git log --format="%h %s" -3
-   git show --name-only --format= HEAD~1
-   git show --name-only --format= HEAD
-   git rev-parse HEAD~1:tests/scripts/test_walk_forward_tuner.py HEAD~1:tests/scripts/test_walk_forward_tuner_run.py HEAD:scripts/walk_forward_tuner.py
-   git status --porcelain --untracked-files=no
-   python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner.py -q -p no:cacheprovider
-   ```
-
-   The first shows the module's message, the tests' below it and the prefactor's below that; the
-   second names the two test files and the third the module (check 4); the fourth prints the three
-   ids of steps 2.1 and 2.2; the fifth prints nothing; the last ends `32 passed`.
-
-   | N | brief lines | command blocks |
-   |---|---|---|
-   | 1 | 89 | 3 |
-   | 2 | 105 | 6 |
-
-   Then write the phase's commits into STATUS's DONE.
-6. When the leg reports a command killed at the 30-second cap, run that command from the session.
-   If its output is what the step expects, add one line under the brief's title with the Edit tool,
-   naming the steps already committed and the step to start from, and dispatch again (items 3 to 5).
-7. Any other difference, in the leg's log or in item 5, stops the phase. Put the branch back to the
-   commit recorded in item 3 (`git -C $wt reset --hard <that commit>`; the branch holds this task's
-   work and nothing else), then read the log. When this plan is at fault (a block, an id, a count
-   or a command is wrong), the planner revises the plan before anything reruns. When the leg
-   departed from its brief, dispatch it once more; a second departure goes to the operator.
-8. A leg that has written nothing to its log for 15 minutes: read the log and the process list
-   before reading it as slow. How Cline behaves on a refused or throttled call has not been
-   measured (OPEN).
-
-**3.2 (session): prove the prefactor on real data**, after phase 1's checks and before phase 2's
-dispatch (check 3, Decision 17). It needs the database, which was down on 2026-09-26 (Premises row
-22); starting the stack is the operator's call (OPEN). From the main tree:
+**3.2 (session): prove the prefactor on real data** (check 3, Decision 17). **Revision 2: done**
+on commit `a39eafae` in `<wf2>`, `identical` twice in 49.23 s (Premises rows 41 and 43), and the
+ported commit is the same object (P.2's ids). Repeating it on `$wt` is optional and costs about a
+minute of database reads; when repeated, it runs as below, from the main tree, and a `DIFFER`
+stops the task for the planner (there is no phase-1 commit to put the branch back to: delete the
+branch and the worktree, as 3.7 does, and nothing else):
 
 1. The database is up, and the data is still what the first screen read (its P2):
 
@@ -745,28 +709,22 @@ dispatch (check 3, Decision 17). It needs the database, which was down on 2026-0
    It prints `cells csv identical` and `results section identical`; write both lines and the
    `TotalSeconds` into STATUS (the real scoring time, OPEN). Expect a minute or two: the first
    screen's timing run pulled and admitted the three products in 9.3 s and scored their discovery
-   in 48.2 s (its row 57). A `DIFFER` line means the prefactor changed behaviour: put the branch
-   back to the commit phase 1 started from (3.1 item 7), and the planner revises. A stop inside
-   `check_admitted` is reading E.
+   in 48.2 s (its row 57). A `DIFFER` line means the prefactor changed behaviour (see the
+   paragraph above). A stop inside `check_admitted` is reading E.
 
-**3.3 (session): the end-to-end file**, after phase 2's checks (Decision 19), in `$wt`:
+**3.3: folded into P.3 in revision 2.** Both tuner files run there (`32 passed`, `7 passed`,
+check 5). After a review fix it runs again as P.3's third and fourth lines.
 
-```text
-python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner_run.py -q -p no:cacheprovider
-python -m pytest -o "pythonpath=src ." tests/scripts/test_walk_forward_tuner.py tests/scripts/test_walk_forward_tuner_run.py -q -p no:cacheprovider
-```
-
-The first ends `6 passed`, the second `38 passed` (check 5).
-
-**3.4 (session): the mutation routine** (Decision 21), with no leg running and nothing else writing
-to `$wt`, in the background:
+**3.4 (session): the mutation routine** (Decision 21), with nothing else writing to `$wt`, in the
+background:
 
 ```text
-Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python first_screen_mutate.py tuner_mutants.json . > "<scratchpad>\tuner-mutants.log"
+$env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "core.longpaths"; $env:GIT_CONFIG_VALUE_0 = "true"; Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python first_screen_mutate.py tuner_mutants.json . > "<scratchpad>\tuner-mutants.log"
 ```
 
-The scratch run took about five minutes with a benchmark running beside it (Working note 18). Its
-last line reads `killed 26 of 26; worktree clean` (check 6), and it exits 0. A `SURVIVED`,
+The runner checks the tree with `git status`, which needs the `LP` prefix (Premises row 59). The
+planner's run of the same 29 mutants on the same code took about 158 s (Premises row 54). Its
+last line reads `killed 29 of 29; worktree clean` (check 6), and it exits 0. A `SURVIVED`,
 `NOT APPLIED` or `ERROR` line stops the task and goes back to the planner: a surviving mutant is a
 test to strengthen in this plan's blocks, never a mutant to delete. A run stopped before its last
 line leaves its mutant in the file (the runner restores it in a `finally` a killed process never
@@ -781,19 +739,23 @@ first-screen functions the tuner calls. Write the dispatch into STATUS (the repo
 `docs/walk-forward-tuner-code-review.md`, which `.gitignore:225`'s `!docs/*-review.md` already
 tracks; the commit it reads; the scope; and `Test-Path docs/walk-forward-tuner-code-review.md` as
 the check), and write the report to that path before the next action. The findings become one fix
-brief. Each fix is made first to this plan's blocks, by the planner, with its new ids, counts and
-mutants, and then goes to a leg as a red commit and a green commit. The planner edits each block
-where it stands, notes the ids it supersedes, and writes the fix's steps as a section of their own,
-`### Phase R<round>: review fixes`, placed before `### Phase 3`, which `python tuner_brief.py
-R<round>` turns into the brief. The leg's helpers read the plan from the branch, so once the
-revised plan is committed on `main`, bring it into the branch and write the helpers again (3.0
-item 3's second command, expecting the revised ids) before the fix leg:
+brief (revision 2 replaces revision 1's block-and-`tuner_brief.py` route, whose helpers are
+retired). The planner writes the fixes as a section of their own, `### Phase R<round>: review
+fixes`, placed before `### Phase 3`, holding each red test and green change as exact before and
+after text, the file-scoped commands with their expected output, any new mutants with their new
+`tuner_mutants.json` id, and the commit messages. The session copies that section with the Write
+tool to `$wt\tuner-brief-R<round>.md` and dispatches it as a red commit and a green commit on
+`tuner`, per the routing in `AGENTS.md`:
 
 ```text
-git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" merge main -m "merge(tuner): bring the revised plan into the branch"
+Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; cline -c "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" -m cline-free/deepseek-v4.1-flash --thinking xhigh --auto-approve true "Read tuner-brief-R<round>.md in this directory and carry out every step in it in order, exactly as written, then stop." > "<scratchpad>\tuner-leg-R<round>.log"
 ```
 
-After any fix, 3.3 and 3.4 run again in full. From review round three, a finding that isn't a
+Before the dispatch, write into STATUS's NEXT the log path, the commit it starts from
+(`git -C $wt rev-parse HEAD`), its scope, and `git -C $wt log --format="%h %s" -3` as the check.
+Re-extract `tuner_mutants.json` with P.4's command when the section changed it.
+
+After any fix, P.3 and 3.4 run again in full. From review round three, a finding that isn't a
 blocker becomes a `docs/work-inventory.md` row with a trigger (D564); a blocker still blocks.
 
 **3.6 (session): the suite in the worktree**, the first in the background:
@@ -803,7 +765,7 @@ Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; $env:PYTHONP
 Set-Location "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"; python -m ruff check --no-cache src scripts tests
 ```
 
-The suite's last line is 3.0's baseline with 38 more passed and the same skipped and deselected
+The suite's last line is P.5's baseline with 39 more passed and the same skipped and deselected
 counts. Ruff prints `All checks passed!`.
 
 **3.7 (session): merge into `main`.** Git refuses a merge while the index holds a staged change,
@@ -817,17 +779,22 @@ python -m ruff check --no-cache src scripts tests
 $env:PYTHONPATH = "src"; python -m pytest tests/scripts/test_first_screen_data.py tests/scripts/test_first_screen_features.py tests/scripts/test_first_screen_arms.py tests/scripts/test_first_screen_scoring.py tests/scripts/test_first_screen_stats.py tests/scripts/test_walk_forward_tuner.py tests/scripts/test_walk_forward_tuner_run.py -q
 ```
 
-Ruff prints `All checks passed!` and the tests `162 passed`. When the merge prints an error
+Ruff prints `All checks passed!` and the tests `194 passed` (102 + 53 + 32 + 7). When the merge prints an error
 instead, or the commit-msg hook refuses the message, run `git merge --abort`, check that `git
 status --porcelain --untracked-files=no` lists only the other session's files, and stop. Then take
 the helpers out of the worktree and remove it:
 
 ```text
-Remove-Item "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner_*.py", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner_mutants.json", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\first_screen_mutate.py", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner-brief-phase*.md"
-git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" status --porcelain
-git worktree remove "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"
+Remove-Item "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner_*.py", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner_mutants.json", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\first_screen_mutate.py", "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner\tuner-brief-*.md"
+$env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "core.longpaths"; $env:GIT_CONFIG_VALUE_0 = "true"; git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner" status --porcelain; "status done"
+$env:GIT_CONFIG_COUNT = "1"; $env:GIT_CONFIG_KEY_0 = "core.longpaths"; $env:GIT_CONFIG_VALUE_0 = "true"; git worktree remove "C:\Users\Tatenda Bwerinofa\Projects\booksmart-tuner"
 git branch -d tuner
+git worktree remove "C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\35333c95-c6b1-47c7-9b72-3f7b34e2e1d1\scratchpad\wf2" --force
 ```
+
+The last line retires the planner's scratch worktree, which stays registered in `git worktree list`
+until then; it holds only the three commits, now on `main`, and the planner's untracked scratch
+files, which is why it takes `--force`. Leave it alone if `git worktree list` no longer names it.
 
 The status line prints nothing; a line there names a file to read before it is deleted, never a
 reason for `--force`. Everything below runs from `main`: `run_psql` needs the main tree's
@@ -851,7 +818,7 @@ reason for `--force`. Everything below runs from `main`: `run_psql` needs the ma
 4. The code is committed and the run hasn't happened:
 
    ```text
-   git status --porcelain -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py scripts/walk_forward_tuner.py
+   git status --porcelain -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py scripts/score_state_expectancy.py scripts/replay_ledger.py src/booksmart/research/signal_outcomes.py src/booksmart/research/episode_outcomes.py src/booksmart/signals/construction.py src/booksmart/products scripts/walk_forward_tuner.py
    Test-Path tasks/walk-forward-tuner-results.md
    ```
 
@@ -886,7 +853,7 @@ Then check that no code moved since `H0`, that the tuner can't run twice, and th
 came first:
 
 ```text
-git diff --name-only <H0> HEAD -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py scripts/walk_forward_tuner.py
+git diff --name-only <H0> HEAD -- scripts/first_screen.py scripts/first_screen_data.py scripts/first_screen_features.py scripts/first_screen_arms.py scripts/first_screen_scoring.py scripts/score_state_expectancy.py scripts/replay_ledger.py src/booksmart/research/signal_outcomes.py src/booksmart/research/episode_outcomes.py src/booksmart/signals/construction.py src/booksmart/products scripts/walk_forward_tuner.py
 python scripts/walk_forward_tuner.py
 git merge-base --is-ancestor <ledger commit> HEAD; $LASTEXITCODE
 ```
@@ -914,1269 +881,28 @@ The first prints nothing; the second prints `refused: tuner spent` (check 9); th
 
 ## Blocks
 
+Revision 2: the product code is the three commits of `<wf2>` (Steps, P.2), not these blocks; what
+remains here are the helpers P.4 extracts, and the paragraph below is revision 1's.
+
 Every line of code this plan adds is here, outside the phase sections, so a brief carries no code.
 Nothing here is typed by hand. `tuner_apply.py` applies a "Prefactor edit" block to the path it
 names, and refuses unless its Find text occurs exactly once; `tuner_extract.py` writes a `File:`
 block byte for byte. Each was produced and run in the planner's scratch copy (Working notes 11, 17,
 18 and 20) and then copied here by a script, and step 3.0 checks the ids they give.
 
-### Prefactor edits
-
-The sixteen edits of phase 1, in the order `tuner_apply.py` applies them: 1 to 8 in
-`scripts/first_screen_arms.py`, 9 and 10 in `scripts/first_screen_features.py`, 11 to 13 in
-`scripts/first_screen_scoring.py`, 14 to 16 in `scripts/first_screen.py`. Every new argument
-defaults to the first screen's frozen value, and `Context.params` defaults to `None`, which reads
-the module constants.
-
-Prefactor edit 1: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-LEVEL_REACH_T3 = 0.25
-```
-
-Replace with:
-
-```python
-LEVEL_REACH_T3 = 0.25
-GIVE_BACK_PARTS = 3
-```
-
-Prefactor edit 2: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-@dataclass(frozen=True)
-class Context:
-```
-
-Replace with:
-
-```python
-@dataclass(frozen=True)
-class ArmParams:
-    """One variant's tunable numbers; a Context without one reads the module constants."""
-
-    f1_k: float
-    level_reach_t3: float
-    give_back_parts: int
-    stop_floor_t3: float
-    target_r: float
-
-
-@dataclass(frozen=True)
-class Context:
-```
-
-Prefactor edit 3: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-    t3: float
-
-
-def mirrored(ctx: Context) -> Context:
-```
-
-Replace with:
-
-```python
-    t3: float
-    params: ArmParams | None = None
-
-
-def mirrored(ctx: Context) -> Context:
-```
-
-Prefactor edit 4: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-    return any(
-        level < close and abs(low - level) <= LEVEL_REACH_T3 * ctx.t3
-```
-
-Replace with:
-
-```python
-    reach = LEVEL_REACH_T3 if ctx.params is None else ctx.params.level_reach_t3
-    return any(
-        level < close and abs(low - level) <= reach * ctx.t3
-```
-
-Prefactor edit 5: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-def _f1(ctx: Context) -> Iterator[Firing]:
-    bars = ctx.session.bars
-```
-
-Replace with:
-
-```python
-def _f1(ctx: Context) -> Iterator[Firing]:
-    bars = ctx.session.bars
-    k = F1_K if ctx.params is None else ctx.params.f1_k
-```
-
-Prefactor edit 6: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-        if sigma is None or top.high - bars[o].low < F1_K * sigma:
-```
-
-Replace with:
-
-```python
-        if sigma is None or top.high - bars[o].low < k * sigma:
-```
-
-Prefactor edit 7: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-def _f4(ctx: Context) -> Iterator[Firing]:
-    bars = ctx.session.bars
-```
-
-Replace with:
-
-```python
-def _f4(ctx: Context) -> Iterator[Firing]:
-    bars = ctx.session.bars
-    parts = GIVE_BACK_PARTS if ctx.params is None else ctx.params.give_back_parts
-```
-
-Prefactor edit 8: `scripts/first_screen_arms.py`
-
-Find:
-
-```python
-        yield Firing("F4", "SHORT", s + 5, stop + ctx.tick, top - move / 3, b)
-```
-
-Replace with:
-
-```python
-        yield Firing("F4", "SHORT", s + 5, stop + ctx.tick, top - move / parts, b)
-```
-
-Prefactor edit 9: `scripts/first_screen_features.py`
-
-Find:
-
-```python
-def norms_for(window: list[SlotValues]) -> Norms:
-```
-
-Replace with:
-
-```python
-def norms_for(window: list[SlotValues], upper: int = 90) -> Norms:
-    """Per slot, the median and the ``upper`` percentile, which ``Norms.p90`` holds."""
-```
-
-Prefactor edit 10: `scripts/first_screen_features.py`
-
-Find:
-
-```python
-        p90[metric] = [nearest_rank(values, 90) for values in pooled]
-```
-
-Replace with:
-
-```python
-        p90[metric] = [nearest_rank(values, upper) for values in pooled]
-```
-
-Prefactor edit 11: `scripts/first_screen_scoring.py`
-
-Find:
-
-```python
-def geometry(
-    side: str, entry: float, stop_level: float, target: float | None, t3: float
-) -> tuple[float, float] | str:
-```
-
-Replace with:
-
-```python
-def geometry(
-    side: str,
-    entry: float,
-    stop_level: float,
-    target: float | None,
-    t3: float,
-    floor_t3: float = STOP_FLOOR_T3,
-    target_r: float = TARGET_R,
-) -> tuple[float, float] | str:
-```
-
-Prefactor edit 12: `scripts/first_screen_scoring.py`
-
-Find:
-
-```python
-    d = max(risk, STOP_FLOOR_T3 * t3)
-    reach = TARGET_R * d if target is None else sign * (target - entry)
-```
-
-Replace with:
-
-```python
-    d = max(risk, floor_t3 * t3)
-    reach = target_r * d if target is None else sign * (target - entry)
-```
-
-Prefactor edit 13: `scripts/first_screen_scoring.py`
-
-Find:
-
-```python
-    sized = geometry(firing.side, bar.open, firing.stop_level, firing.target, ctx.t3)
-```
-
-Replace with:
-
-```python
-    tuned = () if ctx.params is None else (ctx.params.stop_floor_t3, ctx.params.target_r)
-    sized = geometry(firing.side, bar.open, firing.stop_level, firing.target, ctx.t3, *tuned)
-```
-
-Prefactor edit 14: `scripts/first_screen.py`
-
-Find:
-
-```python
-from booksmart.products.registry import get_product  # noqa: E402
-```
-
-Replace with:
-
-```python
-from booksmart.products.base import MarketHoursSpec  # noqa: E402
-from booksmart.products.registry import get_product  # noqa: E402
-```
-
-Prefactor edit 15: `scripts/first_screen.py`
-
-Find:
-
-```python
-from scripts.first_screen_scoring import (  # noqa: E402
-    Trade,
-```
-
-Replace with:
-
-```python
-from scripts.first_screen_scoring import (  # noqa: E402
-    Tape,
-    Trade,
-```
-
-Prefactor edit 16: `scripts/first_screen.py`
-
-Find:
-
-```python
-def score_sessions(
-    product: str, bars: list[MinuteBar], admitted: list[tuple[date, str]], half: str
-) -> ProductRun:
-    """Every arm's trades on one half of ``admitted``, each with its control (P6 to P10)."""
-    hours = get_product(product).market_hours
-    days = set(half_days(split_sessions([day for day, _ in admitted]), half))
-    grouped = session_bars(bars, admitted, hours.tz)
-    sessions = [build_session(day, name, grouped[(day, name)], hours.tz) for day, name in admitted]
-    features = [features_of(session) for session in sessions]
-    history = [slot_values(feats) for feats in features]
-    tick, t3 = LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product)
-    contexts = [
-        Context(
-            sessions[k],
-            features[k],
-            norms_for(prior_window(history, k)),
-            sessions[k - 1],
-            cash_open_minute(hours),
-            tick,
-            t3,
-        )
-        for k in range(len(sessions))
-        if sessions[k].day in days
-    ]
-    tapes = tapes_of(bars)
-    pool = build_pool(contexts, tapes)
-    trades: dict[str, list[Trade]] = {}
-    drops: dict[str, Counter[str]] = {}
-    for arm, detect in DETECTORS.items():
-        dropped: Counter[str] = Counter()
-        scored = []
-        for ctx in contexts:
-            for firing in detect(ctx):
-                result = score_firing(firing, ctx, tapes, hours, product)
-                if isinstance(result, str):
-                    dropped[result] += 1
-                else:
-                    scored.append(result)
-        taken = take_non_overlapping(scored)
-        dropped["overlap"] = len(scored) - len(taken)
-        trades[arm], dropped["no control"] = with_controls(taken, pool, tapes, hours, tick)
-        drops[arm] = dropped
-    return ProductRun(product, len(days), trades, drops)
-```
-
-Replace with:
-
-```python
-def half_contexts(
-    product: str,
-    bars: list[MinuteBar],
-    admitted: list[tuple[date, str]],
-    half: str,
-    upper: int = 90,
-) -> list[Context]:
-    """One Context per session of the half, its norms from the 20 sessions before it (P6)."""
-    hours = get_product(product).market_hours
-    days = set(half_days(split_sessions([day for day, _ in admitted]), half))
-    grouped = session_bars(bars, admitted, hours.tz)
-    sessions = [build_session(day, name, grouped[(day, name)], hours.tz) for day, name in admitted]
-    features = [features_of(session) for session in sessions]
-    history = [slot_values(feats) for feats in features]
-    tick, t3 = LOCKED_PRODUCT_PARAMS[product]["tick"], t3_distance(product)
-    return [
-        Context(
-            sessions[k],
-            features[k],
-            norms_for(prior_window(history, k), upper),
-            sessions[k - 1],
-            cash_open_minute(hours),
-            tick,
-            t3,
-        )
-        for k in range(len(sessions))
-        if sessions[k].day in days
-    ]
-
-
-def scored_trades(
-    arm: str,
-    contexts: list[Context],
-    tapes: dict[str, Tape],
-    hours: MarketHoursSpec,
-    product: str,
-) -> tuple[list[Trade], Counter[str]]:
-    """Every firing of ``arm`` scored by P8, before P10, and the reasons for the drops."""
-    dropped: Counter[str] = Counter()
-    scored = []
-    for ctx in contexts:
-        for firing in DETECTORS[arm](ctx):
-            result = score_firing(firing, ctx, tapes, hours, product)
-            if isinstance(result, str):
-                dropped[result] += 1
-            else:
-                scored.append(result)
-    return scored, dropped
-
-
-def score_sessions(
-    product: str, bars: list[MinuteBar], admitted: list[tuple[date, str]], half: str
-) -> ProductRun:
-    """Every arm's trades on one half of ``admitted``, each with its control (P6 to P10)."""
-    hours = get_product(product).market_hours
-    tick = LOCKED_PRODUCT_PARAMS[product]["tick"]
-    contexts = half_contexts(product, bars, admitted, half)
-    tapes = tapes_of(bars)
-    pool = build_pool(contexts, tapes)
-    trades: dict[str, list[Trade]] = {}
-    drops: dict[str, Counter[str]] = {}
-    for arm in DETECTORS:
-        scored, dropped = scored_trades(arm, contexts, tapes, hours, product)
-        taken = take_non_overlapping(scored)
-        dropped["overlap"] = len(scored) - len(taken)
-        trades[arm], dropped["no control"] = with_controls(taken, pool, tapes, hours, tick)
-        drops[arm] = dropped
-    return ProductRun(product, len(contexts), trades, drops)
-```
-
-### Files
-
-The two test files (phase 2, red), the tuner (phase 2, green), and the session's helpers: the
-extractor, the edit applier, the brief writer, the real-data reproduction and the mutation table.
-The helpers sit untracked in the worktree's root and never reach a commit.
-
-File: `tests/scripts/test_walk_forward_tuner.py`
-
-```python
-"""The walk-forward tuner's grid, folds, choice, series, difference test, stability and guards.
-
-The rules are the CONTRACT in ``tasks/walk-forward-tuner-2026-09-26.md``. The module is loaded
-with ``importlib`` so the red commit passes ruff's import sort, as in the first screen's tests.
-"""
-
-from __future__ import annotations
-
-import importlib
-from dataclasses import replace
-from datetime import date, datetime, time, timedelta, timezone
-
-import pytest
-
-from booksmart.products.registry import get_product
-from scripts import first_screen as fs
-from scripts.first_screen_arms import ArmParams, Context, detect_a4, detect_f1, detect_f4
-from scripts.first_screen_data import MinuteBar, session_start
-from scripts.first_screen_features import METRICS, Norms, Session, features_of, norms_for
-from scripts.first_screen_scoring import Trade, geometry
-
-wf = importlib.import_module("scripts.walk_forward_tuner")
-
-TZ = get_product("GC").market_hours.tz
-START = datetime(2026, 7, 19, 22, 0, tzinfo=timezone.utc)
-
-
-def _weekdays(start, count):
-    days, day = [], start
-    while len(days) < count:
-        if day.weekday() < 5:
-            days.append(day)
-        day += timedelta(days=1)
-    return days
-
-
-DAYS = _weekdays(date(2026, 6, 3), 30)
-ALL_POINTS = [(i, j) for i in range(3) for j in range(3)]
-
-
-def _trade(day, net, key=0, hour=14, hours=0.5):
-    at = datetime.combine(day, time(hour, 0), tzinfo=timezone.utc)
-    return Trade(
-        arm="A4",
-        product="GC",
-        day=day,
-        side="LONG",
-        key=key,
-        entry_at=at,
-        minute=950,
-        d=6.0,
-        reach=12.0,
-        kind="TIMEOUT",
-        gross=net,
-        net=net,
-        exit_at=at + timedelta(hours=hours),
-    )
-
-
-def _grid(net_of):
-    """One trade per day at every grid point; ``key`` is the point's index ``3 * i + j``."""
-    return {
-        (i, j): [_trade(day, net_of((i, j), k), key=3 * i + j) for k, day in enumerate(DAYS)]
-        for i, j in ALL_POINTS
-    }
-
-
-def _series(shift):
-    return [
-        _trade(DAYS[g], base + shift * (1 + 0.2 * (-1) ** g), hour=hour)
-        for g in range(6)
-        for hour, base in zip(range(8, 14), (0.5, -0.5, 1.0, -1.0, 0.2, -0.2), strict=True)
-    ]
-
-
-def _bar(minute, o, h, lo, c, volume=1.0, delta=0.0):
-    return MinuteBar(START + timedelta(minutes=minute), "GCZ6", o, h, lo, c, volume, delta)
-
-
-def _flat(minutes, price):
-    return {m: _bar(m, price, price, price, price) for m in minutes}
-
-
-def _ctx(bars_by_minute, d15=50.0, params=None):
-    grid = [None] * 1380
-    for minute, bar in bars_by_minute.items():
-        grid[minute] = bar
-    session = Session(date(2026, 7, 20), "GCZ6", START, tuple(grid))
-    median = {"d15": [d15] * 46, "d60": [100.0] * 46, "r60": [1.0] * 46, "rng60": [1.0] * 46}
-    p90 = {"d15": [100.0] * 46, "d60": [None] * 46, "r60": [None] * 46, "rng60": [None] * 46}
-    norms = Norms(median, p90)
-    return Context(session, features_of(session), norms, None, 930, 0.1, 9.0, params)
-
-
-def _f1_bars():
-    bars = _flat(range(480), 101.0)
-    bars[480] = _bar(480, 101.0, 101.0, 99.5, 100.0)
-    for m in range(481, 601):
-        close = 100.0 + 0.1 * (m - 480)
-        bars[m] = _bar(m, close - 0.1, close, close - 0.1, close, 20.0, 10.0 if m <= 540 else 20.0)
-    bars.update(_flat(range(601, 675), 111.5))
-    bars[675] = _bar(675, 111.5, 111.6, 109.5, 109.6, 100.0, -50.0)
-    return bars
-
-
-def _f4_bars():
-    bars = _flat(range(600), 100.0)
-    for m in range(600, 610):
-        o = 100.0 + 0.5 * (m - 600)
-        bars[m] = _bar(m, o, o + 0.5, o, o + 0.5, 20.0, 20.0)
-    bars.update(_flat(range(610, 651), 105.0))
-    bars[635] = _bar(635, 105.0, 105.2, 105.0, 105.0)
-    bars[646] = _bar(646, 105.0, 105.25, 105.0, 105.0)
-    return bars
-
-
-def _a4_bars():
-    bars = _flat(range(990), 97.0)
-    bars[990] = _bar(990, 100.0, 102.0, 99.9, 101.9, 100.0, -10.0)
-    return bars
-
-
-def test_the_family_is_twelve_tests_for_each_of_four_arms():
-    assert wf.FAMILY == 48
-
-
-def test_the_frozen_point_is_the_first_screen():
-    assert wf.FROZEN == ArmParams(3.0, 0.25, 3, 2 / 3, 2.0)
-    for arm in ("F1", "F4", "A4", "A5"):
-        (centre,) = [v for v in wf.variants(arm) if v.cell == (1, 1)]
-        assert (centre.upper, centre.params) == (90, wf.FROZEN)
-
-
-@pytest.mark.parametrize(
-    ("arm", "first", "second"),
-    [
-        ("F1", ("f1_k", (2.5, 3.0, 3.5)), ("stop_floor_t3", (0.5, 2 / 3, 1.0))),
-        ("F4", ("upper", (80, 90, 95)), ("give_back_parts", (4, 3, 2))),
-        ("A4", ("level_reach_t3", (0.125, 0.25, 0.5)), ("target_r", (1.5, 2.0, 3.0))),
-        ("A5", ("level_reach_t3", (0.125, 0.25, 0.5)), ("target_r", (1.5, 2.0, 3.0))),
-    ],
-)
-def test_each_arm_has_the_planned_three_by_three_grid(arm, first, second):
-    def value(variant, name):
-        return variant.upper if name == "upper" else getattr(variant.params, name)
-
-    grid = wf.variants(arm)
-    assert [v.cell for v in grid] == ALL_POINTS
-    assert [value(v, first[0]) for v in grid[::3]] == list(first[1])
-    assert [value(v, second[0]) for v in grid[:3]] == list(second[1])
-
-
-def test_folds_train_on_every_earlier_session_and_test_the_next_five():
-    days = tuple(_weekdays(date(2026, 5, 1), 64))
-    plan = wf.folds(days)
-    assert [len(f.train) for f in plan] == [20, 25, 30, 35, 40, 45, 50, 55, 60]
-    assert all(f.train == days[: len(f.train)] for f in plan)
-    assert [len(f.test) for f in plan] == [5] * 8 + [4]
-    assert tuple(day for f in plan for day in f.test) == days[20:]
-
-
-def test_the_objective_is_the_mean_shrunk_by_thirty_and_needs_ten_trades():
-    assert wf.objective([_trade(DAYS[0], 1.0)] * 9) is None
-    assert wf.objective([_trade(DAYS[0], 1.0)] * 10) == pytest.approx(0.25)
-
-
-def test_smoothing_averages_each_point_with_its_neighbours_counting_missing_as_zero():
-    scores = dict.fromkeys(ALL_POINTS)
-    scores[(0, 0)], scores[(1, 1)] = 0.9, 0.3
-    smooth = wf.smoothed(scores)
-    assert smooth[(0, 0)] == pytest.approx(0.3)
-    assert smooth[(0, 1)] == pytest.approx(0.3)
-    assert smooth[(1, 1)] == pytest.approx(0.06)
-
-
-def test_a_broad_plateau_beats_an_isolated_peak():
-    scores = dict.fromkeys(ALL_POINTS, 0.0)
-    scores[(0, 0)], scores[(0, 1)], scores[(1, 0)] = 0.9, -0.5, -0.5
-    scores[(2, 2)], scores[(2, 1)], scores[(1, 2)] = 0.2, 0.2, 0.2
-    assert wf.choose(scores) == (2, 2)
-
-
-def test_with_no_eligible_point_the_frozen_point_is_chosen():
-    assert wf.choose(dict.fromkeys(ALL_POINTS)) == (1, 1)
-
-
-def test_a_tie_goes_to_the_point_nearest_the_frozen_one():
-    scores = dict.fromkeys(ALL_POINTS)
-    scores[(0, 0)], scores[(2, 1)] = 0.225, 0.3
-    assert wf.choose(scores) == (2, 1)
-
-
-def test_training_leaves_out_a_trade_still_open_when_the_test_sessions_begin():
-    fold = wf.Fold(tuple(DAYS[:20]), tuple(DAYS[20:25]))
-    held = _trade(DAYS[19], 1.0, hour=20, hours=20)
-    kept = _trade(DAYS[18], 1.0)
-    assert wf.training_trades([kept, held], fold, session_start(DAYS[20], TZ)) == [kept]
-
-
-def test_each_fold_trades_the_point_its_own_training_chose():
-    def net(cell, k):
-        if cell == (2, 2) and k < 20:
-            return 1.0
-        if cell == (0, 0) and 20 <= k < 25:
-            return 6.0
-        return 0.0
-
-    tuned, choices = wf.walk_forward(_grid(net), wf.folds(tuple(DAYS)), TZ)
-    assert [(c.cell, c.trades) for c in choices] == [((2, 2), 20), ((0, 0), 25)]
-    expected = [(day, 8) for day in DAYS[20:25]] + [(day, 0) for day in DAYS[25:]]
-    assert [(t.day, t.key) for t in tuned] == expected
-
-
-def test_one_trade_at_a_time_holds_across_a_fold_boundary():
-    raw = _grid(lambda cell, k: 0.0)
-    late = _trade(DAYS[24], 0.0, key=4, hour=20, hours=20)
-    raw[(1, 1)] = [t for t in raw[(1, 1)] if t.day != DAYS[24]] + [late]
-    tuned, _ = wf.walk_forward(raw, wf.folds(tuple(DAYS)), TZ)
-    assert late in tuned
-    assert DAYS[25] not in {t.day for t in tuned}
-
-
-def test_the_fixed_series_is_the_frozen_point_on_the_tested_sessions():
-    fixed = wf.fixed_series(_grid(lambda cell, k: 0.0), wf.folds(tuple(DAYS)))
-    assert [(t.day, t.key) for t in fixed] == [(day, 4) for day in DAYS[20:]]
-
-
-def test_the_difference_se_is_clustered_by_session_with_the_cr1_factor():
-    tuned = [_trade(DAYS[0], 1.0), _trade(DAYS[0], 0.0, hour=16), _trade(DAYS[1], 0.0)]
-    fixed = [_trade(DAYS[0], 0.0), _trade(DAYS[1], 0.0), _trade(DAYS[1], 0.0, hour=16)]
-    result = wf.difference("A4", tuned, fixed)
-    assert result.diff == pytest.approx(1 / 3)
-    assert result.t == pytest.approx(1.5)
-    assert (result.bar, result.passed) == (None, False)
-
-
-@pytest.mark.parametrize(("shift", "expected"), [(0.5, True), (-0.5, False), (0.0, False)])
-def test_the_difference_passes_only_when_tuned_is_better_by_the_bar(shift, expected):
-    result = wf.difference("A4", _series(shift), _series(0.0))
-    assert result.bar == pytest.approx(fs.pass_bar(6, 48))
-    assert result.passed is expected
-
-
-def test_the_difference_needs_thirty_trades_and_five_sessions_in_each_series():
-    result = wf.difference("A4", _series(0.5)[:29], _series(0.0))
-    assert (result.bar, result.passed) == (None, False)
-
-
-def test_stability_reads_unstable_when_the_point_moves_at_over_half_the_refits():
-    fold = wf.Fold((), ())
-    steady = [wf.Choice(fold, cell, 0.1, 20) for cell in [(1, 1), (1, 1), (2, 1), (2, 1)]]
-    jumpy = [wf.Choice(fold, cell, 0.1, 20) for cell in [(1, 1), (0, 2), (2, 1), (2, 1)]]
-    assert "moved at 1 of 3 refits; frozen point chosen in 2 of 4" in wf.stability(steady)
-    assert wf.stability(steady).endswith("; stable")
-    assert wf.stability(jumpy).endswith("; unstable: no single parameter set is supported")
-
-
-@pytest.mark.parametrize(
-    ("done", "dirty", "expected"),
-    [
-        (True, [], "tuner spent"),
-        (False, [" M scripts/walk_forward_tuner.py"], "code uncommitted"),
-        (False, [], None),
-    ],
-)
-def test_the_tuner_runs_once_on_committed_code(done, dirty, expected):
-    assert wf.refusal(done, dirty) == expected
-
-
-def test_the_code_guard_covers_the_harness_and_the_tuner():
-    assert set(wf.CODE) == {*fs.CODE, "scripts/walk_forward_tuner.py"}
-
-
-def test_the_tuner_builds_contexts_at_each_upper_percentile(monkeypatch):
-    seen = []
-    monkeypatch.setattr(fs, "half_contexts", lambda *args: seen.append(args[4]) or [])
-    run = wf.tune([], [])
-    assert seen == [80, 90, 95]
-    assert run.plan == []
-
-
-def test_the_upper_percentile_reaches_the_norms():
-    values = [float(v) for v in range(1, 21)]
-    window = [{metric: [values] + [[] for _ in range(45)] for metric in METRICS}]
-    assert norms_for(window).p90["d15"][0] == 18.0
-    assert norms_for(window, 80).p90["d15"][0] == 16.0
-
-
-def test_f1_k_reaches_the_detector():
-    firings = detect_f1(_ctx(_f1_bars()))
-    assert firings != []
-    assert detect_f1(_ctx(_f1_bars(), params=wf.FROZEN)) == firings
-    assert detect_f1(_ctx(_f1_bars(), params=replace(wf.FROZEN, f1_k=40.0))) == []
-
-
-def test_give_back_parts_sets_the_f4_target():
-    params = replace(wf.FROZEN, give_back_parts=2)
-    (firing,) = detect_f4(_ctx(_f4_bars(), d15=20.0, params=params))
-    assert firing.target == pytest.approx(102.5)
-
-
-def test_level_reach_widens_the_a4_level_test():
-    assert detect_a4(_ctx(_a4_bars(), params=wf.FROZEN)) == []
-    wide = replace(wf.FROZEN, level_reach_t3=0.5)
-    assert [f.side for f in detect_a4(_ctx(_a4_bars(), params=wide))] == ["LONG"]
-
-
-def test_geometry_takes_the_stop_floor_and_the_target_multiple():
-    assert geometry("LONG", 100.0, 99.8, None, 9.0, 1.0, 3.0) == pytest.approx((9.0, 27.0))
-```
-
-File: `tests/scripts/test_walk_forward_tuner_run.py`
-
-```python
-"""The walk-forward tuner end to end on synthetic sessions: halves, frozen point and outputs.
-
-The rules are the CONTRACT in ``tasks/walk-forward-tuner-2026-09-26.md``. The module is loaded
-with ``importlib`` so the red commit passes ruff's import sort, as in the first screen's tests.
-"""
-
-from __future__ import annotations
-
-import csv
-import importlib
-import io
-from dataclasses import replace
-from datetime import date, timedelta
-
-import pytest
-
-from booksmart.products.registry import get_product
-from scripts import first_screen as fs
-from scripts.first_screen_data import MinuteBar, half_days, session_start, split_sessions
-
-wf = importlib.import_module("scripts.walk_forward_tuner")
-
-HOURS = get_product("GC").market_hours
-
-
-def _weekdays(start, count):
-    days, day = [], start
-    while len(days) < count:
-        if day.weekday() < 5:
-            days.append(day)
-        day += timedelta(days=1)
-    return days
-
-
-DAYS = _weekdays(date(2026, 6, 1), 24)
-
-
-def _session_bars(day):
-    start = session_start(day, HOURS.tz)
-    bars = []
-    for m in range(900, 1380):
-        price = 100.0 if m < 990 else 101.9
-        values = (price, price, price, price, 10.0, 0.0)
-        if m == 990:
-            values = (100.0, 102.0, 99.9, 101.9, 100.0, -10.0)
-        bars.append(MinuteBar(start + timedelta(minutes=m), "GCQ6", *values))
-    return bars
-
-
-def _no_control(trades):
-    return [replace(t, control=None) for t in trades]
-
-
-@pytest.fixture(scope="module")
-def synthetic():
-    bars = [bar for day in DAYS for bar in _session_bars(day)]
-    admitted = [(day, "GCQ6") for day in DAYS]
-    patch = pytest.MonkeyPatch()
-    patch.setattr(wf, "TRAIN", 1)
-    patch.setattr(wf, "STEP", 1)
-    try:
-        run = wf.tune(bars, admitted)
-    finally:
-        patch.undo()
-    first = fs.score_sessions("GC", bars, admitted, "discovery")
-    return {"bars": bars, "admitted": admitted, "run": run, "first": first}
-
-
-def test_the_tuner_scores_only_discovery_sessions(synthetic):
-    run = synthetic["run"]
-    discovery = half_days(split_sessions(DAYS), "discovery")
-    assert run.days == discovery
-    assert [f.test for f in run.plan] == [discovery[1:2], discovery[2:3]]
-    traded = {t.day for r in run.arms.values() for t in r.tuned + r.fixed}
-    assert traded != set()
-    assert traded == set(discovery[1:])
-
-
-def test_the_frozen_point_reproduces_the_first_screen(synthetic):
-    run, first = synthetic["run"], synthetic["first"]
-    tested = {day for fold in run.plan for day in fold.test}
-    for arm in ("F1", "F4", "A4", "A5"):
-        expected = [t for t in first.trades[arm] if t.day in tested]
-        assert _no_control(run.arms[arm].fixed) == _no_control(expected)
-
-
-def test_target_r_reaches_the_scored_trades(synthetic):
-    contexts = fs.half_contexts("GC", synthetic["bars"], synthetic["admitted"], "discovery")
-    params = replace(wf.FROZEN, target_r=3.0)
-    tapes = fs.tapes_of(synthetic["bars"])
-    tuned = [replace(c, params=params) for c in contexts]
-    trades, _ = fs.scored_trades("A4", tuned, tapes, HOURS, "GC")
-    assert trades != []
-    assert all(t.reach == pytest.approx(3.0 * t.d) for t in trades)
-
-
-def test_the_upper_percentile_reaches_each_context():
-    bars = []
-    for k, day in enumerate(DAYS):
-        start = session_start(day, HOURS.tz)
-        for m in range(985, 1001):
-            delta = -(k + 1.0) if m == 990 else 0.0
-            bars.append(MinuteBar(start + timedelta(minutes=m), "GCQ6", *[100.0] * 4, 10.0, delta))
-    admitted = [(day, "GCQ6") for day in DAYS]
-    low = fs.half_contexts("GC", bars, admitted, "discovery", 80)
-    high = fs.half_contexts("GC", bars, admitted, "discovery", 95)
-    assert (low[0].norms.p90["d15"][33], high[0].norms.p90["d15"][33]) == (16.0, 19.0)
-
-
-def test_the_c1_cells_and_slot_tests_use_the_tuner_family(synthetic, monkeypatch):
-    monkeypatch.setattr(fs, "eligible", lambda stats: True)
-    monkeypatch.setattr(fs, "slot_test", lambda arm, product, trades, family: family)
-    cells, tests = wf.c1_results(synthetic["run"])
-    assert len(cells) == 40
-    (a4,) = [r for r in cells if (r.arm, r.cell) == ("A4", "ALL")]
-    assert a4.bar == pytest.approx(fs.pass_bar(a4.stats.sessions, 48))
-    assert tests != []
-    assert set(tests) == {48}
-
-
-def test_the_outputs_hold_every_tested_trade_and_every_section(synthetic):
-    run = synthetic["run"]
-    rows = list(csv.DictReader(io.StringIO(wf.trades_csv(run))))
-    expected = sum(len(r.tuned) + len(r.fixed) for r in run.arms.values())
-    assert len(rows) == expected
-    assert {row["series"] for row in rows} == {"tuned", "fixed"}
-    assert {row["fold"] for row in rows} == {"1", "2"}
-    text = wf.report(run, "abc1234")
-    headings = [line for line in text.splitlines() if line.startswith("#")]
-    assert headings == [
-        "# Walk-forward tuner results",
-        "## Tuned against its control",
-        "## Tuned against fixed",
-        "## Parameter stability",
-    ]
-```
-
-File: `scripts/walk_forward_tuner.py`
-
-```python
-"""Walk-forward tuning of the first screen's four arms on GC's discovery sessions. Reads only.
-
-Every rule is the CONTRACT in ``tasks/walk-forward-tuner-2026-09-26.md``. Run once, from the host,
-on ``main``, after the ledger row is committed:
-
-    python scripts/walk_forward_tuner.py
-"""
-
-from __future__ import annotations
-
-import csv
-import io
-import sys
-from collections import defaultdict
-from dataclasses import dataclass, replace
-from datetime import date, datetime
-from math import sqrt
-from pathlib import Path
-from statistics import fmean
-from zoneinfo import ZoneInfo
-
-ROOT_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT_DIR / "src"))
-sys.path.insert(0, str(ROOT_DIR))
-
-from booksmart.products.registry import get_product  # noqa: E402
-from booksmart.signals.construction import LOCKED_PRODUCT_PARAMS  # noqa: E402
-from scripts import first_screen as fs  # noqa: E402
-from scripts.first_screen_arms import (  # noqa: E402
-    F1_K,
-    GIVE_BACK_PARTS,
-    LEVEL_REACH_T3,
-    ArmParams,
-)
-from scripts.first_screen_data import (  # noqa: E402
-    DATA_AS_OF,
-    MinuteBar,
-    admitted_sessions,
-    check_admitted,
-    parse_bars,
-    pull_sql,
-    run_psql,
-    session_start,
-)
-from scripts.first_screen_scoring import (  # noqa: E402
-    STOP_FLOOR_T3,
-    TARGET_R,
-    Trade,
-    build_pool,
-    take_non_overlapping,
-    tapes_of,
-    with_controls,
-)
-from scripts.score_episode_outcomes import table  # noqa: E402
-from scripts.score_state_expectancy import MIN_ROWS, MIN_SESSIONS  # noqa: E402
-
-PRODUCT = "GC"
-HALF = "discovery"
-TRAIN = 20
-STEP = 5
-MIN_TRAIN_TRADES = 10
-SHRINK = 30
-TIE = 1e-12
-FROZEN_UPPER = 90
-FROZEN_CELL = (1, 1)
-FROZEN = ArmParams(F1_K, LEVEL_REACH_T3, GIVE_BACK_PARTS, STOP_FLOOR_T3, TARGET_R)
-AXES = {
-    "F1": (("f1_k", (2.5, F1_K, 3.5)), ("stop_floor_t3", (0.5, STOP_FLOOR_T3, 1.0))),
-    "F4": (("upper", (80, FROZEN_UPPER, 95)), ("give_back_parts", (4, GIVE_BACK_PARTS, 2))),
-    "A4": (("level_reach_t3", (0.125, LEVEL_REACH_T3, 0.5)), ("target_r", (1.5, TARGET_R, 3.0))),
-    "A5": (("level_reach_t3", (0.125, LEVEL_REACH_T3, 0.5)), ("target_r", (1.5, TARGET_R, 3.0))),
-}
-FAMILY = len(AXES) * (len(fs.CELLS) + 2)
-RESULTS = "tasks/walk-forward-tuner-results.md"
-TRADES_CSV = "tasks/walk-forward-tuner-trades.csv"
-CODE = (*fs.CODE, "scripts/walk_forward_tuner.py")
-TRADE_FIELDS = (
-    "arm", "series", "fold", "day", "entry_at", "minute", "side", "point", "kind", "net", "control",
-)
-DIFF_HEADERS = ["arm", "n tuned", "n fixed", "G", "E tuned", "E fixed", "diff", "t", "bar", "pass"]
-FOLD_HEADERS = ["fold", "train", "test", "point", "smoothed J", "train n"]
-
-Cell = tuple[int, int]
-
-
-@dataclass(frozen=True)
-class Variant:
-    arm: str
-    cell: Cell
-    upper: int
-    params: ArmParams
-
-
-@dataclass(frozen=True)
-class Fold:
-    train: tuple[date, ...]
-    test: tuple[date, ...]
-
-
-@dataclass(frozen=True)
-class Choice:
-    fold: Fold
-    cell: Cell
-    smoothed: float | None
-    trades: int
-
-
-@dataclass(frozen=True)
-class Difference:
-    arm: str
-    n_tuned: int
-    n_fixed: int
-    sessions: int
-    e_tuned: float | None
-    e_fixed: float | None
-    diff: float
-    t: float
-    bar: float | None
-    passed: bool
-
-
-@dataclass(frozen=True)
-class ArmResult:
-    arm: str
-    tuned: list[Trade]
-    fixed: list[Trade]
-    choices: list[Choice]
-
-
-@dataclass(frozen=True)
-class TunerRun:
-    days: tuple[date, ...]
-    plan: list[Fold]
-    arms: dict[str, ArmResult]
-
-
-def variants(arm: str) -> list[Variant]:
-    """The arm's nine grid points in (i, j) order; (1, 1) is the first screen's frozen point."""
-    (name_a, values_a), (name_b, values_b) = AXES[arm]
-    grid = []
-    for i, a in enumerate(values_a):
-        for j, b in enumerate(values_b):
-            chosen = {name_a: a, name_b: b}
-            upper = chosen.pop("upper", FROZEN_UPPER)
-            grid.append(Variant(arm, (i, j), upper, replace(FROZEN, **chosen)))
-    return grid
-
-
-def point_label(arm: str, cell: Cell) -> str:
-    (name_a, values_a), (name_b, values_b) = AXES[arm]
-    return f"{name_a} {values_a[cell[0]]:.3g}, {name_b} {values_b[cell[1]]:.3g}"
-
-
-def folds(days: tuple[date, ...]) -> list[Fold]:
-    """Anchored: each fold trains on every session before it and tests the next STEP."""
-    return [
-        Fold(days[:start], days[start : start + STEP]) for start in range(TRAIN, len(days), STEP)
-    ]
-
-
-def objective(trades: list[Trade]) -> float | None:
-    """Shrunk mean net R, ``sum / (n + 30)``; None under 10 trades."""
-    if len(trades) < MIN_TRAIN_TRADES:
-        return None
-    return sum(t.net for t in trades) / (len(trades) + SHRINK)
-
-
-def neighbours(cell: Cell) -> list[Cell]:
-    i, j = cell
-    steps = ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1))
-    return [(a, b) for a, b in steps if 0 <= a < 3 and 0 <= b < 3]
-
-
-def smoothed(scores: dict[Cell, float | None]) -> dict[Cell, float]:
-    """Each point's objective averaged with its grid neighbours', a missing one counting 0."""
-    def value(cell: Cell) -> float:
-        score = scores.get(cell)
-        return 0.0 if score is None else score
-
-    return {cell: fmean([value(n) for n in (cell, *neighbours(cell))]) for cell in scores}
-
-
-def choose(scores: dict[Cell, float | None]) -> Cell:
-    """The eligible point with the highest smoothed objective; ties go nearest the frozen one."""
-    live = [cell for cell, score in scores.items() if score is not None]
-    if not live:
-        return FROZEN_CELL
-    smooth = smoothed(scores)
-    best = max(smooth[cell] for cell in live)
-    tied = [cell for cell in live if smooth[cell] >= best - TIE]
-    return min(tied, key=lambda c: (abs(c[0] - 1) + abs(c[1] - 1), c))
-
-
-def training_trades(raw: list[Trade], fold: Fold, cutoff: datetime) -> list[Trade]:
-    """P10 over the fold's training sessions, without any trade still open at ``cutoff``."""
-    train = set(fold.train)
-    return take_non_overlapping([t for t in raw if t.day in train and t.exit_at < cutoff])
-
-
-def walk_forward(
-    raw: dict[Cell, list[Trade]], plan: list[Fold], tz: ZoneInfo
-) -> tuple[list[Trade], list[Choice]]:
-    """Each fold's test sessions traded at the point its training chose, P10 over the whole run."""
-    chosen: list[Trade] = []
-    choices = []
-    for fold in plan:
-        cutoff = session_start(fold.test[0], tz)
-        train = {cell: training_trades(trades, fold, cutoff) for cell, trades in raw.items()}
-        scores = {cell: objective(trades) for cell, trades in train.items()}
-        cell = choose(scores)
-        score = smoothed(scores)[cell] if scores[cell] is not None else None
-        choices.append(Choice(fold, cell, score, len(train[cell])))
-        test = set(fold.test)
-        chosen += [t for t in raw[cell] if t.day in test]
-    return take_non_overlapping(chosen), choices
-
-
-def fixed_series(raw: dict[Cell, list[Trade]], plan: list[Fold]) -> list[Trade]:
-    """The frozen point's trades on the out-of-sample sessions, P10 over them."""
-    tested = {day for fold in plan for day in fold.test}
-    return take_non_overlapping([t for t in raw[FROZEN_CELL] if t.day in tested])
-
-
-def difference(arm: str, tuned: list[Trade], fixed: list[Trade]) -> Difference:
-    """Tuned minus fixed mean net R; its SE clustered by session date by the delta method."""
-    g = len({t.day for t in tuned} | {t.day for t in fixed})
-    e_tuned = fmean(t.net for t in tuned) if tuned else None
-    e_fixed = fmean(t.net for t in fixed) if fixed else None
-    diff = t_stat = 0.0
-    if e_tuned is not None and e_fixed is not None and g > 1:
-        residual: dict[date, float] = defaultdict(float)
-        for t in tuned:
-            residual[t.day] += (t.net - e_tuned) / len(tuned)
-        for t in fixed:
-            residual[t.day] -= (t.net - e_fixed) / len(fixed)
-        se = sqrt(g / (g - 1) * sum(r * r for r in residual.values()))
-        diff = e_tuned - e_fixed
-        t_stat = diff / se if se > 1e-12 else 0.0
-    enough = all(
-        len(series) >= MIN_ROWS and len({t.day for t in series}) >= MIN_SESSIONS
-        for series in (tuned, fixed)
-    )
-    bar = fs.pass_bar(g, FAMILY) if enough else None
-    passed = bar is not None and diff > 0 and t_stat >= bar
-    return Difference(arm, len(tuned), len(fixed), g, e_tuned, e_fixed, diff, t_stat, bar, passed)
-
-
-def tune(bars: list[MinuteBar], admitted: list[tuple[date, str]]) -> TunerRun:
-    """Every arm walked forward over the discovery sessions, both series with their controls."""
-    hours = get_product(PRODUCT).market_hours
-    tick = LOCKED_PRODUCT_PARAMS[PRODUCT]["tick"]
-    uppers = sorted({v.upper for arm in AXES for v in variants(arm)})
-    contexts = {upper: fs.half_contexts(PRODUCT, bars, admitted, HALF, upper) for upper in uppers}
-    days = tuple(ctx.session.day for ctx in contexts[FROZEN_UPPER])
-    plan = folds(days)
-    tested = {day for fold in plan for day in fold.test}
-    tapes = tapes_of(bars)
-    pool = build_pool([c for c in contexts[FROZEN_UPPER] if c.session.day in tested], tapes)
-    results = {}
-    for arm in AXES:
-        raw = {}
-        for variant in variants(arm):
-            tuned_contexts = [replace(c, params=variant.params) for c in contexts[variant.upper]]
-            raw[variant.cell], _ = fs.scored_trades(arm, tuned_contexts, tapes, hours, PRODUCT)
-        tuned, choices = walk_forward(raw, plan, hours.tz)
-        tuned, _ = with_controls(tuned, pool, tapes, hours, tick)
-        fixed, _ = with_controls(fixed_series(raw, plan), pool, tapes, hours, tick)
-        results[arm] = ArmResult(arm, tuned, fixed, choices)
-    return TunerRun(days, plan, results)
-
-
-def c1_results(run: TunerRun) -> tuple[list[fs.CellResult], list[fs.SlotTest]]:
-    """The tuned series against its control: the first screen's ten cells and slot test."""
-    tested = sum(len(fold.test) for fold in run.plan)
-    tuned = {arm: result.tuned for arm, result in run.arms.items()}
-    product_run = fs.ProductRun(PRODUCT, tested, tuned, {})
-    cells = fs.product_cells(product_run, FAMILY)
-    tests = [
-        fs.slot_test(r.arm, PRODUCT, tuned[r.arm], FAMILY)
-        for r in cells
-        if r.cell == "ALL" and r.stats is not None and fs.eligible(r.stats)
-    ]
-    return cells, tests
-
-
-def stability(choices: list[Choice]) -> str:
-    """How often the chosen point moved, how often it was the frozen one, and the reading."""
-    cells = [c.cell for c in choices]
-    refits = len(cells) - 1
-    moves = sum(a != b for a, b in zip(cells, cells[1:], strict=False))
-    frozen = sum(cell == FROZEN_CELL for cell in cells)
-    distinct = (len({cell[0] for cell in cells}), len({cell[1] for cell in cells}))
-    reading = "unstable: no single parameter set is supported" if moves * 2 > refits else "stable"
-    return (
-        f"moved at {moves} of {refits} refits; frozen point chosen in {frozen} of {len(cells)} "
-        f"folds; distinct values {distinct[0]} and {distinct[1]}; {reading}"
-    )
-
-
-def refusal(done: bool, dirty: list[str]) -> str | None:
-    """Why the tuner may not run now, or None."""
-    if done:
-        return "tuner spent"
-    if dirty:
-        return "code uncommitted"
-    return None
-
-
-def _span(days: tuple[date, ...]) -> str:
-    return f"{days[0].isoformat()} to {days[-1].isoformat()} ({len(days)})"
-
-
-def _diff_row(d: Difference) -> list[str]:
-    numbers = (d.e_tuned, d.e_fixed, d.diff)
-    return [
-        d.arm, str(d.n_tuned), str(d.n_fixed), str(d.sessions), *(fs._num(v) for v in numbers),
-        fs._num(d.t, 2), fs._num(d.bar, 2), fs._yes(d.passed),
-    ]
-
-
-def _fold_rows(arm: str, choices: list[Choice]) -> list[list[str]]:
-    return [
-        [str(k), _span(c.fold.train), _span(c.fold.test), point_label(arm, c.cell),
-         fs._num(c.smoothed, 4), str(c.trades)]
-        for k, c in enumerate(choices, 1)
-    ]
-
-
-def report(run: TunerRun, head: str) -> str:
-    """The results file (deliverable 5)."""
-    cells, tests = c1_results(run)
-    diffs = [difference(arm, r.tuned, r.fixed) for arm, r in run.arms.items()]
-    eligible_cells = sum(r.stats is not None and fs.eligible(r.stats) for r in cells)
-    diffs_run = sum(d.bar is not None for d in diffs)
-    expected = fs.chance_expectation(eligible_cells + diffs_run, len(tests), FAMILY)
-    passed = sum(x.passed for x in [*cells, *tests, *diffs])
-    tested = tuple(day for fold in run.plan for day in fold.test)
-    test_rows = [[t.arm, t.product, str(t.n), f"{t.p:.5f}", fs._yes(t.passed)] for t in tests]
-    lines = [
-        "# Walk-forward tuner results",
-        "",
-        "Written by `scripts/walk_forward_tuner.py`; every rule is the CONTRACT in "
-        "`tasks/walk-forward-tuner-2026-09-26.md`.",
-        "",
-        f"Code at `{head}`, bars written by {DATA_AS_OF.isoformat()}, {PRODUCT} discovery "
-        f"sessions {_span(run.days)}, {len(run.plan)} folds, out-of-sample sessions "
-        f"{_span(tested)}. Family {FAMILY}, level {fs.ALPHA / FAMILY:.6f}. Eligible cells "
-        f"{eligible_cells}, permutation tests {len(tests)}, difference tests {diffs_run}, tests "
-        f"passed {passed}, false passes expected by chance {expected:.3f}.",
-        "",
-        "## Tuned against its control",
-        "",
-        table([fs._cell_row(r) for r in cells], fs.CELL_HEADERS),
-        "",
-        table(test_rows, fs.TEST_HEADERS),
-    ]
-    for test in tests:
-        if test.passed:
-            slots = table(fs.slot_rows(test.trades), fs.SLOT_HEADERS)
-            lines += ["", f"Slots of {test.arm}:", "", slots]
-    runs_rows = [fs._runs_row(PRODUCT, arm, r.tuned) for arm, r in run.arms.items()]
-    lines += ["", table(runs_rows, fs.RUNS_HEADERS), "", "## Tuned against fixed", ""]
-    lines += [table([_diff_row(d) for d in diffs], DIFF_HEADERS), "", "## Parameter stability"]
-    for arm, result in run.arms.items():
-        lines += ["", f"{arm}: {stability(result.choices)}.", ""]
-        lines.append(table(_fold_rows(arm, result.choices), FOLD_HEADERS))
-    return "\n".join(lines) + "\n"
-
-
-def trades_csv(run: TunerRun) -> str:
-    """One row per out-of-sample trade of both series, with its fold and grid point."""
-    fold_of = {day: k for k, fold in enumerate(run.plan, 1) for day in fold.test}
-    out = io.StringIO()
-    writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(TRADE_FIELDS)
-    for arm, result in run.arms.items():
-        for series, trades in (("tuned", result.tuned), ("fixed", result.fixed)):
-            for t in trades:
-                fold = fold_of[t.day]
-                cell = result.choices[fold - 1].cell if series == "tuned" else FROZEN_CELL
-                when = (t.day.isoformat(), t.entry_at.isoformat(), t.minute, t.side)
-                numbers = (fs._num(t.net, 6), fs._num(t.control, 6))
-                point = point_label(arm, cell)
-                writer.writerow([arm, series, fold, *when, point, t.kind, *numbers])
-    return out.getvalue()
-
-
-def main() -> None:
-    done = (ROOT_DIR / RESULTS).exists()
-    reason = refusal(done, fs.git_lines("status", "--porcelain", "--", *CODE))
-    if reason is not None:
-        raise SystemExit(f"refused: {reason}")
-    bars = parse_bars(run_psql(pull_sql(PRODUCT)))
-    admitted = admitted_sessions(bars, PRODUCT)
-    check_admitted(PRODUCT, admitted)
-    run = tune(bars, admitted)
-    text = report(run, fs.git_lines("rev-parse", "HEAD")[0])
-    (ROOT_DIR / TRADES_CSV).write_text(trades_csv(run), encoding="utf-8", newline="\n")
-    (ROOT_DIR / RESULTS).write_text(text, encoding="utf-8", newline="\n")
-    print(text)
-
-
-if __name__ == "__main__":
-    main()
-```
+### Revision 1's code blocks, superseded
+
+Revision 1 carried here the sixteen prefactor edits and the tuner's three files, for a leg to
+apply and extract, with `tuner_apply.py` and `tuner_brief.py` to serve the legs. Revision 2
+replaced all of them with three commits built in the scratch worktree `wf2` (Working note 23),
+which phases 1 and 2 port into `main`; those commits are the code of record. Revision 1's blocks
+stay readable at `git show 5a74b1f1:tasks/walk-forward-tuner-2026-09-26.md`, from the heading
+`### Prefactor edits` to the block `File: `tuner_repro.py``.
+
+### Helpers
+
+The session writes `tuner_extract.py` with the Write tool, and it extracts the other two helpers
+here and the first screen's mutation runner (step 3.0).
 
 File: `tuner_extract.py`
 
@@ -2202,87 +928,6 @@ data = block.encode("utf-8")
 Path(name).write_bytes(data)
 blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 print(f"{name} {len(data)} bytes blob {blob}")
-```
-
-File: `tuner_apply.py`
-
-```python
-"""Apply the tuner plan's prefactor edits to one file (plan step 1.1).
-
-Usage: python tuner_apply.py <path>
-Each edit's find text must occur exactly once in the file as it stands when the edit is applied;
-otherwise nothing is written. Prints the file's new size and git blob id.
-"""
-
-import hashlib
-import re
-import sys
-from pathlib import Path
-
-PLAN = Path("tasks/walk-forward-tuner-2026-09-26.md")
-EDIT = re.compile(
-    r"^Prefactor edit (\d+): `([^`]+)`\n\nFind:\n\n```python\n(.*?)^```\n\n"
-    r"Replace with:\n\n```python\n(.*?)^```$",
-    re.S | re.M,
-)
-
-name = sys.argv[1]
-plan = PLAN.read_text(encoding="utf-8")
-edits = [(int(n), find, new) for n, path, find, new in EDIT.findall(plan) if path == name]
-if not edits:
-    raise SystemExit(f"{name}: the plan holds no prefactor edit for this path")
-path = Path(name)
-text = path.read_bytes().decode("utf-8")
-crlf = "\r\n" in text
-text = text.replace("\r\n", "\n")
-for number, find, new in edits:
-    found = text.count(find)
-    if found != 1:
-        raise SystemExit(f"{name}: edit {number} found {found} times; nothing written")
-    text = text.replace(find, new)
-data = text.encode("utf-8")
-path.write_bytes(data.replace(b"\n", b"\r\n") if crlf else data)
-blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-print(f"{name} edits {[n for n, _, _ in edits]}, {len(data)} bytes, blob {blob}")
-```
-
-File: `tuner_brief.py`
-
-```python
-"""Write the implementer's brief for one phase of the tuner (plan step 3.1).
-
-Usage: python tuner_brief.py <phase>
-The brief holds the plan's rules and that phase's steps. The code stays in the plan's Blocks
-section, which tuner_apply.py and tuner_extract.py copy from.
-"""
-
-import sys
-from pathlib import Path
-
-PLAN = Path("tasks/walk-forward-tuner-2026-09-26.md")
-INTRO = """# Walk-forward tuner, phase {n}: the implementer's brief
-
-This directory is a git worktree on branch `tuner`. Carry out every step below in order, exactly
-as written, then stop. The code is in the plan `tasks/walk-forward-tuner-2026-09-26.md`, not in
-this brief: the `python tuner_apply.py` and `python tuner_extract.py` lines of the steps copy it.
-Do not open the plan and do not type any code.
-
-"""
-
-
-def section(text, heading):
-    start = text.index(heading)
-    ends = [i for i in (text.find("\n### ", start + 1), text.find("\n## ", start + 1)) if i != -1]
-    return text[start:min(ends)].rstrip("\n") + "\n"
-
-
-phase = sys.argv[1]
-text = PLAN.read_text(encoding="utf-8")
-rules = section(text, "### Rules for every implementer phase")
-brief = INTRO.format(n=phase) + rules + "\n" + section(text, f"### Phase {phase}:")
-out = Path(f"tuner-brief-phase{phase}.md")
-out.write_text(brief, encoding="utf-8", newline="\n")
-print(f"{out} {len(brief.splitlines())} lines, {brief.count('```text')} command blocks")
 ```
 
 File: `tuner_repro.py`
@@ -2381,7 +1026,10 @@ File: `tuner_mutants.json`
 {"name": "upper not read by the norms", "file": "scripts/first_screen_features.py", "test": "tests/scripts/test_walk_forward_tuner.py", "find": "p90[metric] = [nearest_rank(values, upper) for values in pooled]", "replace": "p90[metric] = [nearest_rank(values, 90) for values in pooled]", "killer": "test_the_upper_percentile_reaches_the_norms"},
 {"name": "upper not passed to the norms", "file": "scripts/first_screen.py", "test": "tests/scripts/test_walk_forward_tuner_run.py", "find": "norms_for(prior_window(history, k), upper),", "replace": "norms_for(prior_window(history, k)),", "killer": "test_the_upper_percentile_reaches_each_context"},
 {"name": "stop floor not read", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_walk_forward_tuner.py", "find": "    d = max(risk, floor_t3 * t3)\n", "replace": "    d = max(risk, STOP_FLOOR_T3 * t3)\n", "killer": "test_geometry_takes_the_stop_floor_and_the_target_multiple"},
-{"name": "tuned geometry not passed", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_walk_forward_tuner_run.py", "find": "    tuned = () if ctx.params is None else (ctx.params.stop_floor_t3, ctx.params.target_r)\n", "replace": "    tuned = ()\n", "killer": "test_target_r_reaches_the_scored_trades"}
+{"name": "tuned geometry not passed", "file": "scripts/first_screen_scoring.py", "test": "tests/scripts/test_walk_forward_tuner_run.py", "find": "    tuned = () if ctx.params is None else (ctx.params.stop_floor_t3, ctx.params.target_r)\n", "replace": "    tuned = ()\n", "killer": "test_target_r_reaches_the_scored_trades"},
+{"name": "tuner tape not capped at the holdout", "file": "scripts/walk_forward_tuner.py", "test": "tests/scripts/test_walk_forward_tuner_run.py", "find": "    bars = fs.half_tape(PRODUCT, bars, admitted, HALF)\n", "replace": "", "killer": "test_a_discovery_trade_cannot_read_the_first_holdout_session"},
+{"name": "discovery tape not capped", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    return [bar for bar in bars if bar.at < cut]\n", "replace": "    return bars\n", "killer": "test_a_discovery_window_ends_where_the_holdout_begins"},
+{"name": "contexts skip the P7 check", "file": "scripts/first_screen.py", "test": "tests/scripts/test_first_screen_stats.py", "find": "    tick, t3 = check_p7(product)\n", "replace": "    tick, t3 = LOCKED_PRODUCT_PARAMS[product][\"tick\"], t3_distance(product)\n", "killer": "test_a_run_stops_when_t3_differs_from_p7"}
 ]
 ```
 
@@ -2395,19 +1043,32 @@ seen can't be unseen (W15). A rule found wrong after it costs these 44 sessions 
 why the review (Decision 20) and the mutation routine (Decision 21) run before it, and why reading
 E stops everything rather than inviting a rerun.
 
-- **W1, the database is down** (Premises row 22). Steps 3.2 and 3.8 to 3.9 need it, and starting
+- **W1, the database.** Revision 2: resolved for now; it was up at 09:20Z on 2026-09-27 with the
+  fingerprint unchanged (Premises rows 43 and 44). 3.8 item 3 checks the fingerprint again before
+  the run, and a stack that is down by then is the operator's to start. Revision 1's text: **the
+  database is down** (Premises row 22). Steps 3.2 and 3.8 to 3.9 need it, and starting
   the stack isn't a read-only act, so it's the operator's call (OPEN). A fingerprint that differs
   from the first screen's P2 once it's up is reading E: nothing is scored.
-- **W2, the first screen's holdout.** A prefactor merged into `main` before that screen's step 6.8
+- **W2, the first screen's holdout.** Revision 2: resolved. 6.8 is done with nothing passed, so the
+  refusal this prefactor causes (Premises row 58) costs that screen nothing, and Decision 25 keeps
+  the holdout for a later confirmation plan, which reads it with its own code. Revision 1's text:
+  A prefactor merged into `main` before that screen's step 6.8
   would make its holdout refuse `code changed` for good (Premises row 7, Working note 8). The
   Dependency and 3.0 hold the whole plan behind 6.8.
-- **W3, the first screen's code will move before this plan starts.** Its review round 1 was
+- **W3, the first screen's code moving under the branch.** Revision 2: round 1's fixes are on
+  `main` and the port is built on them (Premises rows 36, 37 and 42). What remains is a later
+  change to `scripts/` or `tests/scripts/` before the merge, which P.1 and 3.0 catch with the
+  `git diff --stat 5a74b1f1` check. Revision 1's text: **the first screen's code will move before
+  this plan starts.** Its review round 1 was
   adjudicated into fixes on 2026-09-26 (Working note 22): they change `scripts/first_screen.py`,
   its tests, and the tape each half reads. 3.0 stops on any id other than row 2's and row 34's,
   and `tuner_apply.py` refuses an edit whose Find text isn't found exactly once, writing nothing.
   So a planner revision (the prefactor edits, their ids, the counts, the mutation table, and the
   tuner's tape to match round 1's cap) comes between round 1 reaching `main` and 3.0 (OPEN 1).
-- **W4, the 30-second cap.** The slowest leg command measured 12.6 s (Premises row 30), and the
+- **W4, the 30-second cap.** Revision 2: moot unless a review fix goes to a leg (3.5); every P.3
+  command took at most 6.0 s of wall time in the planner's run (Premises row 52), and the first
+  screen's four files 30.9 s on the main tree under load, which is why those run from the session.
+  Revision 1's text: The slowest leg command measured 12.6 s (Premises row 30), and the
   first screen saw a file slow down 5.6 times on a saturated host, which would put it past the cap.
   3.1 item 1 dispatches only below 90% CPU, and item 6 runs a killed command from the session.
   The end-to-end file stays with the session (Decision 19).
@@ -2415,7 +1076,8 @@ E stops everything rather than inviting a rerun.
   and `_runs_row`, so the two modules are coupled on names that aren't a public interface. Accepted:
   the first screen's code is frozen once its results are committed, and a rename breaks the tuner
   loudly (an `AttributeError` in the report), never silently.
-- **W6, the Cline route** hasn't run a leg of this plan; how it behaves on a refused or throttled
+- **W6, the Cline route.** Revision 2: no leg runs unless the review finds something to fix (3.5).
+  Revision 1's text: **the Cline route** hasn't run a leg of this plan; how it behaves on a refused or throttled
   call hasn't been measured (OPEN). A refused leg waits or goes to the operator; no fallback route
   is ruled.
 - **W7, memory.** The synthetic run peaked at 257 MB (Premises row 20); 3.8 item 5 wants 1,000 MB
@@ -2426,8 +1088,13 @@ E stops everything rather than inviting a rerun.
   is 0.696 R at 44 trades and 0.402 R at 132 (Premises row 19). "No evidence on these sessions" is
   the probable reading for most arms. It's an answer, and it's why the report states the edge the
   test could see.
+- **W10, the scratch worktree** (revision 2). `<wf2>` sits in this session's scratchpad and holds
+  the only ref to the three commits until P.2 makes the branch. If the scratchpad is cleared first,
+  P.1's fallback line looks them up by id in the main repo's objects; if that fails, the port is
+  gone and the planner rebuilds from this file. So P.2 should run soon after this revision is
+  accepted. Not measured: how long the objects outlive a cleared scratchpad.
 
-**Escalation.** A test failing at the baseline (3.0 item 4) is a STOP condition: report and wait.
+**Escalation.** A test failing at the baseline (P.5) is a STOP condition: report and wait.
 Nothing in this plan deletes logic that isn't this task's, touches `BaseFeed` or `BaseOptionsFeed`,
 adds a Rithmic path, or writes `.env`. The first screen's plan and CONTRACT are never edited here.
 
@@ -2566,4 +1233,61 @@ repo as `784e9286`. `<scratchpad>` is this planner session's scratchpad; nothing
     discovery session could read the first holdout session's bars. The tuner's `CODE` is built from
     `fs.CODE`, so it follows the widened list with no edit. None of this changes W1 to W16's
     rules or the phase count; it is a revision of the Blocks and ids once round 1 is on `main`
-    (OPEN 1).
+    (OPEN 1). **Revision 2 closed this** (note 23).
+23. **Revision 2, 2026-09-27, 09:07Z to 09:3xZ** (operator ruling of about 09:00Z: the scratch
+    build ships). Measured this run; the Premises rows are 35 to 60.
+    - **Base.** `<wf2>` = `git -c core.longpaths=true worktree add --detach <wf2> 5a74b1f1` (plain
+      `worktree add` failed, `Filename too long`, row 59). Main at the start was `c952d657`, at the
+      end `97c18838`; nothing under `scripts/` or `tests/scripts/` moved from `5a74b1f1` (row 37).
+      `first_screen.py` changed from `d36fad37` to `250a190c`, mainly in `932e87ea`; the other four
+      first-screen scripts didn't (row 36).
+    - **Prefactor (`a39eafae`).** Arms, features and scoring copied byte for byte from `79f3f68`
+      (their bases are unchanged). `first_screen.py` re-done by hand against `250a190c`: imports
+      `MarketHoursSpec` and `Tape`; new `half_tape` (the discovery cut, lifted from
+      `score_sessions`); `half_contexts(..., upper=90)` now calls `check_p7` and builds norms with
+      `upper`; `scored_trades(arm, contexts, tapes, hours, product)`; `score_sessions` calls
+      `half_tape`, then `half_contexts`, then `scored_trades` per arm. First draft had
+      `tick = contexts[0].tick if contexts else ...`; simplified to
+      `LOCKED_PRODUCT_PARAMS[product]["tick"]`, as `score_sessions` had it.
+    - **Proof.** Baseline on the main tree `102 passed in 16.62s` (30.9 s wall) and
+      `53 passed in 18.30s`; in `<wf2>` after the prefactor `102 passed in 10.63s` and
+      `53 passed in 6.15s`, ruff clean. `repro_synth2.py` main against `<wf2>`: sha256
+      `22719c04f86550e99b8654ef4f8a2f15828c52a565b86f423b455b1ca8f5156b` both, discovery 17
+      sessions and 204 trades, holdout 8 and 100. Fingerprint at 09:20:47Z equal to P2.
+      `python <sp>\wf\tuner_repro.py <wf2>` from the main tree: `cells csv identical`,
+      `results section identical`, 49.23 s. The discovery's head `08307cb3` contains `932e87ea`,
+      and no CODE path moved from it to `5a74b1f1`, so the committed output is the right
+      reference.
+    - **Tests (`20446e0e`).** From `79f3f68`, two changes. The pure file's
+      `test_the_tuner_builds_contexts_at_each_upper_percentile` patches `fs.half_tape` to identity
+      (its fixture has no holdout to cut at). The run file gains `_flat` and
+      `test_a_discovery_trade_cannot_read_the_first_holdout_session`: 26 weekdays, `TRAIN = STEP =
+      1`, and an A4 firing at minute 1300 of `days[23]`, the last discovery session, which can
+      only resolve on bars of the first holdout session; a positive control scores it on the
+      uncapped tape; the assertion is that the A4 tuned and fixed series hold no trade at all. Against revision 1's module it failed (`1 failed, 38 passed`, the
+      series held `date(2026, 7, 2)`). At the red commit each file stops at collection
+      (`ModuleNotFoundError`, `1 error in`).
+    - **Module (`2dc0367f`).** From `79f3f68`, `tune` adds
+      `bars = fs.half_tape(PRODUCT, bars, admitted, HALF)` after the tick, and `training_trades`'
+      docstring gains the first-touch line. `32 passed in 1.53s` (3.4 s wall), `7 passed in 4.09s`
+      (6.0 s wall), ruff clean, every commit through the hooks.
+    - **Fold boundary, ruled out as a gap.** Read `signal_outcomes.py:113-133` (the race returns on
+      the first touching bar; incompleteness matters only with no touch) and
+      `first_screen_scoring.py:123-159` (`_hole` reads the calendar; a timeout exits on the
+      window's last bar). So the purge by exit equals a cap (Decision 24). The one difference, a
+      trade still open at the cutoff, is dropped by the purge.
+    - **Mutation.** `<sp>/make_mutants2.py` wrote 29 mutants (`ea2f3f20`): revision 1's 26 and
+      27 (the tuner's `half_tape` line deleted), 28 (`half_tape` returns every bar), 29
+      (`half_contexts` skips `check_p7`). `first_screen_mutate.py` over `<wf2>` with the `LP`
+      variables set: `killed 29 of 29; worktree clean`, 09:22:11Z to 09:24:49Z.
+    - **Holdout arithmetic.** scipy 1.17.0 at 09:26:42Z: bar 3.276 at df 43, 3.191 at df 74, 3.37
+      at df 30; the edge that passes half the time 0.696 R at n = 44, 0.519 R at n = 75.
+    - **Plan file.** `<sp>/rev2_blocks.py` removed revision 1's prefactor edits, the three file
+      blocks, `tuner_apply.py` and `tuner_brief.py`, and swapped in the 29-mutant table (1,355
+      lines out, 18 in); `<sp>/splice.py` replaced the Steps' opening through phase 2 and 3.0 to
+      3.1. The helper blocks were re-extracted after the rewrite (row 57).
+    - **Host** at 09:20Z: 3,365 MB free, CPU 64%.
+    - **Ruled out:** rebasing `79f3f68` onto `main` with git (its `first_screen.py` hunks target
+      `d36fad37`, and `932e87ea` rewrote `score_sessions`, so a hand port of that one file was
+      the smaller and checkable change); a per-fold tape cap (Decision 24); spending the holdout
+      (Decision 25).
