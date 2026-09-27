@@ -181,3 +181,90 @@ def test_the_live_loop_holds_on_bridge_feed_age_before_any_work():
     assert tick_gate[0].lineno < gate.lineno < min(b.lineno for b in bias_reads), (
         "the hold must sit after the tick gate and before the bias read"
     )
+
+
+def test_main_holds_episode_emissions_on_bridge_feed_age():
+    """The emission service is built once, and that site must pass the hold."""
+    sites = _calls_named(_main_tree(), "EpisodeEmissionService")
+    assert len(sites) == 1, "more than one construction site, so this arm is blind"
+    passed = [ast.unparse(k.value) for k in sites[0].keywords if k.arg == "feed_age_hold"]
+    assert passed == ["lambda: bridge_feed_age_hold(feed)"], (
+        "the episode path must hold on the live feed's bridge age"
+    )
+
+
+def _armed_event():
+    """An ``EpisodeArmed`` the real ledger produced, first of its killzone.
+
+    Six promotions at 14:00Z on 2026-08-25, inside NEW_YORK, put the long case
+    on the 0.60 threshold, as ``test_episode_emission`` drives it, so the first
+    code is ``EP250826NY1``.
+    """
+    from booksmart.episodes.events import EpisodeEvent, EpisodeVerdict
+    from booksmart.episodes.ledger import BiasLedger, EpisodeArmed
+
+    at = datetime(2026, 8, 25, 14, 0, tzinfo=timezone.utc)
+    ledger = BiasLedger("GCZ6")
+    for _ in range(6):
+        ledger.observe(
+            EpisodeEvent(
+                episode_type="STOP_RUN_RECLAIM",
+                instrument="GCZ6",
+                side="LONG",
+                level_price=3408.0,
+                verdict=EpisodeVerdict.PROMOTED,
+                opened_at=datetime(2026, 8, 25, 13, 55, tzinfo=timezone.utc),
+                resolved_at=at,
+                session_bucket="NEW_YORK",
+                instant_regime="TRENDING_LONG",
+                confirmed_regime="TRENDING_LONG",
+            )
+        )
+    decision = ledger.emission_check("LONG", at, enabled=True)
+    assert decision.emit, "fixture must arm the gate"
+    return EpisodeArmed(instrument="GCZ6", decision=decision, changelog=None)
+
+
+def _subscribed(hold, delivered: list[dict]):
+    """A bus with the emission service on it, sending into ``delivered``."""
+    from booksmart.core.event_bus import EventBus
+    from booksmart.signals.episode_emission import EpisodeEmissionService
+
+    async def deliver(payload: dict) -> None:
+        delivered.append(payload)
+
+    bus = EventBus()
+    service = EpisodeEmissionService(max_per_session=3, deliver=deliver, feed_age_hold=hold)
+    service.subscribe(bus)
+    return bus
+
+
+async def test_a_late_feed_holds_an_armed_emission_out_of_the_store_and_the_send(bd_session):
+    from structlog.testing import capture_logs
+
+    from booksmart.signals.repository import get_signal_by_code
+
+    delivered: list[dict] = []
+    bus = _subscribed(lambda: "age=900s limit=60s", delivered)
+    # Built outside the capture: the real ledger logs `episodes.` lines of its own.
+    event = _armed_event()
+    with capture_logs() as logs:
+        await bus.publish(event)
+
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is None
+    assert delivered == []
+    held = [e for e in logs if e["event"] == "episodes.emission_held_feed_stale"]
+    assert [e["reason"] for e in held] == ["age=900s limit=60s"], (
+        f"a held emission must log why; logged {[e['event'] for e in logs]}"
+    )
+
+
+async def test_a_fresh_feed_lets_an_armed_emission_through(bd_session):
+    from booksmart.signals.repository import get_signal_by_code
+
+    delivered: list[dict] = []
+    bus = _subscribed(lambda: None, delivered)
+    await bus.publish(_armed_event())
+
+    assert await get_signal_by_code("EP250826NY1", instrument="GCZ6") is not None
+    assert [p["id"] for p in delivered] == ["EP250826NY1"]
