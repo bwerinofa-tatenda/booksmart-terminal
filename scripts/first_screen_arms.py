@@ -29,6 +29,7 @@ from scripts.first_screen_features import (
 
 F1_K = 3.0
 LEVEL_REACH_T3 = 0.25
+GIVE_BACK_PARTS = 3
 A4_SHAPES = ("BUYERS_IN_CONTROL", "BUYERS_DEFENDED_LOW")
 OTHER = {"LONG": "SHORT", "SHORT": "LONG"}
 
@@ -46,6 +47,17 @@ class Firing:
 
 
 @dataclass(frozen=True)
+class ArmParams:
+    """One variant's tunable numbers; a Context without one reads the module constants."""
+
+    f1_k: float
+    level_reach_t3: float
+    give_back_parts: int
+    stop_floor_t3: float
+    target_r: float
+
+
+@dataclass(frozen=True)
 class Context:
     """Everything a detector may read for one session."""
 
@@ -56,6 +68,7 @@ class Context:
     cash_open: int
     tick: float
     t3: float
+    params: ArmParams | None = None
 
 
 def mirrored(ctx: Context) -> Context:
@@ -75,8 +88,9 @@ def _median(ctx: Context, metric: str, minute: int) -> float | None:
 
 def _near_level(ctx: Context, t0: int, low: float, close: float) -> bool:
     """A reference known at ``t0``, below ``close`` and within 0.25 T3 of ``low`` (P7)."""
+    reach = LEVEL_REACH_T3 if ctx.params is None else ctx.params.level_reach_t3
     return any(
-        level < close and abs(low - level) <= LEVEL_REACH_T3 * ctx.t3
+        level < close and abs(low - level) <= reach * ctx.t3
         for level in references(ctx.session, ctx.prior, t0, ctx.cash_open)
     )
 
@@ -140,6 +154,7 @@ def _f1_trigger(bars: Grid, x: int) -> int | None:
 
 def _f1(ctx: Context) -> Iterator[Firing]:
     bars = ctx.session.bars
+    k = F1_K if ctx.params is None else ctx.params.f1_k
     for x in range(240, len(bars)):
         top = bars[x]
         if top is None or any(bar.high >= top.high for _, bar in _present(bars, x - 120, x)):
@@ -148,7 +163,7 @@ def _f1(ctx: Context) -> Iterator[Firing]:
         if o is None:
             continue
         sigma = _sigma(bars, x)
-        if sigma is None or top.high - bars[o].low < F1_K * sigma:
+        if sigma is None or top.high - bars[o].low < k * sigma:
             continue
         if not _paid_less(bars, o, x) or not _paused(ctx, x + 60):
             continue
@@ -180,6 +195,7 @@ def _f4_trigger(bars: Grid, e: int) -> int | None:
 
 def _f4(ctx: Context) -> Iterator[Firing]:
     bars = ctx.session.bars
+    parts = GIVE_BACK_PARTS if ctx.params is None else ctx.params.give_back_parts
     m = 0
     while m < len(bars):
         if not _f4_starts(ctx, m):
@@ -196,7 +212,7 @@ def _f4(ctx: Context) -> Iterator[Firing]:
         top = max(bar.high for _, bar in _present(bars, b, e))
         move = top - bars[b - 14].open
         stop = max(bar.high for _, bar in _present(bars, b, s + 5))
-        yield Firing("F4", "SHORT", s + 5, stop + ctx.tick, top - move / 3, b)
+        yield Firing("F4", "SHORT", s + 5, stop + ctx.tick, top - move / parts, b)
 
 
 def _a4(ctx: Context) -> Iterator[Firing]:

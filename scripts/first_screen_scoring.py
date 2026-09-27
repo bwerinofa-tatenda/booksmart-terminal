@@ -100,15 +100,21 @@ def entry_bar(session: Session, trigger_end: int) -> tuple[int, MinuteBar] | Non
 
 
 def geometry(
-    side: str, entry: float, stop_level: float, target: float | None, t3: float
+    side: str,
+    entry: float,
+    stop_level: float,
+    target: float | None,
+    t3: float,
+    floor_t3: float = STOP_FLOOR_T3,
+    target_r: float = TARGET_R,
 ) -> tuple[float, float] | str:
     """The stop and target distances in points, or the reason the firing is dropped (P8)."""
     sign = 1.0 if side == "LONG" else -1.0
     risk = sign * (entry - stop_level)
     if risk <= 0:
         return "stop through"
-    d = max(risk, STOP_FLOOR_T3 * t3)
-    reach = TARGET_R * d if target is None else sign * (target - entry)
+    d = max(risk, floor_t3 * t3)
+    reach = target_r * d if target is None else sign * (target - entry)
     if reach <= 0:
         return "target reached"
     return d, reach
@@ -174,7 +180,8 @@ def score_firing(
     if found is None:
         return "no entry bar"
     minute, bar = found
-    sized = geometry(firing.side, bar.open, firing.stop_level, firing.target, ctx.t3)
+    tuned = () if ctx.params is None else (ctx.params.stop_floor_t3, ctx.params.target_r)
+    sized = geometry(firing.side, bar.open, firing.stop_level, firing.target, ctx.t3, *tuned)
     if isinstance(sized, str):
         return sized
     d, reach = sized
