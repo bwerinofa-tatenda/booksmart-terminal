@@ -2,8 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** complete (plan written; **not implemented**)
-- **LAST UPDATED:** 2026-09-25, D-RP1 to D-RP3 decided (see DECIDED) and NEXT rewritten. Before
+- **STATUS:** implementing (priority row 10). The contract is frozen 2026-09-27, in the same commit
+  that corrected its package B sentence: package B does share three files (see Anti-goals).
+- **LAST UPDATED:** 2026-09-27T16:18Z. Before that, 2026-09-25: D-RP1 to D-RP3 decided (see DECIDED) and NEXT rewritten. Before
   that: every section is on disk: `## CONTRACT`, `## Read this first`, `## Premises`
   (41 rows), `## Decisions` (RP-D1 to RP-D13), `## Conventions`, `## Steps` (Gate 0 and S1 to S8),
   `## Instrument output`, `## Risks and escalation`, `## Working notes` (W1 to W13). The instrument
@@ -24,13 +25,21 @@
   alternatives with their reasons. **2026-09-25: D-RP1 to D-RP3 stand as `## Read this first`
   writes them** (presets count sessions, `1M` is clamped on the two 30-day pickers, and the presets
   are greyed out before HELLO). The operator went with my recommendations (D298,
-  `tasks/operator-rulings.md`). That isn't a go.
-- **NEXT:** on a go in words, the dispatching session dates the `**FROZEN:**` line in
-  `## CONTRACT`, warms the frontend vitest cache (`cd frontend; npx vitest run
-  src/components/RangePicker.test.tsx`, see `## Conventions`), checks each step's commands against
-  Cline's 30 s cap (`AGENTS.md`, model routing), and dispatches the implementer at Gate 0. Until
-  2026-09-25 this line opened with the operator ruling on the three `D-RP*` choices and dating the
-  freeze.
+  `tasks/operator-rulings.md`). That isn't a go. **2026-09-27, mine:** the go is my reading of
+  "continue down the list" (2026-09-27). The worktree is cut from main rather than from package B's
+  branch, because package B's hunks in the three shared files are disjoint from this plan's, so this
+  work doesn't wait on package B's deploy. Review need check: needed, because HELLO and the picker
+  reach the running system; one review covers it at the merge into main, batched with the other rows.
+- **NEXT:** the implementer leg runs Gate 0 to S7 in worktree
+  `C:\Users\Tatenda Bwerinofa\Projects\booksmart-presets` (branch `range-presets`, cut from the
+  commit that froze this contract). Its brief is `row10-brief.md` in that worktree, its report
+  `row10-report.md` there, its output `<scratchpad>\r10-leg.log` and exit code
+  `<scratchpad>\r10-leg.rc`. Show what it left with
+  `git -C <worktree> log --oneline main..range-presets` (six commits when done). Then this session:
+  re-run the red checks and the mutants, the full pytest suite, `npx tsc -b`, the whole vitest suite
+  and ruff in the worktree, and do S8. The anchors were re-counted before the cut: 23 rows,
+  `not_resolved=0`, at `a1ccef5c` and at `bb08f13e`, and none of the step files moved since
+  `120f205d`.
 - **OPEN:** nothing blocks the implementation. One thing this leg could not settle is R2 in
   `## Risks and escalation`, the DST straddle: whether "the same offset into the trading day" means
   the same elapsed time or the same ET wall clock across a clock change. It is a doctrinal call, it
@@ -39,7 +48,7 @@
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-09-27
 
 ### Deliverables
 
@@ -94,7 +103,9 @@ to the session that dispatches the implementer, never to a step in this plan.
 - **No change to which presets are disabled by retention.** The `days` field stays and stays the
   thing `maxDays` is compared against, so that set is provably identical (P20).
 - **Nothing in `tasks/options-fixes-a-2026-09-18.md` or `tasks/options-fixes-b-2026-09-19.md`**
-  beyond the single pointer line ruling 6 asks for. This plan and package B touch no file in common.
+  beyond the single pointer line ruling 6 asks for. Package B also edits `guards.ts`,
+  `guards.test.ts` and the mock events fixture, in hunks disjoint from this plan's (UOA and ladder
+  buckets); every FIND block resolves at both `a1ccef5c` and package B's `bb08f13e`.
 - **No Alembic migration, no `config/` or `skills/` edit, no deploy.**
 
 ## Read this first
