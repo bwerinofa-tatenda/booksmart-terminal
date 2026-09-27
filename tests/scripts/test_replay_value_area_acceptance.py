@@ -14,6 +14,7 @@ early, and the ``VOLUME_PROFILE_`` refusal removed.
 from __future__ import annotations
 
 import asyncio
+import subprocess
 from datetime import date, datetime, timedelta, timezone
 
 import scripts.replay_value_area_acceptance as acceptance
@@ -235,8 +236,12 @@ def test_precision_eligible_needs_the_stored_span_and_a_live_minute():
     assert precision_eligible(foreign, spans, live) is False
 
 
-def test_main_refuses_to_run_with_a_volume_profile_variable_set(monkeypatch, capsys):
-    monkeypatch.setenv("VOLUME_PROFILE_X", "1")
+def test_main_refuses_to_run_with_a_volume_profile_variable_set(monkeypatch, capsys, tmp_path):
+    def no_subprocess(*args, **kwargs):
+        raise AssertionError("a subprocess ran, so the refusal did not stop main")
 
-    assert main(["--phase", "parity", "--product", "GC"]) == 2
+    monkeypatch.setenv("VOLUME_PROFILE_X", "1")
+    monkeypatch.setattr(subprocess, "run", no_subprocess)
+
+    assert main(["--phase", "parity", "--product", "GC", "--out", str(tmp_path)]) == 2
     assert "VOLUME_PROFILE_X" in capsys.readouterr().out
