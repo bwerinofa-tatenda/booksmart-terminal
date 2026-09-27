@@ -432,7 +432,7 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
 | Edge confirmation | frozen 2026-09-23, not built | confirmation | 30: 15 candidates at 2 looks | Pending | Confirmation |
 | BREAK_ACCEPT, traded both ways | before 2026-09-24 | edge | Not recorded here | -0.42 with its side (z -5.8, 506 emits); +0.41 faded (z +3.4) | Ledger 8.67, 8.68 |
 | First screen: F1, F4, A4, A5 | discovery run 2026-09-27 | edge | 132 (section 2), fixed by the plan | 0 of 25 eligible cells and 0 of 9 permutation tests pass discovery, against a chance expectation of 0.013; the holdout is unspent | `tasks/first-screen-2026-09-25.md`; `tasks/first-screen-results.md`; ledger 8.72 |
-| Walk-forward tuner: F1, F4, A4, A5 on GC | registered 2026-09-27, not run | edge | 48: C1 44 (40 cells, 4 slot tests), C2 4; out-of-sample only, the 36 grid points tried inside the windows uncounted by design | | `tasks/walk-forward-tuner-2026-09-26.md` |
+| Walk-forward tuner: F1, F4, A4, A5 on GC | registered 2026-09-27, run 2026-09-27 | edge | 48: C1 44 (40 cells, 4 slot tests), C2 4; out-of-sample only, the 36 grid points tried inside the windows uncounted by design | 0 of 15 eligible tests pass on 44 out-of-sample sessions, against a chance expectation of 0.016; retuning beat the fixed parameters in no arm (`acdcf82a`) | `tasks/walk-forward-tuner-2026-09-26.md`; `tasks/walk-forward-tuner-results.md`; ledger 8.73 |
 | BOOK-1 census | go 2026-09-25 | flag | None: a census scores no pass or fail | | Census |
 | Tower breakout replay | planned | edge | Its own family, not yet written; it holds B1, B1t, B1d, and C1 | | Tower |
 
