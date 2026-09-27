@@ -334,3 +334,14 @@ def test_the_difference_se_counts_the_fixed_residuals_over_both_series_sessions(
     assert result.sessions == 3
     assert result.diff == pytest.approx(0.1)
     assert result.t == pytest.approx(0.1 / se, abs=1e-9)
+
+
+def test_a_rerun_is_refused_once_the_trades_csv_exists(tmp_path, monkeypatch):
+    written = tmp_path / wf.TRADES_CSV
+    written.parent.mkdir()
+    written.write_text("arm\n", encoding="utf-8")
+    monkeypatch.setattr(wf, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(fs, "git_lines", lambda *args: [])
+    monkeypatch.setattr(wf, "run_psql", lambda sql: pytest.fail("the rerun read the database"))
+    with pytest.raises(SystemExit, match="refused: tuner spent"):
+        wf.main()
