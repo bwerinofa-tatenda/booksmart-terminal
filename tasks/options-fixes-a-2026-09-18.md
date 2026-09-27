@@ -1,9 +1,10 @@
 # Options page, package A fix plan (2026-09-18)
 
 ```
-STATUS: implementing (priority row 4). S1 to S8 are committed; S9 to S13 are dispatched to a
-  second leg in the same worktree. The CONTRACT is FROZEN 2026-09-26
-LAST UPDATED: 2026-09-26T23:58:10Z, at the S9 to S13 dispatch
+STATUS: implemented (priority row 4). S1 to S13 are committed on `options-fixes`, with one
+  test fix of mine on top, and every CONTRACT check passes; the session's full Python suite is
+  running. The CONTRACT is FROZEN 2026-09-26
+LAST UPDATED: 2026-09-27T01:35:59Z, at the start of the full Python suite
 DONE:
   - plan revision 3 closed at `8e2ce1af`; the DOWNSTREAM line at `793a64ca`
   - worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, branch
@@ -18,15 +19,30 @@ DONE:
     `assert feed._missing_roots == []` and the leg added a one-line `# hygiene:` reason above it;
     and S5b's FIND text is not the file's last assertion, so the two new tests sit mid-file under
     the `#68` banner
-NEXT: the S9 to S13 leg, dispatched 2026-09-26T23:58:10Z on Space Bunny (Zen, max). Log:
-  `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\oa-leg2.log`.
-  It reads the worktree at `4b483e47`, brief `options-a-brief-s9-s13.md` (untracked, worktree
-  root). Scope: S9 to S13, five commits, frontend only, no mutation tables. Check:
-  `git -C "C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes" log --format="%h %s" -7`
-  and an empty `status --porcelain --untracked-files=no`; a silent hang is a refusal if the
-  `small=false` limit count in `opencode.log` rises above 193. Meanwhile the session runs the
-  mutation tables of S2, S4, S6 and S8 in a separate detached worktree at `4b483e47`, so no
-  mutant is ever on disk where the leg runs
+  - the S9 to S13 leg (dispatched 2026-09-26T23:58:10Z on Space Bunny, log
+    `scratchpad\oa-leg2.log`, last written 00:01:26Z) committed all five as planned: S9
+    `1f4b06fa`, S10 `8e016676`, S11 `32530a1b`, S12 `916594fa`, S13 `ebb1c243`
+  - the mutation tables, the session's: S2 (4 mutants), S4 (5), S6 (3) and S8 (3) at `4b483e47`
+    in the detached worktree `booksmart-oa-mut` (`scratchpad\oa-mutants-2.txt`), and S11 (4) and
+    S13 (3) at `ebb1c243` (`scratchpad\oa-fe-mutants.txt`). All 22 KILLED by their named tests,
+    every file restored. Each red commit run alone failed with exactly its named tests: S1 `4
+    failed, 5 passed, 75 deselected`, S3 `2 failed, 84 deselected`, S5 `2 failed, 12 passed`, S7
+    `1 failed, 9 passed`, S10 `3 failed | 11 passed`, S12 `1 failed | 12 passed`
+  - `1f898b90`, mine: the S3 tap test asserted on the feed's private `_missing_roots` behind the
+    leg's `# hygiene:` pragma. It now asserts through the log, and a two-site mutant only the new
+    assertion can see (`scratchpad\oa_tap_probe.py`) is KILLED
+  - the CONTRACT checks at `1f898b90`: the four-file selection `130 passed`; ruff clean; `npx tsc
+    -b` exit 0; the two vitest files `14 passed` and `13 passed`; the session's whole
+    `npx vitest run` `200 passed` files and `2702 passed` tests (`scratchpad\oa-vitest.log`).
+    Resilience: the only removed assert, expect or test-name lines in the diff from `0f0f5e04` are
+    the anti-goals' allowances (the fmtTs shape assertion and its test name, replaced by S12; the
+    S2e `underlying` assertion, base `test_rithmic_feed.py:1064`; the A1.2b rename, base `:613`),
+    S2f moves the one OGQ6 date (base `test_uoa_tap_wiring.py:334`), and the six assertions at
+    base `test_rithmic_feed.py:560-620` are present verbatim at `1f898b90`
+NEXT: the full Python suite, a background job since 2026-09-27T01:35:26Z in the worktree at
+  `1f898b90`, output `scratchpad\oa-full-suite.txt`; done when that file ends in pytest's summary
+  line with 0 failed. Then `git worktree remove ..\booksmart-oa-mut`, and row 5 (package B,
+  `tasks/options-fixes-b-2026-09-19.md`) on the same branch
 REVISION 3: revised against the round-2 review
   `tasks/options-fixes-a-plan-review-r2-2026-09-18.md` (verdict FIX-FIRST, 3 blockers, 3 majors,
   4 minors, 11 refuted), raw report committed at `8ddf4596`, adjudicated in
