@@ -4,7 +4,7 @@
 
 - **STATUS:** implementing (priority row 10). The contract is frozen 2026-09-27, in the same commit
   that corrected its package B sentence: package B does share three files (see Anti-goals).
-- **LAST UPDATED:** 2026-09-27T16:18Z. Before that, 2026-09-25: D-RP1 to D-RP3 decided (see DECIDED) and NEXT rewritten. Before
+- **LAST UPDATED:** 2026-09-27T16:40Z, at the second leg's dispatch. Before that, 2026-09-25: D-RP1 to D-RP3 decided (see DECIDED) and NEXT rewritten. Before
   that: every section is on disk: `## CONTRACT`, `## Read this first`, `## Premises`
   (41 rows), `## Decisions` (RP-D1 to RP-D13), `## Conventions`, `## Steps` (Gate 0 and S1 to S8),
   `## Instrument output`, `## Risks and escalation`, `## Working notes` (W1 to W13). The instrument
@@ -30,12 +30,19 @@
   branch, because package B's hunks in the three shared files are disjoint from this plan's, so this
   work doesn't wait on package B's deploy. Review need check: needed, because HELLO and the picker
   reach the running system; one review covers it at the merge into main, batched with the other rows.
-- **NEXT:** the implementer leg runs Gate 0 to S7 in worktree
-  `C:\Users\Tatenda Bwerinofa\Projects\booksmart-presets` (branch `range-presets`, cut from the
-  commit that froze this contract). Its brief is `row10-brief.md` in that worktree, its report
-  `row10-report.md` there, its output `<scratchpad>\r10-leg.log` and exit code
-  `<scratchpad>\r10-leg.rc`. Show what it left with
-  `git -C <worktree> log --oneline main..range-presets` (six commits when done). Then this session:
+- **DONE (branch `range-presets`, cut at `65cf4bda`):** Gate 0 (23 rows of 1); S1 `60706f82` red,
+  S2 `334ae0f0`, S3 `db6aad7c` red, S4 `924e10d7`, S5 `36d65440` red, then `964cd18b` (the test
+  calendar gets the nine 2026 holidays HELLO sends; the first leg's S6 failure was the test's
+  Labor-Day-only calendar, refuted by this session against P22's real table, where 63 sessions back
+  from 2026-09-21 is 2026-06-22), and S6 `b3d3919b`. Reported by the legs; this session's own re-run
+  of the reds and mutants is still to come.
+- **NEXT:** RUNNING, the second leg (`opencode/space-bunny-free --variant max`) on `row10-brief-2.md`
+  in worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-presets`, reading from `36d65440`.
+  Scope: the test calendar fix, S6's commit and S7's mutants M1 to M11. Output
+  `<scratchpad>\r10b-leg.log`, exit code `<scratchpad>\r10b-leg.rc`, report `row10-report-2.md` in
+  the worktree. Show what it left with
+  `git -C <worktree> log --oneline 65cf4bda..range-presets` (seven commits when done) and
+  `git -C <worktree> status --porcelain` (no tracked file modified). Then this session:
   re-run the red checks and the mutants, the full pytest suite, `npx tsc -b`, the whole vitest suite
   and ruff in the worktree, and do S8. The anchors were re-counted before the cut: 23 rows,
   `not_resolved=0`, at `a1ccef5c` and at `bb08f13e`, and none of the step files moved since
