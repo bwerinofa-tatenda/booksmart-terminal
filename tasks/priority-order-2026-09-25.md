@@ -11,24 +11,28 @@
   within 24 hours**, by about 2026-09-28T05:15Z ("i want these plans all done in 24 hours",
   `tasks/operator-rulings.md`, 2026-09-27), with rows 1, 2, and 7 deployed before the Globex
   reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
-  2026-09-27, at 17:28Z:**
+  2026-09-27, at 17:38Z:**
   - Batch 1, rows 1 (P1 and P2), 2 and 7, is deployed and live since 05:29:01Z
     (`tasks/deploy-batch-2026-09-27.md`); its after-open checks wait for the 22:00Z open.
   - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is fixed and gated on `batch-0927b` at `bb08f13e`
     (migration 0048). Its deploy waits for your go in words (`tasks/deploy-batch2-2026-09-27.md`).
   - Batch 3, rows 8 to 11, is merged on `batch-0927c` at `db67d85d`, cut from batch 2's head so
-    one image carries both. Its gates pass; its review is running
-    (`tasks/deploy-batch3-2026-09-27.md`). Row 8's emission floor count and the R3b note's
-    wording come to you with that deploy; your "noted" of about 15:53Z ruled neither.
+    one image carries both. Its gates pass, and its review says ship after fixes
+    (`docs/deploy-batch3-2026-09-27-review.md`). The test-only fixes are running; row 11's widened
+    resting flags need your call (`tasks/deploy-batch3-2026-09-27.md`). Row 8's emission floor
+    count and the R3b note's wording come to you with that deploy; your "noted" of about 15:53Z
+    ruled neither.
   - Row 14 (BOOK-1 route A): its plan is being written (`tasks/book1-screen-2026-09-24.md`).
-  - Row 16 (VP upgrade): layer 1 is done on its branch; layer 2's first leg is running
-    (`tasks/vp-upgrade-implementation-2026-09-22.md`).
-  - Row 17 (candlestick specialist): resumed; steps A2 to A4 are committed and A5 is running
+  - Row 16 (VP upgrade): layer 1 is done and its full suite is green; layer 2's L2a is done, and
+    L2b and L2c are running in parallel (`tasks/vp-upgrade-implementation-2026-09-22.md`).
+  - Row 17 (candlestick specialist): package A is done and gated at `21d67961`; package B is next
     (`tasks/candlestick-specialist-plan.md`).
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. **It's complete** (11:01Z): merged `021ccab2`, run once `acdcf82a`, recorded `f8d06ee1`.
-    It passed nothing, so no arm goes to the holdout. Tower moved to last place, row 18, by your
-    ruling of about 05:20Z, and its plan stays paused.
+    It passed nothing, so no arm goes to the holdout.
+  - Row 18, Tower, moved to last place by your ruling of about 05:20Z. **Unpaused by your ruling of
+    about 17:38Z** ("you can do it last"): this session resumes it from its port log's NEXT
+    (`tasks/tower-port-2026-09-27.md`) once rows 14, 16 and 17 are done.
   - **Rows 12 and 13 leave this session's run, by your ruling of about 09:56Z**
     (`tasks/operator-rulings.md`): row 12, the replay view, is on hold for planning and for
     implementation, and row 13, the edge confirmation round, is run by another session. Neither
@@ -91,7 +95,7 @@
 | 15 | Walk-forward tuner for the first screen's arms: `tasks/walk-forward-tuner-2026-09-26.md` (added 2026-09-27) | Edge research | A read-only tuner re-fits F1, F4, A4 and A5 on a training window and scores them only on the sessions after it, so what is tested is the tuning procedure, one test per arm | It measures ideas out of sample, the test you named on 09-26. Below BOOK-1 because it ships nothing, and the first screen's discovery (`9bc7fa1e`, 09-27 05:17Z) passed none of its 25 cells and none of its 9 permutation tests at the arms' fixed values, so tuning near those values has a low chance of finding an edge | Its plan's decisions of 09-26: GC discovery sessions, 9 anchored folds, 44 out-of-sample sessions, a 3 x 3 grid per arm around the fixed values | Done 2026-09-27: plan review waived, code review round 1 fixed, run once; 0 of 15 eligible tests passed (ledger 8.73) | M | Nothing ships; a host script |
 | 16 | VP upgrade, layers 1 and 2: `tasks/vp-upgrade-implementation-2026-09-22.md` | Edge research | Research code toward the volume_profile card, which defers on every row today | Layers 1 and 2 change nothing you see; the visible layers (3 and F8b) need further plans and gos | Nothing was open. Dating the contract is mine, at dispatch | A go | M | Nothing ships |
 | 17 | Candlestick specialist: `tasks/candlestick-specialist-plan.md` | Signal | A seventh specialist that votes on the 30m lean and denies a signal against a controlling 15m candle (H12) | Large, and it adds a vote to a stack with no measured edge, reading candles already on your chart. H12's deny is the part worth having; its replay is inside the plan | Nothing was open | A go to resume from A2 | L | A rebuild |
-| 18 | Tower, the discretionary desk: `tasks/tower-design-2026-09-11.md` | Usability | The redesigned desk | Last by your ruling of 2026-09-27 (it was row 15). Eight phases (P0 to P7), so no build reaches your screen this week. Its plan (`tasks/tower-plan.md`) is paused at U16 by your ruling of 05:16Z the same day | Your go for the plan and its effort level, 09-25 16:40Z | A resume of its paused plan, in the Tower session | L | A later sprint |
+| 18 | Tower, the discretionary desk: `tasks/tower-design-2026-09-11.md` | Usability | The redesigned desk | Last by your ruling of 2026-09-27 (it was row 15). Eight phases (P0 to P7), so no build reaches your screen this week. U01 to U17 are built on `tower/integration` at `fd70f529`; the pause of 10:41Z was lifted by your ruling of about 17:38Z, with Tower done last | Your go for the plan and its effort level, 09-25 16:40Z; the unpause, 09-27 17:38Z | The fix brief its port log's NEXT names, then the rest of P5, in this session after rows 14, 16 and 17 | L | A later sprint |
 
 **Batching (my recommendation).** Rows 1, 2 and 7 are small: one batch, one review, one deploy in
 the weekend closure, which runs from tonight, Friday 2026-09-25, at 21:00Z to Sunday at 22:00Z. Every

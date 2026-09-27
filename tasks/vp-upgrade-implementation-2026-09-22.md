@@ -9,7 +9,9 @@ whose code is identical to `ecb4f21f` (premise 44).
 - **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
   `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
   check names.
-- **LAST UPDATED:** 2026-09-27T17:18Z, at leg L2a's dispatch (first written as 17:24Z, a typed stamp; the launch log's start stamp is 17:18:38Z). Before that, 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
+- **LAST UPDATED:** 2026-09-27T17:39Z, at the dispatch of legs L2b and L2c. Before that,
+  17:18Z at leg L2a's dispatch (first written as 17:24Z, a typed stamp; the launch log's start
+  stamp is 17:18:38Z), and 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
   the candlestick specialist's H12 deny covers R7 option 1's situation (`tasks/operator-rulings.md`,
   2026-09-25). Deliverables 6 and 8, check 9, legs L2d and L2f, and the screen's run are marked
   withdrawn in place, so the numbering holds. The 2026-09-23T18:59:54Z update: the signal diagnosis handoff is answered (I27 and its
@@ -33,20 +35,29 @@ whose code is identical to `ecb4f21f` (premise 44).
   `752a3116` report, `70df26a2` a report note (the report's own `git add`). M0 to M6 all killed,
   M5 by all five `beyond` tests. **Layer 1 close:** step 1, the red at `9c84223d` re-run in a
   detached worktree gives 5 failed, 25 passed, each `ValueError: unknown count rule 'beyond'`;
-  step 3, contract check 10 prints 0. Step 2, the full suite and ruff, RUNNING since about
-  17:28Z in a detached worktree `C:\Users\Tatenda Bwerinofa\Projects\vp-l1` at `70df26a2`
-  (layer 1's head), so the running leg's edits don't reach it; launched by
-  `<scratchpad>\run_vp_l1_suite.ps1`, output `<scratchpad>\vp-l1-suite.log`, ending with
-  `pytest rc=`, `ruff rc=` and `end` lines. Remove the worktree after (`git worktree remove`).
-- **NEXT:** RUNNING since 17:18Z, leg L2a on Space Bunny, launched by
-  `<scratchpad>\run_vp_l2a_leg.ps1`, on `BRIEF-L2a.md` in the worktree root (untracked), reading
-  `70df26a2`. Scope: L2a's red (tests plus a `NotImplementedError` stub), green, the ten mutants,
-  and the report; the files are `src/booksmart/research/acceptance_replay.py`,
-  `tests/research/test_acceptance_replay.py` and `tasks/vp-upgrade-legs/l2a-report.md` only. Output
-  `<scratchpad>\vp-l2a-leg.log`, exit code `<scratchpad>\vp-l2a-leg.rc`. Show what it left with
-  `git -C ..\bs-vp-upgrade log --oneline 70df26a2..vp-upgrade` (three commits or more: red, green,
-  any mutant-killing test, report). Then L2b in this worktree and L2c in a second worktree off
-  L2a's head, in parallel, since L2c's files are its own; then L2e.
+  step 3, contract check 10 prints 0; step 2, the full suite and ruff in a detached worktree at
+  `70df26a2`, gives `8635 passed, 1 skipped, 26 deselected` (pytest rc 0) and ruff `All checks
+  passed!`, ended 17:31:49Z; that worktree is removed. **Leg L2a**, 17:18Z to 17:31Z, exit 0:
+  `abed7c7f` red, `9bd8b111` green, `bcff6b26` report. Its red re-run in a detached worktree gives
+  23 failed, each on `NotImplementedError`; `bcff6b26` gives 23 passed.
+- **NEXT:** RUNNING since 17:37Z, two Space Bunny legs in parallel, both reading `bcff6b26`:
+  - **L2b** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
+    `<scratchpad>\run_vp_l2b_leg.ps1` on `BRIEF-L2b.md` (untracked). Scope: this plan's L2b,
+    appended to `src/booksmart/research/acceptance_replay.py` and
+    `tests/research/test_acceptance_replay.py`, the five mutants, and
+    `tasks/vp-upgrade-legs/l2b-report.md`. Output `<scratchpad>\vp-l2b-leg.log`, exit code
+    `<scratchpad>\vp-l2b-leg.rc`. Shows what it left:
+    `git -C ..\bs-vp-upgrade log --oneline bcff6b26..vp-upgrade`.
+  - **L2c** in a second worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-vp-l2c` (branch
+    `vp-upgrade-l2c`, cut at `bcff6b26`), launched by `<scratchpad>\run_vp_l2c_leg.ps1` on
+    `BRIEF-L2c.md` (untracked). Scope: this plan's L2c, the new files
+    `src/booksmart/research/acceptance_scoring.py` and `tests/research/test_acceptance_scoring.py`,
+    the six mutants, and `tasks/vp-upgrade-legs/l2c-report.md`. Output
+    `<scratchpad>\vp-l2c-leg.log`, exit code `<scratchpad>\vp-l2c-leg.rc`. Shows what it left:
+    `git -C ..\bs-vp-l2c log --oneline bcff6b26..vp-upgrade-l2c`.
+
+  Then re-run each red in a detached worktree, merge `vp-upgrade-l2c` into `vp-upgrade`, and
+  brief L2e.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and

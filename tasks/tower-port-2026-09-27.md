@@ -2,7 +2,10 @@
 
 ## STATUS
 
-- **STATUS:** PAUSED 2026-09-27T10:41Z on the operator's word ("if you have gone past dont discard
+- **STATUS:** UNPAUSED 2026-09-27 at about 17:38Z (`tasks/operator-rulings.md`, "Tower is unpaused
+  and done last"): the priority session resumes from NEXT once rows 14, 16 and 17 of
+  `tasks/priority-order-2026-09-25.md` are done, and "then the pause" in NEXT no longer applies.
+  Before that: PAUSED 2026-09-27T10:41Z on the operator's word ("if you have gone past dont discard
   the work, just commit it and pause"). U17 is built, reviewed and checked; nothing of U18 is
   written, applied or dispatched, and every Tower worktree is clean at `fd70f529` bar U17's own
   untracked run captures in `booksmart-tower-u17`. STARTED 2026-09-27 on the operator's go in words

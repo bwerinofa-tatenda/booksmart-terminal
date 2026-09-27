@@ -9427,3 +9427,29 @@ edge-process plan unless the operator agrees to it.
 
 **Destination:** none, by the second message. The +0.1 R reading in the entry "an edge screen states
 its minimum edge first" is unchanged.
+
+## 2026-09-27, Tower is unpaused and done last
+
+> unpause the tower work, the pause was just meant to prioritize other work. you can do it last
+
+Given to the priority session by 17:38Z, while rows 14, 16 and 17 and batch 3's review fixes were
+running. What is ruled:
+
+- **Tower's pause is lifted.** The pauses of 05:16Z, 05:28Z and 10:41Z were about priority, not a
+  hold on the work.
+- **Tower is done last**, by this session, as row 18 of `tasks/priority-order-2026-09-25.md`.
+
+**My readings, recorded as mine (D298):**
+
+- **Tower resumes from its port log's NEXT** (`tasks/tower-port-2026-09-27.md`): the one fix brief
+  `tasks/tower-plan/U18-ui-and-review-fixes.md`, its dry run, the need check and the Cline leg. The
+  words "then the pause" in that NEXT no longer apply.
+- **"Unpause" is the go in words for that fix brief's product code**, under the 2026-09-22 rule,
+  since the brief is planned work the pause had stopped. The rest of P5, unplanned in
+  `tasks/tower-plan.md`, can be planned without a go, and its code waits for a go in words once
+  that plan is written.
+- **"Last" means after rows 14, 16 and 17 in this session**, and after batch 3's fixes. Tower's
+  deploys still come to the operator before they run.
+
+**Destination:** the STATUS of `tasks/priority-order-2026-09-25.md` (row 18) and the STATUS of
+`tasks/tower-port-2026-09-27.md`.
