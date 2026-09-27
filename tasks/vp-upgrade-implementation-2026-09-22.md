@@ -6,9 +6,9 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** Plan written. **Awaiting the operator's go, in words.** Nothing in the Steps section
-  has started: no worktree, no brief, no implementer, and no plan reviewer.
-- **LAST UPDATED:** 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
+- **STATUS:** implementing layer 1 (priority row 16 of `tasks/priority-order-2026-09-25.md`).
+  Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
+- **LAST UPDATED:** 2026-09-27T17:10Z, at leg L1's dispatch. Before that, 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
   the candlestick specialist's H12 deny covers R7 option 1's situation (`tasks/operator-rulings.md`,
   2026-09-25). Deliverables 6 and 8, check 9, legs L2d and L2f, and the screen's run are marked
   withdrawn in place, so the numbering holds. The 2026-09-23T18:59:54Z update: the signal diagnosis handoff is answered (I27 and its
@@ -17,25 +17,32 @@ whose code is identical to `ecb4f21f` (premise 44).
   rulings: legs run on DeepSeek V4.1 Flash through opencode Go and open with a shell check (I24,
   premises 49, 53, and 54), reviews run on `opus-code-reviewer` at critical points only (I25), and
   D589 no longer holds deploys, since D581 went live at the 09:48:25Z recreate (OPEN item 4).
-- **DONE:** none of this plan's steps. Its inputs are committed: the design (`ccc2cf13`), the
-  research plan's premises 53 to 59, and the premise queries below, run read-only at 22:08Z and
-  22:31Z on 2026-09-22 and between 18:52Z and 18:58Z on 2026-09-23.
-- **NEXT: STOP.** On a go, and only as far as the go reaches (OPEN item 1):
-  1. Freeze the CONTRACT in its own commit: replace `YYYY-MM-DD` with the date, commit
-     path-scoped, push. That commit is the base `<base>` every later check names.
-  2. Cut the worktree: `git worktree add ..\bs-vp-upgrade -b vp-upgrade <base>`.
-  3. Write `BRIEF-L1.md` into the worktree root as an untracked file: the section "How a leg is
-     run" and the section "Layer 1, leg L1" of this plan, verbatim, plus the anti-goals.
-  4. Dispatch from PowerShell (I24). The leg's commands are written for PowerShell, and a leg
-     has run in Git Bash on this host (premise 54), so "How a leg is run" opens with a shell check:
-     `opencode run --dir "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" -m opencode-go/deepseek-v4.1-flash --variant max "Read BRIEF-L1.md in the working directory and carry it out exactly, step by step."`
-     A leg silent for minutes is checked against `~/.local/share/opencode/log/opencode.log` for
-     `Go usage limit exceeded` before it's read as slow.
-  5. In the same turn, log the dispatch here: the report path `tasks/vp-upgrade-legs/l1-report.md`,
-     the commit it runs on (`<base>`), the scope (steps S1 to S2 green and the mutation pass), and
-     the check `Test-Path ..\bs-vp-upgrade\tasks\vp-upgrade-legs\l1-report.md` with
-     `git -C ..\bs-vp-upgrade log --oneline <base>..vp-upgrade`.
-- **DECIDED:** the Decisions section, I1 to I27.
+- **DONE:** the contract freeze, `102db4a3` (pushed); the worktree
+  `C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade`, branch `vp-upgrade`, cut at `102db4a3`.
+  **S1b is already done on main by `80928a9b`** (2026-09-26, "docs(scripts): name both forced
+  overrides in the scorer"), worded around the d581 arms `cfdc3e34` added, so this plan's S1b FIND
+  line no longer exists and L1 skips it; deliverable 2 is met by that commit. Pre-verified in scratch
+  at `102db4a3` and restored clean: S1 56 passed, S2 red 5 failed and 25 passed with the five
+  `ValueError: unknown count rule 'beyond'` failures, S2 green 62 passed, ruff clean, and M0 to M6
+  each killed by the test the mutation table names (M4 fails all 30). The plan's inputs: the design
+  (`ccc2cf13`), the research plan's premises 53 to 59, and the premise queries below, run read-only
+  at 22:08Z and 22:31Z on 2026-09-22 and between 18:52Z and 18:58Z on 2026-09-23.
+- **NEXT:** RUNNING, leg L1 on Space Bunny (`opencode/space-bunny-free --variant max`, the
+  operator's 2026-09-27 route, replacing the DeepSeek command this section named), launched by
+  `<scratchpad>\run_vp_l1_leg.ps1`, on `BRIEF-L1.md` in the worktree root (untracked, with
+  `l1-msg-1.txt` to `l1-msg-4.txt`), reading `102db4a3`. Scope: S1, S2 red, S2 green, the mutation
+  pass M0 to M6, and the report; no S1b. The brief swaps `$env:PYTHONPATH="src"` for
+  `python -m pytest -o "pythonpath=src ." <files> -q -p no:cacheprovider` with `PYTHONPATH` unset,
+  the form rows 9 to 11 ran on. Output `<scratchpad>\vp-l1-leg.log`, exit code
+  `<scratchpad>\vp-l1-leg.rc`, report `tasks/vp-upgrade-legs/l1-report.md` on the branch. Show what
+  it left with `Test-Path ..\bs-vp-upgrade\tasks\vp-upgrade-legs\l1-report.md` and
+  `git -C ..\bs-vp-upgrade log --oneline 102db4a3..vp-upgrade` (four commits when done: S1, S2
+  red, S2 green, report). Then this session runs "Layer 1 close" steps 1 to 3, without S1b.
+- **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
+  "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
+  and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
+  the layer 2 close reviews and merges both layers. OPEN items 2 and 3 are design text for the
+  operator and don't block layers 1 and 2.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
