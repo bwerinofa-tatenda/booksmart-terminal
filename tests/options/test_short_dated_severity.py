@@ -46,3 +46,30 @@ def test_short_dated_severity_ladder(price: float, expected: Severity) -> None:
     event = detector.check_short_dated_otm(_trade(price))
     assert event is not None
     assert event.severity is expected
+
+
+class _StubPremiumBaseline:
+    """The one fetcher method `check_short_dated_otm` calls, at a fixed baseline."""
+
+    def __init__(self, baseline: float) -> None:
+        self._baseline = baseline
+
+    def _rolling_premium_adv(self, symbol: str) -> float:
+        return self._baseline
+
+
+@pytest.mark.parametrize(
+    ("baseline", "expected"),
+    [
+        (1_000.0, Severity.HIGH),
+        (1_000.5, Severity.MEDIUM),
+    ],
+    ids=["exactly_5x_bumps", "just_under_5x_does_not"],
+)
+def test_short_dated_rolling_premium_bump(baseline: float, expected: Severity) -> None:
+    # price 0.50 x 100 contracts x 100 = 5,000 USD, MEDIUM on the ladder; 5,000 / 1,000 is 5.
+    detector = UOADetector(UOAConfig(), adv_fetcher=_StubPremiumBaseline(baseline))
+    event = detector.check_short_dated_otm(_trade(0.50))
+    assert event is not None
+    assert event.severity is expected
+
