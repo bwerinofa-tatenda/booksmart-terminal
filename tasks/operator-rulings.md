@@ -9006,6 +9006,39 @@ The scratch copy `towerdry/` and its two replay worktrees stay in place for the 
 **Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS line of
 `tasks/tower-plan.md`.
 
+## 2026-09-27, the stack comes up and the list finishes within 24 hours
+
+> bring up the stack, continue to work down the list. i want these plans all done in 24 hours
+
+Given at about 05:15Z to the session that owns `tasks/priority-order-2026-09-25.md`, answering my
+question whether I may start the stack and deploy batch 1 (rows 1, 2 and 7) before 22:00Z. What is
+ruled:
+
+1. **The stack comes up and batch 1 deploys**, through `scripts/deploy.ps1` from main.
+2. **The list continues in its order.**
+3. **Every plan on the list is done within 24 hours**, by about 2026-09-28T05:15Z.
+
+**My readings, recorded as mine (D298):**
+
+- **The deploy includes its follow-ups**: the two step 5s in the DECIDED of
+  `tasks/deploy-batch-2026-09-27.md` (D594's compose value with its recreate, and D592's census
+  with its recreate), since the batch's plan puts them in the deploy.
+- **"Continue" is the go in words for row 5's leg 2 (S8q1 to S8q3, then S9 to S16) and for row 3's
+  build**, and for each later row under the reading of 2026-09-26: a row still stops for text a
+  human reads, or for a decision its plan puts to the operator.
+- **R7-1's wording is still the operator's**, and it doesn't block the deploy.
+- **Row 15 stays paused.** The Tower session's ruling of 05:16Z, a minute after this one, pauses
+  the Tower planner work, and the later ruling wins; the 24 hours don't restart it.
+- **Done means built, verified, and merged, and deployed where the plan ships something.** Row 13
+  and row 16 ship nothing by design. Rows 3 to 6 deploy as a second batch once they are merged,
+  after one review over the batch.
+- **Planning legs are kept to the rows with no implementer-ready text**, rows 12 and 14, because
+  the 05:16Z ruling names usage as a cost.
+
+**Destination:** the STATUS of `tasks/priority-order-2026-09-25.md`,
+`tasks/deploy-batch-2026-09-27.md`, `tasks/options-fixes-b-2026-09-19.md`, and
+`tasks/feed-age-gate-2026-09-26.md`.
+
 ## 2026-09-27, the Tower plan resumes for U17 only
 
 > finish off U17 then stop after it
@@ -9023,3 +9056,35 @@ reads that line.
 
 **Destination:** the STATUS of `tasks/tower-design-2026-09-11.md` and the STATUS line of
 `tasks/tower-plan.md`.
+
+## 2026-09-27, the walk-forward tuner joins the list and Tower moves last
+
+> theres a new plan to add to the recommended order of implementation. its the walk foward planner,
+> can you show me what that list looks like now. also I want to move tower to last place
+
+Given at about 05:20Z to the same session, during the turn that recorded the entry above. What is
+ruled:
+
+1. **`tasks/walk-forward-tuner-2026-09-26.md` joins the priority list** for implementation.
+2. **Tower moves to last place.**
+
+**My readings, recorded as mine (D298):**
+
+- **The tuner's position is mine: row 15, after BOOK-1 route A and before the VP upgrade.** BOOK-1
+  reaches the trader's screen as a setup. The tuner ships nothing, and the first screen's
+  discovery (`9bc7fa1e`, 05:17Z today) passed none of its 25 eligible cells and none of its 9
+  permutation tests at the arms' fixed values, which lowers the chance that tuning near those
+  values finds an out-of-sample edge. It ranks above the VP upgrade and the candlestick specialist
+  because it measures ideas out of sample, the test the operator named on 2026-09-26.
+- **This answers the plan's HELD question** of 2026-09-26T19:16Z (whether the tuner is the best
+  next step): it is built, in list order. The recommendation it answered was to shelve the build
+  until discovery named an arm worth tuning, and discovery named none, so I tell the operator that
+  in the reply; a word re-shelves it.
+- **Its revision 2 comes first** (the plan's OPEN 1), from `opus-planner` at high, against the
+  first screen as merged (`bff7dee8`) and its discovery. Whether the tuner may use the first
+  screen's holdout, which that screen left unspent, is a question revision 2 settles.
+- **Tower's move changes nothing running**: its planner stays paused under the ruling of 05:16Z.
+  Rows 16 and 17 keep their numbers and Tower becomes row 18.
+
+**Destination:** the table and STATUS of `tasks/priority-order-2026-09-25.md`, and the HELD line
+of `tasks/walk-forward-tuner-2026-09-26.md`.
