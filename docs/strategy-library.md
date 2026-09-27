@@ -330,7 +330,7 @@ outcome is a parameter, never a verdict on the concept.
 
 | Id | Concept | Rank | Status | Library entries it maps to |
 |---|---|---|---|---|
-| BOOK-1 | Failed auction at a named extreme | 1 | **assigned**: the census (go 2026-09-25; its leg stopped on low host memory and restarts on the operator's word) | B1 |
+| BOOK-1 | Failed auction at a named extreme | 1 | **assigned**: the census (go 2026-09-25), done; its route A, a FAILED_AUCTION episode, was taken on 2026-09-25 and its build waits for a go in words (`tasks/book1-screen-2026-09-24.md` STATUS) | B1 |
 | DIR-4 | Fade the failed breakout to the other side of balance | 1, inside BOOK-1 | assigned: a split of the census | B1's named target |
 | FLOW-3 | Delta divergence at a failed extreme | 1, inside BOOK-1 | assigned: a split of the census and the Tower replay | B1d |
 | OPS-2 | Invalidation by reclaim | 1, inside BOOK-1 | assigned: a split of the census | K5 |
