@@ -2541,6 +2541,17 @@ Added 2026-07-25 after the operator flagged that `flow_analyst` and `buysell_pro
   question on whether absorption carries information at thin levels and none at thick ones. Rationale,
   and the pushback on the withdrawal, are in **`docs/feature-requests-operator-workflow.md`**.
   `blocked-on-operator`
+- **Stop and target optimisation for a confirmed edge (operator, 2026-09-27)**, its own session
+  when it starts. The operator's order is to confirm a setup's edge at its fixed stop and target
+  first, with a small minimum edge, then optimise the stop and target. The edge-process plan
+  (`tasks/edge-process-2026-09-27.md`) has no optimisation stage. What the session has to settle
+  first: which sessions the optimisation may use. Picking the best stop and target on the sessions
+  that confirmed the edge overstates it (round two: 15 discovery passes, 0 in the holdout), so the
+  optimisation needs sessions the confirmation never read, reserved before either stage runs. My
+  recommendation, not ruled: confirm on history (for gold, the 458 sessions in
+  `tasks/rithmic-history-recheck-2026-09-27.md`, once loaded) and optimise on forward sessions.
+  Trigger: the first setup the edge process confirms, or earlier if the confirmation's data
+  budget is being set. `not-started`
 
 ---
 
