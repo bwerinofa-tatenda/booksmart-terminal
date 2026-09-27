@@ -69,7 +69,9 @@ class _Harness:
     instead of once a trade, and a count is the only thing that pins that.
     """
 
-    def __init__(self, config: VolumeProfileConfig | None = None) -> None:
+    def __init__(
+        self, config: VolumeProfileConfig | None = None, count_rule: str = "minute"
+    ) -> None:
         self.bus = EventBus()
         self.events: list[ValueAreaAcceptanceEvent] = []
         self.excursions: list[ValueAreaExcursionEvent] = []
@@ -87,7 +89,7 @@ class _Harness:
         self.bus.subscribe(ValueAreaAcceptanceEvent, _collect)
         self.bus.subscribe(ValueAreaExcursionEvent, _collect_excursion)
         self.tracker = ValueAreaAcceptanceTracker(
-            config or _config(), self.bus, value_area=self._value_area
+            config or _config(), self.bus, value_area=self._value_area, count_rule=count_rule
         )
 
     def _value_area(self) -> tuple[float | None, float | None]:
@@ -546,3 +548,63 @@ async def test_it_is_wired_into_the_volume_profile_tracker():
     assert len(seen) == 1
     assert seen[0].side == "above"
     assert seen[0].consecutive_closes == 2
+
+
+async def test_beyond_counts_only_volume_past_the_edge():
+    h = _Harness(count_rule="beyond")
+    await h.feed(
+        _trade(0, _INSIDE, 100),
+        _trade(0, _ABOVE, 50),
+        _trade(1, _INSIDE, 100),
+        _trade(1, 3316.0, 60),
+        _trade(2, 3317.0, 40),
+        _trade(3, 3318.0, 1),
+    )
+    assert [(e.consecutive_closes, e.volume_outside) for e in h.events] == [(3, 150)]
+
+
+async def test_beyond_excludes_a_print_at_the_edge():
+    h = _Harness(count_rule="beyond")
+    await h.feed(
+        _trade(0, _VAH, 200),
+        _trade(0, _ABOVE, 50),
+        _trade(1, _ABOVE, 60),
+        _trade(2, _ABOVE, 1),
+    )
+    assert [e.volume_outside for e in h.excursions if e.kind == "STARTED"] == [50]
+    assert h.events == []
+
+
+async def test_beyond_measures_from_the_anchored_edge():
+    h = _Harness(count_rule="beyond")
+    await h.feed(_trade(0, _ABOVE, 10), _trade(1, _ABOVE, 100))
+    h.value_area_result = (_VAL, 3320.0)
+    await h.feed(_trade(1, 3325.0, 60), _trade(2, 3325.0, 1))
+    assert [e.volume_outside for e in h.events] == [170]
+
+
+async def test_beyond_counts_below_the_low_edge():
+    h = _Harness(count_rule="beyond")
+    await h.feed(
+        _trade(0, _INSIDE, 100),
+        _trade(0, _BELOW, 50),
+        _trade(1, 3284.0, 120),
+        _trade(2, _BELOW, 1),
+    )
+    assert [(e.side, e.volume_outside) for e in h.events] == [("below", 170)]
+
+
+async def test_beyond_forgets_the_open_minute_on_reset():
+    h = _Harness(count_rule="beyond")
+    await h.feed(_trade(0, _INSIDE, 100), _trade(0, _ABOVE, 200))
+    h.tracker.reset_session()
+    await h.feed(_trade(1, _ABOVE, 60), _trade(2, 3316.0, 60), _trade(3, _ABOVE, 1))
+    assert [e.volume_outside for e in h.excursions if e.kind == "STARTED"] == [60]
+    assert h.events == []
+
+
+def test_unknown_count_rule_is_refused():
+    with pytest.raises(ValueError, match="count rule"):
+        ValueAreaAcceptanceTracker(
+            _config(), value_area=lambda: (_VAL, _VAH), count_rule="bogus"
+        )
