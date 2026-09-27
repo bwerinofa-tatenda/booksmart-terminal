@@ -3,10 +3,19 @@
 ## STATUS
 
 - **STATUS:** implementing (priority row 5), on branch `options-fixes` on top of package A. The
-  CONTRACT is FROZEN 2026-09-27. S1 to S8 are committed. S8q, found after S8, is written and
-  measured; leg 2 (S8q, then S9 to S16) is dispatched
-- **LAST UPDATED:** 2026-09-27 at about 05:34Z, at leg 2's dispatch
+  CONTRACT is FROZEN 2026-09-27. S1 to S16 are committed, S8q included; S17, the session's
+  mutation pass, is running
+- **LAST UPDATED:** 2026-09-27T06:08:20Z, at S17's start. Before that, about 05:34Z at leg 2's
+  dispatch
 - **DONE (implementation, 2026-09-27):**
+  - Leg 2 (Space Bunny, Zen, max), dispatched about 05:34Z, committed S8q and S9 to S15:
+    `48b42147` S8q1, `a09ec22a` S8q2, `69ed05b2` S8q3, `324fbc81` S9, `45f03203` S10, `26844544`
+    S11, `2ff437e9` S12, `acdecfe3` S13, `d8e8a1e5` S14, `7d2b761f` S15. The pre-commit hook
+    refused S16, because `scripts/comment_budget.py` scored the new migration's docstring at 16
+    lines against a cap of 15, and the leg stopped as its brief said. The session joined two
+    docstring lines of `alembic/versions/0048_uoa_events_session_volume.py` into one, re-ran the
+    step's tests (`5 passed`) and ruff (clean), and committed `eb525496` S16. Log
+    `scratchpad\ob-leg2.log`
   - Leg 1 (Space Bunny, Zen, max), dispatched 01:47:56Z, committed all eight steps: `ab105392`
     S1, `340c7c66` S2, `41ebb245` S3, `35e26fa1` S4, `e32aaa47` S5, `b9872649` S6, `a4bc6dc0` S7,
     `78398e71` S8, tree clean. Its last command, `tests/options -q`, printed `2 failed, 621 passed`
@@ -94,16 +103,15 @@
   `## Read this first` stand as written**, D-B5b/c's severity ladder on absolute dollars included;
   the operator went with my recommendations (D298, `tasks/operator-rulings.md`). That isn't a go.
 - **NEXT:** in order:
-  - read leg 2. The go is the operator's 05:15Z instruction to continue down the list
-    (`tasks/operator-rulings.md`, 2026-09-27). Dispatched at about 05:34Z on Space Bunny (Zen,
-    max) by `scratchpad\run_ob_leg2.ps1`, in the worktree
-    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes`, reading `78398e71`. Scope:
-    S8q1 to S8q3, then S9 to S16, per the untracked brief `options-b-brief-s9-s16.md`, which
-    sends the leg to `options-b-step-s8q.md` first. Log `scratchpad\ob-leg2.log`, exit code
-    `scratchpad\ob-leg2.rc`. `git -C <worktree> log --format="%h %s" 78398e71..HEAD` shows what
-    it committed. Refusal baseline: 0 `level=ERROR` lines for `modelID=space-bunny-free` matching
-    limit, credit or funds in `~/.local/share/opencode/log/opencode.log`, at 86,661 lines
-  - then the bridge's xUnit run in the SDK container, S17 and S18
+  - S17 in the worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-options-fixes` at
+    `eb525496`: `scratchpad\ob_mutants.py` applies M1 to M29 and M5b to the original bytes,
+    restores them in a `finally` with a SHA-256 check, and runs the plan's three commands; M5b
+    runs alone on its two files and must print `1 failed, 22 passed`
+  - then S18: the eleven CONTRACT checks, the full suite, `npx tsc -b` (C7), the whole vitest
+    run, and the bridge's xUnit run in the SDK container, because S14a and S14b edited C# (read
+    `Memory\Available MBytes` first). Then the work-inventory rows for S8p and S18's four, and
+    the pre-deploy `ADD COLUMN` probe. The untracked `oa-*`, `ob-*` and `options-*` files in the
+    worktree root are spent and go when S18 closes
   - leg 1's log, for the record:
     `C:\Users\TATEND~1\AppData\Local\Temp\claude\C--Users-Tatenda-Bwerinofa-Projects-booksmart-terminal\2a305b44-2ea8-4bb4-826c-8303ab40c892\scratchpad\ob-leg1.log`
 - **DECIDED (implementation, 2026-09-27, mine):** S8q is a B2 defect the plan's census missed
@@ -117,6 +125,9 @@
   `docs/work-inventory.md` predates D603, and the allocator rule reads the highest number from
   `main`'s copy. S17, the mutation pass, is the session's, as in package A. The session dated
   `**FROZEN:**`.
+- **DECIDED (implementation, 2026-09-27, mine):** the session made S16's docstring fix and
+  committed S16 itself rather than re-dispatching. The leg stopped on the hook's refusal as its
+  brief said, and the fix joins two lines of a docstring, which changes no behaviour.
 - **NEXT (plan, before implementation):** nothing in this file is left to write. The plan is ready to dispatch, and the
   dispatching session owns the four things no step may run: the whole-suite
   `PYTHONPATH=src python -m pytest tests -q`, `cd frontend; npx tsc -b` (C7), the dotnet SDK
@@ -136,6 +147,10 @@
   '{{.Created}}'` no longer returns `2026-09-14T16:34:44Z` when package B lands, re-run the
   container-side read before the first `config/` or `skills/` edit. **Closed 2026-09-27**: it
   returned `2026-09-25T16:34:55Z`, the read was re-run against that image, and it holds (DONE).
+  **Re-measured the same day after the batch 1 rebuild**: the image now reads
+  `2026-09-27T05:26:38Z`, and inside it `calibration.py:91-93` still indexes the three keys by
+  name and `products/templates.py:160` still types `short_dated: dict[str, float] | None`, so the
+  deployed image still ignores the new template keys.
   (4) **B8 is new in this plan and no reviewer has read it.** Review stops at two rounds and this
   was round 1, whose blocker the reviewer verified itself, so B8 is covered by the per-phase review
   at implementation rather than by a round 2. The handover says so.
