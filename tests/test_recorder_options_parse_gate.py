@@ -9,6 +9,8 @@ apart from the intentional delta: GC no longer persists unparseable rows.
 
 from __future__ import annotations
 
+import logging
+
 import msgpack
 
 from booksmart.feeds.nats_feed import (
@@ -110,8 +112,9 @@ async def test_injected_symbology_gates_the_row():
     assert rows[0][1]["symbol"] == "ESH6 C5000"
 
 
-async def test_a_snapshot_frame_is_not_stored_as_a_print():
+async def test_a_snapshot_frame_is_not_stored_as_a_print(caplog):
     """B7: the burst of 2026-09-18 19:04Z was these frames reaching this writer."""
+    caplog.set_level(logging.INFO, logger="booksmart.recorder.capture")
     writer = _FakeWriter()
     rec = CaptureRecorder(writer, "nats://test:4222", options_underlying="GC")
     await rec._on_option_trade_message(
@@ -119,3 +122,21 @@ async def test_a_snapshot_frame_is_not_stored_as_a_print():
     )
     assert [r for r in writer.rows if r[0] == "options_trades"] == []
     assert rec.snapshot_rows_skipped == 1
+    assert _skip_logs(caplog) == [("OGQ6 C2650", 1)]
+
+
+async def test_a_second_snapshot_row_is_counted_but_not_logged(caplog):
+    caplog.set_level(logging.INFO, logger="booksmart.recorder.capture")
+    rec = _recorder(options_underlying="GC")
+    for _ in range(2):
+        await rec._on_option_trade_message(
+            _Msg("rithmic.options.trade.OGQ6_C2650.COMEX", _option_snapshot_tick("OGQ6 C2650"))
+        )
+    assert rec.snapshot_rows_skipped == 2
+    assert _skip_logs(caplog) == [("OGQ6 C2650", 1)]
+
+
+def _skip_logs(caplog) -> list[tuple]:
+    return [
+        r.args for r in caplog.records if r.msg.startswith("recorder.snapshot_row_skipped")
+    ]
