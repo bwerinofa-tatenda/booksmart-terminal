@@ -267,6 +267,16 @@ def _hilo_recompute_due(
     return (now - last).total_seconds() >= _HILO_FALLBACK_RECOMPUTE_SECONDS
 
 
+async def _refresh_candles(candle_reader, now: datetime) -> None:
+    """Tick the candle reader from the session monitor. Never raises."""
+    if candle_reader is None:
+        return
+    try:
+        await candle_reader.refresh(now)
+    except Exception:
+        logger.warning("candles.refresh_tick_failed", exc_info=True)
+
+
 async def _unseed_then_roll(
     order_book,
     feed,
@@ -2543,6 +2553,7 @@ async def main() -> None:
     from .feeds.bars.repository import BarRepository
     from .indicators.absorption.detector import AbsorptionDetector
     from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
+    from .indicators.candles.reader import CandleReader
     from .indicators.delta.tracker import DeltaTracker
     from .indicators.liquidity.heatmap import LiquidityHeatmap
     from .indicators.liquidity.historical_levels import HistoricalLevelProvider
@@ -2671,6 +2682,7 @@ async def main() -> None:
         else None
     )
     last_hilo_recompute: datetime | None = None
+    candle_reader = CandleReader(bar_repo, active_symbol) if bar_repo is not None else None
 
     def _current_mid() -> float | None:
         mid = heatmap._last_mid_price
@@ -2716,6 +2728,7 @@ async def main() -> None:
     # Seed the historical hi/lo candidates once at startup (best-effort; no-ops
     # until a mid is available, then the session monitor keeps them fresh).
     await _recompute_historical_levels()
+    await _refresh_candles(candle_reader, datetime.now(timezone.utc))
 
     from .config import load_svi_config
     from .indicators.large_trades import LargeTradeTracker
@@ -2761,6 +2774,8 @@ async def main() -> None:
                 heatmap.set_historical_candidates([])
                 historical_level_provider.repoint(new_sym)
                 last_hilo_recompute = None
+            if candle_reader is not None:
+                candle_reader.repoint(new_sym)
             if bar_feed:
                 try:
                     await bar_feed.on_instrument_change(new_sym, exchange)
@@ -3259,6 +3274,7 @@ async def main() -> None:
         large_trade_tracker=large_trades,
         volume_profile_tracker=volume_profile,
         level_reaction_monitor=level_reaction_monitor,
+        candle_reader=candle_reader,
     )
     prompt_builder = PromptBuilder(spec=product_spec, template=analysis_template)
 
@@ -5977,6 +5993,8 @@ async def main() -> None:
                     await _recompute_historical_levels()
                 except Exception:
                     logger.warning("hilo.recompute_failed", exc_info=True)
+
+            await _refresh_candles(candle_reader, now)
 
             await asyncio.sleep(30)  # session boundaries are hour-aligned; 30s is ample
 
