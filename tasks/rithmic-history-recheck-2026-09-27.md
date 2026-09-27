@@ -33,6 +33,12 @@
   Sunday, or on any weekday, rerun `<scratchpad>\namesake_probe.py` for the `GCZ2` and `GCZ6`
   2016 rows only, one login per request, user line redacted. The script is scratch and may be gone;
   it is `scripts/probe_history_depth.py`'s `run_replay` with `time_bar_req` and `tick_bar_req`.
+- **Bridge stopped for the operator's R|Trader Pro test, 15:58:44Z** (`docker stop
+  booksmart-rithmic-bridge-1`, exit 143), so the operator can log in and open an expired contract
+  (OPEN item 1). The bridge had logged in cleanly at 15:56Z, so the maintenance was over. Its restart
+  policy is `unless-stopped` and the autoheal task restarts only the engine and caddy, so nothing
+  brings it back on its own. **Start it before Globex opens at 22:00Z, or tape is lost:**
+  `docker start booksmart-rithmic-bridge-1`, then check `rithmic.connected` in its log.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").

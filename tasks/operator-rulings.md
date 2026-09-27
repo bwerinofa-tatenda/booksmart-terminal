@@ -9353,6 +9353,19 @@ Given before 14:01Z, after the namesake probes of 11:04Z to 11:07Z. What is rule
 
 **Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.
 
+## 2026-09-27, the bridge is stopped for the operator's R|Trader Pro login
+
+> can you shut down the container thats maintaining a rithmic connection so i can login on rtrader
+> pro
+
+Given shortly before 15:58Z. What is ruled:
+
+- **Stop `rithmic-bridge`** so the operator's R|Trader Pro login isn't fought by the bridge's
+  reconnects. Stopped at 15:58:44Z, with Globex shut until 22:00Z.
+
+**Destination:** the NEXT of `tasks/rithmic-history-recheck-2026-09-27.md`, which carries the
+restart command and the 22:00Z deadline.
+
 ## 2026-09-27, "noted", and the list continues
 
 > noted, lets continue down the list with whats still to do
