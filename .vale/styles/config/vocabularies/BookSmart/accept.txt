@@ -30,4 +30,5 @@ GC
 ES
 NQ
 FOMC
+VWAP
 (?-i)CONTRACT

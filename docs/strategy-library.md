@@ -156,7 +156,7 @@ and a directive signal carries a composite of the readings behind it, grouped he
 | Directive signal, led by `SQUEEZE_SETUP` | live; review | 2 | 3 | 0 | `_squeeze_watch` has no trapped side (Flags section 10, rank 6) | FLOW-4; DIR-2 |
 | Directive signal, led by `STACKING_AT_LEVEL` | live; review | 0 | 0 | 1 | As the first row | |
 | LOADING_AGGRESSIVE episode | live; review | 36 | 6 | 9 | T3 hit rate 0.1 points under its control (n 949, Tower); +0.20 inside the faded break (n 127, in-sample) | B2; D2; B3 |
-| BREAK_ACCEPT episode | live; review | 16 | 15 | 10 | With its side, -0.41 T3 at 60 minutes (z -5.8, ledger 8.67); faded, +0.41 (z +3.4, ledger 8.68) | B1; B2; C1 |
+| BREAK_ACCEPT episode | live; review | 16 | 15 | 10 | With its side, -0.42 T3 at 60 minutes over all ledger emits, 08-25 to 09-22 (z -5.8, 506 emits, ledger 8.67); faded, +0.41 (z +3.4, ledger 8.68) | B1; B2; C1 |
 | FLOW_ABSORPTION episode | live; review | 1 | 0 | 1 | Precedes quiet (range -0.61 T3 at 60 minutes, n 23); 320 of 396 expire (Tower) | A2; FLOW-1 |
 | LEVEL_RESOLUTION episode | live; review | 0 | 0 | 2 | T3 hit rate 17.5 points under its control (n 7, Tower) | Tower "reactions" |
 | STOP_RUN_RECLAIM episode | live; review | 1 | 0 | 0 | The one with-side episode cell, 16 rows (Tower) | B1; B3 |
@@ -424,7 +424,7 @@ is the multiple-comparison bar (catalog X3). A new screen gets a row before it r
 | Round one, state leans | before 2026-09-23 | edge | Not recorded here | No state precedes movement on its own side (D595) | Ledger 8.69 |
 | Round two, state expectancy | run 2026-09-23 | edge | 164 condition-rules, 66 with an eligible geometry; 5,344 cells over both halves | 15 pass discovery, 0 pass the holdout, against a chance expectation of 1.05 (D597) | Round two; ledger 8.70 |
 | Edge confirmation | frozen 2026-09-23, not built | confirmation | 30: 15 candidates at 2 looks | Pending | Confirmation |
-| BREAK_ACCEPT, traded both ways | before 2026-09-24 | edge | Not recorded here | -0.41 with its side (z -5.8); +0.41 faded (z +3.4) | Ledger 8.67, 8.68 |
+| BREAK_ACCEPT, traded both ways | before 2026-09-24 | edge | Not recorded here | -0.42 with its side (z -5.8, 506 emits); +0.41 faded (z +3.4) | Ledger 8.67, 8.68 |
 | First screen: F1, F4, A4, A5 | discovery run 2026-09-27 | edge | 132 (section 2), fixed by the plan | 0 of 25 eligible cells and 0 of 9 permutation tests pass discovery, against a chance expectation of 0.013; the holdout is unspent | `tasks/first-screen-2026-09-25.md`; `tasks/first-screen-results.md`; ledger 8.72 |
 | BOOK-1 census | go 2026-09-25 | flag | None: a census scores no pass or fail | | Census |
 | Tower breakout replay | planned | edge | Its own family, not yet written; it holds B1, B1t, B1d, and C1 | | Tower |
