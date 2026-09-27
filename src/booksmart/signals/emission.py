@@ -21,6 +21,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .construction import ConstructionAssessment
 
+# Geometry keeps 1e-6 ticks of slack (geometry._EPS); H4 keeps the same, so a
+# stop geometry built at exactly min_t1_ticks is not refused here (D603).
+_EPS_TICKS = 1e-6
+
 
 @dataclass(frozen=True)
 class EmissionInputs:
@@ -219,10 +223,10 @@ def _geometry_fails(
     risk = abs(entry - stop)
     if risk < tick:
         return "H4_GEOMETRY"
-    # Fires exactly when geometry._target_prices took its max against this same
+    # Fires when geometry._target_prices took its max against this same
     # expression rather than 1R, so every rung is labelled NR while sitting far
     # further out (D548). A min_t1_ticks of 0 disables it: risk is an abs.
-    if risk < min_t1_ticks * tick:
+    if risk < (min_t1_ticks - _EPS_TICKS) * tick:
         return "H4_RISK_UNDER_MIN_T1"
     # targets after T1 must be (non-strictly) monotone in the trade direction
     for prev, cur in zip(targets, targets[1:], strict=False):

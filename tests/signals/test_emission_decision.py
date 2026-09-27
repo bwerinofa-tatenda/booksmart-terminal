@@ -360,8 +360,8 @@ def test_h4_rejects_a_ladder_the_min_t1_floor_lifted_off_1r():
 def test_h4_passes_when_risk_is_exactly_the_floor():
     """The same signal with a 30-tick stop: the floor touches without binding.
 
-    T1 is a true 1R, so there is nothing to reject. This is the arm that
-    separates `<` from `<=`, and the only one that pins the threshold at all.
+    T1 is a true 1R, so there is nothing to reject. It pins the exact side of
+    the boundary; the inexact side is the binade test below (D603).
     """
     d = _d(
         _inp(
@@ -1089,3 +1089,20 @@ def test_a_minimum_size_plan_from_geometry_clears_the_h4_floor():
         )
     )
     assert d.gates["H4"] == "PASS"
+
+
+def test_h4_still_refuses_a_stop_one_tick_under_the_floor():
+    """The tolerance is 1e-6 ticks, so 29 ticks is still under the floor."""
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4462.1,
+            stop=4459.2,
+            targets=[4465.1, 4468.1, 4471.1],
+            live_price=4462.1,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "FAIL"
+    assert d.primary_reason == "H4_RISK_UNDER_MIN_T1"
