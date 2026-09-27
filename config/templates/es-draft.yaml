@@ -107,7 +107,9 @@ volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only
   volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }
   block_premium_usd: { min: 100000, extreme: 2000000 }   # [notional parity: ES option ≈ $378K/contract (7550×50) vs GC ≈ $418K; old $250K/$5M was SPX-scale for a dormant ladder (§7/B.6.2); L, soak-locked]
-  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10 }
+  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10,
+                 medium_premium_usd: 200, high_premium_usd: 1500,
+                 extreme_premium_usd: 7500 }
   futures_adv_seed: 1200000      # [official ES ADV; M]
   options_adv_seed_per_strike: 500   # [old 2500 was SPX-chain volume for the snapshot adapter; CME print stream far thinner (§7/B.6.2); ADVFetcher 5-day baseline supersedes in soak; L]
 

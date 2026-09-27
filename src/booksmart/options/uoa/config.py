@@ -54,6 +54,9 @@ class ShortDatedThresholds:
         max_dte: Maximum days to expiration for short-dated (default 2)
         max_delta: Maximum absolute delta for OTM classification (default 0.30)
         min_contracts: Minimum trade size for short-dated OTM detection (default 10)
+        medium_premium_usd: Premium at or above which severity is MEDIUM
+        high_premium_usd: Premium at or above which severity is HIGH
+        extreme_premium_usd: Premium at or above which severity is EXTREME
     """
 
     # TODO: max_dte=2 is an extremely short-term detector. Decide if the project also
@@ -61,6 +64,11 @@ class ShortDatedThresholds:
     max_dte: int = 2
     max_delta: float = 0.30
     min_contracts: int = 10
+    # GC's own measured 30-day premium distribution (D-B5a). ES and NQ trade far
+    # smaller option premiums and override all three in their templates.
+    medium_premium_usd: float = 5_000.0
+    high_premium_usd: float = 25_000.0
+    extreme_premium_usd: float = 75_000.0
 
 
 @dataclass

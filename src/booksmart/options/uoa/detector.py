@@ -536,11 +536,23 @@ class UOADetector:
             if state.adv > 0:
                 volume_vs_adv = state.session_volume / state.adv
 
-        # Short-dated OTM is inherently higher risk
-        if trade.premium >= self._config.block.min_premium_usd:
+        # Four levels on the product's own premium scale, the way VOLUME_SPIKE
+        # spreads over four (D-B5a). Absolute USD, not the rolling baseline, which
+        # is warm for under a third of short-dated symbol-days (D-B5b).
+        if trade.premium >= cfg.extreme_premium_usd:
+            severity = Severity.EXTREME
+        elif trade.premium >= cfg.high_premium_usd:
             severity = Severity.HIGH
-        else:
+        elif trade.premium >= cfg.medium_premium_usd:
             severity = Severity.MEDIUM
+        else:
+            severity = Severity.LOW
+
+        # Rolling premium-ADV conviction, the single clamp block trades apply.
+        if self._adv_fetcher is not None:
+            premium_adv = self._adv_fetcher._rolling_premium_adv(trade.symbol)
+            if premium_adv and premium_adv > 0 and trade.premium / premium_adv >= 5:
+                severity = _bump_severity(severity)
 
         return UOAEvent(
             timestamp=trade.timestamp,

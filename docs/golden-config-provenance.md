@@ -216,3 +216,20 @@ deterministic under clean env): ``WebSocketAuthConfig``, ``AIConfig``,
 - ``options_underlying_contract`` (Δ1, WP1c frozen-clock + env-override tests).
 
 <!-- vale on -->
+
+9. 2026-09-27, `uoa.short_dated` gains `medium_premium_usd` 5000.0,
+   `high_premium_usd` 25000.0 and `extreme_premium_usd` 75000.0 (B5 / D-B5a,
+   `tasks/options-fixes-b-2026-09-19.md`, premises P32 to P34). Three new
+   fields, not moved values: nothing already in the fixture changed.
+   `SHORT_DATED_OTM` carried one severity on 19,786 of its 19,794 events in 30
+   days, and the ladder replacing it is absolute USD against each product's own
+   measured 30-day premium distribution. The rolling premium baseline is not the
+   basis, because it is warm for under a third of short-dated symbol-days. The
+   three GC values above are that distribution's cut points; ES and NQ trade far
+   smaller option premiums and carry 200 / 1500 / 7500 and 150 / 1800 / 6000 in
+   their own templates. The dataclass defaults and `gc-default.yaml` carry the
+   GC values, and this fixture pins the two equal, so they can only move
+   together. `calibration.py` reads all three with `.get()` against the dataclass
+   default, so a template that predates this move still loads. Pinned by
+   `tests/options/test_short_dated_severity.py::test_short_dated_severity_ladder`.
+
