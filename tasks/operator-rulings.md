@@ -9177,7 +9177,7 @@ owns" paragraph of `docs/strategy-library.md`.
 
 > build that u17 using opus 5.5 high
 
-Given to the Tower session at about 06:30Z, while I was reading U17's research to build it myself
+Given to the Tower session before 06:35Z (the stamp was typed, not pasted), while I was reading U17's research to build it myself
 (item 3 of "Tower keeps the planner's scratch builds and implements through U17"). It replaces that
 item for U17: an Opus 5.5 agent at high effort builds the MONITOR page from a brief I write, and the
 Tower session reviews its report, runs the checks and keeps the port log. It names a model for one
@@ -9195,3 +9195,23 @@ unit and changes no routing: the default implementer stays DeepSeek V4.1 Flash t
 
 **Destination:** `.claude/agents/opus-implementer-high.md`; the brief
 `tasks/tower-plan/U17-monitor-page.md`; the STATUS of `tasks/tower-port-2026-09-27.md`.
+
+## 2026-09-27, Tower's P1 UI items go with my recommendations
+
+> ill go with your recommendations for p1, also this is a new session you can launch the u17 implementer
+
+Given to the Tower session at about 06:35Z (pasted: `2026-09-27T06:35:23Z` just after), on the
+three items `docs/tower-p1-ui-passes-2026-09-27.md` leaves to the operator. **The operator went with
+decisions I recommended (D298), so they stay mine:**
+
+- **SPECS in RANGE mode:** the cycle timeline's badge takes its idle style with the word `NEWEST`
+  instead of a green `LIVE` (improve-ui finding 1); accessibility row 2's name follows it.
+- **Degraded cards** (accessibility row 9): the `opacity: 0.55` goes, and the card is dimmed through
+  its surface instead, `--bg1` and a dashed border, so the text keeps its contrast.
+- **The kit's `--ink-low` contrast:** no change, since `frontend/DESIGN.md` forbids fixing it through
+  the palette.
+
+The second half is the go to dispatch U17 to `opus-implementer-high`, which the restart loaded.
+
+**Destination:** the STATUS of `tasks/tower-port-2026-09-27.md`; the three items join the P1 and P6
+fix brief after U17.

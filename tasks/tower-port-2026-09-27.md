@@ -4,11 +4,11 @@
 
 - **STATUS:** STARTED 2026-09-27 on the operator's go in words (`tasks/operator-rulings.md`,
   "Tower keeps the planner's scratch builds and implements through U17"). Tower pauses after U17.
-- **LAST UPDATED:** 2026-09-27T07:05Z, session 338c365c: the batch 1 review and the P1 UI passes are
-  in and committed (`f35bb84e`), and the review's F1 row is D606 (`494dcb8a`). U17's brief and the
-  `opus-implementer-high` definition are committed (`b7c7577d`) for the operator's ruling "U17 is
-  built by Opus 5.5 at high", but the dispatch was refused (`Agent type 'opus-implementer-high' not
-  found`): a definition written mid-session doesn't load until the session restarts.
+- **LAST UPDATED:** 2026-09-27T06:36Z (pasted; the 06:40Z to 07:05Z stamps of earlier updates were
+  typed and ran ahead of the clock), session 338c365c after a restart: U17 dispatched to
+  `opus-implementer-high`, which the restart loaded. Before that: the batch 1 review and the P1 UI
+  passes committed (`f35bb84e`), the review's F1 row is D606 (`494dcb8a`), U17's brief and the agent
+  definition committed (`b7c7577d`), and the operator went with my three P1 recommendations.
 - **DONE:**
   - Batch 1 (U01 to U06) on `tower/integration` in the worktree
     `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower`, cut at `c57a6ab6`: 23 commits
@@ -32,10 +32,8 @@
     The one failure is `test_one_timeout_defers_and_other_six_succeed`, D348's known intermittent
     (a 50 ms wall-clock timeout, run while two agents and vitest loaded the host): it passed 3 of 3
     alone, and batch 2 changes nothing under `src/booksmart/ai` or `tests/ai`.
-- **NEXT:** dispatch U17 to `opus-implementer-high` once the Agent tool lists it (after a session
-  restart), with the brief, worktree and report named below; until then it waits on the operator.
-  When it returns, fast-forward `tower/integration` to `tower/u17`'s tip:
-  - U17, `opus-implementer-high`, NOT dispatched yet, in a third worktree
+- **NEXT:** wait for U17, then fast-forward `tower/integration` to `tower/u17`'s tip:
+  - U17, `opus-implementer-high`, dispatched at about 06:35Z in the background, in a third worktree
     `C:\Users\Tatenda Bwerinofa\Projects\booksmart-tower-u17`, branch `tower/u17` cut at
     `da0b1d88` with `npm ci` run. Brief: `tasks/tower-plan/U17-monitor-page.md` (main tree).
     Scope: the MONITOR page, the mock's `instrument` branch and `SLOW_EVENTS` entry, the
@@ -53,10 +51,11 @@
     showing 6 passed and not skipped, holds: `6 passed in 3.93s` at `790c68be`, run 2026-09-27.
   - The P1 passes (`docs/tower-p1-ui-passes-2026-09-27.md`): accessibility rows 1 to 8 and 10 to 16
     are coding fixes and mine; they wait to join P6's in the one brief after U17, since TD10 batches
-    both passes' fixes. Three items are the operator's: improve-ui finding 1 (SPECS shows `LIVE`
-    in RANGE mode; the passes propose `NEWEST` in the idle style, and row 2's wording follows it),
-    row 9 (how a degraded card is dimmed without fading its text), and the kit's `--ink-low`
-    contrast, which DESIGN.md forbids fixing through the palette.
+    both passes' fixes. The three operator items went with my recommendations (ruling "Tower's P1
+    UI items go with my recommendations"), and they join the same brief: improve-ui finding 1,
+    SPECS in RANGE mode shows the badge's idle style with `NEWEST` (row 2's name follows it); row 9,
+    degraded cards lose `opacity: 0.55` and dim through `--bg1` and a dashed border; and the kit's
+    `--ink-low` contrast stays as it is.
 - **DECIDED (mine, D298):**
   - The unit commits are cherry-picked one by one, so each red and green commit keeps its own
     history; the scratch-only commits are left out (list below).
@@ -72,10 +71,7 @@
     branch `options-fixes`) carries `0048_uoa_events_session_volume.py`, U12 carries
     `0048_monitoring_alerts.py`, and row 5 lands first; U12's brief already re-globs the chain
     before landing. Renumbering now would chain on a revision `main` doesn't have yet.
-- **OPEN:**
-  - U17's dispatch route. The ruled route needs a session restart to load `opus-implementer-high`;
-    the operator decides between that and another route.
-  - The three operator items from the P1 passes, above.
+- **OPEN:** none.
 
 ## Source
 
