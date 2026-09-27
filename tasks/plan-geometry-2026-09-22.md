@@ -150,11 +150,10 @@ sits under the block, not inside it, so it stays editable after the freeze.
 ## STATUS
 
 ```
-STATUS: in implementation. Steps 0 to 4 are committed: D603 in main, the rest
-  on `geometry-floor` (84ebeabb to 39d3f2b9). The session's Step 5 mutation
-  pass is running; Step 6 follows it
-LAST UPDATED: 2026-09-27T01:31:00Z, at the close of the apply leg and the start
-  of Step 5.
+STATUS: implemented and verified on its branch. Steps 0 to 6 are done: D603 in
+  main, the rest on `geometry-floor` (84ebeabb to 39d3f2b9). The branch waits
+  for the second batch (priority rows 4, 5 and 6): one review, then the deploy
+LAST UPDATED: 2026-09-27T01:34:36Z, at the close of Step 6.
   IMPLEMENTATION: the go in words is the operator's of 2026-09-26 ("start on
   implementing the first thing on the list. we are going to work down this list
   item by item"), which I read as covering this row, priority row 6 (D298, my
@@ -219,14 +218,35 @@ LAST UPDATED: 2026-09-27T01:31:00Z, at the close of the apply leg and the start
   c055c69e, c2f5b93d, 5d590c0a), the branch's tracked tree is clean, the
   refusal count stayed 193, and every commit is devTate's with no attribution
   line.
-  STEP 5, RUNNING since 01:30Z as a background job in the session: script
-  `scratchpad\geo_mutants.py`, output `scratchpad\geo-mutants.txt` (the
-  scratchpad is the one the log path above names). It checks
-  `booksmart-geo-verify` out detached at 39d3f2b9, so no mutant is ever on disk
-  in the branch worktree, and runs the twelve mutants of DECIDED G over the
-  eight test files the series touches, then walks 2f91dfe7 to 39d3f2b9 running
-  the same eight files at each commit, for the red-then-green record. Done
-  when the output's last line reads `== back at 39d3f2b9 status=''`.
+  STEP 5, DONE 01:30Z to 01:34Z: script `scratchpad\geo_mutants.py`, output
+  `scratchpad\geo-mutants.txt` (the scratchpad the log path above names), run
+  in `booksmart-geo-verify` checked out detached at 39d3f2b9, so no mutant was
+  ever on disk in the branch worktree. The twelve mutants of DECIDED G ran over
+  the eight test files the series touches; 250 passed at the head, and every
+  file was restored byte for byte:
+  | # | verdict | failed at the seam |
+  |---|---|---|
+  | 5a | KILLED | 7, the named test among them |
+  | 5b | KILLED | 2, the named test and `..._volatility_floor_is_recorded_on_the_payload` |
+  | 5c | KILLED | 6, the named test among them |
+  | 5d | KILLED | 4, the named test among them, so the priority order is pinned |
+  | 5e | KILLED | 4, both named tests among them |
+  | 5f | KILLED | 2, exactly the two named tests |
+  | 5g | KILLED | 1, exactly the named test |
+  | 5h | KILLED | 1, exactly C3 |
+  | A1 | KILLED | 1, exactly wiring (8) |
+  | A2 | KILLED | 2, wiring (7) and `..._reports_a_re_decision_that_moved_the_published_tier` |
+  | E1 | SURVIVED | 0, equivalent as recorded |
+  | E2 | SURVIVED | 0, equivalent as recorded |
+  The walk over the same eight files: 2f91dfe7 `245 passed`; 84ebeabb red `5
+  failed, 245 passed`, the five Step 1 tests; 3d691fbd `5 failed, 245 passed`,
+  the same five, so 1b moved no verdict; 1f3bc9e7 `8 failed, 240 passed`, the
+  five plus mechanical test 5, wiring (6) and fade (9), with the two deleted
+  tests gone; 0867d921 `2 failed, 246 passed`, the two H4 tests the next
+  commit fixes; 2a29cf6d `249 passed`; 39d3f2b9 `250 passed`.
+  STEP 6, DONE: check 1 is the full ruff sweep, clean on the same tree; check 2
+  is inside the eight-file run above; check 3 is the history in DECIDED H; check
+  4 is the table above. `booksmart-geo-verify` is removed.
   Corrections the first brief made to Steps 1 to 4, mine (coding decisions): (a) the
   red's first test asserts `plan.stop_source == "min_size"` and imports no
   constant, because Step 1 imports `STOP_SOURCE_MIN_SIZE`, which Step 2a creates,
@@ -265,14 +285,10 @@ DONE:
   - on `geometry-floor`: 84ebeabb red, 3d691fbd 1b, 1f3bc9e7 red-2, 0867d921
     green, 2a29cf6d the H4 tolerance, 39d3f2b9 the guard. Full suite on the
     same tree `8568 passed, 1 skipped, 26 deselected`; ruff clean
-NEXT: read `scratchpad\geo-mutants.txt` once its last line is the `== back at`
-  line. Every mutant with named killers must read KILLED and E1 and E2 must
-  read SURVIVED; a surprise is a finding to fix, not to record. Then Step 6
-  (its checks, with the deviations in DECIDED H), the D603 row brought up to
-  date with the branch's shas and the consequences in DECIDED I (which then
-  move there), and `git worktree remove ..\booksmart-geo-verify`. Then the
-  branch joins the second batch (rows 4, 5 and 6) for one review before its
-  deploy.
+  - Step 5 and Step 6, above; the D603 row carries the landing and what D603
+    changes downstream
+NEXT: nothing on this branch. It joins the second batch with rows 4 and 5
+  (`options-fixes`); the batch's own record owns the review and the deploy.
 TOOLS: PowerShell answered the three-part probe on 2026-09-22 and is the shell
   revisions 3 and 4 both ran on. Re-checked at the close of revision 4 on
   2026-09-23: `git rev-parse HEAD` returned
@@ -367,24 +383,8 @@ DECIDED (implementation, 2026-09-27, mine; coding decisions):
      `STOP_SOURCE_MIN_SIZE`: the green creates the constant, so an import
      would turn the red into a collection error, and the literal is also the
      value a persisted row carries.
-  I. The consequences of D603, to move into the D603 row after Step 5:
-     - With the locked params every LOW plan has `cap_exceeded=True`: the LOW
-       cap (GC 5, ES 2, NQ 12 ticks) sits under min_t1_ticks (30, 10, 75), so
-       the cap-first pass never finds a candidate, and the tier can no longer
-       change which candidate is chosen.
-     - T1 is never floored, so every ladder is 1R/2R/3R and `achieved_r`
-       always equals the rung's multiple.
-     - The sub-tick `continue` in `plan_trade_geometry` is redundant whenever
-       min_t1_ticks is at least 1, which holds for all three products: the
-       floor's `continue` under it is stricter. Pre-existing; not removed.
-     - `stop_floor_ticks` has no reader; F6 counts a missing ATR through
-       `atr_points` (D377).
-     - `H4_RISK_UNDER_MIN_T1` cannot fire through the orchestrator, so H4's
-       floor is a backstop for any other caller.
-     - A value-area fade recipe stop under the minimum size is widened to it,
-       where before D603 H4 gated it in enforce mode (D548). How often GC and
-       NQ fade stops sit under the minimum size is not measured.
-     - The adapter's `min_t1_ticks` pass-through is unpinned (E1 above).
+  I. What D603 changes downstream, seven items found while landing it, is
+     recorded once, in the D603 row of `docs/work-inventory.md`.
 OPEN: two items, both the operator's, neither a deliverable and neither blocking
   the implementer.
   1. NEW. An emission gate on bridge feed age. It is the only thing measured
