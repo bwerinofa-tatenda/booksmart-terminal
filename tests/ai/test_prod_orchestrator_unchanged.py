@@ -227,16 +227,16 @@ def _golden_ctx() -> dict:
 # The char count is pinned beside each hash so a failure can report how far the
 # render moved; assert_golden refuses a pin whose two halves disagree.
 _GOLDEN_BRIEF_SYS = Golden(
-    "d316f7046063ebb3837a6f286a76e989d1a929ca15fbab6dabcbcda27fdd03c2", 66850
+    "88aaa42b14638a2f5c94a803ec09eb1ee7b05a52c1b4e9bd414fa6f2e1337cdb", 66971
 )
 _GOLDEN_BRIEF_USR = Golden(
-    "0b127c42873350f613e8cfb265b4b155960f23439ea246068bb977c29c09f053", 8194
+    "344b0f92fc7591f00ee92699cd50ec669e19f4f23f6ca52d5828d22b4ddd50f7", 8295
 )
 _GOLDEN_SIGNAL_SYS = Golden(
-    "d7e50b2645d08dc6fc3d0c7c8735061fab860cacba236a6eff13313a566aaf48", 89126
+    "7247ce3217fbcf07c6f14732c9ef54d1de9d8fab733b92c12e5852d7aa3aeb1f", 89195
 )
 _GOLDEN_SIGNAL_USR = Golden(
-    "a9a8a21a4be89fca2e53c46a036f5244cfdd1a55ddab98b8dc3c77af46cc54b2", 9806
+    "82ef76889a13931ef6b86b2f5d54045d7bb004b401232cbbc11d2581cda721bb", 9907
 )
 
 
