@@ -495,6 +495,10 @@ class CaptureRecorder:
         # again writes a duplicate trade at a whole-second timestamp.
         if bool(g(_K_IS_SNAPSHOT, False)):
             self.snapshot_rows_skipped += 1
+            n = self.snapshot_rows_skipped
+            # The feed's cadence (nats_options_feed.py), so the two counters read alike.
+            if n in (1, 100) or n % 1000 == 0:
+                logger.info("recorder.snapshot_row_skipped %s (%d this process)", symbol, n)
             return None
         underlying = self._options_underlying
         exchange = g(_K_EXCHANGE, "") or ""
