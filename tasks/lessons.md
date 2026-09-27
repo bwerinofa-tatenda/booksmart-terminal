@@ -10639,3 +10639,23 @@ Related: [[check-the-model-line-before-claiming-it]].
   check again. Don't assume either way: a new file has registered latently before
   (`fable-planner`, 2026-09-07), and this time an edited body lagged.
 - **The tell.** Any dispatch in the same session as an edit under `.claude/agents/`.
+
+---
+
+## 2026-09-27: a plan whose check is a build has already built the thing
+
+- **What happened.** The Tower plan's protocol made the planner, Opus 5.5 at xhigh, build each unit
+  on a scratch copy to measure the brief's expectations, then build it again from the brief to
+  prove the text, and then hand DeepSeek the brief to build it a third time. After 16 units and
+  about a day of account usage, scratch branch `run3-u16` (`3af8896`) held U01 to U16 as tested
+  red and green commits, and the plan still called for them to be written again. The operator
+  asked why a simple page took an hour to plan and saw the waste; I hadn't raised it.
+- **Why it matters.** The most expensive model at the highest effort did the implementation twice,
+  and the plan then threw it away for a cheaper model to redo. The rules each looked right alone:
+  implement on DeepSeek, a plan ends the work, write for a weak model. Together they paid for the
+  build three times.
+- **The rule.** When a plan's verification means building the thing, say so before the protocol
+  runs, and put the choice to the operator: keep the build as the implementation, or plan without
+  building. Count the builds in the protocol and name who does each.
+- **The tell.** A plan step called dry run, rehearsal or replay that commits code, or a planner run
+  that takes longer than implementing the unit would.
