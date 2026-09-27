@@ -14,6 +14,11 @@
   - Check: `ls tasks/historical-data-research-2026-09-27.md`.
 - When the research report lands, read it, add its answer on the paper-versus-live-system question
   to the readings below, and commit both files path-scoped.
+- A background wait (started 06:02Z, up to 60 min) polls the bridge log for
+  `rithmic.session_stable_backoff_reset` after 06:00:30Z, the sign that Rithmic's gateway is back.
+  Check: `docker logs --since 2026-09-27T06:00:30Z booksmart-rithmic-bridge-1 2>&1 | grep
+  session_stable_backoff_reset`. When it's back, rerun the depth probe command in the section at
+  the bottom.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").
