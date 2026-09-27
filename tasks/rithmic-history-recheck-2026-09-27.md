@@ -1,8 +1,10 @@
 # Rithmic history depth: recheck, 2026-09-27
 
-**STATUS:** in progress. The depth probe ran at 11:04Z; the namesake finding at the bottom
-  replaces the "expired contracts are deleted" reading
-**LAST UPDATED:** 2026-09-27T11:07:17Z (from the probe's own end stamp)
+**STATUS:** paused by the operator at 14:01Z ("pause this investigation"). The depth probe ran at
+  11:04Z, in the tail of the Sunday maintenance; the namesake finding at the bottom replaces the
+  "expired contracts are deleted" reading, and its last section says which results the
+  maintenance could have touched
+**LAST UPDATED:** 2026-09-27T14:01:51Z
 **DONE:** task opened `97005170`; probe results recorded below (committed with this update).
 **NEXT:**
 - Sonnet research leg dispatched 2026-09-27T05:53Z (general-purpose, model sonnet, background).
@@ -24,7 +26,13 @@
   host memory. At 10:19Z the bridge was still refused with `rp_code 13`. The operator ruled no
   watcher while the maintenance window lasts ("if the maintanance window isnt over whats the point
   of the check?", register, "the tuner's mutation check and suite rerun"): check the bridge once,
-  after 12:47Z, then probe.
+  after 12:47Z, then probe. Overtaken: the history plant came back first and the probe ran at
+  11:04Z (section at the bottom).
+- **Paused, 14:01Z.** Nothing runs on this task without the operator's go. On a go, the next step is
+  the maintenance recheck in the last section: once the bridge's ticker plant has logged in on a
+  Sunday, or on any weekday, rerun `<scratchpad>\namesake_probe.py` for the `GCZ2` and `GCZ6`
+  2016 rows only, one login per request, user line redacted. The script is scratch and may be gone;
+  it is `scripts/probe_history_depth.py`'s `run_replay` with `time_bar_req` and `tick_bar_req`.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").
@@ -33,7 +41,9 @@
   its own (`rithmic.live_bar_session_stable_backoff_reset`).
 **OPEN:** reframed by the namesake finding below. The paper system does keep expired contracts; the
   question is now whether any symbol form, or the operator's platform, reaches an expired contract
-  whose single-digit symbol isn't listed again (for gold, December 2022 to 2025).
+  whose single-digit symbol isn't listed again (for gold, December 2022 to 2025). Two results were
+  taken in the maintenance tail and need the recheck before either is relied on: the `GCZ2`
+  `rp_code 7` and the missing 2016 aggressor split.
 
 ## What was already measured
 
@@ -210,3 +220,22 @@ Readings:
   a year ahead, so their namesakes are 2016 and 2017 only, without the aggressor split.
 - **not measured and it matters**: the June and other listed gold months, and when in 2017 to 2019
   the aggressor split starts.
+
+## Which results the weekly maintenance could have touched, 14:01Z
+
+The operator asked whether the maintenance explains the missing history. The probes of 11:04Z to
+11:07Z ran in its tail: the history plant took logins from 11:02:47Z, but the ticker plant still
+refused at 11:03:29Z, and the probe's own WEEKLY and last-5-minutes tick requests were refused at
+login.
+
+| Result | Taken | Can the maintenance explain it? |
+| --- | --- | --- |
+| `rp_code 7` for `GCQ6`, `ESU6`, `NQU6` | 05:53:40Z and 05:54:04Z | No. Before the window opened at 06:00Z |
+| `rp_code 7` for `ESM6`, `NQM6`, `GCJ6`, `GCG6` | 2026-08-05, a Wednesday | No |
+| WEEKLY bars, last-5-minutes ticks | 11:04Z | Yes. Both were login refusals, `rp_code 13` |
+| Bars for 2016, 2019 to 2021, and 2026 | 11:04Z to 11:07Z | No. A plant that is down returns nothing; it can't return each year's own prices |
+| `GCZ2` `rp_code 7` | 11:06Z to 11:07Z | Possibly. The login succeeded and the symbol lookup failed, which isn't the maintenance's refusal, but reference data could still have been loading |
+| Bid and ask volume 0 in 2016 | 11:05Z to 11:07Z | Unlikely. The same runs returned the split for 2019 to 2021 and for the 2026 control |
+
+- **mechanism**: the two exposed results are the `GCZ2` miss and the 2016 split. Neither is relied
+  on until the recheck in NEXT repeats them outside the window.

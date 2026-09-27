@@ -9338,3 +9338,17 @@ Given at about 09:56Z, answering the status table of the priority list. What is 
 
 **Destination:** rows 12 and 13 in the STATUS of `tasks/priority-order-2026-09-25.md`; R7-1 in the
 STATUS of `tasks/deploy-batch-2026-09-27.md`, where the option is written out.
+
+## 2026-09-27, the Rithmic history investigation is paused
+
+> pause this investigation, did you consider that rithmic is down because its going through
+> maintanace right now? hence you may not get the history
+
+Given before 14:01Z, after the namesake probes of 11:04Z to 11:07Z. What is ruled:
+
+- **The Rithmic history investigation is paused.** No probe, login or research leg runs for it until
+  the operator lifts the pause.
+- The question rules nothing. Its answer is the table of which results the maintenance could have
+  touched, in the task file.
+
+**Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.
