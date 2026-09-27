@@ -125,6 +125,25 @@ def test_dte0_volume_zero_falls_back_to_oi():
     assert snap["gex_basis"] == "oi"
 
 
+def test_friday_read_of_monday_expiry_prefers_volume():
+    """A Monday expiry read on Friday is 1 session, so volume is the weight (B1).
+
+    NOW is Friday 2026-06-05 and the expiry is Monday 2026-06-08: three calendar
+    days, one session. OI=200/vol=100 therefore weights by volume (100), giving
+    strike_gex(0.01, 100, 2000) == 4_000_000. Under the calendar diff the same
+    quote reads DTE3, takes the OI-strict branch at weight 200, and doubles to
+    8_000_000. This is the only arm in the file that spans a weekend.
+    """
+    exp_mon = datetime(2026, 6, 8, 18, 0, tzinfo=timezone.utc)
+    snap = _engine()._calculate_from_chain(
+        _chain([_quote(2000.0, exp_mon, OptionType.CALL, open_interest=200, volume=100)]),
+        now=NOW,
+    )
+    expected = strike_gex(GAMMA, 100, SPOT, multiplier=100, is_call=True)
+    assert expected == pytest.approx(4_000_000.0)
+    assert snap["total_gex"] == pytest.approx(expected)
+
+
 # ── DTE>=2: OI-strict (no valve), with coverage decoupling ───────────────────
 
 
