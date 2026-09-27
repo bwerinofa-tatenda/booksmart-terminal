@@ -12,12 +12,10 @@ import statistics
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
 
-from .acceptance_replay import AWAY, KINDS, Close, Judged, Run, accepted_at
+from .acceptance_replay import AWAY, KINDS, NEW_YORK, Close, Judged, Run, accepted_at
 from .episode_outcomes import RaceVerdict, first_touch_race, forward_window
 
-NEW_YORK = ZoneInfo("America/New_York")
 DISTANCE = {"GC": 6.1, "ES": 5.375, "NQ": 20.0}
 NQ_SENSITIVITY = 20.5
 HORIZON = timedelta(minutes=60)
