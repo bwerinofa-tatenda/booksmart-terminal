@@ -509,8 +509,8 @@ class LiquidityHeatmap:
 
         Used by the frontend v2 COB_SNAPSHOT loop, which needs the binned
         ladder that ``get_cob_context`` drops. Builds through
-        ``display_cob_config`` so the column carries the whole in-window book
-        and the chart's own gear is the only size floor (D483). Returns
+        ``display_cob_config`` so the column carries the whole book and the
+        chart's own gear is the only size floor (D483, D612). Returns
         ``None`` on an empty book or any build failure — never raises.
         """
         if self._order_book is None:
