@@ -71,6 +71,14 @@ def build_hello() -> dict:
                     int(confirmed_at.timestamp()) if confirmed_at is not None else None
                 ),
                 "sessions": [dict(session) for session in SESSIONS],
+                # Four fields only: the client resolves range presets in trading
+                # DAYS, and an intraday break does not close a trading day.
+                "market_hours": {
+                    "tz": spec.market_hours.tz.key,
+                    "open": spec.market_hours.open.strftime("%H:%M"),
+                    "close": spec.market_hours.close.strftime("%H:%M"),
+                    "holidays": [d.isoformat() for d in spec.market_hours.holidays],
+                },
             },
             "server": {
                 "ws_contract": WS_CONTRACT_VERSION,
