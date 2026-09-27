@@ -9,7 +9,8 @@ whose code is identical to `ecb4f21f` (premise 44).
 - **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
   `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
   check names.
-- **LAST UPDATED:** 2026-09-27T18:02:32Z, at leg L2e's dispatch. Before that, 17:52Z at leg L2c's
+- **LAST UPDATED:** 2026-09-27T19:15:34Z, at leg L2e-fix's dispatch. Before that, 18:02:32Z at
+  leg L2e's dispatch, 17:52Z at leg L2c's
   verification, and 17:39Z at the
   dispatch of legs L2b and L2c, and before that,
   17:18Z at leg L2a's dispatch (first written as 17:24Z, a typed stamp; the launch log's start
@@ -57,23 +58,42 @@ whose code is identical to `ecb4f21f` (premise 44).
   one defect: `near_matches` counts a replayed key one minute later but not one minute earlier,
   where the plan's line 744 says "one minute away"; L2e's step A fixes it, red then green.
   **Merge** `5d7b89ef` brings `vp-upgrade-l2c` onto `vp-upgrade`, clean; both research test files
-  give 58 passed and ruff is clean.
-- **NEXT:** RUNNING since 18:02:05Z, leg L2e, reading `5d7b89ef`:
-  - **L2e** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
-    `<scratchpad>\run_vp_l2e_leg.ps1` on `BRIEF-L2e.md` (untracked). Scope: step A, the
-    `near_matches` direction fix (red then green); step B, the `NEW_YORK` fold in
-    `acceptance_scoring.py`; step C, this plan's L2e (`scripts/replay_value_area_acceptance.py`,
-    its test file, the four mutants, `tasks/vp-upgrade-legs/l2e-report.md`). It runs no phase.
-    Output `<scratchpad>\vp-l2e-leg.log`, exit code `<scratchpad>\vp-l2e-leg.rc`. Shows what it
-    left: `git -C ..\bs-vp-upgrade log --oneline 5d7b89ef..vp-upgrade`.
+  give 58 passed and ruff is clean. **Leg L2e**, 18:02:05Z to 18:21:21Z, exit 0,
+  `28362def`..`bbd77c17` (steps A, B and C and the report); its reds re-run in the detached
+  `bs-vp-verify` worktree fail as the report says. **The parity phase then crashed** against
+  production: `TypeError: list indices must be integers or slices, not str` at
+  `assemble_sessions`, because `_replay` wraps each row list in a second list. A read-only probe
+  (`<scratchpad>\vp_probe.py`, patched in memory, output to the scratchpad, not a result) got past
+  it and hit the cross-check: GC published 27 events where its judged minutes segmented into
+  11001, because `assemble_sessions` iterates a `set`, so minutes reach the tracker in hash order
+  and it drops the late ones. With both patched, the probe's parity prints GC 0.926/0.926, ES
+  0.946/0.925, NQ 0.847/0.809 (recall/precision) and `PARITY: FAIL` on NQ; NQ's unmatched stored
+  rows cluster on 09-25 (15) and 09-04 (10). A third finding: the refusal test calls `main` for
+  real, so under mutant M4 it runs psql against production.
+- **NEXT:** RUNNING since 19:15:29Z, leg L2e-fix, reading `bbd77c17`:
+  - **L2e-fix** in `bs-vp-upgrade` (branch `vp-upgrade`), launched by
+    `<scratchpad>\run_vp_l2efix_leg.ps1` on `BRIEF-L2e-fix.md` (untracked, dry-run by the session
+    in `bs-vp-verify` at `bbd77c17` and restored: 3 failed and 11 passed, then 14 passed, ruff
+    clean). Scope: step 1, three red tests (minute order in `assemble_sessions` and
+    `assemble_bar_sessions`, flat row lists in `_replay`); step 2, the sort in `_busiest_by_day`
+    and the brackets removed in `_replay`; step 3, the refusal test fails on any subprocess; the
+    report `tasks/vp-upgrade-legs/l2e-fix-report.md`. It runs no phase and no mutant. Output
+    `<scratchpad>\vp-l2efix-leg.log`, exit code `<scratchpad>\vp-l2efix-leg.rc`. Shows what it
+    left: `git -C ..\bs-vp-upgrade log --oneline bbd77c17..vp-upgrade`.
 
-  Then verify L2e (its reds re-run in a detached worktree, its four mutants), remove the
-  `bs-vp-l2c` worktree, and run "Layer 2 runs" in this session.
+  Then verify its red, run three mutants (the sort removed, the brackets back, M4 now stopped by
+  the subprocess guard), and run the real parity with `<scratchpad>\run_vp_phase.ps1 -Phase
+  parity`. On `PARITY: FAIL`, stop and report to the operator with NQ's misses measured against
+  process restarts; no fit runs.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
   the layer 2 close reviews and merges both layers. OPEN items 2 and 3 are design text for the
-  operator and don't block layers 1 and 2.
+  operator and don't block layers 1 and 2. **Mine, 2026-09-27T19:15Z:** the phases run from
+  `<scratchpad>\vp_phase.py`, which imports the worktree's code and points `replay_ledger.ROOT`
+  at the main tree, so `docker compose --env-file .env.prod` finds the file where it lives and
+  `.env.prod` is never copied into a worktree; `<scratchpad>\run_vp_phase.ps1 -Phase <name>`
+  launches it. The committed script is unchanged by this.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
