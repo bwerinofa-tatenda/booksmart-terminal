@@ -278,7 +278,7 @@ login.
 
 ## Namesake depth, 16:46Z: 458 gold sessions with the split
 
-On the operator's go ("run the probe"), with the bridge stopped and Globex shut.
+On the operator's go ("run the probe"). The bridge was stopped and Globex was shut.
 `<scratchpad>\namesake_depth.py`, read-only, 16:46:24Z to 16:48:22Z: for each gold contract month G,
 J, M, Q and Z of 2016 to 2022, one request for hourly bars (minute type, period 60) across the
 month's front window, from the 25th of its first month to the 25th of its last (G Nov to Jan, J Jan
@@ -307,6 +307,6 @@ Readings:
   no split. That settles the two maintenance-tail results above.
 - **mechanism**: what is reachable follows the listing: every 2027 and 2028 month is listed now, and
   from 2029 only June and December are, so 2019 to 2022 reach June and December alone.
-- **observed**: the sessions come in two patches a year, late March to late May and late July to
-  late November, at gold prices far below today's: $1,505 to $1,897 on the 2019 to 2021 days
+- **observed**: the sessions come in two patches a year: late March to late May, and late July
+  to late November, at gold prices far below today's: $1,505 to $1,897 on the 2019 to 2021 days
   measured at 11:05Z, against about $4,300 now.

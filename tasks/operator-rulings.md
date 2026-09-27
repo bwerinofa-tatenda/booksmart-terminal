@@ -9406,7 +9406,7 @@ a live Rithmic account). What is ruled:
 Given by 16:46Z. What is ruled:
 
 - **Run the namesake depth probe**, which lifts the 14:01Z pause for that probe only. It ran 16:46Z
-  to 16:48Z, one hourly-bar request per contract, and the bridge was restarted after it.
+  to 16:48Z, one request of hourly bars per contract, and the bridge was restarted after it.
 - The second half asks for an explanation and rules nothing.
 
 **Destination:** the STATUS, NEXT and last section of `tasks/rithmic-history-recheck-2026-09-27.md`.
