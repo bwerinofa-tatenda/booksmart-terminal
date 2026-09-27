@@ -165,3 +165,97 @@ def test_the_outputs_hold_every_tested_trade_and_every_section(synthetic):
         "## Tuned against fixed",
         "## Parameter stability",
     ]
+
+
+def test_the_stop_floor_reaches_the_scored_trades(synthetic):
+    contexts = fs.half_contexts("GC", synthetic["bars"], synthetic["admitted"], "discovery")
+    tuned = [replace(c, params=replace(wf.FROZEN, stop_floor_t3=1.0)) for c in contexts]
+    trades, _ = fs.scored_trades("A4", tuned, fs.tapes_of(synthetic["bars"]), HOURS, "GC")
+    assert trades != []
+    assert all(t.d == pytest.approx(9.0) for t in trades)
+
+
+def _quiet_but(**detectors):
+    return {**dict.fromkeys(fs.DETECTORS, lambda ctx: []), **detectors}
+
+
+def _a4_at_corner(ctx):
+    params = ctx.params or wf.FROZEN
+    if (params.level_reach_t3, params.target_r) != (0.5, 3.0):
+        return []
+    return [Firing("A4", "LONG", 990, 99.0, None, 990)]
+
+
+def _f4_at_corner(ctx):
+    params = ctx.params or wf.FROZEN
+    if (ctx.norms.p90["d15"][0], params.give_back_parts) != (95.0, 2):
+        return []
+    return [Firing("F4", "LONG", 990, 99.0, None, 990)]
+
+
+@pytest.fixture(scope="module")
+def corner():
+    """Only grid point (2, 2) of A4 and of F4 fires, so every fold has to choose it."""
+    real = fs.half_contexts
+
+    def upper_in_norms(product, bars, admitted, half, upper=90):
+        tagged = [float(upper)] * 46
+        return [
+            replace(c, norms=replace(c.norms, p90={**c.norms.p90, "d15": tagged}))
+            for c in real(product, bars, admitted, half, upper)
+        ]
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(fs, "half_contexts", upper_in_norms)
+    patch.setattr(fs, "DETECTORS", _quiet_but(A4=_a4_at_corner, F4=_f4_at_corner))
+    patch.setattr(wf, "TRAIN", 1)
+    patch.setattr(wf, "STEP", 1)
+    patch.setattr(wf, "MIN_TRAIN_TRADES", 1)
+    try:
+        bars = [bar for day in DAYS for bar in _session_bars(day)]
+        return wf.tune(bars, [(day, "GCQ6") for day in DAYS])
+    finally:
+        patch.undo()
+
+
+def test_each_fold_trades_a4_with_the_chosen_points_parameters(corner):
+    a4 = corner.arms["A4"]
+    assert [c.cell for c in a4.choices] == [(2, 2), (2, 2)]
+    assert [t.day for t in a4.tuned] == list(corner.days[1:])
+    assert all(t.reach == pytest.approx(3.0 * t.d) for t in a4.tuned)
+
+
+def test_each_fold_reads_f4_at_the_chosen_points_upper_percentile(corner):
+    f4 = corner.arms["F4"]
+    assert [c.cell for c in f4.choices] == [(2, 2), (2, 2)]
+    assert [t.day for t in f4.tuned] == list(corner.days[1:])
+
+
+def test_the_csv_labels_each_tuned_trade_with_its_folds_point(corner):
+    rows = csv.DictReader(io.StringIO(wf.trades_csv(corner)))
+    assert {(row["arm"], row["series"], row["point"]) for row in rows} == {
+        ("A4", "tuned", wf.point_label("A4", (2, 2))),
+        ("F4", "tuned", wf.point_label("F4", (2, 2))),
+    }
+
+
+def test_a_tuned_trade_draws_its_control_only_from_the_tested_sessions(monkeypatch):
+    _, second, third = half_days(split_sessions(DAYS), "discovery")
+    gap = session_start(second, HOURS.tz) + timedelta(minutes=990)
+    bars = [
+        bar
+        for day in DAYS
+        for bar in _session_bars(day)
+        if not gap <= bar.at < gap + timedelta(minutes=30)
+    ]
+    entries = {second: 1050, third: 990}
+
+    def a4(ctx):
+        minute = entries.get(ctx.session.day)
+        return [] if minute is None else [Firing("A4", "LONG", minute, 90.0, None, minute)]
+
+    monkeypatch.setattr(fs, "DETECTORS", _quiet_but(A4=a4))
+    monkeypatch.setattr(wf, "TRAIN", 1)
+    monkeypatch.setattr(wf, "STEP", 1)
+    run = wf.tune(bars, [(day, "GCQ6") for day in DAYS])
+    assert [t.day for t in run.arms["A4"].tuned] == [second]

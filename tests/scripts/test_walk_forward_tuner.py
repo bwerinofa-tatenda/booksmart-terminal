@@ -308,3 +308,29 @@ def test_level_reach_widens_the_a4_level_test():
 
 def test_geometry_takes_the_stop_floor_and_the_target_multiple():
     assert geometry("LONG", 100.0, 99.8, None, 9.0, 1.0, 3.0) == pytest.approx((9.0, 27.0))
+
+
+def test_a_fold_ignores_a_training_trade_that_exits_inside_its_test_sessions():
+    raw = _grid(lambda cell, k: 0.1)
+    leak = _trade(DAYS[19], 50.0, key=0, hour=20, hours=20)
+    raw[(0, 0)] = [t for t in raw[(0, 0)] if t.day != DAYS[19]] + [leak]
+    _, choices = wf.walk_forward(raw, wf.folds(tuple(DAYS)), TZ)
+    assert choices[0].cell == (1, 1)
+
+
+def test_the_fixed_series_takes_one_trade_at_a_time():
+    raw = _grid(lambda cell, k: 0.0)
+    raw[(1, 1)].append(_trade(DAYS[20], 0.0, key=9))
+    fixed = wf.fixed_series(raw, wf.folds(tuple(DAYS)))
+    assert [(t.day, t.key) for t in fixed] == [(day, 4) for day in DAYS[20:]]
+
+
+def test_the_difference_se_counts_the_fixed_residuals_over_both_series_sessions():
+    tuned = [_trade(DAYS[0], 1.0), _trade(DAYS[1], 0.0)]
+    fixed = [_trade(DAYS[0], 0.0), _trade(DAYS[0], 0.2, hour=16), _trade(DAYS[2], 1.0)]
+    result = wf.difference("A4", tuned, fixed)
+    # Each session's residual, tuned minus fixed: 0.25 - (-0.2), -0.25 - 0, 0 - 0.2.
+    se = (3 / 2 * (0.45**2 + 0.25**2 + 0.2**2)) ** 0.5
+    assert result.sessions == 3
+    assert result.diff == pytest.approx(0.1)
+    assert result.t == pytest.approx(0.1 / se, abs=1e-9)
