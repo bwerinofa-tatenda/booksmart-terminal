@@ -30,8 +30,8 @@ def _sample(key: str) -> str:
     )
 
 
-def test_roster_has_six_keys_with_enum_and_defer_state():
-    assert len(SPECIALISTS) == 6, f"expected 6 specialist keys, got {len(SPECIALISTS)}"
+def test_roster_has_seven_keys_with_enum_and_defer_state():
+    assert len(SPECIALISTS) == 7, f"expected 7 specialist keys, got {len(SPECIALISTS)}"
     for key in SPECIALISTS:
         assert key in STATE_ENUMS, f"{key} missing a STATE enum"
         assert key in DEFER_STATE, f"{key} missing a DEFER state"
