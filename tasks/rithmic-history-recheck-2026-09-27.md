@@ -81,7 +81,10 @@ mostly a template table and login and market-data examples.
 
 - **Nothing about expired contracts, retention, or depth by system.** No proto field, template,
   release note or change-log entry mentions expiry, a history horizon, or an archive request
-  (grep for `expir`, `histor`, `retention` over the whole folder).
+  (grep for `expir`, `histor`, `retention`, `archive` over the whole folder, run 06:35Z; my first
+  grep of `Release.Notes` and `change_log` used a glob that matched no file, so it proved nothing).
+  "history" there is order and fill history only; `expiration_date` appears only on the live
+  instrument-by-underlying lookups.
 - **The history-plant templates** are time-bar replay (202: second, minute, daily and weekly bars,
   with `bid_volume` and `ask_volume`), tick-bar replay (206: tick, range and volume bars, also with
   `bid_volume` and `ask_volume`, so a 1-tick bar is one trade with its aggressor side), volume
@@ -92,10 +95,12 @@ mostly a template table and login and market-data examples.
   bars is a round number (such as 10000), then it is possible that the request was truncated. One
   can request the missing bars by shifting the time period of the original request". This matches
   the 10,000-bar cap measured above.
-- **Paging the protos offer and the guide doesn't explain:** a replay request carries
+- **Paging, which the guide doesn't explain and the release notes do:** a replay request carries
   `resume_bars` (153642), its response carries `request_key` (132758), and `RequestResumeBars`
-  (210) takes that `request_key`. Neither `HistoryPlantClient.cs` nor
-  `scripts/backfill_minute_bars.py` uses them; both shift the window instead, as the guide says.
+  (210) takes that `request_key`. `Release.Notes:253` says clients "can use this request to pull
+  the next chunks of bar data that were left out (due to the max allowed limit per chunk)".
+  Neither `HistoryPlantClient.cs` nor `scripts/backfill_minute_bars.py` uses it; both shift the
+  window instead, as the guide says.
 - `samples/samples.py/SampleBar.py:411` replays tick bars for 2020-07-20, but the symbol comes from
   the command line, so it shows the request shape and nothing about how deep the plant goes.
 
