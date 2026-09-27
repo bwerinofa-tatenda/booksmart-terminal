@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 
-from booksmart.indicators.candles.reader import CandleReader, Day, build_payload, load_days
-
 from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
+from booksmart.indicators.candles.reader import CandleReader, Day, build_payload, load_days
 from booksmart.indicators.liquidity.historical_levels import (
     _bar_key_bounds,
     _trading_date_window_utc,
