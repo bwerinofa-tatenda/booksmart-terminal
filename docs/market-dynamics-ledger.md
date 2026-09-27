@@ -8190,3 +8190,83 @@ and not a finding; a random sequence runs too.
 
 *not measured and it matters*: whether fading a failed auction pays after costs. This census counted
 and located the events; it scored no trade.
+
+## 8.72 Four setups built from minute bars earn nothing measurable after costs, and the flow give-back has usually happened before a trader could enter it
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`scripts/first_screen.py --half discovery` run from `main` at `08307cb3`; tables in
+`tasks/first-screen-results.md` and `tasks/first-screen-cells-discovery.csv`, committed at
+`9bc7fa1e`; every rule was fixed before any trade was scored, in `tasks/first-screen-2026-09-25.md`.
+**Date:** 2026-09-27.
+
+*measured*, on the one-minute bars of gold's 64 discovery sessions (2026-05-01 to 2026-08-10) and 28
+each on the S&P and the Nasdaq (2026-07-20 to late August). Four setups from the combination
+catalog, each traded on both sides:
+
+- **F1**: fade a move of three hourly standard deviations whose second half was bought less than
+  its first, after a quiet hour, on a 15-minute candle where sellers are in control.
+- **F4**: fade a one-sided flow episode (the 15-minute delta beyond its half-hour slot's 90th
+  percentile, with price going the same way) at the first 5-minute lower high 15 to 55 minutes after
+  the episode ends, for a give-back of a third of its move.
+- **A4**: buy a 15-minute buyer candle whose delta ran against it, with its low within a quarter of
+  a T3 of a session reference (the session VWAP, the prior session's high or low, the overnight high
+  or low, or the initial balance's), for 2 R.
+- **A5**: in a one-hour trend, buy the first 5-minute candle with buying delta after a 5 to 30-minute
+  pullback on selling delta whose low held near such a reference, for 2 R.
+
+The stop sits beyond the setup's extreme and never closer than two thirds of a T3, a trade has four
+hours, and it pays a two-tick round trip. Each trade's control is 20 random entries on its side and
+at its distances, drawn from its half-hour slot in other sessions.
+
+*measured*: no cell passed, which is P15's answer C, so the holdout sessions stay unspent for a
+later round: 31 on gold starting 2026-08-11, 13 on the S&P starting 08-28 and 14 on the Nasdaq
+starting 08-27.
+Of 120 cells (each setup and product whole, and split by four clock buckets and five weekdays), 25
+had the 30 trades on 5 sessions needed to be tested, and none cleared the bar of the 132-test family;
+about 0.013 would have by chance. The whole-sample cells, where `t0` tests net R against zero and
+`tc` tests it against the control, both with standard errors clustered by session date:
+
+| Setup | Product | Trades | Sessions | Net R a trade | `t0` | `tc` | Bar |
+|---|---|---|---|---|---|---|---|
+| F1 | gold | 3 | 3 | +1.20 | 1.08 | 1.06 | too few |
+| F4 | gold | 263 | 63 | -0.06 | -1.13 | -0.51 | 3.54 |
+| A4 | gold | 106 | 53 | +0.08 | 0.61 | 0.53 | 3.58 |
+| A5 | gold | 51 | 34 | +0.24 | 1.02 | 1.64 | 3.71 |
+| F1 | S&P | 4 | 3 | +0.76 | 1.11 | 0.89 | too few |
+| F4 | S&P | 103 | 28 | -0.18 | -1.90 | -1.12 | 3.80 |
+| A4 | S&P | 46 | 26 | -0.46 | -2.83 | -2.56 | 3.83 |
+| A5 | S&P | 36 | 21 | -0.09 | -0.46 | 0.48 | 3.97 |
+| F1 | Nasdaq | 1 | 1 | -0.26 | 0.00 | 0.00 | too few |
+| F4 | Nasdaq | 117 | 28 | -0.07 | -1.06 | -0.68 | 3.80 |
+| A4 | Nasdaq | 37 | 18 | -0.20 | -1.04 | -0.54 | 4.09 |
+| A5 | Nasdaq | 49 | 20 | -0.36 | -2.11 | -1.76 | 4.00 |
+
+*measured*, same run: F1's four conditions together fired 8 times in 120 sessions, too rarely to
+test at all.
+
+*measured*, same run: nine permutation tests asked whether net R depends on the half-hour slot of the
+entry, shuffling outcomes within each session date. The smallest p was 0.106 (A4 on gold), against
+a pass at 0.00038. The winning and losing sessions ran in what looks like a random order: every
+Wald-Wolfowitz z lies between -1.35 and 1.27. The longest losing run was 14 sessions of A4 on the
+S&P, which won on 5 of its 26.
+
+*measured*, same run: on two F4 firings in three (533 of 800 on gold, 209 of 318 on the S&P, 257 of
+376 on the Nasdaq), the price had already given back a third of the episode's move when the lower
+high allowed an entry, so there was no trade. The F4 trades that remained won 59% to 64% of the time
+and still lost 0.06 to 0.18 R a trade after costs.
+
+*measured*, same run: the round trip cost about 0.09 R a trade on the S&P, 0.03 on gold and 0.01 on
+the Nasdaq, close to what 8.70 found at a stop of two thirds of a T3.
+
+The best numbers were A5 on gold, +0.24 R over 51 trades with `t0` 1.02 against a bar of 3.71, and
+A4 on gold overnight, +0.19 R over 60. The worst was A4 on the S&P, -0.46 R over 46 trades with
+`t0` -2.83, short of the -3.83 at which even the reversed trade would be recorded as a candidate.
+
+This is the fifth instrument to find no edge, after 8.61, 8.63, 8.69 and 8.70, and the first on
+setups defined from bars alone and scored against a random entry at the same time of day.
+
+*not measured and it matters*: a smaller edge. The smallest true edge that would clear the `t0` bar
+half the time is the bar times the standard error, and the standard error is the mean over `t0` in
+the table: about 0.2 R for F4 on gold and the Nasdaq, 0.36 R for F4 on the S&P, and 0.5 to 0.9 R for
+A4 and A5. So these setups carry no edge that large in this window, which is not the same as none.
+It is also one summer: gold from May, the index products from late July.

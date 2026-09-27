@@ -1,6 +1,6 @@
 # Strategy library
 
-**Written:** 2026-09-25. **Last updated:** 2026-09-25.
+**Written:** 2026-09-25. **Last updated:** 2026-09-27.
 
 Every trading strategy BookSmart has, in one place: the ones live in production, the ones
 recommended for a screen, the ones another plan is measuring, the catalogued ideas, the trader-corpus
@@ -72,6 +72,9 @@ never reused.
 Revised 2026-09-25. This replaces section 5 of the catalog, which stays as written. The selection is
 the operator's; this is my recommendation. On 2026-09-25 the operator selected the four arms marked
 **selected** below; the screen's plan is `tasks/first-screen-2026-09-25.md`.
+
+**Result, 2026-09-27.** No cell of the four selected arms passed discovery, so the holdout stays
+unspent: `tasks/first-screen-results.md` at commit `9bc7fa1e`, read in ledger 8.72.
 
 | Arm | Status | Change since 2026-09-24 | Control | Products, from |
 |---|---|---|---|---|
