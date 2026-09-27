@@ -1,7 +1,8 @@
 # Rithmic history depth: recheck, 2026-09-27
 
-**STATUS:** in progress
-**LAST UPDATED:** 2026-09-27T10:51:01Z (pasted)
+**STATUS:** in progress. The depth probe ran at 11:04Z; the namesake finding at the bottom
+  replaces the "expired contracts are deleted" reading
+**LAST UPDATED:** 2026-09-27T11:07:17Z (from the probe's own end stamp)
 **DONE:** task opened `97005170`; probe results recorded below (committed with this update).
 **NEXT:**
 - Sonnet research leg dispatched 2026-09-27T05:53Z (general-purpose, model sonnet, background).
@@ -30,7 +31,9 @@
 - Probe now, while Globex is closed until 22:00Z: the probe's login evicts the bridge's live-bar
   history session (one session per login), which costs no bars with the market shut and heals on
   its own (`rithmic.live_bar_session_stable_backoff_reset`).
-**OPEN:** whether a live Rithmic system serves expired contracts, which the paper system does not.
+**OPEN:** reframed by the namesake finding below. The paper system does keep expired contracts; the
+  question is now whether any symbol form, or the operator's platform, reaches an expired contract
+  whose single-digit symbol isn't listed again (for gold, December 2022 to 2025).
 
 ## What was already measured
 
@@ -161,3 +164,49 @@ stack came up at 08:04Z that day). Ruled out: the probes of 05:53Z to 06:00Z (th
 06:00Z on Sundays when nothing probed), and a credential change at the 05:26Z bridge recreate (the
 bridge logged in after it, last at 05:54:10Z). `RITHMIC_MAINTENANCE_WINDOWS` doesn't list this
 window; with the market shut it costs no tape.
+
+## Depth probe rerun, and the namesake finding, 11:04Z to 11:07Z
+
+The bridge's history session logged in at 11:02:47Z and logged `live_bar_session_stable_backoff_reset`
+at 11:03:47Z; the ticker plant still answered `rp_code 13` at 11:03:29Z. Then the depth probe
+command above at 11:04:06Z, user line redacted, exit 0. Its WEEKLY request and its last-5-minutes
+tick request got `rp_code 13` at login, so the maintenance was still ending.
+
+- **measured**: `GCZ6` minute bars back to 2015-01-05 at $1,209.60, `GCZ7` to 2015-01-14 at $1,261.50,
+  `GCZ8` to 2015-05-26 at $1,233.00; 2015-01-01 is the probe's own start bound (`EPOCH_2015`).
+- **mechanism**: those can't be the 2026 to 2028 contracts, which COMEX lists at most 72 months
+  ahead. They are the 2016 to 2018 contracts that used the same single-digit symbol.
+
+A scratch script reusing the probe's request code (`<scratchpad>\namesake_probe.py`, read-only, one
+login per request, two runs, 11:05:53Z to 11:06:07Z and 11:06:51Z to 11:07:17Z) then asked:
+
+| Request | Answer |
+| --- | --- |
+| `GCZ6` minute, 2016-11-01 | 1,365 bars, $1,276.60 to $1,292.80, volume 183,677, bid and ask volume 0 |
+| `ESZ6` minute, 2016-11-01 | 1,364 bars, 2,091.25 to 2,129.50, volume 2,252,900, bid and ask volume 0 |
+| `GCZ6` minute, 2026-09-24 (control) | 1,380 bars, $4,279.40 to $4,337.90, bid 67,975, ask 69,903 |
+| `GCZ6` minute, 2014-06-02 to 06-07 | 2 bars at about $1,263 |
+| `GCZ6` ticks, 2016-11-01 14:00 to 14:05 | 3,306 trades, bid and ask volume 0 |
+| `ESZ6` ticks, 2016-11-01 14:30 to 14:32 | 4,033 trades, bid and ask volume 0 |
+| `GCZ6` ticks, 2026-09-24 14:00 to 14:05 (control) | 1,055 trades, bid 575, ask 548 |
+| `GCZ9` minute, 2019-11-01 | 1,259 bars, $1,505.90 to $1,517.30, bid 173,572, ask 172,172 |
+| `GCZ0` minute, 2020-11-02 | 1,380 bars, $1,873.80 to $1,897.10, bid 75,450, ask 75,605 |
+| `GCZ1` minute, 2021-11-01 | 1,380 bars, $1,781.40 to $1,797.20, bid 61,943, ask 65,810 |
+| `GCZ2` minute, 2022-11-01 | `rp_code 7` "reference data not available" |
+
+Readings:
+
+- **measured**: the plant keeps expired contracts. It serves one only while its single-digit
+  symbol is listed again, ten years later, so `GCZ6` today returns December 2016 gold as front
+  month. The price levels match each year's gold and S&P.
+- **mechanism**: `rp_code 7` for `GCQ6`, `ESU6` and the rest is the symbol lookup failing for a
+  symbol that isn't listed now, not deleted data. This replaces "retention after expiry is under 9
+  days" above.
+- **measured**: the aggressor split (bid and ask volume) is absent in November 2016, in minute bars
+  and in ticks, and present from at least November 2019.
+- **observed**: what this reaches is patchy: for gold, the contracts ten years before each listed
+  symbol (December 2016 to 2021 through `GCZ6` to `GCZ1`, and likewise the listed June and other
+  months), each whole life, but front month only a month or two of each year. ES and NQ list about
+  a year ahead, so their namesakes are 2016 and 2017 only, without the aggressor split.
+- **not measured and it matters**: the June and other listed gold months, and when in 2017 to 2019
+  the aggressor split starts.
