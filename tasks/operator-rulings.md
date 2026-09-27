@@ -9380,3 +9380,20 @@ the wording of the R3b note. What is ruled:
   the deploy question.
 
 **Destination:** the STATUS of `tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-27, history comes from Rithmic only; email Rithmic Monday if it isn't enough
+
+> no lets use what we have from rithmic, If its absolutely insufficient we can try send an email
+> to them on monday tomorrow
+
+Given by 16:40Z, answering my list of routes to the missing years (Sierra Chart Denali, Databento,
+a live Rithmic account). What is ruled:
+
+- **No paid data source.** Research history comes from Rithmic: what is stored and what the paper
+  history plant serves.
+- **If that is absolutely insufficient, the operator may email Rithmic on Monday 2026-09-28.** The
+  email's wording is the operator's.
+- Whether this lifts the 14:01Z pause on probes isn't said; my reading is that it doesn't, so the
+  namesake depth probe waits for a go.
+
+**Destination:** the STATUS and NEXT of `tasks/rithmic-history-recheck-2026-09-27.md`.

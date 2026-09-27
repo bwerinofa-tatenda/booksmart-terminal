@@ -1,6 +1,8 @@
 # Rithmic history depth: recheck, 2026-09-27
 
-**STATUS:** paused by the operator at 14:01Z ("pause this investigation"). The depth probe ran at
+**STATUS:** paused by the operator at 14:01Z ("pause this investigation"). Ruled 16:40Z: no paid
+  data; history comes from Rithmic, and if that is absolutely insufficient the operator may email
+  Rithmic on Monday 2026-09-28 (register, "history comes from Rithmic only"). The depth probe ran at
   11:04Z, in the tail of the Sunday maintenance; the namesake finding at the bottom replaces the
   "expired contracts are deleted" reading, and its last section says which results the
   maintenance could have touched
@@ -48,6 +50,19 @@
   bid and ask split on 89 to 100% of bars. The gap the research needs filled is the front month
   before that, with the split, because the arms read delta (`scripts/first_screen_arms.py:127, 139,
   235`).
+- **Is Rithmic enough?** The edge process needs 1,369 to 3,604 pooled trades per setup for 80% power
+  at +0.1 R, and projects F4 1,771, A4 873 and A5 659 by 2027-09-24 on forward sessions alone
+  (`tasks/edge-process-2026-09-27.md`, "Batch 1's expected gate", another session's projection).
+  Unseen history would shorten that wait. What the namesakes add turns on two unmeasured facts:
+  the year the split starts (absent November 2016, present November 2019), and how much of each
+  namesake contract's front-month life is served. The December contract is gold's front month from
+  about August to late November (`GCZ6` is stored from 2026-08-02, `GCQ6` to 2026-08-03), so if the
+  split starts in 2019 the December namesakes alone could add about 250 sessions (2019 to 2021);
+  the June namesakes add more only if `GCM9` to `GCM1` are listed, which isn't measured. As a
+  projection, 250 gold sessions could matter for F4 but don't close A4's or A5's gap, which need
+  about four to five times their projected trades. The probe that settles it: minute bars for each gold namesake across
+  its whole front-month life, with the bid and ask sums per session, run while the bridge is down
+  and on a go.
 **DECIDED:**
 - The operator named the subscription: Rithmic ("the historical plant should have that data check
   again").
@@ -231,8 +246,10 @@ Readings:
   and in ticks, and present from at least November 2019.
 - **observed**: what this reaches is patchy: for gold, the contracts ten years before each listed
   symbol (December 2016 to 2021 through `GCZ6` to `GCZ1`, and likewise the listed June and other
-  months), each whole life, but front month only a month or two of each year. ES and NQ list about
-  a year ahead, so their namesakes are 2016 and 2017 only, without the aggressor split.
+  months), each whole life, but front month only part of each year: about August to late November
+  for a December contract, going by `GCZ6` in our own 2026 bars (corrected 16:40Z from "a month or
+  two"). ES and NQ list about a year ahead, so their namesakes are 2016 and 2017 only; 2016 has no
+  aggressor split, and 2017 isn't measured.
 - **not measured and it matters**: the June and other listed gold months, and when in 2017 to 2019
   the aggressor split starts.
 
