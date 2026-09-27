@@ -10704,3 +10704,17 @@ Related: [[check-the-model-line-before-claiming-it]].
   useful elsewhere is offered, and moves only when the operator agrees.
 - **The tell.** A register entry whose "What is ruled" restates a view, with no verb the operator
   asked me to act on.
+
+---
+
+## 2026-09-27: relay the operator's words, not a summary that adds a constraint
+
+- **What happened.** Reporting the edge plan's open questions, I wrote that the operator wanted an
+  edge "confirmed first with a fixed stop and target". The operator had said the intention was not
+  to optimise stops and targets yet, and that they weren't sure what approach was used now. The
+  word "fixed" came from another session's register summary, and I passed it on as the operator's.
+  The operator: *"no i didnt say they must be fixed"*.
+- **The rule.** When an open question rests on something the operator said, quote their words.
+  Don't relay a summary, least of all one from another session's entry, because a summary adds
+  constraints the operator never set.
+- **The tell.** A sentence of the form "you said X" where X isn't in quotation marks.
