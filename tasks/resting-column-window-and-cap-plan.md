@@ -6,9 +6,11 @@ question. This plan closes that question and adds the window, which the operator
 raised on 2026-08-31.
 
 ```
-STATUS: implementing (priority row 11)
-LAST UPDATED: 2026-09-27T16:55Z, at the implementer's dispatch. Before
-  that: 2026-09-25, the gear default decided with my recommendation (D298)
+STATUS: complete on branch `resting-cob` (priority row 11); not in main
+  and not deployed
+LAST UPDATED: 2026-09-27T17:00Z, after this session's re-verification.
+  Before that: 16:55Z at the implementer's dispatch; 2026-09-25, the gear
+  default decided with my recommendation (D298)
   and NEXT moved to the current route; 2026-08-31 (planning session,
   Fable 5 max)
 DONE:
@@ -22,17 +24,18 @@ DONE:
     `4aadebb3`: red is 2 of 4 (T2a, T2b), not the three-of-four written
     under "Tests"; T2c and T2d are green guards. M1 kills T2a only, M2
     T2b only, M3 T2d only, M4 T2c and the D483 control
-NEXT: RUNNING, one Space Bunny leg (`opencode/space-bunny-free --variant
-  max`) in worktree `C:\Users\Tatenda Bwerinofa\Projects\booksmart-cob`,
-  branch `resting-cob`, reading `4aadebb3`, on `row11-brief.md` there
-  (untracked, with `r11-msg-1.txt` and `r11-msg-2.txt`). Scope: the red
-  commit (four tests), the green commit (E1 citing D612) and mutants M1 to
-  M4. Output `<scratchpad>\r11-leg.log`, exit code `<scratchpad>\r11-leg.rc`,
-  report `row11-report.md` in the worktree. Show what it left with
-  `git -C <worktree> log --oneline 4aadebb3..resting-cob` (two commits
-  when done). Then this session: re-run the red and the mutants, the full
-  suite and ruff in the worktree, put the shas in D612, and batch the
-  review at the merge into main
+  - Branch `resting-cob` in worktree
+    `C:\Users\Tatenda Bwerinofa\Projects\booksmart-cob`: `39a76ff0` red
+    (2 failed, 29 passed), `26bee813` E1 (31 passed), `a1a309e7` this
+    session's `get_cob_snapshot` docstring fix (it still said in-window).
+    Re-verified by this session at `a1a309e7`: red as stated, M1 to M4
+    each kill exactly their tests, ruff clean, pytest 8,632 passed with
+    only D348's intermittent failing under concurrent load (5 of 5 alone;
+    D438 reads that as green). Shas recorded in D612
+NEXT: the batched review at the merge into main (`opus-code-reviewer`,
+  range `4aadebb3..a1a309e7` with this plan and D612), then the merge, then
+  the deploy on the operator's go in words (image rebuild), then D612's
+  post-deploy check
 DECIDED: see "Locked decisions". Two numbers are fixed there and both are
   derived from a measurement in this file, not chosen. The overlay gear
   default is (a), shipping at 0 (2026-09-25; the operator went with my
