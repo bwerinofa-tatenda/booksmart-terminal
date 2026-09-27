@@ -305,6 +305,36 @@ def test_one_complete_below_floor_window_is_enough_for_balanced():
     assert f.degraded is False
 
 
+# ── a below-floor row sets no state (D610) ───────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("sign", "scale"),
+    [(1, 1.5), (-1, 1.5), (1, 0.5)],
+    ids=["rewarded", "divergent", "unrewarded"],
+)
+def test_below_floor_rows_alone_read_balanced_whatever_their_verdict(sign, scale):
+    ctx = _ctx({
+        name: _tf(_floor(name) * 0.5, sign * _returns_floor(name) * scale)
+        for name in ("5m", "1h")
+    })
+    f = classify_cumulative_delta(ctx, None, NOW)
+    got = (f.state, f.bias, f.degraded)
+    assert got == ("BALANCED", "NEUTRAL", False), f"below-floor rows set {got}"
+
+
+@pytest.mark.parametrize("sign", [1, -1], ids=["unrewarded", "divergent"])
+def test_below_floor_rows_cannot_outvote_an_above_floor_verdict(sign):
+    ctx = _ctx({
+        "5m": _tf(_floor("5m") + 100, _returns_floor("5m") + 1),
+        "10m": _tf(_floor("10m") * 0.5, sign * (_returns_floor("10m") - 1)),
+        "15m": _tf(_floor("15m") * 0.5, sign * (_returns_floor("15m") - 1)),
+    })
+    f = classify_cumulative_delta(ctx, None, NOW)
+    got = (f.state, f.bias)
+    assert got == ("TRENDING", "LONG"), f"two below-floor rows outvoted 5m: {got}"
+
+
 # ── the per-TF layer resolves through the production renderer ────────────────
 
 

@@ -56,11 +56,15 @@ R1 BUILT in scratch worktree <r1> (`<scratchpad>\r1`, detached from 2dc0367f), n
 R1.1 DONE: `tuner` fast-forwarded 2dc0367f..fa06a619; the three commits name the files Phase R1
   lists; the three blob ids match; status clean
 R1.2 DONE: `102 passed`, `53 passed`, `36 passed`, `12 passed`, ruff `All checks passed!`
-NEXT: one thing runs. R1.3's 3.4 over 40 mutants, started in the background in `$wt` at fa06a619
-  (after the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`). Log
-  `<scratchpad>\tuner-mutants-r1.log`; expected last line `killed 40 of 40; worktree clean`.
-  Check: `Get-Content <that log> -Tail 1`. Nothing else writes to `$wt` until it ends; then 3.6
-  to 3.10
+R1.3 STOPPED: the extraction printed `tuner_mutants.json 12825 bytes blob ac5d75cb...`; the 40-mutant
+  run in `$wt` at fa06a619 was reaped by Claude Code for low host memory, not by a failure. Its log
+  `<scratchpad>\tuner-mutants-r1.log` holds 24 `KILLED` lines (mutants 1 to 24) and no SURVIVED,
+  NOT APPLIED or ERROR line. It left mutant 25 ("stop floor not read") in
+  `scripts/first_screen_scoring.py`; restored with `git checkout --` per 3.4, blob `0aa5e6ac` again,
+  status clean. Free memory afterwards 2,302 MB
+NEXT: waits on the operator: the rerun of R1.3's 3.4 over all 40 mutants (3.4's command, log
+  `<scratchpad>\tuner-mutants-r1.log`), since a job reaped for memory isn't restarted without being
+  asked. Then 3.6 to 3.10
 DECIDED: Decision 27 (round 1: fixes written in scratch and ported, no leg, which departs from the
   review-fix routing; G checked by arithmetic in 3.10; N2's figure in the records; N4 to N6 no
   change). The Brief's four decisions; phases 1 and 2 are a port of <wf2>'s three commits by the
