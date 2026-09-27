@@ -6,9 +6,10 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** implementing layer 1 (priority row 16 of `tasks/priority-order-2026-09-25.md`).
-  Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-09-27T17:10Z, at leg L1's dispatch. Before that, 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
+- **STATUS:** layer 1 done on the branch; implementing layer 2 (priority row 16 of
+  `tasks/priority-order-2026-09-25.md`). Contract frozen 2026-09-27 at `102db4a3`, the base every
+  check names.
+- **LAST UPDATED:** 2026-09-27T17:24Z, at leg L2a's dispatch. Before that, 2026-09-25T06:30:28Z. The R7 screen is withdrawn: the operator ruled that
   the candlestick specialist's H12 deny covers R7 option 1's situation (`tasks/operator-rulings.md`,
   2026-09-25). Deliverables 6 and 8, check 9, legs L2d and L2f, and the screen's run are marked
   withdrawn in place, so the numbering holds. The 2026-09-23T18:59:54Z update: the signal diagnosis handoff is answered (I27 and its
@@ -27,17 +28,22 @@ whose code is identical to `ecb4f21f` (premise 44).
   each killed by the test the mutation table names (M4 fails all 30). The plan's inputs: the design
   (`ccc2cf13`), the research plan's premises 53 to 59, and the premise queries below, run read-only
   at 22:08Z and 22:31Z on 2026-09-22 and between 18:52Z and 18:58Z on 2026-09-23.
-- **NEXT:** RUNNING, leg L1 on Space Bunny (`opencode/space-bunny-free --variant max`, the
-  operator's 2026-09-27 route, replacing the DeepSeek command this section named), launched by
-  `<scratchpad>\run_vp_l1_leg.ps1`, on `BRIEF-L1.md` in the worktree root (untracked, with
-  `l1-msg-1.txt` to `l1-msg-4.txt`), reading `102db4a3`. Scope: S1, S2 red, S2 green, the mutation
-  pass M0 to M6, and the report; no S1b. The brief swaps `$env:PYTHONPATH="src"` for
-  `python -m pytest -o "pythonpath=src ." <files> -q -p no:cacheprovider` with `PYTHONPATH` unset,
-  the form rows 9 to 11 ran on. Output `<scratchpad>\vp-l1-leg.log`, exit code
-  `<scratchpad>\vp-l1-leg.rc`, report `tasks/vp-upgrade-legs/l1-report.md` on the branch. Show what
-  it left with `Test-Path ..\bs-vp-upgrade\tasks\vp-upgrade-legs\l1-report.md` and
-  `git -C ..\bs-vp-upgrade log --oneline 102db4a3..vp-upgrade` (four commits when done: S1, S2
-  red, S2 green, report). Then this session runs "Layer 1 close" steps 1 to 3, without S1b.
+  **Leg L1** (Space Bunny, `opencode/space-bunny-free --variant max`, the operator's 2026-09-27
+  route), 17:09Z to 17:16Z, exit 0: `a887eda0` S1, `9c84223d` S2 red, `9fddd802` S2 green,
+  `752a3116` report, `70df26a2` a report note (the report's own `git add`). M0 to M6 all killed,
+  M5 by all five `beyond` tests. **Layer 1 close:** step 1, the red at `9c84223d` re-run in a
+  detached worktree gives 5 failed, 25 passed, each `ValueError: unknown count rule 'beyond'`;
+  step 3, contract check 10 prints 0. Step 2, the full suite, runs after the batch 3 suite
+  finishes on this host.
+- **NEXT:** RUNNING since 17:24Z, leg L2a on Space Bunny, launched by
+  `<scratchpad>\run_vp_l2a_leg.ps1`, on `BRIEF-L2a.md` in the worktree root (untracked), reading
+  `70df26a2`. Scope: L2a's red (tests plus a `NotImplementedError` stub), green, the ten mutants,
+  and the report; the files are `src/booksmart/research/acceptance_replay.py`,
+  `tests/research/test_acceptance_replay.py` and `tasks/vp-upgrade-legs/l2a-report.md` only. Output
+  `<scratchpad>\vp-l2a-leg.log`, exit code `<scratchpad>\vp-l2a-leg.rc`. Show what it left with
+  `git -C ..\bs-vp-upgrade log --oneline 70df26a2..vp-upgrade` (three commits or more: red, green,
+  any mutant-killing test, report). Then L2b in this worktree and L2c in a second worktree off
+  L2a's head, in parallel, since L2c's files are its own; then L2e.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
