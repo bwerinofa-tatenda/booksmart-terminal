@@ -35,6 +35,24 @@ const RETENTION_DAYS = {
   options_strikes: 90,
 } as const;
 
+// The mock server's HELLO calendar, mirroring products/cme_holidays.py.
+const MARKET_HOURS = {
+  tz: 'America/New_York',
+  open: '18:00',
+  close: '17:00',
+  holidays: [
+    '2026-01-01',
+    '2026-01-19',
+    '2026-02-16',
+    '2026-04-03',
+    '2026-05-25',
+    '2026-07-03',
+    '2026-09-07',
+    '2026-11-26',
+    '2026-12-25',
+  ],
+} as const;
+
 export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
   gc: {
     product_id: 'GC',
@@ -46,6 +64,7 @@ export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
     price_decimals: 1,
     contract: 'GCQ6',
     roll_epoch: null,
+    market_hours: MARKET_HOURS,
     sessions: SESSIONS,
   },
   es: {
@@ -58,6 +77,7 @@ export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
     price_decimals: 2,
     contract: 'ESU6',
     roll_epoch: null,
+    market_hours: MARKET_HOURS,
     sessions: SESSIONS,
   },
   nq: {
@@ -70,6 +90,7 @@ export const MOCK_PRODUCT_FACTS: Record<ProductId, ProductFacts> = {
     price_decimals: 2,
     contract: 'NQU6',
     roll_epoch: null,
+    market_hours: MARKET_HOURS,
     sessions: SESSIONS,
   },
 };

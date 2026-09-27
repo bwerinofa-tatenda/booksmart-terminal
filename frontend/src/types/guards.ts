@@ -43,7 +43,7 @@ import {
   REGIME_TIMEFRAME_KEYS,
   ZERO_GAMMA_STATUSES,
 } from './events';
-import type { ProductFacts, ServerFacts, SessionSpec } from './hello';
+import type { MarketCalendar, ProductFacts, ServerFacts, SessionSpec } from './hello';
 
 /* -- HELLO.data.product / .server ----------------------------------------- */
 
@@ -61,6 +61,27 @@ function parseSessions(v: unknown): readonly SessionSpec[] | null {
   return out;
 }
 
+const ET_TZ = 'America/New_York';
+const HM = /^\d{2}:\d{2}$/;
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseMarketCalendar(v: unknown): MarketCalendar | null {
+  if (!isObject(v)) return null;
+  const tz = str(v.tz);
+  const open = str(v.open);
+  const close = str(v.close);
+  if (tz !== ET_TZ || open === null || close === null) return null;
+  if (!HM.test(open) || !HM.test(close)) return null;
+  if (!isArray(v.holidays)) return null;
+  const holidays: string[] = [];
+  for (const raw of v.holidays) {
+    const day = str(raw);
+    if (day === null || !YMD.test(day)) return null;
+    holidays.push(day);
+  }
+  return { tz, open, close, holidays };
+}
+
 export function parseProductFacts(v: unknown): ProductFacts | null {
   if (!isObject(v)) return null;
   const tick_size = finiteNumber(v.tick_size);
@@ -76,6 +97,9 @@ export function parseProductFacts(v: unknown): ProductFacts | null {
   // down with it over a chart marker. Absent or non-numeric reads as "nothing
   // has rolled", which is the same answer and the safe one.
   const roll_epoch = finiteNumber(v.roll_epoch);
+  // Same reasoning as roll_epoch: absent or unusable reads as "no calendar",
+  // which disables the presets rather than taking the whole block down.
+  const market_hours = parseMarketCalendar(v.market_hours);
   const sessions = parseSessions(v.sessions);
   if (
     tick_size === null ||
@@ -100,6 +124,7 @@ export function parseProductFacts(v: unknown): ProductFacts | null {
     price_decimals,
     contract,
     roll_epoch,
+    market_hours,
     sessions,
   };
 }
