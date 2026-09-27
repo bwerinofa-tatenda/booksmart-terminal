@@ -13,7 +13,6 @@ class UOASignalType(str, Enum):
     VOLUME_SPIKE = "VOLUME_SPIKE"
     BLOCK_TRADE = "BLOCK_TRADE"
     SHORT_DATED_OTM = "SHORT_DATED_OTM"
-    SKEW_SHIFT = "SKEW_SHIFT"
 
 
 class Severity(str, Enum):

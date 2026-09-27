@@ -305,7 +305,6 @@ No significant unusual options activity detected in the prior session."""
             UOASignalType.VOLUME_SPIKE: "volume spike",
             UOASignalType.BLOCK_TRADE: "block trade",
             UOASignalType.SHORT_DATED_OTM: "short-dated OTM",
-            UOASignalType.SKEW_SHIFT: "skew shift",
         }.get(event.signal_type, str(event.signal_type))
 
         # Side description

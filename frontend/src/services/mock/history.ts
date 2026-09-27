@@ -530,7 +530,7 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
     const strike = roundToTick(base(p) + randInt(rng, -50, 50), tick(p));
     const dte = randInt(rng, 0, 30);
     const moneyness = pick(rng, ['ITM', 'ATM', 'OTM'] as const);
-    // Real wire enums (normalize_uoa_history): signal_type ∈ SPIKE/BLOCK/UNUSUAL_RATIO
+    // Real wire enums (normalize_uoa_history): signal_type ∈ SPIKE/BLOCK/OTM
     // (the _UOA_SIGNAL_TYPE_MAP image), trade_side ∈ BUY/SELL, details a STRING.
     const tradeSide = pick(rng, ['BUY', 'SELL'] as const);
     const bias =
@@ -546,7 +546,7 @@ const ROW_BUILDERS: Record<ContractHistoryDomain, RowBuilder> = {
       strike_display: `${strike}`,
       expiry: new Date((ts + 86400 * randInt(rng, 0, 30)) * 1000).toISOString().slice(0, 10),
       option_type: optionType,
-      signal_type: pick(rng, ['SPIKE', 'BLOCK', 'UNUSUAL_RATIO'] as const),
+      signal_type: pick(rng, ['SPIKE', 'BLOCK', 'OTM'] as const),
       volume: randInt(rng, 200, 8000),
       open_interest: randInt(rng, 100, 20000),
       volume_oi_ratio: roundTo(randFloat(rng, 0.1, 8), 2),

@@ -10,7 +10,6 @@ Supported signals:
 Unsupported signals (require individual trade data):
 - BLOCK_TRADE: Requires trade-by-trade size information
 - SHORT_DATED_OTM: Requires individual trade data
-- SKEW_SHIFT: Requires IV surface data not available from BBO quotes
 """
 
 from __future__ import annotations
@@ -344,4 +343,4 @@ class UOASnapshotAdapter:
 
     def get_unsupported_signals(self) -> list[str]:
         """Return list of signal types NOT supported due to data limitations."""
-        return ["BLOCK_TRADE", "SHORT_DATED_OTM", "SKEW_SHIFT"]
+        return ["BLOCK_TRADE", "SHORT_DATED_OTM"]

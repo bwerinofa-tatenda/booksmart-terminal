@@ -147,9 +147,9 @@ class TestUOASnapshotAdapter:
         unsupported = adapter.get_unsupported_signals()
 
         assert "VOLUME_SPIKE" in supported
-        # SKEW_SHIFT is NOT supported (was incorrectly listed before)
+        # SKEW_SHIFT is gone entirely (B4): it named a detector nothing can run.
         assert "SKEW_SHIFT" not in supported
-        assert "SKEW_SHIFT" in unsupported
+        assert "SKEW_SHIFT" not in unsupported
         assert "BLOCK_TRADE" in unsupported
         assert "SHORT_DATED_OTM" in unsupported
 

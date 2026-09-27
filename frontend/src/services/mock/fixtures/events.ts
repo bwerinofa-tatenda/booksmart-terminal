@@ -458,7 +458,7 @@ function buildUoa(product: ProductId, rng: Rng): Record<string, unknown> {
   const strike = roundToTick(basePrice(product, rng) + randInt(rng, -50, 50), f.tick_size);
   const dte = randInt(rng, 0, 30);
   const moneyness = pick(rng, ['ITM', 'ATM', 'OTM'] as const);
-  // Real wire enums (serialize_uoa_event): signal_type ∈ SPIKE/BLOCK/UNUSUAL_RATIO
+  // Real wire enums (serialize_uoa_event): signal_type ∈ SPIKE/BLOCK/OTM
   // (the _UOA_SIGNAL_TYPE_MAP image), trade_side ∈ BUY/SELL, bias derived from
   // option_type+trade_side, details a STRING — NOT SWEEP/SPLIT, ASK/BID/MID, {obj}.
   const tradeSide = pick(rng, ['BUY', 'SELL'] as const);
@@ -476,7 +476,7 @@ function buildUoa(product: ProductId, rng: Rng): Record<string, unknown> {
     strike_display: `${strike}`,
     expiry: new Date(Date.now() + 86400000 * randInt(rng, 0, 30)).toISOString().slice(0, 10),
     option_type: optionType,
-    signal_type: pick(rng, ['SPIKE', 'BLOCK', 'UNUSUAL_RATIO'] as const),
+    signal_type: pick(rng, ['SPIKE', 'BLOCK', 'OTM'] as const),
     volume: randInt(rng, 200, 8000),
     open_interest: randInt(rng, 100, 20000),
     volume_oi_ratio: roundTo(randFloat(rng, 0.1, 8), 2),

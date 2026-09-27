@@ -269,7 +269,7 @@ class TestUOAWebSocketContract:
         """Test that all backend signal types map to valid frontend values."""
         from booksmart.websocket.serializers import _UOA_SIGNAL_TYPE_MAP
 
-        valid_frontend = {"BLOCK", "SPIKE", "OTM", "UNUSUAL_RATIO", "ACCUMULATION"}
+        valid_frontend = {"BLOCK", "SPIKE", "OTM"}
 
         for backend_val, frontend_val in _UOA_SIGNAL_TYPE_MAP.items():
             assert frontend_val in valid_frontend, (
