@@ -156,7 +156,7 @@ def render(scored: list[Scored], headers: list[str]) -> str:
     out = ["# Candle replay", "", *headers, ""]
     products = sorted({s.product for s in scored})
     for name, group in [*((p, [s for s in scored if s.product == p]) for p in products),
-                        ("pooled", scored)]:
+                        ("Pooled", scored)]:
         kept = [s for s in group if not s.denied]
         out += [f"## {name}", "", "| group | signals | right | wrong | right share of resolved |",
                 "|---|---|---|---|---|", _row("all", group),
