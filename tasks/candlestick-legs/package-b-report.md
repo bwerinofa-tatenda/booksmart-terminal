@@ -215,3 +215,167 @@ not enumerate.
   is reached first.
 - Nothing was written to the progress log of any task file, because the brief commits
   this report alone and the session owns the plan's STATUS.
+
+## Resume, B3 to B7
+
+This section is the resumed leg: a second implementer, starting from the tree the first
+leg left. `BRIEF-B.md` still binds, and `BRIEF-B-resume.md` authorised the one edit the
+plan did not enumerate.
+
+### The shell check
+
+```
+$ $PSVersionTable.PSVersion.Major
+5
+```
+
+It printed `5`, so the leg proceeded. `git rev-parse --short HEAD` printed `f7fcf237`,
+`git rev-parse --abbrev-ref HEAD` printed `candles-specialist`, and `git status --short`
+listed exactly the four modified files the resume brief names, plus the four untracked
+`BRIEF-*.md` files. Both preconditions passed.
+
+### The commits
+
+```
+$ git log --oneline f7fcf237..HEAD
+e17cd1af feat(candles): wire the candle reader into the live context
+2df1f987 test(candles): pin the context key and the monitor tick
+258a58fd feat(candles): render the candles line in the mech digest
+d937a6e9 test(candles): pin the candles line in the mech digest
+eadce483 feat(candles): add candles as the seventh specialist
+```
+
+### B3, finished
+
+The resume brief authorised two replacements in `tests/ai/test_mech_directive_wiring.py`:
+the comment at lines 777 and 778 and the `assert` at line 779, moving the pinned parity
+total from `0/6` to `0/7`. Both were made, and nothing else in that file changed. The
+first leg's root cause stands and is unchanged: the total is taken from the classifier
+registry, so the `candles` key B3 added moved it from six to seven.
+
+B3's four source files were left exactly as the first leg wrote them. The whole verify
+table was then run again, each command on its own, in `BRIEF-B.md`'s pytest form
+(`python -m pytest -o pythonpath=src <files> -q -p no:cacheprovider`).
+
+| command | plan says | got |
+|---|---|---|
+| `tests/ai/test_mech_candles.py` | `36 passed` | `36 passed in 7.55s` |
+| `tests/ai/test_specialist_registry.py` | `8 passed` | `8 passed in 4.28s` |
+| `tests/ai/test_specialist_scenarios_coverage.py` | `9 passed` | `9 passed in 1.90s` |
+| `tests/ai/test_specialist_contract.py` | `37 passed` | `37 passed in 1.90s` |
+| `tests/ai/test_mech_bias_cycle.py` | `8 passed` | `8 passed in 2.31s` |
+| `tests/ai/test_mech_directive_wiring.py` | `48 passed` | `48 passed in 5.23s` |
+| `tests/test_specialist_scenarios.py` | `144 passed` | `144 passed in 3.02s` |
+| `tests/ai/test_specialist_panel.py` | `26 passed` | `26 passed in 2.87s` |
+| `tests/ai/test_specialist_prompts.py` | `27 passed` | `27 passed in 3.12s` |
+| `tests/ai/test_specialist_assembler.py` | `37 passed` | `37 passed in 2.97s` |
+| `tests/ai/test_mech_one_line.py` | `8 passed` | `8 passed in 2.95s` |
+| `tests/ai/test_mech_evidence.py` | `38 passed` | `38 passed in 3.10s` |
+| `tests/ai/test_skill_dimension_ledger.py` | `26 passed` | `26 passed in 2.90s` |
+| `ruff check --no-cache` over the four source files | `All checks passed!` | `All checks passed!` |
+
+Every row now matches, and every row exits 0. `36 passed` on the first row is the plan's
+binding count and it holds. The commit is `eadce483`, on the four source files and the
+one test file.
+
+### B4, the red
+
+`tests/ai/test_mech_candles_evidence.py` was created with the plan's block verbatim: 109
+lines, compared line for line against the plan and equal.
+
+| command | last lines of output |
+|---|---|
+| `tests/ai/test_mech_candles_evidence.py` | `11 failed, 2 passed in 3.21s`, the eleven named in the short summary, every one an `AssertionError` over a missing `[CANDLES]` line. The two that pass are `test_a_degraded_candles_finding_renders_no_line` and `test_no_candles_finding_renders_no_line`. |
+| `ruff check --no-cache tests/ai/test_mech_candles_evidence.py` | `All checks passed!` |
+
+A representative failure, the one the plan's guard rows turn on:
+
+```
+>       assert tags == expected, f"expected the order {expected}, got {tags}"
+E       AssertionError: expected the order ['- [FLOW-SVI', '- [CANDLES', '- [CONFLICT R1'], got ['- [FLOW-SVI', '- [CONFLICT R1']
+```
+
+Commit `d937a6e9`.
+
+### B5, the green
+
+Four replacements in `src/booksmart/ai/mech_directive.py`: the label, the nine sentence
+pairs, the `_evidence_sentence` docstring line, and the render after the capped loop.
+`git diff` shows four hunks and nothing else; `_EVIDENCE_ORDER` and the `level_lines` loop
+are untouched, as the plan requires. The 40-line sentence table was compared against the
+plan's block: equal, line for line.
+
+| command | plan says | got |
+|---|---|---|
+| `tests/ai/test_mech_candles_evidence.py` | `13 passed` | `13 passed in 1.97s` |
+| `tests/ai/test_mech_evidence.py` | `38 passed` | `38 passed in 1.94s` |
+| `tests/ai/test_mech_inputs.py` | `45 passed` | `45 passed in 2.02s` |
+| `tests/ai/test_mech_directive_wiring.py` | `48 passed` | `48 passed in 4.05s` |
+| `ruff check --no-cache src/booksmart/ai/mech_directive.py` | `All checks passed!` | `All checks passed!` |
+
+Commit `258a58fd`, 45 insertions and 1 deletion.
+
+### B6, the red
+
+Two test files, each created with the plan's block verbatim and compared line for line:
+`tests/ai/test_context_engine_candles.py` at 36 lines, `tests/test_main_candles_refresh.py`
+at 39 lines.
+
+| command | last lines of output |
+|---|---|
+| `tests/ai/test_context_engine_candles.py` | `TypeError: ContextEngine.__init__() got an unexpected keyword argument 'candle_reader'` twice, then `2 failed, 1 passed in 1.66s`. The one that passes is `test_no_reader_leaves_the_key_out`. |
+| `tests/test_main_candles_refresh.py` | `E ImportError: cannot import name '_refresh_candles' from 'booksmart.main'`, then `1 error in 0.47s` |
+| `ruff check --no-cache` over both files | `All checks passed!` |
+
+Commit `2df1f987`.
+
+### B7, the green
+
+Three replacements in `src/booksmart/ai/context_engine.py` and the seven insertions in
+`src/booksmart/main.py`. Each was located by its Find text and each was compared against
+the plan's replacement block: all ten equal, line for line. The repoint's found lines are
+at sixteen spaces, as the plan expects, so the new `if` sits at twelve.
+
+| command | plan says | got |
+|---|---|---|
+| `tests/ai/test_context_engine_candles.py` | `3 passed` | `3 passed in 2.68s` |
+| `tests/test_main_candles_refresh.py` | `3 passed` | `3 passed in 0.14s` |
+| `tests/ai/test_context_engine_cob.py` | `8 passed` | `8 passed in 1.90s` |
+| the `candle_reader` / `CandleReader(bar_repo, active_symbol)` count | `9 1` | `9 1` |
+| `$env:PYTHONPATH="src"; python -c "import booksmart.main"` | exits 0, prints nothing | exit 0, no output |
+| `ruff check --no-cache src/booksmart/ai/context_engine.py src/booksmart/main.py` | `All checks passed!` | `All checks passed!` |
+
+Commit `e17cd1af`, 22 insertions and 0 deletions across the two files.
+
+### What differed from the plan
+
+1. **The parity total's move from 6 to 7 in `tests/ai/test_mech_directive_wiring.py`.**
+   This is the edit `BRIEF-B-resume.md` authorised and the plan does not enumerate. The
+   comment at lines 777 and 778 and the `assert` at line 779 became `0/7` and the other
+   six. Nothing else in the file changed, and no other assert was touched.
+2. **One tool mishap during B7 (d), caught and repaired before the commit.** The step's
+   Find text for the startup seed, `    await _recompute_historical_levels()`, is a
+   substring of the twenty-space copy the step tells the implementer to leave alone, and
+   the edit matched the wrong one: the twenty-space call inside the `session_monitor`
+   `try` block was replaced, and the replacement dropped that call's indentation from
+   twenty spaces to four, which would have broken the block. `git diff` showed it at once.
+   The site was restored to its original twenty-space form, the insertion was then made at
+   the four-space copy the step names, and the diff was re-read: the hunk is now
+   `@@ -2718,0 +2731 @@`, one added line. The twenty-space site reads exactly as it did at
+   `f7fcf237`.
+3. **One stray line ending, also caught and repaired.** Restoring that site left the
+   `logger.warning("hilo.recompute_failed", exc_info=True)` line above it terminated with a
+   bare LF in a CRLF file. The edit tool reports the corrected text as identical, so the two
+   bytes were fixed directly. `src/booksmart/main.py` is now uniformly CRLF: 6791 CRLF, 6791
+   LF, no bare LF anywhere, and `git diff --check` is silent.
+
+Nothing else differed. No verify row printed a count other than the plan's, every command
+exited as the step says, and no step's Find text failed to match its site.
+
+### Not done in this leg
+
+- B8, and Package PC. `BRIEF-B-resume.md` stops the leg at B8, which is the session's step.
+- No test file other than the three the steps create was edited, no `skills/` file was
+  copied anywhere, no `.env` was written, and no database, docker or `npx` command was
+  run. `git status --short` after the B7 commit lists only the four untracked
+  `BRIEF-*.md` files.
