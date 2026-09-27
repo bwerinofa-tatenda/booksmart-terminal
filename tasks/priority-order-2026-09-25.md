@@ -11,16 +11,14 @@
   within 24 hours**, by about 2026-09-28T05:15Z ("i want these plans all done in 24 hours",
   `tasks/operator-rulings.md`, 2026-09-27), with rows 1, 2, and 7 deployed before the Globex
   reopen, Sunday 2026-09-27 at 22:00Z. Each row's own STATUS carries its detail. **State on
-  2026-09-27, after 05:20Z:**
-  - Rows 1 (P1 and P2), 2 and 7 are merged into `main` at `464fc1bb` and green there. You said to
-    bring the stack up at about 05:15Z, so they deploy now (`tasks/deploy-batch-2026-09-27.md`).
-  - Row 3's plan is written (`tasks/feed-age-gate-2026-09-26.md`, `96039cc3`), and its build has
-    your go (the same words).
-  - Row 4 is done on branch `options-fixes`. Row 5 is built through S8 on top of it; its second
-    leg (S8q, a crash found after S8, then S9 to S16) has your go
-    (`tasks/options-fixes-b-2026-09-19.md`).
-  - Row 6 is done on branch `geometry-floor` at `39d3f2b9` (D603).
-  - Rows 3 to 6 deploy together once row 5 is done, reviewed, and merged.
+  2026-09-27, at 10:45Z:**
+  - Batch 1, rows 1 (P1 and P2), 2 and 7, is deployed and live since 05:29:01Z
+    (`tasks/deploy-batch-2026-09-27.md`); its after-open checks wait for the 22:00Z open.
+  - Batch 2, rows 1 (P3), 3, 4, 5 and 6, is merged on the integration branch `batch-0927b` at
+    `7afe1380` and every gate passed there. Its review is running, and its deploy waits for the
+    review and for your go in words (`tasks/deploy-batch2-2026-09-27.md`).
+  - Row 8 is implementing: one leg on Steps 1 to 6 in its own worktree
+    (`tasks/divergence-gate-2026-09-22.md`).
   - Row 15, the walk-forward tuner, joined the list at your word at about 05:20Z; its position is
     mine. Tower moved to last place, row 18, by your ruling of the same time, and its plan stays
     paused.
@@ -28,7 +26,9 @@
     (`tasks/operator-rulings.md`): row 12, the replay view, is on hold for planning and for
     implementation, and row 13, the edge confirmation round, is run by another session. Neither
     counts toward this list's 24 hours.
-- **NEXT:** the deploy of batch 1, as the NEXT of `tasks/deploy-batch-2026-09-27.md` states it.
+- **NEXT:** batch 2's review and then its deploy, as the NEXT of
+  `tasks/deploy-batch2-2026-09-27.md` states it, beside row 8's leg, as the NEXT of
+  `tasks/divergence-gate-2026-09-22.md` states it.
 - **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
   your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
   120 s again, so the section below is history for this list.
