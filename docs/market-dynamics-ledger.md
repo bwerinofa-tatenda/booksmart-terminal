@@ -8366,3 +8366,35 @@ time is 0.41 R for F4, 0.52 R for A4 and 0.61 R for A5, at their out-of-sample t
 standard errors this run measured give 0.21 R for F4 and 0.74 R for A5 (A4's `t0` is too near zero
 to give one). F1 fired too rarely to test at any size. So retuning found no edge that large on 44
 sessions of one summer, which is not the same as none.
+
+## 8.74 Overnight S&P tape often trades less than one SVI bucket in 30 minutes, so its SVI reads stale on quiet tape where the Nasdaq's and gold's almost never do
+
+**Manual:** trader. **Evidence:** *measured*, except where marked. **Source:**
+`tasks/signal-diagnosis-2026-09-20/svi_stale_causes.sql`, run 2026-09-27 over every mech panel since
+2026-09-20T21:00Z, up to the 2026-09-25 close; the finding is under Step 7 of
+`tasks/divergence-gate-2026-09-22.md`. **Date:** 2026-09-27.
+
+*mechanism*: the SVI clock marks itself stale when its latest volume bucket took more than 1,800 s
+to fill, or closed more than 1,800 s ago, on exchange time. The bucket is 4,000 lots on ES, 1,500
+on NQ and 400 on GC.
+
+*measured*, the median fill time of the latest bucket at a panel outside the cash session
+(08:30 to 15:15 Chicago, weekdays): 1,277 s on ES, 861 s on NQ, 350 s on GC. ES's median sits
+within about 9 minutes of the gate, so its tail crosses it.
+
+*measured*, stale panels by cause over the five sessions:
+
+| Product | Panels | Feed late | Process freeze | Quiet tape |
+|---|---|---|---|---|
+| ES | 123 | 10 | 2 | 30 |
+| NQ | 123 | 10 | 2 | 2 |
+| GC | 126 | 10 | 2 | 0 |
+
+The late-feed and freeze panels are the same events on every product. Quiet tape is ES's alone:
+24 panels with less than one 4,000-lot bucket traded in the 30 minutes before, 5 whose last bucket
+took over 30 minutes, and 1 at the Sunday open before the first bucket. So about one ES panel in
+four has no SVI reading because the overnight S&P doesn't trade 4,000 lots in half an hour, not
+because anything failed.
+
+*not measured and it matters*: whether a smaller ES bucket would give an SVI reading worth having
+on that tape, or only a noisier one. Five sessions of one week in late September.
