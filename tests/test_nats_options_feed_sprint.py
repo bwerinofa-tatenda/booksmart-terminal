@@ -21,6 +21,7 @@ from nats.errors import SlowConsumerError  # noqa: E402
 from booksmart.options.feeds import nats_options_feed as feed_mod  # noqa: E402
 from booksmart.options.feeds.config import RithmicOptionsConfig  # noqa: E402
 from booksmart.options.feeds.nats_options_feed import (  # noqa: E402
+    _K_IS_SNAPSHOT,
     _K_SYMBOL,
     _K_TRADE_PRICE,
     _K_TRADE_SIZE,
@@ -199,6 +200,28 @@ class TestWildcardOptionTradeTap:
         assert trade.price == 3.4
         # The unsubscribed strike must not pollute the chain snapshot cache.
         assert feed._quotes == {}
+
+    async def test_wildcard_never_hands_a_snapshot_frame_to_uoa(self):
+        feed = _make_feed()
+        captured: list[OptionTrade] = []
+
+        async def on_trade(trade: OptionTrade) -> None:
+            captured.append(trade)
+
+        feed.set_trade_callback(on_trade)
+
+        await feed._on_wildcard_option_trade(
+            _FakeMsg(
+                {
+                    _K_SYMBOL: "G1RM6 C3250",
+                    _K_TRADE_PRICE: 3.4,
+                    _K_TRADE_SIZE: 40,
+                    _K_IS_SNAPSHOT: True,
+                }
+            )
+        )
+
+        assert captured == []
 
     async def test_wildcard_unparseable_symbol_is_silent(self):
         """An unparseable symbol on the wildcard tap logs no WARNING and does
