@@ -95,7 +95,7 @@ const ET_PARTS_FMT = new Intl.DateTimeFormat('en-US', {
 });
 
 /** ET wall-clock fields of an instant (DST-correct via Intl). */
-function etFields(ms: number): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+export function etFields(ms: number): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
   const m: Record<string, string> = {};
   for (const p of ET_PARTS_FMT.formatToParts(new Date(ms))) {
     if (p.type !== 'literal') m[p.type] = p.value;
@@ -113,7 +113,7 @@ function etOffsetMs(ms: number): number {
 
 /** Epoch ms of a given ET wall-clock hour on (year, month, day). Guess-then-correct:
  *  exact away from the 02:00 ET DST cutovers, which the 18:00 boundary never straddles. */
-function etWallClockToMs(year: number, month: number, day: number, hour: number): number {
+export function etWallClockToMs(year: number, month: number, day: number, hour: number): number {
   const guess = Date.UTC(year, month - 1, day, hour, 0, 0);
   return guess - etOffsetMs(guess);
 }

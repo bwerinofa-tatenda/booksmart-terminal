@@ -15,6 +15,19 @@ export interface SessionSpec {
   end_utc: string;
 }
 
+/** The four `MarketHoursSpec` fields a trading-day walk-back needs. Intraday
+ *  breaks are deliberately absent: a break does not close a trading day. */
+export interface MarketCalendar {
+  /** IANA zone; this client computes only in `America/New_York`. */
+  tz: string;
+  /** Exchange-local `HH:MM` session open (18:00 ET). */
+  open: string;
+  /** Exchange-local `HH:MM` session close (17:00 ET). */
+  close: string;
+  /** Exchange holidays as `YYYY-MM-DD` in `tz`. */
+  holidays: readonly string[];
+}
+
 export interface ProductFacts {
   product_id: string;
   root_symbol: string;
@@ -29,6 +42,10 @@ export interface ProductFacts {
    *  21:15 UTC cron, so a locally observed roll would be absent on every cold
    *  load. Absent from an older server's HELLO, which parses as `null`. */
   roll_epoch: number | null;
+  /** Exchange calendar for the range presets, or `null` when the server sent
+   *  none or sent one this client cannot compute in. Absent from an older
+   *  server's HELLO, which parses as `null` and disables the presets. */
+  market_hours: MarketCalendar | null;
   sessions: readonly SessionSpec[];
 }
 

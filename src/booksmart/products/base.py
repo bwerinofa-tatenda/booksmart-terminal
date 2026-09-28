@@ -323,6 +323,32 @@ class GCOptionSymbology:
                 month, year = 1, year + 1
         return codes
 
+    def settlement_contract(self, root: str, expiry: datetime, calendar) -> str:
+        """The GC futures contract an option chain exercises into.
+
+        The first contract in ``calendar.contract_months`` whose own OG chain
+        terminates ON OR AFTER this option's expiry. COMEX lists gold options
+        on the serial months too and no GCU6 or GCX6 exists to spell, so the
+        root's own letter cannot be read (D-A1.1).
+
+        Inclusive because a monthly settles into its own month: OGQ6
+        terminates 2026-07-28 and exercises into GCQ6 (D-A1.3). Measured
+        against ``calculate_option_expiry`` and never ``calculate_expiry``,
+        which is a roll-style date, falls after the option termination, and is
+        not the exchange last trading day.
+        """
+        target = expiry.date()
+        year, month = target.year, target.month
+        for _ in range(24):
+            if month in calendar.contract_months:
+                code = NUM_TO_MONTH_CODE[month]
+                if calendar.calculate_option_expiry(code, year) >= target:
+                    return calendar.get_contract(code, year).symbol
+            month += 1
+            if month > 12:
+                month, year = 1, year + 1
+        raise ValueError(f"no settlement contract for {root} expiring {target}")
+
 
 class EquityIndexOptionSymbology:
     """CME equity-index (ES / NQ) options-on-futures symbology — DRAFT, probe-gated.
@@ -472,8 +498,9 @@ class EquityIndexOptionSymbology:
         (EW3U6, 2026-09-18 → ESZ6; EWU6, 2026-09-30 → ESZ6). DRAFT expiry-week
         rule (operator decision 2026-07-11): soak-validated at market open — a
         root family that never streams means this family's rule must flip
-        (OPERATOR-TODO §B). Discovered via ``getattr`` by
-        ``NatsOptionsFeed._underlying_for_root``; GC keeps its OG embed logic.
+        (OPERATOR-TODO §B). Called directly by
+        ``NatsOptionsFeed._underlying_for_root``, which since D-A1.1 requires
+        every symbology to implement it; GC has its own calendar rule.
         """
         product = root[:-2]
         if product in self._monthly:

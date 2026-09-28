@@ -15,7 +15,7 @@ third time. It lives outside ``ai.specialists`` because ``specialists.registry``
 imports ``PromptBuilder``, so a constant inside that package could not be
 imported by the prompt builder.
 
-The rows are the four dimensions ``fusion.fuse_panel`` actually tallies. Editing
+The rows are the five dimensions ``fusion.fuse_panel`` actually tallies. Editing
 them here changes what the model is told to count, so it must be matched by
 ``fusion._DIM_OF_KEY`` and by the prose tables in ``skills/{es,gc,nq}/``.
 """
@@ -28,8 +28,9 @@ DIMENSION_ROWS = (
     "liquidity_markers + liquidity_targets + absorption_at_levels\n"
     "3. OPTIONS/GAMMA: options + hedging_pressure\n"
     "4. LARGE-PRINTS: large_trades\n"
+    "5. CANDLES: candles (the closed 30m candle's lean; the longer timeframes describe, they do not vote)\n"
 )
 
 #: How many votes ``dimensions_aligned`` can report. The prompts state this
 #: number, and ``validate_directive`` repairs any directive that exceeds it.
-DIMENSION_COUNT = 4
+DIMENSION_COUNT = 5

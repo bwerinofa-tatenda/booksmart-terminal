@@ -1030,3 +1030,17 @@ def test_the_payload_names_the_side_that_confirmed():
     payload = _faded_emission().to_signal()
     assert payload["signal_type"] == "SHORT"
     assert payload["confirming_side"] == "LONG"
+
+
+def test_a_promoted_absorption_arms_the_side_the_aggressor_ran_into():
+    """Six at 0.10 decay to 0.586 over the minute; the absorption's 0.08 lifts it to 0.666."""
+    ledger = BiasLedger("GCZ6")
+    for _ in range(6):
+        ledger.observe(_event("LONG", resolved_at=T0))
+    later = T0 + timedelta(seconds=60)
+    ledger.observe(_event("SHORT", episode_type="FLOW_ABSORPTION", resolved_at=later))
+    decision = ledger.emission_check("LONG", later, enabled=True)
+    assert decision.emit, f"a SHORT aggressor absorbed should confirm LONG: {decision.reason}"
+    payload = EpisodeEmitter("GCZ6").build(decision).to_signal()
+    assert payload["signal_type"] == "LONG"
+    assert payload["confirming_side"] == "SHORT"

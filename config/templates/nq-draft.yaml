@@ -107,7 +107,9 @@ volume_profile:                  # [scale-free EXCEPT min_occupied_bins; H]
 uoa:                             # UOA via CME options-on-futures prints (Rithmic tap, §5.7 correction); CBOE = analytics only
   volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }
   block_premium_usd: { min: 150000, extreme: 3000000 }   # [NQ option ≈ $599K/contract (29950×20); CME print premiums, not NDX-scale (§7/B.6.2); L, soak-locked]
-  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10 }
+  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10,
+                 medium_premium_usd: 150, high_premium_usd: 1800,
+                 extreme_premium_usd: 6000 }
   futures_adv_seed: 435000       # [triangulated (§7); M]
   options_adv_seed_per_strike: 50    # [old 100 was NDX-chain volume for the snapshot adapter; CME print stream far thinner (§7/B.6.2); ADVFetcher 5-day baseline supersedes in soak; L]
 

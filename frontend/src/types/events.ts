@@ -299,8 +299,9 @@ export interface UoaEvent {
   option_type: string;
   signal_type: string;
   volume: number;
+  session_volume: number | null;
   open_interest: number;
-  volume_oi_ratio: number;
+  volume_oi_ratio: number | null;
   adv_multiple: number;
   delta: number;
   premium: number;
@@ -749,9 +750,11 @@ export interface LadderBucket {
   put_wall: WallRef | null;
   zero_gamma: number | null;
   zero_gamma_status: ZeroGammaStatus | null;
-  pc_ratio: number;
+  pc_ratio: number | null;
   ladder: readonly LadderRung[];
   hedging: LadderHedging;
+  /** Non-null when the bucket has no weighable basis (B3); the page shows it. */
+  unavailable_reason: string | null;
 }
 
 /** Overlapping DTE scopes (§4.3); empty scopes are OMITTED (absent = honest "—"). */

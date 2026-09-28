@@ -371,6 +371,34 @@ don't.
   the line describes something the producer sends. `_load_skill` caches per
   process, so each product reads the line at its next process start.
 
+Re-pinned 2026-09-27 (row 17 of `tasks/priority-order-2026-09-25.md`, steps PC1
+and PC2 of `tasks/candlestick-specialist-plan.md`: the candles specialist
+becomes the fifth votable dimension). All four move, each by exactly the text
+inserted.
+
+- BRIEF_SYS, 66,850 to 66,971 characters (+121). `market_macro.md` gains the
+  line `5. **CANDLES**: candles. ...` in its dimension list, the same in the gc,
+  es and nq forks. The file's other edits swap a count or an ordinal for one of
+  the same length (four to five, fifth to sixth), which moves no count, and so
+  does the one edit to `options_flow.md` in each fork.
+- SIGNAL_SYS, 89,126 to 89,195 (+69). `trader_expert.md` gains the table row
+  `| 5 | **CANDLES** | ...`, the same in all three forks, with the same
+  same-length swaps around it.
+- BRIEF_USR, 8,194 to 8,295, and SIGNAL_USR, 9,806 to 9,907 (+101 each).
+  `DIMENSION_ROWS` gains its fifth row, and each of the two user prompts
+  renders the legend once.
+- The five-dimension addendum in `prompt_builder.py` changes too (+9). It
+  renders only with a panel, and each hash above moved by exactly the other
+  text, so it reaches none of these four renders;
+  `tests/test_prompt_builder_render_fields.py` pins it instead.
+- The ordering has a window. The skill text reaches the live `skills/` mount
+  at the branch's merge, and `DIMENSION_ROWS` and the fifth vote reach
+  production only at the deploy after it. `_load_skill` caches the text in its
+  builder, so a product process that starts between the two reads five
+  dimensions in its system prompt against a four-row legend. The edits add no
+  `{{token}}`, so nothing raises; the cost is a misleading prompt until the
+  deploy, and step S3 runs the merge and the deploy back to back.
+
 ---
 
 ## Specialist hashes
@@ -594,4 +622,20 @@ tell the model that absence means not yet computed and that "UNKNOWN at 0.0" mea
 no regime read is available.
 
 <!-- vale on -->
+
+Re-pinned 2026-09-27 (row 17 of `tasks/priority-order-2026-09-25.md`, steps PC1
+and PC2 of `tasks/candlestick-specialist-plan.md`: the candles specialist
+becomes the fifth votable dimension). Five move and svi holds.
+
+- cumulative_delta 8,646 to 8,655, large_trades 12,675 to 12,684, liquidity
+  37,515 to 37,524, options 11,022 to 11,031 and volume_profile 7,349 to 7,358,
+  +9 each. The sentence in each file that names the dimensions gains CANDLES:
+  "OPTIONS/GAMMA and LARGE-PRINTS" becomes "OPTIONS/GAMMA, LARGE-PRINTS and
+  CANDLES", which is the nine characters. The words around it swap a count or
+  an ordinal for one of the same length.
+- svi holds at 42ae9163 15,185, which is the check: `svi.md` isn't among the
+  edited files.
+- No `{{token}}` is added. The window between the merge and the deploy is the
+  one the brief and signal entry of the same date describes; here it is
+  `load_specialist_prompt`'s `@lru_cache` that holds the old text per process.
 

@@ -1603,7 +1603,7 @@ def test_signal_prompt_injects_panel_and_relabels_evidence_only():
     assert "Rows play roles" in u_empty
     # ...but SUPPRESSED when a panel is present (the F4 fix): the panel ships its
     # own collinearity legend inside <specialist_panel>, so the brain is not handed
-    # two dimension tables. Both legends now render the SAME four rows from
+    # two dimension tables. Both legends now render the SAME five rows from
     # `ai.dimension_ledger`, so every row — and the shared "1. FLOW (collinear ->
     # ONE vote)" wording — is useless as a discriminator. The "Rows play roles"
     # trailer is the only line unique to the prompt_builder legend.
@@ -1616,14 +1616,14 @@ def test_signal_prompt_injects_panel_and_relabels_evidence_only():
     assert u.index(_PANEL) < u.index("<evidence_only")
 
 
-# --- Finding 4: the system-prompt four-dimension override addendum ----------
+# --- Finding 4: the system-prompt five-dimension override addendum ----------
 # The system prompt outranks the user message, so when a panel is present it must
-# restate the code-owned ledger: FOUR dimensions, absorption folded into
+# restate the code-owned ledger: FIVE dimensions, absorption folded into
 # book-liquidity and volume_profile not votable at all. When the panel is empty
 # the system prompt is byte-identical to prod.
 
 _ADDENDUM_MARKER = "SPECIALIST PANEL OVERRIDE (authoritative when present)"
-_ADDENDUM_FOUR = "There are FOUR votable dimensions"
+_ADDENDUM_FIVE = "There are FIVE votable dimensions"
 
 
 def test_signal_system_addendum_present_only_when_panel_present():
@@ -1637,7 +1637,7 @@ def test_signal_system_addendum_present_only_when_panel_present():
     assert _ADDENDUM_MARKER not in s_empty
     # Non-empty panel ⇒ addendum appended, restating the code-owned ledger.
     assert _ADDENDUM_MARKER in s_panel
-    assert _ADDENDUM_FOUR in s_panel
+    assert _ADDENDUM_FIVE in s_panel
     assert "absorption is NOT a separate dimension" in s_panel
     assert "Volume Profile is NOT votable" in s_panel
     # The override APPENDS — the original system prompt is preserved ahead of it.
@@ -1651,7 +1651,7 @@ def test_brief_system_addendum_present_only_when_panel_present():
     s_panel, _ = pb.build_brief_prompt(ctx, specialist_panel=_PANEL)
     assert _ADDENDUM_MARKER not in s_empty
     assert _ADDENDUM_MARKER in s_panel
-    assert _ADDENDUM_FOUR in s_panel
+    assert _ADDENDUM_FIVE in s_panel
     assert s_panel.startswith(s_empty)
 
 

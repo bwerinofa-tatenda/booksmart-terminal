@@ -260,7 +260,6 @@ class UOASignalProvider:
             UOASignalType.BLOCK_TRADE: "Block Trade",
             UOASignalType.VOLUME_SPIKE: "Volume Spike",
             UOASignalType.SHORT_DATED_OTM: "Short-Dated OTM",
-            UOASignalType.SKEW_SHIFT: "IV Skew Shift",
         }
         signal_name = type_map.get(event.signal_type, event.signal_type.value)
 

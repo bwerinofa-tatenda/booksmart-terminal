@@ -1,4 +1,4 @@
-"""Specialist registry — the canonical 6-key roster + tracked-prompt loader.
+"""Specialist registry — the canonical 7-key roster + tracked-prompt loader.
 
 Phase 0 scope: the roster (``SPECIALISTS``), the emitted-contract-label resolver
 (``specialist_label``), and ``load_specialist_prompt`` (delegates to the existing
@@ -6,7 +6,7 @@ Phase 0 scope: the roster (``SPECIALISTS``), the emitted-contract-label resolver
 ``skills/specialists/<key>.md``, never from the gitignored ``docs/``).
 
 Absorption is NOT a standalone key — it ships inside the liquidity contract as its
-decisive sub-stream, so the roster is 6 keys and every key emits a UNIQUE
+decisive sub-stream, so the roster is 7 keys and every key emits a UNIQUE
 ``SPECIALIST:`` label.
 
 Phase 2 extends this module with the cross-input specification
@@ -23,7 +23,7 @@ from functools import lru_cache
 
 from booksmart.ai.prompt_builder import PromptBuilder
 
-# The 6 specialist keys. absorption is merged into liquidity (no standalone key);
+# The 7 specialist keys. absorption is merged into liquidity (no standalone key);
 # the flow duo (svi / cumulative_delta) collapses to ONE vote downstream in
 # fusion, but each is still its own specialist here.
 SPECIALISTS: tuple[str, ...] = (
@@ -33,11 +33,12 @@ SPECIALISTS: tuple[str, ...] = (
     "volume_profile",
     "large_trades",
     "options",
+    "candles",
 )
 
 # The literal ``SPECIALIST:`` contract label each key emits. liquidity's prompt
 # (carrying the absorption sub-stream) emits ``SPECIALIST: liquidity``; the label
-# equals the key for all 6, so no two keys collide.
+# equals the key for all 7, so no two keys collide.
 _SPECIALIST_LABELS: dict[str, str] = {key: key for key in SPECIALISTS}
 
 # The prompt renderer, built on first USE rather than at import.
@@ -246,6 +247,7 @@ OWN_INPUT: dict[str, str] = {
     "volume_profile": "volume_profile",
     "large_trades": "large_trades",
     "options": "hedging_pressure",
+    "candles": "candles",
 }
 
 
@@ -279,6 +281,7 @@ OWN_PAYLOAD_KEYS: dict[str, tuple[str, ...]] = {
     "volume_profile": ("volume_profile",),
     "large_trades": ("large_trades",),
     "options": ("hedging_pressure", "options", "options_0dte"),
+    "candles": ("candles",),
 }
 
 

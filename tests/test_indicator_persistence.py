@@ -203,7 +203,10 @@ def _uoa_event() -> UOAEvent:
         option_type=OptionSide.CALL,
         signal_type=UOASignalType.BLOCK_TRADE,
         volume=250,
-        open_interest=100,
+        # The ratio divides the session volume, not this print: 400 / 160 = 2.5.
+        # 400 is off the print so a row wired to `volume` fails here.
+        session_volume=400,
+        open_interest=160,
         volume_oi_ratio=2.5,
         volume_vs_adv=4.2,
         delta=0.35,
@@ -555,7 +558,8 @@ async def test_indicator_event_persistence_uses_single_batch_writer_path():
                             "signal_type": "BLOCK_TRADE",
                             "severity": "HIGH",
                             "volume": 250,
-                            "open_interest": 100,
+                            "session_volume": 400,
+                            "open_interest": 160,
                             "volume_oi_ratio": 2.5,
                             "volume_vs_adv": 4.2,
                             "delta": 0.35,

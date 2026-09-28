@@ -23,6 +23,35 @@ export interface LadderBarsProps {
 
 const MONO = '8.5px "JetBrains Mono Variable", ui-monospace, monospace';
 
+/** y for a zero-gamma price on the rows' ORDINAL axis, or null if unplaceable.
+ *
+ * Rows are equal-height bands whatever their strikes, so a price is placed by
+ * interpolating between the band centres of the two rows that bracket it, and
+ * clamped to the end row when it sits outside the ladder. Strike-linear
+ * placement reads correctly only on an evenly-spaced ladder (D-A4.1).
+ */
+export function zeroGammaY(
+  sortedDescending: readonly LadderRow[],
+  price: number | undefined,
+  height: number,
+): number | null {
+  const n = sortedDescending.length;
+  if (price === undefined || !Number.isFinite(price) || n < 2) return null;
+  const rowH = height / n;
+  const centre = (i: number) => i * rowH + rowH / 2;
+  if (price >= sortedDescending[0].strike) return centre(0);
+  if (price <= sortedDescending[n - 1].strike) return centre(n - 1);
+  for (let i = 0; i < n - 1; i += 1) {
+    const hi = sortedDescending[i].strike;
+    const lo = sortedDescending[i + 1].strike;
+    if (price <= hi && price >= lo) {
+      const t = hi === lo ? 0 : (hi - price) / (hi - lo);
+      return centre(i) + t * rowH;
+    }
+  }
+  return centre(n - 1);
+}
+
 function draw(
   canvas: HTMLCanvasElement,
   size: CanvasSize,
@@ -84,29 +113,22 @@ function draw(
     }
   });
 
-  // zero-gamma dash-dot line at its interpolated strike position
-  if (ann.zeroGamma !== undefined && sorted.length > 1) {
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
-    const hi = first.strike;
-    const lo = last.strike;
-    const span = hi - lo || 1;
-    const yz = ((hi - ann.zeroGamma) / span) * (H - rowH) + rowH / 2;
-    if (yz >= 0 && yz <= H) {
-      ctx.save();
-      ctx.strokeStyle = t.inkMid;
-      ctx.setLineDash([2, 3]);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(left, yz);
-      ctx.lineTo(right, yz);
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = t.inkMid;
-      ctx.font = MONO;
-      ctx.textAlign = 'left';
-      ctx.fillText('ZERO-Γ', right + 6, yz + 3);
-    }
+  // zero-gamma dash-dot line at its interpolated position
+  const yz = zeroGammaY(sorted, ann.zeroGamma, H);
+  if (yz !== null) {
+    ctx.save();
+    ctx.strokeStyle = t.inkMid;
+    ctx.setLineDash([2, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left, yz);
+    ctx.lineTo(right, yz);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = t.inkMid;
+    ctx.font = MONO;
+    ctx.textAlign = 'left';
+    ctx.fillText('ZERO-Γ', right + 6, yz + 3);
   }
 }
 

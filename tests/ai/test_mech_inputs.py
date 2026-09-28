@@ -17,6 +17,7 @@ from booksmart.ai.specialists.fusion import fuse_panel
 from booksmart.ai.specialists.registry import SPECIALISTS
 from booksmart.ai.specialists.runtime import SpecialistPanel
 from booksmart.core import market_holidays
+from booksmart.indicators.delta import reward
 from booksmart.options.expiration_ledger import (
     OI_COVERAGE_BELOW_THRESHOLD_PREFIX,
     BaselineSession,
@@ -548,3 +549,31 @@ def test_a_front_with_no_settle_stamp_has_settled_by_the_cash_close(
     facts = _facts(ctx, product, brief_at)
     got = (facts.front_abs_gex_vol_ratio, facts.gamma_ratio_unavailable_reason)
     assert got == gamma, f"front {facts.front_expiration} read at {brief_at.isoformat()}"
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(
+    ("signs", "expected"),
+    [
+        ({"5m": -1}, ("5m",)),
+        ({"1h": -1}, ("1h",)),
+        ({"1h": -1, "5m": -1}, ("5m", "1h")),
+        ({"4h": -1, "8h": -1}, ()),
+        ({"5m": 1}, ()),
+    ],
+    ids=["5m", "1h", "window_order", "4h_8h_excluded", "same_sign"],
+)
+def test_a_below_floor_delta_divergence_is_published_in_window_order(
+    signs: dict[str, int], expected: tuple[str, ...]
+) -> None:
+    timeframes = {
+        name: {
+            "delta": reward.REWARD_DELTA_FLOOR[name] * 0.5,
+            "returns_points": sign * (reward.REWARD_RETURNS_FLOOR_POINTS[name] + 1),
+            "window_fill_pct": 0.9,
+        }
+        for name, sign in signs.items()
+    }
+    inputs = _inputs({"delta": {"timeframes": timeframes}}, GC, _THURSDAY)
+    got = inputs.delta_divergent_timeframes
+    assert got == expected, f"rows {signs} published {got}"

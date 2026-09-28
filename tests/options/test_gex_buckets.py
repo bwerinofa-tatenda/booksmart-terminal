@@ -8,11 +8,13 @@ explicit ``now`` so the suite never depends on the real current date.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
 from booksmart.options.config import OptionsEngineConfig
 from booksmart.options.engine import OptionsEngine
 from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
+from booksmart.websocket.serializers import serialize_options_ladder
 
 # Fixed reference instant: noon on the synthetic 0DTE expiry day.
 NOW = datetime(2026, 6, 4, 12, 0, tzinfo=timezone.utc)
@@ -89,7 +91,7 @@ def _strip_timestamp(snapshot: dict) -> dict:
     return {k: v for k, v in snapshot.items() if k != "timestamp"}
 
 
-# ── _bucket_dte (calendar-date semantics, injected now) ──────────────────────
+# ── _bucket_dte (trading-day semantics, injected now) ───────────────────────
 
 
 def test_bucket_dte_evening_of_expiry_day_is_zero():
@@ -325,6 +327,93 @@ def test_all_bucket_reuses_precomputed_snapshot():
     # And the value handed back is the one that was passed in, not a copy that
     # merely compares equal -- identity is what proves nothing recomputed it.
     assert buckets["all"]["snapshot"] is precomputed
+
+
+_OI_SHIFT = (
+    {"G1RM6 C3300": ("C", 520), "G1RM6 P3200": ("P", 480)},
+    {"G1RM6 C3300": ("C", 500), "G1RM6 P3200": ("P", 500)},
+)
+
+
+def test_all_bucket_hedging_carries_the_composite_oi_shift():
+    """The `all` view on the wire carries the composite's own oi_shift term.
+
+    `all` admits every quote, so it IS the chain the composite describes, and
+    the composite is what public.hedging_pressure stores. Recomputing it here
+    without the OI pair made the two disagree on score and sometimes on
+    direction while claiming to describe one book (D-A2.1).
+    """
+    engine = _engine()
+    chain = _mixed_chain()
+    snapshot = engine._calculate_from_chain(chain, now=NOW)
+    composite = engine._compute_hedging_pressure(snapshot, _OI_SHIFT)
+
+    # Positive control: the fixture really does move the term, so the
+    # comparison below cannot pass by both sides being 0.0.
+    assert composite["oi_shift_score"] == 0.3799
+    assert composite["score"] == 0.182
+
+    buckets = engine._compute_buckets(
+        chain, NOW, all_snapshot=snapshot, all_hedging=composite
+    )
+    composite["buckets"] = buckets
+
+    payload = serialize_options_ladder(
+        hedging=composite, snapshot=snapshot, symbol="GC", timestamp=NOW
+    )
+    wire = payload["buckets"]["all"]["hedging"]
+    assert wire["components"]["oi_shift_score"] == composite["oi_shift_score"], (
+        f"OPTIONS_LADDER bucket 'all' publishes oi_shift_score="
+        f"{wire['components'].get('oi_shift_score')!r} while the composite "
+        f"persisted to public.hedging_pressure carries "
+        f"{composite['oi_shift_score']!r}"
+    )
+    assert wire["score"] == composite["score"], (
+        f"OPTIONS_LADDER bucket 'all' publishes score={wire['score']!r} while "
+        f"the composite carries {composite['score']!r}"
+    )
+
+    persisted = engine._build_snapshot_data("rithmic", snapshot, buckets, NOW, "live")
+    try:
+        json.dumps(persisted["bucket_metrics"], default=str)
+    except ValueError as exc:
+        raise AssertionError(
+            f"bucket_metrics will not serialize, so the snapshot row cannot "
+            f"persist: {exc}. The `all` bucket must hold a COPY of the "
+            f"composite, because the pipeline then sets composite['buckets']"
+        ) from exc
+
+
+def test_pipeline_hands_the_composite_to_the_all_bucket():
+    """The PIPELINE supplies it, not just the helper given the argument.
+
+    The test above pins `_compute_buckets` once it is handed `all_hedging`;
+    this one runs the real `_run_pipeline_blocking` and asserts on the same
+    two seams, so deleting the keyword at the call site is caught (D-A2.1).
+    """
+    engine = _engine()
+    chain = _mixed_chain()
+    snapshot, hedging, _ms, _brk, _deltas, snapshot_data, _quotes = (
+        engine._run_pipeline_blocking(chain, NOW, oi_shift=_OI_SHIFT)
+    )
+
+    assert hedging["oi_shift_score"] == 0.3799
+
+    payload = serialize_options_ladder(
+        hedging=hedging, snapshot=snapshot, symbol="GC", timestamp=NOW
+    )
+    wire = payload["buckets"]["all"]["hedging"]
+    assert wire["components"]["oi_shift_score"] == hedging["oi_shift_score"], (
+        f"OPTIONS_LADDER bucket 'all' publishes oi_shift_score="
+        f"{wire['components'].get('oi_shift_score')!r} while the composite the "
+        f"pipeline persists carries {hedging['oi_shift_score']!r}"
+    )
+    persisted = snapshot_data["bucket_metrics"]["all"]["hedging"]
+    assert persisted["oi_shift_score"] == hedging["oi_shift_score"], (
+        f"bucket_metrics 'all' persists oi_shift_score="
+        f"{persisted.get('oi_shift_score')!r} while the composite row carries "
+        f"{hedging['oi_shift_score']!r}"
+    )
 
 
 def test_all_bucket_still_computed_when_not_supplied():

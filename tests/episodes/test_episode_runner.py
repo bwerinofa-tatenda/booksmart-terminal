@@ -3145,7 +3145,7 @@ async def test_the_cycle_is_evaluated_at_its_newest_resolution():
         runner._record(
             [
                 _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, early),
-                _episode_at("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, late),
+                _episode_at("LOADING_AGGRESSIVE", EpisodeVerdict.PROMOTED, late),
             ]
         )
 
@@ -3202,7 +3202,7 @@ async def test_both_sides_moved_in_one_cycle_are_both_evaluated():
         runner._record(
             [
                 _episode_at("STOP_RUN_RECLAIM", EpisodeVerdict.PROMOTED, at),
-                _episode_at("FLOW_ABSORPTION", EpisodeVerdict.PROMOTED, at, side="SHORT"),
+                _episode_at("LOADING_AGGRESSIVE", EpisodeVerdict.PROMOTED, at, side="SHORT"),
             ]
         )
 

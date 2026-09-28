@@ -596,13 +596,12 @@ def serialize_market_holiday(event: MarketHolidayEvent) -> dict:
 # ── UOA Events ───────────────────────────────────────────────────────────────
 
 # Map backend UOASignalType enum values → frontend UOASignalType union values.
-# Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM | SKEW_SHIFT
-# Frontend: BLOCK | SPIKE | UNUSUAL_RATIO | ACCUMULATION
+# Backend: VOLUME_SPIKE | BLOCK_TRADE | SHORT_DATED_OTM
+# Frontend: SPIKE | BLOCK | OTM
 _UOA_SIGNAL_TYPE_MAP: dict[str, str] = {
     "VOLUME_SPIKE": "SPIKE",
     "BLOCK_TRADE": "BLOCK",
-    "SHORT_DATED_OTM": "SPIKE",
-    "SKEW_SHIFT": "UNUSUAL_RATIO",
+    "SHORT_DATED_OTM": "OTM",
 }
 
 # Monotonic counter for event_id uniqueness (same symbol + timestamp edge case)
@@ -659,8 +658,11 @@ def serialize_uoa_event(event: UOAEvent) -> dict:
         "option_type": event.option_type.value,
         "signal_type": frontend_signal_type,
         "volume": event.volume,
+        "session_volume": event.session_volume,
         "open_interest": event.open_interest,
-        "volume_oi_ratio": round(event.volume_oi_ratio, 2),
+        "volume_oi_ratio": (
+            None if event.volume_oi_ratio is None else round(event.volume_oi_ratio, 2)
+        ),
         "adv_multiple": round(event.volume_vs_adv, 1),
         "delta": round(event.delta, 2),
         "premium": round(event.premium, 2),
@@ -984,6 +986,7 @@ def serialize_options_ladder(
             "pc_ratio": bucket_snapshot.get("pc_ratio"),
             "ladder": _ladder_rows(bucket_snapshot.get("gex_ladder")),
             "hedging": _ladder_bucket_hedging(bucket.get("hedging") or {}),
+            "unavailable_reason": bucket.get("unavailable_reason"),
         }
     return {
         "eventType": "OPTIONS_LADDER",

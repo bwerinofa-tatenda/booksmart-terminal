@@ -261,8 +261,8 @@ def test_rendered_ledger_has_no_volume_profile_row_and_never_folds_liquidity():
     assert "volume_profile" not in weights
     assert weights["liquidity"] == 1.0  # its own vote, never folded away
     assert "folded_into=" not in block
-    assert set(weights) == {"liquidity", "options", "large_trades"}
-    assert sum(weights.values()) == 3.0  # plus the separate flow vote = 4.0
+    assert set(weights) == {"liquidity", "options", "large_trades", "candles"}
+    assert sum(weights.values()) == 4.0  # plus the separate flow vote = 5.0
 
 
 def _emission(key, bias, state, *, primary_level, role):
@@ -319,8 +319,8 @@ def test_realistic_text_parses_then_fuses_end_to_end():
     assert fusion.dimensions_aligned == 1
 
 
-def test_legend_is_four_dimensions_absorption_and_volume_profile_folded_out():
-    # The fused ledger has FOUR votable dimensions. Two things are named in the
+def test_legend_is_five_dimensions_absorption_and_volume_profile_folded_out():
+    # The fused ledger has FIVE votable dimensions. Two things are named in the
     # legend without being votable rows: absorption-at-levels (folded into
     # BOOK-LIQUIDITY) and, since A4, Volume Profile (context, never a vote). The
     # prompts must not instruct the brain to count either of them.
@@ -334,10 +334,10 @@ def test_legend_is_four_dimensions_absorption_and_volume_profile_folded_out():
     # Volume Profile is named as context and carries no number of its own.
     assert "Volume Profile is NOT a votable dimension" in block
     assert "5. VOLUME-PROFILE" not in block
-    # Exactly the 4 numbered dimensions (1..4), not 5.
-    for n in (1, 2, 3, 4):
+    # Exactly the 5 numbered dimensions (1..5), not 6.
+    for n in (1, 2, 3, 4, 5):
         assert f"{n}. " in block
-    assert "5. " not in block
+    assert "6. " not in block
     # The code-owned ledger likewise has neither dimension.
     assert "ABSORPTION-AT-LEVEL" not in fusion.dim_votes
     assert "VOLUME-PROFILE" not in fusion.dim_votes

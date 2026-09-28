@@ -1,7 +1,7 @@
-"""Phase 0.2 — the 6-key roster + label-collision guard.
+"""Phase 0.2 — the 7-key roster + label-collision guard.
 
 Absorption is merged into liquidity (no standalone key). Asserts the roster is
-exactly 6 keys, every key emits a UNIQUE ``SPECIALIST:`` contract label (the
+exactly 7 keys, every key emits a UNIQUE ``SPECIALIST:`` contract label (the
 absorption↔liquidity collision is structurally impossible), and the liquidity
 prompt body carries the absorption sub-stream.
 """
@@ -29,13 +29,14 @@ _EXPECTED = {
     "volume_profile",
     "large_trades",
     "options",
+    "candles",
 }
 
 
-def test_exactly_six_keys():
-    assert len(SPECIALISTS) == 6
+def test_exactly_seven_keys():
+    assert len(SPECIALISTS) == 7
     assert set(SPECIALISTS) == _EXPECTED
-    assert len(set(SPECIALISTS)) == 6  # no dup keys
+    assert len(set(SPECIALISTS)) == 7  # no dup keys
 
 
 def test_no_standalone_absorption_key():
@@ -56,7 +57,7 @@ def test_each_prompt_emits_its_own_label_uniquely():
         assert line in text, f"{key}: prompt missing its own label line {line!r}"
         assert key not in emitted
         emitted[key] = specialist_label(key)
-    assert len(set(emitted.values())) == 6
+    assert len(set(emitted.values())) == 7
 
 
 def test_liquidity_owns_absorption_substream():

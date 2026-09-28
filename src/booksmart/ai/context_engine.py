@@ -98,6 +98,7 @@ class ContextEngine:
         large_trade_tracker=None,
         volume_profile_tracker=None,
         level_reaction_monitor=None,
+        candle_reader=None,
     ) -> None:
         self.delta_tracker = delta_tracker
         self.absorption_detector = absorption_detector
@@ -110,6 +111,7 @@ class ContextEngine:
         self.large_trade_tracker = large_trade_tracker
         self.volume_profile_tracker = volume_profile_tracker
         self.level_reaction_monitor = level_reaction_monitor
+        self.candle_reader = candle_reader
 
         self._previous_session_snapshot: dict | None = None
         self._current_session: str | None = None
@@ -142,6 +144,8 @@ class ContextEngine:
 
         if self.volume_profile_tracker:
             context["volume_profile"] = self.volume_profile_tracker.get_state(instrument)
+        if self.candle_reader is not None:
+            context["candles"] = self.candle_reader.get_state(instrument)
 
         if self.large_trade_tracker:
             context["large_trades"] = self.large_trade_tracker.get_state(instrument, now=now)

@@ -285,6 +285,16 @@ async def _install_session_references(provider, runner, installed, now):
     return phase if runner.set_references(refs, at=now) else installed
 
 
+async def _refresh_candles(candle_reader, now: datetime) -> None:
+    """Tick the candle reader from the session monitor. Never raises."""
+    if candle_reader is None:
+        return
+    try:
+        await candle_reader.refresh(now)
+    except Exception:
+        logger.warning("candles.refresh_tick_failed", exc_info=True)
+
+
 async def _unseed_then_roll(
     order_book,
     feed,
@@ -698,6 +708,40 @@ async def _record_stale_feed_skip(
         # the first only became recordable with the change above. Without this
         # the table cannot tell them apart.
         error_message=f"age={measured} threshold={threshold_seconds:.0f}s",
+    )
+    return True
+
+
+async def _record_bridge_feed_age_skip(
+    *,
+    instrument: str,
+    slot_at: datetime,
+    feed,
+    record,
+) -> bool:
+    """Hold a slot while the bridge's own feed runs late. Returns True when held.
+
+    ``_record_stale_feed_skip`` cannot see this case: it measures arrival, and a
+    late tape still arrives. ``record`` is the same persistence callable, so a
+    held slot leaves an attempt row (tasks/feed-age-gate-2026-09-26.md).
+    """
+    from .signals import attempts as signal_attempts
+    from .signals.feed_age_gate import bridge_feed_age_hold
+
+    held = bridge_feed_age_hold(feed)
+    if held is None:
+        return False
+    logger.warning(
+        "Specialist live loop: slot HELD slot=%s reason=bridge_feed_stale %s",
+        slot_at.isoformat(),
+        held,
+    )
+    await record(
+        instrument=instrument,
+        slot_at=slot_at,
+        reason="BRIDGE_FEED_STALE",
+        outcome=signal_attempts.OUTCOME_SKIPPED,
+        error_message=held,
     )
     return True
 
@@ -2561,6 +2605,7 @@ async def main() -> None:
     from .feeds.bars.repository import BarRepository
     from .indicators.absorption.detector import AbsorptionDetector
     from .indicators.absorption.flow_absorption import FlowAbsorptionDetector
+    from .indicators.candles.reader import CandleReader
     from .indicators.delta.tracker import DeltaTracker
     from .indicators.liquidity.heatmap import LiquidityHeatmap
     from .indicators.liquidity.historical_levels import HistoricalLevelProvider
@@ -2690,6 +2735,7 @@ async def main() -> None:
     )
     last_hilo_recompute: datetime | None = None
     failed_auction_phase: tuple[date, bool] | None = None
+    candle_reader = CandleReader(bar_repo, active_symbol) if bar_repo is not None else None
 
     def _current_mid() -> float | None:
         mid = heatmap._last_mid_price
@@ -2735,6 +2781,7 @@ async def main() -> None:
     # Seed the historical hi/lo candidates once at startup (best-effort; no-ops
     # until a mid is available, then the session monitor keeps them fresh).
     await _recompute_historical_levels()
+    await _refresh_candles(candle_reader, datetime.now(timezone.utc))
 
     from .config import load_svi_config
     from .indicators.large_trades import LargeTradeTracker
@@ -2781,6 +2828,8 @@ async def main() -> None:
                 heatmap.set_historical_candidates([])
                 historical_level_provider.repoint(new_sym)
                 last_hilo_recompute = None
+            if candle_reader is not None:
+                candle_reader.repoint(new_sym)
             if bar_feed:
                 try:
                     await bar_feed.on_instrument_change(new_sym, exchange)
@@ -3279,6 +3328,7 @@ async def main() -> None:
         large_trade_tracker=large_trades,
         volume_profile_tracker=volume_profile,
         level_reaction_monitor=level_reaction_monitor,
+        candle_reader=candle_reader,
     )
     prompt_builder = PromptBuilder(spec=product_spec, template=analysis_template)
 
@@ -3583,6 +3633,7 @@ async def main() -> None:
     # publishes one already carries the breaker.
     from .core.types import SignalGenerated
     from .signals.episode_emission import fan_out
+    from .signals.feed_age_gate import bridge_feed_age_hold
     from .websocket.serializers import serialize_signal_generated
 
     # Best-effort by construction: broadcast_payload swallows everything it is
@@ -3606,6 +3657,7 @@ async def main() -> None:
     emission_service = EpisodeEmissionService(
         max_per_session=bias_ledger.config.max_emissions_per_session,
         deliver=fan_out(("telegram", bot.broadcast_signal), ("ws", _ws_deliver)),
+        feed_age_hold=lambda: bridge_feed_age_hold(feed),
     )
     emission_service.subscribe(event_bus)
 
@@ -5868,6 +5920,15 @@ async def main() -> None:
                 ):
                     continue
 
+                # A late tape still arrives, so the gate above reads it as live.
+                if await _record_bridge_feed_age_skip(
+                    instrument=active_instrument,
+                    slot_at=slot_at,
+                    feed=feed,
+                    record=_record_specialist_live_pipeline_skip,
+                ):
+                    continue
+
                 snapshot = orchestrator.get_live_specialist_bias()
                 if not _live_specialist_bias_is_current(snapshot, now):
                     logger.info(
@@ -6007,6 +6068,8 @@ async def main() -> None:
                     )
                 except Exception:
                     logger.warning("failed_auction.install_failed", exc_info=True)
+
+            await _refresh_candles(candle_reader, now)
 
             await asyncio.sleep(30)  # session boundaries are hour-aligned; 30s is ample
 

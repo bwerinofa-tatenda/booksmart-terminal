@@ -41,6 +41,7 @@ from .session_references import (
 
 if TYPE_CHECKING:
     from ...feeds.bars.repository import BarRepository
+    from ...products.base import MarketHoursSpec
     from .config import HeatmapConfig
 
 logger = logging.getLogger(__name__)
@@ -536,7 +537,9 @@ def _window_trading_dates(window_start: date, window_end: date) -> list[date]:
     return [d for d in dates if d >= window_start]
 
 
-def _trading_date_window_utc(d: date) -> tuple[datetime, datetime]:
+def _trading_date_window_utc(
+    d: date, market_hours: MarketHoursSpec | None = None
+) -> tuple[datetime, datetime]:
     """UTC window for a single trading date's CME session.
 
     The CME session for trading date ``d`` opens 18:00 ET the prior calendar day
@@ -549,7 +552,7 @@ def _trading_date_window_utc(d: date) -> tuple[datetime, datetime]:
     This is a wall-clock span, not a pair of bar keys. Turning it into keys is
     ``_bar_key_bounds``'s job, and the two must not both compensate.
     """
-    mh = get_active_product().market_hours
+    mh = market_hours or get_active_product().market_hours
     open_et = datetime.combine(
         d - timedelta(days=1), mh.open, tzinfo=ET_TZ
     )

@@ -415,12 +415,12 @@ async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
     """The veto moves the tier, and the tier moves the cap — so the stop must be
     re-derived, not carried over from the tier it was measured under.
 
-    The only structural level is 20 ticks under the entry: fine for MEDIUM,
-    four times GC's 5-tick LOW cap. Two identical runs differing ONLY in whether
-    the veto fires:
+    The only structural level is 35 ticks under the entry: fine for MEDIUM,
+    seven times GC's 5-tick LOW cap, and clear of the 30-tick minimum size
+    (D603). Two identical runs differing ONLY in whether the veto fires:
 
     * veto PASSes  -> stays MEDIUM, and the cap flag reads clear;
-    * veto FIRES   -> MEDIUM->LOW, same 20-tick stop, and the cap flag now reads
+    * veto FIRES   -> MEDIUM->LOW, same 35-tick stop, and the cap flag now reads
       breached.
 
     ``stop_cap_exceeded`` is the assertion rather than a decline because a
@@ -439,7 +439,7 @@ async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
     wide_ctx = {
         "instrument": "GCM6",
         "session": "LONDON",
-        "volume_profile": {"value_area_low": 3370.70},  # stop 3370.50 = 20 ticks
+        "volume_profile": {"value_area_low": 3369.20},  # stop 3369.00 = 35 ticks
     }
 
     def _orch(veto_response: str) -> AIOrchestrator:
@@ -465,7 +465,7 @@ async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
     passed = await _orch("PASS").generate_signal("GCM6")
     assert passed is not None
     assert passed["confidence"] == "MEDIUM"
-    assert passed["risk_ticks"] == 20.0
+    assert passed["risk_ticks"] == 35.0
     assert passed["stop_cap_exceeded"] is False
 
     vetoed = await _orch("VETO: opposite case is stronger").generate_signal("GCM6")
@@ -473,7 +473,7 @@ async def test_veto_downgrade_re_plans_the_stop_against_the_new_tier(_init_bd):
     assert vetoed["confidence"] == "LOW"
     # Same stop, re-measured against the tier it is now carried at.
     assert vetoed["stop_loss"] == passed["stop_loss"]
-    assert vetoed["risk_ticks"] == 20.0
+    assert vetoed["risk_ticks"] == 35.0
     assert vetoed["stop_cap_exceeded"] is True
     assert vetoed["stop_cap_ticks"] == 5
 

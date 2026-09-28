@@ -55,6 +55,12 @@ describe('splitComponents (dynamic, never hardcoded)', () => {
     expect(rows).toEqual([{ key: 'note', label: 'NOTE', text: 'range-bound' }]);
   });
 
+  it('renders a null component as an n/a row, never the string "null"', () => {
+    const { gauges, rows } = splitComponents({ wall_gravity: 0.4, pc_trend_score: null });
+    expect(gauges.map((g) => g.key)).toEqual(['wall_gravity']);
+    expect(rows).toEqual([{ key: 'pc_trend_score', label: 'PC TREND', text: 'n/a' }]);
+  });
+
   it('clamps out-of-range signed values into the gauge domain', () => {
     const { gauges } = splitComponents({ x: 1.5, y: -3 });
     expect(gauges[0].value).toBe(1); // (1+1)/2
@@ -120,7 +126,8 @@ describe('dte buckets + filters', () => {
   it('uoaMatchesFilters: empty facet = no filter; active facets AND together', () => {
     const row: UoaRow = {
       id: 'x', ts: 1, severity: 'HIGH', strikeDisplay: '2650', optionType: 'CALL',
-      dte: 3, signalType: 'SPIKE', volume: 1, openInterest: 1, volumeOiRatio: 1,
+      dte: 3, signalType: 'SPIKE', volume: 1, sessionVolume: 1, openInterest: 1,
+      volumeOiRatio: 1,
       premium: 1, bias: 'BULLISH', moneyness: 'ATM',
     };
     expect(uoaMatchesFilters(row, { severity: new Set(), dte: new Set(), moneyness: new Set() })).toBe(true);

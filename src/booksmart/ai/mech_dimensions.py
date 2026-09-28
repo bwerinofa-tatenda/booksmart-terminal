@@ -17,11 +17,9 @@ also a real state, so only ``degraded`` separates them (A3, T23 in
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime
 from typing import Any
 
-from booksmart.ai import prompt_builder
 from booksmart.ai.context_engine import (
     _SVI_STALL_SECONDS,
     ContextEngine,
@@ -29,10 +27,12 @@ from booksmart.ai.context_engine import (
 )
 from booksmart.ai.specialists.contract import DEFER_STATE, Finding
 from booksmart.core.types import HedgingDirection, HedgingRegime
+from booksmart.indicators.candles.model import lean_of
 from booksmart.indicators.delta.reward import axis_r_verdict
 from booksmart.options.engine import OptionsEngine
 
 __all__ = [
+    "classify_candles",
     "classify_cumulative_delta",
     "classify_large_trades",
     "classify_liquidity",
@@ -65,6 +65,11 @@ _DEFER_LINE: dict[str, str] = {
     "absorption_outcome_unknown": "The book verdict at the print's level is unreliable.",
     "developing_va_disabled": "The developing value area is switched off for this product.",
     "developing_va_unimplemented": "No mechanical rule is implemented for volume profile yet.",
+    "candles_stale": "The candle read is older than two hours, so it is not used this cycle.",
+    "candles_incomplete": (
+        "The candle read is missing a closed 4h or 30m candle, so it names no relation "
+        "this cycle."
+    ),
     "classifier_error": "This dimension's classifier raised, so it has no read this cycle.",
     "no_own_input": "This dimension received none of its own inputs this cycle.",
 }
@@ -238,23 +243,6 @@ def classify_svi(
 # Reward floors are per-product and inherited by calling ``axis_r_verdict``. The
 # per-TF collapse to one STATE is new design: ``docs/mech-dimension-feasibility.md`` 3.
 
-_REWARD_VERDICT_RE = re.compile(
-    r"(\S+?)=(REWARDED|UNREWARDED|DIVERGENT)(?:\((BUY|SELL)\))?"
-)
-
-
-def _reward_verdicts(timeframes: dict) -> dict[str, str]:
-    """``{timeframe: REWARDED|UNREWARDED|DIVERGENT}`` via the production renderer.
-
-    Parses ``PromptBuilder._format_reward_check``'s own output. Going through the
-    renderer — rather than re-implementing its predicate — is what keeps the
-    classifier on the product-scoped floors and immune to a floor-table change.
-    """
-    line = prompt_builder.PromptBuilder._format_reward_check(timeframes)
-    if not line:
-        return {}
-    return {m.group(1): m.group(2) for m in _REWARD_VERDICT_RE.finditer(line)}
-
 
 def _has_below_floor_timeframe(timeframes: dict) -> bool:
     """True when some TF is a COMPLETE read whose only failure is the delta floor.
@@ -337,7 +325,14 @@ def classify_cumulative_delta(
     if not isinstance(timeframes, dict) or not timeframes:
         return None
 
-    verdicts = _reward_verdicts(timeframes)
+    verdicts = {
+        name: v.verdict
+        for name, tf in timeframes.items()
+        if isinstance(tf, dict)
+        and (v := axis_r_verdict(name, tf)) is not None
+        and not v.below_floor
+        and v.verdict != "FLAT"
+    }
 
     if not verdicts:
         if _has_below_floor_timeframe(timeframes):
@@ -985,6 +980,83 @@ def classify_volume_profile(
     return _defer("volume_profile", "developing_va_unimplemented")
 
 
+# candles: STATE is the reader's relation of the last closed 4h candle to the 30m one.
+
+_CANDLES_STALE_SECONDS = 7200  # the daily break plus one 30m candle, with margin.
+
+_CANDLES_LINE: dict[str, str] = {
+    "BUYERS_HOLD_BOTH": (
+        "The last closed 4h candle and the last closed 30m candle both closed with "
+        "buyers holding the move."
+    ),
+    "SELLERS_HOLD_BOTH": (
+        "The last closed 4h candle and the last closed 30m candle both closed with "
+        "sellers holding the move."
+    ),
+    "CORRECTION_AGAINST_BUYERS": (
+        "The last closed 4h candle closed with buyers holding it and the last closed 30m "
+        "candle closed against it, which reads as a correction inside a buyers' move."
+    ),
+    "CORRECTION_AGAINST_SELLERS": (
+        "The last closed 4h candle closed with sellers holding it and the last closed 30m "
+        "candle closed against it, which reads as a correction inside a sellers' move."
+    ),
+    "PAUSE_UNDER_BUYERS": (
+        "The last closed 4h candle closed with buyers holding it and the last closed 30m "
+        "candle closed with neither side holding it."
+    ),
+    "PAUSE_UNDER_SELLERS": (
+        "The last closed 4h candle closed with sellers holding it and the last closed 30m "
+        "candle closed with neither side holding it."
+    ),
+    "BUYERS_STEPPING_IN": (
+        "The last closed 4h candle closed with neither side holding it and the last closed "
+        "30m candle closed with buyers holding it."
+    ),
+    "SELLERS_STEPPING_IN": (
+        "The last closed 4h candle closed with neither side holding it and the last closed "
+        "30m candle closed with sellers holding it."
+    ),
+    "NO_CONTROL": (
+        "Neither the last closed 4h candle nor the last closed 30m candle closed with a "
+        "side holding the move."
+    ),
+}
+
+
+def classify_candles(
+    ctx: dict[str, Any],
+    ladder: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> Finding | None:
+    """``candles`` Finding from the reader's payload, or None with no payload.
+
+    STATE is the payload's ``relation``. bias is the lean of the latest closed
+    30m candle. ``ladder`` is unused; kept for signature uniformity.
+    """
+    if not isinstance(ctx, dict):
+        return None
+    payload = ctx.get("candles")
+    if not isinstance(payload, dict) or not payload:
+        return None
+
+    as_of = payload.get("as_of_epoch")
+    if now is not None and isinstance(as_of, (int, float)):
+        if now.timestamp() - as_of > _CANDLES_STALE_SECONDS:
+            return _defer("candles", "candles_stale")
+
+    relation = payload.get("relation")
+    line = _CANDLES_LINE.get(relation) if isinstance(relation, str) else None
+    if line is None:
+        return _defer("candles", "candles_incomplete")
+
+    timeframes = payload.get("timeframes")
+    cell = timeframes.get("30m") if isinstance(timeframes, dict) else None
+    state_30m = cell.get("state") if isinstance(cell, dict) else None
+    bias = {"UP": "LONG", "DOWN": "SHORT"}.get(lean_of(state_30m or ""), "NEUTRAL")
+    return _mech_finding("candles", relation, bias, one_line=line)
+
+
 # ── Whole-panel classification ───────────────────────────────────────────────
 
 # Every classifier, keyed by the specialist key it replaces. Uniform ``(ctx, ladder,
@@ -996,6 +1068,7 @@ CLASSIFIERS: dict[str, Any] = {
     "volume_profile": classify_volume_profile,
     "large_trades": classify_large_trades,
     "options": classify_options,
+    "candles": classify_candles,
 }
 
 _logger = logging.getLogger(__name__)
@@ -1045,7 +1118,7 @@ def classify_panel_findings(
     ladder: dict[str, Any] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Finding]:
-    """``classify_all`` widened to the PANEL contract: always all six keys.
+    """``classify_all`` widened to the PANEL contract: always every key in ``CLASSIFIERS``.
 
     ``SpecialistPanel.findings`` must carry every key — a key with no call is a
     typed DEFER, never absent (``runtime.SpecialistPanel``) — because fusion and

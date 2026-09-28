@@ -609,6 +609,28 @@ public sealed class MessageRouterTests
         Assert.Equal(3050.5, tick.TradePrice);
         Assert.Equal(5, tick.TradeSize);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Route_Trade_CarriesTheSnapshotFlagAtKey26(bool isSnapshot)
+    {
+        // Python reads the flag positionally at index 26 (_K_IS_SNAPSHOT), so the raw
+        // array is read as well as the decoded field: a key moved off 26 still
+        // round-trips in C# and is lost to every Python consumer.
+        var trade = TradeFrame("OGZ6 C4000", LastTradeBit, 12.5, 3);
+        if (isSnapshot) trade.IsSnapshot = true;
+        var (_, publisher) = RouteFramesWithPublisher(trade);
+
+        Assert.True(publisher.TryReadTick(out var item));
+        var tick = MessagePack.MessagePackSerializer.Deserialize<NormalizedTick>(item.Payload);
+        Assert.Equal(isSnapshot, tick.IsSnapshot);
+
+        var reader = new MessagePack.MessagePackReader(item.Payload);
+        Assert.True(reader.ReadArrayHeader() > 26);
+        for (var i = 0; i < 26; i++) reader.Skip();
+        Assert.Equal(isSnapshot, reader.ReadBoolean());
+    }
 }
 
 /// <summary>

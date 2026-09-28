@@ -75,6 +75,36 @@ describe('OptionsPage summary strip — closed-market snapshot seed (round-3 FIX
     expect(strip.getByText('45s')).toBeInTheDocument(); // SNAP AGE from the seed ts, not "—"
   });
 
+  // Two persisted snapshots, newest last, honouring `limit` the way the backend does: a
+  // request for 1 returns the newest row alone, so the delta cannot be computed from it.
+  function snapshotPairReply(prevTs: number, newestTs: number) {
+    const rows = [
+      { ts: prevTs, spot_price: 2647, total_gex_weighted: 120_000, zero_gamma: 2645, pc_ratio: 0.9, spot_source: 'future', provider: 'rithmic' },
+      { ts: newestTs, spot_price: 2648.5, total_gex_weighted: 250_000, zero_gamma: 2646, pc_ratio: 0.87, spot_source: 'future', provider: 'rithmic' },
+    ];
+    return (p: Record<string, unknown> | undefined) => ({ rows: rows.slice(-Number(p?.limit ?? 1)) });
+  }
+
+  it('NET GEX carries the delta from the previous snapshot (B6)', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('options_snapshots', snapshotPairReply(nowS() - 345, nowS() - 45));
+    const { container } = renderShell(<OptionsPage />, { ds, product });
+    await flush();
+
+    const strip = within(container.querySelector('.strip') as HTMLElement);
+    expect(strip.getByText('Δ +130.0k')).toBeInTheDocument(); // 250_000 − 120_000
+  });
+
+  it('no delta renders until a second snapshot exists (B6)', async () => {
+    const ds = createFakeDataSource();
+    ds.setHistoryReply('options_snapshots', snapshotReply(nowS() - 45));
+    const { container } = renderShell(<OptionsPage />, { ds, product });
+    await flush();
+
+    const strip = within(container.querySelector('.strip') as HTMLElement);
+    expect(strip.queryByText(/^Δ/)).toBeNull();
+  });
+
   it('a live ladder overrides the snapshot seed', async () => {
     const ds = createFakeDataSource();
     ds.setHistoryReply('options_snapshots', snapshotReply(nowS() - 45));

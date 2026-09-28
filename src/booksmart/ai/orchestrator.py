@@ -236,7 +236,8 @@ def _reparse_entry_zone_bounds(text: str) -> tuple[float, float] | None:
     activation. This mirrors ``_extract_trade_plan``'s pre-header / last-match
     discipline exactly and is byte-untouching to the legacy parser and payload:
     single value → equal bounds; ``low - high`` → ``(min, max)``. Returns
-    ``None`` when no entry line parses (no observer is then attached).
+    ``None`` when no entry line parses; the caller then falls back to the
+    structured entry price.
     """
     header_match = _TARGETS_HEADER_RE.search(text)
     pre_region = text[: header_match.start()] if header_match is not None else text
@@ -306,6 +307,22 @@ def _daily_brief_generation_quality_issue(text: str) -> str | None:
 def _elapsed_ms(start_perf: float) -> int:
     """Milliseconds elapsed since a ``time.perf_counter()`` checkpoint."""
     return int((time.perf_counter() - start_perf) * 1000)
+
+
+def _candles_15m_state(ctx: dict | None, now: datetime) -> str | None:
+    """The latest closed 15m candle's state; None when absent or as stale as the vote."""
+    from .mech_dimensions import _CANDLES_STALE_SECONDS
+
+    payload = ctx.get("candles") if isinstance(ctx, dict) else None
+    if not isinstance(payload, dict):
+        return None
+    as_of = payload.get("as_of_epoch")
+    if not isinstance(as_of, (int, float)) or now.timestamp() - as_of > _CANDLES_STALE_SECONDS:
+        return None
+    timeframes = payload.get("timeframes")
+    cell = timeframes.get("15m") if isinstance(timeframes, dict) else None
+    state = cell.get("state") if isinstance(cell, dict) else None
+    return state if isinstance(state, str) else None
 
 
 @dataclass(slots=True)
@@ -2056,6 +2073,7 @@ class AIOrchestrator:
                 ),
                 construction_mode=construction_mode,
                 construction=construction_assessment,
+                candles_15m_state=_candles_15m_state(ctx, datetime.now(timezone.utc)),
             )
             decision = decide_emission(inputs, EmissionParams())
             return replace(
@@ -3968,8 +3986,8 @@ class AIOrchestrator:
             signal["atr_reason"] = reading.reason
             signal["stop_cap_ticks"] = plan.cap_ticks
             signal["stop_cap_exceeded"] = plan.cap_exceeded
-            # None here means the volatility floor failed open for want of an
-            # ATR, which is the one case where a sub-noise stop can still ship.
+            # Never None for an emitted plan now: the floor's minimum-size half
+            # needs no ATR. The guard covers the dataclass default only (D603).
             signal["stop_floor_ticks"] = (
                 round(plan.floor_ticks, 2) if plan.floor_ticks is not None else None
             )
@@ -4161,8 +4179,6 @@ class AIOrchestrator:
         sample_ts = exchange_timestamp if isinstance(exchange_timestamp, datetime) else now
         for signal in self._active_signals.values():
             try:
-                if signal.get("status") != "ACTIVE":
-                    continue
                 if signal.get("instrument") != instrument:
                     continue
                 signal_type = signal.get("signal_type")
@@ -4170,13 +4186,16 @@ class AIOrchestrator:
                     continue
                 is_long = signal_type == "LONG"
 
-                # Plan 4 §1.11: sample the price path BEFORE the stop-first logic.
-                # Telemetry only, never changing status or events. Persists at once on
-                # activation, a target cross or a terminal; extrema are coalesced.
+                # Plan 4 §1.11: sample the path BEFORE the stop-first logic, telemetry only.
+                # It runs to its own terminal, as the replay's does, so a stop or close
+                # production takes on an off-grid print doesn't strand it (D573 F1).
                 if self._path_sampler is not None and sample_path:
                     await self._sample_placement_path(
                         signal, last_price, sample_ts, signal_type
                     )
+
+                if signal.get("status") != "ACTIVE":
+                    continue
 
                 # Stop first — it wins ties on the same print and short-circuits
                 # target evaluation for this signal once hit.
@@ -4265,6 +4284,10 @@ class AIOrchestrator:
     ) -> None:
         """Attach ``signal["placement_path"]`` telemetry (§1.11); shadow/enforce only.
 
+        A parsed ``ENTRY ZONE`` range is used when present (the LLM render);
+        otherwise the structured ``entry_price`` becomes a point zone with equal
+        bounds (the mech render carries no entry line).
+
         Best-effort: any failure leaves the signal without an observer rather
         than dropping the emission (measurement inertness). Legacy never reaches
         here (``_path_observer_active`` gates the call site), so no new key is
@@ -4276,7 +4299,8 @@ class AIOrchestrator:
         try:
             bounds = _reparse_entry_zone_bounds(raw_response or "")
             if bounds is None:
-                return
+                entry = signal.get("entry_price")
+                bounds = (entry, entry)
             low, high = bounds
             path = sampler.initialize(
                 signal_type=signal.get("signal_type"),

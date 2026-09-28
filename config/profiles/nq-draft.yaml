@@ -22,5 +22,5 @@ instances:
       uoa: true
       cross_context:
         - ES
-      emission_decision: shadow
+      emission_decision: enforce
       archetype_construction: shadow

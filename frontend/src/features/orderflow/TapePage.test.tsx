@@ -302,7 +302,9 @@ describe('TapePage — closed-market fallback to the last session with data', ()
   });
 
   it('leaves RANGE mode alone — the picker window is explicit, never widened', async () => {
-    const { container } = renderTape(sinceAwareDs([FRIDAY + 3600]));
+    // Six days back: inside the 7-day fallback, and beyond any 1D window. 1D is one TRADING
+    // day, so on a weekend or a Monday it reaches the Friday session and FRIDAY would be in it.
+    const { container } = renderTape(sinceAwareDs([TODAY - 6 * DAY_S + 3600]));
     await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(1));
     const oneDay = [...container.querySelectorAll('.rangepicker button')].find(
       (b) => b.textContent === '1D',
@@ -310,7 +312,7 @@ describe('TapePage — closed-market fallback to the last session with data', ()
     await act(async () => {
       fireEvent.click(oneDay);
     });
-    // 1D back from now cannot reach Friday → an honest empty range, not a silent widen
+    // 1D cannot reach six days back → an honest empty range, not a silent widen
     await waitFor(() => expect(container.querySelectorAll('.tp-row')).toHaveLength(0));
     expect(container.textContent).not.toContain('AS OF');
   });

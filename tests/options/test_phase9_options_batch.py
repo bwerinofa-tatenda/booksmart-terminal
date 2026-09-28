@@ -20,6 +20,7 @@ from booksmart.options.feeds.config import (
     resolve_option_expiry_datetime,
     weekly_expiry_date,
 )
+from booksmart.options.trading_dte import trading_dte
 from booksmart.options.types import OptionQuote, OptionsChainSnapshot, OptionType
 from booksmart.options.uoa.adv_fetcher import (
     _ADV_FLOOR,
@@ -27,7 +28,7 @@ from booksmart.options.uoa.adv_fetcher import (
     ADVFetcher,
 )
 from booksmart.options.uoa.calibration import CALIBRATED_UOA_CONFIG
-from booksmart.options.uoa.detector import UOADetector, calendar_dte
+from booksmart.options.uoa.detector import UOADetector
 from booksmart.options.uoa.types import OptionSide, OptionTrade, Severity, UOASignalType
 
 NOW = datetime(2026, 6, 4, 12, 0, tzinfo=timezone.utc)
@@ -219,13 +220,14 @@ def test_events_carry_source_id_and_event_seq() -> None:
 # ── P9.11 calendar DTE ───────────────────────────────────────────────────────
 
 
-def test_calendar_dte_matches_bucket_dte() -> None:
+def test_trading_dte_matches_bucket_dte() -> None:
+    # 2026-06-06 is a Saturday, so the session count is Friday's 1, not 2.
     exp = datetime(2026, 6, 6, 2, 0, tzinfo=timezone.utc)
-    assert calendar_dte(exp, NOW) == 2
-    assert calendar_dte(exp, NOW) == OptionsEngine._bucket_dte(exp, NOW)
+    assert trading_dte(exp, NOW) == 1
+    assert trading_dte(exp, NOW) == OptionsEngine._bucket_dte(exp, NOW)
     # Whole expiry day stays DTE 0 regardless of intraday time.
     same_day = datetime(2026, 6, 4, 20, 0, tzinfo=timezone.utc)
-    assert calendar_dte(same_day, NOW) == 0
+    assert trading_dte(same_day, NOW) == 0
 
 
 # ── P9.12 seeded-OI key ──────────────────────────────────────────────────────

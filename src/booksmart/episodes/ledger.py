@@ -52,6 +52,21 @@ _WEIGHT_FIELDS = {
 _FUTURE_TOLERANCE_S = 2.0
 
 
+def _argues_for_the_other_side(event: EpisodeEvent) -> bool:
+    """Absorption and a held level argue against the side they record (D608).
+
+    FLOW_ABSORPTION records the aggressor, and a LEVEL_RESOLUTION that held
+    records the trend it held against.
+    """
+    if event.episode_type == "FLOW_ABSORPTION":
+        return True
+    return (
+        event.episode_type == "LEVEL_RESOLUTION"
+        and bool(event.transitions)
+        and event.transitions[-1][0] == "RESOLVED_HOLD"
+    )
+
+
 @dataclass(frozen=True)
 class LedgerConfig:
     """Priors for the bias ledger. Template-feedable, all scalars."""
@@ -348,11 +363,12 @@ class BiasLedger:
 
     def filing_side(self, event: EpisodeEvent) -> str:
         """The case ``observe`` files this episode against."""
-        if (
+        faded_break = (
             self.config.fade_promoted_break_accept
             and event.episode_type == "BREAK_ACCEPT"
             and event.verdict is EpisodeVerdict.PROMOTED
-        ):
+        )
+        if faded_break or _argues_for_the_other_side(event):
             return {"LONG": "SHORT", "SHORT": "LONG"}.get(event.side, event.side)
         return event.side
 

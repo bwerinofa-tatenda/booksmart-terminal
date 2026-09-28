@@ -68,7 +68,7 @@ export function degradedDelta(product: ProductId, rng: Rng): Record<string, unkn
 
 /** UOA_STATUS degraded — mirrors the real backend degraded shape (server.py:1163-1170):
  *  the fixed degraded message + the short ['SPIKE'] set. SWEEP is not a UOA signal type
- *  (the real vocabulary is SPIKE/BLOCK/UNUSUAL_RATIO; degraded emits exactly ['SPIKE']). */
+ *  (the real vocabulary is SPIKE/BLOCK/OTM; degraded emits exactly ['SPIKE']). */
 export function degradedUoaStatus(): Record<string, unknown> {
   return {
     eventType: 'UOA_STATUS',

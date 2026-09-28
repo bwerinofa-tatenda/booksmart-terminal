@@ -26,6 +26,7 @@ _SAMPLE: dict[str, tuple[str, str, str]] = {
     "volume_profile": ("NEUTRAL", "BALANCE", "STABLE"),
     "large_trades": ("LONG", "CONTINUATION", "STRENGTHENING"),
     "options": ("NEUTRAL", "REVERSAL", "FADING"),
+    "candles": ("NEUTRAL", "CORRECTION_AGAINST_BUYERS", "STABLE"),
 }
 
 

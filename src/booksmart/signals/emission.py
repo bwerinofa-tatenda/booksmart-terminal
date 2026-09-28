@@ -21,6 +21,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .construction import ConstructionAssessment
 
+# Geometry keeps 1e-6 ticks of slack (geometry._EPS); H4 keeps the same, so a
+# stop geometry built at exactly min_t1_ticks is not refused here (D603).
+_EPS_TICKS = 1e-6
+
 
 @dataclass(frozen=True)
 class EmissionInputs:
@@ -54,6 +58,8 @@ class EmissionInputs:
     # matrix is tasks/archetype-construction-build-sheet.md §1.3; None => legacy.
     construction_mode: str = "legacy"
     construction: "ConstructionAssessment | None" = None
+    # The latest closed 15m candle's state for H12; None when the reader is silent.
+    candles_15m_state: str | None = None
 
 
 # The EmissionInputs fields worth storing beside the decision (D504 item 2).
@@ -76,6 +82,7 @@ _SNAPSHOT_FIELDS = (
     "veto_reason",
     "aligned_onset_direction",
     "construction_mode",
+    "candles_15m_state",
 )
 
 
@@ -171,9 +178,11 @@ _TIER_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
 # Primary-reason order. The behavioral one omits H5-H11, which are recorded but
 # never block outside enforce; the enforce one interleaves them (§1.8) and also
 # drives the counterfactual reason, which is computed in every mode.
-_GATE_ORDER = ("H1", "H2", "H3", "H4", "B1")
-_ENFORCE_GATE_ORDER = ("H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "B1")
+_GATE_ORDER = ("H1", "H2", "H3", "H4", "H12", "B1")
+_ENFORCE_GATE_ORDER = ("H1", "H2", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10", "H11", "H12", "B1")
 _CONSTRUCTION_GATES = ("H5", "H6", "H7", "H8", "H9", "H10", "H11")
+# H12: the closed 15m state that denies each side (operator ruling 2026-09-22).
+_H12_OPPOSING = {"LONG": "SELLERS_IN_CONTROL", "SHORT": "BUYERS_IN_CONTROL"}
 
 
 def _opposite(sig_type: str) -> str:
@@ -219,10 +228,10 @@ def _geometry_fails(
     risk = abs(entry - stop)
     if risk < tick:
         return "H4_GEOMETRY"
-    # Fires exactly when geometry._target_prices took its max against this same
+    # Fires when geometry._target_prices took its max against this same
     # expression rather than 1R, so every rung is labelled NR while sitting far
     # further out (D548). A min_t1_ticks of 0 disables it: risk is an abs.
-    if risk < min_t1_ticks * tick:
+    if risk < (min_t1_ticks - _EPS_TICKS) * tick:
         return "H4_RISK_UNDER_MIN_T1"
     # targets after T1 must be (non-strictly) monotone in the trade direction
     for prev, cur in zip(targets, targets[1:], strict=False):
@@ -407,6 +416,14 @@ def decide_emission(inputs: EmissionInputs, params: EmissionParams) -> EmissionD
             reasons["H4"] = h4_reason
         else:
             gates["H4"] = "PASS"
+
+    # H12 CANDLE_OPPOSES — always evaluated (needs no plan; a None state cannot fire)
+    opposing_state = _H12_OPPOSING.get(sig)
+    if opposing_state is not None and inputs.candles_15m_state == opposing_state:
+        gates["H12"] = "FAIL"
+        reasons["H12"] = "H12_CANDLE_OPPOSES"
+    else:
+        gates["H12"] = "PASS"
 
     # B1 CORROBORATED_OPPOSITION — always evaluated (panel None => cannot fire)
     if (
