@@ -9511,3 +9511,19 @@ take profit.
 
 **Destination:** the plan, `tasks/edge-process-2026-09-27.md` (Decisions D4 and D7 and batch 1's
 cards), through the running planner.
+
+## 2026-09-28, route A's three questions go with my recommendations
+
+> your recommendations seem fine
+
+Given by 05:58:57Z, in answer to my table of route A's Q1 to Q3. What is ruled: Q1 A (no card
+change), Q2 A (no stop or target geometry), Q3 A (late replayed cards are kept, with the caveat
+told to the trader). Each is my recommendation taken by the operator (D298), not the operator's
+decision.
+
+**My readings, recorded as mine (D298):** the words answer the message they replied to, so they
+cover Q1 to Q3 only, not the candles F1 and F2, D592's recreate or the Tower items of the message
+before it. They are not a go in words for route A's build (ruling 2026-09-22: a recommendation
+taken is not a start signal).
+
+**Destination:** the STATUS of `tasks/book1-route-a-plan-2026-09-27.md` (DECIDED and OPEN).
