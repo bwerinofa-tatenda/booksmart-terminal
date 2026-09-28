@@ -85,12 +85,10 @@
     same ruling (`tasks/book1-route-a-plan-2026-09-27.md`). Row 16 is parked: NQ's live feed queue
     overflowed in 41.0% of its live minutes, and whether parity excludes those spans is yours
     (`tasks/vp-upgrade-implementation-2026-09-22.md`, OPEN item 5).
-- **NEXT (2026-09-28T07:56:55Z):** nothing runs. Waiting on you: row 16's parity exclusion (my
-  recommendation, D298: take it, and treat NQ's overflow as its own defect); batch 3's row 8 floor
-  count, the R3b note's wording, and row 11's widened resting flags (`tasks/deploy-batch3-2026-09-27.md`;
-  row 11 is the heatmap change you are expecting, and it is NOT live: its three commits
-  `4aadebb3..a1a309e7` are off `main`. My recommendation, D298: gate BLK and `+RESTING` on the
-  product's signal floor, GC 20, ES 300, NQ 50, then ship it with one deploy);
+- **NEXT (2026-09-28T08:58Z):** nothing runs. Row 11 is LIVE with D619's signal-floor fix on the
+  two flags, deployed from `955255f5` (image Created 08:52:45Z; `tasks/deploy-batch3-2026-09-27.md`).
+  Waiting on you: row 16's parity exclusion (my recommendation, D298: take it, and treat NQ's
+  overflow as its own defect); batch 3's row 8 floor count and the R3b note's wording;
   row 18, Tower, stays paused; row 19, construction enforce, is queued (D615). Read-only and due
   today: D594's step 5.5 after 16:00Z, row 14's cash-open install at 13:30Z, and the post-deploy
   items not yet observable, whose queries are in `tasks/deploy-2026-09-28-postchecks.md`.
