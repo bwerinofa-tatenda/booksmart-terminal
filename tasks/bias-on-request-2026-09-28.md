@@ -1,0 +1,59 @@
+# Bias on request: design discussion
+
+```
+STATUS: DISCUSSION. No plan, no code. The operator asked to talk it through before implementing anything.
+LAST UPDATED: 2026-09-28T21:00:03Z, session, at the operator's first answers.
+DONE: nothing committed beyond this file.
+NEXT: the operator's answer to the open questions below; then, on their word, a plan (opus-planner).
+DECIDED: see "Ruled so far".
+OPEN: see "Open questions".
+```
+
+## The idea, in the operator's words
+
+> I want to develop that last idea i presented to be something thats AI assisted, heres how it will
+> work(my thoughts you can add or remove from): on request: I want bias as an outcome with these main
+> analysis channels: cum delta, book liquidity, volume profile, large prints(over the past hour
+> perhaps?) also consider the candlesticks that matter(perhaps the candlestick specialist can help
+> here)
+
+"That last idea" is the 30m-bias-plus-order-flow-entry card in
+`docs/strategy-library/setup-cards.html`.
+
+## Ruled so far (2026-09-28)
+
+> its not creating an edge its just outputing a bias on request considering the facts its given and
+> being used as a decision support tool - entry decisions will be mine. we can remove volume profile
+> if its not live(i thought it was and we could use where the volume was traded and how price moved
+> from those areas more than the poc and the value areas). answers to your questions: 1. lets chat
+> about this later, 2. permission only with reasons, 3. what do you mean weighs the channels? 4. my
+> idea is that the input will be: "Bias [PRODUCT]" for example Bias ES, 5. this relates to 1 and we
+> will discuss it later
+
+- **Purpose:** decision support. The tool states a bias from the facts it is given; entries are the
+  operator's. It makes no edge claim.
+- **Output:** a permission (LONG allowed, SHORT allowed, or none) with its reasons.
+- **Input:** `Bias <PRODUCT>`, for example `Bias ES`. All three products.
+- **Volume profile:** out while it isn't live. What the operator wanted from it is where volume
+  traded and how price moved away from those areas, more than the POC and the value area.
+- **Deferred to a later chat:** where the request is made (question 1) and whether the tool stays
+  apart from the signal pipeline (question 5).
+
+## Measured facts the design rests on
+
+| Claim | Label | Evidence | Date |
+|---|---|---|---|
+| The `volume_profile` specialist is degraded on every row: 27 of 27 ES, 28 of 28 GC, 27 of 27 NQ over three days, `failure_class` `developing_va_unimplemented` ("No mechanical rule is implemented for volume profile yet.") | measured | `staging_specialist_findings`, `generated_at > now() - interval '3 days'`, grouped by instrument and key | 2026-09-28 |
+| The specialist panel runs once an hour, on the hour, plus a few extra cycles, so a stored panel can be up to about an hour old when a request arrives | measured | ES `svi` rows over three days: 22:00Z, 23:00Z, then hourly to 20:00Z, extras at 07:06Z, 07:51Z, 08:53Z | 2026-09-28 |
+| `candles` runs on all three products with 0 degraded rows in three days | measured | same query | 2026-09-28 |
+| No channel's direction beat a coin at 60 minutes in September | measured | `docs/signal-review/2026-09-20/diagnosis.md` | 2026-09-20 |
+
+## Open questions
+
+1. **Arbitration** (the operator's question 3). When the channels disagree, what decides the
+   permission: a fixed order written in rules (the 30m candle gives permission, the flow at the level
+   can only veto, the model writes the reasons), or the model judging each time which channel
+   matters more? My recommendation: the fixed order.
+2. **Freshness.** A request needs the channels as of now, not as of the last hourly panel.
+3. **The volume replacement.** Volume nodes (where volume traded) and how price left them, if the
+   operator wants it built rather than dropped.

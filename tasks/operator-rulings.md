@@ -9689,3 +9689,15 @@ unconfirmed grey (D534) is a related source of bands and isn't covered by this r
 
 **Destination:** row 20 and the NEXT of `tasks/priority-order-2026-09-25.md`, and the STATUS of
 `tasks/heatmap-continuity-2026-09-07.md`.
+
+## 2026-09-28, bias on request: purpose, output and input
+
+> its not creating an edge its just outputing a bias on request considering the facts its given and being used as a decision support tool - entry decisions will be mine. we can remove volume profile if its not live(i thought it was and we could use where the volume was traded and how price moved from those areas more than the poc and the value areas). answers to your questions: 1. lets chat about this later, 2. permission only with reasons, 3. what do you mean weighs the channels? 4. my idea is that the input will be: "Bias [PRODUCT]" for example Bias ES, 5. this relates to 1 and we will discuss it later
+
+Given before 21:00:03Z. What is ruled: the tool is decision support with no edge claim, and entries
+are the operator's; the output is a permission with its reasons; the input is `Bias <PRODUCT>`;
+volume profile is out while it isn't live (measured: degraded on every row, 2026-09-28). Not ruled:
+where the request is made, whether it stays apart from signals, and how channels are arbitrated. It
+is not a go for any code.
+
+**Destination:** `tasks/bias-on-request-2026-09-28.md`, "Ruled so far".
