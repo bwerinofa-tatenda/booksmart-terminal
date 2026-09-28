@@ -6,10 +6,12 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** STOPPED at the parity phase, which fails on NQ; waiting for the operator (priority
-  row 16 of `tasks/priority-order-2026-09-25.md`). Layer 1 is done on the branch and layer 2's code
+- **STATUS:** DIAGNOSING the NQ parity failure, on the operator's go of 2026-09-28 (priority row
+  16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
+  fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-09-27T19:23:43Z, at the parity result. Before that, 19:15:34Z at leg
+- **LAST UPDATED:** 2026-09-28T06:58Z, at the diagnosis dispatch. Before that, 2026-09-27T19:23:43Z,
+  at the parity result, and before that, 19:15:34Z at leg
   L2e-fix's dispatch, 18:02:32Z at
   leg L2e's dispatch, 17:52Z at leg L2c's
   verification, and 17:39Z at the
@@ -84,8 +86,20 @@ whose code is identical to `ecb4f21f` (premise 44).
   holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
   unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
   against GC 14 and ES 8. The restarts are the same on all three products.
-- **NEXT:** nothing runs. The operator decides what follows the NQ parity failure; the plan's
-  rule is that no fit runs. `bs-vp-verify` stays until then.
+- **NEXT (2026-09-28T06:58Z):** RUNNING from the push of this line: the NQ parity diagnosis, a
+  read-only Opus 5.5 subagent dispatched by the session under the operator's go of 2026-09-28
+  ("run items 1-5", `tasks/operator-rulings.md`; the go to diagnose and then continue is my reading,
+  D298). It reads the code at `d390e13e` (`bs-vp-verify`, detached; cite with
+  `git show d390e13e:<path>`) and the parity report `05924dde`. Scope: why NQ's recall and
+  precision fall under 0.90 while GC's and ES's pass, by the `diagnose` skill (Phase 0 grep,
+  a probe, 3 to 5 ranked hypotheses, the control), with read-only database reads and probes
+  that write only to the scratchpad; no edit to any tracked file but its report, no commit, and
+  `parity.md` not overwritten. Report `tasks/vp-acceptance-replay/nq-parity-diagnosis.md`.
+  Shows what it left: `ls tasks/vp-acceptance-replay/nq-parity-diagnosis.md`. Then the session
+  commits the report, turns the cause into a red-then-green fix brief on Space Bunny, re-runs
+  parity, and continues the fit, holdout, R8 and bar phases. Earlier text of this line: nothing
+  runs. The operator decides what follows the NQ parity failure; the plan's rule is that no fit
+  runs. `bs-vp-verify` stays until then.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of
   "continue down the list" with "i want these plans all done in 24 hours", and it reaches layers 1
   and 2 (OPEN item 1); layer 3 needs its own revision. So "Layer 1 close" skips steps 4 and 6, and
@@ -109,8 +123,8 @@ whose code is identical to `ecb4f21f` (premise 44).
      Q1 still unanswered, so the hold no longer blocks anything. Any deploy waits for the
      operator's go. Nothing in layers 1 and 2 deploys.
   5. **NQ fails parity (2026-09-27).** Recall 0.847 and precision 0.809 against the 0.90 bar
-     (contract check 7). The operator decides what follows; the fit, holdout, R8, and bar phases
-     don't run until then.
+     (contract check 7). The fit, holdout, R8, and bar phases don't run until it passes. The
+     operator's go of 2026-09-28 sends it to diagnosis and a fix (NEXT).
 
 ## CONTRACT
 
