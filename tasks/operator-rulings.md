@@ -9665,3 +9665,14 @@ resting column's window and cap) was held at the deploy on the review's finding 
 are off `main`. I told them so, with my recommendation for the size floor (D298).
 
 **Destination:** the NEXT of `tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-28, row 11 ships with the signal floor on its two flags
+
+> i agree, do the fix and deploy
+
+Given before 08:23:10Z. What is ruled: a go in words for row 11 plus the review's finding 1 fix,
+and its deploy. The operator went with a decision I recommended (D298, mine): BLK on the Structure
+page and `+RESTING` on the chart count only a block at or above the product's signal floor, GC 20,
+ES 300, NQ 50.
+
+**Destination:** the STATUS of `tasks/deploy-batch3-2026-09-27.md`.
