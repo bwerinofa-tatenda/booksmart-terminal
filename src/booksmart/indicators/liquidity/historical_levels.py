@@ -278,6 +278,10 @@ class HistoricalLevelProvider:
         bars = await self._repo.load_range(
             instrument, start_epoch, end_epoch, sources=_LEVEL_TAPES
         )
+        if not bars:
+            # load_range returns [] on a database error, and an empty install
+            # would abandon every tracked reference with no retry.
+            return None
         rows = [
             MinuteRow(
                 at=datetime.fromtimestamp(bar.epoch, tz=timezone.utc),
