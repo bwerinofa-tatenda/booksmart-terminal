@@ -329,6 +329,8 @@ docs/archive/*
 !docs/tower-batch2-review-2026-09-27.md
 # The candles specialist branch review before the S3 merge, at 96cfdf12.
 !docs/candles-specialist-code-review-2026-09-27.md
+# Route A's (FAILED_AUCTION) review before its merge and deploy, at c2a95d19.
+!docs/book1-route-a-code-review-2026-09-28.md
 # P0 measurement record for the signal-redesign sprint: the DE-9 queries, their
 # full output, and the P0.3 anchor sweep. Cited by ledger 6.7 and 6.8.
 !docs/de9-delta-floor-measurements-2026-08-23.md

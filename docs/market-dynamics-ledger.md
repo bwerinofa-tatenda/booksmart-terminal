@@ -8398,3 +8398,47 @@ because anything failed.
 
 *not measured and it matters*: whether a smaller ES bucket would give an SVI reading worth having
 on that tape, or only a noisier one. Five sessions of one week in late September.
+
+## 8.75 A 30-minute candle's own delta opposes its body about a third of the time, and the stored depth for studying candle states is 130 days on gold and about 72 on the index futures
+
+**Manual:** trader. **Evidence:** as marked. **Source:** `tasks/candlestick-specialist-plan.md`
+(N29) and `tasks/candle-replay-results.md`; the decision is D617. **Date:** 2026-09-28.
+
+*measured*, 2026-09-21, on `public.minute_bars`, volume-resolved front contract per root, trading
+days holding at least 900 one-minute bars, 30m candles holding at least 15 bars. Delta is
+`bid_volume - ask_volume`, because `bid_volume` is the buy aggressor here (8.65). Candles: ES 3,305,
+GC 5,905, NQ 3,218. Share of candles whose delta sign opposes the body: ES 0.3093, GC 0.3497,
+NQ 0.2652. `abs(delta) / volume` at p25, p50 and p75: ES 0.0172, 0.0360, 0.0704; GC 0.0243, 0.0515,
+0.0915; NQ 0.0156, 0.0347, 0.0657. Body as a share of the full range at p25, p50 and p75: ES 0.222,
+0.450, 0.667; GC 0.236, 0.447, 0.658; NQ 0.235, 0.459, 0.669. On one-minute bars since 2026-08-03
+the delta sign agrees with the bar's direction at ES 0.7424 (n 39,858), GC 0.7151 (n 44,565) and
+NQ 0.7429 (n 45,411).
+
+*measured*, same day: usable depth. Front-month trading days per root, all, then with at least 900
+bars, then with at least 1,200: ES 157, 73, 67; GC 143, 130, 122; NQ 155, 71, 66. So a study of
+these states has about 130 days of gold and about 72 of each index future. A bar count by calendar
+day suggests 185 and 183, which overstates it.
+
+*measured*, same day: a live bar keyed at minute T is written at about T plus 120 s (p50 120.1 s on
+all three products over five days, p99 120.3 s to 121.2 s), so a candle that ends at E is complete
+in the table at about E plus 61 s. The candle reader waits 150 s.
+
+*mechanism*: a candle's shape says who held the close and nothing about who traded. The share of
+candles whose own delta disagrees with the body is large enough, a quarter to a third, that the
+body's direction is a poor stand-in for the flow's. That is the reason the candle state and the
+flow state are always read as a pair and never the candle alone.
+
+*measured*, 2026-09-28, by `scripts/candle_replay.py` over every emitted post-sprint signal since
+2026-09-01. Right means `TARGET_HIT` with `target_index` at least 1, and each share
+is of the resolved signals. Hard gate H12 would have denied 8 of 38 ES signals, right on 25% of
+the denied (2 of 8) against 33% of the kept (10 of 30); 7 of 56 on GC, 14% (1 of 7) against 25%
+(12 of 48); 17 of 82 on NQ, 24% (4 of 17) against 25% (16 of 65); and 32 of 176 pooled, 22% (7 of
+32) against 27% (38 of 143). Against the lean of the last closed 30m candle at the panel each
+signal used: on ES, 15 signals went with it and were right on 27% (4 of 15), 12 went against it at
+25% (3 of 12), and 11 had no lean; on GC, 25 with at 24% (6 of 25), 9 against at 11% (1 of 9), 22
+with none; on NQ, 38 with at 21% (8 of 38), 21 against at 33% (7 of 21), 23 with none; pooled, 78
+with at 23% (18 of 78), 42 against at 26% (11 of 42), 56 with none at 29% (16 of 55). A group of
+a dozen signals carries a standard error of about 14 points, so no gap here is a result: the
+widest, the 13 points that separate GC's signals with the lean from those against it, has 9
+signals on one side. The replay shows what the two rules would
+have done to the signals that existed, not that either one separates winners from losers.
