@@ -1774,10 +1774,15 @@ class NatsOptionsFeed(BaseOptionsFeed):
         ``record_unparseable`` is False on the wildcard path: that subject sees
         every option print on the exchange, so an unparseable symbol there is
         the norm and must not grow the unsupported-symbol set or log a warning.
+
+        Returns None for a subscription snapshot frame, which restates a print
+        that already happened and so must never reach UOA a second time.
         """
         try:
             tick = msgpack.unpackb(msg.data, raw=False, strict_map_key=False)
             g = self._tick_getter(tick)
+            if g(_K_IS_SNAPSHOT, False):
+                return None
             symbol = g(_K_SYMBOL, "") or ""
 
             parsed = self._parse_symbol(symbol)
