@@ -69,6 +69,13 @@
     permissions for 2 in a minute"). The same message ruled that nothing ships in shadow mode, so
     ES and NQ gates go live with the batch 2 and 3 deploy (D615), and archetype construction's
     enforce joins as row 19. Row 14's build is D616.
+  - **State at 2026-09-28T07:15:48Z.** Items 1, 2 and 4 are done. Batches 2 and 3 (rows 1 P3, 3,
+    4, 5, 6, 8, 9 and 10; row 11 held), row 17's S3 and D615 are live from one `deploy.ps1` at
+    `c21295ed` (image 07:04:52Z, exit 0, alembic `0048`, no restarts;
+    `tasks/deploy-2026-09-28.md`). ES and NQ resolve `enforce` in-process. D592 is proven by a
+    GC-only recreate (`c4ecb3e3`). The per-row post-deploy checks run read-only, and row 17's S4
+    reads at 07:35Z or later. Row 14's leg has all twelve commits and is running its last
+    mutants; row 16's NQ diagnosis is running.
 - **NEXT (2026-09-28T06:43:11Z, the commit that recorded it; first typed as 06:40Z):** items 1 to 5 run in this session. Batches 2 and 3 and row 17's S3
   ship as one deploy from an integration branch cut from main (`batch-0927c-no11` plus
   `candles-specialist`, the ES and NQ flip, and O9's frontend pair), and that deploy's GC recreate
