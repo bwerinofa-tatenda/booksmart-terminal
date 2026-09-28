@@ -94,9 +94,11 @@
   Earlier text: batch 3's review, then one deploy question to you for batches 2 and 3 together, as
   the NEXT of `tasks/deploy-batch3-2026-09-27.md` states it; beside it, the running legs of rows
   14, 16 and 17, as each row's own NEXT states it.
-- **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
-  your ruling for the rest of this list (`tasks/operator-rulings.md`). A leg's commands may run
-  120 s again, so the section below is history for this list.
+- **Implementer since 2026-09-28, about 06:58Z:** Gemini 3.8 Flash at `high` through Cline, for
+  implementation and fixes, by your ruling for the work still open (`tasks/operator-rulings.md`):
+  `cline -c <worktree> -m cline-free/gemini-3.8-flash --thinking high --auto-approve true "<one line
+  pointing at the brief>"`. A leg's commands cap at 30,000 ms again. Route A's leg, running when the
+  ruling came, finishes on Space Bunny (opencode Zen, max), the route since 2026-09-26, about 20:18Z.
 - **Rulings it serves:** `tasks/operator-rulings.md`, 2026-09-25: "the week's priority is
   discretionary profitability", "the priority list's open decisions go with my recommendations", and
   "implementation runs on Cline with `deepseek-v4.1-flash`".
