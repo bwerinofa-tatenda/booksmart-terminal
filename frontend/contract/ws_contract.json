@@ -25,7 +25,7 @@
     "LARGE_TRADE": ["ts", "instrument", "price", "volume", "side", "threshold", "trade_id"],
     "LARGE_TRADE_FT": ["ts", "instrument", "side", "stage", "volume_total", "threshold", "contributing_trades", "originating_trade_id", "window_start", "window_end"],
     "VOLUME_PROFILE": ["ts", "instrument", "poc", "poc_volume", "poc_delta", "vah", "val", "value_area_pct", "session_high", "session_low", "hvns", "prior_day"],
-    "COB_SNAPSHOT": ["ts", "instrument", "mid", "bins", "blocks", "balance", "regime", "block_min_size"],
+    "COB_SNAPSHOT": ["ts", "instrument", "mid", "bins", "blocks", "balance", "regime", "block_min_size", "signal_block_min_size"],
     "REGIME_UPDATE": ["ts", "instrument", "timeframes", "anchors"],
     "LEVEL_REACTION": ["ts", "instrument", "level_price", "tier", "kind", "state", "prev_state", "outcome", "naked"],
     "OPTIONS_LADDER": ["ts", "instrument", "spot", "basis", "oi_coverage", "gex_basis", "buckets"],
