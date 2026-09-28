@@ -6,7 +6,7 @@
   2026-09-25 the operator went with that recommendation (D298, `tasks/operator-rulings.md`). The
   earlier go of 2026-09-25 reached the census and this file's recommendation only. Route A is
   product code, so its build still needs a go in words.
-- **LAST UPDATED:** 2026-09-27T17:11Z, route A's planner dispatched (NEXT).
+- **LAST UPDATED:** 2026-09-28T04:44:34Z, route A's planner re-dispatched (NEXT).
 - **DONE:**
   - `ef304a11`: the operator's ruling of 2026-09-24 recorded in `tasks/operator-rulings.md`.
   - `d888d366`: D599, the orphaned-query cancel taken while measuring premises P1 to P5.
@@ -42,7 +42,14 @@
     clock and 50 s by the shell's, every query under `statement_timeout` 2min as the results page
     records), with `tasks/book1-census-results.md` and `tasks/book1-census-events.csv`; section 8,
     the verdict, which closes deliverable 4; and ledger entry 8.71.
-- **NEXT:** RUNNING since 2026-09-27T17:11Z: `opus-planner-xhigh` writes route A's plan, from
+- **NEXT:** RUNNING since 2026-09-28T04:44:34Z, the fourth planner run (`opus-planner-xhigh`, fresh):
+  the third stopped on a usage limit and its file is committed at `2ac723a5` with the CONTRACT,
+  52 premises and D1 to D33. This run reads `main` at `2ac723a5`, writes only the missing Steps,
+  operator questions and Risks into `tasks/book1-route-a-plan-2026-09-27.md`, simulates the
+  Steps in a scratch tree, and doesn't commit. Check: `git diff --stat --
+  tasks/book1-route-a-plan-2026-09-27.md` and the file's STATUS line. The operator said
+  "continue" to this just before. The first dispatch, for the record: `opus-planner-xhigh`
+  wrote route A's plan from 2026-09-27T17:11Z, from
   section 8, as row 14 of `tasks/priority-order-2026-09-25.md` under the operator's "continue down
   the list" (my reading that it reaches row 14's plan, D298). Report path
   `tasks/book1-route-a-plan-2026-09-27.md`; it reads `main` at `56cfc7aa` (this line first named `a74ecb5f`, which is not the revision the planner was given); scope is the plan only,
