@@ -76,8 +76,10 @@ from booksmart.core.types import (
     ValueAreaExcursionEvent,
 )
 from booksmart.indicators.concentration import ConcentrationConfig
+from booksmart.indicators.liquidity.session_references import Ref
 
 from .detectors.break_accept import BreakAcceptDetector
+from .detectors.failed_auction import ClosedBar, FailedAuctionDetector
 from .detectors.flow_absorption import FlowAbsorptionEpisodeDetector
 from .detectors.level_resolution import LevelResolutionDetector
 from .detectors.loading import LARGE_PRINT_MIN_CONTRACTS, LoadingDetector
@@ -168,6 +170,12 @@ class EpisodeRunner:
         # belong to the producer, and two of the six events in its own fixture
         # carry different ones.
         self.flow_absorption = FlowAbsorptionEpisodeDetector(instrument=instrument)
+        # The stop-run gate, so a probe here is the probe the census counted.
+        self.failed_auction = FailedAuctionDetector(
+            instrument=instrument,
+            tick_size=tick_size,
+            min_penetration_ticks=self.stop_run_reclaim.min_penetration_ticks,
+        )
         # Named attributes for the handlers, which route to one detector each,
         # and a list for the three lifecycle calls, which mean the same thing to
         # every detector. A detector added to one and not the other is the
@@ -180,6 +188,7 @@ class EpisodeRunner:
             self.loading,
             self.level_resolution,
             self.flow_absorption,
+            self.failed_auction,
         )
         # price_zone -> (role, zone_width_ticks). Keyed on the price because the
         # grid itself is: the heatmap holds `_known_resting_roles` the same way,
@@ -191,6 +200,9 @@ class EpisodeRunner:
         # layer inert" can be asserted on the state rather than on the absence
         # of a row, plus the last price printed in it.
         self.open_minute: int | None = None
+        self._open_price: float = 0.0
+        self._high_price: float = 0.0
+        self._low_price: float = 0.0
         self._close_price: float = 0.0
         self._close_at: datetime | None = None
 
@@ -297,6 +309,19 @@ class EpisodeRunner:
         drained_at = at or datetime.now(timezone.utc)
         for detector in self._detectors:
             self._record(detector.reset(at=drained_at))
+
+    def set_references(self, refs: list[Ref], *, at: datetime) -> bool:
+        """Install FAILED_AUCTION's references; False while seeding, so main retries.
+
+        Each replayed stamp is its own ledger cycle, as the live path would
+        have filed it bar by bar (tasks/book1-route-a-plan-2026-09-27.md, D7b).
+        """
+        if runtime_flags.SEEDING_ACTIVE:
+            return False
+        events = self.failed_auction.set_references(refs, at=self._close_at or at)
+        for stamp in sorted({event.resolved_at for event in events}):
+            self._record([event for event in events if event.resolved_at == stamp])
+        return True
 
     def subscribe(self, event_bus: EventBus) -> None:
         """Wire every stream a break needs, and keep the bus for the broadcast.
@@ -526,13 +551,19 @@ class EpisodeRunner:
         minute = int(at.timestamp()) // _SECONDS_PER_MINUTE
         if self.open_minute is None:
             self.open_minute = minute
+            self._open_price = self._high_price = self._low_price = event.price
         elif minute > self.open_minute:
             self._close_minute()
             self.open_minute = minute
+            self._open_price = self._high_price = self._low_price = event.price
         elif minute < self.open_minute:
             # A late or replayed print from a minute already judged. Counting it
             # would move a close the detector has acted on.
             return
+        # An out-of-order print inside the open minute still traded in it, so it
+        # moves the high and low; only the close is the last print by stamp.
+        self._high_price = max(self._high_price, event.price)
+        self._low_price = min(self._low_price, event.price)
         if self._close_at is not None and at < self._close_at:
             # The same rule one level finer, and the minute check above cannot
             # reach it: this print belongs to the OPEN minute and is merely out
@@ -606,6 +637,21 @@ class EpisodeRunner:
         # point rather than this bar.
         self._record(
             self.flow_absorption.on_bar(closed_at=closed_at, close=self._close_price)
+        )
+        self._record(
+            self.failed_auction.on_bar(
+                ClosedBar(
+                    at=datetime.fromtimestamp(
+                        self.open_minute * _SECONDS_PER_MINUTE, tz=timezone.utc
+                    ),
+                    open=self._open_price,
+                    high=self._high_price,
+                    low=self._low_price,
+                    close=self._close_price,
+                    instant_regime=self.instant_regime,
+                    confirmed_regime=self.confirmed_regime,
+                )
+            )
         )
 
     def _match_level(self, price: float) -> tuple[float, tuple[str, int]] | None:
