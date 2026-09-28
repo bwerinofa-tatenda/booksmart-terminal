@@ -6,9 +6,11 @@ Paste everything below this line into the builder.
 
 You are adding one page, **Bias**, to the existing Windows desktop app at
 `C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime` (Python 3.11+, tkinter, standard library only,
-no third-party packages). The visual design of the page is yours to do, in the style I give you
-separately. The backend below is finished and tested: **copy its files exactly as written**. Your
-job is the page, the wiring, and keeping everything that exists working.
+no third-party packages). The backend below is finished and tested: **copy its files exactly as
+written**. Your job is everything else: design the page and its layout so it looks like part of
+the app you already built, wire it to the backend, and keep everything that exists working. The
+behaviour the page must have is listed under "The page: behaviour you must implement"; how it
+looks is your call.
 
 ## What the page does
 

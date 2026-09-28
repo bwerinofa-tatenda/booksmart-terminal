@@ -9715,3 +9715,15 @@ instructions for the operator's builder application, not a plan. Nothing in book
 changes.
 
 **Destination:** `tasks/bias-on-request-2026-09-28.md`, "Ruled so far".
+
+
+## 2026-09-28, bias on request: the builder designs the page too
+
+> no the builder will do the ui design too, i was saying you wont have to do it since it already did the ui for the other app
+
+Corrects my reading of the previous entry: the operator's builder application designs the Bias
+page as well as building it; the operator isn't designing it elsewhere. The builder prompt now
+leaves the page's look to the builder and keeps only the required behaviour.
+
+**Destination:** `tasks/bias-on-request/builder-prompt.md` (opening paragraph) and
+`tasks/bias-on-request-2026-09-28.md`, "Ruled so far".

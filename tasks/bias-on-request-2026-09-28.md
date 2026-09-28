@@ -61,8 +61,9 @@ Second answers, same day (full quote in `tasks/operator-rulings.md`):
 - **The model arbitrates**, with written guidance. This overrides my fixed-order recommendation
   (open question 1 below is closed).
 - **Output:** permission, reasons, and a confidence level.
-- **Where:** a page in `C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime`. The operator does the
-  visual design in another application.
+- **Where:** a page in `C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime`. The operator's builder
+  application designs the page as well as building it (corrected by the operator the same evening:
+  "the builder will do the ui design too"), so the builder prompt leaves the look to it.
 - **Models:** Jev first, then DeepSeek V4.1 Flash, then Muse 1.3 contributor.
 - **My deliverable:** a prompt of instructions for the operator's builder app, not a plan: the
   computations, the algorithms, the model prompt and the guardrails against invention.
