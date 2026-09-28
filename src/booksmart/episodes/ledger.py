@@ -43,6 +43,7 @@ _WEIGHT_FIELDS = {
     "LOADING_AGGRESSIVE": "weight_loading_aggressive",
     "LOADING_PASSIVE": "weight_loading_passive",
     "LEVEL_RESOLUTION": "weight_level_resolution",
+    "FAILED_AUCTION": "weight_failed_auction",
 }
 
 # How far ahead of a decision a stamp may sit and still confirm it (C3, D454).
@@ -78,6 +79,8 @@ class LedgerConfig:
     # pulled, where lifted size is already spent.
     weight_loading_passive: float = 0.05
     weight_level_resolution: float = 0.08
+    # STOP_RUN_RECLAIM's weight, whose penetration gate it reuses. Not measured.
+    weight_failed_auction: float = 0.10
 
     # A backstop against a misfiring detector, not a fitted prior: D433 measured
     # zero emissions at the shipped threshold, so there is no distribution to
