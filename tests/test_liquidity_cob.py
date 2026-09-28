@@ -416,6 +416,12 @@ def test_display_snapshot_publishes_a_floor_of_one() -> None:
     assert snapshot.block_min_size == 1
 
 
+def test_display_snapshot_carries_the_signal_floor() -> None:
+    snapshot = _heatmap_with_floor_300().get_cob_snapshot()
+    assert snapshot is not None
+    assert snapshot.signal_block_min_size == 300
+
+
 def test_cob_context_keeps_the_locked_floor_and_cap() -> None:
     blocks = _heatmap_with_floor_300().get_cob_context()["blocks"]
     assert len(blocks) == 5

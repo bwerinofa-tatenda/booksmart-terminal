@@ -300,6 +300,18 @@ def test_cob_snapshot_publishes_the_floor_its_blocks_were_filtered_by() -> None:
     assert sorted(block["size"] for block in out["blocks"]) == [50, 80]
 
 
+def test_cob_snapshot_carries_the_signal_floor() -> None:
+    book = OrderBook()
+    book.update_bbo(BBO(bid=4495.0, bid_size=1, ask=4497.0, ask_size=1, timestamp=TS))
+    book.replace_mbp_levels([(4495.0, 80)], [(4497.0, 50)], update_type=7)
+    snapshot = build_cob_snapshot(book, CobConfig(block_min_size=1))
+    assert snapshot is not None
+    snapshot.signal_block_min_size = 300
+
+    out = S.serialize_cob_snapshot(snapshot, _dynamics(), instrument="ESU6", timestamp=TS)
+    assert out["signal_block_min_size"] == 300
+
+
 def test_cob_snapshot_size_cap() -> None:
     out = S.serialize_cob_snapshot(
         _cob_snapshot(), _dynamics(), instrument="GCQ6", timestamp=TS
