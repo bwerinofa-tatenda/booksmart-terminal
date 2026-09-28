@@ -1,8 +1,16 @@
 # Shutdown leaves option subscriptions on the bridge (D592)
 
-**STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
+**STATUS:** DONE, proven 2026-09-28. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-28T05:13:32Z, the proof's recreate refused to the session and handed to
+**PROOF (2026-09-28, the operator's permission for item 2):** the combined deploy recreated the
+bridge first (created 07:05:11.96Z), so the old GC stopped with no bridge listening and proved
+nothing. Once GC had subscribed its options on the new bridge (`subscribe_options_symbols` at
+07:05:53Z), I recreated GC alone at 07:08:36.777Z with the command in NEXT below. `docker logs
+booksmart-rithmic-bridge-1 --since 2026-09-28T07:08:36Z` shows, at 07:08:38.53Z and before the new
+process started (07:08:40.46Z), 13 `unsubscribe_options_underlying` for `GCZ6` and one
+`unsubscribe_options_symbols`, applied as `rithmic.option_symbols_market_data` `request 2`, `count
+780`, `known 780`. The new process's first `subscribe` came at 07:08:45Z. Recorded in D592.
+**LAST UPDATED (before the proof):** 2026-09-28T05:13:32Z, the proof's recreate refused to the session and handed to
 the operator. GC's options subscribed at 22:00:46Z, and `up -d --dry-run` named only
 `booksmart-booksmart-1`. The census before the recreate is moot, because the bridge started fresh at
 16:49:02Z (the operator's R|Trader Pro test) and cleared every subscription before the open. A chain re-centre at 01:39:56Z sent `unsubscribe_options_symbols` from
