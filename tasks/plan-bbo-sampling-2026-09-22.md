@@ -2,7 +2,10 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-27 05:47Z, steps 5.2 to 5.4 done; 5.5 waits for Monday's RTH
+**LAST UPDATED:** 2026-09-28T05:13:32Z, ledger 3.29's pending check passed: `min(ts)` since
+2026-09-25 21:01Z is ES 22:00:02Z (86,017 rows), GC 22:00:02Z (332,011) and NQ 22:00:04Z
+(1,129,376), all on 2026-09-27, after the open. Before that, 2026-09-27 05:47Z, steps 5.2 to 5.4
+done; 5.5 waits for Monday's RTH
 **DONE:** steps 1 to 4 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`). Step 1 is `7a4dfba6`, from the Cline leg
 dispatched 20:08Z, which stopped at 20:10Z on Cline's daily free limit partway through step 2. The
@@ -17,9 +20,7 @@ decision row is D594, committed `f1e86cc5`. Step 5.1: the code shipped in the ba
 brief and the cold seed, match the 05:27Z deploy start). Step 5.3: each process read 1000 at
 05:41Z. Step 5.4: ledger 3.29, a pointer at the end of ledger 1.25, and D594's row, in the commit
 that carries this line.
-**NEXT:** after the 22:00Z open, confirm ledger 3.29's pending check:
-`select instrument, min(ts) from public.bbo_quotes where ts > '2026-09-25 21:01Z' group by 1;`
-returns times at or after 2026-09-27 22:00Z. Then step 5.5 at Monday's RTH, 2026-09-28: rows per
+**NEXT:** step 5.5 once RTH has run to 16:00Z today, 2026-09-28: rows per
 second per instrument for 14:00Z to 14:10Z and for 13:00Z to 16:00Z, against the same windows on
 Friday 2026-09-25 (every tick), and `flush_ms_bbo_quotes` at the peak. Done at a cut of 60% or
 more overall; if the flush still exceeds 1 s at the peak, D594's COPY gate fires.

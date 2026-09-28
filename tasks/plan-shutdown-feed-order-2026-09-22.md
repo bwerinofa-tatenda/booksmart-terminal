@@ -2,7 +2,13 @@
 
 **STATUS:** IN PROGRESS. The go came on 2026-09-26 (`tasks/operator-rulings.md`, "go to implement
 the priority list", row 2 of `tasks/priority-order-2026-09-25.md`). Contract frozen at dispatch.
-**LAST UPDATED:** 2026-09-27 05:55Z, deployed; the proof waits for the 22:00Z open
+**LAST UPDATED:** 2026-09-28T05:13:32Z, the proof's recreate refused to the session and handed to
+the operator. GC's options subscribed at 22:00:46Z, and `up -d --dry-run` named only
+`booksmart-booksmart-1`. The census before the recreate is moot, because the bridge started fresh at
+16:49:02Z (the operator's R|Trader Pro test) and cleared every subscription before the open. A chain re-centre at 01:39:56Z sent `unsubscribe_options_symbols` from
+the live process, which is not the stopping-process proof. The recreate was refused by the Claude
+Code auto mode classifier as a production deploy, so it is the operator's (NEXT). Before that,
+2026-09-27 05:55Z, deployed; the proof waits for the 22:00Z open
 **DONE:** steps 1 to 3 on branch `feed-lag` (worktree
 `C:\Users\Tatenda Bwerinofa\Projects\booksmart-feed-lag`), from the Cline leg dispatched about
 20:00Z: `3b4dba33` prefactor, `00cd5351` red (2 failed on the stated messages), `3ea5ad02` green.
@@ -10,10 +16,10 @@ The session re-ran them: the step 2 and step 1 files give 37 passed, and ruff on
 clean. Step 4: M1 to M3 each killed as the table says, reverted, green again (results in the table).
 The decision row is D592, committed `f1e86cc5`. Step 5's deploy: the batch 1 deploy,
 `05d97d24-dirty`, live at 05:29:01Z on 2026-09-27 (`tasks/deploy-batch-2026-09-27.md`).
-**NEXT:** after the 22:00Z open, once GC's options have subscribed (a `subscribe_options` command
-from GC in the bridge log, expected about 22:05Z or later), recreate GC alone with
-`docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --no-deps booksmart`
-(with `CADDY_DOMAIN=localhost`), then find `unsubscribe_options_symbols` from the stopping process
+**NEXT:** the operator recreates GC alone, now that its options have subscribed, with
+`docker compose --env-file .env.prod -p booksmart -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --no-deps --force-recreate booksmart`
+(with `CADDY_DOMAIN=localhost`; without `--force-recreate`, compose leaves the unchanged container
+alone), then find `unsubscribe_options_symbols` from the stopping process
 in `docker logs booksmart-rithmic-bridge-1 --since <the recreate instant, with a Z>`. It costs
 about 15 s of GC tape. Record the line here and in D592.
 **DECIDED:** see Decisions. The fix is Python-only; owner-scoped bridge registries are a row with a
