@@ -590,6 +590,7 @@ export function useOverlayData(
       }),
       ds.subscribe<CobSnapshotEvent>(product, 'COB_SNAPSHOT', (ev) => {
         data.cobBlocks = parseCobBlocks(ev.blocks);
+        data.cobSignalFloor = finiteNumber(ev.signal_block_min_size);
         // #144 — publish the backend's own block floor for the COB gear, the same move as
         // observeLargeTradeFloor above. The difference is where the floor lives: this gate
         // is per-SNAPSHOT (`cob.py:108` filters every block on the frame by one config

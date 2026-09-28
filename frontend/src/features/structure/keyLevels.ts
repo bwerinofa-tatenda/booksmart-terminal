@@ -16,6 +16,13 @@ export interface CobBlockRef {
   price: number;
 }
 
+/** The blocks the BLK flag may count: size at or above the product's signal floor.
+ *  An unknown floor or size counts none (D619). */
+export function blocksAtFloor<T extends { size: number | null }>(blocks: readonly T[], floor: number | null): T[] {
+  if (floor === null) return [];
+  return blocks.filter((b) => b.size !== null && b.size >= floor);
+}
+
 /** A latest-per-level naked flag (LEVEL_REACTION) — NAKED cross-ref source. */
 export interface NakedRef {
   price: number;

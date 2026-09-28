@@ -3,7 +3,7 @@
  * Subscribes the active product's structure events and exposes the latest parsed
  * snapshot for the strip chips + every live module:
  *  - VOLUME_PROFILE → the live kv (POC/VAH/VAL/session hi-lo/value_area_pct/prior_day/hvns).
- *  - COB_SNAPSHOT   → resting blocks (KeyLevels BLK cross-ref).
+ *  - COB_SNAPSHOT   → resting blocks at the signal floor (KeyLevels BLK cross-ref).
  *  - LEVEL_REACTION → latest per `level_price` (KeyLevels NAKED cross-ref).
  *  - PRICE_TICK     → widens the 1-min buffer feeding SessionRanges, and carries the
  *                     last price the KeyLevels DIST column is derived against (B12).
@@ -36,6 +36,7 @@ import type { Hvn, PriorDay } from '../../types/events';
 import type { ProductId } from '../../products/registry';
 import type { SessionSpec } from '../../types/hello';
 import { tradeDateLabel } from '../../products/tradingDay';
+import { blocksAtFloor } from './keyLevels';
 import { computeSessionRanges, type MinuteBar, type SessionRangeRow } from './sessionRanges';
 
 const REACTION_CAP = 40;
@@ -250,7 +251,10 @@ export function useStructureLive(
         if (isObject(ev)) patchSnapshot(product, { vp: parseVp(ev) });
       }),
       ds.subscribe(product, 'COB_SNAPSHOT', (ev) => {
-        if (isObject(ev)) patchSnapshot(product, { cobBlocks: parseBlocks(ev.blocks) });
+        if (isObject(ev)) {
+          const floor = finiteNumber(ev.signal_block_min_size);
+          patchSnapshot(product, { cobBlocks: blocksAtFloor(parseBlocks(ev.blocks), floor) });
+        }
       }),
       ds.subscribe(product, 'LEVEL_REACTION', (ev) => {
         if (!isObject(ev)) return;

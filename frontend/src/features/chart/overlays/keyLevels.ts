@@ -36,6 +36,9 @@ export interface KeyLevelsInput {
   dailyRows: readonly DailyLevel[];
   naked: ReadonlyMap<number, NakedEntry>;
   cobBlocks: readonly CobBlockLive[];
+  /** The product's signal floor off the COB frame; `+RESTING` counts only blocks at or
+   *  above it, and null counts none (D619). */
+  restingFloor: number | null;
   /** anchor for the sup/res class (the live last price). */
   anchorPrice: number | null;
   tickSize: number;
@@ -67,7 +70,8 @@ interface Draft {
 
 /** Compose the displayed key-level line set from the live overlay data + gear. */
 export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
-  const { vp, dailyRows, naked, cobBlocks, anchorPrice, tickSize, epsilonTicks, dayBoundary, gear } = input;
+  const { vp, dailyRows, naked, cobBlocks, restingFloor, anchorPrice, tickSize, epsilonTicks, dayBoundary, gear } =
+    input;
   const sessionOpen = input.sessionOpenEpoch ?? null;
   // Value-area/extremes anchor: the client-computed window start, else session open.
   const vpFrom = input.vpWindowStart ?? sessionOpen ?? undefined;
@@ -133,6 +137,8 @@ export function composeKeyLevels(input: KeyLevelsInput): KeyLevelsResult {
   // bar in the ruled resting column, which is where its size is read (D463).
   const eps = Math.max(0, epsilonTicks) * tickSize;
   for (const block of cobBlocks) {
+    // Written as a negated >= so an absent floor counts no block either.
+    if (restingFloor === null || !(block.size >= restingFloor)) continue;
     let best: Draft | null = null;
     let bestDist = Infinity;
     for (const d of drafts) {

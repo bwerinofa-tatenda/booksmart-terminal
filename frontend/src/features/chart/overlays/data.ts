@@ -212,6 +212,8 @@ export interface OverlayLiveData {
   dailyRows: DailyLevel[];
   naked: Map<number, NakedEntry>;
   cobBlocks: CobBlockLive[];
+  /** The COB frame's `signal_block_min_size`; null until a frame carries one (D619). */
+  cobSignalFloor: number | null;
   /** latest OPTIONS_LADDER DTE buckets (GEX walls/zero-γ per scope). */
   buckets: LadderBuckets | null;
   markers: MarkerLive[];
@@ -244,6 +246,7 @@ export function createOverlayData(): OverlayLiveData {
     dailyRows: [],
     naked: new Map(),
     cobBlocks: [],
+    cobSignalFloor: null,
     buckets: null,
     markers: [],
     largeTrades: [],
@@ -267,6 +270,7 @@ export function resetOverlayData(d: OverlayLiveData): void {
   d.dailyRows = [];
   d.naked.clear();
   d.cobBlocks = [];
+  d.cobSignalFloor = null;
   d.buckets = null;
   d.markers = [];
   d.largeTrades = [];

@@ -48,6 +48,7 @@ export function composeLevels(input: ComposeInput): LevelsData {
     dailyRows: data.dailyRows,
     naked: data.naked,
     cobBlocks: data.cobBlocks,
+    restingFloor: data.cobSignalFloor,
     anchorPrice: lastPrice,
     tickSize,
     epsilonTicks: settings.cobGear.dedupEpsilonTicks,
