@@ -33,6 +33,7 @@ function input(
     dailyRows: [],
     naked: new Map(),
     cobBlocks: [],
+    restingFloor: 20,
     anchorPrice: 2650,
     tickSize: 0.1,
     epsilonTicks: 3,
@@ -188,6 +189,18 @@ describe('composeKeyLevels — COB merge (D9) + naked (e)', () => {
     );
     expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
     expect(descOf(lines, 'VAH')?.d).toBe('VAH');
+  });
+  it('a block under the signal floor does not annotate the level (D619)', () => {
+    const { lines } = composeKeyLevels(input({ cobBlocks: [{ price: 2650, size: 19 }], restingFloor: 20 }));
+    expect(descOf(lines, 'POC')?.d).toBe('POC');
+  });
+  it('a block exactly at the signal floor annotates the level (D619)', () => {
+    const { lines } = composeKeyLevels(input({ cobBlocks: [{ price: 2650, size: 20 }], restingFloor: 20 }));
+    expect(descOf(lines, 'POC')?.d).toBe('POC +RESTING');
+  });
+  it('an unknown signal floor annotates nothing (D619)', () => {
+    const { lines } = composeKeyLevels(input({ cobBlocks: [{ price: 2650, size: 640 }], restingFloor: null }));
+    expect(descOf(lines, 'POC')?.d).toBe('POC');
   });
   it('appends · NAKED when a naked reaction sits within 1 tick', () => {
     const naked = new Map([[2645, { ts: 1, naked: true }]]);

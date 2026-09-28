@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  blocksAtFloor,
   buildKeyLevels,
   fmtAge,
   keyLevelsSummary,
@@ -28,6 +29,22 @@ function lvl(overrides: Record<string, unknown>): Record<string, unknown> {
     ...overrides,
   };
 }
+
+describe('blocksAtFloor (D619)', () => {
+  it('keeps only blocks at or above the signal floor', () => {
+    const blocks = [
+      { price: 1, size: 19 },
+      { price: 2, size: 20 },
+      { price: 3, size: 640 },
+    ];
+    expect(blocksAtFloor(blocks, 20).map((b) => b.price)).toEqual([2, 3]);
+  });
+
+  it('keeps nothing while the floor or a size is unknown', () => {
+    expect(blocksAtFloor([{ price: 1, size: 640 }], null)).toEqual([]);
+    expect(blocksAtFloor([{ price: 1, size: null }], 20)).toEqual([]);
+  });
+});
 
 describe('buildKeyLevels', () => {
   it('dedups by tick-rounded price_zone keeping the newest timestamp', () => {

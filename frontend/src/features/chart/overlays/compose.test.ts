@@ -25,7 +25,7 @@ const VP: VpLive = {
 };
 
 function data(over: Partial<OverlayLiveData> = {}): OverlayLiveData {
-  return { ...createOverlayData(), vp: VP, vpBinWidth: 1, ...over };
+  return { ...createOverlayData(), vp: VP, vpBinWidth: 1, cobSignalFloor: 20, ...over };
 }
 
 function settings(gear: Partial<ProductOverlaySettings['keyLevelsGear']> = {}): ProductOverlaySettings {
@@ -138,5 +138,12 @@ describe('composeLevels — a merged COB block still reaches the resting column'
     const out = compose(cluster, settings());
     expect(out.cob.map((c) => c.px)).toEqual([2650.05, 2650.15, 2649.9]);
     expect(out.kl.find((l) => l.d.startsWith('POC'))?.d).toBe('POC +RESTING');
+  });
+
+  it('draws a block under the frame floor in the column but leaves the level bare (D619)', () => {
+    const small = data({ cobBlocks: [{ price: 2650.05, size: 5 }], cobSignalFloor: 20 });
+    const out = compose(small, settings());
+    expect(out.cob).toEqual([{ px: 2650.05, size: 5 }]);
+    expect(out.kl.find((l) => l.d.startsWith('POC'))?.d).toBe('POC');
   });
 });
