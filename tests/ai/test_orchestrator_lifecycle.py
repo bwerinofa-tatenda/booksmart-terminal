@@ -729,6 +729,21 @@ async def test_long_target_touched_inside_a_second_publishes_target_hit():
     )
 
 
+async def test_short_target_touched_inside_a_second_publishes_target_hit():
+    orch, captured = _make_orchestrator()
+    sig = _short_signal()
+    orch._active_signals[sig["id"]] = sig
+
+    await orch.check_signal_levels("GCM6", 4449.50, _at(0.0))
+    await orch.check_signal_levels("GCM6", 4447.00, _at(0.5))
+    await _drain()
+
+    hits = [(e.update_type, e.target_index) for e in captured]
+    assert hits == [("TARGET_HIT", 0)], (
+        f"SHORT T1 4447.00, second print of the second at 4447.00: published {hits}"
+    )
+
+
 async def test_path_sampler_takes_only_the_first_print_of_each_second():
     params = locked_construction_params("GC")
     orch, captured = _make_orchestrator(
@@ -764,3 +779,101 @@ async def test_path_sampler_takes_only_the_first_print_of_each_second():
     )
     last_at = datetime.fromisoformat(path["last_sample_at"])
     assert last_at == _at(61.0), f"last sample stamped {last_at}, not the 61.0 s print's time"
+
+
+# check_signal_levels: the path reaches its own terminal after production acts off-grid (D573 F1)
+
+
+def _long_with_path(zone_low: float, zone_high: float):
+    params = locked_construction_params("GC")
+    orch, captured = _make_orchestrator(
+        archetype_construction_mode="shadow", construction_params=params
+    )
+    sig = _long_signal()
+    sig["placement_path"] = SignalPathSampler(params.tick).initialize(
+        signal_type="LONG",
+        entry_price=4450.00,
+        entry_zone_low=zone_low,
+        entry_zone_high=zone_high,
+        emission_price=4450.00,
+        emitted_at=_at(-1.0),
+        stop=4447.00,
+        targets=[4453.00, 4456.00],
+    )
+    orch._active_signals[sig["id"]] = sig
+    return orch, captured, sig
+
+
+async def _feed(orch, prints) -> None:
+    for seconds, price in prints:
+        await orch.check_signal_levels("GCM6", price, _at(seconds))
+    await _drain()
+
+
+async def test_path_terminalises_with_production_on_a_grid_stop():
+    orch, captured, sig = _long_with_path(4449.00, 4451.00)
+
+    await _feed(orch, ((0.0, 4450.50), (1.0, 4446.90)))
+
+    published = [e.update_type for e in captured]
+    assert published == ["STOP_HIT"], f"LONG stop 4447.00, grid print 4446.90: published {published}"
+    path = sig["placement_path"]
+    got = (path["state"], path["terminal_reason"])
+    assert got == ("TERMINAL", "STOP_HIT"), (
+        f"production and the path share the 1.0 s grid print: (state, reason) was {got}"
+    )
+
+
+async def test_path_reaches_its_stop_after_production_stops_off_grid():
+    orch, captured, sig = _long_with_path(4449.00, 4451.00)
+
+    await _feed(orch, (
+        (0.0, 4450.50), (1.0, 4449.00), (1.4, 4446.90), (1.7, 4445.00),
+        (2.0, 4446.50), (3.0, 4448.00),
+    ))
+
+    published = [e.update_type for e in captured]
+    assert published == ["STOP_HIT"], f"LONG stop 4447.00 crossed at 1.4 s: published {published}"
+    path = sig["placement_path"]
+    got = (path["state"], path["terminal_reason"], path["sample_count"], path["min_price"])
+    assert got == ("TERMINAL", "STOP_HIT", 3, 4446.50), (
+        "production stopped on the off-grid 1.4 s print; the path should stop on the 2.0 s "
+        f"grid print at 4446.50: (state, reason, samples, min) was {got}"
+    )
+    terminal_at = datetime.fromisoformat(path["terminal_at"])
+    assert terminal_at == _at(2.0), f"path terminal stamped {terminal_at}, not the 2.0 s print's"
+
+
+async def test_pending_path_reaches_its_stop_after_production_stops_off_grid():
+    orch, captured, sig = _long_with_path(4451.50, 4452.50)
+
+    await _feed(orch, (
+        (0.0, 4450.00), (1.0, 4449.00), (1.3, 4446.80), (2.0, 4446.60), (3.0, 4448.00),
+    ))
+
+    published = [e.update_type for e in captured]
+    assert published == ["STOP_HIT"], f"LONG stop 4447.00 crossed at 1.3 s: published {published}"
+    path = sig["placement_path"]
+    got = (path["state"], path["terminal_reason"], path["sample_count"])
+    assert got == ("TERMINAL", "STOP_HIT", 3), (
+        "zone 4451.50 to 4452.50 never touched, production stopped on the off-grid 1.3 s "
+        f"print; the pending path should stop on the 2.0 s grid print: "
+        f"(state, reason, samples) was {got}"
+    )
+
+
+async def test_path_completes_its_ladder_after_production_closes_off_grid():
+    orch, captured, sig = _long_with_path(4449.00, 4451.00)
+
+    await _feed(orch, (
+        (0.0, 4450.50), (1.0, 4453.20), (2.0, 4455.00), (2.6, 4456.10), (3.0, 4457.00),
+    ))
+
+    hits = [(e.update_type, e.target_index) for e in captured]
+    assert hits == [("TARGET_HIT", 0), ("TARGET_HIT", 1)], f"T1 then T2: published {hits}"
+    path = sig["placement_path"]
+    got = (path["state"], path["terminal_reason"], path["sample_count"], path["max_price"])
+    assert got == ("TERMINAL", "TARGET_LADDER_COMPLETE", 4, 4457.00), (
+        "production closed on the off-grid 2.6 s print; the path should complete its ladder "
+        f"on the 3.0 s grid print at 4457.00: (state, reason, samples, max) was {got}"
+    )

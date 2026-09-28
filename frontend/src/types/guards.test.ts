@@ -80,6 +80,32 @@ describe('parseProductFacts — roll_epoch is nullable, not required (D13)', () 
   });
 });
 
+describe('parseProductFacts — market_hours is nullable, not required', () => {
+  const cal = { tz: 'America/New_York', open: '18:00', close: '17:00', holidays: ['2026-01-01'] };
+
+  it('keeps a well-formed calendar', () => {
+    expect(parseProductFacts({ ...validProduct, market_hours: cal })?.market_hours).toEqual(cal);
+  });
+
+  it('answers null for an absent calendar and still parses the product', () => {
+    const parsed = parseProductFacts(omitKey(validProduct, 'market_hours'));
+    expect(parsed).not.toBeNull();
+    expect(parsed?.market_hours).toBeNull();
+  });
+
+  it('answers null for a timezone this client cannot compute in', () => {
+    // ET session arithmetic on a non-ET calendar yields ranges that look right
+    // and are not; the presets disable instead of guessing.
+    const other = { ...cal, tz: 'Europe/London' };
+    expect(parseProductFacts({ ...validProduct, market_hours: other })?.market_hours).toBeNull();
+  });
+
+  it('answers null for a malformed holiday list', () => {
+    const bad = { ...cal, holidays: [1, 2] };
+    expect(parseProductFacts({ ...validProduct, market_hours: bad })?.market_hours).toBeNull();
+  });
+});
+
 describe('lenient balance/regime guards — nullable fields, never coerced to 0', () => {
   it('parseCobBalance keeps null fields as null', () => {
     expect(parseCobBalance(validBalance)).not.toBeNull();
@@ -245,6 +271,13 @@ describe('object-of-rows guards — partial on missing rung, null on non-object'
     // zero_gamma null outside all/0dte is valid (not a bug)
     expect(parsed?.weekly?.zero_gamma).toBeNull();
     for (const bad of [undefined, null, 'x', 5, []]) expect(parseLadderBuckets(bad)).toBeNull();
+  });
+
+  it('parseLadderBucket — a null pc_ratio is kept, not rejected', () => {
+    const allBucket = validBuckets.all as Record<string, unknown>;
+    const noCalls = { ...validBuckets, all: { ...allBucket, pc_ratio: null } };
+    expect(parseLadderBuckets(noCalls)?.all).not.toBeUndefined();
+    expect(parseLadderBuckets(noCalls)?.all?.pc_ratio).toBeNull();
   });
 
   it('parseLadderBuckets — a zero-gamma status outside the set fails closed', () => {

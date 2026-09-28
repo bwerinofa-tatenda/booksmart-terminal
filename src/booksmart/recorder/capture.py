@@ -21,6 +21,7 @@ from ..feeds.nats_feed import (
     _K_BID_PRICE,
     _K_BID_SIZE,
     _K_EXCHANGE,
+    _K_IS_SNAPSHOT,
     _K_MBP_ASK_PRICES,
     _K_MBP_ASK_SIZES,
     _K_MBP_BID_PRICES,
@@ -110,6 +111,7 @@ class CaptureRecorder:
 
         self.started_at: datetime | None = None
         self.decode_errors = 0
+        self.snapshot_rows_skipped = 0
 
         self._nc: NatsClient | None = None
         self._subscriptions: list = []
@@ -488,6 +490,15 @@ class CaptureRecorder:
         # persisting the rare unparseable rows it used to write; capture-only
         # table, no analytics consumer.
         if self._parse_symbol(symbol) is None:
+            return None
+        # B7: a vendor snapshot restates a print that was already stored; storing it
+        # again writes a duplicate trade at a whole-second timestamp.
+        if bool(g(_K_IS_SNAPSHOT, False)):
+            self.snapshot_rows_skipped += 1
+            n = self.snapshot_rows_skipped
+            # The feed's cadence (nats_options_feed.py), so the two counters read alike.
+            if n in (1, 100) or n % 1000 == 0:
+                logger.info("recorder.snapshot_row_skipped %s (%d this process)", symbol, n)
             return None
         underlying = self._options_underlying
         exchange = g(_K_EXCHANGE, "") or ""

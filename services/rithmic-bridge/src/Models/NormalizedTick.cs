@@ -124,6 +124,14 @@ public sealed class NormalizedTick
     /// </summary>
     [Key(25)]
     public uint ConnectionGeneration { get; set; }
+
+    /// <summary>
+    /// True when the vendor marked this frame a subscription snapshot: a restatement
+    /// of the last trade that already happened, not a new print. Appended as the
+    /// highest key for the reason given on ConnectionGeneration above.
+    /// </summary>
+    [Key(26)]
+    public bool IsSnapshot { get; set; }
 }
 
 /// <summary>

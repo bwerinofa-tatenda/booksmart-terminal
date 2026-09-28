@@ -73,8 +73,11 @@
       "atm_delta_min": 0.4
     },
     "short_dated": {
+      "extreme_premium_usd": 75000.0,
+      "high_premium_usd": 25000.0,
       "max_delta": 0.3,
       "max_dte": 2,
+      "medium_premium_usd": 5000.0,
       "min_contracts": 10
     },
     "skew": {

@@ -17,11 +17,9 @@ also a real state, so only ``degraded`` separates them (A3, T23 in
 from __future__ import annotations
 
 import logging
-import re
 from datetime import datetime
 from typing import Any
 
-from booksmart.ai import prompt_builder
 from booksmart.ai.context_engine import (
     _SVI_STALL_SECONDS,
     ContextEngine,
@@ -238,23 +236,6 @@ def classify_svi(
 # Reward floors are per-product and inherited by calling ``axis_r_verdict``. The
 # per-TF collapse to one STATE is new design: ``docs/mech-dimension-feasibility.md`` 3.
 
-_REWARD_VERDICT_RE = re.compile(
-    r"(\S+?)=(REWARDED|UNREWARDED|DIVERGENT)(?:\((BUY|SELL)\))?"
-)
-
-
-def _reward_verdicts(timeframes: dict) -> dict[str, str]:
-    """``{timeframe: REWARDED|UNREWARDED|DIVERGENT}`` via the production renderer.
-
-    Parses ``PromptBuilder._format_reward_check``'s own output. Going through the
-    renderer — rather than re-implementing its predicate — is what keeps the
-    classifier on the product-scoped floors and immune to a floor-table change.
-    """
-    line = prompt_builder.PromptBuilder._format_reward_check(timeframes)
-    if not line:
-        return {}
-    return {m.group(1): m.group(2) for m in _REWARD_VERDICT_RE.finditer(line)}
-
 
 def _has_below_floor_timeframe(timeframes: dict) -> bool:
     """True when some TF is a COMPLETE read whose only failure is the delta floor.
@@ -337,7 +318,14 @@ def classify_cumulative_delta(
     if not isinstance(timeframes, dict) or not timeframes:
         return None
 
-    verdicts = _reward_verdicts(timeframes)
+    verdicts = {
+        name: v.verdict
+        for name, tf in timeframes.items()
+        if isinstance(tf, dict)
+        and (v := axis_r_verdict(name, tf)) is not None
+        and not v.below_floor
+        and v.verdict != "FLAT"
+    }
 
     if not verdicts:
         if _has_below_floor_timeframe(timeframes):

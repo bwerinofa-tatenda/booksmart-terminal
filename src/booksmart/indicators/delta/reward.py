@@ -130,6 +130,23 @@ def axis_r_verdict(timeframe: str, tf: dict) -> AxisR | None:
     return AxisR("UNREWARDED", side, below_floor)
 
 
+def divergent_timeframes(timeframes: dict, windows: tuple[str, ...]) -> tuple[str, ...]:
+    """The names in ``windows``, in that order, whose delta and price disagree.
+
+    Reads the verdict and not the floor: a below-floor row is a small reading,
+    not a false one (see ``AxisR``), so it can carry a divergence.
+    """
+    out = []
+    for name in windows:
+        tf = timeframes.get(name)
+        if not isinstance(tf, dict):
+            continue
+        v = axis_r_verdict(name, tf)
+        if v is not None and v.verdict == "DIVERGENT":
+            out.append(name)
+    return tuple(out)
+
+
 def delta_state(tf: dict) -> str | None:
     """Classify a 30m row's net aggressor pressure for the terminal header.
 

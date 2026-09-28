@@ -54,7 +54,9 @@ export function splitComponents(components: Record<string, unknown>): {
     const v = finiteNumber(components[key]);
     const label = prettyComponentLabel(key);
     if (v === null) {
-      rows.push({ key, label, text: String(components[key]) });
+      // An absent component reads n/a; String(null) printed the word "null".
+      const raw = components[key];
+      rows.push({ key, label, text: raw === null ? 'n/a' : String(raw) });
       continue;
     }
     const clamped = Math.max(-1, Math.min(1, v));
@@ -91,6 +93,7 @@ export interface UoaRow {
   dte: number | null;
   signalType: string;
   volume: number | null;
+  sessionVolume: number | null;
   openInterest: number | null;
   volumeOiRatio: number | null;
   premium: number | null;
@@ -114,6 +117,7 @@ export function parseUoaRow(ev: unknown): UoaRow | null {
     dte: finiteNumber(ev.dte),
     signalType: str(ev.signal_type) ?? EMDASH,
     volume: finiteNumber(ev.volume),
+    sessionVolume: finiteNumber(ev.session_volume),
     openInterest: finiteNumber(ev.open_interest),
     volumeOiRatio: finiteNumber(ev.volume_oi_ratio),
     premium: finiteNumber(ev.premium),

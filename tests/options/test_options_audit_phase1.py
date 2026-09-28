@@ -6,8 +6,8 @@ Locks the redesigned/repaired behavior:
   maps to the MEAN_REVERSION regime; STRONG_BULLISH is reachable.
 - A2 GEX units: strike_gex uses the standard spot-squared dollar-gamma convention,
   with calls positive and puts the negative of the equivalent call.
-- A3/A4: a calls-only / no-crossing chain yields zero_gamma is None and pc_ratio 1.0
-  (no phantom bullish P/C, no spot fallback for zero gamma).
+- A3/A4: a no-crossing chain yields zero_gamma None, and a chain with no call volume
+  yields pc_ratio None (no phantom bullish P/C, no spot fallback for zero gamma).
 """
 
 from __future__ import annotations
@@ -205,7 +205,7 @@ class _NoGreeksFeed:
 
 
 class TestCallsOnlyChainA3A4:
-    """A3: pc_ratio neutral (1.0) when no calls/puts to ratio; A4: zero_gamma None."""
+    """A3: pc_ratio absent (None) when no call traded; A4: zero_gamma None."""
 
     def test_zero_gamma_is_none_when_no_crossing(self) -> None:
         engine = _engine()
@@ -225,10 +225,10 @@ class TestCallsOnlyChainA3A4:
         hp = engine._compute_hedging_pressure(snap)
         assert hp["pc_trend_score"] == pytest.approx(1.0)
 
-    def test_no_calls_gives_neutral_pc_ratio(self) -> None:
-        """A4 sibling of A3: with zero call volume, pc_ratio is 1.0 (neutral)."""
+    def test_no_calls_gives_absent_pc_ratio(self) -> None:
+        """A4 sibling of A3: with zero call volume, pc_ratio is None (D-B2a)."""
         engine = _engine()
-        # Hand-built snapshot path: spot guard returns pc_ratio 1.0 on bad spot,
+        # Hand-built snapshot path: spot guard returns pc_ratio None on bad spot,
         # but here we exercise the real branch via _calculate_from_chain with puts only.
         now = datetime.now(timezone.utc)
         exp = now + timedelta(days=20)
@@ -253,8 +253,8 @@ class TestCallsOnlyChainA3A4:
         engine.feed = _NoGreeksFeed()
         snap = engine._calculate_from_chain(chain)
         assert snap["total_call_volume"] == 0
-        # A3: undefined P/C (no calls) -> neutral 1.0, never a directional value.
-        assert snap["pc_ratio"] == pytest.approx(1.0)
+        # D-B2a: undefined P/C (no calls) -> absent, never a directional value.
+        assert snap["pc_ratio"] is None
 
 
 # ── C1: spot guard ─────────────────────────────────────────────────────────────
@@ -291,4 +291,4 @@ class TestSpotGuard:
         assert snap["total_gex"] == 0.0
         assert snap["gross_gex"] == 0.0
         assert snap["zero_gamma"] is None
-        assert snap["pc_ratio"] == 1.0
+        assert snap["pc_ratio"] is None

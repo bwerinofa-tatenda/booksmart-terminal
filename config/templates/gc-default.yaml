@@ -97,7 +97,9 @@ volume_profile:                    # VolumeProfileConfig defaults
 uoa:                               # options/uoa/calibration.py (calibrated 2026-06-04) + ADV seeds
   volume_adv_multipliers: { low: 2.0, medium: 5.0, high: 10.0, extreme: 20.0 }
   block_premium_usd: { min: 100000, extreme: 2000000 }
-  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10 }
+  short_dated: { max_dte: 2, max_delta: 0.30, min_contracts: 10,
+                 medium_premium_usd: 5000, high_premium_usd: 25000,
+                 extreme_premium_usd: 75000 }
   futures_adv_seed: 200000         # today GC_FUTURES_ADV_SEED (uoa/config.py:148)
   options_adv_seed_per_strike: 500 # today GC_OPTIONS_ADV_SEED_PER_STRIKE (uoa/config.py:151)
 

@@ -12,13 +12,14 @@ from dataclasses import replace
 import pytest
 
 from booksmart.signals.bias_tracker import parse_brief_directive
-from booksmart.signals.construction import ConstructionAssessment
+from booksmart.signals.construction import ConstructionAssessment, locked_construction_params
 from booksmart.signals.emission import (
     EmissionInputs,
     EmissionParams,
     decide_emission,
     snapshot_inputs,
 )
+from booksmart.signals.geometry import plan_trade_geometry
 
 P = EmissionParams()
 
@@ -359,8 +360,8 @@ def test_h4_rejects_a_ladder_the_min_t1_floor_lifted_off_1r():
 def test_h4_passes_when_risk_is_exactly_the_floor():
     """The same signal with a 30-tick stop: the floor touches without binding.
 
-    T1 is a true 1R, so there is nothing to reject. This is the arm that
-    separates `<` from `<=`, and the only one that pins the threshold at all.
+    T1 is a true 1R, so there is nothing to reject. It pins the exact side of
+    the boundary; the inexact side is the binade test below (D603).
     """
     d = _d(
         _inp(
@@ -1037,3 +1038,71 @@ def test_construction_preserves_transition_align():
     assert d.components["TRANSITION_ALIGN"] == 1.0
     assert d.net == pytest.approx(9.0)  # base 8.0 + TRANSITION_ALIGN 1.0
     assert d.counterfactual_net == pytest.approx(9.0)  # zero penalties
+
+
+def test_h4_passes_at_a_binade_edge_where_risk_is_inexact():
+    """GC at 4096.4: the 30-tick stop measures 2.9999999999995453, not 3.0.
+
+    Float spacing doubles at each power of two, so a subtraction that
+    straddles 4096 loses the last place. The gate must read that as the
+    minimum size it is.
+    """
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4096.4,
+            stop=4093.4,
+            targets=[4099.4, 4102.4, 4105.4],
+            live_price=4096.4,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "PASS"
+
+
+def test_a_minimum_size_plan_from_geometry_clears_the_h4_floor():
+    """The two modules must agree at the boundary geometry now lands on."""
+    params = locked_construction_params("GC")
+    entry = 4096.4
+
+    plan = plan_trade_geometry(
+        direction="LONG",
+        entry=entry,
+        tier="MEDIUM",
+        params=params,
+        structural_levels=[4096.0],
+        atr_points=None,
+    )
+
+    assert plan is not None
+    assert plan.stop_loss == 4093.4
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=entry,
+            stop=plan.stop_loss,
+            targets=list(plan.targets),
+            live_price=entry,
+            tick_size=params.tick,
+            min_t1_ticks=params.min_t1_ticks,
+        )
+    )
+    assert d.gates["H4"] == "PASS"
+
+
+def test_h4_still_refuses_a_stop_one_tick_under_the_floor():
+    """The tolerance is 1e-6 ticks, so 29 ticks is still under the floor."""
+    d = _d(
+        _inp(
+            sig_type="LONG",
+            entry=4462.1,
+            stop=4459.2,
+            targets=[4465.1, 4468.1, 4471.1],
+            live_price=4462.1,
+            tick_size=0.10,
+            min_t1_ticks=30,
+        )
+    )
+    assert d.gates["H4"] == "FAIL"
+    assert d.primary_reason == "H4_RISK_UNDER_MIN_T1"

@@ -10,8 +10,7 @@ arithmetic is never reimplemented: ``ba_off`` and ``la_off`` never file that
 type, ``ba_flip`` files BREAK_ACCEPT on the opposite side (``ba_flip_promoted``
 only its PROMOTED rows), ``la_half`` halves LOADING_AGGRESSIVE's weight.
 ``d581_a`` and ``d581_b`` are D581's options (a) and (b), the fade on with
-BREAK_ACCEPT filing on and off; a ``_fix`` suffix also files FLOW_ABSORPTION
-and a held LEVEL_RESOLUTION on the opposite side. Run from the host:
+BREAK_ACCEPT filing on and off. Run from the host:
 
     python scripts/score_ledger_output.py --horizons 15,60
 """
@@ -77,15 +76,6 @@ def _flip_break_accept_drop_loading(event: EpisodeEvent) -> EpisodeEvent | None:
     return None if event.episode_type == "LOADING_AGGRESSIVE" else _flip_break_accept(event)
 
 
-def _fix_filing(event: EpisodeEvent) -> EpisodeEvent:
-    held = bool(event.transitions) and event.transitions[-1][0] == "RESOLVED_HOLD"
-    if event.episode_type == "FLOW_ABSORPTION" or (
-        event.episode_type == "LEVEL_RESOLUTION" and held
-    ):
-        return _flip(event)
-    return event
-
-
 LA_HALF = {"weight_loading_aggressive": 0.04}
 FADE_ON = {"fade_promoted_break_accept": True}
 FADE_ON_FILING_OFF = {**FADE_ON, "file_break_accept": False}
@@ -100,9 +90,7 @@ REGIMES: dict[str, tuple[Transform, dict[str, float]]] = {
     "ba_flip_la_off": (_flip_break_accept_drop_loading, {}),
     "ba_flip_la_half": (_flip_break_accept, LA_HALF),
     "d581_a": (lambda event: event, FADE_ON),
-    "d581_a_fix": (_fix_filing, FADE_ON),
     "d581_b": (lambda event: event, FADE_ON_FILING_OFF),
-    "d581_b_fix": (_fix_filing, FADE_ON_FILING_OFF),
 }
 
 

@@ -17,6 +17,8 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { DataSourceContext } from '../../app/dataSourceContext';
 import type { ConnectionSnapshot, DataSource } from '../../services/datasource/DataSource';
+import { ProductContext } from '../../products/productContext';
+import { MOCK_PRODUCT_FACTS } from '../../services/mock/fixtures/events';
 import type { RegimeDetectorAnchor, RegimeTimeframes } from '../../types/events';
 import { createFakeDataSource } from '../../test/shellHarness';
 import { RegimeTransitionsRibbon } from './RegimeTransitionsRibbon';
@@ -24,10 +26,17 @@ import { RegimeTransitionsRibbon } from './RegimeTransitionsRibbon';
 const NOW = Math.floor(Date.now() / 1000);
 const ISO = (epoch: number) => new Date(epoch * 1000).toISOString();
 
+// The RangePicker presets need the product's HELLO calendar, so the context carries one.
 function wrap(ds: DataSource, ui: ReactNode) {
   return render(
     <MemoryRouter>
-      <DataSourceContext.Provider value={ds}>{ui}</DataSourceContext.Provider>
+      <DataSourceContext.Provider value={ds}>
+        <ProductContext.Provider
+          value={{ active: 'gc', section: undefined, facts: { gc: MOCK_PRODUCT_FACTS.gc }, closes: {} }}
+        >
+          {ui}
+        </ProductContext.Provider>
+      </DataSourceContext.Provider>
     </MemoryRouter>,
   );
 }
