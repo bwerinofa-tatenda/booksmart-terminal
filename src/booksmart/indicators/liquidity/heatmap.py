@@ -516,9 +516,12 @@ class LiquidityHeatmap:
         if self._order_book is None:
             return None
         try:
-            return build_cob_snapshot(
+            snapshot = build_cob_snapshot(
                 self._order_book, display_cob_config(self._cob_config)
             )
+            if snapshot is not None:
+                snapshot.signal_block_min_size = self._cob_config.block_min_size
+            return snapshot
         except Exception:
             logger.debug("get_cob_snapshot: snapshot build failed", exc_info=True)
             return None

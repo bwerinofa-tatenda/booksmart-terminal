@@ -664,6 +664,7 @@ function buildCobSnapshot(product: ProductId, rng: Rng): Record<string, unknown>
     bins,
     blocks,
     block_min_size: blockMinSize,
+    signal_block_min_size: blockMinSize,
     balance: { bid_pct: bidPct, near_bid_pct: roundTo(randFloat(rng, 0.3, 0.7), 2) },
     regime: {
       // Real LiquidityDynamics regime axis (serializers.serialize_cob_snapshot →

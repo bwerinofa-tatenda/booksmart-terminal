@@ -85,6 +85,7 @@ describe('COB_SNAPSHOT bins/blocks parity (serialize_cob_snapshot)', () => {
         // #144 — per-SNAPSHOT (one config value gates every block), so it belongs here
         // and NOT in the block element set below.
         'block_min_size',
+        'signal_block_min_size',
         'regime',
       ]),
     );

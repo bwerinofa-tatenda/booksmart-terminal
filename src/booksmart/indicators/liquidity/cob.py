@@ -98,6 +98,7 @@ class CobSnapshot:
     blocks: list[CobBlock] = field(default_factory=list)
     block_min_size: int = 20
     block_window_dollars: float = 100.0
+    signal_block_min_size: int | None = None
 
 
 def build_cob_snapshot(

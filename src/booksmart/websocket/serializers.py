@@ -824,6 +824,8 @@ def serialize_cob_snapshot(
         # (D483), so the chart's MIN BLOCK SIZE gear is the only working floor and
         # this is what tells it so. Snapshot-sourced, never ``CobConfig()``.
         "block_min_size": snapshot.block_min_size,
+        # The product's signal floor, which the key-level flags count from (D619).
+        "signal_block_min_size": snapshot.signal_block_min_size,
         "balance": {
             "bid_pct": (
                 round(bid_total / (bid_total + ask_total), 4)

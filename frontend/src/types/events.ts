@@ -398,6 +398,9 @@ export interface CobSnapshotEvent {
    *  COB gear can flag a MIN BLOCK SIZE that excludes nothing. `unknown`: absent on any
    *  backend older than #144, which the consumer reads as "floor unknown". */
   block_min_size: unknown;
+  /** The product's signal floor; `+RESTING` and BLK count only blocks at or above it
+   *  (D619). Absent on an older backend, which leaves both flags off. */
+  signal_block_min_size?: unknown;
   /** nested object — `CobBalance` via `parseCobBalance`. */
   balance: unknown;
   /** nested object — `CobRegime` via `parseCobRegime`. */
