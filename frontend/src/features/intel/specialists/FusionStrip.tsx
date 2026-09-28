@@ -1,6 +1,6 @@
 /**
  * Fusion strip (#m-fusion, span12) — the fused-panel read for the current (or
- * time-travel) cycle: `dominant_side` badge · `dimensions_aligned` as 4 pips · a
+ * time-travel) cycle: `dominant_side` badge · `dimensions_aligned` as 5 pips · a
  * two-sided long/short alignment bar · the flow `agreement` label · a co-located
  * badge when `shared_level_weight > 1` · a directive badge from the cycle's
  * staging brief (✓ ok / ⟳ repaired, and `MECH n / code n` or `LLM n / code n`
@@ -11,10 +11,10 @@ import { Badge } from '../../../components/Badge';
 import { ModuleCard } from '../../../components/ModuleCard';
 import { biasVariant, type SpecialistCycle } from './specialistCycle';
 
-// One pip per votable dimension: FLOW plus the three keys in `fusion._DIM_OF_KEY`
-// (BOOK-LIQUIDITY / OPTIONS-GAMMA / LARGE-PRINTS). `dimensions_aligned` is
-// `floor(max(long_tally, short_tally))`, so it cannot exceed this.
-const PIP_COUNT = 4;
+// One pip per votable dimension: FLOW plus the four keys in `fusion._DIM_OF_KEY`
+// (BOOK-LIQUIDITY / OPTIONS-GAMMA / LARGE-PRINTS / CANDLES). `dimensions_aligned`
+// is `floor(max(long_tally, short_tally))`, so it cannot exceed this.
+const PIP_COUNT = 5;
 
 function Pips({ filled }: { filled: number }) {
   const n = Math.max(0, Math.min(PIP_COUNT, filled));
