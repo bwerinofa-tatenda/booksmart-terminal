@@ -267,6 +267,24 @@ def _hilo_recompute_due(
     return (now - last).total_seconds() >= _HILO_FALLBACK_RECOMPUTE_SECONDS
 
 
+async def _install_session_references(provider, runner, installed, now):
+    """Install FAILED_AUCTION's references once per phase; returns the phase installed.
+
+    ``installed`` comes back unchanged while the store is not ready, while
+    seeding refuses the install, or when a roll lands during the read.
+    """
+    from .indicators.liquidity.session_references import reference_phase
+
+    phase = reference_phase(now)
+    if phase == installed:
+        return installed
+    instrument = runner.instrument
+    refs = await provider.session_references(phase, now)
+    if refs is None or runner.instrument != instrument:
+        return installed
+    return phase if runner.set_references(refs, at=now) else installed
+
+
 async def _unseed_then_roll(
     order_book,
     feed,
@@ -2662,15 +2680,16 @@ async def main() -> None:
             "whatever episodes.emission_enabled says: an unsubscribed runner "
             "sees no episodes, so nothing can ever arm"
         )
-    # Rolls up persisted minute bars off the hot path, so it needs both bar
-    # persistence and the feature flag. Otherwise None, and the heatmap candidate
-    # cache stays empty.
+    # Rolls up persisted minute bars off the hot path, so it needs bar persistence.
+    # FAILED_AUCTION reads its references here too, so hilo_enabled gates only the
+    # heatmap candidates, inside compute().
     historical_level_provider = (
         HistoricalLevelProvider(bar_repo, active_symbol, heatmap_config)
-        if (bar_repo is not None and heatmap_config.hilo_enabled)
+        if bar_repo is not None
         else None
     )
     last_hilo_recompute: datetime | None = None
+    failed_auction_phase: tuple[date, bool] | None = None
 
     def _current_mid() -> float | None:
         mid = heatmap._last_mid_price
@@ -2732,7 +2751,7 @@ async def main() -> None:
     # Label-keyed indicators are reset explicitly here, on the operator's
     # full-reset preference; per-instrument-keyed ones reset implicitly.
     async def _on_instrument_change(old: str, new: str) -> None:
-        nonlocal active_instrument, active_symbol, last_hilo_recompute
+        nonlocal active_instrument, active_symbol, last_hilo_recompute, failed_auction_phase
         if old == new:
             return  # defensive: provider should already filter this
         try:
@@ -2755,6 +2774,7 @@ async def main() -> None:
             # Mirrors the heatmap reset above: the runner holds a copy of the
             # level grid that reset just cleared without publishing a removal.
             episode_runner.reset(new_sym)
+            failed_auction_phase = None
             # Drop stale hi/lo candidates and re-point the provider at the new
             # contract; the next session-monitor cadence repopulates them.
             if historical_level_provider is not None:
@@ -5944,7 +5964,7 @@ async def main() -> None:
         next brief renders), (b) resets the delta session CVD so it is scoped to the
         new session, and (c) drives the historical hi/lo recompute on the boundary.
         """
-        nonlocal last_hilo_recompute
+        nonlocal last_hilo_recompute, failed_auction_phase
         tracked_session: str | None = None
 
         while True:
@@ -5977,6 +5997,16 @@ async def main() -> None:
                     await _recompute_historical_levels()
                 except Exception:
                     logger.warning("hilo.recompute_failed", exc_info=True)
+
+            # FAILED_AUCTION's references, once per phase. Guarded because an
+            # exception escaping this loop would end it.
+            if historical_level_provider is not None:
+                try:
+                    failed_auction_phase = await _install_session_references(
+                        historical_level_provider, episode_runner, failed_auction_phase, now
+                    )
+                except Exception:
+                    logger.warning("failed_auction.install_failed", exc_info=True)
 
             await asyncio.sleep(30)  # session boundaries are hour-aligned; 30s is ample
 
