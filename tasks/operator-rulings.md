@@ -9566,3 +9566,43 @@ recommendation taken by the operator (D298), not the operator's decision:
 `tasks/candlestick-specialist-plan.md`; the STATUS, NEXT and OPEN of
 `tasks/tower-port-2026-09-27.md` and `tasks/tower-plan/U18-ui-and-review-fixes.md` (`67efbafb`);
 the STATUS and NEXT of `tasks/priority-order-2026-09-25.md`.
+
+## 2026-09-28, nothing is implemented in shadow mode; items 1 to 5 run
+
+> remember for all our work when it comes to implementing features these are all features we have
+> thought about, planned and decided on - we will not be implementing anything in shadow mode, i
+> want to see the changes live unless i say otherwise. run items 1-5 from whats waiting on me ill
+> give permissions for 2 in a minute. lets finish this work - the week has started
+
+Given by 06:23:00Z, in answer to the close-out's "Waiting on you" table. Then, at about 06:34Z, to
+my question on how far "no shadow" reaches today (ES and NQ gates in shadow; construction in shadow
+on all three and refused in enforce by code until Plan 4's last step), the operator picked "ES/NQ
+gates live now" and asked "will GC also go live?". What is ruled:
+
+- **Standing, for all work: a feature we implement goes live, never in shadow mode, unless the
+  operator says otherwise.** A shadow stage is not planned, built, or deployed as a default.
+- **ES and NQ gates go live now**: `emission_decision` moves from `shadow` to `enforce` in
+  `config/profiles/es-draft.yaml` and `nq-draft.yaml`, in this deploy (D615). H1 to H12 then block
+  on all three products, so D614's ES and NQ clause no longer applies.
+- **Archetype construction's enforce becomes its own item on the list** (row 19 of
+  `tasks/priority-order-2026-09-25.md`), since code refuses it until Plan 4's last step is built.
+- **Items 1 to 5 of the close-out's table run**: the batch 2 and 3 deploy, D592's proof recreate
+  (the operator grants its permission), route A's build, candles S3, and row 16's NQ parity
+  failure. Each is a go in words.
+
+**My readings, recorded as mine (D298):**
+
+- **GC's gates are already live** (`gc.yaml` reads `emission_decision: enforce`); what GC runs in
+  shadow is construction only, the same as ES and NQ, and it goes live with row 19. That answers
+  the operator's question.
+- **"Unless I say otherwise" keeps what the operator has said**: no earlier ruling put ES or NQ in
+  shadow (grep of this file for `emission_decision`, 2026-09-28: no match), so nothing is kept.
+- **"Run" on item 5, which had no recommendation, is the go to diagnose NQ's parity failure** and
+  continue the plan's phases from there; what the fix is stays a coding decision, mine.
+- **"See the changes live" means route A deploys once built**, with its own review before the
+  deploy, since it reaches the running system.
+
+**Destination:** the memory `no-shadow-launch-straight-to-live.md`; the operating rules of
+`AGENTS.md` (the standing half); D615 in `docs/work-inventory.md`; `tasks/candlestick-specialist-plan.md`
+(CONTRACT AMENDED by D615); `tasks/priority-order-2026-09-25.md` (STATUS, NEXT and row 19);
+D616 and `tasks/book1-route-a-plan-2026-09-27.md` (the go and the freeze).

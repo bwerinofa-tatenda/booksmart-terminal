@@ -64,7 +64,18 @@
     F1 is D614), so both rows are finished and wait only on a go in words. Row 18, Tower, is
     PAUSED for the week with the U18 planner's notes committed (`67efbafb`). The `bs-cs-verify`
     worktree is removed; `bs-vp-l2c` and `bs-vp-verify` stay while row 16 is open.
-- **NEXT:** as of 2026-09-28T06:06:43Z, nothing runs until you say. Each of these waits on you:
+  - **GO 2026-09-28 at about 06:23Z on items 1 to 5 below, by your ruling**
+    (`tasks/operator-rulings.md`, 2026-09-28: "run items 1-5 from whats waiting on me ill give
+    permissions for 2 in a minute"). The same message ruled that nothing ships in shadow mode, so
+    ES and NQ gates go live with the batch 2 and 3 deploy (D615), and archetype construction's
+    enforce joins as row 19. Row 14's build is D616.
+- **NEXT (2026-09-28T06:40Z):** items 1 to 5 run in this session. Batches 2 and 3 and row 17's S3
+  ship as one deploy from an integration branch cut from main (`batch-0927c-no11` plus
+  `candles-specialist`, the ES and NQ flip, and O9's frontend pair), and that deploy's GC recreate
+  serves as D592's proof. Row 14's build runs in `..\booksmart-failed-auction`, then its review and
+  its own deploy. Row 16's NQ parity failure goes to a diagnosis first. Each row's own NEXT carries
+  its dispatch. Row 18 stays paused.
+- **Earlier NEXT (06:06:43Z):** nothing runs until you say. Each of these waits on you:
   1. **Batches 2 and 3, one deploy** (`batch-0927c-no11`): a go in words
      (`tasks/deploy-batch3-2026-09-27.md`).
   2. **D592's proof recreate**: yours to run, with `--force-recreate`
@@ -138,6 +149,7 @@
 | 15 | Walk-forward tuner for the first screen's arms: `tasks/walk-forward-tuner-2026-09-26.md` (added 2026-09-27) | Edge research | A read-only tuner re-fits F1, F4, A4 and A5 on a training window and scores them only on the sessions after it, so what is tested is the tuning procedure, one test per arm | It measures ideas out of sample, the test you named on 09-26. Below BOOK-1 because it ships nothing, and the first screen's discovery (`9bc7fa1e`, 09-27 05:17Z) passed none of its 25 cells and none of its 9 permutation tests at the arms' fixed values, so tuning near those values has a low chance of finding an edge | Its plan's decisions of 09-26: GC discovery sessions, 9 anchored folds, 44 out-of-sample sessions, a 3 x 3 grid per arm around the fixed values | Done 2026-09-27: plan review waived, code review round 1 fixed, run once; 0 of 15 eligible tests passed (ledger 8.73) | M | Nothing ships; a host script |
 | 16 | VP upgrade, layers 1 and 2: `tasks/vp-upgrade-implementation-2026-09-22.md` | Edge research | Research code toward the volume_profile card, which defers on every row today | Layers 1 and 2 change nothing you see; the visible layers (3 and F8b) need further plans and gos | Nothing was open. Dating the contract is mine, at dispatch | A go | M | Nothing ships |
 | 17 | Candlestick specialist: `tasks/candlestick-specialist-plan.md` | Signal | A seventh specialist that votes on the 30m lean and denies a signal against a controlling 15m candle (H12) | Large, and it adds a vote to a stack with no measured edge, reading candles already on your chart. H12's deny is the part worth having; its replay is inside the plan | Nothing was open | A go to resume from A2 | L | A rebuild |
+| 19 | Archetype construction enforce: Plan 4's Commit 4, `tasks/archetype-construction-build-sheet.md` and `tasks/plan4-commit-review-log.md` (added 2026-09-28) | Signal | Signal levels come from the archetype construction on all three products instead of the legacy geometry | The last shadow setting left, after your ruling of 2026-09-28 that nothing ships in shadow; `profiles.py` refuses `enforce` until Commit 4 lands | Its own list item, by your answer of 2026-09-28 | Its plan state is read at pickup | Not measured | A rebuild, then the template key |
 | 18 | Tower, the discretionary desk: `tasks/tower-design-2026-09-11.md` | Usability | The redesigned desk | Last by your ruling of 2026-09-27 (it was row 15). Eight phases (P0 to P7), so no build reaches your screen this week. U01 to U17 are built on `tower/integration` at `fd70f529`; the pause of 10:41Z was lifted by your ruling of about 17:38Z, with Tower done last | Your go for the plan and its effort level, 09-25 16:40Z; the unpause, 09-27 17:38Z | The fix brief its port log's NEXT names, then the rest of P5, in this session after rows 14, 16 and 17 | L | A later sprint |
 
 **Batching (my recommendation).** Rows 1, 2 and 7 are small: one batch, one review, one deploy in
