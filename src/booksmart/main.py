@@ -271,18 +271,26 @@ async def _install_session_references(provider, runner, installed, now):
     """Install FAILED_AUCTION's references once per phase; returns the phase installed.
 
     ``installed`` comes back unchanged while the store is not ready, while
-    seeding refuses the install, or when a roll lands during the read.
+    seeding refuses the install, when a roll lands during the read, or when
+    the read raises. Never raises, because the session monitor calls it.
     """
     from .indicators.liquidity.session_references import reference_phase
 
-    phase = reference_phase(now)
-    if phase == installed:
+    try:
+        phase = reference_phase(now)
+        if phase == installed:
+            return installed
+        instrument = runner.instrument
+        refs = await provider.session_references(phase, now)
+        if refs is None or runner.instrument != instrument:
+            return installed
+        if not runner.set_references(refs, at=now):
+            return installed
+    except Exception:
+        logger.warning("failed_auction.install_failed", exc_info=True)
         return installed
-    instrument = runner.instrument
-    refs = await provider.session_references(phase, now)
-    if refs is None or runner.instrument != instrument:
-        return installed
-    return phase if runner.set_references(refs, at=now) else installed
+    logger.info("failed_auction.installed phase=%s references=%d", phase, len(refs))
+    return phase
 
 
 async def _refresh_candles(candle_reader, now: datetime) -> None:
@@ -6059,15 +6067,11 @@ async def main() -> None:
                 except Exception:
                     logger.warning("hilo.recompute_failed", exc_info=True)
 
-            # FAILED_AUCTION's references, once per phase. Guarded because an
-            # exception escaping this loop would end it.
+            # FAILED_AUCTION's references, once per phase.
             if historical_level_provider is not None:
-                try:
-                    failed_auction_phase = await _install_session_references(
-                        historical_level_provider, episode_runner, failed_auction_phase, now
-                    )
-                except Exception:
-                    logger.warning("failed_auction.install_failed", exc_info=True)
+                failed_auction_phase = await _install_session_references(
+                    historical_level_provider, episode_runner, failed_auction_phase, now
+                )
 
             await _refresh_candles(candle_reader, now)
 
