@@ -9,6 +9,7 @@ provider's construction inside ``main()``
 from __future__ import annotations
 
 import ast
+import logging
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -66,6 +67,23 @@ async def test_a_refused_install_leaves_the_phase_to_the_next_tick():
     provider, runner = _Provider(_REFS), _Runner(accepts=False)
     assert await _install_session_references(provider, runner, None, _NOW) is None
     assert runner.installed == [_REFS]
+
+
+class _RaisingProvider:
+    async def session_references(self, phase, now):
+        raise RuntimeError("the store is down")
+
+
+async def test_a_read_that_raises_leaves_the_phase_to_the_next_tick():
+    runner = _Runner()
+    assert await _install_session_references(_RaisingProvider(), runner, None, _NOW) is None
+    assert runner.installed == []
+
+
+async def test_an_install_logs_its_event_key(caplog):
+    caplog.set_level(logging.INFO)
+    await _install_session_references(_Provider(_REFS), _Runner(), None, _NOW)
+    assert any(r.getMessage().startswith("failed_auction.installed") for r in caplog.records)
 
 
 async def test_references_read_before_a_roll_are_not_installed_after_it():
