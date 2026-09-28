@@ -1,12 +1,17 @@
 # Bias on request: design discussion
 
 ```
-STATUS: DISCUSSION. No plan, no code. The operator asked to talk it through before implementing anything.
-LAST UPDATED: 2026-09-28T21:00:03Z, session, at the operator's first answers.
-DONE: nothing committed beyond this file.
-NEXT: the operator's answer to the open questions below; then, on their word, a plan (opus-planner).
-DECIDED: see "Ruled so far".
-OPEN: see "Open questions".
+STATUS: BUILDER PROMPT IN PROGRESS. The deliverable is tasks/bias-on-request/builder-prompt.md, a
+  prompt of instructions the operator pastes into their builder app to add a page to halfhour-chime.
+  Nothing in booksmart-terminal changes.
+LAST UPDATED: 2026-09-28T21:20:42Z, session, at the operator's second answers.
+DONE: this file and the first ruling (35a191e2).
+NEXT: live-test the reference backend in the session scratchpad (bias\), then write
+  tasks/bias-on-request/builder-prompt.md with the tested code, prompt, schema and validator inline.
+DECIDED: see "Ruled so far". Data access is `docker exec` psql, read-only through
+  PGOPTIONS=-c default_transaction_read_only=on; the front month is resolved from minute_bars volume
+  because public.active_contract is stale; API keys come from the operator's environment, never .env.prod.
+OPEN: Jev's endpoint and model id are unknown; they are a config value the operator fills in.
 ```
 
 ## The idea, in the operator's words
@@ -38,6 +43,19 @@ OPEN: see "Open questions".
   traded and how price moved away from those areas, more than the POC and the value area.
 - **Deferred to a later chat:** where the request is made (question 1) and whether the tool stays
   apart from the signal pipeline (question 5).
+
+Second answers, same day (full quote in `tasks/operator-rulings.md`):
+
+- **No specialists.** The tool reads the stored tables directly, so it is as fresh as the tape.
+- **Volume profile is out for good**; the operator reads it themselves.
+- **The model arbitrates**, with written guidance. This overrides my fixed-order recommendation
+  (open question 1 below is closed).
+- **Output:** permission, reasons, and a confidence level.
+- **Where:** a page in `C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime`. The operator does the
+  visual design in another application.
+- **Models:** Jev first, then DeepSeek V4.1 Flash, then Muse 1.3 contributor.
+- **My deliverable:** a prompt of instructions for the operator's builder app, not a plan: the
+  computations, the algorithms, the model prompt and the guardrails against invention.
 
 ## Measured facts the design rests on
 

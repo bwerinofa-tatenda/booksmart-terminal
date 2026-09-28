@@ -9701,3 +9701,17 @@ where the request is made, whether it stays apart from signals, and how channels
 is not a go for any code.
 
 **Destination:** `tasks/bias-on-request-2026-09-28.md`, "Ruled so far".
+
+## 2026-09-28, bias on request: direct data, model decides, a builder prompt for halfhour-chime
+
+> we dont have to use the specialists - perhaps this also solves the problem of the interval limitations from specialists we can just get the data directly from where its stored. we can leave out volume profile - ill do that analysis myself, and the model can decide with guidance. now onto the design: its going to be a simple page added to this existing application: "C:\Users\Tatenda Bwerinofa\Projects\halfhour-chime" you dont have to do the heavy lifting with regards to the actual design because im doing that in a different application, what i need from you is to nail down the backend of things, the computations and algorithms, the prompts to the AI for the bias and guidance for it to ensure that it doesnt halucinate or invent things - although I will need it to string the facts together smoothly and come up with a bias with a confidence level(the primary model will be Jev if its unavailable we will use deepseek v4.1 flash and muse 1.3 contributor). the output will be a prompt i will input into the building application. so it can add the page to the application - it doesnt have to be a plan just instructions
+
+Given before 21:20:42Z. What is ruled: no specialists, the tool reads the stored tables directly;
+volume profile is out for good, the operator reads it themselves; the model arbitrates the channels
+with written guidance (this overrides my fixed-order recommendation); the output adds a confidence
+level; the page lives in halfhour-chime, whose visual design the operator does elsewhere; the model
+chain is Jev, then DeepSeek V4.1 Flash, then Muse 1.3 contributor; my deliverable is a prompt of
+instructions for the operator's builder application, not a plan. Nothing in booksmart-terminal
+changes.
+
+**Destination:** `tasks/bias-on-request-2026-09-28.md`, "Ruled so far".
