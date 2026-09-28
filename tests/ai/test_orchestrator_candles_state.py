@@ -24,3 +24,7 @@ def test_the_gate_still_reads_a_state_exactly_as_old_as_the_vote_threshold():
 def test_the_gate_drops_a_state_one_second_past_the_vote_threshold():
     ctx = _ctx({"15m": {"state": "SELLERS_IN_CONTROL"}})
     assert _candles_15m_state(ctx, _at(_CANDLES_STALE_SECONDS + 1)) is None
+
+
+def test_a_timeframes_value_that_is_not_a_mapping_reads_as_no_state():
+    assert _candles_15m_state(_ctx(["15m"]), _at(0)) is None

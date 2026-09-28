@@ -178,3 +178,9 @@ def test_each_candles_defer_states_its_own_reason(payload, now, failure_class):
     assert failure_class not in finding.one_line, (
         f"{failure_class} fell back to the generic sentence: {finding.one_line!r}"
     )
+
+
+def test_a_timeframes_value_that_is_not_a_mapping_leaves_the_bias_neutral():
+    finding = _classify({**_payload(), "timeframes": ["30m"]})
+
+    assert finding.bias == "NEUTRAL", f"a malformed timeframes gave bias {finding.bias}"
