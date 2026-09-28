@@ -336,7 +336,7 @@ class SpecialistRuntime:
 
     # ── Phase 3: bounded panel fan-out ───────────────────────────────────────
     async def generate_panel(self, ctx: dict, *, cycle_id: str | None = None) -> SpecialistPanel:
-        """Fan the 6 specialists out into one ``SpecialistPanel``.
+        """Fan the roster's specialists out into one ``SpecialistPanel``.
 
         For each key: append the rendered evolution block to its ring buffer,
         compute the FULL-INPUT cache key (own evolution block + ALL resolved
@@ -346,7 +346,7 @@ class SpecialistRuntime:
         ``asyncio.Semaphore(self._concurrency)``, each ``asyncio.wait_for`` bounded,
         gathered with ``return_exceptions=True`` so one timeout/exception degrades
         ONLY that key (the panel never blocks). A missing OWN input ⇒ a no-call
-        DEFER (no LLM call). The panel ALWAYS carries all 6 keys.
+        DEFER (no LLM call). The panel ALWAYS carries every roster key.
         """
         cycle = cycle_id or str(uuid.uuid4())
         instrument = ctx.get("instrument") or ""
