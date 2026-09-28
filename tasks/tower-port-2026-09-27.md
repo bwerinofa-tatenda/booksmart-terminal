@@ -2,7 +2,9 @@
 
 ## STATUS
 
-- **STATUS:** UNPAUSED 2026-09-27 at about 17:38Z (`tasks/operator-rulings.md`, "Tower is unpaused
+- **STATUS:** RESUMED 2026-09-28 at 05:16:46Z by the priority session, now that rows 14, 16 and 17
+  wait on the operator or on a running planner rather than on this session: the U18 brief is being
+  written (NEXT). UNPAUSED 2026-09-27 at about 17:38Z (`tasks/operator-rulings.md`, "Tower is unpaused
   and done last"): the priority session resumes from NEXT once rows 14, 16 and 17 of
   `tasks/priority-order-2026-09-25.md` are done, and "then the pause" in NEXT no longer applies.
   Before that: PAUSED 2026-09-27T10:41Z on the operator's word ("if you have gone past dont discard
@@ -11,7 +13,8 @@
   untracked run captures in `booksmart-tower-u17`. STARTED 2026-09-27 on the operator's go in words
   (`tasks/operator-rulings.md`, "Tower keeps the planner's scratch builds and implements through
   U17").
-- **LAST UPDATED:** 2026-09-27T10:41Z (pasted), session 338c365c: paused before the U18 brief was
+- **LAST UPDATED:** 2026-09-28T05:16:46Z (pasted), the priority session, at the U18 brief's
+  dispatch. Before that, 2026-09-27T10:41Z (pasted), session 338c365c: paused before the U18 brief was
   written; its source text was read at `fd70f529` and nothing is on disk. At 09:47Z both agents returned, both
   reports are committed, the review's findings are adjudicated (DECIDED), and the one fix brief is
   next. At 09:20Z: U17's follow-up returned green
@@ -65,7 +68,19 @@
   - The batch 2 review returned MERGE AFTER FIXES: `docs/tower-batch2-review-2026-09-27.md`,
     committed `57e5613a`. 46 mutants applied, 44 killed (A8 and D4 survived). Seven findings, F1 to
     F7; the adjudication is under DECIDED.
-- **NEXT:** on the operator's go to resume, write ONE fix brief, `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, in
+- **NEXT (2026-09-28T05:16:46Z):** RUNNING from this line's commit: `opus-planner` (Opus 5.5 at
+  high), dispatched by the priority session, writes the one fix brief below. Report path:
+  `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, uncommitted (the session commits
+  it). It reads the main tree at `0910fa7a` for the sources and `booksmart-tower-u17` at `fd70f529`
+  for the code (cite with `git -C ..\booksmart-tower-u17 show fd70f529:<path>`). Scope: the list
+  in the earlier text below, less the items that wait on the operator (P6 accessibility row 7's
+  clamp, P6's three held-back improve-ui items, and OPEN's Pinned contracts and Feed lag rows);
+  any user-visible string no source doc fixes goes in a "Wording for the operator" section of the
+  brief. It edits no source. Shows what it left: `ls tasks/tower-plan/U18-ui-and-review-fixes.md`
+  and that file's STATUS. Then the session dry-runs it on a throwaway branch in
+  `booksmart-tower-u17`, records the need check in DECIDED, and dispatches Space Bunny (opencode
+  Zen, max; the implementer for this list since 2026-09-26, not Cline) on a fresh branch cut at
+  `fd70f529`. Earlier text of this line: on the operator's go to resume, write ONE fix brief, `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, in
   U00's format (find and replace blocks, Expect lines, a red commit then a green one, CSS-only
   steps exempt from red). It carries the P1 rows below, the P6 rows, the review's F1, F2, F3, F5,
   F6 and F7, the unitless-value fix (the alerts table shows `5.0` for a count and `0.0` or `1.0`
