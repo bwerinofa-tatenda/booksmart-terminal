@@ -9676,3 +9676,16 @@ page and `+RESTING` on the chart count only a block at or above the product's si
 ES 300, NQ 50.
 
 **Destination:** the STATUS of `tasks/deploy-batch3-2026-09-27.md`.
+
+## 2026-09-28, heatmap stage 3 is a priority, and smoothness outranks exactness
+
+> make stage 3 one of the priority items when we get back, im wondering if we even need that flag at all - its likely the human eye wont notice and since the trader isnt using heatmap as the only tool it doesnt have to be dead accurate like that - its important that the heatmap is smooth and continuous
+
+Given before 09:14:38Z. What is ruled: HC1b stage 3 is a priority item for the return, and the
+heatmap's goal is a smooth, continuous surface rather than an exact one, because it isn't the
+trader's only tool. Not ruled: whether the diverged dim goes entirely or stays past a threshold;
+the operator raised the question, and it comes back with my recommendation at pickup. O11's
+unconfirmed grey (D534) is a related source of bands and isn't covered by this ruling.
+
+**Destination:** row 20 and the NEXT of `tasks/priority-order-2026-09-25.md`, and the STATUS of
+`tasks/heatmap-continuity-2026-09-07.md`.
