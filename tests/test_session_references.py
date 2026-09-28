@@ -149,6 +149,11 @@ async def test_ten_minutes_past_the_boundary_the_references_come_from_what_is_st
     assert "overnight_high" in _names(refs)
 
 
+async def test_an_empty_read_past_the_fallback_is_not_ready():
+    provider = _provider(_TapeRepo({}))
+    assert await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 40)) is None
+
+
 async def test_a_friday_reads_back_far_enough_for_the_prior_week():
     provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0929}))
     names = _names(await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30)))
