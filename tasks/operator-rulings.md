@@ -9527,3 +9527,42 @@ before it. They are not a go in words for route A's build (ruling 2026-09-22: a 
 taken is not a start signal).
 
 **Destination:** the STATUS of `tasks/book1-route-a-plan-2026-09-27.md` (DECIDED and OPEN).
+
+## 2026-09-28, the weekend's work closes out and Tower pauses for the week
+
+> ok for the things that need me ill go with your recommendations. the new week has started lets
+> close weekend work out
+
+> yes stop the planner, commit all its done until now
+
+Given about 06:00Z, after my answer to "is it the only thing left?" (weekly usage at 85% with five
+days to its reset). The second message came while I was closing out. What is ruled, each item my
+recommendation taken by the operator (D298), not the operator's decision:
+
+- **Candles F1:** H12 blocks on GC only. CONTRACT item 7 of `tasks/candlestick-specialist-plan.md`
+  is AMENDED by D614, since ES and NQ run in shadow; H12 does not block in shadow.
+- **Candles F2:** the 30m vote stays on the conviction ladder, with no code change (58 of 1,000
+  stored directives change, `tasks/candle-f2-flips-2026-09-27.md`).
+- **Tower:** MONITOR gains no Pinned contracts or Feed lag rows, and P6 accessibility row 7's clamp
+  is dropped for the mockup's own `.t .sub`.
+- **Tower pauses for the week.** The U18 planner was stopped, and its working notes are committed
+  as they stood.
+- **The weekend's work closes out:** every running thing stopped, recorded and committed, with
+  what waits written down.
+
+**My readings, recorded as mine (D298):**
+
+- **This is not a go in words** for the batch 2 and 3 deploy, route A's build, candles S3 (merge and
+  deploy), or U18's product code. "Close weekend work out" asks for things to stop, and a
+  recommendation taken is not a start signal (ruling 2026-09-22).
+- **D592's proof recreate stays the operator's to run**: the classifier refused it to this session,
+  and that refusal binds.
+- **P6's three held-back improve-ui items are not covered**, because I had given no recommendation
+  on them. I first offer one in the Tower port log's OPEN (take all three), and they stay open.
+- **Row 16's NQ parity failure is not covered** for the same reason; it stays stopped for the
+  operator.
+
+**Destination:** D614 in `docs/work-inventory.md` and the CONTRACT, STATUS, DECIDED and NEXT of
+`tasks/candlestick-specialist-plan.md`; the STATUS, NEXT and OPEN of
+`tasks/tower-port-2026-09-27.md` and `tasks/tower-plan/U18-ui-and-review-fixes.md` (`67efbafb`);
+the STATUS and NEXT of `tasks/priority-order-2026-09-25.md`.

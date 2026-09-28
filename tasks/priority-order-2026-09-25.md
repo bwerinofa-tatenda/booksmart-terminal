@@ -58,7 +58,27 @@
     Q1 to Q3 and a go in words (`tasks/book1-route-a-plan-2026-09-27.md`). Row 16 is stopped for you. Row
     17's review fixes are done and verified at `987e98a8`; its F1 and F2 and S3's go are yours.
     Row 18, Tower: its one fix brief is being written by a planner (`tasks/tower-port-2026-09-27.md`).
-- **NEXT:** as of 2026-09-28T05:19Z, Tower's brief, its dry run and its leg (the port log's NEXT);
+  - **CLOSED OUT 2026-09-28T06:06:43Z, by your ruling** ("the new week has started lets close
+    weekend work out", `tasks/operator-rulings.md`, 2026-09-28). Nothing runs: no agent, leg or
+    background job. Row 14's Q1 to Q3 and row 17's F1 and F2 are ruled (my recommendations taken;
+    F1 is D614), so both rows are finished and wait only on a go in words. Row 18, Tower, is
+    PAUSED for the week with the U18 planner's notes committed (`67efbafb`). The `bs-cs-verify`
+    worktree is removed; `bs-vp-l2c` and `bs-vp-verify` stay while row 16 is open.
+- **NEXT:** as of 2026-09-28T06:06:43Z, nothing runs until you say. Each of these waits on you:
+  1. **Batches 2 and 3, one deploy** (`batch-0927c-no11`): a go in words
+     (`tasks/deploy-batch3-2026-09-27.md`).
+  2. **D592's proof recreate**: yours to run, with `--force-recreate`
+     (`tasks/plan-shutdown-feed-order-2026-09-22.md`); the classifier refused it to this session.
+  3. **Row 14, route A's build**: a go in words (`tasks/book1-route-a-plan-2026-09-27.md`).
+  4. **Row 17, candles S3** (merge, O9's frontend pair, `deploy.ps1`): a go in words
+     (`tasks/candlestick-specialist-plan.md`).
+  5. **Row 16, the NQ parity failure**: what follows it; I have made no recommendation
+     (`tasks/vp-upgrade-implementation-2026-09-22.md`, OPEN item 5).
+  6. **Row 18, Tower**: your word to resume, then the port log's NEXT; P6's three held-back items
+     are open there with my recommendation.
+  The one read-only item that needs no go: D594's step 5.5, once RTH has run to 16:00Z on
+  2026-09-28 (`tasks/plan-bbo-sampling-2026-09-22.md`).
+  Earlier text (05:19Z): Tower's brief, its dry run and its leg (the port log's NEXT);
   beside it, your answers on row 17's F1 and F2, D592's recreate, and the batch 2 and 3 deploy.
   Earlier text: batch 3's review, then one deploy question to you for batches 2 and 3 together, as
   the NEXT of `tasks/deploy-batch3-2026-09-27.md` states it; beside it, the running legs of rows
