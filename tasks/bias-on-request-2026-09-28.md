@@ -1,17 +1,27 @@
 # Bias on request: design discussion
 
 ```
-STATUS: BUILDER PROMPT IN PROGRESS. The deliverable is tasks/bias-on-request/builder-prompt.md, a
-  prompt of instructions the operator pastes into their builder app to add a page to halfhour-chime.
+STATUS: BUILDER PROMPT DELIVERED. tasks/bias-on-request/builder-prompt.md holds the instructions
+  and the seven backend files plus two test files, embedded verbatim from the tested package.
   Nothing in booksmart-terminal changes.
-LAST UPDATED: 2026-09-28T21:20:42Z, session, at the operator's second answers.
-DONE: this file and the first ruling (35a191e2).
-NEXT: live-test the reference backend in the session scratchpad (bias\), then write
-  tasks/bias-on-request/builder-prompt.md with the tested code, prompt, schema and validator inline.
+LAST UPDATED: 2026-09-28T21:32:10Z, session.
+DONE: this file and the first ruling (35a191e2); second rulings (40c2c6bb); the builder prompt
+  (this commit). Verified: 14 tests pass and ruff is clean under halfhour-chime's config; the fact
+  builder ran live against ES, GC and NQ at replayed times and returned the market-closed refusal
+  at 21:2xZ (daily break).
+NOT VERIFIED: a live model answer. The key the operator pasted (prefix oc_sk_) is not an
+  OpenRouter credential: /api/v1/key answers "Missing Authentication header" for it, while an
+  invalid sk-or-v1- key gets "User not found". An OpenRouter key is needed.
+NEXT: the operator pastes the prompt into their builder app and sets OPENROUTER_API_KEY to an
+  OpenRouter key; then one live `Bias ES` during market hours checks the model leg.
 DECIDED: see "Ruled so far". Data access is `docker exec` psql, read-only through
   PGOPTIONS=-c default_transaction_read_only=on; the front month is resolved from minute_bars volume
   because public.active_contract is stale; API keys come from the operator's environment, never .env.prod.
-OPEN: Jev's endpoint and model id are unknown; they are a config value the operator fills in.
+  All three models go through OpenRouter (operator, 21:2xZ): typesafe/jev-router,
+  deepseek/deepseek-v4.1-flash, meta/muse-spark-1.3-contributor (ids from OpenRouter's public
+  /api/v1/models, 2026-09-28). Jev lists no supported parameters, so it gets no temperature,
+  reasoning or JSON mode; the validator does not depend on JSON mode.
+OPEN: none on the backend.
 ```
 
 ## The idea, in the operator's words
