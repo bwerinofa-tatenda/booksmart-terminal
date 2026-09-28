@@ -23,6 +23,11 @@ COVERAGE_MIN = 0.95
 SESSION_START = time(18, 0)
 SESSION_END = time(17, 0)
 LOOKBACK_DAYS = 10
+# A Sunday trading day's prior-week Monday is 13 days back; 14 keeps a day spare.
+LOAD_DAYS = 14
+# A hole in the last stored minutes must not hold a phase's references back
+# (tasks/book1-route-a-plan-2026-09-27.md, W36).
+READY_FALLBACK_S = 600.0
 UTC = timezone.utc
 
 
@@ -220,3 +225,36 @@ def references(
     week_covered = expected > 0 and len(rows) / expected >= COVERAGE_MIN
     refs |= _rows_pair("prior_week", rows, week_covered, live)
     return refs
+
+
+def reference_phase(now: datetime) -> tuple[date, bool]:
+    """The trading day ``now`` falls in, and whether that day's cash session has opened."""
+    day = trading_day(now)
+    return day, now >= _et(day, CASH_OPEN)
+
+
+def phase_boundary(phase: tuple[date, bool]) -> datetime:
+    """When a phase's references go live: the cash open, else the session start."""
+    day, cash_opened = phase
+    return _et(day, CASH_OPEN) if cash_opened else day_bounds(day)[0]
+
+
+def last_open_minute_before(hours: MarketHoursSpec, at: datetime) -> datetime | None:
+    """The start of the last whole minute before ``at`` in which the market was open."""
+    cursor = at.replace(second=0, microsecond=0) - timedelta(minutes=1)
+    floor = at - timedelta(days=LOOKBACK_DAYS)
+    while cursor >= floor:
+        if hours.is_open(cursor):
+            return cursor
+        cursor -= timedelta(minutes=1)
+    return None
+
+
+def live_references(
+    day: date, contract: str, rows: Sequence[MinuteRow], hours: MarketHoursSpec, *, pit: bool
+) -> list[Ref]:
+    """The references ``day`` carries for ``contract``; on GC the pit window replaces RTH."""
+    refs = references(day, contract, group_by_day(rows), hours, pit=pit)
+    if pit:
+        del refs["prior_rth_high"], refs["prior_rth_low"]
+    return [ref for ref in refs.values() if ref is not None]

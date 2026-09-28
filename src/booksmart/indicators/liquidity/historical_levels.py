@@ -19,6 +19,7 @@ the first ``:``), not the full dated string.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING
@@ -27,6 +28,16 @@ from ...core.market_hours import ET_TZ
 from ...feeds.bars.series import SOURCE_HISTORY, SOURCE_LIVE
 from ...killzones.scheduler import recent_trading_dates, session_group_window_utc
 from ...products.registry import get_active_product, get_product_for_symbol
+from .session_references import (
+    LOAD_DAYS,
+    READY_FALLBACK_S,
+    MinuteRow,
+    Ref,
+    day_bounds,
+    last_open_minute_before,
+    live_references,
+    phase_boundary,
+)
 
 if TYPE_CHECKING:
     from ...feeds.bars.repository import BarRepository
@@ -241,6 +252,49 @@ class HistoricalLevelProvider:
         self._instrument = instrument
         self._cached = []
         self._coverage = {}
+
+    async def session_references(
+        self, phase: tuple[date, bool], now: datetime
+    ) -> list[Ref] | None:
+        """FAILED_AUCTION's references for ``phase``, or None until the store is ready.
+
+        The contract is read once on entry, so a roll during the awaits can't mix
+        two contracts' bars (tasks/book1-route-a-plan-2026-09-27.md, D21 and D22).
+        """
+        instrument = self._instrument
+        day, _ = phase
+        boundary = phase_boundary(phase)
+        hours = get_product_for_symbol(instrument).market_hours
+        if now < boundary + timedelta(seconds=READY_FALLBACK_S):
+            last = last_open_minute_before(hours, boundary)
+            if last is not None:
+                latest = await self._repo.latest_epoch(instrument, sources=_LEVEL_TAPES)
+                if latest is None or latest < _epoch(last):
+                    return None
+        start_epoch, end_epoch = _bar_key_bounds(
+            day_bounds(day - timedelta(days=LOAD_DAYS))[0], boundary
+        )
+        bars = await self._repo.load_range(
+            instrument, start_epoch, end_epoch, sources=_LEVEL_TAPES
+        )
+        rows = [
+            MinuteRow(
+                at=datetime.fromtimestamp(bar.epoch, tz=timezone.utc),
+                instrument=instrument,
+                open=bar.open,
+                high=bar.high,
+                low=bar.low,
+                close=bar.close,
+                volume=bar.volume,
+                bid_volume=bar.bid_volume,
+                ask_volume=bar.ask_volume,
+            )
+            for bar in bars
+        ]
+        return await asyncio.to_thread(
+            live_references, day, instrument, rows, hours,
+            pit=_product_root(instrument) == "GC",
+        )
 
     async def refresh(self, mid: float) -> list[tuple[str, float]]:
         """Recompute and cache candidates + coverage; never raises."""
