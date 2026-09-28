@@ -9606,3 +9606,33 @@ gates live now" and asked "will GC also go live?". What is ruled:
 `AGENTS.md` (the standing half); D615 in `docs/work-inventory.md`; `tasks/candlestick-specialist-plan.md`
 (CONTRACT AMENDED by D615); `tasks/priority-order-2026-09-25.md` (STATUS, NEXT and row 19);
 D616 and `tasks/book1-route-a-plan-2026-09-27.md` (the go and the freeze).
+
+## 2026-09-28, a new implementer for the remaining legs
+
+> if we still have implementation work use gemini 3.8 flash at high effort from cline, its free
+
+> implemenation or fixes
+
+Given at about 06:58Z, in two messages, while route A's leg ran on Space Bunny. What is ruled:
+implementation legs and the fixes that come back from a review run on Gemini 3.8 Flash at `high`
+through the Cline CLI.
+
+**My readings, recorded as mine (D298):**
+
+- **It covers the work still open on the priority list, as the Space Bunny ruling of 2026-09-26
+  did**, and supersedes that ruling for every leg dispatched from now. It doesn't rewrite the
+  standing routing in `AGENTS.md` and `~/.claude/CLAUDE.md` §5, which still names DeepSeek V4.1
+  Flash through Cline. I tell the operator this reading in the reply.
+- **Route A's running leg finishes on Space Bunny**: it had six of its twelve commits at 06:59:52Z,
+  and stopping `opencode run` mid-commit can leave a half-edited tree, while both routes are free.
+  Its review fixes, the NQ parity fix and every later leg go to Gemini.
+- **Measured at 06:58:52Z on Cline 3.0.65**: `cline -c <scratchpad>\cline-probe -m
+  cline-free/gemini-3.8-flash --thinking high --auto-approve true -t 90 "<reply ok>"` answered `ok`,
+  exit 0, and `~/.cline/data/settings/providers.json` then read `"model":
+  "cline-free/gemini-3.8-flash"`. That ID is the route; no retention or training terms were checked.
+- **The dispatch shape:** `cline -c <worktree> -m cline-free/gemini-3.8-flash --thinking high
+  --auto-approve true "<one-line prompt pointing at the brief file>"`, in the background. Cline
+  kills a leg's command at 30,000 ms, so briefs carry file-scoped commands only.
+
+**Destination:** the STATUS of `tasks/priority-order-2026-09-25.md`, and the brief of each later
+leg on the list.
