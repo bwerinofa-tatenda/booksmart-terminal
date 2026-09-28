@@ -2,7 +2,13 @@
 
 ## STATUS
 
-- **STATUS:** RESUMED 2026-09-28 at 05:16:46Z by the priority session, now that rows 14, 16 and 17
+- **STATUS:** PAUSED 2026-09-28T06:04:41Z on the operator's word, for the week (weekly usage at
+  85% with five days to its reset; "yes stop the planner, commit all its done until now", and "the
+  new week has started lets close weekend work out"; `tasks/operator-rulings.md`, 2026-09-28). The
+  U18 planner was stopped part way: its working notes are committed in
+  `tasks/tower-plan/U18-ui-and-review-fixes.md`, and no step is written. Every Tower worktree is
+  clean at `fd70f529` bar U17's own untracked run captures in `booksmart-tower-u17`. Before that:
+  RESUMED 2026-09-28 at 05:16:46Z by the priority session, now that rows 14, 16 and 17
   wait on the operator or on a running planner rather than on this session: the U18 brief is being
   written (NEXT). UNPAUSED 2026-09-27 at about 17:38Z (`tasks/operator-rulings.md`, "Tower is unpaused
   and done last"): the priority session resumes from NEXT once rows 14, 16 and 17 of
@@ -13,8 +19,8 @@
   untracked run captures in `booksmart-tower-u17`. STARTED 2026-09-27 on the operator's go in words
   (`tasks/operator-rulings.md`, "Tower keeps the planner's scratch builds and implements through
   U17").
-- **LAST UPDATED:** 2026-09-28T05:16:46Z (pasted), the priority session, at the U18 brief's
-  dispatch. Before that, 2026-09-27T10:41Z (pasted), session 338c365c: paused before the U18 brief was
+- **LAST UPDATED:** 2026-09-28T06:04:41Z (pasted), the priority session, at the pause. Before
+  that, 05:16:46Z, at the U18 brief's dispatch, and before that, 2026-09-27T10:41Z (pasted), session 338c365c: paused before the U18 brief was
   written; its source text was read at `fd70f529` and nothing is on disk. At 09:47Z both agents returned, both
   reports are committed, the review's findings are adjudicated (DECIDED), and the one fix brief is
   next. At 09:20Z: U17's follow-up returned green
@@ -68,7 +74,13 @@
   - The batch 2 review returned MERGE AFTER FIXES: `docs/tower-batch2-review-2026-09-27.md`,
     committed `57e5613a`. 46 mutants applied, 44 killed (A8 and D4 survived). Seven findings, F1 to
     F7; the adjudication is under DECIDED.
-- **NEXT (2026-09-28T05:16:46Z):** RUNNING from this line's commit: `opus-planner` (Opus 5.5 at
+- **NEXT (2026-09-28T06:04:41Z):** on the operator's word to resume, re-dispatch `opus-planner`
+  (Opus 5.5 at high) to continue `tasks/tower-plan/U18-ui-and-review-fixes.md` from its working
+  notes, with the scope below plus P6 accessibility row 7's clamp removal (ruled 2026-09-28, my
+  recommendation taken). It re-measures the baselines, which the stopped run held only in its
+  context. Main has moved since `0910fa7a`; give the planner the main commit at dispatch. The rest
+  of this line then holds: dry run in `booksmart-tower-u17`, need check, Space Bunny. The stopped
+  run's dispatch, for the record: RUNNING from this line's commit: `opus-planner` (Opus 5.5 at
   high), dispatched by the priority session, writes the one fix brief below. Report path:
   `tasks/tower-plan/U18-ui-and-review-fixes.md` in the main tree, uncommitted (the session commits
   it). It reads the main tree at `0910fa7a` for the sources and `booksmart-tower-u17` at `fd70f529`
@@ -146,10 +158,15 @@
     - The kit's pre-existing P1 rows (ModuleCard `h2`, the collapse button's name, EmptyState `h3`,
       SummaryStrip, accent contrast) change the terminal too, so they stay out of this brief and
       are listed in it as out of scope.
-- **OPEN:** one operator question, blocking nothing: whether MONITOR gains the mockup's Pinned
-  contracts and Feed lag rows (`docs/tower-mockup.html:1282,1285`), which U17's brief didn't list.
-  My recommendation is no: Pinned contracts would hardcode symbols that go stale at each roll, and
-  the Bridge row already shows feed age.
+- **OPEN:** one operator question, blocking nothing: whether U18 takes P6's three held-back
+  improve-ui items (`docs/tower-p6-ui-passes-2026-09-27.md`, "Held back by the three-finding cap":
+  the weekday line on the day labels, zero totals at `--ink-low`, mono header cells). My
+  recommendation, first offered 2026-09-28: take all three, since each passed the pass's three
+  proofs and each brings MONITOR back to the mockup. Closed 2026-09-28 by my recommendations,
+  taken: MONITOR gains no Pinned contracts or Feed lag rows (`docs/tower-mockup.html:1282,1285`),
+  since Pinned contracts would hardcode symbols that go stale at each roll and the Bridge row
+  already shows feed age; and P6 accessibility row 7's clamp is dropped for the mockup's own
+  `.t .sub`, so a keyboard user can read a whole message.
 
 ## Source
 
