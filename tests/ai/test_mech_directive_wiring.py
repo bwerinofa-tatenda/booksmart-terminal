@@ -667,7 +667,7 @@ def test_the_swap_is_all_or_nothing():
         panel, _VP_ONLY_CTX, ladder={}, now=_NOW
     )
 
-    assert set(effective.findings) == set(panel.findings), "the panel contract is all six"
+    assert set(effective.findings) == set(panel.findings), "the panel contract is all seven"
     survivors = [
         k for k, f in effective.findings.items() if f is panel.findings.get(k)
     ]
@@ -774,9 +774,9 @@ def test_parity_scores_state_and_degraded_as_a_pair(caplog):
         mech_inputs.log_findings_parity(parity)
 
     line = next(r.getMessage() for r in caplog.records if "mech-findings parity" in r.getMessage())
-    # 0/6: volume_profile disagrees on ``degraded`` despite the identical STATE,
-    # and the other five are present-vs-absent.
-    assert "parity 0/6" in line
+    # 0/7: volume_profile disagrees on ``degraded`` despite the identical STATE,
+    # and the other six are present-vs-absent.
+    assert "parity 0/7" in line
     assert "volume_profile=BALANCE|BALANCE* X" in line
 
 
@@ -908,7 +908,7 @@ def test_the_dark_modes_measure_without_swapping(mode, caplog):
         )
 
     assert effective is panel, f"{mode} is brain-canonical; its panel is untouched"
-    assert parity is not None and parity.total == 6
+    assert parity is not None and parity.total == 7
     assert any("mech-findings parity" in r.getMessage() for r in caplog.records)
 
 
@@ -985,7 +985,7 @@ def test_the_measurement_survives_a_quiet_log_level(caplog):
 
     assert not any("mech-findings parity" in r.getMessage() for r in caplog.records)
     assert parity is not None
-    assert parity.agree == 0 and parity.total == 6
+    assert parity.agree == 0 and parity.total == 7
     assert "volume_profile=BALANCE|BALANCE* X" in parity.text
 
 

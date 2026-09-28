@@ -135,6 +135,12 @@ def _full_ctx(**overrides):
             {"price": 2350.0, "trade_volume": 120, "side": "BUY"}]},
         "hedging_pressure": {"regime": "positive_gamma", "call_wall_strike": 2360.0},
         "absorption_at_levels": [{"level_price_zone": 2351.0, "level_outcome": "HELD"}],
+        "candles": {
+            "as_of_epoch": 1781877600,
+            "relation": "NO_CONTROL",
+            "timeframes": {},
+            "sessions": {},
+        },
     }
     ctx.update(overrides)
     return ctx

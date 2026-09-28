@@ -309,6 +309,22 @@ def _elapsed_ms(start_perf: float) -> int:
     return int((time.perf_counter() - start_perf) * 1000)
 
 
+def _candles_15m_state(ctx: dict | None, now: datetime) -> str | None:
+    """The latest closed 15m candle's state; None when absent or as stale as the vote."""
+    from .mech_dimensions import _CANDLES_STALE_SECONDS
+
+    payload = ctx.get("candles") if isinstance(ctx, dict) else None
+    if not isinstance(payload, dict):
+        return None
+    as_of = payload.get("as_of_epoch")
+    if not isinstance(as_of, (int, float)) or now.timestamp() - as_of > _CANDLES_STALE_SECONDS:
+        return None
+    timeframes = payload.get("timeframes")
+    cell = timeframes.get("15m") if isinstance(timeframes, dict) else None
+    state = cell.get("state") if isinstance(cell, dict) else None
+    return state if isinstance(state, str) else None
+
+
 @dataclass(slots=True)
 class BriefGenerationResult:
     content: str
@@ -2057,6 +2073,7 @@ class AIOrchestrator:
                 ),
                 construction_mode=construction_mode,
                 construction=construction_assessment,
+                candles_15m_state=_candles_15m_state(ctx, datetime.now(timezone.utc)),
             )
             decision = decide_emission(inputs, EmissionParams())
             return replace(

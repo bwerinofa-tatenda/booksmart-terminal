@@ -47,7 +47,7 @@ def _rows_of(legend: str) -> list[str]:
 CODE_DIMENSIONS = _rows_of(_COLLINEARITY_LEGEND)
 
 
-def test_the_code_legend_is_the_four_dimensions_the_tally_counts():
+def test_the_code_legend_is_the_five_dimensions_the_tally_counts():
     # Anchors the derivation itself: if this drifts, every assertion below is
     # comparing prose against the wrong list and would silently agree.
     assert CODE_DIMENSIONS == [
@@ -55,6 +55,7 @@ def test_the_code_legend_is_the_four_dimensions_the_tally_counts():
         "BOOK-LIQUIDITY",
         "OPTIONS/GAMMA",
         "LARGE-PRINTS",
+        "CANDLES",
     ]
 
 

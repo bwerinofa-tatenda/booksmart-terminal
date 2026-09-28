@@ -45,6 +45,7 @@ _EVIDENCE_LABEL = {
     "options": "OPTIONS/GAMMA",
     "large_trades": "LARGE-PRINTS",
     "volume_profile": "VOLUME-PROFILE",
+    "candles": "CANDLES",
 }
 
 # M3, operator ruling 2026-07-25 option A: these tables replace the raw specialist
@@ -139,13 +140,51 @@ _EVIDENCE_SENTENCE: dict[tuple[str, str], str] = {
     ("options", "BALANCE"): (
         "Options positioning is balanced, with no directional edge."
     ),
+    # candles is not in _EVIDENCE_ORDER: _build_digest renders it once, after the
+    # capped dimension loop, so it never takes one of the five slots.
+    ("candles", "BUYERS_HOLD_BOTH"): (
+        "The last closed 4h candle and the last closed 30m candle both closed with "
+        "buyers holding the move."
+    ),
+    ("candles", "SELLERS_HOLD_BOTH"): (
+        "The last closed 4h candle and the last closed 30m candle both closed with "
+        "sellers holding the move."
+    ),
+    ("candles", "CORRECTION_AGAINST_BUYERS"): (
+        "The last closed 4h candle closed with buyers holding it and the last closed 30m "
+        "candle closed against it, which reads as a correction inside a buyers' move."
+    ),
+    ("candles", "CORRECTION_AGAINST_SELLERS"): (
+        "The last closed 4h candle closed with sellers holding it and the last closed 30m "
+        "candle closed against it, which reads as a correction inside a sellers' move."
+    ),
+    ("candles", "PAUSE_UNDER_BUYERS"): (
+        "The last closed 4h candle closed with buyers holding it and the last closed 30m "
+        "candle closed with neither side holding it."
+    ),
+    ("candles", "PAUSE_UNDER_SELLERS"): (
+        "The last closed 4h candle closed with sellers holding it and the last closed 30m "
+        "candle closed with neither side holding it."
+    ),
+    ("candles", "BUYERS_STEPPING_IN"): (
+        "The last closed 4h candle closed with neither side holding it and the last closed "
+        "30m candle closed with buyers holding it."
+    ),
+    ("candles", "SELLERS_STEPPING_IN"): (
+        "The last closed 4h candle closed with neither side holding it and the last closed "
+        "30m candle closed with sellers holding it."
+    ),
+    ("candles", "NO_CONTROL"): (
+        "Neither the last closed 4h candle nor the last closed 30m candle closed with a "
+        "side holding the move."
+    ),
 }
 
 
 def _evidence_sentence(key: str, f: Finding) -> str:
     """Render one dimension's KEY EVIDENCE line from that dimension's own fields.
 
-    ``key`` comes from ``_EVIDENCE_ORDER``, so it is always one of the six.
+    ``key`` is a member of ``_EVIDENCE_ORDER`` or ``candles``.
     A non-degraded ``Finding`` is guaranteed to carry bias/state/trajectory and an
     in-enum STATE (``parse_finding`` returns None otherwise, and the runtime turns
     that into a degraded DEFER), so the lookup below always hits in practice —
@@ -1100,6 +1139,11 @@ def _build_digest(
             evidence_lines.append(f"- [{_EVIDENCE_LABEL[key]}] {_evidence_sentence(key, f)}")
         if len(evidence_lines) >= 5:
             break
+    candles = findings.get("candles")
+    if candles is not None and not candles.degraded:
+        evidence_lines.append(
+            f"- [{_EVIDENCE_LABEL['candles']}] {_evidence_sentence('candles', candles)}"
+        )
     for rid, note in fired:
         evidence_lines.append(f"- [CONFLICT {rid}] {note}")
     evidence = "## KEY EVIDENCE" + ("\n" + "\n".join(evidence_lines) if evidence_lines else "")

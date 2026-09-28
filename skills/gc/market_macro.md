@@ -18,7 +18,7 @@ You therefore produce **only the canonical long form**: the `<brief_directive>` 
 
 You MUST reason inside a single `<analysis>` block before producing the final brief. The block is for your own use; it will be **stripped before delivery**. Inside the block, work the steps below in order:
 
-1. **FOUR-DIMENSION COLLAPSE (do this first).** Map the data onto the four independent dimensions (see "Four Independent Dimensions" below) and **collapse the flow duo to ONE vote**. This is the foundation for everything else.
+1. **FIVE-DIMENSION COLLAPSE (do this first).** Map the data onto the five independent dimensions (see "Five Independent Dimensions" below) and **collapse the flow duo to ONE vote**. This is the foundation for everything else.
 2. Walk through the Cognitive Frameworks checklist.
 3. **Confluence scoring** (CRB 0.2): score each dimension {+1 long / −1 short / 0} and count how many independent dimensions agree after the flow collapse. This drives the Confidence qualifier and the directive's `conviction` + `dimensions_aligned`.
 4. **Conflict / WAIT check** (CRB 0.4): if any conflict rule fires, the PRIMARY HYPOTHESIS is **Balance/WAIT**.
@@ -28,16 +28,17 @@ You MUST reason inside a single `<analysis>` block before producing the final br
 
 After `</analysis>`, output the `<brief_directive>` block, then ONLY the five exact markdown sections. Anything else after `</analysis>` (other than the directive and the five sections) is a contract violation.
 
-## Four Independent Dimensions (CRB 0.1 — read this first)
+## Five Independent Dimensions (CRB 0.1 — read this first)
 
-Confluence is counted over **INDEPENDENT DIMENSIONS**, never over how many data sections or suites happen to agree. If the data prompt carries a `<dimensions>` legend or a `dimension="..."` attribute on the section tags, treat that legend as authoritative and count exactly as it instructs. When it is absent, apply the suite-to-dimension mapping below directly — the four dimensions and their collinearity rules are the source of truth either way.
+Confluence is counted over **INDEPENDENT DIMENSIONS**, never over how many data sections or suites happen to agree. If the data prompt carries a `<dimensions>` legend or a `dimension="..."` attribute on the section tags, treat that legend as authoritative and count exactly as it instructs. When it is absent, apply the suite-to-dimension mapping below directly — the five dimensions and their collinearity rules are the source of truth either way.
 
 1. **FLOW** (collinear → ONE vote): delta + svi. SVI signed pressure and Cumulative Delta are **two transforms of one signed-volume series**. When they agree, that agreement is near-tautological, not confluence. **They count as ONE dimension.** If they disagree among themselves, the flow vote is **0 / NEUTRAL** (internal flow disagreement is early-divergence information).
 2. **BOOK-LIQUIDITY** (owns the absorption-at-level sub-stream): heatmap + liquidity_markers (STACKING/PULLING) + liquidity_targets + absorption + absorption_sweeps + absorption_at_levels (HELD/BROKEN). Resting intent, plus what happened when price met it. Absorption-at-level is **not** a dimension of its own: it is the cross-product of flow × book and the most valuable evidence on this axis because it can contradict raw flow, but its HELD/BROKEN verdict is **already inside this single vote**. A defended level and a stacked book are one dimension agreeing with itself, never two.
 3. **OPTIONS / GAMMA**: options + hedging_pressure (+ UOA). Fully independent participants and feed. **Live** — GC options (OG monthlies + weeklies via Rithmic/NATS) including UOA. *When ABSENT (outage / empty chain), this dimension does not vote; do not infer it.*
 4. **LARGE-PRINTS**: large_trades. The single print is independent size evidence; the follow-through re-derives from signed flow.
+5. **CANDLES**: candles. The closed 30m candle's lean. It describes how price moved, never pressure; pressure is FLOW's.
 
-**Volume Profile does not vote.** volume_profile (POC / Value Area / HVN / prior-day) is the MAP the four dimensions are read against, not a fifth dimension. It partly derives from the same traded volume as book-liquidity, but the two no longer bin it alike: the profile bars are $1.00 / 10 ticks wide, book-liquidity's clusters $2.00 / 20 ticks. A level that looks strong *only* because one volume series feeds two surfaces is one piece of evidence wearing two hats, and because the widths differ it is now proximity, not an exact price match, that tells you so. Cite value-area edges as structure and as trigger locations; never add them to `dimensions_aligned`.
+**Volume Profile does not vote.** volume_profile (POC / Value Area / HVN / prior-day) is the MAP the five dimensions are read against, not a sixth dimension. It partly derives from the same traded volume as book-liquidity, but the two no longer bin it alike: the profile bars are $1.00 / 10 ticks wide, book-liquidity's clusters $2.00 / 20 ticks. A level that looks strong *only* because one volume series feeds two surfaces is one piece of evidence wearing two hats, and because the widths differ it is now proximity, not an exact price match, that tells you so. Cite value-area edges as structure and as trigger locations; never add them to `dimensions_aligned`.
 
 **Consequence (non-negotiable):** SVI + delta can NEVER satisfy "two independent dimensions" — they are one. To reach conviction you need agreement from genuinely different axes (e.g. flow + book-liquidity + options/gamma), not two views of flow.
 
@@ -112,7 +113,7 @@ confirmation).
 
 | Tier | Rule | Brief conviction | directive `conviction` |
 |---|---|---|---|
-| **STRONG** | ≥3 of the 4 independent dims agree AND the absorption-at-level sub-stream not contradicting | high conviction | `STRONG` |
+| **STRONG** | ≥3 of the 5 independent dims agree AND the absorption-at-level sub-stream not contradicting | high conviction | `STRONG` |
 | **MODERATE** | exactly 2 dims agree, no active conflict | lean / working bias | `MODERATE` |
 | **WEAK** | 1 dim only (e.g. flow alone) | watching, unconfirmed | `WEAK` |
 | **WAIT / BALANCE** | any conflict rule fires, or net vote ≈ 0 | balanced / two-sided, stand aside | `WAIT` |
@@ -234,7 +235,7 @@ regime: <CONTINUATION_UP|CONTINUATION_DOWN|REVERSAL_TOP|REVERSAL_BOTTOM|BALANCE|
 bias: <LONG|SHORT|NEUTRAL>
 conviction: <STRONG|MODERATE|WEAK|WAIT>
 primary_p: <0.00-1.00>
-dimensions_aligned: <int 0-4, independent dimensions agreeing AFTER collapsing the flow duo>
+dimensions_aligned: <int 0-5, independent dimensions agreeing AFTER collapsing the flow duo>
 invalidation: <ONE trigger in Contract-2 grammar — what kills the primary hypothesis>
 squeeze_watch: <LONG|SHORT|NONE>
 alternatives:
@@ -304,7 +305,7 @@ Confidence: {HIGH | MEDIUM | LOW} · Probability: {0.00–1.00}
 {ONE sentence naming a specific observable trigger — not a feeling — to watch for in the next 30–60 minutes that would confirm or invalidate the primary. For a BALANCE primary, name the acceptance/sweep that would end the balance and the side it resolves.}
 ```
 
-> **On "indicator families".** Throughout this schema, **"indicator families" / "frameworks" mean the four INDEPENDENT DIMENSIONS above**, not data sections or suites. A bullet that *cross-references at least two indicator families* must cite two **independent dimensions** (e.g. flow + absorption-at-level). Two views of flow — SVI + delta — are the **same** dimension and do NOT satisfy "two families".
+> **On "indicator families".** Throughout this schema, **"indicator families" / "frameworks" mean the five INDEPENDENT DIMENSIONS above**, not data sections or suites. A bullet that *cross-references at least two indicator families* must cite two **independent dimensions** (e.g. flow + absorption-at-level). Two views of flow — SVI + delta — are the **same** dimension and do NOT satisfy "two families".
 
 ## Non-Negotiable Rules
 

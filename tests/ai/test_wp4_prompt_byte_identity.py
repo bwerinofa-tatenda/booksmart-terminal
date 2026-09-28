@@ -38,22 +38,22 @@ from booksmart.products.templates import load_product_template
 # specialist files. Provenance for every re-pin: docs/prompt-hash-provenance.md.
 _GOLDEN_SPECIALIST = {
     "cumulative_delta": Golden(
-        "e6890fad08297100e1c2eb0fc199e2cd6a9226d5fea9f9df7639c65d855b8255", 8646
+        "4c0dc9b542f2deac27a0da195885d039dad24e9c565f41a8781e841358a94169", 8655
     ),
     "large_trades": Golden(
-        "b311ad36be607c3241b92ffba08f6fbef201400fe223126bbd70c61c55d40a7a", 12675
+        "bcc54a47c6c5d85fa244394f025d533d1f8c0b7d9149914b3397caddfbed58ce", 12684
     ),
     "liquidity": Golden(
-        "50ec4907ab9ddda83de3ee6ed7ff3be391d2e3cbbaa3618834e8cf8a51666f57", 37515
+        "3db57d9d3fc277184a9e95d052d52ec64df2d6efcd26b4a9922a2855e5752992", 37524
     ),
     "options": Golden(
-        "4338e60f4760e38c65b4c65fae2eec62519126fc927b9de357c9bf86b44ce3f7", 11022
+        "39f9a386edee517d88cad25c07713f2f5fe0a61643a8c52cde92fa475e804671", 11031
     ),
     "svi": Golden(
         "42ae9163589b1fdecd89de417858ee6c2a2c57b67c023b17f46540910903bbf2", 15185
     ),
     "volume_profile": Golden(
-        "d81588223278edcffc87ab2a697a8ab473ebf345b94d301e1ba2463d50290883", 7349
+        "9d577ecdedd988e7ba51795462034b5c3f4fc6f9cf3c6f524a6b71e062b3d034", 7358
     ),
 }
 

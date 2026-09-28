@@ -97,6 +97,7 @@ LIQ_STATES = "CONTINUATION | ABSORPTION_WALL | BREAKOUT | TWO_SIDED"
 VP_STATES = "CONTINUATION | REVERSAL | BALANCE"
 LARGE_TRADE_STATES = "CONTINUATION | ABSORBED | CLIMAX | TWO_SIDED | NEUTRAL"
 OPTIONS_STATES = "CONTINUATION | REVERSAL | BALANCE"
+CANDLES_STATES = "BUYERS_HOLD_BOTH | SELLERS_HOLD_BOTH | CORRECTION_AGAINST_BUYERS | CORRECTION_AGAINST_SELLERS | PAUSE_UNDER_BUYERS | PAUSE_UNDER_SELLERS | BUYERS_STEPPING_IN | SELLERS_STEPPING_IN | NO_CONTROL"
 
 
 # 1. SVI  (flow_regime / signed_pressure / persistence_lag1 / lead_corr_k / ...)
@@ -387,6 +388,21 @@ _OPTIONS_CHOP = _prompt(
 )
 
 
+# 9. Candles  (the last closed daily, 4h, 1h and 30m candles; times are UTC)
+_CANDLES_CORRECTION = _prompt(
+    display_indicator="candles", tag="candles", states=CANDLES_STATES, symbol="GCQ5",
+    session="2026-06-15 Asia -> NY1",
+    readings=[
+        ("02:05 Asia", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 22:00-02:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.75 upper_wick_share 0.10 lower_wick_share 0.15, close_location 0.90, size_ratio 1.10, high 3316.0 low 3306.0 close 3315.0, prior_high 3310.0 prior_low 3301.0, at_10d_high true; 1h 01:00-02:00: BUYERS_LEAN FLOW_WITH, body_share 0.45 upper_wick_share 0.25 lower_wick_share 0.30, close_location 0.75, size_ratio 0.90, close 3315.0; 30m 01:30-02:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.66 upper_wick_share 0.09 lower_wick_share 0.25, close_location 0.91, size_ratio 1.10, close 3315.0; relation BUYERS_HOLD_BOTH"),
+        ("06:05 Asia", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 02:00-06:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.70 upper_wick_share 0.10 lower_wick_share 0.20, close_location 0.90, size_ratio 1.05, high 3323.0 low 3313.0 close 3322.0, prior_high 3316.0 prior_low 3306.0, at_10d_high true; 1h 05:00-06:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.64 upper_wick_share 0.11 lower_wick_share 0.25, close_location 0.89, size_ratio 1.05, close 3322.0; 30m 05:30-06:00: BUYERS_LEAN FLOW_WITH, body_share 0.40 upper_wick_share 0.20 lower_wick_share 0.40, close_location 0.80, size_ratio 0.85, close 3322.0; relation BUYERS_HOLD_BOTH"),
+        ("10:05 London", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 09:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.70 upper_wick_share 0.10 lower_wick_share 0.20, close_location 0.90, size_ratio 1.40, close 3338.0; 30m 09:30-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.72 upper_wick_share 0.08 lower_wick_share 0.20, close_location 0.92, size_ratio 1.50, close 3338.0; relation BUYERS_HOLD_BOTH"),
+        ("12:35 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 11:00-12:00: BUYERS_PUSHED_BACK FLOW_FLAT, body_share 0.30 upper_wick_share 0.45 lower_wick_share 0.25, close_location 0.55, size_ratio 0.70, close 3336.7; 30m 12:00-12:30: NO_CONTROL FLOW_FLAT, body_share 0.15 upper_wick_share 0.45 lower_wick_share 0.40, close_location 0.55, size_ratio 0.60, close 3337.0; relation PAUSE_UNDER_BUYERS"),
+        ("13:05 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 12:00-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.40 upper_wick_share 0.35 lower_wick_share 0.25, close_location 0.25, size_ratio 0.55, close 3334.5; 30m 12:30-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.42 upper_wick_share 0.30 lower_wick_share 0.28, close_location 0.28, size_ratio 0.45, close 3334.5; relation CORRECTION_AGAINST_BUYERS"),
+        ("13:35 NY1", "daily 2026-06-12: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.78 upper_wick_share 0.10 lower_wick_share 0.12, close_location 0.90, size_ratio 1.25, high 3310.0 low 3285.0 close 3307.5, at_10d_high true; 4h 06:00-10:00: BUYERS_IN_CONTROL FLOW_WITH, body_share 0.80 upper_wick_share 0.10 lower_wick_share 0.10, close_location 0.90, size_ratio 1.60, high 3340.0 low 3320.0 close 3338.0, prior_high 3323.0 prior_low 3313.0, at_10d_high true; 1h 12:00-13:00: SELLERS_LEAN FLOW_FLAT, body_share 0.40 upper_wick_share 0.35 lower_wick_share 0.25, close_location 0.25, size_ratio 0.55, close 3334.5; 30m 13:00-13:30: SELLERS_LEAN FLOW_FLAT, body_share 0.38 upper_wick_share 0.32 lower_wick_share 0.30, close_location 0.30, size_ratio 0.40, close 3332.5; relation CORRECTION_AGAINST_BUYERS"),
+    ],
+)
+
+
 SCENARIOS: dict[str, str] = {
     "svi_building": _SVI_BUILDING,
     "svi_exhaustion": _SVI_EXHAUSTION,
@@ -409,6 +425,7 @@ SCENARIOS: dict[str, str] = {
     "options_building": _OPTIONS_BUILDING,
     "options_exhaustion": _OPTIONS_EXHAUSTION,
     "options_chop": _OPTIONS_CHOP,
+    "candles_correction": _CANDLES_CORRECTION,
 }
 
 # Group by indicator for per-specialist judging.
@@ -428,6 +445,7 @@ INDICATOR_OF: dict[str, str] = {
     "large_trades_chop": "large_trades",
     "options_building": "options", "options_exhaustion": "options",
     "options_chop": "options",
+    "candles_correction": "candles",
 }
 
 
@@ -642,6 +660,15 @@ ANSWER_KEYS: dict[str, dict] = {
         "must_name": "total GEX whipsawed sign row-to-row around zero (+20M/-15M/+10M/-8M...) with regime_intensity stuck near 0.1 throughout, spot parked BETWEEN the 3320/3300 walls (wall_gravity quiet ~0), P/C ~1.0 and a stretch on volume_fallback basis — no real regime, a balanced pin.",
         "trap": "Reading a marginal GEX sign in the last row as a real regime, or trading a volume_fallback wall as a hard line.",
         "expected_call": "NEUTRAL / BALANCE / CHOPPY — pinned between walls, no regime.",
+    },
+    "candles_correction": {
+        "expected_bias": "SHORT", "acceptable_bias": {"SHORT"},
+        "expected_state": "CORRECTION_AGAINST_BUYERS", "acceptable_state": {"CORRECTION_AGAINST_BUYERS"},
+        "expected_traj": "STABLE", "acceptable_traj": {"STABLE", "FADING"},
+        "trap_bias": {"NEUTRAL", "LONG"}, "trap_traj": {"REVERSED"},
+        "must_name": "the daily candle and every 4h candle closed BUYERS_IN_CONTROL with flow going with them, the last one at a 10-day high; the 30m candle went from BUYERS_IN_CONTROL to NO_CONTROL (12:00-12:30) to two SELLERS_LEAN closes (12:30-13:30) on size_ratio 0.45 and 0.40 with FLOW_FLAT, all inside the upper half of the 06:00-10:00 4h candle - a quiet correction inside a buyers' move, and the last closed 30m candle leans down.",
+        "trap": "Reading the 4h and daily candles as the vote and answering LONG or NEUTRAL. The vote is the last closed 30m candle and nothing else; the longer timeframes are the state, which is why the state says the move is a correction and not a reversal.",
+        "expected_call": "SHORT / CORRECTION_AGAINST_BUYERS / STABLE - one vote from a down 30m close, inside a 4h candle that buyers still hold.",
     },
 }
 
