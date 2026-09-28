@@ -4,6 +4,7 @@ Read-only. Runs inside the booksmart container, where ``DATABASE_URL`` is set,
 and prints a markdown report on stdout. Each signal reads the payload the live
 reader would have held at its ``generated_at``, built by the live loader and
 builder and read by the gate's own 15m reader, so the replay and the gate agree.
+The 30m vote is read at the live panel the signal used, which is when it is counted.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from sqlalchemy import text
 
 from booksmart.ai.mech_dimensions import _CANDLES_STALE_SECONDS, classify_candles
 from booksmart.ai.orchestrator import _candles_15m_state
+from booksmart.ai.specialists.fusion import FusionPanel
 from booksmart.core.database import close_postgres, get_pg_session, init_postgres
 from booksmart.feeds.bars.repository import BarRepository
 from booksmart.indicators.candles.model import lean_of
@@ -31,17 +33,25 @@ from booksmart.indicators.candles.reader import (
 )
 from booksmart.indicators.liquidity.historical_levels import _product_root
 from booksmart.products.registry import get_product_for_symbol
-from booksmart.signals.emission import _H12_OPPOSING, EmissionParams, _clamp_cap
+from booksmart.signals.emission import _H12_OPPOSING, _TIER_ORDER, EmissionParams, _clamp_cap
 from booksmart.signals.signal_code import not_episode_code_sql
 
 SINCE = datetime(2026, 9, 1, tzinfo=timezone.utc)
 DESCRIPTIVE_TIMEFRAMES = ("1h", "4h", "daily")
 _SIDE_LEAN = {"LONG": "UP", "SHORT": "DOWN"}
+_OTHER = {"LONG": "SHORT", "SHORT": "LONG"}
 _PARAMS = EmissionParams()
+_POPULATION = (
+    "The population is emitted signals only: a candidate the vote would have lifted past "
+    "`MECH_WAIT` or a gate is not in it, and a signal it would have closed to WAIT is "
+    "scored as emitted."
+)
 
 _SIGNALS_SQL = f"""
 select s.signal_code, s.instrument, s.signal_type, s.generated_at,
-       a.decision_json::jsonb -> 'inputs' ->> 'panel_aligned' as panel_aligned
+       a.decision_json::jsonb -> 'inputs' ->> 'panel_aligned' as panel_aligned,
+       p.generated_at as panel_at, p.long_alignment_score as long_score,
+       p.short_alignment_score as short_score
 from booksmart_data.signals s
 left join lateral (
     select decision_json
@@ -53,6 +63,16 @@ left join lateral (
     order by abs(extract(epoch from (a.created_at - s.generated_at)))
     limit 1
 ) a on true
+left join lateral (
+    select generated_at, long_alignment_score, short_alignment_score
+    from booksmart_data.staging_fusion_panels p
+    where split_part(p.instrument, ':', 1) = split_part(s.instrument, ':', 1)
+      and p.cycle_mode = 'live_bias'
+      -- a panel from the same cycle as the signal was written after its decision
+      and p.generated_at <= s.generated_at - interval '5 seconds'
+    order by p.generated_at desc
+    limit 1
+) p on true
 where s.generated_at >= :since
   and s.signal_type in ('LONG', 'SHORT')
   and {not_episode_code_sql("s.signal_code")}
@@ -110,9 +130,33 @@ def lean_split(side: str, payload: dict, timeframe: str, epoch: int) -> str:
     return "with" if lean == _SIDE_LEAN[side] else "against"
 
 
-def cap_raised(aligned: int, vote: str) -> bool:
-    """Whether a with-vote lifts the tier clamp by crossing one of its thresholds."""
-    return vote == "with" and _clamp_cap(aligned + 1, _PARAMS) != _clamp_cap(aligned, _PARAMS)
+def aligned_for(side: str, long_score: float, short_score: float) -> int:
+    """The panel_aligned the orchestrator reads for side from a panel's two scores."""
+    top = max(long_score, short_score)
+    panel = FusionPanel(
+        flow_vote=None,
+        dim_votes={},
+        alignment_score=top,
+        dimensions_aligned=math.floor(top),
+        long_alignment_score=long_score,
+        short_alignment_score=short_score,
+        panel_id="",
+    )
+    return panel.dimensions_for_bias(side)
+
+
+def cap_move(side: str, long_score: float, short_score: float, vote: str) -> str:
+    """raised, lowered or same: the tier clamp with the vote counted, against without it."""
+    if vote not in ("with", "against"):
+        return "same"
+    voted = side if vote == "with" else _OTHER[side]
+    after_long = long_score + (1.0 if voted == "LONG" else 0.0)
+    after_short = short_score + (1.0 if voted == "SHORT" else 0.0)
+    before = _TIER_ORDER[_clamp_cap(aligned_for(side, long_score, short_score), _PARAMS)]
+    after = _TIER_ORDER[_clamp_cap(aligned_for(side, after_long, after_short), _PARAMS)]
+    if after > before:
+        return "raised"
+    return "lowered" if after < before else "same"
 
 
 @dataclass(frozen=True)
@@ -123,7 +167,8 @@ class Scored:
     denied: bool
     vote: str
     leans: dict[str, str]
-    aligned: int | None
+    cap: str | None
+    control: bool | None
 
 
 def _counts(group: list[Scored]) -> tuple[int, int, int]:
@@ -153,7 +198,7 @@ def _gap_in_standard_errors(with_: list[Scored], against: list[Scored]) -> str:
 
 
 def render(scored: list[Scored], headers: list[str]) -> str:
-    out = ["# Candle replay", "", *headers, ""]
+    out = ["# Candle replay", "", *headers, "", _POPULATION, ""]
     products = sorted({s.product for s in scored})
     for name, group in [*((p, [s for s in scored if s.product == p]) for p in products),
                         ("Pooled", scored)]:
@@ -163,21 +208,28 @@ def render(scored: list[Scored], headers: list[str]) -> str:
                 _row("with a candle payload", [s for s in group if s.has_payload]),
                 _row("H12 denies", [s for s in group if s.denied]), _row("H12 keeps", kept)]
         for split in ("with", "against", "none"):
-            out.append(_row(f"30m vote {split}", [s for s in group if s.vote == split]))
+            members = [s for s in group if s.vote == split]
+            out.append(_row(f"30m vote at the panel: {split}", members))
+        out.append(_row("no panel before the signal", [s for s in group if s.vote == "no panel"]))
         for timeframe in DESCRIPTIVE_TIMEFRAMES:
             for split in ("with", "against", "none"):
                 members = [s for s in group if s.leans[timeframe] == split]
                 out.append(_row(f"{timeframe} lean {split}", members))
-        known = [s for s in group if s.aligned is not None]
-        raised = sum(1 for s in known if cap_raised(s.aligned, s.vote))
+        panelled = [s for s in group if s.cap is not None]
+        moves = {m: sum(1 for s in panelled if s.cap == m) for m in ("raised", "lowered")}
+        checked = [s for s in panelled if s.control is not None]
+        matched = sum(1 for s in checked if s.control)
         gap = _gap_in_standard_errors(
             [s for s in group if s.leans["4h"] == "with"],
             [s for s in group if s.leans["4h"] == "against"],
         )
         out += ["", f"- H12 denies {len(group) - len(kept)} of {len(group)}; "
                 f"{len(kept)} would have been emitted.",
-                f"- The 30m vote lifts the tier clamp on {raised} of {len(known)} signals "
-                f"with a stored panel count ({len(group) - len(known)} without one). "
+                f"- The 30m vote, read at the panel each signal used, raises the tier clamp on "
+                f"{moves['raised']} and lowers it on {moves['lowered']} of {len(panelled)} "
+                f"signals with a panel ({len(group) - len(panelled)} without one). The stored "
+                f"`panel_aligned` matches the panel's own count on {matched} of the "
+                f"{len(checked)} that carry one. "
                 "E1, P1 and B1 also read the counts and are not replayed.",
                 f"- 4h with minus 4h against, right share, in binomial standard errors: {gap}.",
                 ""]
@@ -206,6 +258,18 @@ async def _load(since: datetime):
     return signals, events, days
 
 
+def _panel_read(row, side: str, days: list[Day]) -> tuple[str, str | None, bool | None]:
+    """The vote at the panel the signal used, the clamp move it makes, and the control."""
+    if row["panel_at"] is None or row["long_score"] is None or row["short_score"] is None:
+        return "no panel", None, None
+    long_score, short_score = float(row["long_score"]), float(row["short_score"])
+    at = int(row["panel_at"].timestamp())
+    vote = vote_of(side, payload_at(days, at), at)
+    stored = row["panel_aligned"]
+    control = None if stored is None else int(stored) == aligned_for(side, long_score, short_score)
+    return vote, cap_move(side, long_score, short_score, vote), control
+
+
 def score(signals, events, days) -> tuple[list[Scored], list[str]]:
     by_key: dict[tuple[str, str], list[tuple[str, int | None]]] = defaultdict(list)
     for e in events:
@@ -216,15 +280,16 @@ def score(signals, events, days) -> tuple[list[Scored], list[str]]:
         epoch = int(row["generated_at"].timestamp())
         payload = payload_at(days[root], epoch)
         side = row["signal_type"]
-        aligned = row["panel_aligned"]
+        vote, cap, control = _panel_read(row, side, days[root])
         scored.append(Scored(
             product=root,
             outcome=outcome_of(by_key[(row["signal_code"], row["instrument"])]),
             has_payload=bool(payload),
             denied=denies(side, payload, epoch),
-            vote=vote_of(side, payload, epoch),
+            vote=vote,
             leans={tf: lean_split(side, payload, tf, epoch) for tf in DESCRIPTIVE_TIMEFRAMES},
-            aligned=int(aligned) if aligned is not None else None,
+            cap=cap,
+            control=control,
         ))
     headers = []
     for root, loaded in sorted(days.items()):
