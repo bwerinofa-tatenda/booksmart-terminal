@@ -1,10 +1,10 @@
 /**
  * The fusion strip must render the ledger the CODE tallies, not an older one.
  *
- * `fusion.fuse_panel` counts FLOW plus the three keys in `_DIM_OF_KEY`
- * (BOOK-LIQUIDITY / OPTIONS-GAMMA / LARGE-PRINTS), so `dimensions_aligned` can
- * never exceed four. A pip row of six reads as permanently short of confluence
- * at a value that is in fact the maximum.
+ * `fusion.fuse_panel` counts FLOW plus the four keys in `_DIM_OF_KEY`
+ * (BOOK-LIQUIDITY / OPTIONS-GAMMA / LARGE-PRINTS / CANDLES), so
+ * `dimensions_aligned` can never exceed five. A pip row of six reads as
+ * permanently short of confluence at a value that is in fact the maximum.
  *
  * `shared_level_weight` is an OBSERVABLE since A4: it is still computed and
  * persisted, but it weights nothing, because volume_profile is no longer a
@@ -45,19 +45,19 @@ function cycle(over: { dimensionsAligned?: number; sharedLevelWeight?: number } 
 }
 
 describe('FusionStrip', () => {
-  it('renders one pip per votable dimension, and four aligned fills them all', () => {
-    const { container } = render(<FusionStrip cycle={cycle({ dimensionsAligned: 4 })} />);
-    expect(container.querySelectorAll('.spc-pip').length).toBe(4);
-    expect(container.querySelectorAll('.spc-pip.on').length).toBe(4);
+  it('renders one pip per votable dimension, and five aligned fills them all', () => {
+    const { container } = render(<FusionStrip cycle={cycle({ dimensionsAligned: 5 })} />);
+    expect(container.querySelectorAll('.spc-pip').length).toBe(5);
+    expect(container.querySelectorAll('.spc-pip.on').length).toBe(5);
     expect(container.querySelector('.spc-pips')?.getAttribute('title')).toBe(
-      '4 / 4 dimensions aligned',
+      '5 / 5 dimensions aligned',
     );
   });
 
   it('clamps a count above the ledger rather than growing the row', () => {
     const { container } = render(<FusionStrip cycle={cycle({ dimensionsAligned: 6 })} />);
-    expect(container.querySelectorAll('.spc-pip').length).toBe(4);
-    expect(container.querySelectorAll('.spc-pip.on').length).toBe(4);
+    expect(container.querySelectorAll('.spc-pip').length).toBe(5);
+    expect(container.querySelectorAll('.spc-pip.on').length).toBe(5);
   });
 
   it('reports co-location without claiming a multiplier', () => {
