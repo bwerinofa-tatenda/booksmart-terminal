@@ -20,7 +20,7 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-from booksmart.products.base import MarketHoursSpec
+from booksmart.products.base import expected_open_minutes
 from booksmart.products.registry import get_product
 
 PRODUCTS = ("GC", "ES", "NQ")
@@ -39,25 +39,6 @@ where timestamp >= '{since}' and timestamp < '{until}'
 group by 1, 2
 order by 1, 2
 """
-
-
-def expected_open_minutes(
-    hours: MarketHoursSpec, start: datetime, end: datetime, now: datetime | None = None
-) -> int:
-    """Count minutes in ``[start, end)`` the exchange is open, per the product's own spec.
-
-    ``now`` truncates the window: a minute that has not elapsed cannot hold a
-    bar, and counting it reports a closed market as an outage.
-    """
-    if now is not None:
-        end = min(end, now)
-    minutes = 0
-    cursor = start
-    while cursor < end:
-        if hours.is_open(cursor):
-            minutes += 1
-        cursor += timedelta(minutes=1)
-    return minutes
 
 
 def _query_actual(since: datetime, until: datetime) -> dict[tuple[str, str], tuple[int, int]]:
