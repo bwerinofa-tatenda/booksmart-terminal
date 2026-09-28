@@ -51,7 +51,15 @@
     (`tasks/operator-rulings.md`): row 12, the replay view, is on hold for planning and for
     implementation, and row 13, the edge confirmation round, is run by another session. Neither
     counts toward this list's 24 hours.
-- **NEXT:** batch 3's review, then one deploy question to you for batches 2 and 3 together, as
+  - **State at 2026-09-28T05:19Z, the 24-hour target's end.** Batch 1's after-open checks all
+    pass; D592's proof recreate was refused to this session by the classifier and is yours to run
+    (`tasks/deploy-batch-2026-09-27.md`). Batches 2 and 3 wait for your go in words on one deploy.
+    Row 14's plan is still being written by its fourth planner run. Row 16 is stopped for you. Row
+    17's review fixes are done and verified at `987e98a8`; its F1 and F2 and S3's go are yours.
+    Row 18, Tower: its one fix brief is being written by a planner (`tasks/tower-port-2026-09-27.md`).
+- **NEXT:** as of 2026-09-28T05:19Z, Tower's brief, its dry run and its leg (the port log's NEXT);
+  beside it, your answers on row 17's F1 and F2, D592's recreate, and the batch 2 and 3 deploy.
+  Earlier text: batch 3's review, then one deploy question to you for batches 2 and 3 together, as
   the NEXT of `tasks/deploy-batch3-2026-09-27.md` states it; beside it, the running legs of rows
   14, 16 and 17, as each row's own NEXT states it.
 - **Implementer since 2026-09-26, about 20:18Z:** Space Bunny through opencode Zen at max effort, by
