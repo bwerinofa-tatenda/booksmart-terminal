@@ -310,7 +310,7 @@ def test_the_walk_finds_the_types_declared_below_the_top_level():
     """
     declared = _declared_episode_types()
     assert {"LOADING_AGGRESSIVE", "LOADING_PASSIVE"} <= declared
-    assert len(declared) == 6
+    assert len(declared) == 7
 
 
 @pytest.mark.parametrize("episode_type", EPISODE_TYPES)
@@ -346,6 +346,7 @@ def test_the_shipped_weights_are_the_ones_written_down():
     config = LedgerConfig()
     assert {t: config.weight_for(t) for t in EPISODE_TYPES} == {
         "BREAK_ACCEPT": 0.10,
+        "FAILED_AUCTION": 0.10,
         "FLOW_ABSORPTION": 0.08,
         "LEVEL_RESOLUTION": 0.08,
         "LOADING_AGGRESSIVE": 0.08,
