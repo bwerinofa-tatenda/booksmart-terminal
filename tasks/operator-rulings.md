@@ -9654,3 +9654,14 @@ with its diagnosis for the operator's call rather than fixed.
 
 **Destination:** the STATUS of `tasks/priority-order-2026-09-25.md` and of
 `tasks/book1-route-a-plan-2026-09-27.md`.
+
+## 2026-09-28, the stop is noted; the heatmap change is expected live
+
+> noted, i hope you've made a note of all this for when we pick back up again and i trust everything else is live - looking forward to seeeing the fixes on the heatmap
+
+Given before 08:20:22Z (the stamp of this entry), after my recommendation to stop. What is ruled: the stop. No open item is
+ruled by "noted". The operator expects the heatmap change to be live, and it isn't: row 11 (the
+resting column's window and cap) was held at the deploy on the review's finding 1, and its commits
+are off `main`. I told them so, with my recommendation for the size floor (D298).
+
+**Destination:** the NEXT of `tasks/priority-order-2026-09-25.md`.
