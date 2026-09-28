@@ -10,7 +10,7 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-09-28T06:58Z, at the diagnosis dispatch. Before that, 2026-09-27T19:23:43Z,
+- **LAST UPDATED:** 2026-09-28T06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
   at the parity result, and before that, 19:15:34Z at leg
   L2e-fix's dispatch, 18:02:32Z at
   leg L2e's dispatch, 17:52Z at leg L2c's
@@ -86,7 +86,7 @@ whose code is identical to `ecb4f21f` (premise 44).
   holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
   unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
   against GC 14 and ES 8. The restarts are the same on all three products.
-- **NEXT (2026-09-28T06:58Z):** RUNNING from the push of this line: the NQ parity diagnosis, a
+- **NEXT (2026-09-28T06:45:04Z; first typed as 06:58Z):** RUNNING from the push of this line: the NQ parity diagnosis, a
   read-only Opus 5.5 subagent dispatched by the session under the operator's go of 2026-09-28
   ("run items 1-5", `tasks/operator-rulings.md`; the go to diagnose and then continue is my reading,
   D298). It reads the code at `d390e13e` (`bs-vp-verify`, detached; cite with
@@ -97,7 +97,7 @@ whose code is identical to `ecb4f21f` (premise 44).
   `parity.md` not overwritten. Report `tasks/vp-acceptance-replay/nq-parity-diagnosis.md`.
   Shows what it left: `ls tasks/vp-acceptance-replay/nq-parity-diagnosis.md`. Then the session
   commits the report, turns the cause into a red-then-green fix brief on Space Bunny, re-runs
-  parity, and continues the fit, holdout, R8 and bar phases. Earlier text of this line: nothing
+  parity, and continues the fit, holdout, R8, and bar phases. Earlier text of this line: nothing
   runs. The operator decides what follows the NQ parity failure; the plan's rule is that no fit
   runs. `bs-vp-verify` stays until then.
 - **DECIDED:** the Decisions section, I1 to I27. **2026-09-27, mine:** the go is my reading of

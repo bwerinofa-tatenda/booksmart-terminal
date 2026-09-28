@@ -69,7 +69,7 @@
     permissions for 2 in a minute"). The same message ruled that nothing ships in shadow mode, so
     ES and NQ gates go live with the batch 2 and 3 deploy (D615), and archetype construction's
     enforce joins as row 19. Row 14's build is D616.
-- **NEXT (2026-09-28T06:40Z):** items 1 to 5 run in this session. Batches 2 and 3 and row 17's S3
+- **NEXT (2026-09-28T06:43:11Z, the commit that recorded it; first typed as 06:40Z):** items 1 to 5 run in this session. Batches 2 and 3 and row 17's S3
   ship as one deploy from an integration branch cut from main (`batch-0927c-no11` plus
   `candles-specialist`, the ES and NQ flip, and O9's frontend pair), and that deploy's GC recreate
   serves as D592's proof. Row 14's build runs in `..\booksmart-failed-auction`, then its review and
