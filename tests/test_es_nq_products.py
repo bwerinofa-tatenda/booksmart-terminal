@@ -599,7 +599,7 @@ def test_draft_profiles_load_live_uoa_on():
     assert es.features.news == "fetch"
     assert es.features.uoa is True
     assert es.features.cross_context == ("NQ",)
-    assert es.features.emission_decision == "shadow"
+    assert es.features.emission_decision == "enforce"
     assert es.features.archetype_construction == "shadow"
 
     nq = load_profile("config/profiles/nq-draft.yaml").instance
@@ -617,5 +617,5 @@ def test_draft_profiles_load_live_uoa_on():
     assert nq.features.news == "fetch"
     assert nq.features.uoa is True
     assert nq.features.cross_context == ("ES",)
-    assert nq.features.emission_decision == "shadow"
+    assert nq.features.emission_decision == "enforce"
     assert nq.features.archetype_construction == "shadow"
