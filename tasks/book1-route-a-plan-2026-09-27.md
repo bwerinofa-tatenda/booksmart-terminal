@@ -1,13 +1,13 @@
 # BOOK-1 route A: the FAILED_AUCTION episode type (implementation plan)
 
 ```
-STATUS: in progress
-LAST UPDATED: 2026-09-27T21:45:17Z, Decisions written (D1 to D33, D4 superseded by D22) after the CONTRACT (unfrozen) and Premises (52 rows); working notes W1 to W50 on disk (W29 superseded by W34, W21's schema corrected); no Steps, operator or Risks section exists yet (third planner run, xhigh, resumed after a second context compaction)
-TOOLS: PowerShell answered git rev-parse HEAD = f00c64b54b29abae60726f391f44ebebd87f318d at 2026-09-27T21:35:24Z with an empty code diff from f00c64b5; also at 21:31:13Z; `git diff --stat 14434223 HEAD -- src scripts tests config skills` printed nothing before its sentinel at 21:23:23Z (earlier in this run: HEAD 14434223 at 21:12:15Z and 65d2e375 at 21:00:40Z, each with an empty code diff). Third run start: HEAD 003bfdb6fb83428d9c384972c1dd3527ace59b57 at 2026-09-27T20:27:42Z (xhigh); `git diff --stat 003bfdb6 HEAD -- src scripts tests config skills` printed nothing before its sentinel. Second run: HEAD c018b6b09dbea982070fa9d055e4b1e45326e643 at 2026-09-27T19:09:26Z. `git diff --stat 4a288320 HEAD -- src scripts tests config skills` printed nothing before its sentinel; the one new commit, c018b6b0, touches tasks/ only. Every code line cited here holds at 56cfc7aa through c018b6b0. (First run: HEAD 4a288320 at 18:32:32Z, `git diff --stat 78562918 HEAD` empty.)
+STATUS: complete, ready for the operator's answers to Q1 to Q3 and the go in words
+LAST UPDATED: 2026-09-28T05:22:43Z, W51 closed with the last simulation (over this file's Steps as they stand, `ALL OK` at 05:21:25Z) and the worktree's removal; Premise 1 re-checked at `f9dc92d9`. The file holds the CONTRACT (unfrozen), Premises (63 rows), Decisions (D1 to D34, D4 superseded by D22), Steps (twelve commits, 55 mutants), Operator questions (Q1 to Q3), Risks and escalation, and working notes W1 to W51. `python scripts/vale_changed.py` on this file printed 0 alerts on changed lines at 05:22:20Z. Nothing is committed; the caller commits this file
+TOOLS: fourth run, last check: PowerShell answered git rev-parse HEAD = f9dc92d95aa99925d1f454759c1e034985711a1d at 2026-09-28T05:19:11Z, and `git diff --stat f00c64b5 HEAD -- src scripts tests config skills` printed nothing before `diff-exit=0` (f9dc92d9 is another session's tasks commit). Before that in the fourth run: PowerShell answered git rev-parse HEAD = 8b789578f607147057d7f4c95a8494d37f00bf5c at 2026-09-28T05:04:18Z, and `git diff --stat f00c64b5 HEAD -- src scripts tests config skills` printed nothing before its sentinel (8b789578 is another session's tasks commit). Earlier in this run: HEAD 5c595c3fa2174c2bb78ab950909a841aa5534279 at 2026-09-28T04:45:09Z, and `git diff --stat f00c64b5 HEAD -- src scripts tests config skills` printed nothing (the two commits since touch this plan only). Third run: PowerShell answered git rev-parse HEAD = f00c64b54b29abae60726f391f44ebebd87f318d at 2026-09-27T21:35:24Z with an empty code diff from f00c64b5; also at 21:31:13Z; `git diff --stat 14434223 HEAD -- src scripts tests config skills` printed nothing before its sentinel at 21:23:23Z (earlier in this run: HEAD 14434223 at 21:12:15Z and 65d2e375 at 21:00:40Z, each with an empty code diff). Third run start: HEAD 003bfdb6fb83428d9c384972c1dd3527ace59b57 at 2026-09-27T20:27:42Z (xhigh); `git diff --stat 003bfdb6 HEAD -- src scripts tests config skills` printed nothing before its sentinel. Second run: HEAD c018b6b09dbea982070fa9d055e4b1e45326e643 at 2026-09-27T19:09:26Z. `git diff --stat 4a288320 HEAD -- src scripts tests config skills` printed nothing before its sentinel; the one new commit, c018b6b0, touches tasks/ only. Every code line cited here holds at 56cfc7aa through c018b6b0. (First run: HEAD 4a288320 at 18:32:32Z, `git diff --stat 78562918 HEAD` empty.)
 DONE: nothing (plan only)
-NEXT: planner writes Premises, Decisions, Steps, operator section, Risks, in that order, then simulates the Steps in a scratch git tree
-DECIDED: D1 to D33 and D1b, D7b, D8b, in the Decisions section (D4 superseded by D22)
-OPEN: the remaining sections
+NEXT: the operator answers Q1 to Q3 (each has a default the Steps build) and gives the go in words. Then the caller dates the FROZEN line in CONTRACT, allocates the Dnnn row in `docs/work-inventory.md`, creates branch `failed-auction` off `main` in its own worktree, and dispatches the implementer leg on the Steps (Route, in Steps: Space Bunny for this list). Nothing runs outside the tree: the simulation over this file's Steps ended `ALL OK` at 05:21:25Z, the full suite at the simulated head printed `8744 passed, 1 skipped, 26 deselected` (W51), and the scratch worktree `bs-book1-sim` is removed (`git worktree list` no longer shows it)
+DECIDED: D1 to D34 and D1b, D7b, D8b, in the Decisions section (D4 superseded by D22)
+OPEN: the operator's answers to Q1 to Q3 (each has a default the Steps build) and the go in words
 ```
 
 ## CONTRACT
@@ -58,11 +58,11 @@ Every count is `PYTHONPATH=src python -m pytest <file> -q` on the branch head.
 
 ## Premises
 
-Every row was checked on 2026-09-27. Line numbers are against `f00c64b5`. A row marked *(run 1)* was measured by the first planner run of this plan on the same date; the dispatcher ruled those settled rather than re-measured, and the working note named in the row holds the command and its output. "Payload" means the file text given in full under Steps.
+Every row was checked on 2026-09-27, except rows 1, 42, 44 and 53 to 63, which the fourth run checked, re-checked or added on 2026-09-28 (row 60 adds a first-run measurement to the table and keeps its date). Line numbers are against `f00c64b5`, and row 1 shows the code is the same at `f9dc92d9`. A row marked *(run 1)* was measured by the first planner run of this plan on the same date; the dispatcher ruled those settled rather than re-measured, and the working note named in the row holds the command and its output. "Payload" means the file text given in full under Steps.
 
 | # | claim | label | evidence | when |
 |---|---|---|---|---|
-| 1 | No file under `src`, `scripts`, `tests`, `config` or `skills` changed between the revisions the working notes cite and `f00c64b5`. | measured | `git rev-parse HEAD` printed `f00c64b54b29abae60726f391f44ebebd87f318d` at 21:35:24Z; `git diff --stat f00c64b5 HEAD -- src scripts tests config skills` printed nothing before its sentinel; the earlier empty diffs back to `56cfc7aa` are in TOOLS | 2026-09-27 |
+| 1 | No file under `src`, `scripts`, `tests`, `config` or `skills` changed between the revisions the working notes cite and `f9dc92d9`. | measured | `git rev-parse HEAD` printed `f9dc92d95aa99925d1f454759c1e034985711a1d` at 2026-09-28T05:19:11Z, and `git diff --stat f00c64b5 HEAD -- src scripts tests config skills` printed nothing before `diff-exit=0`; the earlier empty diffs back to `56cfc7aa` are in TOOLS | 2026-09-28 |
 | 2 | The runner keeps only each minute's close; it holds no open, high or low. | mechanism | `src/booksmart/episodes/runner.py:193-195` (the three minute fields), `:543-544` (`_close_at`, `_close_price` set per print) | 2026-09-27 |
 | 3 | Closed minutes reach the detectors only through `_close_minute`, which stamps `closed_at = (open_minute + 1) * 60`. | mechanism | `runner.py:583-609` | 2026-09-27 |
 | 4 | A print out of order inside the open minute returns before the close moves. | mechanism | `runner.py:536-542` | 2026-09-27 |
@@ -103,9 +103,9 @@ Every row was checked on 2026-09-27. Line numbers are against `f00c64b5`. A row 
 | 39 | `main` is `async def main()`, and `_on_instrument_change` and `session_monitor` are async functions nested in it. | mechanism | `main.py:2213`, `:2734`, `:5939` | 2026-09-27 |
 | 40 | `tests/test_roll_broadcast.py` slices `_on_instrument_change`'s source and asserts where `_broadcast_roll_hello` sits in it; it passes 6 at HEAD. | measured | `tests/test_roll_broadcast.py:116-145`; `PYTHONPATH=src python -m pytest tests/test_roll_broadcast.py -q` printed `6 passed` this run | 2026-09-27 |
 | 41 | Baselines at HEAD: `test_ledger_config.py` 48, `test_stop_run_reclaim.py` 51, `test_failed_auction_census.py` 66, `test_tape_coverage.py` 7, `test_historical_levels.py` 23, `test_bar_repository_sources.py` 15, `test_episode_runner.py` 119, `test_main_snapshot_scheduling.py` 47. | measured | this run, `PYTHONPATH=src python -m pytest <file> -q -p no:cacheprovider` in the pristine scratch copy, each `N passed` (W33) | 2026-09-27 |
-| 42 | A first cold run of one test file in a fresh tree took 14 to 27 s; warm runs take 4 to 5 s. | measured | W33 | 2026-09-27 |
+| 42 | A first cold run of one test file in a fresh tree took 14 to 27 s in the third run; in the fourth run's simulation the first run took 2.2 s and every file-scoped command 0.1 to 5.7 s, so the cold cost is not stable across runs. | measured | W33 (third run); `scratchpad/sim4/sim_log.txt`, commit 1's first Verify line `OK 2.2s`, and W51 | 2026-09-28 |
 | 43 | The detector prototype and the census's `probe_events` agree on 120 of 120 checks (20 seeds, 3 install points, 2 references). | measured | scratchpad `proto/parity_check.py`, this run | 2026-09-27 |
-| 44 | On the prototypes, 24 of 24 detector mutants and 13 of 15 provider mutants were killed; the two survivors are M30b and M42b. | measured | scratchpad `proto/mutate.py` and `proto/mutate_provider.py`, this run; the sim re-runs every mutant on the real files (W51) | 2026-09-27 |
+| 44 | On the real files, applied commit by commit, 53 of the 55 mutants in the Steps failed every test they name, and the two marked Equivalent (M30b, M42b) left every test passing; each mutant was restored with `git diff --exit-code` clean. | measured | `scratchpad/sim4/sim_log.txt`, one `Mxx OK` line per mutant, final line `ALL OK` (W51); the prototypes' earlier 24 of 24 and 13 of 15 were the third run's (`proto/mutate.py`, `proto/mutate_provider.py`) | 2026-09-28 |
 | 45 | M30b (`LOAD_DAYS = 11`) changes nothing a trade can reach: only a Saturday or Sunday trading day needs more than 11 days back, and the market is shut for all of both. | mechanism | `src/booksmart/products/base.py:61-68` (`is_open` false all Saturday, on Friday from the close, on Sunday before the open); `monday = day - timedelta(days=day.weekday() + 7)` in `references()` (Friday: 11 days) | 2026-09-27 |
 | 46 | M42b (loading one minute past the boundary) changes no reference: every window the references read is half-open at its end. | mechanism | payload of step P1b: `in_window` (`start <= row.at < end`) and `prior_window_extremes` (`bar.at < at`) | 2026-09-27 |
 | 47 | No migration is needed: `episode_type` is a Text column with no check constraint. | mechanism | `src/booksmart/core/models.py:266-307` (W11) | 2026-09-27 |
@@ -114,6 +114,17 @@ Every row was checked on 2026-09-27. Line numbers are against `f00c64b5`. A row 
 | 50 | With no card code change, the card header reads `EPISODE FAILED AUCTION`. | mechanism | `src/booksmart/telegram/formatters.py:533-609` (W5) | 2026-09-27 |
 | 51 | The runner's minutes and the stored bars come from two different writers, so a buffer seeded from the database could hold a minute the runner would have built differently. | mechanism | `runner.py:520-544` (built from trades) against `src/booksmart/feeds/bars/feed.py:133-240` (built by the bar feed) (W21) | 2026-09-27 |
 | 52 | Batch 0927's hunks sit in regions route A doesn't edit. | mechanism | scratchpad diffs a and b, hunk headers *(run 1)*, W27 | 2026-09-27 |
+| 53 | Neither the ledger contribution nor the emission carries the reference's name, so today the name reaches only the episode row's `observed.reference`. | mechanism | `src/booksmart/episodes/ledger.py:206-224` (`EvidenceContribution`: at, weight, episode_type, side, verdict, level_price); `src/booksmart/signals/episode_emission.py:51-71` (`EpisodeEmission` fields), `:98-116` (`to_signal` keys); payload of step P3 green, `_open` (`observed={"reference": ...}`) | 2026-09-28 |
+| 54 | A card sent for a replayed confirmation shows the replayed stamps, not the install lag: its Time is `decision.at` and its "Ns old" is `decision.at - fresh.at`. | mechanism | `episode_emission.py:189` (`at=decision.at`), `:200` (`confirming_age_s`), `:87` (the "s old" text), `:102` (`timestamp`); `src/booksmart/telegram/formatters.py:584` (Time from `signal["timestamp"]`) | 2026-09-28 |
+| 55 | With ruff 0.15.10, a direct `from booksmart.episodes.detectors.failed_auction import ...` of the module that doesn't exist yet is sorted into the third-party block, so I001 fires; a direct import of a detector module that exists is not. | measured | `python -m ruff check --no-cache --select I --diff --stdin-filename tests/episodes/test_probe_sort.py -` fed a minimal header at 05:07:50Z: the direct form printed a diff moving the line up beside `import pytest`, `Would fix 1 error`, exit 1; the same header naming `stop_run_reclaim` exited 0 | 2026-09-28 |
+| 56 | The package form, `from booksmart.episodes.detectors import failed_auction as fa`, passes ruff's import check both before the module exists and after. | measured | the same stdin check with the package form exited 0 at 05:07:50Z (module absent); in the simulation the pre-commit hook passed commit 5 (red) and `ruff check --no-cache` on the test file printed `All checks passed!` at commit 6 (green) (W51) | 2026-09-28 |
+| 57 | Applied to a scratch worktree off `5c595c3f`, the Steps' twelve commits each passed their Verify block and the hooks, each red commit touched only `tests/` and each other commit none, and at the head C1 to C6 print their counts and the whole-tree ruff prints `All checks passed!`. | measured | `scratchpad/sim4/sim_log.txt`, the last run, over this file's Steps as they stand, ending `ALL OK` at 05:21:25Z; the per-file counts and `python -m ruff check --no-cache src scripts tests` at the head at 05:05:22Z (W51) | 2026-09-28 |
+| 58 | The detector's episode row names the reference and stores `penetration_ticks`; it does not store the probe bar's extreme, which a stop beyond the extreme would need. | mechanism | payload of step P3 green, `failed_auction.py` `_open`: `observed={"reference": ref.name, "penetration_ticks": ...}` | 2026-09-28 |
+| 59 | `to_signal` leaves out a `status` key on purpose, which keeps an emission out of the stop and target lifecycle. | mechanism | `episode_emission.py:94-96` (the docstring), `:98-116` (the keys) | 2026-09-28 |
+| 60 | Besides the overnight counts of row 30, these first failed events reclaim within 180 s of their reference going live: ES 3 of 146, GC 24 of 430, NQ 6 of 148 on the other references. | measured | W24 *(run 1)*, from `tasks/book1-census-events.csv` | 2026-09-27 |
+| 61 | A side's conviction is the decayed sum of its contributions, clamped to 0 to 1, and a card needs it at or above the product's threshold as well as a fresh confirmation. | mechanism | `src/booksmart/episodes/ledger.py:447-459` (`emission_check`), `:532-541` (`_raw_score`) | 2026-09-28 |
+| 62 | The thresholds are GC 0.36, ES 0.40 and NQ 0.32. | mechanism | `config/templates/gc-default.yaml:154`, `es-draft.yaml:186`, `nq-draft.yaml:194` (`conviction_threshold`) | 2026-09-28 |
+| 63 | So one FAILED_AUCTION, at 0.10, can't send a card by itself; a card needs other evidence on the same side inside the decay. | mechanism | rows 61 and 62, and the 0.10 of step P2 | 2026-09-28 |
 
 ## Decisions
 
@@ -155,6 +166,3786 @@ These numbers are local to this plan. They are not `Dnnn` rows in `docs/work-inv
 - **D31. Plan-local decision numbers are cited in code with the plan path**, for example `(tasks/book1-route-a-plan-2026-09-27.md, D7b)`, because a bare `D16` reads as a global row.
 - **D32. A confirmation replayed at install time may still arm and emit**, 2 to 3 minutes after its reclaim (Premise 37, W40). Why: dropping it needs a wall-clock check the emission path has nowhere today, and the replay is exactly what the census counted. It is reversible and listed for the operator under Q3.
 - **D33. `runner.py` imports `Ref` at runtime.** `indicators/__init__.py` and `indicators/liquidity/__init__.py` import nothing, so no cycle forms.
+- **D34. `tests/episodes/test_failed_auction.py` imports the detector through its package**, as `from booksmart.episodes.detectors import failed_auction as fa`, and names `fa.FailedAuctionDetector` and `fa.ClosedBar`. Why: at the red commit the module doesn't exist, and ruff's import sorter then files a direct `from booksmart.episodes.detectors.failed_auction import ...` with the third-party imports, so the pre-commit hook refuses the red commit (Premise 55); a line sorted to pass at red would be out of order at green. The package import sorts the same at both (Premise 56). The red error becomes `ImportError: cannot import name 'failed_auction' from 'booksmart.episodes.detectors'`. Rejected: `# noqa: I001` on the import, a suppression that outlives the one commit it is for; a ruff `known-first-party` setting in `pyproject.toml`, a config change outside this task's scope.
+
+## Steps
+
+Twelve commits on a branch `failed-auction`, in six phases: P1 is two prefactors, and each of P2 to P6 is a red commit followed by its green commit. The steps below were applied, commit by commit, to a scratch worktree at `5c595c3f` by a script that read this section, with the repository's hooks active; every "Find" matched once, every "Verify" printed what it says, every commit passed the pre-commit and commit-msg hooks, every mutant failed the tests it names, and the two marked Equivalent left every test passing (W51).
+
+**How to run a step.**
+
+- Work in the worktree the caller made for branch `failed-auction`. Run every command from the worktree root.
+- The commands are written for Bash. In PowerShell, write the `PYTHONPATH=src ` prefix as `$env:PYTHONPATH="src"; ` at the start of the same command line; where a command ends in `; echo "exit=$?"`, end it in `; "exit=$LASTEXITCODE"` instead.
+- Each file-scoped command took 0.1 to 5.7 s in the simulation (W51). An earlier run of this plan saw a first test run in a fresh tree take 14 to 27 s (Premise 42), so if a command is killed at 30 s, run it once more; don't run anything wider than the file named.
+- **Edits.** "Find (once)" is whole lines that occur exactly once in the file; replace them with the "Replace with" lines, character for character, indentation included. An empty "Replace with" block means delete the Find lines. Blank lines at the end of a Find block belong to it. If the Find text doesn't occur exactly once, stop and report it. Don't adapt the text. The files check out with CRLF line endings, and the text here is shown with LF; that difference is expected, so match ignoring line endings.
+- **Creates.** Write the file with exactly the content shown.
+- **Verify.** A line starting `$ ` is a command; each `> ` line under it is text its output must contain. Any other result is a stop: report the command and its whole output.
+- **Commits.** Stage only the files the step names, write the message shown to a file outside the worktree, and run `git commit -F <that file>`. Among its checks, the pre-commit hook runs ruff, the comment budget, and the test-hygiene gate; a refusal is a stop, reported with the hook's output. Never pass `--no-verify`, never `git stash`, never amend.
+- **Red commits** are committed while their test fails. The Verify block says which failure is expected; any other failure is a stop.
+- **Mutants** run only after the green commit above them is made. For each one: apply the edit, run the test command given for the step, and confirm that every test named after "Must fail" is among the `FAILED` lines. Then run `git restore -- <file>` (the committed green code comes back) and confirm `git diff --exit-code; echo "exit=$?"` prints `exit=0`. A mutant is never committed. A mutant marked "Equivalent" must leave every test passing. Report each mutant as one row: mutant, the tests that failed, restored.
+- **Route.** Space Bunny through opencode Zen at max effort, the operator's implementer for the priority list since 2026-09-26 (`tasks/priority-order-2026-09-25.md`): `opencode run --dir <worktree> -m opencode/space-bunny-free --variant max --auto "<one line pointing at the brief file>"`, with the brief copied into the worktree as an untracked file. Every command here is file-scoped and was measured under 30 s, so the Steps also fit Cline's 30 s kill if the route changes back; the full suite, the whole-tree ruff and Vale belong to the caller.
+
+### Commit 1 (prefactor, P1a): `expected_open_minutes` moves into `products/base.py`
+
+Decision D3. No test file changes; both test files keep their baselines.
+
+#### 1.1 Edit `src/booksmart/products/base.py`
+
+Find (once):
+
+````python
+        if not candidates:
+            return None
+        return max(candidates).astimezone(timezone.utc)
+
+
+class GCOptionSymbology:
+````
+
+Replace with:
+
+````python
+        if not candidates:
+            return None
+        return max(candidates).astimezone(timezone.utc)
+
+
+def expected_open_minutes(
+    hours: MarketHoursSpec, start: datetime, end: datetime, now: datetime | None = None
+) -> int:
+    """Count minutes in ``[start, end)`` the exchange is open, per the product's own spec.
+
+    ``now`` truncates the window: a minute that has not elapsed cannot hold a
+    bar, and counting it reports a closed market as an outage.
+    """
+    if now is not None:
+        end = min(end, now)
+    minutes = 0
+    cursor = start
+    while cursor < end:
+        if hours.is_open(cursor):
+            minutes += 1
+        cursor += timedelta(minutes=1)
+    return minutes
+
+
+class GCOptionSymbology:
+````
+
+#### 1.2 Edit `scripts/tape_coverage.py`
+
+Find (once):
+
+````python
+from booksmart.products.base import MarketHoursSpec
+````
+
+Replace with:
+
+````python
+from booksmart.products.base import expected_open_minutes
+````
+
+#### 1.3 Edit `scripts/tape_coverage.py`
+
+Find (once):
+
+````python
+"""
+
+
+def expected_open_minutes(
+    hours: MarketHoursSpec, start: datetime, end: datetime, now: datetime | None = None
+) -> int:
+    """Count minutes in ``[start, end)`` the exchange is open, per the product's own spec.
+
+    ``now`` truncates the window: a minute that has not elapsed cannot hold a
+    bar, and counting it reports a closed market as an outage.
+    """
+    if now is not None:
+        end = min(end, now)
+    minutes = 0
+    cursor = start
+    while cursor < end:
+        if hours.is_open(cursor):
+            minutes += 1
+        cursor += timedelta(minutes=1)
+    return minutes
+
+
+def _query_actual(since: datetime, until: datetime) -> dict[tuple[str, str], tuple[int, int]]:
+````
+
+Replace with:
+
+````python
+"""
+
+
+def _query_actual(since: datetime, until: datetime) -> dict[tuple[str, str], tuple[int, int]]:
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/scripts/test_tape_coverage.py -q
+> 7 passed
+$ PYTHONPATH=src python -m pytest tests/scripts/test_failed_auction_census.py -q
+> 66 passed
+$ python -m ruff check --no-cache src/booksmart/products/base.py scripts/tape_coverage.py
+> All checks passed!
+````
+
+Stage: `git add src/booksmart/products/base.py scripts/tape_coverage.py`
+
+Commit message:
+
+````text
+refactor(products): move expected_open_minutes into products.base
+
+The census and the live reference module that follows both count the
+open minutes in a window, and src cannot import a script. The function
+moves verbatim next to MarketHoursSpec, and tape_coverage imports it
+back, so the script's output does not change.
+````
+
+### Commit 2 (prefactor, P1b): the reference computation moves into `session_references.py`
+
+Decision D2. The census imports the moved names back and stops importing `tape_coverage` and `booksmart.research.signal_capture`. No test file changes; the census tests keep their 66.
+
+#### 2.1 Create `src/booksmart/indicators/liquidity/session_references.py`
+
+````python
+"""Session reference prices for FAILED_AUCTION, shared by the live path and the census.
+
+Moved from ``scripts/failed_auction_census.py`` so the live detector reads the
+references the census counted (tasks/book1-route-a-plan-2026-09-27.md, D2). No
+live module imports ``booksmart.research``, so the prior-window extremes are
+computed here rather than taken from ``research.signal_capture``.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta, timezone
+
+from ...core.market_hours import ET_TZ
+from ...products.base import MarketHoursSpec, expected_open_minutes
+
+CASH_OPEN = time(9, 30)
+CASH_CLOSE = time(16, 0)
+PIT_WINDOW = (time(8, 20), time(13, 30))           # GC only
+COVERAGE_MIN = 0.95
+SESSION_START = time(18, 0)
+SESSION_END = time(17, 0)
+LOOKBACK_DAYS = 10
+UTC = timezone.utc
+
+
+@dataclass(frozen=True)
+class MinuteRow:
+    """One row of ``public.minute_bars``; ``at`` is the bar's start in UTC."""
+
+    at: datetime
+    instrument: str
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+    bid_volume: float | None
+    ask_volume: float | None
+
+
+@dataclass(frozen=True)
+class Ref:
+    """One reference price and the span in which a probe of it counts."""
+
+    name: str
+    price: float
+    kind: str
+    live_from: datetime
+    live_until: datetime
+
+    @property
+    def fade_side(self) -> str:
+        return "SHORT" if self.kind == "high" else "LONG"
+
+
+@dataclass(frozen=True)
+class Extremes:
+    """The high and low of one named window."""
+
+    high: float
+    low: float
+    session_date: date
+
+
+def _et(day: date, at: time) -> datetime:
+    return datetime.combine(day, at, tzinfo=ET_TZ).astimezone(UTC)
+
+
+def trading_day(at: datetime) -> date:
+    """The trading day a bar belongs to: 18:00 ET opens the next day."""
+    return (at.astimezone(ET_TZ) + timedelta(hours=6)).date()
+
+
+def day_bounds(day: date) -> tuple[datetime, datetime]:
+    """``[18:00 ET on day - 1, 17:00 ET on day)`` in UTC."""
+    return _et(day - timedelta(days=1), SESSION_START), _et(day, SESSION_END)
+
+
+def in_window(rows: Sequence[MinuteRow], start: datetime, end: datetime) -> list[MinuteRow]:
+    return [row for row in rows if start <= row.at < end]
+
+
+def group_by_day(rows: Sequence[MinuteRow]) -> dict[date, list[MinuteRow]]:
+    grouped: dict[date, list[MinuteRow]] = defaultdict(list)
+    for row in sorted(rows, key=lambda r: (r.at, r.instrument)):
+        grouped[trading_day(row.at)].append(row)
+    return dict(grouped)
+
+
+def expected_minutes(hours: MarketHoursSpec, start: datetime, end: datetime) -> int:
+    return expected_open_minutes(hours, start, end)
+
+
+def _covered(rows: Sequence[MinuteRow], hours: MarketHoursSpec, start: datetime,
+             end: datetime) -> bool:
+    expected = expected_minutes(hours, start, end)
+    return expected > 0 and len(in_window(rows, start, end)) / expected >= COVERAGE_MIN
+
+
+def prior_window_extremes(
+    bars: Sequence[MinuteRow], at: datetime, open_: time, close: time
+) -> Extremes | None:
+    """The most recent ``[open_, close)`` New York window that had closed by ``at``."""
+    inside = [
+        bar
+        for bar in bars
+        if bar.at < at
+        and open_ <= bar.at.astimezone(ET_TZ).time() < close
+        and datetime.combine(bar.at.astimezone(ET_TZ).date(), close, tzinfo=ET_TZ) <= at
+    ]
+    if not inside:
+        return None
+    day = max(bar.at.astimezone(ET_TZ).date() for bar in inside)
+    members = [bar for bar in inside if bar.at.astimezone(ET_TZ).date() == day]
+    return Extremes(
+        high=max(bar.high for bar in members),
+        low=min(bar.low for bar in members),
+        session_date=day,
+    )
+
+
+def _prior_cash_date(day: date, hours: MarketHoursSpec) -> date | None:
+    for back in range(1, LOOKBACK_DAYS + 1):
+        candidate = day - timedelta(days=back)
+        if expected_minutes(hours, _et(candidate, CASH_OPEN), _et(candidate, CASH_CLOSE)):
+            return candidate
+    return None
+
+
+def _pair(
+    name: str, high: float | None, low: float | None, live_from: datetime, live_until: datetime
+) -> dict[str, Ref | None]:
+    return {
+        f"{name}_high": None if high is None else Ref(f"{name}_high", high, "high",
+                                                      live_from, live_until),
+        f"{name}_low": None if low is None else Ref(f"{name}_low", low, "low",
+                                                    live_from, live_until),
+    }
+
+
+def _session_pair(
+    name: str,
+    extremes: Extremes | None,
+    session: date | None,
+    window: tuple[time, time],
+    rows: Sequence[MinuteRow],
+    hours: MarketHoursSpec,
+    live: tuple[datetime, datetime],
+) -> dict[str, Ref | None]:
+    # A whole missing session makes the helper return an older one; that is
+    # a stale level, not a reference, so the date must be the calendar's.
+    if extremes is None or session is None or extremes.session_date != session:
+        return _pair(name, None, None, *live)
+    if not _covered(rows, hours, _et(session, window[0]), _et(session, window[1])):
+        return _pair(name, None, None, *live)
+    return _pair(name, extremes.high, extremes.low, *live)
+
+
+def _rows_pair(
+    name: str, rows: Sequence[MinuteRow], covered: bool, live: tuple[datetime, datetime]
+) -> dict[str, Ref | None]:
+    if not covered or not rows:
+        return _pair(name, None, None, *live)
+    return _pair(name, max(r.high for r in rows), min(r.low for r in rows), *live)
+
+
+def references(
+    day: date,
+    contract: str,
+    rows_by_day: Mapping[date, Sequence[MinuteRow]],
+    hours: MarketHoursSpec,
+    *,
+    pit: bool,
+) -> dict[str, Ref | None]:
+    """Every reference for ``day``, read from ``contract``'s bars only."""
+    start, end = day_bounds(day)
+    live = (start, end)
+
+    def own(d: date) -> list[MinuteRow]:
+        return [r for r in rows_by_day.get(d, ()) if r.instrument == contract]
+
+    history = [
+        r for back in range(LOOKBACK_DAYS, 0, -1) for r in own(day - timedelta(days=back))
+    ]
+    session = _prior_cash_date(day, hours)
+    refs = _session_pair(
+        "prior_rth", prior_window_extremes(history, start, CASH_OPEN, CASH_CLOSE), session,
+        (CASH_OPEN, CASH_CLOSE), history, hours, live,
+    )
+    if pit:
+        refs |= _session_pair(
+            "pit", prior_window_extremes(history, start, *PIT_WINDOW), session,
+            PIT_WINDOW, history, hours, live,
+        )
+
+    cash_open = _et(day, CASH_OPEN)
+    overnight = in_window(own(day), start, cash_open)
+    refs |= _rows_pair(
+        "overnight", overnight, _covered(overnight, hours, start, cash_open), (cash_open, end)
+    )
+
+    prior = max((d for d, rows in rows_by_day.items() if d < day and rows), default=None)
+    if prior is None:
+        refs |= _pair("prior_day", None, None, *live)
+    else:
+        lo, hi = day_bounds(prior)
+        rows = in_window(own(prior), lo, hi)
+        refs |= _rows_pair("prior_day", rows, _covered(rows, hours, lo, hi), live)
+
+    monday = day - timedelta(days=day.weekday() + 7)
+    week = [monday + timedelta(days=k) for k in range(5)]
+    rows, expected = [], 0
+    for d in week:
+        lo, hi = day_bounds(d)
+        rows += in_window(own(d), lo, hi)
+        expected += expected_minutes(hours, lo, hi)
+    week_covered = expected > 0 and len(rows) / expected >= COVERAGE_MIN
+    refs |= _rows_pair("prior_week", rows, week_covered, live)
+    return refs
+````
+
+#### 2.2 Edit `scripts/failed_auction_census.py`
+
+Find (once):
+
+````python
+sys.path.insert(0, "src")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from tape_coverage import expected_open_minutes  # noqa: E402
+
+from booksmart.episodes.detectors.stop_run_reclaim import (  # noqa: E402
+    StopRunReclaimDetector,
+)
+from booksmart.products.base import MarketHoursSpec  # noqa: E402
+````
+
+Replace with:
+
+````python
+sys.path.insert(0, "src")
+
+from booksmart.episodes.detectors.stop_run_reclaim import (  # noqa: E402
+    StopRunReclaimDetector,
+)
+from booksmart.indicators.liquidity.session_references import (  # noqa: E402
+    CASH_CLOSE,
+    CASH_OPEN,
+    COVERAGE_MIN,
+    PIT_WINDOW,  # noqa: F401
+    SESSION_START,
+    MinuteRow,
+    Ref,
+    _et,
+    day_bounds,
+    expected_minutes,
+    group_by_day,
+    in_window,
+    references,
+    trading_day,
+)
+from booksmart.products.base import MarketHoursSpec  # noqa: E402
+````
+
+`PIT_WINDOW` is read only through `globals()` in `main()`, which ruff can't see (D23).
+
+#### 2.3 Edit `scripts/failed_auction_census.py`
+
+Find (once):
+
+````python
+    t3_distance,
+)
+from booksmart.research.signal_capture import (  # noqa: E402
+    CASH_CLOSE,
+    CASH_OPEN,
+    ET_TZ,
+    Extremes,
+    prior_cash_session_extremes,
+)
+
+PRODUCTS = ("ES", "NQ", "GC")
+````
+
+Replace with:
+
+````python
+    t3_distance,
+)
+
+PRODUCTS = ("ES", "NQ", "GC")
+````
+
+#### 2.4 Edit `scripts/failed_auction_census.py`
+
+Find (once):
+
+````python
+SCAN_BARS = 30                                     # how far bars_to_reclaim is followed
+PIT_WINDOW = (time(8, 20), time(13, 30))           # GC only
+COVERAGE_MIN = 0.95
+FIRST_MIN_N = 10                                   # bucket rule and slot test
+````
+
+Replace with:
+
+````python
+SCAN_BARS = 30                                     # how far bars_to_reclaim is followed
+FIRST_MIN_N = 10                                   # bucket rule and slot test
+````
+
+#### 2.5 Edit `scripts/failed_auction_census.py`
+
+Find (once):
+
+````python
+UTC = timezone.utc
+EPS = 1e-9
+SESSION_START = time(18, 0)
+SESSION_END = time(17, 0)
+LOOKBACK_DAYS = 10
+
+PSQL = ["docker", "compose", "--env-file", ".env.prod", "-p", "booksmart", "exec", "-T",
+````
+
+Replace with:
+
+````python
+UTC = timezone.utc
+EPS = 1e-9
+
+PSQL = ["docker", "compose", "--env-file", ".env.prod", "-p", "booksmart", "exec", "-T",
+````
+
+Edits 2.6 to 2.15 only delete: each Find is replaced with nothing, and each ends in the blank lines that follow the code it removes. They take out the classes, helpers and the reference computation that now live in `session_references.py`.
+
+#### 2.6 Edit `scripts/failed_auction_census.py`
+
+Delete `MinuteRow`. Find (once):
+
+````python
+@dataclass(frozen=True)
+class MinuteRow:
+    """One row of ``public.minute_bars``; ``at`` is the bar's start in UTC."""
+
+    at: datetime
+    instrument: str
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+    bid_volume: float | None
+    ask_volume: float | None
+
+    def bar(self) -> Bar:
+        return Bar(at=self.at, high=self.high, low=self.low, close=self.close)
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.7 Edit `scripts/failed_auction_census.py`
+
+Delete `Ref`. Find (once):
+
+````python
+@dataclass(frozen=True)
+class Ref:
+    """One reference price and the span in which a probe of it counts."""
+
+    name: str
+    price: float
+    kind: str
+    live_from: datetime
+    live_until: datetime
+
+    @property
+    def fade_side(self) -> str:
+        return "SHORT" if self.kind == "high" else "LONG"
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.8 Edit `scripts/failed_auction_census.py`
+
+Delete `_et`, `trading_day` and `day_bounds`. Find (once):
+
+````python
+def _et(day: date, at: time) -> datetime:
+    return datetime.combine(day, at, tzinfo=ET_TZ).astimezone(UTC)
+
+
+def trading_day(at: datetime) -> date:
+    """The trading day a bar belongs to: 18:00 ET opens the next day."""
+    return (at.astimezone(ET_TZ) + timedelta(hours=6)).date()
+
+
+def day_bounds(day: date) -> tuple[datetime, datetime]:
+    """``[18:00 ET on day - 1, 17:00 ET on day)`` in UTC."""
+    return _et(day - timedelta(days=1), SESSION_START), _et(day, SESSION_END)
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.9 Edit `scripts/failed_auction_census.py`
+
+Delete `in_window` and `group_by_day`; `contract_for` below them stays. Find (once):
+
+````python
+def in_window(rows: Sequence[MinuteRow], start: datetime, end: datetime) -> list[MinuteRow]:
+    return [row for row in rows if start <= row.at < end]
+
+
+def group_by_day(rows: Sequence[MinuteRow]) -> dict[date, list[MinuteRow]]:
+    grouped: dict[date, list[MinuteRow]] = defaultdict(list)
+    for row in sorted(rows, key=lambda r: (r.at, r.instrument)):
+        grouped[trading_day(row.at)].append(row)
+    return dict(grouped)
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.10 Edit `scripts/failed_auction_census.py`
+
+Delete `expected_minutes`, `_covered` and the `references` section header. Find (once):
+
+````python
+def expected_minutes(hours: MarketHoursSpec, start: datetime, end: datetime) -> int:
+    return expected_open_minutes(hours, start, end)
+
+
+def _covered(rows: Sequence[MinuteRow], hours: MarketHoursSpec, start: datetime,
+             end: datetime) -> bool:
+    expected = expected_minutes(hours, start, end)
+    return expected > 0 and len(in_window(rows, start, end)) / expected >= COVERAGE_MIN
+
+
+# ---------------------------------------------------------------- references
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.11 Edit `scripts/failed_auction_census.py`
+
+Delete `prior_window_extremes`. Find (once):
+
+````python
+def prior_window_extremes(
+    bars: Sequence[Bar], at: datetime, open_: time, close: time
+) -> Extremes | None:
+    """The most recent ``[open_, close)`` New York window that had closed by ``at``."""
+    inside = [
+        bar
+        for bar in bars
+        if bar.at < at
+        and open_ <= bar.at.astimezone(ET_TZ).time() < close
+        and datetime.combine(bar.at.astimezone(ET_TZ).date(), close, tzinfo=ET_TZ) <= at
+    ]
+    if not inside:
+        return None
+    day = max(bar.at.astimezone(ET_TZ).date() for bar in inside)
+    members = [bar for bar in inside if bar.at.astimezone(ET_TZ).date() == day]
+    return Extremes(
+        high=max(bar.high for bar in members),
+        low=min(bar.low for bar in members),
+        session_date=day,
+    )
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.12 Edit `scripts/failed_auction_census.py`
+
+Delete `_prior_cash_date` and `_pair`. Find (once):
+
+````python
+def _prior_cash_date(day: date, hours: MarketHoursSpec) -> date | None:
+    for back in range(1, LOOKBACK_DAYS + 1):
+        candidate = day - timedelta(days=back)
+        if expected_minutes(hours, _et(candidate, CASH_OPEN), _et(candidate, CASH_CLOSE)):
+            return candidate
+    return None
+
+
+def _pair(
+    name: str, high: float | None, low: float | None, live_from: datetime, live_until: datetime
+) -> dict[str, Ref | None]:
+    return {
+        f"{name}_high": None if high is None else Ref(f"{name}_high", high, "high",
+                                                      live_from, live_until),
+        f"{name}_low": None if low is None else Ref(f"{name}_low", low, "low",
+                                                    live_from, live_until),
+    }
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.13 Edit `scripts/failed_auction_census.py`
+
+Delete `_session_pair` and `_rows_pair`. Find (once):
+
+````python
+def _session_pair(
+    name: str,
+    extremes: Extremes | None,
+    session: date | None,
+    window: tuple[time, time],
+    rows: Sequence[MinuteRow],
+    hours: MarketHoursSpec,
+    live: tuple[datetime, datetime],
+) -> dict[str, Ref | None]:
+    # A whole missing session makes the helper return an older one; that is
+    # a stale level, not a reference, so the date must be the calendar's.
+    if extremes is None or session is None or extremes.session_date != session:
+        return _pair(name, None, None, *live)
+    if not _covered(rows, hours, _et(session, window[0]), _et(session, window[1])):
+        return _pair(name, None, None, *live)
+    return _pair(name, extremes.high, extremes.low, *live)
+
+
+def _rows_pair(
+    name: str, rows: Sequence[MinuteRow], covered: bool, live: tuple[datetime, datetime]
+) -> dict[str, Ref | None]:
+    if not covered or not rows:
+        return _pair(name, None, None, *live)
+    return _pair(name, max(r.high for r in rows), min(r.low for r in rows), *live)
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.14 Edit `scripts/failed_auction_census.py`
+
+Delete the first half of `references`. The file doesn't compile again until 2.15 has deleted the second half. Find (once):
+
+````python
+def references(
+    day: date,
+    contract: str,
+    rows_by_day: Mapping[date, Sequence[MinuteRow]],
+    hours: MarketHoursSpec,
+    *,
+    pit: bool,
+) -> dict[str, Ref | None]:
+    """Every reference for ``day``, read from ``contract``'s bars only."""
+    start, end = day_bounds(day)
+    live = (start, end)
+
+    def own(d: date) -> list[MinuteRow]:
+        return [r for r in rows_by_day.get(d, ()) if r.instrument == contract]
+
+    history = [
+        r for back in range(LOOKBACK_DAYS, 0, -1) for r in own(day - timedelta(days=back))
+    ]
+    history_bars = [r.bar() for r in history]
+    session = _prior_cash_date(day, hours)
+    refs = _session_pair(
+        "prior_rth", prior_cash_session_extremes(history_bars, start), session,
+        (CASH_OPEN, CASH_CLOSE), history, hours, live,
+    )
+    if pit:
+        refs |= _session_pair(
+            "pit", prior_window_extremes(history_bars, start, *PIT_WINDOW), session,
+            PIT_WINDOW, history, hours, live,
+        )
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.15 Edit `scripts/failed_auction_census.py`
+
+Delete the second half of `references`. After it, the `# ---...--- events` header follows `contract_for` with two blank lines between. Find (once):
+
+````python
+    cash_open = _et(day, CASH_OPEN)
+    overnight = in_window(own(day), start, cash_open)
+    refs |= _rows_pair(
+        "overnight", overnight, _covered(overnight, hours, start, cash_open), (cash_open, end)
+    )
+
+    prior = max((d for d, rows in rows_by_day.items() if d < day and rows), default=None)
+    if prior is None:
+        refs |= _pair("prior_day", None, None, *live)
+    else:
+        lo, hi = day_bounds(prior)
+        rows = in_window(own(prior), lo, hi)
+        refs |= _rows_pair("prior_day", rows, _covered(rows, hours, lo, hi), live)
+
+    monday = day - timedelta(days=day.weekday() + 7)
+    week = [monday + timedelta(days=k) for k in range(5)]
+    rows, expected = [], 0
+    for d in week:
+        lo, hi = day_bounds(d)
+        rows += in_window(own(d), lo, hi)
+        expected += expected_minutes(hours, lo, hi)
+    week_covered = expected > 0 and len(rows) / expected >= COVERAGE_MIN
+    refs |= _rows_pair("prior_week", rows, week_covered, live)
+    return refs
+
+
+````
+
+Replace with:
+
+````python
+````
+
+#### 2.16 Edit `scripts/failed_auction_census.py`
+
+Find (once):
+
+````python
+        series[row.instrument].append(row.bar())
+````
+
+Replace with:
+
+````python
+        series[row.instrument].append(Bar(at=row.at, high=row.high, low=row.low, close=row.close))
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/scripts/test_failed_auction_census.py -q
+> 66 passed
+$ python -m ruff check --no-cache scripts/failed_auction_census.py src/booksmart/indicators/liquidity/session_references.py
+> All checks passed!
+$ git grep -n -e signal_capture -e tape_coverage -- scripts/failed_auction_census.py; echo "exit=$?"
+> exit=1
+````
+
+Stage: `git add src/booksmart/indicators/liquidity/session_references.py scripts/failed_auction_census.py`
+
+Commit message:
+
+````text
+refactor(census): move session references into src
+
+The live FAILED_AUCTION path has to read the references the census
+counted, and no live module may import booksmart.research. The
+reference computation moves to indicators/liquidity/session_references
+with its own prior-window extremes, and the census imports it back.
+````
+
+### Commit 3 (red, P2): FAILED_AUCTION's weight
+
+#### 3.1 Edit `tests/episodes/test_ledger_config.py`
+
+Find (once):
+
+````python
+    p.write_text("episodes:\n  not_a_field: 1\n", encoding="utf-8")
+    with pytest.raises(TemplateError, match="unknown key"):
+        load_template(p)
+
+
+def test_main_builds_the_ledger_from_the_product_template():
+````
+
+Replace with:
+
+````python
+    p.write_text("episodes:\n  not_a_field: 1\n", encoding="utf-8")
+    with pytest.raises(TemplateError, match="unknown key"):
+        load_template(p)
+
+
+def test_failed_auction_carries_its_own_weight():
+    assert LedgerConfig().weight_for("FAILED_AUCTION") == 0.10
+
+
+def test_the_template_can_move_the_failed_auction_weight(tmp_path):
+    p = tmp_path / "fa.yaml"
+    p.write_text("episodes:\n  weight_failed_auction: 0.25\n", encoding="utf-8")
+    assert load_episodes_config(load_template(p)).weight_for("FAILED_AUCTION") == 0.25
+
+
+def test_main_builds_the_ledger_from_the_product_template():
+````
+
+Verify (red: `weight_for` raises `KeyError` for the unknown type, and the template refuses the unknown key):
+
+````text
+$ PYTHONPATH=src python -m pytest tests/episodes/test_ledger_config.py -q
+> 2 failed, 48 passed
+> FAILED tests/episodes/test_ledger_config.py::test_failed_auction_carries_its_own_weight
+> FAILED tests/episodes/test_ledger_config.py::test_the_template_can_move_the_failed_auction_weight
+> KeyError: "no ledger weight for episode type 'FAILED_AUCTION'
+> TemplateError: unknown key(s) ['weight_failed_auction'] in template section 'episodes'
+````
+
+Stage: `git add tests/episodes/test_ledger_config.py`
+
+Commit message:
+
+````text
+test(ledger): pin the failed auction weight
+
+Red. FAILED_AUCTION has no weight yet, so weight_for raises, and the
+template refuses weight_failed_auction as an unknown key.
+````
+
+### Commit 4 (green, P2): the weight
+
+#### 4.1 Edit `src/booksmart/episodes/ledger.py`
+
+Find (once):
+
+````python
+    "LEVEL_RESOLUTION": "weight_level_resolution",
+}
+````
+
+Replace with:
+
+````python
+    "LEVEL_RESOLUTION": "weight_level_resolution",
+    "FAILED_AUCTION": "weight_failed_auction",
+}
+````
+
+#### 4.2 Edit `src/booksmart/episodes/ledger.py`
+
+Find (once):
+
+````python
+    weight_level_resolution: float = 0.08
+````
+
+Replace with:
+
+````python
+    weight_level_resolution: float = 0.08
+    # STOP_RUN_RECLAIM's weight, whose penetration gate it reuses. Not measured.
+    weight_failed_auction: float = 0.10
+````
+
+#### 4.3 Edit `src/booksmart/products/templates.py`
+
+Find (once):
+
+````python
+    weight_level_resolution: float | None = None
+````
+
+Replace with:
+
+````python
+    weight_level_resolution: float | None = None
+    weight_failed_auction: float | None = None
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/episodes/test_ledger_config.py -q
+> 50 passed
+$ python -m ruff check --no-cache src/booksmart/episodes/ledger.py src/booksmart/products/templates.py
+> All checks passed!
+````
+
+Stage: `git add src/booksmart/episodes/ledger.py src/booksmart/products/templates.py`
+
+Commit message:
+
+````text
+feat(ledger): weigh failed auction at 0.10
+
+The same stated prior as STOP_RUN_RECLAIM, whose penetration gate the
+new type reuses. No template key ships: the dataclass default reaches
+all three products, so the deploy needs no config edit.
+````
+
+#### 4.4 Mutants
+
+Test command for every mutant here: `PYTHONPATH=src python -m pytest tests/episodes/test_ledger_config.py -q`
+
+##### M1 the type is missing from `_WEIGHT_FIELDS`
+
+File `src/booksmart/episodes/ledger.py`. Find (once):
+
+````python
+    "FAILED_AUCTION": "weight_failed_auction",
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_failed_auction_carries_its_own_weight`, `test_the_template_can_move_the_failed_auction_weight`
+
+##### M2 the default is 0.08
+
+File `src/booksmart/episodes/ledger.py`. Find (once):
+
+````python
+    weight_failed_auction: float = 0.10
+````
+
+Replace with:
+
+````python
+    weight_failed_auction: float = 0.08
+````
+
+Must fail: `test_failed_auction_carries_its_own_weight`
+
+##### M3 the template doesn't declare the key
+
+File `src/booksmart/products/templates.py`. Find (once):
+
+````python
+    weight_failed_auction: float | None = None
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_the_template_can_move_the_failed_auction_weight`
+
+##### M4 the type reads STOP_RUN_RECLAIM's field
+
+File `src/booksmart/episodes/ledger.py`. Find (once):
+
+````python
+    "FAILED_AUCTION": "weight_failed_auction",
+````
+
+Replace with:
+
+````python
+    "FAILED_AUCTION": "weight_stop_run_reclaim",
+````
+
+Must fail: `test_the_template_can_move_the_failed_auction_weight`
+
+### Commit 5 (red, P3): the detector
+
+#### 5.1 Create `tests/episodes/test_failed_auction.py`
+
+````python
+"""FAILED_AUCTION, the detector alone: the census's probe rule restated bar by bar.
+
+The parity arm runs ``probe_events`` from ``scripts/failed_auction_census.py``
+and this detector over the same bars and requires the same first events, so the
+live type counts what the census counted (tasks/book1-route-a-plan-2026-09-27.md).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import random
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from booksmart.episodes.detectors import failed_auction as fa
+from booksmart.episodes.events import EpisodeVerdict
+from booksmart.indicators.liquidity.session_references import Ref
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "failed_auction_census.py"
+_spec = importlib.util.spec_from_file_location("failed_auction_census_parity", _SCRIPT)
+assert _spec and _spec.loader
+C = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = C
+_spec.loader.exec_module(C)
+
+_UTC = timezone.utc
+_T0 = datetime(2026, 9, 21, 14, 0, tzinfo=_UTC)
+_FROM = _T0 + timedelta(minutes=30)
+_UNTIL = _FROM + timedelta(hours=6)
+_MINUTE = timedelta(minutes=1)
+_HIGH = Ref("prior_day_high", 100.5, "high", _FROM, _UNTIL)
+_LOW = Ref("prior_day_low", 99.5, "low", _FROM, _UNTIL)
+# Five ticks through 100.5, then a close back inside: the hammer.
+_HAMMER = (100.2, 101.0, 100.1, 100.3)
+# Five ticks through 100.5 and a close outside: a probe left in flight.
+_PROBE_OUT = (100.2, 101.0, 100.1, 100.6)
+_BACK_IN = (100.6, 100.6, 100.3, 100.4)
+_STAY_OUT = (100.6, 100.7, 100.6, 100.6)
+
+
+def _detector() -> fa.FailedAuctionDetector:
+    return fa.FailedAuctionDetector(instrument="GCZ6", tick_size=0.10, min_penetration_ticks=5.0)
+
+
+def _bar(at: datetime, o: float, h: float, lo: float, c: float) -> fa.ClosedBar:
+    return fa.ClosedBar(
+        at=at, open=o, high=h, low=lo, close=c,
+        instant_regime="BALANCED", confirmed_regime="TRENDING",
+    )
+
+
+def _feed(detector: fa.FailedAuctionDetector, bars: list[fa.ClosedBar]) -> list:
+    events = []
+    for bar in bars:
+        events += detector.on_bar(bar)
+    return events
+
+
+def _installed(*refs: Ref) -> fa.FailedAuctionDetector:
+    detector = _detector()
+    assert detector.set_references(list(refs), at=_T0) == []
+    return detector
+
+
+def _verdicts(events: list) -> list[tuple]:
+    return [(e.verdict, e.opened_at, e.resolved_at) for e in events]
+
+
+def test_a_hammer_promotes_at_its_own_close_on_the_fade_side():
+    events = _feed(_installed(_HIGH), [_bar(_FROM, *_HAMMER)])
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + _MINUTE)]
+    event = events[0]
+    assert (event.episode_type, event.side, event.level_price) == ("FAILED_AUCTION", "SHORT", 100.5)
+    assert event.observed == {"reference": "prior_day_high", "penetration_ticks": pytest.approx(5.0)}
+    assert (event.instant_regime, event.confirmed_regime) == ("BALANCED", "TRENDING")
+
+
+def test_a_low_is_the_mirror_and_fades_long():
+    events = _feed(_installed(_LOW), [_bar(_FROM, 99.8, 99.9, 99.0, 99.7)])
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + _MINUTE)]
+    assert events[0].side == "LONG"
+
+
+def test_a_close_on_the_level_is_not_back_inside():
+    events = _feed(_installed(_HIGH), [
+        _bar(_FROM, 100.2, 101.0, 100.1, 100.5),
+        _bar(_FROM + _MINUTE, 100.5, 100.6, 100.5, 100.5),
+        _bar(_FROM + 2 * _MINUTE, 100.5, 100.6, 100.5, 100.5),
+    ])
+    assert _verdicts(events) == [(EpisodeVerdict.INVALIDATED, _FROM, _FROM + 3 * _MINUTE)]
+
+
+def test_the_reclaim_window_is_three_bars_counting_the_probe_bar():
+    third = _feed(_installed(_HIGH), [
+        _bar(_FROM, *_PROBE_OUT),
+        _bar(_FROM + _MINUTE, *_STAY_OUT),
+        _bar(_FROM + 2 * _MINUTE, *_BACK_IN),
+    ])
+    fourth = _feed(_installed(_HIGH), [
+        _bar(_FROM, *_PROBE_OUT),
+        _bar(_FROM + _MINUTE, *_STAY_OUT),
+        _bar(_FROM + 2 * _MINUTE, *_STAY_OUT),
+        _bar(_FROM + 3 * _MINUTE, *_BACK_IN),
+    ])
+    assert _verdicts(third) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + 3 * _MINUTE)]
+    assert _verdicts(fourth) == [(EpisodeVerdict.INVALIDATED, _FROM, _FROM + 3 * _MINUTE)]
+
+
+def test_a_reclaim_closing_exactly_600_s_after_the_probe_promotes():
+    events = _feed(_installed(_HIGH), [
+        _bar(_FROM, *_PROBE_OUT),
+        _bar(_FROM + 9 * _MINUTE, *_BACK_IN),
+    ])
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + 10 * _MINUTE)]
+
+
+def test_a_reclaim_past_600_s_is_invalidated_at_the_deadline():
+    events = _feed(_installed(_HIGH), [
+        _bar(_FROM, *_PROBE_OUT),
+        _bar(_FROM + 10 * _MINUTE, *_BACK_IN),
+    ])
+    assert _verdicts(events) == [(EpisodeVerdict.INVALIDATED, _FROM, _FROM + 10 * _MINUTE)]
+
+
+def test_the_deadline_stops_at_the_end_of_the_span():
+    events = _feed(_installed(_HIGH), [
+        _bar(_UNTIL - 2 * _MINUTE, *_PROBE_OUT),
+        _bar(_UNTIL, *_BACK_IN),
+    ])
+    assert _verdicts(events) == [(EpisodeVerdict.INVALIDATED, _UNTIL - 2 * _MINUTE, _UNTIL)]
+
+
+def test_a_bar_starting_at_the_end_of_the_span_opens_nothing():
+    assert _feed(_installed(_HIGH), [_bar(_UNTIL, *_HAMMER)]) == []
+
+
+def test_a_bar_before_the_span_opens_nothing():
+    events = _feed(_installed(_HIGH), [
+        _bar(_FROM - _MINUTE, *_HAMMER),
+        _bar(_FROM, 100.3, 100.4, 100.2, 100.3),
+    ])
+    assert events == []
+
+
+def test_the_state_carries_the_last_close_before_the_span():
+    events = _feed(_installed(_HIGH), [
+        _bar(_FROM - _MINUTE, 100.4, 100.8, 100.4, 100.7),
+        _bar(_FROM, *_HAMMER),
+    ])
+    assert events == []
+
+
+def test_with_no_bar_before_the_span_the_first_open_sets_the_state():
+    assert _feed(_installed(_HIGH), [_bar(_FROM, 100.7, 101.0, 100.3, 100.4)]) == []
+
+
+def test_a_probe_needs_the_close_before_it_inside():
+    deep_outside = (100.7, 101.0, 100.6, 100.7)
+    events = _feed(
+        _installed(_HIGH),
+        [_bar(_FROM, 100.3, 101.0, 100.3, 100.7)]
+        + [_bar(_FROM + n * _MINUTE, *deep_outside) for n in range(1, 6)],
+    )
+    assert _verdicts(events) == [(EpisodeVerdict.INVALIDATED, _FROM, _FROM + 3 * _MINUTE)]
+
+
+def test_a_probe_on_the_gate_counts_despite_float_error():
+    # (4096.4 - 4095.9) / 0.10 is 4.9999999999954525 in floats.
+    ref = Ref("prior_day_high", 4095.9, "high", _FROM, _UNTIL)
+    events = _feed(_installed(ref), [_bar(_FROM, 4095.6, 4096.4, 4095.5, 4095.7)])
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + _MINUTE)]
+
+
+def test_the_first_promotion_retires_the_reference_for_its_day():
+    detector = _installed(_HIGH)
+    first = _feed(detector, [_bar(_FROM, *_HAMMER)])
+    later = _feed(detector, [_bar(_FROM + 5 * _MINUTE, *_HAMMER)])
+    resent = detector.set_references([_HIGH], at=_FROM + 6 * _MINUTE)
+    assert _verdicts(first) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + _MINUTE)]
+    assert (later, resent) == ([], [])
+
+
+def test_a_reference_retired_on_one_day_is_tracked_on_the_next():
+    day = timedelta(days=1)
+    detector = _installed(_HIGH)
+    _feed(detector, [_bar(_FROM, *_HAMMER)])
+    tomorrow = Ref("prior_day_high", 100.5, "high", _FROM + day, _UNTIL + day)
+    assert detector.set_references([tomorrow], at=_FROM + day - _MINUTE) == []
+    events = _feed(detector, [_bar(_FROM + day, *_HAMMER)])
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM + day, _FROM + day + _MINUTE)]
+
+
+def test_a_late_install_replays_the_minutes_it_missed():
+    detector = _detector()
+    _feed(detector, [_bar(_FROM, *_HAMMER), _bar(_FROM + _MINUTE, 100.3, 100.4, 100.2, 100.3)])
+    events = detector.set_references([_HIGH], at=_FROM + 2 * _MINUTE)
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + _MINUTE)]
+
+
+def test_references_at_one_price_file_one_episode():
+    rth = Ref("prior_rth_high", 100.5, "high", _FROM, _UNTIL)
+    events = _feed(_installed(_HIGH, rth), [_bar(_FROM, *_HAMMER)])
+    assert [e.observed["reference"] for e in events] == ["prior_day_high+prior_rth_high"]
+
+
+def test_a_changed_reference_abandons_its_probe():
+    detector = _installed(_HIGH)
+    _feed(detector, [_bar(_FROM, *_PROBE_OUT)])
+    moved = Ref("prior_day_high", 100.8, "high", _FROM, _UNTIL)
+    events = detector.set_references([moved], at=_FROM + 2 * _MINUTE)
+    assert [(e.verdict, e.level_price, e.resolved_at) for e in events] == [
+        (EpisodeVerdict.INVALIDATED, 100.5, _FROM + 2 * _MINUTE)
+    ]
+
+
+def test_a_removed_reference_abandons_its_probe():
+    detector = _installed(_HIGH)
+    _feed(detector, [_bar(_FROM, *_PROBE_OUT)])
+    events = detector.set_references([], at=_FROM + 2 * _MINUTE)
+    assert _verdicts(events) == [(EpisodeVerdict.INVALIDATED, _FROM, _FROM + 2 * _MINUTE)]
+
+
+def test_an_abandon_after_the_deadline_is_stamped_at_the_deadline():
+    detector = _installed(_HIGH)
+    _feed(detector, [_bar(_FROM, *_PROBE_OUT)])
+    events = detector.set_references([], at=_FROM + 30 * _MINUTE)
+    assert _verdicts(events) == [(EpisodeVerdict.INVALIDATED, _FROM, _FROM + 10 * _MINUTE)]
+
+
+def test_an_unchanged_reference_keeps_its_probe():
+    detector = _installed(_HIGH)
+    _feed(detector, [_bar(_FROM, *_PROBE_OUT)])
+    assert detector.set_references([_HIGH], at=_FROM + _MINUTE) == []
+    events = _feed(detector, [_bar(_FROM + _MINUTE, *_BACK_IN)])
+    assert _verdicts(events) == [(EpisodeVerdict.PROMOTED, _FROM, _FROM + 2 * _MINUTE)]
+
+
+def test_a_roll_invalidates_what_is_in_flight_and_forgets_the_day():
+    detector = _installed(_HIGH)
+    _feed(detector, [_bar(_FROM, *_PROBE_OUT)])
+    rolled = detector.reset(at=_FROM + 2 * _MINUTE, new_instrument="GCG7")
+    assert [(e.verdict, e.instrument, e.resolved_at) for e in rolled] == [
+        (EpisodeVerdict.INVALIDATED, "GCZ6", _FROM + 2 * _MINUTE)
+    ]
+    assert detector.instrument == "GCG7"
+    assert detector.set_references([_HIGH], at=_FROM + 2 * _MINUTE) == []
+    assert _feed(detector, [_bar(_FROM + 2 * _MINUTE, *_BACK_IN)]) == []
+
+
+_STEPS = (-0.4, -0.2, -0.1, 0.0, 0.1, 0.2, 0.4)
+_WICKS = (0.0, 0.1, 0.3, 0.6)
+# Minutes between bars; 9 and 11 put a reclaim either side of the 600 s bound.
+_GAPS = (1, 1, 1, 1, 1, 2, 9, 11)
+
+
+def _walk(seed: int) -> list:
+    """400 bars wandering around 100.0, both references in reach."""
+    rng = random.Random(seed)
+    at, close, rows = _T0, 100.0, []
+    for _ in range(400):
+        open_ = close
+        drift = -0.1 if close > 100.8 else (0.1 if close < 99.2 else 0.0)
+        close = round(open_ + drift + rng.choice(_STEPS), 1)
+        high = round(max(open_, close) + rng.choice(_WICKS), 1)
+        low = round(min(open_, close) - rng.choice(_WICKS), 1)
+        rows.append(C.MinuteRow(at, "GCZ6", open_, high, low, close, 1.0, 1.0, 1.0))
+        at += timedelta(minutes=rng.choice(_GAPS))
+    return rows
+
+
+def _installed_at(rows: list, install: str) -> list:
+    bars = [_bar(r.at, r.open, r.high, r.low, r.close) for r in rows]
+    split = {
+        "before": 0,
+        "midway": next(i for i, r in enumerate(rows) if r.at >= _FROM + timedelta(hours=2)),
+        "after": len(bars),
+    }[install]
+    detector = _detector()
+    events = _feed(detector, bars[:split])
+    events += detector.set_references([_HIGH, _LOW], at=rows[split - 1].at if split else _T0)
+    return events + _feed(detector, bars[split:])
+
+
+@pytest.mark.parametrize("install", ["before", "midway", "after"])
+@pytest.mark.parametrize("seed", range(20))
+def test_the_detector_counts_what_the_census_counted(seed, install):
+    rows = _walk(seed)
+    events = _installed_at(rows, install)
+    for ref in (_HIGH, _LOW):
+        probes = C.probe_events(
+            rows, ref, tick=0.10, penetration_ticks=5.0, window_bars=3,
+            window_s=600.0, scan_bars=30,
+        )
+        first = next((i for i, p in enumerate(probes) if p.failed), len(probes) - 1)
+        census = [
+            (p.probe_at, p.failed, p.reclaim_at + _MINUTE if p.failed else None)
+            for p in probes[: first + 1]
+        ]
+        mine = [
+            (e.opened_at, e.verdict is EpisodeVerdict.PROMOTED,
+             e.resolved_at if e.verdict is EpisodeVerdict.PROMOTED else None)
+            for e in events
+            if e.observed["reference"] == ref.name
+        ]
+        assert mine == census, f"seed {seed}, install {install}, {ref.name}"
+````
+
+#### 5.2 Edit `tests/episodes/test_ledger_config.py`
+
+Find (once):
+
+````python
+    assert len(declared) == 6
+````
+
+Replace with:
+
+````python
+    assert len(declared) == 7
+````
+
+#### 5.3 Edit `tests/episodes/test_ledger_config.py`
+
+Find (once):
+
+````python
+        "BREAK_ACCEPT": 0.10,
+        "FLOW_ABSORPTION": 0.08,
+````
+
+Replace with:
+
+````python
+        "BREAK_ACCEPT": 0.10,
+        "FAILED_AUCTION": 0.10,
+        "FLOW_ABSORPTION": 0.08,
+````
+
+The count moving from 6 to 7 is the expected edit for a new type, not a change detector (W20). The new test file imports the detector through its package, as `failed_auction as fa`, so its import block sorts the same at this red commit and at the green one (D34); that is why the red error names the package.
+
+Verify (red: the detector module doesn't exist, and the detector walk still finds six types):
+
+````text
+$ PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction.py -q
+> 1 error
+> ImportError: cannot import name 'failed_auction' from 'booksmart.episodes.detectors'
+$ PYTHONPATH=src python -m pytest tests/episodes/test_ledger_config.py -q
+> 2 failed, 48 passed
+> FAILED tests/episodes/test_ledger_config.py::test_the_walk_finds_the_types_declared_below_the_top_level
+> FAILED tests/episodes/test_ledger_config.py::test_the_shipped_weights_are_the_ones_written_down
+````
+
+Stage: `git add tests/episodes/test_failed_auction.py tests/episodes/test_ledger_config.py`
+
+Commit message:
+
+````text
+test(episodes): pin the failed auction detector
+
+Red: the detector module does not exist yet. Besides the unit arms, a
+parity arm runs the census's probe_events and the detector over the
+same random walks and requires the same first events. The ledger pins
+move to seven types and carry FAILED_AUCTION's weight as a literal.
+````
+
+### Commit 6 (green, P3): the detector
+
+#### 6.1 Create `src/booksmart/episodes/detectors/failed_auction.py`
+
+````python
+"""FAILED_AUCTION: price probes through a named session reference and closes
+back inside it within the reclaim window (BOOK-1 route A).
+
+The event is the one ``scripts/failed_auction_census.py`` counted, restated bar
+by bar: ``probe_events`` there and ``on_bar`` here agree on the same bars
+(tasks/book1-route-a-plan-2026-09-27.md, D1 and D8b). The first failed probe of
+a reference retires it for its trading day, as the census kept first events.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
+
+from ...indicators.liquidity.session_references import Ref
+from ..base import EpisodeCandidate, EpisodeDetector
+from ..events import EpisodeEvent, EpisodeVerdict
+from .stop_run_reclaim import StopRunReclaimDetector
+
+# The census's tolerance: 4096.4 - 4095.9 is 4.9999999999954525 ticks in floats.
+_EPS = 1e-9
+_MINUTE = timedelta(minutes=1)
+
+
+@dataclass(frozen=True)
+class ClosedBar:
+    """One closed minute from the runner; ``at`` is the minute's start."""
+
+    at: datetime
+    open: float
+    high: float
+    low: float
+    close: float
+    instant_regime: str
+    confirmed_regime: str
+
+
+@dataclass
+class _Probe:
+    candidate: EpisodeCandidate
+    deadline: datetime
+    bars_left: int
+
+
+@dataclass
+class _Tracked:
+    ref: Ref
+    inside: bool | None = None
+    probe: _Probe | None = None
+
+
+def _merged(refs: Iterable[Ref]) -> list[Ref]:
+    """References at one price and span file one episode, so one probe weighs once."""
+    groups: dict[tuple[str, float, datetime, datetime], list[Ref]] = {}
+    for ref in refs:
+        groups.setdefault((ref.kind, ref.price, ref.live_from, ref.live_until), []).append(ref)
+    return [
+        replace(group[0], name="+".join(sorted(ref.name for ref in group)))
+        for group in groups.values()
+    ]
+
+
+class FailedAuctionDetector(EpisodeDetector):
+    """One candidate per probe of a live reference, resolved on minute closes."""
+
+    episode_type = "FAILED_AUCTION"
+
+    RECLAIM_WINDOW_BARS = StopRunReclaimDetector.RECLAIM_WINDOW_BARS
+    RECLAIM_WINDOW_S = StopRunReclaimDetector.RECLAIM_WINDOW_S
+    BUFFER_BARS = 1440
+
+    def __init__(
+        self, *, instrument: str, tick_size: float, min_penetration_ticks: float
+    ) -> None:
+        self.instrument = instrument
+        self.tick_size = tick_size
+        self.min_penetration_ticks = min_penetration_ticks
+        self._tracked: dict[tuple[str, datetime], _Tracked] = {}
+        self._retired: set[tuple[str, datetime]] = set()
+        self._bars: deque[ClosedBar] = deque(maxlen=self.BUFFER_BARS)
+
+    def on_bar(self, bar: ClosedBar) -> list[EpisodeEvent]:
+        """Feed one closed minute to every tracked reference, and keep it for replay."""
+        self._bars.append(bar)
+        resolved: list[EpisodeEvent] = []
+        for key in list(self._tracked):
+            resolved.extend(self._step(key, bar))
+        return resolved
+
+    def set_references(self, refs: Iterable[Ref], *, at: datetime) -> list[EpisodeEvent]:
+        """Track ``refs`` from now on, replaying the kept minutes into each new one.
+
+        A reference that changed or went away is abandoned INVALIDATED; one that
+        is unchanged keeps its state; a retired one stays retired.
+        """
+        incoming = {(ref.name, ref.live_from): ref for ref in _merged(refs)}
+        resolved: list[EpisodeEvent] = []
+        for key in list(self._tracked):
+            if incoming.get(key) != self._tracked[key].ref:
+                resolved.extend(self._abandon(key, at))
+        self._retired &= set(incoming)
+        for key, ref in incoming.items():
+            if key in self._tracked or key in self._retired:
+                continue
+            self._tracked[key] = _Tracked(ref)
+            for bar in self._bars:
+                if key not in self._tracked:
+                    break
+                resolved.extend(self._step(key, bar))
+        return resolved
+
+    def reset(
+        self, *, at: datetime, new_instrument: str | None = None
+    ) -> list[EpisodeEvent]:
+        """Abandon everything in flight and forget the day: a roll or a shutdown."""
+        resolved = [event for key in list(self._tracked) for event in self._abandon(key, at)]
+        self._retired.clear()
+        self._bars.clear()
+        if new_instrument is not None:
+            self.instrument = new_instrument
+        return resolved
+
+    def _step(self, key: tuple[str, datetime], bar: ClosedBar) -> list[EpisodeEvent]:
+        tracked = self._tracked[key]
+        ref = tracked.ref
+        closed_at = bar.at + _MINUTE
+        resolved: list[EpisodeEvent] = []
+        probe = tracked.probe
+        if probe is not None and closed_at > probe.deadline:
+            resolved.append(
+                self.resolve(probe.candidate, EpisodeVerdict.INVALIDATED, at=probe.deadline)
+            )
+            tracked.probe = probe = None
+        if bar.at >= ref.live_until:
+            return resolved
+        if bar.at >= ref.live_from:
+            if tracked.inside is None:
+                tracked.inside = self._inside(ref, bar.open)
+            # Inside means no probe is in flight: its bar closed outside, and a
+            # close back inside since then would have promoted it.
+            if tracked.inside and self._depth(ref, bar) >= self.min_penetration_ticks - _EPS:
+                probe = tracked.probe = self._open(ref, bar)
+            if probe is not None:
+                if self._inside(ref, bar.close):
+                    resolved.append(
+                        self.resolve(probe.candidate, EpisodeVerdict.PROMOTED, at=closed_at)
+                    )
+                    del self._tracked[key]
+                    self._retired.add(key)
+                    return resolved
+                probe.bars_left -= 1
+                if probe.bars_left == 0:
+                    resolved.append(
+                        self.resolve(probe.candidate, EpisodeVerdict.INVALIDATED, at=closed_at)
+                    )
+                    tracked.probe = None
+        tracked.inside = self._inside(ref, bar.close)
+        return resolved
+
+    def _open(self, ref: Ref, bar: ClosedBar) -> _Probe:
+        candidate = self.open_candidate(
+            instrument=self.instrument,
+            side=ref.fade_side,
+            level_price=ref.price,
+            at=bar.at,
+            phase="PROBED",
+            instant_regime=bar.instant_regime,
+            confirmed_regime=bar.confirmed_regime,
+            priors={
+                "min_penetration_ticks": self.min_penetration_ticks,
+                "reclaim_window_bars": self.RECLAIM_WINDOW_BARS,
+                "reclaim_window_s": self.RECLAIM_WINDOW_S,
+            },
+            observed={"reference": ref.name, "penetration_ticks": self._depth(ref, bar)},
+        )
+        deadline = min(bar.at + timedelta(seconds=self.RECLAIM_WINDOW_S), ref.live_until)
+        return _Probe(candidate, deadline, self.RECLAIM_WINDOW_BARS)
+
+    def _abandon(self, key: tuple[str, datetime], at: datetime) -> list[EpisodeEvent]:
+        probe = self._tracked[key].probe
+        resolved = []
+        if probe is not None:
+            stamp = max(min(at, probe.deadline), probe.candidate.last_transition_at)
+            resolved.append(self.resolve(probe.candidate, EpisodeVerdict.INVALIDATED, at=stamp))
+        del self._tracked[key]
+        return resolved
+
+    @staticmethod
+    def _inside(ref: Ref, price: float) -> bool:
+        return price < ref.price if ref.kind == "high" else price > ref.price
+
+    def _depth(self, ref: Ref, bar: ClosedBar) -> float:
+        reach = bar.high - ref.price if ref.kind == "high" else ref.price - bar.low
+        return reach / self.tick_size
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction.py -q
+> 82 passed
+$ PYTHONPATH=src python -m pytest tests/episodes/test_ledger_config.py -q
+> 51 passed
+$ PYTHONPATH=src python -m pytest tests/episodes/test_stop_run_reclaim.py -q
+> 51 passed
+$ python -m ruff check --no-cache src/booksmart/episodes/detectors/failed_auction.py tests/episodes/test_failed_auction.py
+> All checks passed!
+````
+
+Stage: `git add src/booksmart/episodes/detectors/failed_auction.py`
+
+Commit message:
+
+````text
+feat(episodes): add the failed auction detector
+
+One candidate per probe of a live session reference, promoted when a
+bar closes back inside within three bars and 600 s, invalidated
+otherwise. The first promotion retires the reference for its trading
+day, and a late install replays the kept minutes, as the census did.
+````
+
+#### 6.2 Mutants
+
+Test command for every mutant here: `PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction.py -q`. Every mutant is in `src/booksmart/episodes/detectors/failed_auction.py`.
+
+##### M5 the float tolerance on the gate is gone
+
+Find (once):
+
+````python
+            if tracked.inside and self._depth(ref, bar) >= self.min_penetration_ticks - _EPS:
+````
+
+Replace with:
+
+````python
+            if tracked.inside and self._depth(ref, bar) >= self.min_penetration_ticks:
+````
+
+Must fail: `test_a_probe_on_the_gate_counts_despite_float_error`
+
+##### M6 a close on the level counts as inside
+
+Find (once):
+
+````python
+        return price < ref.price if ref.kind == "high" else price > ref.price
+````
+
+Replace with:
+
+````python
+        return price <= ref.price if ref.kind == "high" else price > ref.price
+````
+
+Must fail: `test_a_close_on_the_level_is_not_back_inside`
+
+##### M7 the window is four bars
+
+Find (once):
+
+````python
+        return _Probe(candidate, deadline, self.RECLAIM_WINDOW_BARS)
+````
+
+Replace with:
+
+````python
+        return _Probe(candidate, deadline, self.RECLAIM_WINDOW_BARS + 1)
+````
+
+Must fail: `test_the_reclaim_window_is_three_bars_counting_the_probe_bar`
+
+##### M8 no deadline
+
+Find (once):
+
+````python
+        if probe is not None and closed_at > probe.deadline:
+````
+
+Replace with:
+
+````python
+        if False:
+````
+
+Must fail: `test_a_reclaim_past_600_s_is_invalidated_at_the_deadline`
+
+##### M9 the deadline is inclusive
+
+Find (once):
+
+````python
+        if probe is not None and closed_at > probe.deadline:
+````
+
+Replace with:
+
+````python
+        if probe is not None and closed_at >= probe.deadline:
+````
+
+Must fail: `test_a_reclaim_closing_exactly_600_s_after_the_probe_promotes`
+
+##### M10 the deadline ignores the end of the span
+
+Find (once):
+
+````python
+        deadline = min(bar.at + timedelta(seconds=self.RECLAIM_WINDOW_S), ref.live_until)
+````
+
+Replace with:
+
+````python
+        deadline = bar.at + timedelta(seconds=self.RECLAIM_WINDOW_S)
+````
+
+Must fail: `test_the_deadline_stops_at_the_end_of_the_span`
+
+##### M11a a promotion doesn't retire the reference
+
+Find (once):
+
+````python
+                    self._retired.add(key)
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_the_first_promotion_retires_the_reference_for_its_day`
+
+##### M11b a promotion keeps tracking the reference
+
+Find (once):
+
+````python
+                    del self._tracked[key]
+                    self._retired.add(key)
+                    return resolved
+````
+
+Replace with:
+
+````python
+                    tracked.probe = probe = None
+````
+
+Must fail: `test_the_first_promotion_retires_the_reference_for_its_day`
+
+##### M12 a probe opens whatever the previous close was
+
+Find (once):
+
+````python
+            if tracked.inside and self._depth(ref, bar) >= self.min_penetration_ticks - _EPS:
+````
+
+Replace with:
+
+````python
+            if self._depth(ref, bar) >= self.min_penetration_ticks - _EPS:
+````
+
+Must fail: `test_a_probe_needs_the_close_before_it_inside`
+
+##### M13 the first state comes from the first live close
+
+Find (once):
+
+````python
+                tracked.inside = self._inside(ref, bar.open)
+````
+
+Replace with:
+
+````python
+                tracked.inside = self._inside(ref, bar.close)
+````
+
+Must fail: `test_with_no_bar_before_the_span_the_first_open_sets_the_state`
+
+##### M14 no replay
+
+Find (once):
+
+````python
+            for bar in self._bars:
+````
+
+Replace with:
+
+````python
+            for bar in ():
+````
+
+Must fail: `test_a_late_install_replays_the_minutes_it_missed`
+
+##### M15 coinciding references don't merge
+
+Find (once):
+
+````python
+        incoming = {(ref.name, ref.live_from): ref for ref in _merged(refs)}
+````
+
+Replace with:
+
+````python
+        incoming = {(ref.name, ref.live_from): ref for ref in refs}
+````
+
+Must fail: `test_references_at_one_price_file_one_episode`
+
+##### M16 a changed reference keeps its probe
+
+Find (once):
+
+````python
+            if incoming.get(key) != self._tracked[key].ref:
+````
+
+Replace with:
+
+````python
+            if key not in incoming:
+````
+
+Must fail: `test_a_changed_reference_abandons_its_probe`
+
+##### M17 a roll resolves nothing
+
+Find (once):
+
+````python
+        resolved = [event for key in list(self._tracked) for event in self._abandon(key, at)]
+````
+
+Replace with:
+
+````python
+        resolved = []
+````
+
+Must fail: `test_a_roll_invalidates_what_is_in_flight_and_forgets_the_day`
+
+##### M18 a reference is identified by name alone
+
+Find (once):
+
+````python
+        incoming = {(ref.name, ref.live_from): ref for ref in _merged(refs)}
+````
+
+Replace with:
+
+````python
+        incoming = {(ref.name, None): ref for ref in _merged(refs)}
+````
+
+Must fail: `test_a_reference_retired_on_one_day_is_tracked_on_the_next`
+
+##### M19 the side is inverted
+
+Find (once):
+
+````python
+            side=ref.fade_side,
+````
+
+Replace with:
+
+````python
+            side="LONG" if ref.fade_side == "SHORT" else "SHORT",
+````
+
+Must fail: `test_a_hammer_promotes_at_its_own_close_on_the_fade_side`
+
+##### M20 a bar before the span can open a probe
+
+Find (once):
+
+````python
+        if bar.at >= ref.live_from:
+````
+
+Replace with:
+
+````python
+        if True:
+````
+
+Must fail: `test_a_bar_before_the_span_opens_nothing`
+
+##### M21 a bar after the span can open a probe
+
+Find (once):
+
+````python
+        if bar.at >= ref.live_until:
+            return resolved
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_a_bar_starting_at_the_end_of_the_span_opens_nothing`
+
+##### M37 every reference is abandoned on an install
+
+Find (once):
+
+````python
+            if incoming.get(key) != self._tracked[key].ref:
+````
+
+Replace with:
+
+````python
+            if True:
+````
+
+Must fail: `test_an_unchanged_reference_keeps_its_probe`
+
+##### M38 a roll keeps the minutes
+
+Find (once):
+
+````python
+        self._bars.clear()
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_a_roll_invalidates_what_is_in_flight_and_forgets_the_day`
+
+##### M39 the state is kept only inside the span
+
+Find (once):
+
+````python
+                    tracked.probe = None
+        tracked.inside = self._inside(ref, bar.close)
+````
+
+Replace with:
+
+````python
+                    tracked.probe = None
+            tracked.inside = self._inside(ref, bar.close)
+````
+
+Must fail: `test_the_state_carries_the_last_close_before_the_span`
+
+##### M40 a removed reference keeps its probe
+
+Find (once):
+
+````python
+            if incoming.get(key) != self._tracked[key].ref:
+````
+
+Replace with:
+
+````python
+            if key in incoming and incoming[key] != self._tracked[key].ref:
+````
+
+Must fail: `test_a_removed_reference_abandons_its_probe`
+
+##### M41 an abandon is stamped at the install, past the deadline
+
+Find (once):
+
+````python
+            stamp = max(min(at, probe.deadline), probe.candidate.last_transition_at)
+````
+
+Replace with:
+
+````python
+            stamp = max(at, probe.candidate.last_transition_at)
+````
+
+Must fail: `test_an_abandon_after_the_deadline_is_stamped_at_the_deadline`
+
+### Commit 7 (red, P4): the runner feeds the detector
+
+#### 7.1 Create `tests/episodes/test_failed_auction_runner.py`
+
+````python
+"""FAILED_AUCTION through the runner: the minute's OHLC, the roll, and the install.
+
+The detector's own arms are in ``test_failed_auction.py``; these pin what the
+runner hands it and what reaches the row and the gate
+(tasks/book1-route-a-plan-2026-09-27.md, D7 and D7b).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from booksmart.config import load_concentration_config
+from booksmart.core import runtime_flags
+from booksmart.core.types import Side, TradeEvent
+from booksmart.episodes.ledger import BiasLedger
+from booksmart.episodes.runner import EpisodeRunner
+from booksmart.indicators.liquidity.session_references import Ref
+
+_UTC = timezone.utc
+_T0 = datetime(2026, 9, 21, 14, 30, tzinfo=_UTC)
+_MINUTE = timedelta(minutes=1)
+_SECOND = timedelta(seconds=1)
+_HIGH = Ref("prior_day_high", 100.5, "high", _T0, _T0 + timedelta(hours=6))
+
+
+class _SpyWriter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict]] = []
+
+    def add(self, table_key: str, row: dict) -> None:
+        self.calls.append((table_key, row))
+
+
+def _rows(writer: _SpyWriter, key: str) -> list[dict]:
+    return [row for table_key, row in writer.calls if table_key == key]
+
+
+def _runner(ledger: BiasLedger | None = None) -> tuple[EpisodeRunner, _SpyWriter]:
+    writer = _SpyWriter()
+    runner = EpisodeRunner(
+        instrument="GCZ6",
+        tick_size=0.10,
+        near_max_ticks=100,
+        concentration_config=load_concentration_config(
+            None, price_anchor="last", close_on_opposite=False, tick_size=0.10
+        ),
+        batch_writer=writer,
+        ledger=ledger,
+    )
+    return runner, writer
+
+
+def _trade(at: datetime, price: float) -> TradeEvent:
+    return TradeEvent(
+        instrument="GCZ6", exchange_timestamp=at, price=price, volume=1, side=Side.BUY
+    )
+
+
+def _minute(runner: EpisodeRunner, start: datetime, *prices: float) -> None:
+    """One print per second from ``start``, in tape order."""
+    for n, price in enumerate(prices):
+        runner.on_trade(_trade(start + n * _SECOND, price))
+
+
+def _episodes(writer: _SpyWriter) -> list[tuple]:
+    return [
+        (row["episode_type"], row["side"], row["level_price"], row["verdict"],
+         row["opened_at"], row["resolved_at"])
+        for row in _rows(writer, "pattern_episodes")
+    ]
+
+
+def test_a_hammer_minute_from_the_tape_promotes_at_the_reference():
+    runner, writer = _runner()
+    assert runner.set_references([_HIGH], at=_T0)
+    _minute(runner, _T0, 100.2, 101.0, 100.1, 100.3)
+    _minute(runner, _T0 + _MINUTE, 100.3)
+    assert _episodes(writer) == [
+        ("FAILED_AUCTION", "SHORT", 100.5, "PROMOTED", _T0, _T0 + _MINUTE)
+    ]
+
+
+def test_a_print_out_of_order_inside_the_minute_still_counts_toward_the_high():
+    runner, writer = _runner()
+    assert runner.set_references([_HIGH], at=_T0)
+    for offset, price in ((0, 100.2), (1, 100.1), (3, 100.3), (2, 101.0)):
+        runner.on_trade(_trade(_T0 + offset * _SECOND, price))
+    _minute(runner, _T0 + _MINUTE, 100.3)
+    assert _episodes(writer) == [
+        ("FAILED_AUCTION", "SHORT", 100.5, "PROMOTED", _T0, _T0 + _MINUTE)
+    ]
+
+
+def test_a_new_minute_starts_its_high_and_low_afresh():
+    runner, writer = _runner()
+    assert runner.set_references([_HIGH], at=_T0)
+    _minute(runner, _T0 - _MINUTE, 100.2, 101.2, 100.3)
+    _minute(runner, _T0, 100.3, 100.4, 100.3)
+    _minute(runner, _T0 + _MINUTE, 100.3)
+    assert _episodes(writer) == []
+
+
+def test_a_roll_resolves_a_probe_in_flight_on_the_retired_contract():
+    runner, writer = _runner()
+    assert runner.set_references([_HIGH], at=_T0)
+    _minute(runner, _T0, 100.2, 101.0, 100.6)
+    _minute(runner, _T0 + _MINUTE, 100.6)
+    runner.reset("GCG7", at=_T0 + 90 * _SECOND)
+    rows = _rows(writer, "pattern_episodes")
+    assert [(row["instrument"], row["verdict"], row["resolved_at"]) for row in rows] == [
+        ("GCZ6", "INVALIDATED", _T0 + 90 * _SECOND)
+    ]
+
+
+def test_a_late_install_files_each_replayed_stamp_as_its_own_gate_evaluation():
+    runner, writer = _runner(ledger=BiasLedger("GCZ6"))
+    second = Ref("overnight_high", 101.5, "high", _T0, _T0 + timedelta(hours=6))
+    _minute(runner, _T0, 100.2, 101.0, 100.1, 100.3)
+    _minute(runner, _T0 + _MINUTE, 100.3)
+    _minute(runner, _T0 + 2 * _MINUTE, 101.2, 102.0, 101.1, 101.3)
+    _minute(runner, _T0 + 3 * _MINUTE, 101.3)
+    assert runner.set_references([_HIGH, second], at=_T0 + 3 * _MINUTE + _SECOND)
+    gates = [(row["side"], row["at"]) for row in _rows(writer, "ledger_gate_decisions")]
+    assert gates == [("SHORT", _T0 + _MINUTE), ("SHORT", _T0 + 3 * _MINUTE)]
+
+
+def test_an_install_during_seeding_is_refused_and_takes_effect_after_it():
+    runner, writer = _runner()
+    runtime_flags.set_seeding_active(True)
+    try:
+        refused = runner.set_references([_HIGH], at=_T0)
+    finally:
+        runtime_flags.set_seeding_active(False)
+    _minute(runner, _T0, 100.2, 101.0, 100.1, 100.3)
+    _minute(runner, _T0 + _MINUTE, 100.3)
+    before = _episodes(writer)
+    accepted = runner.set_references([_HIGH], at=_T0 + _MINUTE + _SECOND)
+    assert (refused, before, accepted) == (False, [], True)
+    assert _episodes(writer) == [
+        ("FAILED_AUCTION", "SHORT", 100.5, "PROMOTED", _T0, _T0 + _MINUTE)
+    ]
+
+
+def test_the_minute_low_reaches_a_low_reference():
+    low = Ref("prior_day_low", 99.5, "low", _T0, _T0 + timedelta(hours=6))
+    runner, writer = _runner()
+    assert runner.set_references([low], at=_T0)
+    _minute(runner, _T0, 99.8, 99.0, 99.9, 99.7)
+    _minute(runner, _T0 + _MINUTE, 99.7)
+    assert _episodes(writer) == [
+        ("FAILED_AUCTION", "LONG", 99.5, "PROMOTED", _T0, _T0 + _MINUTE)
+    ]
+````
+
+Verify (red: the runner has no `set_references`):
+
+````text
+$ PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction_runner.py -q
+> 7 failed
+> AttributeError: 'EpisodeRunner' object has no attribute 'set_references'
+````
+
+Stage: `git add tests/episodes/test_failed_auction_runner.py`
+
+Commit message:
+
+````text
+test(episodes): pin failed auction through the runner
+
+Red: the runner neither builds a minute's high and low nor takes
+references. The arms pin the minute's reach from the tape, out-of-order
+prints, the roll, one gate evaluation per replayed stamp, and the
+refusal while seeding.
+````
+
+### Commit 8 (green, P4): the runner
+
+#### 8.1 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+from booksmart.indicators.concentration import ConcentrationConfig
+
+from .detectors.break_accept import BreakAcceptDetector
+````
+
+Replace with:
+
+````python
+from booksmart.indicators.concentration import ConcentrationConfig
+from booksmart.indicators.liquidity.session_references import Ref
+
+from .detectors.break_accept import BreakAcceptDetector
+from .detectors.failed_auction import ClosedBar, FailedAuctionDetector
+````
+
+#### 8.2 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+        self.flow_absorption = FlowAbsorptionEpisodeDetector(instrument=instrument)
+````
+
+Replace with:
+
+````python
+        self.flow_absorption = FlowAbsorptionEpisodeDetector(instrument=instrument)
+        # The stop-run gate, so a probe here is the probe the census counted.
+        self.failed_auction = FailedAuctionDetector(
+            instrument=instrument,
+            tick_size=tick_size,
+            min_penetration_ticks=self.stop_run_reclaim.min_penetration_ticks,
+        )
+````
+
+#### 8.3 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+            self.level_resolution,
+            self.flow_absorption,
+        )
+````
+
+Replace with:
+
+````python
+            self.level_resolution,
+            self.flow_absorption,
+            self.failed_auction,
+        )
+````
+
+#### 8.4 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+        self.open_minute: int | None = None
+        self._close_price: float = 0.0
+````
+
+Replace with:
+
+````python
+        self.open_minute: int | None = None
+        self._open_price: float = 0.0
+        self._high_price: float = 0.0
+        self._low_price: float = 0.0
+        self._close_price: float = 0.0
+````
+
+#### 8.5 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+        if self.open_minute is None:
+            self.open_minute = minute
+        elif minute > self.open_minute:
+            self._close_minute()
+            self.open_minute = minute
+        elif minute < self.open_minute:
+            # A late or replayed print from a minute already judged. Counting it
+            # would move a close the detector has acted on.
+            return
+        if self._close_at is not None and at < self._close_at:
+````
+
+Replace with:
+
+````python
+        if self.open_minute is None:
+            self.open_minute = minute
+            self._open_price = self._high_price = self._low_price = event.price
+        elif minute > self.open_minute:
+            self._close_minute()
+            self.open_minute = minute
+            self._open_price = self._high_price = self._low_price = event.price
+        elif minute < self.open_minute:
+            # A late or replayed print from a minute already judged. Counting it
+            # would move a close the detector has acted on.
+            return
+        # An out-of-order print inside the open minute still traded in it, so it
+        # moves the high and low; only the close is the last print by stamp.
+        self._high_price = max(self._high_price, event.price)
+        self._low_price = min(self._low_price, event.price)
+        if self._close_at is not None and at < self._close_at:
+````
+
+#### 8.6 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+        self._record(
+            self.flow_absorption.on_bar(closed_at=closed_at, close=self._close_price)
+        )
+````
+
+Replace with:
+
+````python
+        self._record(
+            self.flow_absorption.on_bar(closed_at=closed_at, close=self._close_price)
+        )
+        self._record(
+            self.failed_auction.on_bar(
+                ClosedBar(
+                    at=datetime.fromtimestamp(
+                        self.open_minute * _SECONDS_PER_MINUTE, tz=timezone.utc
+                    ),
+                    open=self._open_price,
+                    high=self._high_price,
+                    low=self._low_price,
+                    close=self._close_price,
+                    instant_regime=self.instant_regime,
+                    confirmed_regime=self.confirmed_regime,
+                )
+            )
+        )
+````
+
+#### 8.7 Edit `src/booksmart/episodes/runner.py`
+
+Find (once):
+
+````python
+        drained_at = at or datetime.now(timezone.utc)
+        for detector in self._detectors:
+            self._record(detector.reset(at=drained_at))
+````
+
+Replace with:
+
+````python
+        drained_at = at or datetime.now(timezone.utc)
+        for detector in self._detectors:
+            self._record(detector.reset(at=drained_at))
+
+    def set_references(self, refs: list[Ref], *, at: datetime) -> bool:
+        """Install FAILED_AUCTION's references; False while seeding, so main retries.
+
+        Each replayed stamp is its own ledger cycle, as the live path would
+        have filed it bar by bar (tasks/book1-route-a-plan-2026-09-27.md, D7b).
+        """
+        if runtime_flags.SEEDING_ACTIVE:
+            return False
+        events = self.failed_auction.set_references(refs, at=self._close_at or at)
+        for stamp in sorted({event.resolved_at for event in events}):
+            self._record([event for event in events if event.resolved_at == stamp])
+        return True
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction_runner.py -q
+> 7 passed
+$ PYTHONPATH=src python -m pytest tests/episodes/test_episode_runner.py -q
+> 119 passed
+$ PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction.py -q
+> 82 passed
+$ python -m ruff check --no-cache src/booksmart/episodes/runner.py tests/episodes/test_failed_auction_runner.py
+> All checks passed!
+````
+
+Stage: `git add src/booksmart/episodes/runner.py`
+
+Commit message:
+
+````text
+feat(episodes): feed failed auction from runner minutes
+
+The runner now keeps each minute's open, high and low beside its close
+and hands the closed minute to the detector. set_references installs a
+phase's references and records each replayed stamp as its own ledger
+cycle; it refuses while the seeder runs, so main retries.
+````
+
+#### 8.8 Mutants
+
+Test command for every mutant here: `PYTHONPATH=src python -m pytest tests/episodes/test_failed_auction_runner.py -q`. Every mutant is in `src/booksmart/episodes/runner.py`.
+
+##### M22 the detector is left out of the lifecycle list
+
+Find (once):
+
+````python
+            self.flow_absorption,
+            self.failed_auction,
+        )
+````
+
+Replace with:
+
+````python
+            self.flow_absorption,
+        )
+````
+
+Must fail: `test_a_roll_resolves_a_probe_in_flight_on_the_retired_contract`
+
+##### M23 an out-of-order print doesn't move the high and low
+
+Find (once):
+
+````python
+        self._high_price = max(self._high_price, event.price)
+        self._low_price = min(self._low_price, event.price)
+        if self._close_at is not None and at < self._close_at:
+````
+
+Replace with:
+
+````python
+        if self._close_at is not None and at < self._close_at:
+````
+
+and then Find (once):
+
+````python
+        self._close_at = at
+        self._close_price = event.price
+````
+
+Replace with:
+
+````python
+        self._close_at = at
+        self._close_price = event.price
+        self._high_price = max(self._high_price, event.price)
+        self._low_price = min(self._low_price, event.price)
+````
+
+Must fail: `test_a_print_out_of_order_inside_the_minute_still_counts_toward_the_high`
+
+##### M24 a new minute keeps the last minute's high and low
+
+Find (once):
+
+````python
+            self._close_minute()
+            self.open_minute = minute
+            self._open_price = self._high_price = self._low_price = event.price
+````
+
+Replace with:
+
+````python
+            self._close_minute()
+            self.open_minute = minute
+````
+
+Must fail: `test_a_new_minute_starts_its_high_and_low_afresh`
+
+##### M25 the replay is recorded as one ledger cycle
+
+Find (once):
+
+````python
+        for stamp in sorted({event.resolved_at for event in events}):
+            self._record([event for event in events if event.resolved_at == stamp])
+````
+
+Replace with:
+
+````python
+        self._record(events)
+````
+
+Must fail: `test_a_late_install_files_each_replayed_stamp_as_its_own_gate_evaluation`
+
+##### M26 the install runs while seeding
+
+Find (once):
+
+````python
+        if runtime_flags.SEEDING_ACTIVE:
+            return False
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_an_install_during_seeding_is_refused_and_takes_effect_after_it`
+
+##### M45 the bar's high is the close
+
+Find (once):
+
+````python
+                    high=self._high_price,
+````
+
+Replace with:
+
+````python
+                    high=self._close_price,
+````
+
+Must fail: `test_a_hammer_minute_from_the_tape_promotes_at_the_reference`
+
+##### M46 the bar's low is the close
+
+Find (once):
+
+````python
+                    low=self._low_price,
+````
+
+Replace with:
+
+````python
+                    low=self._close_price,
+````
+
+Must fail: `test_the_minute_low_reaches_a_low_reference`
+
+### Commit 9 (red, P5): the references per phase
+
+#### 9.1 Create `tests/test_session_references.py`
+
+````python
+"""FAILED_AUCTION's references: the phase, the readiness check, and the provider read.
+
+The census computed each reference from one contract's stored bars, so the
+provider reads the live contract's own bars up to the phase boundary
+(tasks/book1-route-a-plan-2026-09-27.md, D5, D20 and D22).
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, time, timedelta, timezone
+
+import pytest
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from booksmart.core.market_hours import ET_TZ
+from booksmart.feeds.bars.repository import BarRepository, MinuteBarModel
+from booksmart.feeds.bars.series import SOURCE_HISTORY, Bar
+from booksmart.indicators.liquidity.config import HeatmapConfig
+from booksmart.indicators.liquidity.historical_levels import HistoricalLevelProvider
+from booksmart.indicators.liquidity.session_references import (
+    last_open_minute_before,
+    phase_boundary,
+    reference_phase,
+    trading_day,
+)
+from booksmart.products.registry import get_product
+
+_UTC = timezone.utc
+_FRIDAY = date(2026, 9, 25)
+
+
+def _et(day: date, hh: int, mm: int, ss: int = 0) -> datetime:
+    return datetime.combine(day, time(hh, mm, ss), tzinfo=ET_TZ).astimezone(_UTC)
+
+
+def _tape(product: str, start: datetime, end: datetime) -> list[Bar]:
+    """One bar per open minute in [start, end); each trading day trades at its own price."""
+    hours = get_product(product).market_hours
+    bars, cursor = [], start
+    while cursor < end:
+        if hours.is_open(cursor):
+            base = 1000.0 + (trading_day(cursor) - date(2026, 9, 1)).days
+            bars.append(Bar(
+                epoch=int(cursor.timestamp()), open=base, high=base + 0.5, low=base - 0.5,
+                close=base, volume=10, bid_volume=5, ask_volume=5, num_trades=1,
+                source=SOURCE_HISTORY,
+            ))
+        cursor += timedelta(minutes=1)
+    return bars
+
+
+class _TapeRepo:
+    """The two ``BarRepository`` reads the provider makes, over a list in memory."""
+
+    def __init__(self, bars_by_instrument: dict[str, list[Bar]]) -> None:
+        self._bars = bars_by_instrument
+        self.loaded: list[str] = []
+
+    async def load_range(self, instrument, start_epoch, end_epoch, *, sources):
+        self.loaded.append(instrument)
+        return [b for b in self._bars.get(instrument, []) if start_epoch <= b.epoch <= end_epoch]
+
+    async def latest_epoch(self, instrument, *, sources):
+        bars = self._bars.get(instrument, [])
+        return max((b.epoch for b in bars), default=None)
+
+
+_TAPE_START = _et(date(2026, 9, 10), 18, 0)
+_GC_TO_0929 = _tape("GC", _TAPE_START, _et(_FRIDAY, 9, 30))
+_GC_TO_0928 = [b for b in _GC_TO_0929 if b.epoch < int(_et(_FRIDAY, 9, 29).timestamp())]
+
+
+def _provider(repo, instrument: str = "GCZ6") -> HistoricalLevelProvider:
+    return HistoricalLevelProvider(repo, instrument, HeatmapConfig())
+
+
+def _names(refs) -> dict[str, float]:
+    return {r.name: r.price for r in refs}
+
+
+def test_the_cash_open_starts_the_second_phase_of_a_day():
+    assert reference_phase(_et(_FRIDAY, 9, 29, 59)) == (_FRIDAY, False)
+    assert reference_phase(_et(_FRIDAY, 9, 30)) == (_FRIDAY, True)
+
+
+def test_the_session_start_opens_the_next_day():
+    assert reference_phase(_et(date(2026, 9, 21), 18, 0)) == (date(2026, 9, 22), False)
+
+
+def test_each_phase_goes_live_at_its_own_boundary():
+    assert phase_boundary((_FRIDAY, True)) == _et(_FRIDAY, 9, 30)
+    assert phase_boundary((_FRIDAY, False)) == _et(date(2026, 9, 24), 18, 0)
+
+
+def test_the_last_open_minute_skips_the_daily_break_and_the_weekend():
+    hours = get_product("GC").market_hours
+    assert last_open_minute_before(hours, _et(date(2026, 9, 22), 18, 0)) == _et(date(2026, 9, 22), 16, 59)
+    assert last_open_minute_before(hours, _et(date(2026, 9, 27), 18, 0)) == _et(date(2026, 9, 25), 16, 59)
+
+
+async def test_gold_trades_the_pit_in_place_of_the_cash_session():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0929}))
+    names = _names(await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30)))
+    assert {"pit_high", "pit_low"} <= set(names)
+    assert not {"prior_rth_high", "prior_rth_low"} & set(names)
+
+
+async def test_the_equity_index_keeps_the_cash_session_and_has_no_pit():
+    bars = _tape("ES", _TAPE_START, _et(_FRIDAY, 9, 30))
+    provider = _provider(_TapeRepo({"ESZ6": bars}), "ESZ6")
+    names = _names(await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30)))
+    assert {"prior_rth_high", "prior_rth_low"} <= set(names)
+    assert not {"pit_high", "pit_low"} & set(names)
+
+
+async def test_the_cash_open_phase_carries_eight_references_and_the_overnight():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0929}))
+    names = _names(await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30)))
+    friday = 1000.0 + (_FRIDAY - date(2026, 9, 1)).days
+    assert len(names) == 8
+    assert names["overnight_high"] == friday + 0.5
+    assert names["prior_day_high"] == friday - 1 + 0.5
+    # The prior week is Monday 09-14 to Friday 09-18; its high is that Friday's.
+    assert names["prior_week_high"] == 1000.0 + 17 + 0.5
+
+
+async def test_the_session_start_phase_never_carries_the_overnight():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0929}))
+    refs = await provider.session_references((_FRIDAY, False), _et(_FRIDAY, 9, 29, 30))
+    assert refs is not None
+    assert not {"overnight_high", "overnight_low"} & set(_names(refs))
+    assert len(refs) == 6
+
+
+async def test_the_store_is_ready_once_it_holds_the_last_minute_before_the_boundary():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0929}))
+    assert await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30)) is not None
+
+
+async def test_a_store_one_minute_short_is_not_ready():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0928}))
+    assert await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 39, 59)) is None
+
+
+async def test_ten_minutes_past_the_boundary_the_references_come_from_what_is_stored():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0928}))
+    refs = await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 40))
+    assert "overnight_high" in _names(refs)
+
+
+async def test_a_friday_reads_back_far_enough_for_the_prior_week():
+    provider = _provider(_TapeRepo({"GCZ6": _GC_TO_0929}))
+    names = _names(await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30)))
+    assert "prior_week_high" in names
+
+
+async def test_one_computation_reads_one_contract_through_a_roll():
+    class _RollingRepo(_TapeRepo):
+        async def latest_epoch(self, instrument, *, sources):
+            provider.repoint("GCG7")
+            return await super().latest_epoch(instrument, sources=sources)
+
+    repo = _RollingRepo({"GCZ6": _GC_TO_0929})
+    provider = _provider(repo)
+    refs = await provider.session_references((_FRIDAY, True), _et(_FRIDAY, 9, 31, 30))
+    assert repo.loaded == ["GCZ6"]
+    assert len(refs) == 8
+
+
+# ---- the fake above against the real repository, on what the provider relies on
+
+_E0 = 1_758_000_000
+_CONTRACT_BARS = {
+    "GCZ6": (_E0, _E0 + 60, _E0 + 120),
+    "GCG7": (_E0 + 180,),
+}
+
+
+def _bar(epoch: int) -> Bar:
+    return Bar(
+        epoch=epoch, open=1.0, high=1.5, low=0.5, close=1.0, volume=10, bid_volume=5,
+        ask_volume=5, num_trades=1, source=SOURCE_HISTORY,
+    )
+
+
+@pytest.fixture
+async def sqlite_repo():
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:", poolclass=StaticPool)
+    async with engine.begin() as conn:
+        await conn.run_sync(MinuteBarModel.__table__.create)
+    maker = async_sessionmaker(engine, expire_on_commit=False)
+    async with maker() as session:
+        session.add_all([
+            MinuteBarModel(
+                timestamp=datetime.fromtimestamp(epoch, tz=_UTC), instrument=instrument,
+                exchange="COMEX", open=1.0, high=1.5, low=0.5, close=1.0, volume=10,
+                bid_volume=5, ask_volume=5, num_trades=1, source=SOURCE_HISTORY,
+            )
+            for instrument, epochs in _CONTRACT_BARS.items()
+            for epoch in epochs
+        ])
+        await session.commit()
+    try:
+        yield BarRepository(session_factory=maker)
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture(params=["fake", "sqlite"])
+def contract_repo(request):
+    if request.param == "fake":
+        return _TapeRepo({k: [_bar(e) for e in v] for k, v in _CONTRACT_BARS.items()})
+    return request.getfixturevalue("sqlite_repo")
+
+
+# SQLite reads a stored stamp back shifted by the host's UTC offset, so these
+# assert differences between epochs read through one path, never an epoch.
+@pytest.mark.medium
+async def test_the_fake_repository_reads_as_the_real_one_does(contract_repo):
+    sources = (SOURCE_HISTORY,)
+    span = await contract_repo.load_range("GCZ6", _E0 + 60, _E0 + 120, sources=sources)
+    exact = await contract_repo.load_range("GCZ6", _E0 + 60, _E0 + 60, sources=sources)
+    everything = await contract_repo.load_range("GCZ6", _E0, _E0 + 120, sources=sources)
+    latest = await contract_repo.latest_epoch("GCZ6", sources=sources)
+    assert [b.epoch - span[0].epoch for b in span] == [0, 60]
+    assert len(exact) == 1
+    assert (latest - everything[0].epoch, latest) == (120, everything[-1].epoch)
+    assert await contract_repo.latest_epoch("GCH7", sources=sources) is None
+````
+
+Verify (red: the phase functions and the provider method don't exist):
+
+````text
+$ PYTHONPATH=src python -m pytest tests/test_session_references.py -q
+> 1 error
+> ImportError: cannot import name 'last_open_minute_before' from 'booksmart.indicators.liquidity.session_references'
+````
+
+Stage: `git add tests/test_session_references.py`
+
+Commit message:
+
+````text
+test(levels): pin failed auction's session references
+
+Red. The arms pin the phase and its boundary, the readiness check and
+its ten-minute fallback, the pit window in place of RTH on gold, a read
+of one contract through a roll, and a fake repository held to the real
+one by a contract test on SQLite.
+````
+
+### Commit 10 (green, P5): the provider reads the references
+
+#### 10.1 Edit `src/booksmart/indicators/liquidity/session_references.py`
+
+Find (once):
+
+````python
+LOOKBACK_DAYS = 10
+UTC = timezone.utc
+````
+
+Replace with:
+
+````python
+LOOKBACK_DAYS = 10
+# A Sunday trading day's prior-week Monday is 13 days back; 14 keeps a day spare.
+LOAD_DAYS = 14
+# A hole in the last stored minutes must not hold a phase's references back
+# (tasks/book1-route-a-plan-2026-09-27.md, W36).
+READY_FALLBACK_S = 600.0
+UTC = timezone.utc
+````
+
+#### 10.2 Edit `src/booksmart/indicators/liquidity/session_references.py`
+
+Find (once):
+
+````python
+    refs |= _rows_pair("prior_week", rows, week_covered, live)
+    return refs
+````
+
+Replace with:
+
+````python
+    refs |= _rows_pair("prior_week", rows, week_covered, live)
+    return refs
+
+
+def reference_phase(now: datetime) -> tuple[date, bool]:
+    """The trading day ``now`` falls in, and whether that day's cash session has opened."""
+    day = trading_day(now)
+    return day, now >= _et(day, CASH_OPEN)
+
+
+def phase_boundary(phase: tuple[date, bool]) -> datetime:
+    """When a phase's references go live: the cash open, else the session start."""
+    day, cash_opened = phase
+    return _et(day, CASH_OPEN) if cash_opened else day_bounds(day)[0]
+
+
+def last_open_minute_before(hours: MarketHoursSpec, at: datetime) -> datetime | None:
+    """The start of the last whole minute before ``at`` in which the market was open."""
+    cursor = at.replace(second=0, microsecond=0) - timedelta(minutes=1)
+    floor = at - timedelta(days=LOOKBACK_DAYS)
+    while cursor >= floor:
+        if hours.is_open(cursor):
+            return cursor
+        cursor -= timedelta(minutes=1)
+    return None
+
+
+def live_references(
+    day: date, contract: str, rows: Sequence[MinuteRow], hours: MarketHoursSpec, *, pit: bool
+) -> list[Ref]:
+    """The references ``day`` carries for ``contract``; on GC the pit window replaces RTH."""
+    refs = references(day, contract, group_by_day(rows), hours, pit=pit)
+    if pit:
+        del refs["prior_rth_high"], refs["prior_rth_low"]
+    return [ref for ref in refs.values() if ref is not None]
+````
+
+#### 10.3 Edit `src/booksmart/indicators/liquidity/historical_levels.py`
+
+Find (once):
+
+````python
+import logging
+from datetime import date, datetime, timedelta, timezone
+````
+
+Replace with:
+
+````python
+import asyncio
+import logging
+from datetime import date, datetime, timedelta, timezone
+````
+
+#### 10.4 Edit `src/booksmart/indicators/liquidity/historical_levels.py`
+
+Find (once):
+
+````python
+from ...products.registry import get_active_product, get_product_for_symbol
+
+if TYPE_CHECKING:
+````
+
+Replace with:
+
+````python
+from ...products.registry import get_active_product, get_product_for_symbol
+from .session_references import (
+    LOAD_DAYS,
+    READY_FALLBACK_S,
+    MinuteRow,
+    Ref,
+    day_bounds,
+    last_open_minute_before,
+    live_references,
+    phase_boundary,
+)
+
+if TYPE_CHECKING:
+````
+
+#### 10.5 Edit `src/booksmart/indicators/liquidity/historical_levels.py`
+
+Find (once):
+
+````python
+    async def refresh(self, mid: float) -> list[tuple[str, float]]:
+````
+
+Replace with:
+
+````python
+    async def session_references(
+        self, phase: tuple[date, bool], now: datetime
+    ) -> list[Ref] | None:
+        """FAILED_AUCTION's references for ``phase``, or None until the store is ready.
+
+        The contract is read once on entry, so a roll during the awaits can't mix
+        two contracts' bars (tasks/book1-route-a-plan-2026-09-27.md, D21 and D22).
+        """
+        instrument = self._instrument
+        day, _ = phase
+        boundary = phase_boundary(phase)
+        hours = get_product_for_symbol(instrument).market_hours
+        if now < boundary + timedelta(seconds=READY_FALLBACK_S):
+            last = last_open_minute_before(hours, boundary)
+            if last is not None:
+                latest = await self._repo.latest_epoch(instrument, sources=_LEVEL_TAPES)
+                if latest is None or latest < _epoch(last):
+                    return None
+        start_epoch, end_epoch = _bar_key_bounds(
+            day_bounds(day - timedelta(days=LOAD_DAYS))[0], boundary
+        )
+        bars = await self._repo.load_range(
+            instrument, start_epoch, end_epoch, sources=_LEVEL_TAPES
+        )
+        rows = [
+            MinuteRow(
+                at=datetime.fromtimestamp(bar.epoch, tz=timezone.utc),
+                instrument=instrument,
+                open=bar.open,
+                high=bar.high,
+                low=bar.low,
+                close=bar.close,
+                volume=bar.volume,
+                bid_volume=bar.bid_volume,
+                ask_volume=bar.ask_volume,
+            )
+            for bar in bars
+        ]
+        return await asyncio.to_thread(
+            live_references, day, instrument, rows, hours,
+            pit=_product_root(instrument) == "GC",
+        )
+
+    async def refresh(self, mid: float) -> list[tuple[str, float]]:
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/test_session_references.py -q
+> 15 passed
+$ PYTHONPATH=src python -m pytest tests/test_historical_levels.py -q
+> 23 passed
+$ PYTHONPATH=src python -m pytest tests/scripts/test_failed_auction_census.py -q
+> 66 passed
+$ PYTHONPATH=src python -m pytest tests/feeds/bars/test_bar_repository_sources.py -q
+> 15 passed
+$ python -m ruff check --no-cache src/booksmart/indicators/liquidity/session_references.py src/booksmart/indicators/liquidity/historical_levels.py tests/test_session_references.py
+> All checks passed!
+````
+
+Stage: `git add src/booksmart/indicators/liquidity/session_references.py src/booksmart/indicators/liquidity/historical_levels.py`
+
+Commit message:
+
+````text
+feat(levels): read failed auction references per phase
+
+A phase is a trading day before or after its cash open. The provider
+computes a phase's references from the live contract's own bars once
+the store holds the last minute before the boundary, or ten minutes
+after it regardless, and runs the pure computation off the loop.
+````
+
+#### 10.6 Mutants
+
+Test command for every mutant here: `PYTHONPATH=src python -m pytest tests/test_session_references.py -q`.
+
+##### M27 the cash open itself is still the first phase
+
+File `src/booksmart/indicators/liquidity/session_references.py`. Find (once):
+
+````python
+    return day, now >= _et(day, CASH_OPEN)
+````
+
+Replace with:
+
+````python
+    return day, now > _et(day, CASH_OPEN)
+````
+
+Must fail: `test_the_cash_open_starts_the_second_phase_of_a_day`
+
+##### M28 the readiness check wants a minute more
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+                if latest is None or latest < _epoch(last):
+````
+
+Replace with:
+
+````python
+                if latest is None or latest <= _epoch(last):
+````
+
+Must fail: `test_the_store_is_ready_once_it_holds_the_last_minute_before_the_boundary`
+
+##### M29 no fallback
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+        if now < boundary + timedelta(seconds=READY_FALLBACK_S):
+````
+
+Replace with:
+
+````python
+        if True:
+````
+
+Must fail: `test_ten_minutes_past_the_boundary_the_references_come_from_what_is_stored`
+
+##### M29b the fallback starts a moment late
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+        if now < boundary + timedelta(seconds=READY_FALLBACK_S):
+````
+
+Replace with:
+
+````python
+        if now <= boundary + timedelta(seconds=READY_FALLBACK_S):
+````
+
+Must fail: `test_ten_minutes_past_the_boundary_the_references_come_from_what_is_stored`
+
+##### M30 the load reaches back ten days
+
+File `src/booksmart/indicators/liquidity/session_references.py`. Find (once):
+
+````python
+LOAD_DAYS = 14
+````
+
+Replace with:
+
+````python
+LOAD_DAYS = 10
+````
+
+Must fail: `test_a_friday_reads_back_far_enough_for_the_prior_week`
+
+##### M30b the load reaches back eleven days (equivalent)
+
+File `src/booksmart/indicators/liquidity/session_references.py`. Find (once):
+
+````python
+LOAD_DAYS = 14
+````
+
+Replace with:
+
+````python
+LOAD_DAYS = 11
+````
+
+Equivalent: every test passes. Only a Saturday or Sunday trading day needs more than 11 days back, and the market is shut on both (Premise 45).
+
+##### M31 gold keeps the RTH pair
+
+File `src/booksmart/indicators/liquidity/session_references.py`. Find (once):
+
+````python
+        del refs["prior_rth_high"], refs["prior_rth_low"]
+````
+
+Replace with:
+
+````python
+        pass
+````
+
+Must fail: `test_gold_trades_the_pit_in_place_of_the_cash_session`
+
+##### M31b gold gets no pit window
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+            pit=_product_root(instrument) == "GC",
+````
+
+Replace with:
+
+````python
+            pit=False,
+````
+
+Must fail: `test_gold_trades_the_pit_in_place_of_the_cash_session`
+
+##### M32 the load reads the contract after the awaits
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+            instrument, start_epoch, end_epoch, sources=_LEVEL_TAPES
+````
+
+Replace with:
+
+````python
+            self._instrument, start_epoch, end_epoch, sources=_LEVEL_TAPES
+````
+
+Must fail: `test_one_computation_reads_one_contract_through_a_roll`
+
+##### M42 the load runs to now
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+            day_bounds(day - timedelta(days=LOAD_DAYS))[0], boundary
+````
+
+Replace with:
+
+````python
+            day_bounds(day - timedelta(days=LOAD_DAYS))[0], now
+````
+
+Must fail: `test_the_session_start_phase_never_carries_the_overnight`
+
+##### M42b the load takes one minute past the boundary (equivalent)
+
+File `src/booksmart/indicators/liquidity/historical_levels.py`. Find (once):
+
+````python
+            day_bounds(day - timedelta(days=LOAD_DAYS))[0], boundary
+````
+
+Replace with:
+
+````python
+            day_bounds(day - timedelta(days=LOAD_DAYS))[0], boundary + timedelta(minutes=1)
+````
+
+Equivalent: every test passes. Every window the references read is half-open at its end, so the boundary minute is read and never counted (Premise 46).
+
+##### M43 the readiness check looks one minute early
+
+File `src/booksmart/indicators/liquidity/session_references.py`. Find (once):
+
+````python
+    cursor = at.replace(second=0, microsecond=0) - timedelta(minutes=1)
+````
+
+Replace with:
+
+````python
+    cursor = at.replace(second=0, microsecond=0) - timedelta(minutes=2)
+````
+
+Must fail: `test_a_store_one_minute_short_is_not_ready`
+
+##### M44 every phase goes live at the session start
+
+File `src/booksmart/indicators/liquidity/session_references.py`. Find (once):
+
+````python
+    return _et(day, CASH_OPEN) if cash_opened else day_bounds(day)[0]
+````
+
+Replace with:
+
+````python
+    return day_bounds(day)[0]
+````
+
+Must fail: `test_each_phase_goes_live_at_its_own_boundary`
+
+### Commit 11 (red, P6): `main` installs the references
+
+#### 11.1 Create `tests/test_main_failed_auction_install.py`
+
+````python
+"""FAILED_AUCTION's install from ``main``: once per phase, never across a roll.
+
+``_install_session_references`` is module level so these reach it without
+building ``main()``; the AST arms pin the call site, the roll reset and the
+provider's construction inside ``main()``
+(tasks/book1-route-a-plan-2026-09-27.md, D14, D15 and D18).
+"""
+
+from __future__ import annotations
+
+import ast
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+from booksmart import main
+from booksmart.main import _install_session_references
+
+_NOW = datetime(2026, 9, 25, 13, 31, 30, tzinfo=timezone.utc)
+_PHASE = (date(2026, 9, 25), True)
+_REFS = ["a reference"]
+
+
+class _Provider:
+    def __init__(self, refs, on_call=None) -> None:
+        self._refs = refs
+        self._on_call = on_call
+        self.phases: list[tuple[date, bool]] = []
+
+    async def session_references(self, phase, now):
+        self.phases.append(phase)
+        if self._on_call is not None:
+            self._on_call()
+        return self._refs
+
+
+class _Runner:
+    def __init__(self, accepts: bool = True) -> None:
+        self.instrument = "GCZ6"
+        self._accepts = accepts
+        self.installed: list[list] = []
+
+    def set_references(self, refs, *, at):
+        self.installed.append(refs)
+        return self._accepts
+
+
+async def test_a_new_phase_is_installed_and_returned():
+    provider, runner = _Provider(_REFS), _Runner()
+    assert await _install_session_references(provider, runner, None, _NOW) == _PHASE
+    assert (provider.phases, runner.installed) == ([_PHASE], [_REFS])
+
+
+async def test_an_installed_phase_is_not_read_again():
+    provider, runner = _Provider(_REFS), _Runner()
+    assert await _install_session_references(provider, runner, _PHASE, _NOW) == _PHASE
+    assert (provider.phases, runner.installed) == ([], [])
+
+
+async def test_a_store_not_ready_leaves_the_phase_to_the_next_tick():
+    provider, runner = _Provider(None), _Runner()
+    assert await _install_session_references(provider, runner, None, _NOW) is None
+    assert runner.installed == []
+
+
+async def test_a_refused_install_leaves_the_phase_to_the_next_tick():
+    provider, runner = _Provider(_REFS), _Runner(accepts=False)
+    assert await _install_session_references(provider, runner, None, _NOW) is None
+    assert runner.installed == [_REFS]
+
+
+async def test_references_read_before_a_roll_are_not_installed_after_it():
+    runner = _Runner()
+
+    def roll() -> None:
+        runner.instrument = "GCG7"
+
+    provider = _Provider(_REFS, on_call=roll)
+    assert await _install_session_references(provider, runner, None, _NOW) is None
+    assert runner.installed == []
+
+
+def _function(name: str) -> ast.AsyncFunctionDef:
+    tree = ast.parse(Path(main.__file__).read_text(encoding="utf-8"))
+    return next(
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == name
+    )
+
+
+def _nonlocals(node: ast.AST) -> set[str]:
+    return {name for n in ast.walk(node) if isinstance(n, ast.Nonlocal) for name in n.names}
+
+
+def test_a_roll_forgets_the_installed_phase():
+    roll = _function("_on_instrument_change")
+    cleared = [
+        n for n in ast.walk(roll)
+        if isinstance(n, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "failed_auction_phase" for t in n.targets)
+        and isinstance(n.value, ast.Constant) and n.value.value is None
+    ]
+    assert cleared, "_on_instrument_change never sets failed_auction_phase = None"
+    assert "failed_auction_phase" in _nonlocals(roll)
+
+
+def test_the_session_monitor_installs_and_keeps_the_phase():
+    monitor = _function("session_monitor")
+    called = {
+        n.func.id for n in ast.walk(monitor)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+    }
+    assert "_install_session_references" in called
+    assert "failed_auction_phase" in _nonlocals(monitor)
+
+
+def test_the_provider_is_built_without_the_heatmap_flag():
+    built = next(
+        n for n in ast.walk(_function("main"))
+        if isinstance(n, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "historical_level_provider" for t in n.targets)
+    )
+    assert not any(
+        isinstance(n, ast.Attribute) and n.attr == "hilo_enabled" for n in ast.walk(built.value)
+    )
+````
+
+Verify (red: `main` has no `_install_session_references`):
+
+````text
+$ PYTHONPATH=src python -m pytest tests/test_main_failed_auction_install.py -q
+> 1 error
+> ImportError: cannot import name '_install_session_references' from 'booksmart.main'
+````
+
+Stage: `git add tests/test_main_failed_auction_install.py`
+
+Commit message:
+
+````text
+test(main): pin the failed auction install
+
+Red. The arms pin one install per phase, a retry while the store is
+not ready or seeding refuses, no install across a roll, and, in main()
+itself, the session monitor's call, the roll reset and a provider that
+no longer waits on the heatmap flag.
+````
+
+### Commit 12 (green, P6): `main` installs the references
+
+#### 12.1 Edit `src/booksmart/main.py`
+
+Find (once):
+
+````python
+    if last is None or session_changed:
+        return True
+    return (now - last).total_seconds() >= _HILO_FALLBACK_RECOMPUTE_SECONDS
+
+
+async def _unseed_then_roll(
+````
+
+Replace with:
+
+````python
+    if last is None or session_changed:
+        return True
+    return (now - last).total_seconds() >= _HILO_FALLBACK_RECOMPUTE_SECONDS
+
+
+async def _install_session_references(provider, runner, installed, now):
+    """Install FAILED_AUCTION's references once per phase; returns the phase installed.
+
+    ``installed`` comes back unchanged while the store is not ready, while
+    seeding refuses the install, or when a roll lands during the read.
+    """
+    from .indicators.liquidity.session_references import reference_phase
+
+    phase = reference_phase(now)
+    if phase == installed:
+        return installed
+    instrument = runner.instrument
+    refs = await provider.session_references(phase, now)
+    if refs is None or runner.instrument != instrument:
+        return installed
+    return phase if runner.set_references(refs, at=now) else installed
+
+
+async def _unseed_then_roll(
+````
+
+#### 12.2 Edit `src/booksmart/main.py`
+
+Find (once):
+
+````python
+    # Rolls up persisted minute bars off the hot path, so it needs both bar
+    # persistence and the feature flag. Otherwise None, and the heatmap candidate
+    # cache stays empty.
+    historical_level_provider = (
+        HistoricalLevelProvider(bar_repo, active_symbol, heatmap_config)
+        if (bar_repo is not None and heatmap_config.hilo_enabled)
+        else None
+    )
+    last_hilo_recompute: datetime | None = None
+````
+
+Replace with:
+
+````python
+    # Rolls up persisted minute bars off the hot path, so it needs bar persistence.
+    # FAILED_AUCTION reads its references here too, so hilo_enabled gates only the
+    # heatmap candidates, inside compute().
+    historical_level_provider = (
+        HistoricalLevelProvider(bar_repo, active_symbol, heatmap_config)
+        if bar_repo is not None
+        else None
+    )
+    last_hilo_recompute: datetime | None = None
+    failed_auction_phase: tuple[date, bool] | None = None
+````
+
+#### 12.3 Edit `src/booksmart/main.py`
+
+Find (once):
+
+````python
+        nonlocal active_instrument, active_symbol, last_hilo_recompute
+````
+
+Replace with:
+
+````python
+        nonlocal active_instrument, active_symbol, last_hilo_recompute, failed_auction_phase
+````
+
+#### 12.4 Edit `src/booksmart/main.py`
+
+Find (once):
+
+````python
+            episode_runner.reset(new_sym)
+````
+
+Replace with:
+
+````python
+            episode_runner.reset(new_sym)
+            failed_auction_phase = None
+````
+
+#### 12.5 Edit `src/booksmart/main.py`
+
+Find (once). The two lines together are unique; `nonlocal last_hilo_recompute` alone occurs three times:
+
+````python
+        nonlocal last_hilo_recompute
+        tracked_session: str | None = None
+````
+
+Replace with:
+
+````python
+        nonlocal last_hilo_recompute, failed_auction_phase
+        tracked_session: str | None = None
+````
+
+#### 12.6 Edit `src/booksmart/main.py`
+
+Find (once):
+
+````python
+                except Exception:
+                    logger.warning("hilo.recompute_failed", exc_info=True)
+````
+
+Replace with:
+
+````python
+                except Exception:
+                    logger.warning("hilo.recompute_failed", exc_info=True)
+
+            # FAILED_AUCTION's references, once per phase. Guarded because an
+            # exception escaping this loop would end it.
+            if historical_level_provider is not None:
+                try:
+                    failed_auction_phase = await _install_session_references(
+                        historical_level_provider, episode_runner, failed_auction_phase, now
+                    )
+                except Exception:
+                    logger.warning("failed_auction.install_failed", exc_info=True)
+````
+
+Verify:
+
+````text
+$ PYTHONPATH=src python -m pytest tests/test_main_failed_auction_install.py -q
+> 8 passed
+$ PYTHONPATH=src python -m pytest tests/test_main_snapshot_scheduling.py -q
+> 47 passed
+$ PYTHONPATH=src python -m pytest tests/test_roll_broadcast.py -q
+> 6 passed
+$ python -m ruff check --no-cache src/booksmart/main.py tests/test_main_failed_auction_install.py
+> All checks passed!
+````
+
+Stage: `git add src/booksmart/main.py`
+
+Commit message:
+
+````text
+feat(main): install failed auction references per phase
+
+The session monitor installs each phase's references once, retrying on
+its 30 s tick until the store is ready and seeding is over, and a roll
+forgets the installed phase. The provider is now built whenever bars
+persist; hilo_enabled still gates the heatmap candidates in compute().
+````
+
+#### 12.7 Mutants
+
+Test command for every mutant here: `PYTHONPATH=src python -m pytest tests/test_main_failed_auction_install.py -q`. Every mutant is in `src/booksmart/main.py`.
+
+##### M33 a refused install is marked installed
+
+Find (once):
+
+````python
+    return phase if runner.set_references(refs, at=now) else installed
+````
+
+Replace with:
+
+````python
+    runner.set_references(refs, at=now)
+    return phase
+````
+
+Must fail: `test_a_refused_install_leaves_the_phase_to_the_next_tick`
+
+##### M34 references read before a roll are installed after it
+
+Find (once):
+
+````python
+    if refs is None or runner.instrument != instrument:
+````
+
+Replace with:
+
+````python
+    if refs is None:
+````
+
+Must fail: `test_references_read_before_a_roll_are_not_installed_after_it`
+
+##### M35 a roll keeps the installed phase
+
+Find (once):
+
+````python
+            episode_runner.reset(new_sym)
+            failed_auction_phase = None
+````
+
+Replace with:
+
+````python
+            episode_runner.reset(new_sym)
+````
+
+Must fail: `test_a_roll_forgets_the_installed_phase`
+
+##### M36 the session monitor doesn't declare the phase nonlocal
+
+Find (once):
+
+````python
+        nonlocal last_hilo_recompute, failed_auction_phase
+        tracked_session: str | None = None
+````
+
+Replace with:
+
+````python
+        nonlocal last_hilo_recompute
+        tracked_session: str | None = None
+````
+
+Must fail: `test_the_session_monitor_installs_and_keeps_the_phase`
+
+##### M36b the session monitor never installs
+
+Find (once):
+
+````python
+                try:
+                    failed_auction_phase = await _install_session_references(
+                        historical_level_provider, episode_runner, failed_auction_phase, now
+                    )
+                except Exception:
+````
+
+Replace with:
+
+````python
+                try:
+                    pass
+                except Exception:
+````
+
+Must fail: `test_the_session_monitor_installs_and_keeps_the_phase`
+
+##### M47 an installed phase is read again
+
+Find (once):
+
+````python
+    if phase == installed:
+        return installed
+````
+
+Replace with:
+
+````python
+````
+
+Must fail: `test_an_installed_phase_is_not_read_again`
+
+##### M48 a store that isn't ready installs nothing, and says it did
+
+Find (once):
+
+````python
+    if refs is None or runner.instrument != instrument:
+````
+
+Replace with:
+
+````python
+    if runner.instrument != instrument:
+````
+
+Must fail: `test_a_store_not_ready_leaves_the_phase_to_the_next_tick`
+
+##### M49 the provider waits on the heatmap flag again
+
+Find (once):
+
+````python
+        if bar_repo is not None
+        else None
+````
+
+Replace with:
+
+````python
+        if bar_repo is not None and heatmap_config.hilo_enabled
+        else None
+````
+
+Must fail: `test_the_provider_is_built_without_the_heatmap_flag`
+
+### After commit 12
+
+Verify, and put the whole output in the report:
+
+````text
+$ git log --oneline main..failed-auction
+> feat(main): install failed auction references per phase
+> test(main): pin the failed auction install
+> feat(levels): read failed auction references per phase
+> test(levels): pin failed auction's session references
+> feat(episodes): feed failed auction from runner minutes
+> test(episodes): pin failed auction through the runner
+> feat(episodes): add the failed auction detector
+> test(episodes): pin the failed auction detector
+> feat(ledger): weigh failed auction at 0.10
+> test(ledger): pin the failed auction weight
+> refactor(census): move session references into src
+> refactor(products): move expected_open_minutes into products.base
+$ git diff --stat main...failed-auction -- config skills alembic frontend deploy docker-compose.yml docker-compose.dev.yml docker-compose.staging.yml Dockerfile; echo "exit=$?"
+> exit=0
+$ git grep -n -e signal_capture -e tape_coverage -- scripts/failed_auction_census.py; echo "exit=$?"
+> exit=1
+````
+
+The log must list exactly these twelve subjects, in this order (newest first), and nothing else. The diff command must print nothing before `exit=0`, and the grep nothing before `exit=1`.
+
+**The caller's gates**, which don't fit a 30 s leg and are not the implementer's: `PYTHONPATH=src python -m pytest tests -q` (C7), `python -m ruff check --no-cache src scripts tests` (C8), and `python scripts/vale_changed.py` over this plan. The caller also re-runs the mutant tables above on the branch head if the implementer's report is missing a row (C12).
+
+## Operator questions
+
+Three questions whose answer is what the trader reads or trades, so each is the operator's. The Steps build the default for each, so none of them blocks the work; an answer other than the default is a follow-up task, not an edit to these twelve commits. Separately, the go in words for the whole plan is the operator's (AGENTS.md: a written plan ends the work).
+
+### Q1. What the card says about the level
+
+**Default, built by the Steps:** no card change (anti-goal). A card confirmed by this type reads `EPISODE FAILED AUCTION <code> - SHORT <instrument>` for a high (LONG for a low), then `Gate score`, `Time`, `Level` with the reference's price, the NEWLY LIVE rider ("a bias reading, not a trade instruction. No entry, stop or target is computed for it"), and the reasoning line `Confirmed by FAILED_AUCTION PROMOTED at <price>, <N>s old.` (Premise 50; `formatters.py:533-590`; `episode_emission.py:85-88`). The card doesn't say which reference failed: overnight high, prior week high and the rest all read the same.
+
+| option | what the trader sees | what it takes |
+|---|---|---|
+| A. No change | the card above | nothing |
+| B. Name on the Level line | `Level: 4,210.5 (overnight high)` | the name carried through `EvidenceContribution`, `EpisodeEmission`, `to_signal` and the formatter, which carry no name today (Premise 53), and a wording rule for coinciding references merged as `a+b` (D16) |
+| C. Name in the header | `EPISODE FAILED AUCTION OVERNIGHT HIGH <code> - SHORT <instrument>` | the same plumbing as B plus a header rule; the header is what the thread list previews (`formatters.py:556-557`), so only C shows the name before the card is opened |
+
+None of the three changes what fires or when. **Recommendation: A for this task.** If the trader needs the name, B as its own task afterwards: it keeps the header the same shape as every other episode type's, and the price is already on the Level line.
+
+### Q2. Stop and target geometry
+
+**Default, built by the Steps:** none, as for every episode emission today. `EpisodeEmission` carries no entry, stop or target (Premise 12), `to_signal` leaves out `status` on purpose so an emission never enters the stop and target lifecycle (Premise 59), and the rider tells the trader so. No ruling fixes geometry either way (W30).
+
+| option | what it means | what it takes |
+|---|---|---|
+| A. None | the card stays a bias reading | nothing |
+| B. B1's geometry | entry at the open of the minute after the reclaim, stop beyond the probe's extreme and never tighter than two thirds of a T3, target 2 R, four-hour limit (`docs/strategy-library/B1.md:57-61`) | geometry fields on the emission (Premise 12); the probe's extreme, which the episode row doesn't store (Premise 58); a stop buffer, which no source gives (`B1.md:80`); a lifecycle for an emission with a status (Premise 59); card rows |
+| C. DIR-4's target, the other side of balance | fade to the far edge of the balance area | a bar definition of balance, which doesn't exist yet and belongs to VP R6 (`B1.md:78`) |
+| D. OPS-2's exit | leave when price loses the reclaimed level again | a model of an open position, which no emission has (Premise 59) |
+
+B1 records whether fading a failed auction pays after costs as not measured (`B1.md:123`), and the Tower replay that would score it is queued to run after this work (W50). **Recommendation: A.** B becomes a separate plan once the Tower replay has scored the failed auction net of costs; C and D wait on a balance definition and a position model respectively.
+
+### Q3. Late cards from a replayed confirmation
+
+**Default, built by the Steps (D32):** a reference installed 2 to 3 minutes after its boundary replays the minutes it missed (D6), and a confirmation found in that replay can arm and send a card then, 2 to 3 minutes after its reclaim closed (Premises 26 and 37). The events in reach are the first failed events that reclaim within 180 s of their reference going live: ES 9 of 65 overnight and 3 of 146 on the other references, GC 12 of 89 and 24 of 430, NQ 14 of 60 and 6 of 148 (Premises 30 and 60). That is an upper bound on late cards: one FAILED_AUCTION, at 0.10, can't reach any product's threshold alone (Premise 63), so a late card also needs other evidence on the same side.
+
+On such a card, `Time` is the reclaim's close, so the trader can see the delay only by comparing it with the clock; the reasoning's "N s old" counts from the replayed stamp and reads near zero (Premise 54).
+
+| option | effect | what it takes |
+|---|---|---|
+| A. Keep | the late card is sent, with its true reclaim time | nothing |
+| B. A staleness hold at emission | a decision stamped more than N seconds before the wall clock is held, not sent | a wall-clock check in `EpisodeEmissionService.on_armed` (`episode_emission.py:275-336`), which reaches every episode type, so its own task with its own N; batch 0927's `feed_age_hold` holds on the bridge feed's age and doesn't cover this (W40) |
+| C. Replay state only | the replay sets each reference's state but files nothing that resolved before the install | a change to D6 and D7b; those events never reach the ledger or `pattern_episodes`, so the live rows fall short of what the census counted |
+
+**Recommendation: A**, with the caveat above stated to the trader: a FAILED_AUCTION card whose Time is two or three minutes behind the clock is a replayed confirmation, not a delayed feed.
+
+## Risks and escalation
+
+**High-risk surface: yes. This plan changes the live signal and emission path.** A new episode type files ledger rows on all three products, and episode emission is armed on all three (Premise 13), so after the deploy a FAILED_AUCTION can be the confirmation that sends a card to the trader. It also writes a new `episode_type` into `pattern_episodes` (no migration, Premise 47). What follows from that:
+
+- **The full mutation routine is in the Steps** (C12): 55 mutants at the seams a user observes (the returned episodes, the recorded rows, the installed references), each already run once by the simulation (Premise 44). The implementer re-runs every one and reports it row by row.
+- **A code review is needed before the merge to `main`.** Need check: the change reaches the running system and a trader's phone, so it qualifies. Route: `opus-code-reviewer` over `main..failed-auction`, scoped to the fifteen changed files and their direct callers and callees (`runner.py`'s ledger cycle, `ledger.py`'s `weight_for`, `episode_emission.py`, and `main.py`'s `session_monitor` and `_on_instrument_change`).
+- **The deploy is an image rebuild and nothing else**: no `config/`, `skills/` or `.env.prod` edit (D19, C11), so nothing on a live mount moves ahead of the image. It goes through `scripts/deploy.ps1`, which is the caller's.
+- **The go in words is the operator's**, and so are the answers to Q1 to Q3. The caller dates FROZEN before the first implementation commit, and at the merge allocates a `Dnnn` row in `docs/work-inventory.md`, because a new type that can send a card changes system behaviour.
+- **No STOP condition fires on the plan as written**: no Python Rithmic path, no change to `BaseFeed` or `BaseOptionsFeed`, no `.env` write, and the census lines that go are moved into `session_references.py`, not deleted (Deliverable 2). If any Find doesn't match exactly once, or a red commit fails for a reason other than the one its Verify names, that is a stop for the implementer, not something to adapt.
+
+**Restarts.** A process start empties the detector's buffer and its retired set, and nothing restores ledger or detector state (Premise 35). Starts inside a session run at about 1.2 a session (Premise 34). So after a start the phase is installed from the store at the next 30 s tick with nothing to replay: a probe in flight at the restart is lost, and a reference that already promoted that day can promote a second time. Every episode type has the same gap today (W42). The caller files a `docs/work-inventory.md` follow-up at the merge, triggered when the D506 weekly review finds two FAILED_AUCTION promotions at one reference on one trading day.
+
+**Seeding windows.** While `SEEDING_ACTIVE` is set, no minute closes and no row is recorded (Premises 5 and 36), so a probe inside the startup seed or the `reseed_svi` pass near 18:00 ET is missed, as for every type. `set_references` refuses during seeding and the next tick installs (W39); `reseed_svi` runs next to the session-start install, so that install is the one most likely to wait a tick or two.
+
+**Late cards from a replayed confirmation.** Q3. The default sends them; the trader should know how to recognise one.
+
+**The references' database read.** Each install reads 14 days of one contract's minutes, about 14,000 rows per product (W50), twice a trading day per product, and while a phase isn't ready, for at most its 600 s fallback, each 30 s tick costs one `latest_epoch` query. The computation runs in `asyncio.to_thread` (D17), but the read's time on the live database was not measured. A slow read only delays the install, which the replay covers (D6); a failed one logs `failed_auction.install_failed` and the next tick retries (D30).
+
+**Branch overlap with batch 0927.** Its hunks sit in regions route A doesn't edit (Premise 52, W27). Whichever branch merges second re-runs the C1 to C6 file counts and the whole-tree ruff before its merge.
+
+**Implementer timing.** The simulation's slowest command took 5.7 s (Premise 57), but an earlier run saw a first cold test run take 14 to 27 s (Premise 42). If Cline kills a command at 30 s, the step says to run it once more; a second kill is a stop, reported with the command.
+
+**The full suite is the caller's.** At the simulated head it printed `8744 passed, 1 skipped, 26 deselected` in 272 s (W51), which is too long for a Cline leg by a factor of nine; C7 is the caller's own run on the real branch.
+
+**Structural tests in `tests/test_main_failed_auction_install.py`.** Five of its eight tests call `_install_session_references` and assert on what it returns and what it installs. The other three parse `main.py` and check the wiring inside `main()`, which is too large to build in a test: the provider built without `hilo_enabled`, the helper called from `session_monitor`, and `failed_auction_phase = None` in `_on_instrument_change`. They will need an edit if `main()` is restructured; that is accepted as the only way to pin wiring that lives inside a nested function (Premise 39).
+
+**A template key later.** None ships now (D19). Anyone adding `weight_failed_auction` to a template must deploy the image that declares it first, or the product crash-loops on start (Premise 10).
+
+**What to watch after the deploy.** The D506 weekly review is where FAILED_AUCTION's first live weeks are read: its PROMOTED rows per session against the census's 2.85 on ES, 2.81 on NQ and 4.25 on GC (W25), its INVALIDATED count at about 2.2 to 2.7 a session (Premise 33), and any duplicate promotion from a restart.
 
 ## Working notes
 
@@ -223,3 +4014,17 @@ Citations are against `c6a2f8d2` (source identical to `56cfc7aa`).
   - D18 Roll: `runner.reset` clears the detector (references, retired set, buffer) and main sets `failed_auction_phase = None`, so the next 30 s tick recomputes for the new contract, which returns no references until the coverage gate passes (W16).
   - D19 No template key ships: the weight 0.10 reaches all three products through the `LedgerConfig` default (`_pick` falls back, W4), so the deploy needs no `config/` edit. A template key is added later only if a product needs a different weight, and only after the image that knows the field (D565 order).
   - Tower replay (`tasks/tower-autodesk-2026-09-23.md:292`) was unpaused by an operator ruling at about 17:38Z but runs last, after rows 14, 16 and 17; `probe_events` stays in the census and importable, so the order doesn't matter to it.
+- **W51 The simulation of Steps (fourth run, 2026-09-28).** A script (`scratchpad/sim4/sim.py`) read the Steps section as written, reset a detached scratch worktree (`C:\Users\Tatenda Bwerinofa\Projects\bs-book1-sim`) to `5c595c3f`, and for each commit applied every Find and Replace (refusing a Find that didn't occur exactly once), ran every Verify command and checked each `> ` line against its output, staged and committed with the repository's hooks active (`core.hooksPath` is shared by worktrees), checked that a red commit touched only `tests/` and any other commit nothing under it, then applied, ran, and restored each mutant. Its log is `scratchpad/sim4/sim_log.txt`; the third run of the script ended `ALL OK` at about 05:03Z. Code is unchanged from `5c595c3f` to `f9dc92d9` (Premise 1), so the result holds for the current `main`.
+  - Commit 1 (prefactor P1a): `test_tape_coverage.py` 7 passed, census 66 passed, ruff clean. Commit 2 (prefactor P1b): census 66 passed, ruff clean, the `git grep` printed `exit=1`.
+  - Commit 3 (red P2): `2 failed, 48 passed`, the two new tests, `KeyError: "no ledger weight for episode type 'FAILED_AUCTION'` and `TemplateError: unknown key(s) ['weight_failed_auction']`. Commit 4 (green): 50 passed.
+  - Commit 5 (red P3): `test_failed_auction.py` `1 error`, the `ImportError` of D34; `test_ledger_config.py` `2 failed, 48 passed` (the walk count and the literal weights). Commit 6 (green): 82 passed, `test_ledger_config.py` 51 (the parametrized walk gains the seventh type), `test_stop_run_reclaim.py` 51, ruff clean.
+  - Commit 7 (red P4): `7 failed` (no `set_references` on the runner). Commit 8 (green): 7 passed, `test_episode_runner.py` 119, `test_failed_auction.py` 82, ruff clean.
+  - Commit 9 (red P5): `1 error` (the phase functions don't exist). Commit 10 (green): 15 passed, `test_historical_levels.py` 23, census 66, `test_bar_repository_sources.py` 15, ruff clean.
+  - Commit 11 (red P6): `1 error` (no `_install_session_references`). Commit 12 (green): 8 passed, `test_main_snapshot_scheduling.py` 47, `test_roll_broadcast.py` 6, ruff clean.
+  - Every commit passed the pre-commit and commit-msg hooks, and the tree was clean after each. The files per commit matched the red, green, and prefactor shapes of C9.
+  - Mutants, 55 in all, each `restored=True`. Commit 4: M1 (2 failed), M2, M3, M4 (1 each). Commit 6: M5 1, M6 28, M7 9, M8 11, M9 1, M10 1, M11a 1, M11b 64, M12 54, M13 12, M14 36, M15 1, M16 1, M17 1, M18 1, M19 2, M20 38, M21 40, M37 1, M38 1, M39 1, M40 2, M41 1. Commit 8: M22 to M26 1 each, M45 5, M46 1. Commit 10: M27 1, M28 6, M29 1, M29b 1, M30 4, M30b equivalent (15 passed), M31 4, M31b 1, M32 1, M42 1, M42b equivalent (15 passed), M43 1, M44 5. Commit 12: M33, M34, M35, M36, M36b, M47, M48, M49, 1 each. In every killed row the tests the Steps name were among those that failed.
+  - Every command took 0.1 to 5.7 s; none came near the 30 s cap, and the first test run in the fresh worktree took 2.2 s.
+  - After commit 12, in the scratch worktree at 05:05Z: `git log --oneline 5c595c3f..HEAD` listed the twelve subjects in order; the C11 diff printed nothing before `exit=0`; the C10 grep printed nothing before `exit=1`; the thirteen files of C1 to C6 printed 82, 7, 15, 8, 51, 66, 7, 23, 15, 119, 47, 51 and 6 passed; `python -m ruff check --no-cache src scripts tests` printed `All checks passed!`.
+  - The full suite at the simulated head (`PYTHONPATH=src python -m pytest tests -q -p no:cacheprovider` in the scratch worktree, 05:05:30Z to 05:10:10Z) printed `8744 passed, 1 skipped, 26 deselected, 242 warnings in 272.04s` and exited 0 (`scratchpad/sim4/full_head.txt`). This is evidence for C7, not a substitute for the caller's run on the real branch.
+  - Corrections the simulation forced, all now in Steps: (1) commit 3's expected output, because `pytest -q` drops the ` - KeyError...` reason from a long FAILED line, so the expectation is the bare FAILED lines plus the exception text from the traceback; (2) commit 5's import and expected error (D34), because the hook refused the red commit with I001 (Premise 55); (3) the census deletions split from one Find of 137 lines into ten edits, 2.6 to 2.15, so no before-and-after text is one long unbroken block; (4) the Route bullet names the Cline CLI and its 30 s kill; (5) the block after commit 12 lists all twelve subjects as Verify lines, and the timing bullet quotes this run. The script's own first attempt failed at setup on leftover staged changes in the scratch worktree; it now resets that worktree (never the main tree, which it refuses by path) before it starts. (6) The Steps headings were rewritten by a script (`scratchpad/sim4/fix_headings.py`, guarded by the file's SHA-256 and refusing any change outside Steps or inside a fence) into `### Commit N (kind, Pn): title` and `#### N.M Edit|Create|Mutants`, because Vale's `Google.Headings` rule flagged the 65 earlier headings; 65 lines changed, and after it and four Oxford commas `python scripts/vale_changed.py tasks/book1-route-a-plan-2026-09-27.md` printed 0 alerts on changed lines.
+  - The script was then run against this plan file itself rather than against a copy of Steps. Over the text before the heading rewrite it ended `ALL OK` at about 05:16Z, final block included; the log is `scratchpad/sim4/sim_log.plan1.txt`. The last run, over the rewritten headings (plan SHA-256 starting `3a2e0c48` when it started at 05:16:30Z), parsed 12 commits, 48 edits, 55 mutants and the 17 lines of the final block, and ended `ALL OK` at 05:21:25Z with exit 0 (`scratchpad/sim4/sim_log.txt`). Every Verify command matched its expected lines; the reds exited 1 or 2 as the Steps say (commit 3 rc=1, commit 5 rc=2 and rc=1, commit 7 rc=1, commits 9 and 11 rc=2); every commit passed both hooks with the shape C9 asks for; 55 of 55 mutant rows were OK and `restored=True` (53 killed with the named tests among the failures, M30b and M42b equivalent with 15 passed); the three final checks were OK. Every command took 0.1 to 4.6 s. The edits after that run (Premise 1's HEAD, this note, and STATUS) are outside Steps. The scratch worktree was then removed with `git worktree remove --force` (exit 0), and `git worktree list` no longer shows `bs-book1-sim`; its twelve simulated commits were never on a branch.

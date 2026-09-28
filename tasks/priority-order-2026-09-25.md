@@ -54,7 +54,8 @@
   - **State at 2026-09-28T05:19Z, the 24-hour target's end.** Batch 1's after-open checks all
     pass; D592's proof recreate was refused to this session by the classifier and is yours to run
     (`tasks/deploy-batch-2026-09-27.md`). Batches 2 and 3 wait for your go in words on one deploy.
-    Row 14's plan is still being written by its fourth planner run. Row 16 is stopped for you. Row
+    Row 14's plan is complete and simulated (`ALL OK`, 05:21:25Z) and waits for your answers to
+    Q1 to Q3 and a go in words (`tasks/book1-route-a-plan-2026-09-27.md`). Row 16 is stopped for you. Row
     17's review fixes are done and verified at `987e98a8`; its F1 and F2 and S3's go are yours.
     Row 18, Tower: its one fix brief is being written by a planner (`tasks/tower-port-2026-09-27.md`).
 - **NEXT:** as of 2026-09-28T05:19Z, Tower's brief, its dry run and its leg (the port log's NEXT);
