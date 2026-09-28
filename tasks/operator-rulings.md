@@ -9636,3 +9636,21 @@ through the Cline CLI.
 
 **Destination:** the STATUS of `tasks/priority-order-2026-09-25.md`, and the brief of each later
 leg on the list.
+
+## 2026-09-28, weekly usage at 90%: essentials only, deploy, close off
+
+> status: give a table, also fyi we are now on 90% weekly usage, lets dedicate our remaining efforts to whats essential then deploy everything and close off the weekend work
+
+Given at about 07:25Z, with permission granted in the same message for the GC-only recreate that
+proves D592 (run, `c4ecb3e3`) and for a ruff F401 probe (not needed). What is ruled: weekly usage
+stands at 90%; remaining effort goes to essential work, then everything deploys and the weekend's
+work closes off.
+
+**My readings, recorded as mine (D298):** essential meant route A's major review finding (F1) and
+the two logging and guard findings (F3, F4), plus the UOA snapshot re-fire the post-deploy checks
+caught (D618). All four went on one Gemini leg and one deploy. Route A's F2 and F5 are deferred: F2 costs a
+mislabelled research row a few times a year and no card, and F5 is a missing test. Row 16 is parked
+with its diagnosis for the operator's call rather than fixed.
+
+**Destination:** the STATUS of `tasks/priority-order-2026-09-25.md` and of
+`tasks/book1-route-a-plan-2026-09-27.md`.

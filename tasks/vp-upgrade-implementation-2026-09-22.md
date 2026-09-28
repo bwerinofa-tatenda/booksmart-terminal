@@ -97,7 +97,7 @@ whose code is identical to `ecb4f21f` (premise 44).
   NQ's 5-point bins alone, reconnects, and queue lag past the 21:00Z reset. Its proposed fix drops
   every key inside an overflow span from both sides of parity in
   `scripts/replay_value_area_acceptance.py`, with spans picked by the live counter; predicted NQ
-  0.991 / 0.961 on 225 of 385 stored episodes, GC and ES up and still passing. My recommendation
+  0.991 / 0.961 on 225 of 385 stored episodes; GC and ES rise too, and still pass. My recommendation
   (D298): take that exclusion, since parity tests replay code against live code and the overflow
   is lost data, not a code mismatch; and treat NQ's overflow as its own defect, read first by D594's
   step 5.5 after 16:00Z (`tasks/plan-bbo-sampling-2026-09-22.md`), since NQ still dropped 743

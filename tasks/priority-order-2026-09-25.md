@@ -76,7 +76,22 @@
     GC-only recreate (`c4ecb3e3`). The per-row post-deploy checks run read-only, and row 17's S4
     reads at 07:35Z or later. Row 14's leg has all twelve commits and is running its last
     mutants; row 16's NQ diagnosis is running.
-- **NEXT (2026-09-28T06:43:11Z, the commit that recorded it; first typed as 06:40Z):** items 1 to 5 run in this session. Batches 2 and 3 and row 17's S3
+  - **CLOSED OFF 2026-09-28T07:56:55Z, by your ruling of about 07:25Z** ("dedicate our remaining
+    efforts to whats essential then deploy everything and close off the weekend work",
+    `tasks/operator-rulings.md`). Items 1 to 5 are done. Row 17 is complete (S4 passed, `67f2540c`).
+    Row 14 is live on all three products from a second `deploy.ps1` at `92f43d33` (image
+    07:50:30Z, exit 0, alembic `0048`, no restarts), with its review fixes (F1, F3, F4) and the
+    UOA snapshot fix found by the post-deploy checks (D618); its F2 and F5 are deferred under the
+    same ruling (`tasks/book1-route-a-plan-2026-09-27.md`). Row 16 is parked: NQ's live feed queue
+    overflowed in 41.0% of its live minutes, and whether parity excludes those spans is yours
+    (`tasks/vp-upgrade-implementation-2026-09-22.md`, OPEN item 5).
+- **NEXT (2026-09-28T07:56:55Z):** nothing runs. Waiting on you: row 16's parity exclusion (my
+  recommendation, D298: take it, and treat NQ's overflow as its own defect); batch 3's row 8 floor
+  count, the R3b note's wording, and row 11's widened resting flags (`tasks/deploy-batch3-2026-09-27.md`);
+  row 18, Tower, stays paused; row 19, construction enforce, is queued (D615). Read-only and due
+  today: D594's step 5.5 after 16:00Z, row 14's cash-open install at 13:30Z, and the post-deploy
+  items not yet observable, whose queries are in `tasks/deploy-2026-09-28-postchecks.md`.
+- **Earlier NEXT (2026-09-28T06:43:11Z, the commit that recorded it; first typed as 06:40Z):** items 1 to 5 run in this session. Batches 2 and 3 and row 17's S3
   ship as one deploy from an integration branch cut from main (`batch-0927c-no11` plus
   `candles-specialist`, the ES and NQ flip, and O9's frontend pair), and that deploy's GC recreate
   serves as D592's proof. Row 14's build runs in `..\booksmart-failed-auction`, then its review and
