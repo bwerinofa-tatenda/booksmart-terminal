@@ -452,6 +452,16 @@ def test_unknown_key_in_episodes_section_rejected(tmp_path):
         load_template(p)
 
 
+def test_failed_auction_carries_its_own_weight():
+    assert LedgerConfig().weight_for("FAILED_AUCTION") == 0.10
+
+
+def test_the_template_can_move_the_failed_auction_weight(tmp_path):
+    p = tmp_path / "fa.yaml"
+    p.write_text("episodes:\n  weight_failed_auction: 0.25\n", encoding="utf-8")
+    assert load_episodes_config(load_template(p)).weight_for("FAILED_AUCTION") == 0.25
+
+
 def test_main_builds_the_ledger_from_the_product_template():
     """The last leg of the template path, and the only one nothing pinned.
 
