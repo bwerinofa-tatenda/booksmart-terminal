@@ -74,7 +74,7 @@ of `primary_p` that could differ is the `r5 or r7` penalty.
 
 ## Deviations
 
-Two, both narrow and neither touching product code.
+Two. Both are narrow, and neither touches product code.
 
 The repo's prose gate, `python scripts/vale_changed.py`, could not run on this host. Vale is
 installed and reachable, but `.vale/styles` holds no Google package, so every run ends in
