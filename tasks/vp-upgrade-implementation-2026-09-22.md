@@ -6,11 +6,15 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** DIAGNOSING the NQ parity failure, on the operator's go of 2026-09-28 (priority row
+- **STATUS:** PARKED 2026-09-28T07:44:06Z with the NQ parity failure diagnosed
+  (`tasks/vp-acceptance-replay/nq-parity-diagnosis.md`), under the operator's usage ruling of that
+  morning ("dedicate our remaining efforts to whats essential"). The cause is the live side: NQ's
+  `NatsFeed` queue overflowed in 41.0% of its live minutes, so the live profile missed stored
+  prints. Before that: DIAGNOSING, on the operator's go of 2026-09-28 (priority row
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-09-28T06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
+- **LAST UPDATED:** 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
   at the parity result, and before that, 19:15:34Z at leg
   L2e-fix's dispatch, 18:02:32Z at
   leg L2e's dispatch, 17:52Z at leg L2c's
@@ -86,7 +90,19 @@ whose code is identical to `ecb4f21f` (premise 44).
   holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
   unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
   against GC 14 and ES 8. The restarts are the same on all three products.
-- **NEXT (2026-09-28T06:45:04Z; first typed as 06:58Z):** RUNNING from the push of this line: the NQ parity diagnosis, a
+- **NEXT (2026-09-28T07:44:06Z):** nothing runs. The diagnosis (read-only, `bs-vp-verify` left
+  clean) found: 57 of NQ's 59 unmatched stored keys and 68 of its 77 unmatched replayed keys fall
+  inside `feed.queue_overflow_drops` spans that hold 41.6% of NQ's universe; the stored tape is
+  complete there (tape over bar volume 1.006). Ruled out: backfill double counting, replay timing,
+  NQ's 5-point bins alone, reconnects, and queue lag past the 21:00Z reset. Its proposed fix drops
+  every key inside an overflow span from both sides of parity in
+  `scripts/replay_value_area_acceptance.py`, with spans picked by the live counter; predicted NQ
+  0.991 / 0.961 on 225 of 385 stored episodes, GC and ES up and still passing. My recommendation
+  (D298): take that exclusion, since parity tests replay code against live code and the overflow
+  is lost data, not a code mismatch; and treat NQ's overflow as its own defect, read first by D594's
+  step 5.5 after 16:00Z (`tasks/plan-bbo-sampling-2026-09-22.md`), since NQ still dropped 743
+  events at 06:58Z today. The exclusion changes what contract check 7 counts, so it waits for the
+  operator (OPEN item 5). Earlier text of this line (2026-09-28T06:45:04Z; first typed as 06:58Z): RUNNING from the push of this line: the NQ parity diagnosis, a
   read-only Opus 5.5 subagent dispatched by the session under the operator's go of 2026-09-28
   ("run items 1-5", `tasks/operator-rulings.md`; the go to diagnose and then continue is my reading,
   D298). It reads the code at `d390e13e` (`bs-vp-verify`, detached; cite with
@@ -124,7 +140,9 @@ whose code is identical to `ecb4f21f` (premise 44).
      operator's go. Nothing in layers 1 and 2 deploys.
   5. **NQ fails parity (2026-09-27).** Recall 0.847 and precision 0.809 against the 0.90 bar
      (contract check 7). The fit, holdout, R8, and bar phases don't run until it passes. The
-     operator's go of 2026-09-28 sends it to diagnosis and a fix (NEXT).
+     operator's go of 2026-09-28 sends it to diagnosis and a fix (NEXT). **Diagnosed 2026-09-28:**
+     the live queue overflow, not the replay. The operator decides whether parity excludes overflow
+     spans (my recommendation, NEXT) or waits for post-D594 sessions.
 
 ## CONTRACT
 
