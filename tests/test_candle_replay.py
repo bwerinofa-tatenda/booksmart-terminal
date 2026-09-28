@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 
 from booksmart.feeds.bars.series import SOURCE_LIVE, Bar
 from booksmart.indicators.candles.reader import Day
-from scripts.candle_replay import cap_raised, denies, outcome_of, payload_at, vote_of
+from scripts.candle_replay import cap_move, denies, outcome_of, payload_at, score, vote_of
 
 _BASE = int(datetime(2026, 9, 15, 22, 0, tzinfo=timezone.utc).timestamp())
 _TURN = _BASE + 600 * 60
@@ -78,5 +78,45 @@ def test_the_vote_split_is_three_ways():
 
 
 def test_a_with_vote_lifts_the_cap_only_across_a_clamp():
-    assert [cap_raised(n, "with") for n in range(5)] == [False, True, False, True, False]
-    assert cap_raised(1, "against") is False
+    moves = [cap_move("LONG", float(n), 0.0, "with") for n in range(5)]
+    assert moves == ["same", "raised", "same", "raised", "same"]
+    assert cap_move("LONG", 1.0, 0.0, "none") == "same"
+
+
+def test_a_with_vote_that_breaks_a_tie_raises_the_cap():
+    assert cap_move("LONG", 2.0, 2.0, "with") == "raised"
+
+
+def test_an_against_vote_that_makes_a_tie_lowers_the_cap():
+    assert cap_move("LONG", 2.0, 1.0, "against") == "lowered"
+
+
+def _signal_row(**changes) -> dict:
+    row = {
+        "signal_code": "S1",
+        "instrument": "GCZ6:COMEX",
+        "signal_type": "LONG",
+        "generated_at": datetime.fromtimestamp(_TURN + 2000, timezone.utc),
+        "panel_aligned": 1,
+        "panel_at": datetime.fromtimestamp(_TURN + 200, timezone.utc),
+        "long_score": 1.0,
+        "short_score": 0.0,
+    }
+    return {**row, **changes}
+
+
+def test_the_vote_is_read_at_the_panel_the_signal_used():
+    scored, _ = score([_signal_row()], [], {"GC": _days()})
+    assert scored[0].vote == "with"
+
+
+def test_the_control_compares_the_stored_count_with_the_panel():
+    rows = [_signal_row(panel_aligned=n) for n in (1, 3, None)]
+    scored, _ = score(rows, [], {"GC": _days()})
+    assert [s.control for s in scored] == [True, False, None]
+
+
+def test_a_signal_with_no_panel_before_it_has_no_vote_and_no_cap():
+    row = _signal_row(panel_at=None, long_score=None, short_score=None)
+    scored, _ = score([row], [], {"GC": _days()})
+    assert (scored[0].vote, scored[0].cap, scored[0].control) == ("no panel", None, None)
