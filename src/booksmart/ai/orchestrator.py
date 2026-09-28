@@ -318,7 +318,8 @@ def _candles_15m_state(ctx: dict | None, now: datetime) -> str | None:
     as_of = payload.get("as_of_epoch")
     if not isinstance(as_of, (int, float)) or now.timestamp() - as_of > _CANDLES_STALE_SECONDS:
         return None
-    cell = (payload.get("timeframes") or {}).get("15m")
+    timeframes = payload.get("timeframes")
+    cell = timeframes.get("15m") if isinstance(timeframes, dict) else None
     state = cell.get("state") if isinstance(cell, dict) else None
     return state if isinstance(state, str) else None
 

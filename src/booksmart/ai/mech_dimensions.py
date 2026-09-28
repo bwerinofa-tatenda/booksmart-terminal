@@ -1062,7 +1062,8 @@ def classify_candles(
     if line is None:
         return _defer("candles", "candles_incomplete")
 
-    cell = (payload.get("timeframes") or {}).get("30m")
+    timeframes = payload.get("timeframes")
+    cell = timeframes.get("30m") if isinstance(timeframes, dict) else None
     state_30m = cell.get("state") if isinstance(cell, dict) else None
     bias = {"UP": "LONG", "DOWN": "SHORT"}.get(lean_of(state_30m or ""), "NEUTRAL")
     return _mech_finding("candles", relation, bias, one_line=line)
