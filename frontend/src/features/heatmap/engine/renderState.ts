@@ -18,7 +18,6 @@
  */
 
 import {
-  FLAG_DIVERGED,
   FLAG_NO_MID,
   FLAG_SUSPECT,
   FLAG_UNCONFIRMED,
@@ -42,10 +41,9 @@ export const TREATMENT_CODE: Record<Treatment, number> = {
 };
 
 /** Bits that mean the rows are real but not to be trusted as liquidity.
- * DIVERGED rides the monotone rollup up the tier ladder (`sampler.py`), so a
- * scar here paints over most of a zoomed-out pane. See the fix cycle in
- * `tasks/chart-marker-and-column-diagnosis-2026-08-27.md`. */
-const UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT | FLAG_DIVERGED;
+ * DIVERGED is left out and draws normally (D620): the rollup ORs it up the
+ * tier ladder (`sampler.py`), so dimming it greyed bands across the pane. */
+const UNCONFIRMED_FLAGS = FLAG_UNCONFIRMED | FLAG_SUSPECT;
 
 /** Bits that mean the column carries no price band: the sampler had not
  * started, or the book had no mid, in which case the payload is zeros the
@@ -87,7 +85,7 @@ export function carriesBook(treatment: Treatment): boolean {
  * tape. An unseeded column's base IS a price and it keeps its levels
  * (`sampler.py`, A-D19), but the client draws it empty, so letting it widen
  * the union would spend headroom on rows the shader never reads. Distrust is
- * neither: a DIVERGED column is drawn, dimmed, and still anchors.
+ * neither: an UNCONFIRMED column is drawn, dimmed, and still anchors.
  *
  * @param flags the column header's flag word.
  */
