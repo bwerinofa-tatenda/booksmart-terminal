@@ -1,8 +1,8 @@
 # Heatmap: drop the diverged dim, and why NQ reads diverged in the cash session
 
 ```
-STATUS: HELD FOR THE OPERATOR. Option A is green on main (D620), not deployed. The NQ report is in and changes the premise of A: on NQ the dim marks a corrupt book, not a noisy flag. The deploy waits for the operator's call.
-LAST UPDATED: 2026-09-30T06:36:54Z, at the report commit. Before that, 06:35Z at the green commit.
+STATUS: HELD. Option A is green on main (D620), not deployed. The operator ruled the book repair first (2026-09-30, `tasks/operator-rulings.md`); A deploys with it, and the state of that work lives in `tasks/book-repair-2026-09-30.md`.
+LAST UPDATED: 2026-09-30T06:53:52Z, at the book-repair dispatch. Before that, 06:36:54Z at the report commit.
 DONE: `7aa7898d` recorded the live grey rates in `tasks/heatmap-continuity-2026-09-07.md`'s STATUS. `5a0d7878` moves the pixel gate's distrusted run to `FLAG_UNCONFIRMED` (gate OK before the fix). `f2c26fa2` red (`expected 'unconfirmed' to be 'normal'`). `e6103758` green with the D620 row: three mutants killed, `tsc -b --force` rc 0, vitest 201 files and 2,733 tests, headless gate OK (dim ratio 0.441), `check:no-legacy-client` CLEAN (`<scratchpad>\run_dropdim_gate.ps1`).
 NEXT: the operator decides the order: (a) the book repair first (report "Proposed fix", Part 1: `mark_unseeded` when `_enqueue_event` evicts an MBP event, plus a re-armable mid-session reseed), then A; or (b) deploy A now with `<scratchpad>\run_d0928_deploy.ps1` (`deploy.ps1 -Force`) and take the repair as its own item. Either way the repair needs a plan and an implementer brief, and a rebuild deploy.
 DONE (report): `docs/nq-rth-divergence-2026-09-30.md`, the NQ investigation (a general-purpose agent on Sonnet 5; the operator named "Sonnet 5.5 at high", which doesn't exist, and the Agent tool sets no effort). Its eviction path confirmed by reading `nats_feed.py` `_enqueue_event` (evicts the queue head, whatever its type; only an incoming BBO is shed instead).

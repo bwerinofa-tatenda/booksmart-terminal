@@ -9690,6 +9690,19 @@ unconfirmed grey (D534) is a related source of bands and isn't covered by this r
 **Destination:** row 20 and the NEXT of `tasks/priority-order-2026-09-25.md`, and the STATUS of
 `tasks/heatmap-continuity-2026-09-07.md`.
 
+## 2026-09-30, repair the NQ book: plan on high, implement on Sonnet, no review
+
+> ok seems small enough run the planner on high, then the implementer using sonnet 5.5 high(for this task only) - i doubt a review is needed here since both the planner and the implementer are fairly capable models - just make sure the work is tight. proceed
+
+Given before 06:53:52Z. What is ruled: a go in words for the book repair of
+`docs/nq-rth-divergence-2026-09-30.md` ("Proposed fix", Part 1), which follows a recommendation I
+made (D298, mine). The plan runs on `opus-planner` (Opus 5.5 high). The implementer, for this task
+only, is Sonnet at high: no Sonnet 5.5 exists, so it runs as `opus-implementer-high` (the high-effort
+body) with the model overridden to Sonnet 5. No review step. The deploy follows the gates, with A
+(D620) in the same deploy, under the standing no-shadow ruling of 2026-09-28.
+
+**Destination:** the STATUS of `tasks/book-repair-2026-09-30.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
