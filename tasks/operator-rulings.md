@@ -9690,6 +9690,18 @@ unconfirmed grey (D534) is a related source of bands and isn't covered by this r
 **Destination:** row 20 and the NEXT of `tasks/priority-order-2026-09-25.md`, and the STATUS of
 `tasks/heatmap-continuity-2026-09-07.md`.
 
+## 2026-09-30, drop the diverged dim, and investigate NQ first
+
+> run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
+
+Given before 06:19:28Z. What is ruled: a go in words for option A, the renderer no longer dims
+`FLAG_DIVERGED` columns, implemented in the main session with no review step; and the NQ
+cash-session divergence investigation on a Sonnet leg. Both follow a recommendation I made (D298,
+mine). No Sonnet 5.5 exists and the Agent tool sets no per-dispatch effort, so the leg runs on
+Sonnet 5 at its definition's effort.
+
+**Destination:** the STATUS of `tasks/heatmap-drop-dim-2026-09-30.md`.
+
 ## 2026-09-28, bias on request: purpose, output and input
 
 > its not creating an edge its just outputing a bias on request considering the facts its given and being used as a decision support tool - entry decisions will be mine. we can remove volume profile if its not live(i thought it was and we could use where the volume was traded and how price moved from those areas more than the poc and the value areas). answers to your questions: 1. lets chat about this later, 2. permission only with reasons, 3. what do you mean weighs the channels? 4. my idea is that the input will be: "Bias [PRODUCT]" for example Bias ES, 5. this relates to 1 and we will discuss it later
