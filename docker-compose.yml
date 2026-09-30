@@ -140,8 +140,9 @@ services:
       HEATMAP_STORE_ENABLED: "true"
       # Book re-seed lever (Part C). See the GC service above for why this is
       # staged here rather than in .env.prod, and why omitting the line turns
-      # the lever ON rather than leaving it off.
-      BOOK_RESEED_ENABLED: "false"
+      # the lever ON rather than leaving it off. ON since 2026-09-30: ES left
+      # the control so its book is repaired after a queue overflow (D621).
+      BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating
       # it. Inert since the 2026-09-21 pin above: the override wins the
@@ -247,7 +248,7 @@ services:
       # parking would make arm 2's runner refuse its own PRE-1, is spent.
       # Arm 2 supplies a replacement that is stronger: the lever is measured
       # working here, requesting at level_count=196 and refilling to 1222 bids
-      # by 994 asks in 1.137 s. ES below stays "false" and remains the control.
+      # by 994 asks in 1.137 s. ES below was the control until 2026-09-30 (D621).
       BOOK_RESEED_ENABLED: "true"
       # The volume-crossover roll gate. See the GC service above; this one
       # defaults to False, so the line states the staging rather than creating

@@ -9703,6 +9703,18 @@ body) with the model overridden to Sonnet 5. No review step. The deploy follows 
 
 **Destination:** the STATUS of `tasks/book-repair-2026-09-30.md`.
 
+## 2026-09-30, turn the book reseed on for ES
+
+> turn it on
+
+Given after 07:53Z, in answer to my recommendation (D298, mine) to set `BOOK_RESEED_ENABLED` to
+`"true"` for `booksmart-es`. ES stops being the C3 control: it gets the startup reseed and the
+mid-session repair of D621, so a queue overflow no longer leaves its heatmap dimmed until the next
+reconnect. The compose value takes effect when the ES container is recreated.
+
+**Destination:** the ES service in `docker-compose.yml`, and the STATUS of
+`tasks/book-repair-2026-09-30.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
