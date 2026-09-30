@@ -1,6 +1,6 @@
 # Why NQ reads FLAG_DIVERGED for the whole cash session
 
-Read-only diagnosis, 2026-09-30, main at `d4c5eadd`. Nothing under `src/`, `config/`, `skills/`, `frontend/`, `scripts/`, compose files or `.env*` was touched, and nothing was written to the database, NATS, the bridge or a container.
+Read-only diagnosis, 2026-09-30, main at `d4c5eadd`. Nothing under `src/`, `config/`, `skills/`, `frontend/`, `scripts/`, compose files or `.env*` was touched, and nothing was written to the database, NATS, the bridge, or a container.
 
 ## Verdict
 
@@ -126,7 +126,7 @@ ES: queue_overflow_drops   633765  dropped_from_queue_by_type {"trade": 37124, "
 GC: queue_overflow_drops    68337  dropped_from_queue_by_type {"mbp": 41510, "bbo": 9939, "trade": 675}
 ```
 
-`dropped_from_queue_by_type["mbp"]` counts only events evicted from the head of a full queue (`nats_feed.py` `_enqueue_event`), i.e. book updates that were discarded unapplied. NQ lost 6.06 million.
+`dropped_from_queue_by_type["mbp"]` counts only events evicted from the head of a full queue (`nats_feed.py` `_enqueue_event`), that is, book updates that were discarded unapplied. NQ lost 6.06 million.
 
 ### P5. The control: ES and GC do the same thing when they overflow, and are clean when they don't
 
@@ -173,7 +173,7 @@ Ranked before testing. "Pred." is what each predicts.
 1. The corrupt book is not only in the heatmap. `order_book` is the shared book: the liquidity, absorption, refill and level-reaction indicators read it. On 09-29 the NQ book carried 12 to 150 bid levels above the market for seven hours.
 2. The dim is doing its job. `tasks/heatmap-drop-dim-2026-09-30.md` option A (stop dimming `FLAG_DIVERGED`) draws NQ's ghost walls undimmed. That was ruled by the operator, so this is not a recommendation to reverse it, but the chart it un-dims is wrong on NQ for the whole session, not merely unconfirmed.
 
-Not measured: ghost levels that sit **below** the touch (a cancelled bid or ask deeper in the book) cannot be seen by the crossing test or by the BBO comparison; they probably exist in the same numbers and would draw as walls too. A specific lost delete was not matched to a specific ghost, because MBP messages are not stored (`public.mbp_snapshots` holds 2,045 rows, all from 2026-07-08 12:21 to 13:07Z, none for 2026-09-29).
+Not measured: ghost levels that sit **below** the touch (a cancelled bid or ask deeper in the book) cannot be seen by the crossing test or by the BBO comparison; they probably exist in the same numbers and would draw as walls too. A specific lost delete was not matched to a specific ghost, because MBP messages are not stored (`public.mbp_snapshots` holds 2,045 rows, all written on 2026-07-08 in the 46 minutes after 12:21Z, none for 2026-09-29).
 
 ## Proposed fix (not applied)
 
