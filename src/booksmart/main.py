@@ -2280,6 +2280,55 @@ def _start_book_reseed(
     return task
 
 
+def _start_book_repair(
+    *,
+    feed,
+    order_book,
+    settings,
+    product_spec,
+    symbol,
+    done_callback=None,
+):
+    """The mid-session book repair, started once per market connect.
+
+    Module level for the reason ``_start_book_reseed`` gives. Unlike that helper,
+    this one resolves ``book_reseed_enabled`` itself: the loop has no early return
+    to own, and the flag that stops the startup lever stops this one too.
+    ``symbol`` is a callable, read when a request fires.
+    """
+    from .config import FeedMode
+    from .feeds import book_reseed
+
+    if settings.feed_mode != FeedMode.NATS or not settings.book_reseed_enabled:
+        return None
+    nats_client = getattr(feed, "nats_client", None)
+    if not nats_client:
+        return None
+
+    def pressure() -> tuple[int, int]:
+        status = feed.get_status()
+        return (
+            int(status.get("event_queue_depth", 0)),
+            int(status.get("dropped_from_queue_by_type", {}).get("mbp", 0)),
+        )
+
+    task = asyncio.create_task(
+        book_reseed.repair_book_seed(
+            nats_client,
+            order_book,
+            symbol,
+            product_spec.exchange,
+            pressure=pressure,
+            timeout_s=settings.book_reseed_timeout_seconds,
+            delay_ms=settings.book_reseed_delay_ms,
+            tick_size=product_spec.tick_size,
+        )
+    )
+    if done_callback is not None:
+        task.add_done_callback(done_callback)
+    return task
+
+
 async def main() -> None:
     """Main entry point — initialises all components and runs the event loop."""
 
@@ -6089,6 +6138,7 @@ async def main() -> None:
     # wait would always re-seed (B2), and this is correct at both call sites.
     book_drain_live = asyncio.Event()
     book_reseed_task: asyncio.Task | None = None
+    book_repair_task: asyncio.Task | None = None
 
     def _book_reseed_drop_counts() -> dict[str, int]:
         """C-D12's two MBP counters, read at the moment the re-seed fires.
@@ -6142,7 +6192,7 @@ async def main() -> None:
             monitoring.notify_indicator_reset(reason)
 
     async def connect_market_feeds() -> None:
-        nonlocal market_feeds_connected, book_reseed_task
+        nonlocal market_feeds_connected, book_reseed_task, book_repair_task
         if market_feeds_connected:
             return
         await feed.connect()
@@ -6167,6 +6217,14 @@ async def main() -> None:
             drain_live=book_drain_live,
             drop_counts=_book_reseed_drop_counts,
             done_callback=log_background_task_exception("book_reseed"),
+        )
+        book_repair_task = _start_book_repair(
+            feed=feed,
+            order_book=order_book,
+            settings=settings,
+            product_spec=product_spec,
+            symbol=lambda: active_symbol,
+            done_callback=log_background_task_exception("book_repair"),
         )
 
         if options_feed:
@@ -6228,7 +6286,11 @@ async def main() -> None:
     async def disconnect_market_feeds(
         reason: str, *, clear_delta_windows: bool = True
     ) -> None:
-        nonlocal market_feeds_connected
+        nonlocal market_feeds_connected, book_repair_task
+        # Before the unsubscribe: a reseed after it re-subscribes a closed market.
+        if book_repair_task is not None:
+            book_repair_task.cancel()
+            book_repair_task = None
         await _disconnect_feed_stack(feed, options_feed, uoa_tap_feed, reason=reason)
         if options_feed:
             _set_options_status(
@@ -6832,6 +6894,8 @@ async def main() -> None:
             manual_brief_task.cancel()
         if options_stream_task:
             options_stream_task.cancel()
+        if book_repair_task:
+            book_repair_task.cancel()
         # A-D32: the sampler is a producer, so it stops at the end of the
         # producer-cancel run and before the writer's final flush below.
         await _stop_sampler(sampler_task)

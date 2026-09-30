@@ -1,4 +1,4 @@
-"""The book re-seed lever: ask the bridge for a fresh image after a restart.
+"""The book re-seed lever: ask the bridge for a fresh image the book has lost.
 
 C3 step 11. Rithmic sends one SNAPSHOT_IMAGE per subscription and the bridge
 de-duplicates a repeat subscribe, so a process that rejoins a stream Rithmic
@@ -30,6 +30,13 @@ sits inside (0, 100] ms and the two frames race. At zero the resubscribe takes
 effect and no image is delivered, which is worse than a dropped subscription
 because the stream stays live and looks healthy from every angle a caller can
 see.
+
+A book can also lose its image mid-session: a queue overflow evicts MBP
+updates, and `NatsFeed` then marks the book unseeded. `repair_book_seed` asks
+again once the evictions stop and the queue drains. Each request cycles trades
+and quotes as well as the book (0.62 s of tape on the one measured), and holds
+the bridge's only command loop for `delay_ms`, so the requests are spaced and
+capped per connection (tasks/book-repair-2026-09-30.md).
 """
 
 from __future__ import annotations
@@ -40,6 +47,8 @@ import logging
 import time
 from collections.abc import Awaitable, Callable, Mapping
 
+from .rithmic.order_book import SEED_WAIT_SECONDS
+
 logger = logging.getLogger(__name__)
 
 _COMMAND_SUBJECT = "rithmic.command"
@@ -48,6 +57,14 @@ _COMMAND_SUBJECT = "rithmic.command"
 _POLL_SECONDS = 0.05
 # C-D12's window, in ticks either side of the mid.
 _GEOMETRY_TICKS = 512
+# repair_book_seed's trigger, spacing and cap. The values and their reasons are
+# DC4 and DC5 in tasks/book-repair-2026-09-30.md.
+_REPAIR_POLL_S = 1.0
+_REPAIR_SETTLE_S = 10.0
+_REPAIR_MAX_DEPTH = 1_000
+_REPAIR_MIN_INTERVAL_S = 300.0
+_REPAIR_MAX_INTERVAL_S = 1_800.0
+_REPAIR_MAX_ATTEMPTS = 20
 
 
 async def ensure_book_seeded(
@@ -68,7 +85,9 @@ async def ensure_book_seeded(
 
     Held as a fire-and-forget task so startup is not blocked. Publishes at most
     one command: a retry loop would queue frames behind the bridge's own delay,
-    which head-of-line blocks every other command on ``rithmic.command``.
+    which head-of-line blocks every other command on ``rithmic.command``. A book
+    that loses its image later is ``repair_book_seed``'s job, and that loop's
+    spacing and cap are what bound the same blocking there.
     """
     if not enabled:
         return
@@ -155,6 +174,89 @@ async def _request_reseed(
         order_book.level_count(),
     )
     return False
+
+
+async def repair_book_seed(
+    nats_client,
+    order_book,
+    symbol: Callable[[], str],
+    exchange: str,
+    *,
+    pressure: Callable[[], tuple[int, int]],
+    timeout_s: float,
+    delay_ms: int,
+    tick_size: float,
+    sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> None:
+    """Re-seed the book each time it loses its image mid-session, once the queue settles.
+
+    Args:
+        symbol: read when a request fires, because a roll changes it mid-connection.
+        pressure: returns (event queue depth, MBP evictions so far).
+    """
+    armed = False
+    lost_at: float | None = None
+    _, last_evictions = pressure()
+    evictions_moved_at = clock()
+    interval = _REPAIR_MIN_INTERVAL_S
+    next_allowed_at = 0.0
+    attempts = 0
+    while True:
+        await sleep(_REPAIR_POLL_S)
+        now = clock()
+        depth, evictions = pressure()
+        if evictions != last_evictions:
+            last_evictions = evictions
+            evictions_moved_at = now
+        if order_book.is_seeded():
+            armed = True
+            lost_at = None
+            continue
+        if not armed:
+            continue
+        if lost_at is None:
+            lost_at = now
+        if (
+            now - lost_at < SEED_WAIT_SECONDS
+            or now - evictions_moved_at < _REPAIR_SETTLE_S
+            or depth > _REPAIR_MAX_DEPTH
+            or now < next_allowed_at
+        ):
+            continue
+
+        attempts += 1
+        logger.info(
+            "book.repair_requested: attempt=%s depth=%s mbp_evictions=%s unseeded_s=%.1f",
+            attempts,
+            depth,
+            evictions,
+            now - lost_at,
+        )
+        try:
+            seeded = await _request_reseed(
+                nats_client,
+                order_book,
+                symbol(),
+                exchange,
+                delay_ms=delay_ms,
+                timeout_s=timeout_s,
+                tick_size=tick_size,
+                drop_counts=lambda: {"queue_mbp": pressure()[1]},
+                sleep=sleep,
+                clock=clock,
+            )
+        except Exception:
+            logger.warning("book.repair_failed: attempt=%s", attempts, exc_info=True)
+            seeded = False
+        if seeded:
+            interval = _REPAIR_MIN_INTERVAL_S
+        else:
+            interval = min(interval * 2, _REPAIR_MAX_INTERVAL_S)
+        next_allowed_at = now + interval
+        if attempts >= _REPAIR_MAX_ATTEMPTS:
+            logger.warning("book.repair_cap_reached: attempts=%s", attempts)
+            return
 
 
 def _geometry(order_book, tick_size: float) -> dict[str, object]:
