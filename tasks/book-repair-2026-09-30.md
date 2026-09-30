@@ -1,10 +1,11 @@
 # Repair the order book after a queue overflow evicts book updates
 
 ```
-STATUS: GREEN ON MAIN, deploy next. D621.
-LAST UPDATED: 2026-09-30, after the gates. Before that, 07:29:26Z at the implementer dispatch.
+STATUS: DEPLOYED 2026-09-30T07:49Z, live verification pending. D621.
+LAST UPDATED: 2026-09-30T07:53Z, after the deploy. Before that, after the gates.
+DEPLOYED: `deploy.ps1 -Force` from `8073c540`, `deploy-exit=0 end 2026-09-30T07:51:58Z`, health gate PASSED on five containers. Image `booksmart-booksmart` created 07:49:14Z (old 2026-09-28T08:52:45Z). The three products created 07:49:30Z and started 07:49:46Z, restart count 0; caddy recreated 07:49:47Z; `frontend/dist` swapped 07:48:56Z with `dist.rollback` from 09-28. NQ's startup reseed ran as before (`book.reseed_skipped_seeded: NQZ6:CME level_count=2033`, 07:50:36Z); no error in the NQ tail.
 DONE: `docs/nq-rth-divergence-2026-09-30.md` (`a34b4fe9`, `30f63037`), the diagnosis. The plan `1a97ffbe`. Implementation fast-forwarded onto main: `ca71e1b7` prefactor, `c365be10` red, `23f60ef4` green, `bc1c81da` red, `7f536b80` green. Mutation routine 26 of 26 killed (below); I re-ran E1 and R3 myself on main, both killed, tree clean. Gates at `7f536b80`: `ruff check --no-cache src scripts tests` All checks passed; C4 set 111 passed; full suite 9049 passed, 1 skipped, 26 deselected (baseline at `1a97ffbe` 9025 passed, 1 skipped; the delta is the 24 new tests). `.env.prod` (09-23) predates every product container (09-28), so nothing is staged; the rebuild ships only `ca71e1b7`, `23f60ef4`, `7f536b80`, and the frontend build carries D620's three commits.
-NEXT: deploy with `<scratchpad>\run_d0928_deploy.ps1` (`deploy.ps1 -Force`; the dirty tree is peer files outside every image path), after checking host memory. Then verify: the three products started after the new image, and `book.repair_` lines appear in the NQ log at the next overflow.
+NEXT: after the 13:30Z cash open, when NQ's queue overflows, confirm `book.repair_` lines in the NQ log (`cmd /c "docker logs --tail 2000 booksmart-booksmart-nq-1 > file 2>&1"`, then Grep the file for `book.repair_`), and that NQ columns return to normal flags within a few minutes of each repair.
 DECIDED: operator go in words 2026-09-30 (`tasks/operator-rulings.md`), my recommendation (D298). Plan on `opus-planner`; implement on Sonnet at high for this task only; no review step, by the operator's ruling. The deploy carries D620 (the drop-dim renderer change, green on main) as well. ES keeps `BOOK_RESEED_ENABLED=false` (the C3 control) for now: no compose change rides this deploy, so ES gets the eviction unseed but not the repair (Risks b); flipping it is put to the operator.
 OPEN: the operator's call on ES (Risks b). The five work-inventory candidates in Risks are filed with the Dnnn at Step 7.
 ```
