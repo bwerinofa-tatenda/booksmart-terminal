@@ -1,6 +1,6 @@
 // Heatmap gate (POC plan step 3.6). Boots the DEV `/dev/heatmap` route, feeds a
 // synthetic BKH2 stream of 2,410 grid slots with a 5-slot gap injected at slot
-// 1,200 and a 120-slot run of DIVERGED columns at slot 1,700, and reads one row
+// 1,200 and a 120-slot run of UNCONFIRMED columns at slot 1,700, and reads one row
 // of the drawing buffer back off the GPU:
 //   - the ring has wrapped (2,400 columns drawable out of 2,410 delivered)
 //   - gl.getError() is zero on both reads
@@ -54,7 +54,7 @@ import {
   BAND_FIRST_ROW,
   BAND_LAST_ROW,
   BASE_TICK,
-  FLAG_DIVERGED,
+  FLAG_UNCONFIRMED,
   GROUND,
   SCAR,
   UNCONFIRMED_MIX,
@@ -98,8 +98,8 @@ const DIV_LEN = 120;
 const frames = [];
 for (let slot = 0; slot < SLOTS; slot += 1) {
   if (slot >= GAP_FIRST && slot < GAP_FIRST + GAP_LEN) continue; // the injected gap
-  const diverged = slot >= DIV_FIRST && slot < DIV_FIRST + DIV_LEN;
-  frames.push(toBase64(frameBytes(slot, undefined, diverged ? FLAG_DIVERGED : 0)));
+  const distrusted = slot >= DIV_FIRST && slot < DIV_FIRST + DIV_LEN;
+  frames.push(toBase64(frameBytes(slot, undefined, distrusted ? FLAG_UNCONFIRMED : 0)));
 }
 
 /** How far off the shader's own colour a pixel may sit and still match. */

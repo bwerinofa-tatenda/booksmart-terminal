@@ -40,7 +40,7 @@ export const BAND_LAST_ROW = BASE_TICK + LEVEL_LAST - VIEWPORT_BASE_TICK;
 
 /** BKH2 header flag bits, mirroring `bkh2.ts` for a gate that cannot import
  *  TypeScript. Only the one a gate sets is here; add on demand. */
-export const FLAG_DIVERGED = 0x10;
+export const FLAG_UNCONFIRMED = 0x20;
 
 /** How far a distrusted column is mixed back toward GROUND, mirroring
  *  `FRAGMENT_SRC`'s `mix(GROUND, colour, 0.45)`. A gate reads it as a ratio of
