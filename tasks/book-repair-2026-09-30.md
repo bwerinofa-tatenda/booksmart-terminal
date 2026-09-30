@@ -1,10 +1,10 @@
 # Repair the order book after a queue overflow evicts book updates
 
 ```
-STATUS: IMPLEMENTING. The plan below is written and checked, its CONTRACT frozen; the implementer is running.
-LAST UPDATED: 2026-09-30T07:29:26Z, at the implementer dispatch. Before that, 06:53:52Z at the planner dispatch.
-DONE: `docs/nq-rth-divergence-2026-09-30.md` (`a34b4fe9`, `30f63037`), the diagnosis this repairs. The plan (opus-planner, 3 phases, no STOP condition), committed with this STATUS.
-NEXT: the implementer is RUNNING: `opus-implementer-high` with the model overridden to Sonnet, in its own git worktree branched from the commit that adds this plan. Scope: Steps 1 to 6 exactly (five commits, then the mutation routine); it doesn't touch `docs/work-inventory.md` or deploy. Its report is its returned message, pasted here under `## Mutation results`. Check what it left: `git worktree list` and `git log --oneline main..<its branch>`. Then Step 7: bring the commits onto main, run the full gates, allocate the Dnnn, deploy with D620.
+STATUS: GREEN ON MAIN, deploy next. D621.
+LAST UPDATED: 2026-09-30, after the gates. Before that, 07:29:26Z at the implementer dispatch.
+DONE: `docs/nq-rth-divergence-2026-09-30.md` (`a34b4fe9`, `30f63037`), the diagnosis. The plan `1a97ffbe`. Implementation fast-forwarded onto main: `ca71e1b7` prefactor, `c365be10` red, `23f60ef4` green, `bc1c81da` red, `7f536b80` green. Mutation routine 26 of 26 killed (below); I re-ran E1 and R3 myself on main, both killed, tree clean. Gates at `7f536b80`: `ruff check --no-cache src scripts tests` All checks passed; C4 set 111 passed; full suite 9049 passed, 1 skipped, 26 deselected (baseline at `1a97ffbe` 9025 passed, 1 skipped; the delta is the 24 new tests). `.env.prod` (09-23) predates every product container (09-28), so nothing is staged; the rebuild ships only `ca71e1b7`, `23f60ef4`, `7f536b80`, and the frontend build carries D620's three commits.
+NEXT: deploy with `<scratchpad>\run_d0928_deploy.ps1` (`deploy.ps1 -Force`; the dirty tree is peer files outside every image path), after checking host memory. Then verify: the three products started after the new image, and `book.repair_` lines appear in the NQ log at the next overflow.
 DECIDED: operator go in words 2026-09-30 (`tasks/operator-rulings.md`), my recommendation (D298). Plan on `opus-planner`; implement on Sonnet at high for this task only; no review step, by the operator's ruling. The deploy carries D620 (the drop-dim renderer change, green on main) as well. ES keeps `BOOK_RESEED_ENABLED=false` (the C3 control) for now: no compose change rides this deploy, so ES gets the eviction unseed but not the repair (Risks b); flipping it is put to the operator.
 OPEN: the operator's call on ES (Risks b). The five work-inventory candidates in Risks are filed with the Dnnn at Step 7.
 ```
@@ -1378,6 +1378,39 @@ Stop and report, without working around it, if any of these happens:
 ### STOP conditions hit in planning
 
 None. There is no bridge change, no `BaseFeed` or `BaseOptionsFeed` change, no Python Rithmic path and no `.env` write. The plan has 3 phases (DC12), inside this tier.
+
+## Mutation results
+
+Run by the implementer after `7f536b80`, each mutant restored with `git checkout -- <file>`; `git status --porcelain -- src tests` empty after. 26 of 26 killed. Line numbers are in the test files at `7f536b80`.
+
+| id | result (failing tests, assert line) |
+|---|---|
+| E1 | killed: delta `:80`, image `:89`, second-eviction `:122` |
+| E2 | killed: trade `:98`, quote `:107` |
+| E3 | killed: delta `:80`, image `:89`, second-eviction `:122` |
+| E4 | killed: second-eviction `:124` (`SeedState.UNCONFIRMED`, got UNSEEDED) |
+| E5 | killed: delta `:80`, image `:89`, trade `:98`, quote `:107` |
+| R1 | killed: `test_no_reseed_for_a_book_never_seeded_on_this_connection` `:183` (got `[31.0]`) |
+| R2 | killed: grace `:132`, reseeds-itself `:194`, depth-limit `:172`, doubles `:204` |
+| R3 | killed: `test_no_reseed_while_book_evictions_continue` `:150` |
+| R4 | killed: `test_reseeds_with_the_queue_exactly_at_the_depth_limit` `:172` (got `[]`) |
+| R5 | killed: `test_no_reseed_while_the_queue_is_deep` `:161` |
+| R6 | killed: min-interval `:231`, failed-publish `:261` |
+| R7 | killed: doubles `:204`, failed-publish `:261` |
+| R8 | killed: `test_the_loop_returns_at_its_attempt_cap` (ends in `_Stop`, `:214`) |
+| R9 | killed: `test_the_symbol_is_read_when_the_reseed_fires` `:250` |
+| R10 | killed: failed-publish `:259` (`ConnectionError` propagates) |
+| R11 | killed: failed-publish `:261` (got `[35.0, 635.0]`) |
+| R12 | killed: grace `:132` (frame lacks `delay_ms`) |
+| R13 | killed: min-interval `:231` (got `[35.0, 335.0, 710.0]`) |
+| W1 | killed: `test_no_repair_when_the_reseed_lever_is_disabled` `:87` |
+| W2 | killed: live-arguments `:110` (`(7, 11) == (7, 3)`) |
+| W3 | killed: live-arguments `:112` (`500 == 250`) |
+| W4 | killed: `test_started_repair_attaches_the_callback_it_is_given` `:130` |
+| W5 | killed: `test_disconnect_cancels_the_repair_task` `:141` |
+| W6 | killed: `test_shutdown_cancels_the_repair_task` `:153` |
+| W7 | killed: call-site `:176` |
+| W8 | killed: call-site `:173` (`[] == ['book_repair_task']`) |
 
 ## Working notes
 
