@@ -38,7 +38,7 @@ import asyncio
 import json
 import logging
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +85,32 @@ async def ensure_book_seeded(
         )
         return
 
+    await _request_reseed(
+        nats_client,
+        order_book,
+        symbol,
+        exchange,
+        delay_ms=delay_ms,
+        timeout_s=timeout_s,
+        tick_size=tick_size,
+        drop_counts=drop_counts,
+    )
+
+
+async def _request_reseed(
+    nats_client,
+    order_book,
+    symbol: str,
+    exchange: str,
+    *,
+    delay_ms: int,
+    timeout_s: float,
+    tick_size: float,
+    drop_counts: Callable[[], Mapping[str, int]] | None = None,
+    sleep: Callable[[float], Awaitable[object]] = asyncio.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> bool:
+    """Publish one reseed command and wait for the image. True if the book seeded."""
     command = {
         "action": "reseed",
         "symbol": symbol,
@@ -92,7 +118,7 @@ async def ensure_book_seeded(
         "delay_ms": delay_ms,
     }
     await nats_client.publish(_COMMAND_SUBJECT, json.dumps(command).encode())
-    requested_at = time.monotonic()
+    requested_at = clock()
     logger.info(
         "book.reseed_requested: %s:%s delay_ms=%s level_count=%s drops=%s",
         symbol,
@@ -103,8 +129,8 @@ async def ensure_book_seeded(
     )
 
     deadline = requested_at + timeout_s
-    while time.monotonic() < deadline:
-        await asyncio.sleep(_POLL_SECONDS)
+    while clock() < deadline:
+        await sleep(_POLL_SECONDS)
         if order_book.is_seeded():
             geometry = _geometry(order_book, tick_size)
             logger.info(
@@ -112,14 +138,14 @@ async def ensure_book_seeded(
                 "ask_levels=%s min_price=%s max_price=%s near_mid_levels=%s",
                 symbol,
                 exchange,
-                time.monotonic() - requested_at,
+                clock() - requested_at,
                 geometry["bid_levels"],
                 geometry["ask_levels"],
                 geometry["min_price"],
                 geometry["max_price"],
                 geometry["near_mid_levels"],
             )
-            return
+            return True
 
     logger.warning(
         "book.reseed_timeout: %s:%s timeout_s=%s level_count=%s",
@@ -128,6 +154,7 @@ async def ensure_book_seeded(
         timeout_s,
         order_book.level_count(),
     )
+    return False
 
 
 def _geometry(order_book, tick_size: float) -> dict[str, object]:
