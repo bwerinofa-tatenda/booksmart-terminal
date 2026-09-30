@@ -1171,6 +1171,15 @@ class NatsFeed(BaseFeed):
             self._increment_counter(
                 self._dropped_from_queue_by_type, self._event_type_name(dropped_event)
             )
+            # An evicted MBP message is a level change the book never sees. Mark only
+            # the transition: a restamp per eviction would keep seed_state UNSEEDED,
+            # and the column blank, for the whole overflow (tasks/book-repair-2026-09-30.md).
+            if (
+                isinstance(dropped_event, OrderBookSnapshot)
+                and self.order_book is not None
+                and self.order_book.is_seeded()
+            ):
+                self.order_book.mark_unseeded()
         except asyncio.QueueEmpty:
             pass
 
