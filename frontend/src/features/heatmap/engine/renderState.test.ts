@@ -76,17 +76,28 @@ describe('columnTreatment', () => {
     expect(carriesBook(treatment)).toBe(false);
   });
 
-  it('arm 5 (beyond the plans three): SUSPECT and DIVERGED dim, they do not scar', () => {
-    // These arrive on a column that still HAS a book: diverged tier-0 columns
-    // average 608 levels against 636 for clean ones. Scarring one paints an
-    // opaque band over real liquidity, and the rollup ORs the bit up the tier
-    // ladder, so 1.8% of columns at tier 0 becomes 38.1% at tier 4.
-    for (const flag of [FLAG_SUSPECT, FLAG_DIVERGED]) {
-      const treatment = columnTreatment(slotWith(flag));
-      expect(treatment).toBe('unconfirmed');
-      expect(treatment).not.toBe('scar');
-      expect(carriesBook(treatment)).toBe(true);
-    }
+  it('arm 5 (beyond the plans three): SUSPECT dims, it does not scar', () => {
+    // A suspect column still HAS a book, and scarring it paints an opaque band
+    // over real liquidity.
+    const treatment = columnTreatment(slotWith(FLAG_SUSPECT));
+
+    expect(treatment).toBe('unconfirmed');
+    expect(treatment).not.toBe('scar');
+    expect(carriesBook(treatment)).toBe(true);
+  });
+
+  it('arm 12: DIVERGED draws as a normal column, neither dimmed nor scarred', () => {
+    // D620: the rollup ORs the bit up the tier ladder, so a dim drew grey bands
+    // over the zoomed-out pane; the heatmap is to read smooth and continuous.
+    const treatment = columnTreatment(slotWith(FLAG_DIVERGED));
+
+    expect(treatment).toBe('normal');
+    expect(carriesBook(treatment)).toBe(true);
+
+    // The bit must not mask a distrust bit it arrives with.
+    const both = columnTreatment(slotWith(FLAG_DIVERGED | FLAG_UNCONFIRMED));
+
+    expect(both).toBe('unconfirmed');
   });
 
   it('arm 6 (beyond the plans three): the flags are a bitfield and precedence is fixed', () => {
@@ -129,7 +140,7 @@ describe('columnTreatment', () => {
     expect(carriesBook(treatment)).toBe(false);
 
     // No book beats distrust, the same way it does for UNSEEDED in arm 6.
-    const distrusted = columnTreatment(slotWith(FLAG_NO_MID | FLAG_DIVERGED));
+    const distrusted = columnTreatment(slotWith(FLAG_NO_MID | FLAG_UNCONFIRMED));
 
     expect(distrusted).toBe('empty');
     expect(distrusted).not.toBe('unconfirmed');
