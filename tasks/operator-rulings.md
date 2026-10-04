@@ -9730,6 +9730,42 @@ still takes a plan and a go in words (ruling 2026-09-22). This order replaces th
 
 **Destination:** the top of `tasks/priority-order-2026-09-25.md`.
 
+## 2026-10-04, investigations run on pinned agents: Sonnet 5.5 for facts, Opus 5.5 for causes
+
+> lets put those settings in place and solidified. its going to keep costing us if we dont. also consider sonnet 5.5 xhigh as an agent - is it capable enough. the new sonnet models are decent - look into this
+
+Given before 06:30:47Z, in reply to my report that the overflow diagnosis was running on a
+`general-purpose` agent at Opus 5.5 xhigh, an effort nobody chose. What is ruled: the investigation
+route I recommended is made permanent (D298, mine). Exploration and fact-finding, where the answer
+is a fact, runs on `sonnet-investigator`, Sonnet 5.5 at high. A root-cause diagnosis, where the
+answer is a cause chosen among competing explanations, runs on `opus-diagnoser`, Opus 5.5 at high.
+A `sonnet-investigator` run that turns into a diagnosis stops with OPEN "needs `opus-diagnoser`",
+and the Opus run continues from its file. The built-in agent types (`general-purpose`, `Explore`,
+`Plan`, `claude`, a fork) are not routed to, because the Agent tool takes no effort argument and
+they inherit the session's model and effort.
+
+The basis, **measured** 2026-10-04 by `python tasks/agent-cost.py` over the 88 subagent transcripts
+of this project since 2026-09-23, at API list prices. 40 `general-purpose` runs went out on Opus 5.5
+at whatever effort the session had (16 at high, 9 at xhigh, 15 at max) and cost about 333 USD of
+about 1,040 in total; the two `Explore` runs inherited xhigh. The same tokens at Sonnet 5.5's prices
+come to about 749 USD, which is 28% less and not half: a cache read costs the same on both models,
+and cache reads are 37 to 52% of what an Opus agent costs. The totals move by a few cents while the
+overflow diagnosis is still running.
+
+Not ruled, and looked into at the operator's request: whether Sonnet 5.5 at xhigh becomes a tier.
+No run of it exists in these transcripts. The four Sonnet 5.5 runs here were all at high, and two of
+them are verified in production: the 2026-09-30 investigation whose root cause D621 was built on,
+and the D621 implementation. Anthropic's guidance for the model (`shared/model-migration.md` in the
+bundled `claude-api` skill, cached 2026-09-25) is to start at medium for multistep tool use, to
+keep xhigh for a measured quality gain, and to use Opus for the hardest long-horizon work. At 28%
+less per token, a Sonnet run that spends about 1.4 times the tokens of the Opus run it replaces
+costs the same. My reading, put to the operator: capable as a model, and xhigh is unproven as the
+lever until one head-to-head on the same question says otherwise.
+
+**Destination:** `.claude/agents/sonnet-investigator.md` and `.claude/agents/opus-diagnoser.md`; the
+Model routing bullet of `AGENTS.md`; `~/.claude/CLAUDE.md` §5. The instrument is
+`tasks/agent-cost.py`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
@@ -9738,7 +9774,9 @@ Given before 06:19:28Z. What is ruled: a go in words for option A, the renderer 
 `FLAG_DIVERGED` columns, implemented in the main session with no review step; and the NQ
 cash-session divergence investigation on a Sonnet leg. Both follow a recommendation I made (D298,
 mine). No Sonnet 5.5 exists and the Agent tool sets no per-dispatch effort, so the leg runs on
-Sonnet 5 at its definition's effort.
+Sonnet 5 at its definition's effort. **Corrected 2026-10-04:** Sonnet 5.5 does exist, and the leg
+that produced the finding ran on it at high (`claude-sonnet-5-5`, read from the agent transcript by
+`python tasks/agent-cost.py rows`).
 
 **Destination:** the STATUS of `tasks/heatmap-drop-dim-2026-09-30.md`.
 
