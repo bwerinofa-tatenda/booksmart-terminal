@@ -140,12 +140,16 @@ function newsGlyph(p: NewsPinLive): string | null {
 export function makePinsOverlay(getState: () => PinsState): Overlay {
   return {
     draw(dc) {
-      if (!dc.ov.pins) return;
       const { absorption, sweeps, reactions, signals, bias, news, gear } = getState();
-      if (gear.absorption) drawEventPins(dc, absorption, gear.sizeMode, 'absorption');
-      if (gear.sweeps) drawEventPins(dc, sweeps, gear.sizeMode, 'sweep');
-      if (gear.reactions) drawReactionPins(dc, reactions);
-      if (gear.signals) drawSignalPins(dc, signals);
+      // The pins master gates the price pins and the bias capsule. News has its own
+      // master, so the tablets draw with this one off.
+      const pins = dc.ov.pins;
+      if (pins) {
+        if (gear.absorption) drawEventPins(dc, absorption, gear.sizeMode, 'absorption');
+        if (gear.sweeps) drawEventPins(dc, sweeps, gear.sizeMode, 'sweep');
+        if (gear.reactions) drawReactionPins(dc, reactions);
+        if (gear.signals) drawSignalPins(dc, signals);
+      }
       // The last two are the ones drawn outside the price field, so they compete with
       // none of the pins above for a pixel. They do compete with each other, on any bar
       // carrying both: bias is positional and actionable, news is context, so news goes
@@ -154,8 +158,8 @@ export function makePinsOverlay(getState: () => PinsState): Overlay {
       // once from the two results: the news pass reads it to know which tablet keeps only
       // a lip, and the bias pass reads it to carry that tablet's release. Neither pass can
       // see the other's clustering, so neither can work it out alone. D482.
-      const capsules = gear.bias ? biasGroups(dc.vb, dc.i2x, bias) : null;
-      const tablets = gear.news ? newsGroups(dc.vb, dc.i2x, news, dc.lastTs) : null;
+      const capsules = pins && gear.bias ? biasGroups(dc.vb, dc.i2x, bias) : null;
+      const tablets = dc.ov.news ? newsGroups(dc.vb, dc.i2x, news, dc.lastTs) : null;
       const covered =
         capsules === null || tablets === null ? null : coveredGroups(dc.i2x, capsules, tablets);
       if (tablets !== null) drawNewsPins(dc, tablets, new Set(covered?.values() ?? []));

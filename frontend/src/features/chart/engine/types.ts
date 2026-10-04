@@ -232,11 +232,13 @@ export interface OverlayFlags {
   lqm: boolean;
   /** Volume bars along the bottom of the PRICE pane (operator 2026-09-21). */
   vol: boolean;
+  /** News marks in the time-axis band. Separate from `pins`, which gates the price pins. */
+  news: boolean;
 }
 
 export function defaultOverlayFlags(): OverlayFlags {
   // lqm off per operator order 2026-07-18, cob on per D459; mirrors OVERLAY_DEFAULTS.
-  return { kl: true, cob: true, lt: true, gex: true, sess: true, pins: false, lqm: false, vol: true };
+  return { kl: true, cob: true, lt: true, gex: true, sess: true, pins: false, lqm: false, vol: true, news: true };
 }
 
 /** A gutter chip the overlay pass pushes for collision-stacked DOM rendering. */

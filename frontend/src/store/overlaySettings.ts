@@ -103,10 +103,6 @@ export interface PinsGear {
   /** P7 bias marks, on the chart and in the signal list. One switch for both, so a trader
    *  can never be shown bias on one surface and not the other (§4.5). */
   bias: boolean;
-  /** News marks on the time axis. Default ON, unlike bias: it sits under the `pins`
-   *  master, which is off, so one flip shows news with everything else. News has no
-   *  list surface, so this switch governs the chart alone. */
-  news: boolean;
   sizeMode: SizeMode;
 }
 
@@ -120,6 +116,8 @@ export interface ProductOverlaySettings {
   sess: boolean;
   pins: boolean;
   vol: boolean;
+  /** News marks in the time-axis band. Its own master, so they draw with `pins` off. */
+  news: boolean;
   /** re-base marker: bumped when the default-on set changes so stale persisted
    *  cob/lqm can be forced to the new defaults (operator order 2026-07-18). */
   defaultsRev: number;
@@ -152,10 +150,10 @@ export const OVERLAY_DEFAULTS_REV = 3;
 const LQM_REBASE_REV = 2;
 
 /** Bumped when a FIELD is added to `ProductOverlaySettings` (1: `vol` + `volumeGear`,
- *  2026-09-21). Separate from `OVERLAY_DEFAULTS_REV` because the two bumps do
+ *  2026-09-21; 2: `news`). Separate from `OVERLAY_DEFAULTS_REV` because the two bumps do
  *  different work: this one only has to make `migrate` run, while that one also
  *  re-bases `cob`/`lqm` and would undo an opt-out nobody asked to undo. */
-export const OVERLAY_SCHEMA_REV = 1;
+export const OVERLAY_SCHEMA_REV = 2;
 
 /** persist store version. Derived from both counters, because zustand runs `migrate`
  *  only on a version mismatch: a defaults bump that leaves this behind re-bases
@@ -177,6 +175,9 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   // every bar the chart holds — so occlusion is the only cost, and the band is a
   // slice of the plot drawn translucent.
   vol: true,
+  // ON for the reason `vol` is: a trader who never opens this menu would otherwise
+  // never see a release on the chart.
+  news: true,
   defaultsRev: OVERLAY_DEFAULTS_REV,
   keyLevelsGear: { showStructural: true, vpLookback: 'SESSION', history: 'structural_liq', vpProfileBand: true, vpTags: true, labelStructural: true, labelResting: true, labelNaked: true },
   cobGear: { minBlockSize: 0, dedupEpsilonTicks: 3 },
@@ -184,7 +185,7 @@ export const OVERLAY_DEFAULTS: ProductOverlaySettings = {
   stackPullGear: { lookbackMin: 30, maxMarks: 50, atKeyLevelOnly: false, minSize: 0 },
   gexGear: { dte: 'follow', showZeroGamma: true, labelWalls: true, labelZeroGamma: true },
   sessionsGear: { SYDNEY: true, ASIA: true, LONDON: true, NEW_YORK: true },
-  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'relative' },
+  pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'relative' },
   // DELTA rather than RETURN: the candle body already says what the return was, so
   // that mode is the redundant one and this is the mode that adds information.
   volumeGear: { colorMode: 'delta' },
@@ -253,6 +254,9 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
     // reach a stored blob at all; sweeping it into the re-base as well would tie a
     // field addition to an opt-out reset.
     vol: bool(p.vol, d.vol),
+    // The switch lived at `pinsGear.news` before it had a row, so a stored untick there
+    // is the opt-out this field inherits. The gear rebuild below drops the old key.
+    news: bool(p.news, bool((partial.pinsGear as { news?: unknown } | undefined)?.news, d.news)),
     defaultsRev: OVERLAY_DEFAULTS_REV,
     keyLevelsGear: {
       showStructural: bool(kl.showStructural, d.keyLevelsGear.showStructural),
@@ -313,7 +317,6 @@ export function withOverlayDefaults(partial?: Partial<ProductOverlaySettings>): 
       // What delivers false to a gear persisted before this key is the `pn` spread above, not
       // this fallback, so no OVERLAY_DEFAULTS_REV bump is needed to ship it (D461).
       bias: bool(pn.bias, d.pinsGear.bias),
-      news: bool(pn.news, d.pinsGear.news),
       sizeMode: enumOf(pn.sizeMode, SIZE_MODES, d.pinsGear.sizeMode),
     },
     volumeGear: {

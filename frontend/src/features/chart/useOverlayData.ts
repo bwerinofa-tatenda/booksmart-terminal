@@ -950,6 +950,7 @@ export function useOverlayData(
       pins: settings.pins,
       lqm: settings.lqm,
       vol: settings.vol,
+      news: settings.news,
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
     const { vp, fellBack, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);
