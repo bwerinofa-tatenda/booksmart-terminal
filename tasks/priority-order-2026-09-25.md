@@ -4,7 +4,9 @@
   heatmap, smooth and clean on all three products, NQ's patchiness first; (2) why large trades on ES
   and NQ show for a few hours and stop; (3) the volume profile go-live, after a discussion; (4) the
   intel redesign, after a discussion. Items 3 and 4 each open in their own terminal session. The
-  rows below keep their state and no longer set the order.
+  rows below keep their state and no longer set the order. **Item 4 is carried by session
+  `booksmart-terminal-e3`**, ruled the same day (same register, "the intel redesign gets its own
+  session, and it is fresh work"): nothing of it is started, and it opens with the discussion.
 
 - **STATUS:** delivered 2026-09-25 at `dd78cce2`, and revised the same day: the operator went with my
   recommendation on every open decision, and implementation moved to Cline. The order is a

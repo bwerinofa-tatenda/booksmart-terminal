@@ -9931,3 +9931,24 @@ plan.
 
 **Destination:** the DECIDED and OPEN of `tasks/heatmap-grey-bands-2026-10-04.md`; the plan,
 `tasks/heatmap-look-plan-2026-10-04.md`; the investigation, `tasks/news-marks-missing-2026-10-04.md`.
+
+## 2026-10-04, the intel redesign gets its own session, and it is fresh work
+
+> the other session has 2 items open: volume profile go live and intel redesign. this session will be for intel redesign
+
+> this will be fresh work, not started yet: just let the other sessions know
+
+Given before 20:01:05Z, in session `booksmart-terminal-e3`; the second message arrived while that
+session was reading the Tower files for a state to resume. What is ruled: `booksmart-terminal-e3`
+carries priority item 4, the intel redesign; the work is fresh and nothing of it is started; the
+other sessions are told. Both peers were told by a cross-session message at about 20:01Z:
+`booksmart-terminal-e0` and `booksmart-terminal-da`. Not ruled: anything about the redesign itself.
+It still opens with the discussion the priorities ruling of the same day asks for, and neither
+message is a go for a plan or for product code.
+
+My reading, not the operator's words. "Fresh work, not started yet" means there is no state in
+another session to resume, so this session doesn't continue a plan. It doesn't say how the redesign
+relates to Tower, which has been paused since 2026-09-28 (`tasks/tower-port-2026-09-27.md`) and was
+designed to take Intel out of the terminal. That relation is the first thing the discussion settles.
+
+**Destination:** the ORDER REPLACED bullet at the top of `tasks/priority-order-2026-09-25.md`.
