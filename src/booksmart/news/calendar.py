@@ -736,7 +736,7 @@ class EconomicCalendar:
         return [ev for ev in self._events if ev.get("event_date") == today.isoformat()]
 
     async def sweep_actuals_for_day(self, day: date | str | None = None) -> int:
-        """Check, once each, the day's events that are due and hold no actual.
+        """Start a polling check for each of the day's events that is due and holds no actual.
 
         This is a restart-safe safety-net sweep. It complements the per-event
         scheduled checks by forcing an immediate re-check for the specified day.
