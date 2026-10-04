@@ -2,7 +2,7 @@
 
 ```
 STATUS: implemented on branch `chart-large-trades` (C1 to C5 pass); the code review is dispatched; nothing is on main yet
-LAST UPDATED: 2026-10-04T11:15:54Z, by the dispatching session
+LAST UPDATED: 2026-10-04T11:23:07Z, by the dispatching session
 TOOLS: the planner's Bash returned empty on `git rev-parse HEAD` at 2026-10-04T10:44Z, and PowerShell answered. PowerShell is the shell for this task.
 DONE:
 - The plan (this file), written by `opus-planner` against `56b674d3` and read against the source by the dispatching session; its premises held.
@@ -11,6 +11,7 @@ DONE:
 - Worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-chart-large-trades`, branch `chart-large-trades`, base `e893c533`; `npm ci` done; the three-file baseline there is `Tests  69 passed (69)`, exit 0, and `RING_CAPS.ring` counts 9 and 5.
 - Implemented by `sonnet-implementer-high` on branch `chart-large-trades`: red `1e307ef8`, green `1b14d323`. Its report, with the dispatching session's checks: `tasks/chart-large-trades-implementer-report-2026-10-04.md`. C1 to C4 pass (C1 amended: both hook tests fail at 700). C5 passes at `1b14d323`: `npx vitest run` 201 files and 2,739 tests passed, `npx tsc -b` exit 0.
 - Pre-deploy facts, measured 2026-10-04T11:10Z and to be re-measured at the deploy: the product image was built at 09:46:57Z, no commit and no dirty file sits on an image path since, and `.env.prod` (last written 2026-09-23) is older than every container, so nothing is staged.
+- The pager's rule run against the live history API in each product container (`tasks/chart-large-trades-pager-probe.py`, read-only, table in Working notes): it paged exactly the stored rows on six of six runs, ES 703 of 703 from the 2026-10-01 22:00Z open, where a 250 ring drops 453. This is C7's server half. No browser is connected to this session, so C7's look at the chart is the operator's.
 NEXT: one leg is running, dispatched 2026-10-04T11:16Z: `opus-code-reviewer` (Opus 5.5 at high), range `e893c533..1b14d323` in the worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-chart-large-trades`. Scope: the three source files, the two test files, `lib/historyRow.ts`, `overlays/largeTrades.ts`, `overlays/tradeMarks.ts`, and their direct callers and callees. Report path: `docs/chart-large-trades-code-review.md` (the main tree; un-ignore it in `.gitignore` when it is filed). `ls docs\chart-large-trades-code-review.md` shows whether it left its file, and `git -C ..\bs-chart-large-trades status --short` must show only the brief and the two message files (a mutant it forgot to revert shows there). When it returns: file the report, batch any finding into one fix brief for `sonnet-implementer-high`, then cherry-pick the commits to `main`, push, re-measure the pre-deploy facts, run `scripts/deploy.ps1` well before the 22:00Z open, and do C7.
 DECIDED:
 - From the dispatch: scope is the large-trade overlay only; the shared cap stays 250 for the other rings; no visual change; implementer sonnet-implementer-high from a brief file in its own worktree; review need check = needed, one opus-code-reviewer pass before the deploy, because the SPA is served live; deploy by the caller through scripts/deploy.ps1 while the market is closed.
@@ -663,6 +664,30 @@ Established (all at `56b674d3`, 2026-10-04):
 - Stored `instrument` is the bare contract (`ESZ6`), 4 characters.
 - A database error server-side returns an empty page, not an error (`history_api.py:1471-1473`),
   so the pager reads it as the end of the window. Same outcome as today's single request.
+- **The pager's rule against the live server, measured 2026-10-04T11:22Z.**
+  `tasks/chart-large-trades-pager-probe.py` runs inside a product container, builds the real
+  `HistoryApi` the way `main.py` does, and pages `large_trades` by the rule in Step 2c: 500 rows a
+  request, the next `before` is the oldest row's second plus 1, repeats dropped by the row's JSON,
+  stop at a short page. It prints the result beside the table's own count for the window and
+  writes nothing. Run it with `docker compose --env-file .env.prod -p booksmart cp` to `/tmp`, then
+  `exec -T <service> python /tmp/chart-large-trades-pager-probe.py <ROOT> <since_epoch>`, from
+  PowerShell. Predicted before the run: ES pages 703 rows in 2 requests for the window that opens
+  at 2026-10-01 22:00Z. The server is unchanged by D623, so this holds before and after the deploy.
+
+  | Product | Window | Requests | Paged | Stored | Rows a 250 ring drops |
+  |---|---|---|---|---|---|
+  | ES | since 2026-10-01 22:00Z | 2 | 703 | 703 | 453 |
+  | ES | 193 h | 8 | 3,606 | 3,606 | 3,356 |
+  | NQ | since 2026-10-01 22:00Z | 1 | 151 | 151 | 0 |
+  | NQ | 193 h | 3 | 1,107 | 1,107 | 857 |
+  | GC | since 2026-10-01 22:00Z | 1 | 39 | 39 | 0 |
+  | GC | 193 h | 1 | 189 | 189 | 0 |
+
+  Every run paged exactly the stored rows, with no repeated `trade_id` and in ascending order. On
+  ES the newest 250 start at 2026-10-02 15:40:27Z, which is where the bubbles stopped before D623.
+- **A page can be longer than its limit.** NQ's second request returned 502 rows against a limit
+  of 500, because the server never splits a group of rows that share a timestamp (`_load_rows` in
+  `history_api.py`). The pager stops on `page.length < limit`, so a longer page pages on.
 - Re-checked after the plan was written (10:59Z): `RING_CAPS.ring` counts at `56b674d3` are 9 in
   `hydrate.ts` and 5 in `useOverlayData.ts`; the 2f and 2g anchors each occur once
   (`useOverlayData.ts:668`, `:819`); the fake server and the `emit` payload shape in Step 1a match
