@@ -1,25 +1,30 @@
 # Heatmap grey bands: what they are, and why the fixes don't show
 
 ```
-STATUS: INVESTIGATING, read-only. The code and data half is back and filed. The look is on its second run. No product code changes here; a fix needs its own plan and a go in words.
-LAST UPDATED: 2026-10-04T15:04:43Z (pasted), by the dispatching session
+STATUS: INVESTIGATION COMPLETE, read-only. Both legs are back and filed, the look matches the prediction, and the answer is in "Findings". The options for a fix are with the operator. No product code changes here; a fix needs its own plan and a go in words.
+LAST UPDATED: 2026-10-04T15:14:44Z (pasted), by the dispatching session
 DONE:
 - The render predicate read (P1); the dimmed stretches of 2026-10-02 listed from the stored flags (P2), which is the prediction the look is checked against. Committed `1eb06ac5`.
 - Code and data: `sonnet-investigator` (Sonnet 5.5 at high) returned at 14:52:29Z with Q1 to Q7 answered. Report: `tasks/heatmap-grey-bands-2026-10-04-code-data.md`, against commit `0b7558f5`. Filed in `c4a2207a`.
 - This session re-checked the report's load-bearing claims against the source and the database, and all nine hold. It also measured two things the report doesn't have: each dimmed stretch starts with 30 seconds of flat fill, and on ES a dimmed stretch lasts exactly as long as the event queue stays at its cap. Both are in "What the dispatching session measured" below.
 - The look, first run: stopped at about 14:52Z by the model's own safeguard (an API error on `claude-sonnet-5-5`, detail `reasoning_extraction`), 17 minutes in, with no report. It left about 80 images under `%TEMP%\claude-chrome-screenshots-4mEqwy\` (numbers 9 to 90) and no narrative to read them by. This session then checked the tab at 14:55Z: on `/nq/chart`, Heatmap settings at Contrast 1.00, Exposure 1.00, thermal, volume filter off, hover info off, which are the code defaults, so the stopped run left no setting changed.
-NEXT: ONE LEG IS RUNNING, read-only, dispatched at 14:57Z.
-  1. The look, second run (attempt 2 of the same task, a fresh dispatch and not a resume): a `general-purpose` leg with `model` set to Sonnet (no defined agent carries the browser tools, so it is a built-in type and inherits this session's effort, xhigh). It uses the operator's logged-in Chrome tab at `https://localhost/` and keeps it open. Report path: `tasks/heatmap-grey-bands-2026-10-04-look.md`, which it is told to write after each step, so a second stop leaves its findings. It reads the running site (bundle `index-UOWLGZti.js`, built from `023585cf`) and cites no source lines. Scope: for ES, NQ, and GC on Friday, each not-normal vertical section against the prediction below, and whether it is dimmed heat or a flat fill; a band edge up close with the chart's own hover info; flat fills at the break, the right edge, and the far left; three zoom levels and two earlier days; one slider change that it restores. Left anything: `ls tasks/heatmap-grey-bands-2026-10-04-look.md`, and the settings panel must read Contrast 1.00, Exposure 1.00, Hover info off.
-  At 15:02:23Z the report file existed with 115 lines, so the run is writing as told.
-  When the look returns: match it against the prediction, then answer the operator's three questions in a table with the options for a fix. The options are design input, so they go back to the operator. If the second run is stopped the same way, this session finishes the look itself and says so.
+- The look, second run (attempt 2 of the same task, a fresh dispatch and not a resume): a `general-purpose` leg with `model` set to Sonnet, which inherits this session's effort, xhigh, because no defined agent carries the browser tools. Dispatched 14:57Z, returned at about 15:09Z with all five steps. Report: `tasks/heatmap-grey-bands-2026-10-04-look.md`. It reads the running site (bundle `index-UOWLGZti.js`, built from `023585cf`) and cites no source lines. Every predicted stretch of four minutes or more was seen as dimmed heat on ES, NQ, and GC, the controls were clean, and it saw no flat fill wider than a few pixels.
+- This session then used the tab itself, between 15:09Z and 15:13Z: the settings on all three products read as first seen, the session shading overlay was unticked and ticked again on NQ, and ES at 15M was zoomed out and read twice. Results are in "What the tab showed after the look".
+NEXT: NOTHING IS RUNNING, and nothing was left changed in the tab (it is open on `https://localhost/es/chart`, 1M). The next step is the operator's choice among the options in "Findings". The first evidence that D622 stops new dimmed stretches is track C's check at 22:01Z today and Monday's cash session; both are in the STATUS of `tasks/queue-overflow-fix-2026-10-04.md`.
+  The settings are kept per product, and the first sight of each is what a later look must leave behind. GC: Contrast 1.00, Exposure 1.00, Hover info ON, in the first run's image 10 at 14:35:23Z, taken straight after it opened the panel (the pointer is still on the settings button). ES: Contrast 0.75, Exposure 1.00, Hover info off, in the first run's image 53 at 14:44:42Z and again when the second run first opened the panel. NQ: Contrast 1.00, Exposure 1.00, Hover info off, in image 78 at 14:50:26Z and in this session's own read at 14:55Z. I read the ES 0.75 as the operator's alteration (their message says the ES contrast had been altered); that the first run moved it before 14:44Z isn't ruled out.
 DECIDED:
 - Two Sonnet legs, not one Opus diagnosis: both halves are fact-finding (what is on screen, what the code and the table say). The cause of the queue overflow was diagnosed already (track C of `tasks/heatmap-and-large-trades-2026-10-04.md`). If the code and data leg ends on a choice among causes, it stops with OPEN "needs `opus-diagnoser`".
 - The prediction is written before the look (`diagnose`, measurement branch), and it queries the render predicate, not one flag (`tasks/lessons.md`, 2026-09-08).
 - The look may change the heatmap contrast once and must restore it. The operator named zoom and shift "etc"; I read contrast as a chart operation of the same kind. It reads no browser storage, because the session token may live there.
 - The second run may also tick the panel's "Hover info" box and must untick it: the chart's own hover text is the one place the product might name what a column is.
 - The safeguard stop is retried once on the same model with a fresh dispatch, and the attempts are counted (two so far). No theory of what tripped it is recorded, because none was tested. The second brief is shorter because the code and data half had narrowed the question to dimmed heat against a flat fill, not to steer around the safeguard.
+- After the look, this session unticked the "Session shading" overlay on NQ once and ticked it again. I read an overlay tick as a chart operation of the same kind as the contrast change, and the look had named the overlay as untested.
 OPEN:
-- Everything in "Questions" until the legs return.
+- Which option the operator takes for the dimmed stretches and for the session shading. Both are how the chart looks, so they are the operator's.
+- NQ was 78.9% dimmed in the cash session of 2026-09-28, from 14:52:08Z to 19:59:59Z, two days before the book repair shipped, with ES and GC at 0.0%. The cause isn't established. It is a choice among causes, so it needs `opus-diagnoser`, and only if the operator wants that day explained.
+- Whether the ES Contrast of 0.75 is the operator's. It is the only setting whose first sight came after a run had already been using the tab.
+- For track D of `tasks/heatmap-and-large-trades-2026-10-04.md`, seen by the look and not examined: the heatmap is blank for some seconds after a pan or a zoom-out; a darker rectangle inside ES's 15:30 to 16:30 section; long single-colour blocks with hard ends in ES's overnight hours; small black shapes at the top edge on ES and GC.
+- From the code and data report, still open: ES carries about one point more `empty` columns than GC; `RECORDER_MBP_ENABLED` wasn't read; one NQ log line `websocket.heat_evictions` at 14:13:32Z wasn't followed.
 ```
 
 ## What was asked
@@ -92,7 +97,7 @@ the answer to the operator rests on.
 
 | Claim | Result | Label | Evidence |
 |---|---|---|---|
-| A dimmed column is the normal colour mixed 45% toward the ground colour. A flat fill is drawn for an `empty` column, for a column outside what the engine holds, and for a row outside the texture. | Holds | mechanism | `frontend/src/features/heatmap/engine/HeatmapEngine.ts:100-103`, `:113-116`, `:123-126`, `:158-160` at `0b7558f5` |
+| A dimmed column keeps 45% of its normal colour and takes the rest from the ground colour. A flat fill is drawn for an `empty` column, for a column outside what the engine holds, and for a row outside the texture. | Holds | mechanism | `frontend/src/features/heatmap/engine/HeatmapEngine.ts:100-103`, `:113-116`, `:123-126`, `:158-160` at `0b7558f5` |
 | The book loses its confirmed state when the full event queue evicts a book update, and only a snapshot image restores it. | Holds | mechanism | `src/booksmart/feeds/nats_feed.py:1212-1225`; `src/booksmart/feeds/rithmic/order_book.py:213-230`, `:273-293` |
 | The repair asks for a new image only when the book has been unseeded for 30 s, no book update was evicted for 10 s, the queue depth is at most 1,000, and 300 s have passed since the last request. | Holds | mechanism | `src/booksmart/feeds/book_reseed.py:62-67`, `:205-226` |
 | A stored column is flagged unconfirmed if any sample in its bucket was unseeded or unconfirmed. | Holds | mechanism | `src/booksmart/heatmap/sampler.py:498-502` |
@@ -138,6 +143,87 @@ repair request on ES and GC was followed by a seeded image, so on these two prod
 lengthened by a failed request. The stretch ends when the queue drains. The queue being pinned at
 its cap through the cash session is what track C of `tasks/heatmap-and-large-trades-2026-10-04.md`
 diagnosed and what D622 changes.
+
+**Two things the second look saw that the dim flags don't explain**, checked at 15:06Z while it was
+still running:
+
+| What the look saw | What it is | Label | Evidence |
+|---|---|---|---|
+| A dark line about 3 px wide at axis 22:15 on ES and NQ, and none on GC | The scheduled equity-futures break, 20:15Z to 20:30Z. No trade is stored in it on 2026-10-01 or 2026-10-02 on ES or NQ (GC trades throughout), so the chart has no bars there and the 15 minutes take a few pixels. Of the 960 tier 0 columns from 20:15Z to 20:31Z, ES has 867 `empty` on 2026-10-02 and 873 on 2026-09-29; NQ has 865 and 867; GC has none. So the line is a flat fill, drawn every trading day, and it is older than the book repair. | measured | Trades in five-minute buckets, 20:00Z to 20:45Z, both days; the flag count over the 16 minutes; `src/booksmart/products/base.py:118-120` names the break |
+| A fainter band on NQ from axis 09:00, left of the 09:59 dimmed stretch | Not a flag. Every NQ column from 06:00Z to 07:58Z on 2026-10-02 is normal at tiers 0, 2, and 3. Axis 09:00 is 07:00Z, where the LONDON session starts, and the chart's "Session shading" overlay, which the look found ticked, puts a 4.5% grey fill on two sessions: SYDNEY, and LONDON. | The flags are measured. The shading was mechanism when this row was written, and it was then observed in the tab: see "What the tab showed after the look". | The flag count at three tiers; `src/booksmart/websocket/hello.py:14-19`; `frontend/src/features/chart/engine/ChartEngine.ts:1224-1235` |
+
+The first row corrects the prediction. Its ES row for 20:15:46Z to 20:30:15Z and its NQ row for
+20:15:34Z to 20:30:05Z named a dimmed stretch, because the runs query tests the two dim bits alone.
+Nearly all of those columns carry an `empty` bit as well, and the renderer tests `empty` first
+(`renderState.ts:64-67`), so they draw as a flat fill.
+
+## What the tab showed after the look
+
+This session, in the operator's tab, between 15:09Z and 15:13Z. No image was saved; each check takes
+a minute to repeat.
+
+| Check | Result |
+|---|---|
+| Heatmap settings on ES | Contrast 0.75, Exposure 1.00, Hover info off: as first seen |
+| Heatmap settings on NQ | Contrast 1.00, Exposure 1.00, Hover info off: as first seen |
+| Heatmap settings on GC | Contrast 1.00, Exposure 1.00, Hover info on: as first seen |
+| NQ at 1M, the same framing, "Session shading" unticked | The grey veil that starts under the LONDON label at axis 09:00 goes, and the columns there are as dark as the ASIA columns to their left. The session labels go too. The dimmed stretch at 09:59 stays. So the fainter band is the overlay (observed, which replaces "mechanism" in the table above). Ticked again and read back ticked. |
+| ES at 15M, zoomed out four steps | Read at once: heat on the right half only, and the empty pane background with the "MARKET CLOSED" watermark on the left. Read ten seconds later: heat across the whole pane. So the look's "no heatmap before 1 Oct 14:45 at 15M" was a view that hadn't finished loading. ES was put back to 1M. |
+
+## Findings
+
+### The vertical marks, by kind
+
+| On screen | Where | What it is | Changes if |
+|---|---|---|---|
+| A dark section with the heat still visible, sharp edges | New York hours: Friday on ES 15:30 to 16:28 and 17:14 to 17:50 on the axis; on GC four stretches from 14:31 to 17:50; on NQ 09:59 to 10:19, 14:06 to 14:11, and 14:30 to 18:00. Thursday too. | The `unconfirmed` treatment: the stored column says the book lost updates and hasn't had a fresh image, and the renderer keeps 45% of its colour. Each stretch is one episode of the event queue at its cap. | The queue stops overflowing (new columns only), or the draw rule changes (all columns at once) |
+| A grey veil over several hours, sharp left edge | Every LONDON session (07:00Z to 13:00Z) and every SYDNEY session (21:00Z to 00:00Z), on every day | The chart's "Session shading" overlay, a 4.5% grey fill. It has nothing to do with the book. The LONDON veil was seen and toggled; the SYDNEY one is read from the source and wasn't looked at. | It is unticked in OVERLAYS, per product, or the fill is no longer drawn over the heatmap |
+| A dark line a few pixels wide at axis 22:15 on the two equity products (ES, NQ) | Every trading day | The scheduled equity-futures break. The columns are `empty`, and with no bars the chart gives the 15 minutes a few pixels. | Nothing proposed |
+| A dark line at axis 00:00 | Every trading day | The one-hour daily break, the same way | Nothing proposed |
+| A dark-grey strip about 25 px wide at the right edge | At the latest bar | The pad between the last bar and the price scale | Nothing proposed |
+| No heat for some seconds | After a pan or a zoom-out | The view loading | Track D |
+
+### Why the fixes don't show
+
+| Fix | What it changed | Reaches stored columns | State |
+|---|---|---|---|
+| D620, 2026-09-30 | The renderer stopped dimming `DIVERGED` columns | Yes, all of them, at the next page load | In force. It removed the grey that the coarser tiers spread across the pane. |
+| D621, 2026-09-30 | The feed marks the book unconfirmed when the full queue evicts a book update, and asks for a fresh image once the queue has drained | No. It changes what is written from then on. | In force. Its visible effect IS the dark sections: before it, an eviction left the book wrong with no flag, so a stretch like these was drawn as normal. |
+| D622, 2026-10-04 | The feed consumer takes events in batches, so the queue shouldn't reach its cap | No. It changes what is written from then on. | Deployed, and it has processed no market event: the newest stored trade is Friday's close. First data at 22:00Z today, first cash session on Monday. |
+
+So the operator's reading is right for D621 and D622: they apply to new columns only. Nothing on
+screen can show D622 yet.
+
+### Whether the stored columns can be recalculated
+
+They can't. A column is a sample of the live book at that second, and the book stream isn't stored:
+the bus keeps no history, `mbp_snapshots` holds 2,045 rows of one contract from July, and no script
+writes `heatmap_columns` (the code and data report, Q5 and Q6; the writer and the retention were
+re-checked here). The flag could be cleared by a database write, but that would call a book trusted
+when the feed had recorded that it lost updates, so it isn't offered as an option. The stored
+stretches leave by retention: Friday's on about 2026-10-10.
+
+### Options, for the operator
+
+For the dark sections:
+
+| Option | What changes | Takes effect | Cost |
+|---|---|---|---|
+| 1. Leave the draw rule, verify D622 | Nothing in the product | New sessions have no dark sections if D622 holds; the three stored days leave by 2026-10-10 | The stored days stay dark until then. If D622 doesn't hold, the sections keep coming. |
+| 2. Replace the full-column dim with a small marker (a thin strip along the top or bottom of the pane over the same columns) | The renderer, in the frontend only | Every stored column at the next page load after a frontend deploy | The heat in those stretches looks trusted at a glance; the warning is still there but easy to miss |
+| 3. Soften the dim (keep more than 45% of the colour) | One constant in the shader | The same | Bands that are fainter and still there, and a warning that says less |
+| 4. Stop dimming `unconfirmed` altogether | The render predicate | The same | The chart shows a book the feed knows is incomplete as if it were sound. D620 did this for `DIVERGED` because the rollup spread that flag; here the flag is accurate. |
+
+For the session veil: untick "Session shading" on each product (today, no deploy), or change the
+overlay so it keeps the session labels and drops the fill while the heatmap is shown (a frontend
+change).
+
+My recommendation, to be recorded as mine if taken (D298): option 1 now, because tonight and Monday
+say whether new sections still appear, and that decides how much the draw rule matters. If the look
+of the stored and any future stretches still bothers after that, option 2 over 3 and 4, because it
+is the only one that removes the bands and keeps the warning. For the veil, drop the fill over the
+heatmap and keep the labels. Options 2 to 4 and the veil change are how the chart looks, so they are
+the operator's, and each needs a plan and a go in words.
 
 ## Questions
 
