@@ -1,5 +1,11 @@
 # Priority order of the open plans, week of 2026-09-28
 
+- **ORDER REPLACED 2026-10-04** by the operator (`tasks/operator-rulings.md`, 2026-10-04): (1) the
+  heatmap, smooth and clean on all three products, NQ's patchiness first; (2) why large trades on ES
+  and NQ show for a few hours and stop; (3) the volume profile go-live, after a discussion; (4) the
+  intel redesign, after a discussion. Items 3 and 4 each open in their own terminal session. The
+  rows below keep their state and no longer set the order.
+
 - **STATUS:** delivered 2026-09-25 at `dd78cce2`, and revised the same day: the operator went with my
   recommendation on every open decision, and implementation moved to Cline. The order is a
   recommendation of mine (D298). Nothing here starts work: every row that builds product code still

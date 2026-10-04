@@ -9715,6 +9715,21 @@ reconnect. The compose value takes effect when the ES container is recreated.
 **Destination:** the ES service in `docker-compose.yml`, and the STATUS of
 `tasks/book-repair-2026-09-30.md`.
 
+## 2026-10-04, the four priorities, and discussion work opens in its own tab
+
+> ok thanks here are our priorities: 1. fixing the heatmap - it must be smooth on all products and visually clean(nq is especially patchy here and needs fixing), 2. the large trades on ES and NQ dont always fully show, sometimes they only show for a few hours and stop(perhaps its because the large trades only come during NY session but I want this investigated), 3. volume profile go live work(needs a discussion between us), 4. intel redesign(needs a discussion between us). I'm thinking the work that needs discussion has to be opened in different tabs in the terminal
+
+What is ruled: the order of work from 2026-10-04 is (1) the heatmap, smooth and visually clean on
+all three products, NQ's patchiness first; (2) an investigation of why large trades on ES and NQ
+show for a few hours and stop, with the operator's own hypothesis (they only come in the New York
+session) as one to test; (3) the volume profile go-live; (4) the intel redesign. Items 3 and 4 need
+a discussion with the operator first, each in its own terminal session, so this session carries 1
+and 2. Item 2 is a go for the investigation; item 1 is a go for the diagnosis, and its product code
+still takes a plan and a go in words (ruling 2026-09-22). This order replaces the row order of
+`tasks/priority-order-2026-09-25.md`.
+
+**Destination:** the top of `tasks/priority-order-2026-09-25.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
