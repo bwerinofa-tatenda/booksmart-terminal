@@ -1,15 +1,17 @@
 # Chart keeps a whole session of large trades (track A)
 
 ```
-STATUS: CONTRACT frozen 2026-10-04; the implementer leg is dispatched (red then green); nothing is on main yet
-LAST UPDATED: 2026-10-04T11:07:55Z, by the dispatching session
+STATUS: implemented on branch `chart-large-trades` (C1 to C5 pass); the code review is dispatched; nothing is on main yet
+LAST UPDATED: 2026-10-04T11:15:54Z, by the dispatching session
 TOOLS: the planner's Bash returned empty on `git rev-parse HEAD` at 2026-10-04T10:44Z, and PowerShell answered. PowerShell is the shell for this task.
 DONE:
 - The plan (this file), written by `opus-planner` against `56b674d3` and read against the source by the dispatching session; its premises held.
 - D623 allocated in `docs/work-inventory.md` (`e893c533`).
 - Whole-suite frontend baseline at `3b0c2ca1`: `npx tsc -b` exit 0; `npx vitest run` 201 files and 2,733 tests passed in 130 s.
 - Worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-chart-large-trades`, branch `chart-large-trades`, base `e893c533`; `npm ci` done; the three-file baseline there is `Tests  69 passed (69)`, exit 0, and `RING_CAPS.ring` counts 9 and 5.
-NEXT: one leg is running, dispatched 2026-10-04T11:08Z: `sonnet-implementer-high` (Sonnet 5.5 at high), brief `BRIEF-chart-large-trades.md` in the worktree root (Steps 1 and 2 of this file), reading `e893c533`. Scope: the two test files and the three source files under `frontend/src/features/chart/`, two commits on `chart-large-trades`. Its report is `REPORT-chart-large-trades.md` in the worktree root. What it left: `git -C ..\bs-chart-large-trades log --oneline e893c533..HEAD` (two commits when done) and `git -C ..\bs-chart-large-trades status --short`. When it returns: file its report under `tasks/`, then "The caller's work" from item 4 (whole `npx vitest run` and `npx tsc -b` in the worktree's `frontend/`, one `opus-code-reviewer` pass, cherry-pick to `main`, `scripts/deploy.ps1` well before the 22:00Z open, C7).
+- Implemented by `sonnet-implementer-high` on branch `chart-large-trades`: red `1e307ef8`, green `1b14d323`. Its report, with the dispatching session's checks: `tasks/chart-large-trades-implementer-report-2026-10-04.md`. C1 to C4 pass (C1 amended: both hook tests fail at 700). C5 passes at `1b14d323`: `npx vitest run` 201 files and 2,739 tests passed, `npx tsc -b` exit 0.
+- Pre-deploy facts, measured 2026-10-04T11:10Z and to be re-measured at the deploy: the product image was built at 09:46:57Z, no commit and no dirty file sits on an image path since, and `.env.prod` (last written 2026-09-23) is older than every container, so nothing is staged.
+NEXT: one leg is running, dispatched 2026-10-04T11:16Z: `opus-code-reviewer` (Opus 5.5 at high), range `e893c533..1b14d323` in the worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-chart-large-trades`. Scope: the three source files, the two test files, `lib/historyRow.ts`, `overlays/largeTrades.ts`, `overlays/tradeMarks.ts`, and their direct callers and callees. Report path: `docs/chart-large-trades-code-review.md` (the main tree; un-ignore it in `.gitignore` when it is filed). `ls docs\chart-large-trades-code-review.md` shows whether it left its file, and `git -C ..\bs-chart-large-trades status --short` must show only the brief and the two message files (a mutant it forgot to revert shows there). When it returns: file the report, batch any finding into one fix brief for `sonnet-implementer-high`, then cherry-pick the commits to `main`, push, re-measure the pre-deploy facts, run `scripts/deploy.ps1` well before the 22:00Z open, and do C7.
 DECIDED:
 - From the dispatch: scope is the large-trade overlay only; the shared cap stays 250 for the other rings; no visual change; implementer sonnet-implementer-high from a brief file in its own worktree; review need check = needed, one opus-code-reviewer pass before the deploy, because the SPA is served live; deploy by the caller through scripts/deploy.ps1 while the market is closed.
 - By this plan (D-A to D-K below): a whole session means the whole loaded bar window; cap 8,000 as RING_CAPS.largeTrade; no server change, the client pages at 500 rows and stops at a short page; the pager reuses nextHistoryCursor and historyRowKey; a later-page failure keeps earlier pages; the history merge is keyed by tradeId; the live push keeps pushRingUnique at the new cap; no render change; two phases, red then green, no prefactor.
@@ -25,6 +27,9 @@ All line citations are against commit `56b674d3` (`git show 56b674d3:<path>`).
 
 **FROZEN:** 2026-10-04
 
+**AMENDED:** D623 C1 named `expected 250 to be 701` for the reconnect test. That test fails one
+assertion earlier, at its 700 line, as Step 1d says, so C1 now reads 700 for both.
+
 **Deliverables**
 
 1. The chart's large-trade ring holds every alert inside the chart's loaded bar window, from
@@ -39,8 +44,8 @@ All line citations are against commit `56b674d3` (`git show 56b674d3:<path>`).
 
 **Checks that decide done** (each is pass or fail)
 
-- C1. The red commit touches exactly the two test files, and at that commit the two hook tests fail
-  with `expected 250 to be 700` and `expected 250 to be 701`.
+- C1. The red commit touches exactly the two test files, and at that commit the two hook tests
+  both fail with `expected 250 to be 700`.
 - C2. At the green commit, `npx vitest run src/features/chart/useOverlayData.hydrate.test.tsx
   src/features/chart/overlays/hydrate.test.ts src/features/chart/overlays/data.test.ts` (run in
   `frontend/`) reports `Tests  75 passed (75)` and exit 0. Baseline at `56b674d3`: 69 passed.
