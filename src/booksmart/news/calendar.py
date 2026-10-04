@@ -202,7 +202,7 @@ class EconomicCalendar:
         self._events: deque[dict] = deque(maxlen=200)
         self._holidays: list[dict] = []
         self._breaking_news: list[dict] = []
-        self._pending_checks: dict[tuple[str, str, str, str], datetime] = {}
+        self._pending_checks: dict[tuple[str, str, str, str], datetime | None] = {}
         self._last_scrape_failure: str | None = None
         self._check_tasks: set[asyncio.Task] = set()
         self._state_file = Path(state_file) if state_file else None
@@ -549,7 +549,9 @@ class EconomicCalendar:
             if delay_seconds < 0:
                 delay_seconds = 0
 
-            self._pending_checks[key] = now
+            # None until the first attempt, so the 20-minute budget starts there
+            # and not at scheduling.
+            self._pending_checks[key] = None
             self._schedule_check_task(key, delay_seconds, attempt=1)
             logger.debug(
                 "Scheduled actual check for %s (%s) in %.0f seconds",
@@ -569,6 +571,10 @@ class EconomicCalendar:
 
         async def _delayed_check() -> None:
             await asyncio.sleep(delay_seconds + jitter)
+            # Every refresh leaves a first-attempt task per event; only the
+            # first to wake starts the polling chain.
+            if attempt == 1 and self._pending_checks.get(event_key) is not None:
+                return
             await self._check_single_actual(event_key, attempt)
 
         task = asyncio.create_task(_delayed_check())
@@ -595,6 +601,9 @@ class EconomicCalendar:
             return
 
         first_attempt_time = self._pending_checks[event_key]
+        if first_attempt_time is None:
+            first_attempt_time = datetime.now(timezone.utc)
+            self._pending_checks[event_key] = first_attempt_time
         elapsed = (datetime.now(timezone.utc) - first_attempt_time).total_seconds()
 
         actual = None
@@ -703,7 +712,7 @@ class EconomicCalendar:
         return [ev for ev in self._events if ev.get("event_date") == today.isoformat()]
 
     async def sweep_actuals_for_day(self, day: date | str | None = None) -> int:
-        """Run immediate actual checks for all unreleased events on one day.
+        """Check, once each, the day's events that are due and hold no actual.
 
         This is a restart-safe safety-net sweep. It complements the per-event
         scheduled checks by forcing an immediate re-check for the specified day.
@@ -725,8 +734,14 @@ class EconomicCalendar:
             event_key = self._event_key(ev)
             if event_key is None:
                 continue
-            if event_key not in self._pending_checks:
-                self._pending_checks[event_key] = now
+            # An unreleased event belongs to its scheduled check, and a datetime
+            # means a chain is already polling.
+            event_dt = self._parse_event_time(ev)
+            if event_dt is not None and event_dt > now:
+                continue
+            if self._pending_checks.get(event_key) is not None:
+                continue
+            self._pending_checks.setdefault(event_key, None)
             await self._check_single_actual(event_key, attempt=1)
             checked += 1
         return checked
