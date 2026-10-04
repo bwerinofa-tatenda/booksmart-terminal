@@ -9952,3 +9952,21 @@ relates to Tower, which has been paused since 2026-09-28 (`tasks/tower-port-2026
 designed to take Intel out of the terminal. That relation is the first thing the discussion settles.
 
 **Destination:** the ORDER REPLACED bullet at the top of `tasks/priority-order-2026-09-25.md`.
+
+## 2026-10-04, the volume profile go-live gets its own session
+
+> the other session has 2 items open: volume profile go live and intel redesign. this session will be for volume profile go live
+
+Given before 19:59:58Z, in the session that carries it. What is ruled: that session carries priority
+item 3, the volume profile go-live, and not the intel redesign. Not ruled: anything about the
+go-live itself. It opens with the discussion the priorities ruling of the same day asks for, and
+the message is not a go for a plan or for product code.
+
+My reading, not the operator's words. "Go live" has three readings on the record: the card stops
+deferring and reports a state; that state also votes; or the profile reports where volume traded
+and how price moved away from those areas, which is what the operator described on 2026-09-28
+(`tasks/bias-on-request-2026-09-28.md`). Which one is meant is the first thing the discussion
+settles.
+
+**Destination:** `tasks/vp-go-live-2026-10-04.md` (STATUS, DECIDED, and the four questions), and
+the STATUS of `tasks/vp-upgrade-implementation-2026-09-22.md`.

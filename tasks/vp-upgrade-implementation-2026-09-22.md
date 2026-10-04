@@ -6,7 +6,9 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** PARKED 2026-09-28T07:44:06Z with the NQ parity failure diagnosed
+- **STATUS:** IN DISCUSSION since 2026-10-04: the go-live is item 3 of the operator's order of that
+  day, and its session's discussion, questions and decisions are in `tasks/vp-go-live-2026-10-04.md`.
+  This plan's state is unchanged and nothing runs. Before that: PARKED 2026-09-28T07:44:06Z with the NQ parity failure diagnosed
   (`tasks/vp-acceptance-replay/nq-parity-diagnosis.md`), under the operator's usage ruling of that
   morning ("dedicate our remaining efforts to whats essential"). The cause is the live side: NQ's
   `NatsFeed` queue overflowed in 41.0% of its live minutes, so the live profile missed stored
@@ -14,7 +16,7 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
+- **LAST UPDATED:** 2026-10-04T20:01:34Z, at the go-live session's opening. Before that, 2026-09-28T07:44:06Z, at the diagnosis result. Before that, 06:45:04Z, at the diagnosis dispatch (first typed as 06:58Z). Before that, 2026-09-27T19:23:43Z,
   at the parity result, and before that, 19:15:34Z at leg
   L2e-fix's dispatch, 18:02:32Z at
   leg L2e's dispatch, 17:52Z at leg L2c's
@@ -90,7 +92,10 @@ whose code is identical to `ecb4f21f` (premise 44).
   holding a restart (09-04, 09-09, 09-14, 09-15, 09-18, 09-22, 09-23, 09-25) carry GC 22 of 36
   unmatched stored episodes, ES 12 of 20 and NQ 38 of 59; on the other days NQ still misses 21,
   against GC 14 and ES 8. The restarts are the same on all three products.
-- **NEXT (2026-09-28T07:44:06Z):** nothing runs. The diagnosis (read-only, `bs-vp-verify` left
+- **NEXT (2026-10-04T20:01:34Z):** the operator's answers to Q1 to Q4 of
+  `tasks/vp-go-live-2026-10-04.md`. Q2 there is OPEN item 5 here, and D622's deploy of
+  2026-10-04T09:47Z (`tasks/queue-overflow-fix-2026-10-04.md`) is new since this line was last
+  written. Earlier text of this line (2026-09-28T07:44:06Z): nothing runs. The diagnosis (read-only, `bs-vp-verify` left
   clean) found: 57 of NQ's 59 unmatched stored keys and 68 of its 77 unmatched replayed keys fall
   inside `feed.queue_overflow_drops` spans that hold 41.6% of NQ's universe; the stored tape is
   complete there (tape over bar volume 1.006). Ruled out: backfill double counting, replay timing,
