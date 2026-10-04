@@ -9779,6 +9779,32 @@ me, and who starts the probe at the cash open on 2026-10-05.
 
 **Destination:** the STATUS of `tasks/queue-overflow-fix-2026-10-04.md`.
 
+## 2026-10-04, large trades: do what doesn't need Monday's session, on my recommendations
+
+> ok continue with item 2 do everything that can be done now without mondays session, where decisions are needed you can go with your recommendations
+
+Given before 10:40:04Z, in reply to my status table of the four priorities. Item 2 is the large
+trades on ES and NQ that show for a few hours and stop. What is ruled: a go in words for the part of
+item 2 that doesn't wait for the cash session of 2026-10-05, and the decisions inside it are taken
+on my own recommendation. Those decisions stay mine (D298); they are not the operator's.
+
+My reading of the scope, which the operator did not spell out:
+
+- Track A (the chart keeps a whole session of large trades, not the newest 250) runs end to end:
+  plan, implementation by this session's implementer (`sonnet-implementer-high`), a review before it
+  reaches the running system, and a deploy while the market is closed. The words don't name a
+  deploy. I read "everything that can be done now" as including it, because a chart change does
+  nothing until it is served.
+- The read-only question the task left open runs now: whether a trade evicted from the queue is also
+  lost to the signal path's large-trade dimension.
+- Track B (the queue never evicts a trade first) is not started. My recommendation holds it until
+  the cash session has run with the batched consumer live, and the operator's words exclude what
+  needs that session.
+- Nothing here touches priorities 1, 3 or 4.
+
+**Destination:** the STATUS of `tasks/heatmap-and-large-trades-2026-10-04.md`, and the track A plan,
+`tasks/chart-large-trades-session-2026-10-04.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
