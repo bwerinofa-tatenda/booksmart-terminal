@@ -376,6 +376,21 @@ function Assert-0037MovedRows {
     }
 }
 
+# 0049 is a data migration too: a summer and a winter release, each stored late
+# the way the old parse stored it, so a fixed four-hour move fails the winter row.
+$seed0049 = "INSERT INTO booksmart_data.news_items (kind, natural_key, event_time, title, source, fetched_at, payload) VALUES " +
+            "('econ_event','2026-10-02|16:30|USD|non-farm employment change','2026-10-02 16:30:00+00','Non-Farm Employment Change','forexfactory_xml','2026-10-02 12:31:43+00', " +
+            "jsonb_build_object('event_date','2026-10-02','event_time','16:30','event_name','Non-Farm Employment Change','country','USD')), " +
+            "('econ_event','2026-02-19|18:30|USD|unemployment claims','2026-02-19 18:30:00+00','Unemployment Claims','forexfactory_xml','2026-02-19 13:31:00+00', " +
+            "jsonb_build_object('event_date','2026-02-19','event_time','18:30','event_name','Unemployment Claims','country','USD'));"
+
+function Assert-0049MovedRows {
+    $moved = @(Invoke-Psql "SELECT natural_key || '|' || to_char(event_time AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI') || '|' || (payload->>'event_date') || '|' || (payload->>'event_time') FROM booksmart_data.news_items WHERE kind='econ_event' ORDER BY natural_key;")
+    if ($moved.Count -ne 2) { throw "0049 left $($moved.Count) of the 2 seeded releases (0049)" }
+    if ($moved[0] -ne '2026-02-19|13:30|USD|unemployment claims|2026-02-19 13:30|2026-02-19|13:30') { throw "0049 did not move the winter release five hours (got: $($moved[0])) (0049)" }
+    if ($moved[1] -ne '2026-10-02|12:30|USD|non-farm employment change|2026-10-02 12:30|2026-10-02|12:30') { throw "0049 did not move the summer release four hours (got: $($moved[1])) (0049)" }
+}
+
 try {
     # Resolved once, from Alembic's own ScriptDirectory, and used by both legs.
     # NOT named $repo: that name is already the repository PATH at the top of
@@ -507,6 +522,7 @@ try {
     Assert-0015Objects   # 0015 survives the rollback
     # Seed 0037's input while the chain is below it. See Assert-0037MovedRows.
     Invoke-Psql $seed0037 | Out-Null
+    Invoke-Psql $seed0049 | Out-Null
     Invoke-Alembic @('upgrade', 'head')
     $liveBdTables2 = Invoke-Psql "SELECT tablename FROM pg_tables WHERE schemaname = 'booksmart_data';"
     foreach ($t in $expectedBdTables) {
@@ -525,6 +541,7 @@ try {
     Assert-0035Applied
     Assert-0037Applied
     Assert-0037MovedRows
+    Assert-0049MovedRows
     # End by proving where the chain landed, not by proving what it found.
     Assert-HeadRevision $chain.Head
     Write-Output "OK (idempotence): downgrade to $revertTo + upgrade head round-trips cleanly"
