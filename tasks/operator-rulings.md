@@ -9970,3 +9970,20 @@ settles.
 
 **Destination:** `tasks/vp-go-live-2026-10-04.md` (STATUS, DECIDED, and the four questions), and
 the STATUS of `tasks/vp-upgrade-implementation-2026-09-22.md`.
+
+## 2026-10-04, the volume profile discussion opens on three questions
+
+> A few things I actually want us to discuss before we move forward: 1. Should this even be a specialist? 2. how do we make it mechanical? 3. how does it vote on the panel or does it actually vote?
+
+Given before 20:09:42Z, in the session that carries the go-live, in reply to that session's four
+questions. What is ruled: these three questions are discussed before anything moves, so they come
+ahead of Q1 to Q4. Not ruled: an answer to any of the three, or to Q1 to Q4. The message is not a
+go for a plan or for product code.
+
+My reading, not the operator's words. The three questions sit upstream of the four. Q1 to Q4 took
+it as given that the profile stays a specialist card that reports a directional state, and the
+first question puts that on the table. The answers offered in reply are my recommendations (D298),
+and each decision stays with the operator.
+
+**Destination:** `tasks/vp-go-live-2026-10-04.md`: its STATUS and OPEN, rows 15 to 26 of "Where it
+stands", and the section "The operator's three questions".
