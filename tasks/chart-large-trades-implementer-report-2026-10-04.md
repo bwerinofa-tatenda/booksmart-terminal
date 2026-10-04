@@ -57,3 +57,56 @@ message files unchanged. Nothing was pushed, merged, rebased, or stashed.
 C1's wording in the plan was wrong about the second hook test: it named `expected 250 to be 701`,
 and the test fails one assertion earlier, at 700, as the plan's own Step 1d says. The contract is
 amended for it.
+
+## The review's fixes (second leg)
+
+```
+STATUS: complete
+LAST UPDATED: 2026-10-04T11:33:37Z, filed by the dispatching session from the leg's returned text
+LEG: sonnet-implementer-high (Sonnet 5.5 at high), dispatched 2026-10-04T11:29Z, about 2.6 minutes
+RANGE: 1b14d323..ffdc77d8 on branch chart-large-trades, the same worktree
+DONE: tests dd435e49, comments ffdc77d8
+OPEN: none from the leg
+```
+
+The brief was `BRIEF-chart-large-trades-fix.md` in the worktree: the three tests and the three
+comment corrections decided in the plan's "Review, round one". It asked for no report file.
+
+### What the leg reported
+
+| Step | Result |
+|---|---|
+| Baseline, three files, at `1b14d323` | `Tests  75 passed (75)`, exit 0 |
+| With the three tests added | `Tests  78 passed (78)` (10, 14, and 54), exit 0 |
+| Test commit | `dd435e49`, `test(chart): pin the large-trade merge and window`; two files, `overlays/hydrate.test.ts` (+30) and `useOverlayData.hydrate.test.tsx` (+15) |
+| Comment commit | `ffdc77d8`, `docs(chart): correct the large-trade comments`; two files, `overlays/data.ts` and `overlays/hydrate.ts` (+4, -4) |
+| After the comment edits | `Tests  78 passed (78)`, exit 0; `npx tsc -b` exit 0 |
+
+The four mutants, each applied alone after the test commit and reverted with `git checkout --`.
+Each one changed one file and failed one test, and the other 77 passed:
+
+| Mutant | Edit | The test that failed | Its message |
+|---|---|---|---|
+| M-H | `ring.sort(...)` deleted from the keyed merge | `puts an older page behind the newer alerts already held` | `alert times after an older page arrived second: expected [ 1756100300, 1756100400, …(2) ] to deeply equal [ 1756100100, 1756100200, …(2) ]` |
+| M-F | later pages sent without `since` | `reads no alert older than the loaded window, however many pages it takes` | `large trades held from a window with 100 older alerts before it: expected 800 to be 700` |
+| M-E | the pager's dedup line deleted | `stops when a page brings nothing new` | `requests sent when every page repeats the first: expected 6 to be 2` |
+| M-K | the `fresh.length === 0` stop deleted | `stops when a page brings nothing new` | `requests sent when every page repeats the first: expected 6 to be 2` |
+
+Two notes from the leg. Vitest shortens the arrays in M-H's message, so it shows the first two
+times of the wrong order and not all four. M-E and M-K fail the same assertion with the same
+message, so that test shows that both guards are needed and can't say which one is missing.
+
+Every find text in the brief matched its file. No existing test and no code line was edited.
+`useOverlayData.ts` is unchanged from `1b14d323`. Nothing was pushed, merged, rebased, or stashed.
+
+### Checked by the dispatching session, 2026-10-04
+
+| Check | Command | Result |
+|---|---|---|
+| What the leg committed | `git -C ..\bs-chart-large-trades log --format="%h %an %s" 1b14d323..HEAD` | two commits, `dd435e49` then `ffdc77d8` |
+| What else it left | `git -C ..\bs-chart-large-trades status --short` | six untracked brief and message files; no modified file, so no mutant was left in |
+| The files each commit touches | `git show --stat` on each | the two test files, then the two source files |
+| The diff against the brief | `git diff 1b14d323..HEAD` read against Steps 1 and 3 | the same text, edit for edit; the source hunks change comment lines only |
+| No attribution line | `git log --format=%B 1b14d323..HEAD` searched for `Co-Authored` and `Generated with` | 0 lines |
+| Whole suite at `ffdc77d8` | `npx vitest run` in the worktree's `frontend/` | `Test Files  201 passed (201)`, `Tests  2742 passed (2742)`, exit 0, 98 s; it was 2,739 at `1b14d323` |
+| Typecheck | `npx tsc -b` | exit 0 |

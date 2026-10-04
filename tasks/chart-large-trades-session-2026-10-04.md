@@ -1,8 +1,8 @@
 # Chart keeps a whole session of large trades (track A)
 
 ```
-STATUS: implemented on branch `chart-large-trades` (C1 to C5 pass); the code review is dispatched; nothing is on main yet
-LAST UPDATED: 2026-10-04T11:23:07Z, by the dispatching session
+STATUS: implemented and reviewed on branch `chart-large-trades` (C1 to C6 pass); the review's test gaps are closed there; nothing is on main yet, and the deploy is next
+LAST UPDATED: 2026-10-04T11:33:37Z, by the dispatching session
 TOOLS: the planner's Bash returned empty on `git rev-parse HEAD` at 2026-10-04T10:44Z, and PowerShell answered. PowerShell is the shell for this task.
 DONE:
 - The plan (this file), written by `opus-planner` against `56b674d3` and read against the source by the dispatching session; its premises held.
@@ -12,8 +12,11 @@ DONE:
 - Implemented by `sonnet-implementer-high` on branch `chart-large-trades`: red `1e307ef8`, green `1b14d323`. Its report, with the dispatching session's checks: `tasks/chart-large-trades-implementer-report-2026-10-04.md`. C1 to C4 pass (C1 amended: both hook tests fail at 700). C5 passes at `1b14d323`: `npx vitest run` 201 files and 2,739 tests passed, `npx tsc -b` exit 0.
 - Pre-deploy facts, measured 2026-10-04T11:10Z and to be re-measured at the deploy: the product image was built at 09:46:57Z, no commit and no dirty file sits on an image path since, and `.env.prod` (last written 2026-09-23) is older than every container, so nothing is staged.
 - The pager's rule run against the live history API in each product container (`tasks/chart-large-trades-pager-probe.py`, read-only, table in Working notes): it paged exactly the stored rows on six of six runs, ES 703 of 703 from the 2026-10-01 22:00Z open, where a 250 ring drops 453. This is C7's server half. No browser is connected to this session, so C7's look at the chart is the operator's.
-NEXT: one leg is running, dispatched 2026-10-04T11:16Z: `opus-code-reviewer` (Opus 5.5 at high), range `e893c533..1b14d323` in the worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-chart-large-trades`. Scope: the three source files, the two test files, `lib/historyRow.ts`, `overlays/largeTrades.ts`, `overlays/tradeMarks.ts`, and their direct callers and callees. Report path: `docs/chart-large-trades-code-review.md` (the main tree; un-ignore it in `.gitignore` when it is filed). `ls docs\chart-large-trades-code-review.md` shows whether it left its file, and `git -C ..\bs-chart-large-trades status --short` must show only the brief and the two message files (a mutant it forgot to revert shows there). When it returns: file the report, batch any finding into one fix brief for `sonnet-implementer-high`, then cherry-pick the commits to `main`, push, re-measure the pre-deploy facts, run `scripts/deploy.ps1` well before the 22:00Z open, and do C7.
+- Code review by `opus-code-reviewer` over `e893c533..1b14d323`, filed as `docs/chart-large-trades-code-review.md` (`fa83ef6a`): no blocker and no major, so C6 passes. 15 mutants, 11 killed, 4 survived; five minor findings, each decided in "Review, round one" below.
+- The review's fixes by `sonnet-implementer-high` on the same branch (dispatched 2026-10-04T11:29Z, about 2.6 minutes): three tests `dd435e49`, three comment corrections `ffdc77d8`, no code line changed. Each of the reviewer's four surviving mutants now fails one of the new tests. The dispatching session's checks at `ffdc77d8`: `npx vitest run` 201 files and 2,742 tests passed, `npx tsc -b` exit 0, the worktree holds only its untracked brief and message files. Report: the second half of `tasks/chart-large-trades-implementer-report-2026-10-04.md`.
+NEXT: no leg is running. Cherry-pick `1e307ef8`, `1b14d323`, `dd435e49` and `ffdc77d8` from branch `chart-large-trades` onto `main` in that order (`git cherry-pick 1e307ef8 1b14d323 dd435e49 ffdc77d8`; a cherry-pick runs no pre-commit hook, and the four touch only `frontend/src/features/chart/`), push, and confirm `git rev-list --left-right --count origin/main...HEAD` prints `0 0`. Then re-measure the pre-deploy facts (the DONE line above names them), run `scripts/deploy.ps1 -Force` with `CADDY_DOMAIN` set in the same command, well before the 22:00Z open, and check that the served bundle under `frontend/dist/assets` carries `maxRows` (the bundle served before the deploy has none). C7's look at the ES chart is the operator's.
 DECIDED:
+- From the review (coding decisions, the dispatching session's): m1, m2 and m3 are fixed as tests; m4 is corrected in the record and the cap stays 8,000; m5 is recorded as a cost with a trigger and not fixed; no second review round, because the fix changes no behaviour and its evidence is the four mutant runs.
 - From the dispatch: scope is the large-trade overlay only; the shared cap stays 250 for the other rings; no visual change; implementer sonnet-implementer-high from a brief file in its own worktree; review need check = needed, one opus-code-reviewer pass before the deploy, because the SPA is served live; deploy by the caller through scripts/deploy.ps1 while the market is closed.
 - By this plan (D-A to D-K below): a whole session means the whole loaded bar window; cap 8,000 as RING_CAPS.largeTrade; no server change, the client pages at 500 rows and stops at a short page; the pager reuses nextHistoryCursor and historyRowKey; a later-page failure keeps earlier pages; the history merge is keyed by tradeId; the live push keeps pushRingUnique at the new cap; no render change; two phases, red then green, no prefactor.
 OPEN (none blocks the implementation):
@@ -105,6 +108,7 @@ moved when this was written.
 | P25 | `frontend/DESIGN.md` says nothing about large trades, bubbles, or a 250 cap | measured | grep `[Ll]arge.trade\|bubble\|250` over `frontend/DESIGN.md`: no matches. The healthy case for a governed mark would be a section naming it | 2026-10-04 |
 | P26 | ES trade date 2026-10-02 has 703 alerts on `ESZ6`, the first at 2026-10-01 22:55:12Z at 7729.75 (BUY 44, 111 and 26), and the 250th-newest alert is at 2026-10-02 15:40:27Z | measured | three `select`s on `public.large_trade_alerts where instrument='ESZ6'` | 2026-10-04 |
 | P27 | `scripts/comment_budget.py` and `scripts/test_hygiene.py` score `.py` files only | mechanism | `comment_budget.py:215` (`"*.py"`); `test_hygiene.py:307` | 2026-10-04 |
+| P28 | Jumping to a time (`?t=`) prepends up to 5 more pages of 1,500 bars with no 168 h check, so the loaded span can pass P2's 193 h. Added after the code review (m4): P2 holds for scroll-back only, and D-A and D-B read it as the widest span | mechanism | `useChartLocate.ts:18-19`, `:51-64` at `1b14d323` | 2026-10-04 |
 
 ## Decisions
 
@@ -135,11 +139,12 @@ Rejected: 1,000 a page (about 170 KiB, a 1.4 times margin under the trim, too th
 
 **D-E. The pager reuses `nextHistoryCursor` and `historyRowKey`** (P12), so the boundary second is
 re-read and its repeats dropped. It stops at a short page, a page with nothing new, a null cursor,
-or `maxRows`. At most 16 requests for a full window; 1 to 3 for the default window.
+or `maxRows`. At most 17 requests for a full window (the review corrected 16: each later page
+re-reads a boundary row, so 16 requests hold 7,985 rows); 1 to 3 for the default window.
 
 **D-F. A page that fails after the first keeps the pages already read; a first-page failure
 rejects as today.** The newest part of the window is worth more than nothing. Rejected: an abort
-check inside the loop for a product switch. The loop is bounded at 16 requests and the caller
+check inside the loop for a product switch. The loop is bounded at 17 requests and the caller
 already discards a stale result (`useOverlayData.ts:825`).
 
 **D-G. The history merge is keyed by `tradeId` through a `Set`, inline in `applyLargeTrades`.**
@@ -642,6 +647,34 @@ deleting the `splice` line in 2c fails the bounded-ring test.
 - **Each page resolves its own front-month contract** over `[since, before)`
   (`history_api.py:1357-1366`). In a roll week the pages of one window can resolve to different
   contracts, where the single request resolved once. Not exercised by any test here.
+
+## Review, round one (2026-10-04)
+
+`opus-code-reviewer`, one leg, range `e893c533..1b14d323`. Report:
+`docs/chart-large-trades-code-review.md` (`fa83ef6a`). No blocker and no major, so C6 passes. It
+applied 15 mutants: 11 were killed and 4 survived. What was done with each finding:
+
+| Finding | What it says | Decision |
+|---|---|---|
+| m1 | Nothing pins the sort in the keyed merge (mutant H survived) | Fixed: one module test that applies a newer page and then an older one |
+| m2 | Nothing pins that later pages keep the window's `since` (mutant F survived) | Fixed: one hook test with 100 alerts staged before the window |
+| m3 | Nothing pins the pager's dedup or its nothing-new stop (mutants E and K survived) | Fixed: one module test where every page repeats the first |
+| m4 | 193 h is not the widest span the chart loads; jumping to a time goes past it | Fixed in the record: the `data.ts` comment, P28 above, and the D623 row. The cap stays 8,000. Past it the trim drops the oldest alerts, which before D623 the chart never held at all |
+| m5 | A reconnect and a MIN PRINT SIZE change now re-page the whole window | Not fixed. It is a cost. Risks below and the D623 row both carry it with its trigger. Skipping the paged domain on a gear change is a new branch for a delay nobody has measured as a problem |
+| Nit | "At most 16 requests" is 17 | Fixed in D-E and D-F |
+| Nit | Three comments in `hydrate.ts` are stale or overclaim | Fixed at `:39-40` and `:42-43`, which this change made wrong. Left at `:13-15`: a window over the cap still keeps the newest, and the caps are still constants |
+
+The three tests and the comment corrections go to `sonnet-implementer-high` as one brief
+(`BRIEF-chart-large-trades-fix.md` in the worktree). The brief has the leg apply the reviewer's
+four surviving mutants and show each new test fail under its own. No second review round: the fix
+adds tests and corrects comments, and changes no behaviour.
+
+Added to Risks by the review:
+
+- **A reconnect and a MIN PRINT SIZE change re-read the whole window.** Before D623 each sent one
+  250-row request for large trades. On ES after a full scroll-back it is now about 9 requests in
+  sequence, and the other overlays wait for them. Not measured in the browser. The trigger for a
+  fix: overlays that appear late after a reconnect or a gear change.
 
 ## Working notes
 
