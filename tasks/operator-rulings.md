@@ -9818,6 +9818,27 @@ built-in type with `model` passed, and it inherits this session's effort.
 
 **Destination:** the STATUS and NEXT of `tasks/chart-large-trades-session-2026-10-04.md`.
 
+## 2026-10-04, heatmap: investigate the grey vertical sections and why the fixes don't show
+
+> keep the tab open you will need it for this next task, remember item 1? also check the fixes for that in the logged in session, there are grey vertical sections in the heatmap? what is that and how do we fix it, matter of fact i cant see the how the fixes landed? is it because they will apply to new data and if we want to see the changes on the data we have we need to recalculate/re-process the data? lets investigate - use the appropriate models for this remembering token efficiency, fyi the ES heatmap you saw before was when contrast was altered to make it more visible the base contrast make everything bright(as it is now). you may need to do operations like zoom in/out shift chart etc - do a proper investigation.
+
+Given before 14:29:47Z. What is ruled: an investigation of priority 1, the heatmap, through the
+operator's logged-in tab, which stays open. It answers three things: what the grey vertical
+sections are, how to fix them, and whether the fixes show only on new data so that the stored data
+would need recalculating. The models are the standing routing of 2026-10-04, with token cost in
+mind. Chart operations are allowed: zoom, shift, "etc". A fact the operator gave: the ES heatmap in
+the earlier look had its contrast altered, and at the base contrast everything is bright.
+
+My readings, not the operator's words. The investigation is read-only, and it isn't a go for any
+product code; a fix gets its own plan and a go in words. A contrast change is a chart operation of
+the same kind as zoom, so the look may make one and must restore it. The look reads no browser
+storage. The operator set this session's effort to xhigh with `/effort` shortly before the message,
+and the look is a built-in agent type because no defined agent carries the browser tools, so it
+runs on Sonnet 5.5 at xhigh, one step above the routing's high. The code and data half runs on
+`sonnet-investigator` at high.
+
+**Destination:** the STATUS and "What was asked" of `tasks/heatmap-grey-bands-2026-10-04.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
