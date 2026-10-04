@@ -585,3 +585,6 @@ tasks/p99-move-briefs-2026-09-22/envelope_census.json
 
 # Why NQ reads FLAG_DIVERGED all cash session (tasks/heatmap-drop-dim-2026-09-30.md).
 !docs/nq-rth-divergence-2026-09-30.md
+
+# The code review of the news marks fix (D625), over the branch news-marks-fix.
+!docs/news-marks-fix-code-review-2026-10-04.md
