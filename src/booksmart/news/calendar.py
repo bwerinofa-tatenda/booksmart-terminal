@@ -261,6 +261,8 @@ class EconomicCalendar:
         if not key or key in self._actual_posted_keys:
             return False
         self._actual_posted_keys.add(key)
+        # A rolled-back image looks the release up under its late time (D625).
+        self._actual_posted_keys.add(self._late_time_key(key))
         # Keep latest entries bounded.
         self._actual_posted_keys = set(sorted(self._actual_posted_keys)[-5000:])
         self._save_state()
@@ -288,6 +290,19 @@ class EconomicCalendar:
             return late_key
         true = late.astimezone(cls._ET)
         return f"{true.date().isoformat()}|{true.strftime('%H:%M')}|{parts[2]}"
+
+    @classmethod
+    def _late_time_key(cls, true_key: str) -> str:
+        """A posted key written under the UTC parse, as the old parse builds it."""
+        parts = true_key.split("|", 2)
+        if len(parts) != 3:
+            return true_key
+        try:
+            true = datetime.fromisoformat(f"{parts[0]}T{parts[1]}").replace(tzinfo=cls._ET)
+        except ValueError:
+            return true_key
+        late = true.astimezone(timezone.utc)
+        return f"{late.date().isoformat()}|{late.strftime('%H:%M')}|{parts[2]}"
 
     def _load_state(self) -> None:
         if self._state_file is None:
