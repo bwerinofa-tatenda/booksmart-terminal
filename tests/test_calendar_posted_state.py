@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from booksmart.news.calendar import EconomicCalendar
 
 _NFP_LATE = "2026-10-02|16:30|USD|non-farm employment change"
@@ -113,4 +115,52 @@ class TestPostedActualsFollowTheTimeFix:
         assert (timed, untimed) == (True, True), (
             "a key that carries no time stays as it is and the rest still move; "
             f"timed posted={timed}, untimed posted={untimed}"
+        )
+
+    @pytest.mark.parametrize(
+        ("day", "hhmm", "name", "country", "late_key"),
+        [
+            pytest.param(
+                "2026-10-07",
+                "18:00",
+                "FOMC Meeting Minutes",
+                "USD",
+                "2026-10-07|22:00|USD|fomc meeting minutes",
+                id="summer-four-hours",
+            ),
+            pytest.param(
+                "2026-02-19",
+                "13:30",
+                "Unemployment Claims",
+                "USD",
+                "2026-02-19|18:30|USD|unemployment claims",
+                id="winter-five-hours",
+            ),
+            pytest.param(
+                "2026-09-17",
+                "22:30",
+                "Late Evening Release",
+                "JPY",
+                "2026-09-18|02:30|JPY|late evening release",
+                id="late-key-on-the-next-day",
+            ),
+        ],
+    )
+    def test_an_actual_posted_after_the_fix_is_saved_under_both_times(
+        self, tmp_path, day, hhmm, name, country, late_key
+    ):
+        path = _state_file(tmp_path, [])
+        cal = EconomicCalendar(state_file=str(path))
+
+        assert cal.mark_actual_posted(_release(day, hhmm, name, country))
+
+        saved = json.loads(path.read_text(encoding="utf-8"))["actual_posted_keys"]
+        true_key = f"{day}|{hhmm}|{country}|{name.lower()}"
+        assert late_key in saved, (
+            f"a rolled-back image looks {name} up under {late_key} and would post it again; "
+            f"the saved file holds {saved}"
+        )
+        assert true_key in saved, (
+            f"this image looks {name} up under {true_key} and would post it again; "
+            f"the saved file holds {saved}"
         )
