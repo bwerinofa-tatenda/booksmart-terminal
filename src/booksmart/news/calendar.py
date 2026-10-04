@@ -342,11 +342,10 @@ class EconomicCalendar:
         """The natural key this event carried while FF still listed it Tentative.
 
         ``_ff_to_utc`` collapses ``Tentative``, ``All Day`` and unparseable
-        times onto midnight ET, so the same event before and after FF publishes
-        a real time differs in the ``event_time`` half of its identity and used
-        to land as two rows. Reconstructing the placeholder key lets the persist
-        move the row instead; the FF day round-trips exactly through ET, because
-        ``_ff_to_utc`` built the UTC instant from an ET wall time.
+        times onto midnight UTC of the feed's date, so the same event before
+        and after FF publishes a real time differs in the ``event_time`` half of
+        its identity and used to land as two rows. Reconstructing the placeholder
+        key lets the persist move the row instead: same date, time ``00:00``.
 
         Returns ``None`` for an event already AT the sentinel time. NOT
         sufficient on its own either: the sentinel also holds ``All Day``, blank
@@ -356,16 +355,10 @@ class EconomicCalendar:
         """
         from .store import econ_event_natural_key
 
-        event_dt = cls._parse_event_time(ev)
-        if event_dt is None:
+        if cls._parse_event_time(ev) is None:
             return None
-        ff_date = event_dt.astimezone(cls._ET).date()
-        sentinel = datetime.combine(ff_date, time(0, 0), tzinfo=cls._ET).astimezone(
-            timezone.utc
-        )
         twin = dict(ev)
-        twin["event_date"] = sentinel.date().isoformat()
-        twin["event_time"] = sentinel.strftime("%H:%M")
+        twin["event_time"] = "00:00"
         key = econ_event_natural_key(twin)
         return None if key == econ_event_natural_key(ev) else key
 
@@ -591,10 +584,10 @@ class EconomicCalendar:
             if self._event_key(ev) == event_key:
                 event_url = ev.get("url")
                 event_dt = self._parse_event_time(ev)
-                # FF dates the history row by its own Eastern day, so the stored
-                # UTC date matches no row for anything printed after 20:00 ET.
+                # FF dates the history row by the feed's own date, which is the
+                # stored date now that the feed is read as UTC (D575).
                 if event_dt is not None:
-                    ff_date = event_dt.astimezone(self._ET).date()
+                    ff_date = event_dt.date()
                 break
         if event_url and ff_date:
             try:
@@ -722,7 +715,7 @@ class EconomicCalendar:
         Returns a list of normalised event dicts with keys:
         event_date, event_time, event_name, country, impact, forecast,
         previous, actual (always None from XML), url.
-        Times are converted from FF Eastern Time to UTC ISO format.
+        The feed's date and time are UTC wall times and are stored as such.
         """
         # Bounded retry (S27). A 429 here used to cost a FULL DAY of calendar
         # data, and the delays are minutes because FF limits per-IP over a
@@ -757,7 +750,7 @@ class EconomicCalendar:
 
             impact = self._IMPACT_MAP.get(impact_str, 0)
 
-            # Parse FF date (MM-DD-YYYY) and time (h:MMam/pm ET) → UTC
+            # Parse FF date (MM-DD-YYYY) and time (h:MMam/pm), both UTC
             utc_dt = self._ff_to_utc(date_str, time_str)
             if not utc_dt:
                 continue
@@ -782,8 +775,9 @@ class EconomicCalendar:
     def _ff_to_utc(cls, date_str: str, time_str: str) -> datetime | None:
         """Convert FF date + time strings to a UTC datetime.
 
-        FF dates are ``MM-DD-YYYY``, times are ``h:MMam`` / ``h:MMpm`` in
-        Eastern Time, or special strings like ``All Day`` / ``Tentative``.
+        FF dates are ``MM-DD-YYYY``, times are ``h:MMam`` / ``h:MMpm``, or
+        special strings like ``All Day`` / ``Tentative``. Both are UTC wall
+        times in the XML feed, in summer and in winter (D575).
         """
         try:
             month, day, year = date_str.split("-")
@@ -794,15 +788,13 @@ class EconomicCalendar:
         # Handle non-specific times
         time_str_lower = time_str.lower().strip()
         if not time_str or time_str_lower in ("all day", "tentative", ""):
-            # Default to midnight ET for "All Day" / "Tentative"
-            et_dt = datetime.combine(event_date, time(0, 0), tzinfo=cls._ET)
-            return et_dt.astimezone(timezone.utc)
+            # Midnight UTC of the feed's date for "All Day" / "Tentative"
+            return datetime.combine(event_date, time(0, 0), tzinfo=timezone.utc)
 
         # Parse "h:MMam" / "h:MMpm" format
         match = re.match(r"(\d{1,2}):(\d{2})(am|pm)", time_str_lower)
         if not match:
-            et_dt = datetime.combine(event_date, time(0, 0), tzinfo=cls._ET)
-            return et_dt.astimezone(timezone.utc)
+            return datetime.combine(event_date, time(0, 0), tzinfo=timezone.utc)
 
         hour = int(match.group(1))
         minute = int(match.group(2))
@@ -813,8 +805,7 @@ class EconomicCalendar:
         elif ampm == "pm" and hour != 12:
             hour += 12
 
-        et_dt = datetime.combine(event_date, time(hour, minute), tzinfo=cls._ET)
-        return et_dt.astimezone(timezone.utc)
+        return datetime.combine(event_date, time(hour, minute), tzinfo=timezone.utc)
 
     @classmethod
     def _history_row_for(cls, soup, ff_date) -> dict | None:
@@ -826,7 +817,7 @@ class EconomicCalendar:
 
         Args:
             soup: the parsed event page.
-            ff_date: the release's date in FF's Eastern day.
+            ff_date: the release's date as the feed gives it.
 
         Returns:
             A dict of the row's ``history``/``actual``/``forecast``/``previous``
@@ -855,7 +846,7 @@ class EconomicCalendar:
 
         Args:
             url: the event page.
-            ff_date: the release's date in FF's Eastern day, which is what the
+            ff_date: the release's date as the feed gives it, which is what the
                 history table is keyed on.
 
         Returns:
