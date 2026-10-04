@@ -9805,6 +9805,19 @@ My reading of the scope, which the operator did not spell out:
 **Destination:** the STATUS of `tasks/heatmap-and-large-trades-2026-10-04.md`, and the track A plan,
 `tasks/chart-large-trades-session-2026-10-04.md`.
 
+## 2026-10-04, large trades: the look at the chart runs through the operator's browser session
+
+> you can launch the browser I'll log into a session, be mindful of which model you use for that investigation
+
+Given before 13:51:10Z, in reply to my report that the look at the ES chart was the operator's.
+What is ruled: I open the browser, the operator logs in, and the visual half of C7 is then mine to
+run. The passphrase stays the operator's; I don't type it. The remark about the model restates the
+standing routing of 2026-10-04 and isn't a new rule: the look is fact-finding, so it runs on Sonnet
+5.5. No defined agent carries the browser tools (`sonnet-investigator` has none), so the leg is a
+built-in type with `model` passed, and it inherits this session's effort.
+
+**Destination:** the STATUS and NEXT of `tasks/chart-large-trades-session-2026-10-04.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid
