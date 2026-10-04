@@ -29,6 +29,12 @@ from .base import BaseFeed
 
 logger = logging.getLogger(__name__)
 
+# A backlog is handed over in batches so the NATS callbacks, the sampler and the
+# recorder still run: 256 is the batch the diagnosis measured, 10 ms a fifth of the
+# 50 ms sampler period (tasks/queue-overflow-fix-2026-10-04.md).
+_MAX_BATCH_EVENTS = 256
+_MAX_BATCH_SECONDS = 0.010
+
 
 # ── Front-month query exceptions ───────────────────────────────────────────────
 
@@ -540,6 +546,43 @@ class NatsFeed(BaseFeed):
                 continue
             except asyncio.CancelledError:
                 break
+
+    async def stream_batched(
+        self, *, idle_seconds: float, clock: Callable[[], float] = time.monotonic
+    ) -> AsyncIterator[TradeEvent | OrderBookEvent | BBOEvent | OrderBookSnapshot | None]:
+        """Queued events in order with no task or timer each, and None after an idle interval.
+
+        Ends when the connection drops, as stream() does. The consumer holds the loop
+        for at most one batch, counted from the loop's last turn.
+        """
+        loop = asyncio.get_running_loop()
+        loop_turned = True
+
+        def mark_loop_turn() -> None:
+            nonlocal loop_turned
+            loop_turned = True
+
+        taken = 0
+        batch_started = 0.0
+        while self._connected:
+            if loop_turned:
+                loop_turned = False
+                loop.call_soon(mark_loop_turn)
+                taken = 0
+                batch_started = clock()
+            elif taken >= _MAX_BATCH_EVENTS or clock() - batch_started >= _MAX_BATCH_SECONDS:
+                await asyncio.sleep(0)
+                continue
+            try:
+                event = self._event_queue.get_nowait()
+            except asyncio.QueueEmpty:
+                try:
+                    async with asyncio.timeout(idle_seconds):
+                        event = await self._event_queue.get()
+                except TimeoutError:
+                    event = None
+            yield event
+            taken += 1
 
     def is_connected(self) -> bool:
         """Check NATS connection + bridge status freshness."""
