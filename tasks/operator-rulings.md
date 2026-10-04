@@ -10046,3 +10046,40 @@ is shown to the operator on a dev server before anything ships.
 **Destination:** `tasks/news-marks-missing-2026-10-04.md` (STATUS, NEXT, DECIDED, OPEN); the plan,
 `tasks/news-marks-fix-plan-2026-10-04.md` (the date on its contract); D625 in
 `docs/work-inventory.md`.
+
+## 2026-10-04, the news fix: merge and deploy
+
+<!-- vale off -->
+> merge and deploy
+<!-- vale on -->
+
+Given before 23:29:20Z, in the session that carries the heatmap and the news marks. It answered my
+report of the branch `news-marks-fix`: 18 commits, gated and reviewed once, with a table of what
+waited on the operator. In that table I recommended a go for the merge and the deploy with the
+deploy held until after Monday's cash session, keeping both gated phases, and planning D624 later.
+
+What is ruled. The branch is merged into `main` and deployed. Not ruled: D624, and which of
+Friday's releases the operator expected to see.
+
+My readings, not the operator's words.
+
+- The branch is merged as built, so P4 (the News switch) and P5 (Medium releases as a lesser mark)
+  both ship. Keeping them was my recommendation and the operator went with it (D298). The look at
+  the lesser mark on a dev server, which I had offered before anything shipped, did not happen: the
+  order came after the offer. The first look is on the live chart, and P5 comes out again by
+  reverting its four commits and deploying.
+- The timing is mine. The words carry no hold, and I read them as a deploy at the next safe start
+  and not as a deploy after Monday's cash session. My hold existed to keep a restart out of the
+  session track C is measured on. A deploy tonight restarts the products about 13 hours before
+  13:30Z, so each container's `StartedAt` is still before the session and the reading stands. I
+  said so at the start of the turn and named the word that stops it ("hold").
+- The start follows the plan's step 3.8: nothing begins in the 60 minutes before the calendar's
+  daily refreshes at 00:05Z, 00:13Z and 00:21Z or in the 25 minutes after them. The order reached
+  me at 23:29Z, so the earliest start is 00:46Z on 2026-10-05.
+- What it costs, which I did not put to the operator before the order: the three products restart
+  with the market open, so each loses some seconds of tape on a Sunday evening, and the `:rollback`
+  image tags move onto the build of 11:36Z.
+
+**Destination:** `tasks/news-marks-missing-2026-10-04.md` (STATUS, NEXT, DECIDED); D625 in
+`docs/work-inventory.md` (the landing); `tasks/queue-overflow-fix-2026-10-04.md` (the recreate and
+the rollback tags).
