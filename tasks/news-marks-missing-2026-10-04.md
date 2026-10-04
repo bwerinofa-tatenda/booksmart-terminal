@@ -1,15 +1,18 @@
 # News marks missing from the chart on Friday 2026-10-02
 
 ```
-STATUS: INVESTIGATION COMPLETE, read-only. Three reasons a mark was missing are established, and one separate defect was found on the way. The fix is out with a planner. No product code follows without a go in words.
-LAST UPDATED: 2026-10-04T15:47:29Z (pasted), by the dispatching session
+STATUS: INVESTIGATION COMPLETE, and the fix is PLANNED. Three reasons a mark was missing are established, and two separate defects were found on the way. The plan is `tasks/news-marks-fix-plan-2026-10-04.md`. It waits for two rulings and a go in words; no product code follows without that go.
+LAST UPDATED: 2026-10-04T19:55:49Z (pasted), by the dispatching session
 DONE:
 - Phase 0, the record: D575 (`docs/work-inventory.md`, 2026-09-21) already holds the time fault. No other prior claim on the chart's news marks was found. (`39217950`)
 - Phase 1, the probe: what `booksmart_data.news_items` holds for the week, below. (`39217950`)
 - The look in the operator's tab, 15:25Z to 15:27Z: the overlay state on each product, and where the mark draws on ES with the overlay ticked. (`39217950`)
 - The investigator's report, `tasks/news-marks-missing-2026-10-04-store.md`, filed in the commit that carries this line. Its citations are against `e64694ff`; `git diff --stat e64694ff 39217950 -- src frontend config skills` prints nothing, so they resolve at `39217950` too.
 - The re-check of its load-bearing claims, 15:45Z, in "The re-check" below, in the same commit.
-NEXT: `opus-planner-xhigh` (Opus 5.5 at xhigh) is out, dispatched 15:48Z, reading commit `39217950`. Its plan goes to `tasks/news-marks-fix-plan-2026-10-04.md`; `ls tasks/news-marks-fix-plan-2026-10-04.md` shows whether it left one. Its scope is the three phases that fix defects (the late capture of an actual, the time parse of D575, the stored rows' migration) and two phases written in full and gated on the operator's ruling (how the news marks are switched on, and releases below High on the chart only). It writes the plan and edits nothing else. When it returns: read the plan, check its Premises, lint and commit it, and report it to the operator. The plan ends the work.
+- The fix plan, `tasks/news-marks-fix-plan-2026-10-04.md`, written by `opus-planner-xhigh` (dispatched 15:48Z, reading `39217950`) and filed in the commit that carries this line. It returned at 19:47Z with five phases: P2 the time parse, P3 the stored rows (alembic revision `0049` and the posted-key file), P1 the late capture, and two gated phases, P4 (a News switch of its own) and P5 (Medium releases on the chart only). Commit order P2, P3, P1. It left that one file in the tree: `git status --short` counts 28 entries, the session's starting count.
+- The plan check, 19:48Z to 19:55Z against `6733c62d`, in "The plan check" below, in the same commit.
+- D624 (`654f38fb`): a release the feed re-times is stored twice, and its actual goes to Telegram twice. Found by the planner, measured by this session, deferred with a trigger.
+NEXT: the operator's two rulings (P4 and P5, in the plan's "For the operator's eye") and a go in words for P2, P3, and P1. Nothing is dispatched before that. On the go, in this order: date the plan's FROZEN line; allocate the `Dnnn` in `docs/work-inventory.md` (the row says the plan supersedes D575's route, carries the plan's ruled-out list, and records the NM-8 stopgap with its owner and removal trigger); ask whether D624 becomes a further phase; run one `opus-plan-reviewer` pass over P2, P3, and P1; make the worktree; write the brief as a file; dispatch step 2.1 through Cline. Before any deploy: `scripts/test_migrations_timescale.ps1` with its `0049` assert (the plan's step 3.7), then `opus-code-reviewer` over the range, then the plan's steps 3.8 to 3.10 around the deploy.
 DECIDED:
 - The two measured causes came from this session's own probes, so no diagnosis leg is dispatched for them. What is left is fact-finding (which filters sit between the feed and the store, what the logs say), so it goes to `sonnet-investigator`. If it ends on a choice among causes, it stops with OPEN "needs `opus-diagnoser`".
 - This session ticked "Event + signal pins" on ES once and unticked it again. It is a chart operation of the same kind as the session shading tick of the earlier look.
@@ -19,10 +22,15 @@ DECIDED:
 - The two gated phases are planned now, so one ruling switches a phase on and no second planning run is needed. Both are how the chart looks, so the plan states the look and the alternatives and the operator rules.
 - No `Dnnn` yet. The plan carries its own identifiers; the caller allocates a number in `docs/work-inventory.md` at the go.
 - Review need check: needed, at the merge into `main` and before the deploy. The change re-keys stored rows, moves when a Telegram post and the CAUTION line fire, and would be expensive to undo. Scope is `src/booksmart/news/`, its direct readers, and the migration.
+- The plan's contract stays undated. Its deliverables 4 and 5 name looks the operator hasn't ruled on, so the date goes on after the rulings and the go.
+- A plan review runs at the go and not before: `opus-plan-reviewer`, once, over P2, P3, and P1. The plan rewrites stored rows and the posted-state file, and nobody but its author has read its steps. It is a leg after a plan, so it waits for the go like everything else.
+- D624 is not folded into the plan by this session. Telling a re-time from a second event of the same name is a design question, and the plan lists the defect as an anti-goal. The operator is asked at the go.
 OPEN:
 - Which releases the operator expected on Friday and didn't see. Last week's feed can't be fetched again, so "others didn't show" can be tested only against names.
-- Whether the news marks should draw without the "Event + signal pins" overlay, or that overlay should default to on. It is how the chart looks, so it is the operator's. A changed default alone doesn't reach a browser that already holds settings: `frontend/src/store/overlaySettings.ts` keeps them per product and re-bases only through `defaultsRev`.
-- Whether the chart should show releases below High. The same. S41's ruling of 2026-08-27 (`docs/bug-register-2026-07-24.md`) keeps admission to the CAUTION line and to Telegram at High in four currencies, so a wider chart set has to stay out of those readers.
+- Ruling 1, P4: how the news marks are switched on. It is how the chart looks, so it is the operator's. The plan builds candidate A, a "News" row of its own in the overlays menu, on by default, drawn whether or not "Event + signal pins" is on; it reaches a browser that holds settings through the store version, 4 to 5. A ruling for another candidate needs new steps.
+- Ruling 2, P5: whether the chart shows releases below High. The same. The plan builds Y1, Medium USD releases as a short hollow mark, kept out of the CAUTION line, the brief context, Telegram, and the actual checks (S41's ruling of 2026-08-27 stands). Y2, all four stored currencies, needs a short revision of three steps.
+- The go for P2, P3, and P1. They move the CAUTION line and the Telegram times four hours earlier (five in winter), to the true time, and P1 makes the system more active: a request to a release's page from ten seconds after the release, at most six in 20 minutes.
+- Revision `0049` has run on SQLite only. Its Postgres path rests on the rehearsal of the plan's step 3.7, which the caller runs before any deploy.
 - The ISM Manufacturing PMI of 2026-10-01 isn't stored, and the ones of 2026-08-03 and 2026-09-01 are. Whether the feed rated it below High that week can't be measured now.
 - No calendar refresh logged on 2026-10-03 at 00:05, 00:13 or 00:21, and GC logged a wall-clock jump of about two hours at 00:55Z. Reported by the investigator and not pursued; it is outside this question.
 ```
@@ -54,7 +62,8 @@ OPEN:
 
 A fourth thing was found that isn't a missing mark. On 2026-09-30 the actuals for Core PCE and Final
 GDP were recorded at 18:15Z. That is 5 hours 45 minutes after the release. It is a defect of its own
-and holds whether or not D575 is fixed.
+and holds whether or not D575 is fixed. A fifth is D624, a release stored twice when the feed
+re-times it; "The plan check" below has it.
 
 ## The re-check
 
@@ -78,6 +87,36 @@ restart between two sweeps, that check finds one of two things. Either the next 
 the key before the release, as on 2026-09-30, and the check returns at once; or the key still carries
 a stamp from hours earlier, and the check gets one attempt and no retry. So correcting the time alone
 doesn't repair the late capture, and the two are planned together.
+
+## The plan check
+
+Run by the dispatching session, 19:48Z to 19:55Z against `6733c62d`, after the planner returned.
+The premise numbers are the plan's.
+
+| Claim in the plan | Label | What the check read | Holds? |
+|---|---|---|---|
+| The New York zone is read at six lines of `calendar.py` (premise 10) | measured | `Grep "_ET\b"`: `:362`, `:363`, `:597`, `:798`, `:804`, `:816`, and the definition at `:39` | Yes |
+| The store holds 75 econ rows, all of impact 3 (premise 4) | measured | `select kind, impact, count(*) from booksmart_data.news_items group by 1,2`: `econ_event` with `3`, 75; `headline` with null, 8 | Yes |
+| The NFP rows are ids 3481 to 3483, at 16:30Z (premise 2) | measured | `select id, event_time, natural_key ... where event_time >= '2026-10-02' and event_time < '2026-10-03'`: three rows, keys starting `2026-10-02\|16:30\|USD` | Yes |
+| Every row's key is built from its own time (premise 18) | measured, in part | `natural_key like to_char(event_time, 'YYYY-MM-DD') \|\| '%'`: 75 of 75. That compares the date only; the plan's query compares the time and the payload too | Yes for the date |
+| The alembic head is `0048` (premise 23) | measured | `Glob alembic/versions/004*.py`: the highest is `0048_uoa_events_session_volume.py` | Yes |
+| The deploy runs the migration from the new image before `up -d`, and a failed migration stops it (premise 21) | mechanism | `scripts/deploy.ps1:572-579`, `:585` | Yes |
+| The posted-state file is 3,695 bytes, written 2026-10-02T12:31:59Z (premise 28) | measured | `Get-Item D:\booksmart-data\calendar_state.json`. The key count wasn't re-read | Yes for size and date |
+| The settings store version is 4, the sum of a defaults revision of 3 and a schema revision of 1 (premise 48, NM-18) | mechanism | `frontend/src/store/overlaySettings.ts:149`, `:158`, `:165` | Yes |
+| GC runs `news: broadcast`, ES and NQ `news: fetch` (premise 53) | measured | `Grep "^\s*news:" config/profiles`: line 21 of each profile | Yes |
+| The feed's XML times are UTC in winter as well (premise 6) | measured by the planner, not re-run | A capture of 2026-02-20. The summer half agrees with the store: the NFP rows sit exactly four hours late | Taken from the plan |
+| Every phase was run from the plan's own text in a scratch copy: red, green, mutants (premises 15, 16, 26, 31, 40 to 42, 60 to 70) | measured by the planner, not re-run | The plan's notes N24 to N37 | Taken from the plan |
+| The plan file holds no secret | measured | A grep for key, token, password, and secret assignments: no match | Yes |
+
+One sentence of the plan is weaker than the record. Its section for the operator says the capture of
+Friday's actuals by the 12:15Z sweep "was not checked against a log". The investigator's report
+measured it from the log: polls at 12:16Z, 12:21Z, 12:26Z, and 12:31Z
+(`tasks/news-marks-missing-2026-10-04-store.md`, Q4).
+
+D624 came out of this check. The plan names one re-timed release stored twice, on 2026-09-18. The
+store holds 8 such pairs on three days, and the log shows the actual of one of them posted to
+Telegram twice, 39 minutes apart. No pair sits one New York offset apart, so revision `0049` moves
+all 16 rows as they are.
 
 ## Questions for the investigator
 
