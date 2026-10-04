@@ -9766,6 +9766,19 @@ lever until one head-to-head on the same question says otherwise.
 Model routing bullet of `AGENTS.md`; `~/.claude/CLAUDE.md` §5. The instrument is
 `tasks/agent-cost.py`.
 
+## 2026-10-04, the batch consumer: a go, Sonnet 5.5 at high implements, a deploy is allowed
+
+> for this session only I want you to use sonnet 5.5 high as the implementer. proceed, lets finish this task - deploy if you need to
+
+Given before 09:10:43Z, in reply to my report of the fix plan for the event queue overflow. What is
+ruled: a go in words to implement `tasks/queue-overflow-fix-2026-10-04.md`, and to deploy it. The
+implementer for this session only is `sonnet-implementer-high`, Sonnet 5.5 at high; the standing
+route (DeepSeek V4.1 Flash through Cline) is unchanged for every other session, so neither
+`AGENTS.md` nor `~/.claude/CLAUDE.md` changes. Not ruled: when the deploy happens, which is left to
+me, and who starts the probe at the cash open on 2026-10-05.
+
+**Destination:** the STATUS of `tasks/queue-overflow-fix-2026-10-04.md`.
+
 ## 2026-09-30, drop the diverged dim, and investigate NQ first
 
 > run the investigation using sonnet 5.5 at high effort then implement A in this main thread since its a small change, if its a big change you can outsource implementation to our implementer model. since this change is small we wont need a review step, just ensure that the implementation is solid

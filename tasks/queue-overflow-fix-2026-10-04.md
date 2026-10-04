@@ -1,7 +1,7 @@
 # Queue overflow fix F1: the batch feed consumer (plan)
 
 ```
-STATUS: complete (the plan; nothing is implemented, and implementation waits for the operator's go in words)
+STATUS: GO GIVEN 2026-10-04 (`tasks/operator-rulings.md`): implement and deploy; the implementer for this session is `sonnet-implementer-high`. The contract is frozen. Nothing is implemented yet.
 LAST UPDATED: 2026-10-04T08:46:11Z (pasted); on disk: CONTRACT, Premises, Decisions, Steps, The caller's work, Risks and escalation, Working notes. Earlier stamps typed inside this file ran up to ten minutes ahead of the clock.
 TOOLS: Bash returned empty for `git rev-parse HEAD` at 07:54Z; PowerShell answered 0842a8590462dd643e862a7ceab0324d12a7dc74 at 07:55Z and again at 08:45Z. PowerShell is the shell for this run.
 DONE: nothing implemented. The dispatching session committed this file on 2026-10-04 (`git log --oneline -- tasks/queue-overflow-fix-2026-10-04.md`), with two wording fixes for the prose linter and this line.
@@ -27,7 +27,7 @@ OPEN (none blocks the design):
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-10-04
 
 Three commits, in this order: prefactor, red, green. One phase each.
 
