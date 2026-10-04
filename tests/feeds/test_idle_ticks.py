@@ -128,6 +128,20 @@ def _one_ms_per_read():
     return clock
 
 
+def _timers_armed(monkeypatch) -> list[float]:
+    """The deadline of every timer the running loop is asked for from now on."""
+    loop = asyncio.get_running_loop()
+    armed: list[float] = []
+    call_at = loop.call_at
+
+    def counting_call_at(when, callback, *args, **kwargs):
+        armed.append(when)
+        return call_at(when, callback, *args, **kwargs)
+
+    monkeypatch.setattr(loop, "call_at", counting_call_at)
+    return armed
+
+
 @needs_nats
 class TestABacklog:
     async def test_arrives_whole_and_in_order(self):
@@ -154,6 +168,30 @@ class TestABacklog:
             f"consuming 1,024 already-queued events took {used} event-loop turns "
             f"({used / 1024:.3f} per event); the budget is 16 (0.016 per event), because "
             "a consumer that pays turns per event starves when the loop is slow"
+        )
+
+    async def test_of_1024_events_arms_no_timer_per_event(self, monkeypatch):
+        feed = _backlogged_feed(1024)
+        async with (
+            asyncio.timeout(_WAIT_S),
+            aclosing(stream_with_idle_ticks(feed, idle_seconds=0.001)) as stream,
+        ):
+            armed = _timers_armed(monkeypatch)
+            for _ in range(1024):
+                await anext(stream)
+            for_the_backlog = len(armed)
+            idle_tick = await anext(stream)
+            for_the_idle_wait = len(armed) - for_the_backlog
+
+        assert idle_tick is None, "the item after a consumed backlog must be an idle tick"
+        assert for_the_idle_wait >= 1, (
+            "the timer count saw no timer for an idle wait of 1 ms, so it could not see "
+            "one per event either; this test no longer measures anything"
+        )
+        assert for_the_backlog <= 16, (
+            f"consuming 1,024 already-queued events armed {for_the_backlog} timers "
+            f"({for_the_backlog / 1024:.3f} per event); the budget is 16, because a timer "
+            "armed and cancelled for every event is the cost the batched stream removes"
         )
 
     async def test_never_runs_past_256_events_without_a_loop_turn(self):
@@ -226,6 +264,26 @@ class TestABacklog:
             f"an event queued on a quiet feed reached the consumer after {max(turns_waited)} "
             "event-loop turns; the budget is 1, because a waiting consumer that needs a task "
             "per event pays several turns each on a slow loop"
+        )
+
+    async def test_a_cancel_ends_a_consumer_parked_on_a_quiet_feed(self):
+        feed = _backlogged_feed(0)
+
+        async def consume() -> None:
+            async with aclosing(stream_with_idle_ticks(feed)) as stream:
+                async for _ in stream:
+                    pass
+
+        consumer = asyncio.create_task(consume())
+        for _ in range(10):
+            await asyncio.sleep(0)
+        consumer.cancel()
+        await asyncio.gather(consumer, return_exceptions=True)
+
+        assert consumer.cancelled(), (
+            "cancelling a consumer parked on a quiet feed must end its task as cancelled; "
+            "it ended normally, so the stream swallowed the cancel, and process_feed would "
+            "sleep a second and open a new stream at shutdown"
         )
 
     async def test_stops_at_a_disconnect_and_leaves_the_rest_queued(self):
