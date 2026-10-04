@@ -184,6 +184,8 @@ class EconomicCalendar:
     ]
 
     _STATE_VERSION = 1
+    # Marks a state file whose posted keys carry UTC times (D575).
+    _STATE_KEY_TIMES = "utc"
 
     def __init__(
         self,
@@ -271,6 +273,19 @@ class EconomicCalendar:
             result.append(dict(ev))
         return result
 
+    @classmethod
+    def _true_time_key(cls, late_key: str) -> str:
+        """A posted key written under the old parse, as the UTC parse builds it."""
+        parts = late_key.split("|", 2)
+        if len(parts) != 3:
+            return late_key
+        try:
+            late = datetime.fromisoformat(f"{parts[0]}T{parts[1]}").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return late_key
+        true = late.astimezone(cls._ET)
+        return f"{true.date().isoformat()}|{true.strftime('%H:%M')}|{parts[2]}"
+
     def _load_state(self) -> None:
         if self._state_file is None:
             return
@@ -296,6 +311,12 @@ class EconomicCalendar:
                 self._actual_posted_keys = {
                     str(item) for item in posted_actuals if str(item).strip()
                 }
+                # A file from before the time fix holds late keys. Their true-time
+                # twins join them, and the late keys stay for a rolled-back image.
+                if data.get("key_times") != self._STATE_KEY_TIMES:
+                    self._actual_posted_keys |= {
+                        self._true_time_key(key) for key in self._actual_posted_keys
+                    }
         except Exception:
             logger.exception("Failed to load calendar state file: %s", self._state_file)
 
@@ -309,6 +330,7 @@ class EconomicCalendar:
                 "weekly_posted_weeks": sorted(self._weekly_posted_weeks),
                 "actual_posted_keys": sorted(self._actual_posted_keys),
                 "updated_at": datetime.now(timezone.utc).isoformat(),
+                "key_times": self._STATE_KEY_TIMES,
             }
             tmp_path = self._state_file.with_suffix(f"{self._state_file.suffix}.tmp")
             tmp_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
