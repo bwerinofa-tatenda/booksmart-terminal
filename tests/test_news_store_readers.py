@@ -112,6 +112,7 @@ async def test_econ_payload_shape_is_exactly_the_wire_fields(bd_session):
         "actual": "0.3%",
         "forecast": "0.1%",
         "previous": "0.2%",
+        "impact": 3,
     }
 
 

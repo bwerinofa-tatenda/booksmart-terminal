@@ -295,6 +295,8 @@ export function applyNewsState(data: OverlayLiveData, ev: { events?: unknown; he
         actual: filled(raw.actual),
         forecast: filled(raw.forecast),
         previous: filled(raw.previous),
+        // Only a Medium row is marked, so a row with no level stays a High tablet.
+        ...(raw.impact === 2 ? { medium: true as const } : {}),
       });
     }
   }
@@ -950,6 +952,7 @@ export function useOverlayData(
       pins: settings.pins,
       lqm: settings.lqm,
       vol: settings.vol,
+      news: settings.news,
     });
     controller.setSessionEnabled(toSessionEnabledMap(settings.sessionsGear));
     const { vp, fellBack, windowStart } = resolveVp(controller, dataRef.current, settings.keyLevelsGear.vpLookback);

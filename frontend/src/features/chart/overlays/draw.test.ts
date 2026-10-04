@@ -55,6 +55,9 @@ function spyCtx() {
   const textStyles: string[] = [];
   const textAt: { x: number; y: number }[] = [];
   const moves: { x: number; y: number }[] = [];
+  // Every lineTo, which is the only place a path's far edge survives: `moves` holds
+  // where a path starts, and a stroke keeps only its last segment.
+  const lineTos: { x: number; y: number }[] = [];
   // alpha captured at each fill() — the only way to see the D75 invalidated dim.
   const fillAlphas: number[] = [];
   // ...and the style at each fill, which is how "no accent, ever" is assertable.
@@ -133,6 +136,7 @@ function spyCtx() {
       from = { x, y };
     },
     lineTo(x: number, y: number) {
+      lineTos.push({ x, y });
       to = { x, y };
     },
     setLineDash(d: number[]) {
@@ -182,6 +186,7 @@ function spyCtx() {
     textStyles,
     textAt,
     moves,
+    lineTos,
     fillAlphas,
     fillStyles,
     rectArgs,
@@ -359,7 +364,6 @@ const pinsGear = (over: Partial<PinsGear> = {}): PinsGear => ({
   reactions: true,
   signals: true,
   bias: false,
-  news: true,
   sizeMode: 'static',
   ...over,
 });
@@ -783,7 +787,7 @@ describe('pins overlay (glyph map)', () => {
     const drawNews = (
       pins: NewsPinLive[],
       gearOver: Partial<PinsGear> = {},
-      ov = { pins: true },
+      ov: Partial<OverlayFlags> = { pins: true },
       over: Partial<DrawContext> = {},
     ) => {
       const s = spyCtx();
@@ -876,9 +880,10 @@ describe('pins overlay (glyph map)', () => {
       expect(s.texts).toEqual([]);
     });
 
-    it('honours its own gear key, the pins master, and the view cull', () => {
-      expect(corners(drawNews([econ()], { news: false }))).toHaveLength(0);
-      expect(corners(drawNews([econ()], {}, { pins: false }))).toHaveLength(0);
+    it('honours its own switch and the view cull, and ignores the pins master', () => {
+      expect(corners(drawNews([econ()], {}, { pins: true, news: false }))).toHaveLength(0);
+      // News is context on the time axis, so it draws with the price pins switched off.
+      expect(corners(drawNews([econ()], {}, { pins: false }))).toHaveLength(4);
       expect(corners(drawNews([econ({ ts: 50 })]))).toHaveLength(0);
     });
 
@@ -1122,6 +1127,74 @@ describe('pins overlay (glyph map)', () => {
     });
 
     /**
+     * A Medium release, stored for the chart only. Nothing checks it for a print, so the
+     * mark is smaller and hollow, carries no glyph, and has no root until it is hovered.
+     */
+    describe('a Medium release draws the lesser mark', () => {
+      const LESSER_TOP = 380;
+      const medium = (over: Partial<NewsPinLive> = {}): NewsPinLive =>
+        econ({ key: 'M', name: 'Trade Balance', medium: true, ...over });
+
+      it('is 11 by 8 and ends on the edge a tablet ends on', () => {
+        // Top at 380 and the right edge running down to 386, two short of the bottom at
+        // 388 for the corner. A tablet starts at 373 and runs down to the same 386.
+        const s = drawNews([medium()]);
+        expect(corners(s)).toHaveLength(4);
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: LESSER_TOP });
+        expect(s.lineTos).toContainEqual({ x: 10 + 11 / 2, y: 388 - 2 });
+        expect(drawNews([econ()]).lineTos).toContainEqual({ x: 10 + 11 / 2, y: 388 - 2 });
+      });
+
+      it('is hollow at full opacity whatever its age, and carries no glyph', () => {
+        // Past the grace a High release with no print dims. This one was never due.
+        at(200 + GRACE_S + 1);
+        const s = drawNews([medium()]);
+        expect(s.fillStyles).toEqual(['rgba(#999999,0.25)']);
+        expect(s.fillAlphas).toEqual([1]);
+        expect(s.texts).toEqual([]);
+      });
+
+      it('has no root at rest, and raises the full rule when hovered', () => {
+        expect(tether(drawNews([medium()]))).toHaveLength(0);
+        setHoveredMark('M');
+        const t = tether(drawNews([medium()]));
+        expect(t).toHaveLength(1);
+        expect(t[0].from).toEqual({ x: 10, y: LESSER_TOP - 1 });
+        expect(t[0].to).toEqual({ x: 10, y: 18 }); // padT: the top of the plot
+      });
+
+      it('badges a bar of two with the count and nothing else', () => {
+        const s = drawNews([medium(), medium({ ts: 250, key: 'M2' })]);
+        expect(corners(s)).toHaveLength(4);
+        expect(s.texts).toEqual(['×2']);
+      });
+
+      it('stays hoverable, at the centre every band mark shares', () => {
+        const hits: MarkHit[] = [];
+        drawNews([medium()], {}, { pins: true }, { pushHit: (h: MarkHit) => hits.push(h) });
+        expect(hits.map((h) => [h.kind, h.x, h.y])).toEqual([['news', 10, 381.5]]);
+      });
+
+      it('gives the bar to a High release that shares it, whichever is earlier', () => {
+        // The mark renders the lead, so a Medium lead would shrink a High release's tablet.
+        for (const pair of [
+          [medium({ ts: 200 }), econ({ ts: 250 })],
+          [econ({ ts: 250 }), medium({ ts: 200 })],
+        ]) {
+          const s = drawNews(pair);
+          expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+          expect(s.texts[0]).toBe('$');
+        }
+      });
+
+      it('gives the bar to a headline that shares it', () => {
+        const s = drawNews([medium({ ts: 200 }), headline({ ts: 250 })]);
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+        expect(s.texts[0]).toBe('!');
+      });
+    });
+
+    /**
      * A tablet a capsule covers whole gives up the band. D482, superseding D481.
      *
      * The band is full: the capsule holds offsets 1 to 13 and the time chip 14 to 28, so
@@ -1243,6 +1316,17 @@ describe('pins overlay (glyph map)', () => {
         expect(h.under?.map((o) => o.key)).toEqual(['A', 'B']);
       });
 
+      it('draws nothing of a Medium release the capsule covers, and still hands it over', () => {
+        // The lesser mark sits inside the capsule's own rows, so there is no lip to keep.
+        // The release stays legible on the capsule's card.
+        const { s, hits } = both([econ({ key: 'M', medium: true })]);
+        expect(corners(s)).toHaveLength(0);
+        expect(hits).toHaveLength(1);
+        const h = hits[0];
+        if (h.kind !== 'bias') throw new Error(`expected bias, got ${h.kind}`);
+        expect(h.under?.map((o) => o.key)).toEqual(['M']);
+      });
+
       it('leaves a tablet the capsule only clips, which is still a mark on screen', () => {
         // The control that stops the fix becoming "suppress news wherever bias exists".
         // One bar over is 10px against a 3.5px cover, so the capsule overlaps this tablet
@@ -1262,6 +1346,24 @@ describe('pins overlay (glyph map)', () => {
         expect(s.texts).toContain('$');
         expect(hits).toHaveLength(1);
         expect(hits[0].kind).toBe('news');
+      });
+
+      it('draws the tablet whole and no capsule when the pins master is off', () => {
+        // The third control. The capsule is a pin and the tablet is not, so with the
+        // master off the bar carries the tablet alone, as it does with the bias gear off.
+        const s = spyCtx();
+        const hits: MarkHit[] = [];
+        makePinsOverlay(() => ({
+          absorption: [],
+          sweeps: [],
+          reactions: [],
+          signals: [],
+          bias: [bias()],
+          news: [econ()],
+          gear: pinsGear({ bias: true }),
+        })).draw({ ...dc(s.ctx, { pins: false }), pushHit: (h: MarkHit) => hits.push(h) });
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+        expect(hits.map((h) => h.kind)).toEqual(['news']);
       });
     });
   });
@@ -1997,7 +2099,7 @@ describe('hit index pushes (MH1b)', () => {
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       bias: [],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction', 'signal']);
   });
@@ -2017,7 +2119,7 @@ describe('hit index pushes (MH1b)', () => {
       signals: [{ ts: 250, price: 2653, dir: 'B', invalidated: false }],
       bias: [],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
     // STATIC_PX is 8, so the square's corner and the arrow's base corner are both 8√2.
@@ -2043,7 +2145,7 @@ describe('hit index pushes (MH1b)', () => {
       signals: [{ ts: 250, price: 2653, dir: 'S', invalidated: true }],
       bias: [],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: true, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, sizeMode: 'static' },
     })).draw(d);
     expect(hits).toHaveLength(1);
     expect(hits[0].kind).toBe('signal');
@@ -2258,8 +2360,18 @@ describe('hit index pushes (MH1b)', () => {
       expect(groups()[0][0]).toBe(newsMark);
     });
 
-    it('pushes NOTHING when the news gear is off', () => {
-      expect(drawn([newsMark], { news: false })).toHaveLength(0);
+    it('pushes NOTHING when the news master is off', () => {
+      const { d, hits } = withHits({ pins: true, news: false });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [],
+        news: [newsMark],
+        gear: pinsGear(),
+      })).draw(d);
+      expect(hits).toHaveLength(0);
     });
 
     it('pushes ONE entry for a bar, carrying every member in the drawn order', () => {

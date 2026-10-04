@@ -40,8 +40,8 @@ logger = logging.getLogger(__name__)
 #
 # NOTE: ``impact`` carries a DIFFERENT vocabulary per kind — Forex-Factory's
 # numeric level ("3") for ``econ_event``, the calendar's "high"/"medium"/"low"
-# label for ``headline``. Nothing filters on the column today; anything that
-# starts to must normalise per kind rather than assume one scale.
+# label for ``headline``. The calendar readers below filter on it, always beside
+# ``kind == KIND_ECON_EVENT``; a filter across kinds must normalise per kind.
 KIND_ECON_EVENT = "econ_event"
 KIND_HOLIDAY = "holiday"
 KIND_HEADLINE = "headline"
@@ -311,6 +311,7 @@ async def fetch_econ_events_between(start: datetime, end: datetime) -> list[dict
             "actual": r.actual,
             "forecast": r.forecast,
             "previous": r.previous,
+            "impact": int(r.impact) if (r.impact or "").isdigit() else None,
         }
         for r in rows
     ]
@@ -408,7 +409,7 @@ class NewsStoreReader:
     # ── Econ events (live store reads) ───────────────────────────────────────
 
     async def get_upcoming(self, hours: int = 4) -> list[dict]:
-        """Econ events within the next ``hours`` hours, calendar-shaped."""
+        """High-impact econ events within the next ``hours`` hours, calendar-shaped."""
         now = datetime.now(timezone.utc)
         cutoff = now + _hours(hours)
         if not bd_ready():
@@ -424,6 +425,7 @@ class NewsStoreReader:
                             NewsItemModel.event_time.isnot(None),
                             NewsItemModel.event_time >= now,
                             NewsItemModel.event_time <= cutoff,
+                            NewsItemModel.impact == "3",
                         )
                         .order_by(NewsItemModel.event_time.asc())
                     )
@@ -434,7 +436,7 @@ class NewsStoreReader:
         return [_row_to_event(r, now=now) for r in rows]
 
     async def get_today(self) -> list[dict]:
-        """All econ events whose UTC date is today, calendar-shaped."""
+        """High-impact econ events whose UTC date is today, calendar-shaped."""
         now = datetime.now(timezone.utc)
         start = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
         end = datetime(now.year, now.month, now.day, 23, 59, 59, tzinfo=timezone.utc)
@@ -451,6 +453,7 @@ class NewsStoreReader:
                             NewsItemModel.event_time.isnot(None),
                             NewsItemModel.event_time >= start,
                             NewsItemModel.event_time <= end,
+                            NewsItemModel.impact == "3",
                         )
                         .order_by(NewsItemModel.event_time.asc())
                     )

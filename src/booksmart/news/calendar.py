@@ -34,6 +34,9 @@ class EconomicCalendar:
     # futures. Scope, the CNY/CAD/AUD/NZD/CHF exclusions, and the ruling that
     # non-USD events carry the SAME weight: S41, docs/bug-register-2026-07-24.md.
     COUNTRIES = {"USD", "EUR", "GBP", "JPY"}
+    # Medium releases stored for the chart only. They never enter ``_events``, so
+    # the CAUTION line, the briefs, Telegram and the actual checks stay High (S41).
+    CHART_MEDIUM_COUNTRIES = {"USD"}
     FF_XML_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.xml"
     FF_NEWS_URL = "https://www.forexfactory.com/news"
     _ET = ZoneInfo("America/New_York")
@@ -184,6 +187,8 @@ class EconomicCalendar:
     ]
 
     _STATE_VERSION = 1
+    # Marks a state file whose posted keys carry UTC times (D575).
+    _STATE_KEY_TIMES = "utc"
 
     def __init__(
         self,
@@ -200,7 +205,7 @@ class EconomicCalendar:
         self._events: deque[dict] = deque(maxlen=200)
         self._holidays: list[dict] = []
         self._breaking_news: list[dict] = []
-        self._pending_checks: dict[tuple[str, str, str, str], datetime] = {}
+        self._pending_checks: dict[tuple[str, str, str, str], datetime | None] = {}
         self._last_scrape_failure: str | None = None
         self._check_tasks: set[asyncio.Task] = set()
         self._state_file = Path(state_file) if state_file else None
@@ -256,6 +261,8 @@ class EconomicCalendar:
         if not key or key in self._actual_posted_keys:
             return False
         self._actual_posted_keys.add(key)
+        # A rolled-back image looks the release up under its late time (D625).
+        self._actual_posted_keys.add(self._late_time_key(key))
         # Keep latest entries bounded.
         self._actual_posted_keys = set(sorted(self._actual_posted_keys)[-5000:])
         self._save_state()
@@ -270,6 +277,32 @@ class EconomicCalendar:
                 continue
             result.append(dict(ev))
         return result
+
+    @classmethod
+    def _true_time_key(cls, late_key: str) -> str:
+        """A posted key written under the old parse, as the UTC parse builds it."""
+        parts = late_key.split("|", 2)
+        if len(parts) != 3:
+            return late_key
+        try:
+            late = datetime.fromisoformat(f"{parts[0]}T{parts[1]}").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return late_key
+        true = late.astimezone(cls._ET)
+        return f"{true.date().isoformat()}|{true.strftime('%H:%M')}|{parts[2]}"
+
+    @classmethod
+    def _late_time_key(cls, true_key: str) -> str:
+        """A posted key written under the UTC parse, as the old parse builds it."""
+        parts = true_key.split("|", 2)
+        if len(parts) != 3:
+            return true_key
+        try:
+            true = datetime.fromisoformat(f"{parts[0]}T{parts[1]}").replace(tzinfo=cls._ET)
+        except ValueError:
+            return true_key
+        late = true.astimezone(timezone.utc)
+        return f"{late.date().isoformat()}|{late.strftime('%H:%M')}|{parts[2]}"
 
     def _load_state(self) -> None:
         if self._state_file is None:
@@ -296,6 +329,12 @@ class EconomicCalendar:
                 self._actual_posted_keys = {
                     str(item) for item in posted_actuals if str(item).strip()
                 }
+                # A file from before the time fix holds late keys. Their true-time
+                # twins join them, and the late keys stay for a rolled-back image.
+                if data.get("key_times") != self._STATE_KEY_TIMES:
+                    self._actual_posted_keys |= {
+                        self._true_time_key(key) for key in self._actual_posted_keys
+                    }
         except Exception:
             logger.exception("Failed to load calendar state file: %s", self._state_file)
 
@@ -309,6 +348,7 @@ class EconomicCalendar:
                 "weekly_posted_weeks": sorted(self._weekly_posted_weeks),
                 "actual_posted_keys": sorted(self._actual_posted_keys),
                 "updated_at": datetime.now(timezone.utc).isoformat(),
+                "key_times": self._STATE_KEY_TIMES,
             }
             tmp_path = self._state_file.with_suffix(f"{self._state_file.suffix}.tmp")
             tmp_path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
@@ -323,9 +363,15 @@ class EconomicCalendar:
 
             self._events.clear()
             self._pending_checks.clear()
+            chart_only: list[dict] = []
             for ev in events:
                 if ev.get("impact", 0) >= 3 and ev.get("country", "") in self.COUNTRIES:
                     self._events.append(ev)
+                elif (
+                    ev.get("impact", 0) == 2
+                    and ev.get("country", "") in self.CHART_MEDIUM_COUNTRIES
+                ):
+                    chart_only.append(ev)
 
             logger.info("Calendar refreshed: %d high-impact events", len(self._events))
 
@@ -333,7 +379,7 @@ class EconomicCalendar:
             # so a concurrent refresh clearing the deque mid-iteration would raise
             # "deque mutated during iteration" and log a failure for a good fetch.
             self._schedule_upcoming_checks()
-            await self._persist_events(list(self._events))
+            await self._persist_events([*self._events, *chart_only])
         except Exception:
             logger.exception("Calendar refresh failed")
 
@@ -342,11 +388,10 @@ class EconomicCalendar:
         """The natural key this event carried while FF still listed it Tentative.
 
         ``_ff_to_utc`` collapses ``Tentative``, ``All Day`` and unparseable
-        times onto midnight ET, so the same event before and after FF publishes
-        a real time differs in the ``event_time`` half of its identity and used
-        to land as two rows. Reconstructing the placeholder key lets the persist
-        move the row instead; the FF day round-trips exactly through ET, because
-        ``_ff_to_utc`` built the UTC instant from an ET wall time.
+        times onto midnight UTC of the feed's date, so the same event before
+        and after FF publishes a real time differs in the ``event_time`` half of
+        its identity and used to land as two rows. Reconstructing the placeholder
+        key lets the persist move the row instead: same date, time ``00:00``.
 
         Returns ``None`` for an event already AT the sentinel time. NOT
         sufficient on its own either: the sentinel also holds ``All Day``, blank
@@ -356,16 +401,10 @@ class EconomicCalendar:
         """
         from .store import econ_event_natural_key
 
-        event_dt = cls._parse_event_time(ev)
-        if event_dt is None:
+        if cls._parse_event_time(ev) is None:
             return None
-        ff_date = event_dt.astimezone(cls._ET).date()
-        sentinel = datetime.combine(ff_date, time(0, 0), tzinfo=cls._ET).astimezone(
-            timezone.utc
-        )
         twin = dict(ev)
-        twin["event_date"] = sentinel.date().isoformat()
-        twin["event_time"] = sentinel.strftime("%H:%M")
+        twin["event_time"] = "00:00"
         key = econ_event_natural_key(twin)
         return None if key == econ_event_natural_key(ev) else key
 
@@ -534,7 +573,9 @@ class EconomicCalendar:
             if delay_seconds < 0:
                 delay_seconds = 0
 
-            self._pending_checks[key] = now
+            # None until the first attempt, so the 20-minute budget starts there
+            # and not at scheduling.
+            self._pending_checks[key] = None
             self._schedule_check_task(key, delay_seconds, attempt=1)
             logger.debug(
                 "Scheduled actual check for %s (%s) in %.0f seconds",
@@ -554,6 +595,10 @@ class EconomicCalendar:
 
         async def _delayed_check() -> None:
             await asyncio.sleep(delay_seconds + jitter)
+            # Every refresh leaves a first-attempt task per event; only the
+            # first to wake starts the polling chain.
+            if attempt == 1 and self._pending_checks.get(event_key) is not None:
+                return
             await self._check_single_actual(event_key, attempt)
 
         task = asyncio.create_task(_delayed_check())
@@ -580,6 +625,9 @@ class EconomicCalendar:
             return
 
         first_attempt_time = self._pending_checks[event_key]
+        if first_attempt_time is None:
+            first_attempt_time = datetime.now(timezone.utc)
+            self._pending_checks[event_key] = first_attempt_time
         elapsed = (datetime.now(timezone.utc) - first_attempt_time).total_seconds()
 
         actual = None
@@ -591,10 +639,10 @@ class EconomicCalendar:
             if self._event_key(ev) == event_key:
                 event_url = ev.get("url")
                 event_dt = self._parse_event_time(ev)
-                # FF dates the history row by its own Eastern day, so the stored
-                # UTC date matches no row for anything printed after 20:00 ET.
+                # FF dates the history row by the feed's own date, which is the
+                # stored date now that the feed is read as UTC (D575).
                 if event_dt is not None:
-                    ff_date = event_dt.astimezone(self._ET).date()
+                    ff_date = event_dt.date()
                 break
         if event_url and ff_date:
             try:
@@ -688,7 +736,7 @@ class EconomicCalendar:
         return [ev for ev in self._events if ev.get("event_date") == today.isoformat()]
 
     async def sweep_actuals_for_day(self, day: date | str | None = None) -> int:
-        """Run immediate actual checks for all unreleased events on one day.
+        """Start a polling check for each of the day's events that is due and holds no actual.
 
         This is a restart-safe safety-net sweep. It complements the per-event
         scheduled checks by forcing an immediate re-check for the specified day.
@@ -710,8 +758,14 @@ class EconomicCalendar:
             event_key = self._event_key(ev)
             if event_key is None:
                 continue
-            if event_key not in self._pending_checks:
-                self._pending_checks[event_key] = now
+            # An unreleased event belongs to its scheduled check, and a datetime
+            # means a chain is already polling.
+            event_dt = self._parse_event_time(ev)
+            if event_dt is not None and event_dt > now:
+                continue
+            if self._pending_checks.get(event_key) is not None:
+                continue
+            self._pending_checks.setdefault(event_key, None)
             await self._check_single_actual(event_key, attempt=1)
             checked += 1
         return checked
@@ -722,7 +776,7 @@ class EconomicCalendar:
         Returns a list of normalised event dicts with keys:
         event_date, event_time, event_name, country, impact, forecast,
         previous, actual (always None from XML), url.
-        Times are converted from FF Eastern Time to UTC ISO format.
+        The feed's date and time are UTC wall times and are stored as such.
         """
         # Bounded retry (S27). A 429 here used to cost a FULL DAY of calendar
         # data, and the delays are minutes because FF limits per-IP over a
@@ -757,7 +811,7 @@ class EconomicCalendar:
 
             impact = self._IMPACT_MAP.get(impact_str, 0)
 
-            # Parse FF date (MM-DD-YYYY) and time (h:MMam/pm ET) → UTC
+            # Parse FF date (MM-DD-YYYY) and time (h:MMam/pm), both UTC
             utc_dt = self._ff_to_utc(date_str, time_str)
             if not utc_dt:
                 continue
@@ -782,8 +836,9 @@ class EconomicCalendar:
     def _ff_to_utc(cls, date_str: str, time_str: str) -> datetime | None:
         """Convert FF date + time strings to a UTC datetime.
 
-        FF dates are ``MM-DD-YYYY``, times are ``h:MMam`` / ``h:MMpm`` in
-        Eastern Time, or special strings like ``All Day`` / ``Tentative``.
+        FF dates are ``MM-DD-YYYY``, times are ``h:MMam`` / ``h:MMpm``, or
+        special strings like ``All Day`` / ``Tentative``. Both are UTC wall
+        times in the XML feed, in summer and in winter (D575).
         """
         try:
             month, day, year = date_str.split("-")
@@ -794,15 +849,13 @@ class EconomicCalendar:
         # Handle non-specific times
         time_str_lower = time_str.lower().strip()
         if not time_str or time_str_lower in ("all day", "tentative", ""):
-            # Default to midnight ET for "All Day" / "Tentative"
-            et_dt = datetime.combine(event_date, time(0, 0), tzinfo=cls._ET)
-            return et_dt.astimezone(timezone.utc)
+            # Midnight UTC of the feed's date for "All Day" / "Tentative"
+            return datetime.combine(event_date, time(0, 0), tzinfo=timezone.utc)
 
         # Parse "h:MMam" / "h:MMpm" format
         match = re.match(r"(\d{1,2}):(\d{2})(am|pm)", time_str_lower)
         if not match:
-            et_dt = datetime.combine(event_date, time(0, 0), tzinfo=cls._ET)
-            return et_dt.astimezone(timezone.utc)
+            return datetime.combine(event_date, time(0, 0), tzinfo=timezone.utc)
 
         hour = int(match.group(1))
         minute = int(match.group(2))
@@ -813,8 +866,7 @@ class EconomicCalendar:
         elif ampm == "pm" and hour != 12:
             hour += 12
 
-        et_dt = datetime.combine(event_date, time(hour, minute), tzinfo=cls._ET)
-        return et_dt.astimezone(timezone.utc)
+        return datetime.combine(event_date, time(hour, minute), tzinfo=timezone.utc)
 
     @classmethod
     def _history_row_for(cls, soup, ff_date) -> dict | None:
@@ -826,7 +878,7 @@ class EconomicCalendar:
 
         Args:
             soup: the parsed event page.
-            ff_date: the release's date in FF's Eastern day.
+            ff_date: the release's date as the feed gives it.
 
         Returns:
             A dict of the row's ``history``/``actual``/``forecast``/``previous``
@@ -855,7 +907,7 @@ class EconomicCalendar:
 
         Args:
             url: the event page.
-            ff_date: the release's date in FF's Eastern day, which is what the
+            ff_date: the release's date as the feed gives it, which is what the
                 history table is keyed on.
 
         Returns:

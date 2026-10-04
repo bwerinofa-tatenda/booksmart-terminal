@@ -30,11 +30,12 @@ import { SESSION_LABELS, SESSION_ORDER } from './overlays/sessions';
 
 type Floors = Readonly<Partial<Record<FloorKey, number>>> | undefined;
 
-type MasterKey = 'kl' | 'cob' | 'lt' | 'lqm' | 'gex' | 'sess' | 'pins' | 'vol';
+type MasterKey = 'kl' | 'cob' | 'lt' | 'lqm' | 'gex' | 'sess' | 'pins' | 'vol' | 'news';
 
 interface RowDef {
   key: MasterKey;
-  gear: GearKey;
+  /** Absent on a row whose one switch is the whole setting. It draws no gear button. */
+  gear?: GearKey;
   label: string;
   title: string;
 }
@@ -51,6 +52,7 @@ const ROWS: readonly RowDef[] = [
   { key: 'sess', gear: 'sessionsGear', label: 'Session shading', title: 'SESSION SHADING' },
   { key: 'pins', gear: 'pinsGear', label: 'Event + signal pins', title: 'EVENT + SIGNAL PINS' },
   { key: 'vol', gear: 'volumeGear', label: 'Volume bars', title: 'VOLUME BARS' },
+  { key: 'news', label: 'News', title: 'NEWS' },
 ];
 
 const VOLUME_COLOR_OPTIONS: readonly SegOption<VolumeColorMode>[] = [
@@ -102,13 +104,13 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
   const [gearKey, setGearKey] = useState<GearKey | null>(null);
   const activeRow = ROWS.find((r) => r.gear === gearKey) ?? null;
 
-  if (activeRow) {
+  if (activeRow && gearKey !== null) {
     return (
       <div className="ov-pop">
         <button type="button" className="ov-back" onClick={() => setGearKey(null)}>
           <ChevronLeft size={14} strokeWidth={1.6} /> {activeRow.title}
         </button>
-        {renderGear(activeRow.gear, settings, setGear, product, floors, vpFellBack)}
+        {renderGear(gearKey, settings, setGear, product, floors, vpFellBack)}
       </div>
     );
   }
@@ -118,6 +120,7 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
       <h4>CHART OVERLAYS</h4>
       {ROWS.map((row) => {
         const id = `ov-${product}-${row.key}`;
+        const gear = row.gear;
         return (
           <div className="row" key={row.key}>
             <input
@@ -127,14 +130,16 @@ export function OverlayPopover({ product }: OverlayPopoverProps) {
               onChange={(e) => set(product, { [row.key]: e.target.checked })}
             />
             <label htmlFor={id}>{row.label}</label>
-            <button
-              type="button"
-              className="gear"
-              aria-label={`${row.title} settings`}
-              onClick={() => setGearKey(row.gear)}
-            >
-              <Settings2 size={12} strokeWidth={1.6} />
-            </button>
+            {gear !== undefined && (
+              <button
+                type="button"
+                className="gear"
+                aria-label={`${row.title} settings`}
+                onClick={() => setGearKey(gear)}
+              >
+                <Settings2 size={12} strokeWidth={1.6} />
+              </button>
+            )}
           </div>
         );
       })}
@@ -388,14 +393,6 @@ function renderGear(
             label="Bias"
             checked={s.pinsGear.bias}
             onChange={(v) => setGear(product, 'pinsGear', { bias: v })}
-          />
-          {/* Last, because it is the only pin drawn at a TIME rather than at a price:
-              the news marks sit in the axis band, not in the chart body. */}
-          <Check
-            id="ping-nws"
-            label="News"
-            checked={s.pinsGear.news}
-            onChange={(v) => setGear(product, 'pinsGear', { news: v })}
           />
           <GearLabel>SIZE MODE</GearLabel>
           <Seg

@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe('OverlayPopover', () => {
-  it('renders the eight master rows (mockup #ovPop labels, then volume)', () => {
+  it('renders the nine master rows (mockup #ovPop labels, then volume, then news)', () => {
     render(<OverlayPopover product="gc" />);
     for (const label of [
       'Key Levels',
@@ -27,6 +27,7 @@ describe('OverlayPopover', () => {
       // Appended rather than slotted in: the seven above are the mockup's own
       // order, verbatim, and volume has no place in it.
       'Volume bars',
+      'News',
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
@@ -185,28 +186,27 @@ describe('OverlayPopover', () => {
     render(<OverlayPopover product="gc" />);
     fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
     // SIZE MODE is a Seg of buttons, so every checkbox here is a pin toggle.
-    expect(screen.getAllByRole('checkbox')).toHaveLength(6);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
     // Bias is back, and only now: L3 step 10 gives it a reader in overlays/pins.ts,
-    // which is the whole basis on which deleting it was ratified. News joins on the
-    // same terms, and sits last because it is the only one drawn at a time rather
-    // than at a price.
-    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals', 'Bias', 'News']) {
+    // which is the whole basis on which deleting it was ratified. News is not here:
+    // it draws at a time rather than at a price and has its own master row.
+    for (const label of ['Absorption', 'Sweeps', 'Reactions', 'Signals', 'Bias']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+    expect(screen.queryByLabelText('News')).toBeNull();
   });
 
-  it('the News toggle starts on and writes its own field', () => {
+  it('the News row starts on, has no gear, and writes its own field', () => {
     render(<OverlayPopover product="gc" />);
-    fireEvent.click(screen.getByRole('button', { name: 'EVENT + SIGNAL PINS settings' }));
     const news = screen.getByLabelText('News') as HTMLInputElement;
     expect(news.checked).toBe(true);
+    // Nine rows and eight gears: one switch is the whole of the news setting.
+    expect(screen.getAllByRole('button', { name: / settings$/ })).toHaveLength(8);
 
     fireEvent.click(news);
-    const gear = useOverlaySettingsStore.getState().get('gc').pinsGear as { news?: boolean; bias: boolean };
-    expect(gear.news).toBe(false);
-    expect(gear.bias).toBe(false); // the neighbouring toggle is untouched
-    const nq = useOverlaySettingsStore.getState().get('nq').pinsGear as { news?: boolean };
-    expect(nq.news).toBe(true); // per-product
+    expect(useOverlaySettingsStore.getState().get('gc').news).toBe(false);
+    expect(useOverlaySettingsStore.getState().get('gc').pins).toBe(false); // the neighbouring master is untouched
+    expect(useOverlaySettingsStore.getState().get('nq').news).toBe(true); // per-product
   });
 });
 

@@ -541,7 +541,7 @@ export interface EpisodeEvent {
  */
 export interface NewsStateEvent {
   eventType: 'NEWS_STATE';
-  /** `[{key, name, country, ts, actual, forecast, previous}, ...]`, ascending. */
+  /** `[{key, name, country, ts, actual, forecast, previous, impact}, ...]`, ascending. */
   events: unknown;
   /** `[{key, title, ts}, ...]`, newest first. */
   headlines: unknown;
