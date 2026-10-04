@@ -320,53 +320,54 @@ class TestBreakingNewsFiltering:
 
 
 class TestFFToUTC:
-    """Test FF date/time to UTC conversion."""
+    """The feed's date and time are UTC wall times, in summer and in winter."""
 
     def test_standard_pm_time(self):
-        """2:00pm ET on Apr 6, 2026 → 18:00 UTC (EDT active)."""
+        """2:00pm on Apr 6, 2026 is 14:00 UTC."""
         result = EconomicCalendar._ff_to_utc("04-06-2026", "2:00pm")
         assert result is not None
         assert result.tzinfo == timezone.utc
-        # Apr 6 is EDT (UTC-4), so 2:00pm ET = 18:00 UTC
-        assert result.hour == 18
+        assert result.hour == 14
         assert result.minute == 0
 
     def test_standard_am_time(self):
-        """7:00am ET on Apr 6, 2026 → 11:00 UTC (EDT active)."""
+        """7:00am on Apr 6, 2026 is 07:00 UTC."""
         result = EconomicCalendar._ff_to_utc("04-06-2026", "7:00am")
         assert result is not None
-        assert result.hour == 11
+        assert result.hour == 7
         assert result.minute == 0
 
     def test_12pm_noon(self):
-        """12:30pm ET → should be 16:30 UTC during EDT."""
+        """12:30pm is 12:30 UTC."""
         result = EconomicCalendar._ff_to_utc("04-09-2026", "12:30pm")
         assert result is not None
-        assert result.hour == 16
+        assert result.hour == 12
         assert result.minute == 30
 
     def test_12am_midnight(self):
-        """12:00am ET → should be 04:00 UTC during EDT."""
+        """12:00am is 00:00 UTC on the feed's own date."""
         result = EconomicCalendar._ff_to_utc("04-06-2026", "12:00am")
-        assert result is not None
-        assert result.hour == 4
-        assert result.minute == 0
+        assert result == datetime(2026, 4, 6, 0, 0, tzinfo=timezone.utc)
 
     def test_all_day_event(self):
-        """'All Day' should default to midnight ET."""
+        """'All Day' is stored at midnight UTC of the feed's date."""
         result = EconomicCalendar._ff_to_utc("04-05-2026", "All Day")
-        assert result is not None
-        assert result.date() == date(2026, 4, 5)
+        assert result == datetime(2026, 4, 5, 0, 0, tzinfo=timezone.utc)
 
     def test_tentative_time(self):
-        """'Tentative' should default to midnight ET."""
+        """'Tentative' is stored at midnight UTC of the feed's date."""
         result = EconomicCalendar._ff_to_utc("04-05-2026", "Tentative")
-        assert result is not None
+        assert result == datetime(2026, 4, 5, 0, 0, tzinfo=timezone.utc)
 
     def test_empty_time(self):
-        """Empty time string should default to midnight ET."""
+        """A blank time is stored at midnight UTC of the feed's date."""
         result = EconomicCalendar._ff_to_utc("04-05-2026", "")
-        assert result is not None
+        assert result == datetime(2026, 4, 5, 0, 0, tzinfo=timezone.utc)
+
+    def test_unreadable_time(self):
+        """A time that isn't h:MMam or h:MMpm is stored at midnight UTC too."""
+        result = EconomicCalendar._ff_to_utc("04-05-2026", "after the close")
+        assert result == datetime(2026, 4, 5, 0, 0, tzinfo=timezone.utc)
 
     def test_invalid_date(self):
         """Invalid date format returns None."""
@@ -374,10 +375,10 @@ class TestFFToUTC:
         assert result is None
 
     def test_winter_time_offset(self):
-        """Jan 15 (EST, UTC-5): 2:00pm ET → 19:00 UTC."""
+        """Jan 15 is in New York's winter time, and 2:00pm is still 14:00 UTC."""
         result = EconomicCalendar._ff_to_utc("01-15-2026", "2:00pm")
         assert result is not None
-        assert result.hour == 19
+        assert result.hour == 14
         assert result.minute == 0
 
 
@@ -1254,15 +1255,15 @@ class TestCalendarPersistsRevisions:
         assert rows[0].payload["actual"] == "0.35%"
 
     async def test_a_tentative_event_that_gets_a_time_moves_its_row(self, bd_session):
-        """FF lists an event ``Tentative`` (parsed as midnight ET) and later
+        """FF lists an event ``Tentative`` (parsed as midnight UTC) and later
         publishes a concrete time. ``event_time`` is part of the identity, so
         that used to mint a SECOND row for the same event."""
         tentative = self._event(
-            event_date="2026-07-23", event_time="04:00",  # midnight ET → 04:00 UTC
+            event_date="2026-07-23", event_time="00:00",  # the midnight UTC sentinel
             event_name="Main Refinancing Rate", country="EUR",
         )
         concrete = self._event(
-            event_date="2026-07-23", event_time="12:15",  # 8:15am ET
+            event_date="2026-07-23", event_time="12:15",
             event_name="Main Refinancing Rate", country="EUR",
         )
         cal = EconomicCalendar()
@@ -1276,25 +1277,25 @@ class TestCalendarPersistsRevisions:
             2026, 7, 23, 12, 15, tzinfo=timezone.utc
         )
 
-    async def test_a_tentative_event_moves_even_across_a_utc_day_boundary(self, bd_session):
-        """The placeholder key is midnight ET on the FF calendar day, and a late
-        ET event rolls into the NEXT UTC day — so deriving it from the UTC date
-        looks right all week and silently duplicates the evening releases."""
+    async def test_a_tentative_event_moves_on_the_feeds_date_not_new_yorks(self, bd_session):
+        """The placeholder sits at midnight UTC on the feed's own date. A release
+        early in the UTC day is still the evening before in New York, so a
+        placeholder derived from the New York date would miss the row."""
         cal = EconomicCalendar()
-        # FF: BOJ Policy Rate, 07-24-2026. Tentative → midnight EDT → 04:00 UTC
-        # on the 24th; concrete 11:00pm EDT → 03:00 UTC on the 25th.
+        # BOJ Policy Rate, 07-24-2026: Tentative, then 3:00am, which is 23:00 on
+        # the 23rd in New York.
         assert await cal._persist_events([
-            self._event(event_date="2026-07-24", event_time="04:00",
+            self._event(event_date="2026-07-24", event_time="00:00",
                         event_name="BOJ Policy Rate", country="JPY")
         ]) == 1
         await cal._persist_events([
-            self._event(event_date="2026-07-25", event_time="03:00",
+            self._event(event_date="2026-07-24", event_time="03:00",
                         event_name="BOJ Policy Rate", country="JPY")
         ])
 
         rows = await _news_rows()
-        assert len(rows) == 1
-        assert rows[0].natural_key == "2026-07-25|03:00|JPY|boj policy rate"
+        assert len(rows) == 1, "a time revision must move the row, not duplicate it"
+        assert rows[0].natural_key == "2026-07-24|03:00|JPY|boj policy rate"
 
     async def test_the_actual_reaches_the_store_even_if_the_callback_fails(self, bd_session):
         """The persist runs BEFORE the broadcast callback, which is allowed to
@@ -1340,12 +1341,12 @@ class TestCalendarPersistsRevisions:
     # ── The sentinel is shared, so the twin key can name a SIBLING ─────────
 
     def _sentinel_and_timed(self) -> tuple[dict, dict]:
-        """One FF day, one title, one country — one entry at the midnight-ET
+        """One FF day, one title, one country — one entry at the midnight-UTC
         sentinel (All Day / Tentative / blank / unparseable all land there) and
         one at a real time. The sentinel entry carries an ``actual`` so any
         theft of its row is visible on the other event."""
         sentinel = self._event(
-            event_date="2026-07-23", event_time="04:00",  # midnight EDT
+            event_date="2026-07-23", event_time="00:00",  # the midnight UTC sentinel
             event_name="BOJ Gov Ueda Speaks", country="JPY",
             actual="ALLDAY-ACTUAL", forecast=None, previous=None,
         )
@@ -1376,7 +1377,7 @@ class TestCalendarPersistsRevisions:
         await cal._persist_events([dict(ev) for ev in batch])
         first = {r.natural_key: r for r in await _news_rows()}
         assert sorted(first) == [
-            "2026-07-23|04:00|JPY|boj gov ueda speaks",
+            "2026-07-23|00:00|JPY|boj gov ueda speaks",
             "2026-07-23|12:15|JPY|boj gov ueda speaks",
         ], "a sibling FF still lists must keep its own row"
 
@@ -1388,7 +1389,7 @@ class TestCalendarPersistsRevisions:
         timed_row = rows["2026-07-23|12:15|JPY|boj gov ueda speaks"]
         assert timed_row.actual is None, "the sibling's actual must not migrate"
         assert timed_row.payload["actual"] is None, "nor via the payload merge"
-        assert rows["2026-07-23|04:00|JPY|boj gov ueda speaks"].actual == "ALLDAY-ACTUAL"
+        assert rows["2026-07-23|00:00|JPY|boj gov ueda speaks"].actual == "ALLDAY-ACTUAL"
 
     async def test_the_single_event_persist_also_respects_a_live_sibling(self, bd_session):
         """``_check_single_actual`` persists ONE event, so the batch alone
@@ -1404,11 +1405,11 @@ class TestCalendarPersistsRevisions:
 
         rows = {r.natural_key: r for r in await _news_rows()}
         assert sorted(rows) == [
-            "2026-07-23|04:00|JPY|boj gov ueda speaks",
+            "2026-07-23|00:00|JPY|boj gov ueda speaks",
             "2026-07-23|12:15|JPY|boj gov ueda speaks",
         ]
         assert rows["2026-07-23|12:15|JPY|boj gov ueda speaks"].actual == "0.35%"
-        assert rows["2026-07-23|04:00|JPY|boj gov ueda speaks"].actual == "ALLDAY-ACTUAL"
+        assert rows["2026-07-23|00:00|JPY|boj gov ueda speaks"].actual == "ALLDAY-ACTUAL"
 
     async def test_a_tentative_event_still_moves_when_ff_stopped_listing_it(
         self, bd_session
@@ -1925,14 +1926,14 @@ class TestEventPageHistoryRow:
 
 
 class TestActualCheckUsesTheFFDay:
-    """The history row is dated in FF's Eastern day, not the stored UTC day."""
+    """The history row is looked up on the feed's own date, which is the stored date."""
 
-    async def test_a_late_eastern_release_is_matched_on_its_eastern_date(self):
+    async def test_a_release_early_in_the_utc_day_is_matched_on_the_feeds_date(self):
         cal = EconomicCalendar()
         cal._events.append(
             {
-                # 00:30Z on Sep 1 is 20:30 ET on Aug 31, and FF dates the row
-                # by the Eastern day, so Aug 31 is what must be looked up.
+                # 00:30Z on Sep 1 is still Aug 31 in New York. The feed dates it
+                # Sep 1 and the history table follows the feed's date.
                 "event_date": "2026-09-01",
                 "event_time": "00:30",
                 "event_name": "Late Evening Print",
@@ -1957,6 +1958,6 @@ class TestActualCheckUsesTheFFDay:
             await cal._check_single_actual(event_key, attempt=5)
 
         assert scrape.await_count == 1
-        assert scrape.await_args.args[1] == date(2026, 8, 31), (
-            "the UTC date 2026-09-01 would match no row on the FF page"
+        assert scrape.await_args.args[1] == date(2026, 9, 1), (
+            "the New York date 2026-08-31 would match no row on the FF page"
         )
