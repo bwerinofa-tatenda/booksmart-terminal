@@ -37,7 +37,7 @@ BLOCKED:      One probe was refused by the Claude Code auto-mode classifier
               sleep-based version that burns no CPU answered the same question (M14).
 ```
 
-**Added by the dispatching session, 2026-10-04T07:55Z.** This report is committed, and
+**Added by the dispatching session on 2026-10-04, in `cee93381`.** This report is committed, and
 so are the scratch files except the three log captures: they are in
 `tasks/queue-overflow-diagnosis-2026-10-04/`, so read `<qo>` below as that directory.
 The Python there differs from what ran by lint fixes only (`dict()` calls written as
@@ -684,6 +684,15 @@ foreach ($i in 1..80) {
 
 The loop as a whole was not run. Each command in it was run on its own today, except
 the `/proc/pressure/cpu` line, whose quoting is untested in this form.
+
+**Added by the dispatching session on 2026-10-04.** The loop is now a script,
+`tasks/queue-overflow-diagnosis-2026-10-04/open-probe.ps1`, and one round of it was
+run with the market closed: 54 s, every output file written. It differs from the loop
+above in three ways. It uses paths relative to the repo root, because the redirection
+breaks on the space in the repo's absolute path. It reads the pressure file with
+`cat`, which needs no nested quotes. And it writes to `open-<date>` beside itself, so
+the output outlives the session. Start it with
+`powershell -File tasks\queue-overflow-diagnosis-2026-10-04\open-probe.ps1`.
 
 Pair each sample with that minute's `rates.py` row so pinned and healthy minutes can
 be compared.
