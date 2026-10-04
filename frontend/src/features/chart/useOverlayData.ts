@@ -66,7 +66,12 @@ import { makeRollMarkerOverlay } from './overlays/rollMarker';
 import { makeVolumeBarsOverlay } from './overlays/volumeBars';
 import { toSessionEnabledMap } from './overlays/sessions';
 import { roundToTick } from './overlays/format';
-import { applyOverlayHistory, OVERLAY_DOMAINS, type HydrateSession } from './overlays/hydrate';
+import {
+  applyOverlayHistory,
+  fetchOverlayPages,
+  OVERLAY_DOMAINS,
+  type HydrateSession,
+} from './overlays/hydrate';
 import { buildHistorySegments } from './overlays/historyLevels';
 
 declare global {
@@ -667,7 +672,7 @@ export function useOverlayData(
             side: sideBS(ev.side),
             threshold: finiteNumber(ev.threshold) ?? Infinity,
           },
-          RING_CAPS.ring,
+          RING_CAPS.largeTrade,
           (a, b) => a.tradeId === b.tradeId,
         );
         observeLargeTradeFloor();
@@ -815,8 +820,12 @@ export function useOverlayData(
           // `get_history` reads per-domain filters (`_trades_min_volume`); the top level
           // carries paging only.
           if (spec.gearFloored) params.params = { min_volume: gearFloor };
-          return ds
-            .request(product, 'get_history', params)
+          const send = (p: Record<string, unknown>) => ds.request(product, 'get_history', p);
+          const fetched: Promise<unknown> =
+            spec.maxRows === undefined
+              ? send(params)
+              : fetchOverlayPages((olderThan) => send({ ...params, before: olderThan }), spec, before);
+          return fetched
             .then((reply) => ({ spec, reply: reply as unknown, ok: true }))
             .catch(() => ({ spec, reply: null as unknown, ok: false }));
         }),

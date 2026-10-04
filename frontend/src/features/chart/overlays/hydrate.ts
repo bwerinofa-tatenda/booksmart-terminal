@@ -16,7 +16,7 @@
  */
 
 import { finiteNumber, isArray, isObject } from '../../../lib/guard';
-import { normalizeHistoryRows } from '../../../lib/historyRow';
+import { historyRowKey, nextHistoryCursor, normalizeHistoryRows } from '../../../lib/historyRow';
 import type { ContractHistoryDomain } from '../../../types/history';
 import { parsePriorDay } from '../../../types/guards';
 import {
@@ -39,13 +39,19 @@ import { deriveBinWidth, parseVpBins } from './vpProfile';
 /** A key-level history batch reads the widest client cap; the ring domains read their
  *  own ring cap (a full day may exceed it — the newest survive). */
 const KEY_LEVEL_LIMIT = 48;
+// 500 rows are about 85 KiB, under half the server's 240 KiB reply trim, so a page shorter
+// than this can only mean the window is exhausted (D623).
+const LARGE_TRADE_PAGE = 500;
 
 export interface OverlayDomainSpec {
   domain: ContractHistoryDomain;
   /** raw wire cursor field (D-H2 raw epoch: `ts` vs `timestamp`). */
   cursor: string;
-  /** per-request row cap = the client ring/map cap (never over-fetch past it). */
+  /** per-request row cap: the client ring/map cap, or the page size where `maxRows` is set. */
   limit: number;
+  /** Set where a window can exceed one request: the hydrate pages older, `limit` rows a
+   *  request, until a short page or this many rows (`fetchOverlayPages`). */
+  maxRows?: number;
   /** latest-snapshot domain (volume profile) — fetched only on the forward hydrate,
    *  never on an older scroll-back span. */
   latestOnly?: boolean;
@@ -63,7 +69,7 @@ export interface OverlayDomainSpec {
  *  follow-through star was removed 2026-09-04, and the orderflow tape fetches that domain
  *  on its own path (`useOrderflowHistory`), so the domain itself stays. */
 export const OVERLAY_DOMAINS: readonly OverlayDomainSpec[] = [
-  { domain: 'large_trades', cursor: 'ts', limit: RING_CAPS.ring },
+  { domain: 'large_trades', cursor: 'ts', limit: LARGE_TRADE_PAGE, maxRows: RING_CAPS.largeTrade },
   { domain: 'trades', cursor: 'ts', limit: RING_CAPS.ring, gearFloored: true },
   { domain: 'absorption', cursor: 'timestamp', limit: RING_CAPS.ring },
   { domain: 'sweeps', cursor: 'timestamp', limit: RING_CAPS.ring },
@@ -107,6 +113,45 @@ function markerSide(eventType: unknown): 'stack' | 'pull' | null {
 /** Rows off the wire are objects; the reply's `rows` may be absent/malformed. */
 function rowsOf(reply: unknown): Record<string, unknown>[] {
   return isObject(reply) && isArray(reply.rows) ? (reply.rows as Record<string, unknown>[]) : [];
+}
+
+/**
+ * Page one domain older across its window: `spec.limit` rows a request, until a page comes
+ * back short, brings nothing new, or `spec.maxRows` rows are held. The cursor re-reads the
+ * boundary second (`nextHistoryCursor`), so repeats are dropped by `historyRowKey`. A page
+ * that fails after the first keeps the pages already read.
+ */
+export async function fetchOverlayPages(
+  fetchPage: (before: number) => Promise<unknown>,
+  spec: OverlayDomainSpec,
+  before: number,
+): Promise<{ rows: Record<string, unknown>[] }> {
+  const maxRows = spec.maxRows ?? spec.limit;
+  const seen = new Set<string>();
+  let all: Record<string, unknown>[] = [];
+  let cursor = before;
+  while (all.length < maxRows) {
+    let reply: unknown;
+    try {
+      reply = await fetchPage(cursor);
+    } catch (err) {
+      if (all.length === 0) throw err;
+      break;
+    }
+    const page = rowsOf(reply);
+    const fresh = page.filter((row) => {
+      const key = historyRowKey(row);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    all = [...fresh, ...all];
+    if (page.length < spec.limit || fresh.length === 0) break;
+    const next = nextHistoryCursor(page[0], spec.cursor);
+    if (next === null) break;
+    cursor = next;
+  }
+  return { rows: all };
 }
 
 /**
@@ -166,7 +211,16 @@ function applyLargeTrades(data: OverlayLiveData, raw: Record<string, unknown>[])
     });
   }
   if (incoming.length === 0) return false;
-  mergeRingNewest(data.largeTrades, incoming, RING_CAPS.ring, (a, b) => a.tradeId === b.tradeId, (m) => m.ts);
+  // Keyed, not `mergeRingNewest`: its pairwise scan took 195 ms on a 4,151-alert window (D623).
+  const ring = data.largeTrades;
+  const held = new Set(ring.map((m) => m.tradeId));
+  for (const m of incoming) {
+    if (held.has(m.tradeId)) continue;
+    held.add(m.tradeId);
+    ring.push(m);
+  }
+  ring.sort((a, b) => a.ts - b.ts);
+  if (ring.length > RING_CAPS.largeTrade) ring.splice(0, ring.length - RING_CAPS.largeTrade);
   return true;
 }
 

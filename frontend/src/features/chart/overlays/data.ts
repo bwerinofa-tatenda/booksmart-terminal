@@ -190,7 +190,9 @@ export type NewsGroup = readonly [NewsPinLive, ...NewsPinLive[]];
 const KEY_LEVEL_CAP = 48;
 const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;
-const RING_CAP = 250; // per-type pins + large trades (§5 P4b "ring buffer 250/type")
+const RING_CAP = 250; // per-type pins and the raw tape (§5 P4b "ring buffer 250/type")
+// 8,000: 1.9x the most alerts ES stored in any 193 h, the widest span the chart loads (D623).
+const LARGE_TRADE_CAP = 8000;
 
 export interface OverlayLiveData {
   keyLevels: Map<number, KeyLevelLive>;
@@ -373,7 +375,7 @@ export function putKeyLevel(
   }
 }
 
-export const RING_CAPS = { marker: MARKER_CAP, ring: RING_CAP } as const;
+export const RING_CAPS = { marker: MARKER_CAP, ring: RING_CAP, largeTrade: LARGE_TRADE_CAP } as const;
 
 /**
  * LEVEL_REACTION dedup ts tolerance, seconds. The history normalizer serializes a
