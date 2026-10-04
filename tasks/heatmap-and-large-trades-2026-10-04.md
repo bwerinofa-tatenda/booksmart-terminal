@@ -1,0 +1,107 @@
+# Heatmap patchiness and missing large trades: first measurements
+
+```
+STATUS: MEASURED, no change made. Priorities 1 and 2 of the operator's order of 2026-10-04 (`tasks/operator-rulings.md`).
+LAST UPDATED: 2026-10-04T06:10Z, after the first measurements.
+DONE: the four measurements below, all read-only, against the database and the product logs.
+NEXT: the operator's go on (a) the chart's 250 large-trade cap, a frontend change, and (b) a diagnosis and plan for the queue overflow itself, which is the shared root of the NQ heatmap and the missing alerts. For (b), start from `tasks/feed-lag-2026-09-22.md` and `tasks/plan-bbo-sampling-2026-09-22.md` (D592, D594), and measure the consumer's rate against the arrival rate at the 13:30Z open.
+DECIDED: nothing yet.
+OPEN: whether the alerts lost to eviction are also lost to the signal path's large-trade dimension (the tracker feeds it; not measured here). Whether D594's step 5.5 was ever read: the overflow continues after it shipped.
+```
+
+## What was asked
+
+1. The heatmap must be smooth and visually clean on all products; NQ is especially patchy.
+2. Large trades on ES and NQ show for a few hours and stop. The operator's hypothesis: they only come
+   in the New York session.
+
+## Measurements (2026-10-04, stack up, market closed)
+
+Every number is **measured**, by the query described, on 2026-10-04.
+
+### M1. Large-trade alerts exist in every hour, and cluster in New York hours
+
+`public.large_trade_alerts`, 2026-09-21 to 2026-10-02, grouped by New York hour. ES: 6,015 alerts,
+of which 5,424 (90%) fall in 08:00 to 16:59 ET; overnight hours carry 18 to 75 each across ten
+days. NQ: 2,203 alerts, 1,618 (73%) in the same hours. GC: 343. So the operator's hypothesis holds
+in part: overnight there are few large trades to show, about 5 an hour on ES.
+
+### M2. The chart holds only the newest 250 large trades
+
+`frontend/src/features/chart/overlays/data.ts` sets `RING_CAP = 250`, and `overlays/hydrate.ts`
+requests `large_trades` with `limit: RING_CAPS.ring`; the server returns newest first
+(`history_api.py`, `order_by(ts_col.desc()).limit(limit)`). Span of the newest 250 alerts at the end
+of each session, trade date starting 18:00 ET:
+
+| Trade date | ES alerts | ES hours shown | NQ alerts | NQ hours shown | GC alerts |
+|---|---|---|---|---|---|
+| 09-21 | 558 | 3.6 | 277 | 10.3 | 21 |
+| 09-22 | 356 | 6.5 | 186 | all | 37 |
+| 09-23 | 548 | 4.8 | 219 | all | 35 |
+| 09-24 | 428 | 6.1 | 263 | 16.0 | 32 |
+| 09-25 | 519 | 4.8 | 151 | all | 29 |
+| 09-28 | 573 | 4.4 | 209 | all | 65 |
+| 09-29 | 360 | 7.3 | 221 | all | 19 |
+| 09-30 | 1,118 | 1.0 | 294 | 9.5 | 37 |
+| 10-01 | 852 | 3.1 | 232 | all | 29 |
+| 10-02 | 703 | 5.3 | 151 | all | 39 |
+
+ES exceeds the cap every day, so its chart shows 1 to 7 hours of large trades. NQ exceeds it on
+three days of ten. GC never does, which is the control: the product that looks right is the one
+under the cap.
+
+### M3. The backend loses large trades in the busy hours
+
+Stored tape prints at the product's floor (`public.trades`, `source = 'live'`, ES 25, NQ 15, GC 20)
+against alerts, per trade date:
+
+| Trade date | ES tape | ES alerts | NQ tape | NQ alerts | GC tape | GC alerts |
+|---|---|---|---|---|---|---|
+| 09-28 | 559 | 559 | 219 | 205 | 64 | 64 |
+| 09-29 | 533 | 360 | 245 | 221 | 19 | 19 |
+| 09-30 | 1,118 | 1,118 | 355 | 294 | 37 | 37 |
+| 10-01 | 871 | 852 | 287 | 232 | 29 | 29 |
+| 10-02 | 801 | 703 | 237 | 151 | 50 | 39 |
+
+By hour, every shortfall sits in 12Z to 15Z or 19Z to 20Z (one in 07Z), the hours the event queue
+overflows. Worst: NQ 10-01 14Z, 28 tape prints and 1 alert; ES 09-29 19Z, 196 tape prints against 39 alerts. The NQ log's
+`large_trade.pipeline_observability` line at 2026-10-02T15:59Z carries
+`dropped_from_queue_by_type: {"bbo": 910204, "mbp": 22504413, "trade": 527598}` since the
+2026-09-30 start: 527,598 trade events evicted before the tracker saw them. The tape is complete
+where the tracker isn't, so the recorder doesn't lose what the queue evicts.
+
+The two tables can't be joined on `trade_id` (zero matches on 10-02), so the comparison is by count.
+
+### M4. Heatmap flags in the cash session, either side of the book repair
+
+`public.heatmap_columns`, lowest tier, 13:30Z to 20:00Z, flags read from header byte 5
+(`get_byte(frame, 5)`; byte 37 is `diverged_fraction`, not the flags). Percent of columns:
+
+| Product | Date | Unconfirmed (dimmed) | Diverged (undimmed since D620) | Partial | Unseeded (blank) |
+|---|---|---|---|---|---|
+| NQ | 09-28 | 78.9 | 62.9 | 20.3 | 0.1 |
+| NQ | 09-29 | 0.5 | 99.0 | 35.9 | 0.1 |
+| NQ | 09-30 | 18.0 | 33.9 | 29.7 | 0.7 |
+| NQ | 10-01 | 24.3 | 38.5 | 28.3 | 0.4 |
+| NQ | 10-02 | 36.4 | 47.4 | 43.2 | 0.4 |
+| ES | 09-29 | 0.0 | 0.9 | 0.0 | 0.0 |
+| ES | 10-01 | 12.9 | 6.6 | 0.0 | 1.2 |
+| ES | 10-02 | 24.0 | 13.4 | 0.0 | 0.4 |
+| GC | 09-29 | 0.0 | 1.6 | 0.0 | 0.0 |
+| GC | 10-01 | 0.0 | 2.3 | 0.0 | 0.0 |
+| GC | 10-02 | 26.3 | 17.9 | 0.0 | 0.3 |
+
+D621 deployed 2026-09-30T07:49Z. It cut NQ's crossed-book share from 99% to 34 to 47%, and it turned
+each overflow into a dimmed stretch: a quarter of the cash session on ES and GC on 10-02, a third on
+NQ. The repair can only fire once the queue has drained, so while the overflow lasts the column
+stays dimmed. `FLAG_PARTIAL` appears on NQ only, on 20 to 43% of columns, and wasn't looked at.
+
+## Reading
+
+**Mechanism**, not measured as a whole: both symptoms come from the event queue overflowing in the
+busy hours. Evicted book updates make the heatmap wrong or dimmed (M4); evicted trades never become
+alerts (M3). D621 repairs the book after the fact and doesn't stop the loss. D594 shipped on
+2026-09-27 and the overflow continues (35.7 million drops on NQ in three sessions), so the BBO
+sampling in the recorder didn't relieve the queue.
+
+The chart's 250 cap (M2) is a separate, frontend cause, and it alone explains "a few hours" on ES.
