@@ -783,7 +783,7 @@ describe('pins overlay (glyph map)', () => {
     const drawNews = (
       pins: NewsPinLive[],
       gearOver: Partial<PinsGear> = {},
-      ov = { pins: true },
+      ov: Partial<OverlayFlags> = { pins: true },
       over: Partial<DrawContext> = {},
     ) => {
       const s = spyCtx();
@@ -876,9 +876,10 @@ describe('pins overlay (glyph map)', () => {
       expect(s.texts).toEqual([]);
     });
 
-    it('honours its own gear key, the pins master, and the view cull', () => {
-      expect(corners(drawNews([econ()], { news: false }))).toHaveLength(0);
-      expect(corners(drawNews([econ()], {}, { pins: false }))).toHaveLength(0);
+    it('honours its own switch and the view cull, and ignores the pins master', () => {
+      expect(corners(drawNews([econ()], {}, { pins: true, news: false }))).toHaveLength(0);
+      // News is context on the time axis, so it draws with the price pins switched off.
+      expect(corners(drawNews([econ()], {}, { pins: false }))).toHaveLength(4);
       expect(corners(drawNews([econ({ ts: 50 })]))).toHaveLength(0);
     });
 
@@ -1262,6 +1263,24 @@ describe('pins overlay (glyph map)', () => {
         expect(s.texts).toContain('$');
         expect(hits).toHaveLength(1);
         expect(hits[0].kind).toBe('news');
+      });
+
+      it('draws the tablet whole and no capsule when the pins master is off', () => {
+        // The third control. The capsule is a pin and the tablet is not, so with the
+        // master off the bar carries the tablet alone, as it does with the bias gear off.
+        const s = spyCtx();
+        const hits: MarkHit[] = [];
+        makePinsOverlay(() => ({
+          absorption: [],
+          sweeps: [],
+          reactions: [],
+          signals: [],
+          bias: [bias()],
+          news: [econ()],
+          gear: pinsGear({ bias: true }),
+        })).draw({ ...dc(s.ctx, { pins: false }), pushHit: (h: MarkHit) => hits.push(h) });
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+        expect(hits.map((h) => h.kind)).toEqual(['news']);
       });
     });
   });
@@ -2258,8 +2277,18 @@ describe('hit index pushes (MH1b)', () => {
       expect(groups()[0][0]).toBe(newsMark);
     });
 
-    it('pushes NOTHING when the news gear is off', () => {
-      expect(drawn([newsMark], { news: false })).toHaveLength(0);
+    it('pushes NOTHING when the news master is off', () => {
+      const { d, hits } = withHits({ pins: true, news: false });
+      makePinsOverlay(() => ({
+        absorption: [],
+        sweeps: [],
+        reactions: [],
+        signals: [],
+        bias: [],
+        news: [newsMark],
+        gear: pinsGear(),
+      })).draw(d);
+      expect(hits).toHaveLength(0);
     });
 
     it('pushes ONE entry for a bar, carrying every member in the drawn order', () => {

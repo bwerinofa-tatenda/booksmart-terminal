@@ -1026,6 +1026,33 @@ describe('overlay z-order — large trades under the pins', () => {
 
     useOverlaySettingsStore.getState().set('gc', { vol: OVERLAY_DEFAULTS.vol });
   });
+
+  it('carries the stored news master through to the engine flags', async () => {
+    // The tablets read `dc.ov.news` and nothing else, so this line of the settings
+    // effect is the whole of the News row. A follow in both directions, as for volume.
+    const { ds } = makeDataSource();
+    const controller = makeController();
+    const pushed: boolean[] = [];
+    const realSet = controller.setOverlayFlags.bind(controller);
+    controller.setOverlayFlags = (f) => {
+      pushed.push(f.news);
+      return realSet(f);
+    };
+
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    act(() => {
+      useOverlaySettingsStore.getState().set('gc', { news: false });
+    });
+    await waitFor(() => expect(pushed.at(-1)).toBe(false));
+
+    act(() => {
+      useOverlaySettingsStore.getState().set('gc', { news: true });
+    });
+    await waitFor(() => expect(pushed.at(-1)).toBe(true));
+
+    useOverlaySettingsStore.getState().set('gc', { news: OVERLAY_DEFAULTS.news });
+  });
 });
 
 describe('overlay hydrate — volume-profile guard + byte-identity', () => {

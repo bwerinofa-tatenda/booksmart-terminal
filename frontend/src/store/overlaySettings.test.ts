@@ -155,7 +155,15 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     const d = OVERLAY_DEFAULTS;
     expect(defaultOverlayFlags()).toEqual({
       kl: d.kl, cob: d.cob, lt: d.lt, gex: d.gex, sess: d.sess, pins: d.pins, lqm: d.lqm, vol: d.vol,
+      news: d.news,
     });
+  });
+
+  it('defaults the news master ON, in the store and in the pre-store flags', () => {
+    // News has its own row and draws without the pins master, so shipping it off
+    // ships the marks invisible.
+    expect(OVERLAY_DEFAULTS.news).toBe(true);
+    expect(defaultOverlayFlags().news).toBe(true);
   });
 
   it('re-bases cob/lqm to the new defaults when defaultsRev is absent (stale localStorage/server blob)', () => {
@@ -197,30 +205,38 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(legacy.pinsGear.signals).toBe(false); // the rest of the stored gear is untouched
   });
 
-  it('fills news with TRUE on a gear that predates it, and still needs no rev bump', () => {
-    // The other direction from bias above, and the reason it is safe: the fill is
-    // per-key, so a default-ON key arrives on an old blob without re-basing anything
-    // beside it. News sits under the pins master, which is off by default, so the
-    // trader still opts in once rather than twice.
+  it('fills news with TRUE on a blob that predates the row, without re-basing', () => {
+    // A top-level field with no stored value takes its default, and the stored cob
+    // beside it is honoured: the fill is per-key and re-bases nothing.
     const legacy = withOverlayDefaults({
       defaultsRev: OVERLAY_DEFAULTS_REV,
       cob: false,
       pinsGear: { absorption: true, sweeps: true, reactions: true, signals: false, bias: true, sizeMode: 'static' },
     } as never);
-    const gear = legacy.pinsGear as typeof legacy.pinsGear & { news?: boolean };
-    expect(gear.news).toBe(true);
+    expect(legacy.news).toBe(true);
     expect(legacy.cob).toBe(false);
     expect(legacy.pinsGear.bias).toBe(true); // the rest of the stored gear is untouched
   });
 
-  it('honors a stored news of false rather than re-filling it from the default', () => {
-    // The fill is a fill, not a re-base: a default-ON key whose stored value is OFF
-    // is the trader having turned it off, and it has to survive the next reload.
+  it('carries a stored pinsGear.news of false over as the opt-out', () => {
+    // The switch lived in the pins gear before it had a row. An untick there is the
+    // trader having turned news off, and it has to survive the move.
     const stored = withOverlayDefaults({
       defaultsRev: OVERLAY_DEFAULTS_REV,
       pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: false, sizeMode: 'relative' },
     } as never);
-    expect((stored.pinsGear as typeof stored.pinsGear & { news?: boolean }).news).toBe(false);
+    expect(stored.news).toBe(false);
+  });
+
+  it('lets a stored top-level news win over the old gear key', () => {
+    // The row is the switch now. A blob carrying both took its top-level value from
+    // the row, so the old key must not undo it.
+    const both = withOverlayDefaults({
+      defaultsRev: OVERLAY_DEFAULTS_REV,
+      news: true,
+      pinsGear: { absorption: true, sweeps: true, reactions: true, signals: true, bias: false, news: false, sizeMode: 'relative' },
+    } as never);
+    expect(both.news).toBe(true);
   });
 
   it('keeps a stored lqm from rev 2 onward while still re-basing cob (per-flag re-base floor)', () => {
@@ -314,6 +330,15 @@ describe('overlaySettings persistence reachability (D461)', () => {
     const gc = await rehydrate();
     expect(gc.vol).toBe(OVERLAY_DEFAULTS.vol);
     expect(gc.cob).toBe(false); // an opt-out at the current defaultsRev survives
+  });
+
+  it('delivers the news master to the version-4 blob a browser holds today', async () => {
+    // The literal 4, for the reason the literal 2 is used above. `news: undefined`
+    // keeps the key out of the stored blob once the defaults carry it.
+    seed(4, { ...OVERLAY_DEFAULTS, cob: false, defaultsRev: 3, news: undefined });
+    const gc = await rehydrate();
+    expect(gc.news).toBe(true);
+    expect(gc.cob).toBe(false); // delivered by the schema counter, so nothing is re-based
   });
 });
 
