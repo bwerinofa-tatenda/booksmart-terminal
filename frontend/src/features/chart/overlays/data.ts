@@ -162,8 +162,8 @@ export interface BiasPinLive {
 export type BiasGroup = readonly [BiasPinLive, ...BiasPinLive[]];
 
 /**
- * One news release on the time axis: a high-impact economic event or a breaking
- * headline. Like a bias mark it is drawn at a time and never at a price, because
+ * One news release on the time axis: an economic event or a breaking headline.
+ * Like a bias mark it is drawn at a time and never at a price, because
  * a release is context and not a tradeable call.
  *
  * `actual` is null until the print lands, which is what separates the scheduled,
@@ -182,6 +182,9 @@ export interface NewsPinLive {
   actual: string | null;
   forecast: string | null;
   previous: string | null;
+  /** Set for a Medium release only. The chart draws it as the lesser mark and nothing
+   *  else reads it (S41). Absent means High, so a row from an older server is a tablet. */
+  medium?: true;
 }
 
 /** Every news release that lands on ONE bar, lead first (see `newsGroups`). */

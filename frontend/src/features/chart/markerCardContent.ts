@@ -225,9 +225,10 @@ export function markerCardContent(hit: HoverHit, decimals: number): MarkerCardCo
       if (m.kind === 'headline') {
         rows.push([{ text: 'FF breaking news' }]);
       } else {
-        // Every event on this feed is high impact by construction (the scrape filters on
-        // it), so the row says so once and the currency is what varies.
-        rows.push([{ text: [m.country, 'High'].filter((s) => s !== null).join(' · ') }]);
+        // High unless the wire row said Medium. A Medium release is stored for the chart
+        // only (S41), and `newsStateAt` keeps the two print rows below off its card.
+        const level = m.medium === true ? 'Medium' : 'High';
+        rows.push([{ text: [m.country, level].filter((s) => s !== null).join(' · ') }]);
         const release = [
           m.actual === null ? null : `Actual ${m.actual}`,
           m.forecast === null ? null : `Fc ${m.forecast}`,

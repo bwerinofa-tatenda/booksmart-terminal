@@ -87,6 +87,9 @@ const INVALID_ALPHA = 0.35;
  *  where the capsule is wider than tall, so the two are separable at a glance. */
 export const NEWS_W = 11;
 export const NEWS_H = 15;
+/** The lesser mark's height, for a Medium release: about half a tablet and bottom-aligned
+ *  with it, so it stays inside the capsule's rows and never rises into the plot. */
+const NEWS_H_LESSER = 8;
 /** How far the tablet rises above the band's top edge. Its bottom then aligns with the
  *  capsule's, and the 2px that protrude into the plot are the pinned-to-the-axis cue. */
 const NEWS_RISE = 2;
@@ -111,16 +114,18 @@ const NEWS_HOVER_RULE_ALPHA = 0.35;
  *  still working on it. */
 const NEWS_NOPRINT_GRACE_MIN = 30;
 
-export type NewsState = 'scheduled' | 'released' | 'noprint';
+export type NewsState = 'scheduled' | 'released' | 'noprint' | 'unwatched';
 
 /**
- * What a tablet says about its lead: due, printed, or never seen.
+ * What a mark says about its lead: due, printed, never seen, or not watched.
  *
  * Derived per frame from one clock read rather than carried on the wire, because the
  * middle state expires on its own and a snapshot would show a stale one until the next
  * poll landed.
  */
 export function newsStateAt(p: NewsPinLive, nowS: number): NewsState {
+  // Nothing checks a Medium release for its print (S41), so it is never due or missing.
+  if (p.medium === true) return 'unwatched';
   // A headline IS its own print; there is nothing outstanding for it to age out of.
   if (p.kind === 'headline' || p.actual !== null) return 'released';
   return nowS < p.ts + NEWS_NOPRINT_GRACE_MIN * 60 ? 'scheduled' : 'noprint';
@@ -481,10 +486,10 @@ function drawBiasChevron(
 /** The rounded rect, built from lines and arcs rather than `roundRect` for the same
  *  reason `capsulePath` is: one path serves fill and stroke, and the corners are the
  *  ones the `tablet` circumradius is derived from. */
-function tabletPath(x: CanvasRenderingContext2D, cx: number, top: number): void {
+function tabletPath(x: CanvasRenderingContext2D, cx: number, top: number, h: number): void {
   const l = cx - NEWS_W / 2;
   const r = l + NEWS_W;
-  const b = top + NEWS_H;
+  const b = top + h;
   const k = NEWS_RADIUS;
   x.beginPath();
   x.moveTo(l + k, top);
@@ -522,7 +527,14 @@ function drawNewsPins(
     // up its glyph, its badge, its root and its hit entry, and the release rides on the
     // capsule instead. Per-mark rather than per-pass, so the rise moves with it. D482.
     const hidden = covered.has(group);
-    const top = H - padB + BIAS_ROW.offset - (hidden ? NEWS_LIP : NEWS_RISE);
+    // Medium sorts last (`newsKindRank`), so a Medium lead means a bar of Medium only.
+    const lesser = p.medium === true;
+    // Bottom-aligned and 8px tall, it has no lip above a capsule: covered, it draws nothing.
+    if (lesser && hidden) continue;
+    const h = lesser ? NEWS_H_LESSER : NEWS_H;
+    const top = lesser
+      ? H - padB + BIAS_ROW.offset + BIAS_H - h
+      : H - padB + BIAS_ROW.offset - (hidden ? NEWS_LIP : NEWS_RISE);
     const cy = top + NEWS_H / 2;
     const state = newsStateAt(p, nowS);
     // The LEAD's key, which is the row the card prints. Matching a member would raise a
@@ -530,7 +542,8 @@ function drawNewsPins(
     const isHovered = p.key === hovered;
     // First, so the tablet sits over its own root. The dash is saved and restored around
     // or it would dot every overlay drawing after this pass.
-    if (!hidden) {
+    // The lesser mark has no root at rest. The hover rule is an affordance and stays.
+    if (!hidden && (!lesser || isHovered)) {
       x.save();
       x.setLineDash(BIAS_DASH);
       // The rule is an interaction affordance rather than part of the mark, so DECIDED 6's
@@ -560,7 +573,7 @@ function drawNewsPins(
     }
     // One path for both, because a second `tabletPath` would draw the corners twice and
     // the outline is the same shape as the ground.
-    tabletPath(x, X, top);
+    tabletPath(x, X, top, h);
     x.fillStyle = state === 'released' ? C.mid : mix(C.mid, BIAS_GROUND_ALPHA);
     x.fill();
     x.strokeStyle = C.mid;
@@ -570,7 +583,7 @@ function drawNewsPins(
     // Everything below the lip is the capsule's when one covers this tablet, so a covered
     // tablet draws no glyph and no badge, and pushes nothing the picker could return.
     if (!hidden) {
-      const glyph = newsGlyph(p);
+      const glyph = lesser ? null : newsGlyph(p);
       if (glyph !== null) {
         // Knocked out of a solid tablet, drawn in the ink of a hollow one.
         x.fillStyle = state === 'released' ? C.bg : C.mid;
@@ -689,6 +702,8 @@ function newsGroups(
   return out;
 }
 
+/** High release, then headline, then Medium, so a Medium lead means a bar of Medium only. */
 function newsKindRank(p: NewsPinLive): number {
-  return p.kind === 'econ' ? 0 : 1;
+  if (p.kind === 'headline') return 1;
+  return p.medium === true ? 2 : 0;
 }
