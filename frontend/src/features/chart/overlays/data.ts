@@ -191,7 +191,7 @@ const KEY_LEVEL_CAP = 48;
 const LIQ_SAMPLE_CAP = 200; // per-zone (ts, vol) ring — heatline + lifespan source
 const MARKER_CAP = 400;
 const RING_CAP = 250; // per-type pins and the raw tape (§5 P4b "ring buffer 250/type")
-// 8,000: 1.9x the most alerts ES stored in any 193 h, the widest span the chart loads (D623).
+// 8,000: 1.9x the most alerts ES stored in any 193 h, the scroll-back ceiling (D623).
 const LARGE_TRADE_CAP = 8000;
 
 export interface OverlayLiveData {

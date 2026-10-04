@@ -37,10 +37,10 @@ import { tapeMark } from './tradeMarks';
 import { deriveBinWidth, parseVpBins } from './vpProfile';
 
 /** A key-level history batch reads the widest client cap; the ring domains read their
- *  own ring cap (a full day may exceed it — the newest survive). */
+ *  own ring cap (a full day may exceed it — the newest survive), large trades excepted. */
 const KEY_LEVEL_LIMIT = 48;
-// 500 rows are about 85 KiB, under half the server's 240 KiB reply trim, so a page shorter
-// than this can only mean the window is exhausted (D623).
+// 500 rows are about 85 KiB, under half the server's 240 KiB reply trim, so the trim can't
+// make a full page look short (D623).
 const LARGE_TRADE_PAGE = 500;
 
 export interface OverlayDomainSpec {
