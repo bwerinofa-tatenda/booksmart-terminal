@@ -10718,3 +10718,24 @@ Related: [[check-the-model-line-before-claiming-it]].
   Don't relay a summary, least of all one from another session's entry, because a summary adds
   constraints the operator never set.
 - **The tell.** A sentence of the form "you said X" where X isn't in quotation marks.
+
+---
+
+## 2026-10-04: the planner's run was the build again, and a gated phase was built before its ruling
+
+- **What happened.** The news marks plan came back after four hours with every step run from its
+  own text in a scratch copy: 15 commits and 62 mutants, the two phases that waited on the
+  operator's ruling included. I then set out a plan review and an implementer leg to write the same
+  blocks again. The operator: *"if the work has already been done, lets just use that as the
+  implementation and review it. theres no need to do the work twice"*. The entry of 2026-09-27
+  above already held the rule, and I didn't grep this file for "plan" before the dispatch.
+- **Why it matters.** It is the same waste as the Tower plan, eight days later, and the operator
+  caught it again. The two gated phases added to it: both were built in full before anyone had
+  ruled on how they should look.
+- **The rule.** Before a planner is dispatched, read the 2026-09-27 entry and say in the dispatch
+  turn whether the planner will run its steps. If it will, its run is the implementation: a script
+  applies the plan's blocks as commits and the range is reviewed, and the operator is told that
+  before the run, not after. A phase that waits on a ruling is planned to its option table and no
+  further until the ruling is given.
+- **The tell.** A planner's return that reports commits or mutants, followed by a NEXT that names
+  an implementer.
