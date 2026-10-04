@@ -372,4 +372,27 @@ describe('applyNewsState — the snapshot replaces, it does not accumulate', () 
       previous: null,
     });
   });
+
+  it('marks a Medium row for the lesser mark, and no other row', () => {
+    // The mark is what draws a release smaller and keeps its card from calling a print
+    // due. A row with no level comes from an older server and stays a High tablet.
+    const data = createOverlayData();
+    applyNewsState(data, {
+      events: [
+        { ...econ, key: 'medium', impact: 2 },
+        { ...econ, key: 'high', impact: 3 },
+        { ...econ, key: 'no level' },
+        { ...econ, key: 'null level', impact: null },
+      ],
+      headlines: [headline],
+    });
+
+    expect(data.news.map((n) => [n.key, n.medium === true])).toEqual([
+      ['medium', true],
+      ['high', false],
+      ['no level', false],
+      ['null level', false],
+      [headline.key, false],
+    ]);
+  });
 });

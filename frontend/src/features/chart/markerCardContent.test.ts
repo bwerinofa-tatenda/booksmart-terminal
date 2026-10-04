@@ -862,6 +862,22 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     expect(r).not.toContain('no print recorded');
   });
 
+  it('names a Medium release as Medium, and keeps its forecast row', () => {
+    at(TS + 1);
+    const r = text(card(econ({ medium: true, actual: null })));
+    expect(r[0]).toBe('USD · Medium');
+    expect(r[1]).toBe('Fc 0.1% · Prev 0.1%');
+  });
+
+  it('never calls a Medium print due or missing, because nothing checks for one', () => {
+    // No sweep looks for a Medium release's actual (S41), so either sentence would
+    // describe a check that does not run.
+    at(TS + 1);
+    expect(text(card(econ({ medium: true, actual: null })))).not.toContain('awaiting print');
+    at(TS + GRACE_S + 1);
+    expect(text(card(econ({ medium: true, actual: null })))).not.toContain('no print recorded');
+  });
+
   it('prints a headline as its own title, with no release rows to fill', () => {
     // A headline IS its own print, so it never ages into the state an econ row does.
     at(TS + GRACE_S * 10);

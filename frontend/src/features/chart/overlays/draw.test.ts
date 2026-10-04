@@ -55,6 +55,9 @@ function spyCtx() {
   const textStyles: string[] = [];
   const textAt: { x: number; y: number }[] = [];
   const moves: { x: number; y: number }[] = [];
+  // Every lineTo, which is the only place a path's far edge survives: `moves` holds
+  // where a path starts, and a stroke keeps only its last segment.
+  const lineTos: { x: number; y: number }[] = [];
   // alpha captured at each fill() — the only way to see the D75 invalidated dim.
   const fillAlphas: number[] = [];
   // ...and the style at each fill, which is how "no accent, ever" is assertable.
@@ -133,6 +136,7 @@ function spyCtx() {
       from = { x, y };
     },
     lineTo(x: number, y: number) {
+      lineTos.push({ x, y });
       to = { x, y };
     },
     setLineDash(d: number[]) {
@@ -182,6 +186,7 @@ function spyCtx() {
     textStyles,
     textAt,
     moves,
+    lineTos,
     fillAlphas,
     fillStyles,
     rectArgs,
@@ -1122,6 +1127,74 @@ describe('pins overlay (glyph map)', () => {
     });
 
     /**
+     * A Medium release, stored for the chart only. Nothing checks it for a print, so the
+     * mark is smaller and hollow, carries no glyph, and has no root until it is hovered.
+     */
+    describe('a Medium release draws the lesser mark', () => {
+      const LESSER_TOP = 380;
+      const medium = (over: Partial<NewsPinLive> = {}): NewsPinLive =>
+        econ({ key: 'M', name: 'Trade Balance', medium: true, ...over });
+
+      it('is 11 by 8 and ends on the edge a tablet ends on', () => {
+        // Top at 380 and the right edge running down to 386, two short of the bottom at
+        // 388 for the corner. A tablet starts at 373 and runs down to the same 386.
+        const s = drawNews([medium()]);
+        expect(corners(s)).toHaveLength(4);
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: LESSER_TOP });
+        expect(s.lineTos).toContainEqual({ x: 10 + 11 / 2, y: 388 - 2 });
+        expect(drawNews([econ()]).lineTos).toContainEqual({ x: 10 + 11 / 2, y: 388 - 2 });
+      });
+
+      it('is hollow at full opacity whatever its age, and carries no glyph', () => {
+        // Past the grace a High release with no print dims. This one was never due.
+        at(200 + GRACE_S + 1);
+        const s = drawNews([medium()]);
+        expect(s.fillStyles).toEqual(['rgba(#999999,0.25)']);
+        expect(s.fillAlphas).toEqual([1]);
+        expect(s.texts).toEqual([]);
+      });
+
+      it('has no root at rest, and raises the full rule when hovered', () => {
+        expect(tether(drawNews([medium()]))).toHaveLength(0);
+        setHoveredMark('M');
+        const t = tether(drawNews([medium()]));
+        expect(t).toHaveLength(1);
+        expect(t[0].from).toEqual({ x: 10, y: LESSER_TOP - 1 });
+        expect(t[0].to).toEqual({ x: 10, y: 18 }); // padT: the top of the plot
+      });
+
+      it('badges a bar of two with the count and nothing else', () => {
+        const s = drawNews([medium(), medium({ ts: 250, key: 'M2' })]);
+        expect(corners(s)).toHaveLength(4);
+        expect(s.texts).toEqual(['×2']);
+      });
+
+      it('stays hoverable, at the centre every band mark shares', () => {
+        const hits: MarkHit[] = [];
+        drawNews([medium()], {}, { pins: true }, { pushHit: (h: MarkHit) => hits.push(h) });
+        expect(hits.map((h) => [h.kind, h.x, h.y])).toEqual([['news', 10, 381.5]]);
+      });
+
+      it('gives the bar to a High release that shares it, whichever is earlier', () => {
+        // The mark renders the lead, so a Medium lead would shrink a High release's tablet.
+        for (const pair of [
+          [medium({ ts: 200 }), econ({ ts: 250 })],
+          [econ({ ts: 250 }), medium({ ts: 200 })],
+        ]) {
+          const s = drawNews(pair);
+          expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+          expect(s.texts[0]).toBe('$');
+        }
+      });
+
+      it('gives the bar to a headline that shares it', () => {
+        const s = drawNews([medium({ ts: 200 }), headline({ ts: 250 })]);
+        expect(s.moves).toContainEqual({ x: 10 - 11 / 2 + 2, y: TOP });
+        expect(s.texts[0]).toBe('!');
+      });
+    });
+
+    /**
      * A tablet a capsule covers whole gives up the band. D482, superseding D481.
      *
      * The band is full: the capsule holds offsets 1 to 13 and the time chip 14 to 28, so
@@ -1241,6 +1314,17 @@ describe('pins overlay (glyph map)', () => {
         const h = hits[0];
         if (h.kind !== 'bias') throw new Error(`expected bias, got ${h.kind}`);
         expect(h.under?.map((o) => o.key)).toEqual(['A', 'B']);
+      });
+
+      it('draws nothing of a Medium release the capsule covers, and still hands it over', () => {
+        // The lesser mark sits inside the capsule's own rows, so there is no lip to keep.
+        // The release stays legible on the capsule's card.
+        const { s, hits } = both([econ({ key: 'M', medium: true })]);
+        expect(corners(s)).toHaveLength(0);
+        expect(hits).toHaveLength(1);
+        const h = hits[0];
+        if (h.kind !== 'bias') throw new Error(`expected bias, got ${h.kind}`);
+        expect(h.under?.map((o) => o.key)).toEqual(['M']);
       });
 
       it('leaves a tablet the capsule only clips, which is still a mark on screen', () => {
