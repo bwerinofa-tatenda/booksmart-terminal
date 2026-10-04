@@ -34,6 +34,9 @@ class EconomicCalendar:
     # futures. Scope, the CNY/CAD/AUD/NZD/CHF exclusions, and the ruling that
     # non-USD events carry the SAME weight: S41, docs/bug-register-2026-07-24.md.
     COUNTRIES = {"USD", "EUR", "GBP", "JPY"}
+    # Medium releases stored for the chart only. They never enter ``_events``, so
+    # the CAUTION line, the briefs, Telegram and the actual checks stay High (S41).
+    CHART_MEDIUM_COUNTRIES = {"USD"}
     FF_XML_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.xml"
     FF_NEWS_URL = "https://www.forexfactory.com/news"
     _ET = ZoneInfo("America/New_York")
@@ -345,9 +348,15 @@ class EconomicCalendar:
 
             self._events.clear()
             self._pending_checks.clear()
+            chart_only: list[dict] = []
             for ev in events:
                 if ev.get("impact", 0) >= 3 and ev.get("country", "") in self.COUNTRIES:
                     self._events.append(ev)
+                elif (
+                    ev.get("impact", 0) == 2
+                    and ev.get("country", "") in self.CHART_MEDIUM_COUNTRIES
+                ):
+                    chart_only.append(ev)
 
             logger.info("Calendar refreshed: %d high-impact events", len(self._events))
 
@@ -355,7 +364,7 @@ class EconomicCalendar:
             # so a concurrent refresh clearing the deque mid-iteration would raise
             # "deque mutated during iteration" and log a failure for a good fetch.
             self._schedule_upcoming_checks()
-            await self._persist_events(list(self._events))
+            await self._persist_events([*self._events, *chart_only])
         except Exception:
             logger.exception("Calendar refresh failed")
 
