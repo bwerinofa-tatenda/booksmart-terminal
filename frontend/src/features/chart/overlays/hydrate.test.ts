@@ -224,6 +224,21 @@ describe('applyOverlayHistory - the large-trade ring is bounded', () => {
   });
 });
 
+describe('applyOverlayHistory - the large-trade ring stays in time order', () => {
+  it('puts an older page behind the newer alerts already held', () => {
+    // A scroll-back extension applies OLDER rows to a ring that already holds newer ones.
+    const data = createOverlayData();
+    const alert = (ts: number) => ({ ts, trade_id: `LT${ts}`, price: 7700, volume: 30, side: 'BUY', threshold: 25 });
+
+    applyOverlayHistory(data, 'large_trades', reply([alert(1_756_100_300), alert(1_756_100_400)]), 0.25, session);
+    applyOverlayHistory(data, 'large_trades', reply([alert(1_756_100_100), alert(1_756_100_200)]), 0.25, session);
+
+    expect(data.largeTrades.map((m) => m.ts), 'alert times after an older page arrived second').toEqual([
+      1_756_100_100, 1_756_100_200, 1_756_100_300, 1_756_100_400,
+    ]);
+  });
+});
+
 describe('fetchOverlayPages - paging one overlay domain older', () => {
   const spec: OverlayDomainSpec = { domain: 'large_trades', cursor: 'ts', limit: 2, maxRows: 100 };
   const row = (ts: number) => ({ ts, trade_id: `LT${ts}` });
@@ -259,5 +274,20 @@ describe('fetchOverlayPages - paging one overlay domain older', () => {
 
     expect(befores.length, 'requests sent for a 4-row bound at 2 rows a page').toBe(2);
     expect(out.rows.map((r) => r.ts), 'rows returned, ascending').toEqual([961, 971, 980, 990]);
+  });
+
+  it('stops when a page brings nothing new', async () => {
+    let calls = 0;
+    // The same full page every time, as when a page's worth of alerts share one second. The
+    // sixth call returns nothing, which ends a loop that ignored the repeat.
+    const fetchPage = () => {
+      calls += 1;
+      return Promise.resolve(reply(calls > 5 ? [] : [row(30), row(40)]));
+    };
+
+    const out = await fetchOverlayPages(fetchPage, spec, 100);
+
+    expect(calls, 'requests sent when every page repeats the first').toBe(2);
+    expect(out.rows.map((r) => r.trade_id), 'rows kept when every page repeats the first').toEqual(['LT30', 'LT40']);
   });
 });

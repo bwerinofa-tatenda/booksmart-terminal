@@ -1675,4 +1675,19 @@ describe('overlay hydrate — large trades cover the whole loaded window', () =>
       expect(probe()?.largeTrades, 'large trades held after a reconnect over a 701-alert window').toBe(701),
     );
   });
+
+  it('reads no alert older than the loaded window, however many pages it takes', async () => {
+    const { ds, setSeries } = makeDataSource();
+    // 100 alerts sit before the first loaded bar, and the window's own 700 need two pages.
+    setSeries('large_trades', Array.from({ length: 800 }, (_, i) => alertRow(i - 100)));
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() =>
+      expect(probe()?.largeTrades, 'large trades held from a window with 100 older alerts before it').toBe(700),
+    );
+  });
 });
