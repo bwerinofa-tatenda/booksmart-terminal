@@ -6576,32 +6576,12 @@ async def main() -> None:
         book_drain_live.set()
 
         from .core.types import BBOEvent, OrderBookEvent, OrderBookSnapshot, TradeEvent
+        from .feeds.idle_ticks import stream_with_idle_ticks
 
         large_trade_pipeline_stats = {
             "trades_skipped_market_gate": 0,
         }
         last_large_trade_observability_log_at = datetime.now(timezone.utc)
-
-        async def stream_with_idle_ticks():
-            """Yield feed events plus one-second idle ticks without changing BaseFeed."""
-            iterator = feed.stream().__aiter__()
-            pending_event = asyncio.create_task(anext(iterator))
-            try:
-                while True:
-                    done, _ = await asyncio.wait({pending_event}, timeout=1.0)
-                    if not done:
-                        yield None
-                        continue
-                    try:
-                        event = pending_event.result()
-                    except StopAsyncIteration:
-                        return
-                    pending_event = asyncio.create_task(anext(iterator))
-                    yield event
-            finally:
-                if not pending_event.done():
-                    pending_event.cancel()
-                    await asyncio.gather(pending_event, return_exceptions=True)
 
         def log_large_trade_observability() -> None:
             nonlocal last_large_trade_observability_log_at
@@ -6660,7 +6640,7 @@ async def main() -> None:
                 await asyncio.sleep(1)
                 continue
 
-            async for event in stream_with_idle_ticks():
+            async for event in stream_with_idle_ticks(feed):
                 # Before the body, so a stall duration is time spent in the
                 # body — `stream_with_idle_ticks` yields None every 1 s, so
                 # this ticks at >= 1 Hz even on a silent tape.
