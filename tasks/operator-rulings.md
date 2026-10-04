@@ -9909,3 +9909,25 @@ a record that future sessions load. Not ruled: the Docker disk move, the pagefil
 **Destination:** `tasks/c-drive-space-2026-10-04.md` (the record and the open steps); `AGENTS.md`,
 the paragraph after "Data lives outside the repo" and the snapshot sentence in the knowledge-graph
 paragraph; memory `c-drive-is-small-heavy-data-on-d`.
+
+## 2026-10-04, heatmap look: planning goes ahead, and why Friday's news marks didn't show
+
+> I'll go with your recommendations, you know what our goals are - proceed to planning. Also tell me why the news events on friday didnt show on the chart, nfp for example there were other that also didnt show? this may also need a fix
+
+Given before 15:21:14Z. What is ruled: the operator went with decisions I recommended (D298, mine,
+from "Findings" in `tasks/heatmap-grey-bands-2026-10-04.md`). Those are: leave the draw rule and
+verify D622 tonight and on Monday; if the look still bothers after Monday, replace the full-column
+dim with a thin marker strip; and the session shading overlay keeps its labels and drops its fill
+over the heatmap. A go for planning. A new question: why Friday's news events, NFP among them,
+didn't show on the chart, with the remark that it may need a fix.
+
+My readings, not the operator's words. "Proceed to planning" is a go for a plan and not for product
+code; implementation still needs a go in words. "You know what our goals are" points at priority 1
+of the same day: the heatmap is smooth on all products and visually clean. The plan covers both
+frontend changes. The marker strip is planned in full now so that it is ready, and its
+implementation waits for Monday's measurement and for a go. The news question is a read-only
+investigation that runs now. "May also need a fix" isn't a go for one, so the fix gets its own
+plan.
+
+**Destination:** the DECIDED and OPEN of `tasks/heatmap-grey-bands-2026-10-04.md`; the plan,
+`tasks/heatmap-look-plan-2026-10-04.md`; the investigation, `tasks/news-marks-missing-2026-10-04.md`.
