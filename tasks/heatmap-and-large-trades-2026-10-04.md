@@ -1,13 +1,27 @@
 # Heatmap patchiness and missing large trades: first measurements
 
 ```
-STATUS: MEASURED, no change made. Priorities 1 and 2 of the operator's order of 2026-10-04 (`tasks/operator-rulings.md`).
-LAST UPDATED: 2026-10-04T06:10Z, after the first measurements.
-DONE: the four measurements below, all read-only, against the database and the product logs.
-NEXT: the operator's go on (a) the chart's 250 large-trade cap, a frontend change, and (b) a diagnosis and plan for the queue overflow itself, which is the shared root of the NQ heatmap and the missing alerts. For (b), start from `tasks/feed-lag-2026-09-22.md` and `tasks/plan-bbo-sampling-2026-09-22.md` (D592, D594), and measure the consumer's rate against the arrival rate at the 13:30Z open.
-DECIDED: nothing yet.
+STATUS: DIAGNOSIS RUNNING (track C below), no product change made. Priorities 1 and 2 of the operator's order of 2026-10-04 (`tasks/operator-rulings.md`).
+LAST UPDATED: 2026-10-04T06:01:24Z, at the diagnosis dispatch. Before that, after the first measurements the same morning.
+DONE: the four measurements below, all read-only, against the database and the product logs (`d9a4674d`).
+NEXT: read the overflow diagnosis when its agent returns. Report path: `tasks/queue-overflow-diagnosis-2026-10-04.md` (`ls tasks/queue-overflow-diagnosis-2026-10-04.md` shows whether it left anything). It reads the tree at `d9a4674d` (last `src` commit `7f536b80`), so its line citations resolve with `git show d9a4674d:<path>`. Scope given: read-only, the database, the product logs and a throwaway harness in the scratchpad; no edit under `src/`, `config/`, `skills/`, `frontend/` or `scripts/`, no container restart, no `.env.prod`. Then: a plan for the overflow fix through `opus-planner`, and the operator's go. Tracks A and B wait for the operator's go in words.
+DECIDED: the order of attack below, mine (D298), put to the operator 2026-10-04. The diagnosis runs without a go because it is read-only (ruling 2026-09-23); it runs on a general-purpose agent on Opus 5.5, since no route is ruled for a diagnosis and it needs judgement.
 OPEN: whether the alerts lost to eviction are also lost to the signal path's large-trade dimension (the tracker feeds it; not measured here). Whether D594's step 5.5 was ever read: the overflow continues after it shipped.
 ```
+
+## Plan of attack
+
+| Track | What | Kind | Waits for |
+|---|---|---|---|
+| A | The chart keeps a whole session of large trades, not the newest 250 | Frontend, small | A go in words |
+| B | The queue never evicts a trade while it holds a quote or book update to evict | Backend, small, signal path (full mutation routine) | A go in words |
+| C | Why the queue overflows, then a plan to stop it | Read-only diagnosis, then a plan | Nothing for the diagnosis; a go for the fix |
+| D | What still looks wrong on the heatmap once C is live (NQ's partial columns, the dim treatment) | Measurement, then a decision | C deployed and one cash session |
+
+**Done means**, measured over one cash session with the M3 and M4 queries below: no trade evicted
+and alerts equal to tape prints at the floor on all three products; dimmed plus crossed-book columns
+at or under 2% on each product (GC's range before the repair was 1.2 to 2.3%); and the chart showing
+the full session's large trades on ES.
 
 ## What was asked
 
