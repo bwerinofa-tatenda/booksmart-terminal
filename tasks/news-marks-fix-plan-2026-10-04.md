@@ -24,7 +24,7 @@ No `Dnnn` is allocated here; the caller allocates one at the go.
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-10-04
 
 The operator's question: why Friday's news events (NFP and others) didn't show on the chart.
 Five phases answer it. P2, P3 and P1 are the fix and ship in that commit order. P4 and P5 are each

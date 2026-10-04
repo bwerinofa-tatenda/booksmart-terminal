@@ -10017,3 +10017,32 @@ specialists.
 
 **Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, DECIDED, and the planner brief); the
 plan, `tasks/terminal-signal-removal-plan-2026-10-04.md`.
+
+## 2026-10-04, the news fix takes the planner's run as its implementation, and it is reviewed
+
+<!-- vale off -->
+> if the work has already been done, lets just use that as the implementation and review it. theres no need to do the work twice
+<!-- vale on -->
+
+Given before 20:30:22Z, in the session that carries the heatmap and the news marks. It answered my
+account of the news fix plan: the planner had applied all 167 blocks to a scratch copy, run every
+red and green step and the 62 mutants, and passed the 15 commit messages through the gates; and
+both gated phases had been planned in full before a ruling.
+
+What is ruled. The work the planner already ran becomes the implementation of the news fix, and it
+is reviewed. No implementer does it a second time. This is the go in words for product code on that
+plan. Not ruled: a deploy, and the fix for a re-timed release stored twice (D624), which nobody has
+built.
+
+My readings, not the operator's words. The go covers all five phases as the plan builds them, so
+P4 lands as candidate A (a "News" row of its own, on by default) and P5 as Y1 (Medium USD releases
+as a lesser mark). Those two were my recommendations and the operator went with them (D298). Each
+keeps its own commits on the branch, so either can be dropped before the merge. "Use that" is done
+by a script that writes the plan's own blocks into a worktree in the plan's order and commits each
+step under the plan's message; no model rewrites them. "Review it" is one `opus-code-reviewer` pass
+over the commit range, and it replaces the plan review that was to run at the go. The lesser mark
+is shown to the operator on a dev server before anything ships.
+
+**Destination:** `tasks/news-marks-missing-2026-10-04.md` (STATUS, NEXT, DECIDED, OPEN); the plan,
+`tasks/news-marks-fix-plan-2026-10-04.md` (the date on its contract); D625 in
+`docs/work-inventory.md`.
