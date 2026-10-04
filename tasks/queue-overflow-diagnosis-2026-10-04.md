@@ -839,6 +839,13 @@ write-ups follow.
 
 ### 6.2 M14: a starved thread reproduces the production numbers (measured, harness)
 
+**Added by the dispatching session on 2026-10-04.** Each figure in 6.2 and 6.3 is one
+run. The fix plan repeated three of these shapes (`tasks/queue-overflow-fix-2026-10-04.md`,
+P17 to P19 and its working notes) and found that the harness has two states under
+sleep-based dilation: one consumer's own repeats spanned 444 to 10,298 events/s at
+`s` = 6 pinned. The direction held there (a batching consumer beat today's in the
+typical run). The sizes are not established, so don't quote a ratio from these tables.
+
 Every row starts pinned at 50,000 (48,431 MBP, 1,569 trades) with 1,500 events/s
 arriving for 5 s. `s` is the slowdown: the loop thread gets 1/s of a CPU. Each run
 reported "share achieved 1/s" to one decimal and "100% occupied", so the dilation did
