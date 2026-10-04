@@ -9987,3 +9987,33 @@ and each decision stays with the operator.
 
 **Destination:** `tasks/vp-go-live-2026-10-04.md`: its STATUS and OPEN, rows 15 to 26 of "Where it
 stands", and the section "The operator's three questions".
+
+## 2026-10-04, the intel redesign is two parts, and the removal is planned first
+
+<!-- vale off -->
+> I want to do 2 things: take signals out of the terminal completely, from the charts and then from intel. this is the first part: cleaning up. is this task so big that it needs its own planning or we can just implement directly? answer first
+
+> everything signal related goes, proceed to planning. so the old intel removal was the complete removal here we are redesigning it. I like the design of the signal cards keep that somewhere. but lets start here the removal comes first then we will do the redesign
+<!-- vale on -->
+
+Given before 20:25:59Z, in session `booksmart-terminal-e3`. Between the two messages I answered
+that the removal needs a small plan of its own, and asked two scope questions: whether the gated
+attempts table and the decision and placement panels leave Intel with the signal board, and whether
+the chart's episode-emission markers leave with its signal pins.
+
+What is ruled. The work has two parts, in this order: signals leave the terminal completely, from
+the chart and then from Intel; after that, Intel is redesigned. Everything signal-related goes,
+which answers both scope questions with yes. Intel stays in the terminal: the earlier plan (Tower's
+U08) removed Intel whole, and this one doesn't. The design of the signal cards is kept somewhere.
+A go for planning the removal. Not ruled: a go for product code, which still takes its own go in
+words (ruling 2026-09-22); anything about the redesign's content; and what becomes of Tower.
+
+My readings, not the operator's words. "The terminal" is the frontend under `frontend/`, so the
+backend keeps producing signals and Telegram keeps delivering them; I stated that before the scope
+ruling, and the ruling didn't change it. "Keep that somewhere" leaves the place to me (D298): a
+tracked reference outside the terminal's source, with a picture of every card state and the last
+commit that carries the code. What is left in Intel after the removal is the briefs and the
+specialists.
+
+**Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, DECIDED, and the planner brief); the
+plan, `tasks/terminal-signal-removal-plan-2026-10-04.md`.
