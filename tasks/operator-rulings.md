@@ -9800,7 +9800,7 @@ My reading of the scope, which the operator did not spell out:
 - Track B (the queue never evicts a trade first) is not started. My recommendation holds it until
   the cash session has run with the batched consumer live, and the operator's words exclude what
   needs that session.
-- Nothing here touches priorities 1, 3 or 4.
+- Nothing here touches priorities 1, 3, or 4.
 
 **Destination:** the STATUS of `tasks/heatmap-and-large-trades-2026-10-04.md`, and the track A plan,
 `tasks/chart-large-trades-session-2026-10-04.md`.
