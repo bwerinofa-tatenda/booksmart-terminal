@@ -1,11 +1,11 @@
 # Queue overflow fix F1: the batch feed consumer (plan)
 
 ```
-STATUS: GO GIVEN 2026-10-04 (`tasks/operator-rulings.md`): implement and deploy; the implementer for this session is `sonnet-implementer-high`. The contract is frozen. Nothing is implemented yet.
-LAST UPDATED: 2026-10-04T08:46:11Z (pasted); on disk: CONTRACT, Premises, Decisions, Steps, The caller's work, Risks and escalation, Working notes. Earlier stamps typed inside this file ran up to ten minutes ahead of the clock.
+STATUS: IMPLEMENTATION RUNNING. Go given 2026-10-04 (`tasks/operator-rulings.md`): implement and deploy; the implementer for this session is `sonnet-implementer-high` (Sonnet 5.5 at high). The contract is frozen.
+LAST UPDATED: 2026-10-04T09:14:20Z (pasted), at the implementer dispatch. The planner's last stamp was 08:46:11Z; earlier stamps typed inside this file ran up to ten minutes ahead of the clock.
 TOOLS: Bash returned empty for `git rev-parse HEAD` at 07:54Z; PowerShell answered 0842a8590462dd643e862a7ceab0324d12a7dc74 at 07:55Z and again at 08:45Z. PowerShell is the shell for this run.
-DONE: nothing implemented. The dispatching session committed this file on 2026-10-04 (`git log --oneline -- tasks/queue-overflow-fix-2026-10-04.md`), with two wording fixes for the prose linter and this line.
-NEXT: the operator's go in words. Then "The caller's work" step 1 (date FROZEN, worktree from main, baseline `207 passed` on tests/feeds, brief as a file) and dispatch Steps 1 to 3 to the implementer.
+DONE: the plan (`22d37bad`, with two wording fixes for the prose linter). The go recorded and the contract frozen (`6ee0b524`). The worktree `C:\Users\Tatenda Bwerinofa\Projects\bs-queue-batch`, branch `queue-batch-consumer`, made from `6ee0b524`; baselines measured there: `tests/feeds` `207 passed`, the six-file command `130 passed`.
+NEXT: read the implementer's report when `sonnet-implementer-high` returns. Report path: `REPORT-queue-batch.md` in the worktree root (an `ls` of it shows whether the leg left anything, and `git -C <worktree> log --oneline 6ee0b524..HEAD` shows its commits). The leg works from `6ee0b524`. Scope given: Steps 1 to 3 and the twelve mutants, from `BRIEF-queue-batch.md` in the worktree root; it writes the five paths the plan names and its report, and it runs no full suite, docker command or deploy. Then "The caller's work" from step 2: compare the three new files with the plan's blocks, the full suite against the baseline, ruff, C4, the mutants, the review, the `Dnnn`, the deploy. The full-suite baseline on `main` at `f36be0b6` was started at 09:11Z; its output is in the session scratchpad as `baseline-full-f36be0b6.txt`, and the count goes here when it lands.
 DECIDED:
 - The ten items the dispatch locked stand unchanged.
 - Three phases: prefactor, red, green (D-1 to D-12 below).
