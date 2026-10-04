@@ -395,6 +395,7 @@ async def test_get_upcoming_returns_window_events_calendar_shaped(bd_session):
             tzinfo=timezone.utc
         ),
         country=ev["country"],
+        impact="3",
         payload=ev,
     )
 
