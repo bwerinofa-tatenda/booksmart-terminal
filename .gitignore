@@ -581,6 +581,7 @@ tasks/p99-move-briefs-2026-09-22/envelope_census.json
 # transcript stays untracked; it is partly mojibake and check_encoding refuses
 # it. D588, and the report says so where a reader would look for it.
 !docs/ba-vote-off-review-2026-09-22.md
+!docs/queue-batch-consumer-code-review.md
 
 # Why NQ reads FLAG_DIVERGED all cash session (tasks/heatmap-drop-dim-2026-09-30.md).
 !docs/nq-rth-divergence-2026-09-30.md
