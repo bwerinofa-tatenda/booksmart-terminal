@@ -1,17 +1,22 @@
 # Heatmap grey bands: what they are, and why the fixes don't show
 
 ```
-STATUS: INVESTIGATING, read-only. Two legs are running. No product code changes here; a fix needs its own plan and a go in words.
-LAST UPDATED: 2026-10-04T14:37:49Z (pasted), by the dispatching session
-DONE: the render predicate read (P1); the dimmed stretches of 2026-10-02 listed from the stored flags (P2), which is the prediction the look is checked against.
-NEXT: TWO LEGS ARE RUNNING, both read-only, dispatched together between 14:33:35Z (this file's first write) and 14:36:33Z (the code and data leg's first write to its report).
-  1. The look: a `general-purpose` leg with `model` set to Sonnet (no defined agent carries the browser tools, so it is a built-in type and inherits this session's effort, which the operator set to xhigh at about 14:20Z). It uses the operator's logged-in Chrome tab at `https://localhost/` and keeps it open. Report path: `tasks/heatmap-grey-bands-2026-10-04-look.md`. It reads the running site (bundle `index-UOWLGZti.js`, built from `023585cf`) and cites no source lines. Scope: where the grey sections are on ES, NQ, and GC against the prediction below, what they look like at three zoom levels, earlier sessions, and one contrast change that it restores. Left anything: `ls tasks/heatmap-grey-bands-2026-10-04-look.md`.
-  2. Code and data: `sonnet-investigator` (Sonnet 5.5 at high). Report path: `tasks/heatmap-grey-bands-2026-10-04-code-data.md`. It reads commit `0b7558f5` and the database. Scope: questions Q1 to Q7 below; no write to the database, no edit but its report. Left anything: `ls tasks/heatmap-grey-bands-2026-10-04-code-data.md`.
-  When both return: match the look against the prediction, then answer the operator's three questions in a table with the options for a fix. The options are design input, so they go back to the operator.
+STATUS: INVESTIGATING, read-only. The code and data half is back and filed. The look is on its second run. No product code changes here; a fix needs its own plan and a go in words.
+LAST UPDATED: 2026-10-04T14:57:25Z (pasted), by the dispatching session
+DONE:
+- The render predicate read (P1); the dimmed stretches of 2026-10-02 listed from the stored flags (P2), which is the prediction the look is checked against. Committed `1eb06ac5`.
+- Code and data: `sonnet-investigator` (Sonnet 5.5 at high) returned at 14:52:29Z with Q1 to Q7 answered. Report: `tasks/heatmap-grey-bands-2026-10-04-code-data.md`, against commit `0b7558f5`. Its claims are not yet re-checked by this session.
+- The look, first run: stopped at about 14:52Z by the model's own safeguard (an API error on `claude-sonnet-5-5`, detail `reasoning_extraction`), 17 minutes in, with no report. It left about 80 images under `%TEMP%\claude-chrome-screenshots-4mEqwy\` (numbers 9 to 90) and no narrative to read them by. This session then checked the tab at 14:55Z: on `/nq/chart`, Heatmap settings at Contrast 1.00, Exposure 1.00, thermal, volume filter off, hover info off, which are the code defaults, so the stopped run left no setting changed.
+NEXT: ONE LEG IS RUNNING, read-only, dispatched at 14:57Z.
+  1. The look, second run (attempt 2 of the same task, a fresh dispatch and not a resume): a `general-purpose` leg with `model` set to Sonnet (no defined agent carries the browser tools, so it is a built-in type and inherits this session's effort, xhigh). It uses the operator's logged-in Chrome tab at `https://localhost/` and keeps it open. Report path: `tasks/heatmap-grey-bands-2026-10-04-look.md`, which it is told to write after each step, so a second stop leaves its findings. It reads the running site (bundle `index-UOWLGZti.js`, built from `023585cf`) and cites no source lines. Scope: for ES, NQ, and GC on Friday, each not-normal vertical section against the prediction below, and whether it is dimmed heat or a flat fill; a band edge up close with the chart's own hover info; flat fills at the break, the right edge, and the far left; three zoom levels and two earlier days; one slider change that it restores. Left anything: `ls tasks/heatmap-grey-bands-2026-10-04-look.md`, and the settings panel must read Contrast 1.00, Exposure 1.00, Hover info off.
+  2. While it runs: this session re-checks the code and data report's load-bearing claims against the files it cites.
+  When the look returns: match it against the prediction, then answer the operator's three questions in a table with the options for a fix. The options are design input, so they go back to the operator. If the second run is stopped the same way, this session finishes the look itself and says so.
 DECIDED:
 - Two Sonnet legs, not one Opus diagnosis: both halves are fact-finding (what is on screen, what the code and the table say). The cause of the queue overflow was diagnosed already (track C of `tasks/heatmap-and-large-trades-2026-10-04.md`). If the code and data leg ends on a choice among causes, it stops with OPEN "needs `opus-diagnoser`".
 - The prediction is written before the look (`diagnose`, measurement branch), and it queries the render predicate, not one flag (`tasks/lessons.md`, 2026-09-08).
 - The look may change the heatmap contrast once and must restore it. The operator named zoom and shift "etc"; I read contrast as a chart operation of the same kind. It reads no browser storage, because the session token may live there.
+- The second run may also tick the panel's "Hover info" box and must untick it: the chart's own hover text is the one place the product might name what a column is.
+- The safeguard stop is retried once on the same model with a fresh dispatch, and the attempts are counted (two so far). No theory of what tripped it is recorded, because none was tested. The second brief is shorter because the code and data half had narrowed the question to dimmed heat against a flat fill, not to steer around the safeguard.
 OPEN:
 - Everything in "Questions" until the legs return.
 ```
