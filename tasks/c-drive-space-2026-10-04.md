@@ -1,0 +1,98 @@
+# C: drive space, 2026-10-04
+
+## STATUS
+
+- **STATUS:** the four steps that need no elevation are done. C: went from 4.0 GB free to 25.8 GB.
+  Three operator steps are open, worth about 65 GB more.
+- **LAST UPDATED:** 2026-10-04 15:08Z
+- **DONE:** host actions, so there is no sha for the work itself; this file is the record.
+  1. Ubuntu-22.04 WSL disk moved to `D:\wsl\Ubuntu-22.04` (7.68 GB).
+  2. Temp files older than 7 days deleted, with the scratch folders of idle Claude sessions (2.43 GB).
+  3. Regenerable caches and updater leftovers cleared (5.10 GB).
+  4. Old graphify snapshots and `opencode.db` archived to `D:\archive-c-drive\` (4.76 GB).
+- **NEXT:** the operator runs `powercfg /h off` in an elevated terminal (6.3 GB, instant), then moves
+  the Docker disk image to D: while the market is closed. See "Open operator steps".
+- **DECIDED:**
+  - Docker's disk is moved, not pruned. `docker_data.vhdx` isn't sparse, so a prune returns nothing
+    to C: (measured 2026-08-07, memory `docker-vhdx-not-sparse-no-reclaim`).
+  - The pagefile is moved to D:, not shrunk. The Docker wedge is pinned on Windows memory pressure,
+    so the commit limit stays as it is.
+  - The cut for temp files, session scratch and graphify snapshots is 7 days.
+  - Worktrees are left alone: 32 of them hold 4.75 GB, and only 1.05 GB is merged and clean.
+  - The list of four steps was my recommendation; the operator went with it (D298).
+- **OPEN:**
+  - The three operator steps below.
+  - Whether Docker Desktop 4.80 offers "Disk image location" on this host. Not verified; the
+    settings window was not opened.
+  - What a WinSxS cleanup yields. `Dism /Online /Cleanup-Image /AnalyzeComponentStore` needs
+    elevation, so it was not measured.
+
+## What was on C: before
+
+C: is a 204.2 GB partition on disk 0, a 477 GB NVMe SSD that also carries E: (269.9 GB). D: is
+disk 1, a second 477 GB NVMe SSD, with 263 GB free after this work. The measured folders add up to
+about 205 GB of logical size against 200 GB used, so nothing large is hidden.
+
+| What | GB | Detail |
+| --- | --- | --- |
+| Docker data disk | 38.6 | `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx` |
+| `C:\Windows` | 35.2 | WinSxS 16.6, System32 11.4 |
+| `pagefile.sys` | 22.3 | auto-managed, 15.7 GB of RAM, peak use 6.5 GB |
+| Edge, EdgeCore, EdgeWebView | 12.0 | `C:\Program Files (x86)\Microsoft`, 4 to 6 versions of each |
+| `Projects` | 10.0 | `graphify-out` 2.9, 32 worktrees 4.75 |
+| Ubuntu-22.04 WSL disk | 7.7 | stopped, last written 2026-09-12 |
+| `hiberfil.sys` | 6.3 | Hibernate and Fast Startup are both on |
+| Temp | 5.4 | Claude scratch 2.5 |
+| Microsoft Office | 4.7 | |
+| Chrome profile | 3.5 | |
+| opencode | 3.1 | `opencode.db` alone 2.5 |
+
+## What was done
+
+| Step | Result | GB |
+| --- | --- | --- |
+| `wsl --manage Ubuntu-22.04 --move D:\wsl\Ubuntu-22.04` | disk is at `D:\wsl\Ubuntu-22.04\ext4.vhdx`; the distro booted from there (kernel 6.6.87.2); 8 containers up before and after | 7.68 |
+| Temp files older than 7 days | 13,149 files deleted; 5 were locked and stay | 1.81 |
+| Claude session scratch idle 7 days | 51 session folders removed, 23 kept, the harness folders `bundled-skills` and `bash-edit-diff` untouched | 0.62 |
+| Caches | uv cache 0.88, `.cache\codex-runtimes` 1.32, VS Code `CachedExtensionVSIXs` 0.71, NVIDIA `DXCache` 1.28, updater leftovers for Verdent, Obsidian, draw.io, ZCode, and Notion 1.23 | 5.10 |
+| graphify snapshots | the 37 dated folders (2026-08-11 to 2026-09-25) are at `D:\archive-c-drive\graphify-out\<date>\`; file count and bytes matched before each source was removed; 2026-09-27 onward stay in the repo | 2.19 |
+| opencode database | `opencode.db`, `-wal` and `-shm` are at `D:\archive-c-drive\opencode\`, SHA-256 matched; opencode starts with empty history | 2.57 |
+
+Nothing in the repo reads a dated graphify snapshot by path (grep over `scripts`, `src`, `deploy`,
+`tasks` and `.claude`). `tasks/lessons.md` uses `graphify-out/<date>/manifest.json` to date a file,
+so a session that needs an older date reads it from the archive.
+
+## Open operator steps
+
+| Step | Frees GB | Cost |
+| --- | --- | --- |
+| `powercfg /h off` in an elevated terminal | 6.3 | Hibernate and Fast Startup go away; no reboot |
+| Docker Desktop, Settings, Resources, Advanced, "Disk image location", set `D:\Docker`, Apply | 38.6 | all 8 containers are down while the file copies |
+| Pagefile: `SystemPropertiesAdvanced`, Performance, Advanced, Virtual memory; C: custom and small, D: system-managed | about 20 | a reboot, so a full outage |
+
+- The Docker move and the reboot belong in a closed market. After either, check that all 8
+  containers are up and that `rithmic.status` reports `connected=true`.
+- After the Docker move, update the path in memory `docker-vhdx-not-sparse-no-reclaim` and in this
+  file.
+- The reboot should also clear the old Edge versions (about 8 GB): 13 WebView processes were still
+  running from two 153.x folders, which is what keeps them on disk. If they survive the reboot,
+  remove the version folders that no process runs from, in an elevated terminal.
+
+## Measuring again
+
+Folder sizes came from `robocopy` in list mode, which is fast and doesn't follow links. Run it from
+PowerShell:
+
+```powershell
+function Get-DirSize($p) {
+  $out = robocopy $p NULL /L /S /NJH /BYTES /NFL /NDL /NC /XJ /R:0 /W:0 /MT:8
+  $line = $out | Where-Object { $_ -match '^\s*Bytes\s*:' } | Select-Object -Last 1
+  if ($line -match 'Bytes\s*:\s*(\d+)') { [int64]$Matches[1] } else { [int64]0 }
+}
+Get-ChildItem C:\ -Force -Directory | ForEach-Object {
+  [pscustomobject]@{ Dir = $_.FullName; GB = [math]::Round((Get-DirSize $_.FullName)/1GB, 2) }
+} | Sort-Object GB -Descending
+```
+
+Sizes are logical, so WinSxS hard links are counted twice, and a folder the session can't read
+counts as zero. An unelevated session can't run `powercfg /h`, DISM or `diskpart`.

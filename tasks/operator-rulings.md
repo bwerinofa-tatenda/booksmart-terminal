@@ -9890,3 +9890,22 @@ leaves the page's look to the builder and keeps only the required behaviour.
 
 **Destination:** `tasks/bias-on-request/builder-prompt.md` (opening paragraph) and
 `tasks/bias-on-request-2026-09-28.md`, "Ruled so far".
+
+## 2026-10-04, free space on C:, and future sessions are told
+
+> lets see whats taking up space in C, we need to free up a lot of space
+
+Asked which of four unelevated steps to run, the operator selected all four (move the Ubuntu WSL
+disk to D:, clear stale temp, clear regenerable caches, archive to D:) and added:
+
+> make the rest of the project aware of all this
+
+> by project i mean the future sessions should know this
+
+Given before 15:08:55Z. What is ruled: a go for the four steps, which were my list (D298, mine), and
+a record that future sessions load. Not ruled: the Docker disk move, the pagefile move and
+`powercfg /h off`, which need the operator at an elevated terminal or in Docker Desktop.
+
+**Destination:** `tasks/c-drive-space-2026-10-04.md` (the record and the open steps); `AGENTS.md`,
+the paragraph after "Data lives outside the repo" and the snapshot sentence in the knowledge-graph
+paragraph; memory `c-drive-is-small-heavy-data-on-d`.
