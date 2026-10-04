@@ -1611,3 +1611,68 @@ describe('overlay live - the news snapshot reaches the DEV probe', () => {
     expect(probe()?.news).toBe(2);
   });
 });
+
+// A busy ES session stores over 1,000 alerts (1,118 on 2026-09-30) and the chart kept the
+// newest 250, so its large trades stopped a few hours back from the live edge.
+describe('overlay hydrate — large trades cover the whole loaded window', () => {
+  const alertRow = (i: number): Row => ({
+    ts: ISO(T0 + i * 5),
+    instrument: 'ESZ6',
+    price: 7700 + (i % 40),
+    volume: 30,
+    side: 'BUY',
+    threshold: 25,
+    trade_id: `LT${i}`,
+  });
+  const alerts = (count: number) => Array.from({ length: count }, (_, i) => alertRow(i));
+
+  it('holds every alert in the window across history and live', async () => {
+    const { ds, setSeries, emit } = makeDataSource();
+    setSeries('large_trades', alerts(700));
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() =>
+      expect(probe()?.largeTrades, 'large trades held after hydrating a 700-alert window').toBe(700),
+    );
+
+    act(() => {
+      for (let i = 0; i < 10; i++) {
+        emit('gc', 'LARGE_TRADE', {
+          eventType: 'LARGE_TRADE',
+          ts: T0 + 3500 + i,
+          price: 7700,
+          volume: 30,
+          side: 'SELL',
+          threshold: 25,
+          trade_id: `LIVE${i}`,
+        });
+      }
+    });
+    expect(probe()?.largeTrades, 'large trades held after 10 live alerts on top of 700').toBe(710);
+  });
+
+  it('a reconnect re-reads the window and adds only the alert it missed', async () => {
+    const { ds, setSeries } = makeDataSource();
+    setSeries('large_trades', alerts(700));
+    const controller = makeController();
+    renderHook(() => useOverlayData(controller, 'gc', FACTS), { wrapper: wrapper(ds) });
+
+    await act(async () => {
+      controller.replaceMinuteHistory(minuteBars(T0, 60));
+    });
+    await waitFor(() =>
+      expect(probe()?.largeTrades, 'large trades held after hydrating a 700-alert window').toBe(700),
+    );
+
+    // One alert printed while the socket was down; the reconnect hydrate has to bring it.
+    setSeries('large_trades', alerts(701));
+    act(() => reconnect('gc'));
+    await waitFor(() =>
+      expect(probe()?.largeTrades, 'large trades held after a reconnect over a 701-alert window').toBe(701),
+    );
+  });
+});

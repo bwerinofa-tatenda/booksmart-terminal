@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { applyOverlayHistory } from './hydrate';
-import { createOverlayData } from './data';
+import { applyOverlayHistory, fetchOverlayPages, type OverlayDomainSpec } from './hydrate';
+import { createOverlayData, RING_CAPS } from './data';
 
 const session = { tradeDate: 1_756_080_000, contract: 'GCZ6' };
 
@@ -199,5 +199,65 @@ describe('applyOverlayHistory - a reactions page that draws nothing still change
     );
 
     expect(data.reactions[0]).toMatchObject({ tier: '', role: '', state: 'TEST' });
+  });
+});
+
+describe('applyOverlayHistory - the large-trade ring is bounded', () => {
+  it('keeps the newest alerts when a window holds more than the ring', () => {
+    const data = createOverlayData();
+    const over = 5;
+    const total = RING_CAPS.largeTrade + over;
+    const rows = Array.from({ length: total }, (_, i) => ({
+      ts: 1_756_100_000 + i,
+      trade_id: `LT${i}`,
+      price: 7700,
+      volume: 30,
+      side: 'BUY',
+      threshold: 25,
+    }));
+
+    applyOverlayHistory(data, 'large_trades', reply(rows), 0.25, session);
+
+    expect(data.largeTrades.length, 'alerts held after a window larger than the ring').toBe(RING_CAPS.largeTrade);
+    expect(data.largeTrades[0]?.tradeId, 'oldest alert kept').toBe(`LT${over}`);
+    expect(data.largeTrades.at(-1)?.tradeId, 'newest alert kept').toBe(`LT${total - 1}`);
+  });
+});
+
+describe('fetchOverlayPages - paging one overlay domain older', () => {
+  const spec: OverlayDomainSpec = { domain: 'large_trades', cursor: 'ts', limit: 2, maxRows: 100 };
+  const row = (ts: number) => ({ ts, trade_id: `LT${ts}` });
+
+  it('keeps the pages already read when a later page fails', async () => {
+    let calls = 0;
+    const fetchPage = () => {
+      calls += 1;
+      return calls === 1 ? Promise.resolve(reply([row(30), row(40)])) : Promise.reject(new Error('down'));
+    };
+
+    const out = await fetchOverlayPages(fetchPage, spec, 100);
+
+    expect(out.rows.map((r) => r.trade_id), 'rows kept after page 2 failed').toEqual(['LT30', 'LT40']);
+  });
+
+  it('rejects when the first page fails', async () => {
+    const fetchPage = () => Promise.reject(new Error('down'));
+
+    await expect(fetchOverlayPages(fetchPage, spec, 100)).rejects.toThrow('down');
+  });
+
+  it('stops asking once it holds maxRows', async () => {
+    const befores: number[] = [];
+    // Every page is full and new, so only the row bound can end the loop; the tenth call
+    // returns nothing, which ends a loop that ignored the bound.
+    const fetchPage = (before: number) => {
+      befores.push(before);
+      return Promise.resolve(reply(befores.length > 9 ? [] : [row(before - 20), row(before - 10)]));
+    };
+
+    const out = await fetchOverlayPages(fetchPage, { ...spec, maxRows: 4 }, 1000);
+
+    expect(befores.length, 'requests sent for a 4-row bound at 2 rows a page').toBe(2);
+    expect(out.rows.map((r) => r.ts), 'rows returned, ascending').toEqual([961, 971, 980, 990]);
   });
 });
