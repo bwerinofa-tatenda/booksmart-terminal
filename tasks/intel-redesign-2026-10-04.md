@@ -2,30 +2,36 @@
 
 ## STATUS
 
-- **STATUS:** part 1, the removal, is being planned. No product code is written, and none starts
-  without the operator's go in words (ruling 2026-09-22). Part 2, the redesign, is not started and
-  opens with a discussion after part 1.
-- **LAST UPDATED:** 2026-10-04T20:25:59Z (pasted), session `booksmart-terminal-e3`, at the planner's
-  dispatch.
+- **STATUS:** part 1, the removal, is PLANNED and waits for the operator. No product code is
+  written, and none starts without the operator's go in words (ruling 2026-09-22). Nothing runs: no
+  agent, leg, or background job. Part 2, the redesign, is not started and opens with a discussion
+  after part 1.
+- **LAST UPDATED:** 2026-10-04T20:57:36Z (pasted), session `booksmart-terminal-e3`, when the plan
+  was filed. Before that, 20:25:59Z, at the planner's dispatch.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
   - The size of the removal was measured for the operator's question (section "Seed measurements").
-  - The operator's scope ruling and go for planning are in the register (the commit that carries
-    this file).
-- **NEXT:** RUNNING from this line's commit: `opus-planner` (Opus 5.5 at high, pinned by its
-  definition), dispatched by this session, writes the removal plan.
-  - Report path: `tasks/terminal-signal-removal-plan-2026-10-04.md` in the main tree, uncommitted;
-    this session commits it.
-  - Commit it reads: the one that carries this line
-    (`git log -1 --format=%H -- tasks/intel-redesign-2026-10-04.md`). Its citations resolve with
-    `git show <sha>:<path>`.
-  - Scope: section "Planner brief" below. It writes that one file and nothing else.
-  - Shows whether it left anything: `ls tasks/terminal-signal-removal-plan-2026-10-04.md`, then the
-    file's `STATUS` line.
-  - When it returns: commit the plan path-scoped, report it to the operator with the borderline
-    list and the wording list, and stop. The plan ends the work; a plan review, a worktree, and an
-    implementer each wait for a go in words.
+  - The operator's scope ruling and go for planning are in the register. The same commit carries
+    this file and logs the planner's dispatch (`c54a948f`).
+  - The removal plan, `tasks/terminal-signal-removal-plan-2026-10-04.md`, written by `opus-planner`
+    (Opus 5.5 at high) against `c54a948f` and filed in the commit that carries this line. Its
+    STATUS is complete and its CONTRACT is unfrozen. It left nothing else in the tree: the only
+    other change `git status` showed at 20:54Z was another session's `.gitignore` line. I changed
+    five places in it for the prose linter (four serial commas and one ellipsis), and one heading
+    lost its comma with them.
+- **NEXT:** the operator rules on the list under OPEN and gives or withholds a go. On a go in
+  words:
+  1. Date the plan's `**FROZEN:**` line, and record the go in the register.
+  2. Make the worktree the plan names, `D:\bs-worktrees\bs-signal-removal` on branch
+     `terminal-signal-removal`, with the `node_modules` junction of its D-14.
+  3. Run the plan's step 0 there: the three headless pictures and the `README.md` of
+     `tasks/signal-card-reference-2026-10-04/`, committed alone, before any delete.
+  4. Run the plan's step 1P. Any output means the news marks fix has landed in the chart files, and
+     Phase 1's two steps go back to `opus-planner` for a revision against the new base before an
+     implementer sees them.
+  5. Dispatch each phase to DeepSeek V4.1 Flash through Cline from a brief file, with this
+     session running the gates after each green commit.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -40,8 +46,30 @@
     Telegram keeps delivering them. My reading (D298); I stated it to the operator before the scope
     ruling, and the ruling didn't change it.
   - The planner tier is `opus-planner` at high: I estimate two or three phases (chart, Intel, the
-    shared residue). If it finds four or more, it stops for the xhigh tier.
+    shared residue). If it finds four or more, it stops for the xhigh tier. It found three: the
+    chart, Intel, and the wire layer.
+  - Review need check (rule of 2026-09-23). No plan review: a find text that doesn't match stops
+    the implementer instead of doing damage, `tsc` and the test suite catch a broken import, and the
+    change is frontend only and undone by `deploy.ps1 -Rollback`. One code review of the whole
+    branch before the merge, as the plan's D-13 says, because the change reaches the running
+    terminal and deletes 245 tests.
+  - The technical borderline items are taken as the planner recommends, as coding decisions of
+    mine: B4 and B6 to B11, B13, and B14 of the plan. B13 is the one with a shape to it: the
+    contract file keeps every signal key, because the server still publishes them, and gains a
+    `terminal_unused` list that names the four the terminal no longer reads.
 - **OPEN:**
+  - For the operator, each with the planner's recommendation, which I share: B1 (the killzone chip
+    stays), B2 (the brief's own fields stay), B3 (the specialists page stays untouched), B5 (a news
+    tablet that a capsule covered now draws whole), B12 (the options page's UOA "signal type" words
+    stay), and the wording W1 to W6, where W1 is the only new string a trader reads (`Event pins`
+    in place of `Event + signal pins`).
+  - The order against the news marks fix. Its branch `news-marks-fix` held 13 unmerged commits at
+    20:55Z and edits the chart files Phase 1 edits. The plan puts the news merge first. The
+    alternative is Intel first and the chart last, which the plan allows and which reverses the
+    operator's order.
+  - A go in words for the implementation, and later a separate go for the deploy.
+  - Not measured: whether the three headless pictures show every card state. Step 0 checks it by
+    eye and adds a picture where one is missing.
   - What becomes of Tower. It is paused since 2026-09-28 at `fd70f529` on `tower/integration`
     (`tasks/tower-port-2026-09-27.md`), and it was designed to carry Intel outside the terminal. The
     operator's words say this work isn't that removal; they don't say Tower is cancelled. It is a
