@@ -1,0 +1,135 @@
+building synthetic streams ...
+streams built in 0.2 s; the 1700-level one has mbp 25021, bbo 14167, trade 812
+python 3.11.15 | msgpack (1, 2, 2) | switchinterval 0.005 | threads 1 | quick True
+product NQ | tick 0.25 | band rows 2048 | price_per_row 4
+heatmap cfg: frame_interval_ms 100 | depth_levels 3000 | cluster_ticks 60 | max_frames 36000 | buffer_minutes 60
+calibration (2M-iteration pure Python loop): 86 ms, 82 ms, 81 ms
+
+-- book and periodic walkers at 1700 levels --
+  get_resting_levels()             mean 0.421 p50 0.412 p95 0.496 max 0.578 ms (n=30)
+  get_depth(3000)                  mean 0.269 p50 0.259 p95 0.314 max 0.439 ms (n=30)
+  get_depth(20)                    mean 0.252 p50 0.248 p95 0.282 max 0.296 ms (n=30)
+  best_bid_ask()                   mean 0.157 p50 0.145 p95 0.226 max 0.226 ms (n=30)
+  DepthStreamer snapshot + json    mean 0.354 p50 0.334 p95 0.427 max 0.716 ms (n=30)
+  replace_mbp_levels(1 level)      mean 1.07 us
+  levels in the book now: 1609
+  ColumnSampler.sample @50ms       mean 4.934 p50 4.662 p95 10.290 max 10.290 ms (n=20)
+    same, emit=None (no tiers)     mean 2.444 p50 2.572 p95 3.318 max 3.318 ms (n=20)
+  ColumnSampler.sample @1000ms     mean 3.210 p50 3.007 p95 5.903 max 5.903 ms (n=20)
+    same, emit=None (no tiers)     mean 1.892 p50 1.680 p95 6.227 max 6.227 ms (n=20)
+  LiquidityHeatmap frame capture   mean 2.373 p50 2.186 p95 3.997 max 4.777 ms (n=30) captured=30
+  LevelReactionMonitor eval        mean 0.437 p50 0.431 p95 0.513 max 0.612 ms (n=50) (no tracked levels)
+
+-- producer: NatsFeed._on_tick_message, us per message --
+  msgpack.unpackb alone (mbp)      0.64 us
+  mbp   queue not full            9.01 us (n=20000)
+  bbo   queue not full            6.52 us (n=14167)
+  trade queue not full            6.62 us (n=812)
+Traceback (most recent call last):
+  File "<stdin>", line 767, in main
+  File "<stdin>", line 658, in micro_producer
+IndexError: list index out of range
+
+
+-- consumer chain with an empty body: stream_with_idle_ticks (real) against a batch drain --
+  real   mbp : 32.5 us per event, 6.00 loop iterations per event, 30773 events/s on an idle loop
+  real   bbo : 60.4 us per event, 6.00 loop iterations per event, 16547 events/s on an idle loop
+  batch  mbp : 0.6 us per event, 0.00 loop iterations per event, 1590237 events/s on an idle loop
+  batch  bbo : 20.5 us per event, 2.00 loop iterations per event, 48711 events/s on an idle loop
+
+-- recorder: build + compile one multi-row INSERT (no execute, no DB) --
+  trades       100 rows: 10.5 ms blocking, 105.2 us per row
+  trades       500 rows: 74.1 ms blocking, 148.2 us per row
+  trades      2000 rows: 375.8 ms blocking, 187.9 us per row
+  bbo_quotes   100 rows: 13.8 ms blocking, 138.1 us per row
+  bbo_quotes   500 rows: 63.5 ms blocking, 126.9 us per row
+  bbo_quotes  2000 rows: 264.3 ms blocking, 132.1 us per row
+
+-- heatmap indicator as its frame buffer fills, 2000 levels --
+  frames    100: last-100 mean 4.908 ms max 19.326 ms | allocated blocks +0.01M
+  reached 300 frames in 1.4 s; overall mean 4.434 p50 3.308 p95 13.930 max 19.326 ms (n=300)
+  gc: tracked objects 0.18M, allocated blocks 0.71M, full collect ['53', '55', '63'] ms
+calibration again: 96 ms, 94 ms
+
+== D1 drain a full queue, no arrivals, sampler 50 ms (NQ shape) ==
+ cfg: rate=0/s sampler_ms=50 heatmap=True levels=1700 prefill=full mode=real busy_thread=False body=True
+ queue at start: 50000 {'mbp': 31290, 'bbo': 17706, 'trade': 1004}
+ elapsed 4.07 s | sent 0 (0/s) | consumed 50000 (12287/s) | drops 0 (0/s) | q_end 0
+ loop: 73725 iter/s | lag probe max 12.7 ms avg 0.69 ms
+ sampler: 81 ticks (19.9/s) mean 6.17 ms max 16.93 ms = 12.3% of wall | tier emits 6
+ heatmap indicator: 41 frames (10.1/s) mean 4.36 ms max 10.71 ms = 4.4% of wall
+ level_reaction: 5 evals mean 0.84 ms
+ depth streamer: 16 snaps (3.9/s) mean 0.87 ms = 0.3% of wall
+ per MBP event us: apply 4.06 | heatmap throttled-return 0.66 | level_reaction throttled-return 0.99
+ per BBO event us (wall, includes the task switch): 43.7
+ per trade event us (wall, includes the task switch): 79.4
+ gc: gen0 n=13 total 2.4 ms max 0.6 ms | gen1 n=1 total 0.4 ms max 0.4 ms | gen2 n=0 total 0.0 ms max 0.0 ms
+ per-second [dt, qsize, consumed, drops, sampler ticks, loop iters]:
+    (1.0, 36734, 13265, 0, 20, 79596)
+    (1.0, 21857, 14878, 0, 20, 89263)
+    (1.0, 7657, 14199, 0, 20, 85198)
+    (1.0, 443, 7214, 0, 20, 43284)
+
+== S2 1500/s, start empty, sampler 50 ms ==
+ cfg: rate=1500/s sampler_ms=50 heatmap=True levels=1700 prefill=empty mode=real busy_thread=False body=True
+ queue at start: 0 {'mbp': 0, 'bbo': 0, 'trade': 0}
+ elapsed 1.50 s | sent 2249 (1499/s) | consumed 2247 (1498/s) | drops 0 (0/s) | q_end 2
+ loop: 10815 iter/s | lag probe max 8.8 ms avg 0.89 ms
+ sampler: 30 ticks (20.0/s) mean 5.22 ms max 11.39 ms = 10.4% of wall | tier emits 4
+ heatmap indicator: 15 frames (10.0/s) mean 2.91 ms max 4.43 ms = 2.9% of wall
+ level_reaction: 2 evals mean 0.66 ms
+ depth streamer: 6 snaps (4.0/s) mean 0.59 ms = 0.2% of wall
+ per MBP event us: apply 5.96 | heatmap throttled-return 1.19 | level_reaction throttled-return 1.60
+ per BBO event us (wall, includes the task switch): 61.6
+ per trade event us (wall, includes the task switch): 98.8
+ gc: gen0 n=10 total 1.2 ms max 0.3 ms | gen1 n=1 total 0.7 ms max 0.7 ms | gen2 n=0 total 0.0 ms max 0.0 ms
+ per-second [dt, qsize, consumed, drops, sampler ticks, loop iters]:
+    (1.0, 0, 1499, 0, 20, 10771)
+
+== S5 1500/s, start PINNED, sampler 50 ms ==
+ cfg: rate=1500/s sampler_ms=50 heatmap=True levels=1700 prefill=pinned mode=real busy_thread=False body=True
+ queue at start: 50000 {'mbp': 48426, 'bbo': 0, 'trade': 1574}
+ elapsed 1.50 s | sent 2249 (1499/s) | consumed 25411 (16940/s) | drops 5 (3/s) | q_end 26832
+ loop: 101641 iter/s | lag probe max 5.4 ms avg 0.24 ms
+ sampler: 30 ticks (20.0/s) mean 5.01 ms max 7.47 ms = 10.0% of wall | tier emits 2
+ heatmap indicator: 15 frames (10.0/s) mean 2.84 ms max 4.24 ms = 2.8% of wall
+ level_reaction: 2 evals mean 1.41 ms
+ depth streamer: 6 snaps (4.0/s) mean 0.72 ms = 0.3% of wall
+ per MBP event us: apply 3.08 | heatmap throttled-return 0.54 | level_reaction throttled-return 0.78
+ per trade event us (wall, includes the task switch): 68.1
+ gc: gen0 n=8 total 3.9 ms max 1.9 ms | gen1 n=1 total 1.7 ms max 1.7 ms | gen2 n=0 total 0.0 ms max 0.0 ms
+ per-second [dt, qsize, consumed, drops, sampler ticks, loop iters]:
+    (1.0, 34105, 17388, 5, 20, 104332)
+
+== S9 1500/s, start PINNED, sampler 50 ms, one CPU-bound thread ==
+ cfg: rate=1500/s sampler_ms=50 heatmap=True levels=1700 prefill=pinned mode=real busy_thread=True body=True
+ queue at start: 50000 {'mbp': 48426, 'bbo': 0, 'trade': 1574}
+ elapsed 1.51 s | sent 2237 (1486/s) | consumed 849 (564/s) | drops 1398 (929/s) | q_end 49990
+ loop: 3385 iter/s | lag probe max 24.6 ms avg 3.94 ms
+ sampler: 30 ticks (19.9/s) mean 8.25 ms max 16.65 ms = 16.4% of wall | tier emits 2
+ heatmap indicator: 15 frames (10.0/s) mean 3.35 ms max 5.15 ms = 3.3% of wall
+ level_reaction: 2 evals mean 4.12 ms
+ depth streamer: 6 snaps (4.0/s) mean 0.61 ms = 0.2% of wall
+ per MBP event us: apply 6.77 | heatmap throttled-return 1.27 | level_reaction throttled-return 8.04
+ per trade event us (wall, includes the task switch): 164.1
+ gc: gen0 n=13 total 3.1 ms max 1.2 ms | gen1 n=1 total 2.0 ms max 2.0 ms | gen2 n=0 total 0.0 ms max 0.0 ms
+ per-second [dt, qsize, consumed, drops, sampler ticks, loop iters]:
+    (1.0, 49995, 618, 885, 20, 3714)
+
+== S13 1500/s, start empty, 600-level book, sampler 50 ms ==
+ cfg: rate=1500/s sampler_ms=50 heatmap=True levels=600 prefill=empty mode=real busy_thread=False body=True
+ queue at start: 0 {'mbp': 0, 'bbo': 0, 'trade': 0}
+ elapsed 1.50 s | sent 2249 (1499/s) | consumed 2247 (1498/s) | drops 0 (0/s) | q_end 2
+ loop: 11025 iter/s | lag probe max 1.8 ms avg 0.50 ms
+ sampler: 30 ticks (20.0/s) mean 1.35 ms max 2.52 ms = 2.7% of wall | tier emits 1
+ heatmap indicator: 15 frames (10.0/s) mean 0.74 ms max 1.25 ms = 0.7% of wall
+ level_reaction: 2 evals mean 0.17 ms
+ depth streamer: 6 snaps (4.0/s) mean 0.24 ms = 0.1% of wall
+ per MBP event us: apply 5.28 | heatmap throttled-return 1.18 | level_reaction throttled-return 1.50
+ per BBO event us (wall, includes the task switch): 52.6
+ per trade event us (wall, includes the task switch): 83.7
+ gc: gen0 n=4 total 0.3 ms max 0.2 ms | gen1 n=0 total 0.0 ms max 0.0 ms | gen2 n=0 total 0.0 ms max 0.0 ms
+ per-second [dt, qsize, consumed, drops, sampler ticks, loop iters]:
+    (1.0, 0, 1499, 0, 20, 11038)
+
+calibration at end: 49 ms, 65 ms

@@ -1,0 +1,68 @@
+06:53:40.445 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c31ad32b90>"}
+06:53:40.449 info WebSocket client connected: ('172.18.0.9', 51516) (format=binary) 
+06:53:41.529 info Queued 1611 replay events for client ('172.18.0.9', 51516) (drained behind control/REPLY) 
+06:57:08.132 info websocket.heat_evictions client=('172.18.0.9', 51516) total=0 
+06:57:08.503 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c315f3a3d0>"}
+06:57:08.516 info WebSocket client connected: ('172.18.0.9', 37822) (format=binary) 
+06:57:11.288 info Queued 1611 replay events for client ('172.18.0.9', 37822) (drained behind control/REPLY) 
+07:27:36.729 info websocket.heat_evictions client=('172.18.0.9', 37822) total=0 
+07:48:45.049 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c3139fcd50>"}
+07:48:45.055 info WebSocket client connected: ('172.18.0.9', 38834) (format=binary) 
+07:48:56.520 info Queued 1611 replay events for client ('172.18.0.9', 38834) (drained behind control/REPLY) 
+07:49:06.692 info websocket.heat_evictions client=('172.18.0.9', 38834) total=0 
+07:49:07.213 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c31193d690>"}
+07:49:07.215 info WebSocket client connected: ('172.18.0.9', 40966) (format=binary) 
+07:49:07.352 info Queued 1308 replay events for client ('172.18.0.9', 40966) (drained behind control/REPLY) 
+07:49:37.027 warn websocket.heat_evictions client=('172.18.0.9', 40966) state=started 
+07:55:26.176 info websocket.heat_evictions client=('172.18.0.9', 40966) total=948 
+07:55:26.656 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c315237c50>"}
+07:55:26.657 info WebSocket client connected: ('172.18.0.9', 35122) (format=binary) 
+07:55:27.033 info Queued 1611 replay events for client ('172.18.0.9', 35122) (drained behind control/REPLY) 
+07:55:28.940 warn websocket.heat_evictions client=('172.18.0.9', 35122) state=started 
+09:18:14.047 info websocket.heat_evictions client=('172.18.0.9', 35122) total=20065 
+09:18:14.433 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c31480ed50>"}
+09:18:14.437 info WebSocket client connected: ('172.18.0.9', 33406) (format=binary) 
+09:18:14.777 info Queued 1611 replay events for client ('172.18.0.9', 33406) (drained behind control/REPLY) 
+09:18:51.839 info websocket.heat_evictions client=('172.18.0.9', 33406) total=0 
+09:33:37.884 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c3155b3590>"}
+09:33:37.886 info WebSocket client connected: ('172.18.0.9', 54824) (format=binary) 
+09:33:38.356 info Queued 1611 replay events for client ('172.18.0.9', 54824) (drained behind control/REPLY) 
+09:38:34.521 warn websocket.heat_evictions client=('172.18.0.9', 54824) state=started 
+10:02:00.389 info websocket.heat_evictions client=('172.18.0.9', 54824) total=2742 
+10:02:00.881 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c327e532d0>"}
+10:02:00.882 info WebSocket client connected: ('172.18.0.9', 41032) (format=binary) 
+10:02:00.955 info Queued 3 replay events for client ('172.18.0.9', 41032) (drained behind control/REPLY) 
+10:02:09.483 warn websocket.heat_evictions client=('172.18.0.9', 41032) state=started 
+10:14:28.909 info websocket.heat_evictions client=('172.18.0.9', 41032) total=297 
+10:19:46.141 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c327dc09d0>"}
+10:19:46.143 info WebSocket client connected: ('172.18.0.9', 36028) (format=binary) 
+10:19:47.465 info Queued 1611 replay events for client ('172.18.0.9', 36028) (drained behind control/REPLY) 
+10:20:51.482 warn websocket.heat_evictions client=('172.18.0.9', 36028) state=started 
+10:46:13.877 info websocket.heat_evictions client=('172.18.0.9', 36028) total=3677 
+11:36:04.133 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c31271fc50>"}
+11:36:04.135 info WebSocket client connected: ('172.18.0.9', 49838) (format=binary) 
+11:36:04.840 info Queued 1611 replay events for client ('172.18.0.9', 49838) (drained behind control/REPLY) 
+11:36:07.006 warn websocket.heat_evictions client=('172.18.0.9', 49838) state=started 
+12:31:08.342 info websocket.heat_evictions client=('172.18.0.9', 49838) total=15166 
+12:31:08.885 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c31575fc50>"}
+12:31:08.886 info WebSocket client connected: ('172.18.0.9', 43914) (format=binary) 
+12:31:09.485 info Queued 1611 replay events for client ('172.18.0.9', 43914) (drained behind control/REPLY) 
+12:56:02.805 warn websocket.heat_evictions client=('172.18.0.9', 43914) state=started 
+14:54:53.884 info websocket.heat_evictions client=('172.18.0.9', 43914) total=8010 
+15:09:43.030 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c315b5df50>"}
+15:09:43.033 info WebSocket client connected: ('172.18.0.9', 35514) (format=binary) 
+15:10:03.743 info Queued 1611 replay events for client ('172.18.0.9', 35514) (drained behind control/REPLY) 
+15:10:25.630 warn websocket.heat_evictions client=('172.18.0.9', 35514) state=started 
+15:10:48.997 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c316dbf850>"}
+15:10:48.998 info WebSocket client connected: ('172.18.0.9', 45896) (format=binary) 
+15:10:53.163 info Queued 1611 replay events for client ('172.18.0.9', 45896) (drained behind control/REPLY) 
+15:11:08.973 info WebSocket client disconnected: ('172.18.0.9', 35514) (code=1006) 
+15:11:08.974 info websocket.heat_evictions client=('172.18.0.9', 35514) total=255 
+15:11:25.186 warn websocket.heat_evictions client=('172.18.0.9', 45896) state=started 
+15:11:32.170 info WebSocket client disconnected: ('172.18.0.9', 45896) (code=1006) 
+15:11:32.171 info websocket.heat_evictions client=('172.18.0.9', 45896) total=73 
+15:11:32.682 info connection open {"websocket": "<websockets.asyncio.server.ServerConnection object at 0x70c310862b10>"}
+15:11:32.684 info WebSocket client connected: ('172.18.0.9', 51510) (format=binary) 
+15:11:33.244 info Queued 1611 replay events for client ('172.18.0.9', 51510) (drained behind control/REPLY) 
+15:58:51.535 warn websocket.heat_evictions client=('172.18.0.9', 51510) state=started 
+19:26:23.865 info websocket.heat_evictions client=('172.18.0.9', 51510) total=14 
