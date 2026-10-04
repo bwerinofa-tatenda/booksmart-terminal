@@ -1,20 +1,30 @@
 # News marks missing from the chart on Friday 2026-10-02
 
 ```
-STATUS: IN PROGRESS, read-only. Two causes are measured. One question is out with an investigator: which releases the calendar keeps, and whether it missed any it should have kept.
-LAST UPDATED: 2026-10-04T15:28:48Z (pasted), by the dispatching session
+STATUS: INVESTIGATION COMPLETE, read-only. Three reasons a mark was missing are established, and one separate defect was found on the way. The fix is out with a planner. No product code follows without a go in words.
+LAST UPDATED: 2026-10-04T15:47:29Z (pasted), by the dispatching session
 DONE:
-- Phase 0, the record: D575 (`docs/work-inventory.md`, 2026-09-21) already holds the time fault. No other prior claim on the chart's news marks was found.
-- Phase 1, the probe: what `booksmart_data.news_items` holds for the week, below.
-- The look in the operator's tab, 15:25Z to 15:27Z: the overlay state on each product, and where the mark draws on ES with the overlay ticked.
-NEXT: `sonnet-investigator` (Sonnet 5.5 at high) is out, dispatched 15:29Z, reading commit `e64694ff`. Its report goes to `tasks/news-marks-missing-2026-10-04-store.md`; `ls tasks/news-marks-missing-2026-10-04-store.md` shows whether it left one. Its scope is Q1 to Q6 below, read-only: the source under `src/booksmart/news/`, the database, the container logs, and at most one request to the calendar feed. When it returns: file the report, re-check its load-bearing claims, answer the operator, then dispatch `opus-planner` for the fix with D575's row and the report as its inputs. The plan ends the work; the fix needs a go in words.
+- Phase 0, the record: D575 (`docs/work-inventory.md`, 2026-09-21) already holds the time fault. No other prior claim on the chart's news marks was found. (`39217950`)
+- Phase 1, the probe: what `booksmart_data.news_items` holds for the week, below. (`39217950`)
+- The look in the operator's tab, 15:25Z to 15:27Z: the overlay state on each product, and where the mark draws on ES with the overlay ticked. (`39217950`)
+- The investigator's report, `tasks/news-marks-missing-2026-10-04-store.md`, filed in the commit that carries this line. Its citations are against `e64694ff`; `git diff --stat e64694ff 39217950 -- src frontend config skills` prints nothing, so they resolve at `39217950` too.
+- The re-check of its load-bearing claims, 15:45Z, in "The re-check" below, in the same commit.
+NEXT: `opus-planner-xhigh` (Opus 5.5 at xhigh) is out, dispatched 15:48Z, reading commit `39217950`. Its plan goes to `tasks/news-marks-fix-plan-2026-10-04.md`; `ls tasks/news-marks-fix-plan-2026-10-04.md` shows whether it left one. Its scope is the three phases that fix defects (the late capture of an actual, the time parse of D575, the stored rows' migration) and two phases written in full and gated on the operator's ruling (how the news marks are switched on, and releases below High on the chart only). It writes the plan and edits nothing else. When it returns: read the plan, check its Premises, lint and commit it, and report it to the operator. The plan ends the work.
 DECIDED:
 - The two measured causes came from this session's own probes, so no diagnosis leg is dispatched for them. What is left is fact-finding (which filters sit between the feed and the store, what the logs say), so it goes to `sonnet-investigator`. If it ends on a choice among causes, it stops with OPEN "needs `opus-diagnoser`".
 - This session ticked "Event + signal pins" on ES once and unticked it again. It is a chart operation of the same kind as the session shading tick of the earlier look.
 - D575's deferral was mine, with a trigger. The operator meeting the fault on the chart is reason enough to lift it, so the fix is planned now and no longer waits for a deploy batch that touches `news/`.
+- The investigator ended on facts and raised no choice among causes, so no `opus-diagnoser` leg follows. The late capture on 2026-09-30 is read from the code against five log lines that fit it and nothing else; the plan's red test is what runs it.
+- The planner tier is xhigh. Three phases are known and two more hang on the operator's rulings, so the count isn't known, and the rule sends that to `opus-planner-xhigh`.
+- The two gated phases are planned now, so one ruling switches a phase on and no second planning run is needed. Both are how the chart looks, so the plan states the look and the alternatives and the operator rules.
+- No `Dnnn` yet. The plan carries its own identifiers; the caller allocates a number in `docs/work-inventory.md` at the go.
+- Review need check: needed, at the merge into `main` and before the deploy. The change re-keys stored rows, moves when a Telegram post and the CAUTION line fire, and would be expensive to undo. Scope is `src/booksmart/news/`, its direct readers, and the migration.
 OPEN:
-- Whether the "Event + signal pins" overlay should be on by default. It is how the chart looks, so it is the operator's.
-- Whether the calendar should keep more than high-impact releases. The same.
+- Which releases the operator expected on Friday and didn't see. Last week's feed can't be fetched again, so "others didn't show" can be tested only against names.
+- Whether the news marks should draw without the "Event + signal pins" overlay, or that overlay should default to on. It is how the chart looks, so it is the operator's. A changed default alone doesn't reach a browser that already holds settings: `frontend/src/store/overlaySettings.ts` keeps them per product and re-bases only through `defaultsRev`.
+- Whether the chart should show releases below High. The same. S41's ruling of 2026-08-27 (`docs/bug-register-2026-07-24.md`) keeps admission to the CAUTION line and to Telegram at High in four currencies, so a wider chart set has to stay out of those readers.
+- The ISM Manufacturing PMI of 2026-10-01 isn't stored, and the ones of 2026-08-03 and 2026-09-01 are. Whether the feed rated it below High that week can't be measured now.
+- No calendar refresh logged on 2026-10-03 at 00:05, 00:13 or 00:21, and GC logged a wall-clock jump of about two hours at 00:55Z. Reported by the investigator and not pursued; it is outside this question.
 ```
 
 ## What was asked
@@ -40,12 +50,34 @@ OPEN:
 |---|---|---|
 | The release is stored four hours late (five in winter), so its mark sits four hours to the right of the move it caused. On Friday the NFP candle is at 14:30 on the axis and the mark at 18:30. | All three products | D575: `_ff_to_utc` in `src/booksmart/news/calendar.py` reads the feed's UTC wall times as Eastern. Deferred on 2026-09-21 with a trigger. |
 | The overlay that draws news marks was off | ES | A setting, off by default, kept per product in the browser |
+| The release was never stored. The calendar keeps a release only when the feed rates it High and its currency is USD, EUR, GBP, or JPY. | All three products | By design: the filter in `daily_refresh`, `src/booksmart/news/calendar.py`, and S41's ruling of 2026-08-27. No fetch failed. |
 
-## What isn't established yet
+A fourth thing was found that isn't a missing mark. On 2026-09-30 the actuals for Core PCE and Final
+GDP were recorded at 18:15Z. That is 5 hours 45 minutes after the release. It is a defect of its own
+and holds whether or not D575 is fixed.
 
-The operator also said other releases didn't show. The store keeps high-impact rows only, and two
-recent weeks are thin. Whether that is the calendar's own filter or fetches that failed isn't
-measured. Friday itself holds only the three NFP rows.
+## The re-check
+
+Run by the dispatching session at 15:45Z against `39217950`, after the investigator returned.
+
+| Claim in the report | Label | What the re-check read | Holds? |
+|---|---|---|---|
+| The filter is High impact in four currencies, set in the code only | mechanism | `calendar.py:36` (`COUNTRIES = {"USD", "EUR", "GBP", "JPY"}`), `:40` (`_IMPACT_MAP`), `:327` (`ev.get("impact", 0) >= 3 and ev.get("country", "") in self.COUNTRIES`) | Yes |
+| The thin weeks are the filter, not failed fetches | measured by the investigator, not re-run | The report's Q2: 96 `Calendar refreshed` lines, no `Calendar refresh failed` line, and the logged count equal to the stored rows in every logged week | Taken from the report |
+| A refresh stamps `_pending_checks` and the 20-minute budget runs from that stamp | mechanism | `calendar.py:325` (the refresh clears the map), `:537` (`self._pending_checks[key] = now`), `:582-583`, `:647-657`, and `:713-714` (the sweep stamps only a key that is absent) | Yes |
+| On 2026-09-30 the 12:15Z sweep gave up at once and the 18:15Z sweep recorded the actuals | measured | `D:\booksmart-data\logs\booksmart.log`: `Calendar refreshed` at 07:50:06Z (line 1280); `Actual check timed out` for both releases at 12:15:04Z (lines 3296 and 3297); `Calendar actual recorded` at 18:15:00Z and 18:15:02Z (lines 5724 and 5726). The 00:15Z and 06:15Z sweeps timed out after 21 minutes, at 00:26Z and 06:36Z, as the budget intends. | Yes |
+| The 07:50Z refresh is why the 12:15Z sweep had no budget left | mechanism, not run | The two rows above together. Nothing else in the code ends a check on its first attempt. | Not run; the plan's red test runs it |
+| `check_actuals` has no caller | measured | `grep check_actuals src`: the definition at `calendar.py:487` only | Yes |
+| The NFP rows hold their actuals from 12:31Z | measured | `select event_time, title, actual, fetched_at ... where event_time >= '2026-09-28'`: `fetched_at` 12:31:42Z to 12:31:59Z on all three | Yes |
+| No ISM Manufacturing PMI row for 2026-10-01 | measured | `select event_time, title, impact ... where title ilike '%ISM%'`: two rows, 2026-08-03 and 2026-09-01, both impact 3 | Yes |
+| The wire carries no impact, so the chart can't tell High from Medium today | mechanism | `src/booksmart/news/store.py:305-316` (the `NEWS_STATE` row has no `impact` key); `frontend/src/features/chart/markerCardContent.ts:230` writes the word `High` itself | Found in the re-check; not in the report |
+
+One thing follows from the two defects together. It is read from the code; it hasn't been run. Once the stored
+time is correct, the check for each release wakes ten seconds after the true release. On a day with a
+restart between two sweeps, that check finds one of two things. Either the next sweep already spent
+the key before the release, as on 2026-09-30, and the check returns at once; or the key still carries
+a stamp from hours earlier, and the check gets one attempt and no retry. So correcting the time alone
+doesn't repair the late capture, and the two are planned together.
 
 ## Questions for the investigator
 
