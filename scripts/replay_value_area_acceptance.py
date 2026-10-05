@@ -102,6 +102,7 @@ MIN_DECIDED = 30
 PARITY_MARK = 0.90
 AGREEMENT_MARK = 0.90
 SIGNAL_WINDOW = timedelta(minutes=30)
+MINUTE = timedelta(minutes=1)
 TOP_CELLS = 5
 
 PRINTS_SQL = """
@@ -1271,77 +1272,106 @@ def _signals_by_product(rows: list[dict[str, str]]) -> dict[str, list[_Signal]]:
     }
 
 
-def _standing(products_of: Sequence[str], waits: Sequence[datetime], runs) -> list[tuple[str, ...]]:
-    """The acceptances still open at some WAIT, on the arm gates of the run.
+def _bare(instrument: str) -> str:
+    """A contract without its exchange, which the directives carry and the tape doesn't."""
+    return instrument.partition(":")[0]
 
-    A run that reset at its session end carries no end stamp, so it counts as
-    standing through the whole of that session, which is the reading of I20's
-    "its run had not ended before it".
+
+def _wait_session(wait: datetime, contract: str, sessions: Sequence[Session]) -> int | None:
+    """The replayed session a WAIT fell in, or None when its contract's day wasn't replayed."""
+    day = cme_day(wait)
+    for index, session in enumerate(sessions):
+        if session.day == day and _bare(session.instrument) == _bare(contract):
+            return index
+    return None
+
+
+def _standing(session: int, wait: datetime, runs: Sequence[Run]) -> list[tuple[Run, datetime]]:
+    """The acceptances of one session still open at a WAIT, on the arm gates.
+
+    A close is known when its minute ends, so both stamps are read one minute
+    on. A run that reset at its session end carries no end stamp, and it
+    stands to the end of that session and never into a later one (I20).
     """
-    lines = []
+    standing = []
     for run in runs:
-        hit = accepted_at(run, ARM_CLOSES, lambda close: float(ARM_FLOOR))
-        if hit is None:
+        if run.session != session:
             continue
-        for wait in waits:
-            if hit.at <= wait and (run.ended_at is None or run.ended_at > wait):
-                lines.append(
-                    (
-                        wait.isoformat(),
-                        products_of[run.session],
-                        run.side,
-                        f"{run.edge:.2f}",
-                        hit.at.isoformat(),
-                    )
-                )
-                break
-    return lines
+        hit = accepted_at(run, ARM_CLOSES, lambda close: float(ARM_FLOOR))
+        if hit is None or hit.at + MINUTE > wait:
+            continue
+        if run.ended_at is None or run.ended_at + MINUTE > wait:
+            standing.append((run, hit.at))
+    return standing
 
 
 def _wait_rows(
     waits: Sequence[tuple[datetime, str]], sessions: Sequence[Session], judged: dict
 ) -> tuple[list[tuple[str, ...]], list[tuple[str, ...]]]:
     """One summary row per WAIT, and one detail row per acceptance standing at it."""
-    raise NotImplementedError
+    arms = [(kind, rule) for kind in VERDICT_KINDS for rule in COUNT_RULES]
+    runs = {arm: _kind_runs(judged, *arm) for arm in arms}
+    summary, detail = [], []
+    for wait, contract in waits:
+        session = _wait_session(wait, contract, sessions)
+        if session is None:
+            summary.append((wait.isoformat(), _bare(contract), "no", *("n/a" for _ in arms)))
+            continue
+        counts = []
+        for kind, rule in arms:
+            standing = _standing(session, wait, runs[kind, rule])
+            counts.append(str(len(standing)))
+            detail += [
+                (wait.isoformat(), f"{kind}/{rule}", run.side, f"{run.edge:.2f}", at.isoformat())
+                for run, at in standing
+            ]
+        summary.append((wait.isoformat(), _bare(contract), "yes", *counts))
+    return summary, detail
 
 
 async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
     now = datetime.now(timezone.utc)
     window = (_day_start(PARITY_FIRST_DAY), current_cme_day_start(now))
     products = _selected(args)
-    waits: dict[str, list[datetime]] = defaultdict(list)
+    waits: dict[str, list[tuple[datetime, str]]] = defaultdict(list)
     for row in query(WAITS_SQL):
-        waits[product_of(row["instrument"])].append(parse_stamp(row["generated_at"]))
+        waits[product_of(row["instrument"])].append(
+            (parse_stamp(row["generated_at"]), row["instrument"])
+        )
     signals = _signals_by_product(query(SIGNALS_SQL))
 
     lines = _header("R8 overlap", products, window) + [
-        "Report-only. An acceptance stands at a WAIT when it was accepted at or "
-        "before the WAIT and its run had not ended before it. WAITs and signals "
-        "are grouped by product root, since both tables may name a contract "
-        "with or without its exchange.",
+        "Report-only. An acceptance stands at a WAIT when its accepting minute "
+        "had closed by the WAIT and the minute that ended its run had not. A "
+        "run left open at its session end stands to the end of that session. "
+        "The accepted-at column is the start of the accepting minute. A WAIT "
+        "reads `no` under replayed when no session was replayed for its "
+        "contract on its CME day, and then nothing is counted for it. WAITs "
+        "and signals are grouped by product root, since both tables may name "
+        "a contract with or without its exchange.",
         "",
     ]
+    arms = [f"{kind}/{rule}" for kind in VERDICT_KINDS for rule in COUNT_RULES]
     for product in products:
         mine = sorted(waits.get(product, ()))
         sessions, result = await _replay(product, window, None)
         _guard_cross_check(product, result)
-        roots = [product_of(session.instrument) for session in sessions]
-        lines += [f"## {product}", "", f"{len(mine)} WAITs", ""]
-        for kind in VERDICT_KINDS:
-            for rule in COUNT_RULES:
-                standing = _standing(roots, mine, _kind_runs(result.judged, kind, rule))
-                lines += [
-                    f"### {kind}/{rule}: {len(standing)} acceptances standing at some WAIT",
-                    "",
-                    *_table(
-                        ("wait", "instrument", "side", "edge", "accepted at"),
-                        standing[:20],
-                    ),
-                    "",
-                ]
+        summary, detail = _wait_rows(mine, sessions, result.judged)
+        lines += [
+            f"## {product}",
+            "",
+            f"{len(mine)} WAITs",
+            "",
+            *_table(("wait", "contract", "replayed", *arms), summary),
+            "",
+            "### acceptances standing at a WAIT",
+            "",
+            *_table(("wait", "arm", "side", "edge", "accepted at"), detail),
+            "",
+        ]
         rows = [
             (wait.isoformat(), signal.code, str(signal.t1))
-            for wait in mine
+            for wait, _contract in mine
             for signal in signals.get(product, ())
             if abs((signal.at - wait).total_seconds()) <= SIGNAL_WINDOW.total_seconds()
         ]
