@@ -112,6 +112,15 @@ def test_volume_profile_apart_is_also_not_counted():
     assert fusion.dimensions_aligned == 4
 
 
+def test_a_stray_volume_profile_finding_reports_no_shared_level():
+    fusion = fuse_panel(_panel(_all_long()))
+    assert fusion.shared_level_weight == 1.0, (
+        f"shared_level_weight was {fusion.shared_level_weight}, expected 1.0: the "
+        "volume_profile specialist is removed, so the co-located pair "
+        "(volume_profile at 2350.5, liquidity at 2350.0) must not raise the weight"
+    )
+
+
 def test_volume_profile_is_not_a_counted_dimension():
     """A4: volume_profile leaves the counted set, and liquidity keeps its own vote.
 
