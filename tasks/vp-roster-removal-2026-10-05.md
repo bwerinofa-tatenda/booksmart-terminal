@@ -1,18 +1,19 @@
 # Take the `volume_profile` specialist out of the backend roster
 
 ```
-STATUS: complete
-LAST UPDATED: 2026-10-05T11:49:16Z (CONTRACT, Premises, Decisions, the deletion list, Steps, Risks, and Working notes passes one to six are on disk)
-TOOLS: Bash answered `git rev-parse HEAD` with 6b482a51c599781f614d6ba6e2ad8bcb1b24a6de at 2026-10-05T11:49:16Z (`git status --short -- src tests config skills scripts` empty; every citation is against `91e011f3`); PowerShell answered the docker and catalog reads at 11:21Z
-DECIDED: D-1 to D-14 in Decisions. Two phases: code (seven commits: test support, then red and green for the shared level, the directive, the roster), then deploy with the skill-file deletion last. No frontend change, no alembic, no source prefactor. A code review is needed before the merge (D-13).
-OPEN: for the operator. (1) The go, in words, on the deletion list; implementation doesn't start without it, and the CONTRACT is not frozen. (2) Two items in that list go beyond the specialist itself and can be struck on their own: D-4 (the five-line evidence cap) and D-6 (the `vp_grid` prompt token). D-2 (`fuse_shared_level`) and D-3 (the R8 finding clause) are the ones the plan argues for; striking D-3 keeps a dormant path by which a profile state lifts a WAIT. (3) Between this deploy and the Intel redesign, the live page shows the VOLUME-PROFILE card as `no reading` in place of NOT BUILT (D-10); say if the two should ship together instead. (4) Two comments naming the deleted classifier stay by boundary (D-11). Nothing is undecided on the code side. Not run by this plan: no mutant was applied (the planner edits no source), so the mutation killers are predictions from measured vectors, and the counts after C3, C5 and C7 are arithmetic (P31).
+STATUS: phase 1 has its go and the CONTRACT is frozen; no code is written yet. Phase 2 (the deploy and the skill-file deletion) waits for its own word.
+LAST UPDATED: 2026-10-05T12:58:52Z (the plan review is folded in; see "After the plan review" below the Working notes heading)
+DONE: the plan (`6b482a51`); the operator's go, recorded (`09f881f2`); the plan review, `docs/vp-roster-removal-plan-review-2026-10-05.md` (`6c2d0870`); D635 (`2a9011e4`).
+NEXT: the dispatching session writes the implementer's brief as a file under `tasks/` and makes the worktree from `main`. `sonnet-implementer-high` starts at 20:00Z on 2026-10-05 or later, because the host runs no test loop in the cash session. The progress log for the dispatch is `tasks/vp-go-live-2026-10-04.md`.
+DECIDED: D-1 to D-14 in Decisions, with D-4 and D-6 in, because the go covers the list as written. Two phases: code (seven commits: test support, then red and green for the shared level, the directive, the roster), then deploy with the skill-file deletion last. No frontend change, no alembic, no source prefactor. A code review is needed before the merge (D-13). After the review (mine): the parser-to-fusion test keeps its liquidity leg, which moves every predicted count up by one; the full-suite number left the contract's C5 and is a carried number in gate 1 (P33).
+OPEN: (1) The operator's word for phase 2. (2) Between that deploy and the Intel redesign, the live page shows the VOLUME-PROFILE card as `no reading` in place of NOT BUILT (D-10); the operator has been told and has not asked for the two to ship together. (3) Not run by this plan: no mutant was applied (the planner edits no source), so the mutation killers are predictions from measured vectors, and the counts after C3, C5 and C7 are arithmetic (P31).
 ```
 
 ## CONTRACT
 
-**FROZEN:** YYYY-MM-DD
+**FROZEN:** 2026-10-05
 
-Request record: `tasks/operator-rulings.md:10215-10253` (S1 is B: no volume profile card and no directional state on the panel; the operator went with a recommendation the dispatching session made) and `:10917-10953` (this plan is ordered; the removal needs its own go because it deletes implemented logic).
+Request record: `tasks/operator-rulings.md:10215-10253` (S1 is B: no volume profile card and no directional state on the panel; the operator went with a recommendation the dispatching session made), `:10917-10953` (this plan is ordered; the removal needs its own go because it deletes implemented logic), and the entry headed "2026-10-05, the roster removal gets its go" (the operator's "1. go" on the deletion list; it names no deploy).
 
 **Deliverables**
 
@@ -20,19 +21,22 @@ Request record: `tasks/operator-rulings.md:10215-10253` (S1 is B: no volume prof
 2. The mechanical directive, the fusion counts and the emitted signals are the same as before for every input the live system can produce. R6 and R8 keep reading the raw profile numbers (`vah`, `val`, `poc`) and keep their WAIT.
 3. No finding state can lift R8's WAIT any more. (Today a non-degraded `volume_profile` CONTINUATION would; the classifier never produces one.)
 4. `skills/specialists/volume_profile.md` is deleted, after the new image runs in all three products.
-5. A `Dnnn` row in `docs/work-inventory.md` records the removal and the four monitoring-side changes listed under Decisions D-9.
+5. D635 in `docs/work-inventory.md` records the removal and the four monitoring-side changes listed under Decisions D-9.
+6. The code only that specialist used is gone: `fuse_shared_level`, `_SHARED_LEVEL_GRID` and `fuse_panel`'s `level_grid` parameter (D-2); the five-line evidence cap (D-4); `PriceChainAdapter`, `HedgingRegimeAdapter` and the `volume_profile` consumer branch (D-5); the `vp_grid` prose token (D-6). `FusionPanel.shared_level_weight` stays and reads 1.0.
 
 **Checks that decide done** (each is pass or fail)
 
 - C1. `git grep -n "volume_profile" -- src/booksmart/ai/specialists/registry.py src/booksmart/ai/specialists/contract.py src/booksmart/ai/specialists/runtime.py src/booksmart/ai/mech_dimensions.py src/booksmart/ai/mech_directive.py` prints nothing. (The `VP` cross-input source that `cumulative_delta` and `options` keep is spelled `"VP"`, not `volume_profile`, in `registry.py`.)
 - C2. `git grep -n -E "fuse_shared_level|_SHARED_LEVEL_GRID|classify_volume_profile|_DEVELOPING_VA_FIELDS|PriceChainAdapter|HedgingRegimeAdapter|developing_va_(disabled|unimplemented)|vp_grid" -- src tests ':!src/booksmart/indicators'` prints nothing.
-- C3. `git diff --stat 91e011f3 -- tests/fixtures src/booksmart/indicators config skills/gc skills/es skills/nq frontend alembic src/booksmart/core src/booksmart/websocket src/booksmart/signals src/booksmart/telegram` prints nothing at the end of phase 1.
+- C3. `git diff --stat <branch point> -- tests/fixtures src/booksmart/indicators config skills frontend alembic src/booksmart/core src/booksmart/websocket src/booksmart/signals src/booksmart/telegram` prints nothing at the end of phase 1, where the branch point is the `main` commit the worktree was made from.
 - C4. `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k "golden"` passes 23 cases against an unchanged `tests/fixtures/mech_directive_golden_df7beb31.json`.
-- C5. `PYTHONPATH=src python -m pytest tests -q` passes with no failure (caller's gate). Expected count: 9223 minus the deleted tests plus the added ones; the implementer reports both numbers per step.
+- C5. `PYTHONPATH=src python -m pytest tests -q` passes with no failure (caller's gate).
 - C6. `python -m ruff check --no-cache src scripts tests` prints `All checks passed!` (caller's gate).
 - C7. Each mutation in the Steps section was applied, killed by the named test, and reverted, and the implementer's report lists all of them.
 - C8. After the deploy, in each of the three product containers, `SPECIALISTS` has six keys, `assert_matrix_consistency()` returns, and the cycles written after the deploy stamp carry six finding rows, none of them `volume_profile`.
 - C9. After the deploy, `skills/specialists/` holds six files and each product container still imports `booksmart.ai.specialists`.
+- C10. `git grep -n "test_dimension_lines_stay_capped_at_five" -- tests` prints nothing, and `git grep -n "len(evidence_lines) >= 5" -- src/booksmart/ai/mech_directive.py` prints nothing.
+- C11. `git grep -c "^| \*\*D635\*\*" -- docs/work-inventory.md` prints `docs/work-inventory.md:1`.
 
 **Anti-goals**
 
@@ -82,7 +86,8 @@ Every `file:line` is at `91e011f3`. All checks ran on 2026-10-05; the "when" col
 | P28 | The evaluation harness doesn't read the roster. | mechanism | `scripts/eval_specialists.py:199`, `scripts/specialist_scenarios.py:437-439` (three `absorption` scenarios for a key that already left), `tests/ai/test_specialist_scenarios_coverage.py:42-44` | |
 | P29 | Each test example this plan moves off `volume_profile` behaves the same on its new key today. | measured | scripts, fourth and fifth pass and the 11:40Z run: `large_trades` in the panel, assembler and contract tests; `options` with `{"hedging_pressure": {}}` in the wiring tests (`parity 0/7`, the text carries the `options` entry with BALANCE on both sides and the degraded star, swap gives a degraded BALANCE, fusion `NONE` and 0); a raising `options` classifier gives `classifier_error` with `large_trades` at `no_own_input`; `candles` in the history test (21 passed with the key patched); the lineage file passes with the stray entry dropped (17 passed) | |
 | P30 | The 36-file regression set passes today. | measured | the command in Steps, "Regression set": `1425 passed in 44.03s` at HEAD `4f1ecd02`, whose `src tests config skills scripts` content equals `91e011f3` | 11:42Z |
-| P31 | The expected counts after C3, C5 and C7 (1417, 1418, 1373). | mechanism | arithmetic from the per-file collected counts and the parametrize lines (a grep of `tests` for `parametrize` over `SPECIALISTS`, `ALL_STATES` and `_GOLDEN`, listed in the sixth pass); nobody ran the edited tree, so these are predictions and the Steps say what to do if one is off | |
+| P31 | The expected counts after C3, C5 and C7 (1418, 1419, 1374). | mechanism | arithmetic from the per-file collected counts and the parametrize lines (a grep of `tests` for `parametrize` over `SPECIALISTS`, `ALL_STATES` and `_GOLDEN`, listed in the sixth pass); nobody ran the edited tree, so these are predictions and the Steps say what to do if one is off. Each is one higher than the planner's number, because the parser-to-fusion test is kept (see "After the plan review") | |
+| P33 | The full suite's last recorded count is `9223 passed, 1 skipped`. | observed | `tasks/vp-go-live-2026-10-04.md:261`: a trial merge of `vp-upgrade` with `main` at `7d8a159e`, before the merge `91e011f3`. Nobody re-ran the full suite on today's `main` for this plan, so gate 1 treats the number as carried and the gate itself is "no failure" | 2026-10-04 |
 | P32 | The two plans don't order each other: the Intel redesign drops `volume_profile` from the page and leaves the roster alone. | mechanism | `tasks/intel-redesign-part2-plan-2026-10-05.md:90`, `:570`, `:1605`, read this run, with P27 | |
 
 **Inference rows** (each drawn from the rows named, not measured on its own):
@@ -106,9 +111,9 @@ Local identifiers; the one `Dnnn` is allocated by the dispatching session (see D
 - **D-6. Delete the `vp_grid` prose token and the two tests that render it, in the roster commit.** Its only reader is the skill file being deleted (P24). Doing it in the code phase means the later skill-file deletion breaks no test (P25). *Rejected:* leaving the token, three strings per image that no prompt can reach. Separable, like D-4.
 - **D-7. No source prefactor commit.** Nothing has to move before the new behaviour fits; every source change is a deletion or a narrowing. The first commit is test support only: it moves test examples off `volume_profile` onto keys that behave the same today (P29), so that the later red commits change asserts and nothing else. It touches no source file and measures no resilience.
 - **D-8. Three red and green pairs, in this order: shared level, directive, roster.** The directive goes before the roster because `tests/ai/test_mech_evidence.py:26` builds `ALL_STATES` from `_EVIDENCE_ORDER` and `STATE_ENUMS`, and would raise `KeyError` at import if the enum left first. The shared level goes first because it is independent and the smallest.
-- **D-9. One `Dnnn` row, allocated by the dispatching session in `docs/work-inventory.md` before it writes the implementer's brief** (the highest today is D634; take the next at the time of the edit). The row records the removal, the dormant R8 path it closes, the ruled-out alternatives above, and four monitoring-side changes that are not signal changes: one finding row fewer per cycle in `staging_specialist_findings`; the `specialist.degraded` gauge down by one (no reader, P26); the digest's `well_formed_rate` up, because an always-degraded row leaves the denominator, and the digest stops counting old `volume_profile` rows (`repository.py:1101-1150` filters on the roster); and the `findings_agree` denominator going from 7 to 6 on the LLM path, which isn't live (P1).
+- **D-9. One `Dnnn` row, allocated by the dispatching session in `docs/work-inventory.md` before it writes the implementer's brief.** It is D635, committed as `2a9011e4`. The row records the removal, the dormant R8 path it closes, the ruled-out alternatives above, and four monitoring-side changes that are not signal changes: one finding row fewer per cycle in `staging_specialist_findings`; the `specialist.degraded` gauge down by one (no reader, P26); the digest's `well_formed_rate` up, because an always-degraded row leaves the denominator, and the digest stops counting old `volume_profile` rows (`repository.py:1101-1150` filters on the roster); and the `findings_agree` denominator going from 7 to 6 on the LLM path, which isn't live (P1).
 - **D-10. No frontend change and no ordering between this and the Intel redesign** (P27, P32). Between this deploy and the redesign, a new cycle's VOLUME-PROFILE card reads `no reading` in place of NOT BUILT. That is text the trader sees for a while; it's listed in OPEN so the operator knows before the go.
-- **D-11. Leave two comments that name `classify_volume_profile`**: `config/templates/gc-default.yaml:73-74` (on the live `config/` mount) and `src/booksmart/indicators/volume_profile/config.py:44-45` (inside the package the request fences off). They explain why the developing value area is off, which stays true. A follow-up row in `docs/work-inventory.md` (trigger: the next edit of either file for another reason) covers them.
+- **D-11. Leave two comments that name `classify_volume_profile`**: `config/templates/gc-default.yaml:73-74` (on the live `config/` mount) and `src/booksmart/indicators/volume_profile/config.py:44-45` (inside the package the request fences off). They explain why the developing value area is off, which stays true. D635 carries them as a gate (trigger: the next edit of either file for another reason).
 - **D-12. Leave the evaluation harness** (`scripts/specialist_scenarios.py`, `scripts/eval_specialists.py`, `tests/test_specialist_scenarios.py`). It doesn't read the roster (P28) and already keeps scenarios for a retired key.
 - **D-13. Review need check: a review is needed**, by `opus-code-reviewer` over the phase 1 range before the merge into `main`. The change reaches the running system on the directive path and deletes logic. Scope: the ten source files and their direct callers.
 - **D-14. No timing component.** The 2026-09-24 ruling binds edge measurements; this plan measures no edge.
@@ -128,7 +133,7 @@ Per file: `registry.py` 21, `contract.py` 2, `runtime.py` 1, `mech_dimensions.py
 | | `OWN_INPUT` entry | `:247` | 1 |
 | | `OWN_PAYLOAD_KEYS` entry | `:281` | 1 |
 | | `_MATRIX_ALLOWED_SOURCES` entry and its comment | `:301-302` | 2 |
-| | comments: "The 7 specialist keys" `:26`, "for all 7" `:41` | | edit |
+| | comments: "7-key roster" `:1`, "the roster is 7 keys" `:9`, "The 7 specialist keys" `:26`, "for all 7" `:41` | | edit |
 | `src/booksmart/ai/specialists/contract.py` | `STATE_ENUMS` entry `:103`, `DEFER_STATE` entry `:130` | | 2 |
 | | comment `:199-201` (names another overlapping pair, or none) | | edit |
 | `src/booksmart/ai/specialists/runtime.py` | `_FRESHNESS_META_KEY` entry | `:98` | 1 |
@@ -143,7 +148,7 @@ Per file: `registry.py` 21, `contract.py` 2, `runtime.py` 1, `mech_dimensions.py
 | | `vp_level=_flevel(vp)` argument `:828`, `vp_level` parameter `:978` | | 2 |
 | | the two `(liq_level, vp_level)` tuples in `_select_invalidation` | `:1009`, `:1019` | edit |
 | | five-line cap | `:1140-1141` | 2 |
-| | comments `:29` ("six"), `:130-132`, `:691-693` | | edit |
+| | comments `:29` ("six"), `:130-132`, `:143-144` ("capped dimension loop", "five slots"), `:479` ("the six dimensions"), `:691-693` | | edit |
 | `src/booksmart/ai/specialists/fusion.py` | `fuse_shared_level` | `:311-340` | 30 |
 | | its call in `fuse_panel` and the comment above it | `:369-374` | 6 |
 | | `level_grid` parameter `:347`, `shared_level_weight=shared_weight` `:412` | | 2 |
@@ -168,11 +173,11 @@ Per file: `registry.py` 21, `contract.py` 2, `runtime.py` 1, `mech_dimensions.py
 | file | what goes | count |
 |---|---|---|
 | `tests/ai/test_mech_dimensions_volume_profile.py` | the whole file | 460 lines, 25 tests |
-| `tests/ai/test_fusion_alignment.py` | `test_shared_level_weight_15_when_colocated`, `..._10_when_apart`, `..._10_when_level_missing_or_degraded`, `..._10_when_colocated_but_opposite_direction`, `test_colocation_is_observable_only_and_never_reaches_the_score`, `test_volume_profile_apart_is_also_not_counted` (`:63-112`); `test_realistic_text_parses_then_fuses_end_to_end` and `_emission` (`:268-319`); the assert at `:253` | 7 tests |
+| `tests/ai/test_fusion_alignment.py` | `test_shared_level_weight_15_when_colocated`, `..._10_when_apart`, `..._10_when_level_missing_or_degraded`, `..._10_when_colocated_but_opposite_direction`, `test_colocation_is_observable_only_and_never_reaches_the_score`, `test_volume_profile_apart_is_also_not_counted` (`:63-112`); the assert at `:253`; in `test_realistic_text_parses_then_fuses_end_to_end` (`:291-319`) the `volume_profile` leg and the asserts at `:311`, `:316`, `:317` (the test and `_emission` stay) | 6 tests |
 | `tests/test_wp10_fix_c_esnq.py` | `test_fuse_shared_level_honors_per_product_grid` (`:106-116`), `test_fuse_panel_threads_level_grid` (`:119-135`) | 2 tests |
 | `tests/ai/test_mech_evidence.py` | `test_dimension_lines_stay_capped_at_five` (`:192-197`) | 1 test, and 3 parametrized cases leave on their own |
 | `tests/ai/test_mech_one_line.py` | `test_volume_profile_defer_carries_its_line` (`:121-131`), import `:21` | 1 test |
-| `tests/ai/test_wp4_prompt_byte_identity.py` | the `volume_profile` `Golden` entry (`:55-57`) | 1 case |
+| `tests/ai/test_wp4_prompt_byte_identity.py` | the `volume_profile` `Golden` entry (`:55-57`); the docstring at `:9` says five files | 1 case |
 | `tests/ai/test_specialist_contract.py` | `_SAMPLE` entry `:26`; `volume_profile` from the lists at `:97`, `:112` | 2 cases, and 3 leave on their own |
 | `tests/ai/test_skill_vp_grid_prose.py` | `test_the_rendered_specialist_prose_carries_both_grids` (`:77-86`), `test_the_specialist_prose_does_not_claim_one_shared_grid` (`:112-120`), the `PromptBuilder` import | 6 cases |
 
@@ -189,6 +194,7 @@ Per file: `registry.py` 21, `contract.py` 2, `runtime.py` 1, `mech_dimensions.py
 | stored `volume_profile` rows in `staging_specialist_findings` | history; no purge was asked for |
 | `tests/fixtures/mech_directive_golden_df7beb31.json` and the `GRID` inputs, including the two that carry a `volume_profile` finding | they are the oracle that the directive's decision fields don't move |
 | `tests/ai/test_fusion_alignment.py::_all_long` with its stray `volume_profile` entry, `test_volume_profile_is_not_a_counted_dimension`, the legend test; `tests/ai/test_directive_validation.py:41` | they pin that a stray finding under the key can't vote |
+| `tests/ai/test_fusion_alignment.py::test_realistic_text_parses_then_fuses_end_to_end`, with its liquidity leg alone, and `_emission` | it is the one test that threads real parser output into fusion; only its `volume_profile` leg depended on the specialist |
 | the two comments of D-11, the evaluation harness of D-12, the frontend | D-10, D-11, D-12 |
 
 ## Steps
@@ -226,6 +232,8 @@ tests/ai/test_skill_vp_grid_prose.py
 
 Command: `PYTHONPATH=src python -m pytest <the 36 paths> -q`. It takes about 45 s. After C7 the first path no longer exists; drop it from the list.
 
+**Four more `fuse_panel` callers sit outside that set.** Before C1, run `PYTHONPATH=src python -m pytest tests/ai/test_candles_vote.py tests/ai/test_fusion_emerging_logging.py tests/ai/test_mech_directive_flow_seam.py tests/ai/test_prompt_dimensions_directive.py -q` and record its passed count. Nobody precomputed that count. Run the same command after C3 and after C7; each time it prints the count you recorded, with no failure. A different count or a failure is a stop.
+
 ### Phase 1
 
 **C1 (test support; no source file, no assert weakened).** Move test examples off `volume_profile` onto keys that behave the same today (P29). Each line is a file and the exact move.
@@ -244,9 +252,11 @@ Command: `PYTHONPATH=src python -m pytest <the 36 paths> -q`. It takes about 45 
 
 -> verify: `PYTHONPATH=src python -m pytest tests/ai/test_fusion_alignment.py -q` prints `1 failed, 22 passed`; the failure is the new test, reporting 1.5. Regression set: `1 failed, 1425 passed`.
 
-**C3 (green: shared level).** Source, per the deletion table: in `fusion.py` delete `fuse_shared_level`, its call and comment in `fuse_panel`, the `level_grid` parameter, the `shared_level_weight=shared_weight` argument (the field keeps its default), `_SHARED_LEVEL_GRID` with its comment, and the two docstring lines; edit the `fuse_panel` docstring sentence at `:358-360` so it doesn't describe a computed pair. In `specialists/__init__.py` drop the import and the `__all__` entry. In `orchestrator.py` drop the `level_grid=` argument from both `fuse_panel` calls (`:2736`, `:3066`); the `level_grid` local at `:2510-2512` stays. Tests: delete the seven tests and the `_emission` helper named in the deletion table, delete the assert at `:253`, drop `fuse_shared_level` from the import at `:23` and any import the deletions orphan, and rewrite the module docstring bullets at `:6-9` to say the weight is a stored field that reads 1.0. In `tests/test_wp10_fix_c_esnq.py` delete the two tests named and any import they orphan.
+**C3 (green: shared level).** Source, per the deletion table: in `fusion.py` delete `fuse_shared_level`, its call and comment in `fuse_panel`, the `level_grid` parameter, the `shared_level_weight=shared_weight` argument (the field keeps its default), `_SHARED_LEVEL_GRID` with its comment, and the two docstring lines; edit the `fuse_panel` docstring sentence at `:358-360` so it doesn't describe a computed pair. In `specialists/__init__.py` drop the import and the `__all__` entry. In `orchestrator.py` drop the `level_grid=` argument from both `fuse_panel` calls (`:2736`, `:3066`); the `level_grid` local at `:2510-2512` stays. Tests: delete the six tests named in the deletion table, delete the assert at `:253`, drop `fuse_shared_level` from the import at `:23` and any import the deletions orphan, and rewrite the module docstring bullets at `:6-9` to say the weight is a stored field that reads 1.0. In `tests/test_wp10_fix_c_esnq.py` delete the two tests named and any import they orphan.
 
--> verify: `PYTHONPATH=src python -m pytest tests/ai/test_fusion_alignment.py tests/test_wp10_fix_c_esnq.py -q` prints `31 passed` (16 and 15). Regression set: `1417 passed`. `git grep -n -E "fuse_shared_level|_SHARED_LEVEL_GRID" -- src tests` prints nothing.
+`test_realistic_text_parses_then_fuses_end_to_end` stays, with its liquidity leg alone, and `_emission` stays with it. Delete the `vp = parse_finding("volume_profile", ...)` call, the `vp` half of the assert at `:309`, and the asserts at `:311`, `:316` and `:317`. Fuse `_panel({"liquidity": liq})`. The asserts that stay are the three on `liq`, then `alignment_score == 1.0`, then `dimensions_aligned == 1`. Reword the docstring and the comment at `:313-314` so they describe one parsed liquidity emission and name no second finding.
+
+-> verify: `PYTHONPATH=src python -m pytest tests/ai/test_fusion_alignment.py tests/test_wp10_fix_c_esnq.py -q` prints `32 passed` (17 and 15). Regression set: `1418 passed`. The four-file command from "Regression set" prints the count recorded before C1. `git grep -n -E "fuse_shared_level|_SHARED_LEVEL_GRID" -- src tests` prints nothing.
 
 Mutations after C3 (fusion decides `dimensions_aligned`, which gates conviction):
 
@@ -264,25 +274,27 @@ Mutations after C3 (fusion decides `dimensions_aligned`, which gates conviction)
 2. `test_reversal_top_invalidates_above_the_liquidity_level`: `reversal_top()` plus `mkf("liquidity", bias="SHORT", state="ABSORPTION_WALL", level=2364.0, role="RESISTANCE")`; assert `invalidation == "PRICE_CLOSE:ABOVE@2364.00"`.
 3. `test_reversal_bottom_invalidates_below_the_liquidity_level`: `reversal_bottom()` plus `mkf("liquidity", bias="LONG", state="ABSORPTION_WALL", level=2324.0, role="SUPPORT")`; assert `invalidation == "PRICE_CLOSE:BELOW@2324.00"`.
 
-The bias and role in 2 and 3 are the implementer's to set as long as the regime stays `REVERSAL_TOP` and `REVERSAL_BOTTOM` and the measured invalidation strings come out; assert the regime in each test so a drift is visible. Tests 2 and 3 pass on arrival: they pin behaviour that C5 edits and nothing pins today (P15).
+The bias, state, level and role in 2 and 3 are fixed as written. Test 2 also asserts the regime is `REVERSAL_TOP` and test 3 asserts `REVERSAL_BOTTOM`, so a drift is visible. If either invalidation string doesn't come out with these values, stop and report; don't change a value to make it come out. Tests 2 and 3 pass on arrival: they pin behaviour that C5 edits and nothing pins today (P15).
 
--> verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q` prints `3 failed, 164 passed`. The three failures are the three vectors: `lifts_r8` lists `conviction` among the differing fields (WAIT against STRONG), `moves_reversal_invalidation` lists `invalidation`, `adds_an_evidence_line` lists `digest_text` only. Regression set: `3 failed, 1419 passed`.
+-> verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q` prints `3 failed, 164 passed`. The three failures are the three vectors: `lifts_r8` lists `conviction` among the differing fields (WAIT against STRONG), `moves_reversal_invalidation` lists `invalidation`, `adds_an_evidence_line` lists `digest_text` only. Regression set: `3 failed, 1420 passed`.
 
-**C5 (green: directive).** In `mech_directive.py`, per the deletion table: remove the key from `_EVIDENCE_ORDER` and `_EVIDENCE_LABEL`, delete the three `_EVIDENCE_SENTENCE` rows, the `vp` local, the R8 clause, the `vp_level` argument and parameter, and the cap. In `_select_invalidation`, `REVERSAL_TOP` and `REVERSAL_BOTTOM` keep their shape and consider the liquidity level alone: the `PRICE_CLOSE` row when that level exists on the right side of price, else the `SVI_REGIME` fallback. Edit the comments at `:29` (five keys, plus `candles` appended separately), `:130-132` (don't name `volume_profile`), and `:691-693` (R8 has no finding escape; the trend supplies it, D332). `r8_raw`'s other four conditions and `r8_trend_carries` are not touched. Tests: delete `test_dimension_lines_stay_capped_at_five` in `tests/ai/test_mech_evidence.py`; edit the docstring of `test_r8_stands_down_when_the_trend_carries_the_excursion` (`tests/ai/test_mech_directive.py:784-791`) so it doesn't describe a clause or a classifier that no longer exists.
+**C5 (green: directive).** In `mech_directive.py`, per the deletion table: remove the key from `_EVIDENCE_ORDER` and `_EVIDENCE_LABEL`, delete the three `_EVIDENCE_SENTENCE` rows, the `vp` local, the R8 clause, the `vp_level` argument and parameter, and the cap. In `_select_invalidation`, `REVERSAL_TOP` and `REVERSAL_BOTTOM` keep their shape and consider the liquidity level alone: the `PRICE_CLOSE` row when that level exists on the right side of price, else the `SVI_REGIME` fallback. Edit the comments at `:29` (five keys, plus `candles` appended separately), `:130-132` (don't name `volume_profile`), `:143-144` (`candles` is rendered once after the dimension loop; no cap and no slots), `:479` ("alone among the five dimensions", to match `:29`), and `:691-693` (R8 has no finding escape; the trend supplies it, D332). `r8_raw`'s other four conditions and `r8_trend_carries` are not touched. Tests: delete `test_dimension_lines_stay_capped_at_five` in `tests/ai/test_mech_evidence.py`; edit the docstring of `test_r8_stands_down_when_the_trend_carries_the_excursion` (`tests/ai/test_mech_directive.py:784-791`) so it doesn't describe a clause or a classifier that no longer exists.
 
--> verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py tests/ai/test_mech_evidence.py -q` prints `201 passed` (167 and 34). `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k golden` prints `23 passed`. `git diff --stat HEAD~1 -- tests/fixtures` prints nothing. Regression set: `1418 passed`.
+-> verify: `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py tests/ai/test_mech_evidence.py -q` prints `201 passed` (167 and 34). `PYTHONPATH=src python -m pytest tests/ai/test_mech_directive.py -q -k golden` prints `23 passed`. `git diff --stat HEAD~1 -- tests/fixtures` prints nothing. Regression set: `1419 passed`. Contract check C10: both of its greps print nothing.
 
 Mutations after C5 (the directive is the emission path; all in `mech_directive.py`):
 
 | id | change | test that must fail (`tests/ai/test_mech_directive.py`) |
 |---|---|---|
-| M3 | set `r8_raw` to stay `False` (delete the assignment inside the `if`) | `test_r8_fires_and_absent_when_inside_value` |
+| M3 | replace `r8_raw = True` (`:689` at `91e011f3`) with `r8_raw = False` | `test_r8_fires_and_absent_when_inside_value` |
 | M4 | add back to the R8 condition a term that is false when `findings.get("volume_profile")` is a non-degraded CONTINUATION | `test_a_volume_profile_finding_changes_no_field_of_the_directive[lifts_r8]` |
 | M5 | in `REVERSAL_TOP`, ignore the liquidity level (always return the `SVI_REGIME` fallback) | `test_reversal_top_invalidates_above_the_liquidity_level` |
 | M6 | in `REVERSAL_BOTTOM`, the same | `test_reversal_bottom_invalidates_below_the_liquidity_level` |
 | M7 | in `REVERSAL_TOP`, also consider `_flevel(findings.get("volume_profile"))` (thread it through as before) | `test_a_volume_profile_finding_changes_no_field_of_the_directive[moves_reversal_invalidation]` |
-| M8 | add `"volume_profile"` back to `_EVIDENCE_ORDER` and `_EVIDENCE_LABEL` | `test_a_volume_profile_finding_changes_no_field_of_the_directive[adds_an_evidence_line]` |
+| M8 | add `"volume_profile"` back to `_EVIDENCE_ORDER` and `_EVIDENCE_LABEL`, and add one `_EVIDENCE_SENTENCE` row for `("volume_profile", "BALANCE")` with any sentence | `test_a_volume_profile_finding_changes_no_field_of_the_directive[adds_an_evidence_line]`, listing `digest_text` as the only differing field |
 | M9 | invert the direction pairing in `r8_trend_carries` (swap `_TREND_UP` and `_TREND_DOWN`) | `test_r8_still_vetoes_an_excursion_the_trend_opposes` |
+
+**A mutant that dies on an exception hasn't been killed by the assert.** M8 without the sentence row raises `KeyError: ('volume_profile', 'BALANCE')` at the `_EVIDENCE_SENTENCE` lookup, and that failure doesn't show the test would catch a quiet extra evidence line. For every mutation, the failure must come from the named test's own assert; if a mutant fails on an exception instead, report it as not yet killed and say what the mutant would need.
 
 M3 and M9 touch code C5 leaves alone. They are here because a deletion next to a guard can unpin the guard, so the whole R8 set is re-run after the edit. The killers of M4 to M8 follow from the measured vectors (P11 to P14); the killers of M3 and M9 are read off the test bodies (`tests/ai/test_mech_directive.py:751-754`, `:807-819`) and nobody ran those two mutants, so for them "at least the named test fails" is the bar, and a different R8 test failing instead is reported, not fixed. If a mutant survives, stop and report it; don't write a new test without the dispatching session.
 
@@ -295,19 +307,19 @@ M3 and M9 touch code C5 leaves alone. They are here because a deletion next to a
 - `tests/ai/test_specialist_digest.py`: `83.3%` at `:84`, `:189`, `:244`; the comment at `:83` (one degraded of six).
 - `tests/ai/test_specialist_contract.py`: delete the `_SAMPLE` entry at `:26`.
 
--> verify: the regression set reports failures in those six files and in no other. Each failure message shows the old roster: a length of 7, `85.7%`, `parity 0/7`, a set that still holds `volume_profile`, or (contract file) `test_sample_covers_every_key` and the `volume_profile` cases of the two `SPECIALISTS`-parametrized tests. Collected stays at 1418. Report the failing test ids; the count of failures was not precomputed.
+-> verify: the regression set reports failures in those six files and in no other. Each failure message shows the old roster: a length of 7, `85.7%`, `parity 0/7`, a set that still holds `volume_profile`, or (contract file) `test_sample_covers_every_key` and the `volume_profile` cases of the two `SPECIALISTS`-parametrized tests. Collected stays at 1419. Report the failing test ids; the count of failures was not precomputed.
 
-**C7 (green: roster).** Source, per the deletion table: `registry.py` (five sites and two comment edits), `contract.py` (two entries and the comment), `runtime.py` (one entry), `mech_dimensions.py` (the classifier, its constant and banner, the `CLASSIFIERS` and `__all__` entries, the two `_DEFER_LINE` entries), `adapters.py` (two adapters, two `ADAPTERS` entries, the consumer branch and its docstring bullet), `prompt_builder.py` (the `vp_grid` token for the three products and its comment), and the comment edits in `fusion.py` (`:3` "the 6 specialist findings"; `:34-35` one line saying the profile has no specialist and reaches the prompt as context). Remove any import these deletions orphan. Tests:
+**C7 (green: roster).** Source, per the deletion table: `registry.py` (five sites and four comment edits: the module docstring's "7-key roster" at `:1` and "the roster is 7 keys" at `:9` both say six, as do `:26` and `:41`), `contract.py` (two entries and the comment), `runtime.py` (one entry), `mech_dimensions.py` (the classifier, its constant and banner, the `CLASSIFIERS` and `__all__` entries, the two `_DEFER_LINE` entries), `adapters.py` (two adapters, two `ADAPTERS` entries, the consumer branch and its docstring bullet), `prompt_builder.py` (the `vp_grid` token for the three products and its comment), and the comment edits in `fusion.py` (`:3` "the 6 specialist findings"; `:34-35` one line saying the profile has no specialist and reaches the prompt as context). Remove any import these deletions orphan. Tests:
 
 - delete `tests/ai/test_mech_dimensions_volume_profile.py`;
 - `tests/ai/test_mech_one_line.py`: delete `test_volume_profile_defer_carries_its_line` and the import at `:21`;
-- `tests/ai/test_wp4_prompt_byte_identity.py`: delete the `volume_profile` `Golden` entry;
+- `tests/ai/test_wp4_prompt_byte_identity.py`: delete the `volume_profile` `Golden` entry, and change "the six token-substituted specialist files" in the module docstring (`:9`) to five, which is what `_GOLDEN_SPECIALIST` then holds (`candles` was never in it);
 - `tests/ai/test_specialist_contract.py`: drop `volume_profile` from the lists at `:97` and `:112`, and reword the two docstrings so they speak of the liquidity prompt;
 - `tests/ai/test_skill_vp_grid_prose.py`: delete the two tests named in the deletion table and the `PromptBuilder` import; reword the module docstring's first paragraph to six renderings, the hand-written number in each product fork;
 - `tests/ai/test_mech_directive.py:788`: the docstring line naming `classify_volume_profile`, if C5 left it;
 - names and comments that still say seven: `tests/ai/test_specialist_panel.py:3`, `:120`, `:149`, `:155`; `tests/ai/test_specialist_assembler.py:3`, `:25`.
 
--> verify: the regression set (35 files) prints `1373 passed`. Then, each printing nothing:
+-> verify: the regression set (35 files) prints `1374 passed`. The four-file command from "Regression set" prints the count recorded before C1. Then, each printing nothing:
 `git grep -n "volume_profile" -- src/booksmart/ai/specialists/registry.py src/booksmart/ai/specialists/contract.py src/booksmart/ai/specialists/runtime.py src/booksmart/ai/mech_dimensions.py src/booksmart/ai/mech_directive.py`
 `git grep -n -E "fuse_shared_level|_SHARED_LEVEL_GRID|classify_volume_profile|_DEVELOPING_VA_FIELDS|PriceChainAdapter|HedgingRegimeAdapter|developing_va_(disabled|unimplemented)|vp_grid" -- src tests ':!src/booksmart/indicators'`
 And `PYTHONPATH=src python -c "from booksmart.ai.specialists.registry import SPECIALISTS, assert_matrix_consistency; from booksmart.ai.mech_dimensions import CLASSIFIERS; assert_matrix_consistency(); print(len(SPECIALISTS), len(CLASSIFIERS), sorted(SPECIALISTS) == sorted(CLASSIFIERS))"` prints `6 6 True`.
@@ -317,26 +329,27 @@ Mutations after C7 (the roster is the set of rows persisted per cycle, and the p
 | id | change | test that must fail |
 |---|---|---|
 | M10 | add `"volume_profile"` back to `SPECIALISTS` in `registry.py` | `tests/ai/test_specialist_registry.py`, the six-key test |
-| M11 | add a `"volume_profile"` entry to `CLASSIFIERS` in `mech_dimensions.py`, pointing at `classify_options` | `tests/ai/test_mech_bias_cycle.py::test_the_mech_panel_carries_all_six_keys_on_an_empty_ctx` |
+| M11 | add a `"volume_profile"` entry to `CLASSIFIERS` in `mech_dimensions.py`, pointing at `classify_options`, and put the `STATE_ENUMS` and `DEFER_STATE` entries for the key back in `contract.py` (without them the mutant dies on `KeyError: 'volume_profile'` inside `_defer`, not on the assert) | `tests/ai/test_mech_bias_cycle.py::test_the_mech_panel_carries_all_six_keys_on_an_empty_ctx`, failing on its six-key set assert. Restore both files |
 | M12 | re-run M1 to M9 on the final tree | the same tests as before |
 
 M12 is not optional: C7 deletes code beside the guards C3 and C5 pinned.
 
 ### Gates for the dispatching session, before the merge
 
-1. `PYTHONPATH=src python -m pytest tests -q`: no failure. Expected `9171 passed, 1 skipped, 26 deselected` (9223 minus 9, plus 5, minus 4, minus 45, plus 1 for C2; a prediction, P31). A different number with no failure is reported, not fixed.
+1. `PYTHONPATH=src python -m pytest tests -q`: no failure. That is the gate. The count is expected near `9172 passed, 1 skipped`: the carried 9223 (P33) minus 8, plus 5, minus 4, minus 45, plus 1 for C2. The 9223 is older than today's `main`, so a different number with no failure is reported with the per-file difference, not fixed.
 2. `python -m ruff check --no-cache src scripts tests`: `All checks passed!`.
 3. `python scripts/vale_changed.py` on this plan and the work-inventory row.
-4. The contract checks C1 to C4 and C7.
+4. The contract checks C1 to C4, C7, C10, and C11.
 5. `opus-code-reviewer` over the phase 1 range (D-13), its report written to a tracked file before the merge.
-6. The `Dnnn` row (D-9) and the D-11 follow-up row, committed path-scoped.
+6. D635 is committed (`2a9011e4`) and carries the D-11 follow-up as a gate. After the merge its status cell gains the merge sha, committed path-scoped.
 
 ### Phase 2: deploy and the skill file (dispatching session)
 
 The order is fixed. Nothing under `config/` or `skills/` changes before step 5.
 
-1. **Mounts.** From PowerShell, for `booksmart`, `booksmart-es`, `booksmart-nq`: `docker inspect <container> --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'`. Expect `...\config -> /app/config` and `...\skills -> /app/skills` on each. The deployed image works against the unchanged mounts by construction, because phase 1 changes neither.
+1. **Mounts.** From PowerShell, for the containers `booksmart-booksmart-1`, `booksmart-booksmart-es-1`, and `booksmart-booksmart-nq-1` (`docker inspect` takes the container name; the compose service names `booksmart`, `booksmart-es`, `booksmart-nq` are for `docker compose exec` in the later steps): `docker inspect <container> --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{println}}{{end}}'`. Expect `...\config -> /app/config` and `...\skills -> /app/skills` on each. The deployed image works against the unchanged mounts by construction, because phase 1 changes neither.
 2. **Staged environment.** Compare `(Get-Item .env.prod).LastWriteTimeUtc` with each container's `{{.Created}}`. If the file is newer on any of the five services that read it, stop and run the names-only comparison from `AGENTS.md` before any recreate.
+   **What else the rebuild ships.** Run the derivation in `AGENTS.md` ("What a deploy ships, and what is already live"): the image's `Created` stamp, the path list derived from the `Dockerfile`, then `git log --oneline --since="$img" -- $paths`. Every commit in that list is one of this plan's seven or is named in the deploy's task file with its own go. **Stop if the list holds any other commit under `src/booksmart/ai` or `src/booksmart/signals`**: the profile repair also has a go, and a deploy that carries both needs both verified, with step 6 able to tell their effects apart.
 3. **Baseline, before the deploy.** Read-only queries, from PowerShell, through `docker compose --env-file .env.prod -p booksmart exec -T timescaledb psql -U booksmart -d booksmart -A -t -c "..."`. Every `docker compose exec` below takes the same `--env-file .env.prod -p booksmart` prefix.
    - findings per cycle over the last two hours: `select instrument, cycle_id, count(*) as n, bool_or(specialist_key = 'volume_profile') as has_vp from booksmart_data.staging_specialist_findings where generated_at > now() - interval '2 hours' group by 1, 2 order by max(generated_at) desc limit 12;` Healthy today: `n = 7`, `has_vp = t`.
    - `select count(*), bool_and(degraded) from booksmart_data.staging_specialist_findings where specialist_key = 'volume_profile' and generated_at > now() - interval '24 hours';` Healthy today: a positive count, `t`. **If `bool_and` is `f`, stop**: a non-degraded finding exists, P3 is wrong for the deployed image, and the removal would change a live input.
@@ -351,7 +364,7 @@ The order is fixed. Nothing under `config/` or `skills/` changes before step 5.
    - directives: rows arrive for each product that had them in the baseline. R6 and R8 appear at a rate in line with the baseline for the same hours of the session. A drop to zero R8 across a session that had them before is a stop and a rollback question; a small difference is market, not code, and the mechanism rows are what the claim rests on.
    - open the Intel page: it renders; the VOLUME-PROFILE card reads `no reading` on a new cycle.
 7. **Delete the skill file**, only after 5 and 6 pass on all three products: `git rm skills/specialists/volume_profile.md` on `main`, committed alone. It is a live-mount change: it takes effect at once, and no process on the new image can ask for the file (P18).
-8. **Verify the mount change**, per service: `docker compose exec <service> python -c "import booksmart.ai.specialists as s; from booksmart.ai.specialists.registry import SPECIALISTS, load_specialist_prompt; print(len([load_specialist_prompt(k) for k in SPECIALISTS]))"` prints `6`. Then `PYTHONPATH=src python -m pytest tests/ai/test_specialist_prompts.py tests/ai/test_skill_vp_grid_prose.py tests/ai/test_wp4_prompt_byte_identity.py tests/ai/test_specialist_assembler.py -q` on the host passes, and `ls skills/specialists` shows six files.
+8. **Verify the mount change**, per service: `docker compose exec <service> python -c "import booksmart.ai.specialists as s; from booksmart.ai.specialists.registry import SPECIALISTS, load_specialist_prompt; print(len([load_specialist_prompt(k) for k in SPECIALISTS]))"` prints `6`. Then `PYTHONPATH=src python -m pytest tests/ai/test_specialist_prompts.py tests/ai/test_skill_vp_grid_prose.py tests/ai/test_wp4_prompt_byte_identity.py tests/ai/test_specialist_assembler.py tests/ai/test_skill_dimension_ledger.py -q` on the host passes, and `ls skills/specialists` shows six files. The deletion takes two more cases out of the suite, because `tests/ai/test_skill_dimension_ledger.py:131` globs `skills/specialists/*.md` and two parametrized tests (`:153`, `:166`) run once per file: the regression set reads `1372 passed` from here on, and the full suite two fewer than gate 1 recorded.
 9. **Rollback.** Before step 7, `scripts/deploy.ps1 -Rollback` returns the old image, which finds every file it expects. After step 7, restore the file first (`git revert` of the step 7 commit), then roll back. A second deploy moves the `:rollback` tag, so don't deploy anything else between 4 and the end of 6.
 
 ## Risks and escalation
@@ -382,6 +395,30 @@ Risks that stay after the merge:
 - HEAD is `89760e0e`. `git diff --stat 91e011f3 HEAD` lists three files, all under `tasks/`, so every `src/`, `tests/`, `config/`, `skills/`, `frontend/` and `scripts/` line cited here is the same at both revisions. `git status --short -- src tests config skills frontend scripts` printed nothing: those paths are clean.
 - The request record: `tasks/operator-rulings.md:10215-10253` (S1, no card, no directional state; "the backend specialist leaves the roster in step with the Intel redesign, through a small plan of its own") and `:10917-10953` (this plan is ordered; the removal needs its own go).
 - `tasks/lessons.md` grep for `volume.profile|specialist`: no lesson about removing a specialist. Two that bind here: `:3601` (a `skills/specialists/*.md` edit made the live ES container unable to import `booksmart.ai.specialists`), and `:2469` (`tests/ai/test_wp4_prompt_byte_identity.py` holds `_GOLDEN_SPECIALIST_SHA`, one entry per specialist).
+
+### After the plan review (2026-10-05, folded by the dispatching session before the freeze)
+
+The review is `docs/vp-roster-removal-plan-review-2026-10-05.md`, one `opus-plan-reviewer` round read at `09f881f2`: one blocker and twelve non-blocking findings. Every decision below is the dispatching session's. No finding changes the source deletion list.
+
+| finding | what changed in this plan |
+|---|---|
+| B1: four things the steps delete were in no deliverable, and D-4 had no check | deliverable 6; check C10 |
+| N1: C3 left `skills/specialists` out | C3 names `skills` |
+| N2: the work-inventory row had no check | deliverable 5 names D635; check C11 |
+| N3: the 9223 baseline had no Premises row | the number left C5; P33 labels it as carried; gate 1 is "no failure" |
+| N4: M8 died on a `KeyError`, not on the assert | M8 adds one `_EVIDENCE_SENTENCE` row; a rule under the C5 mutations says a crash isn't a kill |
+| N5: M11 died on a `KeyError` | M11 puts the two `contract.py` entries back |
+| N6: M3 as worded was a syntax error | M3 flips the assignment to `False` |
+| N7: four comments go false | `registry.py:1`, `:9` and `test_wp4_prompt_byte_identity.py:9` in C7; `mech_directive.py:143-144` and `:479` in C5 |
+| N8: a parser-to-fusion test was deleted whole | kept with its liquidity leg; six tests leave `test_fusion_alignment.py`, not seven, and every count after C3 is one higher (P31) |
+| N9: the skill-file deletion removes two more cases | phase 2 step 8 says so and runs that file |
+| N10: four `fuse_panel` callers were outside the regression set | a second command, with its count recorded before C1 and checked after C3 and C7 |
+| N11: C4 left bias and role open | fixed as written, with a stop if the strings don't come out |
+| N12: phase 2 named services where `docker inspect` needs containers, and derived no rebuild set | container names in step 1; the rebuild set and its stop in step 2 |
+
+Two more changes came from the same reading and are mine. C3's diff base was `91e011f3`, and `main` has gained 25 frontend files since then (the review's drift check), so that check could never print nothing; its base is now the worktree's branch point. And D635 carries the D-11 follow-up as a gate, so gate 6 names one row.
+
+Source lines the dispatching session opened to check a finding, at `2a9011e4` (same `src` and `tests` content as `91e011f3`): `mech_directive.py:196-198` (the `_EVIDENCE_SENTENCE` lookup and its `DEFER_STATE` fallback), `:682-689` (R8, with `r8_raw = True` at `:689`), `:1132-1141` (the cap), `:143-144` and `:479` (the two comments); `registry.py:1-41`; `tests/ai/test_wp4_prompt_byte_identity.py:9`; `tests/ai/test_fusion_alignment.py:291-319`.
 
 ### Sixth pass: the regression set, the `vp_grid` token, the remaining example keys (2026-10-05, 11:37Z to 11:45Z)
 
