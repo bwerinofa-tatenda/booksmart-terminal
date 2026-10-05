@@ -921,3 +921,91 @@ def test_the_fit_refuses_and_replays_nothing_unless_parity_passed(monkeypatch, t
 
     assert asyncio.run(acceptance._phase_fit(args, tmp_path)) == 2
     assert not (tmp_path / "fit.json").exists()
+
+
+def test_the_holdout_scores_only_minutes_from_the_first_held_out_day(monkeypatch):
+    monkeypatch.setattr(acceptance, "HOLDOUT_FIRST_DAY", _NEXT_DAY)
+
+    held = acceptance._held_out(_two_day_result().judged)
+
+    assert [len(session) for session in held["session"]] == [0, 4], (
+        "the session before the first held-out day is replayed for its priors and scores "
+        "nothing; it stays in the list so a run's session index still names its own day"
+    )
+    assert set(held) == set(acceptance.KINDS)
+
+
+def test_the_holdout_verdict_is_read_at_the_absolute_cell(monkeypatch):
+    absolute = Cell("beyond", "absolute", 3, 0.5, 200)
+    cells = {
+        "session|beyond|absolute": _cell_entry("beyond", "absolute", 3, 0.5, 200),
+        "session|beyond|share": _cell_entry("beyond", "share", 3, 0.5, None),
+    }
+
+    def canned(members, cell, races, by_slot, overall):
+        if cell == absolute:
+            return [], [], Tally(40, 30), Tally(40, 10)
+        return [], [], Tally(40, 10), Tally(40, 30)
+
+    monkeypatch.setattr(acceptance, "_scored", canned)
+    monkeypatch.setattr(acceptance, "base_rate", lambda accepted, hourly: (0.5, 0))
+    members = {rule: [] for rule in acceptance.COUNT_RULES}
+    fitted = {"GC": {"cells": cells}}
+
+    _, verdict = acceptance._holdout_kind("session", "GC", members, {}, {}, fitted, 0.0, {}, {})
+
+    assert verdict == "pass", (
+        "the absolute cell continues 30 of 40 against 10 of 40 and a base rate of 0.5, which "
+        "passes; every other cell is canned to fail, so `fail` means another cell was read"
+    )
+
+
+def test_the_race_series_holds_only_the_named_contract():
+    bars = {
+        "ESU6": [Bar(_MINUTE, 5001.0, 4999.0, 5000.0)],
+        "ESZ6": [Bar(_MINUTE, 5051.0, 5049.0, 5050.0)],
+        "NQU6": [Bar(_MINUTE, 18001.0, 17999.0, 18000.0)],
+    }
+
+    series, stamps = acceptance._race_series(bars, "ES", "U6")
+
+    assert series == bars["ESU6"], "the fit of ES names U6, and ESZ6 trades 50 points away"
+    assert stamps == [_MINUTE]
+
+
+def test_replay_on_a_named_contract_drops_the_other_contract_tape(monkeypatch):
+    tapes = {
+        "sum(volume)": [
+            _print_row("ESU6", _STAMP, 5000.0, 50),
+            _print_row("ESZ6", _STAMP, 5050.0, 5),
+        ],
+        "array_agg": [_close_row("ESU6", _STAMP, 5000.0), _close_row("ESZ6", _STAMP, 5050.0)],
+        "minute_bars": [],
+    }
+
+    def fake_query(sql: str) -> list[dict[str, str]]:
+        return next(rows for marker, rows in tapes.items() if marker in sql)
+
+    monkeypatch.setattr(acceptance, "query", fake_query)
+    window = (
+        datetime(2026, 9, 9, 21, 0, tzinfo=timezone.utc),
+        datetime(2026, 9, 10, 21, 0, tzinfo=timezone.utc),
+    )
+
+    sessions, _ = asyncio.run(acceptance._replay("ES", window, "Z6"))
+
+    assert [session.instrument for session in sessions] == ["ESZ6"], (
+        "ESU6 traded ten times as much that day, so without the contract filter the day is "
+        "replayed on ESU6"
+    )
+
+
+def test_a_target_stamped_with_the_stop_is_not_a_first_target():
+    rows = [
+        {"ts": _STAMP, "update_type": "TARGET_HIT", "target_index": "0"},
+        {"ts": _STAMP, "update_type": "STOP_HIT", "target_index": ""},
+    ]
+
+    assert acceptance._target_one(rows) is False, (
+        "a target is first only when it is stamped strictly before the stop"
+    )
