@@ -1,8 +1,8 @@
 # Chart shift: a toggle for room to the right, and live graphics that run to the end of the chart
 
 ```
-STATUS: RED AND GREEN ARE ON THE BRANCH. A FIX LEG IS RUNNING for one type error and one gate nit. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
-LAST UPDATED: 2026-10-05T07:47:30Z (pasted), by the dispatching session, at the dispatch of the fix leg.
+STATUS: THE BRANCH IS FINISHED AND EVERY GATE IS GREEN ON `87331199`. THE MERGE IS HELD, waiting on the operator's word or on the end of today's deploy. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
+LAST UPDATED: 2026-10-05T08:00:34Z (pasted), by the dispatching session, after the gates on the fix commit.
 DONE:
 - The ruling entry and D629 (`d0b3a520`).
 - The read of the chart and heatmap engines on `211d6751`; the Premises below.
@@ -15,12 +15,18 @@ DONE:
   - `node scripts/headless-heatmap.mjs`: exit 0, 135 `ok` lines (129 before, plus the 6 of phase 3b), 82.6 s. Phase 3's "nothing is drawn past the newest column" still passes.
   - Three mutants, each killed by the arm named and then reverted. The hold given whenever a `holdFromMs` exists: `timeWindow.test.ts`, the boundary pair, `expected 5 to be +0`. The pad returning the shift's slots alone: `plotFrame.test.ts`, the 20-bar arm, `expected 23 to be 24`. The shader repeating column 0 in place of the newest: the pixel gate, "a held window repeats the newest column over the gap", 134 `ok` and 1 failed.
   - FAILED: `npx tsc -p tsconfig.app.json --noEmit` exit 2, four `TS2339` at `ChartEngine.test.ts:1704` and `:1717`. The `veils` helper still types its rects as `{ y, h }`.
-NEXT: DISPATCHED at 2026-10-05T07:48Z, `sonnet-implementer-high` (Sonnet 5.5 at high), the fix leg.
-- Scope: `tasks/chart-shift-fix-brief-2026-10-05.md`, whole: the `veils` type, and the `newestAbs` line of the gate's phase 3b. One commit.
-- Commit it reads: `b897c1fe` on `chart-shift`. A line it cites resolves with `git show b897c1fe:<path>`.
-- Report path: `D:\bs-worktrees\bs-chart-shift\tasks\chart-shift-report-2026-10-05.md`, section `## Fix round 1`.
-- What it left: `git -C D:\bs-worktrees\bs-chart-shift log --oneline b897c1fe..HEAD`, then `git -C D:\bs-worktrees\bs-chart-shift status --short`.
-- When it returns, or if this session died: on the new head run both `npx tsc -p ... --noEmit` checks, the whole `npx vitest run --maxWorkers=2 --minWorkers=1`, and the pixel gate again (its script changed). Then the merge waits on the hold below.
+- The fix leg (`sonnet-implementer-high`, dispatched 07:48Z, brief `tasks/chart-shift-fix-brief-2026-10-05.md`): `87331199` on `chart-shift`, two lines. `veils` is generic over its rect type, and the gate's `newestAbs` no longer adds the offset. Its report is the section `## Fix round 1` of the report file on that branch.
+- The caller's gates on `87331199`, with the worktree clean before and after:
+  - `npx tsc -p tsconfig.app.json --noEmit` exit 0, and the same for `tsconfig.node.json`.
+  - The whole `npx vitest run --maxWorkers=2 --minWorkers=1`: exit 0, 186 files and 2557 tests passed, 0 failed, 291.9 s.
+  - `node scripts/headless-heatmap.mjs`: exit 0, 135 `ok` lines, 71.6 s.
+  - The wrong-column shader mutant again, because the gate's script changed: exit 1, 134 `ok`, and the one failure is "a held window repeats the newest column over the gap". Reverted.
+NEXT: nothing runs. No agent is out and no job is in the background. The one step left is the merge, and it waits on the hold in DECIDED. When the hold lifts, from the main tree:
+- `git cherry-pick 1c779f8e b897c1fe 87331199`. The branch's report file comes with them.
+- `npx tsc -b --force` in `frontend`, which is the contract's type check, then `git push`.
+- `graphify update .`, the three shas into D629 in `docs/work-inventory.md` and into DONE here, and then the worktree goes: `cmd /c rmdir D:\bs-worktrees\bs-chart-shift\frontend\node_modules` first, because it is a junction, then `git worktree remove` and `git branch -D chart-shift`.
+- If the operator says D629 ships tonight, the merge is on `main` before 20:55Z and the three shas go to the heatmap session first.
+- What the branch holds: `git -C D:\bs-worktrees\bs-chart-shift log --oneline 3acb14de..HEAD` lists the three commits.
 DECIDED:
 - The implementer's reference for the pixel arm stands: it draws a one-column window on the newest column and compares the gap to that colour. The brief asked for the pixel that samples the newest column, and at about 1.9 window columns per device pixel that column may own no pixel. The wrong-column mutant above shows the arm is sensitive.
 - At red, three `resolveTimeWindow` control arms failed on the missing `hold` field, where the brief expected them to pass. That follows from the field not existing yet, and it changes nothing at green.
