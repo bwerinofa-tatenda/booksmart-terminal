@@ -2,7 +2,7 @@
 
 ```
 STATUS: DONE ON MAIN, NOT DEPLOYED. The card change is three commits on `main`, every check of the contract passed, and the decision row is D631. This session runs no deploy. The request, the layout the operator chose, and my readings are in `tasks/operator-rulings.md` (2026-10-05, the news card entry).
-LAST UPDATED: 2026-10-05T07:40:23Z, by the dispatching session (`booksmart-terminal-0d`), after the merge.
+LAST UPDATED: 2026-10-05T07:58:02Z, by the dispatching session (`booksmart-terminal-0d`), after the operator's reply to the report.
 DONE:
 - The read of the card's one source site and its tests on `d0b3a520`; the Premises below.
 - The layout question, put to the operator with three previews built from Friday's stored rows, answered at 2026-10-05T07:18:18Z.
@@ -22,9 +22,10 @@ DECIDED:
 - The mutation routine doesn't run: the card is not on the signal path, risk and sizing, or data integrity, so the committed red and green pair is the bar.
 - The implementer is `sonnet-implementer-high`. The dispatching session keeps the type check, the whole vitest run, and ESLint on the two files.
 - No deploy by this session. The card changes on the served page at the next `scripts/deploy.ps1`.
+- No cap on the list (N6) is accepted: the operator, 2026-10-05T07:48:17Z, "no cap is fine" (`tasks/operator-rulings.md`). The trigger for a cap stays.
 OPEN:
-- Whether the change ships with e0's deploy is the operator's to stop. Without a word from the operator, it ships.
-- Unemployment Rate at 4.2% against 4.1% reads `beat fc by 0.1pp` in green (P12). Nobody has ruled on a release where lower is better.
+- Whether the change ships with e0's deploy is the operator's to stop. Without a word from the operator, it ships. The operator's reply of 2026-10-05T07:48:17Z asked for no hold.
+- Ruled 2026-10-05T07:48:17Z, and no longer open here: a release where lower is better reads the other way. The work is D632, planned in `tasks/news-card-lower-is-better-2026-10-05.md`.
 ```
 
 ## CONTRACT

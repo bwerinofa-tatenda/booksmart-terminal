@@ -10838,3 +10838,50 @@ My readings, not the operator's words.
   loses none of it.
 
 **Destination:** `tasks/intel-redesign-2026-10-04.md` (STATUS, NEXT, and OPEN).
+
+## 2026-10-05, a release where lower is better reads the other way, and the news card keeps no cap
+
+<!-- vale off -->
+> 3 things: 1. fix that, 2 no cap is fine, 3. thats fine
+<!-- vale on -->
+
+Given at 2026-10-05T07:48:17Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-0d`. It answers the three items that closed my report on the news card (the
+entry "each release on a news card prints its own numbers" above), in the report's order:
+
+1. Unemployment Rate at 4.2% against a forecast of 4.1% reads `beat fc by 0.1pp` in green, because
+   the card's rule compares the two numbers and nothing else. My report said: "say so if releases
+   where lower is better should read the other way."
+2. The card lists every release with no cap, and a card taller than the plot is clipped at the
+   bottom.
+3. Commit `dab51fa6` carries the ruling entry of session `booksmart-terminal-e0` beside mine.
+
+What is ruled.
+
+1. On a release where a lower number is the better one, the surprise row reads the other way: a
+   print above the forecast is the miss, in red, and a print below it is the beat, in green.
+2. The card keeps no cap on the releases it lists.
+3. `dab51fa6` stays as it is.
+
+My readings, not the operator's words.
+
+- "Fix that" is the go in words for the code. It isn't a go for a deploy, and this session runs
+  none.
+- The words and the colours of rulings 15 and 16 of `tasks/news-mark-plan.md` stand: `beat`,
+  `missed`, `in line with fc`, green, and red. What changes is which side of the forecast is the
+  beat, and only for these releases. That reverses the paragraph "The known cost of 15 and 16" of
+  that plan for the two kinds of release it names: unemployment and claims.
+- Which releases count is my decision, not the operator's: a release whose name holds the word
+  `Unemployment` or the words `Claimant Count`. The store holds three such names today:
+  Unemployment Rate, Unemployment Claims, and Claimant Count Change.
+- Inflation, price and rate releases are not part of this. A CPI print above its forecast still
+  reads `beat` in green. The operator's "that" was the unemployment line, and whether a higher
+  inflation print is the better number depends on who reads it.
+- "No cap is fine" accepts decision N6 of `tasks/news-card-group-rows-2026-10-05.md` as built. Its
+  trigger for a cap, a clipped news card seen on the chart, stays a trigger.
+
+**Destination:** item 1 goes to `tasks/news-card-lower-is-better-2026-10-05.md` (the plan), its
+brief, and D632 in `docs/work-inventory.md`; a line under the "known cost" paragraph of
+`tasks/news-mark-plan.md` points to D632. Item 2 goes to the DECIDED of
+`tasks/news-card-group-rows-2026-10-05.md`. Item 3 changes nothing: that plan's DONE already records
+the commit.

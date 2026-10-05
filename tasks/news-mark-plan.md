@@ -1028,6 +1028,10 @@ chose the beat/miss form anyway and then asked for the colour on top of it, so i
 built as asked. Recorded here so a later session finds the tradeoff already weighed rather than
 re-opening it as a defect.
 
+**Reversed for the unemployment and claimant count releases on 2026-10-05 (D632).** The operator
+ruled that a release where lower is better reads the other way. The words and the colours of 15 and
+16 stand; on those releases a print above the forecast is now the miss.
+
 ## OPEN
 - **O2 — headline source under Branch A** (B3): `curl_cffi` for headlines alone, drop the
   digest, or another source. Blocks nothing in Part A.
