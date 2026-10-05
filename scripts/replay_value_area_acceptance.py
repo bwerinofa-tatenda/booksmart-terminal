@@ -304,6 +304,55 @@ def precision_eligible(
     return (key.instrument, key.minute) in live_minutes
 
 
+@dataclass(frozen=True)
+class ParityScore:
+    """The stored keys set against the replayed ones, as counts and two rates."""
+
+    inside: int
+    outside: int
+    replayed: int
+    eligible: int
+    matched: int
+    recall: float | None
+    precision: float | None
+    unmatched_stored: tuple[EpisodeKey, ...]
+    unmatched_replayed: tuple[EpisodeKey, ...]
+
+    @property
+    def passed(self) -> bool:
+        return (
+            self.recall is not None
+            and self.precision is not None
+            and self.recall >= PARITY_MARK
+            and self.precision >= PARITY_MARK
+        )
+
+
+def parity_score(
+    stored: Sequence[EpisodeKey],
+    replayed: Sequence[EpisodeKey],
+    sessions: Sequence[Session],
+    stored_spans: dict[str, tuple[datetime, datetime]],
+) -> ParityScore:
+    """Recall over the stored keys the replay reached, precision over the eligible replayed."""
+    inside, outside = parity_universe(list(stored), list(sessions))
+    matched, unmatched_stored, unmatched_replayed = match_parity(inside, replayed)
+    eligible, precision = _parity_precision(
+        replayed, unmatched_replayed, stored_spans, _live_minutes(sessions)
+    )
+    return ParityScore(
+        inside=len(inside),
+        outside=len(outside),
+        replayed=len(replayed),
+        eligible=len(eligible),
+        matched=matched,
+        recall=matched / len(inside) if inside else None,
+        precision=precision,
+        unmatched_stored=tuple(unmatched_stored),
+        unmatched_replayed=tuple(unmatched_replayed),
+    )
+
+
 # ------------------------------------------------------------------ windows
 
 
@@ -632,24 +681,13 @@ async def _parity_product(
     _guard_cross_check(product, result)
     replayed = _replayed_keys(result)
     mine = [key for key in stored if product_of(key.instrument) == product]
-    inside, outside = parity_universe(mine, sessions)
-    matched, unmatched_stored, unmatched_replayed = match_parity(inside, replayed)
-    eligible, precision = _parity_precision(
-        replayed, unmatched_replayed, _spans(mine), _live_minutes(sessions)
-    )
-    recall = matched / len(inside) if inside else None
-    passed = (
-        recall is not None
-        and precision is not None
-        and recall >= PARITY_MARK
-        and precision >= PARITY_MARK
-    )
+    score = parity_score(mine, replayed, sessions, _spans(mine))
     per_day: dict[date, int] = defaultdict(int)
-    for key in unmatched_stored:
+    for key in score.unmatched_stored:
         per_day[cme_day(key.minute)] += 1
     missed = [f"- {day.isoformat()}: {count}" for day, count in sorted(per_day.items())]
 
-    print(f"{product}: recall {_pct(recall)}, precision {_pct(precision)}")
+    print(f"{product}: recall {_pct(score.recall)}, precision {_pct(score.precision)}")
     lines = [
         f"## {product}",
         "",
@@ -657,11 +695,11 @@ async def _parity_product(
             ("stored in universe", "stored out", "replayed", "eligible", "matched"),
             [
                 (
-                    str(len(inside)),
-                    str(len(outside)),
-                    str(len(replayed)),
-                    str(len(eligible)),
-                    str(matched),
+                    str(score.inside),
+                    str(score.outside),
+                    str(score.replayed),
+                    str(score.eligible),
+                    str(score.matched),
                 )
             ],
         ),
@@ -670,10 +708,10 @@ async def _parity_product(
             ("recall", "precision", "near matches", "unmatched replayed", "profile-only minutes"),
             [
                 (
-                    _pct(recall),
-                    _pct(precision),
-                    str(near_matches(unmatched_stored, unmatched_replayed)),
-                    str(len(unmatched_replayed)),
+                    _pct(score.recall),
+                    _pct(score.precision),
+                    str(near_matches(score.unmatched_stored, score.unmatched_replayed)),
+                    str(len(score.unmatched_replayed)),
                     str(result.profile_only),
                 )
             ],
@@ -684,7 +722,7 @@ async def _parity_product(
         *(missed or ["- none"]),
         "",
     ]
-    return lines, passed
+    return lines, score.passed
 
 
 async def _phase_parity(args: argparse.Namespace, out: Path) -> int:
