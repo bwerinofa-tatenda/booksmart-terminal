@@ -3,12 +3,12 @@
 ## STATUS
 
 - **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
-  revised against the merged base and its contract is frozen. Phases 1 and 2, the chart and Intel,
-  are on the branch and passed their gates. Phase 3, the wire layer, is with the implementer. Part
-  2, the redesign, is the operator's to plan in a different session (same ruling), and this
-  session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T01:42:48Z (pasted), session `booksmart-terminal-e3`, at the dispatch
-  of Phase 3. Before that, 2026-10-05T01:31:43Z, at the dispatch of Phase 2.
+  revised against the merged base and its contract is frozen. All three phases, the chart, Intel,
+  and the wire layer, are on the branch and passed their gates. The branch is with the code
+  reviewer. Part 2, the redesign, is the operator's to plan in a different session (same ruling),
+  and this session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T01:58:42Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of the code review. Before that, 2026-10-05T01:42:48Z, at the dispatch of Phase 3.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -79,31 +79,53 @@
 
     The plan's step 1P at `374430db` prints 62 files, 258 lines added, and 7213 deleted. Every file
     is one a phase commit touched, except `components/RangePicker.tsx`, which is the helper's.
-  - The reviewer's brief is drafted and not committed:
-    `tasks/terminal-signal-removal-review-brief-2026-10-05.md`. Three places wait for Phase 3:
-    `HEAD_TO_FILL`, `COMMITS_TO_FILL`, and `GATES_TO_FILL`.
-- **NEXT:** RUNNING since 2026-10-05T01:42:48Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
-  dispatched by this session, carries out Phase 3 (the wire layer) of the brief.
-  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-phase3-report-2026-10-05.md`,
-    untracked in the worktree until this session files it on the branch.
-  - Commit it reads: `374430db` on `terminal-signal-removal`, so its citations resolve with
-    `git show 374430db:<path>`. It reads the plan in the main tree as of `d7ecc8dc`, lines 1043 to
-    1166, and the rules at 252 to 271.
-  - Scope: 3R then 3G, two commits, every file under `frontend/`. It runs file-scoped vitest and
-    `git grep` only.
-  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline 374430db..HEAD`,
-    then `git -C D:\bs-worktrees\bs-signal-removal status --short`, then an `ls` of the report
-    path.
-  - When it returns, in the worktree's `frontend\`, one at a time: `npx tsc -b --force` (exit 0;
-    forced once at the end, because the incremental build file sits under the shared
-    `node_modules`), `npx vitest run` (185 files, 2516 tests), `npx eslint .` (4 errors),
-    `npm run -s knip` (stdout holds no item the base's 37 lines don't). Then C1, C2, and C3 from
-    the worktree root, C8 from the repository root of the worktree, C9, and
-    `npm run headless:p12`. Then file the report on the branch and delete the leg's message
-    files.
-  - After Phase 3: one `opus-code-reviewer` run on the branch with its report written to a tracked
-    file first, the fixes as one brief, `trace-to-request`, the merge into `main`, the `Dnnn` row,
-    and a message to both peer sessions. The deploy waits for its own go.
+  - Phase 3, the wire layer, is on the branch: the red tests (`f1340d96`), the removal
+    (`b0f5134a`, 20 files of which 6 are deleted, 39 lines added and 1091 deleted), and the
+    implementer's report filed as written (`59a93815`). The leg stopped on nothing. Its report
+    lists the comment lines it reworded and one helper and one import it removed in
+    `MockDataSource.ts` when their last readers left. Its first open item is wrong, and nothing
+    was edited for it: it says the export `mulberry32` in `services/mock/prng.ts` lost its last
+    reader, and `services/mock/fixtures/regimeCoherence.test.ts:14` still imports it, which is
+    why knip names nothing new. The whole branch against `15ce7af2`: 83 files under `frontend/`,
+    316 lines added and 8304 deleted, and 19 files under `tasks/` (the card reference and the
+    three reports). The checks, run by this session in the worktree at `b0f5134a`; the head,
+    `59a93815`, differs from it by the report file alone:
+
+    | Check | Base `15ce7af2` | Head of the branch | Reading |
+    |---|---|---|---|
+    | C1, the grep for signal names | 757 | 0 | Met. |
+    | C2, files that still say "signal" | not run | 43 | Met: the plan's list exactly. No file is extra. No file is missing. |
+    | C3, nothing outside `frontend/` and `tasks/` | | empty diff | Met. The contract file gained 4 lines and lost none. |
+    | C4, `npx tsc -b --force` | exit 0 | exit 0 | Met. |
+    | C5, `npx vitest run` | 201 files, 2758 tests | 185 files, 2516 tests, all passed | Met: the plan's row for 3G, exactly. Nine tests were added and 251 left. |
+    | C6, `npx eslint .` | 9 errors | 4 errors | All four are among the base's nine. Two are in files the plan edits, so the check's wording needs its amendment (OPEN). |
+    | C7, `npm run -s knip` | 37 lines on stdout | 37 lines | Met: no item the base lacks. |
+    | C8, `pytest tests/websocket` | 340 passed (on `main`) | 340 passed, the contract test file alone 66 | Met. The tested tree was the worktree's `src\booksmart`. |
+    | C9, `npm run headless:p9` | | exit 0 | Met. Both pictures viewed: the strip holds INTEL, SPECIALISTS, LATEST BRIEF, and KZ, and the briefs reader fills the page. |
+    | C10, a stored settings blob with the old keys | | pinned | Met by the two `withOverlayDefaults` tests of 1R and 2R, which pass in the suite. |
+    | C11, the card design reference | | present | Met: a picture for each card state, 14 files, and the commit that holds the source. |
+    | `npm run headless:p12`, not a contract check | 26 of 28 on record, not re-run | 26 of 28, exit 1 | The two that fail are stale, and the branch touches neither the script nor the page they read, so the base fails them too (mechanism; OPEN). |
+  - The reviewer's brief is filed with this line:
+    `tasks/terminal-signal-removal-review-brief-2026-10-05.md`.
+- **NEXT:** RUNNING since 2026-10-05T01:58:42Z: `opus-code-reviewer` (Opus 5.5 at high),
+  dispatched by this session, reviews the whole branch against the plan.
+  - Report path: `docs/terminal-signal-removal-code-review-2026-10-05.md` in the main tree. It is
+    under the ignored `docs/`, so it needs its `!docs/...` line in `.gitignore`, which this
+    session adds when it commits the report.
+  - Commit it reads: `59a93815` on `terminal-signal-removal`, in the worktree
+    `D:\bs-worktrees\bs-signal-removal`, so its citations resolve with
+    `git -C D:\bs-worktrees\bs-signal-removal show 59a93815:<path>`. The range is
+    `15ce7af2..59a93815`. It reads the plan in the main tree as of `d7ecc8dc`.
+  - Scope: read only. It may run `git` read commands and file-scoped vitest, and it writes the
+    report file and nothing else.
+  - Shows whether it left anything: `ls docs/terminal-signal-removal-code-review-2026-10-05.md`,
+    then `git -C D:\bs-worktrees\bs-signal-removal status --short`, which must print nothing.
+  - When it returns: commit the report with its `.gitignore` line before anything else. Then the
+    findings as one fix brief for `sonnet-implementer-high`, the gates again on the fixed head,
+    `trace-to-request` over the whole task, the merge into `main`, the `Dnnn` row with C6's
+    `AMENDED` line, and a message to both peer sessions. Then the junction and the worktree are
+    removed (`cmd /c rmdir D:\bs-worktrees\bs-signal-removal\frontend\node_modules` first). The
+    deploy waits for its own go.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -176,6 +198,19 @@
     unused `_t`). Fixing them is outside a removal. The contract is frozen, so the wording changes
     only with an `AMENDED` line, which needs the `Dnnn` that is allocated at the merge. Until then
     C6 is read as "no error the base run did not report", and the final report says so.
+  - `frontend/scripts/headless-p12.mjs` fails two of its 28 assertions on the branch (measured).
+    It was failing before this work started (mechanism: `git diff --stat 15ce7af2 59a93815` over
+    the script and `features/intel/specialists` is empty), which is a STOP condition, so the fix
+    is written here and not applied. Both assertions are stale. Line 88 counts
+    `#m-panel-now .spc-conf`, a class that left the source in `ae9bed1c` (2026-08-28); no file
+    under `frontend/src` names it at `15ce7af2` or at the head. Line 93 wants six
+    `#m-fusion .spc-pip`, and `PIP_COUNT` in `features/intel/specialists/FusionStrip.tsx` is 5
+    since `313c98f3` (2026-09-28). The script last changed on 2026-07-16 (`23dcabb9`), and
+    `tasks/tower-plan.md` W80 recorded 26 of 28 on 2026-09-25. The fix: on line 93, `=== 6`
+    becomes `=== 5`; line 88 is deleted, unless the operator wants it pointed at whatever shows
+    confidence on that panel now. The assertion the plan runs the script for, that the INTEL tab
+    opens the page with `#m-briefs`, passes. The redesign session may want to own this script, as
+    it rebuilds the page the script reads.
 
 ## The request
 
