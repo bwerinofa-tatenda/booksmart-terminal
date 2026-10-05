@@ -2,13 +2,150 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: 2026-10-05T13:28:17Z, Working notes passes 1 to 4 (no CONTRACT, Premises, Decisions, Steps or Risks section exists in this file yet)
-TOOLS: Bash answered `git rev-parse HEAD` with 09f881f2 at 12:36:41Z and with cc55758f at 13:27:18Z; PowerShell answered the same sha at 13:28:17Z and every psql read from 12:38Z to 13:23Z. No source file changed between the two shas (note Q0).
-DECIDED: nothing is locked yet. The leanings are in Working notes pass 3 under "Design leanings", as amended at the end of pass 4.
-OPEN: every plan section. Next: write CONTRACT, then Premises, Decisions, Steps, Risks, in that order. The 13:25Z quiet window is in force: no test run beyond one small file and no scan of `public.trades` from here on.
+LAST UPDATED: 2026-10-05T14:50:38Z, the CONTRACT section and Working notes passes 1 to 6 (no Premises, Decisions, Steps or Risks section exists in this file yet; the CONTRACT cites a Steps section, a Deploy section and an OPEN list that are not written). The first leg ended on an API error after 13:28Z; a second leg took the file over at 14:02Z and wrote passes 5 and 6.
+TOOLS: first leg: Bash answered `git rev-parse HEAD` with 09f881f2 at 12:36:41Z and with cc55758f at 13:27:18Z; PowerShell answered the same sha at 13:28:17Z and every psql read from 12:38Z to 13:23Z. Second leg: Bash and PowerShell both answered `git rev-parse HEAD` with 7cb305d2 at 14:02:07Z; Bash answered a0f5cc35 at 14:49:13Z and PowerShell the same sha at 14:48:28Z with a psql read. `git diff --stat 09f881f2 HEAD -- src tests scripts` printed nothing at a0f5cc35, so the notes' `file:line` still resolve.
+DECIDED: nothing is locked yet. The design is in Working notes pass 6, "The five open points, closed"; it locks when the Decisions section is on disk.
+OPEN: every plan section. Next: write CONTRACT, then Premises, Decisions, Steps, Risks, in that order, then clear the Vale alerts. The 13:25Z quiet window is in force until 20:00Z: no test run beyond one small file and no scan of `public.trades`.
 ```
 
 Planner: `opus-planner-xhigh`. Brief: `tasks/vp-profile-repair-plan-brief-2026-10-05.md`. Tree read at `09f881f2`.
+
+## CONTRACT
+
+**FROZEN:** YYYY-MM-DD
+
+Request record: `tasks/operator-rulings.md:11064-11078` (the operator's "2. fix it", answering the report that nothing in `main` repairs the short profile between restarts). The dispatching session's reading, which this plan can't widen: "it" is the shortfall of the stored row and of the live profile, and the go names no deploy.
+
+Terms. The **tape** is `public.trades` for the product's contract with `source` in (`live`, `backfill_vp`), the set the startup seed reads. A **repair cycle** is one pass of the new loop, 60 s apart. The **head** is the newest exchange stamp the tracker has taken this session.
+
+**Deliverables**
+
+1. **The live profile repairs itself.** When the tape holds more volume for the session than the live profile does, the profile is brought to the tape's volume without a process restart. The bound: a print the tracker never received is in the profile by the end of the second repair cycle that starts after the tracker's head has passed that print's stamp. That is 120 s of waiting plus the database time of those two cycles, and every statement in them is cut off at 30 s. Two conditions, both stated because the bound doesn't hold without them: the tape holds the print when the read runs, and the tracker takes at least one trade after the cycle that armed the comparison.
+2. **The stored row holds the session's tape.** The reset stores the row as it does now. The row is then overwritten from the tape whenever the tape for the closed session (`[session open, session open + 24 h)`) holds strictly more than the row: once at the first cycle 60 s or more after the reset, and once at the first completed comparison of the next session, which is when a late bridge has delivered the rest. **The late trades:** a trade stamped before the reset that reaches the tracker after it does not enter the new session's histogram. It stays in the tape, and the second pass puts it in the closed session's row.
+3. **A database-only test of a stored row.** `scripts/vp_row_completeness.py` reads `public.volume_profile_snapshots` and `public.minute_bars` and prints, for each stored row, the row's total, the bars' total over the row's session, their ratio, and one verdict: `short` (under 0.99), `complete` (0.99 to 1.01), `over` (above 1.01), or `no bars`. No column and no migration.
+4. **The three readers are not gated, and what they read changes.** The directive's raw-profile rules (R6, R8), construction's levels and stops, and the terminal's profile frame keep reading `get_state()` with no new field and no hold. The process learns that the profile is short in the same step that repairs it, so no interval exists in which it knows and hasn't acted. What follows is **a change to when a signal fires and to what the trader receives, and it is the operator's decision before any of it is built**:
+   - On a session with loss, R6, R8 and construction read a repaired value area and point of control within the bound of deliverable 1, where today they read a short one until the next restart. Signals that fired or held on the short levels can go the other way, and stops and targets taken from the profile move. The frame draws the repaired profile.
+   - The prior-day levels and the naked points of control move when the stored row is overwritten: one to two minutes after the reset, and on a late-bridge day once more in the first two minutes of the next session.
+   - A repair that moves the value area drops the open acceptance run without publishing, so a session with continuing loss produces fewer acceptance and rejection events than it does now.
+   - The live profile can hold, mid-session, what it holds today only after a restart: `backfill_vp` rows, and on ES and NQ the prints stamped inside the 16:15 to 16:30 ET break.
+
+**Checks that decide done** (each is pass or fail)
+
+- C1. `PYTHONPATH=src python -m pytest tests/scripts/test_vp_row_completeness.py tests/indicators/test_volume_profile_tape_repair.py tests/test_profile_repair.py -q -p no:cacheprovider` passes with the counts the Steps section gives for each file, and no failure.
+- C2. The five baselines hold with the same command form: `tests/indicators/test_volume_profile_tracker.py` 60 passed, `tests/test_value_area_acceptance.py` 32 passed, `tests/test_volume_profile_repo.py` 8 passed, `tests/test_replay_seeder.py` 21 passed, `tests/test_indicator_reset.py` 3 passed. No existing test file is edited.
+- C3. Every mutation in the Steps section was applied, killed by the test the step names, and reverted, and the implementer's report lists each one with the failing assertion.
+- C4. `PYTHONPATH=src python -m pytest tests -q` passes with no failure, `python -m ruff check --no-cache src scripts tests` prints `All checks passed!`, and `python scripts/vale_changed.py` prints no alert (caller's gates).
+- C5. `git diff --stat <branch point> -- alembic config skills frontend deploy services src/booksmart/feeds src/booksmart/recorder src/booksmart/core src/booksmart/ai src/booksmart/signals` prints nothing, where the branch point is the `main` commit the worktree was made from.
+- C6. `git grep -n "daily_snapshot_failed" -- src` prints exactly one line and it is in `src/booksmart/backfill/profile_repair.py`; `git grep -c "profile_repairer.close_session(" -- src/booksmart/main.py` prints `src/booksmart/main.py:1`.
+- C7. `PYTHONPATH=src python scripts/vp_row_completeness.py --since 2026-10-01 --until 2026-10-03` prints a line for `2026-10-01 GCZ6` whose verdict is `complete` and a line for `2026-10-02 NQZ6` whose verdict is `short` (M3: 0.9999 and 0.5242).
+- C8. After the deploy, for each of the three products, `public.system_metrics` holds a row with `component = 'volume_profile'` and `metric_name = 'repair_read_ms'` stamped within five minutes of the process start, and the newest `repair_read_failures` value is 0.
+- C9. After the first session that closes under the new image and the first two repair cycles of the session after it, each product's stored row for that close has `total_volume` at or above the tape's total over `[session open, session open + 24 h)`. The Deploy section gives the query.
+
+**Anti-goals**
+
+- No change to `BaseFeed` or `BaseOptionsFeed`, and no Rithmic path in Python.
+- No alembic revision, no new column, no new table.
+- No rewrite and no backfill of a stored row that is in the table when the new image starts. The overwrite of deliverable 2 reaches only the row of a session that closes under the new image.
+- No setting, flag, environment variable or config key. The cycle length and the script's two thresholds are module constants.
+- No gate, hold or new field on any reader of the profile, and no new key in `get_state()`, the frame or any prompt.
+- No change to what the developing window does. It is not repaired by this plan (OPEN, item 1).
+- No change to the recorder, the feed, the feed queue, the seeder, or `_TRADE_SOURCES`, and no de-duplication of the tape.
+- No edit to a file the roster removal edits (`ai/specialists/registry.py`, `contract.py`, `runtime.py`, `fusion.py`, `adapters.py`, `ai/specialists/__init__.py`, `ai/mech_dimensions.py`, `ai/mech_directive.py`, `ai/orchestrator.py`, `ai/prompt_builder.py`), and none under `config/` or `skills/`.
+- No shadow stage: nothing that computes a repair and doesn't apply it.
+
+## Premises
+
+Every row was opened or run in this plan's own run, by its first leg (12:36Z to 13:28Z) or its second (from 14:02Z), all on 2026-10-05. The note named in the evidence cell holds the pasted output; the command or the `file:line` is in the cell itself. `file:line` are at `a0f5cc35`, whose `src`, `tests` and `scripts` equal `09f881f2`. The diagnosis document (`tasks/vp-snapshot-volume-shortfall-2026-10-05.md`) is cited nowhere below as evidence.
+
+**How the trades are lost, and what is left of them**
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| A1 | The live profile and the stored row are one histogram, and `on_trade` adds any trade it is handed, with no session or timestamp check. | mechanism | `indicators/volume_profile/tracker.py:140-155`, `:331-391`, `:393-414` | second leg |
+| A2 | The feed queue holds 50,000 events in arrival order, and a full queue drops the oldest queued event to take a new trade. So the consumer sees the arrival order with pieces missing, never a reordering. | mechanism | `feeds/nats_feed.py:336`, `:1192-1237` | second leg |
+| A3 | The consumer stops reading at the close by the wall clock, and the disconnect that follows empties the queue. Trades still queued at the close never reach the tracker. | mechanism | `main.py:6636`, `:6649`, `:5284-5287`; `feeds/nats_feed.py:457-461` | first leg (P9, Q6) |
+| A4 | A feed gap inside a session resets nine indicators and never the profile, and nothing refills it. | mechanism | `main.py:6156-6192` | first leg (P10) |
+| A5 | The recorder writes the tape from its own NATS subscription, applies no market-hours gate, and is never stopped at the close. | mechanism | `recorder/capture.py:251-272`, `:375-409`; `grep -n "capture_recorder\." src/booksmart/main.py` returns `started_at` reads only | first leg (N8, N9, Q6) |
+| A6 | The feed and the recorder stamp one bridge message with the same expression over the same fields, so an exchange-time cut puts a print on the same side in the tracker and in the tape. | mechanism | `feeds/nats_feed.py:1311`; `recorder/capture.py:559` | second leg (R1) |
+| A7 | A tape row can't be matched to a live event by id: the recorder's `trade_id` comes from a per-process counter. | mechanism | `recorder/capture.py:396-397` | first leg (N8) |
+| A8 | Brief question 1: a print of the closed session that is delivered after the reopen is added to the new session's bins today. | mechanism | `main.py:6658` (true for any stamp inside open hours), `:6662-6666` (compares with the process start only), `tracker.py:140-155` | first leg (P9) |
+| A9 | No instance of A8 is in the stored data. Every session after a late-bridge day began with a process start that reseeded the profile. | observed | held on the 10 sessions of note M3; the starts are in note M5 and the diagnosis is not relied on | first leg |
+
+**Brief question 2: how good the tape is**
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| B1 | On every one of the 30 instrument-sessions from 2026-09-21 to 2026-10-02 that has no `backfill_vp` rows, the `live` tape is at or above 0.984 of the session's bars. | measured | `select instrument, (ts + interval '3 hours')::date, source, count(*), sum(volume) from public.trades ... group by 1,2,3` beside `sum(volume)` of `public.minute_bars`; table in note M3 | 12:40Z |
+| B2 | With both sources counted, the tape is at or above the stored row's total on all 30. | measured | the same read; note M3 with the correction at the top of pass 3 (NQ 09-21: 522,043 against 517,531) | 12:40Z |
+| B3 | On 2026-09-24 the tape exceeds the bars on all three products (1.026, 1.060, 1.100). | measured | note M3 | 12:40Z |
+| B4 | The cause in the one minute examined is a second delivery of the same span: each print twice, the two recorder counters 3,761 apart. | measured | GCZ6 19:30Z to 19:31Z grouped by `ts, price, volume, side`; note M6 | first leg |
+| B5 | `(ts, price, volume, side)` is not unique for honest prints: a control minute holds pairs with consecutive counters at the same microsecond. | measured | GCZ6 19:20Z, the same grouping; note M6 | first leg |
+| B6 | In the cash session of 2026-10-02 the newest tape row was behind the database clock by 5.0 to 11.0 s at p95 and by 323.3 s at most (NQ). | measured | `public.system_metrics`, `db.tape_own_age_seconds`, 13:30Z to 20:00Z; note P3 | first leg (P3) |
+| B7 | In the same window one recorder flush took 59.1 s at most (NQ), and the NQ process had dropped 9,954 rows since its start. | measured | `recorder.flush_ms_trades`, `recorder.rows_dropped`; note P3 | first leg (P3) |
+| B8 | On an overflow day the tape is whole where the stored row is not: NQZ6 2026-10-01, tape 0.9995 of bars and stored row 0.7136; 1,357 of 1,366 bar minutes equal the tape exactly. | measured | notes M3 and M7 | 12:41Z |
+| B9 | On 2026-09-24 the last 2.6 hours of the session's tape reached the table between 21:00Z and about 21:55Z, after the reset and while the consumer was disconnected. | measured | `db.tape_own_age_seconds` in five-minute buckets, and `recorder.rows_written` rising through the halt; note Q2 | 13:22Z |
+| B10 | The ES tape holds closing prints stamped about 1 ms after the close on two of the six days read (12 and 2 contracts); GC and NQ hold none. | measured | one-hour windows `[21:00Z, 22:00Z)` per contract; note Q4 | 13:19Z |
+
+**Brief question 3: synthetic rows**
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| C1 | One writer puts synthetic rows into `public.trades`: `backfill_vp`, one row per price and side of a history minute bar, written only inside stretches of open market with no stored print. | mechanism | `backfill/orchestrator.py:1163-1210`, `:584-646`, `:648-695` | first leg (P1) |
+| C2 | The startup seed already reads both sources as trades. | mechanism | `backfill/seeder.py:38`, `:772` | second leg |
+| C3 | One minute across the three contracts from 2026-09-20 to 2026-10-05 holds both sources (NQZ6 09-20 23:26Z), and there 29 contracts are counted twice. | measured | per-minute source split; note P2 | 12:46Z |
+| C4 | A stored row already holds synthetic volume after a restart: GC 2026-09-22 stored 157,688 = `live` 141,364 + `backfill_vp` 16,324. | measured | note M5 | 12:41Z |
+| C5 | Leaving the synthetic rows out would make the repaired profile short by the minutes they stand in for (GC 09-22: 16,324 of 159,797 contracts). | measured | notes M3 and P2 (111 synthetic minutes, 0 holding both sources) | 12:46Z |
+| C6 | A per-minute "live wins" filter costs 3,548 ms against 221 ms (ESZ6) and 2,194 ms against 806 ms (NQZ6), and on the one overlapping minute it drops 134 real contracts to avoid counting 29 twice. | measured | psql `\timing`; note P5 | 13:01Z |
+
+**Brief question 5: the join**
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| D1 | The tracker's head is a running maximum of the stamps it has taken, and both wipes clear it. | mechanism | `tracker.py:589-593`, `:217-218`, `:237-238` | second leg |
+| D2 | Given A2 and an in-order stream, once the tracker has taken a trade stamped at or after a cut, no print stamped before that cut can reach it later. | mechanism | follows from A2 (`feeds/nats_feed.py:1192-1237`) and the single consumer loop (`main.py:6635-6706`); it is a derivation, and its one assumption, an in-order stream, is what the next row tests | second leg |
+| D3 | The stream is not always in order: the second delivery of B4 went back in exchange time. | measured | note M6 | first leg |
+| D4 | A reset, a roll or a rebin that lands while the repair's read is in flight would, without a guard, let the old session's tape into the new session's bins. | mechanism | the read is awaited (`core/database.py:96-110`), and `reset_delta_session` and `_on_instrument_change` run on the same loop (`main.py:4747`, `:2857`) | second leg |
+
+**Brief question 6: cost**
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| E1 | The whole-session aggregate takes 222 to 806 ms of database time on a finished session, read off-peak (ESZ6 1,663,545 rows 242.5 ms, NQZ6 731,148 rows 806.0 ms, GCZ6 109,702 rows 222.1 ms). | measured | psql `\timing`; note M8 | 12:43Z |
+| E2 | Inside the product container, fetching and decoding that result held the event loop for at most 20.71 ms on the first call and about 6 ms after it, against a 1.3 to 1.9 ms baseline; binning it in Python took 0.66 to 3.60 ms. Idle process. | measured | one-off read-only script with a 1 ms ticker on the same loop; note P4 | 13:00Z |
+| E3 | The per-trade path gains at most 2.1 µs on 4.7 to 5.6 µs. | measured | 200,000 synthetic trades in memory; note Q12 | 13:24Z |
+| E4 | Every statement on the pool is cut off at 30 s, so the repair's read needs no timeout of its own. | mechanism | `core/database.py:48`, `:72-79` | second leg |
+| E5 | The live loop's own lag in a cash session is two orders above E2's figures (p50 155 to 211 ms, max 33.1 s on NQ). | measured | `event_loop.lag_ms`, 2026-10-02 13:30Z to 20:00Z; note P3 | first leg (P3) |
+
+**The design's own supports, including each reason for not doing something**
+
+| # | claim | label | evidence | when |
+|---|---|---|---|---|
+| F1 | A floor is not needed at process start: the consumer loop already skips every event stamped before the recorder's start. | mechanism | `main.py:6662-6666`, `:1524-1533` | first leg (N4) |
+| F2 | A floor at the reset instant does the work of a floor at the next open: the consumer's market gate skips a print stamped inside the halt. | mechanism | `main.py:6658`, `:5284-5287` | first leg (N4, Q6) |
+| F3 | Whether a pre-floor print is fed to the acceptance tracker can't be observed on the live path, so that order carries no test. | mechanism | with only pre-floor prints arrived the bins are empty, `tracker.py:327-328` returns `(None, None)`, and `acceptance.py:140-145` with `:129` ends no run and publishes nothing | second leg |
+| F4 | The developing window sheds a loss by itself within two hours. | mechanism | `tracker.py:482-494`; `indicators/volume_profile/config.py:47-48` | second leg |
+| F5 | The developing levels reach the stop a trader acts on. | mechanism | `indicators/volume_profile/config.py:41-45`; `signals/construction.py:61`, `:985-989` | second leg (R7) |
+| F6 | Nothing a unit test can import reaches the closures inside `main()`. | mechanism | `tests/test_main_snapshot_scheduling.py` imports module-level helpers only; `reset_delta_session` is defined inside `main()` (`main.py:4747`) | first leg (Q13) |
+| F7 | The log key `volume_profile.daily_snapshot_failed` has one occurrence in `src`, `scripts`, `tests`, `config` and `deploy`. | measured | Grep over those five trees: `src\booksmart\main.py:4782` and nothing else | second leg |
+| F8 | Keeping the acceptance run across a swap that moved the value area publishes a `REJECTED`; resetting it across a swap that moved nothing loses one acceptance event. | measured | in-memory run of the arrangement; table in note S10 | 14:48Z |
+| F9 | One `await asyncio.sleep(0)` delivers a `publish_sync` event to a sync subscriber. | measured | `before yield: 0`, `after one zero yield: 1`; note S8 | 14:34Z |
+| F10 | On in-memory SQLite a boundary filter on `TradeModel.ts` is exact when the rows went in through `TradeModel.__table__.insert()`, and wrong by the boundary row when they went in through a `text()` INSERT. | measured | sums 1 and 11 for the same filter; note S9 | 14:35Z |
+| F11 | The repository's `save` is an upsert on `(date, instrument)` and leaves `created_at` alone. | mechanism | `indicators/volume_profile/repository.py:48-75`; primary key in note M1 | second leg |
+| F12 | `public.volume_profile_snapshots` has no completeness column. | measured | `information_schema.columns`; note M1 | 12:38Z |
+| F13 | The bars don't come through the trade consumer, so they don't share its queue loss. | mechanism | `feeds/bars/feed.py:1-17` | first leg (Q8) |
+| F14 | The bars cover 99.8% to 100.1% of the expected minutes on every trading day from 2026-09-21 to 2026-10-02. | measured | `PYTHONPATH=src python scripts/tape_coverage.py --since 2026-09-21 --until 2026-10-03`; note Q9 | 13:24Z |
+| F15 | No stored row of the 30 exceeds 0.9999 of its bars, so an upper bound of 1.01 marks none of them `over`. | observed | held on the 30 measured (note M3, the three stored/bars columns) | 12:40Z |
+| F16 | The stateless form of the row repair would, at its first start, rewrite the three rows dated 2026-10-02, which are in the table now. | measured | `select instrument, count(*), min(date), max(date) from public.volume_profile_snapshots group by 1`: 173 rows, newest 2026-10-02 on ESZ6, GCZ6 and NQZ6 | 14:48Z |
+| F17 | The roster removal edits ten files, and none of them is `main.py`, `tracker.py`, anything under `backfill/`, or anything under `scripts/`. | mechanism | `tasks/vp-roster-removal-2026-10-05.md:120-160` (the claim is about that plan's own text) | first leg (N11, Q15) |
+| F18 | Existing tests arrange and read `tracker._bins` as a dict keyed by bin price, and nothing under `src` outside the tracker reads it. | measured | `tests/indicators/test_volume_profile_tracker.py:983`, `:1008`, `:1013`; `tests/ai/test_context_engine_excursion_onset.py:751`; Grep `volume_profile\._|vp\._bins|profile\._bins|tracker\._bins` over `src`: no match | second leg |
+| F19 | A gauge is sampled about every 42 s, so a value set once per 60 s cycle can be missed and a cumulative counter can't. | observed | sample spacing in the `public.system_metrics` reads of note P3 | first leg (P3) |
+| F20 | The row is dated `now.date()` at the reset, and the reset knows the closed session's open only when a session closed in the minute before it. | mechanism | `main.py:4761`, `:4776`, `:489-506` | second leg |
+| F21 | A catch-up run of the reset passes the scheduled close as `now`. | mechanism | `main.py:4268-4280`, `:4754-4756` | second leg |
+| F22 | The baselines: 60, 32, 8, 21 and 3 passed for the five files of check C2. | measured | `PYTHONPATH=src python -m pytest <file> -q -p no:cacheprovider` at `98761dcc`; note Q1 | 13:07Z |
+| F23 | D622 and the feed-age gate are both in `main`. | measured | `main.py:6643`, `feeds/idle_ticks.py:21-26`; `git merge-base --is-ancestor feed-age main` exits 0 | first leg (R2, Q7) |
+| F24 | The readers of the settled profile all go through `get_state`, `get_volume_at_bin` or `get_top_volume_bins`. | mechanism | `ai/mech_inputs.py:447-450`; `signals/construction.py:61-63`, `:716-729`, `:982-1012`, `:1203-1208`; `main.py:5888-5902`, `:410`; `indicators/liquidity/clustering.py:495`, `:708-757`, `:825`; `indicators/liquidity/heatmap.py:400-401` | first leg (Q10), second leg (R8) |
+
+Not a premise, because it could not be measured in this run: what the whole-session aggregate costs the database inside a cash session. It is OPEN item 3, with its query.
 
 ## Working notes
 
@@ -116,3 +253,105 @@ All `file:line` are at `09f881f2` unless a note says otherwise. Each note is a f
 - The join is the first trade stamped after the head at arming, read one cycle later, not head plus a microsecond with a settle sleep: no sleep, no shared-microsecond case, and a whole cycle for the recorder to flush.
 - The stored row's second pass is triggered by the stream entering the next session, not by a delay: Q2 shows the tape still arriving 55 minutes after the reset.
 - A cycle refuses to read when the tracker's floor is not the floor of the session in force, so a missed reset can't load two sessions.
+
+### Pass 5 (second leg, 14:02Z to 14:20Z): what the second leg read and where the design stands
+
+All `file:line` are at `7cb305d2`, which has the same `src`, `tests` and `scripts` as `09f881f2` (STATUS, TOOLS line).
+
+- R1. The feed and the recorder build a trade's timestamp with the same expression from the same message fields: `datetime.fromtimestamp(ssboe + usecs / 1_000_000, tz=timezone.utc)` at `feeds/nats_feed.py:1311` and at `recorder/capture.py:559`. So one bridge message gets the identical stamp on both paths, and an exchange-time cut classifies it the same way in the tracker and in the tape. This is what makes a time cut a sound join.
+- R2. D622 is in the tree: `main.py:6643` calls `stream_with_idle_ticks`, and `feeds/idle_ticks.py:21-26` hands over to `feed.stream_batched` when the feed has one (`feeds/nats_feed.py:550`).
+- R3. `MarketHoursSpec` (`products/base.py`) has `is_open`, `get_closure_reason`, `market_phase`, `break_resumes_at`, `open_since`, `cash_session`, `extra_breaks`, `tz`. It has no "next open" helper. `_current_gc_session_open(now)` (`main.py:465-486`) is `None` while the market is shut. So the next session's open is not known to the reset job at 21:00Z without new date arithmetic.
+- R4. `extra_breaks` make the consumer skip a print stamped inside one (ES and NQ), through `market_data_allowed(event_timestamp)` at `main.py:6658`. The recorder has no such gate (N9), so the tape keeps those prints, and the startup seed already replays them.
+- R5. `VolumeProfileRepository.save` (`indicators/volume_profile/repository.py`) is a `session.merge` on `(date, instrument)` over `poc_price, value_area_high, value_area_low, session_high, session_low, total_volume, price_buckets`. `created_at` has a column default and is not in the merged values, so a second save of the same key leaves it. `get_latest` and `get_recent` return `date, poc, value_area_high, value_area_low, session_high, session_low`; no total.
+- R6. The roll path, `main.py:2897-2916`: it snapshots the old symbol, calls `reset_session(clear_developing=True)`, and reloads the prior day.
+- R7. Developing levels have four readers: `signals/construction.py:61`, `:985-989`; `ai/specialists/adapters.py:137-138`, `:545-547`; `ai/prompt_builder.py:1679-1683`; `ai/mech_dimensions.py:944-946`. The last three are files the roster plan edits (N11).
+- R8. The settled profile has two more readers than Q10 lists: `indicators/liquidity/clustering.py:495`, `:708-757`, `:825` and `indicators/liquidity/heatmap.py:400-401`, through `get_state`, `get_volume_at_bin`, `get_top_volume_bins`.
+- R9. `VolumeProfileSnapshotModel` (`core/models.py:438-450`) and `TradeModel` (`:518-528`) match the catalog read M1. `VolumeProfileConfig` (`indicators/volume_profile/config.py`) holds the developing window (120 minutes, 30-minute slices, 30 minutes of coverage) and no repair field.
+
+#### Where the design stands (not locked until it is under Decisions; Decisions is not written yet)
+
+- Source and method: one aggregate over `public.trades`, both sources, `group by price, side` with `min(ts)` and `max(ts)`, binned with the tracker's own `_round_to_bin`. Not replayed through `on_trade`. Same row set as the startup seed (N6).
+- Detection (brief question 4): a whole-session comparison each cycle. The tape's total for `floor <= ts < cut` against the tracker's own total for the same span; swap only when the tape holds strictly more. Losers, with the reason: `queue_overflow_drops` counts every event type, says that loss happened and not how much, and is blind to a feed gap (P10) and to a late bridge; the bridge's feed age measures lateness and not loss, and the feed-age gate already owns it (Q7); a windowed or incremental settle reads a window once, and a window read before its rows are flushed is never read again, while the flush delays coincide with the overflow (P3: `recorder.flush_ms_trades` max 59.1 s, tape age max 323.3 s).
+- Join (brief question 5): each trade is classed by its exchange timestamp. `ts < cut` belongs to the tape after a swap; `ts >= cut` belongs to a tail accumulator that the swap adds back. The cut is armed above the newest stamp the tracker has taken, and read one cycle later, so the recorder has a whole cycle to flush. Compare and swap run with no `await` between them. Sound because of R1.
+- Cycle: 60 s, a module constant and not a setting. The read gets a timeout of one cycle, and one sequential task runs the cycles, so they can't pile up.
+- Swap side effects: session high and low become the union of what the tracker has and the tape's extremes; `coverage_start` becomes the earlier of the two; the acceptance run is reset only when the settled value area moved.
+- The profile's total never falls at a swap. A tape that is behind for a while heals at a later cycle, because every cycle reads the whole session.
+- Deliverable 3: a read-only script under `scripts/`, no migration.
+- Deliverable 4: no reader is gated. The process learns that the profile is short in the step that repairs it. The repaired levels change what R6, R8, construction and the frame read on a loss session, which is the fix; it is named in the plan as a change to what the trader receives.
+- Late trades (brief question 1): a session floor on the tracker; the check stands before the acceptance feed.
+
+#### Still open at 14:20Z
+
+- Floor mechanics, given R3: who sets the floor and to what, at the reset and at a start inside the halt.
+- Whether the repair also rebuilds the developing slices (R7), or states why not.
+- The stored row's second pass: its trigger, and what a restart between the two passes does.
+- The roll path (R6): what the floor, the cut and the tail do at a contract roll.
+- The cash-session cost of the whole-session aggregate. M8 and P4 are off-peak and in an idle process, and the hold window forbids the read until 22:00Z.
+
+### Pass 6 (second leg, 14:20Z to 14:50Z): the five open points closed, with the reads behind them
+
+All `file:line` are at `a0f5cc35`; `src`, `tests` and `scripts` are unchanged since `09f881f2` (TOOLS line). These notes are the working record; the locked form is under Decisions, which is written after this pass.
+
+- S1. `_coverage_end` is the newest stamp the tracker has taken, a running maximum: `tracker.py:589-593`. It is cleared by both wipes (`:217-218`, `:237-238`). So "the tracker's head" has a name already and needs no new field.
+- S2. `_bins` is `dict[float, _BinAccumulator]` with `total_volume`, `buy_volume`, `sell_volume` (`tracker.py:24-32`, `:74`). `snapshot()` is NOT gated by `min_occupied_bins` (`:393-414`); `get_state()` is (`:359-363`). `get_state()` publishes `total_volume`, `session_high`, `session_low`, `coverage_start`, `coverage_end`, `price_buckets` (`:365-391`), which are the seams the new tests assert through.
+- S3. The reset block again, `main.py:4775-4783`: `snap` is assigned inside the `try`, the save, `set_prior_day` and `_refresh_naked_pocs` follow it there, and `volume_profile.reset_session()` runs after the `except` either way. `daily_session` (`:4761`) is `None` on a cron run with no session just closed (a weekend), and the snapshot is `None` on empty bins. The string `volume_profile.daily_snapshot_failed` has one occurrence under `src`, `scripts`, `tests`, `config` and `deploy` (`main.py:4782`), so nothing alerts on the logger name it is emitted under.
+- S4. `main()`'s closures have no unit seam (Q13). So any logic left in `reset_delta_session` is logic no mutation can reach. That decides where the reset-side logic goes: into the repair module, behind one call.
+- S5. `VolumeProfileRepository.save` takes the snapshot dict and is an upsert (`indicators/volume_profile/repository.py:48-75`); `get_latest` and `get_recent` return no total (`:100-115`, `:138-160`). `main.py:2486` builds it on `get_pg_session`, the same factory the seeder gets (`:6496`).
+- S6. `_is_dst_active(dt)` (`killzones/scheduler.py:21-42`) needs an aware datetime and is a pure function of it. The reset uses it for its hour (`main.py:4757-4760`), and the seeder and `main.py` both import it by that name (`backfill/seeder.py:28`, `main.py:471`).
+- S7. `acceptance_min_closes` is 2 and `acceptance_min_volume` 150 (`indicators/volume_profile/config.py:33-34`). The acceptance tracker re-reads the value area at every minute close (`acceptance.py:133-136`).
+- S8. Measured 14:34:51Z: one `await asyncio.sleep(0)` drains a sync `EventBus` subscriber after `publish_sync` (`before yield: 0`, `after one zero yield: 1`). So an acceptance test needs no literal sleep, which `scripts/test_hygiene.py` would refuse on an added line.
+- S9. Measured 14:35:31Z, in-memory `sqlite+aiosqlite`: `TradeModel.__table__.create` builds the trades table with no shim. With rows inserted through `TradeModel.__table__.insert()` and aware datetimes, the ORM filter `ts >= cut - 1us and ts < cut` returns the one row stamped `cut - 1us` and leaves out the row stamped exactly at `cut`; `min(ts)` comes back naive. **With rows inserted through a `text()` INSERT (the pattern at `tests/test_replay_seeder.py:281-294`) the same filter also returns the row stamped exactly at `cut`** (sum 11, not 1), because the stored string is `2026-06-15 12:00:00+00:00` and SQLite compares strings. So a boundary test must insert through the model table, and the reader must coerce `min(ts)` to aware UTC.
+- S10. Measured 14:48:19Z, in memory, the arrangement the acceptance tests need (one bin at 3300 holding 10,000, one close outside at 3320, a later print in the same minute, then the bins replaced as a swap would replace them):
+
+  | Bins after the swap | Acceptance run | Value area before, after | Acceptance events | Excursion events |
+  |---|---|---|---|---|
+  | 3300: 10,000 and 3320: 50,050 | reset | (3300, 3300), (3320, 3320) | 0 | `STARTED` |
+  | the same | kept | (3300, 3300), (3320, 3320) | 0 | `STARTED`, `REJECTED` |
+  | 3300: 10,001 and 3320: 250 | kept | (3300, 3300), (3300, 3300) | 1 | `STARTED` |
+  | the same | reset | (3300, 3300), (3300, 3300) | 0 | `STARTED`, `STARTED` |
+
+  So keeping the run across a swap that moved the value area publishes a `REJECTED` the market didn't make, and resetting it across a swap that moved nothing loses an acceptance the market did make. Each of the two tests has a mutant it kills.
+- S11. Measured 14:48:28Z: `public.volume_profile_snapshots` holds 173 rows on six instruments (ESU6 43, ESZ6 10, GCQ6 26, GCZ6 42, NQU6 42, NQZ6 10), the newest dated 2026-10-02 on all three products. Three contract changes in the table's life.
+- S12. `src/booksmart/research/acceptance_replay.py:592` also calls `reset_session()` with no argument. A default of no floor leaves it, and the roll path at `main.py:2908`, exactly as they are.
+- S13. The docstring at `src/booksmart/episodes/runner.py:261-263` says the reset block "calls `volume_profile.reset_session()`". After this plan the block calls it through one more function. The sentence stays true and the plan doesn't edit that file.
+
+#### The five open points, closed (locked under Decisions)
+
+- **Floor.** Set only at the session reset, to the reset's own `now`. Not the next open: there is no helper for it (R3), and it isn't needed, because the consumer's market gate already skips a print stamped inside the halt (`main.py:6658`). Not set at process start: the capture-boundary gate already drops everything stamped before the start (`main.py:6662-6666`). A reset with no floor (the roll path) clears it. The repair's read starts at `_current_gc_session_open(now)`, the window the startup seed reads, and not at the floor.
+- **Floor and acceptance.** A print before the floor returns before the acceptance feed. On the live path the order can't be observed: only pre-floor prints have arrived, so the bins are empty, `_settled_value_area` is `(None, None)` (`tracker.py:327-328`), and the minute they close ends no run (`acceptance.py:140-145`, `:129`). A test could separate the two orders only by putting a pre-floor and a post-floor print in the same minute, which needs a post-floor print stamped inside the halt, and the market gate never hands one over. So the order is stated and carries no test of its own.
+- **Developing slices.** Left out. They evict after 120 minutes (`tracker.py:482-494`), so a loss leaves them within two hours without a repair, and the brief defines "it" as the stored row and the live profile, which are one histogram. A rebuild would need a second aggregate grouped by 30-minute slice and its own tail accounting. Goes under OPEN, because the developing levels reach construction's stops (`config.py:41-45`).
+- **Stored row.** The reset stores the row as it does now. Two later passes re-derive the closed session from the tape and overwrite the row only when the tape holds strictly more: pass A one cycle after the reset (the close burst, and Friday's row), pass B at the first completed comparison of the next session (a late bridge, Q2). The record of the closed session is in memory. **Ruled out: the stateless form** (at each start, re-derive the newest stored row). It survives a restart, but its first run after the deploy rewrites one row per product that is already in the table (S11: the three dated 2026-10-02), which the brief's anti-goal reserves. It goes under OPEN with what it touches. What the in-memory form costs: a restart between the reset and pass B on a late-bridge day leaves that row short, and the deliverable 3 script shows it.
+- **Roll.** The roll path is not edited. Its `reset_session(clear_developing=True)` clears the floor, disarms the cut and empties the tail through the same method. A pending closed-session record whose instrument is not the cycle's instrument is dropped.
+- **Reset-side logic moves into the module** (S4): one method stores the row, resets the tracker with the floor, and registers the closed session, and `reset_delta_session` calls it where its nine lines stand now. Ruled out: leaving the block in `main.py` and editing three spots in it, because then "the reset passes the floor" is a line no test can fail on.
+- **Cash-session cost.** Not measurable in this run (hold window). It is not a premise the bound rests on: a slow read delays the next cycle and is cut off by `PG_COMMAND_TIMEOUT_S` at 30 s (`core/database.py:48`, `:78`). It goes under OPEN with the query, to be run inside a cash session before the go.
+
+#### Ruled out in pass 6
+
+- A timeout of its own on the repair's read: every statement on the pool already has one (`core/database.py:72-79`).
+- A guard that refuses a cycle when the floor is not the session in force (the last line of pass 4's design list): a missed reset gives `tape_not_ahead` on its own, because the tracker then holds two sessions and the tape window holds one.
+- A `--with-tape` option on the deliverable 3 script and a column for the bars' source mix: neither is needed to tell a complete row from a short one, and the first scans `public.trades`.
+- Returning a result object from each cycle: the loop has no use for it. The repairer keeps cumulative counters, because a gauge is sampled about every 42 s (P3) and a per-cycle value can be missed where a counter can't.
+- Never resetting the acceptance run at a swap, and always resetting it: S10.
+
+### Pass 7 (second leg, 14:55Z to 15:10Z): the last reads before the plan sections
+
+All `file:line` are at `a0f5cc35` (Bash answered `git rev-parse HEAD` with it at 15:07:52Z and PowerShell at 14:59:58Z).
+
+- S14. Measured 14:59:58Z, in-memory `sqlite+aiosqlite`, rows inserted through `TradeModel.__table__.insert()`: the grouped read `select price, side, sum(volume), min(ts) ... where instrument = ? and source in ('live', 'backfill_vp') and ts >= ? and ts < ? group by price, side` returns `price` as a float, `side` as an int, the sum as an int, and `min(ts)` as a naive datetime holding the UTC wall time (`datetime(2026, 6, 15, 12, 0)` for a row stored at 12:00:00Z; coerced to UTC it is 0.0 s from the stored stamp). A row with another `source` is left out. So the reader coerces `min(ts)` the way `backfill/seeder.py:45-48` (`_coerce_utc`) does, and a test can compare `first_ts` with the stamp it inserted.
+- S15. Measured 15:04:25Z, `public.minute_bars` only: the bars' total is the same over the window note M3 used and over the window the completeness script uses. GCZ6, row dated 2026-10-01: 121,742 over `[09-30 21:00Z, 10-01 21:00Z)` and 121,742 over `[09-30 22:00Z, 10-01 22:00Z)`, 1,377 bar minutes, stored total 121,724, ratio 0.99985. NQZ6, row dated 2026-10-02: 572,202 over both windows, 1,366 bar minutes, stored total 299,939, ratio 0.5242. So check C7's two verdicts hold under the script's own window.
+- S16. A gauge key is split at its first dot into `component` and `metric_name` (`monitoring/registry.py:101-107`), and a gauge is written at every flush until it is overwritten (`:76-97`). So `volume_profile.repair_read_ms` is stored with `component = 'volume_profile'` and `metric_name = 'repair_read_ms'`.
+- S17. `publish_sync` creates one task per event (`core/event_bus.py:94-96`), and `publish` calls a plain-function subscriber directly in that task's first step (`:70-73`). So one zero yield after the last trade delivers every event published before it, however many there are. The existing acceptance test waits with a literal 0.02 s sleep and coroutine collectors (`tests/test_value_area_acceptance.py:312-329`); an added line can't do that, because `scripts/test_hygiene.py` refuses a nonzero literal sleep.
+- S18. Tests written since 2026-09-02 that open an in-memory SQLite engine carry the medium size: `tests/signals/test_reemission_repository.py:13` (`pytestmark = pytest.mark.medium`) and `tests/test_session_references.py:224`. Sizes and budgets: `tests/conftest.py:9-15`. One file registers the JSONB shim, `tests/test_volume_profile_repo.py:24-27`; there is no shared copy under `tests/fakes/`.
+- S19. `active_symbol` is the contract symbol without the exchange (`main.py:2627`), it is rebound at a roll (`:2858`, `:2925`), and it is the key the seeder reads the tape by (`backfill/seeder.py:809-820`, `:771`) and the key the stored row carries (`main.py:4776`). The recorder exists only when `settings.recorder_enabled` is true and its connect succeeded (`main.py:1985-1995`, `:6481-6486`), and the consumer's capture-boundary gate reads the same object (`:6664`).
+- S20. Baseline, 15:09:22Z at `a0f5cc35`: `PYTHONPATH=src python -m pytest tests/test_main_snapshot_scheduling.py -q -p no:cacheprovider` prints `47 passed`. It is the one existing test file that imports `booksmart.main` helpers next to the reset job.
+- S21. **A silent drop of the acceptance run mid-session already has a downstream handling, and a repair swap joins it.** `episodes/runner.py:275-280` says a rebin drops the run and nothing calls the runner, which "leaves an orphan the deadline resolves as EXPIRED, or the next run's start resolves as INVALIDATED". The mechanics: `episodes/detectors/break_accept.py:54` (deadline 1,800 s), `:201-209` (a candidate past its deadline closes `EXPIRED`), `:110-117` (a `STARTED` while a candidate is open closes it `INVALIDATED`), `:97-104` (a `REJECTED` closes it `INVALIDATED` with the run's counts). A swap that moves the value area drops the run the same way, so the ledger row for that excursion reads `EXPIRED` or `INVALIDATED` without the run's counts. **This replaces the last clause of S13**: the plan does edit `episodes/runner.py`, one sentence at `:275-276`, because "One route is deliberately not covered" stops being true when the swap exists.
+- S22. No test reads the reset block out of `main.py`'s source: Grep for `volume_profile\.reset_session|volume_profile_repo\.save|reset_delta_session|set_prior_day\(snap` over `tests` returns one docstring line (`tests/episodes/test_episode_runner.py:1539`). Thirteen test files do read `main.py`; none of them names the reset job.
+
+#### Changed in pass 7, against pass 6
+
+- A failed read no longer keeps the old cut. Every cycle ends by arming a new cut, whatever its read did, so the bound of deliverable 1 needs only the second cycle's read to succeed.
+- The counter is `repair_failures` and counts a failed tape read or a failed row write; pass 6 called it `repair_read_failures`.
+- A top-up never raises into the cycle. A row write that fails every time would otherwise stop the live comparison in every cycle until the next close.
+- The session floor tests and the tape tests are two files, so the tape tests' red (an import that fails at collection) doesn't take the floor tests with it. Check C1 names four files.
+- Check C9 compares the stored row with the `live` tape. The coverage audit can add `backfill_vp` rows for a closed session hours later, and a check against both sources would then fail on a row that was whole when it was written.
+- The repair task starts only where the process has its recorder (S19).
