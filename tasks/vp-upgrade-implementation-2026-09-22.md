@@ -20,8 +20,9 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T07:17:32Z, at leg L2j's verification and the dispatch of leg L2k.
-  Before that, 2026-10-05T07:04:19Z, at the fix brief for the two reviews and the dispatch of
+- **LAST UPDATED:** 2026-10-05T07:34:49Z, at the holdout re-run, leg L2k's verification, and the
+  dispatch of leg L2l. Before that, 2026-10-05T07:17:32Z, at leg L2j's verification and the
+  dispatch of leg L2k. Before that, 2026-10-05T07:04:19Z, at the fix brief for the two reviews and the dispatch of
   leg L2j. Before that, 2026-10-05T06:06:49Z, at the start of session e3's deploy and the dispatch of
   the request trace. Before that, 2026-10-05T05:57:43Z, at the R8 phase's result, the review's dispatch, and the
   hold on the bar phase. Before that, 2026-10-05T05:42:53Z, at leg L2i's verification and the
@@ -281,7 +282,69 @@ whose code is identical to `ecb4f21f` (premise 44).
   **Host at 2026-10-05T07:16:59Z:** `event_queue_depth` over five minutes at most 20 on NQ, 8 on
   GC, 0 on ES; `queue_overflow_drops` 0 on all three; 0.52 GB of physical memory free. A graphify
   rebuild holds `graphify-out/.update.lock` since 07:08:50Z, so no phase has started.
-- **NEXT (2026-10-05T07:17:32Z):** RUNNING from the push of this line: **leg L2k**, Part B of the
+  **The holdout is re-run and committed on the branch as `2facc1f0`** (pushed): 2026-10-05T07:23:01Z
+  to 07:31:28Z from `bs-vp-verify` at `0fb09101`, `-Product all`, exit 0, the overflow counter 0
+  on both reads, 12 sessions kept per product. Before the start the rebuild had let go of the
+  lock, 1.28 GB was free, NQ's queue depth peaked at 60 over three minutes, and session e0 was
+  told. Read against the committed report with `git diff`: all 54 accepted and rejected tallies
+  are the same, and so is every spread, base rate, verdict, and reclaim count. What changed is
+  what leg L2j asked for: the cross-check line under each product, the `cell source` column, the
+  heading that says a verdict was read at 2/150 with no fitted cell (GC `prior_extremes`; ES
+  `prior_va` and `prior_extremes`; NQ `prior_extremes`), the replacement table's rows, and the
+  second kind verdict. The kind table now reads: `session` fail and fail; `prior_va` fail and
+  fail; `prior_extremes` fail as read, insufficient with an unfitted product counted as
+  insufficient. The replacement rows, report-only: a fitted cell beats both spreads at 2/150 on
+  GC `session` (both rules) and ES `session` (the `minute` rule), and nowhere else.
+  **Leg L2k returned and is verified** (2026-10-05T07:34Z): nine commits, pushed, `f4d7abd5` to
+  `83f97a7a`. The session re-ran the three reds in `bs-vp-verify`: 5 failed and 43 passed at
+  `f4d7abd5`, 2 failed and 48 passed at `d882031c`, 1 failed and 50 passed at `db269994`. At
+  `83f97a7a` the script's test file has 51 passed, ruff passes, `--help` exits 0, contract check
+  10 prints 0, and the range touches nothing under `src/` or `tasks/vp-acceptance-replay/`. The
+  session read the script's whole diff against Part B and found nothing to send back. One point
+  it checked beyond the brief: `_coverage` builds one print per bar where the bar replay spreads
+  a bar's volume over its ticks, and `prints_from_bar` keeps the bar's total, so
+  `_busiest_by_day` picks the same contract for both. The leg's OPEN changes no result:
+  `_session_races` pools bar entries whose bare names match, so `GCZ6` and `GCZ6:COMEX` count as
+  one contract, as the brief asked; the test helper `_rescored` changed in two lines, not one.
+  **A merge would bring three files under `src/` to main**:
+  `src/booksmart/indicators/volume_profile/acceptance.py` (24 lines) and the two new modules
+  `src/booksmart/research/acceptance_replay.py` and `acceptance_scoring.py`. Session e0 runs a
+  deploy from main in the CME break, 21:00Z to 22:00Z on 2026-10-05 (its message, which carries
+  no operator authority here), so the ask for the merge names that deploy. e0 asks for no heavy
+  job between 20:55Z and its "deploy ended" message.
+- **NEXT (2026-10-05T07:34:49Z):** RUNNING from the push of this line: **leg L2l**, Part C of the
+  fix brief (lines 1 to 88 and 804 to the end of `tasks/vp-l2-review-fix-brief-2026-10-05.md`),
+  `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool. It works in the
+  worktree `bs-vp-upgrade` on branch `vp-upgrade` and reads the code at
+  `2facc1f0ee1e86c8f1474265e52a272f3f12c219` (cite with `git show 2facc1f0:<path>`). Scope: tests
+  only, plus one refactor of the script (`_held_out`), in five commits: two tests in
+  `tests/test_value_area_acceptance.py` for the tracker's default count rule; the fit's and the
+  holdout's refusals; the refactor; the holdout's wiring and contract filter; then the report. It
+  applies each of the nine mutants the review found alive (A1, A3, S1, S19, S2, S9, S10, S8, S11)
+  in that worktree, shows its test fails, and reverts it. No database query, no docker command,
+  and no phase run. Report: `tasks/vp-upgrade-legs/l2l-report.md` on the branch. What it left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 2facc1f0..HEAD`, and
+  the same `git -C` with `status --short --untracked-files=no`, which must print nothing or a
+  mutant is still applied. On its return the session runs the two test files and ruff at the
+  head in `bs-vp-verify` (62 passed in the script's test file), reads the whole diff with its
+  nine-row table, re-applies two of the mutants itself as a spot check, and pushes. **The phase
+  re-runs go on from `bs-vp-verify` at `2facc1f0`**, one at a time: parity, then the fit, then
+  the bar phase for GC, ES, and NQ (one product per run, joined in product order into
+  `bar-tier.md`), then the R8 overlap if the host allows. The runner is
+  `<scratchpad>\run_vp_phase_verify.ps1 -Phase <name> -Product <name>`. A re-run's report stays
+  a working-tree change in `bs-vp-verify`, with a copy in the scratchpad; the session commits it
+  on the branch, path-scoped, only while no leg runs in `bs-vp-upgrade`. Each re-run is read
+  against the committed report with `git diff`: parity's figures must be the same and `fit.json`
+  must not change by a byte, or the run is reverted and looked into. **Before every re-run:**
+  free memory; NQ's `event_queue_depth` in the tens; no rebuild holding
+  `graphify-out/.update.lock`; no run between 13:25Z and 20:00Z, or after 20:55Z until e0's
+  deploy has ended; one run at a time, in the foreground; and a message to session e0. What an
+  interrupted re-run left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-verify" status --short`, and the exit code in
+  `<scratchpad>\vp-phase-<name>-<product>.rc`. Then the need check for a second review round on
+  the fix range (DECIDED), the full suite and ruff in the worktree, contract check 10, the decision
+  row, and the ask for the merge, which the session doesn't make without the operator's go in
+  words. Earlier text of this line (2026-10-05T07:17:32Z): RUNNING from the push of that line: **leg L2k**, Part B of the
   fix brief (lines 1 to 88 and 507 to 803 of `tasks/vp-l2-review-fix-brief-2026-10-05.md`),
   `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool. It works in the
   worktree `bs-vp-upgrade` on branch `vp-upgrade` and reads the code at
