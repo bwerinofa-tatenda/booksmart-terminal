@@ -192,19 +192,6 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     expect(stale.cob).toBe(true); // the re-base still fires on the flag it owns
   });
 
-  it('fills bias with false on a gear that predates it, without touching the stored cob', () => {
-    // The whole reason a new default-OFF key needs no OVERLAY_DEFAULTS_REV bump: the spread
-    // supplies it, and the stored cob survives. A bump would re-base cob here and fail line 2.
-    const legacy = withOverlayDefaults({
-      defaultsRev: OVERLAY_DEFAULTS_REV,
-      cob: false,
-      pinsGear: { absorption: true, sweeps: true, reactions: true, signals: false, sizeMode: 'static' },
-    } as never);
-    expect(legacy.pinsGear.bias).toBe(false);
-    expect(legacy.cob).toBe(false);
-    expect(legacy.pinsGear.sizeMode).toBe('static'); // the rest of the stored gear is untouched
-  });
-
   it('fills news with TRUE on a blob that predates the row, without re-basing', () => {
     // A top-level field with no stored value takes its default, and the stored cob
     // beside it is honoured: the fill is per-key and re-bases nothing.
@@ -215,7 +202,7 @@ describe('overlaySettings re-base (defaultsRev)', () => {
     } as never);
     expect(legacy.news).toBe(true);
     expect(legacy.cob).toBe(false);
-    expect(legacy.pinsGear.bias).toBe(true); // the rest of the stored gear is untouched
+    expect(legacy.pinsGear.sizeMode).toBe('static'); // the rest of the stored gear is untouched
   });
 
   it('carries a stored pinsGear.news of false over as the opt-out', () => {

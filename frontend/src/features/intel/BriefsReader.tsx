@@ -1,5 +1,5 @@
 /**
- * BriefsReader (#m-briefs, span 7) — a 240px list pane + a reader pane. The list is
+ * BriefsReader (#m-briefs, span 12) — a 240px list pane + a reader pane. The list is
  * `get_history market_briefs` summaries (newest-first) with a live MARKET_BRIEF
  * prepend + auto-select; the reader lazy-loads content via `get_brief` and renders
  * `parseBrief` section cards, falling back to raw react-markdown when no canonical
@@ -93,7 +93,7 @@ export function BriefsReader({ briefs, nowMs }: { briefs: BriefsState; nowMs: nu
     <ModuleCard
       title="BRIEFS"
       moduleId="briefs"
-      span={7}
+      span={12}
       badge={<Badge variant="neut" className="num">{briefs.list.length}</Badge>}
     >
       {briefs.list.length === 0 ? (

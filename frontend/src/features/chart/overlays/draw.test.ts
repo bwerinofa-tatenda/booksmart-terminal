@@ -357,7 +357,6 @@ const pinsGear = (over: Partial<PinsGear> = {}): PinsGear => ({
   absorption: true,
   sweeps: true,
   reactions: true,
-  bias: false,
   sizeMode: 'static',
   ...over,
 });
@@ -1549,7 +1548,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, sizeMode: 'static' },
     })).draw(d);
     expect(hits.map((h) => h.kind)).toEqual(['absorption', 'sweep', 'reaction']);
   });
@@ -1567,7 +1566,7 @@ describe('hit index pushes (MH1b)', () => {
       sweeps: [{ ts: 250, price: 2651, side: 'S', volume: 20 }],
       reactions: [{ ts: 150, price: 2652, tier: 'A', role: 'support', state: 'S1_CONFIRMED' }],
       news: [],
-      gear: { absorption: true, sweeps: true, reactions: true, bias: false, sizeMode: 'static' },
+      gear: { absorption: true, sweeps: true, reactions: true, sizeMode: 'static' },
     })).draw(d);
     const by = Object.fromEntries(hits.map((h) => [h.kind, h.hitR]));
     // STATIC_PX is 8, so the square's corner is 8√2.
