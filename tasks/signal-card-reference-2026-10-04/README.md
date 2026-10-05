@@ -29,6 +29,20 @@ how to put a card into each state.
 A second copy of the same components, made for Tower, is at
 `fd70f529:frontend/apps/tower/src/case/`.
 
+## The chart's marks, which have no picture here
+
+The chart drew the same signals as two marks, and each opened a small card on hover. This folder
+holds no picture of them. The source is at the same commit:
+
+| Part | Path at that commit |
+|---|---|
+| The signal arrow: up for a buy, down for a sell, at the signal's price, and dimmed once invalidated | `frontend/src/features/chart/overlays/pins.ts`, `drawSignalPins` |
+| The bias capsule: a fixed capsule in the band under the bars, filled from the bottom to the conviction, with a side chevron | `frontend/src/features/chart/overlays/pins.ts`, `drawBiasPins` |
+| What the two hover cards say | `frontend/src/features/chart/markerCardContent.ts`, the `signal` and `bias` cases |
+| The hover card, with its note line and its conviction meter with a gate tick | `frontend/src/features/chart/MarkerInfoCard.tsx` |
+| The meter's styles | `frontend/src/features/chart/chart.css`, the `.mk-meter` rules |
+| How a stored card became a mark | `frontend/src/features/chart/useOverlayData.ts`, `deriveSignalPins` |
+
 ## The pictures
 
 Each picture comes in a dark and a light theme, named `<name>-dark.png` and `<name>-light.png`.
