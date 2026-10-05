@@ -6,7 +6,11 @@ whose code is identical to `ecb4f21f` (premise 44).
 
 ## STATUS
 
-- **STATUS:** RUNNING since 2026-10-05, on the operator's word of that day ("ill go with your
+- **STATUS:** LAYER 2 CLOSED AS FAR AS THE MERGE, 2026-10-05T08:41:45Z (D633). Every deliverable
+  of the contract is on branch `vp-upgrade` at `ca70fac2`, the gates are green on the branch head
+  and on a trial merge, and no reference kind passes the holdout. Nothing runs. The merge of
+  `vp-upgrade` into `main` waits for the operator's go in words. Before that: RUNNING since
+  2026-10-05, on the operator's word of that day ("ill go with your
   recommendations: continue", `tasks/operator-rulings.md`): parity leaves the queue overflow spans
   out (D626, OPEN item 5), then the fit, the holdout, and the two report-only phases run. The merge
   at the layer 2 close waits for its own go. Before that: IN DISCUSSION since 2026-10-04: the
@@ -20,8 +24,9 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T08:29:17Z, at the branch head's green gates and the start of the
-  trial merge's suite. Before that, 2026-10-05T08:22:30Z, at the end of the phase re-runs and the
+- **LAST UPDATED:** 2026-10-05T08:41:45Z, at the layer 2 close: the trial merge's green gates,
+  the decision row, and the ledger entry. Before that, 2026-10-05T08:29:17Z, at the branch head's
+  green gates and the start of the trial merge's suite. Before that, 2026-10-05T08:22:30Z, at the end of the phase re-runs and the
   start of the full suite. Before that, 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
   re-run. Before that, 2026-10-05T07:34:49Z, at the holdout re-run, leg L2k's verification, and the
   dispatch of leg L2l. Before that, 2026-10-05T07:17:32Z, at leg L2j's verification and the
@@ -363,22 +368,50 @@ whose code is identical to `ecb4f21f` (premise 44).
   worktree was clean after it. During the run the feed queue spiked for one minute twice (GC 126
   at 08:22Z, ES 417 at 08:25Z), each back to 0 in the next minute, and the overflow counter
   stayed 0 on all three products.
-- **NEXT (2026-10-05T08:29:17Z):** RUNNING in the background since 08:29:03Z: **the full suite
-  and ruff on a trial merge**, `<scratchpad>\run_full_suite.ps1 -Label merged`, in
-  `bs-vp-verify` at `a4c15c94f8b444f96f07dd7f956aef91831f8427`. That commit is
-  `git merge --no-edit main` made on the detached head: its parents are `ca70fac2` (the branch)
-  and `7d8a159e` (`main` and `origin/main` at 08:28Z), it merged with no conflict, and no branch
-  names it. It is the tree a merge would put on `main` as `main` stood then. The run reads the
-  whole tree at that commit and writes nothing to it. It holds `graphify-out/.update.lock` for
-  the run and removes it after. Output: `<scratchpad>\suite-merged.txt` and `ruff-merged.txt`.
-  Whether it finished: `Get-Content <scratchpad>\suite-merged.rc`, which holds pytest's exit
-  code; if the file is missing the run died, and the lock directory may be left to remove by
-  hand. After it, `git checkout --detach ca70fac2` puts the worktree back.
-  **Then the close as far as the merge:** the decision row in `docs/work-inventory.md`
-  with every verdict and its counts, both STATUS blocks, the verdict rows in
-  `tasks/vp-go-live-2026-10-04.md`, and the ask for the merge, which the session doesn't make
-  without the operator's go in words. The ask names the three `src/` files, e0's deploy, and
-  D627. Earlier text of this line (2026-10-05T07:48:18Z): nothing is dispatched and no leg runs. **The phase re-runs go on
+  **The gates on a trial merge are green** (2026-10-05T08:33Z). The commit is
+  `a4c15c94f8b444f96f07dd7f956aef91831f8427`, `git merge --no-edit main` made on the detached
+  head of `bs-vp-verify`: its parents are `ca70fac2` (the branch) and `7d8a159e` (`main` at
+  08:28Z), it merged with no conflict, and no branch names it. Run with `PYTHONPATH=src`,
+  08:29:03Z to 08:33:55Z. `python -m pytest tests -q` ended
+  `9223 passed, 1 skipped, 26 deselected, 242 warnings in 283.96s (0:04:43)`, exit 0.
+  `python -m ruff check --no-cache src scripts tests` printed `All checks passed!`, exit 0. The
+  worktree is back at `ca70fac2` and clean. Since `7d8a159e`, `main` has gained only commits
+  under `tasks/` and `docs/`, and `git merge-tree --write-tree main vp-upgrade` exits 0 at
+  `27b712ed`. Contract check 10 prints 0 on `vp-upgrade`.
+  **The decision row is D633**, `67c8c306` on main (pushed): every product verdict with its
+  counts, both readings of `prior_extremes`, parity, the fit, the bar tier, the R8 overlap, the
+  readings ruled out, the gates, the reviews, and the script defects the legs fixed. **The
+  market finding is entry 8.76 of `docs/market-dynamics-ledger.md`**, `ba67fa9d` (pushed). It
+  files one thing as not measured: after a rejected break of the session's own edge, price went
+  on in the break's direction about six times in ten on all three products (0.617, 0.614, and
+  0.625 against base rates near 0.51). That wasn't the question I15 fixed, so it is a candidate
+  and not a result.
+  **Contract checks at the close:** deliverables 1 to 5 and 7 are on the branch. Deliverables 6
+  and 8 are withdrawn. Deliverable 9 is D633. Check 5 is the two gate runs above. Check 6: every phase report
+  carries "zero mismatches for every kind and rule". Check 7: parity passes on each product.
+  Check 8: `fit.json` is at `720eccee`, and `holdout.md` names it. Check 10 prints 0. Check 11 is
+  D633's second column.
+- **NEXT (2026-10-05T08:41:45Z):** nothing runs and nothing is dispatched. **The next step is
+  the operator's: a go in words for the merge of `vp-upgrade` into `main`.** The ask is made in
+  the session's reply of this time, with the verdicts in a table. It names the three `src/`
+  files and session e0's deploy of 2026-10-05 (21:00Z to 22:00Z, from `main`). D627 no longer
+  needs naming: it has been live since 06:09Z. Measured at 08:46Z, the image
+  (created 2026-10-05T00:46:58Z) holds every commit on `main` under the paths the Dockerfile
+  copies, so the branch's three `src/` files and its script would be the only code a deploy
+  from `main` adds, unless another session merges first. **On that
+  go, in this order:** (1) if it is before 21:00Z, tell session `booksmart-terminal-e0` before
+  merging; between 20:55Z and e0's "deploy ended" message, don't merge. (2) In the main tree,
+  `git fetch origin`, then `git merge-tree --write-tree main vp-upgrade` must exit 0. (3) Read
+  what `main` gained since `7d8a159e` with `git diff --name-only 7d8a159e main`. If any path is
+  outside `tasks/` and `docs/`, run the full suite and ruff on a new trial merge in
+  `bs-vp-verify` first, by the host rules below. (4) `git merge --no-ff vp-upgrade` with a
+  written message that passes `scripts/hooks/commit-msg`, then push. (5) Record the merge
+  commit in D633's last column, in this STATUS, and in `tasks/vp-go-live-2026-10-04.md`.
+  **Without that go the branch stays as it is.** Steps 5 to 8 of the go-live each wait for their
+  own go, and `tasks/vp-go-live-2026-10-04.md` carries my reading of what the verdicts leave of
+  them. Earlier text of this line (2026-10-05T08:29:17Z): the trial merge's suite ran in the
+  background, and then the close as far as the merge: the decision row, both STATUS blocks, the
+  verdict rows in the go-live file, and the ask. Before that (2026-10-05T07:48:18Z): nothing is dispatched and no leg runs. **The phase re-runs go on
   from `bs-vp-verify`, now at `7caf110c`**, the branch head, one at a time: parity, then the fit,
   then the bar phase for GC, ES, and NQ (one product per run, joined in product order into
   `bar-tier.md`), then the R8 overlap if the host allows. The only script change since `2facc1f0`
@@ -784,6 +817,15 @@ whose code is identical to `ecb4f21f` (premise 44).
   named test, and the session re-applied three; and the session read each leg's whole diff
   against the brief. What is still to show is the bar tier's new figures and `fit.json` byte for
   byte, and the re-runs show those, not a reviewer.
+  **2026-10-05, mine: the merge is a merge commit, and the branch isn't rebased.** Step 6 of
+  "Layer 1 close" says to rebase onto `main` and merge with `--ff-only`. It was written for a
+  branch of a few commits. The branch now has 74 pushed commits and `main` is 463 ahead of
+  their base, so a rebase would mint 74 new shas. The records cite the old ones: `holdout.md`
+  names the `fit.json` commit `720eccee` (contract check 8), and D626, D633, the review report,
+  and both STATUS blocks cite branch shas. After a rebase none of those would be reachable from
+  `main`. The gates also ran on the tree a merge commit makes (`a4c15c94`), and a rebased
+  branch would need them again. Need check for a review of the merge itself: not needed, because
+  `docs/vp-upgrade-l2-review.md` covered the range and the merge had no conflict.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
@@ -803,7 +845,15 @@ whose code is identical to `ecb4f21f` (premise 44).
      the live queue overflow, not the replay. The operator decides whether parity excludes overflow
      spans (my recommendation, NEXT) or waits for post-D594 sessions. **Closed 2026-10-05:** parity
      excludes the spans (D626; the operator went with my recommendation). What stays open is
-     whether the rerun reaches 0.90 on each product.
+     whether the rerun reaches 0.90 on each product. **It does (2026-10-05):** GC 0.958/0.945,
+     ES 0.972/0.958, NQ 0.994/0.973 (`parity.md` at `dc12dbf8`, `PARITY: PASS`). Item closed.
+  6. **The merge of `vp-upgrade` into `main` (2026-10-05).** It waits for the operator's go in
+     words. NEXT carries the procedure. Reverting it afterwards is `git revert -m 1` of the merge
+     commit.
+  7. **What follows the verdicts (2026-10-05).** No kind passes (D633), so each later step of
+     the go-live reads differently from how it was written. My reading is in
+     `tasks/vp-go-live-2026-10-04.md`, "What the holdout leaves of steps 5 to 8". Every choice in
+     it is the operator's.
 
 ## CONTRACT
 
