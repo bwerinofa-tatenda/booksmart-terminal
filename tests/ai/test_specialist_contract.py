@@ -187,17 +187,17 @@ def test_unknown_key_raises():
 
 
 def test_mismatched_specialist_label_is_rejected():
-    # A volume_profile response (SPECIALIST: volume_profile) with a STATE that is
+    # A large_trades response (SPECIALIST: large_trades) with a STATE that is
     # ALSO legal for options (CONTINUATION) must NOT be accepted as an options
-    # finding — the emitted label names volume_profile, not options.
-    vp_response = _output("LONG", "CONTINUATION", "STRENGTHENING", key="volume_profile")
-    # CONTINUATION is in BOTH options and volume_profile enums (the overlap that
+    # finding — the emitted label names large_trades, not options.
+    lt_response = _output("LONG", "CONTINUATION", "STRENGTHENING", key="large_trades")
+    # CONTINUATION is in BOTH options and large_trades enums (the overlap that
     # made the identity collision possible).
     assert "CONTINUATION" in STATE_ENUMS["options"]
-    assert "CONTINUATION" in STATE_ENUMS["volume_profile"]
-    # Routed to options ⇒ rejected (label mismatch); routed to volume_profile ⇒ ok.
-    assert parse_finding("options", vp_response) is None
-    assert parse_finding("volume_profile", vp_response) is not None
+    assert "CONTINUATION" in STATE_ENUMS["large_trades"]
+    # Routed to options ⇒ rejected (label mismatch); routed to large_trades ⇒ ok.
+    assert parse_finding("options", lt_response) is None
+    assert parse_finding("large_trades", lt_response) is not None
 
 
 def test_absent_specialist_label_is_tolerated():

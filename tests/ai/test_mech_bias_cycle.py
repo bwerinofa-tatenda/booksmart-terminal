@@ -256,11 +256,11 @@ def test_a_crashed_classifier_is_not_recorded_as_a_missing_input(monkeypatch):
     def _boom(ctx, ladder=None, now=None):
         raise RuntimeError("classifier exploded")
 
-    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "volume_profile", _boom)
+    monkeypatch.setitem(mech_dimensions.CLASSIFIERS, "options", _boom)
     findings = mech_dimensions.classify_panel_findings(_answering_ctx(), {}, _NOW)
 
     assert set(findings) == set(mech_dimensions.CLASSIFIERS), "still all seven"
-    crashed = findings["volume_profile"]
+    crashed = findings["options"]
     assert crashed.degraded is True
     assert crashed.failure_class == "classifier_error"
 
@@ -280,4 +280,4 @@ def test_a_crash_does_not_change_what_the_directive_sees():
     """
     from booksmart.ai import mech_dimensions
 
-    assert "volume_profile" not in mech_dimensions.classify_all({}, {}, _NOW)
+    assert "options" not in mech_dimensions.classify_all({}, {}, _NOW)

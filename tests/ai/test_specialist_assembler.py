@@ -348,9 +348,9 @@ def test_absorption_at_level_join_filters_off_level_rows_for_options():
     assert "HELD@2360.5" in on.data
 
 
-def test_large_print_at_level_join_filters_off_level_and_subthreshold_for_vp():
+def test_large_print_at_level_join_filters_off_level_and_subthreshold_for_large_trades():
     """A large print away from the VP node — and any sub-threshold tape — must NOT
-    corroborate volume_profile (the "at/just beyond a VP level" label)."""
+    corroborate large_trades (the "at/just beyond a structural level" label)."""
     from booksmart.ai.specialists.adapters import LargePrintAtLevelAdapter
 
     ctx = {
@@ -361,7 +361,7 @@ def test_large_print_at_level_join_filters_off_level_and_subthreshold_for_vp():
         "large_trades": {"recent_alerts": [{"price": 2370.0, "trade_volume": 200, "side": "BUY"}],
                          "last_seen_trade_price": 2350.0, "last_seen_trade_volume": 3},
     }
-    off = LargePrintAtLevelAdapter(ctx, consumer="volume_profile")
+    off = LargePrintAtLevelAdapter(ctx, consumer="large_trades")
     # Off-level alert + NO sub-threshold fallback for a level-bound consumer.
     assert not off.available
     assert "sub-threshold" not in (off.data or "")
@@ -369,7 +369,7 @@ def test_large_print_at_level_join_filters_off_level_and_subthreshold_for_vp():
     ctx["large_trades"]["recent_alerts"] = [
         {"price": 2350.5, "trade_volume": 200, "side": "BUY"}
     ]
-    on = LargePrintAtLevelAdapter(ctx, consumer="volume_profile")
+    on = LargePrintAtLevelAdapter(ctx, consumer="large_trades")
     assert on.available
     assert "@2350.5" in on.data
 
@@ -493,12 +493,12 @@ def test_vp_join_uses_session_poc_va_hvn_when_developing_absent():
         "absorption_at_levels": [{"level_price_zone": 2358.3, "level_outcome": "BROKEN"}],
     }
     # The absorption row co-locates with the HVN at 2358 ⇒ present (session fallback).
-    on = AbsorptionAtLevelAdapter(ctx, consumer="volume_profile")
+    on = AbsorptionAtLevelAdapter(ctx, consumer="large_trades")
     assert on.available
     assert "BROKEN@2358.3" in on.data
     # A row far from every VP node ⇒ absent.
     ctx["absorption_at_levels"] = [{"level_price_zone": 2300.0, "level_outcome": "HELD"}]
-    assert not AbsorptionAtLevelAdapter(ctx, consumer="volume_profile").available
+    assert not AbsorptionAtLevelAdapter(ctx, consumer="large_trades").available
 
 
 def test_generic_caller_keeps_any_row_and_subthreshold_fallback():

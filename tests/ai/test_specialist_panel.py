@@ -424,24 +424,23 @@ def test_live_to_stale_freshness_flip_invalidates_cache_key():
     went stale while its indicator data was unchanged reused the prior HEALTHY finding
     and stayed votable. The digest now folds in the suite's normalized freshness, so
     flipping freshness live→stale (own slice identical) changes the key ⇒ cache miss.
-    volume_profile is the canonical case: it has a freshness meta but NO separate
+    large_trades is a canonical case: it has a freshness meta but NO separate
     code gate (unlike SVI's warmup gate), so without this it would silently persist.
     """
     rt, _ = _runtime()
-    own = {"developing_poc": 2350.0, "developing_value_area_low": 2348.0,
-           "developing_value_area_high": 2352.0}
+    own = {"recent_alerts": [{"price": 2350.0, "trade_volume": 120, "side": "BUY"}]}
 
-    ctx_live = _full_ctx(volume_profile=own)
-    ctx_live["_freshness_meta"] = {"volume_profile": {"freshness": "live", "coverage_complete": True}}
-    ctx_stale = _full_ctx(volume_profile=own)  # SAME own slice
-    ctx_stale["_freshness_meta"] = {"volume_profile": {"freshness": "stale", "coverage_complete": True}}
+    ctx_live = _full_ctx(large_trades=own)
+    ctx_live["_freshness_meta"] = {"large_trades": {"freshness": "live", "coverage_complete": True}}
+    ctx_stale = _full_ctx(large_trades=own)  # SAME own slice
+    ctx_stale["_freshness_meta"] = {"large_trades": {"freshness": "stale", "coverage_complete": True}}
 
     key_live = rt._cache_key(
-        "volume_profile", rt._state_digest("volume_profile", ctx_live),
+        "large_trades", rt._state_digest("large_trades", ctx_live),
         "", ctx_live["instrument"], ctx_live["session"],
     )
     key_stale = rt._cache_key(
-        "volume_profile", rt._state_digest("volume_profile", ctx_stale),
+        "large_trades", rt._state_digest("large_trades", ctx_stale),
         "", ctx_stale["instrument"], ctx_stale["session"],
     )
     assert key_live != key_stale
@@ -450,26 +449,25 @@ def test_live_to_stale_freshness_flip_invalidates_cache_key():
 def test_live_to_stale_freshness_flip_reissues_the_call():
     """A live→stale transition (unchanged own data) re-issues the specialist call.
 
-    End-to-end through generate_panel: the first cycle caches a healthy VP finding;
-    the next cycle flips freshness to stale with the SAME own slice — the cache must
-    MISS so the (stale) prompt re-runs (and its shipped prompt DEFERs) rather than
-    reusing the cached healthy finding.
+    End-to-end through generate_panel: the first cycle caches a healthy large_trades
+    finding; the next cycle flips freshness to stale with the SAME own slice — the
+    cache must MISS so the (stale) prompt re-runs (and its shipped prompt DEFERs)
+    rather than reusing the cached healthy finding.
     """
     rt, provider = _runtime()
-    own = {"developing_poc": 2350.0, "developing_value_area_low": 2348.0,
-           "developing_value_area_high": 2352.0}
+    own = {"recent_alerts": [{"price": 2350.0, "trade_volume": 120, "side": "BUY"}]}
 
-    ctx1 = _full_ctx(volume_profile=own)
-    ctx1["_freshness_meta"] = {"volume_profile": {"freshness": "live", "coverage_complete": True}}
+    ctx1 = _full_ctx(large_trades=own)
+    ctx1["_freshness_meta"] = {"large_trades": {"freshness": "live", "coverage_complete": True}}
     asyncio.run(rt.generate_panel(ctx1, cycle_id="c1"))
-    first = provider.calls_by_key.get("volume_profile", 0)
+    first = provider.calls_by_key.get("large_trades", 0)
     assert first >= 1
 
     # Same own slice, freshness flipped stale ⇒ cache miss ⇒ re-issue.
-    ctx2 = _full_ctx(volume_profile=own)
-    ctx2["_freshness_meta"] = {"volume_profile": {"freshness": "stale", "coverage_complete": True}}
+    ctx2 = _full_ctx(large_trades=own)
+    ctx2["_freshness_meta"] = {"large_trades": {"freshness": "stale", "coverage_complete": True}}
     asyncio.run(rt.generate_panel(ctx2, cycle_id="c2"))
-    assert provider.calls_by_key.get("volume_profile", 0) >= first + 1
+    assert provider.calls_by_key.get("large_trades", 0) >= first + 1
 
 
 # ── Evolution buffers are keyed by (instrument, session, key) — no cross-leak ──
@@ -512,18 +510,17 @@ def test_evolution_buffer_does_not_leak_across_sessions():
     must not carry the ASIA history that ran on the same key earlier in the day.
     """
     rt, provider = _capturing_runtime()
-    own_marker = {"developing_poc": 1111.0, "developing_value_area_low": 1.0,
-                  "developing_value_area_high": 2.0}
+    own_marker = {"recent_alerts": [{"price": 1111.0, "trade_volume": 120, "side": "BUY"}]}
 
-    asia = _full_ctx(session="ASIA", volume_profile=own_marker)
+    asia = _full_ctx(session="ASIA", large_trades=own_marker)
     asyncio.run(rt.generate_panel(asia, cycle_id="a1"))
-    asia_user = provider.user_by_key["volume_profile"]
+    asia_user = provider.user_by_key["large_trades"]
     assert "1111.0" in asia_user  # the ASIA own-state marker is in the ASIA prompt
 
-    ny = _full_ctx(session="NEW_YORK", volume_profile={"developing_poc": 2222.0,
-                   "developing_value_area_low": 3.0, "developing_value_area_high": 4.0})
+    ny = _full_ctx(session="NEW_YORK", large_trades={"recent_alerts": [
+        {"price": 2222.0, "trade_volume": 120, "side": "BUY"}]})
     asyncio.run(rt.generate_panel(ny, cycle_id="n1"))
-    ny_user = provider.user_by_key["volume_profile"]
+    ny_user = provider.user_by_key["large_trades"]
     # The NEW_YORK prompt carries its own marker but NOT the ASIA session's history.
     assert "2222.0" in ny_user
     assert "1111.0" not in ny_user
@@ -533,15 +530,15 @@ def test_evolution_buffer_does_not_leak_across_instruments():
     """A contract roll starts a FRESH evolution trail — no prior-instrument blocks."""
     rt, provider = _capturing_runtime()
 
-    gc = _full_ctx(instrument="GCM6", volume_profile={"developing_poc": 3333.0,
-                   "developing_value_area_low": 1.0, "developing_value_area_high": 2.0})
+    gc = _full_ctx(instrument="GCM6", large_trades={"recent_alerts": [
+        {"price": 3333.0, "trade_volume": 120, "side": "BUY"}]})
     asyncio.run(rt.generate_panel(gc, cycle_id="g1"))
-    assert "3333.0" in provider.user_by_key["volume_profile"]
+    assert "3333.0" in provider.user_by_key["large_trades"]
 
-    gq = _full_ctx(instrument="GCQ6", volume_profile={"developing_poc": 4444.0,
-                   "developing_value_area_low": 3.0, "developing_value_area_high": 4.0})
+    gq = _full_ctx(instrument="GCQ6", large_trades={"recent_alerts": [
+        {"price": 4444.0, "trade_volume": 120, "side": "BUY"}]})
     asyncio.run(rt.generate_panel(gq, cycle_id="q1"))
-    gq_user = provider.user_by_key["volume_profile"]
+    gq_user = provider.user_by_key["large_trades"]
     assert "4444.0" in gq_user
     assert "3333.0" not in gq_user  # the prior instrument's narrative is gone
 
