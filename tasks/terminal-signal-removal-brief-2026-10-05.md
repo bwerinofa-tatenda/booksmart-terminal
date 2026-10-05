@@ -1,7 +1,7 @@
 # Brief: take signals out of the terminal, one phase per dispatch
 
-**Carry out now: Phase 2, Intel.** The other phases are not yours in this run. Phase 1 is done and
-on the branch.
+**Carry out now: Phase 3, the wire layer.** The other phases are not yours in this run. Phases 1
+and 2 are done and on the branch.
 
 The terminal (the React frontend under `frontend/`) stops showing trading signals: first on the
 chart, then in Intel, then in the wire layer. The backend and Telegram are not touched. The plan
@@ -28,7 +28,7 @@ path: it is revision 0 and it is wrong for this base, so don't open it.
 | --- | --- | --- | --- |
 | 1, the chart | `5f2533ac37e01143ec65156ecec54c1e06a73698` | 306 to 850 | `tasks/terminal-signal-removal-phase1-report-2026-10-05.md` |
 | 2, Intel | `e41a9e7f5aeb1c726bbdac26752dcf4a6cdb33a0` | 852 to 1041 | `tasks/terminal-signal-removal-phase2-report-2026-10-05.md` |
-| 3, the wire layer | written here before its dispatch | 1043 to 1166 | `tasks/terminal-signal-removal-phase3-report-2026-10-05.md` |
+| 3, the wire layer | `374430dbea4718950d9974adcd4f10f7164dd4dd` | 1043 to 1166 | `tasks/terminal-signal-removal-phase3-report-2026-10-05.md` |
 
 Your first command is `git -C D:\bs-worktrees\bs-signal-removal rev-parse HEAD`. If it doesn't
 print your phase's base, stop and say what it printed.
@@ -79,6 +79,18 @@ names. Every such file is under `frontend/`. A file that the section doesn't nam
   import only when your delete made it unused"), and each such removal goes in the report.
 - **Phase 2 and Phase 3 read files that an earlier phase edited.** Where the plan gives a line
   number of `15ce7af2` for such a file, the line has moved up; the quoted text is the anchor.
+- **A line range that cuts through something that stays.** Where the plan deletes by line range
+  and the range would cut a comment in half, or take a rule or a line that a staying part still
+  uses, keep what stays, remove what the item names, and write the spot under `OPEN`. Phase 2 did
+  this twice in `intel.css`, and both were right. This is for a range only; a quoted find text
+  that isn't there is still a stop.
+- **An export that your deletes leave with no reader, in a file your phase doesn't name.** You
+  can't run knip, and it reports such an export. Phase 2 left one: `rangeBounds` in
+  `components/RangePicker.tsx` lost its three readers with the deleted hooks, and the fix came as
+  another commit, `0cff9362`. Before you delete a file, note each name it imports from a file
+  that stays. After the deletes, `git grep -n -w <name> -- src scripts` that prints only the
+  line that declares the name means the export is orphaned. Don't edit that file: list the name
+  and its file under `OPEN`, and the dispatching session removes it.
 
 ## The order of work
 

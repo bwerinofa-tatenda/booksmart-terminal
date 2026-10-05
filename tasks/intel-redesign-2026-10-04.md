@@ -3,12 +3,12 @@
 ## STATUS
 
 - **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
-  revised against the merged base and its contract is frozen. Phase 1, the chart, is on the branch
-  and passed its gates. Phase 2, Intel, is with the implementer; Phase 3 follows. Part 2, the
-  redesign, is the operator's to plan in a different session (same ruling), and this session
-  doesn't open it.
-- **LAST UPDATED:** 2026-10-05T01:31:43Z (pasted), session `booksmart-terminal-e3`, at the dispatch
-  of Phase 2. Before that, 2026-10-05T01:04:59Z, at the dispatch of Phase 1.
+  revised against the merged base and its contract is frozen. Phases 1 and 2, the chart and Intel,
+  are on the branch and passed their gates. Phase 3, the wire layer, is with the implementer. Part
+  2, the redesign, is the operator's to plan in a different session (same ruling), and this
+  session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T01:42:48Z (pasted), session `booksmart-terminal-e3`, at the dispatch
+  of Phase 3. Before that, 2026-10-05T01:31:43Z, at the dispatch of Phase 2.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -61,25 +61,46 @@
     | `npx vitest run` | 201 files, 2758 tests | 201 files, 2662 tests, all passed | The plan's row for 1G, exactly. |
     | `npx eslint .` | 9 errors | 9 errors | The same files and rules. Four of them leave with Phase 2's deletes. |
     | `npm run -s knip` | 37 lines on stdout | 38 lines | One new: `getSignalsFor` in `store/signals.ts`, which lost its chart reader. Phase 2 deletes the file. A two-line configuration hint about `react-markdown` goes to stderr, which the base capture didn't include; neither `knip.json` nor the package's reader changed. |
-- **NEXT:** RUNNING since 2026-10-05T01:31:43Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
-  dispatched by this session, carries out Phase 2 (Intel) of the brief.
-  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-phase2-report-2026-10-05.md`,
+  - Phase 2, Intel, is on the branch: the red tests (`e6c3851e`), the removal (`fe325c19`, 40
+    files of which 29 are deleted, 21 lines added and 4932 deleted), a helper of mine removed
+    (`0cff9362`), and the implementer's report filed as written (`374430db`). The leg stopped on
+    nothing. In `intel.css` it departed from the plan's line ranges in two places, and I checked
+    both against the base file and accept them: lines 3 to 8 would have cut the header comment in
+    half, and lines 39 to 185 would have taken the narrow-screen rule of the briefs reader, which
+    stays. The muted badge rule that left with the stylesheet has no user under `features/intel`
+    and is defined in three other stylesheets. Gates, run by this session in the worktree:
+
+    | Gate | After Phase 1 | After Phase 2 | Reading |
+    |---|---|---|---|
+    | `npx tsc -b` | exit 0 | exit 0 at `fe325c19` and at `0cff9362` | Clean. |
+    | `npx vitest run` | 201 files, 2662 tests | 186 files, 2521 tests, all passed (at `fe325c19`) | The plan's row for 2G, exactly. Not re-run at `0cff9362`: the helper had no reader, which the type check covers for the tests too. |
+    | `npx eslint .` | 9 errors | 5 at `fe325c19`, 4 at `0cff9362` | Four left with the deleted files. The fifth was the fast-refresh error on the helper's export. |
+    | `npm run -s knip` | 38 lines on stdout | 38 at `fe325c19`, 37 at `0cff9362` | At `fe325c19` one new: `rangeBounds` in `components/RangePicker.tsx`, whose three readers were deleted signal hooks. The plan doesn't name the file. At `0cff9362` the items are the base's, with only line numbers moved. |
+
+    The plan's step 1P at `374430db` prints 62 files, 258 lines added, and 7213 deleted. Every file
+    is one a phase commit touched, except `components/RangePicker.tsx`, which is the helper's.
+  - The reviewer's brief is drafted and not committed:
+    `tasks/terminal-signal-removal-review-brief-2026-10-05.md`. Three places wait for Phase 3:
+    `HEAD_TO_FILL`, `COMMITS_TO_FILL`, and `GATES_TO_FILL`.
+- **NEXT:** RUNNING since 2026-10-05T01:42:48Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
+  dispatched by this session, carries out Phase 3 (the wire layer) of the brief.
+  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-phase3-report-2026-10-05.md`,
     untracked in the worktree until this session files it on the branch.
-  - Commit it reads: `e41a9e7f` on `terminal-signal-removal`, so its citations resolve with
-    `git show e41a9e7f:<path>`. It reads the plan in the main tree as of `d7ecc8dc`, lines 852 to
-    1041, and the rules at 252 to 271.
-  - Scope: 2R then 2G, two commits, every file under `frontend/`. It runs file-scoped vitest and
+  - Commit it reads: `374430db` on `terminal-signal-removal`, so its citations resolve with
+    `git show 374430db:<path>`. It reads the plan in the main tree as of `d7ecc8dc`, lines 1043 to
+    1166, and the rules at 252 to 271.
+  - Scope: 3R then 3G, two commits, every file under `frontend/`. It runs file-scoped vitest and
     `git grep` only.
-  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline e41a9e7f..HEAD`,
+  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline 374430db..HEAD`,
     then `git -C D:\bs-worktrees\bs-signal-removal status --short`, then an `ls` of the report
     path.
-  - When it returns, in the worktree's `frontend\`, one at a time: `npx tsc -b` (exit 0),
-    `npx vitest run` (186 files, 2521 tests), `npx eslint .` (5 errors expected: the base's 9 less
-    the four in deleted files), `npm run -s knip` (stdout holds no line the base's 37 don't). Then
-    file the report on the branch and delete the leg's message files, because a leftover untracked
-    file stops the next leg at its status check. Then write the new HEAD into the brief as the
-    base of Phase 3, change its first line, run the plan's step 1P, and dispatch Phase 3 (after
-    3G: 185 files, 2516 tests), followed by C1, C2, C3, C8, C9, and `npm run headless:p12`.
+  - When it returns, in the worktree's `frontend\`, one at a time: `npx tsc -b --force` (exit 0;
+    forced once at the end, because the incremental build file sits under the shared
+    `node_modules`), `npx vitest run` (185 files, 2516 tests), `npx eslint .` (4 errors),
+    `npm run -s knip` (stdout holds no item the base's 37 lines don't). Then C1, C2, and C3 from
+    the worktree root, C8 from the repository root of the worktree, C9, and
+    `npm run headless:p12`. Then file the report on the branch and delete the leg's message
+    files.
   - After Phase 3: one `opus-code-reviewer` run on the branch with its report written to a tracked
     file first, the fixes as one brief, `trace-to-request`, the merge into `main`, the `Dnnn` row,
     and a message to both peer sessions. The deploy waits for its own go.
@@ -136,10 +157,11 @@
     labels, and with no capsule left nothing covers a Medium release, so its lesser mark draws.
   - The implementer reads the plan and the brief in the main tree and writes only in the worktree.
     The worktree's own copy of the plan is revision 0, and the brief says not to open it.
-  - A gate failure that is one line with one possible fix (an import with no reader left) is fixed
-    by this session as a commit on top, and the brief then tells the next leg what was missed.
-    Anything larger goes back to the implementer as a fix brief. A dispatch for one line costs
-    more than the line.
+  - An orphan that a gate names, with deletion as its only fix, is removed by this session as a
+    commit on top, and the brief then tells the next leg what was missed. Two so far: an import
+    with no reader left (`af7d0415`) and an eight-line helper with no reader left (`0cff9362`).
+    Anything that needs a choice, or touches behaviour, goes back to the implementer as a fix
+    brief. A dispatch for a delete costs more than the delete.
   - Each phase's report is filed on the branch as soon as its gates pass, not all three before the
     review: the brief's status check stops a leg that finds an untracked file it doesn't own.
   - Part 2 is planned by the operator in a different session (operator, 2026-10-05). The question
