@@ -11227,3 +11227,30 @@ My readings, not the operator's words.
 **Destination:** NEXT item 4 of `tasks/heatmap-and-large-trades-2026-10-04.md`, which carries the
 deploy's preconditions and its looks and now names the owner. The D631, D632, and D634 plans point
 at that item already.
+
+## 2026-10-05, the intel redesign session is reminded to run the deploy
+
+<!-- vale off -->
+> remind it to run the deploy at the right time, create a job if u must
+<!-- vale on -->
+
+Given at 2026-10-05T20:34:38Z, the stamp the message carries in the session's transcript, in session
+`3653297c` (`booksmart-terminal-0d`). "it" is the intel redesign session, `booksmart-terminal-dd`,
+which the entry above made the deploy's owner.
+
+What is ruled. This session reminds that session to run the deploy at the right time, and may
+schedule a job to do it.
+
+My readings, not the operator's words.
+
+- "the right time" is the CME daily break of 2026-10-05, 21:00Z to 22:00Z, the window the handover
+  gives. The operator named no time.
+- The words tell me to remind. They aren't a go given to that session, so each reminder says it is
+  a relay, and the go, the preconditions, and the looks stay between that session and the operator.
+- Two reminders: one sent at 2026-10-05T20:34Z, and one from a one-shot job in this session at
+  about 20:57Z, which sends nothing if that session has answered. The job lives only while this
+  session is open and idle.
+- This session still runs no deploy.
+
+**Destination:** NEXT item 4 of `tasks/heatmap-and-large-trades-2026-10-04.md`, which names the
+owner; the reminders themselves are messages and leave no other file.
