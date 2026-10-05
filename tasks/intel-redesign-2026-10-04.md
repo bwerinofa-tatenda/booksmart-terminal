@@ -10,7 +10,7 @@
   their gates; the code review found no blocker and nothing major, and the three fixes taken from
   it are in the merge. Part 2, the redesign, is the operator's to plan in a different session
   (ruling of 2026-10-05), and this session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T06:26:37Z (pasted), session `booksmart-terminal-e3`, after the
+- **LAST UPDATED:** 2026-10-05T06:34:17Z (pasted), session `booksmart-terminal-e3`, after the
   deploy, its checks, the fix of `headless-u2.mjs`, and the look at the host's load. Before that, 2026-10-05T05:54:09Z, at the
   hold of the deploy.
 - **DONE:**
@@ -248,7 +248,8 @@
     longest gap was 70 seconds on all three; the rows came 39 to 43 seconds apart overnight.
   - The three peer sessions got "started" at 06:01Z and "finished" at 06:10Z. The heatmap session
     started its implementer at 06:14Z: no deploy and no `npm ci` in `frontend/` until its
-    "implementer done".
+    "implementer done". That hold ended with its message "D628 merged" (`921971d4` on `main`,
+    06:33:47Z by that message).
   - `headless:u2` is fixed (`bdc501eb`). Its run on `main` at 06:16:00Z exited 1 on the wait for
     `.seg[aria-label="Chart text size"]` inside the overlays popover, which the control left on
     2026-08-22; the checks before that wait all passed. The script now opens the settings popover
@@ -262,8 +263,9 @@
   OPEN: the label of the overlay row, and the two things the deploy measured.
   - **The rollback as it stands.** `.\scripts\deploy.ps1 -Rollback` puts back `e0a415aa-dirty` and
     the SPA of 00:46:46Z, which is the terminal with signals and with the news marks fix. The
-    heatmap session plans its own deploy (D628) before about 13:00Z or after 20:00Z, and that one
-    moves `:rollback` to `dfc8d79a-dirty`, this build.
+    heatmap session plans its own deploy (D628) not before the daily break at 21:00Z, by its
+    message of 06:34Z, and that one moves `:rollback` to `dfc8d79a-dirty`, this build. D628 is on
+    `main` and not deployed, so the running terminal is still this build.
   - **How to tell this deploy is the running one.** `docker image inspect booksmart-booksmart:latest`
     carries the tag `dfc8d79a-dirty`, and `frontend/dist/assets` holds `index-6Dm1kSDC.js`.
   - The worktree `D:\bs-worktrees\bs-signal-removal` and its junction are removed; the branch
