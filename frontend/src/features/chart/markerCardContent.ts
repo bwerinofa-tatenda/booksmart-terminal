@@ -46,9 +46,14 @@ const decimalsOf = (n: string): number => (n.split('.')[1] ?? '').length;
  * parse, so subtracting 0.1% from 227K succeeds silently and prints a reading in no unit
  * at all. The width comes from the wider of the two inputs because the feed's own
  * decimals carry meaning, and because a raw subtraction prints binary floating point.
- * Wording and tone are operator rulings, DECIDED 15 and 16 of the news-mark plan.
+ * Wording and tone are operator rulings, DECIDED 15 and 16 of the news-mark plan; which
+ * side counts as the beat on a lower-is-better release is D632.
  */
-export function parseRelease(actual: string | null, forecast: string | null): CardSpan | null {
+export function parseRelease(
+  actual: string | null,
+  forecast: string | null,
+  lowerIsBetter = false,
+): CardSpan | null {
   if (actual === null || forecast === null) return null;
   const a = RELEASE.exec(actual);
   const f = RELEASE.exec(forecast);
@@ -58,12 +63,15 @@ export function parseRelease(actual: string | null, forecast: string | null): Ca
   if (diff === 0) return { text: 'in line with fc' };
   // A move from 0.1% to 0.2% is a tenth of a POINT, not a tenth of a percent.
   const unit = a[2] === '%' ? 'pp' : (a[2] ?? '');
-  const up = diff > 0;
+  const beat = lowerIsBetter ? diff < 0 : diff > 0;
   return {
-    text: `${up ? 'beat' : 'missed'} fc by ${Math.abs(diff).toFixed(dp)}${unit}`,
-    tone: tone(up),
+    text: `${beat ? 'beat' : 'missed'} fc by ${Math.abs(diff).toFixed(dp)}${unit}`,
+    tone: tone(beat),
   };
 }
+
+/** Whether a lower print is the better one for this release (D632). */
+const isLowerBetter = (name: string): boolean => /unemployment|claimant count/i.test(name);
 
 /**
  * Which of the two trade rings this print came from (D383).
@@ -135,7 +143,7 @@ function releaseRows(m: NewsPinLive, nowS: number): CardSpan[][] {
     .filter((s) => s !== null)
     .join(' · ');
   if (release !== '') rows.push([{ text: release }]);
-  const surprise = parseRelease(m.actual, m.forecast);
+  const surprise = parseRelease(m.actual, m.forecast, isLowerBetter(m.name));
   if (surprise !== null) rows.push([surprise]);
   const state = newsStateAt(m, nowS);
   if (state === 'scheduled') rows.push([{ text: 'awaiting print' }]);
