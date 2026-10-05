@@ -1764,3 +1764,88 @@ def test_expiry_line_carries_the_rank_and_the_session_count():
 def test_gc_friday_absent_off_an_ordinary_gc_friday(variant, renders):
     labels = _labels(_cal(**_FACT_VARIANTS[variant]))
     assert ("GC FRIDAY" in labels) is renders, labels
+
+
+# ── a profile finding is unread (D635) ───────────────────────────────────────
+
+
+def _without_profile_finding(inputs: SynthInputs) -> SynthInputs:
+    kept = {k: v for k, v in inputs.findings.items() if k != "volume_profile"}
+    return replace(inputs, findings=kept)
+
+
+def _with_finding(inputs: SynthInputs, finding: Finding) -> SynthInputs:
+    return replace(
+        inputs, findings={**inputs.findings, finding.specialist_key: finding}
+    )
+
+
+@pytest.mark.parametrize(
+    "build,finding",
+    [
+        pytest.param(
+            wait_r8,
+            mkf("volume_profile", bias="LONG", state="CONTINUATION"),
+            id="lifts_r8",
+        ),
+        pytest.param(
+            reversal_top,
+            mkf("volume_profile", bias="NEUTRAL", state="REVERSAL", level=2370.0),
+            id="moves_reversal_invalidation",
+        ),
+        pytest.param(
+            continuation_up,
+            mkf("volume_profile", bias="NEUTRAL", state="BALANCE"),
+            id="adds_an_evidence_line",
+        ),
+    ],
+)
+def test_a_volume_profile_finding_changes_no_field_of_the_directive(build, finding):
+    without = asdict(synth(_without_profile_finding(build())))
+    with_finding = asdict(synth(_with_finding(build(), finding)))
+
+    differing = {
+        k: (without[k], with_finding[k])
+        for k in without
+        if without[k] != with_finding[k]
+    }
+    assert not differing, (
+        "a volume_profile finding changed the directive; differing fields "
+        f"{sorted(differing)} as (without, with): {differing}"
+    )
+
+
+def test_reversal_top_invalidates_above_the_liquidity_level():
+    d = synth(
+        _with_finding(
+            reversal_top(),
+            mkf(
+                "liquidity",
+                bias="SHORT",
+                state="ABSORPTION_WALL",
+                level=2364.0,
+                role="RESISTANCE",
+            ),
+        )
+    )
+
+    assert d.regime == "REVERSAL_TOP", d.regime
+    assert d.invalidation == "PRICE_CLOSE:ABOVE@2364.00", d.invalidation
+
+
+def test_reversal_bottom_invalidates_below_the_liquidity_level():
+    d = synth(
+        _with_finding(
+            reversal_bottom(),
+            mkf(
+                "liquidity",
+                bias="LONG",
+                state="ABSORPTION_WALL",
+                level=2324.0,
+                role="SUPPORT",
+            ),
+        )
+    )
+
+    assert d.regime == "REVERSAL_BOTTOM", d.regime
+    assert d.invalidation == "PRICE_CLOSE:BELOW@2324.00", d.invalidation
