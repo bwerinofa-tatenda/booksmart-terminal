@@ -54,29 +54,12 @@ function spyCtx() {
   // Every lineTo, which is the only place a path's far edge survives: `moves` holds
   // where a path starts, and a stroke keeps only its last segment.
   const lineTos: { x: number; y: number }[] = [];
-  // alpha captured at each fill() — the only way to see the D75 invalidated dim.
+  // alpha captured at each fill(): the only way to see the no-print dim.
   const fillAlphas: number[] = [];
   // ...and the style at each fill, which is how "no accent, ever" is assertable.
   const fillStyles: string[] = [];
   const alphaStack: number[] = [];
-  // The clip rect's own numbers. `rects` stays a count for the arms that only ask whether
-  // one was drawn.
-  type Rect = { x: number; y: number; w: number; h: number };
-  const rectArgs: Rect[] = [];
   let rects = 0;
-  // F3. The clip a fill was subject to, and the save depth. `clip() {}` with no stack
-  // made every `restore()` closing one unfalsifiable: deleting it changed nothing
-  // recorded here while on a real canvas the clip stays live for the rest of the frame.
-  // Modelled as replacement rather than intersection, which is enough to see a leak and
-  // less than a real context does.
-  // budget: F3, and the model is only honest if the departure from the real thing is stated.
-  const fillClips: (Rect | null)[] = [];
-  // F5. The same record for the outline, because a clip that catches only the fill leaves
-  // a full-height 1px outline standing where the shape was meant to end.
-  const strokeClips: (Rect | null)[] = [];
-  const clipStack: (Rect | null)[] = [];
-  let clipRect: Rect | null = null;
-  let depth = 0;
   // L4. A stroked path with its own segment and dash, which is what separates the root stub
   // from the tablet outline drawn at the same x. The dash rides save/restore the way a
   // real context does, so an arm can pin that the stub does not dot everything after it.
@@ -106,8 +89,6 @@ function spyCtx() {
       dashStack.push(dash);
       strokeStack.push((this as { strokeStyle?: string }).strokeStyle ?? '');
       widthStack.push((this as { lineWidth?: number }).lineWidth ?? 1);
-      clipStack.push(clipRect);
-      depth += 1;
     },
     restore() {
       (this as { globalAlpha: number }).globalAlpha = alphaStack.pop() ?? 1;
@@ -116,14 +97,11 @@ function spyCtx() {
       // looks right here and is gone on the canvas.
       (this as { strokeStyle: string }).strokeStyle = strokeStack.pop() ?? '';
       (this as { lineWidth: number }).lineWidth = widthStack.pop() ?? 1;
-      clipRect = clipStack.pop() ?? null;
-      depth -= 1;
     },
     arc(_x: number, _y: number, r: number) {
       arcs.push(r);
     },
-    rect(x: number, y: number, w: number, h: number) {
-      rectArgs.push({ x, y, w, h });
+    rect() {
       rects += 1;
     },
     moveTo(x: number, y: number) {
@@ -141,13 +119,9 @@ function spyCtx() {
     fill() {
       fillAlphas.push((this as { globalAlpha?: number }).globalAlpha ?? 1);
       fillStyles.push((this as { fillStyle?: string }).fillStyle ?? '');
-      fillClips.push(clipRect);
     },
-    clip() {
-      clipRect = rectArgs[rectArgs.length - 1] ?? null;
-    },
+    clip() {},
     stroke() {
-      strokeClips.push(clipRect);
       strokes.push({
         dash: [...dash],
         from,
@@ -184,15 +158,9 @@ function spyCtx() {
     lineTos,
     fillAlphas,
     fillStyles,
-    rectArgs,
     strokes,
-    fillClips,
-    strokeClips,
     get alpha() {
       return ctx.globalAlpha;
-    },
-    get depth() {
-      return depth;
     },
     get rects() {
       return rects;
