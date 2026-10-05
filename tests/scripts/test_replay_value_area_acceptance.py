@@ -20,7 +20,16 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 import scripts.replay_value_area_acceptance as acceptance
-from booksmart.research.acceptance_replay import EpisodeKey, Session, TapeMinute
+from booksmart.research.acceptance_replay import (
+    EpisodeKey,
+    Judged,
+    Print,
+    ReplayResult,
+    Session,
+    TapeMinute,
+)
+from booksmart.research.acceptance_scoring import Cell, Tally
+from booksmart.research.episode_outcomes import RaceVerdict
 from scripts.replay_value_area_acceptance import (
     assemble_bar_sessions,
     assemble_sessions,
@@ -73,6 +82,37 @@ def _utc(*parts: int) -> datetime:
 
 def _drop_row(prev_time: str, time: str, prev: str, value: str) -> dict[str, str]:
     return {"prev_time": prev_time, "time": time, "prev": prev, "value": value}
+
+
+def _minute_at(offset: int) -> datetime:
+    return _MINUTE + timedelta(minutes=offset)
+
+
+def _pooling_result() -> ReplayResult:
+    """One session of nine closes against a session value area and four fixed levels.
+
+    The prior value area high, 110, is closed above twice from minute 1 and once
+    at minute 6. The prior value area low, 90, is closed below twice from minute
+    4. Every other run sits on a level's inward side, which no fixed kind scores.
+    """
+    closes = (100.0, 112.0, 113.0, 100.0, 88.0, 87.0, 111.0, 100.0, 100.0)
+    areas = {
+        "session": (95.0, 105.0),
+        "pvah": (110.0, 110.0),
+        "pval": (90.0, 90.0),
+        "pdh": (120.0, 120.0),
+        "pdl": (80.0, 80.0),
+    }
+    judged = {
+        kind: [
+            [
+                Judged(_minute_at(offset), close, val, vah, (Print(close, 100),))
+                for offset, close in enumerate(closes)
+            ]
+        ]
+        for kind, (val, vah) in areas.items()
+    }
+    return ReplayResult(judged=judged, events={}, episodes=[], levels=[], profile_only=0)
 
 
 def test_a_live_close_is_preferred_over_the_bar_close():
@@ -316,3 +356,33 @@ def test_judged_parity_drops_overflow_keys_from_stored_and_replayed():
     )
     assert judged.recall == 1.0
     assert judged.precision == 0.5
+
+
+def test_a_verdict_kind_pools_its_member_levels_each_on_its_away_side():
+    races = {
+        _minute_at(1): RaceVerdict.UP,
+        _minute_at(2): RaceVerdict.UP,
+        _minute_at(4): RaceVerdict.DOWN,
+        _minute_at(5): RaceVerdict.UP,
+        _minute_at(7): RaceVerdict.DOWN,
+    }
+    arm = Cell("minute", "absolute", 2, 0.0, 150)
+
+    scored = acceptance._score_grid(_pooling_result(), races, 100.0, {})
+
+    pooled = scored[("prior_va", "minute", "absolute")][arm]
+    assert pooled == (Tally(2, 1), Tally(1, 0)), (
+        "prior_va accepts the high's run at minute 2 and the low's at minute 5, and rejects "
+        "the high's one-close run at minute 7; an inward-side run would add minutes 1 and 4"
+    )
+    assert scored[("prior_extremes", "minute", "absolute")][arm] == (Tally(0, 0), Tally(0, 0))
+
+
+def test_a_verdict_kind_keys_only_the_runs_it_scores():
+    keys = acceptance._run_keys(_pooling_result())
+
+    assert {key for key in keys if key[:2] == ("prior_va", "minute")} == {
+        ("prior_va", "minute", "above", _minute_at(1)),
+        ("prior_va", "minute", "above", _minute_at(6)),
+        ("prior_va", "minute", "below", _minute_at(4)),
+    }, "a fixed level keys its away-side runs only"
