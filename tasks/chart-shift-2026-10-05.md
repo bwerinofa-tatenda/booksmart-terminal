@@ -1,12 +1,19 @@
 # Chart shift: a toggle for room to the right, and live graphics that run to the end of the chart
 
 ```
-STATUS: PLAN AND BRIEF WRITTEN, ON THE OPERATOR'S GO. NOTHING IMPLEMENTED YET. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
-LAST UPDATED: 2026-10-05T07:16:33Z (pasted), by the dispatching session, before the worktree is cut.
+STATUS: THE IMPLEMENTER IS RUNNING. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the chart shift entry) and the decision row is D629.
+LAST UPDATED: 2026-10-05T07:21:27Z (pasted), by the dispatching session, at the dispatch.
 DONE:
 - The ruling entry and D629 (`d0b3a520`).
 - The read of the chart and heatmap engines on `211d6751`; the Premises below.
-NEXT: commit this file and the brief, cut the worktree `D:\bs-worktrees\bs-chart-shift` on the new branch `chart-shift` from that commit, link `frontend\node_modules` to the main tree's, then dispatch `sonnet-implementer-high` on `tasks/chart-shift-brief-2026-10-05.md` and log the dispatch here.
+- This plan and the brief (`3acb14de`).
+- The worktree `D:\bs-worktrees\bs-chart-shift`, branch `chart-shift`, cut from `3acb14de`. Its `frontend\node_modules` is a junction to the main tree's.
+NEXT: DISPATCHED at 2026-10-05T07:21Z, `sonnet-implementer-high` (Sonnet 5.5 at high), one leg.
+- Scope: `tasks/chart-shift-brief-2026-10-05.md`, whole, in the worktree above. Red commit, then green.
+- Commit it reads: `3acb14de`. A line it cites resolves with `git show 3acb14de:<path>`.
+- Report path: `D:\bs-worktrees\bs-chart-shift\tasks\chart-shift-report-2026-10-05.md`.
+- What it left: `git -C D:\bs-worktrees\bs-chart-shift log --oneline 3acb14de..HEAD`, then `git -C D:\bs-worktrees\bs-chart-shift status --short`.
+- When it returns, or if this session died: read the report, then run the steps under `## Steps`. If the log shows a red commit and no green one, re-dispatch on the same brief with the report as the starting point.
 DECIDED:
 - The design decisions S1 to S9 in `## Decisions` (mine).
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the engines were already read in this session, and a planner would have read them again to reach the same nine decisions.
@@ -51,7 +58,9 @@ Anti-goals.
 
 ## Premises
 
-Read on `211d6751` on 2026-10-05. Nothing under `frontend/` changed between it and `d0b3a520`.
+Read on `211d6751` on 2026-10-05. Nothing under `frontend/` changed between it and the worktree's
+base: `git diff --name-only 211d6751 3acb14de -- frontend` lists 0 files, and the same command
+without the path lists 6.
 
 | # | Claim | Label | Evidence |
 | --- | --- | --- | --- |
