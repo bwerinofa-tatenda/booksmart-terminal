@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T05:19:31Z, at the holdout's result and the start of the R8 phase.
+- **LAST UPDATED:** 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
+  Before that, 2026-10-05T05:19:31Z, at the holdout's result and the start of the R8 phase.
   Before that, 2026-10-05T05:15:09Z, at the fit's result and the start of the holdout. Before
   that, 2026-10-05T05:11:21Z, at the operator's "continue until finish" and the third
   start of the fit phase. Before that, 2026-10-05T01:22:10Z, at the stop of the second fit run for
@@ -173,7 +174,39 @@ whose code is identical to `ecb4f21f` (premise 44).
   continued more often than the accepted ones on all three products. NQ's sensitivity rows at
   20.5 give the same three verdicts. The replacement tests are in `holdout.md`, report-only. The
   overflow counter read 0 on each product before and after. Nothing is tuned from here.
-- **NEXT (2026-10-05T05:19:31Z):** RUNNING from the push of this line: **the R8 overlap phase**,
+  **The R8 overlap phase ran, and its report is wrong**, so it isn't committed: run
+  2026-10-05T05:20:13Z to 05:23:59Z at `1ad151fd`, exit 0, the report parked at
+  `<scratchpad>\r8-overlap-before-fix.md`. The report and the code show three defects.
+  `_standing` lets a run with no end stamp (one still open when its session ends) stand at every
+  later WAIT: gold's one WAIT of 2026-09-24T01:00Z lists session acceptances of 2026-09-08,
+  2026-09-16, and 2026-09-22, and an ES WAIT of 2026-10-05T04:00Z, after the replayed window's end,
+  lists acceptances of 2026-10-01 and 2026-10-02. The signals query joins `signal_events` with an
+  inner join, which drops the 159 of 362 signals since 2026-09-01 that have no outcome row. And the
+  report states no total and no reason against the plan's 15 WAITs. Measured read-only at `6dd9afba`
+  on 2026-10-05: 21 WAITs since 2026-09-01 (ESU6 2, ESZ6 2, GCZ6 1, NQU6 13, NQZ6 3); 15 of them at
+  or before premise 12's stamp of 2026-09-22T22:08Z (ESU6 2, NQU6 13, which is premise 12 exactly)
+  and 6 after it. Read from `booksmart_data.signals` alone, no signal lies within 30 minutes of any
+  of the 21 WAITs; the nearest is 50 minutes away, and the same query at 120 minutes returns 9
+  signals at 6 WAITs, so the report's empty signals tables are right. Baseline for the fix at
+  `1ad151fd`, measured 2026-10-05T05:31:59Z: 23 passed, ruff clean. The overflow counter read 0 on
+  each product before and after the run.
+- **NEXT (2026-10-05T05:35:05Z):** RUNNING from the push of this line: **leg L2i**,
+  `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on the brief
+  `tasks/vp-r8-standing-fix-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on
+  branch `vp-upgrade` and reads the code at `1ad151fd` (cite with `git show 1ad151fd:<path>`).
+  Scope: `scripts/replay_value_area_acceptance.py` and its test file, in six commits (a red then a
+  green for what stands at a WAIT; the same pair for the signals join; the WAIT count against
+  premise 12; the report), with no database query, no docker command, and no phase run. Report:
+  `tasks/vp-upgrade-legs/l2i-report.md` on the branch. What it left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 1ad151fd..HEAD`, and
+  the same `git -C` with `status --short`. On its return the session re-runs the two reds in
+  `bs-vp-verify` (3 failed at commit 1, 1 failed at commit 3), runs the file's tests and ruff at
+  the head (28 passed), reads the whole diff, then runs `<scratchpad>\run_vp_phase.ps1 -Phase r8`
+  in the foreground and commits `r8-overlap.md` on the branch. Then `bar`, and no phase between
+  13:25Z and 20:00Z. Free physical memory was 0.61 GB of 15.7 GB at 05:32Z, so the session reads
+  it again before each phase run. Then the layer 2 close, which stops before the merge and asks
+  for its go. Earlier text of this line (2026-10-05T05:19:31Z): RUNNING from the push of this
+  line: **the R8 overlap phase**,
   at `1ad151fd`, with `<scratchpad>\run_vp_phase.ps1 -Phase r8`, in the foreground. It writes
   `tasks/vp-acceptance-replay/r8-overlap.md`, report-only. Then `bar`, each report committed on
   the branch before the next phase, and no phase between 13:25Z and 20:00Z. Which phases are done:
@@ -318,7 +351,17 @@ whose code is identical to `ecb4f21f` (premise 44).
   medians' wiring into `_holdout_product` and `_phase_bar` has no test; the diff and the first real
   run are its check. These four defects are on a measurement script that isn't merged, so they get
   no `Dnnn` row of their own; the layer 2 close's row names them. The fix gets no review of its
-  own, for the reason the exclusion got none.
+  own, for the reason the exclusion got none. **Mine, 2026-10-05T05:35Z, the fix for the R8 report
+  (leg L2i), which is my reading of I20:** an acceptance stands at a WAIT only inside the session
+  it was accepted in, so a run with no end stamp stands to the end of that session and no further.
+  A minute's close is known when the minute ends, so the accepting minute and the minute that ended
+  the run are both read one minute on; every WAIT is stamped within seconds of the top of an hour,
+  which is where that minute decides the answer. The report lists each WAIT with its standing
+  acceptances on each kind and count rule, where the first version listed each run once. A WAIT
+  whose contract had no replayed session on its CME day reads `no` and counts nothing, so its zero
+  isn't read as "nothing stood". The signals query takes a left join, and the signals table says
+  how many signals it compared. The report states the total against premise 12's 15. These three
+  defects get no `Dnnn` row either, for the reason leg L2h's got none.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
