@@ -111,6 +111,11 @@ export function ChartPage() {
     // blanks the pane and leaves nothing behind it.
     controller?.setPriceHidden(heatLive && heat.hideCandles);
   }, [controller, heatLive, heat.hideCandles]);
+  useEffect(() => {
+    // D628: gated on the heatmap PAINTING, as above. A map that is on and cannot
+    // draw keeps the session veil, which is then the only shading there is.
+    controller?.setHeatmapShown(heatLive);
+  }, [controller, heatLive]);
 
   // Return-to-live chip + boundary pill (engine mutates them imperatively).
   useEffect(() => {

@@ -162,6 +162,8 @@ export class ChartEngine {
   /** D500: the candles / line + fill come off so the heatmap behind them is readable.
    *  Only that layer; the last-price line, the crosshair and every overlay still draw. */
   private priceHidden = false;
+  /** D628: the heatmap is painting behind this canvas, so the session veil comes off. */
+  private heatmapShown = false;
   private decimals = 2;
   /** The product's tick, from the HELLO facts. `0` means it has not arrived yet, which
    *  `rowStep` reads as "use the unfiltered ruled ladder" and which therefore behaves like
@@ -391,6 +393,12 @@ export class ChartEngine {
   /** D500: hide the price layer alone, so the heatmap behind it is readable. */
   setPriceHidden(hidden: boolean): void {
     this.priceHidden = hidden;
+    this.invalidate();
+  }
+
+  /** D628: session shading keeps its labels and drops its fill while the heatmap paints. */
+  setHeatmapShown(shown: boolean): void {
+    this.heatmapShown = shown;
     this.invalidate();
   }
 
@@ -1221,7 +1229,7 @@ export class ChartEngine {
         if (this.sessionEnabled && this.sessionEnabled[band.name] === false) continue;
         const ax = (band.from / slots) * (W - gut);
         const bx = ((band.to + 1) / slots) * (W - gut);
-        if (band.index % 2 === 0) {
+        if (band.index % 2 === 0 && !this.heatmapShown) {
           x.fillStyle = mix(C.mid.startsWith('#') ? C.mid : '#888888', 0.045);
           x.fillRect(ax, 0, bx - ax, H - padB);
         }

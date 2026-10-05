@@ -360,6 +360,11 @@ export class ChartController {
     this.engine.setPriceHidden(hidden);
   }
 
+  /** D628: tells the engine the heatmap is painting behind it. */
+  setHeatmapShown(shown: boolean): void {
+    this.engine.setHeatmapShown(shown);
+  }
+
   setSessions(sessions: readonly SessionSpec[]): void {
     this.engine.setSessions(sessions);
   }
