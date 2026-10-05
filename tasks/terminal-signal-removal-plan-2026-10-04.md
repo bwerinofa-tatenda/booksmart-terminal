@@ -1,7 +1,7 @@
 # Terminal signal removal plan (part 1 of the Intel redesign)
 
 ```
-STATUS: complete, revision 1. The orchestrating session froze the CONTRACT on 2026-10-05 and settled OPEN items 1, 2, 3, 7 and 8 below; progress from here on is logged in tasks/intel-redesign-2026-10-04.md, and this file is not edited while a phase runs (the brief cites it by line).
+STATUS: complete, revision 1. The orchestrating session froze the CONTRACT on 2026-10-05 and settled OPEN items 1, 2, 3, 7 and 8 below; progress from here on is logged in tasks/intel-redesign-2026-10-04.md, and this file is not edited while a phase runs (the brief cites it by line). CARRIED OUT 2026-10-05: the three phases and the three review fixes are merged into `main` at `c3786f9a` (D627) and not deployed. The CONTRACT carries one AMENDED line, for C6 and C10, and the test count table one more row.
 REVISION 1 STATE: every section below this block is the revision 1 text, written against `15ce7af2`. The working notes keep the revision 0 sections measured at `c54a948f`, each marked superseded where a revision 1 section replaces it.
 LAST UPDATED: 2026-10-05T00:57:43Z (pasted). On disk at revision 1: CONTRACT with its "Revision 1" subsection, Premises (P1 to P28), Decisions (D-1 to D-16), Steps (0 done, 1P, 1R, 1G, 2R, 2G, 3R, 3G, gates, test count table), Borderline items, Wording for the operator, Files shared with the two peer plans, Risks and escalation, Working notes (with the revision 1 baselines, test blocks and stay-list).
 TOOLS: Bash answered 2026-10-05T00:57:43Z (`git -C D:/bs-worktrees/bs-signal-removal rev-parse HEAD` = 5f2533ac37e01143ec65156ecec54c1e06a73698). `git diff --stat 15ce7af2 HEAD -- frontend` in the worktree printed nothing, so `frontend/` there is the base. PowerShell was not needed. Not run, by instruction (host short of memory): `npx tsc -b`, a whole `npx vitest run`, `npx eslint .`, `npm run -s knip`, any headless script.
@@ -24,6 +24,12 @@ worktree's base; the worktree's HEAD is `5f2533ac`, which adds step 0 and no `fr
 ## CONTRACT
 
 **FROZEN:** 2026-10-05
+
+**AMENDED:** D627 C6 and C10 are reworded at the merge, 2026-10-05, because the work showed the
+wording of each to be wrong. C6 asked for no lint error in any file the plan touched, and two of
+the base's nine errors are in such files, on lines the plan doesn't change. C10 named two tests
+that don't run for a profile at the current store version; the test that the code review's F1
+added does. C5's table gains a row for the three review fixes: 185 files, 2517 tests.
 
 **Deliverables**
 
@@ -56,14 +62,17 @@ unless a path says otherwise; C1 to C3 from the worktree root)
   nothing, and `git diff <base>..HEAD -- frontend/contract/ws_contract.json` shows added lines only.
 - C4. `npx tsc -b` exits 0.
 - C5. `npx vitest run` exits 0 with the file and test counts in "Test count before and after".
-- C6. `npx eslint .` reports no error in a file this plan touched, and at most the 9 it reports at
-  the base.
+- C6. `npx eslint .` reports no error that the base run did not report, and at most the 9 it
+  reports at the base.
 - C7. `npm run -s knip` reports no item that the base run did not.
 - C8. From the repo root, `PYTHONPATH=src python -m pytest tests/websocket -q` passes with the same
   count as at the base (`tests/websocket/test_frontend_contract.py` alone: 66 passed).
 - C9. `npm run headless:p9` exits 0 and its two pictures show Intel with the briefs reader only.
 - C10. A browser profile holding overlay settings written by the base build loads the chart with
-  no console error; pinned in code by the two `withOverlayDefaults` tests of steps 1R and 2R.
+  no console error; pinned in code by the two `withOverlayDefaults` tests of steps 1R and 2R for a
+  profile below the current store version, and for a profile at it by the test `installs a
+  current-version blob that still carries the signal and bias keys` in
+  `store/overlaySettings.test.ts`.
 - C11. `tasks/signal-card-reference-2026-10-04/README.md` names a picture for every card state it
   lists and the commit that last carried the source.
 
@@ -1182,6 +1191,7 @@ C8 and C9, and `npm run headless:p12` (it reaches `#m-briefs` through the INTEL 
 | after 2G | 186 | 2521 | -144: 16 files deleted whole (140), `intelHistory.test` 3, `overlaySettings.test` 1 |
 | after 3R | 186 | 2524 (3 failing) | +3 |
 | after 3G | 185 | 2516 | -8: `placement.coherence.test` 4 (file deleted), `contract.test` 4 generated cases |
+| after the review fixes (`e5975cd9`; measured, D627) | 185 | 2517 | +1: `overlaySettings.test`, the current-version blob |
 
 Net: 16 fewer files, 242 fewer tests. Revision 0's table ended at 185 files and 2497 tests on a
 base of 2742; the base grew by 16 with the news merge, and 1G now deletes 57 tests of `draw.test`

@@ -2,14 +2,14 @@
 
 ## STATUS
 
-- **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
-  revised against the merged base and its contract is frozen. All three phases, the chart, Intel,
-  and the wire layer, are on the branch and passed their gates. The code review found no blocker
-  and nothing major, and the three fixes taken from it are on the branch and passed the gates.
-  The merge into `main` is next. Part 2, the redesign, is the operator's to plan in a different
-  session (same ruling), and this session doesn't open it.
-- **LAST UPDATED:** 2026-10-05T02:26:29Z (pasted), session `booksmart-terminal-e3`, at the return
-  of the review fixes. Before that, 2026-10-05T02:18:42Z, at their dispatch.
+- **STATUS:** part 1, the removal, is merged into `main` (`c3786f9a`, D627) and NOT deployed. The
+  deploy needs the operator's own go. All three phases, the chart, Intel, and the wire layer,
+  passed their gates; the code review found no blocker and nothing major, and the three fixes
+  taken from it are in the merge. Part 2, the redesign, is the operator's to plan in a different
+  session (ruling of 2026-10-05), and this session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T02:35:24Z (pasted), session `booksmart-terminal-e3`, after the
+  merge, the messages to the peer sessions, and the removal of the worktree. Before that,
+  2026-10-05T02:26:29Z, at the return of the review fixes.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -139,15 +139,26 @@
     | C6, `npx eslint .` | 4 errors | 4 errors | The same four, all among the base's nine. |
     | C7, `npm run -s knip` | 37 lines | 37 lines | The output is the same, line for line, as before the fixes. |
     | C9, `npm run headless:p9` | exit 0 | exit 0 | Re-run because fix 3 edits the mock data source the script runs on. |
-- **NEXT:** merge `terminal-signal-removal` (`9003f535`) into `main`, from the main tree, with the
-  index empty: `git merge --no-ff -F <message file> terminal-signal-removal`. `main` has changed
-  no file under `frontend/` since `15ce7af2`, so `git diff 9003f535 HEAD -- frontend` must print
-  nothing after it. Then `PYTHONPATH=src python -m pytest tests/websocket -q` on `main` (C8, 340
-  passed), the `Dnnn` row in `docs/work-inventory.md`, the `AMENDED` line for C6 and C10 in the
-  plan with its new test-count row, the push, and a message to both peer sessions. Then the
-  junction and the worktree are removed
-  (`cmd /c rmdir D:\bs-worktrees\bs-signal-removal\frontend\node_modules` first). The deploy
-  waits for its own go.
+  - The branch is merged into `main` (`c3786f9a`, parents `30b3e0de` and `9003f535`): 17 commits
+    over 104 files, which add 849 lines and delete 8345. `main` had changed no file under `frontend/`
+    since `15ce7af2`, and `git diff 9003f535 c3786f9a -- frontend` prints nothing, so the gates
+    run at `e5975cd9` hold for `main`. C8 on `main` after the merge: `pytest tests/websocket`, 340
+    passed.
+  - The merge is recorded as D627 in `docs/work-inventory.md` (`15424ec2`).
+  - The plan's C6 and C10 are reworded under one `AMENDED` line that names D627, and its test
+    count table has the row for the review fixes. C6 now asks for no lint error that the base run
+    did not report: two of the base's nine are in files the plan edits, on lines it doesn't change
+    (`features/chart/MarkerInfoCard.tsx`, a fast-refresh export rule, and its test, an unused
+    `_t`), and fixing them is outside a removal. C10 now names the third test, for a profile at
+    the current store version. Both are met as amended. This is in the commit that carries this
+    line.
+- **NEXT:** nothing runs. The next step is the deploy, and it waits for the operator's go:
+  `scripts/deploy.ps1` from the main tree, never a bare `npm run build`. Until then the removal
+  goes out with the next deploy any session runs. The three peer sessions that were listed at the
+  merge, `booksmart-terminal-dd`, `booksmart-terminal-e0`, and `booksmart-terminal-da`, were told
+  so by message, with the new frontend baselines. The worktree
+  `D:\bs-worktrees\bs-signal-removal` and its junction are removed; the branch
+  `terminal-signal-removal` stays as a name for `9003f535`.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -229,8 +240,8 @@
     deleted, in two test files and the mock feed's history path, and I read each diff against the
     brief's text before the gates.
 - **OPEN:**
-  - A go for the deploy. A merge into `main` puts the removal into the next deploy any session
-    runs, so the two peer sessions are told at the merge.
+  - A go for the deploy. The merge puts the removal into the next deploy any session runs, and
+    the peer sessions were told so at the merge.
   - Whether the card reference should also hold pictures of the chart's marks. "The signal cards"
     reads most plainly as the Intel board's cards, and those are pictured. The chart drew the same
     signals as an arrow and a bias capsule with hover cards; the reference now names their source
@@ -242,15 +253,6 @@
     four seconds apart, and the one-second clock that redraws the brief ages changes that text with
     no live event at all, so it was not a pin either. The plan records the gap as its D-10 and its
     OPEN 5.
-  - The plan's check C10 names two tests as its pin, and the review's F1 shows that they don't run
-    for a profile at the current store version. The fix adds the test that does. The wording is
-    amended with C6's, in the same `AMENDED` line.
-  - The plan's check C6 can't pass as it is worded. Its first clause wants no eslint error in a
-    file the plan touched, and two of the base's nine are in such files, on lines the plan doesn't
-    change (`features/chart/MarkerInfoCard.tsx`, a fast-refresh export rule, and its test, an
-    unused `_t`). Fixing them is outside a removal. The contract is frozen, so the wording changes
-    only with an `AMENDED` line, which needs the `Dnnn` that is allocated at the merge. Until then
-    C6 is read as "no error the base run did not report", and the final report says so.
   - `frontend/scripts/headless-p12.mjs` fails two of its 28 assertions on the branch (measured).
     It was failing before this work started (mechanism: `git diff --stat 15ce7af2 59a93815` over
     the script and `features/intel/specialists` is empty), which is a STOP condition, so the fix
