@@ -1648,7 +1648,7 @@ describe('ChartEngine — session shading under the heatmap', () => {
   }
 
   /** The veil is the one fill that runs from the canvas top down to the time axis. */
-  const veils = (rects: ReadonlyArray<{ y: number; h: number }>) =>
+  const veils = <T extends { y: number; h: number }>(rects: ReadonlyArray<T>) =>
     rects.filter((r) => r.y === 0 && r.h === H - PAD_B);
 
   it('draws the veil and the label while the heatmap is not shown', () => {

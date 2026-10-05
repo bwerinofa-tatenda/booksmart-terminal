@@ -1,8 +1,8 @@
 # Chart shift: implementer report
 
 ```
-STATUS: GREEN COMMITTED (sha is the commit that carries this line; read it with git log).
-LAST UPDATED: 2026-10-05, at the green commit
+STATUS: FIX ROUND 1 COMMITTED (see "Fix round 1" at the end of this file; sha via git log).
+LAST UPDATED: 2026-10-05, fix round 1 on base b897c1fef51248766eb403bc4d4ed98d25a8c2c1
 DONE:
 - Step 0 baselines: 12 existing section 8 files, 349 passed, 0 failed (table below).
 - Red commit 1c779f8e: test(chart): pin the chart shift and the held heat column
@@ -127,3 +127,21 @@ none. `ChartPage.tsx`, `ChartToolbar.tsx`, `chartSettings.ts`, `HeatmapEngine.ts
 - The ChartEngine session band that holds the newest bar ends at `W - gut` only when `slots > vn`
   and `band.to === vn - 1`; the label, the per-session gate and the `!heatmapShown` condition are
   unchanged.
+
+## Fix round 1
+
+Brief: `tasks/chart-shift-fix-brief-2026-10-05.md` (main, da6f2eb5). Base sha checked: `b897c1fef51248766eb403bc4d4ed98d25a8c2c1`.
+
+- Fix 1: make the `veils` helper in `ChartEngine.test.ts` generic so its result keeps `x` and `w`.
+- Fix 2: `newestAbs` in headless phase 3b stops adding `firstOffset`.
+
+Results:
+
+| Command | Result |
+| --- | --- |
+| `npx tsc -p tsconfig.app.json --noEmit` | no output, exit 0 |
+| deploy guard | `0` |
+| `npx vitest run src/features/chart/engine/ChartEngine.test.ts` | 156 passed, 0 failed |
+| `node --check scripts/headless-heatmap.mjs` | no output, exit 0 |
+
+The pixel gate and the whole vitest run: not run (the caller's). OPEN: none.

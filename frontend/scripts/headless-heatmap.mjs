@@ -485,7 +485,7 @@ try {
       const PERIOD = 50;
       const winFrom = ahead.firstAbsIdx * PERIOD;
       const winTo = (ahead.firstAbsIdx + ahead.windowColumns) * PERIOD;
-      const newestAbs = ahead.firstAbsIdx + ahead.firstOffset + ahead.count - 1;
+      const newestAbs = ahead.firstAbsIdx + ahead.count - 1;
 
       // One region over the whole canvas width. `holdFromMs` is undefined for the
       // reference, which is the newest column alone across the pane: the colour the
