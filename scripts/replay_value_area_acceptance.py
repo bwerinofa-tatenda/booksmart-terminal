@@ -1513,7 +1513,7 @@ def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str, str]]:
 async def _rescore(
     product: str,
     window: tuple[datetime, datetime],
-    cells: Sequence[Cell],
+    cells: dict[str, Sequence[Cell]],
     overall: float,
     by_slot: dict[int, float],
 ) -> list[str]:
@@ -1526,7 +1526,7 @@ async def _rescore(
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
             members = _member_runs(result.judged, kind, rule)
-            for cell in cells:
+            for cell in cells[kind]:
                 if cell.rule != rule:
                     continue
                 _, _, acc, rej = _scored(members, cell, races, by_slot, overall)
@@ -1592,7 +1592,8 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
                         cells.append(fitted_cell)
         # Without a fit there is no share cell, and an absolute cell reads no median.
         overall, by_slot = _fit_medians(fitted, product) if product in fitted else (0.0, {})
-        table = await _rescore(product, wide_window, cells, overall, by_slot)
+        by_kind = dict.fromkeys(VERDICT_KINDS, cells)
+        table = await _rescore(product, wide_window, by_kind, overall, by_slot)
         # _rescore exits on a mismatch, so a table that came back is a clean cross-check.
         lines += [f"Re-score from {BAR_FIRST_DAY.isoformat()}, report-only", ""]
         lines += [CROSS_CHECK_LINE, ""] + table + [""]

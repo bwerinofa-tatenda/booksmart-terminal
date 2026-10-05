@@ -213,7 +213,8 @@ def _rescored(monkeypatch, cells) -> tuple[list[str], list[str]]:
         datetime(2026, 9, 9, 21, 0, tzinfo=timezone.utc),
         datetime(2026, 9, 10, 21, 0, tzinfo=timezone.utc),
     )
-    lines = asyncio.run(acceptance._rescore("GC", window, cells, 0.0, {}))
+    by_kind = dict.fromkeys(acceptance.VERDICT_KINDS, cells)
+    lines = asyncio.run(acceptance._rescore("GC", window, by_kind, 0.0, {}))
     return lines, sent
 
 
