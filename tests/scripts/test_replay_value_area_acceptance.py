@@ -17,13 +17,18 @@ import asyncio
 import subprocess
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
+
 import scripts.replay_value_area_acceptance as acceptance
-from booksmart.research.acceptance_replay import EpisodeKey, Session
+from booksmart.research.acceptance_replay import EpisodeKey, Session, TapeMinute
 from scripts.replay_value_area_acceptance import (
     assemble_bar_sessions,
     assemble_sessions,
     current_cme_day_start,
+    judged_parity,
     main,
+    outside_spans,
+    overflow_spans,
     parity_universe,
     precision_eligible,
 )
@@ -60,6 +65,14 @@ def _bar_row(
 
 def _sessions(sessions) -> list[tuple[str, date]]:
     return [(session.instrument, session.day) for session in sessions]
+
+
+def _utc(*parts: int) -> datetime:
+    return datetime(*parts, tzinfo=timezone.utc)
+
+
+def _drop_row(prev_time: str, time: str, prev: str, value: str) -> dict[str, str]:
+    return {"prev_time": prev_time, "time": time, "prev": prev, "value": value}
 
 
 def test_a_live_close_is_preferred_over_the_bar_close():
@@ -245,3 +258,61 @@ def test_main_refuses_to_run_with_a_volume_profile_variable_set(monkeypatch, cap
 
     assert main(["--phase", "parity", "--product", "GC", "--out", str(tmp_path)]) == 2
     assert "VOLUME_PROFILE_X" in capsys.readouterr().out
+
+
+def test_overflow_spans_run_from_a_rise_to_a_process_start_or_the_cme_day_end():
+    rows = [
+        _drop_row("2026-09-22 14:02:31.355697+00", "2026-09-22 14:03:10.27201+00", "0.0000", "812.0000"),
+        _drop_row("2026-09-22 14:03:10.27201+00", "2026-09-22 14:03:52.773865+00", "812.0000", "900.0000"),
+        _drop_row("2026-09-22 16:00:02.5+00", "2026-09-22 16:00:40+00", "900.0000", "0.0000"),
+        _drop_row("2026-09-22 19:10:05.1+00", "2026-09-22 19:10:44.2+00", "0.0000", "40.0000"),
+        _drop_row("2026-09-23 13:30:05.3+00", "2026-09-23 13:30:47.4+00", "5000.0000", "120.0000"),
+    ]
+
+    assert overflow_spans(rows) == [
+        (_utc(2026, 9, 22, 14, 2), _utc(2026, 9, 22, 16, 0, 40)),
+        (_utc(2026, 9, 22, 19, 10), _utc(2026, 9, 22, 21, 0)),
+        (_utc(2026, 9, 23, 13, 30), _utc(2026, 9, 23, 21, 0)),
+    ]
+
+
+def test_outside_spans_drops_a_key_from_the_span_start_up_to_its_end():
+    span = (_utc(2026, 9, 22, 14, 2), _utc(2026, 9, 22, 16, 0, 40))
+    before = EpisodeKey("NQZ6", "LONG", "PROMOTED", _utc(2026, 9, 22, 14, 1))
+    at_start = EpisodeKey("NQZ6", "LONG", "PROMOTED", _utc(2026, 9, 22, 14, 2))
+    inside = EpisodeKey("NQZ6", "LONG", "PROMOTED", _utc(2026, 9, 22, 15, 0))
+    last_minute = EpisodeKey("NQZ6", "LONG", "PROMOTED", _utc(2026, 9, 22, 16, 0))
+    after = EpisodeKey("NQZ6", "SHORT", "INVALIDATED", _utc(2026, 9, 22, 16, 1))
+
+    kept = outside_spans([before, at_start, inside, last_minute, after], [span])
+
+    assert kept == [before, after]
+
+
+def test_judged_parity_drops_overflow_keys_from_stored_and_replayed():
+    span = (_utc(2026, 9, 22, 14, 2), _utc(2026, 9, 22, 16, 0, 40))
+    good = EpisodeKey("NQZ6", "LONG", "PROMOTED", _utc(2026, 9, 22, 13, 0))
+    stray_replayed = EpisodeKey("NQZ6", "SHORT", "PROMOTED", _utc(2026, 9, 22, 13, 30))
+    lost_replayed = EpisodeKey("NQZ6", "SHORT", "INVALIDATED", _utc(2026, 9, 22, 15, 0))
+    lost_stored = EpisodeKey("NQZ6", "LONG", "INVALIDATED", _utc(2026, 9, 22, 15, 30))
+    minutes = tuple(
+        TapeMinute(key.minute, 20000.0, True, ())
+        for key in (good, stray_replayed, lost_replayed, lost_stored)
+    )
+    sessions = [Session("NQZ6", date(2026, 9, 22), minutes)]
+
+    raw, judged = judged_parity(
+        [good, lost_stored], [good, stray_replayed, lost_replayed], sessions, [span]
+    )
+
+    assert (raw.inside, raw.matched, raw.eligible) == (2, 1, 3), (
+        "before the exclusion every stored and replayed key is counted"
+    )
+    assert raw.recall == 0.5
+    assert raw.precision == pytest.approx(1 / 3)
+    assert (judged.inside, judged.matched, judged.eligible) == (1, 1, 2), (
+        "the stored key and the replayed key inside the span both leave, and the "
+        "replayed key outside it stays eligible on the unfiltered stored span"
+    )
+    assert judged.recall == 1.0
+    assert judged.precision == 0.5

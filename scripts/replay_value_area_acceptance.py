@@ -353,6 +353,28 @@ def parity_score(
     )
 
 
+def overflow_spans(rows: Sequence[dict[str, str]]) -> list[tuple[datetime, datetime]]:
+    """The spans in which the live profile had lost trades to a full queue."""
+    raise NotImplementedError
+
+
+def outside_spans(
+    keys: Sequence[EpisodeKey], spans: Sequence[tuple[datetime, datetime]]
+) -> list[EpisodeKey]:
+    """The keys whose minute lies in no span, in their input order."""
+    raise NotImplementedError
+
+
+def judged_parity(
+    stored: Sequence[EpisodeKey],
+    replayed: Sequence[EpisodeKey],
+    sessions: Sequence[Session],
+    overflow: Sequence[tuple[datetime, datetime]],
+) -> tuple[ParityScore, ParityScore]:
+    """Parity on every key, then on the keys outside the overflow spans (D626)."""
+    raise NotImplementedError
+
+
 # ------------------------------------------------------------------ windows
 
 
