@@ -1473,12 +1473,12 @@ async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
 
 
 def _run_keys(result: ReplayResult) -> set[tuple[str, str, str, datetime]]:
-    """Every run at the arm gates, keyed on what a bar tier can reproduce."""
+    """Every run accepted at the arm gates, keyed on what a bar tier can reproduce."""
     keys = set()
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
             for run in _kind_runs(result.judged, kind, rule):
-                if run.closes:
+                if accepted_at(run, ARM_CLOSES, lambda close: float(ARM_FLOOR)) is not None:
                     keys.add((kind, rule, run.side, run.closes[0].at))
     return keys
 
@@ -1487,14 +1487,27 @@ def _agreement(
     exact: set, bars: set
 ) -> tuple[int, float | None, float | None, float | None]:
     """The shared keys, the share of each tier they are, and the smaller share."""
-    raise NotImplementedError
+    shared = len(exact & bars)
+    if not exact or not bars:
+        return shared, None, None, None
+    of_exact, of_bars = shared / len(exact), shared / len(bars)
+    return shared, of_exact, of_bars, min(of_exact, of_bars)
 
 
-def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str]]:
-    counts: dict[date, int] = defaultdict(int)
+def _coverage(bars: list[dict[str, str]]) -> list[tuple[str, str, str]]:
+    """Each CME day, the contract it is replayed on, and that contract's bar minutes."""
+    groups: dict[tuple[date, str], dict[datetime, TapeMinute]] = defaultdict(dict)
     for row in bars:
-        counts[cme_day(parse_stamp(row["minute"]))] += 1
-    return [(day.isoformat(), str(count)) for day, count in sorted(counts.items())]
+        start = parse_stamp(row["minute"])
+        printed = (Print(float(row["close"]), int(row["volume"])),)
+        groups[(cme_day(start), row["instrument"])][start] = TapeMinute(
+            start, float(row["close"]), False, printed
+        )
+    sessions, _dropped = _busiest_by_day(groups)
+    return [
+        (session.day.isoformat(), session.instrument, str(len(session.minutes)))
+        for session in sessions
+    ]
 
 
 async def _rescore(
@@ -1535,7 +1548,9 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
     lines = _header("Bar tier", products, wide_window) + ["## Bar minute coverage per CME day", ""]
     for product in products:
         lines += [f"### {product}", ""]
-        lines += _table(("CME day", "bar minutes"), _coverage(_bar_rows(product, wide_window)))
+        lines += _table(
+            ("CME day", "contract", "bar minutes"), _coverage(_bar_rows(product, wide_window))
+        )
         lines += [""]
 
     lines += [
@@ -1550,8 +1565,7 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
         from_bars = await _bar_replay(product, exact_window)
         bars_checked = _guard_cross_check(product, from_bars)
         exact_keys, bar_keys = _run_keys(exact), _run_keys(from_bars)
-        shared = len(exact_keys & bar_keys)
-        agreement = shared / len(exact_keys) if exact_keys else None
+        shared, of_exact, of_bars, agreement = _agreement(exact_keys, bar_keys)
         lines += [
             f"### {product}",
             "",
@@ -1559,9 +1573,11 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
             "",
             f"bars: {bars_checked}",
             "",
-            f"runs at {ARM_CLOSES} closes and {ARM_FLOOR} contracts, matched on "
+            f"runs accepted at {ARM_CLOSES} closes and {ARM_FLOOR} contracts, matched on "
             f"(kind, rule, side, first-close minute): {len(exact_keys)} from trades, "
-            f"{len(bar_keys)} from bars, {shared} shared, agreement {_pct(agreement)}",
+            f"{len(bar_keys)} from bars, {shared} shared. The shared runs are {_pct(of_exact)} "
+            f"of the trade tier's and {_pct(of_bars)} of the bar tier's; the smaller is the "
+            f"agreement, {_pct(agreement)}",
             "",
         ]
         if agreement is None or agreement < AGREEMENT_MARK:
