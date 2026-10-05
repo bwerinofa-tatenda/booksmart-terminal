@@ -1,13 +1,20 @@
 # News card: every release on the bar gets its own rows
 
 ```
-STATUS: PLAN AND BRIEF WRITTEN, ON THE OPERATOR'S GO. NOTHING IMPLEMENTED YET. The request, the layout the operator chose, and my readings are in `tasks/operator-rulings.md` (2026-10-05, the news card entry).
-LAST UPDATED: 2026-10-05T07:26:11Z, by the dispatching session (`booksmart-terminal-0d`), before the worktree is cut.
+STATUS: DONE ON MAIN, NOT DEPLOYED. The card change is three commits on `main`, every check of the contract passed, and the decision row is D631. This session runs no deploy. The request, the layout the operator chose, and my readings are in `tasks/operator-rulings.md` (2026-10-05, the news card entry).
+LAST UPDATED: 2026-10-05T07:40:23Z, by the dispatching session (`booksmart-terminal-0d`), after the merge.
 DONE:
 - The read of the card's one source site and its tests on `d0b3a520`; the Premises below.
 - The layout question, put to the operator with three previews built from Friday's stored rows, answered at 2026-10-05T07:18:18Z.
-NEXT: the implementer leg. It goes out in the same turn as the commit that carries this line, and four facts describe it. (1) Report path: `tasks/news-card-group-rows-report-2026-10-05.md`. (2) The commit the agent reads: the base of the branch `news-card-rows`, printed by `git merge-base main news-card-rows`; it is the commit that carries this line. (3) Scope: `sonnet-implementer-high` on `tasks/news-card-group-rows-brief-2026-10-05.md`, in the worktree `D:\bs-worktrees\bs-news-card`, two files under `frontend/src/features/chart/` and the report. (4) What it left: `ls tasks/news-card-group-rows-report-2026-10-05.md` and `git -C D:\bs-worktrees\bs-news-card log --oneline main..news-card-rows`. After it returns, the dispatching session reads the diff against the brief, runs the gates of the contract, brings the branch onto `main`, and pushes.
+- `dab51fa6`: the ruling entry, this plan and the brief. That commit also carries the ruling entry of session `booksmart-terminal-e0` on the 12x delta profile, word for word. e0 appended it directly under mine, so the two were one hunk and the path-scoped commit took both. Nothing was rewritten; e0 was told, and it cites `dab51fa6` for that entry.
+- The implementer leg, `sonnet-implementer-high` on the brief, read `dab51fa6` and returned three commits. Its report is `tasks/news-card-group-rows-report-2026-10-05.md`. The branch was rebased onto `main` twice before the merge, across commits under `tasks/` only, so the report's shas map to these: prefactor `c529c32f` is `5b427be8`, red `404a21bf` is `47267a32`, green `bf3085b4` is `3a4bd483`.
+- `5b427be8` prefactor (no test edit, 66 passed), `47267a32` red (5 failed, 65 passed, each on the assert the brief names), `3a4bd483` green (70 passed). `main` was fast-forwarded to `3a4bd483`.
+- The contract's checks, run by this session at `b931273b`, the branch after its first rebase, whose `frontend/` is the same tree as `3a4bd483`'s: the card's test file 70 passed; `npx tsc -p tsconfig.app.json --noEmit` exit 0; ESLint on the two files exit 0; the whole `npx vitest run` 185 files and 2,529 tests passed; `git diff --stat` over the branch names the two files. I read the whole diff against the brief.
+- `1fb393ea`: D631 in `docs/work-inventory.md`.
+- The worktree `D:\bs-worktrees\bs-news-card` is removed and the merged branch `news-card-rows` is deleted.
+NEXT: nothing for this session. The card changes on the served page at the next `scripts/deploy.ps1`. Session `booksmart-terminal-e0` runs one from `main` in the CME daily break of 2026-10-05, 21:00Z to 22:00Z, so the change ships there unless the operator holds it. To hold it: `git revert 3a4bd483 47267a32 5b427be8` before 20:55Z, and tell e0.
 DECIDED:
+- The change went onto `main` ahead of e0's deploy, and the operator was told in the same turn. The go covers the code and not a deploy, so this session runs none. Landing on `main` is the step this plan named when the go was given, and it leaves the operator the hours to the daily break to hold the change.
 - The layout: under each release after the lead, its numbers row, its toned surprise row, and its state row. Operator went with a decision I recommended (D298); the other two options are in `## Decisions`.
 - The design decisions N1 to N6 in `## Decisions` (mine).
 - This plan was written by the dispatching session on Opus 5.5, not by a planner leg: the one function and its tests were already read in this session to build the previews.
@@ -16,7 +23,8 @@ DECIDED:
 - The implementer is `sonnet-implementer-high`. The dispatching session keeps the type check, the whole vitest run, and ESLint on the two files.
 - No deploy by this session. The card changes on the served page at the next `scripts/deploy.ps1`.
 OPEN:
-- Nothing blocks the work.
+- Whether the change ships with e0's deploy is the operator's to stop. Without a word from the operator, it ships.
+- Unemployment Rate at 4.2% against 4.1% reads `beat fc by 0.1pp` in green (P12). Nobody has ruled on a release where lower is better.
 ```
 
 ## CONTRACT
