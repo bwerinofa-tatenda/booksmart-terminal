@@ -505,6 +505,12 @@ async def _replay(
     return sessions, await replay(sessions, live_profile_factory(product))
 
 
+async def _bar_replay(product: str, window: tuple[datetime, datetime]) -> ReplayResult:
+    """One product's window replayed from its bars alone, which is the bar tier."""
+    sessions = assemble_bar_sessions(_bar_rows(product, window), get_product(product).tick_size)
+    return await replay(sessions, live_profile_factory(product))
+
+
 def _guard_cross_check(product: str, result: ReplayResult) -> None:
     """Exit 1, naming the arm whose published events disagree with its minutes."""
     try:
@@ -1410,12 +1416,7 @@ async def _phase_bar(args: argparse.Namespace, out: Path) -> int:
     for product in products:
         _unused, exact = await _replay(product, exact_window, None)
         _guard_cross_check(product, exact)
-        from_bars = await replay(
-            assemble_bar_sessions(
-                _bar_rows(product, exact_window), get_product(product).tick_size
-            ),
-            live_profile_factory(product),
-        )
+        from_bars = await _bar_replay(product, exact_window)
         _guard_cross_check(product, from_bars)
         exact_keys, bar_keys = _run_keys(exact), _run_keys(from_bars)
         shared = len(exact_keys & bar_keys)
