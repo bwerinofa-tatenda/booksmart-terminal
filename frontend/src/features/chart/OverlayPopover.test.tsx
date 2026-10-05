@@ -23,7 +23,7 @@ describe('OverlayPopover', () => {
       'Liquidity stack/pull markers',
       'GEX walls + zero-gamma',
       'Session shading',
-      'Event pins',
+      'Events',
       // Appended rather than slotted in: the seven above are the mockup's own
       // order, verbatim, and volume has no place in it.
       'Volume bars',
@@ -43,7 +43,7 @@ describe('OverlayPopover', () => {
   it('a master checkbox writes the per-product slice', () => {
     render(<OverlayPopover product="gc" />);
     expect(useOverlaySettingsStore.getState().get('gc').pins).toBe(false);
-    fireEvent.click(screen.getByLabelText('Event pins'));
+    fireEvent.click(screen.getByLabelText('Events'));
     expect(useOverlaySettingsStore.getState().get('gc').pins).toBe(true);
     expect(useOverlaySettingsStore.getState().get('nq').pins).toBe(false); // per-product
   });
@@ -184,7 +184,7 @@ describe('OverlayPopover', () => {
   // outlives the fix.
   it('the pins gear carries only toggles that draw on the chart', () => {
     render(<OverlayPopover product="gc" />);
-    fireEvent.click(screen.getByRole('button', { name: 'EVENT PINS settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'EVENTS settings' }));
     // SIZE MODE is a Seg of buttons, so every checkbox here is a pin toggle.
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
     // News is not here: it draws at a time rather than at a price and has its own master row.
@@ -209,7 +209,7 @@ describe('OverlayPopover', () => {
 
   it('the pins gear offers no signal toggle and no bias toggle', () => {
     render(<OverlayPopover product="gc" />);
-    fireEvent.click(screen.getByRole('button', { name: /PINS settings$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'EVENTS settings' }));
     expect(screen.queryByLabelText('Signals')).toBeNull();
     expect(screen.queryByLabelText('Bias')).toBeNull();
     // The control: the gear did open, on the toggles that stay.
@@ -221,7 +221,7 @@ describe('OverlayPopover', () => {
   it('no overlay row or gear button names signals', () => {
     render(<OverlayPopover product="gc" />);
     expect(screen.queryAllByLabelText(/signal/i)).toEqual([]);
-    expect(screen.getByLabelText('Event pins')).toBeInTheDocument();
+    expect(screen.getByLabelText('Events')).toBeInTheDocument();
   });
 });
 

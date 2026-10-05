@@ -225,7 +225,7 @@ export function KitchenSink() {
                 </div>
                 <div className="row">
                   <input type="checkbox" id="ks-ov-pins" />
-                  <label htmlFor="ks-ov-pins">Event pins</label>
+                  <label htmlFor="ks-ov-pins">Events</label>
                 </div>
                 <hr />
                 <button

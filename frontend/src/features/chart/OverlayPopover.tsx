@@ -50,7 +50,7 @@ const ROWS: readonly RowDef[] = [
   { key: 'lqm', gear: 'stackPullGear', label: 'Liquidity stack/pull markers', title: 'STACK / PULL' },
   { key: 'gex', gear: 'gexGear', label: 'GEX walls + zero-gamma', title: 'GEX WALLS' },
   { key: 'sess', gear: 'sessionsGear', label: 'Session shading', title: 'SESSION SHADING' },
-  { key: 'pins', gear: 'pinsGear', label: 'Event pins', title: 'EVENT PINS' },
+  { key: 'pins', gear: 'pinsGear', label: 'Events', title: 'EVENTS' },
   { key: 'vol', gear: 'volumeGear', label: 'Volume bars', title: 'VOLUME BARS' },
   { key: 'news', label: 'News', title: 'NEWS' },
 ];
