@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
+- **LAST UPDATED:** 2026-10-05T05:42:53Z, at leg L2i's verification and the second start of the
+  R8 phase. Before that, 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
   Before that, 2026-10-05T05:19:31Z, at the holdout's result and the start of the R8 phase.
   Before that, 2026-10-05T05:15:09Z, at the fit's result and the start of the holdout. Before
   that, 2026-10-05T05:11:21Z, at the operator's "continue until finish" and the third
@@ -190,7 +191,30 @@ whose code is identical to `ecb4f21f` (premise 44).
   signals at 6 WAITs, so the report's empty signals tables are right. Baseline for the fix at
   `1ad151fd`, measured 2026-10-05T05:31:59Z: 23 passed, ruff clean. The overflow counter read 0 on
   each product before and after the run.
-- **NEXT (2026-10-05T05:35:05Z):** RUNNING from the push of this line: **leg L2i**,
+  **Leg L2i, the fix for the R8 report**, six commits on the branch, pushed at `47b1c8cd`:
+  `65ed37b0` (the red for what stands at a WAIT), `052848a6` (its green), `64c5edc4` (the red for
+  the signals join), `3b3c826d` (its green), `0d5888f5` (the WAIT count against premise 12), and
+  `47b1c8cd` (its report, `tasks/vp-upgrade-legs/l2i-report.md`). Verified by the session in
+  `bs-vp-verify` on 2026-10-05: at `65ed37b0`, 3 failed and 23 passed, each failure the stub's
+  `NotImplementedError`; at `64c5edc4`, 1 failed and 27 passed, the failure being the left join's
+  own assert; at `47b1c8cd`, 28 passed, ruff clean on both files, and `--help` exits 0. The diff
+  `1ad151fd..47b1c8cd` touches the script, its test file, and the report, and matches the brief.
+  Contract check 10 prints 0 at `47b1c8cd`. The leg's OPEN is empty.
+- **NEXT (2026-10-05T05:42:53Z):** RUNNING from the push of this line: **the R8 overlap phase,
+  second start**, at `47b1c8cd`, with `<scratchpad>\run_vp_phase.ps1 -Phase r8`, in the
+  foreground. It writes `tasks/vp-acceptance-replay/r8-overlap.md`, report-only, and the session
+  commits it on the branch once the report reads right: the WAIT total against premise 12, one
+  summary row per WAIT, and the signals tables with the count they compared. Then `bar`, one
+  product per run (`-Phase bar -Product GC`, then `ES`, then `NQ`), because three products in one
+  run may pass the 600-second limit of a foreground command; each run rewrites `bar-tier.md`, so
+  the session keeps each product's report and joins the three in product order. No phase between
+  13:25Z and 20:00Z. Free physical memory was 0.49 GB of 15.7 GB at 05:42Z. Which phases are
+  done: `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 47b1c8cd..HEAD`.
+  What an interrupted phase left: the same `git -C` with
+  `status --short tasks/vp-acceptance-replay`, and the exit code in
+  `<scratchpad>\vp-phase-<name>-<product>.rc`. Then the layer 2 close, which stops before the
+  merge and asks for its go. Earlier text of this line (2026-10-05T05:35:05Z): RUNNING from the
+  push of this line: **leg L2i**,
   `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on the brief
   `tasks/vp-r8-standing-fix-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on
   branch `vp-upgrade` and reads the code at `1ad151fd` (cite with `git show 1ad151fd:<path>`).
