@@ -108,6 +108,17 @@ COPY (SELECT instrument, date_trunc('minute', ts) AS minute, price, sum(volume) 
       GROUP BY 1, 2, 3 ORDER BY 1, 2, 3) TO STDOUT WITH CSV HEADER
 """
 
+OVERFLOW_SQL = """
+COPY (SELECT prev_time, time, prev, value FROM (
+        SELECT time, value,
+               lag(value) OVER (ORDER BY time) AS prev,
+               lag(time) OVER (ORDER BY time) AS prev_time
+        FROM public.system_metrics
+        WHERE component = 'feed' AND metric_name = 'queue_overflow_drops'
+          AND instrument = '{product}' AND time >= '{start}' AND time < '{end}') AS s
+      WHERE prev IS NOT NULL AND value <> prev ORDER BY time) TO STDOUT WITH CSV HEADER
+"""
+
 CLOSES_SQL = """
 COPY (SELECT instrument, date_trunc('minute', ts) AS minute,
              (array_agg(price ORDER BY ts DESC,
@@ -354,15 +365,45 @@ def parity_score(
 
 
 def overflow_spans(rows: Sequence[dict[str, str]]) -> list[tuple[datetime, datetime]]:
-    """The spans in which the live profile had lost trades to a full queue."""
-    raise NotImplementedError
+    """The spans in which the live profile had lost trades to a full queue.
+
+    Each row is one change of the drop counter. A rise opens a span at the
+    minute of the sample before it; a fall is a process start, which closes
+    the span and, if the counter restarted above zero, opens the next. No span
+    outlives the CME day it opened in.
+    """
+    spans: list[tuple[datetime, datetime]] = []
+    opened: datetime | None = None
+
+    def day_end(start: datetime) -> datetime:
+        return _day_start(cme_day(start) + timedelta(days=1))
+
+    for row in rows:
+        before, now = parse_stamp(row["prev_time"]), parse_stamp(row["time"])
+        prev, value = float(row["prev"]), float(row["value"])
+        if opened is not None and now >= day_end(opened):
+            spans.append((opened, day_end(opened)))
+            opened = None
+        if value > prev and opened is None:
+            opened = _floored(before)
+        elif value < prev:
+            if opened is not None:
+                spans.append((opened, now))
+                opened = None
+            if value > 0:
+                opened = _floored(before)
+    if opened is not None:
+        spans.append((opened, day_end(opened)))
+    return spans
 
 
 def outside_spans(
     keys: Sequence[EpisodeKey], spans: Sequence[tuple[datetime, datetime]]
 ) -> list[EpisodeKey]:
     """The keys whose minute lies in no span, in their input order."""
-    raise NotImplementedError
+    return [
+        key for key in keys if not any(start <= key.minute < end for start, end in spans)
+    ]
 
 
 def judged_parity(
@@ -371,8 +412,17 @@ def judged_parity(
     sessions: Sequence[Session],
     overflow: Sequence[tuple[datetime, datetime]],
 ) -> tuple[ParityScore, ParityScore]:
-    """Parity on every key, then on the keys outside the overflow spans (D626)."""
-    raise NotImplementedError
+    """Parity on every key, then on the keys outside the overflow spans (D626).
+
+    The stored span is read off the unfiltered stored keys on purpose: it says
+    when the live code ran for an instrument, and an overflow doesn't change that.
+    """
+    spans = _spans(stored)
+    raw = parity_score(stored, replayed, sessions, spans)
+    judged = parity_score(
+        outside_spans(stored, overflow), outside_spans(replayed, overflow), sessions, spans
+    )
+    return raw, judged
 
 
 # ------------------------------------------------------------------ windows
@@ -432,6 +482,11 @@ def _bar_rows(product: str, window: tuple[datetime, datetime]) -> list[dict[str,
         "end": _stamp(window[1]),
     }
     return query(BARS_SQL.format(**filled))
+
+
+def _overflow_rows(product: str, window: tuple[datetime, datetime]) -> list[dict[str, str]]:
+    filled = {"product": product, "start": _stamp(window[0]), "end": _stamp(window[1])}
+    return query(OVERFLOW_SQL.format(**filled))
 
 
 async def _replay(
@@ -703,15 +758,33 @@ async def _parity_product(
     _guard_cross_check(product, result)
     replayed = _replayed_keys(result)
     mine = [key for key in stored if product_of(key.instrument) == product]
-    score = parity_score(mine, replayed, sessions, _spans(mine))
+    overflow = overflow_spans(_overflow_rows(product, window))
+    raw, score = judged_parity(mine, replayed, sessions, overflow)
     per_day: dict[date, int] = defaultdict(int)
     for key in score.unmatched_stored:
         per_day[cme_day(key.minute)] += 1
     missed = [f"- {day.isoformat()}: {count}" for day, count in sorted(per_day.items())]
+    live = _live_minutes(sessions)
+    lost_minutes = sum(
+        1 for _, minute in live if any(start <= minute < end for start, end in overflow)
+    )
+    kept = _pct(score.inside / raw.inside) if raw.inside else "n/a"
 
-    print(f"{product}: recall {_pct(score.recall)}, precision {_pct(score.precision)}")
+    print(
+        f"{product}: recall {_pct(score.recall)}, precision {_pct(score.precision)} "
+        f"(every key: {_pct(raw.recall)}, {_pct(raw.precision)})"
+    )
     lines = [
         f"## {product}",
+        "",
+        f"Overflow exclusion (D626): {len(overflow)} spans; {lost_minutes} of {len(live)} live "
+        f"minutes, {len(mine) - len(outside_spans(mine, overflow))} stored keys, and "
+        f"{len(replayed) - len(outside_spans(replayed, overflow))} replayed keys excluded; "
+        f"universe kept {score.inside} of {raw.inside} ({kept}).",
+        "",
+        f"On every key, before the exclusion: recall {_pct(raw.recall)}, precision "
+        f"{_pct(raw.precision)} ({raw.matched} matched of {raw.inside} stored in the universe, "
+        f"{raw.eligible} eligible).",
         "",
         *_table(
             ("stored in universe", "stored out", "replayed", "eligible", "matched"),
@@ -753,6 +826,13 @@ async def _phase_parity(args: argparse.Namespace, out: Path) -> int:
     products = _selected(args)
     stored = _stored_keys()
     lines, passed = _header("Parity", products, window), True
+    lines += [
+        "Parity is judged on the episodes outside the live feed's queue overflow spans (D626). "
+        "A span opens at the minute of the last sample before `feed.queue_overflow_drops` rises, "
+        "and runs to the next process start or the end of the CME day. Keys inside a span leave "
+        f"both sides. The mark is {PARITY_MARK:.3f} for every product.",
+        "",
+    ]
     for product in products:
         rows, ok = await _parity_product(product, window, stored)
         lines, passed = lines + rows, passed and ok
