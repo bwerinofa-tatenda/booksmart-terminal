@@ -10305,3 +10305,34 @@ My readings, not the operator's words.
 OPEN); `docs/intel-redesign-mockup.html` (the mockup's source, tracked by a line in `.gitignore`);
 `tasks/priority-order-2026-09-25.md` (the ORDER REPLACED bullet, which now names the session that
 carries part 2).
+
+## 2026-10-05, the operator says continue until finish, and the stopped fit starts again
+
+<!-- vale off -->
+> continue until finish
+<!-- vale on -->
+
+Given before 2026-10-05T05:11:21Z, in the session that carries the volume profile go-live. It
+answered a status table that ended by asking for the words "restart the fit". Claude Code had
+stopped the second fit run for low host memory, and its notice says the session starts a run it
+stopped that way only when the operator asks.
+
+What is ruled. The work continues until it is finished, so the stopped run starts again.
+
+My readings, not the operator's words.
+
+- It starts the fit phase again, and the phases after it: the holdout, the R8 overlap, and the bar
+  tier. If Claude Code stops one of them for memory again, this message covers starting it again
+  once the host has room.
+- "Until finish" is the end of the work that "continue" started in the entry "the operator goes
+  with my volume profile recommendations" above: steps 2 and 3 of the work list, then the layer 2
+  close as far as the merge (the full gates, the code review, and the decision row that carries
+  the verdicts).
+- It is not a go for the merge at step 4, and not a go for steps 5 to 8. The table it answered
+  listed each of those as waiting for its own go, and the message names none of them. A wider
+  reading takes "finish" as the go-live itself. I don't take it, for three reasons: steps 5 to 8
+  have no plan yet; the holdout's verdicts, which order those steps, aren't in; and a deploy from
+  this tree would carry the terminal's signal removal (D627), which has no deploy go. When the
+  close is done, I ask for the merge with the verdicts in hand.
+
+**Destination:** `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, LAST UPDATED, and NEXT).
