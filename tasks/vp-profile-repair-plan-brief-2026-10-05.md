@@ -128,3 +128,26 @@ and a list of what it ruled out.
 - `python scripts/vale_changed.py tasks/vp-profile-repair-2026-10-05.md` prints four alerts on
   the notes (lines 17, 27, 63, 73). Clear them, and return with that command printing none.
 - Section 7 holds as written. The first hold window is in force until 20:00Z.
+
+### Second continuation, 2026-10-05
+
+The second leg ended on a session limit after 15:12Z, its file's last write. The file is
+committed as it stood in `e4af9cf6`: the CONTRACT (not frozen), the Premises table, and
+Working notes passes 5 to 7. Where this subsection differs from the bullets above, it wins.
+
+- You are a third leg, fresh. Read the file whole and continue from it.
+- What is left: Decisions, Steps, Risks, the Deploy section, and the OPEN list. The CONTRACT
+  cites every one of them.
+- The file's STATUS block is behind the file. It says no Premises section exists, and one does
+  (lines 56 to 148). Bring the STATUS block up to date first, and check that table against
+  the notes before you build on it.
+- The CONTRACT was written before pass 7. The list headed "Changed in pass 7, against pass 6"
+  holds what the CONTRACT doesn't carry yet: the counter's name in C8, the four files of C1,
+  the tape that C9 compares with, and the one sentence in `episodes/runner.py` (note S21).
+  Bring the CONTRACT into line with it.
+- The prose gate needs a base now, because the notes are committed.
+  `python scripts/vale_changed.py --base cc55758f tasks/vp-profile-repair-2026-10-05.md`
+  prints 13 alerts. Return with that command printing none.
+- Write each section to the file as you finish it and update the STATUS block each time, so
+  another interruption costs one section at most.
+- The first hold window ends at 20:00Z, and the second runs 20:55Z to 22:00Z.
