@@ -208,6 +208,23 @@ describe('OverlayPopover', () => {
     expect(useOverlaySettingsStore.getState().get('gc').pins).toBe(false); // the neighbouring master is untouched
     expect(useOverlaySettingsStore.getState().get('nq').news).toBe(true); // per-product
   });
+
+  it('the pins gear offers no signal toggle and no bias toggle', () => {
+    render(<OverlayPopover product="gc" />);
+    fireEvent.click(screen.getByRole('button', { name: /PINS settings$/ }));
+    expect(screen.queryByLabelText('Signals')).toBeNull();
+    expect(screen.queryByLabelText('Bias')).toBeNull();
+    // The control: the gear did open, on the toggles that stay.
+    for (const label of ['Absorption', 'Sweeps', 'Reactions']) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument();
+    }
+  });
+
+  it('no overlay row or gear button names signals', () => {
+    render(<OverlayPopover product="gc" />);
+    expect(screen.queryAllByLabelText(/signal/i)).toEqual([]);
+    expect(screen.getByLabelText('Event pins')).toBeInTheDocument();
+  });
 });
 
 /**
