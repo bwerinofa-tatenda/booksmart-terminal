@@ -66,6 +66,7 @@ describe('HeatmapEngine.view', () => {
       firstAbsIdx: newest - 3,
       firstSlot: (newest - 3) % RING_CAPACITY,
       count: 4,
+      hold: 0,
     });
   });
 
@@ -90,7 +91,21 @@ describe('HeatmapEngine.view', () => {
       firstAbsIdx: newest - 9,
       firstSlot: (newest - 9) % RING_CAPACITY,
       count: 10,
+      hold: 0,
     });
+  });
+
+  it('with a window running past the newest column and a hold it reaches, counts the repeats', () => {
+    // The chart's right-edge gap: five columns of window after the newest one.
+    // The newest column's bucket closes at `BASE_TS`, so a hold from there is reached.
+    const engine = ingested(10);
+    engine.setWindow({
+      fromMs: BASE_TS - 100 * COLUMN_PERIOD_MS,
+      toMs: BASE_TS + 5 * COLUMN_PERIOD_MS,
+      holdFromMs: BASE_TS,
+    });
+
+    expect(engine.view.hold).toBe(5);
   });
 
   it('clearing the window returns it to the default, so the dev route is unchanged', () => {

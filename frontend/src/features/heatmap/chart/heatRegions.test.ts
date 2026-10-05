@@ -31,21 +31,33 @@ describe('heatRegions', () => {
 
   it('pads the last run to the plot edge', () => {
     expect(heatRegions(frameOf([0, 300, 600], 7, 700), TF)).toEqual([
-      { x0: 0, x1: 700, fromMs: 0, toMs: 2_100_000, padMs: 1_200_000 },
+      { x0: 0, x1: 700, fromMs: 0, toMs: 2_100_000, padMs: 1_200_000, holdFromMs: 600_000 },
     ]);
   });
 
   it('pads only the last run', () => {
     expect(heatRegions(frameOf(GAPPED, 9, 900), TF)).toEqual([
       { x0: 0, x1: 300, fromMs: 0, toMs: 900_000 },
-      { x0: 300, x1: 900, fromMs: 1_800_000, toMs: 3_600_000, padMs: 1_200_000 },
+      { x0: 300, x1: 900, fromMs: 1_800_000, toMs: 3_600_000, padMs: 1_200_000, holdFromMs: 2_100_000 },
     ]);
+  });
+
+  it('holds only the last run, from the open of its last bar', () => {
+    const regions = heatRegions(frameOf(GAPPED, 9, 900), TF);
+    expect(regions[0], 'first run of the padded gapped view').not.toHaveProperty('holdFromMs');
+    expect(regions[1].holdFromMs, 'last run of the padded gapped view').toBe(2_100_000);
   });
 
   it('adds no pad when the slots equal the bars', () => {
     expect(heatRegions(frameOf([0, 300, 600], 3, 300), TF)).toEqual([
       { x0: 0, x1: 300, fromMs: 0, toMs: 900_000 },
     ]);
+  });
+
+  it('carries no hold on any run of a view with no pad', () => {
+    for (const run of heatRegions(frameOf(GAPPED, 5, 500), TF)) {
+      expect(run).not.toHaveProperty('holdFromMs');
+    }
   });
 
   it('a short daily step does not overlap the next run', () => {

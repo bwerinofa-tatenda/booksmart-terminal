@@ -1199,6 +1199,21 @@ describe('useChartHeatmap, the hover readout', () => {
     expect(spies.sample.mock.calls[0][0]).toBeCloseTo(1_950_000, 6);
   });
 
+  it('hands the padded last run its holdFromMs, and the first run none (D629)', () => {
+    // With a right-edge gap the last run carries the open of its newest bar, so the
+    // readout can read the held column over the gap. Another run must pass nothing.
+    spies.sample.mockReturnValue(SAMPLE);
+    const view = mount({ controller: fakeController(() => plotFrame({ slots: 9 })), settings: HOVER });
+    runFrame();
+    const padded = heatRegions(plotFrame({ slots: 9 }), TF_SEC);
+
+    hover(view.wrap, (padded[1].x0 + padded[1].x1) / 2, 139);
+    hover(view.wrap, (padded[0].x0 + padded[0].x1) / 2, 139);
+
+    expect(spies.sample.mock.calls[0][2], 'holdFromMs over the padded last run').toBe(2_100_000);
+    expect(spies.sample.mock.calls[1][2], 'holdFromMs over the first run').toBeUndefined();
+  });
+
   it('prints the bin extent when the bin is wider than a tick', () => {
     // The whole point of the readout under a bin: the price named is one tick
     // inside a band, and without the band the trader reads it as the band.

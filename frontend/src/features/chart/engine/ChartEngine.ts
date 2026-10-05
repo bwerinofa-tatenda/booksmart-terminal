@@ -402,6 +402,10 @@ export class ChartEngine {
     this.invalidate();
   }
 
+  setChartShift(_on: boolean): void {
+    // Stub for the red commit; the implementation follows.
+  }
+
   setHistoryState(s: HistoryState): void {
     this.historyState = s;
     this.syncAffordances();

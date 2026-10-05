@@ -56,6 +56,7 @@ describe('bs.chartSettings.v1 - rehydrating a blob written before the heatmap fi
       wheel: 'pan',
       markerInfo: false,
       heatmap: false,
+      shift: false,
     });
   });
 

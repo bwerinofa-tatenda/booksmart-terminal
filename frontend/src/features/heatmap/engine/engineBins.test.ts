@@ -463,4 +463,33 @@ describe('HeatmapEngine.sampleAt', () => {
     expect(after?.binLo).toBeCloseTo(before?.binLo ?? 0, 9);
     expect(after?.binHi).toBeCloseTo(before?.binHi ?? 0, 9);
   });
+
+  describe('after the newest column (D629)', () => {
+    const later = insideBucketOf(BASE_TS + 3 * COLUMN_PERIOD_MS);
+
+    function held(): HeatmapEngine {
+      const engine = engineOn(400);
+      engine.ingest([columnAt(BASE_TS, new Map([[34_007, [100, 900] as Level]]))]);
+      engine.setPriceWindow({ loPrice: 3400, hiPrice: 3410, tickSize: TICK });
+      return engine;
+    }
+
+    it('reads the newest column while the hold reaches it', () => {
+      const engine = held();
+      // The column answers at its own time, so a later `null` is the hold's doing.
+      const own = engine.sampleAt(insideBucketOf(BASE_TS), 3400.7);
+      expect(own).not.toBeNull();
+
+      const sample = engine.sampleAt(later, 3400.7, BASE_TS);
+      expect(sample).toEqual(own);
+    });
+
+    it('reports nothing without a holdFromMs', () => {
+      expect(held().sampleAt(later, 3400.7)).toBeNull();
+    });
+
+    it('reports nothing when the newest column closed before the hold began', () => {
+      expect(held().sampleAt(later, 3400.7, BASE_TS + 1)).toBeNull();
+    });
+  });
 });

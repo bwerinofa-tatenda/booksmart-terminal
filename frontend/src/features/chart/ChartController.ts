@@ -365,6 +365,10 @@ export class ChartController {
     this.engine.setHeatmapShown(shown);
   }
 
+  setChartShift(_on: boolean): void {
+    // Stub for the red commit; the implementation follows.
+  }
+
   setSessions(sessions: readonly SessionSpec[]): void {
     this.engine.setSessions(sessions);
   }

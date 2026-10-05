@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { COLUMN_PERIOD_MS, absIdxOf } from './ring';
-import { resolveTimeWindow } from './timeWindow';
+import { holdsNewest, resolveTimeWindow } from './timeWindow';
 
 /**
  * Step 1.1 of the item 5 mount: the heatmap's x becomes the chart's x.
@@ -47,6 +47,7 @@ describe('resolveTimeWindow', () => {
       firstAbsIdx: NEWEST - 3,
       firstSlot: (NEWEST - 3) % CAPACITY,
       count: 4,
+      hold: 0,
     });
   });
 
@@ -66,6 +67,7 @@ describe('resolveTimeWindow', () => {
       firstAbsIdx: NEWEST - 7,
       firstSlot: (NEWEST - 7) % CAPACITY,
       count: 8,
+      hold: 0,
     });
     // The right edge of the data is the right edge of the window: the newest
     // column occupies the last slot of it and nothing is drawn past that.
@@ -155,5 +157,59 @@ describe('resolveTimeWindow', () => {
     // negative one is a nonsense column index rather than an empty frame.
     expect(empty.windowColumns).toBe(0);
     expect(inverted.windowColumns).toBe(0);
+  });
+});
+
+/**
+ * D629: a window that runs past the newest column repeats it while it is still live.
+ * Column `NEWEST` is the bucket `(NEWEST * 50, NEWEST * 50 + 50]`, so it closes at
+ * `NEWEST_CLOSE`, and a hold from any instant up to that one is reached.
+ */
+describe('resolveTimeWindow - the hold', () => {
+  const NEWEST_CLOSE = (NEWEST + 1) * COLUMN_PERIOD_MS;
+  /** Four columns up to the newest, then `n` past it. */
+  const past = (n: number) => ({ fromMs: BASE_TS - cols(3), toMs: BASE_TS + cols(n + 1), ...held });
+
+  it('repeats the newest column across the window columns that follow it', () => {
+    const plain = resolveTimeWindow(past(5));
+    const view = resolveTimeWindow({ ...past(5), holdFromMs: BASE_TS });
+
+    expect(view.hold).toBe(5);
+    // The hold is extra to what is drawn from the ring, never a change to it.
+    expect({ ...view, hold: 0 }).toEqual({ ...plain, hold: 0 });
+    expect(view.count).toBe(4);
+  });
+
+  it('holds nothing for a window that carries no holdFromMs', () => {
+    expect(resolveTimeWindow(past(5)).hold).toBe(0);
+  });
+
+  it('holds while the newest column closes at the instant, and not one millisecond after', () => {
+    expect(resolveTimeWindow({ ...past(5), holdFromMs: NEWEST_CLOSE }).hold).toBeGreaterThan(0);
+    expect(resolveTimeWindow({ ...past(5), holdFromMs: NEWEST_CLOSE + 1 }).hold).toBe(0);
+  });
+
+  it('holds nothing when the window ends at or before the newest column', () => {
+    expect(resolveTimeWindow({ ...past(0), holdFromMs: BASE_TS }).hold).toBe(0);
+    expect(
+      resolveTimeWindow({ fromMs: BASE_TS - cols(3), toMs: BASE_TS - cols(1), ...held, holdFromMs: BASE_TS }).hold,
+    ).toBe(0);
+  });
+
+  it('holds nothing when the window is entirely after the ring', () => {
+    const view = resolveTimeWindow({
+      fromMs: BASE_TS + cols(50),
+      toMs: BASE_TS + cols(100),
+      ...held,
+      holdFromMs: BASE_TS,
+    });
+    expect(view.count).toBe(0);
+    expect(view.hold).toBe(0);
+  });
+});
+
+describe('holdsNewest', () => {
+  it('is false when no holdFromMs is given', () => {
+    expect(holdsNewest(NEWEST, undefined, COLUMN_PERIOD_MS)).toBe(false);
   });
 });

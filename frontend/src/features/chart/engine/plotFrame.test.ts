@@ -108,6 +108,47 @@ describe('getPlotFrame', () => {
     expect(engine.getPlotFrame()?.slots).toBe(10);
   });
 
+  describe('with the chart shift (D629)', () => {
+    /** `n` bars in view at the live edge of the 100-bar series. */
+    function atLive(n: number, shift: boolean): number | undefined {
+      const engine = makeEngine();
+      engine.setBars(bars());
+      engine.setChartShift(shift);
+      engine.setView({ off: 100 - n, cnt: n });
+      return engine.getPlotFrame()?.slots;
+    }
+
+    it('leaves the 4-slot-or-28-px gap alone while the shift is off', () => {
+      // 28 * 90 / (526 - 28) is 5.06, so the pixel floor binds at 6 slots: 90 + 6.
+      expect(atLive(90, false)).toBe(96);
+    });
+
+    it('adds a tenth of the plot, in whole slots, at the live edge', () => {
+      // ceil(90 / 9) is 10, and the 6-slot gap above is smaller: 90 + 10.
+      expect(atLive(90, true)).toBe(100);
+    });
+
+    it('gives exactly nine slots at 81 bars and ten at 82, where a float would err', () => {
+      // 81 / 9 is 9, so 9 slots is exactly 10% of 90. 82 / 9 is 9.1, so 10 slots.
+      expect(atLive(81, true)).toBe(90);
+      expect(atLive(82, true)).toBe(92);
+    });
+
+    it('carries no pad when scrolled back from the live edge', () => {
+      const engine = makeEngine();
+      engine.setBars(bars());
+      engine.setChartShift(true);
+      engine.setView({ off: 5, cnt: 90 });
+      expect(engine.getPlotFrame()?.slots).toBe(90);
+    });
+
+    it('changes nothing where today\'s gap is already over a tenth', () => {
+      // 20 bars: the 4-slot minimum binds, and ceil(20 / 9) is 3.
+      expect(atLive(20, true)).toBe(24);
+      expect(atLive(20, false)).toBe(24);
+    });
+  });
+
   it('excludes the chrome from plotW and both pads from plotH', () => {
     const engine = makeEngine();
     engine.setBars(bars());

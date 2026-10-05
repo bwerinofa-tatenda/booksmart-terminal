@@ -699,3 +699,13 @@ describe('ChartController — the heatmap-shown wire reaches the engine', () => 
     expect(forwarded).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe('ChartController — the chart shift wire reaches the engine', () => {
+  it('forwards the value it was given', () => {
+    const { controller } = makeController();
+    const forwarded = vi.spyOn(controller.getEngine(), 'setChartShift');
+
+    controller.setChartShift(true);
+    expect(forwarded).toHaveBeenLastCalledWith(true);
+  });
+});

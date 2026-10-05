@@ -1144,6 +1144,56 @@ describe('ChartEngine — right-edge gap (FIX 3)', () => {
   });
 });
 
+describe('ChartEngine — chart shift (D629)', () => {
+  const W = 800;
+  const plotW = bands(W, false).plotW;
+  const bars = Array.from({ length: 100 }, (_, i) => bar(1_704_067_200 + i * 300));
+  const newestCentre = (fills: Array<{ x: number; wid: number }>): number =>
+    Math.max(...plotFills(fills, W).map((f) => f.x + f.wid / 2));
+
+  it('moves the newest candle in by a tenth of the plot at the live edge', () => {
+    // 90 bars: today's gap is 6 slots (96 in all), the shift's is 10 (100 in all).
+    const on = recordingEngine(W, 400);
+    on.engine.setBars(bars);
+    on.engine.setView({ off: 10, cnt: 90 });
+    on.engine.setChartShift(true);
+    on.engine.draw();
+    const shifted = newestCentre(on.fills);
+    on.engine.destroy();
+
+    const off = recordingEngine(W, 400);
+    off.engine.setBars(bars);
+    off.engine.setView({ off: 10, cnt: 90 });
+    off.engine.draw();
+    const plain = newestCentre(off.fills);
+    off.engine.destroy();
+
+    expect(shifted, 'newest candle centre with the shift on').toBeCloseTo((89.5 / 100) * plotW, 0);
+    expect(shifted, 'against the same view with the shift off').toBeLessThan(plain);
+  });
+
+  it('books its own frame, so the candles move without a hand-called draw', () => {
+    const frames: FrameRequestCallback[] = [];
+    const raf: RafLike = { request: (cb) => frames.push(cb), cancel: () => undefined };
+    const run = (): void => {
+      frames.splice(0).forEach((cb) => {
+        cb(0);
+      });
+    };
+    const { engine, fills } = recordingEngine(W, 400, raf);
+    engine.setBars(bars);
+    engine.setView({ off: 10, cnt: 90 });
+    run();
+    expect(newestCentre(fills), 'newest candle centre before the shift').toBeCloseTo((89.5 / 96) * plotW, 0);
+
+    fills.length = 0;
+    engine.setChartShift(true);
+    run();
+
+    expect(newestCentre(fills), 'newest candle centre after the booked frame').toBeCloseTo((89.5 / 100) * plotW, 0);
+  });
+});
+
 describe('ChartEngine — drag-to-pan (FIX 2)', () => {
   const bars100 = () => Array.from({ length: 100 }, (_, i) => bar(1_704_067_200 + i * 300));
 
@@ -1561,10 +1611,10 @@ describe('ChartEngine — session shading under the heatmap', () => {
   const londonBars = [bar(LONDON_0800), bar(LONDON_0800 + 60), bar(LONDON_0800 + 120)];
   const H = 400;
 
-  /** Records the y and height of every `fillRect`, and every `fillText` string. */
+  /** Records the box of every `fillRect`, and every `fillText` string. */
   function sessionEngine(raf: RafLike = noopRaf): {
     engine: ChartEngine;
-    rects: Array<{ y: number; h: number }>;
+    rects: Array<{ x: number; y: number; w: number; h: number }>;
     texts: string[];
   } {
     const canvas = document.createElement('canvas');
@@ -1573,14 +1623,14 @@ describe('ChartEngine — session shading under the heatmap', () => {
     Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
     Object.defineProperty(wrap, 'clientHeight', { value: H, configurable: true });
     document.body.append(wrap, canvas, gutter);
-    const rects: Array<{ y: number; h: number }> = [];
+    const rects: Array<{ x: number; y: number; w: number; h: number }> = [];
     const texts: string[] = [];
     const grad = { addColorStop: () => undefined };
     const ctx = {
       setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
       closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
       rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
-      fillRect: (_x: number, y: number, _w: number, h: number) => { rects.push({ y, h }); },
+      fillRect: (x: number, y: number, w: number, h: number) => { rects.push({ x, y, w, h }); },
       strokeRect: () => undefined,
       fillText: (t: string) => { texts.push(t); },
       setLineDash: () => undefined,
@@ -1640,6 +1690,32 @@ describe('ChartEngine — session shading under the heatmap', () => {
     run();
 
     expect(veils(rects), 'session veil fills after the heatmap stopped').toHaveLength(1);
+  });
+
+  describe('where the band that holds the newest bar ends (D629)', () => {
+    const plotW = bands(800, false).plotW;
+
+    it('runs to the plot edge at the live edge, over the gap', () => {
+      // 3 bars and the 4-slot gap make 7 slots, so the fill used to stop at 3/7 of the plot.
+      const { engine, rects } = sessionEngine();
+      engine.draw();
+
+      const [veil] = veils(rects);
+      expect(veil.x + veil.w, 'right edge of the LONDON fill').toBeCloseTo(plotW, 5);
+    });
+
+    it('stops at its own last bar when a later session follows it', () => {
+      // The control. 12:58 and 12:59 are LONDON, 13:00 and 13:01 are NEW_YORK: 4 bars
+      // and the 4-slot gap make 8 slots, and LONDON holds 2 of them.
+      const base = 1_704_067_200 + 12 * 3600 + 58 * 60;
+      const { engine, rects } = sessionEngine();
+      engine.setBars([bar(base), bar(base + 60), bar(base + 120), bar(base + 180)]);
+      engine.setView({ off: 0, cnt: 4 });
+      engine.draw();
+
+      const [veil] = veils(rects);
+      expect(veil.x + veil.w, 'right edge of the LONDON fill').toBeCloseTo((2 / 8) * plotW, 5);
+    });
   });
 });
 

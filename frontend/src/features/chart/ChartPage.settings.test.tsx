@@ -28,6 +28,7 @@ const setMarkerInfo = vi.fn();
 const setMarketClosed = vi.fn();
 const setPriceHidden = vi.fn();
 const setHeatmapShown = vi.fn();
+const setChartShift = vi.fn();
 
 const named: Record<string, unknown> = {
   setChartType,
@@ -37,6 +38,7 @@ const named: Record<string, unknown> = {
   setMarketClosed,
   setPriceHidden,
   setHeatmapShown,
+  setChartShift,
 };
 
 // The named spies are the subject; everything else the page and toolbar happen to
@@ -149,6 +151,20 @@ describe('ChartPage — declarative settings reach the controller', () => {
       useChartSettingsStore.getState().set('gc', { markerInfo: false });
     });
     expect(setMarkerInfo).toHaveBeenCalledWith(false);
+  });
+
+  it('hands over the chart shift, off, on mount', () => {
+    renderPage();
+    expect(setChartShift).toHaveBeenCalledWith(false);
+  });
+
+  it('pushes a later change to the chart shift', () => {
+    renderPage();
+    setChartShift.mockClear();
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { shift: true });
+    });
+    expect(setChartShift).toHaveBeenCalledWith(true);
   });
 
   /*

@@ -58,3 +58,36 @@ describe('ChartToolbar — marker info toggle (MH5)', () => {
     expect(draw).toBeGreaterThan(marker);
   });
 });
+
+describe('ChartToolbar — chart shift toggle (D629)', () => {
+  const TITLE = 'Shift end of chart from right border';
+
+  it('renders unpressed, since the slice defaults OFF', () => {
+    render(<ChartToolbar controller={null} product="gc" decimals={2} />);
+    expect(screen.getByTitle(TITLE)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('writes the per-product slice and reflects it back', () => {
+    render(<ChartToolbar controller={null} product="gc" decimals={2} />);
+
+    fireEvent.click(screen.getByTitle(TITLE));
+    expect(useChartSettingsStore.getState().get('gc').shift).toBe(true);
+    expect(useChartSettingsStore.getState().get('nq').shift).toBe(false); // per-product
+    expect(screen.getByTitle(TITLE)).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByTitle(TITLE));
+    expect(useChartSettingsStore.getState().get('gc').shift).toBe(false);
+    expect(screen.getByTitle(TITLE)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('sits straight after the scroll wheel control', () => {
+    render(<ChartToolbar controller={null} product="gc" decimals={2} />);
+    const row = screen.getByTitle(TITLE).closest('#chartbar');
+    const kids = [...(row?.children ?? [])];
+    const wheel = kids.indexOf(screen.getByRole('group', { name: 'Scroll wheel mode' }));
+    const shift = kids.indexOf(screen.getByRole('group', { name: 'Chart shift' }));
+
+    expect(wheel).toBeGreaterThanOrEqual(0);
+    expect(shift).toBe(wheel + 1);
+  });
+});
