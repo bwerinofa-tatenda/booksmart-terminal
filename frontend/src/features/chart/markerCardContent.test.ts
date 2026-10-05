@@ -468,9 +468,9 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
 
   const econ = (over: Partial<NewsPinLive> = {}): NewsPinLive => ({
     ts: TS,
-    key: '2026-08-31|13:30|USD|Core CPI m/m',
+    key: '2026-08-31|13:30|USD|Core Retail Sales m/m',
     kind: 'econ',
-    name: 'Core CPI m/m',
+    name: 'Core Retail Sales m/m',
     country: 'USD',
     actual: '0.2%',
     forecast: '0.1%',
@@ -502,17 +502,17 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     // nothing here may read as a call.
     at(TS + 1);
     const c = markerCardContent(card(econ()), 1);
-    expect(c.label).toBe('Core CPI m/m');
+    expect(c.label).toBe('Core Retail Sales m/m');
     expect(c.accent).toBe('neutral');
     expect(c.time).toBe(CLOCK);
   });
 
   it('describes the group LEAD, the member the tablet and the tether key on', () => {
-    // newsGroups sorts econ ahead of headline, so a bar carrying the CPI print and the FF
+    // newsGroups sorts econ ahead of headline, so a bar carrying a print and the FF
     // story about it leads on the print. A card titled by any other member would name the
     // story while the hovered tablet's own rule points at the print.
     at(TS + 1);
-    expect(markerCardContent(card(econ(), headline()), 1).label).toBe('Core CPI m/m');
+    expect(markerCardContent(card(econ(), headline()), 1).label).toBe('Core Retail Sales m/m');
     expect(text(card(econ(), headline()))[0]).toBe('USD · High');
   });
 
@@ -626,7 +626,13 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     const r = text(
       card(
         econ(),
-        econ({ ts: TS + 60, name: 'PPI m/m', actual: '227K', forecast: '230K', previous: '215K' }),
+        econ({
+          ts: TS + 60,
+          name: 'Non-Farm Employment Change',
+          actual: '227K',
+          forecast: '230K',
+          previous: '215K',
+        }),
         headline(),
       ),
     );
@@ -634,7 +640,7 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
     // The whole tail, not its last rows: the lead is described by the rows ABOVE the
     // count and naming it again here would read as a fourth release on the bar.
     expect(r.slice(r.indexOf('+2 more this bar') + 1)).toEqual([
-      `${clockAt(TS + 60)} PPI m/m`,
+      `${clockAt(TS + 60)} Non-Farm Employment Change`,
       'Actual 227K · Fc 230K · Prev 215K',
       'missed fc by 3K',
       `${CLOCK} Fed speaker crosses the wires`,
@@ -644,7 +650,15 @@ describe('markerCardContent - news marks (news-mark plan A.0)', () => {
   it("tones each release's surprise by its own numbers", () => {
     at(TS + 1);
     const t = tones(
-      card(econ(), econ({ name: 'PPI m/m', actual: '227K', forecast: '230K', previous: '215K' })),
+      card(
+        econ(),
+        econ({
+          name: 'Non-Farm Employment Change',
+          actual: '227K',
+          forecast: '230K',
+          previous: '215K',
+        }),
+      ),
     );
     expect(t.filter((r) => r.some((x) => x !== null))).toEqual([['bull'], ['bear']]);
   });
