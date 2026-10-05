@@ -10337,43 +10337,76 @@ My readings, not the operator's words.
 
 **Destination:** `tasks/vp-upgrade-implementation-2026-09-22.md` (STATUS, LAST UPDATED, and NEXT).
 
-## 2026-10-05, the operator gives the go to deploy the signal removal, and the stale checks are fixed
+## 2026-10-05, the operator reacts to the intel mockup, and the bias moves left and widens
 
 <!-- vale off -->
-> deploy and fix everything else that needs fixing that you found now
+> a few things: 1. the bias: i) it is meant to be the same as in the app, im referring to the ordering here: reasons for, reasons against then what would change it - also an option to hide the facts and an option to generate a bias on demand, i dont know if i missed it but i dont see the option to expand or contract reasoning ii) the option is to select the 30m or the 4h not have one on top of the other, iii) make the bias section wider, perhaps increase the split to 40/60 bias/main, you might need to arrange the cards like this: 4 at the top a long delta and candles(already there) card 2. swap places for the bias and the specialists, i want the bias on the left 3. in fusion - that first line at the top is enough(FUSION: ) no need for the information below it 4. no need to have tabs at the top we can remove bias, the section with the mock is the only one 5. im considering removing dimensions and fusion - it seems like a repetition of what the cards show
 <!-- vale on -->
 
-Given at 2026-10-05T05:30:51Z, the stamp the message carries in the session's transcript, in session
-`booksmart-terminal-e3`. It answers my reply to the operator's question of 05:12:07Z, which asked
-whether the removal also renamed the overlay setting from "Events and Signals" to just events, and
-asked for a check for other oversights like it. That reply said the row reads `Event pins` on
-`main`, named three stale things that the removal didn't cause, and ended by asking whether to
-change the label to `Events` or to fix either stale thing.
+Given at 2026-10-05T05:10:04Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-dd`. It answers version 2 of the mockup: `docs/intel-redesign-mockup.html` at
+`8f95adc9`, published as a private artifact.
 
-What is ruled. Two things. The removal of the signals from the terminal (D627) is deployed: this is
-the go in words that the merge waited for. And what that reply found is fixed.
+What is ruled. The changes to the mockup, in the message's order. The bias card follows the
+application's order: reasons for, reasons against, then what would change it. It gets an option to
+hide the facts, an option to generate a bias on demand, and a way to expand or contract the
+reasoning that can be seen. The two frames are no longer one on top of the other; a selector shows
+the 30m frame or the 4H frame. The bias section is wider, "perhaps" 40 to 60 against the main
+section, and it is on the left. The cards are arranged as the operator suggests ("you might need
+to"): four at the top, then a long delta card, then the candles card, which is long already. In
+fusion, the first line is enough, and the information below it goes. The tabs at the top go, because
+the section in the mockup is the only one. Not ruled: point 5, which is a consideration ("im
+considering removing dimensions and fusion"); a go for a plan or for product code; and the things
+the message doesn't mention, which are how often the specialists run, where the bias is computed,
+the "Regime transitions" table, the DIRECTIVE and MECH rows, the turn notifications, and Tower.
 
 My readings, not the operator's words.
 
-- "Deploy" is one run of `scripts/deploy.ps1` from `main`, by this session, with `-Force`, because
-  the shared tree carries other sessions' uncommitted work on tracked files and the deploy notes say
-  not to clean it. It is a go for this deploy only.
-- "Everything else that you found" is the three things the reply named: the comments in
-  `OverlayPopover.tsx` that describe the popover as it stood before 2026-08-22 (the shape comment in
-  `overlaySettings.ts` says the same thing, so it goes with them), and the stale assertions in
-  `frontend/scripts/headless-p4b.mjs` and `frontend/scripts/headless-p12.mjs`.
-- The label stays `Event pins`. The reply offered `Events` as a question, and the message doesn't
-  take it up. A label is wording that a trader reads, so it is the operator's to choose; my reply
-  says in one line that it was left.
-- `frontend/scripts/headless-u2.mjs` waits for the text size control inside the overlays popover,
-  which is the same stale assumption. I found it while fixing the other two, after the message. I
-  take it under "everything else": it is run once, and fixed if the fix is as mechanical as theirs.
-- It is not a go for part 2 of the redesign, which the operator plans in another session.
+- "We can remove bias" in point 4 is a slip for "we can remove briefs". The two tabs on version 2
+  are SPECIALISTS and BRIEFS, there is no bias tab, and the rest of the message makes the bias
+  section larger. So the BRIEFS tab goes, and the briefs reader is no longer on the Intel page. The
+  message doesn't say whether the reader leaves the terminal or moves somewhere else, and I don't
+  decide it: taking it out of the product would delete implemented logic that isn't mine, so it
+  needs the operator's word. My reply states this reading in one line, so the operator can correct
+  it.
+- "The same as in the app" is scoped by the operator to the ordering. The application
+  (`halfhour_chime/biaspanel.py`, `answer_chunks`) draws the verdict, the confidence, the summary,
+  "Reasons FOR", "Reasons AGAINST", "What would change it", the byline, the disclaimer, and then the
+  facts. Version 3 follows that order.
+- "An option to hide the facts" is the application's "Show facts" switch, which is off by default.
+  Version 3 draws the facts as a section that stays closed until it is asked for. A click on a fact
+  tag opens it at that fact, as the application's tags do.
+- "An option to generate a bias on demand" is the application's run button. It comes in addition to
+  the run after every candle close, because the bias rows of the Cycles grid rest on that run. It
+  answers half of Q6 in the part 2 log: the run-now button is wanted, and the notifications aren't
+  mentioned. It also adds a request path to the backend piece of Q2. Whether a run on demand is
+  stored, and whether it shows in the Cycles grid, is open.
+- "I dont see the option to expand or contract reasoning" reports a defect of version 2, not a
+  missing feature. The fold was there, drawn as one line of small grey capitals. Version 3 draws it
+  as a bar across the card, with the application's triangle and a SHOW or HIDE word. The application
+  folds the reasoning only in its all-products view; the operator asks for it here, so the single
+  card has it.
+- "4 at the top" is `svi`, `liquidity`, `large_trades`, and `options`, and the "long delta" card is
+  `cumulative_delta` at the full width of the main section. What fills that width is my choice: one
+  cell per timeframe that the delta classifier reads, with the delta, the price change, and the
+  reward verdict. The backend computes all three already.
+- "That first line at the top (FUSION: )" is the Fusion row of the panel's list: the long score,
+  the short score, the dominant side, and the dimension count. The rows "Shared level", "Calls", and
+  "Evidence" go. The evidence row is the base-rate line of D595, which I had kept beside the fusion
+  on purpose; it goes with the others.
+- Points 3 and 5 overlap: point 3 keeps one line of the panel, and point 5 considers removing the
+  panel. Version 3 shows the end states behind a control that exists only on the mockup: the five
+  dimension cards with the line, the line alone, and neither.
+- On point 5 the recommendation is mine (D298): remove the five dimension cards and keep the one
+  FUSION line, with the flow fold's word on it. Four of the five dimension cards repeat a specialist
+  card's vote. The line carries the two things the cards don't show: the fold of `svi` and
+  `cumulative_delta` into one FLOW vote, and the fused tally.
+- Changing the mockup is what the message asks for. It is not a go for a plan or for product code
+  (ruling 2026-09-22).
 
-**Destination:** the commits `3e1d9561` (the comments) and `3ecfc210` (the two scripts);
-`tasks/intel-redesign-2026-10-04.md` (STATUS, DONE, NEXT, and DECIDED); the D627 row of
-`docs/work-inventory.md` (the deploy); `tasks/news-marks-missing-2026-10-04.md` (what a rollback
-puts back, which this deploy changes).
+**Destination:** `docs/intel-redesign-mockup.html` (version 3 of the mockup);
+`tasks/intel-redesign-part2-2026-10-05.md` (STATUS, DECIDED, OPEN, the design choices, and the open
+questions).
 
 ## 2026-10-05, the session veil gets its go, and the trade eviction plan waits
 
@@ -10422,3 +10455,41 @@ My readings, not the operator's words.
 `docs/work-inventory.md` (D628); `tasks/heatmap-look-phase-a-brief-2026-10-05.md` (the brief);
 `tasks/heatmap-and-large-trades-2026-10-04.md` (track B's hold and the two talks put off);
 `tasks/news-marks-missing-2026-10-04.md` (the chart look).
+
+## 2026-10-05, the operator gives the go to deploy the signal removal, and the stale checks are fixed
+
+<!-- vale off -->
+> deploy and fix everything else that needs fixing that you found now
+<!-- vale on -->
+
+Given at 2026-10-05T05:30:51Z, the stamp the message carries in the session's transcript, in session
+`booksmart-terminal-e3`. It answers my reply to the operator's question of 05:12:07Z, which asked
+whether the removal also renamed the overlay setting from "Events and Signals" to just events, and
+asked for a check for other oversights like it. That reply said the row reads `Event pins` on
+`main`, named three stale things that the removal didn't cause, and ended by asking whether to
+change the label to `Events` or to fix either stale thing.
+
+What is ruled. Two things. The removal of the signals from the terminal (D627) is deployed: this is
+the go in words that the merge waited for. And what that reply found is fixed.
+
+My readings, not the operator's words.
+
+- "Deploy" is one run of `scripts/deploy.ps1` from `main`, by this session, with `-Force`, because
+  the shared tree carries other sessions' uncommitted work on tracked files and the deploy notes say
+  not to clean it. It is a go for this deploy only.
+- "Everything else that you found" is the three things the reply named: the comments in
+  `OverlayPopover.tsx` that describe the popover as it stood before 2026-08-22 (the shape comment in
+  `overlaySettings.ts` says the same thing, so it goes with them), and the stale assertions in
+  `frontend/scripts/headless-p4b.mjs` and `frontend/scripts/headless-p12.mjs`.
+- The label stays `Event pins`. The reply offered `Events` as a question, and the message doesn't
+  take it up. A label is wording that a trader reads, so it is the operator's to choose; my reply
+  says in one line that it was left.
+- `frontend/scripts/headless-u2.mjs` waits for the text size control inside the overlays popover,
+  which is the same stale assumption. I found it while fixing the other two, after the message. I
+  take it under "everything else": it is run once, and fixed if the fix is as mechanical as theirs.
+- It is not a go for part 2 of the redesign, which the operator plans in another session.
+
+**Destination:** the commits `3e1d9561` (the comments) and `3ecfc210` (the two scripts);
+`tasks/intel-redesign-2026-10-04.md` (STATUS, DONE, NEXT, and DECIDED); the D627 row of
+`docs/work-inventory.md` (the deploy); `tasks/news-marks-missing-2026-10-04.md` (what a rollback
+puts back, which this deploy changes).

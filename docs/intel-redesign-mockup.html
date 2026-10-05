@@ -1,10 +1,10 @@
 <meta charset="utf-8">
 <title>Intel Redesign Mockup</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: the terminal shell, one strip, then a 70/30 split. Left is the evidence (the specialist reads for
-   one cycle, their fusion, the cycles grid). Right is the permission (bias on the 4H frame over the 30m frame).
-   Tokens are the terminal's own, from frontend/src/theme/tokens.css. */
+/* Layout: the terminal shell, one strip, then a 40/60 split. Left is the permission (one bias card, 30m or 4H by
+   a selector). Right is the evidence (four specialist cards, the long delta card, candles, the fusion line, the
+   cycles grid). Tokens are the terminal's own, from frontend/src/theme/tokens.css. */
 :root{
   --gold-d:#B9892F;--gold-l:#9C7118;--bull-d:#35A26C;--bull-l:#1F8A5B;--bear-d:#E5484D;--bear-l:#C93438;
   --bg0:#0A0B0D;--bg1:#101216;--bg2:#14171C;--bg3:#1A1E24;--line:#22262D;--line-soft:#1A1D23;
@@ -72,11 +72,9 @@ code{font-family:var(--mono);font-size:.95em}
 .banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:7px 10px;border:1px dashed var(--line);border-radius:var(--radius3);font:500 var(--fs3)/1.5 var(--mono);color:var(--ink-mid)}
 .banner b{margin-right:6px;font-weight:600;letter-spacing:.08em;color:var(--warn)}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-left:auto}
+.ctl .seg+.k{margin-left:8px}
 .strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;background:var(--bg1);border:1px solid var(--line-soft);border-radius:var(--radius3)}
 .strip h1{margin:0;font:600 var(--fs1)/1 var(--mono);letter-spacing:.14em}
-.tabs{display:flex;gap:2px}
-.tab{padding:5px 9px;border-radius:var(--radius2);font:600 var(--fs4)/1 var(--mono);letter-spacing:.1em;color:var(--ink-low)}
-.tab.on{color:var(--ink);background:var(--bg3)}
 .step{display:flex;align-items:center;gap:2px}
 .sbtn{display:grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:var(--radius2);background:none;color:var(--ink-mid);font:600 var(--fs1)/1 var(--mono);cursor:pointer}
 .sbtn:disabled{opacity:.35;cursor:default}
@@ -97,37 +95,41 @@ code{font-family:var(--mono);font-size:.95em}
 .seg button{height:22px;padding:0 9px;border:0;border-right:1px solid var(--line);background:none;color:var(--ink-low);font:600 var(--fs5)/1 var(--mono);letter-spacing:.08em;cursor:pointer}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed="true"]{background:var(--bg3);color:var(--ink)}
+.seg.big button{height:28px;padding:0 14px;font-size:var(--fs2)}
+.seg.big button[aria-pressed="true"]{box-shadow:inset 0 -2px 0 var(--accent)}
+.seg i{margin-left:7px;font-style:normal}
 .anno{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--radius3)}
 .anno .k{color:var(--accent)}
 .anno p{max-width:96ch;font-size:var(--fs2);line-height:1.6;color:var(--ink-mid)}
 :root[data-notes="off"] .anno{display:none}
 .panel{display:flex;flex-direction:column;min-width:0;background:var(--bg1);border:1px solid var(--line-soft);border-radius:var(--radius3)}
+.panel.hl{border-color:var(--accent)}
 .hd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:34px;padding:6px 10px;border-bottom:1px solid var(--line-soft)}
 .hd h2{margin:0;font:600 var(--fs2)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.panel.solo>.hd{border-bottom:0}
 .bd{display:flex;flex-direction:column;gap:10px;padding:10px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .key{font:600 var(--fs2)/1 var(--mono);color:var(--ink-mid)}
 .state{font:600 var(--fsd3)/1.25 var(--mono);overflow-wrap:anywhere}
-.conf{font:500 var(--fs4)/1 var(--mono);color:var(--ink-low)}
 .dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0}
 .dl dt{font:600 var(--fs6)/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-low)}
 .dl dd{margin:0;font:400 var(--fs2)/1.55 var(--mono);color:var(--ink-mid)}
 .dl dd b{font-weight:600;color:var(--ink)}
 
-/* the split */
-.split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:12px;align-items:start}
-.left,.right{display:flex;flex-direction:column;gap:12px;min-width:0}
-.right{position:sticky;top:calc(var(--top-h) + 12px + env(safe-area-inset-top,0px));max-height:calc(100vh - var(--top-h) - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* the split: bias 40, evidence 60 */
+.split{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:12px;align-items:start}
+.biascol,.main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.biascol{position:sticky;top:calc(var(--top-h) + 12px + env(safe-area-inset-top,0px));max-height:calc(100vh - var(--top-h) - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 
 /* specialists */
-.specs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .spec .bd{gap:7px;height:100%}
-.spec .one{font-size:var(--fs2);line-height:1.55;color:var(--ink-mid)}
+.one{font-size:var(--fs2);line-height:1.55;color:var(--ink-mid)}
 .spec .foot{margin-top:auto;padding-top:2px}
 .spec .bd>.row:first-child{min-height:18px}
-.spec.hl,.cand.hl{border-color:var(--accent)}
 .vote{font:500 var(--fs3)/1 var(--mono);color:var(--ink-mid)}
-.cc{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--radius3);overflow:hidden}
+.cc,.dcells{display:grid;gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:var(--radius3);overflow:hidden}
+.cc{grid-template-columns:repeat(5,minmax(0,1fr))}
 .cc>div{display:flex;flex-direction:column;gap:5px;min-width:0;padding:8px 9px;background:var(--bg2)}
 .cc .tf{display:flex;align-items:center;gap:6px;min-height:17px;font:600 var(--fs2)/1 var(--mono)}
 .cc .st{font:600 var(--fs3)/1.3 var(--mono);overflow-wrap:anywhere}
@@ -135,9 +137,24 @@ code{font-family:var(--mono);font-size:.95em}
 .fine{font:500 var(--fs4)/1.5 var(--mono);color:var(--ink-low)}
 .fine b{font-weight:600;color:var(--ink-mid)}
 
+/* the long delta card: one cell per timeframe the classifier reads, then the session */
+.dcells{grid-template-columns:repeat(8,minmax(0,1fr))}
+.dcells>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 7px;background:var(--bg2)}
+.dcells .tf{font:600 var(--fs2)/1 var(--mono);color:var(--ink-mid)}
+.dcells .dv{font:600 var(--fs1)/1.2 var(--mono)}
+.dcells .rt{font:500 var(--fs4)/1.2 var(--mono);color:var(--ink-mid)}
+.dcells .vd{font:700 var(--fs5)/1.3 var(--mono);letter-spacing:.02em;white-space:nowrap}
+.dcells .vd.un{color:var(--ink-mid)}
+.dcells .low .dv,.dcells .low .rt{opacity:.55}
+.dcells .low .vd,.dcells .ses .vd{font-weight:500;color:var(--ink-low)}
+.dcells .ses{background:var(--bg1)}
+
 /* fusion */
+.fus{font:400 var(--fs2)/1.55 var(--mono);color:var(--ink-mid)}
+.fus b{font-weight:600;color:var(--ink)}
 .dimrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .dim{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 9px;border:1px solid var(--line-soft);border-radius:var(--radius3);background:var(--bg2)}
+.dim .k{overflow-wrap:anywhere}
 .dim .note{font:500 var(--fs5)/1.4 var(--mono);color:var(--ink-low);overflow-wrap:anywhere}
 
 /* cycles */
@@ -163,11 +180,18 @@ code{font-family:var(--mono);font-size:.95em}
 .legend .tc.wide{width:38px}
 .rule{max-width:96ch;font-size:var(--fs2);line-height:1.6;color:var(--ink-mid)}
 
-/* bias */
+/* bias: one card, the Watcher app's order */
 .bhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 2px}
 .bhead h2{margin:0;font:600 var(--fs2)/1 var(--mono);letter-spacing:.12em}
 .frame{font:600 var(--fsd3)/1 var(--mono);letter-spacing:.04em}
 .hint{flex:1 1 180px;font-size:var(--fs3);line-height:1.4;color:var(--ink-low)}
+.genrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.gen{height:26px;padding:0 12px;border:1px solid var(--accent);border-radius:var(--radius2);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font:600 var(--fs4)/1 var(--mono);letter-spacing:.1em;white-space:nowrap;cursor:pointer}
+.gen:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.gen:disabled{border-color:var(--line);background:none;color:var(--ink-low);cursor:default}
+.gstat,.genrow .next{font:500 var(--fs4)/1.4 var(--mono);color:var(--ink-mid)}
+.gstat.busy{color:var(--accent)}
+.genrow .next{margin-left:auto;color:var(--ink-low)}
 .verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
 .hl1{font:600 var(--fsd1)/1.1 var(--sans);letter-spacing:-.01em;color:var(--ink)}
 .verdict.L .hl1{color:var(--bull)}
@@ -178,8 +202,15 @@ code{font-family:var(--mono);font-size:.95em}
 .pips i{width:10px;height:4px;border-radius:var(--radius1);background:var(--line)}
 .pips i.f{background:var(--ink-mid)}
 .since{font:500 var(--fs4)/1.4 var(--mono);color:var(--ink-low)}
-.livebody{display:flex;flex-direction:column;gap:9px}
+.livebody{display:flex;flex-direction:column;gap:10px}
+.livebody.wait>*{opacity:.35}
 .sum{max-width:65ch;font-size:var(--fs1);line-height:1.6;color:var(--ink)}
+.fold{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;width:100%;min-height:30px;padding:6px 9px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:var(--radius3);background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--accent);font:600 var(--fs4)/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;text-align:left;cursor:pointer}
+.fold:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)}
+.fold .tri{width:9px;font-size:var(--fs2)}
+.fold .cnt{font-weight:500;letter-spacing:.03em;text-transform:none;color:var(--ink-mid)}
+.fold .act{margin-left:auto;padding:2px 6px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:var(--radius2);font-size:var(--fs5)}
+.foldin{display:flex;flex-direction:column;gap:8px;padding:0 2px 2px}
 .rs{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .rs li{display:grid;grid-template-columns:8px minmax(0,1fr);gap:6px;font-size:var(--fs2);line-height:1.55;color:var(--ink-mid)}
 .rs li::before{content:"";width:5px;height:5px;margin-top:.5em;border-radius:50%;background:var(--ink-mid)}
@@ -187,12 +218,8 @@ code{font-family:var(--mono);font-size:.95em}
 .rs.chg li::before{border-radius:0;background:var(--accent)}
 .fc{display:inline-block;margin-left:2px;padding:0 3px;border:1px solid var(--line);border-radius:var(--radius2);background:none;color:var(--ink-mid);font:600 var(--fs5)/1.5 var(--mono);cursor:pointer}
 .fc:hover{color:var(--accent);border-color:var(--accent)}
-.why summary{cursor:pointer;list-style:none;color:var(--ink-mid);font:600 var(--fs5)/1.6 var(--mono);letter-spacing:.08em;text-transform:uppercase}
-.why summary::-webkit-details-marker{display:none}
-.why summary::before{content:"\25B8";display:inline-block;width:12px;color:var(--ink-low)}
-.why[open] summary::before{content:"\25BE"}
-.whyin{display:flex;flex-direction:column;gap:8px;padding-top:10px}
-.fhead{font:500 var(--fs5)/1.5 var(--mono);color:var(--ink-low)}
+.byline{padding-top:8px;border-top:1px solid var(--line-soft);font:500 var(--fs4)/1.5 var(--mono);color:var(--ink-low)}
+.discl{font-size:var(--fs3);line-height:1.5;color:var(--ink-low)}
 .flist{display:flex;flex-direction:column;gap:1px;border:1px solid var(--line-soft);border-radius:var(--radius3);overflow:hidden;background:var(--line-soft)}
 .fact{display:grid;grid-template-columns:20px 30px minmax(0,1fr);gap:6px;padding:5px 7px;background:var(--bg2);color:var(--ink-mid);font:400 var(--fs3)/1.5 var(--mono)}
 .fact b{font-weight:600;color:var(--ink)}
@@ -200,27 +227,36 @@ code{font-family:var(--mono);font-size:.95em}
 .fact i.up{color:var(--bull)}.fact i.dn{color:var(--bear)}
 .fact.flash{background:color-mix(in srgb,var(--accent) 16%,var(--bg2))}
 .past{padding:10px;border:1px dashed var(--line);border-radius:var(--radius3);font-size:var(--fs2);line-height:1.5;color:var(--ink-low)}
-.bfoot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-top:8px;border-top:1px solid var(--line-soft);font:500 var(--fs4)/1.4 var(--mono);color:var(--ink-low)}
-.bfoot .next{margin-left:auto}
-.discl{padding:0 2px;font-size:var(--fs3);line-height:1.5;color:var(--ink-low)}
 
-@media (max-width:1280px){
-  .specs{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .spec{grid-column:span 2}
-  .spec:nth-child(n+4){grid-column:span 3}
+@media (max-width:1320px){
+  .dcells{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:1200px){
+  .specs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dimrow{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (max-width:1080px){
   .split{grid-template-columns:minmax(0,1fr)}
-  .right{position:static;max-height:none;overflow:visible;order:-1}
+  .biascol{position:static;max-height:none;overflow:visible}
+  .specs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dcells{grid-template-columns:repeat(8,minmax(0,1fr))}
+  .dimrow{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .specs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dcells{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (max-width:720px){
   .shell{grid-template-columns:minmax(0,1fr)}
   .rail,.clock,.brand em{display:none}
-  .specs{grid-template-columns:minmax(0,1fr)}
-  .spec,.spec:nth-child(n+4){grid-column:auto}
   .cc,.dimrow{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cc>div:last-child{grid-column:1/-1}
   .ctl{margin-left:0}
+  .ctl .seg+.k{margin-left:0}
+}
+@media (max-width:520px){
+  .specs{grid-template-columns:minmax(0,1fr)}
+  .dcells{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 
@@ -251,19 +287,24 @@ code{font-family:var(--mono);font-size:.95em}
 
   <main class="wrap">
     <div class="banner">
-      <span><b>SAMPLE DATA</b>GC on Monday 2026-10-05 at 10:37 New York. The numbers are invented for the mockup unless a tag says MEASURED.</span>
+      <span><b>SAMPLE DATA</b>GC on Monday 2026-10-05 at 10:37 New York. The numbers are invented for the mockup.</span>
       <span class="ctl">
-        <span class="k">Mockup control · specialist runs</span>
+        <span class="k">Mockup controls · specialist runs</span>
         <span class="seg" id="modeSeg" role="group" aria-label="Specialist run cadence">
           <button type="button" data-mode="hour" aria-pressed="true">ON THE HOUR · TODAY</button>
           <button type="button" data-mode="half" aria-pressed="false">EVERY 30m CLOSE · PLANNED</button>
+        </span>
+        <span class="k">dimensions and fusion</span>
+        <span class="seg" id="dimSeg" role="group" aria-label="Dimensions and fusion">
+          <button type="button" data-dims="cards" aria-pressed="false">CARDS + LINE</button>
+          <button type="button" data-dims="line" aria-pressed="true">LINE ONLY</button>
+          <button type="button" data-dims="none" aria-pressed="false">NEITHER</button>
         </span>
       </span>
     </div>
 
     <div class="strip">
       <h1>INTEL</h1>
-      <div class="tabs"><span class="tab on">SPECIALISTS</span><span class="tab">BRIEFS</span></div>
       <span class="grow"></span>
       <span class="chip warnline" id="viewing" hidden></span>
       <div class="step">
@@ -277,20 +318,87 @@ code{font-family:var(--mono);font-size:.95em}
     </div>
 
     <div class="anno">
-      <span class="k">Design note · what this page keeps</span>
-      <p>From the Tower SPECS page: the specialist cards, Dimensions and fusion, and the cycles grid. Left out: its page head, the cycle and range panel, Regime transitions, and the volume_profile card. Stepping through cycles now lives in the strip above and in the grid. The whole page reads one moment, on the New York clock. Specialists run on the hour today (measured 2026-10-05: <code>main.py</code>, the <code>hourly_market_brief</code> cron at minute 0), while the 30m bias runs on every half hour, so at 10:37 the left side is 30 minutes behind the right. The control in the banner shows the page with a specialist run on every 30m close.</p>
+      <span class="k">Design note · version 3</span>
+      <p>The bias is on the left at 40% of the width, one card with a 30m or 4H selector. The specialists are on the right: four cards, then cumulative_delta as one long card, then candles. The tabs are gone, so this is the whole Intel page. The specialist cards show no confidence, because the live specialists store none (measured 2026-10-05: 0 of 252 rows in 48 hours); the bias keeps its own. Everything reads one moment, on the New York clock. Specialists run on the hour today (measured 2026-10-05: <code>main.py</code>, the <code>hourly_market_brief</code> cron at minute 0), while the 30m bias runs on every half hour, so at 10:37 the specialists are 30 minutes behind the 30m bias. The first control in the banner shows the page with a specialist run on every 30m close.</p>
     </div>
 
     <div class="split">
-      <div class="left">
+      <aside class="biascol" aria-label="Bias">
+        <div class="bhead">
+          <h2>BIAS</h2>
+          <span class="chip"><span class="kk">GC</span>GCZ6</span>
+          <span class="seg big" id="frameSeg" role="group" aria-label="Bias frame">
+            <button type="button" data-frame="30m" aria-pressed="true">30m<i id="fg-30m"></i></button>
+            <button type="button" data-frame="4h" aria-pressed="false">4H<i id="fg-4h"></i></button>
+          </span>
+          <span class="grow"></span>
+          <span class="tag plan">PLANNED</span>
+        </div>
+        <div class="anno">
+          <span class="k">Design note · bias</span>
+          <p>The Watcher card for the product in the top bar, in the app's order: the answer, the reasons for, the reasons against, what would change it, then the facts behind their own SHOW bar. The selector picks the frame, and each button carries that frame's answer. GENERATE NOW asks for a run between candle closes. None of it exists in the backend yet: the fact sheet and the model call run inside Watcher today. Hover a fact tag such as B2 to mark the specialist that reads the same channel, and click it to open the fact.</p>
+        </div>
+        <section class="panel bias" id="bias">
+          <div class="hd"><span class="frame" id="bFrame"></span><span class="hint" id="bHint"></span></div>
+          <div class="bd">
+            <div class="genrow">
+              <button type="button" class="gen" id="gen">GENERATE NOW</button>
+              <span class="gstat" id="gstat" role="status"></span>
+              <span class="next" id="bNext"></span>
+            </div>
+            <div class="verdict" id="bVerdict">
+              <span class="hl1" id="bHead"></span>
+              <span class="cf"><span class="k">confidence</span><span class="pips" id="bPips"><i></i><i></i><i></i></span><span class="cword" id="bConf"></span></span>
+            </div>
+            <div class="since" id="bSince"></div>
+            <div class="livebody" id="bLive">
+              <p class="sum" id="bSum"></p>
+              <button type="button" class="fold" id="foldR" aria-controls="reasons"><span class="tri"></span><span>Reasoning</span><span class="cnt" id="cntR"></span><span class="act"></span></button>
+              <div class="foldin" id="reasons">
+                <span class="k">Reasons for</span>
+                <ul class="rs for" id="rFor"></ul>
+                <span class="k">Reasons against</span>
+                <ul class="rs against" id="rAgainst"></ul>
+                <span class="k">What would change it</span>
+                <ul class="rs chg" id="rChange"></ul>
+              </div>
+              <div class="byline" id="bBy"></div>
+              <p class="discl">Decision support only. Confidence measures how consistently the facts agree, not the chance of a winning trade.</p>
+              <button type="button" class="fold" id="foldF" aria-controls="facts"><span class="tri"></span><span>Facts</span><span class="cnt" id="cntF"></span><span class="act"></span></button>
+              <div class="foldin" id="facts"><div class="flist" id="flist"></div></div>
+            </div>
+            <div class="past" id="bPast" hidden>The stored answer for this run would show here, in the same order. The mockup writes it out for the live run only.</div>
+          </div>
+        </section>
+      </aside>
+
+      <div class="main">
         <div class="specs" id="specs"></div>
 
-        <section class="panel cand" data-fam="C">
+        <section class="panel" data-fam="F">
+          <div class="hd">
+            <span class="key">cumulative_delta</span>
+            <span class="state" id="dState"></span>
+            <span id="dChip"></span>
+            <span class="grow"></span>
+            <span class="vote" id="dCount"></span>
+          </div>
+          <div class="bd">
+            <p class="one" id="dOne"></p>
+            <div class="dcells" id="dcells"></div>
+            <p class="fine">per timeframe: the delta, the price change over the same window, then the reward check: &#10003; rewarded · ~ unrewarded · &#10007; divergent. A dim cell is under its delta floor: it keeps its word and the card doesn't count it.</p>
+            <div class="anno">
+              <span class="k">Design note · the long delta card</span>
+              <p>These are the seven timeframes the delta classifier reads, with the words, marks and dimming of the AXIS R column on the FLOW page. The terminal already receives this verdict per timeframe for the live moment, so the live card needs no new backend field. A past close is different: the stored specialist row keeps the state, the vote and one sentence, not the cells, so showing them for a past close is new backend work. The card's state above the cells is worked out from the cells by the product's rule.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" data-fam="C">
           <div class="hd">
             <span class="key">candles</span>
             <span class="state" id="candState"></span>
             <span id="candChip"></span>
-            <span class="conf" id="candConf"></span>
             <span class="grow"></span>
             <span class="vote" id="candVote"></span>
           </div>
@@ -301,22 +409,19 @@ code{font-family:var(--mono);font-size:.95em}
           </div>
         </section>
 
-        <section class="panel">
-          <div class="hd"><h2>Dimensions and fusion</h2><span class="grow"></span><span class="chip">mech-dimensions-v1</span></div>
-          <div class="bd">
-            <div class="dimrow" id="dimrow"></div>
-            <dl class="dl">
-              <dt>Fusion</dt><dd>long <b id="fusLong"></b> · short <b id="fusShort"></b> · dominant <span id="fusDom"></span> · dimensions <b id="fusDims"></b></dd>
-              <dt>Shared level</dt><dd id="fusLevel"></dd>
-              <dt>Calls</dt><dd>invoked 5 · cache 1 · no_call 0</dd>
-              <dt>Evidence</dt><dd>sign right at 60 min: liquidity 50.2%, cumulative_delta 51.9%, options 46.2%, svi 44.0%, fusion 46.6% <span class="tag">MEASURED 09-23 · D595</span></dd>
-            </dl>
-            <div class="anno">
-              <span class="k">Design note · fusion</span>
-              <p>Fusion on this mockup is a stand-in, so every cell stays consistent with the cards: the flow pair folds by the product's rule, and the fused answer is a plain count of the dimensions that agree. The product's weights are not modelled. The evidence line stays next to the fusion on purpose: it is the base rate the reads have earned.</p>
-            </div>
+        <section class="panel solo" id="fusPanel">
+          <div class="hd">
+            <h2>Fusion</h2>
+            <span class="fus">long <b id="fusLong"></b> · short <b id="fusShort"></b> · dominant <span id="fusDom"></span> · dimensions <b id="fusDims"></b> · flow <b id="fusFlow"></b></span>
+            <span class="grow"></span>
+            <span class="chip">mech-dimensions-v1</span>
           </div>
+          <div class="bd" id="dimBody" hidden><div class="dimrow" id="dimrow"></div></div>
         </section>
+        <div class="anno">
+          <span class="k">Design note · dimensions and fusion</span>
+          <p>Point 3 keeps the one FUSION line and drops what was under it. Point 5 asks whether the dimensions and the fusion should go altogether, so the second control in the banner shows the three end states. Four of the five dimension cards repeat the vote of a card above. What no card shows is how svi and cumulative_delta fold into one FLOW vote, and the fused count, which is why the line carries the flow word. Fusion on this mockup is a stand-in: a count of the dimensions that agree, not the product's weights. The fusion row in the cycles grid stays in all three states.</p>
+        </div>
 
         <section class="panel">
           <div class="hd">
@@ -347,16 +452,6 @@ code{font-family:var(--mono);font-size:.95em}
           </div>
         </section>
       </div>
-
-      <aside class="right" aria-label="Bias">
-        <div class="bhead"><h2>BIAS</h2><span class="chip"><span class="kk">GC</span>GCZ6</span><span class="muted">runs after every candle close</span><span class="grow"></span><span class="tag plan">PLANNED</span></div>
-        <div class="anno">
-          <span class="k">Design note · bias column</span>
-          <p>Watcher's two frames for the product in the top bar, the 4H over the 30m. None of it exists in the backend yet: the fact sheet and the model call run inside Watcher today. Hover a fact tag such as B2 to mark the specialist that reads the same channel, and click it to open the fact.</p>
-        </div>
-        <div id="biasHost" style="display:contents"></div>
-        <p class="discl">Decision support only. Confidence measures how consistently the facts agree, not the chance of a winning trade.</p>
-      </aside>
     </div>
   </main>
 </div>
@@ -366,6 +461,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const pad = n => String(n).padStart(2, '0');
+/* A state name may wrap after an underscore, never inside a word. */
+const brk = (e, txt) => { e.replaceChildren(); txt.split('_').forEach((p, n, a) => { e.append(n < a.length - 1 ? p + '_' : p); if (n < a.length - 1) e.append(document.createElement('wbr')); }); return e; };
+const sgn = (x, f = 0) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: f, maximumFractionDigits: f });
 
 /* Clock. The UTC fields of every timestamp stand for New York wall time (EDT, so Z is NY + 4h). */
 const T = (mo, d, h, mi) => Date.UTC(2026, mo - 1, d, h, mi);
@@ -416,6 +514,7 @@ const SPEC = [
   { k: 'options', seed: 53, base: .05, kk: .18, stick: .7, fam: '' },
   { k: 'candles', seed: 67, base: .15, kk: .5, stick: .5, fam: 'C' },
 ];
+const TOPROW = ['svi', 'liquidity', 'large_trades', 'options'];
 const V = {};
 SPEC.forEach(s => { V[s.k] = chain(s.seed, s.base, s.kk, s.stick); });
 const I10 = at(10, 5, 10, 0);
@@ -440,16 +539,75 @@ const B4 = (() => {
 [[NOW, '·'], [NOW - 1, 'L'], [NOW - 2, 'L'], [NOW - 3, 'L'], [NOW - 4, '·']].forEach(([i, v]) => { B30[i] = v; });
 
 /* State */
-let grain = '1H', mode = 'hour', sel = null, pinEnd = true;
+let grain = '1H', mode = 'hour', sel = null, pinEnd = true, frame = '30m', dimsMode = 'line';
+const shown = { reasons: true, facts: false };
 const specRun = i => mode === 'hour' ? back(i, '1H') : i;
-
 const dirv = v => v === 'L' || v === 'S';
+
+/* cumulative_delta. The cells and the card's state follow the product: indicators/delta/reward.py holds the
+   floors and the verdict per timeframe, and classify_cumulative_delta in ai/mech_dimensions.py holds the
+   state. These are gold's floors. */
+const TFS = ['5m', '10m', '15m', '30m', '1h', '4h', '8h'];
+const DFLOOR = { '5m': 200, '10m': 400, '15m': 500, '30m': 600, '1h': 800, '4h': 1600, '8h': 1600 };
+const RFLOOR = { '5m': 5, '10m': 10, '15m': 12.5, '30m': 15, '1h': 20, '4h': 40, '8h': 40 };
+function axisR(tf, d, r) {
+  const sd = Math.sign(d), sr = Math.sign(r);
+  const verdict = d === 0 ? 'FLAT' : sd === sr && Math.abs(r) >= RFLOOR[tf] ? 'REWARDED' : sr !== 0 && sd !== sr ? 'DIVERGENT' : 'UNREWARDED';
+  return { tf, d, r, verdict, below: Math.abs(d) < DFLOOR[tf] };
+}
+function classifyDelta(cells) {
+  const counted = cells.filter(c => !c.below && c.verdict !== 'FLAT'), n = counted.length;
+  if (!n) return { state: 'BALANCED', v: '·', counted: 0, one: 'No timeframe\'s delta cleared its reward floor.' };
+  const div = counted.filter(c => c.verdict === 'DIVERGENT').map(c => c.tf).sort();
+  if (div.length) return { state: 'DIVERGENT', v: '·', counted: n, one: 'Delta and price disagree on ' + div.join(', ') + '.' };
+  const rew = counted.filter(c => c.verdict === 'REWARDED'), unr = counted.filter(c => c.verdict === 'UNREWARDED');
+  const trend = rew.length > unr.length, drive = trend ? rew : unr;
+  const up = drive.filter(c => c.d > 0).length, dn = drive.length - up;
+  return {
+    state: trend ? 'TRENDING' : 'UNREWARDED', v: up > dn ? 'L' : dn > up ? 'S' : '·', counted: n,
+    one: trend ? 'Delta was rewarded on ' + rew.length + ' of ' + n + ' timeframes.' : 'Delta pushed without reward on ' + unr.length + ' of ' + n + ' timeframes.',
+  };
+}
+/* The two live closes are written by hand: [delta, price change in points] per timeframe, then the session. */
+const DSTORY = {};
+DSTORY[I10] = { cells: [[90, 1.2], [310, 4.6], [560, 13.1], [780, 15.6], [1120, 20.6], [3480, 18.5], [4120, 24.6]], ses: [4330, 17.6] };
+DSTORY[NOW] = { cells: [[-60, -.7], [-150, -2], [-260, -3.8], [640, -3.1], [1420, 12.5], [4000, 14.8], [4700, 20.8]], ses: [4970, 14.5] };
+/* Every other close gets cells that give the series vote under the same rule. */
+function genDelta(j) {
+  const v = V.cumulative_delta[j], r = rng(7000 + j * 29), dir = dirv(v);
+  const s = v === 'L' ? 1 : v === 'S' ? -1 : r() < .5 ? 1 : -1;
+  const q = (x, step) => Math.round(x / step) * step;
+  const dl = (tf, lo, hi) => Math.max(10, q(DFLOOR[tf] * (lo + r() * (hi - lo)), 10));
+  const rt = (tf, lo, hi) => Math.max(.1, q(RFLOOR[tf] * (lo + r() * (hi - lo)), .1));
+  const quiet = !dir && r() < .65;
+  const over = TFS.map((tf, n) => !quiet && (n >= 4 || (n === 3 && r() < .7) || (n === 2 && r() < .5)));
+  const idx = over.map((o, n) => o ? n : -1).filter(n => n >= 0);
+  for (let a = idx.length - 1; a > 0; a--) { const b = Math.floor(r() * (a + 1)); [idx[a], idx[b]] = [idx[b], idx[a]]; }
+  const n = idx.length, half = Math.floor(n / 2), trend = r() < .6;
+  const nRew = !n ? 0 : trend ? half + 1 + Math.floor(r() * (n - half)) : Math.floor(r() * (half + 1));
+  const rew = new Set(idx.slice(0, nRew));
+  const flip = new Set(!dir && !quiet ? idx.slice(r() < .3 ? -2 : -1) : []);
+  const cells = TFS.map((tf, k) => {
+    if (!over[k]) { const a = r() < .75 ? s : -s; return [a * dl(tf, .12, .92), (r() < .7 ? a : -a) * rt(tf, .05, .8)]; }
+    const ret = rew.has(k) ? rt(tf, 1.02, 1.9) : rt(tf, .1, .92);
+    return [s * dl(tf, 1.05, 2.6), (flip.has(k) ? -s : s) * ret];
+  });
+  const ses = quiet ? [(r() < .5 ? 1 : -1) * q(100 + r() * 700, 10), (r() < .5 ? 1 : -1) * q(.2 + r() * 6, .1)] : [s * q(900 + r() * 4200, 10), (flip.size ? -s : s) * q(1 + r() * 24, .1)];
+  return { cells, ses };
+}
+const DMEMO = {};
+function deltaRead(j) {
+  if (DMEMO[j]) return DMEMO[j];
+  const src = DSTORY[j] || genDelta(j), cells = TFS.map((tf, n) => axisR(tf, src.cells[n][0], src.cells[n][1]));
+  return DMEMO[j] = Object.assign(classifyDelta(cells), { cells, ses: src.ses });
+}
+
 /* The flow pair folds by the product's rule: a neutral leg abstains, opposed legs disagree, and a DIVERGENT delta blocks the vote. */
 function flow(j) {
   const a = V.svi[j], b = V.cumulative_delta[j];
   if (dirv(a) && dirv(b) && a !== b) return ['·', 'INTERNAL_DISAGREE'];
   const lead = dirv(a) ? a : dirv(b) ? b : '·';
-  return lead !== '·' && detail('cumulative_delta', j).state !== 'DIVERGENT' ? [lead, 'COHERENT'] : ['·', 'INCONCLUSIVE'];
+  return lead !== '·' && deltaRead(j).state !== 'DIVERGENT' ? [lead, 'COHERENT'] : ['·', 'INCONCLUSIVE'];
 }
 function dims(j) {
   const g = k => V[k][j], c = g('candles'), o = g('options'), f = flow(j);
@@ -479,34 +637,30 @@ const ROWS = [
 /* Card text. The two live cycles are written by hand; earlier cycles are drawn from the state vocabulary. */
 const GEN = {
   svi: { L: ['TRENDING_LONG', 'Signed pressure held above the gate on the buy side for most of the window.'], S: ['TRENDING_SHORT', 'Signed pressure held above the gate on the sell side for most of the window.'], '·': ['CHOPPY', 'Buy and sell buckets alternate; signed pressure stays inside the gate.'] },
-  cumulative_delta: { L: ['TRENDING', 'Delta and price rose together over the hour; no divergence.'], S: ['TRENDING', 'Delta and price fell together over the hour; no divergence.'], '·': ['BALANCED', 'Delta is flat on the hour and price went nowhere.'] },
   liquidity: { L: ['ABSORPTION_WALL', 'Resting bids held on test and refilled; the book is thicker below price.'], S: ['ABSORPTION_WALL', 'Resting offers held on test and refilled; the book is thicker above price.'], '·': ['TWO_SIDED', 'Depth within one T3 is close to even on both sides.'] },
   large_trades: { L: ['CONTINUATION', 'Large prints cluster at the offer, with the move.'], S: ['CONTINUATION', 'Large prints cluster at the bid, with the move.'], '·': ['TWO_SIDED', 'Large prints are split between bid and offer; no cluster at one price.'] },
   options: { L: ['CONTINUATION', 'Positioning leans with the move toward the next heavy strike above.'], S: ['CONTINUATION', 'Positioning leans with the move toward the next heavy strike below.'], '·': ['BALANCE', 'Net gamma is near flat at spot.'], D: ['DEFER', 'The chain snapshot was older than the freshness limit, so the specialist did not read it.'] },
 };
 const STORY = {};
 STORY[I10] = {
-  svi: ['TRENDING_LONG', .72, 'Signed pressure +0.19 over the last 12 buckets, above the 0.145 gate for 9 of them; sign-flip rate low.'],
-  cumulative_delta: ['TRENDING', .64, 'Session delta +4,330 with price +17.6 on the day; no divergence in the last hour.'],
-  liquidity: ['ABSORPTION_WALL', .58, 'HELD at 4,298.5 on two tests, refill ratio 1.8; bids rest thicker than offers inside one T3.', '4,298.5 support'],
-  large_trades: ['TWO_SIDED', .44, 'Seven prints of 50 or more in the hour, four at the offer and three at the bid; no cluster.'],
-  options: ['BALANCE', .41, 'Net gamma near flat at spot; the nearest heavy strikes are 4,300 and 4,325.', '', 'from cache'],
-  candles: ['BUYERS_HOLD_BOTH', .66, [['15m', 'H12', 'BUYERS_IN_CONTROL', 'w'], ['30m', 'STATE', 'BUYERS_IN_CONTROL', 'w'], ['1h', '', 'BUYERS_IN_CONTROL', 'w'], ['4h', 'STATE', 'BUYERS_IN_CONTROL', 'w'], ['1d', '', 'BUYERS_LEAN', 'f']]],
+  svi: ['TRENDING_LONG', 'Signed pressure +0.19 over the last 12 buckets, above the 0.145 gate for 9 of them; sign-flip rate low.'],
+  liquidity: ['ABSORPTION_WALL', 'HELD at 4,298.5 on two tests, refill ratio 1.8; bids rest thicker than offers inside one T3.', '4,298.5 support'],
+  large_trades: ['TWO_SIDED', 'Seven prints of 50 or more in the hour, four at the offer and three at the bid; no cluster.'],
+  options: ['BALANCE', 'Net gamma near flat at spot; the nearest heavy strikes are 4,300 and 4,325.', '', 'from cache'],
+  candles: ['BUYERS_HOLD_BOTH', [['15m', 'H12', 'BUYERS_IN_CONTROL', 'w'], ['30m', 'STATE', 'BUYERS_IN_CONTROL', 'w'], ['1h', '', 'BUYERS_IN_CONTROL', 'w'], ['4h', 'STATE', 'BUYERS_IN_CONTROL', 'w'], ['1d', '', 'BUYERS_LEAN', 'f']]],
 };
 STORY[NOW] = {
-  svi: ['DRIFT_LONG', .55, 'Signed pressure +0.11 over the last 12 buckets, under the 0.145 gate for the last 3; still net buying.'],
-  cumulative_delta: ['DIVERGENT', .47, 'Delta and price disagree on 1h: delta is +370 over the last 60 minutes while price is 0.6 lower. Session delta +3,920.'],
-  liquidity: ['ABSORPTION_WALL', .57, 'HELD at 4,298.5 on two tests and untouched this half hour; offers at 4,317.5 refilled to 460.', '4,298.5 support'],
-  large_trades: ['TWO_SIDED', .43, 'Three prints of 50 or more in the half hour, two at the bid and one at the offer.'],
-  options: ['BALANCE', .41, 'Net gamma near flat at spot; the nearest heavy strikes are 4,300 and 4,325.', '', 'from cache'],
-  candles: ['PAUSE_UNDER_BUYERS', .42, [['15m', 'H12', 'SELLERS_LEAN', 'w'], ['30m', 'STATE', 'BUYERS_PUSHED_BACK', 'a'], ['1h', '', 'BUYERS_IN_CONTROL', 'w'], ['4h', 'STATE', 'BUYERS_IN_CONTROL', 'w'], ['1d', '', 'BUYERS_LEAN', 'f']]],
+  svi: ['DRIFT_LONG', 'Signed pressure +0.11 over the last 12 buckets, under the 0.145 gate for the last 3; still net buying.'],
+  liquidity: ['ABSORPTION_WALL', 'HELD at 4,298.5 on two tests and untouched this half hour; offers at 4,317.5 refilled to 460.', '4,298.5 support'],
+  large_trades: ['TWO_SIDED', 'Three prints of 50 or more in the half hour, two at the bid and one at the offer.'],
+  options: ['BALANCE', 'Net gamma near flat at spot; the nearest heavy strikes are 4,300 and 4,325.', '', 'from cache'],
+  candles: ['PAUSE_UNDER_BUYERS', [['15m', 'H12', 'SELLERS_LEAN', 'w'], ['30m', 'STATE', 'BUYERS_PUSHED_BACK', 'a'], ['1h', '', 'BUYERS_IN_CONTROL', 'w'], ['4h', 'STATE', 'BUYERS_IN_CONTROL', 'w'], ['1d', '', 'BUYERS_LEAN', 'f']]],
 };
-const confOf = (k, j, v) => { const r = rng(j * 131 + k.length * 977)(); return v === '·' ? .36 + r * .1 : .5 + r * .26; };
 function detail(k, j) {
   const v = V[k][j], s = STORY[j] && STORY[j][k];
-  if (s) return { v, state: s[0], conf: s[1], one: s[2], level: s[3], chip: s[4] };
+  if (s) return { v, state: s[0], one: s[1], level: s[2], chip: s[3] };
   const g = GEN[k][v];
-  return { v, state: g[0], conf: v === 'D' ? null : confOf(k, j, v), one: g[1] };
+  return { v, state: g[0], one: g[1] };
 }
 const UPS = ['BUYERS_IN_CONTROL', 'BUYERS_DEFENDED_LOW', 'BUYERS_LEAN'];
 const DNS = ['SELLERS_IN_CONTROL', 'SELLERS_DEFENDED_HIGH', 'SELLERS_LEAN'];
@@ -514,28 +668,67 @@ const FLS = ['BUYERS_PUSHED_BACK', 'SELLERS_PUSHED_BACK'];
 const leanOf = st => /PUSHED_BACK/.test(st) ? 'N' : st.startsWith('BUYERS') ? 'U' : 'D';
 function candles(j) {
   const s = STORY[j] && STORY[j].candles, v = V.candles[j];
-  if (s) return { v, state: s[0], conf: s[1], cells: s[2] };
+  if (s) return { v, state: s[0], cells: s[1] };
   const r = rng(500 + j * 17), l = lean(j), fr = l > .3 ? 'L' : l < -.3 ? 'S' : '·';
   const by = x => { const a = x === 'L' ? UPS : x === 'S' ? DNS : FLS; return a[Math.floor(r() * a.length)]; };
   const fw = () => { const x = r(); return x < .6 ? 'w' : x < .85 ? 'f' : 'a'; };
   const c15 = by(r() < .7 ? v : '·'), f15 = fw(), c30 = by(v), c1h = by(r() < .6 ? v : fr), f1h = fw(), c4h = by(fr), f4h = fw(), c1d = by(fr), f1d = fw();
   const state = v === 'L' ? (fr === 'L' ? 'BUYERS_HOLD_BOTH' : 'BUYERS_STEPPING_IN') : v === 'S' ? (fr === 'S' ? 'SELLERS_HOLD_BOTH' : 'SELLERS_STEPPING_IN') : fr === 'L' ? 'PAUSE_UNDER_BUYERS' : fr === 'S' ? 'PAUSE_UNDER_SELLERS' : 'NO_CONTROL';
-  return { v, state, conf: confOf('candles', j, v), cells: [['15m', 'H12', c15, f15], ['30m', 'STATE', c30, v === '·' ? 'a' : 'w'], ['1h', '', c1h, f1h], ['4h', 'STATE', c4h, f4h], ['1d', '', c1d, f1d]] };
+  return { v, state, cells: [['15m', 'H12', c15, f15], ['30m', 'STATE', c30, v === '·' ? 'a' : 'w'], ['1h', '', c1h, f1h], ['4h', 'STATE', c4h, f4h], ['1d', '', c1d, f1d]] };
 }
 
-/* Bias. The text follows the answer shape of the Watcher app: permission, confidence, summary, reasons, what would change it. */
+/* Bias. The text follows the answer of the Watcher app: permission, confidence, summary, reasons for, reasons
+   against, what would change it, the byline, then the facts. A fact line is id, lean, text, as on its fact sheet. */
 const HEAD = { L: 'Longs only', S: 'Shorts only', '·': 'Stand aside' }, GLY = { L: '▲', S: '▼', '·': '○' };
 const CONF = ['LOW', 'MEDIUM', 'HIGH'];
 const BIAS = {
+  '30m': {
+    frame: '30m', hint: 'The last closed 30m candle carries the answer, with 15m, 1h and 4h around it.',
+    run: i => i, ser: B30, conf: 'LOW', asof: 'as of 10:32 NY', close: '10:30',
+    since: 'Turned from Longs only at 10:32 NY, after 3 closes long', next: 'next run 11:02 NY, in 25 min',
+    head: 'FACTS for GC (GCZ6) on the 30m frame as of 2026-10-05 10:32 New York time',
+    sum: 'The push through 4,316 was rejected. The last 30m candle closed BUYERS_PUSHED_BACK under the prior day high: buyers lifted 640 more contracts than sellers hit, and price still closed 3.1 lower. The 1h and 4h candles still lean up, so this reads as a pause inside an up frame and not as a turn. Neither side holds the 30m candle.',
+    for: [
+      ['The last closed 30m candle, 10:00 to 10:30, is BUYERS_PUSHED_BACK: high 4,316.9, close 4,311.8.', ['C1']],
+      ['Delta on that candle is +640 and price closed 3.1 lower: the buying was absorbed under the prior day high.', ['F3', 'L1']],
+      ['The last closed 15m candle is SELLERS_LEAN, with delta −260 on it.', ['C3', 'F4']],
+    ],
+    against: [
+      ['The last closed 1h and 4h candles are both BUYERS_IN_CONTROL, and the 60 minute delta of +1,420 still has price 12.5 higher.', ['C4', 'C5', 'F2']],
+      ['The bids at 4,298.5 are untouched, and 1,760 contracts rest below within one T3 against 1,390 above.', ['B1', 'B2']],
+    ],
+    change: [
+      ['A 30m close in BUYERS_IN_CONTROL above 4,317.4 turns it long.', ['C1', 'L1']],
+      ['A 30m close in SELLERS_IN_CONTROL under 4,304.0 turns it short.', ['L2']],
+    ],
+    facts: [
+      ['S1', 'N', 'Price 4,311.8 at the 10:30 close. Cash session, open since 08:20. T3 is 9.0 points.'],
+      ['C1', 'N', 'Last closed 30m candle 10:00-10:30: BUYERS_PUSHED_BACK. Open 4,314.9, high 4,316.9, low 4,310.6, close 4,311.8. Delta +640 of 6,900 contracts (9.3%). Range 0.9x the average of the 10 30m candles before it.'],
+      ['C2', 'U', '30m candle before it, 09:30-10:00: BUYERS_IN_CONTROL. Delta +780 of 8,200 contracts (9.5%).'],
+      ['C3', 'D', 'Last closed 15m candle 10:15-10:30: SELLERS_LEAN. Delta −260 of 3,100 contracts (8.4%).'],
+      ['C4', 'U', 'Last closed 1h candle 09:00-10:00: BUYERS_IN_CONTROL. Delta +1,120 of 14,600 contracts (7.7%).'],
+      ['C5', 'U', 'Last closed 4h candle 06:00-10:00: BUYERS_IN_CONTROL. Delta +3,480 of 41,200 contracts (8.4%).'],
+      ['C6', 'U', '4h and 30m relation: the 30m candle closed in the upper third of the 4h candle.'],
+      ['F1', 'U', 'Session cumulative delta since the 18:00 open: +4,970 of 95,200 contracts (5.2%). Price moved +14.5 points from the session open 4,297.3.'],
+      ['F2', 'U', 'Last 60 minutes: delta +1,420 of 15,100 contracts (9.4%), price +12.5 points; price moved with the delta.'],
+      ['F3', 'U', 'Last 30 minutes: delta +640 of 6,900 contracts (9.3%), price −3.1 points; price moved against the delta.'],
+      ['F4', 'D', 'Last 15 minutes: delta −260 of 3,100 contracts (8.4%), price −3.8 points; price moved with the delta.'],
+      ['B1', 'N', 'Resting zones: 880 contracts at 4,298.5 below, 460 at 4,317.5 above.'],
+      ['B2', 'U', 'Within one T3 of price: 1,760 resting contracts below (support) against 1,390 above (resistance).'],
+      ['P1', 'N', 'Large prints over 60 minutes: 4 at the offer, 3 at the bid.'],
+      ['L1', 'N', 'Prior day high 4,317.4, session high 4,316.9.'],
+      ['L2', 'N', 'Overnight high 4,304.0, cash open 4,301.2.'],
+    ],
+  },
   '4h': {
     frame: '4H', hint: 'The last closed 4h candle carries the answer, with 1h and day around it.',
-    run: i => back(i, '4H'), ser: B4, conf: 'MEDIUM', asof: 'as of 10:02 NY',
+    run: i => back(i, '4H'), ser: B4, conf: 'MEDIUM', asof: 'as of 10:02 NY', close: '10:00',
     since: 'Longs only for 2 closes, since 06:02 NY', next: 'next run 14:02 NY, in 3 h 25 min',
     head: 'FACTS for GC (GCZ6) on the 4h frame as of 2026-10-05 10:02 New York time',
     sum: 'The 4h frame is up. The last two 4h candles closed with buyers ahead, and the flow of the last four hours agrees with them. The book is thicker below price than above it. Price is pressing the prior day high, so the room overhead is small until that level gives.',
     for: [
       ['The last closed 4h candle, 06:00 to 10:00, is BUYERS_IN_CONTROL on a range 1.3x its average.', ['C1']],
-      ['Cumulative delta is +3,480 over 240 minutes and +1,120 over the last 60.', ['F2', 'F3']],
+      ['Delta is +3,480 over 240 minutes and +1,120 over the last 60, and price moved with it both times.', ['F2', 'F4']],
       ['Within one T3 of price, 1,940 contracts rest below against 1,210 above.', ['B2']],
     ],
     against: [
@@ -548,56 +741,20 @@ const BIAS = {
     ],
     facts: [
       ['S1', 'N', 'Price 4,314.9 at the 10:00 close. Cash session, open since 08:20. T3 is 9.0 points.'],
-      ['C1', 'U', 'Last closed 4h candle 06:00-10:00: BUYERS_IN_CONTROL. Open 4,296.4, high 4,316.2, low 4,294.8, close 4,314.9. Delta +3,480 of 41,200 contracts (8.4%). Range 1.3x the average of the 10 4h candles before it.'],
+      ['C1', 'U', 'Last closed 4h candle 06:00-10:00: BUYERS_IN_CONTROL. Open 4,296.4, high 4,316.2, low 4,293.9, close 4,314.9. Delta +3,480 of 41,200 contracts (8.4%). Range 1.3x the average of the 10 4h candles before it.'],
       ['C2', 'U', '4h candle before it, 02:00-06:00: BUYERS_LEAN. Delta +640 of 18,900 contracts (3.4%).'],
       ['C3', 'U', 'Last closed 1h candle 09:00-10:00: BUYERS_IN_CONTROL. Delta +1,120 of 14,600 contracts (7.7%).'],
       ['C4', 'U', 'Last closed day, Friday: BUYERS_LEAN. Close 4,297.3.'],
       ['C5', 'U', '4h and 1h relation: both closed with buyers ahead.'],
-      ['F1', 'U', 'Session cumulative delta +4,330.'],
-      ['F2', 'U', 'Cumulative delta over 240 minutes +3,480.'],
-      ['F3', 'U', 'Cumulative delta over 60 minutes +1,120.'],
+      ['F1', 'U', 'Session cumulative delta since the 18:00 open: +4,330 of 88,300 contracts (4.9%). Price moved +17.6 points from the session open 4,297.3.'],
+      ['F2', 'U', 'Last 240 minutes: delta +3,480 of 41,200 contracts (8.4%), price +18.5 points; price moved with the delta.'],
+      ['F3', 'U', 'Last 120 minutes: delta +2,290 of 26,400 contracts (8.7%), price +17.1 points; price moved with the delta.'],
+      ['F4', 'U', 'Last 60 minutes: delta +1,120 of 14,600 contracts (7.7%), price +20.6 points; price moved with the delta.'],
       ['B1', 'N', 'Resting zones: 880 contracts at 4,298.5 below, 420 at 4,317.5 above.'],
       ['B2', 'U', 'Within one T3 of price: 1,940 resting contracts below (support) against 1,210 above (resistance).'],
       ['P1', 'N', 'Large prints over 240 minutes: 11 at the offer, 9 at the bid.'],
       ['L1', 'N', 'Prior day high 4,317.4, prior day low 4,279.9.'],
       ['L2', 'N', 'Cash open 4,301.2, session low 4,288.6.'],
-    ],
-  },
-  '30m': {
-    frame: '30m', hint: 'The last closed 30m candle carries the answer, with 15m, 1h and 4h around it.',
-    run: i => i, ser: B30, conf: 'LOW', asof: 'as of 10:32 NY',
-    since: 'Turned from Longs only at 10:32 NY, after 3 closes long', next: 'next run 11:02 NY, in 25 min',
-    head: 'FACTS for GC (GCZ6) on the 30m frame as of 2026-10-05 10:32 New York time',
-    sum: 'The push through 4,316 was rejected. The last 30m candle closed BUYERS_PUSHED_BACK under the prior day high, with delta against it. The 1h and 4h candles still lean up, so this reads as a pause inside an up frame and not as a turn. Neither side holds the 30m candle.',
-    for: [
-      ['The last closed 30m candle, 10:00 to 10:30, is BUYERS_PUSHED_BACK: high 4,316.9, close 4,311.8.', ['C1']],
-      ['Delta on that candle is −410 while the 60 minute delta is still +370, so the buying stopped being rewarded.', ['F2', 'F3']],
-      ['The last closed 15m candle is SELLERS_LEAN.', ['C3']],
-    ],
-    against: [
-      ['The last closed 1h and 4h candles are both BUYERS_IN_CONTROL.', ['C4', 'C5']],
-      ['The bids at 4,298.5 are untouched, and 1,760 contracts rest below within one T3 against 1,390 above.', ['B1', 'B2']],
-    ],
-    change: [
-      ['A 30m close in BUYERS_IN_CONTROL above 4,317.4 turns it long.', ['C1', 'L1']],
-      ['A 30m close in SELLERS_IN_CONTROL under 4,304.0 turns it short.', ['L2']],
-    ],
-    facts: [
-      ['S1', 'N', 'Price 4,311.8 at the 10:30 close. Cash session, open since 08:20. T3 is 9.0 points.'],
-      ['C1', 'N', 'Last closed 30m candle 10:00-10:30: BUYERS_PUSHED_BACK. Open 4,314.9, high 4,316.9, low 4,310.6, close 4,311.8. Delta −410 of 6,900 contracts (5.9%). Range 0.9x the average of the 10 30m candles before it.'],
-      ['C2', 'U', '30m candle before it, 09:30-10:00: BUYERS_IN_CONTROL. Delta +780 of 8,200 contracts (9.5%).'],
-      ['C3', 'D', 'Last closed 15m candle 10:15-10:30: SELLERS_LEAN. Delta −260 of 3,100 contracts (8.4%).'],
-      ['C4', 'U', 'Last closed 1h candle 09:00-10:00: BUYERS_IN_CONTROL. Delta +1,120 of 14,600 contracts (7.7%).'],
-      ['C5', 'U', 'Last closed 4h candle 06:00-10:00: BUYERS_IN_CONTROL. Delta +3,480 of 41,200 contracts (8.4%).'],
-      ['C6', 'U', '4h and 30m relation: the 30m candle closed in the upper third of the 4h candle.'],
-      ['F1', 'U', 'Session cumulative delta +3,920.'],
-      ['F2', 'D', 'Cumulative delta over 30 minutes −410.'],
-      ['F3', 'U', 'Cumulative delta over 60 minutes +370.'],
-      ['B1', 'N', 'Resting zones: 880 contracts at 4,298.5 below, 460 at 4,317.5 above.'],
-      ['B2', 'U', 'Within one T3 of price: 1,760 resting contracts below (support) against 1,390 above (resistance).'],
-      ['P1', 'N', 'Large prints over 60 minutes: 4 at the offer, 3 at the bid.'],
-      ['L1', 'N', 'Prior day high 4,317.4, session high 4,316.9.'],
-      ['L2', 'N', 'Overnight high 4,304.0, cash open 4,301.2.'],
     ],
   },
 };
@@ -609,6 +766,8 @@ const voteEl = v => v === 'L' ? el('span', 'chip long', '▲ LONG') : v === 'S' 
 const FLOWW = { w: '◆ with', a: '◇ against', f: '· flat' };
 const LEANW = { U: ['up', '▲ up'], D: ['dn', '▼ down'], N: ['', '○ none'] };
 const WORD = { L: 'long', S: 'short', D: 'defer', '·': 'neutral' };
+/* The words and marks of the terminal's AXIS R column (features/flow/axisR.ts). */
+const AXR = { REWARDED: ['up', '✓ REWARDED'], UNREWARDED: ['un', '~ UNREWARDED'], DIVERGENT: ['dn', '✗ DIVERGENT'], FLAT: ['', '·'] };
 
 function cols() {
   const out = [NOW];
@@ -696,17 +855,16 @@ function renderStrip(C, cur, j) {
 function renderCards(j) {
   const box = $('#specs');
   box.replaceChildren();
-  SPEC.filter(s => s.k !== 'candles').forEach(s => {
+  SPEC.filter(s => TOPROW.includes(s.k)).forEach(s => {
     const d = detail(s.k, j), card = el('section', 'panel spec'), bd = el('div', 'bd');
     card.dataset.fam = s.fam;
-    const top = el('div', 'row');
-    top.appendChild(el('span', 'key', s.k));
-    if (d.chip) top.appendChild(el('span', 'chip', d.chip));
-    bd.appendChild(top);
-    bd.appendChild(el('div', 'state', d.state));
+    const head = el('div', 'row');
+    head.appendChild(el('span', 'key', s.k));
+    if (d.chip) head.appendChild(el('span', 'chip', d.chip));
+    bd.appendChild(head);
+    bd.appendChild(brk(el('div', 'state'), d.state));
     const r = el('div', 'row');
     r.appendChild(chipEl(d.v));
-    if (d.conf != null) r.appendChild(el('span', 'conf', 'conf ' + d.conf.toFixed(2)));
     bd.appendChild(r);
     bd.appendChild(el('p', 'one', d.one));
     if (d.level) { const f = el('div', 'row foot'); f.appendChild(el('span', 'chip', d.level)); bd.appendChild(f); }
@@ -714,9 +872,8 @@ function renderCards(j) {
     box.appendChild(card);
   });
   const c = candles(j);
-  $('#candState').textContent = c.state;
+  brk($('#candState'), c.state);
   $('#candChip').replaceChildren(chipEl(c.v));
-  $('#candConf').textContent = 'conf ' + c.conf.toFixed(2);
   $('#candVote').textContent = 'votes the 30m lean: ' + LEANW[leanOf(c.cells[1][2])][1];
   const cc = $('#cc');
   cc.replaceChildren();
@@ -725,7 +882,7 @@ function renderCards(j) {
     if (tag) h.appendChild(el('span', 'tag', tag));
     f.appendChild(el('span', LEANW[leanOf(st)][0], LEANW[leanOf(st)][1]));
     d.appendChild(h);
-    d.appendChild(el('div', 'st', st));
+    d.appendChild(brk(el('div', 'st'), st));
     d.appendChild(f);
     cc.appendChild(d);
   });
@@ -733,8 +890,30 @@ function renderCards(j) {
   $('#h12').textContent = 'H12 reads the 15m candle: ' + s15 + (s15 === 'BUYERS_IN_CONTROL' ? ' refuses a SHORT. A LONG passes.' : s15 === 'SELLERS_IN_CONTROL' ? ' refuses a LONG. A SHORT passes.' : ' refuses nothing. Both sides pass.');
 }
 
+function renderDelta(j) {
+  const d = deltaRead(j), v = V.cumulative_delta[j], box = $('#dcells');
+  $('#dState').textContent = d.state;
+  $('#dChip').replaceChildren(chipEl(v));
+  $('#dCount').textContent = 'counted ' + d.counted + ' of 7 timeframes';
+  $('#dOne').textContent = d.one;
+  box.replaceChildren();
+  const cell = (cls, tf, dv, rt, vcls, word) => {
+    const c = el('div', cls);
+    c.appendChild(el('div', 'tf', tf));
+    c.appendChild(el('div', 'dv ' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : ''), sgn(dv)));
+    c.appendChild(el('div', 'rt', sgn(rt, 1) + ' pts'));
+    c.appendChild(el('div', 'vd ' + vcls, word));
+    box.appendChild(c);
+  };
+  d.cells.forEach(c => cell(c.below || c.verdict === 'FLAT' ? 'low' : '', c.tf, c.d, c.r, AXR[c.verdict][0], AXR[c.verdict][1]));
+  cell('ses', 'session', d.ses[0], d.ses[1], '', 'not scored');
+}
+
 function renderFusion(j) {
-  const f = fusion(j), box = $('#dimrow');
+  const f = fusion(j), box = $('#dimrow'), panel = $('#fusPanel');
+  panel.hidden = dimsMode === 'none';
+  panel.classList.toggle('solo', dimsMode !== 'cards');
+  $('#dimBody').hidden = dimsMode !== 'cards';
   box.replaceChildren();
   dims(j).forEach(([name, v, note]) => {
     const t = el('div', 'dim'), r = el('div', 'row');
@@ -748,18 +927,28 @@ function renderFusion(j) {
   $('#fusShort').textContent = f.short;
   $('#fusDom').replaceChildren(f.dom === '·' ? el('span', 'chip', 'NONE') : voteEl(f.dom));
   $('#fusDims').textContent = f.l + ' / ' + f.s;
-  const r = rng(900 + j * 13), lv = STORY[j] ? '4,298.5 · weight 0.31' : (4250 + Math.round(r() * 120) / 2).toLocaleString('en-US', { minimumFractionDigits: 1 }) + ' · weight ' + (.15 + r() * .25).toFixed(2);
-  $('#fusLevel').textContent = lv;
+  $('#fusFlow').textContent = flow(j)[1];
 }
 
-function hl(fam, on) { $$('.spec,.cand').forEach(c => { if (c.dataset.fam === fam) c.classList.toggle('hl', on); }); }
-function factChip(fk, id) {
+/* Bias card */
+function hl(fam, on) { $$('[data-fam]').forEach(c => { if (c.dataset.fam === fam) c.classList.toggle('hl', on); }); }
+function folds() {
+  [['foldR', 'reasons'], ['foldF', 'facts']].forEach(([id, key]) => {
+    const b = $('#' + id), on = shown[key];
+    b.setAttribute('aria-expanded', String(on));
+    $('.tri', b).textContent = on ? '▾' : '▸';
+    $('.act', b).textContent = on ? 'HIDE' : 'SHOW';
+    $('#' + key).hidden = !on;
+  });
+}
+function factChip(id) {
   const b = el('button', 'fc', id);
   b.type = 'button';
   b.setAttribute('aria-label', 'Open fact ' + id);
   b.onclick = () => {
-    $('#why-' + fk).open = true;
-    const row = $('#f-' + fk + '-' + id);
+    shown.facts = true;
+    folds();
+    const row = $('#f-' + id);
     if (!row) return;
     row.classList.add('flash');
     row.scrollIntoView({ block: 'nearest' });
@@ -769,83 +958,80 @@ function factChip(fk, id) {
   b.onmouseleave = b.onblur = () => hl(id[0], false);
   return b;
 }
-function list(fk, items, cls) {
-  const ul = el('ul', 'rs ' + cls);
+function fill(ul, items) {
+  ul.replaceChildren();
   items.forEach(([tx, ids]) => {
     const li = el('li'), sp = el('span', '', tx + ' ');
-    ids.forEach(id => sp.appendChild(factChip(fk, id)));
+    ids.forEach(id => sp.appendChild(factChip(id)));
     li.appendChild(sp);
     ul.appendChild(li);
   });
-  return ul;
 }
-function buildBias() {
-  const host = $('#biasHost');
-  Object.entries(BIAS).forEach(([fk, b]) => {
-    const card = el('section', 'panel bias'), hd = el('div', 'hd'), bd = el('div', 'bd');
-    card.id = 'bias-' + fk;
-    hd.appendChild(el('span', 'frame', b.frame));
-    hd.appendChild(el('span', 'hint', b.hint));
-    card.appendChild(hd);
-    const vd = el('div', 'verdict'), cf = el('span', 'cf'), pips = el('span', 'pips');
-    vd.appendChild(el('span', 'hl1'));
-    cf.appendChild(el('span', 'k', 'confidence'));
-    for (let n = 0; n < 3; n++) pips.appendChild(el('i'));
-    cf.appendChild(pips);
-    cf.appendChild(el('span', 'cword'));
-    vd.appendChild(cf);
-    bd.appendChild(vd);
-    bd.appendChild(el('div', 'since'));
-    const lb = el('div', 'livebody'), det = el('details', 'why'), inner = el('div', 'whyin'), fl = el('div', 'flist');
-    lb.appendChild(el('p', 'sum', b.sum));
-    lb.appendChild(el('span', 'k', 'What would change it'));
-    lb.appendChild(list(fk, b.change, 'chg'));
-    det.id = 'why-' + fk;
-    det.appendChild(el('summary', '', 'Reasoning · ' + b.for.length + ' for, ' + b.against.length + ' against · ' + b.facts.length + ' facts'));
-    inner.appendChild(el('span', 'k', 'Reasons for'));
-    inner.appendChild(list(fk, b.for, 'for'));
-    inner.appendChild(el('span', 'k', 'Reasons against'));
-    inner.appendChild(list(fk, b.against, 'against'));
-    inner.appendChild(el('span', 'fhead', b.head));
+/* Generate now. The mockup waits four seconds and shows the same answer with a new time. */
+const GEN_MS = 4000, ON_DEMAND = '10:37';
+const gen = { fk: null, t0: 0, timer: 0 }, demand = {};
+let drawn = null;
+function renderGen() {
+  const live = sel == null, b = BIAS[frame], mine = gen.fk === frame, btn = $('#gen'), st = $('#gstat');
+  btn.disabled = !live || gen.fk != null;
+  btn.textContent = mine ? 'GENERATING…' : 'GENERATE NOW';
+  st.classList.toggle('busy', mine);
+  $('#bLive').classList.toggle('wait', mine);
+  if (!live) return;
+  st.textContent = mine ? 'Reading the tape and asking the model… ' + Math.floor((Date.now() - gen.t0) / 1000) + 's'
+    : (demand[frame] ? 'as of ' + ON_DEMAND + ' NY · on demand' : b.asof + ' · after the ' + b.close + ' close') + (gen.fk ? ' · a ' + BIAS[gen.fk].frame + ' run is in progress' : '');
+  $('#bBy').textContent = 'via deepseek-v4.1-flash • ' + (demand[frame] ? b.head.replace(/\d\d:\d\d(?= New York)/, ON_DEMAND) : b.head);
+}
+$('#gen').onclick = () => {
+  if (gen.fk != null || sel != null) return;
+  gen.fk = frame;
+  gen.t0 = Date.now();
+  gen.timer = setInterval(() => {
+    if (Date.now() - gen.t0 >= GEN_MS) { clearInterval(gen.timer); demand[gen.fk] = true; gen.fk = null; }
+    renderGen();
+  }, 250);
+  renderGen();
+};
+function renderBias(cur) {
+  const live = sel == null, b = BIAS[frame], j = b.run(cur), v = b.ser[j];
+  Object.entries(BIAS).forEach(([fk, x]) => {
+    const w = x.ser[x.run(cur)], g = $('#fg-' + fk);
+    g.textContent = GLY[w];
+    g.className = w === 'L' ? 'up' : w === 'S' ? 'dn' : '';
+  });
+  const conf = live ? b.conf : v === '·' ? 'LOW' : CONF[1 + Math.floor(rng(j * 71 + frame.length)() * 2)];
+  $('#bFrame').textContent = b.frame;
+  $('#bHint').textContent = b.hint;
+  $('#bVerdict').className = 'verdict ' + (v === '·' ? 'N' : v);
+  $('#bHead').textContent = GLY[v] + ' ' + HEAD[v];
+  $('#bConf').textContent = conf;
+  $$('#bPips i').forEach((p, n) => p.classList.toggle('f', n <= CONF.indexOf(conf)));
+  $('#bSince').textContent = live ? b.since : 'Run on the ' + hhmm(CL[j]) + ' NY close';
+  $('#bNext').textContent = live ? b.next : '';
+  $('#bLive').hidden = !live;
+  $('#bPast').hidden = live;
+  if (!live) $('#gstat').textContent = 'as of ' + hhmm(CL[j] + 2 * 60e3) + ' NY · return to live to generate';
+  if (drawn !== frame) {
+    drawn = frame;
+    $('#bSum').textContent = b.sum;
+    fill($('#rFor'), b.for);
+    fill($('#rAgainst'), b.against);
+    fill($('#rChange'), b.change);
+    $('#cntR').textContent = b.for.length + ' for · ' + b.against.length + ' against · ' + b.change.length + ' would change it';
+    $('#cntF').textContent = b.facts.length + ' on the fact sheet';
+    const fl = $('#flist');
+    fl.replaceChildren();
     b.facts.forEach(([id, ln, tx]) => {
       const row = el('div', 'fact');
-      row.id = 'f-' + fk + '-' + id;
+      row.id = 'f-' + id;
       row.appendChild(el('b', '', id));
       row.appendChild(el('i', ln === 'U' ? 'up' : ln === 'D' ? 'dn' : '', ln === 'U' ? 'UP' : ln === 'D' ? 'DOWN' : 'NONE'));
       row.appendChild(el('span', '', tx));
       fl.appendChild(row);
     });
-    inner.appendChild(fl);
-    det.appendChild(inner);
-    lb.appendChild(det);
-    bd.appendChild(lb);
-    const past = el('div', 'past', 'The stored reasoning for this run would show here. The mockup draws it for the live run only.');
-    past.hidden = true;
-    bd.appendChild(past);
-    const ft = el('div', 'bfoot');
-    ft.appendChild(el('span', 'asof'));
-    ft.appendChild(el('span', '', 'via deepseek-v4.1-flash'));
-    ft.appendChild(el('span', 'next'));
-    bd.appendChild(ft);
-    card.appendChild(bd);
-    host.appendChild(card);
-  });
-}
-function renderBias(cur) {
-  const live = sel == null;
-  Object.entries(BIAS).forEach(([fk, b]) => {
-    const root = $('#bias-' + fk), j = b.run(cur), v = b.ser[j];
-    const conf = live ? b.conf : v === '·' ? 'LOW' : CONF[1 + Math.floor(rng(j * 71 + fk.length)() * 2)];
-    $('.verdict', root).className = 'verdict ' + (v === '·' ? 'N' : v);
-    $('.hl1', root).textContent = GLY[v] + ' ' + HEAD[v];
-    $('.cword', root).textContent = conf;
-    $$('.pips i', root).forEach((p, n) => p.classList.toggle('f', n <= CONF.indexOf(conf)));
-    $('.since', root).textContent = live ? b.since : 'Run on the ' + hhmm(CL[j]) + ' NY close';
-    $('.livebody', root).hidden = !live;
-    $('.past', root).hidden = live;
-    $('.asof', root).textContent = live ? b.asof : 'as of ' + hhmm(CL[j] + 2 * 60e3) + ' NY';
-    $('.next', root).textContent = live ? b.next : '';
-  });
+  }
+  folds();
+  renderGen();
 }
 
 function render() {
@@ -853,6 +1039,7 @@ function render() {
   buildGrid(C, cur);
   renderStrip(C, cur, j);
   renderCards(j);
+  renderDelta(j);
   renderFusion(j);
   renderBias(cur);
 }
@@ -868,6 +1055,10 @@ function seg(id, key, set) {
 }
 seg('grainSeg', 'grain', v => { grain = v; pinEnd = true; });
 seg('modeSeg', 'mode', v => { mode = v; });
+seg('dimSeg', 'dims', v => { dimsMode = v; });
+seg('frameSeg', 'frame', v => { frame = v; });
+$('#foldR').onclick = () => { shown.reasons = !shown.reasons; folds(); };
+$('#foldF').onclick = () => { shown.facts = !shown.facts; folds(); };
 $('#prev').onclick = () => stepBy(-1);
 $('#next').onclick = () => stepBy(1);
 $('#live').onclick = () => { sel = null; render(); };
@@ -882,6 +1073,5 @@ $('#themeBtn').onclick = () => {
   const cur = root.dataset.theme || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   root.dataset.theme = cur === 'dark' ? 'light' : 'dark';
 };
-buildBias();
 render();
 </script>

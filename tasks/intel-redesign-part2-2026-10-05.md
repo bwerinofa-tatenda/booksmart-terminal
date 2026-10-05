@@ -6,53 +6,66 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 
 ## STATUS
 
-- **STATUS:** the first mockup is published and shown to the operator. The work waits for the
-  operator's reaction to it. No plan is written and no product code exists. Part 1 is merged into
-  `main` at `c3786f9a` (D627) and isn't deployed; its record is
-  `tasks/intel-redesign-2026-10-04.md`.
-- **LAST UPDATED:** 2026-10-05T02:37:16Z (pasted), session `booksmart-terminal-dd`, after part 1's
-  merge. Before that, 2026-10-05T01:22:08Z, when the commit that files the mockup reached
-  `origin/main`.
+- **STATUS:** version 3 of the mockup is published and shown to the operator. It answers the
+  operator's reaction to version 2. The work waits for the reaction to version 3. No plan is
+  written and no product code exists. Part 1 is merged into `main` at `c3786f9a` (D627). Session
+  e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its record
+  (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
+- **LAST UPDATED:** 2026-10-05T06:13:49Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that files version 3.
 - **DONE:**
-  - `8f95adc9`: the mockup's source, `docs/intel-redesign-mockup.html`, with the `.gitignore` line
-    that tracks it. It is published as a private artifact,
-    <https://claude.ai/artifact/Ks43Rb6CuCepVj55ie73vc>, at version 2. The section "How the mockup
-    was checked" has the measurements.
-  - `8f95adc9`: the operator's request is in the register (`tasks/operator-rulings.md`,
-    2026-10-05, "the intel redesign is carried in its own session, and it opens with a mockup"),
-    and `tasks/priority-order-2026-09-25.md` names this session for part 2.
-  - `8f95adc9` is on `origin/main`. It went up with a peer session's push of `2ca37e3b`
-    (measured 2026-10-05: `git ls-remote origin refs/heads/main` returns `2ca37e3b`, and
-    `git merge-base --is-ancestor 8f95adc9 origin/main` exits 0).
-  - The facts of this file are checked against the tree after part 1's merge, in the commit that
-    carries this line. None of the cited files changed, fact F9 is now read off the tree, and no
-    design choice or open question changes.
-- **NEXT:** wait for the operator's reaction to the mockup, and record it in the register in the
-  turn it is given. A change to the mockup is an edit of `docs/intel-redesign-mockup.html`, a run
-  of the check below, and a publish of that same path with the artifact's URL, which keeps the
-  link. Nothing else starts. A plan needs the design settled first, and product code under
-  `frontend/` or `src/` needs a go in words (ruling 2026-09-22). A plan for part 2 starts from
-  `main` after `c3786f9a`; the frontend's gate results on that tree are in part 1's log, in the
-  table of gates at `e5975cd9`.
+  - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
+    the `.gitignore` line that tracks it; the operator's first request in the register; and the
+    line of `tasks/priority-order-2026-09-25.md` that names this session for part 2.
+  - `35b70147` and `92dd0841`: two updates of this log. The second checks its facts against the
+    tree after part 1's merge.
+  - The commit that carries this line: version 3 of the mockup's source; the operator's reaction
+    to version 2 in the register (`tasks/operator-rulings.md`, 2026-10-05, "the operator reacts to
+    the intel mockup, and the bias moves left and widens"); and this log. The source is published
+    to the same private artifact, <https://claude.ai/artifact/Ks43Rb6CuCepVj55ie73vc>, as the
+    artifact's Version 4 (version id `1791180824-01b9`). The artifact's Version 3 (version id
+    `1791180003-425b`), published earlier in the same hour, is the same design with a confidence
+    number on the specialist cards. The product stores no such number (fact F23), so the second
+    publish takes it off.
+- **NEXT:** wait for the operator's reaction to version 3, and record it in the register in the
+  turn it is given. A cold reader first checks that the commit that carries this line is on
+  `origin/main` (`git log origin/main --oneline -1 -- tasks/intel-redesign-part2-2026-10-05.md`),
+  and pushes it if it isn't. A change to the mockup is an edit of
+  `docs/intel-redesign-mockup.html`, a run of the check below, and a publish of that same path
+  with the artifact's URL, which keeps the link. Nothing else starts. A plan needs the design
+  settled first, and product code under `frontend/` or `src/` needs a go in words (ruling
+  2026-09-22). A plan for part 2 starts from `main` after `c3786f9a`; the frontend's gate results
+  on that tree are in part 1's log, in the table of gates at `e5975cd9`.
 - **DECIDED:**
   - This session carries part 2, and a mockup comes before anything else (operator, 2026-10-05).
-  - The vision, which the operator calls rough ideas (operator, 2026-10-05): the SPECS page of the
-    Tower mockup, everything below the pictured section; a split of about 70 to 30, where the 30
-    is like the bias section of the half-hour chime application, on both its 4H and its 30-minute
-    frame; "Hourly cycles" named "Cycles" and switchable between 4H, 1H, and 30 minutes. The
-    operator relies on me for much of the design.
+  - The first vision, which the operator calls rough ideas (operator, 2026-10-05T00:29:16Z): the
+    SPECS page of the Tower mockup, everything below the pictured section; a split with a bias
+    section like the half-hour chime application's, on its 4H and its 30-minute frame; "Hourly
+    cycles" named "Cycles" and switchable between 4H, 1H, and 30 minutes. The operator relies on
+    me for much of the design.
   - The volume profile card is not in the redesign (operator, 2026-10-05: "the volume profile
     card is being removed"). The backend specialist leaves the roster through a plan of the volume
     profile session (`tasks/vp-go-live-2026-10-04.md`), not through this one.
-  - Every design choice in the section "Design choices in the mockup" is mine (D298). The operator
-    has ruled on none of them. The mockup is a proposal until the operator accepts it, and it is
-    not a visual contract before that.
+  - The reaction to version 2 (operator, 2026-10-05T05:10:04Z) rules nine changes. The bias card
+    follows the application's order: reasons for, reasons against, then what would change it. It
+    gets an option to hide the facts, an option to generate a bias on demand, and a way to expand
+    or contract the reasoning that can be seen. One frame shows at a time; a selector picks the
+    30m frame or the 4H frame. The bias section is wider, at about 40 to 60 against the main section, and it is on
+    the left. The cards are four at the top, then a long delta card, then the candles card. In
+    fusion, the first line is enough. The tabs at the top go.
+  - That message doesn't rule on its point 5, which is a consideration ("im considering removing
+    dimensions and fusion"), and it is not a go for a plan or for product code.
+  - My readings of that message are in the register entry and in "Design choices in the mockup"
+    below (D298). The one that changes the page most: "we can remove bias" in point 4 is read as
+    "we can remove briefs", and the operator hasn't confirmed it.
+  - The mockup is a proposal until the operator accepts it, and it is not a visual contract before
+    that.
   - No review is needed for the mockup (rule of 2026-09-23): it is one HTML file under `docs/`
     with sample data, it reaches no running system, and a publish of the earlier file undoes it.
-- **OPEN:** the seven questions in the section "Open questions for the operator". Q1 and Q2 decide
+- **OPEN:** the nine questions in the section "Open questions for the operator". Q1 and Q2 decide
   how much backend work the redesign carries, so a plan can't be sized before they are answered.
 
-## The request
+## The requests
 
 The operator, verbatim, at 2026-10-05T00:29:16Z, as the first message of this session:
 
@@ -65,34 +78,49 @@ the published Tower mockup (`docs/tower-mockup.html`) from the page head down to
 "Regime transitions" table. Below that table, the Tower page has the specialist cards, "Dimensions
 and fusion" (line 587 of the Tower file), and "Hourly cycles" (line 608).
 
+The operator, verbatim, at 2026-10-05T05:10:04Z, after version 2:
+
+<!-- vale off -->
+> a few things: 1. the bias: i) it is meant to be the same as in the app, im referring to the ordering here: reasons for, reasons against then what would change it - also an option to hide the facts and an option to generate a bias on demand, i dont know if i missed it but i dont see the option to expand or contract reasoning ii) the option is to select the 30m or the 4h not have one on top of the other, iii) make the bias section wider, perhaps increase the split to 40/60 bias/main, you might need to arrange the cards like this: 4 at the top a long delta and candles(already there) card 2. swap places for the bias and the specialists, i want the bias on the left 3. in fusion - that first line at the top is enough(FUSION: ) no need for the information below it 4. no need to have tabs at the top we can remove bias, the section with the mock is the only one 5. im considering removing dimensions and fusion - it seems like a repetition of what the cards show
+<!-- vale on -->
+
 ## What the mockup shows
 
-The page wears the terminal's own shell: the top bar with the three product tiles, and the rail
-with INTEL active. A banner marks all data as sample data and holds one control that exists only on
-the mockup: it switches the specialists between today's hourly run and a run on every 30-minute
-close, so both answers to Q1 can be looked at.
+This section describes version 3. The page wears the terminal's own shell: the top bar with the
+three product tiles, and the rail with INTEL active. A banner marks all data as sample data and
+holds two controls that exist only on the mockup. The first switches the specialists between
+today's hourly run and a run on every 30-minute close, so both answers to Q1 can be looked at. The
+second shows the three end states of the operator's point 5.
 
-| Area | Content | Source of the idea |
+| Area | Content | Where it comes from |
 |---|---|---|
-| Strip | INTEL, tabs SPECIALISTS and BRIEFS, a stepper through the closes, a LIVE pill, the killzone chip | The terminal's Intel strip; the stepper replaces Tower's cycle and range panel |
-| Left, about 70% | Five specialist cards: `svi`, `cumulative_delta`, `liquidity`, `large_trades`, `options`. Each has its state, its vote, its confidence, and one sentence | Tower's SPECS page, less the `volume_profile` card |
-| Left | A wide candles card: the summary state, the vote, and one cell per frame (15m, 30m, 1h, 4h, 1d), with the 15m cell marked as the one H12 reads and the 30m and 4h cells marked as the ones the state is made of | Tower's SPECS page |
-| Left | "Dimensions and fusion": the five votable dimensions, the fused answer, the shared level, the call counts, and the evidence line of D595 | Tower's SPECS page |
-| Left | "Cycles": a grid of 24 columns, one per candle close of the chosen frame (4H, 1H, or 30m), newest on the right. Rows: the six specialists, then fusion, bias 4H, and bias 30m | Tower's "Hourly cycles", renamed and made switchable as the operator asked |
-| Right, about 30% | BIAS: a card for the 4H frame over a card for the 30m frame. Each has the permission (Longs only, Shorts only, or Stand aside), the confidence, how long it has held, a summary, what would change it, and a fold with the reasons and the numbered facts | The bias section of the half-hour chime application |
+| Strip | INTEL, a stepper through the closes, a LIVE pill, the killzone chip. No tabs | The operator's point 4 |
+| Left, 40% | BIAS: one card, under a selector for the 30m or the 4H frame. In the card: GENERATE NOW, the answer (Longs only, Shorts only, or Stand aside), the confidence, how long it has held, the summary, a bar that folds the reasoning (reasons for, reasons against, what would change it), the byline, the disclaimer, and a bar that shows or hides the numbered facts | The operator's points 1 and 2; the bias section of the half-hour chime application |
+| Right, 60% | Four specialist cards in one row: `svi`, `liquidity`, `large_trades`, `options`. Each has its state, its vote, and one sentence | The operator's point 1.iii |
+| Right | `cumulative_delta` as one long card: the state, the vote, how many timeframes it counted, its sentence, and eight cells. Seven cells are the timeframes the delta classifier reads, each with the delta, the price change, and the reward verdict. The eighth is the session, which isn't scored | The long card is the operator's; what fills it is my choice C6 |
+| Right | The candles card: the summary state, the vote, and one cell per frame (15m, 30m, 1h, 4h, 1d), with the 15m cell marked as the one H12 reads and the 30m and 4h cells marked as the ones the state is made of | Kept from version 2 |
+| Right | FUSION as one line: the long score, the short score, the dominant side, the dimension count, and the flow fold's word | The operator's point 3; the flow word is my choice C7 |
+| Right | "Cycles": a grid of 24 columns, one per candle close of the chosen frame (4H, 1H, or 30m), newest on the right. Rows: the six specialists, then fusion, bias 4H, and bias 30m | Kept from version 2 |
 
 Behaviour on the mockup:
 
-- A click on a column or a cell selects that close. The cards, the fusion panel, and both bias
-  cards then show that close, and a chip in the strip says which close is on view. Escape or the
-  LIVE pill returns to the newest close.
-- The frame switch changes the time scale and never the data. A read from one run that stays in
+- A click on a column or a cell selects that close. The cards, the fusion line, and the bias card
+  then show that close, and a chip in the strip says which close is on view. Escape or the LIVE
+  pill returns to the newest close.
+- The frame selector of the bias changes the card and nothing else. Each of its two buttons
+  carries that frame's answer as a mark, so the frame that isn't on view can still be read.
+- The reasoning starts open and the facts start closed. Both keep their state when the frame
+  changes.
+- A fact tag on a reason marks the specialist card that reads the same channel while the pointer
+  is on it. A click opens the facts at that fact.
+- GENERATE NOW shows the application's working line for four seconds and then a result marked "on
+  demand". One run goes at a time across both frames, and the button is off on a past close.
+- The Cycles switch changes the time scale and never the data. A read from one run that stays in
   force over several columns is drawn as one wide cell.
-- A fact chip on a bias card marks the specialist card that reads the same channel while the
-  pointer is on it, and opens the reasoning at that fact on a click.
-- NOTES in the top bar hides the four dashed design notes, so the page can be seen as the trader
+- NOTES in the top bar hides the five dashed design notes, so the page can be seen as the trader
   would see it.
-- Below 1080 px the two sides stack, with the bias first. Below 720 px the rail hides.
+- At 1080 px and below, the two sides stack, with the bias first. At 720 px and below, the rail
+  hides.
 
 The sample story at the newest close, Monday 2026-10-05 at 10:37 New York:
 
@@ -100,86 +128,131 @@ The sample story at the newest close, Monday 2026-10-05 at 10:37 New York:
 |---|---|---|
 | Close on view | 10:00 | 10:30 |
 | `svi` | TRENDING_LONG, long | DRIFT_LONG, long |
-| `cumulative_delta` | TRENDING, long | DIVERGENT, neutral |
 | `liquidity` | ABSORPTION_WALL, long | ABSORPTION_WALL, long |
 | `large_trades` | TWO_SIDED, neutral | TWO_SIDED, neutral |
 | `options` | BALANCE, neutral, from cache | BALANCE, neutral, from cache |
+| `cumulative_delta` | TRENDING, long, counted 5 of 7, "Delta was rewarded on 3 of 5 timeframes." | DIVERGENT, neutral, counted 4 of 7, "Delta and price disagree on 30m." |
 | candles | BUYERS_HOLD_BOTH, votes up, H12 refuses a short | PAUSE_UNDER_BUYERS, no vote, H12 refuses nothing |
-| Flow fold | COHERENT, long | INCONCLUSIVE, no vote |
-| Fusion | long, 3 dimensions to 0 | none, 1 dimension to 0 |
-| Bias 4H | Longs only, MEDIUM | Longs only, MEDIUM |
-| Bias 30m | Stand aside, LOW | Stand aside, LOW |
+| FUSION line | long 0.70, short 0.05, dominant LONG, dimensions 3 to 0, flow COHERENT | long 0.30, short 0.07, dominant NONE, dimensions 1 to 0, flow INCONCLUSIVE |
+| Bias 30m | Stand aside, LOW, turned from Longs only at 10:32 | the same |
+| Bias 4H | Longs only, MEDIUM, for 2 closes, since 06:02 | the same |
 
-The two columns make the point of Q1. With the hourly run, the left side at 10:37 still shows the
-10:00 read and says long, while the 30m bias on the right has already turned to stand aside.
+The two columns make the point of Q1. With the hourly run, the specialists at 10:37 still show the
+10:00 read and say long, while the 30m bias has already turned to stand aside.
 
 ## Design choices in the mockup
 
-All of these are mine (D298).
+The nine changes in DECIDED are the operator's. Everything in this list is mine (D298).
 
-1. The pictured block is left out: the page head, the cycle and range panel, and the "Regime
-   transitions" table. Stepping through closes lives in the strip and in the grid. A narrower
-   reading of "this section" would keep the table.
-2. The page wears the terminal's shell and not Tower's, because Intel stays in the terminal
-   (ruling 2026-10-04).
-3. SPECIALISTS is drawn as Intel's first tab, with BRIEFS beside it. Part 1 leaves Intel as a
-   strip over the briefs reader, with the specialists on a detail route (fact F9), so this choice
-   moves the briefs reader one tab away. The terminal's strip has two tabs today, INTEL and
-   SPECIALISTS, in that order; the mockup swaps the order and names the briefs tab BRIEFS.
-4. The two bias frames are stacked, 4H over 30m, and not tabbed, so the two permissions are read
-   together. The column stays in view while the left side scrolls.
-5. In "Cycles", a column is a candle close of the chosen frame on the New York clock, and the last
-   column is the newest close. The 4H closes are the half-hour chime application's: 02:00, 06:00,
-   10:00, 14:00, 17:00, and 22:00.
-6. Under the grid's dividing line, the fusion row is the one the terminal's timeline has today, and
-   the two bias rows are new. The terminal's DIRECTIVE and MECH rows are left out as signal-side
-   rows.
-7. `svi` and `cumulative_delta` are two cards and two rows, as on Tower's page. The terminal folds
-   them into one FLOW card and one FLOW row today (fact F5). The fold is shown in "Dimensions and
-   fusion".
-8. Left out of the page: summary chips in the strip, a run-now button, the turn notifications of
-   the half-hour chime application, and Tower's link back to the terminal.
-9. The fused answer on the mockup is a stand-in: the flow pair folds by the product's rule (fact
-   F8), and the answer is a plain count of the dimensions that agree. The product's weights aren't
-   modelled. A design note on the page says so.
+- **C1.** The pictured block is left out: the page head, the cycle and range panel, and the
+  "Regime transitions" table. Stepping through closes lives in the strip and in the grid. A
+  narrower reading of "this section" would keep the table.
+- **C2.** The page wears the terminal's shell and not Tower's, because Intel stays in the terminal
+  (ruling 2026-10-04).
+- **C3.** "We can remove bias" in point 4 is read as "we can remove briefs". Version 2 had the tabs
+  SPECIALISTS and BRIEFS and no bias tab, and the rest of the message makes the bias larger. So
+  the page has no tabs and no briefs reader. Whether the reader leaves the terminal or moves is
+  Q3.
+- **C4.** The bias card. The selector opens on the 30m frame. The reasoning starts open, as in the
+  application's view of one product, and the facts start closed, as the application's "Show facts"
+  switch does (fact F20). The fold is a bar across the card with the application's triangle and a
+  SHOW or HIDE word, because the operator didn't see the fold of version 2. The byline and the
+  disclaimer are inside the card, where the application has them.
+- **C5.** GENERATE NOW is simulated. It comes in addition to the run after every candle close,
+  because the bias rows of the Cycles grid rest on that run.
+- **C6.** The long delta card has one cell per timeframe of the delta classifier (fact F12), with
+  the words, the marks, and the dimming of the AXIS R column on the terminal's FLOW page (fact
+  F17). A dim cell is under its delta floor and isn't counted. The card's state is worked out from
+  the cells by the product's rule (facts F14 to F16), and the check below holds it to that rule at
+  every close.
+- **C7.** The FUSION line carries the flow fold's word. On point 5 the mockup opens on LINE ONLY,
+  which is my recommendation: remove the five dimension cards and keep the one line. Four of the
+  five dimension cards repeat a specialist card's vote. The line carries the two things no card
+  shows: the fold of `svi` and `cumulative_delta` into one FLOW vote, and the fused count. The
+  fusion row of the Cycles grid stays in all three states.
+- **C8.** The specialist cards show no confidence. Versions 1 and 2, and the first publish of
+  version 3, showed a number that I took over from the Tower mockup. The live specialists store
+  none (fact F23). The bias keeps its LOW, MEDIUM, or HIGH, which is the application's.
+- **C9.** In "Cycles", a column is a candle close of the chosen frame on the New York clock, and
+  the last column is the newest close. The 4H closes are the half-hour chime application's: 02:00,
+  06:00, 10:00, 14:00, 17:00, and 22:00.
+- **C10.** Under the grid's dividing line, the fusion row is the one the terminal's timeline has
+  today, and the two bias rows are new. The terminal's DIRECTIVE and MECH rows are left out as
+  signal-side rows.
+- **C11.** Left out of the page: summary chips in the strip, the turn notifications of the
+  half-hour chime application, and Tower's link back to the terminal.
+- **C12.** The fused answer on the mockup is a stand-in: the flow pair folds by the product's rule
+  (fact F8), and the answer is a plain count of the dimensions that agree. The product's weights
+  aren't modelled. A design note on the page says so.
 
 ## Facts the mockup rests on
 
-Code lines are cited at `2b87efa9`, except fact F9's. The files cited from this repo didn't change
-between that commit and `e2809159`, which is after part 1's merge at `c3786f9a`:
-`git diff --name-only 2b87efa9..e2809159` over the cited paths prints only this mockup's own file,
-and the same command over `frontend` prints 84 files.
+Code lines from this repo are cited at `2b87efa9`, except F9's (at `e2809159`) and F18's (at
+`7516f4f0`). Measured on 2026-10-05 at `7516f4f0`: `git diff --name-only 2b87efa9..HEAD` over the
+cited backend files, the two cited files of the FLOW page, `frontend/src/types/events.ts`, and
+`frontend/src/features/intel/specialists` prints only `frontend/src/types/events.ts`, which changed
+in part 1's merge. `Projects/halfhour-chime` is not a git repository (`git rev-parse` there fails
+with "not a git repository"), so its lines are cited from the folder as it stood on 2026-10-05.
 
 | # | Claim | Label | Evidence | Date |
 |---|---|---|---|---|
 | F1 | The hourly brief runs once an hour, at minute 0, on every hour of the day | measured | `src/booksmart/main.py:30` (`_HOURLY_MARKET_BRIEF_CRON_HOURS = "0-23"`) and lines 5199 to 5204 (the `hourly_market_brief` cron, `minute=0`) | 2026-10-05 |
 | F2 | That run is what refreshes the specialist reads: a job checks every 5 minutes, and when the live specialist bias isn't current it runs the hourly brief again | mechanism | `src/booksmart/main.py:31` and lines 5217 to 5250 (`_periodic_live_bias_catch_up` calls `generate_hourly_brief`) | 2026-10-05 |
-| F3 | The half-hour chime application closes 30m candles at every :00 and :30, and 4h candles at 02:00, 06:00, 10:00, 14:00, 17:00, and 22:00 New York. A candle counts as closed 150 s after its end | measured | `Projects/halfhour-chime/halfhour_chime/alerts.py`, lines 14 to 25 (`CLOSES`, `SETTLE_SECONDS`), in that repo's working copy | 2026-10-05 |
+| F3 | The half-hour chime application closes 30m candles at every :00 and :30, and 4h candles at 02:00, 06:00, 10:00, 14:00, 17:00, and 22:00 New York. A candle counts as closed 150 s after its end | measured | `Projects/halfhour-chime/halfhour_chime/alerts.py`, lines 14 to 25 (`CLOSES`, `SETTLE_SECONDS`) | 2026-10-05 |
 | F4 | Its three answers are "Longs only", "Shorts only", and "Stand aside" | measured | same file, line 30 (`HEADLINES`) | 2026-10-05 |
 | F5 | It computes the bias inside the desktop application: its own fact sheet, and a model call to DeepSeek V4.1 Flash through opencode Go with its own key. Nothing under `src/` in this repo refers to it | measured | `halfhour_chime/bias/models.py:21-22` (`OPENCODE_URL`, `API_KEY_ENV`), `tests/test_bias_models.py:6-8`; `Grep -i "halfhour\|half-hour chime\|Watcher"` over `src/` returns 0 lines | 2026-10-05 |
 | F6 | The terminal's specialists page has one FLOW card that folds `svi` and `cumulative_delta`, four more cards (BOOK-LIQUIDITY, VOLUME-PROFILE, LARGE-PRINTS, OPTIONS/GAMMA), and no candles card or row. Its fusion strip already counts CANDLES as a dimension | measured | `frontend/src/features/intel/specialists/specialistCycle.ts:22-44`, `FusionStrip.tsx:14-17`; `Grep -i candles` under `frontend/src/features/intel` returns one line in `FusionStrip.tsx` and one in its test | 2026-10-05 |
 | F7 | The terminal's timeline has the rows FLOW, LIQ, VP, PRINTS, and OPTIONS, then FUSION and DIRECTIVE, and a MECH row under DIRECTIVE | measured | `specialistCycle.ts:38-44`, `CycleTimeline.tsx:127-132` | 2026-10-05 |
 | F8 | The flow fold's words are COHERENT, INTERNAL_DISAGREE, and INCONCLUSIVE (with WARMING, STALE_CLOCK, and EMERGING for cases the mockup doesn't draw). A healthy neutral leg abstains, opposed legs disagree, and a DIVERGENT delta blocks the vote. The mechanical classifier gives DIVERGENT a neutral bias | measured | `src/booksmart/ai/specialists/fusion.py:79-82`, `96-121`, `124-134`, `259-288`; `src/booksmart/ai/mech_dimensions.py:348-355` | 2026-10-05 |
-| F9 | Part 1 leaves Intel as a summary strip over the briefs reader at full width, and leaves the specialists page untouched as a detail route | measured | At `e2809159`, after the merge at `c3786f9a`: `frontend/src/features/intel/IntelPage.tsx:40-49` (the strip holds the INTEL and SPECIALISTS tabs, the LATEST BRIEF chip, and the killzone chip, over `BriefsReader`); `frontend/src/app/DetailRoute.tsx:24` (the specialists page, at `/{product}/intel/specialists`); `git diff --name-only 2b87efa9..e2809159 -- frontend/src/features/intel/specialists` prints nothing over that directory's 16 files. Before the merge, this row was read off the plan's text and labelled observed | 2026-10-05 |
-| F10 | Every state name on the mockup exists in the backend's vocabulary | measured | A script over the mockup's quoted upper-case names of four letters or more against `ai/specialists/contract.py`, `ai/specialists/fusion.py`, and `indicators/candles/*.py`: 32 of 40 found. The 8 others are labels and not states: ABSTAIN, BUYERS, DEFER, FLOW, HIGH, LIVE, MEDIUM, STATE | 2026-10-05 |
-| F11 | The evidence line on the fusion panel is the one the Tower mockup carries | observed | `docs/tower-mockup.html:602`. The numbers are D595's and aren't measured again here | 2026-10-05 |
+| F9 | Part 1 leaves Intel as a summary strip over the briefs reader at full width, and leaves the specialists page untouched as a detail route | measured | At `e2809159`, after the merge at `c3786f9a`: `frontend/src/features/intel/IntelPage.tsx:40-49` (the strip holds the INTEL and SPECIALISTS tabs, the LATEST BRIEF chip, and the killzone chip, over `BriefsReader`); `frontend/src/app/DetailRoute.tsx:24` (the specialists page, at `/{product}/intel/specialists`); `git diff --name-only e2809159..7516f4f0` over `frontend/src/features/intel` and `frontend/src/app/DetailRoute.tsx` prints nothing | 2026-10-05 |
+| F10 | Every state name on the mockup exists in the backend's vocabulary | measured | A script over the mockup's quoted upper-case names of four letters or more against 7 backend files (`ai/specialists/contract.py`, `ai/specialists/fusion.py`, `ai/mech_dimensions.py`, `indicators/delta/reward.py`, and `indicators/candles/*.py`): 39 of 45 found. The 6 others are labels and not states: BUYERS, FLOW, HIDE, HIGH, MEDIUM, SHOW | 2026-10-05 |
+| F12 | The delta tracker has seven timeframes: 5m, 10m, 15m, 30m, 1h, 4h, and 8h. It also keeps a session total | measured | `src/booksmart/indicators/delta/tracker.py:162-169` (`TIMEFRAMES`), line 474 (`session_cvd`) | 2026-10-05 |
+| F13 | Gold's reward floors per timeframe are 200, 400, 500, 600, 800, 1600, and 1600 contracts of delta, and 5, 10, 12.5, 15, 20, 40, and 40 points of price | measured | `src/booksmart/indicators/delta/reward.py:34` (`REWARD_DELTA_FLOOR`) and line 36 (`REWARD_RETURNS_FLOOR_POINTS`) | 2026-10-05 |
+| F14 | Each timeframe gets a verdict, REWARDED, UNREWARDED, DIVERGENT, or FLAT, and a `below_floor` flag | measured | `reward.py:91` (`axis_r_verdict`) | 2026-10-05 |
+| F15 | The classifier counts a timeframe that is over its floor and not FLAT. With none counted the state is BALANCED. With a counted DIVERGENT timeframe it is DIVERGENT and neutral, with the sentence "Delta and price disagree on" and the timeframes. Otherwise it is TRENDING when more counted timeframes are rewarded than unrewarded, and UNREWARDED when not | measured | `src/booksmart/ai/mech_dimensions.py:328-374` | 2026-10-05 |
+| F16 | The vote of a TRENDING or UNREWARDED delta is the majority sign of the driving timeframes, and a tie is neutral | measured | `mech_dimensions.py:266-282` | 2026-10-05 |
+| F17 | The terminal's FLOW page has an AXIS R column that draws the verdict as a mark and a word, and dims a cell that is FLAT or under its floor | measured | `frontend/src/features/flow/DeltaTable.tsx:18,20`; `frontend/src/features/flow/axisR.ts:23-26`, `35`, `44-47` | 2026-10-05 |
+| F18 | The verdict per timeframe reaches the browser today, for the live moment | measured | `frontend/src/types/events.ts:605` (`export interface AxisR`) and line 636 (`axis_r: AxisR \| null`), at `7516f4f0` | 2026-10-05 |
+| F19 | The application draws, in this order: the answer, the confidence, the summary, the reasons for, the reasons against, what would change it, the byline, the disclaimer, and then the facts | measured | `halfhour_chime/biaspanel.py:433` (`answer_chunks`), `438`, `444`, `448`, `30` (the disclaimer) | 2026-10-05 |
+| F20 | The application has a "Show facts" switch that is off at the start, a fold header for the reasoning ("▸ Reasoning", "▾ Reasoning"), a run button with the working line "Reading the tape and asking the model…", and fact tags that jump to the fact | measured | `biaspanel.py:269-271`, `51-53`, `358`, `548` (`jump_to_fact`) | 2026-10-05 |
+| F21 | A fact line of the application is an id, a lean, and a text. Its flow windows are 60, 30, and 15 minutes on the 30m frame, and 240, 120, and 60 minutes on the 4h frame | measured | `halfhour_chime/bias/facts.py:70` and line 28 (`FLOW_WINDOWS`) | 2026-10-05 |
+| F22 | The application marks a candle's flow as with the candle when the sign of its delta is the sign of its direction, and against it when not | measured | `halfhour_chime/bias/candles.py:103` | 2026-10-05 |
+| F23 | The live specialist rows carry no confidence | measured | `booksmart_data.staging_specialist_findings`, the 48 hours to 2026-10-05T06:09:30Z: 252 rows (12 for each of 7 specialists on each of 3 products), 0 with a `confidence`. The control is the same query's count of `one_line`, which is 252 of 252, so the rows are read and the column is empty. The mechanism: a mechanical finding is built with `confidence=None` (`src/booksmart/ai/mech_dimensions.py:100` and `:127`, at `7516f4f0`) | 2026-10-05 |
+| F24 | A stored specialist row has no field for the cells of the delta card. The terminal's specialists page reads the state, the vote, and `one_line` from it. The table `public.delta_metrics` stores the delta per timeframe, and not the price change or the verdict | measured | The catalog's column list for `booksmart_data.staging_specialist_findings` (22 columns, none per timeframe) and for `public.delta_metrics` (`timestamp`, `instrument`, `timeframe`, `delta`, `buy_volume`, `sell_volume`, `imbalance`, `delta_rate`, `trade_count`); `frontend/src/features/intel/specialists/specialistCycle.ts:147-170` (`normalizeFinding`) | 2026-10-05 |
 
-The first run of the script for F10 found two names that the product doesn't have, SPLIT and FLAT,
-on the flow fold. The mockup also gave `cumulative_delta` the state UNREWARDED with a neutral vote
-at the newest close, which the product's classifier doesn't produce for that story: a DIVERGENT
-delta is the state that blocks the flow vote. Both are corrected in version 2.
+The number F11 is retired. It cited the evidence line of the fusion panel, which left the mockup
+with the operator's point 3.
+
+F18 and F24 together size the long delta card. For the live moment the card needs no new backend
+field. For a past close picked in the Cycles grid, the cells aren't stored with the specialist row,
+so showing them is new backend work. A design note on the page says so, and a plan has to choose
+between storing the cells with each run and leaving the cells out of a past close.
+
+Mistakes of the sample that the checks found, each corrected in the version named:
+
+- Version 2: the flow fold used two names the product doesn't have, SPLIT and FLAT, and
+  `cumulative_delta` was UNREWARDED with a neutral vote where the product's classifier gives
+  DIVERGENT.
+- Version 3: version 2 called the delta DIVERGENT on the 1h timeframe at a delta of +370, which is
+  under that timeframe's floor of 800 and so isn't counted. The state is now computed from the
+  cells. Version 2 also marked the 30m candle's flow "against" with a delta of 410 to the sell side
+  on a down candle, which is with the candle, and gave each bias frame two flow windows where the
+  application has three.
+- Version 3, second publish: the confidence on the specialist cards (choice C8).
 
 ## Open questions for the operator
 
 | # | Question | What depends on it |
 |---|---|---|
-| Q1 | Do the specialists keep the hourly run, or do they run on every 30-minute close? | With the hourly run, a 30m column repeats the hourly read, and in the second half of each hour the left side is one 30m close behind the 30m bias. A run on every 30m close is new backend work. I haven't measured its cost (model calls, run time, the cache, the options chain's freshness), so I give no recommendation yet |
-| Q2 | Where is the bias computed? | The right column needs a source in the BookSmart backend that doesn't exist (fact F5): the fact sheet, the model call with a route and a key, a store for each run, and a topic for the terminal. That is the largest piece of the redesign, and it is outside `frontend/` |
-| Q3 | Does the briefs reader stay one tab away, as drawn? | The operator's vision doesn't mention it. Part 1 leaves it as Intel's main view |
-| Q4 | Is the "Regime transitions" table out, with the rest of the pictured block? | Choice 1. The narrower reading keeps it |
-| Q5 | Do the DIRECTIVE and MECH rows leave the grid? | Choice 6. They compare the specialists with the brief's directive, which part 1 treats as outside the signal removal (its row B3) |
-| Q6 | Are the turn notifications and the run-now button of the half-hour chime application wanted in the terminal? | Choice 8. Both are left out |
+| Q1 | Do the specialists keep the hourly run, or do they run on every 30-minute close? | With the hourly run, a 30m column repeats the hourly read, and in the second half of each hour the specialists are one 30m close behind the 30m bias. A run on every 30m close is new backend work. I haven't measured its cost (model calls, run time, the cache, the options chain's freshness), so I give no recommendation yet |
+| Q2 | Where is the bias computed? | The bias column needs a source in the BookSmart backend that doesn't exist (fact F5): the fact sheet, the model call with a route and a key, a store for each run, and a topic for the terminal. GENERATE NOW adds a request path from the terminal to that source. It is the largest piece of the redesign, and it is outside `frontend/` |
+| Q3 | Is "remove bias" in point 4 meant as "remove briefs", and if so, does the briefs reader leave the terminal or move? | Choice C3. Part 1 leaves the reader as Intel's main view (fact F9). Taking it out of the product deletes implemented logic that isn't mine, so it needs the operator's word |
+| Q4 | Is the "Regime transitions" table out, with the rest of the pictured block? | Choice C1. The narrower reading keeps it. The reaction to version 2 doesn't mention it |
+| Q5 | Do the DIRECTIVE and MECH rows leave the grid? | Choice C10. They compare the specialists with the brief's directive, which part 1 treats as outside the signal removal (its row B3) |
+| Q6 | Are the turn notifications of the half-hour chime application wanted in the terminal? | Choice C11. The run-now half of this question is answered: the operator wants it |
 | Q7 | What becomes of Tower? | It has been paused since 2026-09-28 at `fd70f529` on `tower/integration`. The redesign puts its SPECS page into the terminal |
+| Q8 | Point 5: do the dimension cards and the FUSION line stay? | Choice C7. My recommendation is to remove the cards and keep the line. The mockup shows all three end states |
+| Q9 | Is a run on demand stored, and does it show in the Cycles grid? | Choice C5. On the mockup it replaces the card's answer and leaves the grid alone |
 
 The candles card and row are new frontend work whatever the answers are (fact F6).
 
@@ -187,16 +260,24 @@ The candles card and row are new frontend work whatever the answers are (fact F6
 
 The mockup is one file with no build. A harness in the session's scratchpad wraps it in a full
 document, opens it in headless Chrome through `frontend/node_modules/playwright`, and prints what
-it finds. The harness isn't kept; the numbers are from its last run, on the file at 55,470 bytes,
-before the publish of version 2.
+it finds. The harness isn't kept; the numbers are from its last run, on the file at 68,193 bytes,
+before the second publish of version 3.
 
 | Check | Result |
 |---|---|
-| Script errors and console errors, at every width below | 0 |
+| Script errors and console errors | 0 |
+| Failed checks | 0 |
+| Layout at 1440 px | The bias column is first, at 536 px; the main section is 804 px; 0 tabs; 4 cards in the top row; 1 bias card |
 | Grid rows that don't add up to 24 columns (3 frames by 2 run cadences, 11 rows each) | 0 of 66 rows |
-| Horizontal page scroll at 1440, 1281, 1280, 1081, 1080, 721, 720, 400, and 360 px | none |
-| Flow fold over the 185 closes of the sample | COHERENT 119, INTERNAL_DISAGREE 34, INCONCLUSIVE 32; no close where the word and the vote disagree |
-| Phone width: the grid opens at the newest columns, and keeps its place when a column is picked | yes, on version 1's run |
+| The delta rule over the 185 closes of the sample | TRENDING 70, UNREWARDED 54, BALANCED 39, DIVERGENT 22. The computed vote differs from the series at 0 closes, 0 states are outside the vocabulary, 0 BALANCED or DIVERGENT closes have a vote, and 0 cells have a wrong floor flag |
+| Flow fold over the 185 closes | COHERENT 110, INTERNAL_DISAGREE 34, INCONCLUSIVE 41; no close where the word and the vote disagree |
+| Fact tags that don't resolve to a fact | 0 |
+| The bias card's controls (16 checks) | All pass: the reasoning starts open and the facts closed; the fold state survives a frame switch; the order is reasons for, reasons against, what would change it; a fact tag opens the facts at its fact; a second run is refused while one is in progress; a run ends "on demand"; the three states of point 5 render and the grid keeps its fusion row; a past close turns the button off; Escape returns to live |
+| Confidence on the specialist cards | 0 nodes, in all four live snapshots |
+| Horizontal page scroll or an overflowing cell in the LINE ONLY state and in the CARDS state, at 1440, 1321, 1320, 1281, 1280, 1201, 1200, 1081, 1080, 861, 860, 721, 720, 521, 520, 400, and 360 px | none |
+
+One cosmetic point is left as it is: from about 1081 to 1110 px, the HIDE word of the reasoning bar
+wraps to a second line.
 
 The artifact is private to the operator's account. To publish a change, pass the artifact's URL
 with the same file path, and the link stays the same.
