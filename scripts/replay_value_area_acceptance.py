@@ -38,12 +38,15 @@ from booksmart.indicators.volume_profile.tracker import VolumeProfileTracker  # 
 from booksmart.products import get_product  # noqa: E402
 from booksmart.products.templates import load_template, template_path_by_product  # noqa: E402
 from booksmart.research.acceptance_replay import (  # noqa: E402
+    AWAY,
+    KINDS,
     NEW_YORK,
     VERDICT_KINDS,
     EpisodeKey,
     Print,
     ReplayMismatch,
     ReplayResult,
+    Run,
     Session,
     TapeMinute,
     accepted_at,
@@ -649,10 +652,39 @@ def _floor_at(cell: Cell, by_slot: dict[int, float], overall: float) -> Callable
     return share_floor_at(cell.q, by_slot, overall)
 
 
-def _scored(runs, kind: str, cell: Cell, races, by_slot, overall):
-    """A cell's accepted and rejected events, and the two tallies over them."""
-    accepted, rejected = scored_runs(runs, kind, cell.min_closes, _floor_at(cell, by_slot, overall))
+def _member_runs(judged: dict, kind: str, rule: str) -> list[tuple[str, list[Run]]]:
+    """A verdict kind's runs, each list under the level it was judged against.
+
+    A verdict kind pools its member levels (I13), and each member is scored on
+    its own away side, so the member's name travels with its runs.
+    """
+    return [(member, segment_runs(judged[member], rule)) for member in VERDICT_KINDS[kind]]
+
+
+def _kind_runs(judged: dict, kind: str, rule: str) -> list[Run]:
+    """The runs a verdict kind scores: a fixed level's away side, both sides of the session."""
+    return [
+        run
+        for member, runs in _member_runs(judged, kind, rule)
+        for run in runs
+        if AWAY.get(member, run.side) == run.side
+    ]
+
+
+def _scored(members, cell: Cell, races, by_slot, overall):
+    """A cell's accepted and rejected events over a kind's members, and their tallies."""
+    floor_at = _floor_at(cell, by_slot, overall)
+    accepted, rejected = [], []
+    for member, runs in members:
+        hits, misses = scored_runs(runs, member, cell.min_closes, floor_at)
+        accepted += hits
+        rejected += misses
     return accepted, rejected, tally(accepted, races), tally(rejected, races)
+
+
+def _reclaimed(members) -> list:
+    """Every member's reclaims, pooled the way its acceptances are."""
+    return [event for member, runs in members for event in reclaims(runs, member)]
 
 
 def _score_grid(result: ReplayResult, races, overall: float, by_slot) -> dict:
@@ -660,12 +692,12 @@ def _score_grid(result: ReplayResult, races, overall: float, by_slot) -> dict:
     scored = {}
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
-            runs = segment_runs(result.judged[kind], rule)
+            members = _member_runs(result.judged, kind, rule)
             for form in FORMS:
                 table = {}
                 for cell in _grid(rule, overall):
                     if cell.form == form:
-                        _, _, acc, rej = _scored(runs, kind, cell, races, by_slot, overall)
+                        _, _, acc, rej = _scored(members, cell, races, by_slot, overall)
                         table[cell] = (acc, rej)
                 scored[(kind, rule, form)] = table
     return scored
@@ -962,7 +994,7 @@ def _beats(gap: float | None, others: Sequence[float | None]) -> bool:
 def _replacement_rows(
     kind: str,
     product: str,
-    runs_by_rule: dict,
+    members_by_rule: dict,
     races,
     fitted: dict,
     overall: float,
@@ -971,18 +1003,18 @@ def _replacement_rows(
     """I15's two replacement tests, each as the pair of spreads it compares."""
     rows = []
     for rule in COUNT_RULES:
-        runs = runs_by_rule[rule]
-        _, _, arm_acc, arm_rej = _scored(runs, kind, _arm_cell(rule), races, by_slot, overall)
+        members = members_by_rule[rule]
+        _, _, arm_acc, arm_rej = _scored(members, _arm_cell(rule), races, by_slot, overall)
         chosen = _fitted_cell(fitted, product, kind, rule, "absolute")
         share = _fitted_cell(fitted, product, kind, rule, "share")
         if chosen is None:
             chosen_acc, chosen_rej = arm_acc, arm_rej
         else:
-            _, _, chosen_acc, chosen_rej = _scored(runs, kind, chosen, races, by_slot, overall)
+            _, _, chosen_acc, chosen_rej = _scored(members, chosen, races, by_slot, overall)
         if share is None:
             share_acc, share_rej = chosen_acc, chosen_rej
         else:
-            _, _, share_acc, share_rej = _scored(runs, kind, share, races, by_slot, overall)
+            _, _, share_acc, share_rej = _scored(members, share, races, by_slot, overall)
         rows.append(
             (
                 f"{rule}: fitted absolute vs {ARM_CLOSES}/{ARM_FLOOR}",
@@ -1005,15 +1037,15 @@ def _replacement_rows(
                 else "keeps absolute",
             )
         )
-    minute = runs_by_rule["minute"]
-    beyond = runs_by_rule["beyond"]
-    _, _, minute_arm, minute_arm_rej = _scored(minute, kind, _arm_cell("minute"), races, by_slot, overall)
-    _, _, beyond_arm, beyond_arm_rej = _scored(beyond, kind, _arm_cell("beyond"), races, by_slot, overall)
+    minute = members_by_rule["minute"]
+    beyond = members_by_rule["beyond"]
+    _, _, minute_arm, minute_arm_rej = _scored(minute, _arm_cell("minute"), races, by_slot, overall)
+    _, _, beyond_arm, beyond_arm_rej = _scored(beyond, _arm_cell("beyond"), races, by_slot, overall)
     minute_fit = _fitted_cell(fitted, product, kind, "minute", "absolute")
     if minute_fit is None:
         minute_acc, minute_rej = minute_arm, minute_arm_rej
     else:
-        _, _, minute_acc, minute_rej = _scored(minute, kind, minute_fit, races, by_slot, overall)
+        _, _, minute_acc, minute_rej = _scored(minute, minute_fit, races, by_slot, overall)
     rows.append(
         (
             "minute: fitted vs beyond at 2/150",
@@ -1040,7 +1072,7 @@ def _replacement_rows(
 def _holdout_kind(
     kind: str,
     product: str,
-    runs_by_rule: dict,
+    members_by_rule: dict,
     races,
     sensitive: dict,
     fitted: dict,
@@ -1051,9 +1083,9 @@ def _holdout_kind(
     """One kind's holdout tables, and the verdict the three products combine to."""
     rows, verdicts = [], {}
     for rule in COUNT_RULES:
-        runs = runs_by_rule[rule]
+        members = members_by_rule[rule]
         beyond = _held_cell(fitted, product, kind, rule, "absolute")
-        accepted, _, acc, rej = _scored(runs, kind, beyond, races, by_slot, overall)
+        accepted, _, acc, rej = _scored(members, beyond, races, by_slot, overall)
         base, skipped = base_rate(accepted, hourly)
         verdicts[rule] = product_verdict(acc, rej, base)
         rows.append(
@@ -1066,7 +1098,7 @@ def _holdout_kind(
                 _pct(base),
                 str(skipped),
                 verdicts[rule],
-                _tally_text(tally(reclaims(runs, kind), races)) if kind != "session" else "n/a",
+                _tally_text(tally(_reclaimed(members), races)) if kind != "session" else "n/a",
             )
         )
     lines = [
@@ -1091,14 +1123,14 @@ def _holdout_kind(
         "",
         *_table(
             ("comparison", "spread", "against", "outcome"),
-            _replacement_rows(kind, product, runs_by_rule, races, fitted, overall, by_slot),
+            _replacement_rows(kind, product, members_by_rule, races, fitted, overall, by_slot),
         ),
         "",
     ]
     if sensitive:
-        runs = runs_by_rule["beyond"]
+        members = members_by_rule["beyond"]
         beyond = _held_cell(fitted, product, kind, "beyond", "absolute")
-        accepted, _, acc, rej = _scored(runs, kind, beyond, sensitive, by_slot, overall)
+        accepted, _, acc, rej = _scored(members, beyond, sensitive, by_slot, overall)
         base, skipped = base_rate(accepted, hourly)
         lines += [
             f"NQ sensitivity at {NQ_SENSITIVITY} instead of {DISTANCE['NQ']}: accepted "
@@ -1120,7 +1152,7 @@ async def _holdout_product(
             [minute for minute in session if cme_day(minute.start) >= HOLDOUT_FIRST_DAY]
             for session in result.judged[kind]
         ]
-        for kind in VERDICT_KINDS
+        for kind in KINDS
     }
     minutes = [minute for session in windowed["session"] for minute in session]
     series, stamps = _race_series(load_bars(_stamp(window[0])), product, contract)
@@ -1133,9 +1165,9 @@ async def _holdout_product(
 
     lines, verdicts = [f"## {product}", ""], {}
     for kind in VERDICT_KINDS:
-        runs_by_rule = {rule: segment_runs(windowed[kind], rule) for rule in COUNT_RULES}
+        members_by_rule = {rule: _member_runs(windowed, kind, rule) for rule in COUNT_RULES}
         rows, verdict = _holdout_kind(
-            kind, product, runs_by_rule, races, sensitive, fitted, overall, by_slot, hourly
+            kind, product, members_by_rule, races, sensitive, fitted, overall, by_slot, hourly
         )
         lines += [f"### {kind}", ""] + rows
         verdicts[kind] = verdict
@@ -1272,7 +1304,7 @@ async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
         lines += [f"## {product}", "", f"{len(mine)} WAITs", ""]
         for kind in VERDICT_KINDS:
             for rule in COUNT_RULES:
-                standing = _standing(roots, mine, segment_runs(result.judged[kind], rule))
+                standing = _standing(roots, mine, _kind_runs(result.judged, kind, rule))
                 lines += [
                     f"### {kind}/{rule}: {len(standing)} acceptances standing at some WAIT",
                     "",
@@ -1306,7 +1338,7 @@ def _run_keys(result: ReplayResult) -> set[tuple[str, str, str, datetime]]:
     keys = set()
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
-            for run in segment_runs(result.judged[kind], rule):
+            for run in _kind_runs(result.judged, kind, rule):
                 if run.closes:
                     keys.add((kind, rule, run.side, run.closes[0].at))
     return keys
@@ -1328,9 +1360,9 @@ async def _rescore(product: str, window: tuple[datetime, datetime], cells: Seque
     rows = []
     for kind in VERDICT_KINDS:
         for rule in COUNT_RULES:
-            runs = segment_runs(result.judged[kind], rule)
+            members = _member_runs(result.judged, kind, rule)
             for cell in cells:
-                _, _, acc, rej = _scored(runs, kind, cell, races, by_slot, overall)
+                _, _, acc, rej = _scored(members, cell, races, by_slot, overall)
                 rows.append(
                     (kind, _cell_text(cell), _tally_text(acc), _tally_text(rej), _spread_text(acc, rej))
                 )
