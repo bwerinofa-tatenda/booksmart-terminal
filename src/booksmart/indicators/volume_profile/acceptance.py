@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 
 _ValueArea = Callable[[], "tuple[float | None, float | None]"]
 
+COUNT_RULES = ("minute", "beyond")
+
 
 class ValueAreaAcceptanceTracker:
     """Counts consecutive minute closes outside one value-area edge."""
@@ -36,7 +38,11 @@ class ValueAreaAcceptanceTracker:
         event_bus: EventBus | None = None,
         *,
         value_area: _ValueArea,
+        count_rule: str = "minute",
     ) -> None:
+        if count_rule not in COUNT_RULES:
+            raise ValueError(f"unknown count rule {count_rule!r}")
+        self._count_rule = count_rule
         self._config = config
         self._event_bus = event_bus
         # Resolved once per minute close rather than once per trade, which is
@@ -54,6 +60,7 @@ class ValueAreaAcceptanceTracker:
         self._close_price: float = 0.0
         self._close_ts: datetime | None = None
         self._minute_volume: int = 0
+        self._minute_prices: dict[float, int] = {}
 
         # The run: which edge it is outside, how many closes it holds, and the
         # volume built over those closes. Side is carried because a flip is a
@@ -79,20 +86,25 @@ class ValueAreaAcceptanceTracker:
             self._close_price = 0.0
             self._close_ts = None
             self._minute_volume = 0
+            self._minute_prices.clear()
         elif minute < self._minute:
             # Late or replayed print from a minute already closed. Counting it
             # would move a close that has been judged, so drop it.
             return
 
+        volume = max(0, int(trade.volume))
         self._close_price = trade.price
         self._close_ts = trade.exchange_timestamp
-        self._minute_volume += max(0, int(trade.volume))
+        self._minute_volume += volume
+        if self._count_rule == "beyond":
+            self._minute_prices[trade.price] = self._minute_prices.get(trade.price, 0) + volume
 
     def reset_session(self) -> None:
         self._minute = None
         self._close_price = 0.0
         self._close_ts = None
         self._minute_volume = 0
+        self._minute_prices.clear()
         self._clear_run()
 
     def _clear_run(self) -> None:
@@ -150,7 +162,7 @@ class ValueAreaAcceptanceTracker:
             self._side = side
             self._edge = edge
         self._closes += 1
-        self._volume_outside += self._minute_volume
+        self._volume_outside += self._counted_volume(side, self._edge)
         if started:
             # After the counters, because the first close IS one close and some
             # volume, and a start reporting zero of each would describe a run
@@ -166,6 +178,14 @@ class ValueAreaAcceptanceTracker:
 
         self._emitted = True
         self._publish(instrument, side, edge, close, val, vah)
+
+    def _counted_volume(self, side: str, edge: float) -> int:
+        """The minute's volume that counts toward the run's floor."""
+        if self._count_rule == "minute":
+            return self._minute_volume
+        if side == "above":
+            return sum(v for p, v in self._minute_prices.items() if p > edge)
+        return sum(v for p, v in self._minute_prices.items() if p < edge)
 
     def _publish_excursion(
         self,
