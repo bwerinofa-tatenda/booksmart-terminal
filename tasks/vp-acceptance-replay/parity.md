@@ -1,7 +1,7 @@
 # Parity
 
-- run at: 2026-10-05T00:49:47.329661+00:00
-- commit: 12fe1d46c298561f06ff440e2f6a855195802bed
+- run at: 2026-10-05T07:50:39.423561+00:00
+- commit: 7caf110c8ffb6032e4a9633c84fc5bcfb7191735
 - window: 2026-09-01T21:00:00+00:00 to 2026-10-04T21:00:00+00:00, the end exclusive
 
 ## Loaded profile config per product
@@ -238,13 +238,15 @@ Parity is judged on the episodes outside the live feed's queue overflow spans (D
 
 ## GC
 
+cross-check: zero mismatches for every kind and rule
+
 Overflow exclusion (D626): 7 spans; 2278 of 27651 live minutes, 42 stored keys, and 41 replayed keys excluded; universe kept 623 of 665 (0.937).
 
 On every key, before the exclusion: recall 0.922, precision 0.923 (613 matched of 665 stored in the universe, 664 eligible).
 
 | stored in universe | stored out | replayed | eligible | matched |
 | --- | --- | --- | --- | --- |
-| 623 | 5 | 671 | 632 | 597 |
+| 623 | 18 | 671 | 632 | 597 |
 
 | recall | precision | near matches | unmatched replayed | profile-only minutes |
 | --- | --- | --- | --- | --- |
@@ -261,7 +263,23 @@ Unmatched stored episodes per CME day:
 - 2026-09-29: 3
 - 2026-10-02: 1
 
+Unmatched replayed episodes per CME day:
+
+- 2026-09-07: 13
+- 2026-09-08: 5
+- 2026-09-09: 14
+- 2026-09-11: 8
+- 2026-09-14: 7
+- 2026-09-15: 4
+- 2026-09-18: 7
+- 2026-09-22: 2
+- 2026-09-25: 8
+- 2026-09-29: 5
+- 2026-10-02: 1
+
 ## ES
+
+cross-check: zero mismatches for every kind and rule
 
 Overflow exclusion (D626): 18 spans; 3565 of 26011 live minutes, 78 stored keys, and 90 replayed keys excluded; universe kept 471 of 549 (0.858).
 
@@ -269,7 +287,7 @@ On every key, before the exclusion: recall 0.953, precision 0.941 (523 matched o
 
 | stored in universe | stored out | replayed | eligible | matched |
 | --- | --- | --- | --- | --- |
-| 471 | 5 | 533 | 478 | 458 |
+| 471 | 11 | 533 | 478 | 458 |
 
 | recall | precision | near matches | unmatched replayed | profile-only minutes |
 | --- | --- | --- | --- | --- |
@@ -283,7 +301,20 @@ Unmatched stored episodes per CME day:
 - 2026-09-14: 3
 - 2026-09-22: 2
 
+Unmatched replayed episodes per CME day:
+
+- 2026-09-08: 10
+- 2026-09-10: 1
+- 2026-09-11: 4
+- 2026-09-14: 17
+- 2026-09-16: 2
+- 2026-09-18: 30
+- 2026-09-22: 10
+- 2026-09-25: 1
+
 ## NQ
+
+cross-check: zero mismatches for every kind and rule
 
 Overflow exclusion (D626): 30 spans; 11007 of 25927 live minutes, 201 stored keys, and 273 replayed keys excluded; universe kept 332 of 533 (0.623).
 
@@ -291,7 +322,7 @@ On every key, before the exclusion: recall 0.856, precision 0.770 (456 matched o
 
 | stored in universe | stored out | replayed | eligible | matched |
 | --- | --- | --- | --- | --- |
-| 332 | 6 | 373 | 339 | 330 |
+| 332 | 12 | 373 | 339 | 330 |
 
 | recall | precision | near matches | unmatched replayed | profile-only minutes |
 | --- | --- | --- | --- | --- |
@@ -301,6 +332,18 @@ Unmatched stored episodes per CME day:
 
 - 2026-09-04: 1
 - 2026-09-08: 1
+
+Unmatched replayed episodes per CME day:
+
+- 2026-09-04: 1
+- 2026-09-07: 8
+- 2026-09-08: 3
+- 2026-09-09: 4
+- 2026-09-10: 1
+- 2026-09-14: 7
+- 2026-09-18: 16
+- 2026-09-21: 1
+- 2026-10-02: 2
 
 PARITY: PASS
 
