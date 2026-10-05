@@ -27,6 +27,7 @@ const setWheelMode = vi.fn();
 const setMarkerInfo = vi.fn();
 const setMarketClosed = vi.fn();
 const setPriceHidden = vi.fn();
+const setHeatmapShown = vi.fn();
 
 const named: Record<string, unknown> = {
   setChartType,
@@ -35,6 +36,7 @@ const named: Record<string, unknown> = {
   setMarkerInfo,
   setMarketClosed,
   setPriceHidden,
+  setHeatmapShown,
 };
 
 // The named spies are the subject; everything else the page and toolbar happen to
@@ -229,5 +231,48 @@ describe('ChartPage — declarative settings reach the controller', () => {
       useHeatmapSettingsStore.getState().set('gc', { hideCandles: true });
     });
     expect(setPriceHidden).toHaveBeenCalledWith(true);
+  });
+
+  /*
+   * The session veil (D628) is the seventh wire. It is gated on the heatmap PAINTING,
+   * the same way hide candles is: a map that is on and cannot draw must keep the veil.
+   */
+  it('tells the engine the heatmap is shown while it paints', () => {
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+    });
+    renderPage();
+    expect(setHeatmapShown).toHaveBeenCalledWith(true);
+  });
+
+  it('tells the engine the heatmap is not shown while it is off', () => {
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: false });
+    });
+    renderPage();
+    expect(setHeatmapShown).toHaveBeenCalledWith(false);
+    expect(setHeatmapShown).not.toHaveBeenCalledWith(true);
+  });
+
+  it('tells the engine the heatmap is not shown when it is on and cannot paint', () => {
+    heatmap.live = false;
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+    });
+    renderPage();
+    expect(setHeatmapShown).toHaveBeenCalledWith(false);
+    expect(setHeatmapShown).not.toHaveBeenCalledWith(true);
+  });
+
+  it('pushes a later change to the heatmap being shown', () => {
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: false });
+    });
+    renderPage();
+    setHeatmapShown.mockClear();
+    act(() => {
+      useChartSettingsStore.getState().set('gc', { heatmap: true });
+    });
+    expect(setHeatmapShown).toHaveBeenCalledWith(true);
   });
 });

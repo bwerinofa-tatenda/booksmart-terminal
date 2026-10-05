@@ -686,3 +686,16 @@ describe('ChartController — hiding the price layer reaches the engine', () => 
     expect(candles(fills)).toHaveLength(3);
   });
 });
+
+describe('ChartController — the heatmap-shown wire reaches the engine', () => {
+  it('forwards the value it was given', () => {
+    const { controller } = makeController();
+    const forwarded = vi.spyOn(controller.getEngine(), 'setHeatmapShown');
+
+    controller.setHeatmapShown(true);
+    expect(forwarded).toHaveBeenLastCalledWith(true);
+
+    controller.setHeatmapShown(false);
+    expect(forwarded).toHaveBeenLastCalledWith(false);
+  });
+});

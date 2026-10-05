@@ -1552,6 +1552,98 @@ describe('ChartEngine — the price layer can be hidden', () => {
 });
 
 /**
+ * Session shading under the heatmap. While the map paints, the veil would grey the
+ * map itself, so only the label stays. With the map off the veil draws as before.
+ */
+describe('ChartEngine — session shading under the heatmap', () => {
+  // 08:00 UTC on 2024-01-01 is LONDON, index 2 of the golden sessions: a shaded band.
+  const LONDON_0800 = 1_704_096_000;
+  const londonBars = [bar(LONDON_0800), bar(LONDON_0800 + 60), bar(LONDON_0800 + 120)];
+  const H = 400;
+
+  /** Records the y and height of every `fillRect`, and every `fillText` string. */
+  function sessionEngine(raf: RafLike = noopRaf): {
+    engine: ChartEngine;
+    rects: Array<{ y: number; h: number }>;
+    texts: string[];
+  } {
+    const canvas = document.createElement('canvas');
+    const wrap = document.createElement('div');
+    const gutter = document.createElement('div');
+    Object.defineProperty(wrap, 'clientWidth', { value: 800, configurable: true });
+    Object.defineProperty(wrap, 'clientHeight', { value: H, configurable: true });
+    document.body.append(wrap, canvas, gutter);
+    const rects: Array<{ y: number; h: number }> = [];
+    const texts: string[] = [];
+    const grad = { addColorStop: () => undefined };
+    const ctx = {
+      setTransform: () => undefined, clearRect: () => undefined, beginPath: () => undefined,
+      closePath: () => undefined, moveTo: () => undefined, lineTo: () => undefined, arc: () => undefined,
+      rect: () => undefined, roundRect: () => undefined, fill: () => undefined, stroke: () => undefined,
+      fillRect: (_x: number, y: number, _w: number, h: number) => { rects.push({ y, h }); },
+      strokeRect: () => undefined,
+      fillText: (t: string) => { texts.push(t); },
+      setLineDash: () => undefined,
+      save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
+      measureText: () => ({ width: 10 }), createLinearGradient: () => grad,
+    };
+    canvas.getContext = (() => ctx) as unknown as typeof canvas.getContext;
+    const engine = new ChartEngine({ canvas, wrap, gutter, raf });
+    engine.setSeeded(true);
+    live = engine;
+    engine.setSessions(golden.sessions as readonly SessionSpec[]);
+    engine.setBars(londonBars);
+    engine.setView({ off: 0, cnt: 3 });
+    return { engine, rects, texts };
+  }
+
+  /** The veil is the one fill that runs from the canvas top down to the time axis. */
+  const veils = (rects: ReadonlyArray<{ y: number; h: number }>) =>
+    rects.filter((r) => r.y === 0 && r.h === H - PAD_B);
+
+  it('draws the veil and the label while the heatmap is not shown', () => {
+    // The control: without it, the arm below passes on a fixture that shades nothing.
+    const { engine, rects, texts } = sessionEngine();
+    engine.draw();
+
+    expect(veils(rects), 'session veil fills with the heatmap not shown').toHaveLength(1);
+    expect(texts).toContain('LONDON');
+  });
+
+  it('drops the veil and keeps the label while the heatmap is shown', () => {
+    const { engine, rects, texts } = sessionEngine();
+    engine.setHeatmapShown(true);
+    engine.draw();
+
+    expect(veils(rects), 'session veil fills with the heatmap shown').toHaveLength(0);
+    expect(texts).toContain('LONDON');
+  });
+
+  it('brings the veil back on its own when the heatmap stops painting', () => {
+    // Through the booked frame, not a hand-called draw: a setter that schedules
+    // nothing leaves the pane as it was until the tape moves.
+    const frames: FrameRequestCallback[] = [];
+    const raf: RafLike = { request: (cb) => frames.push(cb), cancel: () => undefined };
+    const run = (): void => {
+      const due = frames.splice(0);
+      due.forEach((cb) => {
+        cb(0);
+      });
+    };
+    const { engine, rects } = sessionEngine(raf);
+    engine.setHeatmapShown(true);
+    run();
+    expect(veils(rects), 'session veil fills with the heatmap shown').toHaveLength(0);
+
+    rects.length = 0;
+    engine.setHeatmapShown(false);
+    run();
+
+    expect(veils(rects), 'session veil fills after the heatmap stopped').toHaveLength(1);
+  });
+});
+
+/**
  * The DrawContext inverses (drawing-tools spec §5). The drawing layer cannot
  * compute them itself — `hi`/`lo`/`padT`/`padB`/`slots` are draw-locals.
  */
