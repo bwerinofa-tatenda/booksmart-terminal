@@ -2,7 +2,7 @@
 
 ```
 STATUS: THE BRANCH IS FINISHED AND EVERY GATE IS GREEN ON `87331199`. THE OPERATOR RULED THAT IT SHIPS WITH THE NEXT DEPLOY, which I read as the one after today's, so THE MERGE WAITS FOR TODAY'S DEPLOY TO END and then needs no further word. Nothing is merged and nothing is deployed. The request and my readings of it are in `tasks/operator-rulings.md` (2026-10-05, the two chart shift entries) and the decision row is D629.
-LAST UPDATED: 2026-10-05T11:15:42Z (pasted), by the dispatching session, at the heatmap session's message that it is closing.
+LAST UPDATED: 2026-10-05T11:25:55Z (pasted), by the dispatching session, when the operator said they want to close sessions to free memory.
 DONE:
 - The ruling entry and D629 (`d0b3a520`).
 - The read of the chart and heatmap engines on `211d6751`; the Premises below.
@@ -22,7 +22,7 @@ DONE:
   - `node scripts/headless-heatmap.mjs`: exit 0, 135 `ok` lines, 71.6 s.
   - The wrong-column shader mutant again, because the gate's script changed: exit 1, 134 `ok`, and the one failure is "a held window repeats the newest column over the gap". Reverted.
 - The branch against the moved `main` (`283fa66a`, 11:11Z): `main` changed 7 files under `frontend` since the base and the branch changed 23, with none in common; `git merge-tree --write-tree main chart-shift` exits 0.
-NEXT: the merge, once today's deploy has ended. No agent is out and no job is in the background. Two things can start it, and neither is the operator's word, which is already given:
+NEXT: the merge, once today's deploy has ended. No agent is out and no job is in the background. IF THE DISPATCHING SESSION IS CLOSED, which the operator said at 11:25Z they want to do, both starters below are gone: nothing merges until the operator asks a session for it, and that session does "The merge itself" below after checking that a deploy has run since 2026-10-05T20:55Z. D629 in `docs/work-inventory.md` carries the same state. While the session lives, two things can start the merge, and neither is the operator's word, which is already given:
 - A "deploy ended" message from whichever session runs today's deploy. It no longer comes from the heatmap session (e0): that session reported at about 11:15Z that the operator is closing it to free memory, that the deploy is unattended by it, and that a session the operator opens may run it from `tasks/heatmap-and-large-trades-2026-10-04.md` (NEXT, item 4) or it may not run today. That handover says D629 stays off `main` until the deploy has ended. So the scheduled check below is the likely release, and the reading of the image's `Created` stamp is what tells a deploy that ran from one that didn't.
 - A one-shot scheduled prompt in this session, job `75a05dfc`, fires at 2026-10-05T22:17Z (00:17 local on the 6th). It lives only in this session and dies with it; `CronList` shows whether it is still set. It merges only when the deploy guard prints 0 and either e0 has reported or `docker image inspect booksmart-booksmart --format '{{.Created}}'` is later than 20:55Z. If no deploy ran today it doesn't merge, and the question goes back to the operator.
 The merge itself, from the main tree:
