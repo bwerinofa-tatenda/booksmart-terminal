@@ -711,3 +711,47 @@ def test_two_equal_spreads_at_the_live_gates_read_as_a_tie(monkeypatch):
     )
 
     assert outcomes == ["tie"], "both rules spread 0.30, and the row read `beyond wins`"
+
+
+def test_the_cross_check_guard_hands_back_the_line_a_report_prints(monkeypatch):
+    monkeypatch.setattr(acceptance, "cross_check", lambda result: None)
+
+    line = acceptance._guard_cross_check("GC", _pooling_result())
+
+    assert line == "cross-check: zero mismatches for every kind and rule", (
+        "contract check 6 asks the report to say the cross-check found no mismatch; the guard "
+        "exits before a report is written when it finds one, so reaching this line is the proof"
+    )
+
+
+def test_unmatched_episodes_are_counted_per_cme_day():
+    keys = [
+        EpisodeKey("GCZ6", "LONG", "PROMOTED", _NEXT_MINUTE),
+        EpisodeKey("GCZ6", "LONG", "PROMOTED", _MINUTE),
+        EpisodeKey("GCZ6", "SHORT", "INVALIDATED", _minute_at(1)),
+    ]
+
+    assert acceptance._per_day(keys) == [(_DAY, 2), (_NEXT_DAY, 1)], (
+        "two keys fall on the CME day of 2026-09-10 and one on the next, listed in day order"
+    )
+    assert acceptance._per_day([]) == []
+
+
+def test_a_relative_out_is_read_against_the_repository_root(monkeypatch, tmp_path):
+    seen = {}
+
+    async def capture(args, out):
+        seen["out"] = out
+        return 0
+
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    monkeypatch.setattr(acceptance, "ROOT_DIR", tmp_path / "repo")
+    monkeypatch.setattr(acceptance, "_dispatch", capture)
+
+    assert main(["--phase", "fit", "--out", "reports"]) == 0
+    assert seen["out"] == tmp_path / "repo" / "reports", (
+        "the holdout asks git about fit.json from the repository root, so a relative --out read "
+        "against the working directory writes one file and checks another"
+    )

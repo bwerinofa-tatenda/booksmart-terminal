@@ -805,6 +805,11 @@ def _parity_precision(
     return eligible, 1.0 - len(wrong) / len(eligible) if eligible else None
 
 
+def _per_day(keys: Sequence[EpisodeKey]) -> list[tuple[date, int]]:
+    """How many episode keys fall on each CME day, in day order."""
+    raise NotImplementedError
+
+
 async def _parity_product(
     product: str, window: tuple[datetime, datetime], stored: list[EpisodeKey]
 ) -> tuple[list[str], bool]:
