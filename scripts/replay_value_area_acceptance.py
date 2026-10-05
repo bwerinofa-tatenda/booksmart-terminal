@@ -1228,19 +1228,24 @@ def _holdout_kind(
     return lines, verdicts["beyond"]
 
 
+def _held_out(judged: dict) -> dict:
+    """Keep each session's minutes from the first held-out day, and the empty sessions too."""
+    return {
+        kind: [
+            [minute for minute in session if cme_day(minute.start) >= HOLDOUT_FIRST_DAY]
+            for session in judged[kind]
+        ]
+        for kind in KINDS
+    }
+
+
 async def _holdout_product(
     product: str, window: tuple[datetime, datetime], fitted: dict
 ) -> tuple[list[str], dict[str, str]]:
     contract = HOLDOUT_CONTRACT[product]
     _unused, result = await _replay(product, window, contract)
     checked = _guard_cross_check(product, result)
-    windowed = {
-        kind: [
-            [minute for minute in session if cme_day(minute.start) >= HOLDOUT_FIRST_DAY]
-            for session in result.judged[kind]
-        ]
-        for kind in KINDS
-    }
+    windowed = _held_out(result.judged)
     minutes = [minute for session in windowed["session"] for minute in session]
     series, stamps = _race_series(load_bars(_stamp(window[0])), product, contract)
     starts = [minute.start for minute in minutes]
