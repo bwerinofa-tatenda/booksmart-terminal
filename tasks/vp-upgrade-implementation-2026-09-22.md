@@ -20,8 +20,9 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T08:22:30Z, at the end of the phase re-runs and the start of the
-  full suite. Before that, 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
+- **LAST UPDATED:** 2026-10-05T08:29:17Z, at the branch head's green gates and the start of the
+  trial merge's suite. Before that, 2026-10-05T08:22:30Z, at the end of the phase re-runs and the
+  start of the full suite. Before that, 2026-10-05T07:48:18Z, at leg L2l's verification and the hold on the parity
   re-run. Before that, 2026-10-05T07:34:49Z, at the holdout re-run, leg L2k's verification, and the
   dispatch of leg L2l. Before that, 2026-10-05T07:17:32Z, at leg L2j's verification and the
   dispatch of leg L2k. Before that, 2026-10-05T07:04:19Z, at the fix brief for the two reviews and the dispatch of
@@ -354,17 +355,26 @@ whose code is identical to `ecb4f21f` (premise 44).
   grow from 99 to 101. Committed `ca70fac2`. **The branch is at `ca70fac2`**, pushed, 74 commits
   ahead of `main`, and contract check 10 prints 0 there. The five phase reports of deliverable 7
   are all on the branch.
-- **NEXT (2026-10-05T08:22:30Z):** RUNNING in the background since 08:22:09Z: **the full suite
-  and ruff on the branch head**, `<scratchpad>\run_full_suite.ps1 -Label branch`, in
-  `bs-vp-verify` at `ca70fac23375bffd9e28120a7d70df0cecaf0f19`. It reads the whole tree at that
-  commit and writes nothing to it. It holds `graphify-out/.update.lock` for the run and removes
-  it after. Output: `<scratchpad>\suite-branch.txt` and `ruff-branch.txt`. Whether it finished:
-  `Get-Content <scratchpad>\suite-branch.rc`, which holds pytest's exit code; if the file is
-  missing the run died, and the lock directory may be left to remove by hand. **Then the same
-  script with `-Label merged`** on a trial merge: `git merge --no-edit main` on the detached
-  head of `bs-vp-verify`, which makes a commit no branch names and is the tree the merge would
-  put on `main`. The worktree goes back to `ca70fac2` after it. Both runs keep the host rules
-  below. **Then the close as far as the merge:** the decision row in `docs/work-inventory.md`
+  **The gates on the branch head are green** (contract check 5, 2026-10-05T08:27Z). Run in
+  `bs-vp-verify` at `ca70fac23375bffd9e28120a7d70df0cecaf0f19` with `PYTHONPATH=src`, 08:22:09Z
+  to 08:27:30Z. `python -m pytest tests -q` ended
+  `8757 passed, 1 skipped, 26 deselected, 242 warnings in 310.63s (0:05:10)`, exit 0.
+  `python -m ruff check --no-cache src scripts tests` printed `All checks passed!`, exit 0. The
+  worktree was clean after it. During the run the feed queue spiked for one minute twice (GC 126
+  at 08:22Z, ES 417 at 08:25Z), each back to 0 in the next minute, and the overflow counter
+  stayed 0 on all three products.
+- **NEXT (2026-10-05T08:29:17Z):** RUNNING in the background since 08:29:03Z: **the full suite
+  and ruff on a trial merge**, `<scratchpad>\run_full_suite.ps1 -Label merged`, in
+  `bs-vp-verify` at `a4c15c94f8b444f96f07dd7f956aef91831f8427`. That commit is
+  `git merge --no-edit main` made on the detached head: its parents are `ca70fac2` (the branch)
+  and `7d8a159e` (`main` and `origin/main` at 08:28Z), it merged with no conflict, and no branch
+  names it. It is the tree a merge would put on `main` as `main` stood then. The run reads the
+  whole tree at that commit and writes nothing to it. It holds `graphify-out/.update.lock` for
+  the run and removes it after. Output: `<scratchpad>\suite-merged.txt` and `ruff-merged.txt`.
+  Whether it finished: `Get-Content <scratchpad>\suite-merged.rc`, which holds pytest's exit
+  code; if the file is missing the run died, and the lock directory may be left to remove by
+  hand. After it, `git checkout --detach ca70fac2` puts the worktree back.
+  **Then the close as far as the merge:** the decision row in `docs/work-inventory.md`
   with every verdict and its counts, both STATUS blocks, the verdict rows in
   `tasks/vp-go-live-2026-10-04.md`, and the ask for the merge, which the session doesn't make
   without the operator's go in words. The ask names the three `src/` files, e0's deploy, and
