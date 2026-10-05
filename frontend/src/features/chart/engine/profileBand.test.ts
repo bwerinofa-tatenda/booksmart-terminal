@@ -31,16 +31,14 @@ const px2y = (price: number) => (2700 - price) * 8;
 /**
  * Three bins, POC at 2650, value area [2650, 2651] so 2649 is outside it.
  *
- * The two deltas are 20 % and 17 % of their own bins, which is deliberate and is where the
- * tape actually sits: per-bin `|buy-sell|/volume` over 21 days of stored snapshots reads a
- * median of 0.047 (ESU6), 0.071 (GCZ6) and 0.048 (NQU6), with p90 at 0.170 / 0.239 / 0.187.
- * They were 60 % and 67 % until `DELTA_SCALE` landed, at which point both saturated against
- * the clamp and every "the grey remainder continues left" assertion in this file went
- * vacuously true. A fixture past the saturation threshold cannot see the tip's length at all.
+ * The two deltas are 5 % and 6.7 % of their own bins, which is deliberate: it sits under the
+ * clamp at one twelfth and near the measured median lean (D630). A fixture at or past the
+ * clamp cannot see the tip's length at all, and every "the grey remainder continues left"
+ * assertion in this file would go vacuously true.
  */
 const BINS: VpBin[] = [
-  { price: 2649, volume: 10, delta: -2 },
-  { price: 2650, volume: 30, delta: 5 },
+  { price: 2649, volume: 10, delta: -0.5 },
+  { price: 2650, volume: 30, delta: 2 },
   { price: 2651, volume: 20, delta: 0 },
 ];
 
@@ -112,7 +110,7 @@ describe('profileBandLayout', () => {
     // 1 against 30 is 3.3 % of the maximum on the shared scale, which is 3.15 px; 0.2 is
     // 0.67 %, which is 0.63 px and vanishes. Both sit under the floor's own 2.1 px.
     const thin: VpBin[] = [
-      { price: 2649, volume: 0.2, delta: -0.1 },
+      { price: 2649, volume: 0.2, delta: -0.01 },
       { price: 2650, volume: 30, delta: 20 },
       { price: 2651, volume: 1, delta: 1 },
     ];
@@ -133,7 +131,7 @@ describe('profileBandLayout', () => {
     // flooring it would make a near-balanced row read as a lean. It stays inside its own bar
     // either way, because the clamp is what puts it there.
     //
-    // 0.1 against a maximum of 30 is 0.945 px even at 3x, so the multiplier does NOT rescue a
+    // 0.01 against a maximum of 30 is 0.378 px at 12x, so the multiplier does NOT rescue a
     // tip this thin, and that is the point: the scale exists to make an ordinary tip legible,
     // not to give the tail a floor by the back door.
     const delta = deltaBars(bars);
@@ -185,17 +183,17 @@ describe('profileBandLayout', () => {
     for (const d of delta) expect(d.x + d.w).toBeCloseTo(BAND_RIGHT, 9);
 
     const perContract = (0.9 * PROFILE_W) / 30;
-    expect(delta[0].w).toBeCloseTo(2 * perContract * 3, 9); // |-2|, at DELTA_SCALE
-    expect(delta[1].w).toBeCloseTo(5 * perContract * 3, 9);
+    expect(delta[0].w).toBeCloseTo(0.5 * perContract * 12, 9); // |-0.5|, at DELTA_SCALE
+    expect(delta[1].w).toBeCloseTo(2 * perContract * 12, 9);
 
     // And the multiplier itself, stated as the ratio rather than as two more numbers, so
     // dropping `* DELTA_SCALE` fails here and not only on the two magnitudes above. It is
-    // exactly three times what the shared volume scale alone would give the same bin.
-    expect(delta[0].w / (2 * perContract)).toBeCloseTo(3, 9);
-    expect(delta[1].w / (5 * perContract)).toBeCloseTo(3, 9);
+    // exactly twelve times what the shared volume scale alone would give the same bin.
+    expect(delta[0].w / (0.5 * perContract)).toBeCloseTo(12, 9);
+    expect(delta[1].w / (2 * perContract)).toBeCloseTo(12, 9);
 
     // The tip is shorter than its own bar, so the grey remainder continues left. Both bins
-    // are under the one-third threshold where the clamp takes over; the case below owns that.
+    // are under the one-twelfth threshold where the clamp takes over; the case below owns that.
     expect(delta[0].w).toBeLessThan(vol[0].w);
     expect(delta[1].w).toBeLessThan(vol[1].w);
     // Same row: the delta shares the volume bar's y and height exactly.
@@ -272,17 +270,16 @@ describe('profileBandLayout', () => {
   });
 
   // The price of `DELTA_SCALE`, asserted rather than left in a comment, because it is the one
-  // thing the multiplier gives up: past one-third imbalance the clamp binds and two rows that
+  // thing the multiplier gives up: past one-twelfth imbalance the clamp binds and two rows that
   // leaned differently draw the same. The threshold is `1 / DELTA_SCALE` by construction, so
   // this case moves the moment the constant does and says so when it fails.
   //
-  // It is measured to be cheap rather than assumed to be: over 21 days of stored snapshots,
-  // the share of bins at or past one third is 3.4 % (ESU6), 5.8 % (GCZ6) and 3.7 % (NQU6).
-  // A row that far one-sided reading as a full bar is close to the truth anyway.
-  it('saturates a tip at its own bar once the row is one-third one-sided', () => {
+  // The cost is real: 20.5 % (ES), 34.3 % (GC) and 29.1 % (NQ) of rows sit at or past one
+  // twelfth (D630), and the operator took it for a tip that can be seen.
+  it('saturates a tip at its own bar once the row is one-twelfth one-sided', () => {
     const atAndUnder: VpBin[] = [
-      { price: 2649, volume: 30, delta: 9 }, // 0.30, under the threshold
-      { price: 2650, volume: 30, delta: 10 }, // 0.333..., exactly on it
+      { price: 2649, volume: 120, delta: 9 }, // 0.075, under the threshold
+      { price: 2650, volume: 120, delta: 10 }, // 0.0833..., exactly on it
     ];
     const { bars } = profileBandLayout(
       input({ bins: atAndUnder, poc: 2650, val: 2649, vah: 2650 }),
@@ -292,7 +289,7 @@ describe('profileBandLayout', () => {
 
     // On the threshold the tip IS the bar, so the grey remainder is gone.
     expect(atDelta.w).toBeCloseTo(atVol.w, 9);
-    // Just under it the tip is still a share: 0.30 * 3 = 0.90 of the bar.
+    // Just under it the tip is still a share: 0.075 * 12 = 0.90 of the bar.
     expect(underDelta.w).toBeLessThan(underVol.w);
     expect(underDelta.w / underVol.w).toBeCloseTo(0.9, 9);
   });
