@@ -1,0 +1,438 @@
+<meta charset="utf-8">
+<title>Intel Mockup Changes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one reading column. Each change is a block with two panes side by side, the mockup on the left and the
+   plan on the right, drawn at the terminal's real sizes. Tokens are the terminal's own, as on the mockup. */
+:root{
+  --gold-d:#B9892F;--gold-l:#9C7118;--bull-d:#35A26C;--bull-l:#1F8A5B;--bear-d:#E5484D;--bear-l:#C93438;
+  --bg0:#0A0B0D;--bg1:#101216;--bg2:#14171C;--bg3:#1A1E24;--line:#22262D;--line-soft:#1A1D23;
+  --ink:#E8EAED;--ink-mid:#9BA3AD;--ink-low:#5C6570;--warn:#C9822E;--chip-bg:#171A20;
+  --accent:var(--gold-d);--bull:var(--bull-d);--bear:var(--bear-d);
+  color-scheme:dark;
+  --fs1:.75rem;--fs2:.6875rem;--fs3:.65625rem;--fs4:.625rem;--fs5:.5625rem;--fs6:.53125rem;
+  --read:.875rem;--small:.75rem;
+  --hatch:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink-low) 30%,transparent) 4px 5px);
+  --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg0:#F4F4F1;--bg1:#FCFCFB;--bg2:#FFFFFF;--bg3:#F1F1ED;--line:#DDDCD5;--line-soft:#E8E7E1;
+    --ink:#1B1E22;--ink-mid:#565D66;--ink-low:#989EA6;--warn:#A66517;--chip-bg:#EDEDE8;
+    --accent:var(--gold-l);--bull:var(--bull-l);--bear:var(--bear-l);color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg0:#F4F4F1;--bg1:#FCFCFB;--bg2:#FFFFFF;--bg3:#F1F1ED;--line:#DDDCD5;--line-soft:#E8E7E1;
+  --ink:#1B1E22;--ink-mid:#565D66;--ink-low:#989EA6;--warn:#A66517;--chip-bg:#EDEDE8;
+  --accent:var(--gold-l);--bull:var(--bull-l);--bear:var(--bear-l);color-scheme:light;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--bg0);color:var(--ink);font:400 var(--read)/1.6 var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+p{margin:0}
+.page{display:flex;flex-direction:column;gap:28px;max-width:1080px;margin-inline:auto;padding-inline:16px;padding-block:28px 56px}
+.k{font:600 var(--fs6)/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-low)}
+.up{color:var(--bull)}.dn{color:var(--bear)}
+
+/* page furniture */
+.head{display:flex;flex-direction:column;gap:12px}
+.head h1{margin:0;font:600 1.5rem/1.15 var(--sans);letter-spacing:-.01em;text-wrap:balance}
+.eyebrow{font:600 var(--fs4)/1 var(--mono);letter-spacing:.16em;color:var(--accent)}
+.lede{max-width:68ch;color:var(--ink-mid)}
+.lede b{font-weight:600;color:var(--ink)}
+.tally{display:flex;flex-wrap:wrap;gap:8px}
+.tally span{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:var(--bg1);font:500 var(--small)/1.3 var(--mono);color:var(--ink-mid)}
+.tally b{font:600 1.125rem/1 var(--mono);color:var(--ink)}
+.tally .hot{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.tally .hot b{color:var(--accent)}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sec>h2{margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);font:600 var(--small)/1.2 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.sec>.intro{max-width:68ch;color:var(--ink-mid)}
+
+/* one change */
+.chg{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--line);border-radius:3px;background:var(--bg1)}
+.chg-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.chg-h h3{flex:1 1 240px;margin:0;font:600 1rem/1.3 var(--sans);text-wrap:balance}
+.id{padding:3px 6px;border:1px solid color-mix(in srgb,var(--accent) 50%,transparent);border-radius:2px;color:var(--accent);font:600 var(--fs3)/1 var(--mono);letter-spacing:.06em}
+.rec{padding:4px 8px;border-radius:2px;background:var(--bg3);color:var(--ink-mid);font:600 var(--fs4)/1.2 var(--mono);letter-spacing:.08em;white-space:nowrap}
+.rec b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pane{display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px;border:1px solid var(--line-soft);border-radius:3px;background:var(--bg0)}
+.pane>.who{display:flex;align-items:center;gap:8px;font:600 var(--fs5)/1 var(--mono);letter-spacing:.14em;color:var(--ink-low)}
+.pane.plan>.who{color:var(--accent)}
+.pane>.who::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+.case{display:flex;flex-direction:column;gap:6px;min-width:0}
+.case>.when{font:500 var(--fs3)/1.4 var(--mono);color:var(--ink-low)}
+.why{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0}
+.why dt{padding-top:3px;font:600 var(--fs5)/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-low)}
+.why dd{margin:0;max-width:72ch;color:var(--ink-mid)}
+.scroll{overflow-x:auto}
+.x2{zoom:2}
+
+/* MOCKUP pieces: the rules of docs/intel-redesign-mockup.html, under m- names */
+.m-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;background:var(--bg1);border:1px solid var(--line-soft);border-radius:3px}
+.m-strip h4{margin:0;font:600 var(--fs1)/1 var(--mono);letter-spacing:.14em}
+.grow{flex:1 1 0}
+.m-step{display:flex;align-items:center;gap:2px}
+.m-sbtn{display:grid;place-items:center;width:22px;height:22px;border:1px solid var(--line);border-radius:2px;color:var(--ink-mid);font:600 var(--fs1)/1 var(--mono)}
+.m-cyc{padding:0 8px;font:600 var(--fs2)/22px var(--mono);white-space:nowrap}
+.m-muted{font:500 var(--fs4)/1.3 var(--mono);color:var(--ink-low)}
+.m-live{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid var(--line);border-radius:2px;color:var(--ink-mid);font:600 var(--fs5)/1 var(--mono);letter-spacing:.1em;white-space:nowrap}
+.m-live.on{color:var(--bull);border-color:color-mix(in srgb,var(--bull) 45%,transparent)}
+.m-live.on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--bull)}
+.m-chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border:1px solid var(--line);border-radius:2px;background:var(--chip-bg);color:var(--ink-mid);font:600 var(--fs5)/1 var(--mono);letter-spacing:.06em;white-space:nowrap}
+.m-chip .kk{font-weight:500;color:var(--ink-low)}
+.m-seg{display:inline-flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.m-seg span{display:grid;place-items:center;height:22px;padding:0 9px;border-right:1px solid var(--line);color:var(--ink-low);font:600 var(--fs5)/1 var(--mono);letter-spacing:.08em;white-space:nowrap}
+.m-seg span:last-child{border-right:0}
+.m-seg .on{background:var(--bg3);color:var(--ink)}
+.m-seg.big span{height:28px;padding:0 14px;font-size:var(--fs2)}
+.m-seg.big .on{box-shadow:inset 0 -2px 0 var(--accent)}
+.m-seg i{margin-left:7px;font-style:normal}
+.m-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:7px 10px;border:1px dashed var(--line);border-radius:3px;font:500 var(--fs3)/1.5 var(--mono);color:var(--ink-mid)}
+.m-banner b{font-weight:600;letter-spacing:.08em;color:var(--warn)}
+
+/* PLAN pieces: the terminal's Chip.css, Seg.css and SummaryStrip.css, under t- names */
+.t-strip{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line-soft);font:400 var(--fs1)/1.45 var(--sans)}
+.t-title{margin-right:6px;font:600 var(--fs4)/1.45 var(--mono);letter-spacing:.18em;color:var(--ink-low)}
+.t-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line-soft);border-radius:3px;background:var(--chip-bg);color:var(--ink);font:400 var(--fs3)/1.45 var(--sans);white-space:nowrap}
+.t-chip .kk{color:var(--ink-low);font-size:var(--fs5);letter-spacing:.1em}
+.t-seg{display:inline-flex;gap:2px;padding:2px;border-radius:4px;background:var(--bg3)}
+.t-seg span{display:flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:3px;color:var(--ink-mid);font:400 var(--fs3)/1.45 var(--mono);white-space:nowrap}
+.t-seg .on{background:var(--bg1);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.t-seg.big span{padding:6px 14px;font-size:var(--fs2);font-weight:600}
+.t-seg.big .on{box-shadow:inset 0 0 0 1px var(--line),inset 0 -2px 0 var(--accent)}
+.t-seg i{margin-left:7px;font-style:normal}
+.t-live{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--ink-mid);font:400 .59375rem/1.45 var(--mono);letter-spacing:.14em;white-space:nowrap}
+.t-dot{width:6px;height:6px;border-radius:50%;background:var(--bull);box-shadow:0 0 0 3px color-mix(in srgb,var(--bull) 18%,transparent)}
+.t-dot.down{background:var(--bear);box-shadow:0 0 0 3px color-mix(in srgb,var(--bear) 18%,transparent)}
+
+/* the four sides a chip keeps from the mockup on both panes */
+.long{color:var(--bull);border-color:color-mix(in srgb,var(--bull) 40%,transparent);background:color-mix(in srgb,var(--bull) 10%,transparent)}
+.short{color:var(--bear);border-color:color-mix(in srgb,var(--bear) 40%,transparent);background:color-mix(in srgb,var(--bear) 10%,transparent)}
+.defer{background-image:var(--hatch)}
+.warnline{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:none}
+
+/* pieces that are the same on both panes */
+.panel{display:flex;flex-direction:column;gap:7px;min-width:0;padding:10px;background:var(--bg1);border:1px solid var(--line-soft);border-radius:3px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.key{font:600 var(--fs2)/1 var(--mono);color:var(--ink-mid)}
+.state{font:600 .875rem/1.25 var(--mono);overflow-wrap:anywhere}
+.one{font:400 var(--fs2)/1.55 var(--sans);color:var(--ink-mid)}
+.genrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.gen{display:grid;place-items:center;height:26px;padding:0 12px;border:1px solid var(--accent);border-radius:2px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font:600 var(--fs4)/1 var(--mono);letter-spacing:.1em;white-space:nowrap}
+.gen.off{border-color:var(--line);background:none;color:var(--ink-low)}
+.gstat{font:500 var(--fs4)/1.4 var(--mono);color:var(--ink-mid)}
+.next{font:500 var(--fs4)/1.4 var(--mono);color:var(--ink-low)}
+.hl1{font:600 1.5rem/1.1 var(--sans);letter-spacing:-.01em}
+.noans{font:400 var(--fs1)/1.6 var(--sans);color:var(--ink)}
+.verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.cf{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.cword{font:600 var(--fs4)/1 var(--mono);letter-spacing:.08em;color:var(--ink-mid)}
+.pips{display:inline-flex;gap:2px}
+.pips i{width:10px;height:4px;border-radius:1px;background:var(--line)}
+.pips i.f{background:var(--ink-mid)}
+.fold{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:30px;padding:6px 9px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:3px;background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--accent);font:600 var(--fs4)/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.fold .cnt{font-weight:500;letter-spacing:.03em;text-transform:none;color:var(--ink-mid)}
+.fold .act{margin-left:auto;padding:2px 6px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:2px;font-size:var(--fs5)}
+.foldin{padding:2px 4px;font:400 var(--fs2)/1.55 var(--sans);color:var(--ink-low)}
+.dcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:3px;overflow:hidden}
+.dcells>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 7px;background:var(--bg2)}
+.dcells .tf{font:600 var(--fs2)/1 var(--mono);color:var(--ink-mid)}
+.dcells .dv{font:600 var(--fs1)/1.2 var(--mono)}
+.dcells .rt{font:500 var(--fs4)/1.2 var(--mono);color:var(--ink-mid)}
+.dcells .vd{font:500 var(--fs5)/1.3 var(--mono);color:var(--ink-low);white-space:nowrap}
+.dcells .ses{background:var(--bg1)}
+.mark{outline:1px dashed var(--accent);outline-offset:2px}
+
+/* the fifteen */
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp>h3{margin:0;font:600 var(--read)/1.3 var(--sans)}
+.grp>p{max-width:68ch;color:var(--ink-mid)}
+.items{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:3px;background:var(--bg1)}
+.item{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:start;padding:12px;border-top:1px solid var(--line-soft)}
+.item:first-child{border-top:0}
+.item .id{justify-self:start}
+.item .what{color:var(--ink)}
+.item .what small{display:block;margin-top:4px;font-size:var(--small);line-height:1.5;color:var(--ink-mid)}
+.cell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cell>.k{letter-spacing:.14em}
+.cell.plan>.k{color:var(--accent)}
+.cell .txt{font-size:var(--small);line-height:1.5;color:var(--ink-mid)}
+.foot{max-width:68ch;font-size:var(--small);color:var(--ink-low)}
+
+@media (max-width:820px){
+  .pair{grid-template-columns:minmax(0,1fr)}
+  .item{grid-template-columns:44px minmax(0,1fr)}
+  .item .cell{grid-column:2}
+}
+</style>
+
+<main class="page">
+  <header class="head">
+    <span class="eyebrow">INTEL REDESIGN · PART 2 · 2026-10-05</span>
+    <h1>Where the built page will differ from the locked mockup</h1>
+    <p class="lede">The mockup you locked is unchanged, and so are its layout, its cards, their order and its wording. The plan lists <b>20 places</b> where the page that gets built will not match the mockup file exactly. Five of them change what you see or can do. Each one is drawn here at the terminal's real sizes, with the mockup on the left and the plan on the right. The numbers are the mockup's sample numbers.</p>
+    <div class="tally">
+      <span class="hot"><b>5</b>for you to keep or overrule</span>
+      <span><b>15</b>that follow from the facts</span>
+      <span><b>0</b>to the layout, the cards or their order</span>
+    </div>
+  </header>
+
+  <section class="sec">
+    <h2>Five for you to decide</h2>
+    <p class="intro">These were the planner's choices, and I passed them on, so they are mine and not yours. Say keep or overrule for each. An overrule is changed in the plan before any code is written.</p>
+
+    <article class="chg">
+      <div class="chg-h"><span class="id">M13</span><h3>GENERATE NOW is switched off while the market is closed</h3><span class="rec">I recommend <b>KEEP</b></span></div>
+      <div class="pair">
+        <div class="pane"><span class="who">MOCKUP</span>
+          <div class="case"><span class="when">Saturday, market closed</span>
+            <div class="panel"><div class="genrow"><span class="gen">GENERATE NOW</span><span class="gstat">as of 16:32 NY · after the 16:30 close</span></div></div>
+          </div>
+        </div>
+        <div class="pane plan"><span class="who">PLAN</span>
+          <div class="case"><span class="when">Saturday, market closed</span>
+            <div class="panel"><div class="genrow"><span class="gen off">GENERATE NOW</span><span class="gstat">as of 16:32 NY · after the 16:30 close · market closed</span></div></div>
+          </div>
+        </div>
+      </div>
+      <dl class="why">
+        <dt>Why</dt><dd>With no tape, a run can only answer that there is no bias to give, and that answer would replace Friday's last real one on the card.</dd>
+        <dt>If overruled</dt><dd>The button works at any time, and a weekend click replaces the last answer with "no bias".</dd>
+      </dl>
+    </article>
+
+    <article class="chg">
+      <div class="chg-h"><span class="id">M17</span><h3>The Reasoning and Facts folds go back to their defaults when the run shown changes</h3><span class="rec">I recommend <b>KEEP</b></span></div>
+      <div class="pair">
+        <div class="pane"><span class="who">MOCKUP</span>
+          <div class="case"><span class="when">You hid Reasoning on the 10:30 run, then stepped to the 10:00 run</span>
+            <div class="fold"><span>▸</span><span>Reasoning</span><span class="cnt">3 for · 2 against · 2 would change it</span><span class="act">SHOW</span></div>
+            <div class="fold"><span>▸</span><span>Facts</span><span class="cnt">16 on the fact sheet</span><span class="act">SHOW</span></div>
+          </div>
+          <div class="case"><span class="when">Then stepped to a run with no answer</span>
+            <div class="fold"><span>▸</span><span>Facts</span><span class="cnt">16 on the fact sheet</span><span class="act">SHOW</span></div>
+          </div>
+        </div>
+        <div class="pane plan"><span class="who">PLAN</span>
+          <div class="case"><span class="when">You hid Reasoning on the 10:30 run, then stepped to the 10:00 run</span>
+            <div class="fold mark"><span>▾</span><span>Reasoning</span><span class="cnt">3 for · 2 against · 2 would change it</span><span class="act">HIDE</span></div>
+            <div class="foldin">Reasons for, reasons against, what would change it…</div>
+            <div class="fold"><span>▸</span><span>Facts</span><span class="cnt">16 on the fact sheet</span><span class="act">SHOW</span></div>
+          </div>
+          <div class="case"><span class="when">Then stepped to a run with no answer</span>
+            <div class="fold mark"><span>▾</span><span>Facts</span><span class="cnt">16 on the fact sheet</span><span class="act">HIDE</span></div>
+            <div class="foldin">S1, C1, C2… the fact sheet, open</div>
+          </div>
+        </div>
+      </div>
+      <dl class="why">
+        <dt>Why</dt><dd>A run with no answer has only its facts to show. If a fold stayed as you left it, a closed Facts fold would leave that card empty.</dd>
+        <dt>If overruled</dt><dd>A fold stays as you left it across runs and frames, as on the mockup, except that Facts still opens on a run with no answer.</dd>
+      </dl>
+    </article>
+
+    <article class="chg">
+      <div class="chg-h"><span class="id">M18</span><h3>Numbers are written by the terminal's formatter</h3><span class="rec">I recommend <b>KEEP</b></span></div>
+      <div class="pair">
+        <div class="pane"><span class="who">MOCKUP</span>
+          <div class="case"><span class="when">A zero delta, a zero price change, a level</span>
+            <div class="dcells">
+              <div><div class="tf">5m</div><div class="dv">0</div><div class="rt">0.0 pts</div><div class="vd">·</div></div>
+              <div><div class="tf">1h</div><div class="dv up">+1,420</div><div class="rt">+12.5 pts</div><div class="vd">✓ REWARDED</div></div>
+              <div><div class="tf">15m</div><div class="dv dn">−260</div><div class="rt">−3.8 pts</div><div class="vd">~ UNREWARDED</div></div>
+            </div>
+            <div class="row"><span class="m-chip">4,298.5 support</span></div>
+          </div>
+        </div>
+        <div class="pane plan"><span class="who">PLAN</span>
+          <div class="case"><span class="when">A zero delta, a zero price change, a level</span>
+            <div class="dcells">
+              <div><div class="tf">5m</div><div class="dv"><span class="mark">+0</span></div><div class="rt"><span class="mark">+0.0</span> pts</div><div class="vd">·</div></div>
+              <div><div class="tf">1h</div><div class="dv up">+1,420</div><div class="rt">+12.5 pts</div><div class="vd">✓ REWARDED</div></div>
+              <div><div class="tf">15m</div><div class="dv dn">−260</div><div class="rt">−3.8 pts</div><div class="vd">~ UNREWARDED</div></div>
+            </div>
+            <div class="row"><span class="m-chip mark">4298.5 support</span></div>
+          </div>
+        </div>
+      </div>
+      <dl class="why">
+        <dt>What changes</dt><dd>Three spellings: a zero carries a plus sign, a level has no thousands comma, and a price change of 1,000 points or more has none either. A delta keeps its comma and a negative keeps its minus sign.</dd>
+        <dt>Why</dt><dd>Every other page writes these quantities through the same functions, and the FLOW page shows the same delta and price change. A second formatter for Intel would give one level two spellings in one terminal.</dd>
+        <dt>If overruled</dt><dd>Intel gets its own formatter with the mockup's spellings, and differs from FLOW.</dd>
+      </dl>
+    </article>
+
+    <article class="chg">
+      <div class="chg-h"><span class="id">M19</span><h3>The strip keeps the terminal's status pill, and the LIVE button appears only as RETURN TO LIVE</h3><span class="rec">I recommend <b>KEEP</b></span></div>
+      <div class="pair">
+        <div class="pane"><span class="who">MOCKUP</span>
+          <div class="case"><span class="when">Live view, market open</span>
+            <div class="scroll"><div class="m-strip"><h4>INTEL</h4><span class="grow"></span><span class="m-step"><span class="m-sbtn">‹</span><span class="m-cyc">10:00 NY</span><span class="m-sbtn">›</span></span><span class="m-muted">14:00Z · hourly run</span><span class="m-live on">LIVE</span><span class="m-chip"><span class="kk">KZ</span>NY AM</span></div></div>
+          </div>
+          <div class="case"><span class="when">Live view, weekend</span>
+            <div class="scroll"><div class="m-strip"><h4>INTEL</h4><span class="grow"></span><span class="m-step"><span class="m-sbtn">‹</span><span class="m-cyc">16:00 NY</span><span class="m-sbtn">›</span></span><span class="m-muted">20:00Z · hourly run</span><span class="m-live on">LIVE</span><span class="m-chip"><span class="kk">KZ</span>—</span></div></div>
+          </div>
+          <div class="case"><span class="when">Viewing a past close</span>
+            <div class="scroll"><div class="m-strip"><h4>INTEL</h4><span class="grow"></span><span class="m-chip warnline">VIEWING MON 05 · 08:00 NY CLOSE</span><span class="m-step"><span class="m-sbtn">‹</span><span class="m-cyc">08:00 NY</span><span class="m-sbtn">›</span></span><span class="m-live">RETURN TO LIVE</span><span class="m-chip"><span class="kk">KZ</span>NY AM</span></div></div>
+          </div>
+        </div>
+        <div class="pane plan"><span class="who">PLAN</span>
+          <div class="case"><span class="when">Live view, market open</span>
+            <div class="scroll"><div class="t-strip"><span class="t-title">INTEL</span><span class="t-seg"><span class="on">ON THE HOUR</span><span>EVERY 30m CLOSE</span></span><span class="grow"></span><span class="m-step"><span class="m-sbtn">‹</span><span class="m-cyc">10:00 NY</span><span class="m-sbtn">›</span></span><span class="t-chip"><span class="kk">KZ</span>NY AM</span><span class="t-live mark" style="margin-left:0"><span class="t-dot"></span>LIVE</span></div></div>
+          </div>
+          <div class="case"><span class="when">Live view, weekend</span>
+            <div class="scroll"><div class="t-strip"><span class="t-title">INTEL</span><span class="t-seg"><span class="on">ON THE HOUR</span><span>EVERY 30m CLOSE</span></span><span class="grow"></span><span class="m-step"><span class="m-sbtn">‹</span><span class="m-cyc">16:00 NY</span><span class="m-sbtn">›</span></span><span class="t-chip"><span class="kk">KZ</span>—</span><span class="t-live mark" style="margin-left:0"><span class="t-dot down"></span>MARKET CLOSED</span></div></div>
+          </div>
+          <div class="case"><span class="when">Viewing a past close</span>
+            <div class="scroll"><div class="t-strip"><span class="t-title">INTEL</span><span class="t-seg"><span class="on">ON THE HOUR</span><span>EVERY 30m CLOSE</span></span><span class="grow"></span><span class="t-chip warnline">VIEWING MON 05 · 08:00 NY CLOSE</span><span class="m-step"><span class="m-sbtn">‹</span><span class="m-cyc">08:00 NY</span><span class="m-sbtn">›</span></span><span class="m-live mark">RETURN TO LIVE</span><span class="t-chip"><span class="kk">KZ</span>NY AM</span></div></div>
+          </div>
+        </div>
+      </div>
+      <dl class="why">
+        <dt>Why</dt><dd>On the mockup LIVE means "this view is the live one". On every other page of the terminal it means "the market is open and the feed is live". Both on one strip would print the word twice with two meanings, and LIVE beside MARKET CLOSED over a weekend.</dd>
+        <dt>Also here</dt><dd>The cadence switch sits after the title (M1), and the run-kind text is left off these small strips to fit; the plan keeps it.</dd>
+        <dt>If overruled</dt><dd>The mockup's LIVE button is always drawn, and the strip no longer says MARKET CLOSED or SCHEDULED BREAK.</dd>
+      </dl>
+    </article>
+
+    <article class="chg">
+      <div class="chg-h"><span class="id">M20</span><h3>Chips and switches are the terminal's own, a little larger than the mockup's</h3><span class="rec">Either way · <b>YOUR TASTE</b></span></div>
+      <div class="pair">
+        <div class="pane"><span class="who">MOCKUP</span>
+          <div class="case"><span class="when">Real size</span>
+            <div class="row"><span class="m-chip long">▲ LONG</span><span class="m-chip short">▼ SHORT</span><span class="m-chip">· NEUTRAL</span><span class="m-chip defer">DEFER</span><span class="m-chip"><span class="kk">KZ</span>NY AM</span></div>
+            <div class="row"><span class="m-seg"><span>4H</span><span class="on">1H</span><span>30m</span></span><span class="m-seg big"><span class="on">30m<i>○</i></span><span>4H<i class="up">▲</i></span></span></div>
+          </div>
+          <div class="case"><span class="when">Twice the size, to compare</span>
+            <div class="scroll"><div class="x2"><div class="row"><span class="m-chip long">▲ LONG</span><span class="m-chip">· NEUTRAL</span><span class="m-seg"><span>4H</span><span class="on">1H</span><span>30m</span></span></div></div></div>
+          </div>
+        </div>
+        <div class="pane plan"><span class="who">PLAN</span>
+          <div class="case"><span class="when">Real size</span>
+            <div class="row"><span class="t-chip long">▲ LONG</span><span class="t-chip short">▼ SHORT</span><span class="t-chip">· NEUTRAL</span><span class="t-chip defer">DEFER</span><span class="t-chip"><span class="kk">KZ</span>NY AM</span></div>
+            <div class="row"><span class="t-seg"><span>4H</span><span class="on">1H</span><span>30m</span></span><span class="t-seg big"><span class="on">30m<i>○</i></span><span>4H<i class="up">▲</i></span></span></div>
+          </div>
+          <div class="case"><span class="when">Twice the size, to compare</span>
+            <div class="scroll"><div class="x2"><div class="row"><span class="t-chip long">▲ LONG</span><span class="t-chip">· NEUTRAL</span><span class="t-seg"><span>4H</span><span class="on">1H</span><span>30m</span></span></div></div></div>
+          </div>
+        </div>
+      </div>
+      <dl class="why">
+        <dt>What changes</dt><dd>The mockup's chip is 18px high in bold capitals with a hard border. The terminal's is about 23px, in the lighter interface type, with a softer border. The mockup's switch is a bordered row of 22px buttons; the terminal's is a filled group with a raised button. The colours for long, short, defer and warning are the mockup's on both sides, and the Bias frame switch keeps its larger form and gold underline.</dd>
+        <dt>Why</dt><dd>The strip puts these chips beside the KZ chip, which every other page draws in the terminal's look. Two looks for one element on one strip is the difference you would notice.</dd>
+        <dt>If overruled</dt><dd>The mockup's chip and switch are carried for the Intel page alone. It is a stylesheet change and touches no shared component, so the KZ chip on this strip would then differ from the chips beside it.</dd>
+      </dl>
+    </article>
+  </section>
+
+  <section class="sec">
+    <h2>Fifteen that follow from the facts</h2>
+    <p class="intro">None of these is a design choice. Each one is the mockup's scaffolding, data that the backend doesn't store, a state that the mockup never draws, or a part that the terminal already has.</p>
+
+    <div class="grp">
+      <h3>Mockup scaffolding that the live page doesn't have</h3>
+      <div class="items">
+        <div class="item"><span class="id">M1</span>
+          <div class="what">The cadence switch moves from the sample-data banner to the strip, after the INTEL title.<small>The live page has no banner. The words TODAY and PLANNED go, because both settings are real.</small></div>
+          <div class="cell"><span class="k">Mockup</span><div class="m-banner"><b>SAMPLE DATA</b><span class="m-seg"><span class="on">ON THE HOUR · TODAY</span><span>EVERY 30m CLOSE · PLANNED</span></span></div></div>
+          <div class="cell plan"><span class="k">Plan</span><div class="row"><span class="t-title">INTEL</span><span class="t-seg"><span class="on">ON THE HOUR</span><span>EVERY 30m CLOSE</span></span></div></div>
+        </div>
+        <div class="item"><span class="id">M7</span>
+          <div class="what">The banner, the NOTES button, the five design notes, the PLANNED tag and the dimensions control aren't built.</div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">Drawn, to explain the design to you.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">Left out. They explain the mockup and aren't part of the page.</span></div>
+        </div>
+        <div class="item"><span class="id">M9</span>
+          <div class="what">The fact text and the answer are the application's real output.</div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">Hand-written samples for one moment.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">Whatever the bias run stored.</span></div>
+        </div>
+        <div class="item"><span class="id">M10</span>
+          <div class="what">Style names change under the hood.<small>No drawn difference is intended.</small></div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">Its own class and token names.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">The terminal's tokens, with a prefix that its style test needs.</span></div>
+        </div>
+        <div class="item"><span class="id">M15</span>
+          <div class="what">The page sits inside the terminal's own top bar and side rail.</div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">Draws a copy of the top bar and rail.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">Uses the real ones. Intel stays in the terminal, as you ruled.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h3>Data that the backend doesn't store</h3>
+      <div class="items">
+        <div class="item"><span class="id">M2</span>
+          <div class="what">The delta card's session cell has no points value.<small>No session price change is stored with a run.</small></div>
+          <div class="cell"><span class="k">Mockup</span><div class="dcells" style="grid-template-columns:minmax(0,1fr)"><div class="ses"><div class="tf">session</div><div class="dv up">+4,970</div><div class="rt">+14.5 pts</div><div class="vd">not scored</div></div></div></div>
+          <div class="cell plan"><span class="k">Plan</span><div class="dcells" style="grid-template-columns:minmax(0,1fr)"><div class="ses"><div class="tf">session</div><div class="dv up">+4,970</div><div class="vd">not scored</div></div></div></div>
+        </div>
+        <div class="item"><span class="id">M3</span>
+          <div class="what">No "from cache" chip on a specialist card.<small>Nothing stored says that a finding came from a cache.</small></div>
+          <div class="cell"><span class="k">Mockup</span><div class="panel"><div class="row"><span class="key">options</span><span class="m-chip">from cache</span></div><div class="state">BALANCE</div></div></div>
+          <div class="cell plan"><span class="k">Plan</span><div class="panel"><div class="row"><span class="key">options</span></div><div class="state">BALANCE</div></div></div>
+        </div>
+        <div class="item"><span class="id">M4</span>
+          <div class="what">The delta and candles cards draw the cells stored with the run in force.<small>One source for the live card and a past close, so the two can't disagree. This is the plan's phase 1.</small></div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">Its note names the live feed as a possible source for the live card.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">Stored cells for both. The card shows the run, and doesn't tick between runs.</span></div>
+        </div>
+        <div class="item"><span class="id">M5</span>
+          <div class="what">"hourly run" or "half-hour run" comes from what the run recorded about itself.</div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">Reads it off the minute of the run.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">A catch-up run at 10:07 is still called an hourly run.</span></div>
+        </div>
+        <div class="item"><span class="id">M6</span>
+          <div class="what">The FUSION line shows the backend's real numbers.</div>
+          <div class="cell"><span class="k">Mockup</span><span class="txt">long 0.50 · short 0.10 · dimensions 2 / 0, as sample numbers.</span></div>
+          <div class="cell plan"><span class="k">Plan</span><span class="txt">long and short are the two fused scores; dimensions is the count aligned out of 5, such as 2 / 5.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h3>States that the mockup never draws</h3>
+      <p>The mockup always has an answer, shows gold only, and never crosses a day. The live page meets the other cases, so the plan had to draw them.</p>
+      <div class="items">
+        <div class="item"><span class="id">M11</span>
+          <div class="what">A frame button with no answered run shows no glyph.</div>
+          <div class="cell"><span class="k">Mockup</span><div class="row"><span class="m-seg big"><span class="on">30m<i>○</i></span><span>4H<i class="up">▲</i></span></span></div></div>
+          <div class="cell plan"><span class="k">Plan · 4H has no answer</span><div class="row"><span class="t-seg big"><span class="on">30m<i>○</i></span><span>4H</span></span></div></div>
+        </div>
+        <div class="item"><span class="id">M12</span>
+          <div class="what">A run that wasn't answered shows no verdict, no confidence pips and no Reasoning fold.<small>The words are the ones you asked me to recommend.</small></div>
+          <div class="cell"><span class="k">Mockup</span><div class="panel"><div class="verdict"><span class="hl1">○ Stand aside</span><span class="cf"><span class="pips"><i class="f"></i><i></i><i></i></span><span class="cword">LOW</span></span></div><div class="fold"><span>▾</span><span>Reasoning</span><span class="act">HIDE</span></div></div></div>
+          <div class="cell plan"><span class="k">Plan</span><div class="panel"><p class="noans">No valid answer for the 10:30 NY close. The facts below are as of 10:32 NY.</p><div class="fold"><span>▾</span><span>Facts</span><span class="act">HIDE</span></div></div></div>
+        </div>
+        <div class="item"><span class="id">M14</span>
+          <div class="what">Over a weekend the next-run text keeps the mockup's one format.</div>
+          <div class="cell"><span class="k">Mockup</span><span class="next">next run 11:02 NY, in 25 min</span></div>
+          <div class="cell plan"><span class="k">Plan · Friday evening</span><span class="next">next run 18:32 NY, in 49 h 15 min</span></div>
+        </div>
+        <div class="item"><span class="id">M16</span>
+          <div class="what">A specialist that deferred shows the DEFER chip over its stored state and sentence. A card with no finding at all says "no reading" and has no vote chip.<small>ES and NQ can have no options read; the mockup shows gold only.</small></div>
+          <div class="cell"><span class="k">Plan · deferred</span><div class="panel"><div class="row"><span class="key">options</span></div><div class="state">DEFER</div><div class="row"><span class="t-chip defer">DEFER</span></div><p class="one">The chain snapshot was older than the freshness limit.</p></div></div>
+          <div class="cell plan"><span class="k">Plan · no finding</span><div class="panel"><div class="row"><span class="key">options</span></div><p class="one">no reading</p></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h3>A part that the terminal already has</h3>
+      <div class="items">
+        <div class="item"><span class="id">M8</span>
+          <div class="what">The KZ chip is the terminal's existing one.<small>It is why M20 exists: this chip already has the terminal's look.</small></div>
+          <div class="cell"><span class="k">Mockup</span><div class="row"><span class="m-chip"><span class="kk">KZ</span>NY AM</span></div></div>
+          <div class="cell plan"><span class="k">Plan</span><div class="row"><span class="t-chip"><span class="kk">KZ</span>NY AM</span></div></div>
+        </div>
+      </div>
+    </div>
+    <p class="foot">Source: table M of the plan, tasks/intel-redesign-part2-plan-2026-10-05.md. The plan side is drawn from the terminal's own chip, switch and strip styles; small differences in type rendering from the real page are possible.</p>
+  </section>
+</main>

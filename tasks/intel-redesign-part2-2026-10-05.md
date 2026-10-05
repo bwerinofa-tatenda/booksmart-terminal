@@ -23,9 +23,9 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   (D627).
   Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
   record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T19:57:15Z (pasted), session `booksmart-terminal-dd`, with the
-  operator's second answer and the read of R21. The update before it was at 19:47:26Z, with the
-  operator's first answer to the report of the plan.
+- **LAST UPDATED:** 2026-10-05T20:04:32Z (pasted), session `booksmart-terminal-dd`, with the
+  artifact of the mockup's changes published. The update before it was at 19:57:15Z, with the
+  operator's second answer and the read of R21.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -69,16 +69,20 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
   - `91d61b56`: the operator's answer of 19:44:29Z in the register
     (`tasks/operator-rulings.md`, 2026-10-05, "the intel plan goes to implementation with no plan
     review, and the operator hands over the key"), and this log.
-  - The commit that carries this line: the operator's answer of 19:56:20Z in the register
+  - `70bef511`: the operator's answer of 19:56:20Z in the register
     (`tasks/operator-rulings.md`, 2026-10-05, "the half-hour run is accepted, the key waits for
     the deploy, and the mockup's changes go into an artifact"); the result of the read of R21;
     and this log.
-- **NEXT:** publish the artifact that the operator asked for at 19:56:20Z, then the operator's
-  word on the five visible departures from the mockup (M13, M17, M18, M19, M20), then the go for
-  the implementation. The artifact is a new page that draws each of table M's 20 rows as the
-  mockup has it beside what the plan builds. Its source goes to
-  `docs/intel-mockup-departures.html`, with its `!docs/` line in `.gitignore`, and its link goes
-  under DONE here. Nothing runs, so there is nothing to wait for and nothing to collect.
+  - The commit that carries this line: the artifact of the mockup's changes, published at
+    <https://claude.ai/artifact/6jDmU7mrKPizPB1YdsJiHf> ("Intel Mockup Changes", version 1). Its
+    source is `docs/intel-mockup-departures.html`, tracked by a line in `.gitignore`. It draws
+    the five visible rows of table M as the mockup has each beside what the plan builds, with my
+    recommendation on each (keep M13, M17, M18, and M19; M20 either way), and lists the other 15
+    in four groups. The locked mockup and its artifact aren't touched.
+- **NEXT:** the operator's word on the five visible departures from the mockup (M13, M17, M18,
+  M19, M20), then the go for the implementation. Also with the operator: whether the deploy of
+  what is on `main` runs in tonight's break or with this task's own deploy (see DECIDED, the
+  last item). Nothing runs, so there is nothing to wait for and nothing to collect.
 
   On the go, in this order:
   1. One pass over the plan: K38 loses its plan review, the row of gos in "For the operator"
@@ -220,6 +224,14 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     that the deploy ended, or until 22:00Z with no `deploy.ps1` process running. No message will
     come from e0. This session and its planner start nothing heavy at any hour, and the planner
     runs nothing against a container between 20:55Z and 22:10Z.
+  - Session `booksmart-terminal-0d` reported at about 19:58Z that the operator gave this session
+    the ownership of that deploy. I read the entry it cites: `tasks/operator-rulings.md`,
+    2026-10-05, "the redeploy belongs to the intel redesign session", given to 0d at 19:56:37Z,
+    commit `0b24001e`. It names an owner and no time. A peer's record isn't the operator's word
+    in this session, and a deploy is outward-facing, so I start none on it. I asked the operator
+    at 20:04Z whether it runs tonight. Its preconditions are NEXT item 4 of
+    `tasks/heatmap-and-large-trades-2026-10-04.md`. If it doesn't run tonight, one line to 0d
+    releases the hold that 0d and session da keep from 20:55Z.
 - **OPEN:** with the operator, from the plan's "For the operator" table:
   - A ruling on the half-hour run. While a product's cadence is `half`, the run at :30 advances
     state that the signal slot reads afterwards, so it can change a signal's geometry. That makes

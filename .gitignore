@@ -323,6 +323,8 @@ docs/archive/*
 # Source of the published Intel redesign mockup, part 2 of the Intel work. Same
 # reason again: the artifact is a copy, and a redeploy reads this path.
 !docs/intel-redesign-mockup.html
+# Source of the published page of the plan's 20 departures from that mockup.
+!docs/intel-mockup-departures.html
 # Tower batch 1's review and the P1 UI passes, both at 790c68be.
 !docs/tower-batch1-review-2026-09-27.md
 !docs/tower-p1-ui-passes-2026-09-27.md
