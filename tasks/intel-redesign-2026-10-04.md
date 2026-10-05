@@ -5,11 +5,11 @@
 - **STATUS:** part 1, the removal, has its go (2026-10-05) and is being carried out. The plan is
   revised against the merged base and its contract is frozen. All three phases, the chart, Intel,
   and the wire layer, are on the branch and passed their gates. The code review found no blocker
-  and nothing major, and the three fixes taken from it are with the implementer. Part 2, the
-  redesign, is the operator's to plan in a different session (same ruling), and this session
-  doesn't open it.
-- **LAST UPDATED:** 2026-10-05T02:18:42Z (pasted), session `booksmart-terminal-e3`, at the dispatch
-  of the review fixes. Before that, 2026-10-05T01:58:42Z, at the dispatch of the code review.
+  and nothing major, and the three fixes taken from it are on the branch and passed the gates.
+  The merge into `main` is next. Part 2, the redesign, is the operator's to plan in a different
+  session (same ruling), and this session doesn't open it.
+- **LAST UPDATED:** 2026-10-05T02:26:29Z (pasted), session `booksmart-terminal-e3`, at the return
+  of the review fixes. Before that, 2026-10-05T02:18:42Z, at their dispatch.
 - **DONE:**
   - The session's ownership of priority item 4 is recorded and pushed (`6afb3a93`), and both peer
     sessions were told by message.
@@ -122,27 +122,32 @@
     to the request" below.
   - The fix brief is filed with this line:
     `tasks/terminal-signal-removal-fix-brief-2026-10-05.md`.
-- **NEXT:** RUNNING since 2026-10-05T02:18:42Z: `sonnet-implementer-high` (Sonnet 5.5 at high),
-  dispatched by this session, carries out the three fixes of the fix brief.
-  - Report path: `D:\bs-worktrees\bs-signal-removal\tasks\terminal-signal-removal-fix-report-2026-10-05.md`,
-    untracked until this session commits it on the branch.
-  - Commit it starts from: `82e4dbb7` on `terminal-signal-removal`, so a citation in its report
-    resolves with `git -C D:\bs-worktrees\bs-signal-removal show 82e4dbb7:<path>`.
-  - Scope: three commits and five files under `frontend/src/`. A test arm in
-    `store/overlaySettings.test.ts`; the unread clip model out of the canvas spy in
-    `features/chart/overlays/draw.test.ts`; the unread filter forwarding out of
-    `services/datasource/MockDataSource.ts`, with its comment in the test beside it and one line
-    of `services/mock/history.ts`. File-scoped vitest only.
-  - Shows whether it left anything: `git -C D:\bs-worktrees\bs-signal-removal log --oneline 82e4dbb7..HEAD`
-    (three commits when it is done), then `git -C D:\bs-worktrees\bs-signal-removal status --short`
-    (the report and up to three `e3-msg-fix*.txt` files, all untracked, and nothing else).
-  - When it returns: the gates on its last commit, one at a time (`npx tsc -b --force`, the whole
-    `npx vitest run`, which should count 2517 tests in 185 files, `npx eslint .`,
-    `npm run -s knip`, and the C1 grep). Then its report is committed on the branch, the merge into
-    `main`, the `Dnnn` row with the `AMENDED` line for C6 and C10, and a message to both peer
-    sessions. Then the junction and the worktree are removed
-    (`cmd /c rmdir D:\bs-worktrees\bs-signal-removal\frontend\node_modules` first). The deploy
-    waits for its own go.
+  - The three review fixes are on the branch, by `sonnet-implementer-high` from `82e4dbb7`, which
+    stopped on nothing: the test for a current-version blob (`e68bf68d`), the canvas spy's clip
+    model out (`a06026e0`), and the mock's filter forwarding out (`e5975cd9`). Five files, 16
+    lines added and 45 deleted, and each diff is the brief's text. Its report is filed as written
+    (`9003f535`), and the worktree is clean. The new test failed on its `absorption` assertion
+    with its seed commented out. Gates at `e5975cd9`, run by this session in the worktree:
+
+    | Check | Before the fixes | At `e5975cd9` | Reading |
+    |---|---|---|---|
+    | C1, the grep for signal names | 0 | 0 | Met. |
+    | C2, files that still say "signal" | 43 | 43 | Met. |
+    | C3, nothing outside `frontend/` and `tasks/` | empty diff | empty diff | Met. The contract file still loses no line. |
+    | C4, `npx tsc -b --force` | exit 0 | exit 0 | Met. |
+    | C5, `npx vitest run` | 185 files, 2516 tests | 185 files, 2517 tests, all passed | The one test added by fix 1. |
+    | C6, `npx eslint .` | 4 errors | 4 errors | The same four, all among the base's nine. |
+    | C7, `npm run -s knip` | 37 lines | 37 lines | The output is the same, line for line, as before the fixes. |
+    | C9, `npm run headless:p9` | exit 0 | exit 0 | Re-run because fix 3 edits the mock data source the script runs on. |
+- **NEXT:** merge `terminal-signal-removal` (`9003f535`) into `main`, from the main tree, with the
+  index empty: `git merge --no-ff -F <message file> terminal-signal-removal`. `main` has changed
+  no file under `frontend/` since `15ce7af2`, so `git diff 9003f535 HEAD -- frontend` must print
+  nothing after it. Then `PYTHONPATH=src python -m pytest tests/websocket -q` on `main` (C8, 340
+  passed), the `Dnnn` row in `docs/work-inventory.md`, the `AMENDED` line for C6 and C10 in the
+  plan with its new test-count row, the push, and a message to both peer sessions. Then the
+  junction and the worktree are removed
+  (`cmd /c rmdir D:\bs-worktrees\bs-signal-removal\frontend\node_modules` first). The deploy
+  waits for its own go.
 - **DECIDED:**
   - Two parts, in this order: the removal, then the redesign (operator, 2026-10-04).
   - Everything signal-related leaves the terminal, on the chart and in Intel (operator,
@@ -220,6 +225,9 @@
     above, where this session removes an orphan itself, was for an orphan that a gate named in
     the middle of a phase. Fixes that come back from a review are the implementer's by the routing
     rule.
+  - No second review round for the three fixes (need check, mine). They are 16 lines added and 45
+    deleted, in two test files and the mock feed's history path, and I read each diff against the
+    brief's text before the gates.
 - **OPEN:**
   - A go for the deploy. A merge into `main` puts the removal into the next deploy any session
     runs, so the two peer sessions are told at the merge.
