@@ -509,3 +509,35 @@ def test_a_wait_whose_contract_day_was_not_replayed_counts_nothing():
         "only the replayed WAIT lists acceptances: one for the session and one for the prior "
         "value area, each under both count rules"
     )
+
+
+def test_the_signals_query_keeps_a_signal_that_has_no_outcome_row():
+    assert "LEFT JOIN booksmart_data.signal_events" in acceptance.SIGNALS_SQL, (
+        "an inner join drops every signal with no outcome row before the report can list it "
+        "beside a WAIT"
+    )
+
+
+def test_a_signal_with_no_outcome_row_is_read_with_no_first_target_verdict():
+    row = {
+        "id": "7",
+        "signal_code": "GC-0007",
+        "instrument": "GCZ6:COMEX",
+        "signal_type": "LONG",
+        "generated_at": _STAMP,
+        "entry": "3400.0",
+        "stop": "3395.0",
+        "target1": "3410.0",
+        "ts": "",
+        "update_type": "",
+        "target_index": "",
+    }
+
+    expected = acceptance._Signal("GC-0007", _MINUTE, None)
+
+    signals = acceptance._signals_by_product([row])
+
+    assert signals == {"GC": [expected]}, (
+        "a left join hands back one row with empty outcome columns, and that signal is kept "
+        "with no verdict"
+    )
