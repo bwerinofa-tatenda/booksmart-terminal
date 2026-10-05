@@ -20,7 +20,9 @@ DECIDED:
 - Review need check: no review leg. The change is frontend only and two reverts undo it. Its one part a unit test can't show, the shader branch, gets a pixel phase in the headless gate, and the dispatching session reads the green diff against the brief, runs the gates, and runs two mutants: the stale-heat condition and the `max` in the pad.
 - The implementer is `sonnet-implementer-high`. The dispatching session keeps the type check, the whole vitest run, ESLint on the changed files, the pixel gate and the mutants.
 - No deploy by this session. The bundle goes out with the operator's next `scripts/deploy.ps1`.
+- THE MERGE TO `main` IS HELD (2026-10-05T07:33:36Z, pasted). The heatmap session (e0) reported that the operator confirmed one deploy today, 21:00Z to 22:00Z, run by that session from `main`, so anything on `main` at that hour ships. D629 has the operator's go for the code and no word on a deploy. The red and green commits stay on `chart-shift` until the operator says to ship D629 with that deploy, or until e0 reports the deploy ended. The gates of `## Steps` 1 to 4 run in the worktree and don't wait. No whole vitest run, pixel gate, or other heavy job from 20:55Z until e0's "deploy ended".
 OPEN:
+- The operator's: does D629 ship with the 21:00Z deploy, or wait for the next one? Asked in the reply of 2026-10-05T07:33Z. To ship today, the merge has to be on `main` before 20:55Z with the gates green.
 - Not measured: how long the hold drops at a bar open on the live feed. By mechanism (P11) it is at most the time to the next live column. It is read in the look after the deploy.
 ```
 
@@ -118,5 +120,6 @@ After the implementer returns, the dispatching session:
    worktree, then ESLint on the changed files;
 3. runs the two mutants and reverts each;
 4. runs `npx vitest run --maxWorkers=2 --minWorkers=1` and `node scripts/headless-heatmap.mjs`;
-5. cherry-picks red then green onto `main`, runs `npx tsc -b --force` there, and pushes;
+5. once the hold in STATUS lifts, cherry-picks red then green onto `main`, runs
+   `npx tsc -b --force` there, and pushes;
 6. removes the `node_modules` link with `cmd /c rmdir`, then the worktree and the branch.
