@@ -594,6 +594,37 @@ async def test_beyond_counts_below_the_low_edge():
     assert [(e.side, e.volume_outside) for e in h.events] == [("below", 170)]
 
 
+async def test_the_default_count_rule_counts_the_whole_minute():
+    h = _Harness()
+    h.tracker = ValueAreaAcceptanceTracker(_config(), h.bus, value_area=h._value_area)
+    await h.feed(
+        _trade(0, _INSIDE, 100),
+        _trade(0, _ABOVE, 50),
+        _trade(1, _INSIDE, 100),
+        _trade(1, 3316.0, 60),
+        _trade(2, 3317.0, 40),
+        _trade(3, 3318.0, 1),
+    )
+    assert [(e.consecutive_closes, e.volume_outside) for e in h.events] == [(2, 310)], (
+        "built with no count rule, the tracker counts every contract of a minute that closes "
+        "outside: 150 then 160; counting only past the edge gives 3 closes and 150"
+    )
+
+
+async def test_beyond_excludes_a_print_at_the_low_edge():
+    h = _Harness(count_rule="beyond")
+    await h.feed(
+        _trade(0, _VAL, 200),
+        _trade(0, _BELOW, 50),
+        _trade(1, _BELOW, 60),
+        _trade(2, _BELOW, 1),
+    )
+    assert [e.volume_outside for e in h.excursions if e.kind == "STARTED"] == [50], (
+        "a print at the low edge itself is not below it"
+    )
+    assert h.events == []
+
+
 async def test_beyond_forgets_the_open_minute_on_reset():
     h = _Harness(count_rule="beyond")
     await h.feed(_trade(0, _INSIDE, 100), _trade(0, _ABOVE, 200))
