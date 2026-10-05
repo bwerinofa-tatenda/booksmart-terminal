@@ -2,10 +2,10 @@
 
 ```
 STATUS: in progress
-LAST UPDATED: 2026-10-05T13:41:59Z, by the second planner run (the first ended at about 10:40Z on the account's session limit, inside the Steps; `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md` is its continuation brief), after steps 5.19 to 5.24 (the hooks `useCycleWindow`, `useOutlook` with `useOutlookRun`, and `useCadence` with `CadenceSeg`) and notes N54 to N56 were written. On disk: the Steps section's conventions, the worktree, the implementer's rules, the dispatches, the baselines table, the key table, phase 1 (steps 1.1 to 1.10), phase 2 (steps 2.1a to 2.15), phase 3 (steps 3.1 to 3.11) and phase 4 (steps 4.1 to 4.14), each with the caller's gates after it, and phase 5 as far as step 5.24, with the caller's gates between its two dispatches and the opening of the second dispatch. CONTRACT, Premises (P1 to P116), Decisions (K1 to K38, tables A, M and W, the component map, "Deletions that the go covers", and K39 to K44 under "Decisions taken while phases 3 to 6 were written") and Working notes N1 to N56 are in this file. Corrections of this stretch, each in N54 or N56: step 5.17 adds 46 tests and step 5.18 ends at 67 (a duplicate number formatter went, and `biasView` gained `empty`); M16 is amended in place (a deferred finding is never blank, so a card with no stored finding draws no vote chip). Not on disk: steps 5.25 to 5.32 (the components; phase 5 says so at its end) and the caller's gates after phase 5, phase 6, the deploy steps, and `## Risks and escalation`, so a step number above 5.24 and every R identifier that another section cites don't resolve yet. Steps 5.20 to 5.24 cite K48, which isn't written yet. Phase 5's own decisions (K45 onward), M17 to M19, and the amendments it needs to the baselines table, the Dispatches paragraph and the component map aren't written yet either. Cited and without a row: premises P117 to P123 (steps 1.8, 2.1a, 2.4, 2.5, 2.6 and 2.7 cite them; N45 holds the measurements for P122 and P123 and a new P124), and departures A17, A18 and A19 (steps 2.6, 2.7 and 2.9 cite them; table A ends at A16). N44 amended K7 (two helpers in `schedule.py`, and where `SheetInputs` lives), K8 (one import under `TYPE_CHECKING`) and K15 (the late-tick rule), and records a production read that was refused, so one quantity is not measured. N39 corrects N26: a half-hour run isn't free of effect on what the signal slot reads. N40 supersedes N35's reading of the FUSION line's `dimensions`. N41 amended K24 (the cadence module is `core/specialist_cadence.py`) and K26 (a forward helper in `main.py` carries the cycle event from the specialist bus to the main bus), and supersedes the step designs that named `tests/ai/test_mech_bias_cycle.py` as the harness. N43 amended the `frontend/package.json` row of the deletions: the `react-markdown` line is removed by hand and the lock follows through a lock-only install, because a worktree's `node_modules` is a junction to the main tree's
-TOOLS: Bash answered `git rev-parse HEAD` with bab53de5805dcb38cfa8b4d455a116e43fec6f2d at 2026-10-05T06:38Z, 5040ef1b at 06:43Z to 07:02Z, 211d6751 at 07:07Z and 07:11Z (PowerShell gave the same sha at 07:10Z), d0b3a520 at 07:18Z, 7f84347a at 07:31Z, 943f072a at 07:38:33Z, 4e04f5401d7621ebf178c967a27e96823ec619b1 at 07:52:09Z, 7d8a159ed88b6d85e2113dc9b9921294d75e1c2d at 08:26:40Z, 27b712ed3b2a7c5c5b274e95789c48679d8e1f35 at 08:33:52Z, ba67fa9d26b26d78f043a9f2fc7016782adcf1a2 at 08:44:24Z, and 283fa66ad19451808198a0b9b2da785b6ec8502f at 09:00:27Z, 09:14:16Z, 09:19:17Z, 09:24:23Z, 09:25:35Z, 09:33:27Z, 09:36:11Z, 09:43:21Z, 09:47:51Z, 09:52:51Z, 09:53:46Z and 09:55:30Z. One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). `git diff --name-only bab53de5 HEAD -- src tests frontend docs/intel-redesign-mockup.html alembic` at 09:00Z (run with `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example` added to the path list) lists the same seven files as at 07:52Z, `frontend/src/components/KitchenSink.tsx` and six under `frontend/src/features/chart/`, so line citations against bab53de5 hold for every file this plan cites. Second run: Bash answered `git rev-parse HEAD` with a2dd534a89007feab988e06f1e91b9a79ce816c9 at 2026-10-05T11:14:33Z and ba47fb76e4e1ef6bbe4580bc3d0c15238a52fe3c at 11:15:06Z. The same path check at 11:15:06Z lists 14 files: the seven above, and seven that the merge `91e011f3` brought, `src/booksmart/indicators/volume_profile/acceptance.py`, `src/booksmart/research/acceptance_replay.py`, `src/booksmart/research/acceptance_scoring.py` and four test files under `tests/` (`research/test_acceptance_replay.py`, `research/test_acceptance_scoring.py`, `scripts/test_replay_value_area_acceptance.py`, `test_value_area_acceptance.py`). `Grep` for `acceptance` over this file finds no citation of any of the seven, and `ls alembic/versions` still ends at `0049_news_items_event_time_utc.py`, so the citations against bab53de5 still hold for every file this plan cites. Later answers of the second run (other sessions are committing): e032ddef at 11:20:14Z, ed0b145e at 11:26:45Z, 8761096a at 11:31:09Z, 4f1ecd02e185884aaec0529dc2d380fd1db914d2 at 11:33:59Z, 9c13b09e30536ce64f17616ab7c37195126f3bc8 at 11:37:58Z, fbbc982d6da6697b3d0c76e4448541045fc715ea at 11:39:48Z, 6b482a51c599781f614d6ba6e2ad8bcb1b24a6de at 11:45:40Z, 17866330aa62301b3be0a06ef5536ab9902cb85d at 11:52:33Z, 003105d8edad899cd8d85623fe599269f5630b6b at 11:57:08Z e7423cb41ecffa04515c8f08f967ca1eda47b087 at 12:03:32Z and 12:13:57Z, 56bebeaf036d0c1736910f750c96ef7c08bbd366 at 12:24:59Z and 12:25:49Z, 09f881f2213a9a89544367dd8809287f5024f118 at 12:39:33Z, 6c2d08707fdec4ecf5f8834a6d5d8b4b106b8a49 at 12:52:45Z, 98761dcc734a8ccbf3be2c578826dc46358404c6 at 13:08:18Z, 01fa627b15b57b96d15a092740a9666036a05354 at 13:20:11Z, and cc55758fad2824c64d964727865a51d922836f52 at 13:33:27Z and 13:41:59Z. The path check hasn't been run again since 11:15:06Z; it is run once more in the last pass
+LAST UPDATED: 2026-10-05T15:03:57Z, by the third planner run, after note N58 gained the reads and measurements behind phase 6 (the mockup's strip, layout and rules, the stylesheet contract test, the shell's geometry, the reused components, the routes, the contract's unused block, the census of the brief's names, and the design of phase 6 as it stood). Not on disk at 15:04Z: any line of phase 6, the deploy steps, `## Risks and escalation`, and the premise rows P117 to P131. The 14:45Z text, kept: 2026-10-05T14:45:03Z, by the third planner run, after note N57 (the check of steps 5.25 to 5.32 against the mockup: what agrees, three kept extensions, and seven corrections of decoration and layout) and the dated amendments under steps 5.26, 5.28, 5.30 and 5.32 were written; so "the check of steps 5.25 to 5.32" in the 14:42Z text that follows is now on disk, and phase 5 is closed. Not on disk at 14:45Z: phase 6, the deploy steps, `## Risks and escalation`, and the premise rows P117 to P131. The 14:42Z text, kept: 2026-10-05T14:42:21Z, by the third planner run, after the three amendments for phase 5 were written (the Dispatches paragraph now says eight dispatches; the baselines table has rows for `MockDataSource.test.ts` and `specialistCycle.test.ts`; the component map has an amending paragraph with the 30 new files of phase 5). On disk since the 14:33Z text that follows: M17 to M19 in table M, A17 to A19 in table A, and those three amendments. Cited and not yet written at 14:42Z: premises P117 to P131 (M18 cites P127, M19 cites P128, A17 cites P129, A18 cites P130, A19 cites P123 and P131), R22, step 6.1, and every other R identifier. Still not on disk at 14:42Z: the check of steps 5.25 to 5.32 against the mockup, phase 6, the deploy steps, `## Risks and escalation`, and the premise rows. The 14:33Z text, kept: 2026-10-05T14:33:44Z, by the third planner run, after K45 to K48 were written under "Decisions taken while phases 3 to 6 were written" (the second run ended at 13:53Z on a network error, after its last write at 13:45:15Z; `tasks/intel-redesign-part2-plan-brief-delta-3-2026-10-05.md` is the third run's brief). CORRECTION TO WHAT FOLLOWS, measured by a heading and step census at 14:27Z: steps 5.25 to 5.32 and the caller's gates after phase 5 ARE on disk (the second run wrote them at 13:45:15Z and didn't update this block), so the words "phase 5 as far as step 5.24" and "Not on disk: steps 5.25 to 5.32 ... and the caller's gates after phase 5" below are out of date; steps 5.25 to 5.32 are NOT yet checked against the mockup. K45 to K48 ARE on disk since 14:33Z, so "K48, which isn't written yet" and "(K45 onward) ... aren't written yet" below are out of date too. K47 and K48 cite P125, P126, R22 and step 6.1, none of which is written yet. Still not on disk at 14:33Z: M17 to M19, A17 to A19, the three amendments for phase 5, phase 6, the deploy steps, `## Risks and escalation`, and premises P117 to P126. The second run's text, kept as it wrote it at 13:41:59Z: by the second planner run (the first ended at about 10:40Z on the account's session limit, inside the Steps; `tasks/intel-redesign-part2-plan-brief-delta-2-2026-10-05.md` is its continuation brief), after steps 5.19 to 5.24 (the hooks `useCycleWindow`, `useOutlook` with `useOutlookRun`, and `useCadence` with `CadenceSeg`) and notes N54 to N56 were written. On disk: the Steps section's conventions, the worktree, the implementer's rules, the dispatches, the baselines table, the key table, phase 1 (steps 1.1 to 1.10), phase 2 (steps 2.1a to 2.15), phase 3 (steps 3.1 to 3.11) and phase 4 (steps 4.1 to 4.14), each with the caller's gates after it, and phase 5 as far as step 5.24, with the caller's gates between its two dispatches and the opening of the second dispatch. CONTRACT, Premises (P1 to P116), Decisions (K1 to K38, tables A, M and W, the component map, "Deletions that the go covers", and K39 to K44 under "Decisions taken while phases 3 to 6 were written") and Working notes N1 to N56 are in this file. Corrections of this stretch, each in N54 or N56: step 5.17 adds 46 tests and step 5.18 ends at 67 (a duplicate number formatter went, and `biasView` gained `empty`); M16 is amended in place (a deferred finding is never blank, so a card with no stored finding draws no vote chip). Not on disk: steps 5.25 to 5.32 (the components; phase 5 says so at its end) and the caller's gates after phase 5, phase 6, the deploy steps, and `## Risks and escalation`, so a step number above 5.24 and every R identifier that another section cites don't resolve yet. Steps 5.20 to 5.24 cite K48, which isn't written yet. Phase 5's own decisions (K45 onward), M17 to M19, and the amendments it needs to the baselines table, the Dispatches paragraph and the component map aren't written yet either. Cited and without a row: premises P117 to P123 (steps 1.8, 2.1a, 2.4, 2.5, 2.6 and 2.7 cite them; N45 holds the measurements for P122 and P123 and a new P124), and departures A17, A18 and A19 (steps 2.6, 2.7 and 2.9 cite them; table A ends at A16). N44 amended K7 (two helpers in `schedule.py`, and where `SheetInputs` lives), K8 (one import under `TYPE_CHECKING`) and K15 (the late-tick rule), and records a production read that was refused, so one quantity is not measured. N39 corrects N26: a half-hour run isn't free of effect on what the signal slot reads. N40 supersedes N35's reading of the FUSION line's `dimensions`. N41 amended K24 (the cadence module is `core/specialist_cadence.py`) and K26 (a forward helper in `main.py` carries the cycle event from the specialist bus to the main bus), and supersedes the step designs that named `tests/ai/test_mech_bias_cycle.py` as the harness. N43 amended the `frontend/package.json` row of the deletions: the `react-markdown` line is removed by hand and the lock follows through a lock-only install, because a worktree's `node_modules` is a junction to the main tree's
+TOOLS: Bash answered `git rev-parse HEAD` with bab53de5805dcb38cfa8b4d455a116e43fec6f2d at 2026-10-05T06:38Z, 5040ef1b at 06:43Z to 07:02Z, 211d6751 at 07:07Z and 07:11Z (PowerShell gave the same sha at 07:10Z), d0b3a520 at 07:18Z, 7f84347a at 07:31Z, 943f072a at 07:38:33Z, 4e04f5401d7621ebf178c967a27e96823ec619b1 at 07:52:09Z, 7d8a159ed88b6d85e2113dc9b9921294d75e1c2d at 08:26:40Z, 27b712ed3b2a7c5c5b274e95789c48679d8e1f35 at 08:33:52Z, ba67fa9d26b26d78f043a9f2fc7016782adcf1a2 at 08:44:24Z, and 283fa66ad19451808198a0b9b2da785b6ec8502f at 09:00:27Z, 09:14:16Z, 09:19:17Z, 09:24:23Z, 09:25:35Z, 09:33:27Z, 09:36:11Z, 09:43:21Z, 09:47:51Z, 09:52:51Z, 09:53:46Z and 09:55:30Z. One bounded production read (null counts in two tables) was refused by the permission system at about 09:35Z and not retried by any route (N44). `git diff --name-only bab53de5 HEAD -- src tests frontend docs/intel-redesign-mockup.html alembic` at 09:00Z (run with `scripts/signal_review_dossiers.py`, `scripts/candle_replay.py`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml` and `.env.example` added to the path list) lists the same seven files as at 07:52Z, `frontend/src/components/KitchenSink.tsx` and six under `frontend/src/features/chart/`, so line citations against bab53de5 hold for every file this plan cites. Second run: Bash answered `git rev-parse HEAD` with a2dd534a89007feab988e06f1e91b9a79ce816c9 at 2026-10-05T11:14:33Z and ba47fb76e4e1ef6bbe4580bc3d0c15238a52fe3c at 11:15:06Z. The same path check at 11:15:06Z lists 14 files: the seven above, and seven that the merge `91e011f3` brought, `src/booksmart/indicators/volume_profile/acceptance.py`, `src/booksmart/research/acceptance_replay.py`, `src/booksmart/research/acceptance_scoring.py` and four test files under `tests/` (`research/test_acceptance_replay.py`, `research/test_acceptance_scoring.py`, `scripts/test_replay_value_area_acceptance.py`, `test_value_area_acceptance.py`). `Grep` for `acceptance` over this file finds no citation of any of the seven, and `ls alembic/versions` still ends at `0049_news_items_event_time_utc.py`, so the citations against bab53de5 still hold for every file this plan cites. Later answers of the second run (other sessions are committing): e032ddef at 11:20:14Z, ed0b145e at 11:26:45Z, 8761096a at 11:31:09Z, 4f1ecd02e185884aaec0529dc2d380fd1db914d2 at 11:33:59Z, 9c13b09e30536ce64f17616ab7c37195126f3bc8 at 11:37:58Z, fbbc982d6da6697b3d0c76e4448541045fc715ea at 11:39:48Z, 6b482a51c599781f614d6ba6e2ad8bcb1b24a6de at 11:45:40Z, 17866330aa62301b3be0a06ef5536ab9902cb85d at 11:52:33Z, 003105d8edad899cd8d85623fe599269f5630b6b at 11:57:08Z e7423cb41ecffa04515c8f08f967ca1eda47b087 at 12:03:32Z and 12:13:57Z, 56bebeaf036d0c1736910f750c96ef7c08bbd366 at 12:24:59Z and 12:25:49Z, 09f881f2213a9a89544367dd8809287f5024f118 at 12:39:33Z, 6c2d08707fdec4ecf5f8834a6d5d8b4b106b8a49 at 12:52:45Z, 98761dcc734a8ccbf3be2c578826dc46358404c6 at 13:08:18Z, 01fa627b15b57b96d15a092740a9666036a05354 at 13:20:11Z, and cc55758fad2824c64d964727865a51d922836f52 at 13:33:27Z and 13:41:59Z. The path check hasn't been run again since 11:15:06Z; it is run once more in the last pass. Third run: Bash answered `git rev-parse HEAD` with 4043223e00cd16f613445d735153187c3cdb40cc at 2026-10-05T14:27:08Z, 14:27:29Z and 14:32:46Z, and a0f5cc3526461fa62fe27edf2e0e5b4bed8ab59c at 14:42:21Z, 14:46:04Z, 14:49:41Z, 14:51:32Z, 14:55:22Z and 15:03:57Z. The path check run again at 14:46:04Z lists 37 files (N58), none of them cited by this plan, so the citations against bab53de5 still hold; it is run once more in the last pass
 DECIDED: four operator rulings of 2026-10-05T07:23:02Z (delta 1, N21): (1) the hourly / every-30m-close switch for the specialists is kept as a real control, opening on hourly; (2) the bias's business logic is copied from the half-hour chime application as it is; (3) the briefs reader is removed from the terminal, the backend's brief untouched; (4) the wording the mockup lacks is decided in the plan, as a recommendation of the session that the operator went with. The planner's decisions K5 to K38 are locked by the Decisions section: the code name `outlook`; the bias computed in each product's process from a port of the application; the store `outlook_runs` with every run stored; the application's schedule gated to scheduled closes; one run at a time on the service's own lock; a run on demand stored and marked; two trigger events, one history domain and four keyed actions; cells stored on the finding rows; the half-hour run as the panel stage only, never installed; the cadence in `user_settings`, one per product; one window load for the grid; the FUSION line on the backend's fields; fixtures as the port's proof; the copied-file rule (K31); six phases on one branch with one merge and one deploy. Review need check (K38): a review is needed, because the change reaches the running system through two migrations, a cron job and a loop task in `main.py`, and a prefactor of the live cycle function
-OPEN: next is the rest of phase 5 (steps 5.25 to 5.32, the components `SpecialistCard`, `FusionLine`, `DeltaCard`, `CandlesCard`, `CycleGrid` and `BiasCard`, and the caller's gates after the phase), inserted above `## Working notes` in place of the sentence that says they aren't written; then K45 onward, M17 to M19 and the three amendments; then phase 6, the deploy steps, `## Risks and escalation`, the rows P117 to P123 and A17 to A19, and a last pass over every cited identifier. For the operator, so far: a ruling on the half-hour run's effect on what the signal slot reads (K35, N39); the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read the permission system refused at about 09:35Z and that isn't to be retried by any route (N44)
+OPEN: (third run, 14:45Z) next, in this order: phase 6; the deploy steps; `## Risks and escalation`; premises P117 to P124; and a last pass over every cited identifier. For the operator, so far: a ruling on the half-hour run's effect on what the signal slot reads (K35, N39); the null counts in `public.liquidity_key_levels` and `public.large_trade_alerts`, a read the permission system refused at about 09:35Z and that isn't to be retried by any route (N44)
 ```
 
 Brief: `tasks/intel-redesign-part2-plan-brief-2026-10-05.md` (committed at `bab53de5`), amended by
@@ -768,6 +768,9 @@ They agree on the nine thresholds, `_UP`, `_DOWN`, `shape_of`, the classifier's 
 | A14 | The `ny` strings are formatted in Python. | The application formats them in SQL; the fixture's session comparison pins them equal. |
 | A15 | `BiasUnavailable` is named `OutlookUnavailable`. | K5. |
 | A16 | The candle functions come from the repo through the adapter. | Delta 1 section 2; see "Candle model differences". |
+| A17 | `frame_of` tests membership in `CLOSES`. (Written 2026-10-05 by the third run, from step 2.9; P129.) | The application tests it in `FRAMES`, which also holds its request lines, tab words and button words, none of which is ported (A7). The two mappings have the same two keys, `30m` and `4h`, so the function returns the same frame for every input. |
+| A18 | An empty bar read is refused with the application's own sentence, `No {root} minute bars in the 24 hours before the request.` (Written 2026-10-05 by the third run, from steps 2.6 and 2.7; P130.) | The state is a contract that resolves and has no bar at or before one minute before the reference inside the lookback. The application has no branch for it: it converts `last_bar_epoch` with `int(...)` and then indexes `bars[-1]`. A refusal in words is what an `unavailable` run stores and what W5 draws. |
+| A19 | The reference is the request's time cut to the whole second. (Written 2026-10-05 by the third run, from steps 2.6 and 2.7; P123, P131.) | The application takes it in SQL as `extract(epoch from now())::bigint`, and that cast rounds to the nearest second on Postgres (P123). The port takes the time once in Python and hands one integer to every reader, so the two can differ by one second for the same instant, on a sheet whose times are written to the minute. Cutting never names a reference later than the request. |
 
 Kept as they are, and so not departures: the `PRODUCTS` table with the gold cash window of 08:20
 to 13:30, `USER_AGENT`, `SESSION_PREFIX`, `MAX_TOKENS = 24000`, `CALL_TIMEOUT_S = 150`, the four
@@ -795,6 +798,9 @@ runs no missed one (`app/app.py:112`, `:788`, read 2026-10-05).
 | M14 | Over a weekend the next-run text keeps the mockup's one format, for example "next run 18:32 NY, in 49 h 15 min". | The mockup never crosses a day; a second format would be an element it lacks. |
 | M15 | The page sits inside the terminal's shell and `.dash`, not the mockup's own top bar. | Brief ruling 6: Intel stays in the terminal. |
 | M16 | A specialist that deferred draws the `DEFER` chip over its stored state and its stored sentence, and the `options` card of a product with no options read is that case. A card whose run stored no finding for it draws the terminal's "no reading" and no vote chip. (Amended 2026-10-05 by the second run, N56. The first wording was: "The `options` card of a product with no options read shows the terminal's "no reading" and a `DEFER` chip." It ran two cases together: a deferred finding always carries a state and a sentence, `src/booksmart/ai/mech_dimensions.py:122-136`.) | The mockup draws gold only. |
+| M17 | The two folds of the BIAS card return to their defaults when the run drawn changes: Reasoning open and Facts closed for an answered run, Facts open for a run with no answer. On the mockup a fold stays as the trader left it, across a frame change too (`:543`, `:1014-1033`). (Written 2026-10-05 by the third run, from steps 5.31 and 5.32.) | W3 opens the facts under a run with no answer, so a fold's state has to belong to the run drawn. A fold left closed on one run would otherwise hide the only thing a run with no answer has to show. |
+| M18 | A number on a card is written by the terminal's `products/format.ts`, which differs from the mockup's `sgn` (`:466`) in three places: a zero delta reads `+0` and a zero price change `+0.0`, where the mockup writes `0` and `0.0`; a price change of 1,000 points or more has no thousands separator; and a level has none either (`4298.5 support`, where the mockup's sample reads `4,298.5 support`, `:647`). A delta keeps its separator, and a negative keeps U+2212, as on the mockup. (Written 2026-10-05 by the third run, from the opening of phase 5 and N54; P127.) | Every other page of the terminal writes the same three quantities through these functions, and the FLOW page's AXIS R column shows the same delta and price change. A second formatter for one page would give one level two spellings. |
+| M19 | The strip keeps `SummaryStrip`'s own pill as the last element, after the `KZ` chip, and it is the only place the word `LIVE` appears: it reads `LIVE`, `MARKET CLOSED` or `SCHEDULED BREAK` by the market's state while the page shows the live moment. The mockup's `#live` button is drawn only at a past close, where it reads `RETURN TO LIVE`, and the pill isn't drawn then (`live={false}`). The mockup draws the button always: `LIVE` and disabled when the view is live, before the `KZ` chip (`:316`, `:846-849`). (Written 2026-10-05 by the third run, from N55.) | The mockup's `LIVE` means "the view is live"; the terminal's means "the market is open and the feed is live" on every page (P128). Both on one strip would put the word twice with two meanings, and `LIVE` beside `MARKET CLOSED` over a weekend. W8 keeps the strip's MARKET CLOSED and SCHEDULED BREAK, so the pill stays and the button gives way. |
 
 ### Facts for the operator: the 30m setting
 
@@ -897,6 +903,47 @@ New files, all in phase 5: `intelTime.ts`, `intelView.ts`, `wording.ts`, `outloo
 `specialists/SpecialistCard.tsx`, `DeltaCard.tsx`, `CandlesCard.tsx`, `FusionLine.tsx`,
 `CycleGrid.tsx`, `testSupport.tsx`, each with its test file except `testSupport.tsx`.
 
+**Amended 2026-10-05T14:38Z by the third run, to agree with phase 5 as it is written.** The
+table and the sentence above were written before phase 5; where they differ from this paragraph,
+this paragraph holds.
+
+- **The new files of phase 5 number 30**, all under `frontend/src/features/intel/`: fifteen
+  modules, thirteen test files and two files of test support.
+
+  | module | its test file | steps |
+  |---|---|---|
+  | `specialists/pageRange.ts` | none of its own: `specialists/useCycleWindow.test.tsx` pins it, and step 5.20 carries its mutation | 5.1 |
+  | `intelTime.ts` | `intelTime.test.ts` | 5.7, 5.8 |
+  | `outlook/outlookRun.ts` | `outlook/outlookRun.test.ts` | 5.11, 5.12 |
+  | `wording.ts` | `wording.test.ts` | 5.13, 5.14 |
+  | `intelView.ts` | `intelView.test.ts` | 5.15 to 5.18 |
+  | `specialists/useCycleWindow.ts` | `specialists/useCycleWindow.test.tsx` | 5.19, 5.20 |
+  | `outlook/useOutlook.ts` | `outlook/useOutlook.test.tsx` | 5.21, 5.22 |
+  | `specialists/useCadence.ts` | none of its own: `specialists/CadenceSeg.test.tsx` is its seam | 5.24 |
+  | `specialists/CadenceSeg.tsx` | `specialists/CadenceSeg.test.tsx` | 5.23, 5.24 |
+  | `specialists/SpecialistCard.tsx` | `specialists/SpecialistCard.test.tsx` | 5.25, 5.26 |
+  | `specialists/FusionLine.tsx` | `specialists/FusionLine.test.tsx` | 5.25, 5.26 |
+  | `specialists/DeltaCard.tsx` | `specialists/DeltaCard.test.tsx` | 5.27, 5.28 |
+  | `specialists/CandlesCard.tsx` | `specialists/CandlesCard.test.tsx` | 5.27, 5.28 |
+  | `specialists/CycleGrid.tsx` | `specialists/CycleGrid.test.tsx` | 5.29, 5.30 |
+  | `outlook/BiasCard.tsx` | `outlook/BiasCard.test.tsx` | 5.31, 5.32 |
+  | `testFixtures.ts`, `testSupport.tsx` | test support, no test file (K46) | from 5.7 and 5.19 |
+
+  The first fifteen rows are the modules, and thirteen of them have a test file of their own.
+  The last row is the two support files. `SpecialistCard.tsx` also exports `VoteChip`, which the
+  delta card, the candles card and the FUSION line import.
+- **`specialists/specialistCache.ts` is changed, not only reused**: step 5.2 moves
+  `SpecialistCyclesResult` and `Status` into it, and phase 6 rewords its header comment, which
+  names `IntelTabs` and the hook that go.
+- **`specialists/specialistCycle.ts`** gains `deltaCells` and `candleCells` in steps 5.9 and
+  5.10. What it loses in phase 6, and the fate of each name that the deletions orphan, is in
+  phase 6's step for that file, which supersedes the table's list for it. (Phase 6 isn't on disk
+  at this write; its step numbers are filled in here when it is.)
+- **Existing files that phase 5 changes outside `features/intel/`** (the table above lists only
+  that folder): `frontend/contract/ws_contract.json` (step 5.3), `types/events.ts`,
+  `types/history.ts`, `services/mock/fixtures/events.ts` and `services/mock/history.ts` (step
+  5.4), and `services/datasource/MockDataSource.ts` with its test (steps 5.5 and 5.6).
+
 ### Deletions that the go covers
 
 The operator sees this list before the go (delta 1 section 3). Phase 6 makes every one of them.
@@ -981,6 +1028,76 @@ that a decision left, it says which.
   it, which costs nothing but the order. Rejected: a `try` around the run that returns a fifth
   reason (nothing reads it).
 
+The four below are phase 5's. The second run designed its steps on them and ended before it wrote
+them down; the third run wrote them at 2026-10-05T14:33Z from the steps that cite them and from
+notes N48 to N56, and each says which lines it was read from.
+
+- **K45. The page's rules live in four pure modules, the hooks only read, and a component draws a
+  model.** `intelTime.ts` holds the clock rules (closes, frames, the New York texts);
+  `intelView.ts` holds what each part of the page shows (`voteOf`, `cycleInForce`, `gridModel`,
+  `stripModel`, `fusionLine`, `deltaCount`, `candleVote`, `h12Sentence`, `biasView`);
+  `wording.ts` holds table W; and `outlook/outlookRun.ts` holds the normalizers of a stored run.
+  A hook reads the data source and returns rows. A component takes its model as props and reads
+  no store, no data source and no clock; `CadenceSeg` is the one exception, because the switch is
+  a control with its own read and write (step 5.24). So a rule is pinned by a small test on a
+  return value (steps 5.7 to 5.18), and a component test asserts only what is drawn. Read from:
+  steps 5.7 to 5.18, and the opening lines of steps 5.30 and 5.32. Rejected: the rules inside the
+  components, as `SpecialistsPage.tsx` has them today (each rule would need a rendered page and a
+  fake clock to pin); one module for all of it (the clock rules have no knowledge of a finding,
+  and the two halves change for different reasons).
+- **K46. The hook and component tests of phase 5 run on the terminal's own fake data source,
+  and mock nothing.** `createFakeDataSource()` and `renderShell` of `frontend/src/test/
+  shellHarness.tsx` (`:77`, `:87`) are the harness; a reply is a value, a function of the
+  request's params, a parked promise or a rejection. A hook that needs the time takes `nowMs` as
+  an argument with `Date.now` as its default, so no test uses a fake timer or waits on the wall
+  clock. The shared rows live in `features/intel/testFixtures.ts`, a `.ts` file with no
+  component in it, and the shared render helpers in `features/intel/testSupport.tsx`, which
+  exports what `shellHarness.tsx` exports in kind (functions that render), so neither trips the
+  `react-refresh` lint rule. No line cites this number; it records the choice that steps 5.5,
+  5.19, 5.21 and 5.23 make. Rejected: moving `makeDs` out of `useSpecialistCycles.test.tsx`
+  (it answers by domain only and records no params, and the old test, which phase 6 deletes,
+  would be edited in phase 5); `vi.mock` on the data-source module (it mocks the seam the hook
+  is tested through); `vi.useFakeTimers` (the async harness of `shellHarness.tsx` resolves on
+  real microtasks, and a fake clock under it is where a small test starts to hang).
+- **K47. A card on the specialists' side draws the mockup's own words, each chosen by a stored
+  value, and nothing that the run didn't store.** Four places: (1) the vote chip is the mockup's
+  `CHIP` (`:763`) on `voteOf`'s letter, so a deferred finding reads `DEFER` and never `NEUTRAL`;
+  (2) the delta card's counted line and each cell's reward word come from the stored cells
+  (`verdict`, `below_floor`), and the terminal's `features/flow/axisR.ts` isn't called, because
+  `axisRLong` needs a side that a stored cell doesn't carry (N48); (3) the candles card's vote
+  line is the stored 30m lean, and its H12 line is the mockup's three sentences (`:890`) on the
+  stored 15m state: `BUYERS_IN_CONTROL` refuses a SHORT, `SELLERS_IN_CONTROL` refuses a LONG,
+  and any other stored state "refuses nothing. Both sides pass." This supersedes N37's "anything
+  else draws nothing"; N49 holds the reading; (4) the chip after the FUSION line is the engine
+  name that the run stored, the `model` of the cycle's findings, and no chip is drawn when the
+  findings carry none or disagree. The mockup's chip there is the literal `mech-dimensions-v1`
+  (`:419`), which is what a mechanical run stores (P126); the page derives it, in step 6.1.
+  Read from: steps 5.25 to 5.28 and N49 at "K47 below locks it". Rejected: a literal
+  `mech-dimensions-v1` (it would be a false statement on the first cycle that an LLM panel
+  produced); a sentence synthesised in the frontend where a cell is missing (W10 says so
+  instead); the H12 line hidden for every state but the two that refuse (the mockup draws it
+  always, and "refuses nothing" is what a trader needs to read on the other states).
+- **K48. The bias list lives in `useOutlook`'s own state, and the GENERATE NOW wait ends on
+  exactly four things.** The list isn't cached across a remount. The specialists' cache
+  (`specialistCache.ts`, a zustand store) exists because `IntelTabs` navigated with `<Link>`, so
+  each tab switch unmounted the page (`specialistCache.ts:4-7`, P125); phase 6 deletes
+  `IntelTabs` and the second route, so the page unmounts only when the trader leaves Intel for
+  another section. A return then shows W14 on the bias column for one list read and one
+  `get_outlook_run`, while the right column draws at once from the specialists' cache, which
+  `useCycleWindow` keeps (K29). The wait starts at the click, and ends on: the `OUTLOOK` event
+  whose `trigger` is `on_demand`; a reply `accepted: false` that names a `running_frame`, which
+  sets `busyFrame` (W12); any other reply or a rejected request, which sets `requestFailed`
+  (W11); and a reconnect. A scheduled run's event never ends it, and `accepted: true` changes
+  nothing, because the answer arrives as an event and not as the reply (K17). Read from: step
+  5.22's rows "where the list lives", "the reply to `generate_outlook`", "an `OUTLOOK` event"
+  and "a reconnect". Rejected: a second zustand cache for the runs (it buys one spared read on
+  a return from another section, and a cache next to a guard needs its own expiry rule: a
+  product switch, a reconnect and a truncated read would each have to clear it; R22 names the
+  trigger that would reopen this); ending the wait on a timer (every run that ends publishes
+  `OUTLOOK`, in any status, K18, and a process that dies inside a run drops the socket, which
+  the reconnect rule covers; so a timer in the page could only end a wait whose run is still
+  going, and re-arm a button that the lock of K16 would then refuse).
+
 ## Steps
 
 ### How a step reads
@@ -1049,9 +1166,13 @@ Each step is written `[change] -> verify: [check]`, carries a mark, and is one c
 
 ### Dispatches
 
-Seven, each on one brief file under `tasks/`, each after the caller's gates on the one before:
+Eight, each on one brief file under `tasks/`, each after the caller's gates on the one before:
 phase 1; phase 2 up to step 2.3; phase 2 from step 2.4, after the caller's capture (step 2.1b);
-phase 3; phase 4; phase 5; phase 6. No implementer runs while a deploy is armed or running.
+phase 3; phase 4; phase 5 from step 5.1 to step 5.18 (the pure modules); phase 5 from step 5.19
+to step 5.32 (the hooks and the components), after the caller's `npx tsc -b`; phase 6. No
+implementer runs while a deploy is armed or running. (Amended 2026-10-05T14:38Z by the third
+run: this said "Seven", with phase 5 as one dispatch. Phase 5's own opening splits it in two,
+and the caller's gate between them is written after step 5.18.)
 
 ### Baselines the dispatching session measures
 
@@ -1065,9 +1186,17 @@ measure in the worktree before the first dispatch, and to write into the brief. 
 | `tests/websocket/test_history_specialists.py` | the same form | 1.9, 1.10 |
 | `tests/websocket/test_frontend_contract.py` | the same form | 1.9, 1.10, 3.5 to 3.8, 4.4, 4.5 |
 | `tests/ai/test_mech_bias_cycle.py`, `tests/ai/test_mech_directive_cutover.py`, `tests/ai/test_specialist_shadow_lineage.py`, `tests/ai/test_specialist_digest.py` | one command naming the four files | 4.1 |
-| `frontend/src/services/mock/fixtures/contract.test.ts` | `npx vitest run <file>` from `frontend/` | 1.10, 5.x, 6.2, 6.3 |
+| `frontend/src/services/mock/fixtures/contract.test.ts` | `npx vitest run <file>` from `frontend/` | 1.10, 5.3, 5.4, 6.2, 6.3 |
+| `frontend/src/services/datasource/MockDataSource.test.ts` | the same form | 5.5, 5.6 |
+| `frontend/src/features/intel/specialists/specialistCycle.test.ts` | the same form | 5.9, 5.10 |
 | `frontend/src/services/ws/topics.test.ts` | the same form | 6.2, 6.3 |
 | `frontend/src/features/intel` and `frontend/src/app` | `npx vitest run src/features/intel src/app` | 5.1, 5.2, 6.x |
+
+(Amended 2026-10-05T14:38Z by the third run, for phase 5: the `contract.test.ts` row said "5.x",
+and the rows for `MockDataSource.test.ts` and `specialistCycle.test.ts` are new, because steps
+5.5 and 5.9 print "its baseline" for them. A frontend count is taken on the worktree's base
+commit, before step 5.1. The rows that phase 6 uses are set again when phase 6 is written; until
+then "6.x" stands as the second run left it.)
 
 ### The key table (shared by the capture tool and the loader)
 
@@ -2755,6 +2884,10 @@ vite's unresolved-import error for its own module, and runs no test.
 | `VoteChip({vote})`, exported from `SpecialistCard.tsx` | the mockup's `CHIP` (`:763`) on `voteOf`'s letter: `L` draws `▲ LONG`, `S` draws `▼ SHORT`, `·` draws `· NEUTRAL`, and `D` draws `DEFER`. The delta card, the candles card and the FUSION line reuse it |
 | `FusionLine({fusion, model})` | a `section` named "Fusion" with the heading `Fusion`. With a null `fusion` it draws W9's `no fused panel for this cycle` in place of the line. Otherwise, from `fusionLine(fusion)`: 'long {long} · short {short} · dominant {chip} · dimensions {dimensions} · flow {flow}', where the chip is `VoteChip` for `L` and `S` and the text `NONE` for `·` (`:928`). After the line, a chip with `model` when it isn't null (K47) |
 
+Decoration, with no test (amended 2026-10-05T14:44Z, N57 correction 1): for no dominant side the
+FUSION line draws `NONE` inside a plain chip, the element that `VoteChip` draws but with no
+side's class (the mockup, `:928`), not as bare text. Step 5.25's 'dominant NONE' still holds.
+
 -> verify: the 5.25 command prints `Test Files  2 passed (2)` and `Tests  15 passed (15)`.
 
 **5.27 R.** The delta card and the candles card, red (K22, K47, M2, W10). New files
@@ -2821,6 +2954,13 @@ reading` and nothing else.
 | `CandlesCard`, under the cells | `h12Sentence(cells)` when it isn't null, then the fine line of the last test |
 | `CandlesCard`, no cells | with `candleCells` null it draws W10 in place of the list, no vote line and no H12 sentence, and keeps the fine line |
 
+Decoration, with no test (amended 2026-10-05T14:44Z, N57 corrections 2 and 3). In the delta
+card: a delta value carries `itl-up` when it is above zero and `itl-dn` when it is below, and
+neither at zero or with no value (`:903`); a reward word carries `itl-up` for `REWARDED`,
+`itl-un` for `UNREWARDED` and `itl-dn` for `DIVERGENT` (`:770`, `:905`); the session cell carries
+`itl-ses` (`:909`). In the candles card: the lean word carries `itl-up` for `▲ up` and `itl-dn`
+for `▼ down` (`:767`, `:883`); the flow word carries none.
+
 -> verify: the 5.27 command prints `Test Files  2 passed (2)` and `Tests  21 passed (21)`.
 
 **5.29 R.** The Cycles grid, red (K30, W16). New file
@@ -2862,6 +3002,22 @@ it.
 | the spans | a day header and a cell carry their span as an inline `gridColumn`, which is a count (N54, N56). The component uses no other inline style |
 | under the grid | the legend's five entries (`:439-445`): `L` 'long', `S` 'short', `·` 'neutral, or stand aside', `D` 'defer', and a wide `L` 'one run, still in force'; then `model.rule`; then the term 'Deferred in view' with `model.deferred` as its list, or 'none in view' when the list is empty (`:832`) |
 | what it never draws | W14, W15 and W17. Those take the place of the whole right column, and the page draws them (phase 6) |
+
+Decoration and layout, with no test (amended 2026-10-05T14:44Z, N57 corrections 4 to 6):
+
+- **Classes.** A column button carries `itl-hr`, with `itl-now` on the last one and `itl-sel` on
+  the selected one (`:805`). The three rows under the separator (`fusion`, `bias 4H`, `bias
+  30m`) are the answer rows: their label and their cells carry `itl-ans` (`:813`, `:819`). A cell
+  that is a button carries `itl-tc`, its vote's class (`itl-L`, `itl-S` or `itl-D`, and none for
+  `·`), and `itl-sel` when its span holds the selected column (`:818-819`). The selected column
+  is the one of the `aria-pressed` rule above.
+- **A blank stretch** is an empty `div` with its span and no class.
+- **The scroller.** The grid sits in a wrapper that scrolls sideways on a narrow screen (the
+  mockup's `tlwrap`, `:438`). When the component mounts, and when `grain` changes, the wrapper's
+  `scrollLeft` is set to its `scrollWidth`, so the newest column is in view; a change of
+  `selectedCloseS` or of `model` doesn't move it (`:835-837`, `:1056`). This is the component's
+  one effect, and it doesn't make the component hold state. jsdom lays nothing out, so no test
+  reads it; the caller checks it in a browser after phase 6.
 
 -> verify: the 5.29 command prints `Test Files  1 passed (1)` and `Tests  14 passed (14)`.
 
@@ -2929,6 +3085,12 @@ no clock: every time-dependent text is the view's, which the page builds again e
 | a run that couldn't start | the stored `error` sentence as it is (W5). With no stored sentence it is drawn as a run that didn't finish |
 | a run that didn't finish | W6 for a scheduled run, with the HH:MM of its `closeAt`; W7 for a run on demand |
 | the clock texts | every HH:MM the card formats itself goes through `nyHm` of `intelTime.ts`, and every sentence through `wording.ts` |
+
+Decoration, with no test (amended 2026-10-05T14:44Z, N57 correction 7): the status element
+carries `itl-busy` while the button reads `GENERATING…` (`:978`); a frame button's glyph carries
+`itl-up` for `▲` and `itl-dn` for `▼` (`:1000`); the verdict carries `itl-verdict` and one of
+`itl-L`, `itl-S` and `itl-N` by its permission (`:1005`); a filled pip carries `itl-f` (`:1008`);
+and a fact row's lean word carries `itl-up` for `UP` and `itl-dn` for `DOWN` (`:1028`).
 
 -> verify: the 5.31 command prints `Test Files  1 passed (1)` and `Tests  33 passed (33)`.
 
@@ -6356,3 +6518,247 @@ set against that stamp.
 - **Phase 5 asserts two classes, in three files.** `itl-low` in the delta card's test, and
   `itl-hl` in the specialist card's test and in the page's test of phase 6, where a hover on a
   fact chip has to reach the cards. The opening of phase 5 says so.
+
+### N57. The check of steps 5.25 to 5.32 against the mockup (the third run, 2026-10-05, 14:27Z to 14:44Z)
+
+`git rev-parse HEAD` printed `4043223e00cd16f613445d735153187c3cdb40cc` at 14:27:08Z and
+`a0f5cc3526461fa62fe27edf2e0e5b4bed8ab59c` at 14:43:30Z. The second run wrote steps 5.25 to 5.32
+in one write and ended before it wrote down its check (delta 3, section 3 item 2). This is that
+check, done once: each step read against `docs/intel-redesign-mockup.html` at `bab53de5` (`:306-
+453` for the markup, `:763-770` for the word tables, `:788-838` for the grid, `:855-931` for the
+cards, `:934-969` for the folds and the fact chip, `:974-1035` for the BIAS card) and against the
+fixtures table of phase 5.
+
+**What agrees, so no step changes for it.**
+
+| step | what was compared | the mockup |
+|---|---|---|
+| 5.25, 5.26 | a card's order: the key, the state, the vote chip, the sentence, the level chip | `:859-872` |
+| 5.25, 5.26 | the vote chip's four texts | `CHIP`, `:763` |
+| 5.25, 5.26 | the FUSION line's order and words, 'long · short · dominant · dimensions · flow' | `:415` |
+| 5.25 | the default fusion row of `cyclesOf(C1000)` gives 'long 3 · short 1 · dominant ▲ LONG · dimensions 3 / 5 · flow COHERENT' | step 5.17's `fusionLine` row holds the same five values |
+| 5.27, 5.28 | the delta card's head: the key, the state, the chip, the counted line; then the sentence, the cells, the fine line | `:378-389`, `:895-898` |
+| 5.27, 5.28 | a delta cell: the name, the delta, the price change and ' pts', the reward word | `:900-906`, `AXR` `:770` |
+| 5.27, 5.28 | a cell is dim when it is under its floor or `FLAT` | `:908` |
+| 5.27, 5.28 | the session cell reads 'not scored' | `:909` |
+| 5.27, 5.28 | the delta card's fine line, word for word | `:389` |
+| 5.27, 5.28 | the candles card's head: the key, the state, the chip, the vote line; no sentence | `:397-404`, `:877` |
+| 5.27, 5.28 | a candles cell: the name with its tag, the state, then '{flow} · {lean}' | `:880-887`, `FLOWW` `:766`, `LEANW` `:767` |
+| 5.27, 5.28 | the tags `H12` on 15m, `STATE` on 30m and 4h, and `1d` as the last name | `:650`, `:657` |
+| 5.27, 5.28 | the H12 sentence's three forms, and the candles card's fine line | `:890`, `:408` |
+| 5.29, 5.30 | the head: `Cycles`, the "Cycle frame" switch in the order 4H, 1H, 30m, the span line | `:427-435`, `:829` |
+| 5.29, 5.30 | the day label rule, the corner label, a column button's text and name | `:796`, `:801`, `:803-808` |
+| 5.29, 5.30 | a cell is a button named '{row}, run at {HH:MM} New York, {word}[, in force for n columns]', and a click picks the first column of its span | `:819-823` |
+| 5.29, 5.30 | the nine rows and the one separator | `ROWS`, `:629-635`, `:812` |
+| 5.29, 5.30 | the legend's five entries, the rule line, 'Deferred in view', 'none in view' | `:439-447`, `:832-834` |
+| 5.31, 5.32 | the head: `BIAS`, the product chip, the "Bias frame" switch with a glyph inside each button | `:327-333`, `:997-1001` |
+| 5.31, 5.32 | the card's top: the frame and its hint, the button, the status line with the role `status`, the next line | `:342-348` |
+| 5.31, 5.32 | the verdict, `confidence`, three pips, the confidence word, the since line | `:349-353`, `:1005-1009` |
+| 5.31, 5.32 | the body's order: the summary, the Reasoning fold, the byline, the disclaimer, the Facts fold | `:355-368` |
+| 5.31, 5.32 | a fold's `aria-expanded`, `▾` or `▸`, `HIDE` or `SHOW`, and the two counts | `:935-942`, `:1020-1021` |
+| 5.31, 5.32 | a fact chip: its name, the click that opens the Facts fold, `scrollIntoView({block: 'nearest'})`, the flash of 1,600 ms, the hover and the focus | `:944-959` |
+| 5.31, 5.32 | a fact row: the id, the lean word, the text | `:1025-1029` |
+| 5.31, 5.32 | the disclaimer, word for word | `:366` |
+| 5.17, 5.18 | the other frame's run: the button stays `GENERATE NOW` and is off, and the line gains ' · a {frame} run is in progress' with the frame's label | `:976-977`, `:982` |
+| 5.31, 5.32 | at a past close: 'as of {HH:MM} NY · return to live to generate', no next line, 'Run on the {HH:MM} NY close' | `:1009-1013` |
+
+**Three extensions for states the mockup never draws, already in the steps and kept.** A delta
+cell with no verdict is dim, as `deltaCount` leaves it out (the mockup's cells always have one).
+A blank stretch of the grid isn't a button (the mockup's sample has a run in every column). At a
+past close the card draws the stored run in the mockup's order (the mockup says so in words,
+`:370`, and writes out the live run only).
+
+**Corrections. Each is decoration or layout that a step left unsaid; none changes a test's
+count or an assertion.** A class below is the mockup's own with the prefix `itl-` (K36).
+
+| # | step | what the step now says | the mockup |
+|---|---|---|---|
+| 1 | 5.26 | on the FUSION line, no dominant side draws `NONE` inside a plain chip, not as bare text | `:928` |
+| 2 | 5.28 | a delta value carries `itl-up` when it is above zero and `itl-dn` when below; a reward word carries `itl-up` for `REWARDED`, `itl-un` for `UNREWARDED`, `itl-dn` for `DIVERGENT`; the session cell carries `itl-ses` | `:903`, `:905`, `:770`, `:909` |
+| 3 | 5.28 | a candles cell's lean word carries `itl-up` for `▲ up` and `itl-dn` for `▼ down` | `:883`, `:767` |
+| 4 | 5.30 | a column button carries `itl-hr`, with `itl-now` on the last and `itl-sel` on the selected one; the label and the cells of the three rows under the separator carry `itl-ans`; a cell carries `itl-tc`, its vote's class (`itl-L`, `itl-S`, `itl-D`, none for `·`), and `itl-sel` when its span holds the selected column | `:805`, `:813`, `:818-819` |
+| 5 | 5.30 | a blank stretch is an empty `div` with its span and no class | none: the state isn't in the mockup |
+| 6 | 5.30 | the grid's scroller opens at its newest column: when the component mounts and when `grain` changes, the wrapper's `scrollLeft` is set to its `scrollWidth`; a selection doesn't move it | `:835-837`, `:1056` |
+| 7 | 5.32 | the status element carries `itl-busy` while the button reads `GENERATING…`; a frame button's glyph carries `itl-up` for `▲` and `itl-dn` for `▼`; a fact row's lean word carries `itl-up` for `UP` and `itl-dn` for `DOWN`; a filled pip carries `itl-f`; the verdict carries `itl-L`, `itl-S` or `itl-N` beside `itl-verdict` | `:978`, `:1000`, `:1028`, `:1008`, `:1005` |
+
+Why no test for them: a class that only colours is formatting, and a test on it would be a
+change detector (AGENTS.md, `pin-the-defect`). The two classes that carry meaning keep their
+tests (`itl-low` and `itl-hl`, N56). Correction 6 has no test because jsdom lays nothing out:
+`scrollWidth` is 0 there, so an assertion would pass for a component that never scrolls. The
+caller looks at it once in a browser, in phase 6's check of the page.
+
+**What phase 6 owes these steps.** Its stylesheet holds a rule for every `itl-` name that a
+phase 5 component carries, and its last step counts them: the set of `itl-` names in the
+`.tsx` files under `features/intel/` minus the set of `.itl-` selectors in `intel.css` is empty.
+
+### N58. The third run's measurements and reads (2026-10-05, from 14:46Z)
+
+Each entry is written in the step that took it.
+
+- **The path check, run at 2026-10-05T14:46:04Z** (`git rev-parse HEAD` printed
+  `a0f5cc3526461fa62fe27edf2e0e5b4bed8ab59c`). `git diff --name-only bab53de5 HEAD -- src tests
+  frontend docs/intel-redesign-mockup.html alembic scripts/signal_review_dossiers.py
+  scripts/candle_replay.py scripts/deploy.ps1 docker-compose.yml pyproject.toml .env.example`
+  lists 37 files: `frontend/scripts/headless-heatmap.mjs`,
+  `frontend/src/components/KitchenSink.tsx`, 15 under `frontend/src/features/chart/`, 9 under
+  `frontend/src/features/heatmap/`, 4 named `frontend/src/store/chartSettings*`, and the seven
+  acceptance files of the 11:15Z check (three under `src/booksmart/`, four under `tests/`). The
+  mockup, `alembic/`, `scripts/deploy.ps1`, `docker-compose.yml`, `pyproject.toml`,
+  `.env.example` and the two scripts aren't in the list. `ls alembic/versions` still ends at
+  `0049_news_items_event_time_utc.py`. `Grep` over this file for `features/chart|features/heatmap|
+  chartSettings|headless-heatmap|KitchenSink|acceptance` finds the TOOLS line, the two earlier
+  records of this same check (in N24 and N29) and one unrelated sentence of N12, and no citation of a
+  line in any of the 37 files. So the citations against `bab53de5` hold for every file this plan
+  cites.
+- **Later stamps of the third run.** `git rev-parse HEAD` printed
+  `a0f5cc3526461fa62fe27edf2e0e5b4bed8ab59c` at 14:49:41Z, 14:51:32Z, 14:55:22Z and 15:03:57Z. At
+  14:51:32Z, `git diff --name-only bab53de5 HEAD` over the paths read for phase 6 (the files named
+  in the bullets below) printed nothing (`wc -l` gave `0`), so every line cited below is the line
+  at `bab53de5`. The run was compacted between 14:55Z and 15:03Z; the bullets below were held in
+  context across it and are written here at 15:04Z, before any of them is used.
+- **The mockup's strip** (`docs/intel-redesign-mockup.html:306-318`): `<h1>INTEL</h1>`, `.grow`,
+  `<span class="chip warnline" id="viewing" hidden>`, a `.step` holding
+  `<button class="sbtn" id="prev" aria-label="Earlier close">‹</button>`,
+  `<span class="cyc" id="cycT">`, `<button class="sbtn" id="next" aria-label="Later close">›</button>`,
+  then `<span class="muted cycs" id="cycS">`, `<button class="live on" id="live">LIVE</button>`, and
+  the `KZ` chip. `renderStrip` (`:840-853`): `#prev` is disabled at the first column and `#next` at
+  the last; the live button reads `RETURN TO LIVE` at a past close; the viewing chip is hidden
+  when live. Handlers (`:1056-1065`): a grain change pins the scroller to its end; `#prev` and
+  `#next` call `stepBy(-1)` and `stepBy(1)`; a click on `#live` sets `sel = null`; a `keydown` of
+  `Escape` on the document, with `sel != null`, returns to live. `stepBy` (`:786`) moves to the
+  neighbouring column inside the bounds; `pick` (`:785`) makes the NOW column select null. State
+  (`:542-543`): `grain = '1H'`, `mode = 'hour'`, `sel = null`, `frame = '30m'`. `hl(fam, on)`
+  (`:934`) toggles `hl` on every `[data-fam]` card of that family.
+- **The mockup's layout** (`:325-452`): `.split` holds `aside.biascol` (`aria-label="Bias"`,
+  `:326-373`) and `div.main` (`:375`). The right column's order: `.specs` (the four top cards), the
+  `cumulative_delta` panel (`data-fam="F"`), the `candles` panel (`data-fam="C"`), the `Fusion`
+  panel (`panel solo`; the engine chip's literal `mech-dimensions-v1` is at `:417`, **not `:419`
+  as K47 writes**), the `Cycles` panel.
+- **The mockup's rules that phase 6 reads** (line numbers at `bab53de5`): `.grow` `:41`, `.k` `:42`,
+  `.muted` `:43`, `.up/.dn` `:44`, `.wrap` `:69`, `.step` `:78`, `.sbtn` `:79-80`, `.cyc` `:81`,
+  `.cycs` `:82`, `.live` `:83-85`, `.chip` and its variants `:86-91`, `.seg` `:94-100`, `.panel`
+  `:105-106`, `.hd` `:107-109`, `.bd` `:110`, `.row` `:111`, `.key` `:112`, `.state` `:113`, `.dl`
+  `:114-117`, `.split` `:120`, `.biascol,.main` `:121`, `.biascol` `:122`, `.specs` `:125` to `.fus`
+  `:153-154`, `.tlwrap` `:161`, `.tl` `:162`, `.tl .lab` `:163`, the grid's cell rules `:164-176`,
+  `.legend` `:177-180`, `.rule` `:181`, the bias card's rules `:184-229`, and the media queries
+  `:231-260` (1320px, 1200px, 1080px, 860px, 720px, 520px). `--hatch` is defined at `:17` as
+  `repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--ink-low) 30%,transparent) 4px 5px)`
+  and `--top-h` at `:20` as `46px`. `.biascol` (`:122`) is `position:sticky` with
+  `top:calc(var(--top-h) + 12px + env(safe-area-inset-top,0px))`,
+  `max-height:calc(100vh - var(--top-h) - 24px)` and `overflow-y:auto`; at 1080px it becomes
+  `position:static;max-height:none;overflow:visible`.
+- **Two measurements on the mockup.** `Grep` for
+  `transition|animation|@keyframes|prefers-reduced-motion` over the mockup finds nothing, so the
+  mockup has no animation. `Grep` for a `px` length inside a `font` shorthand finds two rules and
+  no other: `:81` (`font:600 var(--fs2)/22px var(--mono)`) and `:163`
+  (`font:600 var(--fs5)/18px var(--mono)`).
+- **The stylesheet contract test** (`frontend/src/theme/uiScale.cssContract.test.ts`, 214 lines,
+  two `describe` blocks of three tests each). `PX_FONT` is
+  `/font(?:-size)?:\s*[^;{}]*?[\d.]+px/`, tested against each rule body of every `.css` file under
+  `src/`; the test 'has no px font-size outside the documented exemptions' expects the offenders
+  to equal `EXEMPT` exactly, and `EXEMPT` (14 entries) has none for `intel.css`. So `intel.css`
+  holds no `px` inside a `font` or a `font-size` declaration. A separate `line-height:22px`
+  declaration doesn't match the pattern.
+- **The shell's geometry.** `frontend/src/shell/shell.css`: `.shell` is
+  `display:grid;grid-template:auto 1fr / 56px 1fr;height:100vh` (`:5`); `.topbar` has `height:46px`
+  (`:8`); `.main` is `position:relative;overflow:hidden` (`:80`); `.page` is
+  `position:absolute;inset:0;display:flex;flex-direction:column` (`:81`); `.dash` is
+  `flex:1;overflow-y:auto;overflow-x:hidden` (`:83`); `.grid` is a 12-column grid with
+  `gap:10px;padding:14px 16px 24px` (`:84`); `.shell.peek-top .strip{padding-right:250px}` (`:88`).
+  So the `.dash` scrollport is 100vh less the 46px top bar.
+  `frontend/src/components/SummaryStrip.css:1`: `.strip` is `position:sticky;top:0;z-index:10`,
+  `display:flex;align-items:center;gap:8px;padding:8px 16px`, with a 1px bottom border; `Grep` for
+  `position:\s*sticky` over `frontend/src` finds that rule and no other. `SummaryStrip.css:3`
+  defines a **global `.live` class** (the strip's pill, with `.live .dot` rules), so the mockup's
+  `.live` button can't keep that name.
+- **Theme.** `frontend/src/theme/base.css`: `*{box-sizing:border-box}` (`:12`),
+  `body{font:var(--fs1)/1.45 var(--font-ui)}` (`:24`), `--font-mono` (`:5`),
+  `button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}`
+  (`:28`), the global `.up`, `.dn`, `.muted`, `.low` (`:33`). `frontend/src/theme/tokens.css`:
+  `--fs1` to `--fs6` (`:79`), `--radius1` to `--radius5` (`:80`), `--motion-*` (`:81`); no token
+  for the strip's height or the top bar's.
+- **The components K36 reuses.** `frontend/src/components/Chip.tsx`:
+  `Chip({k, children, goto, onClick, className, title})` draws `<span class="chip num {className}">`
+  with `<span class="k">{k}</span>` when `k` is given (a button when it is interactive).
+  `Chip.css:1` holds the base `.chip` rule and `:3` the `.chip .k` rule.
+  `frontend/src/components/Seg.tsx`:
+  `Seg({options: [{value, label, disabled?, title?}], value, onChange, ariaLabel, className})`
+  draws `<div class="seg {className}" role="group" aria-label>` with one `button[aria-pressed]`
+  per option; `Seg.css` holds `.seg` and `.seg button` (`padding:3px 8px;font-size:var(--fs3)`).
+  `frontend/src/components/EmptyState.tsx`: `EmptyState({icon?, title, description?, chips?, note?})`
+  draws `div.empty` with an `h3` and a `p`.
+- **How the terminal draws W14 and W15 today**
+  (`frontend/src/features/intel/specialists/SpecialistsPage.tsx`, 93 lines): `EmptyState` with the
+  title `specialist query failed` for `status === 'error'`, and `EmptyState` with the title
+  `loading specialist cycles…` and the description `hydrating the newest panels` for `idle` and
+  `loading`; `decimals = facts?.price_decimals ?? 2`; the page is
+  `section.page > div.dash > div.strip + div.grid`.
+- **Today's Intel page** (`frontend/src/features/intel/IntelPage.tsx`, 58 lines): it imports
+  `Chip`, `SummaryStrip`, `marketStripProps`, `useMarketState`, `KillzoneChip`, `useProduct`,
+  `BriefsReader`, `IntelTabs`, `ageLabel`, `useBriefs`, `./intel.css` and
+  `./specialists/specialists.css`. `IntelDashboard({product})` holds a 1 s clock (a `useState` of
+  `Date.now()` and a `setInterval`) and draws
+  `section.page > div.dash > SummaryStrip title="INTEL" (…, <KillzoneChip key={product} />) + div.grid`;
+  `IntelPage()` returns `<IntelDashboard key={active} product={active} />`.
+- **The routes.** `frontend/src/app/SectionRoute.tsx` (58 lines) imports `IntelPage` at `:11` and
+  returns a page for each of `chart`, `flow`, `orderflow`, `structure`, `options` and `intel` at
+  `:27-32`, before `<PlaceholderSection>` at `:33`, which is the only reader of `def.description`,
+  `def.chips` and `def.phase` (`:51-53`). So the Intel section's `description` and `chips` in
+  `frontend/src/app/sections.ts:105-106` are never drawn. `sections.ts:101-109` is the intel
+  entry: `description: 'Briefs reader and the specialists cycle.'`,
+  `chips: ['Market briefs (killzone / daily / weekly)', 'Specialist cycle']`, `phase: 'P9'`.
+  `frontend/src/app/DetailRoute.tsx`: `:9` imports `SpecialistsPage`, `:13` holds the comment's
+  clause "P12 the intel specialists tab", `:24` holds the branch. `Grep` over `frontend/src/app`
+  for `specialists` and for the section's text finds no test that names the route or the text.
+  The pages' importers outside `features/intel`: `SectionRoute.tsx:11`, `:32` and
+  `DetailRoute.tsx:9`, `:24`, and no other.
+- **The contract's unused block.** `frontend/contract/ws_contract.json:4-7`:
+  `"terminal_unused": {"events": ["SIGNAL_CREATED", "SIGNAL_UPDATED"], "history": ["signal_events", "signal_attempts"]}`;
+  `MARKET_BRIEF` is at `:23`, `market_briefs` at `:63`, `staging_market_briefs` at `:67`,
+  `mech_directives` at `:68`. `Grep` for `terminal_unused` over the repo outside `tasks/` finds
+  `ws_contract.json:4`, `frontend/src/services/mock/fixtures/contract.test.ts:12`, `:36`, `:51`,
+  and two documents; no Python file names it. The Python tests that open the contract
+  (`tests/websocket/test_frontend_contract.py:57` and nine other files) read its `events` and
+  `history` blocks.
+- **Where the brief's names are.** `Grep` over `frontend` (without `node_modules`) for
+  `MARKET_BRIEF|market_briefs|mech_directives|list_briefs|get_brief|generate_brief|buildMarketBrief|MarketBriefEvent|LIVE_BRIEF_MD|FIVE_SECTION_BRIEF_MD|WEEKLY_BRIEF_MD`
+  finds 107 occurrences in 21 files: `contract/ws_contract.json` 4, `src/types/events.ts` 4,
+  `src/types/history.ts` 4, `scripts/headless-p9.mjs` 2, `scripts/headless-p12.mjs` 2,
+  `src/services/datasource/MockDataSource.ts` 10, `src/services/ws/topics.ts` 1,
+  `src/services/ws/topics.test.ts` 1, `src/services/ws/latestFrameCache.ts` 1,
+  `src/services/mock/orchestrator.ts` 1, `src/services/mock/history.ts` 18,
+  `src/services/mock/fixtures/events.ts` 6, and under `src/features/intel/`: `useBriefs.ts` 10,
+  `specialists/specialistCycle.ts` 1, `specialists/useSpecialistCycles.ts` 8,
+  `specialists/specialistCycle.test.ts` 1, `specialists/useSpecialistCycles.test.tsx` 21,
+  `specialists/SpecialistsPage.test.tsx` 3, `specialists/CycleTimeline.tsx` 1,
+  `intelHistory.test.tsx` 6, `BriefsReader.tsx` 2. `intelHistory.test.tsx:14-19` imports
+  `useBriefs` from `./useBriefs`: it tests the briefs hook, so it goes with the hook.
+  `headless:p9` and `headless:p12` are named at `frontend/package.json:21-22` and nowhere else.
+- **`vi.useFakeTimers` with a set system time** is the frontend's pattern for a page that reads
+  the clock: `features/structure/StructurePage.test.tsx:16-17`,
+  `features/options/OptionsPage.test.tsx:37-38`, `shell/KillzoneChip.test.tsx:31-32` and eleven
+  other files (a `Grep` for `useFakeTimers|setSystemTime` at 15:03Z).
+  `frontend/src/test/shellHarness.tsx:87-104`: `renderShell(ui, {ds, product?})` wraps in
+  `MemoryRouter`, `ToastProvider`, `DataSourceContext.Provider` and `ProductContext.Provider`,
+  with the product defaults `{active: 'gc', section: 'chart', facts: {}, closes: {}}`.
+- **N56 against the second dispatch's conventions.** N56's first bullet says the new hooks key
+  their effect on the calendar's content. The opening of phase 5's second dispatch says a hook
+  starts its read again when the calendar *object* changes, and that the page hands both hooks one
+  calendar value whose identity holds while its content does. The steps (5.19 to 5.22) are
+  written to the second sentence, so **the second sentence stands and N56's first bullet is wrong
+  on that point**: the page memoises the calendar on its content, and a page test in phase 6 pins
+  it.
+- **Phase 6's design, as it stood at 15:04Z** (each item is written as a step, a decision or an
+  amendment below `### Phase 6`; this bullet is the record in case the run ends first).
+  (a) The steps are numbered in their natural order, and the two lines that cite "step 6.5" for
+  the lock-only install are amended to its new number. (b) The order keeps every commit
+  type-checking: the engine name (red, green); the page's tests (red) and the page (green); the
+  stylesheet; the deletions; the topics and contract tests (red) and the removal of the brief's
+  names (green); the caller's lock-only install; the caller's gates. (c) A chip is the existing
+  `Chip` with its side as an `itl-` class, and a switch is the existing `Seg`, so the mockup's base
+  `.chip` and `.seg` rules aren't carried. (d) The bias column is pinned under the strip with a
+  literal offset, static under 1080px as on the mockup; the strip's height is arithmetic from
+  `SummaryStrip.css:1` and `Seg.css`, not a measurement, so the caller checks it in a browser.
+  (e) The two `px` line-heights leave the `font` shorthand for a `line-height` declaration, so the
+  contract test passes. (f) The Intel section's `description` and `chips` are never drawn, so new
+  text there is for a reader of the code.
