@@ -11197,3 +11197,33 @@ My readings, not the operator's words.
 **Destination:** `tasks/intel-redesign-part2-2026-10-05.md` (STATUS, NEXT, DECIDED, OPEN), which
 also carries the artifact's link. The plan, `tasks/intel-redesign-part2-plan-2026-10-05.md`, gets
 the acceptance at R1 and the two counts at R21, in the same one pass before its CONTRACT is dated.
+
+## 2026-10-05, the redeploy belongs to the intel redesign session
+
+<!-- vale off -->
+> the redeploy can be owned by the intel redesign session
+<!-- vale on -->
+
+Given at 2026-10-05T19:56:37Z, the stamp the message carries in the session's transcript, in session
+`3653297c` (`booksmart-terminal-0d`). It answers my status table, which said that the deploy planned
+for the CME daily break of 2026-10-05, 21:00Z to 22:00Z, had no owner after session
+`booksmart-terminal-e0` closed, and that the three news card changes (D631, D632, D634) are on
+`main` and not served.
+
+What is ruled. The deploy that ships what is on `main` has an owner: the intel redesign session.
+This session doesn't run it.
+
+My readings, not the operator's words.
+
+- The intel redesign session is `booksmart-terminal-dd`: its log,
+  `tasks/intel-redesign-part2-2026-10-05.md`, names that session.
+- The ruling names an owner and no time. I don't read it as an instruction to deploy in tonight's
+  break, and I don't read it as moving the deploy to the intel task's own (L8 of its plan). That
+  session decides, and asks the operator if it needs to.
+- "can be" gives that session the ownership; my message to it is a report of this entry, not the
+  operator's word, so it reads the entry or asks the operator before it acts.
+- The hold on heavy jobs from 20:55Z stands as written until that session says what it does.
+
+**Destination:** NEXT item 4 of `tasks/heatmap-and-large-trades-2026-10-04.md`, which carries the
+deploy's preconditions and its looks and now names the owner. The D631, D632, and D634 plans point
+at that item already.
