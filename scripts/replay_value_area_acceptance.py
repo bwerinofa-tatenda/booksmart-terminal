@@ -1407,13 +1407,12 @@ def _signal_rows(
     waits: Sequence[tuple[datetime, str]], signals: Sequence[_Signal]
 ) -> list[tuple[str, str, str]]:
     """One row per signal within the window of a WAIT, in WAIT order."""
-    rows = [
+    return [
         (wait.isoformat(), signal.code, str(signal.t1))
         for wait, _contract in waits
         for signal in signals
         if abs((signal.at - wait).total_seconds()) <= SIGNAL_WINDOW.total_seconds()
     ]
-    return rows[:200]
 
 
 async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
