@@ -1015,17 +1015,37 @@ def _beats(gap: float | None, others: Sequence[float | None]) -> bool:
 
 def _cell_source(fitted: dict, product: str, kind: str, rule: str) -> str:
     """Whether the fit chose the absolute cell a holdout row is read at."""
-    raise NotImplementedError
+    if _fitted_cell(fitted, product, kind, rule, "absolute") is not None:
+        return "fitted"
+    return f"{ARM_CLOSES}/{ARM_FLOOR}, no fitted cell"
 
 
 def _kind_rows(verdicts: dict[str, dict[str, str]], fitted: dict) -> list[tuple[str, ...]]:
     """One row per verdict kind: each product's verdict, then the kind's two readings."""
-    raise NotImplementedError
+    rows = []
+    for kind in VERDICT_KINDS:
+        cells, as_read, strict = [], {}, {}
+        for product in PRODUCTS:
+            if product not in verdicts:
+                cells.append("not run")
+                as_read[product] = strict[product] = "not run"
+                continue
+            verdict = verdicts[product][kind]
+            unfitted = _cell_source(fitted, product, kind, "beyond") != "fitted"
+            cells.append(f"{verdict} ({ARM_CLOSES}/{ARM_FLOOR})" if unfitted else verdict)
+            as_read[product] = verdict
+            strict[product] = "insufficient" if unfitted else verdict
+        rows.append((kind, *cells, kind_verdict(as_read), kind_verdict(strict)))
+    return rows
 
 
 def _winner(first: float | None, second: float | None, names: tuple[str, str]) -> str:
     """Which of two spreads is the larger, or that they tie, or that one isn't measured."""
-    raise NotImplementedError
+    if first is None or second is None:
+        return "not measured"
+    if first == second:
+        return "tie"
+    return f"{names[0] if first > second else names[1]} wins"
 
 
 def _replacement_rows(
@@ -1037,72 +1057,65 @@ def _replacement_rows(
     overall: float,
     by_slot: dict,
 ) -> list[tuple[str, ...]]:
-    """I15's two replacement tests, each as the pair of spreads it compares."""
-    rows = []
+    """I15's replacement tests, and the minute rule against the beyond rule, report-only.
+
+    A fitted cell replaces 2/150 only when it beats both rules' spreads at 2/150.
+    A rule with no fitted cell is read at 2/150 in the rows that compare rules.
+    """
+
+    def pair(rule: str, cell: Cell) -> tuple[Tally, Tally]:
+        _, _, acc, rej = _scored(members_by_rule[rule], cell, races, by_slot, overall)
+        return acc, rej
+
+    arm = {rule: pair(rule, _arm_cell(rule)) for rule in COUNT_RULES}
+    live = f"{_spread_text(*arm['minute'])} and {_spread_text(*arm['beyond'])}"
+    live_gaps = [_spread(*arm[rule]) for rule in COUNT_RULES]
+    gates = f"{ARM_CLOSES}/{ARM_FLOOR}"
+    rows, held = [], {}
     for rule in COUNT_RULES:
-        members = members_by_rule[rule]
-        _, _, arm_acc, arm_rej = _scored(members, _arm_cell(rule), races, by_slot, overall)
         chosen = _fitted_cell(fitted, product, kind, rule, "absolute")
         share = _fitted_cell(fitted, product, kind, rule, "share")
-        if chosen is None:
-            chosen_acc, chosen_rej = arm_acc, arm_rej
+        fit_pair = None if chosen is None else pair(rule, chosen)
+        held[rule] = arm[rule] if fit_pair is None else fit_pair
+        if fit_pair is None:
+            outcome = "no fitted cell"
+        elif _beats(_spread(*fit_pair), live_gaps):
+            outcome = "beats both"
         else:
-            _, _, chosen_acc, chosen_rej = _scored(members, chosen, races, by_slot, overall)
-        if share is None:
-            share_acc, share_rej = chosen_acc, chosen_rej
-        else:
-            _, _, share_acc, share_rej = _scored(members, share, races, by_slot, overall)
+            outcome = "does not beat both"
         rows.append(
             (
-                f"{rule}: fitted absolute vs {ARM_CLOSES}/{ARM_FLOOR}",
-                _spread_text(chosen_acc, chosen_rej),
-                _spread_text(arm_acc, arm_rej),
-                "replaces"
-                if chosen is not None
-                and _beats(_spread(chosen_acc, chosen_rej), [_spread(arm_acc, arm_rej)])
-                else "keeps arm 0",
+                f"{rule}: fitted absolute vs minute and beyond at {gates}",
+                "n/a" if fit_pair is None else _spread_text(*fit_pair),
+                live,
+                outcome,
             )
         )
+        share_pair = None if share is None else pair(rule, share)
         rows.append(
             (
                 f"{rule}: share vs absolute",
-                _spread_text(share_acc, share_rej),
-                _spread_text(chosen_acc, chosen_rej),
-                "replaces"
-                if share is not None
-                and _beats(_spread(share_acc, share_rej), [_spread(chosen_acc, chosen_rej)])
-                else "keeps absolute",
+                "n/a" if share_pair is None else _spread_text(*share_pair),
+                _spread_text(*held[rule]),
+                "no fitted share cell"
+                if share_pair is None
+                else _winner(_spread(*share_pair), _spread(*held[rule]), ("share", "absolute")),
             )
         )
-    minute = members_by_rule["minute"]
-    beyond = members_by_rule["beyond"]
-    _, _, minute_arm, minute_arm_rej = _scored(minute, _arm_cell("minute"), races, by_slot, overall)
-    _, _, beyond_arm, beyond_arm_rej = _scored(beyond, _arm_cell("beyond"), races, by_slot, overall)
-    minute_fit = _fitted_cell(fitted, product, kind, "minute", "absolute")
-    if minute_fit is None:
-        minute_acc, minute_rej = minute_arm, minute_arm_rej
-    else:
-        _, _, minute_acc, minute_rej = _scored(minute, minute_fit, races, by_slot, overall)
-    rows.append(
-        (
-            "minute: fitted vs beyond at 2/150",
-            _spread_text(minute_acc, minute_rej),
-            _spread_text(beyond_arm, beyond_arm_rej),
-            "minute wins"
-            if _beats(_spread(minute_acc, minute_rej), [_spread(beyond_arm, beyond_arm_rej)])
-            else "beyond wins",
+    names = ("minute", "beyond")
+    for label, first, second in (
+        (f"minute: fitted vs beyond at {gates}", held["minute"], arm["beyond"]),
+        ("minute: fitted vs beyond: fitted", held["minute"], held["beyond"]),
+        (f"minute at {gates} vs beyond at {gates}", arm["minute"], arm["beyond"]),
+    ):
+        rows.append(
+            (
+                label,
+                _spread_text(*first),
+                _spread_text(*second),
+                _winner(_spread(*first), _spread(*second), names),
+            )
         )
-    )
-    rows.append(
-        (
-            "minute at 2/150 vs beyond at 2/150",
-            _spread_text(minute_arm, minute_arm_rej),
-            _spread_text(beyond_arm, beyond_arm_rej),
-            "minute wins"
-            if _beats(_spread(minute_arm, minute_arm_rej), [_spread(beyond_arm, beyond_arm_rej)])
-            else "beyond wins",
-        )
-    )
     return rows
 
 
@@ -1129,6 +1142,7 @@ def _holdout_kind(
             (
                 rule,
                 _cell_text(beyond),
+                _cell_source(fitted, product, kind, rule),
                 _tally_text(acc),
                 _tally_text(rej),
                 _spread_text(acc, rej),
@@ -1138,13 +1152,16 @@ def _holdout_kind(
                 _tally_text(tally(_reclaimed(members), races)) if kind != "session" else "n/a",
             )
         )
+    unfitted = _cell_source(fitted, product, kind, "beyond") != "fitted"
     lines = [
-        f"### {kind}: beyond verdict {verdicts['beyond']}",
+        f"### {kind}: beyond verdict {verdicts['beyond']}"
+        + (f", read at {ARM_CLOSES}/{ARM_FLOOR} with no fitted cell" if unfitted else ""),
         "",
         *_table(
             (
                 "rule",
-                "fitted beyond cell",
+                "cell",
+                "cell source",
                 "accepted",
                 "rejected",
                 "spread",
@@ -1231,17 +1248,23 @@ async def _phase_holdout(args: argparse.Namespace, out: Path) -> int:
     for product in products:
         rows, verdicts[product] = await _holdout_product(product, window, fitted)
         lines += rows
-    across = {kind: {p: verdicts.get(p, {}).get(kind, "not run") for p in products} for kind in VERDICT_KINDS}
     lines += [
         "## Kind verdicts",
         "",
         *_table(
-            ("kind", *products, "kind verdict"),
-            [
-                (kind, *(across[kind][p] for p in products), kind_verdict(across[kind]))
-                for kind in VERDICT_KINDS
-            ],
+            (
+                "kind",
+                *PRODUCTS,
+                "kind verdict",
+                "kind verdict, unfitted read as insufficient",
+            ),
+            _kind_rows(verdicts, fitted),
         ),
+        "",
+        f"A verdict marked ({ARM_CLOSES}/{ARM_FLOOR}) was read at the live gates, {ARM_CLOSES} "
+        f"closes and {ARM_FLOOR} contracts, because the fit chose no cell for that kind under "
+        "the `beyond` rule. Decision I15 names no verdict for that case. The first kind "
+        "verdict counts such a product as read. The second counts it as insufficient.",
         "",
     ]
     _write(out / "holdout.md", lines)
