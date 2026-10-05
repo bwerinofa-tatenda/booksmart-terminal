@@ -1,13 +1,20 @@
 # Delta profile scale: the tip is drawn at 12x on all products (D630)
 
 ```
-STATUS: ORDERED BY THE OPERATOR AT 2026-10-05T07:16:36Z ("i want 12x implement it"). THE PLAN AND THE BRIEF ARE WRITTEN. NO CODE YET: the implementer goes out next (NEXT).
-LAST UPDATED: 2026-10-05T07:29:42Z (pasted), by the dispatching session, before the dispatch.
+STATUS: ORDERED BY THE OPERATOR AT 2026-10-05T07:16:36Z ("i want 12x implement it"). THE IMPLEMENTER IS OUT (NEXT). No code is on `main` yet.
+LAST UPDATED: 2026-10-05T07:31:51Z (pasted), by the dispatching session, at the dispatch. Before that 07:29:42Z (pasted), before it.
 DONE:
 - The measurement behind the options (P4) and the options page, a private artifact named "Delta Profile Scale", published at 07:13:44Z: https://claude.ai/artifact/Pksqi6MT5TLpYptwTwKej8
 - The operator's pick of 12, recorded in `tasks/operator-rulings.md` (2026-10-05, "the delta profile is drawn at 12x") with my readings.
 - D630, the decision row (`6609ccdc`). That commit also carried another session's uncommitted edit to the D627 row of the same file, because the file was committed whole. The text is as that session wrote it, and that session was told at once.
-NEXT: cut the branch `delta-scale-12` in the worktree `D:\bs-worktrees\bs-heatmap-look` from the commit that holds this file and the brief, log the dispatch here, and dispatch `sonnet-implementer-high` on `tasks/delta-profile-scale-brief-2026-10-05.md`. Then step 3, the caller's gates.
+- The plan and the brief (`7f84347a`). The ruling's entry is in `dab51fa6`, the commit of another session, which took it with an entry of its own; `7f84347a` corrects one stamp in it.
+- The branch `delta-scale-12`, cut at 07:31Z in the worktree `D:\bs-worktrees\bs-heatmap-look` from `7f84347a1f9739e7c0f65c058d9e513df6b2256b`, status clean, the brief present in it, and `vitest\package.json` resolving through the junction. The deploy guard printed 0.
+NEXT: ONE AGENT OF THIS SESSION IS RUNNING. `sonnet-implementer-high`, dispatched at 2026-10-05T07:32Z on `tasks/delta-profile-scale-brief-2026-10-05.md`.
+  - It reads `7f84347a`, so a line it cites resolves with `git show 7f84347a:<path>`.
+  - Its scope: two commits on `delta-scale-12`, red then green, in `frontend/src/features/chart/engine/profileBand.test.ts` and `profileBand.ts`, and no other file.
+  - Its report: `tasks/delta-profile-scale-report-2026-10-05.md`.
+  - Whether it left anything: `ls tasks/delta-profile-scale-report-2026-10-05.md`, and `git -C D:\bs-worktrees\bs-heatmap-look log --oneline 7f84347a..delta-scale-12`.
+  When it returns: step 3, the caller's gates, then the merge.
 DECIDED:
 - The value, 12, is the operator's pick. I recommended 8 on the options page.
 - DS1 to DS7 in `## Decisions` are mine.
