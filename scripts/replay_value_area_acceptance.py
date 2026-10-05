@@ -160,7 +160,7 @@ COPY (SELECT s.id, s.signal_code, s.instrument, s.signal_type, s.generated_at,
              s.payload->'targets'->0->>'price' AS target1,
              e.ts, e.update_type, e.target_index
       FROM booksmart_data.signals s
-      JOIN booksmart_data.signal_events e
+      LEFT JOIN booksmart_data.signal_events e
         ON e.signal_id = s.signal_code AND e.instrument = s.instrument
       WHERE s.generated_at >= '2026-09-01T00:00Z'
       ORDER BY s.id, e.ts) TO STDOUT WITH CSV HEADER
@@ -1369,14 +1369,16 @@ async def _phase_r8(args: argparse.Namespace, out: Path) -> int:
             *_table(("wait", "arm", "side", "edge", "accepted at"), detail),
             "",
         ]
+        read = signals.get(product, ())
         rows = [
             (wait.isoformat(), signal.code, str(signal.t1))
             for wait, _contract in mine
-            for signal in signals.get(product, ())
+            for signal in read
             if abs((signal.at - wait).total_seconds()) <= SIGNAL_WINDOW.total_seconds()
         ]
         lines += [
-            f"### signals within {int(SIGNAL_WINDOW.total_seconds() // 60)} minutes either side",
+            f"### signals within {int(SIGNAL_WINDOW.total_seconds() // 60)} minutes either side, "
+            f"of {len(read)} read",
             "",
             *_table(("wait", "signal", "t1"), rows[:200]),
             "",
