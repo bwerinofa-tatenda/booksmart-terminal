@@ -10703,7 +10703,7 @@ Decisions) and `tasks/news-card-group-rows-brief-2026-10-05.md` (the brief). The
 Given at 2026-10-05T07:03:11Z and at 2026-10-05T07:16:36Z, the stamps the two messages carry in the
 session's transcript, in session `booksmart-terminal-e0`. The first answers my report of about
 06:35Z, which recommended the CME daily break for the deploy of the heatmap look's phase A (D628).
-The second answers the options page I published at about 07:10Z, a private artifact named "Delta
+The second answers the options page I published at 07:13:44Z, a private artifact named "Delta
 Profile Scale". It drew Friday's profile of each product at 3 (today's scale), 5, 8 and 12, with
 what each costs, and it marked 8 as my pick.
 
