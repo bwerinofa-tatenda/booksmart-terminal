@@ -20,7 +20,8 @@ whose code is identical to `ecb4f21f` (premise 44).
   16 of `tasks/priority-order-2026-09-25.md`). Until then: STOPPED at the parity phase, which
   fails on NQ. Layer 1 is done on the branch and layer 2's code
   is built. Contract frozen 2026-09-27 at `102db4a3`, the base every check names.
-- **LAST UPDATED:** 2026-10-05T06:06:49Z, at the start of session e3's deploy and the dispatch of
+- **LAST UPDATED:** 2026-10-05T07:04:19Z, at the fix brief for the two reviews and the dispatch of
+  leg L2j. Before that, 2026-10-05T06:06:49Z, at the start of session e3's deploy and the dispatch of
   the request trace. Before that, 2026-10-05T05:57:43Z, at the R8 phase's result, the review's dispatch, and the
   hold on the bar phase. Before that, 2026-10-05T05:42:53Z, at leg L2i's verification and the
   second start of the R8 phase. Before that, 2026-10-05T05:35:05Z, at the R8 phase's first run and leg L2i's dispatch.
@@ -219,7 +220,79 @@ whose code is identical to `ecb4f21f` (premise 44).
   isn't CONTINUATION, so a state built on a standing `session` acceptance would have lifted nearly
   every replayed WAIT. The report doesn't check that the acceptance is on the side price was
   extended to, so that reading is an upper bound.
-- **NEXT (2026-10-05T06:06:49Z):** three lines of work; (1) and (2) are as written at 05:57:43Z,
+  **Session e3's deploy ended** at 2026-10-05T06:09:41Z (its message; D627 is live), and the
+  review got its all-clear for pytest and ruff after it.
+  **The bar phase ran once, on gold, before either review returned**: 2026-10-05T06:11:35Z to
+  06:21:09Z at `3b514c8d`, exit 0, 9 minutes 34 seconds, with the overflow counter at 0 on both reads.
+  It reads an agreement of 0.727: 2,350 runs from trades, 2,292 from bars, 1,708 shared. Both
+  reviews then found that this figure counts every run that has a close, where I21 asks for the
+  runs at 2 closes and 150 contracts, and that it is measured one way. So the report isn't
+  committed; it is kept at `<scratchpad>\bar-tier-GC-before-fix.md`. ES and NQ haven't run.
+  Session `booksmart-terminal-e0` then raised an alarm on NQ's `event_queue_depth` under the
+  host's load, and I told it that I hold every heavy run (a bar run, a replay phase, the full
+  suite), read free memory and that queue before each start, start only with the queue back in the
+  tens, and run one at a time. Session e3's advice, checked against
+  `scripts/graphify_autoupdate.sh`: the Stop hook's graph rebuild runs 8 workers and skips while
+  the directory `graphify-out/.update.lock` exists and is younger than 30 minutes.
+  **Both reviews returned and are committed on main as `f5b1f094`** (pushed):
+  `docs/vp-upgrade-l2-review.md` and `docs/vp-upgrade-l2-trace-review.md`, both round one on
+  `102db4a3..3b514c8d`. The code review finds no blocker for the merge: a differential run of the
+  acceptance rule at the base and at the head gives the same events on 1,200 random tapes. It has
+  five majors and nine minors, and nine mutants that every test survives (A1, A3, S1, S2, S8, S9,
+  S10, S11, and S19). The trace has four misreadings, three missing items, and two unasked ones.
+  The two reports agree on the two findings that touch a number: the bar tier's agreement, above,
+  and `prior_extremes`, which the holdout judges at 2 closes and 150 contracts on all three
+  products because the fit chose no cell for it, under a column headed "fitted beyond cell". ES's
+  `prior_va` verdict is read the same way.
+  **Measured 2026-10-05T07:04Z, read-only:** `public.minute_bars` since 2026-06-30T21:00Z holds
+  592 minutes with a bar of both ESU6 and ESZ6, 52 with both GCQ6 and GCZ6, and 547 with both NQU6
+  and NQZ6. Those are the minutes the bar tier's coverage counts twice, and the minutes where the
+  bar re-score races a session on two contracts' bars at once.
+  **The fix brief is written:** `tasks/vp-l2-review-fix-brief-2026-10-05.md`, three parts for
+  three legs in order, L2j, L2k, and L2l. Every value its tests assert, and every red state it
+  names, was measured at `3b514c8d` from `bs-vp-verify` with three scratch scripts that touch no
+  database (`<scratchpad>\brief_check.py`, `brief_check_tracker.py`, and `brief_check_pins.py`);
+  `bs-vp-verify` is clean after them. Baselines at `3b514c8d`: the script's test file 28 passed,
+  the four VP test files 116 passed.
+- **NEXT (2026-10-05T07:04:19Z):** RUNNING from the push of this line: **leg L2j**, Part A of the
+  fix brief, `sonnet-implementer-high` (Sonnet 5.5 at high), dispatched with the Agent tool on
+  `tasks/vp-l2-review-fix-brief-2026-10-05.md`. It works in the worktree `bs-vp-upgrade` on branch
+  `vp-upgrade` and reads the code at `3b514c8d` (cite with `git show 3b514c8d:<path>`). Scope:
+  `scripts/replay_value_area_acceptance.py` and its test file, in five commits: a red then a green
+  for the holdout's labels and its replacement table; the same pair for the cross-check line, the
+  unmatched replayed episodes per day, the fit's window line, and a relative `--out`; then the
+  report. No database query, no docker command, and no phase run. Report:
+  `tasks/vp-upgrade-legs/l2j-report.md` on the branch. What it left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 3b514c8d..HEAD`, and
+  the same `git -C` with `status --short --untracked-files=no`. On its return the session re-runs
+  the two reds in `bs-vp-verify` (13 failed and 28 passed at commit 1; 3 failed and 41 passed at
+  commit 3), runs the file's tests and ruff at the head (44 passed), reads the whole diff, pushes
+  the branch, and moves `bs-vp-verify` to that head with `git checkout --detach`. **Then two
+  lines of work at once.** (a) **Leg L2k**, Part B, then **leg L2l**, Part C, one after the other
+  in `bs-vp-upgrade`, each with its base sha in the dispatch line. L2k ends at 51 passed in the
+  script's test file. L2l ends at 62 passed there, adds two tests to
+  `tests/test_value_area_acceptance.py`, and reports a table of nine killed mutants. (b) **The
+  phase re-runs, from `bs-vp-verify`**, with copies of the two runner files that point at it
+  (`<scratchpad>\run_vp_phase_verify.ps1` and `vp_phase_verify.py`), so a phase never measures a
+  leg's half-written code. After L2j: the holdout with `-Product all`, which must run before the
+  CME day rolls at 2026-10-05T21:00Z, because after that its window holds one more day; then
+  parity; then the fit. After L2k: the bar phase for GC, ES, and NQ, one product per run, and the
+  R8 overlap if the host allows. A re-run's report stays a working-tree change in `bs-vp-verify`;
+  the session copies it into `bs-vp-upgrade` and commits it there, path-scoped, only while no leg
+  runs there. Each re-run is read against the committed report with `git diff`: the holdout's and
+  parity's figures must be the same, and `fit.json` must not change by a byte, or the run is
+  reverted and looked into. **Before every re-run:** free memory; NQ's `event_queue_depth` in the
+  tens; no rebuild holding `graphify-out/.update.lock` (the session then makes that directory for
+  the run and removes it after, and it goes stale at 30 minutes); no run between 13:25Z and
+  20:00Z; one run at a time, in the foreground; and a message to session e0. Which legs are done:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-upgrade" log --oneline 3b514c8d..HEAD`. What
+  an interrupted re-run left:
+  `git -C "C:\Users\Tatenda Bwerinofa\Projects\bs-vp-verify" status --short`, and the exit code in
+  `<scratchpad>\vp-phase-<name>-<product>.rc`. Then the need check for a second review round on
+  the fix range (DECIDED), the full suite and ruff in the worktree, contract check 10, the decision
+  row, and the ask for the merge, which the session doesn't make without the operator's go in
+  words. Earlier text of this line (2026-10-05T06:06:49Z): three lines of work; (1) and (2) are as
+  written at 05:57:43Z,
   with what changed since stated here. **Session e3's deploy STARTED at 2026-10-05T06:01:09Z** at
   head `dfc8d79a` (its message), so the hold in (2) is in force until its "finished" message. At
   06:05Z I told the review of (1) to run no pytest and no ruff until I say the deploy has ended,
@@ -459,6 +532,38 @@ whose code is identical to `ecb4f21f` (premise 44).
   While session e3's deploy runs, the review holds its pytest runs, and this session makes no
   commit that touches anything but `tasks/`; `scripts/deploy.ps1` reads the head once, at its
   start.
+  **Mine, 2026-10-05T07:04Z, the fixes from the two reviews.** These are coding decisions on a
+  measurement script that isn't merged, so the layer 2 close's row names the defects. (1) One
+  brief, three parts, three legs in order in `bs-vp-upgrade`: L2j for the holdout's labels and the
+  missing report lines, L2k for the bar tier and the cut in the R8 signals table, L2l for the pins
+  on the nine live mutants. The phases re-run from `bs-vp-verify`, detached at the pushed code
+  head, so a re-run goes on while a later leg codes. That reverses the 05:57Z rule on mutants: L2l
+  applies and reverts its mutants in `bs-vp-upgrade`, because no phase runs from there any more.
+  (2) The routing ruling of 2026-10-05 (`bab53de5`) binds the brief: it types the tests and the stubs
+  and names each file, symbol, and behaviour; it doesn't write the implementation. (3) The race
+  path of the fit and the holdout stays byte for byte: `_race_series` and `_races` don't change,
+  and only the bar re-score races each session on its own contract. Gold's fit and holdout pool
+  every gold contract (`None` in `FIT_CONTRACT` and `HOLDOUT_CONTRACT`). That stays, as a limit the
+  row records, with a trigger: a fit or holdout window that holds two gold contracts, next at the
+  roll off GCZ6 in late November 2026. L2l's pin on `_on_contract` covers the filter ES and NQ
+  rely on. (4) The bar tier's agreement is the smaller of the two shares. That is my reading of
+  I21 and the stricter one; the shipped figure was the trade tier's share alone. (5) The holdout
+  gets labels and no change to any verdict. Each row says whether the fit chose its cell, and the
+  kind table carries a second kind verdict that counts a product with no fitted cell as
+  insufficient, because I15 names no verdict for that case. So `prior_extremes` has two readings,
+  fail as shipped and insufficient under the strict one, and neither is a pass. (6) The replacement
+  table now computes I15's test (a fitted cell against both the `minute` and the `beyond` spread at
+  2 and 150), says "no fitted cell" where there is none, names a tie, and adds `minute` against
+  `beyond` at their fitted cells. It stays report-only. (7) Not changed, each with its reason for
+  the row. The first held-out day's prior levels come from thin Z6 tape (the review's m7, the
+  trace's M4): no kind verdict can move on it, because gold fails `prior_va` and `prior_extremes`
+  alone, and its trigger is the next plan revision's holdout. The hard stop on a cross-check
+  mismatch (m2) is the design. `_parity_precision` can only lower precision, so parity's figure is
+  a lower bound (m8). The trace's U2 is harmless and tested. (8) A report that can't be re-run
+  before 21:00Z, or at all, stays as committed; the row then says that it predates the new lines
+  and cites the mechanism, which is that the script exits 1 before it writes a report on any
+  cross-check mismatch. (9) The fix lands after the reviewed head, so it gets a need check for a
+  second and last review round once the three legs are in.
 - **OPEN:**
   1. **The go, and how far it reaches.** Layer 1 alone, or layers 1 and 2. Layer 3 needs its own
      plan revision, and its deploy needs the operator's go.
