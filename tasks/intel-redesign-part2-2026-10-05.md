@@ -7,13 +7,13 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
 ## STATUS
 
 - **STATUS:** the operator accepted version 3 of the mockup at 2026-10-05T06:25:32Z, so it is the
-  design that the plan builds. Planning starts with the commit that carries this line: the
-  planner's brief is written, and the planner isn't dispatched yet. No plan is written and no
-  product code exists. Part 1 is merged into `main` at `c3786f9a` (D627). Session e3 reports that
-  its deploy ended at 2026-10-05T06:09:41Z; that is its message and its record
-  (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
-- **LAST UPDATED:** 2026-10-05T06:36:43Z (pasted), session `booksmart-terminal-dd`, with the commit
-  that files the acceptance and the planner's brief.
+  design that the plan builds. The planner is running: `opus-planner-xhigh` was dispatched on the
+  brief just before 2026-10-05T06:38:36Z, in the background of session `booksmart-terminal-dd`. No
+  plan is finished and no product code exists. Part 1 is merged into `main` at `c3786f9a` (D627).
+  Session e3 reports that its deploy ended at 2026-10-05T06:09:41Z; that is its message and its
+  record (`tasks/intel-redesign-2026-10-04.md`), not a measurement of this session.
+- **LAST UPDATED:** 2026-10-05T06:38:36Z (pasted), session `booksmart-terminal-dd`, with the commit
+  that logs the planner's dispatch.
 - **DONE:**
   - `8f95adc9`: versions 1 and 2 of the mockup's source, `docs/intel-redesign-mockup.html`, with
     the `.gitignore` line that tracks it; the operator's first request in the register; and the
@@ -28,22 +28,27 @@ Part 1, taking signals out of the terminal, belongs to session `booksmart-termin
     `1791180003-425b`), published earlier in the same hour, is the same design with a confidence
     number on the specialist cards. The product stores no such number (fact F23), so the second
     publish takes it off.
-  - The commit that carries this line: the acceptance in the register (`tasks/operator-rulings.md`,
+  - `bab53de5`: the acceptance in the register (`tasks/operator-rulings.md`,
     2026-10-05, "the intel mockup is accepted, and a plan carries no implementation code"); the
     rule that a plan carries no implementation code, in `AGENTS.md` and in the three planner
     definitions under `.claude/agents/`; the planner's brief,
     `tasks/intel-redesign-part2-plan-brief-2026-10-05.md`; and this log.
-- **NEXT:** dispatch the planner. It is one Agent call with `subagent_type` set to
-  `opus-planner-xhigh` and this prompt: "Carry out the brief in
-  `tasks/intel-redesign-part2-plan-brief-2026-10-05.md`." The four facts of the dispatch:
+  - The commit that carries this line: the record of the planner's dispatch, below.
+- **NEXT:** wait for the planner, then commit its plan. The dispatch was one Agent call with
+  `subagent_type` set to `opus-planner-xhigh` (Opus 5.5 at xhigh, pinned in its definition) and a
+  one-line prompt that points at the brief. The four facts of the dispatch:
   - The report is the plan itself, `tasks/intel-redesign-part2-plan-2026-10-05.md`.
-  - The commit the planner reads is the one that carries the brief
-    (`git log -1 --format=%H -- tasks/intel-redesign-part2-plan-brief-2026-10-05.md`). The planner
-    puts the HEAD it saw on the plan's `TOOLS` line and cites lines against it.
+  - The commit the planner reads is `bab53de5`, which carries the brief. The planner puts the HEAD
+    it saw on the plan's `TOOLS` line and cites lines against it.
   - The scope is the brief: one plan file, read-only on everything else, and nothing heavy on the
     host.
   - `ls tasks/intel-redesign-part2-plan-2026-10-05.md` shows whether it left anything, and the
     file's `STATUS` line says whether it finished.
+
+  The planner's definition changed in this session (`bab53de5`), and a running session can hold
+  the older body, so the brief says that it wins where the two differ. If this session dies, the
+  planner dies with it. A new `opus-planner-xhigh` run on the same brief continues from the plan
+  file, as its definition tells it to.
 
   When the plan is written: commit it path-scoped, report it to the operator with its open items,
   and stop. A worktree, a plan review, an implementer, and product code under `frontend/` or
